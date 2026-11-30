@@ -14,6 +14,7 @@ import {Miniflare} from 'miniflare';
 import {PDFDocument} from 'pdf-lib';
 import {signatureGeometry} from '../src/app/server/esign/field-render.ts';
 import {renderTypedSignature} from '../src/app/server/esign/field-render.ts';
+import {SIGNATURE_REACH} from '../src/app/ui/FieldEditor.ts';
 import app from './helpers/gateway.ts';
 import {withLocalTestOtp} from './helpers/local-otp-display.ts';
 import {signedPdf} from './helpers/signed-pdf.ts';
@@ -238,13 +239,31 @@ test('cross-origin browser embeds, saves and reopens; hostile parent and spoofed
   await wait(()=>evaluate("document.querySelector('#status').textContent.startsWith('Partner — Signature and Partner — Date signed overlap on page 1: move them apart and save again.')"),'host names the overlapping fields');
   assert.deepEqual(await evaluate(`(()=>{const signature=document.querySelector('[data-page="1"] [data-editor-field] button');return {alert:document.querySelector('[role=alert]').textContent,selected:signature.hasAttribute('data-selected'),focused:document.activeElement===signature};})()`,overlapContext),{alert:'Partner — Signature and Partner — Date signed overlap on page 1: move them apart and save again.',selected:true,focused:true});
   assert.equal(await evaluate("window.__saveErrors.at(-1).shown"),true,'the answer says the editor showed it');
+  // A Date signed field on the signature's line, to its right, where a long signature would run into it: refused, naming
+  // both, what to move and why. (This host keeps a refused session closed: the editor is opened again.)
+  await evaluate(`(()=>{document.querySelector('#source').value='';document.querySelector('#roles').value='Partner';const input=document.querySelector('#file'),bytes=Uint8Array.from(atob(${JSON.stringify(base64)}),c=>c.charCodeAt(0)),d=new DataTransfer();d.items.add(new File([bytes],'reach.pdf',{type:'application/pdf'}));input.files=d.files;input.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#open').click();})()`);
+  const reachContext=await wait(async()=>{const c=await frameContext();return c&&c!==overlapContext?c:0;},'reach frame');
+  await wait(()=>evaluate("document.querySelectorAll('[data-page]').length===2",reachContext),'reach PDF');
+  await evaluate("document.querySelector('[aria-label=\"Add Signature field\"]').click()",reachContext);await evaluate("document.querySelector('[aria-label=\"Add Date signed field\"]').click()",reachContext);
+  await wait(()=>evaluate("document.querySelectorAll('[data-page=\"1\"] [data-editor-field]').length===2",reachContext),'a signature and a date');
+  await evaluate(`(()=>{const [signature,date]=document.querySelectorAll('[data-page="1"] [data-editor-field]'),r=signature.getBoundingClientRect(),data=new DataTransfer();data.setData('text/plain','field:'+date.dataset.editorField);document.querySelector('[data-page="1"] > div').dispatchEvent(new DragEvent('drop',{bubbles:true,dataTransfer:data,clientX:r.right+40,clientY:r.top}));document.body.focus();})()`,reachContext);
+  await wait(()=>evaluate("!document.querySelector('#continue').disabled"),'reach host ready');await evaluate("document.querySelector('#continue').click()");
+  const reachMessage='Partner — Date signed is to the right of Partner — Signature on page 1, where a long signature would run into it: move one of them up or down, off that line, and save again.';
+  await wait(()=>evaluate(`document.querySelector('#status').textContent.startsWith(${JSON.stringify(reachMessage)})`),'host names the field in the signature\'s way');
+  assert.equal(await evaluate("document.querySelector('[role=alert]').textContent",reachContext),reachMessage);
+  // The arrow at the signature's top right says why when hovered (the pointer reaches it), describes the field to screen
+  // readers, and selects and focuses the field when chosen, as the field does.
+  await evaluate("document.querySelectorAll('[data-page=\"1\"] [data-editor-field] > button:first-child')[1].click()",reachContext);
+  assert.deepEqual(await evaluate(`(()=>{const field=document.querySelector('[data-page="1"] [data-editor-field]'),arrow=field.querySelector('[data-signature-reach]'),r=arrow.getBoundingClientRect(),button=field.querySelector('button');return {hit:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===arrow,title:arrow.title,described:document.getElementById(button.getAttribute('aria-describedby'))?.textContent,selected:button.hasAttribute('data-selected')};})()`,reachContext),{hit:true,title:SIGNATURE_REACH,described:SIGNATURE_REACH,selected:false});
+  await evaluate("document.querySelector('[data-page=\"1\"] [data-signature-reach]').click()",reachContext);
+  assert.deepEqual(await wait(()=>evaluate(`(()=>{const button=document.querySelector('[data-page="1"] [data-editor-field] button');return button.hasAttribute('data-selected')&&document.activeElement===button?{selected:true,focused:true}:null;})()`,reachContext),'the arrow selects its field'),{selected:true,focused:true});
 
   // pages visible so CDP moves a genuine pointer through the iframe, not a
   // synthesized DragEvent. The temporary viewport belongs only to this browser.
   const varied=await PDFDocument.create();const variedFirst=varied.addPage([600.37,800.63]);variedFirst.drawText('Synthetic left original',{x:40,y:520,size:18});variedFirst.drawText('Synthetic right original',{x:330,y:520,size:18});const variedSecond=varied.addPage([900.29,600.71]);variedSecond.drawText('Synthetic left original',{x:40,y:390,size:18});variedSecond.drawText('Synthetic right original',{x:500,y:390,size:18});const varied64=Buffer.from(await varied.save()).toString('base64');
   await call('Emulation.setDeviceMetricsOverride',{width:1600,height:2400,deviceScaleFactor:1,mobile:false});
   await evaluate(`(()=>{document.querySelector('#source').value='';document.querySelector('#roles').value='Partner, Seller';const input=document.querySelector('#file'),bytes=Uint8Array.from(atob(${JSON.stringify(varied64)}),c=>c.charCodeAt(0)),d=new DataTransfer();d.items.add(new File([bytes],'varied.pdf',{type:'application/pdf'}));input.files=d.files;input.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('iframe').style.height='2200px';document.querySelector('#open').click();})()`);
-  const variedContext=await wait(async()=>{const c=await frameContext();return c&&c!==overlapContext?c:0;},'varied-page frame');
+  const variedContext=await wait(async()=>{const c=await frameContext();return c&&c!==reachContext?c:0;},'varied-page frame');
   await wait(()=>evaluate("document.querySelectorAll('[data-page]').length===2",variedContext),'varied PDF');
   await evaluate(`(()=>{document.querySelector('.esign-editor-workspace').style.cssText='height:2000px;width:850px;display:grid;grid-template-columns:minmax(0,1fr) 300px';document.querySelector('[aria-label="Add Signature field"]').click();window.dragTrace=[];for(const name of ['dragstart','drop'])document.addEventListener(name,e=>{const page=e.target.closest('[data-page]'),field=e.target.closest('[data-editor-field]');if(page){const p=page.getBoundingClientRect(),f=field?.getBoundingClientRect(),c=page.querySelector('canvas');window.dragTrace.push({name,x:e.clientX,y:e.clientY,page:Number(page.dataset.page),pageLeft:p.left,pageTop:p.top,pageWidth:p.width,pageHeight:p.height,pdfWidth:Number(c.dataset.pdfWidth),pdfHeight:Number(c.dataset.pdfHeight),fieldLeft:f?.left,fieldTop:f?.top});}},true);})()`,variedContext);
   let lastAnchor:{x:number;y:number}|undefined;
@@ -266,7 +285,7 @@ test('cross-origin browser embeds, saves and reopens; hostile parent and spoofed
   }
   await evaluate("document.documentElement.style.zoom=''",variedContext);
   // Place the remaining role and date fields with actual pointer drags.
-  for(const [role,type,x,y] of [['Partner','Date signed',.48,.63],['Seller','Signature',.16,.50],['Seller','Date signed',.16,.63]] as const){
+  for(const [role,type,x,y] of [['Partner','Date signed',.48,.63],['Seller','Signature',.16,.45],['Seller','Date signed',.16,.63]] as const){
    await evaluate(`(()=>{[...document.querySelectorAll('input[type=radio]')].find(x=>x.value==='${role}').click();document.querySelector('[aria-label="Add ${type} field"]').click();})()`,variedContext);
    const g=await evaluate(`(()=>{const field=[...document.querySelectorAll('[data-editor-field]')].at(-1),f=field.getBoundingClientRect(),p=document.querySelector('[data-page="1"]').getBoundingClientRect();return {id:field.dataset.editorField,sx:f.left+f.width*.3,sy:f.top+f.height*.5,dx:p.left+p.width*${x},dy:p.top+p.height*${y}};})()`,variedContext);
    const o=await evaluate("(()=>{const f=document.querySelector('iframe'),r=f.getBoundingClientRect();return {x:r.left+f.clientLeft,y:r.top+f.clientTop}})()");

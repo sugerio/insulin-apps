@@ -5,6 +5,7 @@
 // checks it as a send and keeps it a draft that Esign sends at the time chosen; Save draft cancels that.
 import React, { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Save } from 'lucide-react'
+import { Badge } from '../components/ui/badge.ts'
 import { Button } from '../components/ui/button.ts'
 import { ScheduleNotice, SendButton, SendLaterDialog } from './SendLater.ts'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../components/ui/card.ts'
@@ -35,7 +36,7 @@ export function NewEnvelopePage({ me }: { me: Me }) {
   const [note, setNote] = useState<EnvelopeMessage>({ subject: '', body: '' })
   // One message for every signer, or a message of their own for each.
   const [perSigner, setPerSigner] = useState(false)
-  // The sender's own tags for it; theirs on the template are added by Esign.
+  // The sender's own tags for it; theirs on the template are added by Esign (shown beside them, read-only).
   const [tags, setTags] = useState<string[]>([])
   // The template's pre-filled fields' values, by name: as typed, else their defaults.
   const [prefill, setPrefill] = useState<Record<string, string>>({})
@@ -69,6 +70,8 @@ export function NewEnvelopePage({ me }: { me: Me }) {
     apiJson<{ templates: TemplateSummary[] }>('/api/templates').then((data) => setTemplates(data.templates)).catch((error) => setMessage({ text: describeError(error), error: true }))
   }, [])
   const template = templates?.find((t) => t.id === templateId) ?? null
+  // The member's own tags on the template: Esign adds them to the envelope.
+  const templateTags = template?.tags ?? []
   // One signer per role of the chosen template, keeping what was typed; a role nobody was typed for gets the
   // template's default signer, if it has one.
   // The document's name follows the template chosen, until the member types one of their own.
@@ -236,7 +239,12 @@ export function NewEnvelopePage({ me }: { me: Me }) {
         text('doc-sender', 'Sender name', doc.senderName, (v) => setDoc((d) => ({ ...d, senderName: v }))),
         text('doc-sender-company', 'Sender company', doc.senderCompany, (v) => setDoc((d) => ({ ...d, senderCompany: v }))),
         text('sign-by', 'Sign by (optional)', signBy, setSignBy, { type: 'date', hint: 'If someone hasn\'t signed by the end of this day, the envelope expires and nobody can sign it.' }),
-        h('div', { className: 'sm:col-span-2' }, h(TagsField, { id: 'envelope-tags', value: tags, onChange: setTags, hint: 'Only you see your tags. Your tags on the template are added too.' }))),
+        h('div', { className: 'flex flex-col gap-2 sm:col-span-2' },
+          h(TagsField, { id: 'envelope-tags', value: tags, onChange: setTags, hint: templateTags.length ? 'Only you see your tags.' : 'Only you see your tags. Your tags on the template are added too.' }),
+          // Theirs on the template, which Esign adds when the draft is saved or the envelope sent: shown, not changed here.
+          templateTags.length ? h('div', { role: 'group', 'aria-label': 'Your tags on the template', className: 'flex flex-wrap items-center gap-1.5' },
+            h('span', { className: 'text-xs text-muted-foreground' }, 'From the template, added to the envelope too:'),
+            ...templateTags.map((tag) => h(Badge, { key: tag.toLowerCase(), variant: 'secondary', className: 'font-normal' }, tag))) : null)),
       h(CardContent, { className: 'grid gap-4 border-t pt-6' },
         h('p', { className: 'text-sm text-muted-foreground' }, 'A message is shown on the signing page, and is the subject and text of the invitations Esign emails. Without a subject: "Please sign: <document name>".'),
         h('label', { className: 'flex items-center gap-2 text-sm' },

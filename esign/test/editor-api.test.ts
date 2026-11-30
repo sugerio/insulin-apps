@@ -39,14 +39,14 @@ test('editor sessions enforce scope and persist immutable template versions with
   const current=await req('/api/public/editor/current',{headers:editorHeaders});assert.deepEqual((await current.json() as any).roles,['Partner','Seller']);
   const pdf=await PDFDocument.create();pdf.addPage();const bytes=await pdf.save();
   const field={id:'field-1',type:'Signature',role:'Partner',page:1,required:true,rect:{x:.1,y:.2,width:.2,height:.1}};
-  // Partner signs in two places.
-  const fields=[field,{...field,id:'field-2',role:'Seller',rect:{...field.rect,x:.4}},{...field,id:'field-3',role:'Legal',rect:{...field.rect,x:.7}},{...field,id:'field-4',rect:{...field.rect,y:.6}}];
+  // Partner signs in two places. Each signature is on its own line: it extends to the right of its box.
+  const fields=[field,{...field,id:'field-2',role:'Seller',rect:{...field.rect,x:.4,y:.35}},{...field,id:'field-3',role:'Legal',rect:{...field.rect,x:.7,y:.5}},{...field,id:'field-4',rect:{...field.rect,y:.65}}];
   const invalidForm=(items:unknown[])=>{const f=new FormData();f.set('file',new File([bytes],'test.pdf'));f.set('roles',JSON.stringify(['Partner','Seller','Legal']));f.set('fields',JSON.stringify(items));return f;};
   for(const invalid of [[],[field], [{...field,type:'Text box'},...fields.slice(1)]])assert.equal((await req('/api/public/editor/save',{method:'POST',headers:editorHeaders,body:invalidForm(invalid)})).status,422);
   const missing=await req('/api/public/editor/save',{method:'POST',headers:editorHeaders,body:invalidForm(fields.filter(f=>f.role!=='Partner'))});
   assert.equal(missing.status,422);assert.deepEqual(await missing.json(),{error:'invalid_signing_fields',message:'Role Partner: missing Signature field'});
   // More than can be signed: 21 fields.
-  const many=Array.from({length:21},(_,i)=>({...field,id:`many-${i}`,role:['Partner','Seller','Legal'][i%3],rect:{x:(i%7)*.14,y:Math.floor(i/7)*.2,width:.12,height:.1}}));
+  const many=Array.from({length:21},(_,i)=>({...field,id:`many-${i}`,role:['Partner','Seller','Legal'][i%3],rect:{x:(i%7)*.14,y:i*.045,width:.12,height:.04}}));
   const tooMany=await req('/api/public/editor/save',{method:'POST',headers:editorHeaders,body:invalidForm(many)});
   assert.equal(tooMany.status,422);assert.deepEqual(await tooMany.json(),{error:'invalid_signing_fields',message:'At most 20 fields'});
   const form=()=>{const f=new FormData();f.set('file',new File([bytes],'test.pdf',{type:'application/pdf'}));f.set('roles',JSON.stringify(['Partner','Seller','Legal']));f.set('fields',JSON.stringify(fields));return f;};
@@ -73,7 +73,7 @@ test('editor sessions enforce scope and persist immutable template versions with
   const legacyExchange=await req('/api/public/editor/exchange',{method:'POST',headers:{'content-type':'application/json',origin:'https://esign.example.com'},body:JSON.stringify({pageId:legacySession.sessionId,code:legacyUrl.hash.slice(1)})});const legacyToken=(await legacyExchange.json() as any).token;const legacyHeaders={'x-esign-session':legacyToken,origin:'https://esign.example.com'};
   const legacyCurrent=await req('/api/public/editor/current',{headers:legacyHeaders});assert.deepEqual((await legacyCurrent.json() as any).roles,['Signer','signer']);
   const invalidLegacySave=new FormData();invalidLegacySave.set('roles','["Signer","signer","SIGNER"]');invalidLegacySave.set('fields','[]');assert.equal((await req('/api/public/editor/save',{method:'POST',headers:legacyHeaders,body:invalidLegacySave})).status,422);
-  const legacySave=new FormData();legacySave.set('roles','["Signer","signer"]');legacySave.set('fields',JSON.stringify([{...field,id:'upper',role:'Signer'},{...field,id:'lower',role:'signer',rect:{...field.rect,x:.5}}]));const legacySaved=await req('/api/public/editor/save',{method:'POST',headers:legacyHeaders,body:legacySave});assert.equal(legacySaved.status,201,await legacySaved.clone().text());const legacyVersion=(await legacySaved.json() as any).id;
+  const legacySave=new FormData();legacySave.set('roles','["Signer","signer"]');legacySave.set('fields',JSON.stringify([{...field,id:'upper',role:'Signer'},{...field,id:'lower',role:'signer',rect:{...field.rect,x:.5,y:.5}}]));const legacySaved=await req('/api/public/editor/save',{method:'POST',headers:legacyHeaders,body:legacySave});assert.equal(legacySaved.status,201,await legacySaved.clone().text());const legacyVersion=(await legacySaved.json() as any).id;
   assert.deepEqual(await db.prepare('SELECT object_key,roles_json,fields_json FROM templates WHERE id=?').bind(legacy).first(),legacyBefore);
   for(const id of [legacy,legacyVersion]){const row=await db.prepare('SELECT roles_json,object_key FROM templates WHERE id=?').bind(id).first() as any;assert.deepEqual(JSON.parse(row.roles_json),['Signer','signer']);const object=await env.ARTIFACTS.get(row.object_key);assert.deepEqual(new Uint8Array(await object!.arrayBuffer()),bytes);}
   const emptyEnvelope=await req('/api/envelopes',{...management(a,{templateId:two,recipients:[{role:'Partner',name:'Ana',email:'ana@example.com'},{role:'Seller',name:'Bo',email:'bo@example.com'},{role:'Legal',name:'Cam',email:'cam@example.com'}]}),headers:{...management(a,{}).headers,'idempotency-key':'empty-1'}});assert.equal(emptyEnvelope.status,201,await emptyEnvelope.clone().text());
@@ -90,6 +90,10 @@ test('editor sessions enforce scope and persist immutable template versions with
   const offPageForm=new FormData();offPageForm.set('file',new File([bytes],'synthetic.pdf'));offPageForm.set('roles','["Partner","Seller"]');offPageForm.set('fields',JSON.stringify([field,{...field,id:'field-2',role:'Seller',rect:{...field.rect,x:.9}}]));
   const offPage=await req('/api/public/editor/save',{method:'POST',headers:{'x-esign-session':rotateToken,origin:'https://esign.example.com'},body:offPageForm});
   assert.deepEqual([offPage.status,await offPage.json()],[422,{error:'invalid_pdf_or_fields',reason:'field_off_page',fields:['field-2']}],'a field past its page\'s edge cannot be saved');
+  // A field where the signature can extend (to its right, on its line) is refused, as signing a long name in it would be.
+  const reachForm=new FormData();reachForm.set('file',new File([bytes],'synthetic.pdf'));reachForm.set('roles','["Partner","Seller"]');reachForm.set('fields',JSON.stringify([field,{...field,id:'field-2',type:'Date signed',role:'Seller',rect:{...field.rect,x:.5}}]));
+  const reach=await req('/api/public/editor/save',{method:'POST',headers:{'x-esign-session':rotateToken,origin:'https://esign.example.com'},body:reachForm});
+  assert.deepEqual([reach.status,await reach.json()],[422,{error:'invalid_pdf_or_fields',reason:'signature_runs_into_field',fields:['field-1','field-2']}],'a field to the right of a signature, on its line, cannot be saved');
   // Refused for the page's rotation, with the role's Signature placed: the save is otherwise valid.
   const rotateForm=new FormData();rotateForm.set('file',new File([await rotated.save()],'rotated.pdf'));rotateForm.set('roles','["Partner"]');rotateForm.set('fields',JSON.stringify([field]));
   const warn=console.warn;console.warn=()=>{};let rotatedSave:Response;try{rotatedSave=await req('/api/public/editor/save',{method:'POST',headers:{'x-esign-session':rotateToken,origin:'https://esign.example.com'},body:rotateForm});}finally{console.warn=warn;}

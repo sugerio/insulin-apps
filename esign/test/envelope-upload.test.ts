@@ -11,7 +11,8 @@ import { blobStore, MIGRATIONS_DIR, splitSql } from './helpers/platform.ts';
 import app from './helpers/gateway.ts';
 
 const KEY = 'local-test-key-' + 'f'.repeat(32), HOST = 'https://host.example.com', ORIGIN = 'http://localhost';
-const signature = (id: string, role: string, x: number, required = true) => ({ id, type: 'Signature', role, page: 1, required, rect: { x, y: 0.2, width: 0.25, height: 0.06 } });
+// Each on its own line (y follows x): a signature extends to the right of its box, and no field may be there.
+const signature = (id: string, role: string, x: number, required = true) => ({ id, type: 'Signature', role, page: 1, required, rect: { x, y: x, width: 0.25, height: 0.06 } });
 const RECIPIENTS = [{ role: 'partner', name: 'Pat Partner', email: 'pat@partner.example' }, { role: 'seller', name: 'Sam Seller', email: 'sam@seller.example' }];
 
 async function setup() {

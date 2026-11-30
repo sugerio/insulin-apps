@@ -79,7 +79,7 @@ Choose **Close the editor** to leave without saving.
 
 | Field | What the signer gives | How it is drawn |
 | --- | --- | --- |
-| **Signature** | Their full name, typed | A handwriting-style image of the typed name, 30 points high. It may extend to the right of its box, so leave clear space there, but not off the page or over another field. |
+| **Signature** | Their full name, typed | A handwriting-style image of the typed name, 30 points high. It may extend to the right of its box, up to the page's edge, but not off the page or over another field: the arrow at the box's top right marks it (point at it to read why). |
 | **Title** | Their title, typed | Text that must fit inside the box. |
 | **Date signed** | Nothing | The date they sign (UTC), filled in by Esign. It must fit inside the box. |
 
@@ -87,8 +87,12 @@ Rules the editor and the server check:
 
 - every role has at least one required Signature field, and only these three field types are used;
 - at most 20 fields per template can be signed, and fields don't overlap;
-- each field is at least 20 by 10 points and stays on its page (a save refused for an overlap or a field off its page
-  names the fields and their page, and the editor selects the first);
+- each field is at least 20 by 10 points and stays on its page;
+- no field is to the right of a Signature box on its line (within the 30 points a signature is high, up to the page's
+  edge), where a long name would run into it, and a Signature box is at least 30 points high, so any name that fits on
+  the page can be signed;
+- a save refused for an overlap, a field off its page or a field in a signature's way names the fields and their page,
+  and the editor selects the first;
 - the PDF has no form fields or annotations, and its pages are upright and uncropped. Esign makes it so when the PDF is
   uploaded (below). A template uploaded before Esign did, or one uploaded through the API that Esign couldn't prepare
   (it is kept as uploaded), can break these rules: it can still be signed on a signature page, but an envelope sent

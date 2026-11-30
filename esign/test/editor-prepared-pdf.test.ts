@@ -15,7 +15,7 @@ import app from './helpers/gateway.ts';
 const KEY = 'local-test-key-' + 'd'.repeat(32), SELF = 'https://esign.example.com', HOST = 'https://host.example.com', OTHER = 'https://other.example.com';
 const CHANGES = { formFields: 1, annotations: 1, links: 0, pages: 1 };
 const sha256 = async (bytes: Uint8Array) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', Uint8Array.from(bytes))), (n) => n.toString(16).padStart(2, '0')).join('');
-const signature = (id: string, role: string, page: number, x = 0.1) => ({ id, type: 'Signature', role, page, required: true, rect: { x, y: 0.2, width: 0.25, height: 0.08 } });
+const signature = (id: string, role: string, page: number, x = 0.1) => ({ id, type: 'Signature', role, page, required: true, rect: { x, y: 0.2, width: 0.25, height: 0.1 } });
 
 async function setup() {
   const mf = new Miniflare({ modules: true, script: 'export default {fetch(){return new Response("ok")}}', d1Databases: ['DB'] });

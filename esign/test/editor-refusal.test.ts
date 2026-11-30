@@ -40,6 +40,13 @@ test('a refused placement says which fields, as the editor labels them, and on w
   const offPage = refusal({ error: 'invalid_pdf_or_fields', reason: 'field_off_page', fields: ['name'] }, fields);
   assert.equal(offPage.message, 'Partner legal name (pre-filled) doesn\'t fit on page 1: move it onto the page and save again.');
   assert.deepEqual(offPage.fields, ['name']);
+  // A field where the signature can extend, to its right: what to move, and why.
+  const reach = refusal({ error: 'invalid_pdf_or_fields', reason: 'signature_runs_into_field', fields: ['sig', 'date'] }, fields);
+  assert.equal(reach.message, 'Seller — Date signed is to the right of Partner — Signature on page 2, where a long signature would run into it: move one of them up or down, off that line, and save again.');
+  assert.deepEqual(reach.fields, ['sig', 'date']);
+  const short = refusal({ error: 'invalid_pdf_or_fields', reason: 'signature_too_short', fields: ['sig'] }, fields);
+  assert.equal(short.message, 'Partner — Signature on page 2 is too short for a signature: remove it, add a Signature field again, and save again.');
+  assert.deepEqual(short.fields, ['sig']);
   // Ids the editor doesn't have, or none: the general words, and no field to show.
   const unknown = refusal({ error: 'invalid_pdf_or_fields', reason: 'fields_overlap', fields: ['gone', 'date'] }, fields);
   assert.match(unknown.message, /^Some fields overlap/);

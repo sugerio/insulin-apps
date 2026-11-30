@@ -299,7 +299,7 @@ as unsealed database values; the sealed source is the stored PDF.
 
 | Field | What is drawn |
 | --- | --- |
-| Signature | The typed text (Latin letters and single spaces, 1–64 characters) rendered on the server from a bundled Caveat bitmap atlas (`caveat-bitmap-v2`), 30 points high. It may extend to the right of its box but not off the page or over another field. Typed text is not the authenticated recipient name |
+| Signature | The typed text (Latin letters and single spaces, 1–64 characters) rendered on the server from a bundled Caveat bitmap atlas (`caveat-bitmap-v2`), 30 points high. It may extend to the right of its box but not off the page or over another field; saving a template refuses a field where it may extend (above). Typed text is not the authenticated recipient name |
 | Title | The title the signer gave on Review (printable ASCII, at most 128 characters), 18-point text that must fit its box |
 | Date signed | The server's UTC date when the signature is accepted, 18-point text that must fit its box |
 
@@ -691,7 +691,12 @@ Saved fields use coordinates normalized to the displayed page's top-left. A file
 is prepared as Uploaded PDFs says before its fields are checked. A save allows at most 20
 roles and 200 fields, refuses rotated pages and overlapping fields (`422 invalid_pdf_or_fields`, with
 `reason: "fields_overlap"` or `"field_off_page"` and `fields`, the ids of the two that overlap or of the one off its
-page, for the editor to name and select), and requires exactly one
+page, for the editor to name and select). It also refuses what signing could refuse a signature for
+(`field-render.ts` `assertSignatureRoom`, the same geometry as `assertSignatureGeometrySafe`): another signing field
+where a signature may be drawn, from its box's left edge to the page's right edge (or as far as the widest 64-letter
+signature reaches), 30 points high from its top (`"signature_runs_into_field"`, the Signature's id then the other's),
+and a Signature box under 30 points high (`"signature_too_short"`). Pre-filled fields are not checked: signing doesn't
+check them. Templates saved before are not checked again. It requires exactly one
 Signature field per role and no field types other than Signature, Date signed and Title.
 
 A code is a bearer credential and can be redeemed outside a browser; CSP constrains browsers only.

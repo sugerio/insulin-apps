@@ -37,11 +37,13 @@ export function parsePrefillCatalog(value:unknown):PrefillCatalogEntry[]|null|'i
   }
   return out;
 }
-/** A field placed where it can't be: two that overlap, or one past its page's edge. `fields` are their ids, as the
- * editor gave them, so that it can say which (editor-routes.ts). */
+/** A field placed where it can't be: two that overlap, one past its page's edge, or one where a signature may be drawn
+ * or too short for one (field-render.ts assertSignatureRoom). `fields` are their ids, as the editor gave them, so that
+ * it can say which (editor-routes.ts). */
+export type FieldPlacementReason='fields_overlap'|'field_off_page'|'signature_runs_into_field'|'signature_too_short';
 export class FieldPlacementError extends Error {
-  readonly reason:'fields_overlap'|'field_off_page';readonly fields:string[];
-  constructor(message:string,reason:'fields_overlap'|'field_off_page',fields:string[]){super(message);this.reason=reason;this.fields=fields;}
+  readonly reason:FieldPlacementReason;readonly fields:string[];
+  constructor(message:string,reason:FieldPlacementReason,fields:string[]){super(message);this.reason=reason;this.fields=fields;}
 }
 /** Normalized coordinates use the displayed page's top-left as origin. */
 export function validateTemplateFields(value:unknown,roles:string[],pageCount:number):TemplateField[] {

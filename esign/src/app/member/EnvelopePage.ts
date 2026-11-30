@@ -12,6 +12,7 @@ import { Label } from '../components/ui/label.ts'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table.ts'
 import { Textarea } from '../components/ui/textarea.ts'
 import { AUDIT_LABELS, CompletionCertificate } from '../ui/CompletionCertificate.ts'
+import { changedPerson } from '../lib/recipient-history.ts'
 import { allows, api, apiJson, canManage, dateTime, describeError, ownerName, saveSignedPdf, taskLabel, type AuditEvent, type Envelope, type Me, type Task } from './api.ts'
 import { Notice, PageHeader, StatusBadge } from './parts.ts'
 import { Link, navigate } from './router.ts'
@@ -22,6 +23,11 @@ import { TagsField } from './TagsField.ts'
 const h = React.createElement
 type Certificate = Parameters<typeof CompletionCertificate>[0]['certificate']
 const POLL_MS = 3000
+/** For a change of signer, who replaced the signer the row names. */
+const replacedBy = (event: AuditEvent): string | null => {
+  const to = event.type === 'RECIPIENT_CHANGED' ? changedPerson(event.detail?.to) : null
+  return to ? `Replaced by ${to.name} (${to.email})` : null
+}
 const OPEN = new Set(['IN_PROGRESS', 'FINALIZING'])
 
 export function EnvelopePage({ me, id }: { me: Me; id: string }) {
@@ -160,7 +166,7 @@ export function EnvelopePage({ me, id }: { me: Me; id: string }) {
           h(TableHeader, null, h(TableRow, null, h(TableHead, null, 'Time'), h(TableHead, null, 'Event'), h(TableHead, null, 'Signer'), h(TableHead, null, 'IP address'))),
           h(TableBody, null, ...audit.map((event, i) => h(TableRow, { key: i },
             h(TableCell, { className: 'text-muted-foreground' }, dateTime(event.at)),
-            h(TableCell, { className: 'whitespace-normal' }, AUDIT_LABELS[event.type] ?? event.type, typeof event.detail?.reason === 'string' ? h('div', { className: 'text-xs text-muted-foreground' }, `Reason: ${event.detail.reason}`) : null),
+            h(TableCell, { className: 'whitespace-normal' }, AUDIT_LABELS[event.type] ?? event.type, replacedBy(event) ? h('div', { className: 'text-xs text-muted-foreground' }, replacedBy(event)) : null, typeof event.detail?.reason === 'string' ? h('div', { className: 'text-xs text-muted-foreground' }, `Reason: ${event.detail.reason}`) : null),
             h(TableCell, null, event.recipient?.name ?? ''),
             h(TableCell, { className: 'font-mono text-xs' }, event.ip ?? ''))))))),
     // The certificate over the page, as it is in the signed PDF; its own card's frame is the dialog's.

@@ -1,5 +1,5 @@
 // Template drafts on the Templates page (member/TemplatesPage.ts): the field editor's Save draft and Save, a draft's
-// badge and Edit in the list where a ready template has Use, and the Status filter. In-process, against stubbed API
+// badge and Edit fields in the list where a ready template has Use, and the Status filter. In-process, against stubbed API
 // answers; synthetic data.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -80,7 +80,7 @@ test('a failed save the editor showed itself is not said again on the page; one 
   } finally { await app.unmount(); }
 });
 
-test('the list: a draft has a Draft badge and Edit, which opens its fields with Save draft and Save; a ready one has Use; Status filters', async () => {
+test('the list: a draft has a Draft badge and Edit fields, which opens its fields with Save draft and Save; a ready one has Use; Status filters', async () => {
   const DRAFT = row('draft', '33333333-3333-4333-8333-333333333333', 'NDA draft'), READY = row('active');
   const app = await renderMember('/templates', (c) => {
     if (c.path === '/api/me') return json(EDITOR);
@@ -93,19 +93,23 @@ test('the list: a draft has a Draft badge and Edit, which opens its fields with 
   try {
     assert.ok(app.calls.some((c) => c.path.startsWith('/api/templates?status=all&')), 'the page lists drafts too');
     assert.match(visibleText(rowOf('NDA draft').children), /Draft/);
-    assert.ok(actions('NDA draft').includes('Edit') && !actions('NDA draft').includes('Use'));
+    assert.ok(actions('NDA draft').includes('Edit fields') && !actions('NDA draft').includes('Edit') && !actions('NDA draft').includes('Use'), 'the button says what it opens');
     assert.ok(actions('Reseller agreement').includes('Use') && !visibleText(rowOf('Reseller agreement').children).includes('Draft'));
-    // Edit opens the draft's fields, replacing it, with Save draft and Save.
-    await app.click(rowOf('NDA draft').findAll((n: any) => n.type === 'button' && visibleText(n.children).trim() === 'Edit')[0], 'Edit');
+    // Edit fields opens the draft's fields, replacing it, with Save draft and Save.
+    await app.click(rowOf('NDA draft').findAll((n: any) => n.type === 'button' && visibleText(n.children).trim() === 'Edit fields')[0], 'Edit fields');
+    assert.equal(app.renderer.root.findAll((n: any) => n.props?.role === 'tab' && n.props['aria-selected'] === true).map((n: any) => visibleText(n.children).trim()).join(), 'Fields');
     const session = app.calls.find((c) => c.path === '/api/template-editing-sessions')!;
     assert.deepEqual(JSON.parse(String(session.body)), { allowedParentOrigin: ORIGIN, sourceTemplateId: DRAFT.id, replace: true });
     assert.ok(app.button('Save draft') && app.button('Save'));
     assert.match(app.text(), /A draft: Save draft keeps your changes/);
     await app.click(app.button('Cancel'), 'Cancel');
-    // A ready template's fields: Save only, a new version.
+    // A ready template's fields, from its menu's Edit fields, as the draft's button opens them: Save only, a new version.
     await app.click(app.byLabel('More for Reseller agreement'), 'menu');
-    await app.click(app.renderer.root.findAll((n: any) => n.props?.role === 'menuitem' && visibleText(n.children).trim() === 'Edit')[0], 'Edit');
-    await app.click(app.renderer.root.findAll((n: any) => n.props?.role === 'tab' && visibleText(n.children).trim() === 'Fields')[0], 'Fields');
+    const items = app.renderer.root.findAll((n: any) => n.props?.role === 'menuitem').map((n: any) => visibleText(n.children).trim());
+    assert.ok(items.includes('Edit details') && items.includes('Edit fields') && !items.includes('Edit'), items.join());
+    await app.click(app.renderer.root.findAll((n: any) => n.props?.role === 'menuitem' && visibleText(n.children).trim() === 'Edit fields')[0], 'Edit fields');
+    assert.equal(app.renderer.root.findAll((n: any) => n.props?.role === 'tab' && n.props['aria-selected'] === true).map((n: any) => visibleText(n.children).trim()).join(), 'Fields');
+    assert.deepEqual(JSON.parse(String(app.calls.filter((c) => c.path === '/api/template-editing-sessions').at(-1)!.body)), { allowedParentOrigin: ORIGIN, sourceTemplateId: READY.id, replace: true });
     assert.equal(app.button('Save draft'), undefined);
     assert.ok(app.button('Save'));
     await app.click(app.button('Cancel'), 'Cancel');

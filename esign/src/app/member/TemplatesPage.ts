@@ -1,8 +1,9 @@
 // Templates: a list of the PDFs envelopes are sent from that the member owns or that are shared with them, each with its
 // signer roles, its owner, whether it is shared with them (and as what), the member's own tags and, when someone placed
-// them, its fields. A row sends, and its ⋯ menu opens, in a dialog over the list: Edit (its name and default signers, or
-// its fields, saved as a new version that takes its place), Tags (the member's own), Share, and Delete, each for the
-// roles in it that may (server/esign/ownership.ts). New template opens in a dialog too.
+// them, its fields. A row sends, and its ⋯ menu opens, in a dialog over the list: Edit details (its name and default
+// signers), Edit fields (its fields, saved as a new version that takes its place), Tags (the member's own), Share, and
+// Delete, each for the roles in it that may (server/esign/ownership.ts). A draft's row has Edit fields in place of Use.
+// Both Edit items open the same dialog, on its Details or its Fields tab. New template opens in a dialog too.
 // Those who manage upload a PDF and place its fields in the embedded editor (a template signed on an appended signature
 // page is the API's alone), which this page hosts exactly as a host product would: a session for this origin, the source staged, then the
 // editor's own save, confirmed against the server.
@@ -207,7 +208,7 @@ export function TemplatesPage({ me }: { me: Me }) {
     return () => window.removeEventListener('message', listen)
   }, [editor])
 
-  /** Opens a row's dialog; Edit starts on its Details, from the template as it is. */
+  /** Opens a row's dialog; Edit details and Edit fields open it on that tab, from the template as it is (Fields with the editor). */
   function open(next: Open) {
     setMessage({ text: '', error: false })
     setEditor(null)
@@ -216,6 +217,7 @@ export function TemplatesPage({ me }: { me: Me }) {
       setDraft({ name: t?.name ?? '', people: (t?.roles ?? []).map((role) => ({ name: t?.defaultSigners?.[role]?.name ?? '', email: t?.defaultSigners?.[role]?.email ?? '' })) })
     }
     setOpened(next)
+    if (next.kind === 'edit' && next.tab === 'fields') openEditor({ templateId: next.id })
   }
   function close() { if (!editor?.requestId) { setEditor(null); setOpened(null) } }
   /** Edit's tabs: Fields opens the editor on a new version; Details closes it. */
@@ -250,7 +252,9 @@ export function TemplatesPage({ me }: { me: Me }) {
   function menu(t: TemplateSummary): MenuItem[] {
     const items: (MenuItem | false)[] = [
       { label: 'View', icon: Eye, onSelect: () => navigate(`/templates/${t.id}`) },
-      manage && allows(t.myRole, 'editor') && { label: 'Edit', icon: Pencil, onSelect: () => open({ kind: 'edit', id: t.id, tab: 'details' }) },
+      // Named for what each opens: the same dialog, on its Details or its Fields tab.
+      manage && allows(t.myRole, 'editor') && { label: 'Edit details', icon: Pencil, onSelect: () => open({ kind: 'edit', id: t.id, tab: 'details' }) },
+      manage && allows(t.myRole, 'editor') && { label: 'Edit fields', icon: SquarePen, onSelect: () => open({ kind: 'edit', id: t.id, tab: 'fields' }) },
       { label: 'Tags', icon: Tag, onSelect: () => open({ kind: 'tags', id: t.id }) },
       manage && allows(t.myRole, 'admin') && { label: 'Share', icon: Users, onSelect: () => open({ kind: 'share', id: t.id }) },
       manage && allows(t.myRole, 'admin') && { label: 'Delete', icon: Trash2, destructive: true, onSelect: () => open({ kind: 'delete', id: t.id }) },
@@ -387,8 +391,8 @@ export function TemplatesPage({ me }: { me: Me }) {
               h(TableCell, null, t.myRole && t.myRole !== 'owner' ? h(Badge, { variant: 'secondary' }, `Shared with you · ${ROLE_NAMES[t.myRole]}`) : null),
               h(TableCell, { className: 'text-muted-foreground' }, dateTime(t.createdAt)),
               h(TableCell, { className: 'pr-6 text-right' }, h('div', { className: 'flex items-center justify-end gap-2' },
-                // Ready: Use it to send an envelope. A draft: finish its fields first.
-                manage && t.status === 'draft' ? (allows(t.myRole, 'editor') ? h(Button, { size: 'sm', variant: 'outline', disabled: !!editor, onClick: () => { open({ kind: 'edit', id: t.id, tab: 'fields' }); openEditor({ templateId: t.id }) } }, h(Pencil, { 'aria-hidden': true }), 'Edit') : null)
+                // Ready: Use it to send an envelope. A draft: finish its fields first (as its menu's Edit fields).
+                manage && t.status === 'draft' ? (allows(t.myRole, 'editor') ? h(Button, { size: 'sm', variant: 'outline', disabled: !!editor, onClick: () => open({ kind: 'edit', id: t.id, tab: 'fields' }) }, h(SquarePen, { 'aria-hidden': true }), 'Edit fields') : null)
                   : manage ? h(Link, { to: `/envelopes/new?template=${encodeURIComponent(t.id)}`, className: buttonVariants({ size: 'sm', variant: 'outline' }) }, h(Send, { 'aria-hidden': true }), 'Use') : null,
                 h(DropdownMenu, { label: `More for ${t.name ?? t.id}`, items: menu(t), trigger: (props) => h(Button, { ...props, variant: 'ghost', size: 'icon-sm', disabled: !!editor }, h(Ellipsis, { 'aria-hidden': true })) }))))))))),
     h(Pager, { id: 'template', page: pager.page, pageSize, hasNext: pager.next !== undefined, busy: templates === null, onPageSize: setPageSize, onTurn: turn }),

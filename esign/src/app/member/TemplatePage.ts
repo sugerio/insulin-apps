@@ -96,7 +96,7 @@ export function TemplatePage({ me, id }: { me: Me; id: string }) {
         h('span', { className: 'font-mono text-xs' }, template.id)),
       actions: canManage(me) && !archived && !draft ? h(Link, { to: `/envelopes/new?template=${encodeURIComponent(template.id)}`, className: buttonVariants({ variant: 'default' }) }, h(Send, { 'aria-hidden': true }), 'Use') : null,
     }),
-    draft && !archived ? h(Notice, { message: 'A draft: it can\'t be used to send envelopes until its owner or an editor saves it as ready in the field editor (Edit in the Templates list).' }) : null,
+    draft && !archived ? h(Notice, { message: 'A draft: it can\'t be used to send envelopes until its owner or an editor saves it as ready in the field editor (Edit fields in the Templates list).' }) : null,
     archived ? h(Notice, { message: `Archived ${dateTime(template.archivedAt)}: deleted, or replaced by a new version. It is no longer listed and starts no envelope; envelopes sent from it are signed as before.` }) : null,
     h(Card, { 'aria-label': 'Details' },
       h(CardHeader, null, h(CardTitle, null, h('h2', null, 'Details')), h(CardDescription, null, 'Read only. Its owner and editors change it from the Templates list.')),

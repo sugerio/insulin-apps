@@ -148,7 +148,9 @@
 /* The actions of each step, at the bottom: secondary on the left, Cancel/Back and the main action on the right. */
 .esign-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0 16px; border-top: 1px solid var(--border); }
 .esign-actions-start, .esign-actions-end { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.esign-actions-end { flex: none; }
+.esign-actions-end { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; }
+/* Beside Sign document while required fields are left: how many and on which pages, then Next required field. */
+.esign-sign-reason { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; font-size: .8125rem; color: var(--muted-foreground); }
 .esign-status { font-size: .8125rem; color: var(--muted-foreground); }
 .esign-finished { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--muted-foreground); }
 /* Decline, the disclosure and the help open over the page. */

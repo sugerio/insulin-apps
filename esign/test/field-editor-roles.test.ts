@@ -82,3 +82,12 @@ test('pre-filled fields a host fills in: only those are offered, to drag on, wit
  assert.doesNotMatch(html,/Add pre-filled field/);
  assert.match(html,/Drag onto the page/);
 });
+
+test('a selected pre-filled field says what its section changes: its label, name, default and Required, wherever it is placed', async()=>{
+ const {selectedPrefillHint}=await import('../src/app/ui/FieldEditor.ts');
+ const own=selectedPrefillHint({page:1,name:'partner.legalName'},false);
+ assert.equal(own,'Edits this pre-filled field (page 1) wherever partner.legalName is placed: its label, shown to the sender; its name, by which the sender or the API gives its value; its default, used when no value is given; and whether it is required.');
+ const host=selectedPrefillHint({page:3,name:'partner.name'},true);
+ assert.match(host,/^Edits this pre-filled field \(page 3\) wherever partner\.name is placed: its default, used when no value is given, and whether it is required\./);
+ assert.match(host,/Its label and name come from the host\./,'the two it can\'t change say why');
+});

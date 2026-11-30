@@ -68,8 +68,8 @@ The editor shows the PDF's pages on the left and the tools on the right.
 6. Choose **Save**. The page says "Saved: the template is ready to use." and the template has **Use** in the list.
 
 Not finished? Choose **Save draft** instead: the template is saved as it is, even without a Signature field for every
-role, and the editor stays open. A draft shows **Draft** in the list and can't be used to send envelopes: its **Edit**
-opens its fields again, where **Save draft** saves it again and **Save** makes it ready, once every rule below holds.
+role, and the editor stays open. A draft shows **Draft** in the list and can't be used to send envelopes: its **Edit
+fields** opens its fields again, where **Save draft** saves it again and **Save** makes it ready, once every rule below holds.
 Until then it changes in place; once ready, editing its fields makes a new version, as for any template in use (only
 **Save**). **Status** above the list shows drafts or ready templates only.
 
@@ -130,8 +130,10 @@ signers see it, sign it and the seal covers it, and can't change it.
 In the editor, under **Pre-filled fields**, give it a **Label** (what people read, such as "Partner legal name") and a
 **Name** (what a host product gives the value by, such as `partner.legalName`, made from the label until you type one),
 then **Add pre-filled field** and drag it where it goes. To show the same value in another place, drag its entry from the
-list again. Select one to change its label, name, **Default value** or whether it is **Required**: the change applies
-wherever it is placed. Values are plain English letters, digits and punctuation, at most 128 characters; a value too
+list again. Select one and **Selected field** says what it changes: its label (shown to the sender), its name (by which
+the sender or the API gives its value), its **Default value** (used when no value is given) and whether it is
+**Required**, wherever it is placed. In a host product that names the pre-filled fields, the label and name are the
+host's, and only the default and **Required** change. Values are plain English letters, digits and punctuation, at most 128 characters; a value too
 wide for its box is refused rather than cut, so make the box as wide as the longest value. A template has at most 30
 pre-filled fields, placed at most 60 times. A document uploaded with its envelope (**Upload and send**) has none.
 
@@ -150,15 +152,16 @@ A default signer's name must be one the signature can draw, as for any signer.
 
 ## Edit, tag, share or delete a template
 
-Each template's row has **Use** (send an envelope from it), or **Edit** for a draft, and a **⋯** menu:
+Each template's row has **Use** (send an envelope from it), or **Edit fields** for a draft, and a **⋯** menu:
 
 - **View** (anyone who sees it), or a click on its name: its page, read only. **Details** shows its name, id, owner,
   your role in it, when it was uploaded, its signer roles in signing order with their default signers and fields, your
   tags and its metadata; below, **Document** shows its PDF as stored (prepared for signing when it was uploaded), with the box of each placed field, in its role's
   colour and named by role and type (dashed when optional). Those who manage find **Use** there too.
-- **Edit** (its editors, admins and owner): on **Details**, its **Name** and its default signers; on **Fields**, the field
-  editor. Saving the fields makes a new version of the template, which takes its place in the list with the same name,
-  owner, people and tags.
+- **Edit details** and **Edit fields** (its editors, admins and owner) open the same dialog, on its **Details** or its
+  **Fields** tab: **Details** has its **Name** and its default signers; **Fields** has the field editor. Saving the
+  fields makes a new version of the template, which takes its place in the list with the same name, owner, people and
+  tags. A draft's **Edit fields** in its row is the same as its menu's.
 - **Tags**: your own tags on it.
 - **Share** (its admins and owner): see below.
 - **Delete** (its admins and owner): it no longer appears in Esign. You are asked first.

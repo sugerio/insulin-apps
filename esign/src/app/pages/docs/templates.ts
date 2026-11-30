@@ -61,7 +61,7 @@ export const templates: DocTopic = {
           'Choose a role in the editor.',
           'Drag a field from the toolbar onto a page, or choose its button to add it on the page you are looking at, selected for the arrow keys. Move a placed field by dragging it, or select it and use the arrow keys. Remove it with ×.',
           ['Fields are required. To let the signer leave one empty, select it and clear ', b('Required'), ' under ', b('Selected field'), '.'],
-          ['Repeat for every role, then choose ', b('Save'), ': the template is ready to use. Or choose ', b('Save draft'), ' to finish it later: a draft can\'t be used to send until it is saved as ready, and its ', b('Edit'), ' opens its fields again.'],
+          ['Repeat for every role, then choose ', b('Save'), ': the template is ready to use. Or choose ', b('Save draft'), ' to finish it later: a draft can\'t be used to send until it is saved as ready, and its ', b('Edit fields'), ' opens its fields again.'],
         ),
         h(DocTable, {
           label: 'Field types',
@@ -73,14 +73,14 @@ export const templates: DocTopic = {
           ],
         }),
         p('The signer signs each field by selecting it, and can\'t finish until every required one is signed. The editor won\'t save until every role has a required Signature field, and it saves at most 20 fields. Fields can\'t overlap or run off their page, and no field can be to the right of a Signature on its line, where a long name would run into it: a save refused for that names the fields and their page, and selects the first, to move it.'),
-        p(b('Pre-filled fields'), ' are filled in when an envelope is sent, before anyone signs, such as the partner\'s legal name. Nobody signs them: whoever sends gives each value by its name, or its default is used, and it is drawn on the document signers see. In the editor, give one a ', b('Label'), ' and a ', b('Name'), ' (such as partner.legalName), choose ', b('Add pre-filled field'), ' and drag it into place; drag its entry again to show it somewhere else too. Select it to change its label, name, default or whether it is required, wherever it is placed. Values are plain English letters, digits and punctuation, at most 128 characters, and must fit their box.'),
+        p(b('Pre-filled fields'), ' are filled in when an envelope is sent, before anyone signs, such as the partner\'s legal name. Nobody signs them: whoever sends gives each value by its name, or its default is used, and it is drawn on the document signers see. In the editor, give one a ', b('Label'), ' and a ', b('Name'), ' (such as partner.legalName), choose ', b('Add pre-filled field'), ' and drag it into place; drag its entry again to show it somewhere else too. Select it, and ', b('Selected field'), ' says what it changes there: its label (shown to the sender), its name (by which the sender or the API gives its value), its default (used when no value is given) and whether it is required, wherever it is placed. Values are plain English letters, digits and punctuation, at most 128 characters, and must fit their box.'),
       ],
     },
     {
       id: 'templates-dont-change',
       title: 'Editing, and what envelopes keep',
       body: [
-        p('A template\'s row has ', b('Use'), ' (or ', b('Edit'), ', for a draft) and a ⋯ menu: ', b('View'), ' (or a click on its name: its page, read only, with its details and, below them, its PDF with the box of each placed field, in its role\'s colour), ', b('Edit'), ' (its name and default signers on Details, the field editor on Fields), ', b('Tags'), ', ', b('Share'), ' and ', b('Delete'), ', each for the roles in it that may. The Access column says when a template is shared with you, and as what.'),
+        p('A template\'s row has ', b('Use'), ' (or ', b('Edit fields'), ', for a draft) and a ⋯ menu: ', b('View'), ' (or a click on its name: its page, read only, with its details and, below them, its PDF with the box of each placed field, in its role\'s colour), ', b('Edit details'), ' (its name and default signers) and ', b('Edit fields'), ' (the field editor), the same dialog on its Details or its Fields tab, ', b('Tags'), ', ', b('Share'), ' and ', b('Delete'), ', each for the roles in it that may. The Access column says when a template is shared with you, and as what.'),
         p('A template\'s PDF and fields never change: saving its fields makes a new version, which takes its place with the same name, owner, people and tags, while the earlier one is archived, like a deleted one: no longer listed in Esign, but kept for the envelopes sent from it and for a system that sends with its id. An envelope always keeps the exact PDF and fields it was sent with, so what a signer signs is what was sent, even after its template is edited or deleted.'),
       ],
     },

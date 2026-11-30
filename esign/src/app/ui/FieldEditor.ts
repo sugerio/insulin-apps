@@ -21,6 +21,13 @@ const MAX_FIELDS=20;
 const defaultRoles=['First signer','Second signer'];
 /** What a Signature field's arrow says: the space a signature can take, which a save refuses another field in
  * (server/esign/field-render.ts assertSignatureRoom). */
+/** What a selected pre-filled field's section changes, wherever the field is placed. `fromHost`: the host's catalog names
+ * it, so its label and name are the host's and can't be changed here. */
+export function selectedPrefillHint(field:{page:number;name?:string},fromHost:boolean):string{
+  const where=`Edits this pre-filled field (page ${field.page}) wherever ${field.name} is placed:`;
+  return fromHost?`${where} its default, used when no value is given, and whether it is required. Its label and name come from the host.`
+    :`${where} its label, shown to the sender; its name, by which the sender or the API gives its value; its default, used when no value is given; and whether it is required.`;
+}
 export const SIGNATURE_REACH='A signature can extend to the right of its box, up to the page\'s edge: keep other fields off this line.';
 
 /** `shown`: the editor shows the message itself, so a host may leave it out (EditorPage.ts posts it to the host). */
@@ -119,9 +126,9 @@ export const FieldEditor=React.forwardRef<EditorHandle,EditorProps>(function Fie
           h('label',{className:'flex flex-col gap-1 text-sm font-medium'},'Label',h(Input,{id:'prefill-label',value:newLabel,maxLength:80,disabled:locked,placeholder:'Partner legal name',onChange:(e:React.ChangeEvent<HTMLInputElement>)=>{setNewLabel(e.target.value);if(!nameTyped)setNewName(prefillNameOf(e.target.value));}})),
           h('label',{className:'flex flex-col gap-1 text-sm font-medium'},'Name',h(Input,{id:'prefill-name',value:newName,maxLength:64,disabled:locked,placeholder:'partner.legalName',onChange:(e:React.ChangeEvent<HTMLInputElement>)=>{setNewName(e.target.value);setNameTyped(true);}})),
           h(Button,{variant:'outline',disabled:locked||!ready,onClick:addPrefill},'Add pre-filled field'))),
-      selectedField&&h('section',{'aria-label':'Selected field',className:'esign-selected-field'},h('h2',null,'Selected field'),
+      selectedField&&h('section',{'aria-label':'Selected field','aria-describedby':selectedField.type===PREFILL?'selected-prefill-hint':undefined,className:'esign-selected-field'},h('h2',null,'Selected field'),
         selectedField.type===PREFILL?h('div',{className:'flex flex-col gap-3'},
-          h('p',{className:'text-sm text-muted-foreground'},`Pre-filled, page ${selectedField.page}. Changes apply wherever ${selectedField.name} is placed.`),
+          h('p',{id:'selected-prefill-hint',className:'text-sm text-muted-foreground'},selectedPrefillHint(selectedField,!!prefillCatalog)),
           h('label',{className:'flex flex-col gap-1 text-sm font-medium'},'Label',h(Input,{id:'selected-prefill-label',value:selectedField.label??'',maxLength:80,disabled:locked||!!prefillCatalog,onChange:(e:React.ChangeEvent<HTMLInputElement>)=>changePrefill(selectedField.name!,{label:e.target.value})})),
           h('label',{className:'flex flex-col gap-1 text-sm font-medium'},'Name',h(Input,{id:'selected-prefill-name',value:selectedField.name??'',maxLength:64,disabled:locked||!!prefillCatalog,onChange:(e:React.ChangeEvent<HTMLInputElement>)=>{const name=e.target.value;if(definitions.some(d=>d.name===name&&name!==selectedField.name)){setError(`There is a pre-filled field named ${name} already.`);return;}changePrefill(selectedField.name!,{name});}})),
           h('label',{className:'flex flex-col gap-1 text-sm font-medium'},'Default value (optional)',h(Input,{id:'selected-prefill-default',value:selectedField.default??'',maxLength:128,disabled:locked,onChange:(e:React.ChangeEvent<HTMLInputElement>)=>changePrefill(selectedField.name!,{default:e.target.value})})),

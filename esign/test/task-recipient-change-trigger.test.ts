@@ -71,3 +71,19 @@ test('a signed task, or one in an envelope no longer out for signature, keeps it
     assert.equal(await h.email('b'), 'bob@example.test');
   } finally { await h.mf.dispose(); }
 });
+
+test('only the task\'s latest event allows a change, and a signature, even before the task is marked signed, forbids it', async () => {
+  const h = await database();
+  try {
+    await h.db.batch([h.changed('a', 'ana@example.test', 'lee@example.test'), h.db.prepare("UPDATE tasks SET recipient_email='lee@example.test' WHERE id='a'")]);
+    await h.db.batch([h.changed('a', 'lee@example.test', 'ana@example.test'), h.db.prepare("UPDATE tasks SET recipient_email='ana@example.test' WHERE id='a'")]);
+    await assert.rejects(() => h.db.prepare("UPDATE tasks SET recipient_email='lee@example.test' WHERE id='a'").run(), 'an older event is not replayed');
+    await h.changed('a', 'ana@example.test', 'kim@example.test').run();
+    await h.db.prepare("INSERT INTO audit_events (envelope_id,task_id,type,occurred_at) VALUES ('env','a','PAGES_VIEWED',3)").run();
+    await assert.rejects(() => h.db.prepare("UPDATE tasks SET recipient_email='kim@example.test' WHERE id='a'").run(), 'another event of the task came after it');
+    // A signature row exists while the task is still ACTIVE: the commit marks it SIGNED only after inserting it.
+    await h.db.prepare("INSERT INTO signatures (id,envelope_id,task_id,sequence,status,input_artifact_id,input_sha256,previous_hash,event_hash,facts_json,render_json) VALUES ('s','env','b',1,'PENDING','d0','x',NULL,'h','{}','{}')").run();
+    await assert.rejects(() => h.db.batch([h.changed('b', 'bob@example.test', 'lee@example.test'), h.db.prepare("UPDATE tasks SET recipient_email='lee@example.test' WHERE id='b'")]));
+    assert.deepEqual([await h.email('a'), await h.email('b')], ['ana@example.test', 'bob@example.test']);
+  } finally { await h.mf.dispose(); }
+});

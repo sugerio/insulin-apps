@@ -1,4 +1,4 @@
-import { AUDIT, recordAuditQuietly } from './audit.ts';
+import { AUDIT } from './audit.ts';
 import { envelopeDetails, taskDetails } from './details.ts';
 import type { Mailer } from './mail.ts';
 
@@ -107,20 +107,32 @@ export async function resendInvitation(db: D1Database, tenantId: string, envelop
 async function sendInvitation(db: D1Database, tenantId: string, task: InvitedTask, mailer: Mailer, origin: string, now: number, resend: boolean): Promise<boolean> {
   const token = hex(crypto.getRandomValues(new Uint8Array(32))), hash = await tokenHash(token);
   // Reserved with the new token: a first send, a retry of one that failed a while ago, or a resend; and only while it
-  // is still this signer's turn, by email, in an envelope out for signature (voided meanwhile, nobody is emailed).
+  // is still this signer's turn, by email, in an envelope out for signature (voided meanwhile, nobody is emailed), and
+  // still this recipient (replaced meanwhile, recipient-change.ts, the one read is emailed nothing).
   const reserved = await db.prepare(`INSERT INTO invitations (task_id,tenant_id,envelope_id,token_hash,reserved_at,sent_at) SELECT ?1,?2,?3,?4,?5,NULL
-      WHERE EXISTS (SELECT 1 FROM tasks t JOIN envelopes e ON e.id=t.envelope_id WHERE t.id=?1 AND e.id=?3 AND e.tenant_id=?2 AND e.status='IN_PROGRESS' AND t.status='ACTIVE' AND json_extract(t.details_json,'$.delivery')='email')
+      WHERE EXISTS (SELECT 1 FROM tasks t JOIN envelopes e ON e.id=t.envelope_id WHERE t.id=?1 AND e.id=?3 AND e.tenant_id=?2 AND e.status='IN_PROGRESS' AND t.status='ACTIVE' AND json_extract(t.details_json,'$.delivery')='email' AND t.recipient_email=?8 COLLATE BINARY)
       ON CONFLICT(task_id) DO UPDATE SET token_hash=excluded.token_hash,reserved_at=excluded.reserved_at,sent_at=NULL
       WHERE ?6=1 OR (invitations.sent_at IS NULL AND invitations.reserved_at<?7)`)
-    .bind(task.id, tenantId, task.envelope_id, hash, now, resend ? 1 : 0, now - RETRY_AFTER_MS).run();
+    .bind(task.id, tenantId, task.envelope_id, hash, now, resend ? 1 : 0, now - RETRY_AFTER_MS, task.recipient_email).run();
   if (reserved.meta.changes !== 1) return false;
   try {
     const envelope = envelopeDetails(task.envelope_details);
     const email = invitationEmail({ recipient_name: task.recipient_name, expires_at: task.expires_at, documentName: envelope.documentName, senderName: envelope.sender?.name, senderOrganization: envelope.sender?.organization, message: messageFor(task.envelope_details, task.task_details) }, `${origin}/sign#invite=${token}`);
     await mailer.send(task.recipient_email, email.subject, email.text);
     await db.prepare('UPDATE invitations SET sent_at=? WHERE task_id=? AND token_hash=?').bind(now, task.id, hash).run();
-    await recordAuditQuietly(db, { envelopeId: task.envelope_id, taskId: task.id, type: AUDIT.invitationSent, detail: { to: task.recipient_email, ...(resend ? { resend: true } : {}) } });
-    return true;
+    // Recorded only while the task still has the recipient it was mailed to. If the recipient was replaced while the
+    // mail was on its way (recipient-change.ts), the link no longer works, and the event would land after the change,
+    // where the audit trail attributes it to the new recipient. A newer resend replacing the token is no reason: this
+    // mail reached the signer too.
+    try {
+      const recorded = await db.prepare(`INSERT INTO audit_events (envelope_id,task_id,type,occurred_at,ip,user_agent,detail_json) SELECT ?1,?2,?3,?4,NULL,NULL,?5
+          WHERE EXISTS (SELECT 1 FROM tasks WHERE id=?2 AND envelope_id=?1 AND recipient_email=?6 COLLATE BINARY)`)
+        .bind(task.envelope_id, task.id, AUDIT.invitationSent, Date.now(), JSON.stringify({ to: task.recipient_email, ...(resend ? { resend: true } : {}) }), task.recipient_email).run();
+      return recorded.meta.changes === 1;
+    } catch {
+      console.error(`Esign: could not record audit event ${AUDIT.invitationSent} for envelope ${task.envelope_id}`);
+      return true;
+    }
   } catch {
     console.error(`Esign: could not send the invitation for envelope ${task.envelope_id}; process-due retries it`);
     return false;
@@ -131,13 +143,13 @@ async function sendInvitation(db: D1Database, tenantId: string, task: InvitedTas
  * The task an invitation link opens: its envelope and organization, while the invitation is the
  * task's latest one, sent, and the task is active in an envelope in progress. Null otherwise.
  */
-export async function openInvitation(db: D1Database, token: string, now = Date.now()): Promise<{ tenantId: string; envelopeId: string; taskId: string } | null> {
+export async function openInvitation(db: D1Database, token: string, now = Date.now()): Promise<{ tenantId: string; envelopeId: string; taskId: string; recipientEmail: string } | null> {
   if (!/^[a-f0-9]{64}$/.test(token)) return null;
-  const row = await db.prepare(`SELECT i.tenant_id,i.envelope_id,i.task_id FROM invitations i JOIN tasks t ON t.id=i.task_id JOIN envelopes e ON e.id=i.envelope_id AND e.tenant_id=i.tenant_id
+  const row = await db.prepare(`SELECT i.tenant_id,i.envelope_id,i.task_id,t.recipient_email FROM invitations i JOIN tasks t ON t.id=i.task_id JOIN envelopes e ON e.id=i.envelope_id AND e.tenant_id=i.tenant_id
       WHERE i.token_hash=? AND i.sent_at IS NOT NULL AND t.status='ACTIVE' AND e.status='IN_PROGRESS' AND (t.expires_at IS NULL OR t.expires_at>?)
         AND json_extract(t.details_json,'$.delivery')='email'`)
-    .bind(await tokenHash(token), now).first<{ tenant_id: string; envelope_id: string; task_id: string }>();
-  return row ? { tenantId: row.tenant_id, envelopeId: row.envelope_id, taskId: row.task_id } : null;
+    .bind(await tokenHash(token), now).first<{ tenant_id: string; envelope_id: string; task_id: string; recipient_email: string }>();
+  return row ? { tenantId: row.tenant_id, envelopeId: row.envelope_id, taskId: row.task_id, recipientEmail: row.recipient_email } : null;
 }
 
 /** Envelopes in progress with an active task whose signer Esign invites and has not been invited; of one organization, when given. */

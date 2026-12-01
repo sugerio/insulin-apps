@@ -59,7 +59,8 @@ function parseChange(body: Record<string, unknown>): Change | 'invalid' {
 type TaskRow = { id: string; role: string; recipient_name: string; recipient_email: string; status: string; details_json: string; envelope_status: string; signed: number };
 
 export function mountRecipientChangeRoutes(app: Hono<Env>): void {
-  app.post('/api/envelopes/:id/tasks/:taskId/recipient', bodyLimit({ maxSize: 4096 }), async (context) => {
+  // 16 KiB: the fields' limits are in characters, and a reason or a name in another script takes up to 4 bytes each.
+  app.post('/api/envelopes/:id/tasks/:taskId/recipient', bodyLimit({ maxSize: 16384 }), async (context) => {
     const id = context.req.param('id'), taskId = context.req.param('taskId');
     const refused = await requireRole(context, 'envelope', id, 'editor');
     if (refused) return refused;
@@ -116,8 +117,10 @@ export function mountRecipientChangeRoutes(app: Hono<Env>): void {
       db.prepare(`UPDATE tasks SET recipient_name = ?4, recipient_email = ?5, details_json = ?6 WHERE id = ?2 AND envelope_id = ?1 AND ${ours}`)
         .bind(id, taskId, changeId, change.name, change.email, detailsJson),
       // What the old recipient held stops working: unused codes, open (and verified) pages, the emailed code, the link.
-      db.prepare(`UPDATE access_codes SET expires_at = ?4 WHERE scope = 'recipient' AND subject_id = ?2 AND expires_at > ?4 AND ${ours}`).bind(id, taskId, changeId, now),
-      db.prepare(`UPDATE access_sessions SET expires_at = ?4, otp_verified_at = NULL WHERE scope = 'recipient' AND subject_id = ?2 AND (expires_at > ?4 OR otp_verified_at IS NOT NULL) AND ${ours}`).bind(id, taskId, changeId, now),
+      // Codes are spent and sessions expired at 0, not at this request's time, so a check whose clock read a moment
+      // earlier refuses them too.
+      db.prepare(`UPDATE access_codes SET used_at = ?4 WHERE scope = 'recipient' AND subject_id = ?2 AND used_at IS NULL AND ${ours}`).bind(id, taskId, changeId, now),
+      db.prepare(`UPDATE access_sessions SET expires_at = 0, otp_verified_at = NULL WHERE scope = 'recipient' AND subject_id = ?2 AND (expires_at > 0 OR otp_verified_at IS NOT NULL) AND ${ours}`).bind(id, taskId, changeId),
       db.prepare(`DELETE FROM otp_challenges WHERE task_id = ?2 AND ${ours}`).bind(id, taskId, changeId),
       db.prepare(`DELETE FROM invitations WHERE task_id = ?2 AND envelope_id = ?1 AND ${ours}`).bind(id, taskId, changeId),
     ]);
@@ -129,10 +132,12 @@ export function mountRecipientChangeRoutes(app: Hono<Env>): void {
       return refusal(latest) ?? context.json({ error: 'recipient_changed' }, 409);
     }
     // After the change, where the platform allows after the response: the new recipient in the organization's contacts
-    // (a convenience, never evidence), and their invitation when it is their turn and Esign emails it.
+    // (a convenience, never evidence), and their invitation when Esign emails it. Whether it is their turn is read now,
+    // not from before the change: the signer before them may have signed meanwhile (sendDueInvitations invites the
+    // active tasks only).
     const after = (async () => {
       await db.batch(contactUpserts(db, tenantId, [{ name: change.name, email: change.email, ...change.details }], now)).catch(() => console.error(`Esign: could not add the new recipient of envelope ${id} to contacts`));
-      if (task.status === 'ACTIVE' && details.delivery === 'email') await sendDueInvitations(context.env, tenantId, id);
+      if (details.delivery === 'email') await sendDueInvitations(context.env, tenantId, id);
     })();
     if (context.env.WAIT_UNTIL) context.env.WAIT_UNTIL(after);
     else await after;

@@ -52,9 +52,13 @@ const sha256 = async (bytes: ArrayBuffer) => Array.from(new Uint8Array(await cry
 /** The most pages a signer's views are recorded for (the PDF limit). */
 const MAX_VIEWED_PAGES = 100;
 
-/** The pages a task's recipient has viewed, from their PAGES_VIEWED audit events. */
+/**
+ * The pages a task's recipient has viewed, from their PAGES_VIEWED audit events: those since the task's recipient last
+ * changed (recipient-change.ts), so a new recipient's views are recorded even for pages the one they replaced viewed.
+ */
 export async function viewedPages(db: D1Database, envelopeId: string, taskId: string): Promise<Set<number>> {
-  const rows = (await db.prepare('SELECT detail_json FROM audit_events WHERE envelope_id=? AND task_id=? AND type=?').bind(envelopeId, taskId, AUDIT.pagesViewed).all<{ detail_json: string | null }>()).results;
+  const rows = (await db.prepare(`SELECT detail_json FROM audit_events WHERE envelope_id=?1 AND task_id=?2 AND type=?3
+      AND id > COALESCE((SELECT MAX(id) FROM audit_events WHERE envelope_id=?1 AND task_id=?2 AND type=?4), 0)`).bind(envelopeId, taskId, AUDIT.pagesViewed, AUDIT.recipientChanged).all<{ detail_json: string | null }>()).results;
   const seen = new Set<number>();
   for (const row of rows) { try { for (const p of (JSON.parse(row.detail_json ?? '{}') as { pages?: unknown }).pages as number[] ?? []) if (Number.isSafeInteger(p)) seen.add(p); } catch { /* skip */ } }
   return seen;
@@ -123,7 +127,7 @@ export function mountSigningRoutes(app: Hono<Env>): void {
     // How the host signed the recipient in, recorded as the host's statement.
     const hostAuthentication=parseHostAuthentication(body.hostAuthentication);
     if (hostAuthentication==='invalid') return c.json({error:'invalid_request'},400);
-    try {const code=await issueRecipientCode(c.env.DB,{tenantId:c.get('tenantId'),envelopeId:c.req.param('id'),taskId:c.req.param('taskId'),origin,now:Date.now(),entry:{...(hostAuthentication?{hostAuthentication}:{}),...{signedInEmail},...(parentOrigin?{parentOrigin}:{})}});
+    try {const code=await issueRecipientCode(c.env.DB,{tenantId:c.get('tenantId'),envelopeId:c.req.param('id'),taskId:c.req.param('taskId'),recipientEmail:task.recipient_email,origin,now:Date.now(),entry:{...(hostAuthentication?{hostAuthentication}:{}),...{signedInEmail},...(parentOrigin?{parentOrigin}:{})}});
       await recordAuditQuietly(c.env.DB,{envelopeId:c.req.param('id') ?? '',taskId:c.req.param('taskId'),type:AUDIT.viewIssued,...requestFacts(c.req.raw),detail:{pageOrigin:origin,...(parentOrigin?{parentOrigin}:{}),...(hostAuthentication?{hostAuthentication}:{}),signedInEmail}});
       // The page to frame: the code in the fragment, which browsers never send, and the framing origin in the query,
       // which the page's CSP names (page-policy.ts).
@@ -150,7 +154,7 @@ export function mountSigningRoutes(app: Hono<Env>): void {
     const opened=await openInvitation(c.env.DB,body.token);
     if (!opened) return c.json({error:'invalid_invitation'},401);
     const origin=new URL(c.req.url).origin;
-    try {const code=await issueRecipientCode(c.env.DB,{tenantId:opened.tenantId,envelopeId:opened.envelopeId,taskId:opened.taskId,origin,now:Date.now(),entry:{entry:'EMAIL_INVITATION'}});
+    try {const code=await issueRecipientCode(c.env.DB,{tenantId:opened.tenantId,envelopeId:opened.envelopeId,taskId:opened.taskId,recipientEmail:opened.recipientEmail,origin,now:Date.now(),entry:{entry:'EMAIL_INVITATION'}});
       await recordAuditQuietly(c.env.DB,{envelopeId:opened.envelopeId,taskId:opened.taskId,type:AUDIT.invitationOpened,...requestFacts(c.req.raw),detail:{pageOrigin:origin}});
       return c.json({code},201);}
     catch {return c.json({error:'invalid_invitation'},401);}
@@ -300,8 +304,11 @@ export function mountSigningRoutes(app: Hono<Env>): void {
     const session=await sessionContext(c.env.DB,pageToken(c));
     if(!session)return c.json({error:'unavailable'},401);
     const {ip,userAgent}=requestFacts(c.req.raw);
+    // Only while this page's session is still live and verified: a recipient replaced meanwhile (recipient-change.ts,
+    // which ends their sessions) declines nothing, though their page passed the check above.
+    const sessionHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(pageToken(c)))),n=>n.toString(16).padStart(2,'0')).join('');
     await c.env.DB.batch([
-      c.env.DB.prepare("UPDATE envelopes SET status='DECLINED' WHERE id=? AND status='IN_PROGRESS' AND EXISTS (SELECT 1 FROM tasks WHERE id=? AND envelope_id=? AND status='ACTIVE')").bind(session.envelopeId,session.taskId,session.envelopeId),
+      c.env.DB.prepare("UPDATE envelopes SET status='DECLINED' WHERE id=? AND status='IN_PROGRESS' AND EXISTS (SELECT 1 FROM tasks WHERE id=? AND envelope_id=? AND status='ACTIVE') AND EXISTS (SELECT 1 FROM access_sessions s WHERE s.scope='recipient' AND s.token_hash=? AND s.subject_id=? AND s.otp_verified_at IS NOT NULL AND s.expires_at>?)").bind(session.envelopeId,session.taskId,session.envelopeId,sessionHash,session.taskId,Date.now()),
       c.env.DB.prepare('INSERT INTO audit_events (envelope_id, task_id, type, occurred_at, ip, user_agent, detail_json) SELECT ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM envelopes WHERE id=? AND status=\'DECLINED\') AND NOT EXISTS (SELECT 1 FROM audit_events WHERE envelope_id=? AND type=?)')
         .bind(session.envelopeId,session.taskId,AUDIT.declined,Date.now(),ip,userAgent,JSON.stringify({reason}),session.envelopeId,session.envelopeId,AUDIT.declined),
     ]);

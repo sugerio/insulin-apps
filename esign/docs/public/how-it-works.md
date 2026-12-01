@@ -137,7 +137,8 @@ Signers never sign in. These credentials give them access to their own turn only
 | **Emailed code** | 6 digits sent to the signer's email address | 10 minutes, once; up to 3 sends and 5 tries per 15 minutes per signer, 60 seconds between sends |
 
 Esign stores only hashes (SHA-256) of invitation links, link codes and sessions. The emailed code is stored as a keyed hash over the task, its
-email address and the code, so it works only for the address it was sent to, and a task's email address can't be changed.
+email address and the code, so it works only for the address it was sent to. A task's email address changes only when
+the sender changes who signs, before they sign; that change ends every link, code and open page the earlier signer had.
 Only the page session the code was sent for can enter it, and only the session that entered the latest code can sign.
 
 The field editor opens the same way, with its own kind of code and session that the signing page never accepts.

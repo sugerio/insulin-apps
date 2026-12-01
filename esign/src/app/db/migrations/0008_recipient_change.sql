@@ -1,8 +1,8 @@
 -- A task's recipient may be changed in its envelope (POST /api/envelopes/{id}/tasks/{taskId}/recipient), so the trigger
 -- that keeps its email fixed (0001_triggers.sql) is narrowed, never dropped: the email changes only on a task nobody has
--- signed, in an envelope out for signature, and only in the batch that first records the change as the task's latest
--- audit event (RECIPIENT_CHANGED), from exactly the old address to exactly the new one. One event allows one change; any
--- other change is refused as before. One statement per breakpoint, each safe to run again.
+-- signed, in an envelope out for signature, and only while the task's latest audit event is the RECIPIENT_CHANGED event
+-- naming exactly that change, from the old address to the new one. The route writes both in one batch. One event allows
+-- one change; any other change is refused as before. One statement per breakpoint, each safe to run again.
 DROP TRIGGER IF EXISTS immutable_task_recipient_email;
 --> statement-breakpoint
 CREATE TRIGGER IF NOT EXISTS immutable_task_recipient_email

@@ -439,8 +439,8 @@ only the current state.
 | Signing | Field images in the object store | One `INSERT INTO signatures ... SELECT ... WHERE` (below); then the task is marked `SIGNED` |
 | Rendering | The output PDF in the object store | `PENDING` → `DONE` naming that output; then the envelope moves on |
 | Sealing (both seals) | The seal object in the object store | A `seals` row only while `FINALIZING`, then `FINALIZING` → `COMPLETED` only with that seal |
-| Void, decline, expiry | — | The status change from `IN_PROGRESS`, with its single audit event in the same batch |
-| Recipient change | — | The `RECIPIENT_CHANGED` event, written only while the task is as read (unsigned, `IN_PROGRESS`, the same recipient), then the task and the end of the earlier recipient's access, each only if that event was written |
+| Void, decline, expiry | — | The status change from `IN_PROGRESS`, with its single audit event in the same batch; a decline only while the page's session is still live and verified |
+| Recipient change | — | The `RECIPIENT_CHANGED` event, written only while the task is as read (unsigned, `IN_PROGRESS`, the same recipient), then the task and the end of the earlier recipient's access (codes spent, sessions expired at 0, the emailed code and the invitation deleted, so no clock decides it), each only if that event was written |
 
 The signing insert requires the page session to be live at its origin and verified, the task's
 current email to be the one read, the envelope `IN_PROGRESS`, the task `ACTIVE` with the role, name
@@ -532,7 +532,9 @@ without that header, and strips every `x-suger-*` one.
 
 **Emailed code (OTP).** Six digits, valid for ten minutes, used once. Only an HMAC is stored, keyed
 by `OTP_KEY` over the task, the task's email and the code, so it verifies only while the task has
-the address it was sent to (a task's email cannot change, the trigger in `0001_triggers.sql`). Per task, across all its
+the address it was sent to. A task's email changes only through a recipient change (the trigger as migration 0008 narrows
+it), which also deletes the task's code; issuing a recipient code, reserving an invitation and recording it as sent all
+bind the email the request read, so no code or link that still works reaches a replaced recipient after the change. Per task, across all its
 sessions: at most three sends and five entries per 15-minute window, and 60 seconds between sends;
 a new page session does not reset the budget. Only the session the code was sent for can enter it,
 and only the session that entered the task's latest code can sign (`access_sessions.otp_verified_at`).

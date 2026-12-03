@@ -7,6 +7,7 @@ import { envelopeDetails } from './details.ts';
 import type { BlobStore } from './blob-store.ts';
 import { documentUpload } from './envelope-documents.ts';
 import { describeUploadChanges } from '../../lib/upload-changes.ts';
+import { changedPerson, eventRecipients, type EventRecipient } from '../../lib/recipient-history.ts';
 
 const hash = async (bytes: Uint8Array | ArrayBuffer) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes instanceof Uint8Array ? Uint8Array.from(bytes) : bytes)), n => n.toString(16).padStart(2, '0')).join('');
 
@@ -72,40 +73,47 @@ const localDelivery = (db: D1Database, bucket: BlobStore, tenantId: string, enve
 /**
  * The events the certificate lists, in plain words, with who did each and from where. Each
  * signer's first opening and first look at the document, and their final page count, stand for
- * the repeats; codes sent are left out (confirming one is what counts).
+ * the repeats; codes sent are left out (confirming one is what counts). A task whose recipient was
+ * changed has these per recipient (`people`: who each event was about, recipient-history.ts).
  */
-function eventRows(events: readonly AuditEvent[], nameOf: (taskId: string | null) => string): { at: number; what: string; by: string; ip: string }[] {
+function eventRows(events: readonly AuditEvent[], people: readonly (EventRecipient | undefined)[]): { at: number; what: string; by: string; ip: string }[] {
+  const recipientOf = (i: number) => `${events[i]!.taskId}:${people[i]?.tenure ?? 0}`;
   const firstOf = new Map<string, number>(), lastViews = new Map<string, number>(), pagesSeen = new Map<string, Set<number>>();
-  for (const event of events) {
-    const key = `${event.type}:${event.taskId}`;
+  events.forEach((event, i) => {
+    const key = `${event.type}:${recipientOf(i)}`;
     if (!firstOf.has(key)) firstOf.set(key, event.id);
     if (event.type === AUDIT.pagesViewed && event.taskId) {
-      const seen = pagesSeen.get(event.taskId) ?? new Set<number>();
+      const seen = pagesSeen.get(recipientOf(i)) ?? new Set<number>();
       for (const page of Array.isArray(event.detail?.pages) ? event.detail.pages as unknown[] : []) if (Number.isSafeInteger(page)) seen.add(page as number);
-      pagesSeen.set(event.taskId, seen); lastViews.set(event.taskId, event.id);
+      pagesSeen.set(recipientOf(i), seen); lastViews.set(recipientOf(i), event.id);
     }
-  }
-  const first = (event: AuditEvent) => firstOf.get(`${event.type}:${event.taskId}`) === event.id;
+  });
   const rows: { at: number; what: string; by: string; ip: string }[] = [];
-  for (const event of events) {
-    const who = nameOf(event.taskId), row = (what: string, by = who) => rows.push({ at: event.occurredAt, what, by, ip: event.ip ?? '' });
+  events.forEach((event, i) => {
+    const first = () => firstOf.get(`${event.type}:${recipientOf(i)}`) === event.id;
+    const who = people[i]?.name ?? '', row = (what: string, by = who) => rows.push({ at: event.occurredAt, what, by, ip: event.ip ?? '' });
     switch (event.type) {
       // The link is issued by the sender (a member, or the host product's server): the IP is theirs.
-      case AUDIT.viewIssued: if (first(event)) row(`Signing link issued to ${who}`, 'Sender'); break;
-      case AUDIT.sessionOpened: if (first(event)) row('Opened the document'); break;
+      case AUDIT.viewIssued: if (first()) row(`Signing link issued to ${who}`, 'Sender'); break;
+      case AUDIT.sessionOpened: if (first()) row('Opened the document'); break;
       // Esign emailed the signer their invitation (again, when the sender resent it).
       case AUDIT.invitationSent: row(event.detail?.resend === true ? `Invitation emailed again to ${who}` : `Invitation emailed to ${who}`, 'Esign'); break;
-      case AUDIT.invitationOpened: if (first(event)) row('Opened the invitation link'); break;
-      case AUDIT.documentViewed: if (first(event)) row('Viewed the document'); break;
-      case AUDIT.pagesViewed: if (event.taskId && lastViews.get(event.taskId) === event.id) {
+      case AUDIT.invitationOpened: if (first()) row('Opened the invitation link'); break;
+      case AUDIT.documentViewed: if (first()) row('Viewed the document'); break;
+      case AUDIT.pagesViewed: if (event.taskId && lastViews.get(recipientOf(i)) === event.id) {
         const total = Number(event.detail?.total);
-        row(`Viewed ${pagesSeen.get(event.taskId)?.size ?? 0}${Number.isSafeInteger(total) ? ` of ${total}` : ''} pages`);
+        row(`Viewed ${pagesSeen.get(recipientOf(i))?.size ?? 0}${Number.isSafeInteger(total) ? ` of ${total}` : ''} pages`);
       } break;
       case AUDIT.otpVerified: row('Confirmed the emailed code'); break;
       case AUDIT.signed: row('Signed'); break;
       case AUDIT.declined: row('Declined'); break;
+      // Who asked for the change, as the host named them; the IP address is the sender's.
+      case AUDIT.recipientChanged: {
+        const from = changedPerson(event.detail?.from), to = changedPerson(event.detail?.to), reason = typeof event.detail?.reason === 'string' ? event.detail.reason : '';
+        if (from && to) row(`Signer changed: ${from.name} (${from.email}) replaced by ${to.name} (${to.email})${reason ? `; reason: ${reason}` : ''}`, typeof event.detail?.by === 'string' ? event.detail.by : 'Sender');
+      } break;
     }
-  }
+  });
   return rows;
 }
 
@@ -134,8 +142,10 @@ export async function deliveryPdf(db: D1Database, bucket: BlobStore, tenantId: s
     const lastSigned = Math.max(0, ...trail.filter(event => event.type === AUDIT.signed).map(event => event.id));
     return trail.filter(event => event.id <= lastSigned);
   })();
-  const names = new Map(evidence.signatures.map(row => [row.task_id, row.recipient_name]));
-  const nameOf = (taskId: string | null) => (taskId ? names.get(taskId) : undefined) ?? '';
+  // Each signer as they signed; before a change of a task's recipient, the one replaced (recipient-history.ts).
+  const people = eventRecipients(events, new Map(evidence.signatures.flatMap(row => row.task_id ? [[row.task_id, { name: row.recipient_name, email: '' }] as const] : [])));
+  const lastTenure = new Map<string, number>();
+  events.forEach((event, i) => { if (event.taskId && people[i]) lastTenure.set(event.taskId, people[i]!.tenure); });
 
   const font: PDFFont = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -212,7 +222,8 @@ export async function deliveryPdf(db: D1Database, bucket: BlobStore, tenantId: s
   ]]);
 
   section('Signers', evidence.signatures.map(row => {
-    const own = (type: string) => events.find(event => event.taskId === row.task_id && event.type === type);
+    // The signer's own events: not those of a recipient they replaced.
+    const own = (type: string) => events.find((event, i) => event.taskId === row.task_id && event.type === type && (people[i]?.tenure ?? 0) === (lastTenure.get(row.task_id ?? '') ?? 0));
     const identity = evidence.identities?.find(item => item.signatureId === row.id);
     const signed = own(AUDIT.signed);
     const named = row.task_id ? facts.namedBy.get(row.task_id) : undefined;
@@ -241,7 +252,7 @@ export async function deliveryPdf(db: D1Database, bucket: BlobStore, tenantId: s
   }
   tableRow(columns.map(column => column.title), bold);
   if (created) tableRow([utc(created.created_at), 'Sent for signature', sender ? ascii(sender.name) : 'Sender', ''], font);
-  const rows = eventRows(events, nameOf);
+  const rows = eventRows(events, people);
   for (const event of rows) tableRow([utc(event.at), ascii(event.what), ascii(event.by), ascii(event.ip)], font);
   if (evidence.seal) tableRow([utc(evidence.seal.timestampTime), 'Sealed and completed', 'E-sign', ''], font);
   if (rows.some(row => row.by === 'Sender')) wrapped('A signing link is issued by the sender (a member, or the host product\'s server); its IP address is theirs, not the signer\'s.', LEFT, RIGHT - LEFT, 8, font, muted, 11);

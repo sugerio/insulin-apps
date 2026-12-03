@@ -111,7 +111,10 @@ secret in source.
 ## Evidence and storage
 
 1. **Signatures and the audit trail are append-only.** Triggers refuse changes to a signature's facts, a rendered
-   signature, a task's recipient email and any audit event. Never weaken them.
+   signature, a task's recipient email and any audit event. Never weaken them. The one exception is built into the
+   recipient-email trigger itself (migration 0008): an unsigned task's email, in an envelope out for signature, changes
+   only right after the `RECIPIENT_CHANGED` event that names that exact change (`recipient-change.ts`). Keep it that
+   narrow: a signed task's recipient never changes, and no change happens without its audit event.
 2. **Never change canonical JSON, the hash chain, the atlases or the seal formats** (`canonical-json.ts`,
    `signatures.ts`, `fonts/`, `seal/`): stored signatures and seals would stop verifying.
 3. **Objects are written once.** Seals and initial documents use the create-only put; a retry reuses what is stored.

@@ -359,7 +359,7 @@ tables:
 | --- | --- |
 | `templates` | The source PDF's object key, `roles_json` and `fields_json` (placed fields; `[]` for none; pre-filled ones, type `Prefill`, nobody's, with a name, label and maybe a default), the host's `name` and `metadata_json`, and `default_signers_json` (who usually signs as some roles, `default-signers.ts`; the one part of a template that can change, and never evidence) |
 | `envelopes` | Tenant, template, status, creation time, `request_sha256`, `details_json` |
-| `tasks` | One per recipient: role, name, email (immutable by trigger), routing order, status, `expires_at`, `details_json` |
+| `tasks` | One per recipient: role, name, email (changed only by a recipient change, which the trigger ties to its `RECIPIENT_CHANGED` audit event: migration 0008), routing order, status, `expires_at`, `details_json` |
 | `artifacts` | Each envelope's initial document (D0): object key and SHA-256; for an upload Esign changed, `uploaded_sha256` and `upload_changes_json` (Uploaded PDFs, above). With pre-filled fields, D0 is the template's PDF with their values drawn on it when the envelope was sent (`prefill.ts`: loaded and saved as a signature's output is, so the same values give the same bytes and a retry stores the same D0); the envelope's `fields_json` then keeps its signers' fields only, and `details_json` the values (`prefill`) |
 | `access_codes` | One-time page codes (hashed) with scope, tenant, subject, origin, expiry, `used_at`, and how a recipient code was issued (`entry_json`) |
 | `access_sessions` | Page sessions (hashed tokens) with the same fields and `otp_verified_at` |
@@ -439,7 +439,8 @@ only the current state.
 | Signing | Field images in the object store | One `INSERT INTO signatures ... SELECT ... WHERE` (below); then the task is marked `SIGNED` |
 | Rendering | The output PDF in the object store | `PENDING` → `DONE` naming that output; then the envelope moves on |
 | Sealing (both seals) | The seal object in the object store | A `seals` row only while `FINALIZING`, then `FINALIZING` → `COMPLETED` only with that seal |
-| Void, decline, expiry | — | The status change from `IN_PROGRESS`, with its single audit event in the same batch |
+| Void, decline, expiry | — | The status change from `IN_PROGRESS`, with its single audit event in the same batch; a decline only while the page's session is still live and verified |
+| Recipient change | — | The `RECIPIENT_CHANGED` event, written only while the task is as read (unsigned, `IN_PROGRESS`, the same recipient), then the task and the end of the earlier recipient's access (codes spent, sessions expired at 0, the emailed code and the invitation deleted, so no clock decides it), each only if that event was written |
 
 The signing insert requires the page session to be live at its origin and verified, the task's
 current email to be the one read, the envelope `IN_PROGRESS`, the task `ACTIVE` with the role, name
@@ -531,7 +532,9 @@ without that header, and strips every `x-suger-*` one.
 
 **Emailed code (OTP).** Six digits, valid for ten minutes, used once. Only an HMAC is stored, keyed
 by `OTP_KEY` over the task, the task's email and the code, so it verifies only while the task has
-the address it was sent to (a task's email cannot change, the trigger in `0001_triggers.sql`). Per task, across all its
+the address it was sent to. A task's email changes only through a recipient change (the trigger as migration 0008 narrows
+it), which also deletes the task's code; issuing a recipient code, reserving an invitation and recording it as sent all
+bind the email the request read, so no code or link that still works reaches a replaced recipient after the change. Per task, across all its
 sessions: at most three sends and five entries per 15-minute window, and 60 seconds between sends;
 a new page session does not reset the budget. Only the session the code was sent for can enter it,
 and only the session that entered the task's latest code can sign (`access_sessions.otp_verified_at`).
@@ -620,7 +623,8 @@ is enabled.
 | `POST /api/envelopes` | Creates and prepares an envelope (lifecycle step 2); `Idempotency-Key` required |
 | `GET /api/envelopes/:id` | Status and tasks (role, name, email, order, status, `expiresAt`, `openedAt`) |
 | `POST /api/envelopes/:id/void` | Optional `{reason}` (at most 500 characters); a repeat is a no-op; any status other than `IN_PROGRESS` answers `409 envelope_not_voidable` |
-| `GET /api/envelopes/:id/audit` | Events with type, time, recipient, IP, user agent and an allow-listed detail; never codes or message ids |
+| `POST /api/envelopes/:id/tasks/:taskId/recipient` | Changes who signs as the task's role before they sign (`recipient-change.ts`): `{name, email, title?, onBehalfOf?, namedBy?, reason?, by?, expectedEmail}`; one batch writes `RECIPIENT_CHANGED`, the new recipient, and ends the earlier one's codes, page sessions, emailed code and invitation; `409 task_already_signed`, `envelope_not_editable`, `recipient_changed` |
+| `GET /api/envelopes/:id/audit` | Events with type, time, recipient (the one the event was about, replayed across recipient changes: `src/app/lib/recipient-history.ts`), IP, user agent and an allow-listed detail; never codes or message ids |
 | `POST /api/envelopes/:id/tasks/:taskId/recipient-view` † | `{signedInEmail, origin?, allowedParentOrigin?, hostAuthentication?}`, `signedInEmail` the account signed in to the host, which must be the signer's; `allowedParentOrigin` the page that will frame the signing page, which the code is bound to (`422 invalid_parent_origin` unless https; http on a loopback host outside prod); returns `{code, url}` for the active task, `url` being `/sign?host=<allowedParentOrigin>#code=<code>` (`409 recipient_signs_by_email` for a signer Esign invites) |
 | `GET /api/envelopes/:id/delivery-pdf` | The signed PDF with its certificate, for a `COMPLETED` envelope |
 | `GET /api/envelopes/:id/certificate` | The completion certificate as JSON (shown on the envelope page), verified on every read |

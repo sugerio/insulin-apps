@@ -90,7 +90,7 @@ the envelope is not changed.
 | Field | What it does |
 | --- | --- |
 | **Name** | The signer's name, shown on their signing page and recorded with the signature. It must use characters the signature page's font (Helvetica) can draw, and fit at its size; otherwise sending is refused. |
-| **Email** | Where their verification code and, at the end, the link to their signed copy are sent. Only someone who can read this mailbox can sign. It can't be changed after sending. |
+| **Email** | Where their verification code and, at the end, the link to their signed copy are sent. Only someone who can read this mailbox can sign. After sending, it changes only when you change who signs, before they sign (`POST /api/envelopes/{id}/tasks/{taskId}/recipient`). |
 | **Title (optional)** | Shown on the signing page and recorded with the signature. |
 | **Signs for company (optional)** | The company they sign for. The signer must then give their title and confirm "I'm authorized to sign for" that company. |
 | **Email subject** and **Message to** *the signer* (optional) | Their own message, shown when **Write a different message to each signer** is chosen (below). |

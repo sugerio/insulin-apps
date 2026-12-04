@@ -10,6 +10,8 @@ import { assertEditorSigningFields, assertNoOverlappingFields, PREFILL, prefillD
 import { assertRenderableRecipientNames } from './field-render.ts';
 import { envelopeIdFor, InitialDocumentConflict, storeInitialDocument } from './prepare.ts';
 import { mountSigningRoutes } from './signing-routes.ts';
+import { mountRecipientChangeRoutes } from './recipient-change.ts';
+import { eventRecipients } from '../../lib/recipient-history.ts';
 import { signingEnabled, type EnvironmentEnv } from './environment.ts';
 import { mountEditorRoutes } from './editor-routes.ts';
 import { sendDueInvitations, sweepEnvelopes } from './envelope-completion.ts';
@@ -1089,12 +1091,14 @@ app.get('/api/envelopes/:id', async (context) => {
   await expireIfDue(context.env.DB, id);
   const envelope = await context.env.DB.prepare(`SELECT x.id, x.template_id, x.status, x.created_at, x.details_json, x.owner_user_id, x.draft_json, x.roles_json, x.fields_json, ${sharedRoleColumn('envelope', 'x')} AS shared_role FROM envelopes x WHERE x.id = ? AND x.tenant_id = ?`).bind(...sharedRoleBinds(context.get('caller')), id, tenantId).first<Owned & { template_id: string | null; status: string; created_at: number; details_json: string; draft_json: string | null; roles_json: string | null; fields_json: string | null }>();
   if (!envelope) return context.json({ error: 'not_found' }, 404);
-  // openedAt: when the recipient first opened the signing page (the audit trail's first SIGNING_SESSION_OPENED).
+  // openedAt: when the recipient first opened the signing page (the audit trail's first SIGNING_SESSION_OPENED since the
+  // task's recipient last changed: a replaced recipient's opening is not theirs).
   // invitedAt: when Esign last emailed the signer's invitation (delivery 'email').
   const tasks = await context.env.DB.prepare(`SELECT t.id, t.role, t.recipient_name, t.recipient_email, t.routing_order, t.status, t.expires_at, t.details_json,
-      (SELECT MIN(a.occurred_at) FROM audit_events a WHERE a.envelope_id = t.envelope_id AND a.task_id = t.id AND a.type = ?) AS opened_at,
+      (SELECT MIN(a.occurred_at) FROM audit_events a WHERE a.envelope_id = t.envelope_id AND a.task_id = t.id AND a.type = ?
+        AND a.id > COALESCE((SELECT MAX(c.id) FROM audit_events c WHERE c.envelope_id = t.envelope_id AND c.task_id = t.id AND c.type = ?), 0)) AS opened_at,
       (SELECT i.sent_at FROM invitations i WHERE i.task_id = t.id) AS invited_at
-    FROM tasks t WHERE t.envelope_id = ? ORDER BY t.routing_order`).bind(AUDIT.sessionOpened, id).all<{ id: string; role: string; recipient_name: string; recipient_email: string; routing_order: number; status: string ; expires_at: number | null; details_json: string; opened_at: number | null; invited_at: number | null }>();
+    FROM tasks t WHERE t.envelope_id = ? ORDER BY t.routing_order`).bind(AUDIT.sessionOpened, AUDIT.recipientChanged, id).all<{ id: string; role: string; recipient_name: string; recipient_email: string; routing_order: number; status: string ; expires_at: number | null; details_json: string; opened_at: number | null; invited_at: number | null }>();
   const details = envelopeDetails(envelope.details_json);
   // A draft: its request as saved (`draft`), to go on with it; it has no tasks yet.
   // Scheduled, also when it sends or why it didn't (scheduled-send.ts), apart from the request.
@@ -1126,23 +1130,32 @@ app.post('/api/envelopes/:id/prepare', async (context) => {
   return context.body(null, 204);
 });
 
-// The envelope's audit trail for its host: each event in order, with the signer it concerns. Only
-// detail that is safe to show is passed on (never a code, a message id or a key).
-const AUDIT_DETAIL_SHOWN = ['reason', 'title', 'onBehalfOf', 'authorityConfirmed', 'consentDisclosureVersion', 'to', 'delivery', 'hostAuthentication', 'pages', 'total'];
+// The envelope's audit trail for its host: each event in order, with the signer it concerns (the one replaced, for an
+// event before their task's recipient changed: recipient-history.ts). Only detail that is safe to show is passed on
+// (never a code, a message id or a key).
+const AUDIT_DETAIL_SHOWN = ['reason', 'title', 'onBehalfOf', 'authorityConfirmed', 'consentDisclosureVersion', 'to', 'delivery', 'hostAuthentication', 'pages', 'total', 'role', 'from', 'by'];
 app.get('/api/envelopes/:id/audit', async (context) => {
   const id = context.req.param('id');
   const refused = await requireRole(context, 'envelope', id, 'viewer');
   if (refused) return refused;
-  const rows = await context.env.DB.prepare('SELECT a.type, a.occurred_at, a.ip, a.user_agent, a.detail_json, t.role, t.recipient_name, t.recipient_email FROM audit_events a LEFT JOIN tasks t ON t.id = a.task_id WHERE a.envelope_id = ? ORDER BY a.id')
-    .bind(id).all<{ type: string; occurred_at: number; ip: string | null; user_agent: string | null; detail_json: string | null; role: string | null; recipient_name: string | null; recipient_email: string | null }>();
-  const events = rows.results.map(row => {
+  const [rows, tasks] = await Promise.all([
+    context.env.DB.prepare('SELECT a.task_id, a.type, a.occurred_at, a.ip, a.user_agent, a.detail_json, t.role FROM audit_events a LEFT JOIN tasks t ON t.id = a.task_id WHERE a.envelope_id = ? ORDER BY a.id')
+      .bind(id).all<{ task_id: string | null; type: string; occurred_at: number; ip: string | null; user_agent: string | null; detail_json: string | null; role: string | null }>(),
+    context.env.DB.prepare('SELECT id, recipient_name, recipient_email FROM tasks WHERE envelope_id = ?').bind(id).all<{ id: string; recipient_name: string; recipient_email: string }>(),
+  ]);
+  const parsed = rows.results.map(row => {
     let detail: Record<string, unknown> | null = null;
     try { detail = row.detail_json ? JSON.parse(row.detail_json) : null; } catch { detail = null; }
+    return { row, taskId: row.task_id, type: row.type, detail };
+  });
+  const people = eventRecipients(parsed, new Map(tasks.results.map(task => [task.id, { name: task.recipient_name, email: task.recipient_email }])));
+  const events = parsed.map(({ row, detail }, i) => {
     const shown = detail ? Object.fromEntries(Object.entries(detail).filter(([k]) => AUDIT_DETAIL_SHOWN.includes(k))) : {};
+    const person = people[i];
     return {
       type: row.type,
       at: new Date(row.occurred_at).toISOString(),
-      ...(row.role ? { recipient: { role: row.role, name: row.recipient_name ?? '', email: row.recipient_email ?? '' } } : {}),
+      ...(row.role ? { recipient: { role: row.role, name: person?.name ?? '', email: person?.email ?? '' } } : {}),
       ...(row.ip ? { ip: row.ip } : {}),
       ...(row.user_agent ? { userAgent: row.user_agent } : {}),
       ...(Object.keys(shown).length ? { detail: shown } : {}),
@@ -1205,6 +1218,7 @@ mountTagRoutes(app);
 mountEnvelopeDocumentRoutes(app);
 mountMemberRoutes(app);
 mountSigningRoutes(app);
+mountRecipientChangeRoutes(app);
 return app;
 }
 

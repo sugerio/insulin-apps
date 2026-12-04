@@ -1,6 +1,8 @@
 // What each page's HTML is sent with (page-headers.ts applies it). Every page: a Content-Security-Policy that loads
 // scripts, styles, workers and data only from this origin (images and frames also from blob: and data:, for the PDF
-// previews and downloads); React's style attributes need 'unsafe-inline' for styles, and nothing needs eval.
+// previews and downloads); React's style attributes need 'unsafe-inline' for styles, and nothing needs eval. The local
+// dev server alone (`dev`) also allows inline scripts: Vite puts React Refresh's preamble in the page as one, and
+// without it the page stays blank. A build never has it.
 //
 // Who may frame a page depends on its audience:
 // - the signing page (/sign): this origin and the one its link names (`?host=`, the origin the host bound the page's
@@ -51,6 +53,8 @@ export type PageContext = {
   editorParent: (pageId: string) => Promise<string | null>
   /** Whether the request came through insulinapps.com's gateway (x-suger-access-via is set). */
   viaGateway: boolean
+  /** Whether the page is served by the local dev server (`import.meta.env.DEV`), never by a build. */
+  dev?: boolean
 }
 
 /** The headers for a page's HTML response, or null when the response isn't a page. */
@@ -65,7 +69,8 @@ export async function pageHeaders(pathname: string, contentType: string | null, 
     const parent = await context.editorParent(EDITOR_PAGE.exec(pathname)![1]!)
     ancestors = ["'self'", ...(parent && ORIGIN.test(parent) ? [parent] : [])].join(' ')
   } else ancestors = "'none'"
-  const policy = [...BASE, kind === 'member' ? "frame-src 'self' blob:" : "frame-src 'none'", ...(context.viaGateway ? [`frame-ancestors ${ancestors}`] : [])]
+  const base = context.dev ? BASE.map((directive) => directive === "script-src 'self'" ? "script-src 'self' 'unsafe-inline'" : directive) : BASE
+  const policy = [...base, kind === 'member' ? "frame-src 'self' blob:" : "frame-src 'none'", ...(context.viaGateway ? [`frame-ancestors ${ancestors}`] : [])]
   const headers: Record<string, string> = {
     'Content-Security-Policy': policy.join('; '),
     'X-Content-Type-Options': 'nosniff',

@@ -69,7 +69,7 @@ test('pre-filled fields: offered for a template, listed once per name with its n
  assert.doesNotMatch(without,/Pre-filled fields/,'an uploaded envelope\'s editor offers none');
 });
 
-test('pre-filled fields a host fills in: only those are offered, to drag on, with no adding one\'s own', async()=>{
+test('pre-filled fields a host fills in: only those are offered, to place, with no adding one\'s own', async()=>{
  const {renderToStaticMarkup}=await import('react-dom/server');
  const {FieldEditor}=await import('../src/app/ui/FieldEditor.ts');
  const prefillCatalog=[{name:'partner.name',label:'Partner name'},{name:'agreement.sentDate',label:'Sent date'}];
@@ -80,7 +80,7 @@ test('pre-filled fields a host fills in: only those are offered, to drag on, wit
  assert.match(html,/title="agreement\.sentDate"/);
  assert.doesNotMatch(html,/id="prefill-label"/);
  assert.doesNotMatch(html,/Add pre-filled field/);
- assert.match(html,/Drag onto the page/);
+ assert.match(html,/Choose one, then click where it goes on the page \(or drag it there\)/);
 });
 
 test('a selected pre-filled field says what its section changes: its label, name, default and Required, wherever it is placed', async()=>{

@@ -55,9 +55,11 @@ of placed fields) and when it was uploaded.
 The editor shows the PDF's pages on the left and the tools on the right.
 
 1. Under **Placing fields for**, choose a role.
-2. Drag a field from **Fields** onto a page, or choose its button to add it: **Signature**, **Date signed** or **Title**.
-   A button adds it on the page most in view, below the fields already there, and selects it, ready for the arrow keys.
-   A new box marks a starting area of 150 by 34 points.
+2. Under **Fields**, choose **Signature**, **Date signed** or **Title**, then click where it goes on a page. Until you
+   click, the field's box follows the pointer over the pages, and the button stays pressed; one click places one field,
+   selected and ready for the arrow keys. Press Esc, choose the same button again or click outside the PDF to stop
+   without placing it. You can also drag a field from **Fields** onto a page. From the keyboard, a field's button adds
+   it on the page most in view, below the fields already there. A new box marks a starting area of 150 by 34 points.
 3. Move a placed field by dragging it, or select it and use the arrow keys. Page Up and Page Down move it to another
    page. Remove it with the × in the field.
 4. Fields are required. To let the signer leave a Signature or Title field empty, select it and clear **Required**
@@ -75,7 +77,7 @@ Until then it changes in place; once ready, editing its fields makes a new versi
 
 Choose **Close the editor** to leave without saving.
 
-![The field editor with signature and date fields placed for two roles](/docs/assets/screenshots/esign-template-editor.png "Placing fields: choose a role, drag fields onto the page, then save")
+![The field editor with signature and date fields placed for two roles](/docs/assets/screenshots/esign-template-editor.png "Placing fields: choose a role, place fields on the page, then save")
 
 | Field | What the signer gives | How it is drawn |
 | --- | --- | --- |
@@ -129,8 +131,8 @@ signers see it, sign it and the seal covers it, and can't change it.
 
 In the editor, under **Pre-filled fields**, give it a **Label** (what people read, such as "Partner legal name") and a
 **Name** (what a host product gives the value by, such as `partner.legalName`, made from the label until you type one),
-then **Add pre-filled field** and drag it where it goes. To show the same value in another place, drag its entry from the
-list again. Select one and **Selected field** says what it changes: its label (shown to the sender), its name (by which
+then **Add pre-filled field** and click where it goes on the page. To show the same value in another place, choose its
+entry in the list and click there too. Select one and **Selected field** says what it changes: its label (shown to the sender), its name (by which
 the sender or the API gives its value), its **Default value** (used when no value is given) and whether it is
 **Required**, wherever it is placed. In a host product that names the pre-filled fields, the label and name are the
 host's, and only the default and **Required** change. Values are plain English letters, digits and punctuation, at most 128 characters; a value too
@@ -220,6 +222,6 @@ Rules for embedding:
   to open inside any other page.
 - One session saves once. For another version, open a new session.
 - `prefill`, `[{"name": "partner.name", "label": "Partner name"}, …]` (1 to 30): the [pre-filled fields](#pre-filled-fields)
-  your product fills in when it sends. The editor offers those, to drag onto the page, and the author can't add their
+  your product fills in when it sends. The editor offers those, to place on the page, and the author can't add their
   own or rename them; without it, the author names their own.
 - The editor's code works once, within two minutes. Never log codes or put them in a query string.

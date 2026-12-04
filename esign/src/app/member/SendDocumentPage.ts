@@ -91,7 +91,8 @@ export function SendDocumentPage({ me }: { me: Me }) {
       if (!editor.requestId) return
       const result = readSaveResult(event, window.location.origin, source, editor.requestId)
       if (!result) return
-      if (result.type === 'esign.editor.save-error') { setEditor((old) => old && { ...old, requestId: '' }); setMessage({ text: result.message, error: true }); return }
+      // The editor said it already (shown): not again here.
+      if (result.type === 'esign.editor.save-error') { setEditor((old) => old && { ...old, requestId: '' }); setMessage(result.shown ? { text: '', error: false } : { text: result.message, error: true }); return }
       void run(async () => {
         const envelope = await apiJson<Envelope>(`/api/envelopes/${draftId}`)
         setPlaced(envelope.upload?.fields ?? [])
@@ -244,7 +245,7 @@ export function SendDocumentPage({ me }: { me: Me }) {
 
   if (step === 1) return h('div', { className: 'flex flex-col gap-6' }, header,
     h(Card, null,
-      h(CardHeader, null, h(CardTitle, null, h('h2', null, 'Fields')), h(CardDescription, null, 'For each signer, choose their role under Placing fields for, and drag a Signature field (at least one required each), and Title or Date signed fields, where they sign.')),
+      h(CardHeader, null, h(CardTitle, null, h('h2', null, 'Fields')), h(CardDescription, null, 'For each signer, choose their role under Placing fields for, and place a Signature field (at least one required each), and Title or Date signed fields, where they sign: choose the field, then click where it goes on the page.')),
       h(CardContent, null, editor ? h('iframe', { ref: frame, title: 'Signature field editor', src: editor.url, className: 'h-[70vh] w-full rounded-md border' }) : h('p', { role: 'status', className: 'text-sm text-muted-foreground' }, 'Opening the field editor…')),
       h(CardFooter, { className: 'flex flex-wrap gap-2' },
         h(Button, { key: 'back', variant: 'ghost', disabled: !!editor?.requestId, onClick: () => { setEditor(null); setStep(0) } }, h(ArrowLeft, { 'aria-hidden': true }), 'Back'),

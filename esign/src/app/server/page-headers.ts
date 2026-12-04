@@ -14,6 +14,8 @@ export default onResponse(async (response, event) => {
   const headers = await pageHeaders(event.url.pathname, response.headers.get('content-type'), {
     signingHost: event.url.searchParams.get('host'),
     viaGateway: event.req.headers.get('x-suger-access-via') !== null,
+    // The local dev server's pages carry Vite's inline React Refresh preamble (page-policy.ts); a build is never dev.
+    dev: import.meta.env.DEV,
     editorParent: async (pageId) => {
       try {
         const db = await openAppD1()

@@ -69,6 +69,29 @@ test('Save draft saves the form unfinished, the page becomes the draft\'s, saves
   } finally { await app.unmount(); }
 });
 
+test('New envelope shows the sender\'s tags on the template, read-only, beside their own', async () => {
+  const routes = (template: typeof TEMPLATE) => (c: { path: string }) => {
+    if (c.path === '/api/me') return json(EDITOR);
+    if (c.path === '/api/templates' || c.path.startsWith('/api/templates?')) return json({ templates: [template] });
+    if (c.path.startsWith('/api/contacts')) return json({ contacts: [] });
+    if (c.path.startsWith('/api/tags?')) return json({ tags: [] });
+  };
+  const app = await renderMember('/envelopes/new?template=tpl-1', routes({ ...TEMPLATE, tags: ['NDA', 'Partners'] as never[] }));
+  try {
+    const fromTemplate = app.byLabel('Your tags on the template');
+    assert.ok(fromTemplate, app.text());
+    assert.match(visibleText(fromTemplate.children), /NDA.*Partners/);
+    assert.equal(fromTemplate.findAll((n: any) => n.type === 'button').length, 0, 'they can\'t be removed here');
+    assert.match(app.text(), /added to the envelope too/);
+    // The sender's own tags stay theirs: the template's aren't among them, nor in the request.
+    assert.equal(app.byLabel('Your tags'), undefined);
+  } finally { await app.unmount(); }
+  const none = await renderMember('/envelopes/new?template=tpl-1', routes(TEMPLATE));
+  try {
+    assert.equal(none.byLabel('Your tags on the template'), undefined, 'a template without their tags shows none');
+  } finally { await none.unmount(); }
+});
+
 test('a draft opens in the form again, filled in as saved; its envelope page sends its editors there', async () => {
   const request = { ...envelopeRequest('tpl-1', ['partner', 'seller'], [
     { name: 'Pat Partner', email: 'pat@partner.example', title: '', company: '', after: '', delivery: 'email', subject: '', body: '' },

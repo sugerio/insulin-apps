@@ -14,6 +14,7 @@ import {Miniflare} from 'miniflare';
 import {PDFDocument} from 'pdf-lib';
 import {signatureGeometry} from '../src/app/server/esign/field-render.ts';
 import {renderTypedSignature} from '../src/app/server/esign/field-render.ts';
+import {SIGNATURE_REACH} from '../src/app/ui/FieldEditor.ts';
 import app from './helpers/gateway.ts';
 import {withLocalTestOtp} from './helpers/local-otp-display.ts';
 import {signedPdf} from './helpers/signed-pdf.ts';
@@ -87,8 +88,12 @@ test('cross-origin browser embeds, saves and reopens; hostile parent and spoofed
   assert.ok(records.some(r=>r.path==='/host/editor-demo-session'&&r.status===201),'host selected file is staged through the session source upload');
   assert.ok(!records.some(r=>r.path.endsWith('/source')),'the browser never uploads the source itself');
   await wait(()=>evaluate("!document.querySelector('#continue').disabled"),'host editor ready');
+  await evaluate("window.__saveErrors=[];window.addEventListener('message',e=>{if(e.data?.type==='esign.editor.save-error')window.__saveErrors.push(e.data);})");
   await evaluate("document.querySelector('#continue').click()");
   await wait(()=>evaluate("document.querySelector('#status').textContent.includes('add a Signature field')"),'host shows validation error');
+  // The editor shows it too, and says so: a host may then leave it out (Esign's pages do; this one shows it).
+  assert.equal(await evaluate("document.querySelector('[role=alert]').textContent",context),'Role Partner: add a Signature field.');
+  assert.equal(await evaluate("window.__saveErrors.at(-1).shown"),true,'the answer says the editor showed it');
   const scroll=await evaluate(`(()=>{const pdf=document.querySelector('[aria-label="PDF pages"]'),panel=document.querySelector('aside');const before=panel.getBoundingClientRect().top;pdf.scrollTop=300;return {scroll:pdf.scrollTop,panelBefore:before,panelAfter:panel.getBoundingClientRect().top,overflow:getComputedStyle(pdf).overflowY}})()`,context);assert.ok(scroll.scroll>0,'PDF panel scrolls independently');assert.equal(scroll.panelBefore,scroll.panelAfter);assert.match(scroll.overflow,/auto|scroll/);
   // Real toolbar drags: different physical pages and displayed scales, center grab and edge clamp.
   for(const [page,zoom] of [[1,1],[2,.7]] as const){
@@ -106,6 +111,58 @@ test('cross-origin browser embeds, saves and reopens; hostile parent and spoofed
    assert.equal(await evaluate("document.querySelector('[data-tool-drag-preview]')===null",context),true);
    await evaluate(`document.querySelector('[data-page="${page}"] [aria-label="Delete Title field"]').click()`,context);
   }
+  // Click to place: a click on a tool holds it, its preview follows the pointer over a page, and a click there places
+  // it, once. Esc, choosing the tool again or a click outside the PDF lets it go; a click over a field places another.
+  {
+   await evaluate(`document.querySelector('[aria-label="PDF pages"]').style.zoom='';document.querySelector('[data-page="2"]').scrollIntoView({block:'center'})`,context);
+   const frame=await evaluate("(()=>{const f=document.querySelector('iframe'),r=f.getBoundingClientRect();return {x:r.left+f.clientLeft,y:r.top+f.clientTop}})()");
+   const center=(selector:string)=>evaluate(`(()=>{const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();return {x:${frame.x}+r.left+r.width/2,y:${frame.y}+r.top+r.height/2}})()`,context);
+   const clickAt=async({x,y}:{x:number;y:number})=>{await call('Input.dispatchMouseEvent',{type:'mouseMoved',x,y});await call('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',buttons:1,clickCount:1});await call('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',buttons:0,clickCount:1});};
+   const pressEscape=async()=>{await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});};
+   const held=(label:string)=>evaluate(`document.querySelector('[aria-label="${label}"]').getAttribute('aria-pressed')`,context);
+   const count=()=>evaluate('document.querySelectorAll("[data-editor-field]").length',context);
+   const page=await evaluate(`(()=>{const p=document.querySelector('[data-page="2"]'),r=p.getBoundingClientRect(),c=p.querySelector('canvas');return {left:r.left,top:r.top,width:r.width,height:r.height,pdfWidth:+c.dataset.pdfWidth,pdfHeight:+c.dataset.pdfHeight}})()`,context);
+   const target={x:frame.x+page.left+page.width*.4,y:frame.y+page.top+page.height*.3};
+   await clickAt(await center('[aria-label="Add Signature field"]'));
+   await wait(async()=>await held('Add Signature field')==='true','a click holds the tool');
+   assert.match(await evaluate('document.querySelector(".esign-placing-hint").textContent',context),/^Placing Partner — Signature: click where it goes on a page\. Press Esc to cancel\.$/);
+   assert.equal(await count(),0,'choosing a tool adds nothing yet');
+   await call('Input.dispatchMouseEvent',{type:'mouseMoved',x:target.x-20,y:target.y});await call('Input.dispatchMouseEvent',{type:'mouseMoved',x:target.x,y:target.y});
+   const ghost=await wait(()=>evaluate(`(()=>{const g=document.querySelector('[data-page="2"] [data-place-preview]');if(!g)return null;const r=g.getBoundingClientRect();if(Math.abs(${frame.x}+r.left+r.width/2-${target.x})>1.5||Math.abs(${frame.y}+r.top+r.height/2-${target.y})>1.5)return null;const p=g.closest('[data-page]').getBoundingClientRect();return {x:r.left-p.left,y:r.top-p.top,vx:r.left,w:r.width,h:r.height,text:g.textContent,cursor:getComputedStyle(document.querySelector('[data-page="2"] [data-placing]')).cursor}})()`,context),'preview under the pointer');
+   assert.equal(ghost.text,'Partner — Signature');assert.equal(ghost.cursor,'crosshair');
+   assert.ok(Math.abs(ghost.w-150*page.width/page.pdfWidth)<1&&Math.abs(ghost.h-34*page.height/page.pdfHeight)<1,`preview size ${JSON.stringify(ghost)}`);
+      await clickAt(target);
+   const placed=await wait(()=>evaluate(`(()=>{const f=document.querySelector('[data-page="2"] [data-editor-field]');if(!f)return null;const r=f.getBoundingClientRect(),p=f.closest('[data-page]').getBoundingClientRect();return {x:r.left-p.left,y:r.top-p.top,w:r.width,h:r.height,focused:document.activeElement===f.querySelector('button'),selected:f.querySelector('button').hasAttribute('data-selected')}})()`,context),'click places the field');
+   assert.ok(Math.abs(placed.x-ghost.x)<1&&Math.abs(placed.y-ghost.y)<1&&Math.abs(placed.w-ghost.w)<1&&Math.abs(placed.h-ghost.h)<1,`placed where the preview was ${JSON.stringify({placed,ghost})}`);
+   assert.ok(placed.focused&&placed.selected,'the placed field is selected and focused, for the arrow keys');
+   assert.equal(await held('Add Signature field'),'false','placing lets the tool go');
+   assert.equal(await evaluate('document.querySelector("[data-place-preview]")===null&&document.querySelector(".esign-placing-hint")===null',context),true);
+   await clickAt({x:target.x+40,y:target.y+80});await sleep(100);
+   assert.equal(await count(),1,'a second click on the page adds nothing');
+   // Esc lets the tool go.
+   await clickAt(await center('[aria-label="Add Date signed field"]'));await wait(async()=>await held('Add Date signed field')==='true','held again');
+   await pressEscape();await wait(async()=>await held('Add Date signed field')==='false','Esc lets it go');
+   await clickAt({x:target.x,y:target.y+120});await sleep(100);assert.equal(await count(),1,'nothing placed after Esc');
+   // Choosing the same tool again lets it go; choosing another holds that one.
+   await clickAt(await center('[aria-label="Add Date signed field"]'));await clickAt(await center('[aria-label="Add Title field"]'));
+   await wait(async()=>await held('Add Title field')==='true'&&await held('Add Date signed field')==='false','another tool is held instead');
+   await clickAt(await center('[aria-label="Add Title field"]'));await wait(async()=>await held('Add Title field')==='false','the same tool again lets it go');
+   // A click outside the PDF and the tools lets it go.
+   await clickAt(await center('[aria-label="Add Title field"]'));await wait(async()=>await held('Add Title field')==='true','held');
+   await clickAt(await center('h1'));await wait(async()=>await held('Add Title field')==='false','a click outside lets it go');
+   // Over a placed field, a held tool places another there instead of selecting it.
+   await clickAt(await center('[aria-label="Add Date signed field"]'));await wait(async()=>await held('Add Date signed field')==='true','held');
+   await clickAt(target);await wait(async()=>await count()===2,'placed over the field');
+   assert.deepEqual(await evaluate('[...document.querySelectorAll("[data-page=\\"2\\"] .esign-placed-field")].map(b=>b.textContent)',context),['Partner — Signature','Partner — Date signed']);
+   await evaluate(`document.querySelectorAll('[data-page="2"] .esign-placed-field-delete').forEach(b=>b.click())`,context);
+   await wait(async()=>await count()===0,'cleared');
+  }
+  // Scrolled to page 2, a field added with a button goes there, in view and focused for the arrow keys.
+  await evaluate(`document.querySelector('[aria-label="PDF pages"]').style.zoom='';document.querySelector('[data-page="2"]').scrollIntoView({block:'center'})`,context);
+  await evaluate("document.querySelector('[aria-label=\"Add Date signed field\"]').click()",context);
+  const added=await wait(()=>evaluate(`(()=>{const f=document.querySelector('[data-page="2"] [data-editor-field]');if(!f)return null;const r=f.getBoundingClientRect(),s=document.querySelector('[aria-label="PDF pages"]').getBoundingClientRect();return {onPage1:Boolean(document.querySelector('[data-page="1"] [data-editor-field]')),inView:r.top>=s.top&&r.bottom<=s.bottom,focused:document.activeElement===f.querySelector('button')};})()`,context),'field added on the page in view');
+  assert.deepEqual(added,{onPage1:false,inView:true,focused:true});
+  await evaluate(`document.querySelector('[data-page="2"] [aria-label="Delete Date signed field"]').click()`,context);
   await evaluate(`document.querySelector('[aria-label="PDF pages"]').style.zoom='';document.querySelector('[data-page="1"]').scrollIntoView({block:'center'})`,context);
   assert.equal(await evaluate("Boolean(document.querySelector('[aria-label=\"Add Signature field\"]'))",context),true,'keyboard add is available');await evaluate("document.querySelector('[aria-label=\"Add Signature field\"]').focus()",context);assert.equal(await evaluate("document.activeElement?.getAttribute('aria-label')",context),'Add Signature field');await evaluate("document.querySelector('[aria-label=\"Add Signature field\"]').click()",context);await wait(()=>evaluate("Boolean(document.querySelector('[data-page=\"1\"] button'))",context),'keyboard field added');
   // Drive a native Chrome drag from inside the field, then compare the saved
@@ -216,13 +273,43 @@ test('cross-origin browser embeds, saves and reopens; hostile parent and spoofed
   await evaluate("document.querySelector('#continue').click()");
   const legacyVersion=await wait(async()=>{const v=await evaluate("document.querySelector('#status').textContent.match(/Saved template: ([a-f0-9-]+)/)?.[1]");return v&&v!==second?v:null;},'legacy version');
   for(const id of [legacy,legacyVersion]){const row=await db.prepare('SELECT roles_json,fields_json FROM templates WHERE id=?').bind(id).first() as any;assert.deepEqual(JSON.parse(row.roles_json),['Signer','signer']);const fields=JSON.parse(row.fields_json);if(id===legacy){assert.deepEqual(fields,legacyFields);}else{assert.equal(fields.length,2);assert.deepEqual(fields[0],{...legacyFields[0],page:2,rect:{...legacyFields[0].rect,width:.375,height:.05*800/600}});assert.deepEqual(fields[1],{...legacyFields[1],required:true});}}
-  // Exercise real cross-page drags with differently sized PDF pages. Keep both
+  // A save the server refuses for overlapping fields names them, in the editor and in its answer (marked shown), and
+  // the editor selects the first and focuses it, to move it apart.
+  await evaluate(`(()=>{document.querySelector('#source').value='';document.querySelector('#roles').value='Partner';const input=document.querySelector('#file'),bytes=Uint8Array.from(atob(${JSON.stringify(base64)}),c=>c.charCodeAt(0)),d=new DataTransfer();d.items.add(new File([bytes],'overlap.pdf',{type:'application/pdf'}));input.files=d.files;input.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#open').click();})()`);
+  const overlapContext=await wait(async()=>{const c=await frameContext();return c&&c!==legacyContext?c:0;},'overlap frame');
+  await wait(()=>evaluate("document.querySelectorAll('[data-page]').length===2",overlapContext),'overlap PDF');
+  await evaluate("document.querySelector('[aria-label=\"Add Signature field\"]').click()",overlapContext);await evaluate("document.querySelector('[aria-label=\"Add Date signed field\"]').click()",overlapContext);
+  await wait(()=>evaluate("document.querySelectorAll('[data-page=\"1\"] [data-editor-field]').length===2",overlapContext),'two fields side by side');
+  await evaluate(`(()=>{const [signature,date]=document.querySelectorAll('[data-page="1"] [data-editor-field]'),r=signature.getBoundingClientRect(),data=new DataTransfer();data.setData('text/plain','field:'+date.dataset.editorField);document.querySelector('[data-page="1"] > div').dispatchEvent(new DragEvent('drop',{bubbles:true,dataTransfer:data,clientX:r.left+r.width/2,clientY:r.top+r.height/2}));document.body.focus();})()`,overlapContext);
+  await wait(()=>evaluate("!document.querySelector('#continue').disabled"),'overlap host ready');await evaluate("document.querySelector('#continue').click()");
+  await wait(()=>evaluate("document.querySelector('#status').textContent.startsWith('Partner — Signature and Partner — Date signed overlap on page 1: move them apart and save again.')"),'host names the overlapping fields');
+  assert.deepEqual(await evaluate(`(()=>{const signature=document.querySelector('[data-page="1"] [data-editor-field] button');return {alert:document.querySelector('[role=alert]').textContent,selected:signature.hasAttribute('data-selected'),focused:document.activeElement===signature};})()`,overlapContext),{alert:'Partner — Signature and Partner — Date signed overlap on page 1: move them apart and save again.',selected:true,focused:true});
+  assert.equal(await evaluate("window.__saveErrors.at(-1).shown"),true,'the answer says the editor showed it');
+  // A Date signed field on the signature's line, to its right, where a long signature would run into it: refused, naming
+  // both, what to move and why. (This host keeps a refused session closed: the editor is opened again.)
+  await evaluate(`(()=>{document.querySelector('#source').value='';document.querySelector('#roles').value='Partner';const input=document.querySelector('#file'),bytes=Uint8Array.from(atob(${JSON.stringify(base64)}),c=>c.charCodeAt(0)),d=new DataTransfer();d.items.add(new File([bytes],'reach.pdf',{type:'application/pdf'}));input.files=d.files;input.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#open').click();})()`);
+  const reachContext=await wait(async()=>{const c=await frameContext();return c&&c!==overlapContext?c:0;},'reach frame');
+  await wait(()=>evaluate("document.querySelectorAll('[data-page]').length===2",reachContext),'reach PDF');
+  await evaluate("document.querySelector('[aria-label=\"Add Signature field\"]').click()",reachContext);await evaluate("document.querySelector('[aria-label=\"Add Date signed field\"]').click()",reachContext);
+  await wait(()=>evaluate("document.querySelectorAll('[data-page=\"1\"] [data-editor-field]').length===2",reachContext),'a signature and a date');
+  await evaluate(`(()=>{const [signature,date]=document.querySelectorAll('[data-page="1"] [data-editor-field]'),r=signature.getBoundingClientRect(),data=new DataTransfer();data.setData('text/plain','field:'+date.dataset.editorField);document.querySelector('[data-page="1"] > div').dispatchEvent(new DragEvent('drop',{bubbles:true,dataTransfer:data,clientX:r.right+40,clientY:r.top}));document.body.focus();})()`,reachContext);
+  await wait(()=>evaluate("!document.querySelector('#continue').disabled"),'reach host ready');await evaluate("document.querySelector('#continue').click()");
+  const reachMessage='Partner — Date signed is to the right of Partner — Signature on page 1, where a long signature would run into it: move one of them up or down, off that line, and save again.';
+  await wait(()=>evaluate(`document.querySelector('#status').textContent.startsWith(${JSON.stringify(reachMessage)})`),'host names the field in the signature\'s way');
+  assert.equal(await evaluate("document.querySelector('[role=alert]').textContent",reachContext),reachMessage);
+  // The arrow at the signature's top right says why when hovered (the pointer reaches it), describes the field to screen
+  // readers, and selects and focuses the field when chosen, as the field does.
+  await evaluate("document.querySelectorAll('[data-page=\"1\"] [data-editor-field] > button:first-child')[1].click()",reachContext);
+  assert.deepEqual(await evaluate(`(()=>{const field=document.querySelector('[data-page="1"] [data-editor-field]'),arrow=field.querySelector('[data-signature-reach]'),r=arrow.getBoundingClientRect(),button=field.querySelector('button');return {hit:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===arrow,title:arrow.title,described:document.getElementById(button.getAttribute('aria-describedby'))?.textContent,selected:button.hasAttribute('data-selected')};})()`,reachContext),{hit:true,title:SIGNATURE_REACH,described:SIGNATURE_REACH,selected:false});
+  await evaluate("document.querySelector('[data-page=\"1\"] [data-signature-reach]').click()",reachContext);
+  assert.deepEqual(await wait(()=>evaluate(`(()=>{const button=document.querySelector('[data-page="1"] [data-editor-field] button');return button.hasAttribute('data-selected')&&document.activeElement===button?{selected:true,focused:true}:null;})()`,reachContext),'the arrow selects its field'),{selected:true,focused:true});
+
   // pages visible so CDP moves a genuine pointer through the iframe, not a
   // synthesized DragEvent. The temporary viewport belongs only to this browser.
   const varied=await PDFDocument.create();const variedFirst=varied.addPage([600.37,800.63]);variedFirst.drawText('Synthetic left original',{x:40,y:520,size:18});variedFirst.drawText('Synthetic right original',{x:330,y:520,size:18});const variedSecond=varied.addPage([900.29,600.71]);variedSecond.drawText('Synthetic left original',{x:40,y:390,size:18});variedSecond.drawText('Synthetic right original',{x:500,y:390,size:18});const varied64=Buffer.from(await varied.save()).toString('base64');
   await call('Emulation.setDeviceMetricsOverride',{width:1600,height:2400,deviceScaleFactor:1,mobile:false});
   await evaluate(`(()=>{document.querySelector('#source').value='';document.querySelector('#roles').value='Partner, Seller';const input=document.querySelector('#file'),bytes=Uint8Array.from(atob(${JSON.stringify(varied64)}),c=>c.charCodeAt(0)),d=new DataTransfer();d.items.add(new File([bytes],'varied.pdf',{type:'application/pdf'}));input.files=d.files;input.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('iframe').style.height='2200px';document.querySelector('#open').click();})()`);
-  const variedContext=await wait(async()=>{const c=await frameContext();return c&&c!==legacyContext?c:0;},'varied-page frame');
+  const variedContext=await wait(async()=>{const c=await frameContext();return c&&c!==reachContext?c:0;},'varied-page frame');
   await wait(()=>evaluate("document.querySelectorAll('[data-page]').length===2",variedContext),'varied PDF');
   await evaluate(`(()=>{document.querySelector('.esign-editor-workspace').style.cssText='height:2000px;width:850px;display:grid;grid-template-columns:minmax(0,1fr) 300px';document.querySelector('[aria-label="Add Signature field"]').click();window.dragTrace=[];for(const name of ['dragstart','drop'])document.addEventListener(name,e=>{const page=e.target.closest('[data-page]'),field=e.target.closest('[data-editor-field]');if(page){const p=page.getBoundingClientRect(),f=field?.getBoundingClientRect(),c=page.querySelector('canvas');window.dragTrace.push({name,x:e.clientX,y:e.clientY,page:Number(page.dataset.page),pageLeft:p.left,pageTop:p.top,pageWidth:p.width,pageHeight:p.height,pdfWidth:Number(c.dataset.pdfWidth),pdfHeight:Number(c.dataset.pdfHeight),fieldLeft:f?.left,fieldTop:f?.top});}},true);})()`,variedContext);
   let lastAnchor:{x:number;y:number}|undefined;
@@ -244,7 +331,7 @@ test('cross-origin browser embeds, saves and reopens; hostile parent and spoofed
   }
   await evaluate("document.documentElement.style.zoom=''",variedContext);
   // Place the remaining role and date fields with actual pointer drags.
-  for(const [role,type,x,y] of [['Partner','Date signed',.48,.63],['Seller','Signature',.16,.50],['Seller','Date signed',.16,.63]] as const){
+  for(const [role,type,x,y] of [['Partner','Date signed',.48,.63],['Seller','Signature',.16,.45],['Seller','Date signed',.16,.63]] as const){
    await evaluate(`(()=>{[...document.querySelectorAll('input[type=radio]')].find(x=>x.value==='${role}').click();document.querySelector('[aria-label="Add ${type} field"]').click();})()`,variedContext);
    const g=await evaluate(`(()=>{const field=[...document.querySelectorAll('[data-editor-field]')].at(-1),f=field.getBoundingClientRect(),p=document.querySelector('[data-page="1"]').getBoundingClientRect();return {id:field.dataset.editorField,sx:f.left+f.width*.3,sy:f.top+f.height*.5,dx:p.left+p.width*${x},dy:p.top+p.height*${y}};})()`,variedContext);
    const o=await evaluate("(()=>{const f=document.querySelector('iframe'),r=f.getBoundingClientRect();return {x:r.left+f.clientLeft,y:r.top+f.clientTop}})()");

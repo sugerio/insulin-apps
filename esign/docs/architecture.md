@@ -299,7 +299,7 @@ as unsealed database values; the sealed source is the stored PDF.
 
 | Field | What is drawn |
 | --- | --- |
-| Signature | The typed text (Latin letters and single spaces, 1–64 characters) rendered on the server from a bundled Caveat bitmap atlas (`caveat-bitmap-v2`), 30 points high. It may extend to the right of its box but not off the page or over another field. Typed text is not the authenticated recipient name |
+| Signature | The typed text (Latin letters and single spaces, 1–64 characters) rendered on the server from a bundled Caveat bitmap atlas (`caveat-bitmap-v2`), 30 points high. It may extend to the right of its box but not off the page or over another field; saving a template refuses a field where it may extend (above). Typed text is not the authenticated recipient name |
 | Title | The title the signer gave on Review (printable ASCII, at most 128 characters), 18-point text that must fit its box |
 | Date signed | The server's UTC date when the signature is accepted, 18-point text that must fit its box |
 
@@ -686,13 +686,21 @@ The host names its parent origin, `allowedParentOrigin` (https, or http on `loca
 framed by any other origin ("Who may frame the pages" above); the iframe removes the code from its URL before the exchange and
 keeps its token in memory. It posts `esign.editor.ready`, and answers the parent's
 `esign.editor.save` (with a request id) with `esign.editor.saved` or `esign.editor.save-error`, only
-to the parent origin. A message is only a prompt: the host's backend reads the result with
+to the parent origin; a save-error the editor showed itself says `shown: true`, and a host may leave its message out
+(Esign's own pages do), else it shows it. A message is only a prompt: the host's backend reads the result with
 `GET /api/template-editing-sessions/:id`. One session saves once; another version needs a new
 session.
 
 Saved fields use coordinates normalized to the displayed page's top-left. A file sent with a save
 is prepared as Uploaded PDFs says before its fields are checked. A save allows at most 20
-roles and 200 fields, refuses rotated pages and overlapping fields, and requires exactly one
+roles and 200 fields, refuses rotated pages and overlapping fields (`422 invalid_pdf_or_fields`, with
+`reason: "fields_overlap"` or `"field_off_page"` and `fields`, the ids of the two that overlap or of the one off its
+page, for the editor to name and select). It also refuses what signing could refuse a signature for
+(`field-render.ts` `assertSignatureRoom`, the same geometry as `assertSignatureGeometrySafe`): another signing field
+where a signature may be drawn, from its box's left edge to the page's right edge (or as far as the widest 64-letter
+signature reaches), 30 points high from its top (`"signature_runs_into_field"`, the Signature's id then the other's),
+and a Signature box under 30 points high (`"signature_too_short"`). Pre-filled fields are not checked: signing doesn't
+check them. Templates saved before are not checked again. It requires exactly one
 Signature field per role and no field types other than Signature, Date signed and Title.
 
 A code is a bearer credential and can be redeemed outside a browser; CSP constrains browsers only.

@@ -76,6 +76,13 @@ export function afterSigningLines(artifact:Pick<Artifact,'sender'|'signers'|'aft
   else if(signers)lines.push('Your signature completes the agreement.');
   return [...lines,...(artifact.afterSigning??[])];
 }
+/** "2 required fields left, on pages 2 and 27": what still holds Sign document back, or '' when nothing does. */
+export function requiredLeftText(left:{page:number}[]):string{
+  if(!left.length)return '';
+  const pages=[...new Set(left.map(f=>f.page))].sort((a,b)=>a-b).map(String);
+  const where=pages.length===1?`page ${pages[0]}`:`pages ${pages.slice(0,-1).join(', ')} and ${pages.at(-1)}`;
+  return `${left.length} required ${left.length===1?'field':'fields'} left, on ${where}`;
+}
 /** Renders the document into `container`, its pages across the width of `shownIn`, the element it will be shown in, and sharp there. */
 type RenderDocument = (blob:Blob, container:HTMLElement, signal:AbortSignal, shownIn?:HTMLElement)=>Promise<void>;
 const defaultRender:RenderDocument=async (blob,container,signal,shownIn)=>{const {renderPdf}=await import('./pdf');signal.throwIfAborted();return renderPdf(blob,container,signal,shownIn,true);};
@@ -330,6 +337,15 @@ export function RecipientPage({renderDocument=defaultRender}:{renderDocument?:Re
   function applyField(id:string,on:boolean){if(signingLock.current)return;setApplied(old=>({...old,[id]:on}));
     if(!on){const drop=<T,>(old:Record<string,T>)=>{if(!(id in old))return old;const next={...old};delete next[id];return next;};
       setPreviews(drop);setImageUrls(drop);setSignatureReceipts(drop);setTextReceipts(drop);setSignatureSizes(drop);setFieldErrors(drop);}}
+  /**
+   * Signs one field from the document or the panel, then moves on as Next required field does: to the next required
+   * field still to sign after it (in the panel's order, from the first again after the last), so a signer whose fields
+   * are on several pages is taken to each. An optional field, or the last required one, stays in view (`show`).
+   */
+  function signField(id:string,show:boolean){if(signingLock.current)return;applyField(id,true);
+    const index=fillable.findIndex(f=>f.id===id),others=requiredLeft.filter(f=>f.id!==id);
+    const next=fillable[index]?.required?others.find(f=>fillable.indexOf(f)>index)??others[0]:undefined;
+    if(next)showField(next.id);else if(show)showField(id);}
   /** Brings a field into view, its Sign button focused. */
   function showField(id:string){const box=container.current?.ownerDocument.querySelector(`[data-signature-field="${id}"]`);box?.scrollIntoView?.({block:'center',behavior:'smooth'});(box?.querySelector('button') as HTMLButtonElement|null)?.focus?.({preventScroll:true});}
   const signaturesReady=fields.every(field=>{const value=signatures[field.id]??'';if(field.type==='Date signed')return /^\d{4}-\d{2}-\d{2}$/.test(previews[field.id]??'');if(!applied[field.id])return !field.required;return (field.type==='Title'?value.length<=128&&value.length>0&&value.trim()===value&&/^[\x20-\x7e]+$/.test(value):SIGNATURE_NAME.test(value)&&value.length<=64)&&previews[field.id]===value;});
@@ -350,11 +366,11 @@ export function RecipientPage({renderDocument=defaultRender}:{renderDocument?:Re
   const steps:[1|2|3,string][]=[[1,'Review'],[2,"Confirm it's you"],[3,'Sign']];
   // shadcn's Button: the step's main action is the default (primary) variant, Decline a destructive one, the rest outline
   // or ghost. The esign-* classes stay as hooks for the host's tests.
-  const button=(label:string,onClick:()=>void,opts:{primary?:boolean;quiet?:boolean;disabled?:boolean;className?:string}={})=>{
+  const button=(label:string,onClick:()=>void,opts:{primary?:boolean;quiet?:boolean;disabled?:boolean;className?:string;describedBy?:string}={})=>{
     const danger=opts.className?.includes('esign-danger-fill')?'destructive':undefined;
     const variant=danger??(opts.primary?'default':opts.quiet?'ghost':'outline');
     const tone=opts.className?.split(' ').includes('esign-danger')?'text-destructive hover:bg-destructive/10 hover:text-destructive':'';
-    return h(Button,{variant,className:[opts.primary?'esign-primary':opts.quiet?'esign-quiet':'',opts.className??'',tone].filter(Boolean).join(' ')||undefined,disabled:opts.disabled,onClick},label);};
+    return h(Button,{variant,className:[opts.primary?'esign-primary':opts.quiet?'esign-quiet':'',opts.className??'',tone].filter(Boolean).join(' ')||undefined,disabled:opts.disabled,'aria-describedby':opts.describedBy,onClick},label);};
   const linkButton=(label:string,onClick:(event:React.MouseEvent)=>void,disabled=false)=>
     h(Button,{variant:'link',className:'esign-link h-auto p-0 align-baseline',disabled,onClick},label);
 
@@ -425,8 +441,12 @@ export function RecipientPage({renderDocument=defaultRender}:{renderDocument?:Re
       (step===2||(docNeedsCode&&!verified))&&artifact&&button('Back',()=>{setPendingDecline(false);setStep(1);}),
       (step===2||(docNeedsCode&&!verified))&&!verified&&button('Verify code',()=>void verify(),{primary:true,disabled:otp.length!==CODE_LENGTH}),
       step===2&&verified&&artifact&&button('Continue',()=>setStep(3),{primary:true}),
+      // While required fields are left, Sign document says so beside it (its description), with a way to the next one.
+      ready&&step===3&&requiredLeft.length>0&&h('div',{className:'esign-sign-reason'},
+        h('span',{id:'esign-sign-reason'},requiredLeftText(requiredLeft)),
+        button('Next required field',()=>showField(requiredLeft[0]!.id),{disabled:signing})),
       ready&&step===3&&button('Back',()=>setStep(1),{disabled:signing}),
-      ready&&step===3&&button('Sign document',()=>void sign(),{primary:true,className:'esign-sign',disabled:signing||!consent||!signaturesReady||!authorityReady})));
+      ready&&step===3&&button('Sign document',()=>void sign(),{primary:true,className:'esign-sign',disabled:signing||!consent||!signaturesReady||!authorityReady,describedBy:requiredLeft.length?'esign-sign-reason':undefined})));
 
   const modal=(label:string,...children:React.ReactNode[])=>h('div',{className:'esign-modal-backdrop'},h('div',{className:'esign-modal',role:'dialog','aria-modal':true,'aria-label':label},...children));
   const showVerification=token&&!finished&&(step===2||(docNeedsCode&&!verified));
@@ -483,7 +503,7 @@ export function RecipientPage({renderDocument=defaultRender}:{renderDocument?:Re
               h('span',null,`${field.type==='Title'?'Title':'Signature'} · page ${field.page}`,field.required?h('span',{className:'esign-required',title:'Required'},' *'):h('span',{className:'esign-optional'},' (optional)')),
               applied[field.id]
                 ?linkButton('Remove',()=>applyField(field.id,false),signing)
-                :linkButton(field.type==='Title'?'Fill in':'Sign',()=>{applyField(field.id,true);showField(field.id);},signing)))),
+                :linkButton(field.type==='Title'?'Fill in':'Sign',()=>signField(field.id,true),signing)))),
             requiredLeft.length>0&&button('Next required field',()=>showField(requiredLeft[0]!.id),{disabled:signing})),
           section('Document',documentFacts(false)),
           section('After you sign',h('ul',{className:'esign-after'},...afterSigningLines(artifact).map((line,i)=>h('li',{key:i},line)))))),
@@ -504,7 +524,7 @@ export function RecipientPage({renderDocument=defaultRender}:{renderDocument?:Re
       h(SigningHelp,{sender:sender||'The sender',documentName:artifact?.documentName}),
       h('div',{className:'esign-modal-actions'},button('Close',()=>setShowHelp(false),{primary:true}))),
     rendered&&fields.map(field=>pageHosts[field.page-1]&&createPortal(h('div',{'data-signature-field':field.id,'aria-label':`${fieldName(field)}, ${field.required?'required':'optional'}`,role:'region',style:{position:'absolute',boxSizing:'border-box',left:`${field.rect.x*100}%`,top:`${field.rect.y*100}%`,width:`${field.rect.width*100}%`,height:`${field.rect.height*100}%`,outline:`2px dashed ${step===3&&field.required&&field.type!=='Date signed'&&!applied[field.id]?'#b42318':'#135c9b'}`,outlineOffset:'0px',lineHeight:'normal',overflow:'visible'}},
-      step===3&&verified&&field.type!=='Date signed'&&!applied[field.id]&&h('button',{type:'button','data-apply-field':field.id,className:'esign-apply-field','aria-label':`${field.type==='Title'?'Fill in':'Sign'} ${fieldName(field)}`,disabled:signing,onClick:()=>applyField(field.id,true)},
+      step===3&&verified&&field.type!=='Date signed'&&!applied[field.id]&&h('button',{type:'button','data-apply-field':field.id,className:'esign-apply-field','aria-label':`${field.type==='Title'?'Fill in':'Sign'} ${fieldName(field)}`,disabled:signing,onClick:()=>signField(field.id,false)},
         field.type==='Title'?'Title':'Sign',field.required?h('span',{className:'esign-required','aria-hidden':true},'*'):h('span',{className:'esign-optional'},'Optional')),
       imageUrls[field.id]&&(field.type==='Date signed'||applied[field.id])&&h('img',{src:imageUrls[field.id],alt:'',style:{position:'absolute',inset:0,top:`${(signatureSizes[field.id]?.top??0)*100}%`,width:`${(signatureSizes[field.id]?.width??0)*100}%`,height:`${(signatureSizes[field.id]?.height??0)*100}%`,maxWidth:'none',objectFit:'contain',objectPosition:'left top'}})),pageHosts[field.page-1],field.id)),
     // The previews' fetchers stay mounted once the code is verified, not only on Sign: each revokes its image's URL when it

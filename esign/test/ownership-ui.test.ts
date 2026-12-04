@@ -39,7 +39,13 @@ test('a template\'s menu: its owner shares it by email and role, and tags it; th
     await app.click(app.button('Share'), 'Share');
     const shared = app.calls.find((c) => c.path === '/api/templates/tpl-1/shares' && c.method === 'POST')!;
     assert.deepEqual(JSON.parse(String(shared.body)), { email: 'bo@example.com', role: 'editor' });
-    assert.match(app.text(), /Shared with bo@example.com as editor/);
+    // What was just done, worded as an action (the Shared with list stays the one summary), until the form changes.
+    assert.match(app.text(), /Added bo@example\.com as editor\./);
+    assert.doesNotMatch(app.text(), /Shared with bo@example\.com/, 'never read as who it is shared with');
+    await app.type(app.byId('templates-tpl-1-share-email'), 'c');
+    assert.doesNotMatch(app.text(), /Added bo@example\.com/, 'gone once the next share is being typed');
+    await app.type(app.byLabel('Role of bo@example.com'), 'admin');
+    assert.match(app.text(), /Changed bo@example\.com to admin\./);
     await app.click(app.button('Close'), 'Close');
     assert.equal(app.byLabel('Who sees the template'), undefined, 'and closes');
     // Tags: removing one saves the member's tags at once.
@@ -75,14 +81,14 @@ test('General access: a template\'s admin shares it with everyone in the organiz
     assert.equal(app.byId('templates-tpl-1-access').props.value, '');
     await app.type(app.byId('templates-tpl-1-access'), 'viewer');
     assert.deepEqual(posted('/api/templates/tpl-1/shares'), [{ organization: true, role: 'viewer' }]);
-    assert.match(app.text(), /Everyone in your organization can view it\./);
+    assert.match(app.text(), /Changed general access: everyone in your organization can view it\./);
     assert.match(app.text(), /finds it in their lists/);
     await app.type(app.byId('templates-tpl-1-access'), 'editor');
     assert.deepEqual(posted('/api/templates/tpl-1/shares').at(-1), { organization: true, role: 'editor' });
     assert.equal(app.byId('templates-tpl-1-access').props.value, 'editor');
     await app.type(app.byId('templates-tpl-1-access'), '');
     assert.deepEqual(posted('/api/templates/tpl-1/shares/delete'), [{ organization: true }]);
-    assert.match(app.text(), /No longer shared with everyone in your organization/);
+    assert.match(app.text(), /Changed general access to only the people below\./);
   } finally { await app.unmount(); }
 });
 
@@ -101,7 +107,7 @@ test('General access: someone who may not share it reads it, on an envelope\'s p
   } finally { await app.unmount(); }
 });
 
-test('a template\'s menu: Edit renames it and changes its default signers, or opens its fields as a new version; Delete asks first; shared with you shows', async () => {
+test('a template\'s menu: Edit details renames it and changes its default signers, Edit fields opens its fields as a new version; Delete asks first; shared with you shows', async () => {
   const shared = { ...TEMPLATE, id: 'tpl-2', name: 'Reseller agreement', owner: { id: 'u9', kind: 'person', name: 'Bo Example' }, myRole: 'viewer', tags: [] };
   const SESSION = 'e'.repeat(64);
   const app = await renderMember('/templates', (c) => {
@@ -117,8 +123,9 @@ test('a template\'s menu: Edit renames it and changes its default signers, or op
     await app.click(app.byLabel('More for Reseller agreement'), 'menu');
     assert.deepEqual(app.renderer.root.findAll((n: any) => n.props?.role === 'menuitem').map((n: any) => visibleText(n.children).trim()), ['View', 'Tags'], 'a viewer neither edits, shares nor deletes');
     await app.click(app.byLabel('More for Reseller agreement'), 'menu');
-    // Edit › Details: the name and the default signers, saved together.
-    await choose(app, 'Mutual NDA', 'Edit');
+    // Edit details: the name and the default signers, saved together.
+    await choose(app, 'Mutual NDA', 'Edit details');
+    assert.equal(app.renderer.root.findAll((n: any) => n.props?.role === 'tab' && n.props['aria-selected'] === true).map((n: any) => visibleText(n.children).trim()).join(), 'Details');
     assert.ok(app.byLabel('Edit template'));
     assert.equal(app.byId('edit-template-name').props.value, 'Mutual NDA');
     await app.type(app.byId('edit-template-name'), 'Mutual NDA v2');
@@ -127,9 +134,9 @@ test('a template\'s menu: Edit renames it and changes its default signers, or op
     assert.deepEqual(JSON.parse(String(app.calls.find((c) => c.path === '/api/templates/tpl-1' && c.method === 'POST')!.body)), { name: 'Mutual NDA v2' });
     assert.deepEqual(JSON.parse(String(app.calls.find((c) => c.path === '/api/templates/tpl-1/default-signers')!.body)), { defaultSigners: { partner: { email: 'pat@partner.example' } } });
     assert.match(app.text(), /Mutual NDA v2 is saved/);
-    // Edit › Fields: the editor, on a new version that replaces it.
-    await choose(app, 'Mutual NDA', 'Edit');
-    await app.click(app.renderer.root.findAll((n: any) => n.props?.role === 'tab' && visibleText(n.children).trim() === 'Fields')[0], 'Fields');
+    // Edit fields: the editor, on a new version that replaces it, without going through Details.
+    await choose(app, 'Mutual NDA', 'Edit fields');
+    assert.equal(app.renderer.root.findAll((n: any) => n.props?.role === 'tab' && n.props['aria-selected'] === true).map((n: any) => visibleText(n.children).trim()).join(), 'Fields');
     assert.deepEqual(JSON.parse(String(app.calls.find((c) => c.path === '/api/template-editing-sessions')!.body)), { allowedParentOrigin: 'https://esign.example.test', sourceTemplateId: 'tpl-1', replace: true });
     assert.ok(app.renderer.root.findAll((n: any) => n.type === 'iframe').length === 1, 'the editor opens in the dialog');
     await app.click(app.button('Cancel'), 'Cancel');

@@ -529,3 +529,77 @@ test('facts whose passage a correction marked outdated are left out of What it k
   assert.ok(!after.some((f: any) => f.passageId === old.passageId), "the outdated passage's fact is gone")
   assert.ok(after.some((f: any) => f.sentence.includes('9001')), "the note's fact is there")
 })
+
+async function threeDocuments(): Promise<{ t: TestEngine; target: { documentId: string } }> {
+  const t = makeEngine()
+  await createCollection(t)
+  await learn(t, 'c1', 'imp-1', [doc(1), doc(2), doc(3)])
+  t.advance(11 * 60_000)
+  await t.drain('c1')
+  const target = (await t.api('GET', '/v1/collections/c1/documents')).body.documents[0]
+  return { t, target }
+}
+
+async function removedAndLearnedBehind(t: TestEngine, targetId: string) {
+  assert.deepEqual((await t.storage('c1').get<any>('meta')).removals, [], 'the removal committed')
+  assert.equal((await t.api('GET', '/v1/collections/c1/imports/imp-2')).body.state, 'committed', 'the import behind it goes on')
+  const status = (await t.api('GET', '/v1/collections/c1')).body
+  const ids = (await t.api('GET', '/v1/collections/c1/documents')).body.documents.map((d: any) => d.documentId)
+  assert.equal(status.counts.documents, 3, 'two kept and the one learned behind the removal')
+  assert.ok(!ids.includes(targetId), 'the removed document is gone')
+}
+
+test('a removal whose tries in place keep finding its text learns the other documents again at once, and the queue goes on', async () => {
+  const { t, target } = await threeDocuments()
+  t.cloud.leftOverRemovals = 1_000 // every try in place still finds the removed text, as it did in production
+  await t.api('DELETE', `/v1/collections/c1/documents/${target.documentId}`)
+  await startImport(t, 'c1', 'imp-2', [doc(4)])
+  await settle(t)
+  await removedAndLearnedBehind(t, target.documentId)
+  const entries = await log(t, 'c1')
+  assert.equal(entries.filter((e: any) => e.event === 'import-try-failed').length, SETTINGS.maxAttempts, 'one round in place, then it learns the others again')
+  assert.ok(entries.some((e: any) => e.event === 'removal-rebuilds' && e.reason === 'failed in place'))
+  assert.ok(t.cloud.starts.some((s) => s.snapshot === null), 'in an empty container')
+  assert.equal((await ask(t, 'c1', 'topic number 2 gateway port')).body.status, 'ok')
+})
+
+test('a removal an earlier engine put back to try in place again hours later learns the other documents again at once', async () => {
+  const { t, target } = await threeDocuments()
+  t.cloud.leftOverRemovals = 1_000
+  await t.api('DELETE', `/v1/collections/c1/documents/${target.documentId}`)
+  await startImport(t, 'c1', 'imp-2', [doc(4)])
+  // As production holds one: its rounds in place failed, and it waits six hours to try in place again.
+  const storage = t.storage('c1')
+  const meta = await storage.get<any>('meta')
+  const key = `imp:${meta.removals[0].importId}`
+  const record = await storage.get<any>(key)
+  await storage.put(key, { ...record, rounds: 4, retryAt: t.now() + 6 * 60 * 60_000, rebuild: false })
+  await settle(t)
+  await removedAndLearnedBehind(t, target.documentId)
+  assert.ok(!(await log(t, 'c1')).some((e: any) => e.event === 'import-try-failed'), 'not tried in place again')
+})
+
+test('two removals put back to try in place again both learn the others again, one after the other, and the queue goes on', async () => {
+  const t = makeEngine()
+  await createCollection(t)
+  await learn(t, 'c1', 'imp-1', [doc(1), doc(2), doc(3), doc(4)])
+  t.advance(11 * 60_000)
+  await t.drain('c1')
+  t.cloud.leftOverRemovals = 1_000
+  const [first, second] = (await t.api('GET', '/v1/collections/c1/documents')).body.documents
+  await t.api('DELETE', `/v1/collections/c1/documents/${first.documentId}`)
+  await t.api('DELETE', `/v1/collections/c1/documents/${second.documentId}`)
+  await startImport(t, 'c1', 'imp-2', [doc(5)])
+  const storage = t.storage('c1')
+  for (const { importId } of (await storage.get<any>('meta')).removals) {
+    const record = await storage.get<any>(`imp:${importId}`)
+    await storage.put(`imp:${importId}`, { ...record, rounds: 4, retryAt: t.now() + 6 * 60 * 60_000, rebuild: false })
+  }
+  await settle(t)
+  assert.deepEqual((await storage.get<any>('meta')).removals, [], 'both removals committed')
+  assert.equal((await t.api('GET', '/v1/collections/c1/imports/imp-2')).body.state, 'committed')
+  const ids = (await t.api('GET', '/v1/collections/c1/documents')).body.documents.map((d: any) => d.documentId)
+  assert.equal(ids.length, 3)
+  assert.ok(!ids.includes(first.documentId) && !ids.includes(second.documentId))
+  assert.equal((await log(t, 'c1')).filter((e: any) => e.event === 'removal-rebuilds').length, 2)
+})

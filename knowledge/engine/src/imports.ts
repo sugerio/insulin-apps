@@ -1067,6 +1067,7 @@ export async function startNext(e: CollectionEngine, importId?: string): Promise
     })
     return true
   }
+  await rebuildRemovalPutBackInPlace(e, record)
   if (record.retryAt && record.retryAt > clock.now()) return false
   if (await waitsForQuestions(e, meta, record)) {
     // It asks the guard for nothing while it waits: a place it took in the guard's list when nobody was asking (or
@@ -2323,11 +2324,34 @@ async function requeueRemoval(e: CollectionEngine, failed: ImportRecord): Promis
   failed.status.attempt = 1
   failed.status.error = null
   failed.status.finishedAt = null
-  // A removal must happen, so it is tried again, but each round waits longer (its failure was reported once).
-  failed.rounds = (failed.rounds ?? 0) + 1
-  failed.retryAt = clock.now() + REMOVAL_BACKOFF_MS[Math.min(failed.rounds, REMOVAL_BACKOFF_MS.length) - 1]
+  if (!failed.rebuild) {
+    // Its round in the collection's own data failed, which tries made the same way keep doing (the check still finds
+    // the removed text where cleaning didn't reach it), and it stays ahead of everything queued: it learns the other
+    // documents again instead, from their saved texts in an empty container that can't hold it, and at once.
+    failed.rebuild = true
+    failed.retryAt = null
+    await e.store.log('removal-rebuilds', { importId: failed.status.importId, reason: 'failed in place' })
+  } else {
+    // A removal must happen, so it is tried again, but each round waits longer (its failure was reported once).
+    failed.rounds = (failed.rounds ?? 0) + 1
+    failed.retryAt = clock.now() + REMOVAL_BACKOFF_MS[Math.min(failed.rounds, REMOVAL_BACKOFF_MS.length) - 1]
+  }
   await e.store.putImport(failed)
   await enqueue(e, failed)
+}
+
+/**
+ * A removal an earlier engine put back after its rounds in place failed still waits, for up to six hours, to try in
+ * place again, ahead of everything queued: it learns the other documents again now instead, as one put back today does
+ * (requeueRemoval). Answers whether it changed it.
+ */
+async function rebuildRemovalPutBackInPlace(e: CollectionEngine, record: ImportRecord): Promise<boolean> {
+  if (record.kind !== 'remove' || record.rebuild || !record.rounds || record.phase !== 'queued') return false
+  record.rebuild = true
+  record.retryAt = null
+  await e.store.putImport(record)
+  await e.store.log('removal-rebuilds', { importId: record.status.importId, reason: 'failed in place' })
+  return true
 }
 
 const REMOVAL_BACKOFF_MS = [60_000, 10 * 60_000, 60 * 60_000, 6 * 60 * 60_000]

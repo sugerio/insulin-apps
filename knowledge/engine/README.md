@@ -207,8 +207,12 @@ And from the design:
   documented transient refusals (10001 InternalError, 10043 ServiceUnavailable, 10058 TooManyRequests), four more
   times over about 7.5 s (`src/r2.ts`); any other R2 error fails the backup at once.
 - **Removals for good finish**: a removal whose restore point can't be started learns the other documents again
-  without every pending removal's documents. One that keeps failing is reported (an `import` event, failed) and tried
-  again after 1 minute, 10 minutes, an hour, then every 6 hours. Its clean-up of older facts files and backups is
+  without every pending removal's documents. So does one whose round in the collection's own data failed (three
+  tries, say the check below still finding its text where cleaning didn't reach), at once: tries made the same way
+  keep failing, and a removal waits ahead of everything queued (`removal-rebuilds`, reason `failed in place`; one an
+  earlier engine put back to try in place again does too, when the alarm next looks at it). One that keeps failing
+  while learning the others again is reported (an `import` event, failed) and tried again after 1 minute, 10
+  minutes, an hour, then every 6 hours. Its clean-up of older facts files and backups is
   kept with the commit and retried from the alarm until it is done.
 - **The organization hold** (`POST /v1/orgs/:org/hold`, the app's hard stop on awake hours): while held, the engine
   starts no container for the organization's collections except to remove a file for good or delete; running

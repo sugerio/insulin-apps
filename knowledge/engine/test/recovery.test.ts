@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { plannedSeconds } from '../src/imports.ts'
 import { SETTINGS } from '../src/settings.ts'
-import { type TestEngine, ask, createCollection, doc, learn, log, makeEngine, outboxEvents, startImport } from './helpers.ts'
+import { ORG, type TestEngine, ask, createCollection, doc, learn, log, makeEngine, outboxEvents, startImport } from './helpers.ts'
 
 const SIX_MINUTES = 6 * 60_000
 
@@ -552,6 +552,7 @@ async function removedAndLearnedBehind(t: TestEngine, targetId: string) {
 test('a removal whose tries in place keep finding its text learns the other documents again at once, and the queue goes on', async () => {
   const { t, target } = await threeDocuments()
   t.cloud.leftOverRemovals = 1_000 // every try in place still finds the removed text, as it did in production
+  const starts = t.cloud.starts.length
   await t.api('DELETE', `/v1/collections/c1/documents/${target.documentId}`)
   await startImport(t, 'c1', 'imp-2', [doc(4)])
   await settle(t)
@@ -559,7 +560,7 @@ test('a removal whose tries in place keep finding its text learns the other docu
   const entries = await log(t, 'c1')
   assert.equal(entries.filter((e: any) => e.event === 'import-try-failed').length, SETTINGS.maxAttempts, 'one round in place, then it learns the others again')
   assert.ok(entries.some((e: any) => e.event === 'removal-rebuilds' && e.reason === 'failed in place'))
-  assert.ok(t.cloud.starts.some((s) => s.snapshot === null), 'in an empty container')
+  assert.ok(t.cloud.starts.slice(starts).some((s) => s.snapshot === null), 'in an empty container')
   assert.equal((await ask(t, 'c1', 'topic number 2 gateway port')).body.status, 'ok')
 })
 
@@ -601,5 +602,86 @@ test('two removals put back to try in place again both learn the others again, o
   const ids = (await t.api('GET', '/v1/collections/c1/documents')).body.documents.map((d: any) => d.documentId)
   assert.equal(ids.length, 3)
   assert.ok(!ids.includes(first.documentId) && !ids.includes(second.documentId))
-  assert.equal((await log(t, 'c1')).filter((e: any) => e.event === 'removal-rebuilds').length, 2)
+  const entries = await log(t, 'c1')
+  assert.equal(entries.filter((e: any) => e.event === 'removal-rebuilds').length, 1, 'everything is learned again once')
+  assert.ok(!entries.some((e: any) => e.event === 'import-try-failed'), 'the other passes in place: its data is gone with the first')
+})
+
+test('removals that fail in place learn everything again once, at once: the others then pass in place', async () => {
+  const t = makeEngine()
+  await createCollection(t)
+  await learn(t, 'c1', 'imp-1', [doc(1), doc(2), doc(3), doc(4)])
+  t.advance(11 * 60_000)
+  await t.drain('c1')
+  t.cloud.leftOverRemovals = 1_000
+  const [first, second] = (await t.api('GET', '/v1/collections/c1/documents')).body.documents
+  await t.api('DELETE', `/v1/collections/c1/documents/${first.documentId}`)
+  await t.api('DELETE', `/v1/collections/c1/documents/${second.documentId}`)
+  await startImport(t, 'c1', 'imp-2', [doc(5)])
+  await settle(t)
+  assert.deepEqual((await t.storage('c1').get<any>('meta')).removals, [])
+  assert.equal((await t.api('GET', '/v1/collections/c1/imports/imp-2')).body.state, 'committed')
+  const entries = await log(t, 'c1')
+  assert.equal(entries.filter((e: any) => e.event === 'import-try-failed').length, SETTINGS.maxAttempts, 'only the first round in place fails')
+  assert.equal(entries.filter((e: any) => e.event === 'removal-rebuilds').length, 1)
+})
+
+test('a removal put back by an earlier engine whose re-learning fails waits a minute, as a first failed round does', async () => {
+  const { t, target } = await threeDocuments()
+  t.cloud.leftOverRemovals = 1_000
+  await t.api('DELETE', `/v1/collections/c1/documents/${target.documentId}`)
+  const storage = t.storage('c1')
+  const key = `imp:${(await storage.get<any>('meta')).removals[0].importId}`
+  await storage.put(key, { ...(await storage.get<any>(key)), rounds: 4, retryAt: t.now() + 6 * 60 * 60_000, rebuild: false })
+  // A kept document's saved text is missing: learning the others again fails for good on this round.
+  for (const k of t.files.keys('text/')) if (!k.endsWith(`/docs/${target.documentId}.json`)) { await t.files.delete(k); break }
+  for (let i = 0; i < 3; i++) {
+    await t.drain('c1', { steps: 50 })
+    t.advance(1_000)
+  }
+  const record = await storage.get<any>(key)
+  assert.equal(record.rebuild, true)
+  assert.equal(record.rounds, 1, 'its rounds in place no longer count')
+  assert.ok(record.retryAt - t.now() <= 60_000, `waits a minute, not ${Math.round((record.retryAt - t.now()) / 60_000)} min`)
+})
+
+test('a removal that learns the others again keeps their saved texts as they are: a stricter rule queued behind it still asks to check a correction', async () => {
+  const t = makeEngine()
+  await createCollection(t)
+  await learn(t, 'c1', 'imp-1', [doc(1, 'Owner of the gateway is Morgan.'), doc(2), doc(3)])
+  t.advance(6 * 60_000)
+  const old = (await ask(t, 'c1', 'topic number 1 gateway port')).body.passages.find((p: any) => p.text.includes('8001'))
+  await t.api('POST', '/v1/collections/c1/corrections', {
+    importId: 'fix-1',
+    note: { noteId: 'n1', title: 'Port', text: 'Topic number 1: the gateway port is now 9001.', outdated: [{ documentId: old.documentId, textHash: old.textHash }] },
+  })
+  await t.drain('c1')
+  t.advance(11 * 60_000)
+  await t.drain('c1')
+  const target = (await t.api('GET', '/v1/collections/c1/documents')).body.documents.find((d: any) => d.documentId !== old.documentId && d.kind !== 'note')
+  // The corrected passage loses a word to a stricter rule, re-read behind a removal that fails in place.
+  await t.api('PUT', '/v1/collections/c1', { settings: { hiding: { emails: true, phones: true, cards: true, apiKeys: true, secrets: true, words: ['gateway'] } } })
+  t.cloud.leftOverRemovals = 1_000
+  await t.api('DELETE', `/v1/collections/c1/documents/${target.documentId}`)
+  await settle(t)
+  assert.deepEqual((await t.storage('c1').get<any>('meta')).removals, [])
+  const checks = (await outboxEvents(t)).filter((e) => e.type === 'needs_check')
+  assert.deepEqual(checks.map((c) => [c.noteId, c.documentId]), [['n1', old.documentId]], 'the re-read moved the mark and asks to check it')
+})
+
+test('while the organization is on hold, a removal that fails in place still learns everything again first, once', async () => {
+  const t = makeEngine()
+  await createCollection(t)
+  await learn(t, 'c1', 'imp-1', [doc(1), doc(2), doc(3), doc(4), doc(5)])
+  t.advance(11 * 60_000)
+  await t.drain('c1')
+  await t.api('POST', `/v1/orgs/${ORG}/hold`, { until: new Date(t.now() + 14 * 24 * 60 * 60_000).toISOString(), version: 1 })
+  t.cloud.leftOverRemovals = 1_000
+  const [first, second, third] = (await t.api('GET', '/v1/collections/c1/documents')).body.documents
+  for (const d of [first, second, third]) await t.api('DELETE', `/v1/collections/c1/documents/${d.documentId}`)
+  await settle(t)
+  assert.deepEqual((await t.storage('c1').get<any>('meta')).removals, [], 'all three removed while held')
+  const entries = await log(t, 'c1')
+  assert.equal(entries.filter((e: any) => e.event === 'import-try-failed').length, SETTINGS.maxAttempts, 'only the first round in place fails')
+  assert.equal(entries.filter((e: any) => e.event === 'removal-rebuilds').length, 1)
 })

@@ -732,6 +732,8 @@ function parseNotes(value: unknown): ImportNote[] {
 // ==================================================================== the contract's view
 
 const MiB = 1024 * 1024
+/** Rules that hide nothing more: a saved text, already hidden with the rules of its time, is learned as it is. */
+const AS_SAVED: HidingRules = { emails: false, phones: false, cards: false, apiKeys: false, secrets: false, words: [] }
 const PLAIN_TEXT = new Set(['text/plain', 'text/markdown', 'text/x-markdown', 'text/csv'])
 
 const utf8Bytes = (text: string) => new TextEncoder().encode(text).length
@@ -1380,7 +1382,9 @@ async function startJob(e: CollectionEngine, record: ImportRecord): Promise<void
     record.rereadDocumentIds = kept.map((d) => d.documentId) // its plan and time limit count them
     record.storedTextBytes = storedBytes(kept)
     await stageTexts(kept)
-    batch = { importId, kind: 'relearn', hiding: record.hiding, documents: kept.map((d) => ({ documentId: d.documentId, kind: d.kind, name: d.name })) }
+    // Their saved texts as they are, as a removal in place leaves them: a stricter rule is its re-read's to apply,
+    // which moves the corrections' marks with the passages it changes. Hidden here, those marks would be left behind.
+    batch = { importId, kind: 'relearn', hiding: AS_SAVED, documents: kept.map((d) => ({ documentId: d.documentId, kind: d.kind, name: d.name })) }
   } else if (record.kind === 'remove') {
     op = 'remove'
     batch = { importId, kind: 'remove', documentIds: record.removeDocumentIds }
@@ -2090,6 +2094,18 @@ export async function commitPoint(e: CollectionEngine, c: PointCommit): Promise<
       const owed = (await txn.get<string[]>('removalCleanup')) ?? []
       await txn.put('removalCleanup', [...new Set([...owed, ...c.record.removeDocumentIds])])
     }
+    if (c.record.kind === 'remove' && c.record.rebuild) {
+      // What it learned leaves out every removal pending when it started, so those pass in place with nothing of theirs
+      // left to clean, instead of each learning everything again; one asked for since is new, and tries in place anyway.
+      for (const pending of meta.removals) {
+        const other = await e.store.getImport(pending.importId, txn)
+        if (!other || other.kind !== 'remove' || other.phase !== 'queued') continue
+        other.rebuild = false
+        other.rounds = 0
+        other.retryAt = null
+        await e.store.putImport(other, txn)
+      }
+    }
     if (c.changedDocumentIds?.length) {
       // Texts hidden more than before: exports and backups of earlier versions still hold their words.
       const owed = await txn.get<HiddenCleanup>('hiddenCleanup')
@@ -2327,17 +2343,31 @@ async function requeueRemoval(e: CollectionEngine, failed: ImportRecord): Promis
   if (!failed.rebuild) {
     // Its round in the collection's own data failed, which tries made the same way keep doing (the check still finds
     // the removed text where cleaning didn't reach it), and it stays ahead of everything queued: it learns the other
-    // documents again instead, from their saved texts in an empty container that can't hold it, and at once.
-    failed.rebuild = true
-    failed.retryAt = null
+    // documents again instead, from their saved texts in an empty container that can't hold it. At once, and first:
+    // that leaves out every pending removal's documents too, so the others then pass in place (commitPoint).
+    switchToRebuild(failed)
+    await e.store.putImport(failed)
     await e.store.log('removal-rebuilds', { importId: failed.status.importId, reason: 'failed in place' })
-  } else {
-    // A removal must happen, so it is tried again, but each round waits longer (its failure was reported once).
-    failed.rounds = (failed.rounds ?? 0) + 1
-    failed.retryAt = clock.now() + REMOVAL_BACKOFF_MS[Math.min(failed.rounds, REMOVAL_BACKOFF_MS.length) - 1]
+    const id = failed.status.importId
+    await e.updateMeta((m) => {
+      m.queue = [id, ...m.queue.filter((q) => q !== id)]
+      // While held the first pending removal is the one that runs (whileHeld, nextToAcquire): first there too.
+      m.removals = [...m.removals.filter((r) => r.importId === id), ...m.removals.filter((r) => r.importId !== id)]
+    })
+    return
   }
+  // A removal must happen, so it is tried again, but each round waits longer (its failure was reported once).
+  failed.rounds = (failed.rounds ?? 0) + 1
+  failed.retryAt = clock.now() + REMOVAL_BACKOFF_MS[Math.min(failed.rounds, REMOVAL_BACKOFF_MS.length) - 1]
   await e.store.putImport(failed)
   await enqueue(e, failed)
+}
+
+/** Its next round learns the other documents again, now; only rounds of that count towards its waits. */
+function switchToRebuild(record: ImportRecord): void {
+  record.rebuild = true
+  record.retryAt = null
+  record.rounds = 0
 }
 
 /**
@@ -2347,8 +2377,7 @@ async function requeueRemoval(e: CollectionEngine, failed: ImportRecord): Promis
  */
 async function rebuildRemovalPutBackInPlace(e: CollectionEngine, record: ImportRecord): Promise<boolean> {
   if (record.kind !== 'remove' || record.rebuild || !record.rounds || record.phase !== 'queued') return false
-  record.rebuild = true
-  record.retryAt = null
+  switchToRebuild(record)
   await e.store.putImport(record)
   await e.store.log('removal-rebuilds', { importId: record.status.importId, reason: 'failed in place' })
   return true

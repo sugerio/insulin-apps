@@ -130,7 +130,8 @@ And from the design:
 - **Hiding fails closed**: any detector error stops the import before anything is stored. Once every file and note
   of an import is read and hidden, their redacted texts are saved and the originals, and notes as written, are
   deleted; a later try learns from the saved texts. Queued imports and saved texts are hidden with the rules in
-  force when learning starts, and stricter rules re-read every document, those of imports running at the time
+  force when learning starts (a removal learning the others again keeps saved texts as they are), and stricter rules
+  re-read every document, those of imports running at the time
   included. When stricter rules change a text, the facts files, ready exports and backups of earlier versions that
   hold its old words are deleted (tried again from the alarm until they are), and a new latest backup is written;
   earlier restore points are blocked. Only redacted text is stored, in the container, R2, backups and exports: a
@@ -207,13 +208,18 @@ And from the design:
   documented transient refusals (10001 InternalError, 10043 ServiceUnavailable, 10058 TooManyRequests), four more
   times over about 7.5 s (`src/r2.ts`); any other R2 error fails the backup at once.
 - **Removals for good finish**: a removal whose restore point can't be started learns the other documents again
-  without every pending removal's documents. So does one whose round in the collection's own data failed (three
-  tries, say the check below still finding its text where cleaning didn't reach), at once: tries made the same way
-  keep failing, and a removal waits ahead of everything queued (`removal-rebuilds`, reason `failed in place`; one an
-  earlier engine put back to try in place again does too, when the alarm next looks at it). One that keeps failing
-  while learning the others again is reported (an `import` event, failed) and tried again after 1 minute, 10
-  minutes, an hour, then every 6 hours. Its clean-up of older facts files and backups is
-  kept with the commit and retried from the alarm until it is done.
+  without every pending removal's documents. So does one whose round in the collection's own data failed (three tries,
+  say the check below still finding its text where cleaning didn't reach), at once and first in the queue: tries made
+  the same way keep failing, and a removal waits ahead of everything queued (`removal-rebuilds`, reason `failed in
+  place`; one an earlier engine put back to try in place again does too, when the alarm next looks at it). What it
+  learned leaves out every removal pending when it started, so its commit sends those back to trying in place, with
+  nothing of theirs left to clean: the collection is learned again once, not once per removal, unless one fails in
+  place again (one asked for while it learned is in its data, as in any removal's, and is cleaned by its own). The
+  saved texts are learned as they are, hidden with nothing more, as a removal in place leaves them: a stricter rule
+  waiting behind it is its re-read's to apply, which moves the corrections' marks. Its failure is reported once, when
+  its first round fails (an `import` event, failed); one that keeps failing while learning the others again is tried
+  again after 1 minute, 10 minutes, an hour, then every 6 hours. Its clean-up of older facts files and backups is kept
+  with the commit and retried from the alarm until it is done.
 - **The organization hold** (`POST /v1/orgs/:org/hold`, the app's hard stop on awake hours): while held, the engine
   starts no container for the organization's collections except to remove a file for good or delete; running
   containers stop, an import in progress stops, keeps nothing and waits, questions answer `held`, and the collection's

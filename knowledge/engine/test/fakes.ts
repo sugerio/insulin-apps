@@ -291,6 +291,7 @@ export class FakeCloud {
   noContainer = 0 // the next starts get no container: the start stops at once and monitor() says why, as Cloudflare does
   hangJobs: string[] = [] // jobs of these ops never finish
   leftOverRemovals = 0 // the next removals in place whose document's data is here fail their check: its text is still found (as ops.py says)
+  leftOverAlways = false // every removal in place fails its check, whatever the data holds (what learning everything again made too)
   onStart: (() => void) | null = null // e.g. move the fake clock: starting takes time
   openWrites = false // the query process writes under /data when it opens (as databases may): /data no longer equals the snapshot
   lingerPolls = 1 // after a job, /quiesce reports a process still exiting this many times
@@ -721,9 +722,10 @@ export class FakeContainer {
 
   remove(job: FakeJob) {
     const batch = this.batch(job)
-    if (this.cloud.leftOverRemovals > 0 && batch.documentIds.some((id: string) => this.data.has(`cognee/${id}`))) {
-      this.cloud.leftOverRemovals -= 1
-      throw new Stop({ reason: "Removed text was still found in the collection's data after it was cleaned up (1 place), so nothing was kept.", failedFileId: null, permanent: false, code: 'internal' })
+    const keyed = this.cloud.leftOverRemovals > 0 && batch.documentIds.some((id: string) => this.data.has(`cognee/${id}`))
+    if (keyed || this.cloud.leftOverAlways) {
+      if (keyed) this.cloud.leftOverRemovals -= 1
+      throw new Stop({ reason: "Removed text was still found in the collection's data after it was cleaned up (1 place), so nothing was kept.", failedFileId: null, permanent: false, code: 'internal', leftBehind: true })
     }
     for (const id of batch.documentIds) {
       for (const key of [`text/${id}.json`, `passages/${id}.json`, `cognee/${id}`]) this.data.delete(key)

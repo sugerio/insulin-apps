@@ -92,9 +92,12 @@ def sha256_file(path: Path) -> str:
 class Stop(Exception):
     """An expected failure: reported to the Durable Object through the result file."""
 
-    def __init__(self, reason: str, failed_file_id: str | None = None, permanent: bool = False, code: str = "internal"):
+    def __init__(self, reason: str, failed_file_id: str | None = None, permanent: bool = False, code: str = "internal", left_behind: bool = False):
         super().__init__(reason)
         self.result = {"reason": reason, "failedFileId": failed_file_id, "permanent": permanent, "code": code}
+        if left_behind:
+            # The check after cleaning found the text: tries made the same way find it too (imports.ts, requeueRemoval).
+            self.result["leftBehind"] = True
 
 
 class Progress:
@@ -767,7 +770,8 @@ def purged(args) -> dict:
         print(json.dumps({"left": remaining}), file=sys.stderr)  # places and counts only, never the text
         raise Stop(
             f"{'Removed' if args.op == 'remove' else 'Newly hidden'} text was still found in the collection's data after "
-            f"it was cleaned up ({len(remaining)} {'place' if len(remaining) == 1 else 'places'}), so nothing was kept."
+            f"it was cleaned up ({len(remaining)} {'place' if len(remaining) == 1 else 'places'}), so nothing was kept.",
+            left_behind=True,
         )
     return result
 

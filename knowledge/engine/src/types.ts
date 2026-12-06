@@ -155,6 +155,7 @@ export interface ImportRecord {
   restoreFrom: number | null // re-learning after a repair: also bring back that version's documents
   afterAnswering?: number // a repair answers from this earlier version: its re-learning waits while people ask
   rounds?: number // a removal for good that failed its three tries this many times learning the others again: each wait is longer
+  inPlaceRounds?: number // a removal for good whose three tries in place failed this many times with no text left behind: tried in place again
   turns?: number // how many times the alarm started it (a removal or a hold can send it back to the queue): keys its events
   fromExport?: { collectionId: string; version: number } // an empty collection started from that collection's export
   expectedVersion?: number | null // API 2: the collection version the import was based on, checked when it applies (contract.ts, ExpectedVersion)

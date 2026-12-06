@@ -667,6 +667,10 @@ test('a removal that learns the others again keeps their saved texts as they are
   assert.deepEqual((await t.storage('c1').get<any>('meta')).removals, [])
   const checks = (await outboxEvents(t)).filter((e) => e.type === 'needs_check')
   assert.deepEqual(checks.map((c) => [c.noteId, c.documentId]), [['n1', old.documentId]], 'the re-read moved the mark and asks to check it')
+  // Moved, not lost: a lost mark asks to be checked too, but with no hash before and its passage answered again.
+  assert.deepEqual([checks[0].previousTextHash, checks[0].textHash !== old.textHash], [old.textHash, true], 'the mark moved with its passage')
+  const passages = (await ask(t, 'c1', 'topic number 1 port')).body.passages
+  assert.ok(!passages.some((p: any) => p.text.includes('8001')), 'the corrected passage is still left out of answers')
 })
 
 test('while the organization is on hold, a removal that fails in place still learns everything again first, once', async () => {

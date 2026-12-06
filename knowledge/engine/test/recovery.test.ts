@@ -580,7 +580,7 @@ test('a removal an earlier engine put back to try in place again hours later lea
   assert.ok(!(await log(t, 'c1')).some((e: any) => e.event === 'import-try-failed'), 'not tried in place again')
 })
 
-test('two removals put back to try in place again both learn the others again, one after the other, and the queue goes on', async () => {
+test('two removals put back to try in place again: one learns the others again, the other then passes in place, and the queue goes on', async () => {
   const t = makeEngine()
   await createCollection(t)
   await learn(t, 'c1', 'imp-1', [doc(1), doc(2), doc(3), doc(4)])

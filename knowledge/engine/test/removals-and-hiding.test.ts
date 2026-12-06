@@ -101,6 +101,37 @@ test('F12 a reset while the capacity guard hears of a failed removal leaves the 
   assert.ok(!ids.includes(target.documentId), 'its document is gone')
 })
 
+test('a reset just after a failed removal is put back still leaves its failure reported, once', async () => {
+  const t = makeEngine()
+  const [target] = await documentsLearned(t, 3)
+  t.cloud.leftOverRemovals = SETTINGS.maxAttempts
+  await t.api('DELETE', `/v1/collections/c1/documents/${target.documentId}`)
+  // The object is reset right after the removal went back in the queue: what it wrote after that is lost.
+  const entry = (t.collections as any).instances.get(`${ORG}:c1`)
+  const store = entry.object.store
+  const write = store.log.bind(store)
+  let saved: Map<string, unknown> | null = null
+  store.log = async (name: string, data: unknown) => {
+    if (!saved && name === 'removal-rebuilds') {
+      saved = new Map(entry.state.storage.data)
+      throw new Error('reset') // nothing after this point runs
+    }
+    return write(name, data)
+  }
+  for (let i = 0; i < 200 && !saved; i++) {
+    await t.drain('c1', { steps: 1 }).catch(() => undefined)
+    if (!saved) t.advance(1_000)
+  }
+  assert.ok(saved, 'the removal went back in the queue')
+  entry.state.storage.data = saved
+  entry.object = new CollectionEngine(entry.state, t.env)
+  entry.state.storage.alarm = t.now()
+  await settle(t)
+  assert.deepEqual((await t.storage('c1').get<any>('meta')).removals, [], 'the removal committed')
+  const failed = (await outboxEvents(t)).filter((e) => e.type === 'import' && e.import.importId.startsWith('rm-') && e.import.state === 'failed')
+  assert.equal(failed.length, 1, 'its failure is reported')
+})
+
 test('F5 a removal whose round in place fails with no text left behind tries in place again before learning everything again', async () => {
   const t = makeEngine()
   const [target] = await documentsLearned(t, 3)

@@ -2320,9 +2320,7 @@ async function attemptFailed(e: CollectionEngine, record: ImportRecord, failure:
       error: { error: failure.code, message: failure.permanent ? failure.message : `Couldn't learn this import after ${SETTINGS.maxAttempts} tries. Nothing from it was kept.` },
       finishedAt: iso(),
     }
-    await requeueRemoval(e, record, failure)
-    // Its failure is reported once (one key per removal), whatever its later rounds do.
-    await e.event(`import:${record.status.importId}:failed`, { type: 'import', import: reported })
+    await requeueRemoval(e, record, failure, reported)
     await giveBack(e, record)
     await e.chargeUsage(null)
     return
@@ -2370,10 +2368,10 @@ async function attemptFailed(e: CollectionEngine, record: ImportRecord, failure:
 const IN_PLACE_ROUNDS = 2
 
 /**
- * A removal whose round failed goes back in the queue: the record, the queue and the pending removals in one
- * transaction, so no reset finds it out of both. A removal must happen, so it never ends there.
+ * A removal whose round failed goes back in the queue: the record, the queue, the pending removals and its failure's
+ * event in one transaction, so no reset finds it out of both. A removal must happen, so it never ends there.
  */
-async function requeueRemoval(e: CollectionEngine, failed: ImportRecord, failure: AttemptFailure): Promise<void> {
+async function requeueRemoval(e: CollectionEngine, failed: ImportRecord, failure: AttemptFailure, reported: ImportStatus): Promise<void> {
   const id = failed.status.importId
   failed.phase = 'queued'
   failed.capacity = 'none'
@@ -2420,6 +2418,9 @@ async function requeueRemoval(e: CollectionEngine, failed: ImportRecord, failure
     }
     await e.store.putImport(failed, txn)
     await txn.put('meta', meta)
+    // Its failure is reported once (one key per removal), whatever its later rounds do, in the same write.
+    const at = iso()
+    await e.store.addEvents([{ key: `${meta.org}:${meta.collectionId}:import:${id}:failed`, event: { at, org: meta.org, collectionId: meta.collectionId, type: 'import', import: reported } }], txn)
   })
   await e.store.log(rebuilds ? 'removal-rebuilds' : 'removal-retries-in-place', {
     importId: id,

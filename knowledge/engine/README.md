@@ -212,8 +212,8 @@ And from the design:
   without every pending removal's documents. So does one whose round in the collection's own data failed with its text
   left behind (three tries, the check below still finding it where cleaning didn't reach; the container says
   `leftBehind`), at once and first in the queue: tries made the same way keep failing, and a removal waits ahead of
-  everything queued (`removal-rebuilds`, reason `failed in place`; one an earlier engine put back to try in place again
-  does too, when the alarm next looks at it). A round that failed for another reason (a lost container, a timeout) is
+  everything queued (`removal-rebuilds`, reason `failed in place`; one an engine before this rule put back to try in
+  place again up to six hours later, with `rounds` and no `rebuild`, does too, when the alarm next looks at it). A round that failed for another reason (a lost container, a timeout) is
   tried in place again after 1 minute, then 10 minutes (`removal-retries-in-place`), and only then learns the others
   again (reason `failed in place again`): learning everything takes as long as the collection is big. What it
   learned leaves out every removal pending when it started, so its commit sends those back to trying in place, with

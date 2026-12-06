@@ -8,6 +8,9 @@ import { ORG_HEADER } from '../../engine/src/contract.ts'
 import { ORG, PEOPLE, SUPPORT } from '../support/harness.ts'
 import { liveApi, renderApp, type Live } from './support/live.tsx'
 
+// The 1st the limits reset on (next month's, in UTC): these screens run on the real clock.
+const NEXT_FIRST = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1, 1)).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' })
+
 // Design line 497, "every limit message names Insulin Apps support": the messages the screens write themselves for a
 // limit (the awake-hours stop, keep-ready paused at 90%, the month's learned documents used up) end with the sentence
 // the server's limit messages end with, the address from /api/me (SUGER_SUPPORT_EMAIL), never one in the source.
@@ -107,7 +110,7 @@ describe('every limit message on a screen names Insulin Apps support', () => {
     const dialog = await screen.findByRole('dialog')
     fireEvent.change(within(dialog).getByLabelText('The right fact'), { target: { value: 'Partner discounts stop at 15 percent for gold partners.' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save the fix' }))
-    expect(await within(dialog).findByText(withSupport('Your organization has learned this month\'s documents, so Partner Programs learns your fix on December 1, by itself\\.'))).toBeTruthy()
+    expect(await within(dialog).findByText(withSupport('Your organization has learned this month\'s documents, so Partner Programs learns your fix on ' + NEXT_FIRST + ', by itself\\.'))).toBeTruthy()
   })
 
   it('a correction to an answer waiting for the 1st', async () => {
@@ -120,7 +123,7 @@ describe('every limit message on a screen names Insulin Apps support', () => {
     fireEvent.click(within(answer).getByRole('button', { name: 'Not right' }))
     fireEvent.change(await within(answer).findByLabelText("What's the right answer?", {}, { timeout: 5_000 }), { target: { value: 'Partner discounts stop at 15 percent for gold partners.' } })
     fireEvent.click(within(answer).getByRole('button', { name: 'Save the correction' }))
-    expect(await within(answer).findByText(withSupport('so Partner Programs learns your correction on December 1, by itself\\. Until then, answers stay as they are\\.'))).toBeTruthy()
+    expect(await within(answer).findByText(withSupport('so Partner Programs learns your correction on ' + NEXT_FIRST + ', by itself\\. Until then, answers stay as they are\\.'))).toBeTruthy()
   })
 
   it('an answer written for a question it couldn\'t answer, waiting for the 1st', async () => {
@@ -132,7 +135,7 @@ describe('every limit message on a screen names Insulin Apps support', () => {
     fireEvent.click(within(answer).getByRole('button', { name: 'Write the answer' }))
     fireEvent.change(await within(answer).findByLabelText(/Your answer, saved as a note/, {}, { timeout: 5_000 }), { target: { value: 'Atlantis has no capital.' } })
     fireEvent.click(within(answer).getByRole('button', { name: 'Save the answer' }))
-    expect(await within(answer).findByText(withSupport('Saved\\. Your organization has learned this month\'s documents, so Partner Programs learns your answer on December 1, by itself\\.'))).toBeTruthy()
+    expect(await within(answer).findByText(withSupport('Saved\\. Your organization has learned this month\'s documents, so Partner Programs learns your answer on ' + NEXT_FIRST + ', by itself\\.'))).toBeTruthy()
   })
 
   it('without the deploy\'s address (or outside the session) it names support without one, never an address of its own', () => {

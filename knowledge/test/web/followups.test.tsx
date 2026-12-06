@@ -8,6 +8,9 @@ import type { ImportStatus } from '../../src/app/lib/types.ts'
 import { ORG, PEOPLE } from '../support/harness.ts'
 import { liveApi, renderApp, type Live } from './support/live.tsx'
 
+// The 1st the limits reset on (next month's, in UTC): these screens run on the real clock.
+const NEXT_FIRST = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1, 1)).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' })
+
 // The screens the third review asked for: sharing that opens without an error, checking shares, corrections that are
 // still right, imports waiting for the 1st on every screen, "Yes" under an answer, a new question without the old
 // answer, going back that finishes later, an export that survives a failed check, and the days of backups.
@@ -142,7 +145,7 @@ describe('imports waiting for the 1st', () => {
     fireEvent.click(within(answer).getByRole('button', { name: 'Write the answer' }))
     fireEvent.change(within(answer).getByLabelText(/Your answer, saved as a note/), { target: { value: 'Atlantis has no capital.' } })
     fireEvent.click(within(answer).getByRole('button', { name: 'Save the answer' }))
-    expect(await within(answer).findByText(/learns your answer on December 1, by itself/)).toBeTruthy()
+    expect(await within(answer).findByText(new RegExp(`learns your answer on ${NEXT_FIRST}, by itself`))).toBeTruthy()
     expect(within(answer).queryByText(/Learning your answer/)).toBeNull()
   })
 
@@ -200,7 +203,7 @@ describe('imports waiting for the 1st', () => {
       return <Watch initial={status} />
     }
     render(<Outer />)
-    expect(await screen.findByText(/Starts December 1/)).toBeTruthy()
+    expect(await screen.findByText(new RegExp(`Starts ${NEXT_FIRST}`))).toBeTruthy()
     // The limit is raised: the tick starts it, and the engine learns it.
     await live.h.db.prepare(`DELETE FROM org_limits`).run()
     await live.h.tick()

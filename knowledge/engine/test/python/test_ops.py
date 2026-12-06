@@ -651,6 +651,10 @@ class AfterRemovalAndRereading(unittest.TestCase):
             self.run_op("remove", {"importId": "rm1", "kind": "remove", "documentIds": ["d_rm"]}, {"removed": ["d_rm"]}, removes)
         self.assertEqual(stopped.exception.result["reason"], "Removed text was still found in the collection's data after it was cleaned up (1 place), so nothing was kept.")
         self.assertFalse(stopped.exception.result["permanent"], "tried again from the last restore point")
+        self.assertTrue(stopped.exception.result["leftBehind"], "text left behind: the engine learns the others again instead of waiting")
+
+    def test_a_failure_that_isnt_text_left_behind_says_nothing_of_it(self):
+        self.assertNotIn("leftBehind", ops.Stop("Cleaning the collection's data after this change failed, so nothing was kept.").result)
 
     def test_a_removal_that_leaves_nothing_commits(self):
         (self.data / "system" / "databases" / "chunks.lance").write_bytes(self.KEPT.encode())

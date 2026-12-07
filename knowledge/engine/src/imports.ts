@@ -42,6 +42,7 @@ export class AttemptFailure extends Error {
   failedFileId: string | null
   permanent: boolean
   code: 'unsupported_type' | 'too_large' | 'bad_request' | 'version_changed' | 'internal'
+  leftBehind = false // the check after cleaning still found removed or newly hidden text (ops.py): tries made the same way do too
   constructor(message: string, failedFileId: string | null = null, permanent = false, code: AttemptFailure['code'] = 'internal') {
     super(message)
     this.failedFileId = failedFileId
@@ -732,6 +733,8 @@ function parseNotes(value: unknown): ImportNote[] {
 // ==================================================================== the contract's view
 
 const MiB = 1024 * 1024
+/** Rules that hide nothing more: a saved text, already hidden with the rules of its time, is learned as it is. */
+const AS_SAVED: HidingRules = { emails: false, phones: false, cards: false, apiKeys: false, secrets: false, words: [] }
 const PLAIN_TEXT = new Set(['text/plain', 'text/markdown', 'text/x-markdown', 'text/csv'])
 
 const utf8Bytes = (text: string) => new TextEncoder().encode(text).length
@@ -1067,6 +1070,7 @@ export async function startNext(e: CollectionEngine, importId?: string): Promise
     })
     return true
   }
+  await rebuildRemovalPutBackInPlace(e, record)
   if (record.retryAt && record.retryAt > clock.now()) return false
   if (await waitsForQuestions(e, meta, record)) {
     // It asks the guard for nothing while it waits: a place it took in the guard's list when nobody was asking (or
@@ -1355,6 +1359,9 @@ async function startJob(e: CollectionEngine, record: ImportRecord): Promise<void
   if (record.kind === 'export' && before.version > 0) {
     throw new AttemptFailure("Something was added to the collection first, so the export can't start it.", null, true, 'bad_request')
   }
+  if (record.kind === 'reread' && !(await e.currentState(before)).documents.length) {
+    return finishUnchanged(e, record) // queued while the first import learned, which kept nothing: nothing to read again
+  }
   const runtime = await learningContainer(e, record)
   const meta = await e.meta()
   // Hidden with the rules in force now, not those of when the import was queued.
@@ -1379,7 +1386,9 @@ async function startJob(e: CollectionEngine, record: ImportRecord): Promise<void
     record.rereadDocumentIds = kept.map((d) => d.documentId) // its plan and time limit count them
     record.storedTextBytes = storedBytes(kept)
     await stageTexts(kept)
-    batch = { importId, kind: 'relearn', hiding: record.hiding, documents: kept.map((d) => ({ documentId: d.documentId, kind: d.kind, name: d.name })) }
+    // Their saved texts as they are, as a removal in place leaves them: a stricter rule is its re-read's to apply,
+    // which moves the corrections' marks with the passages it changes. Hidden here, those marks would be left behind.
+    batch = { importId, kind: 'relearn', hiding: AS_SAVED, documents: kept.map((d) => ({ documentId: d.documentId, kind: d.kind, name: d.name })) }
   } else if (record.kind === 'remove') {
     op = 'remove'
     batch = { importId, kind: 'remove', documentIds: record.removeDocumentIds }
@@ -1413,12 +1422,20 @@ async function startJob(e: CollectionEngine, record: ImportRecord): Promise<void
       marks: contents.marks.map((m) => ({ documentId: m.documentId, textHash: m.textHash })),
     }
   } else if (record.kind === 'relearn') {
-    const { current, extra } = await relearnDocuments(e, record, meta)
+    const { current, extra, marks } = await relearnDocuments(e, record, meta)
     const docs = [...current.documents, ...extra]
     record.rereadDocumentIds = docs.map((d) => d.documentId) // its plan and time limit count them
     record.storedTextBytes = storedBytes(docs)
     await stageTexts(docs)
-    batch = { importId, kind: 'relearn', hiding: record.hiding, documents: docs.map((d) => ({ documentId: d.documentId, kind: d.kind, name: d.name })) }
+    batch = {
+      importId,
+      kind: 'relearn',
+      hiding: record.hiding,
+      documents: docs.map((d) => ({ documentId: d.documentId, kind: d.kind, name: d.name })),
+      // Hidden with stricter rules than they were saved with (a re-read still queued behind it), a corrected passage
+      // changes: its mark follows it, as after a re-read, and its correction asks to be checked.
+      marks: [...current.marks, ...marks].map((m) => ({ documentId: m.documentId, textHash: m.textHash })),
+    }
   } else {
     const fresh = record.files.filter((f) => !f.duplicateOf)
     if (record.textsSaved) {
@@ -1557,12 +1574,14 @@ async function poll(e: CollectionEngine, record: ImportRecord): Promise<void> {
     // A crash leaves no result: the file being read or learned when it stopped is the one that failed.
     const current = job.progress?.current
     const crashed = typeof current === 'string' && record.files.some((f) => f.fileId === current) ? current : null
-    throw new AttemptFailure(
+    const failure = new AttemptFailure(
       typeof r.reason === 'string' ? r.reason : 'Learning stopped unexpectedly.',
       typeof r.failedFileId === 'string' ? r.failedFileId : crashed,
       r.permanent === true,
       r.code === 'unsupported_type' || r.code === 'too_large' ? r.code : 'internal',
     )
+    failure.leftBehind = r.leftBehind === true
+    throw failure
   }
   record.result = job.result ?? {}
   record.phase = 'saving'
@@ -1745,7 +1764,7 @@ async function commitImport(
         : null
   const dropped: DroppedMark[] = []
   const next = applyResult(meta, current, record, result, version, facts, stats, extra, dropped)
-  const before = record.kind === 'export' ? (extra?.marks ?? []) : current.marks
+  const before = record.kind === 'export' ? (extra?.marks ?? []) : record.kind === 'relearn' ? [...current.marks, ...(extra?.marks ?? [])] : current.marks
   // Each moved mark with the correction it belonged to before (another than its owner now when passages merged).
   const moves = (result.marks ?? [])
     .filter((m) => m.changed || m.newTextHash === null)
@@ -1885,13 +1904,24 @@ function applyResult(
     const kept = new Set(documents.map((d) => d.documentId))
     marks = followMarks((extra?.marks ?? []).filter((m) => kept.has(m.documentId) && kept.has(m.noteDocumentId)), result.marks ?? [], superseded, dropped)
     documents = retireCorrections(documents, marks, superseded)
-  } else if (record.kind === 'relearn' && record.restoreFrom !== null) {
-    // A repair's re-learning also brings back the documents of the version that failed its check.
-    const learned = new Set((result.documents ?? []).map((d) => d.documentId))
-    const here = new Set(documents.map((d) => d.documentId))
-    documents = [...documents, ...(extra?.documents ?? []).filter((d) => learned.has(d.documentId) && !here.has(d.documentId))]
-    const kept = new Set(documents.map((d) => d.documentId))
-    marks = [...marks, ...(extra?.marks ?? []).filter((m) => kept.has(m.documentId) && kept.has(m.noteDocumentId) && !marks.some((c) => c.documentId === m.documentId && c.textHash === m.textHash))]
+  } else if (record.kind === 'relearn') {
+    if (record.restoreFrom !== null) {
+      // A repair's re-learning also brings back the documents of the version that failed its check.
+      const learned = new Set((result.documents ?? []).map((d) => d.documentId))
+      const here = new Set(documents.map((d) => d.documentId))
+      documents = [...documents, ...(extra?.documents ?? []).filter((d) => learned.has(d.documentId) && !here.has(d.documentId))]
+      const kept = new Set(documents.map((d) => d.documentId))
+      marks = [...marks, ...(extra?.marks ?? []).filter((m) => kept.has(m.documentId) && kept.has(m.noteDocumentId) && !marks.some((c) => c.documentId === m.documentId && c.textHash === m.textHash))]
+    }
+    // Hidden again with the rules in force: a text hidden more keeps its new size and count, and the corrections' marks
+    // follow their passages (startJob sent them).
+    const changed = new Set(result.changed ?? [])
+    documents = documents.map((d) => {
+      const learned = byId.get(d.documentId)
+      return learned && changed.has(d.documentId) ? { ...d, textBytes: learned.textBytes, hiddenCount: learned.hidden } : d
+    })
+    marks = followMarks(marks, result.marks ?? [], superseded, dropped)
+    documents = retireCorrections(documents, marks, superseded)
   }
   return {
     documents,
@@ -2019,6 +2049,9 @@ export async function commitPoint(e: CollectionEngine, c: PointCommit): Promise<
       Date.parse(now) - Date.parse(prev.createdAt) < SETTINGS.shareRestorePointMs
     const changes = fold ? addChanges(prev!.changes, c.changes) : c.changes
     const state = { ...c.state, documents: c.state.documents.map((d) => (d.importId === c.record.status.importId ? { ...d, version } : d)) }
+    // A removal that commits while others wait still holds their documents (removeForGood blocked only the points that
+    // existed when each was asked for): going back to it would bring them back.
+    const stillRemoving = new Set(meta.removals.map((r) => r.documentId).filter((id) => !c.record.removeDocumentIds.includes(id)))
     point = {
       version,
       createdAt: now,
@@ -2029,7 +2062,7 @@ export async function commitPoint(e: CollectionEngine, c: PointCommit): Promise<
       previous: c.previous !== undefined ? c.previous : fold ? prev!.previous : meta.version || null,
       importIds: fold ? [...prev!.importIds, c.record.status.importId] : [c.record.status.importId],
       counts: countsOf(state),
-      blocked: null,
+      blocked: state.documents.some((d) => stillRemoving.has(d.documentId)) ? 'removed_for_good' : null,
       folded: false,
     }
     if (c.snapshot) {
@@ -2088,6 +2121,19 @@ export async function commitPoint(e: CollectionEngine, c: PointCommit): Promise<
     if (c.record.kind === 'remove') {
       const owed = (await txn.get<string[]>('removalCleanup')) ?? []
       await txn.put('removalCleanup', [...new Set([...owed, ...c.record.removeDocumentIds])])
+    }
+    if (c.record.kind === 'remove' && c.record.rebuild) {
+      // What it learned leaves out every removal pending when it started, so those pass in place with nothing of theirs
+      // left to clean, instead of each learning everything again; one asked for since is new, and tries in place anyway.
+      for (const pending of meta.removals) {
+        const other = await e.store.getImport(pending.importId, txn)
+        if (!other || other.kind !== 'remove' || other.phase !== 'queued') continue
+        other.rebuild = false
+        other.rounds = 0
+        other.inPlaceRounds = 0
+        other.retryAt = null
+        await e.store.putImport(other, txn)
+      }
     }
     if (c.changedDocumentIds?.length) {
       // Texts hidden more than before: exports and backups of earlier versions still hold their words.
@@ -2265,6 +2311,20 @@ async function attemptFailed(e: CollectionEngine, record: ImportRecord, failure:
     await e.chargeUsage(null)
     return
   }
+  if (record.kind === 'remove') {
+    // A removal must not be dropped: it goes back in the queue in the write that ends this round, before anything
+    // else. Marked done first, a reset while the guard was told would leave it out of the queue, its document learned.
+    const reported: ImportStatus = {
+      ...record.status,
+      state: 'failed',
+      error: { error: failure.code, message: failure.permanent ? failure.message : `Couldn't learn this import after ${SETTINGS.maxAttempts} tries. Nothing from it was kept.` },
+      finishedAt: iso(),
+    }
+    await requeueRemoval(e, record, failure, reported)
+    await giveBack(e, record)
+    await e.chargeUsage(null)
+    return
+  }
   const name = record.files.find((f) => f.fileId === failure.failedFileId)?.name
   const message = failure.permanent
     ? failure.message
@@ -2290,7 +2350,6 @@ async function attemptFailed(e: CollectionEngine, record: ImportRecord, failure:
   await e.store.putImport(record)
   await e.updateMeta((m) => {
     if (m.active === record.status.importId) m.active = null
-    if (record.kind === 'remove') m.removals = m.removals.filter((r) => !record.removeDocumentIds.includes(r.documentId))
   })
   if (record.textsSaved) {
     // Texts saved for later tries of an import that will never commit.
@@ -2303,31 +2362,92 @@ async function attemptFailed(e: CollectionEngine, record: ImportRecord, failure:
   // The failing file's original goes now; the others stay staged a day, so they can be learned without it.
   if (failure.failedFileId) await deleteOriginals(e, [failure.failedFileId])
   await e.chargeUsage(null)
-  if (record.kind === 'remove') {
-    // A removal must not be dropped: try it again from the start.
-    await requeueRemoval(e, record)
-  }
 }
 
-async function requeueRemoval(e: CollectionEngine, failed: ImportRecord): Promise<void> {
-  for (const documentId of failed.removeDocumentIds) {
-    const meta = await e.meta()
-    if (meta.removals.some((r) => r.documentId === documentId)) continue
-    await e.updateMeta((m) => {
-      m.removals.push({ documentId, importId: failed.status.importId, version: failed.reserveVersion ?? m.nextVersion })
-    })
-  }
+/** Rounds in place that failed for another reason than text left behind (a lost container, a timeout) before it rebuilds. */
+const IN_PLACE_ROUNDS = 2
+
+/**
+ * A removal whose round failed goes back in the queue: the record, the queue, the pending removals and its failure's
+ * event in one transaction, so no reset finds it out of both. A removal must happen, so it never ends there.
+ */
+async function requeueRemoval(e: CollectionEngine, failed: ImportRecord, failure: AttemptFailure, reported: ImportStatus): Promise<void> {
+  const id = failed.status.importId
   failed.phase = 'queued'
   failed.capacity = 'none'
+  failed.jobId = null
   failed.status.state = 'queued'
   failed.status.attempt = 1
   failed.status.error = null
   failed.status.finishedAt = null
-  // A removal must happen, so it is tried again, but each round waits longer (its failure was reported once).
-  failed.rounds = (failed.rounds ?? 0) + 1
-  failed.retryAt = clock.now() + REMOVAL_BACKOFF_MS[Math.min(failed.rounds, REMOVAL_BACKOFF_MS.length) - 1]
-  await e.store.putImport(failed)
-  await enqueue(e, failed)
+  let rebuilds = false
+  if (!failed.rebuild) {
+    const inPlace = failed.inPlaceRounds ?? 0
+    if (failure.leftBehind || inPlace >= IN_PLACE_ROUNDS) {
+      // Its round in the collection's own data failed: text left behind is found again by tries made the same way
+      // (the check still finds it where cleaning didn't reach), and any other failure has had its rounds. It stays
+      // ahead of everything queued, so it learns the other documents again instead, from their saved texts in an
+      // empty container that can't hold it. At once, and first: that leaves out every pending removal's documents
+      // too, so the others then pass in place (commitPoint).
+      switchToRebuild(failed)
+      rebuilds = true
+    } else {
+      // A lost container or a timeout may pass the next time: tried in place again after a wait, before learning
+      // everything again (which takes as long as the collection is big).
+      failed.inPlaceRounds = inPlace + 1
+      failed.retryAt = clock.now() + REMOVAL_BACKOFF_MS[inPlace]
+    }
+  } else {
+    // Learning everything again failed too: it is tried again, but each round waits longer (its failure was logged).
+    failed.rounds = (failed.rounds ?? 0) + 1
+    failed.retryAt = clock.now() + REMOVAL_BACKOFF_MS[Math.min(failed.rounds, REMOVAL_BACKOFF_MS.length) - 1]
+  }
+  await e.state.storage.transaction(async (txn) => {
+    const meta = (await txn.get<Meta>('meta'))!
+    if (meta.active === id) meta.active = null
+    for (const documentId of failed.removeDocumentIds) {
+      if (!meta.removals.some((r) => r.documentId === documentId)) meta.removals.push({ documentId, importId: id, version: failed.reserveVersion ?? meta.nextVersion })
+    }
+    if (rebuilds) {
+      // First in the queue; while held the first pending removal is the one that runs (whileHeld, nextToAcquire):
+      // first there too.
+      meta.queue = [id, ...meta.queue.filter((q) => q !== id)]
+      meta.removals = [...meta.removals.filter((r) => r.importId === id), ...meta.removals.filter((r) => r.importId !== id)]
+    } else {
+      meta.queue = await placed(e, meta.queue, id, rankOf(failed), txn)
+    }
+    await e.store.putImport(failed, txn)
+    await txn.put('meta', meta)
+    // Its failure is reported once (one key per removal), whatever its later rounds do, in the same write.
+    const at = iso()
+    await e.store.addEvents([{ key: `${meta.org}:${meta.collectionId}:import:${id}:failed`, event: { at, org: meta.org, collectionId: meta.collectionId, type: 'import', import: reported } }], txn)
+  })
+  await e.store.log(rebuilds ? 'removal-rebuilds' : 'removal-retries-in-place', {
+    importId: id,
+    reason: rebuilds ? (failure.leftBehind ? 'failed in place' : 'failed in place again') : 'failed in place',
+    ...(rebuilds ? {} : { round: failed.inPlaceRounds, retryAt: new Date(failed.retryAt!).toISOString() }),
+  })
+}
+
+/** Its next round learns the other documents again, now; only rounds of that count towards its waits. */
+function switchToRebuild(record: ImportRecord): void {
+  record.rebuild = true
+  record.retryAt = null
+  record.rounds = 0
+  record.inPlaceRounds = 0
+}
+
+/**
+ * A removal an earlier engine put back after its rounds in place failed still waits, for up to six hours, to try in
+ * place again, ahead of everything queued: it learns the other documents again now instead, as one put back today does
+ * (requeueRemoval). Answers whether it changed it.
+ */
+async function rebuildRemovalPutBackInPlace(e: CollectionEngine, record: ImportRecord): Promise<boolean> {
+  if (record.kind !== 'remove' || record.rebuild || !record.rounds || record.phase !== 'queued') return false
+  switchToRebuild(record)
+  await e.store.putImport(record)
+  await e.store.log('removal-rebuilds', { importId: record.status.importId, reason: 'failed in place' })
+  return true
 }
 
 const REMOVAL_BACKOFF_MS = [60_000, 10 * 60_000, 60 * 60_000, 6 * 60 * 60_000]

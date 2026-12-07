@@ -279,8 +279,10 @@ export class CollectionEngine {
         m.settings = settings
       })
       // Stricter rules apply to files already learned: they are read again in the background (it counts as
-      // learning), and older restore points that still hold the newly hidden text become not restorable.
-      if (stricter && existing.version > 0) await imports.queueReread(this, settings.hiding)
+      // learning), and older restore points that still hold the newly hidden text become not restorable. Also while
+      // an import learns, the first one included: it hides with the rules it started with, so its files are read
+      // again after it (the re-read reads what has committed by the time it starts).
+      if (stricter && (existing.version > 0 || existing.active)) await imports.queueReread(this, settings.hiding)
       await this.state.storage.setAlarm(clock.now())
     }
     return this.status()

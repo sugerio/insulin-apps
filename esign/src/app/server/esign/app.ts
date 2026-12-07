@@ -776,16 +776,20 @@ async function saveDraft(context: import('hono').Context<Env>, body: Record<stri
   // Saved as a draft, it is not scheduled; scheduled, it keeps when and by whom (scheduled-send.ts).
   const draft = JSON.stringify(schedule ? { ...body, schedule } : body), now = Date.now();
   const view = scheduleView(schedule);
+  // The caller's tags on its template go with them, as when it is sent: the form shows them, not among its own.
+  const withTemplateTags = async () => templateId === null ? tags : mergeTags(tags, await tagsOf(db, tenantId, caller.userId, 'template', templateId));
   if ('draftId' in target) {
     const id = target.draftId;
+    // The caller's tags, as the form has them now, and theirs on the template; none given leaves theirs as they are.
+    const draftTags = body.tags === undefined ? null : await withTemplateTags();
     let saved: D1Result[];
     try {
       saved = await db.batch([
         // Only a draft of the kind it began as is saved: otherwise its status would be null, which the table refuses,
         // and nothing in the batch (its tags and shares included) is written.
         db.prepare(`UPDATE envelopes SET status = CASE WHEN status = '${DRAFT}' AND (template_id IS NULL) = (? IS NULL) THEN status ELSE NULL END, template_id = ?, details_json = ?, draft_json = ? WHERE id = ? AND tenant_id = ?`).bind(templateId, templateId, details, draft, id, tenantId),
-        // The caller's tags, as the form has them now; whom else it is shared with, added.
-        ...(body.tags === undefined ? [] : tagWrites(db, tenantId, caller.userId, 'envelope', id, tags)),
+        // The caller's tags; whom else it is shared with, added.
+        ...(draftTags === null ? [] : tagWrites(db, tenantId, caller.userId, 'envelope', id, draftTags)),
         ...shareInserts(db, tenantId, 'envelope', id, sharesFor(shares, caller), caller.userId, now),
       ]);
     } catch (error) {
@@ -808,7 +812,7 @@ async function saveDraft(context: import('hono').Context<Env>, body: Record<stri
   const existing = await lookup();
   if (existing) return replay(existing);
   const given = sharesFor(shares, caller);
-  const allTags = templateId === null ? tags : mergeTags(tags, await tagsOf(db, tenantId, caller.userId, 'template', templateId));
+  const allTags = await withTemplateTags();
   try {
     await db.batch([
       db.prepare('INSERT INTO envelopes (id, tenant_id, template_id, status, created_at, request_sha256, owner_user_id, details_json, draft_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(id, tenantId, templateId, DRAFT, now, hash, caller.userId, details, draft),

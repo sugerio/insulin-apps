@@ -12,7 +12,8 @@ import app from './helpers/gateway.ts';
 
 const KEY = 'local-test-key-' + 'd'.repeat(32);
 const HOST = 'https://host.example.com';
-const signature = (id: string, role: string, x: number) => ({ id, type: 'Signature', role, page: 1, required: true, rect: { x, y: 0.2, width: 0.2, height: 0.1 } });
+// Each on its own line (y follows x): a signature extends to the right of its box, and no field may be there.
+const signature = (id: string, role: string, x: number) => ({ id, type: 'Signature', role, page: 1, required: true, rect: { x, y: x, width: 0.2, height: 0.1 } });
 
 async function setup() {
   const mf = new Miniflare({ modules: true, script: 'export default {fetch(){return new Response("ok")}}', d1Databases: ['DB'] });

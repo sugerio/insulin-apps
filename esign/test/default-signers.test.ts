@@ -123,7 +123,7 @@ test('a copy made in the field editor keeps its source\'s default signers, for t
     const field = { id: 'f1', type: 'Signature', role: 'partner', page: 1, required: true, rect: { x: 0.1, y: 0.2, width: 0.2, height: 0.1 } };
     // A copy is of the source's PDF: the save sends roles and fields only.
     const form = new FormData(); form.set('roles', JSON.stringify(['partner', 'seller']));
-    form.set('fields', JSON.stringify([field, { ...field, id: 'f2', role: 'seller', rect: { ...field.rect, x: 0.5 } }]));
+    form.set('fields', JSON.stringify([field, { ...field, id: 'f2', role: 'seller', rect: { ...field.rect, x: 0.5, y: 0.5 } }]));
     const saved = await req('/api/public/editor/save', { method: 'POST', headers, body: form });
     assert.equal(saved.status, 201, await saved.clone().text());
     const copy = await (await req(`/api/templates/${(await saved.json() as { id: string }).id}`, { headers: as(KEY) })).json() as { defaultSigners: unknown };

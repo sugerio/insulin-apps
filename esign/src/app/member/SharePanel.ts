@@ -77,8 +77,11 @@ export function SharePanel({ kind, id, me, onLeft }: { kind: 'templates' | 'enve
   const [sharing, setSharing] = useState<Sharing | null>(null)
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<Share['role']>('viewer')
+  // What the last change did, worded as an action ("Added …"), never as who sees it: the Shared with list says that. It
+  // goes once the form for the next share changes.
   const [message, setMessage] = useState({ text: '', error: false })
   const [busy, setBusy] = useState(false)
+  function edit<T>(set: (value: T) => void) { return (value: T) => { set(value); setMessage({ text: '', error: false }) } }
   const base = `/api/${kind}/${id}/shares`
 
   useEffect(() => { apiJson<Sharing>(base).then(setSharing).catch((error) => setMessage({ text: describeError(error), error: true })) }, [base])
@@ -94,7 +97,7 @@ export function SharePanel({ kind, id, me, onLeft }: { kind: 'templates' | 'enve
   function share() {
     const to = email.trim()
     if (!EMAIL.test(to)) { setMessage({ text: 'Enter the email address of the person to share with.', error: true }); return }
-    void send(base, { email: to, role }, `Shared with ${to} as ${ROLE_NAMES[role].toLowerCase()}.`).then(() => setEmail(''))
+    void send(base, { email: to, role }, `Added ${to} as ${ROLE_NAMES[role].toLowerCase()}.`).then(() => setEmail(''))
   }
 
   if (!sharing) return h(Notice, { message: message.text || 'Loading who sees it…', error: message.error })
@@ -103,7 +106,7 @@ export function SharePanel({ kind, id, me, onLeft }: { kind: 'templates' | 'enve
   const everyone = sharing.organization?.role ?? ''
   function setAccess(to: '' | 'viewer' | 'editor') {
     if (to === everyone) return
-    void (to ? send(base, { organization: true, role: to }, `${ACCESS[to]} it.`) : send(`${base}/delete`, { organization: true }, 'No longer shared with everyone in your organization.'))
+    void (to ? send(base, { organization: true, role: to }, `Changed general access: ${ACCESS[to].toLowerCase()} it.`) : send(`${base}/delete`, { organization: true }, 'Changed general access to only the people below.'))
   }
   return h('div', { className: 'flex flex-col gap-4' },
     h('p', { className: 'text-sm text-muted-foreground' }, 'Owner: ', h('span', { className: 'font-medium text-foreground' }, ownerName(sharing.owner, me)),
@@ -129,14 +132,14 @@ export function SharePanel({ kind, id, me, onLeft }: { kind: 'templates' | 'enve
           const self = s.email.toLowerCase() === own
           return h(TableRow, { key: s.email.toLowerCase() },
             h(TableCell, { className: 'whitespace-normal' }, s.name ? h('div', { className: 'font-medium' }, s.name) : null, h('div', { className: s.name ? 'text-xs text-muted-foreground' : '' }, s.email)),
-            h(TableCell, null, admin ? h(NativeSelect, { 'aria-label': `Role of ${s.email}`, value: s.role, disabled: busy, onChange: (e: React.ChangeEvent<HTMLSelectElement>) => void send(base, { email: s.email, role: e.target.value }, `${s.email} is now ${ROLE_NAMES[e.target.value as Share['role']].toLowerCase()}.`) },
+            h(TableCell, null, admin ? h(NativeSelect, { 'aria-label': `Role of ${s.email}`, value: s.role, disabled: busy, onChange: (e: React.ChangeEvent<HTMLSelectElement>) => void send(base, { email: s.email, role: e.target.value }, `Changed ${s.email} to ${ROLE_NAMES[e.target.value as Share['role']].toLowerCase()}.`) },
               ...(['viewer', 'editor', 'admin'] as const).map((r) => h(NativeSelectOption, { key: r, value: r }, ROLE_NAMES[r]))) : ROLE_NAMES[s.role]),
-            h(TableCell, { className: 'text-right' }, admin || self ? h(Button, { size: 'sm', variant: 'ghost', disabled: busy, 'aria-label': self ? 'Stop sharing with me' : `Stop sharing with ${s.email}`, onClick: () => void send(`${base}/delete`, { email: s.email }, `No longer shared with ${s.email}.`) }, self ? 'Leave' : 'Remove') : null))
+            h(TableCell, { className: 'text-right' }, admin || self ? h(Button, { size: 'sm', variant: 'ghost', disabled: busy, 'aria-label': self ? 'Stop sharing with me' : `Stop sharing with ${s.email}`, onClick: () => void send(`${base}/delete`, { email: s.email }, `Removed ${s.email}.`) }, self ? 'Leave' : 'Remove') : null))
         }))),
     admin ? h('div', { className: 'grid items-end gap-2 sm:grid-cols-[minmax(0,1fr)_12rem_auto]' },
-      h(MemberEmailField, { id: `${kind}-${id}-share-email`, label: 'Share with (email)', value: email, onChange: setEmail }),
+      h(MemberEmailField, { id: `${kind}-${id}-share-email`, label: 'Share with (email)', value: email, onChange: edit(setEmail) }),
       h(Field, { label: 'Role', htmlFor: `${kind}-${id}-share-role` },
-        h(NativeSelect, { id: `${kind}-${id}-share-role`, value: role, onChange: (e: React.ChangeEvent<HTMLSelectElement>) => setRole(e.target.value as Share['role']) },
+        h(NativeSelect, { id: `${kind}-${id}-share-role`, value: role, onChange: (e: React.ChangeEvent<HTMLSelectElement>) => edit(setRole)(e.target.value as Share['role']) },
           ...(['viewer', 'editor', 'admin'] as const).map((r) => h(NativeSelectOption, { key: r, value: r }, ROLE_HINTS[r])))),
       h(Button, { disabled: busy, onClick: share }, h(UserPlus, { 'aria-hidden': true }), 'Share')) : null)
 }

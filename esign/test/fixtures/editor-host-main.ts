@@ -1,5 +1,5 @@
 import {editorDemoURL,editorSavedMessage} from '../../src/app/ui/editor-client.ts';
-import {readSaveResult} from '../../src/app/ui/editor-save-protocol.ts';
+import {readEditorFeatures,readSaveResult} from '../../src/app/ui/editor-save-protocol.ts';
 const frame=document.querySelector<HTMLIFrameElement>('#editor')!;
 const status=document.querySelector<HTMLElement>('#status')!;
 const roles=document.querySelector<HTMLInputElement>('#roles')!;
@@ -8,12 +8,15 @@ const fileInput=document.querySelector<HTMLInputElement>('#file')!;
 const syntheticConfirmation=document.querySelector<HTMLInputElement>('#synthetic-confirmation')!;
 let downloadAbort:AbortController|undefined;
 const continueButton=document.querySelector<HTMLButtonElement>('#continue')!;
+// A host from before the answers' flags, unless asked: then it hears shown and refused (editor-save-protocol.ts).
+const askFlags=document.querySelector<HTMLInputElement>('#ask-flags')!;
+let editorFlags=false;
 const uncertain='A pending save may still commit. Keep this session locked and check again; opening a new session may leave an additional committed version.';
 const previousSaveWarning='The previous session may still commit a template; investigate it before treating this as the only version.';
 let sessionId='',editorOrigin='',generation=0,pending='',ready=false,abandonedSave=false,timer:ReturnType<typeof setTimeout>|undefined;
 function setStatus(message:string){status.textContent=abandonedSave&&!message.includes(previousSaveWarning)?`${message} ${previousSaveWarning}`:message;}
 document.querySelector<HTMLButtonElement>('#open')!.addEventListener('click',async()=>{
- abandonedSave ||= !!pending;downloadAbort?.abort();const controller=new AbortController();downloadAbort=controller;const current=++generation;sessionId='';editorOrigin='';pending='';ready=false;continueButton.disabled=true;clearTimeout(timer);frame.removeAttribute('src');setStatus('Opening editor…');
+ abandonedSave ||= !!pending;downloadAbort?.abort();const controller=new AbortController();downloadAbort=controller;const current=++generation;sessionId='';editorOrigin='';pending='';ready=false;editorFlags=false;continueButton.disabled=true;clearTimeout(timer);frame.removeAttribute('src');setStatus('Opening editor…');
  try{
   if(!syntheticConfirmation.checked)throw new Error('Synthetic data confirmation required');
   const file=fileInput.files?.[0],sourceId=source.value.trim();
@@ -42,12 +45,13 @@ document.querySelector<HTMLButtonElement>('#check')!.addEventListener('click',()
 continueButton.addEventListener('click',()=>{
  if(!sessionId||!ready||pending||!frame.contentWindow)return;
  pending=crypto.randomUUID();continueButton.disabled=true;setStatus('Saving template…');
- frame.contentWindow.postMessage({type:'esign.editor.save',requestId:pending},editorOrigin);
+ frame.contentWindow.postMessage({type:'esign.editor.save',requestId:pending,...(askFlags.checked&&editorFlags?{flags:true}:{})},editorOrigin);
  const request=pending;timer=setTimeout(()=>{if(pending===request){setStatus(`Save response unavailable. ${uncertain}`);}},15000);
 });
 window.addEventListener('message',event=>{
  if(!sessionId||event.origin!==editorOrigin||event.source!==frame.contentWindow)return;
  if(event.data?.type==='esign.editor.ready'&&Object.keys(event.data).length===1){ready=true;if(!pending)continueButton.disabled=false;return;}
+ if(readEditorFeatures(event,editorOrigin,frame.contentWindow)){editorFlags=true;return;}
  if(!pending){if(editorSavedMessage(event,editorOrigin,frame.contentWindow))void checkSave();return;}
  const result=readSaveResult(event,editorOrigin,frame.contentWindow,pending);if(!result)return;
  clearTimeout(timer);

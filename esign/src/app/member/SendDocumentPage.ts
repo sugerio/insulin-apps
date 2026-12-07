@@ -10,7 +10,7 @@ import { Button } from '../components/ui/button.ts'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../components/ui/card.ts'
 import { checkClass, Input } from '../components/ui/input.ts'
 import { Textarea } from '../components/ui/textarea.ts'
-import { readSaveResult } from '../ui/editor-save-protocol.ts'
+import { readEditorFeatures, readSaveResult } from '../ui/editor-save-protocol.ts'
 import { api, apiJson, canManage, defaultDocumentName, describeError, EMAIL, envelopeRequest, formFromRequest, MAX_PDF_BYTES, signByTime, type Contact, type Envelope, type Me, type Signer } from './api.ts'
 import { ContactField } from './ContactField.ts'
 import { Field, Notice, PageHeader } from './parts.ts'
@@ -23,7 +23,7 @@ const h = React.createElement
 const ROLE = /^[A-Za-z0-9_-]{1,64}$/
 type Person = { role: string; name: string; email: string; title: string; company: string }
 const EMPTY: Person = { role: '', name: '', email: '', title: '', company: '' }
-type Editor = { sessionId: string; url: string; ready: boolean; requestId: string; asDraft: boolean }
+type Editor = { sessionId: string; url: string; ready: boolean; requestId: string; flags?: boolean; asDraft: boolean }
 const STEPS = ['Document and signers', 'Fields', 'Review and send'] as const
 
 /** The problem with the signers as typed, if any: a role of English letters, digits, hyphens and underscores, once each; a name and an email. */
@@ -88,10 +88,12 @@ export function SendDocumentPage({ me }: { me: Me }) {
       const source = frame.current?.contentWindow
       if (!source || event.source !== source || event.origin !== window.location.origin) return
       if (event.data?.type === 'esign.editor.ready') { setEditor((old) => old && { ...old, ready: true }); return }
+      if (readEditorFeatures(event, window.location.origin, source)) { setEditor((old) => old && { ...old, flags: true }); return }
       if (!editor.requestId) return
       const result = readSaveResult(event, window.location.origin, source, editor.requestId)
       if (!result) return
-      if (result.type === 'esign.editor.save-error') { setEditor((old) => old && { ...old, requestId: '' }); setMessage({ text: result.message, error: true }); return }
+      // The editor said it already (shown): not again here.
+      if (result.type === 'esign.editor.save-error') { setEditor((old) => old && { ...old, requestId: '' }); setMessage(result.shown ? { text: '', error: false } : { text: result.message, error: true }); return }
       void run(async () => {
         const envelope = await apiJson<Envelope>(`/api/envelopes/${draftId}`)
         setPlaced(envelope.upload?.fields ?? [])
@@ -162,7 +164,9 @@ export function SendDocumentPage({ me }: { me: Me }) {
     const requestId = crypto.randomUUID()
     setEditor({ ...editor, requestId, asDraft })
     setMessage({ text: asDraft ? 'Saving the draft…' : 'Saving the fields…', error: false })
-    frame.current.contentWindow.postMessage({ type: 'esign.editor.save', requestId, ...(asDraft ? { draft: true } : {}) }, window.location.origin)
+    // flags, once the editor said it answers them: its answer says when it showed an error (shown), which this page then
+    // leaves out. An editor from before them would ignore a request with them.
+    frame.current.contentWindow.postMessage({ type: 'esign.editor.save', requestId, ...(editor.flags ? { flags: true } : {}), ...(asDraft ? { draft: true } : {}) }, window.location.origin)
   }
   /** Send later: the review's request, checked as a send and kept a draft that Esign sends at `sendAt`. */
   function scheduleAt(sendAt: string) {
@@ -244,7 +248,7 @@ export function SendDocumentPage({ me }: { me: Me }) {
 
   if (step === 1) return h('div', { className: 'flex flex-col gap-6' }, header,
     h(Card, null,
-      h(CardHeader, null, h(CardTitle, null, h('h2', null, 'Fields')), h(CardDescription, null, 'For each signer, choose their role under Placing fields for, and drag a Signature field (at least one required each), and Title or Date signed fields, where they sign.')),
+      h(CardHeader, null, h(CardTitle, null, h('h2', null, 'Fields')), h(CardDescription, null, 'For each signer, choose their role under Placing fields for, and place a Signature field (at least one required each), and Title or Date signed fields, where they sign: choose the field, then click where it goes on the page.')),
       h(CardContent, null, editor ? h('iframe', { ref: frame, title: 'Signature field editor', src: editor.url, className: 'h-[70vh] w-full rounded-md border' }) : h('p', { role: 'status', className: 'text-sm text-muted-foreground' }, 'Opening the field editor…')),
       h(CardFooter, { className: 'flex flex-wrap gap-2' },
         h(Button, { key: 'back', variant: 'ghost', disabled: !!editor?.requestId, onClick: () => { setEditor(null); setStep(0) } }, h(ArrowLeft, { 'aria-hidden': true }), 'Back'),

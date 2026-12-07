@@ -57,7 +57,7 @@ test('an Editor sees the actions; a Viewer the same pages without them; a visito
   await editor.click(editor.link('Templates'),'Templates');
   assert.ok(editor.button('New template'),'New template opens its dialog');assert.ok(editor.link('Use'));
   await editor.click(editor.byLabel('More for tpl-1'),'the row\'s menu');
-  assert.deepEqual(editor.renderer.root.findAll((n:any)=>n.type==='button'&&n.props.role==='menuitem').map((n:any)=>visibleText(n.children).trim()),['View','Edit','Tags','Share','Delete'],'its owner may do everything');
+  assert.deepEqual(editor.renderer.root.findAll((n:any)=>n.type==='button'&&n.props.role==='menuitem').map((n:any)=>visibleText(n.children).trim()),['View','Edit details','Edit fields','Tags','Share','Delete'],'its owner may do everything');
   await editor.click(editor.link('Envelopes'),'Envelopes');
   assert.equal(editor.location.pathname,'/envelopes');
  }finally{await editor.unmount();}

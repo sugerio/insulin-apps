@@ -65,6 +65,15 @@ test('the editor is framed by its session\'s parent, the copy page and the membe
   assert.equal(member['Cache-Control'], 'no-cache', 'checked with the server each time, so a reload takes a newly deployed version');
 });
 
+test('inline scripts only on the local dev server, for Vite\'s React Refresh preamble; never in a build', async () => {
+  for (const path of ['/sign', `/editor/page/${PAGE_ID}`, '/copy', '/envelopes']) {
+    const dev = (await pageHeaders(path, HTML, context({ dev: true })))!['Content-Security-Policy']!;
+    assert.equal(directive(dev, 'script-src'), "script-src 'self' 'unsafe-inline'", path);
+    assert.equal(dev.replace(" 'unsafe-inline'", '').split('; ').filter((d) => d.startsWith('script-src')).length, 1);
+    for (const built of [context(), context({ dev: false })]) assert.equal(directive((await pageHeaders(path, HTML, built))!['Content-Security-Policy']!, 'script-src'), "script-src 'self'", path);
+  }
+});
+
 test('frame-ancestors only behind the gateway (the console frames its own preview), and never anything that isn\'t an origin', async () => {
   const consoleHeaders = (await pageHeaders('/envelopes', HTML, context({ viaGateway: false })))!;
   assert.equal(directive(consoleHeaders['Content-Security-Policy']!, 'frame-ancestors'), '');

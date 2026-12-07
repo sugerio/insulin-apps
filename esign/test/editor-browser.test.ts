@@ -93,7 +93,13 @@ test('cross-origin browser embeds, saves and reopens; hostile parent and spoofed
   await wait(()=>evaluate("document.querySelector('#status').textContent.includes('add a Signature field')"),'host shows validation error');
   // The editor shows it too, and says so: a host may then leave it out (Esign's pages do; this one shows it).
   assert.equal(await evaluate("document.querySelector('[role=alert]').textContent",context),'Role Partner: add a Signature field.');
-  assert.equal(await evaluate("window.__saveErrors.at(-1).shown"),true,'the answer says the editor showed it');
+  // A host that didn't ask (every host from before the answers' flags): exactly the three keys its parser accepts.
+  assert.deepEqual(await evaluate("Object.keys(window.__saveErrors.at(-1))"),['type','requestId','message'],'a host that did not ask hears three keys');
+  // One that asks hears that the editor showed it, and that nothing was saved: its user can fix the fields and save again.
+  await evaluate("document.querySelector('#ask-flags').click()");
+  await wait(()=>evaluate("!document.querySelector('#continue').disabled"),'host ready again');await evaluate("document.querySelector('#continue').click()");
+  await wait(()=>evaluate("window.__saveErrors.length===2"),'second answer');
+  assert.deepEqual(await evaluate("(({message,shown,refused})=>({message,shown,refused}))(window.__saveErrors.at(-1))"),{message:'Role Partner: add a Signature field.',shown:true,refused:true},'the answer says the editor showed it and nothing was saved');
   const scroll=await evaluate(`(()=>{const pdf=document.querySelector('[aria-label="PDF pages"]'),panel=document.querySelector('aside');const before=panel.getBoundingClientRect().top;pdf.scrollTop=300;return {scroll:pdf.scrollTop,panelBefore:before,panelAfter:panel.getBoundingClientRect().top,overflow:getComputedStyle(pdf).overflowY}})()`,context);assert.ok(scroll.scroll>0,'PDF panel scrolls independently');assert.equal(scroll.panelBefore,scroll.panelAfter);assert.match(scroll.overflow,/auto|scroll/);
   // Real toolbar drags: different physical pages and displayed scales, center grab and edge clamp.
   for(const [page,zoom] of [[1,1],[2,.7]] as const){
@@ -285,6 +291,7 @@ test('cross-origin browser embeds, saves and reopens; hostile parent and spoofed
   await wait(()=>evaluate("document.querySelector('#status').textContent.startsWith('Partner — Signature and Partner — Date signed overlap on page 1: move them apart and save again.')"),'host names the overlapping fields');
   assert.deepEqual(await evaluate(`(()=>{const signature=document.querySelector('[data-page="1"] [data-editor-field] button');return {alert:document.querySelector('[role=alert]').textContent,selected:signature.hasAttribute('data-selected'),focused:document.activeElement===signature};})()`,overlapContext),{alert:'Partner — Signature and Partner — Date signed overlap on page 1: move them apart and save again.',selected:true,focused:true});
   assert.equal(await evaluate("window.__saveErrors.at(-1).shown"),true,'the answer says the editor showed it');
+  assert.equal(await evaluate("window.__saveErrors.at(-1).refused"),true,'an overlap refused saved nothing');
   // A Date signed field on the signature's line, to its right, where a long signature would run into it: refused, naming
   // both, what to move and why. (This host keeps a refused session closed: the editor is opened again.)
   await evaluate(`(()=>{document.querySelector('#source').value='';document.querySelector('#roles').value='Partner';const input=document.querySelector('#file'),bytes=Uint8Array.from(atob(${JSON.stringify(base64)}),c=>c.charCodeAt(0)),d=new DataTransfer();d.items.add(new File([bytes],'reach.pdf',{type:'application/pdf'}));input.files=d.files;input.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#open').click();})()`);
@@ -297,6 +304,7 @@ test('cross-origin browser embeds, saves and reopens; hostile parent and spoofed
   const reachMessage='Partner — Date signed is to the right of Partner — Signature on page 1, where a long signature would run into it: move one of them up or down, off that line, and save again.';
   await wait(()=>evaluate(`document.querySelector('#status').textContent.startsWith(${JSON.stringify(reachMessage)})`),'host names the field in the signature\'s way');
   assert.equal(await evaluate("document.querySelector('[role=alert]').textContent",reachContext),reachMessage);
+  assert.equal(await evaluate("window.__saveErrors.at(-1).refused"),true,'a signature\'s room refused saved nothing');
   // The arrow at the signature's top right says why when hovered (the pointer reaches it), describes the field to screen
   // readers, and selects and focuses the field when chosen, as the field does.
   await evaluate("document.querySelectorAll('[data-page=\"1\"] [data-editor-field] > button:first-child')[1].click()",reachContext);

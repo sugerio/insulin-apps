@@ -208,8 +208,13 @@ A host product can show the field editor inside its own pages. Its backend calls
    (`Content-Type: application/pdf`), once, before the page is opened.
 3. Frame the `url` in the host page. The editor posts `esign.editor.ready` to the parent; the host sends
    `esign.editor.save` with a request id, and the editor answers `esign.editor.saved` or `esign.editor.save-error`, only
-   to the parent origin. Show a save-error's `message` on your page, unless it has `shown: true`: the editor showed it
-   already, so you may leave it out. Add `draft: true` to save a draft: the editor stays open, and each save after the first saves
+   to the parent origin. Show a save-error's `message` on your page. Once the editor has posted
+   `{"type": "esign.editor.features", "flags": true}` (right after `esign.editor.ready`), you may add `flags: true` to
+   the request for two more things in a save-error (an editor from before them ignores a request with `flags`, so ask
+   only after it says so): `shown: true` when the editor showed the message already, so you may leave it out, and
+   `refused: true` when nothing was saved and the editor is open again, so your user can change the fields and save
+   again (any other save-error may have saved: read the result, step 4). Without `flags`, a save-error has only `type`,
+   `requestId` and `message`. Add `draft: true` to save a draft: the editor stays open, and each save after the first saves
    the same draft again; a save without it makes the template ready and ends the session. A template in use (with
    `replace`) is saved as ready only; one that is a draft, with `replace`, is saved in place.
 4. Treat the message as a prompt only: read the result with `GET /api/template-editing-sessions/{id}`, which answers

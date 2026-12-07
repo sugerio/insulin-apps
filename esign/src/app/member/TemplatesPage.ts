@@ -17,7 +17,7 @@ import { Card, CardContent } from '../components/ui/card.ts'
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../components/ui/dialog.ts'
 import { Input } from '../components/ui/input.ts'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table.ts'
-import { readSaveResult } from '../ui/editor-save-protocol.ts'
+import { readEditorFeatures, readSaveResult } from '../ui/editor-save-protocol.ts'
 import { allows, api, apiJson, canManage, dateTime, defaultSignersOf, describeError, listPath, MAX_PDF_BYTES, ownerName, ROLE_NAMES, type Me, type Scope, type TemplateSummary } from './api.ts'
 import { ContactField } from './ContactField.ts'
 import { dateLabels, DATES, FilterButton, FilterChips, Pager, SearchBox, sinceOf, TagsFilter, toggled, useMyTags, usePages, type Chip } from './ListFilters.ts'
@@ -34,7 +34,7 @@ const ROLE = /^[A-Za-z0-9_-]{1,64}$/
  * `defaultSigners`: who usually signs as each role of a new PDF, set on the template once the editor has saved it.
  * `replacing`: the template whose fields are being edited, which the saved version replaces.
  */
-type Editor = { sessionId: string; url: string; ready: boolean; requestId: string; defaultSigners?: Record<string, { name?: string; email?: string }> | null; replacing?: string; replacingDraft?: boolean; asDraft?: boolean; savedDraft?: string }
+type Editor = { sessionId: string; url: string; ready: boolean; requestId: string; flags?: boolean; defaultSigners?: Record<string, { name?: string; email?: string }> | null; replacing?: string; replacingDraft?: boolean; asDraft?: boolean; savedDraft?: string }
 /** What a row's menu opened: editing it (its details or its fields), the member's tags on it, its sharing, or deleting it. */
 type Open = { kind: 'edit'; id: string; tab: 'details' | 'fields' } | { kind: 'tags' | 'share' | 'delete'; id: string }
 type Draft = { name: string; people: { name: string; email: string }[] }
@@ -156,7 +156,9 @@ export function TemplatesPage({ me }: { me: Me }) {
     const requestId = crypto.randomUUID()
     setEditor({ ...editor, requestId, asDraft })
     setMessage({ text: asDraft ? 'Saving the draft…' : 'Saving the fields…', error: false })
-    editorFrame.current.contentWindow.postMessage({ type: 'esign.editor.save', requestId, ...(asDraft ? { draft: true } : {}) }, window.location.origin)
+    // flags, once the editor said it answers them: its answer says when it showed an error (shown), which this page then
+    // leaves out. An editor from before them would ignore a request with them.
+    editorFrame.current.contentWindow.postMessage({ type: 'esign.editor.save', requestId, ...(editor.flags ? { flags: true } : {}), ...(asDraft ? { draft: true } : {}) }, window.location.origin)
   }
   /** Whether the template being edited may be saved as a draft: a new one, or a draft; never one in use. */
   const draftable = !!editor && (!editor.replacing || !!editor.replacingDraft)
@@ -166,6 +168,7 @@ export function TemplatesPage({ me }: { me: Me }) {
       const source = editorFrame.current?.contentWindow
       if (!source || event.source !== source || event.origin !== window.location.origin) return
       if (event.data?.type === 'esign.editor.ready') { setEditor((old) => old && { ...old, ready: true }); return }
+      if (readEditorFeatures(event, window.location.origin, source)) { setEditor((old) => old && { ...old, flags: true }); return }
       if (!editor.requestId) return
       const result = readSaveResult(event, window.location.origin, source, editor.requestId)
       if (!result) return

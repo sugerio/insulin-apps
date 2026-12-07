@@ -686,8 +686,14 @@ The host names its parent origin, `allowedParentOrigin` (https, or http on `loca
 framed by any other origin ("Who may frame the pages" above); the iframe removes the code from its URL before the exchange and
 keeps its token in memory. It posts `esign.editor.ready`, and answers the parent's
 `esign.editor.save` (with a request id) with `esign.editor.saved` or `esign.editor.save-error`, only
-to the parent origin; a save-error the editor showed itself says `shown: true`, and a host may leave its message out
-(Esign's own pages do), else it shows it. A message is only a prompt: the host's backend reads the result with
+to the parent origin. Right after `esign.editor.ready` it posts `esign.editor.features` with `flags: true`; a host
+that has seen it may add `flags: true` to its request (`editor-save-protocol.ts`; an editor from before ignores a
+request with a key it doesn't know, which a page left open across a rollback could meet) and gets two more keys on
+a save-error: `shown: true` when the editor showed the message itself, and a host may leave it out (Esign's own pages
+ask, and do), else it shows it; and `refused: true` when nothing was saved and the editor is open again (its own checks
+before saving, or the server refused the fields), so the host can let its user fix them and save again instead of
+checking the session. A save whose result is unknown is never `refused`. A host that doesn't ask, as every host before
+these keys, gets `type`, `requestId` and `message` only, which is what its parser accepts. A message is only a prompt: the host's backend reads the result with
 `GET /api/template-editing-sessions/:id`. One session saves once; another version needs a new
 session.
 

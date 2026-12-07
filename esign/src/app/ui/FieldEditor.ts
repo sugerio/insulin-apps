@@ -33,8 +33,9 @@ export function selectedPrefillHint(field:{page:number;name?:string},fromHost:bo
 }
 export const SIGNATURE_REACH='A signature can extend to the right of its box, up to the page\'s edge: keep other fields off this line.';
 
-/** `shown`: the editor shows the message itself, so a host may leave it out (EditorPage.ts posts it to the host). */
-export type EditorSaveResult = {ok:true;templateId:string}|{ok:false;message:string;shown?:true};
+/** `shown`: the editor shows the message itself, so a host may leave it out. `refused`: nothing was saved and the fields
+ * can be changed and saved again (EditorPage.ts posts both to a host that asks). */
+export type EditorSaveResult = {ok:true;templateId:string}|{ok:false;message:string;shown?:true;refused?:true};
 /** `save(true)`: as a draft, which needn't be ready yet and leaves the editor open to save again. */
 export type EditorHandle = { save:(draft?:boolean)=>Promise<EditorSaveResult> };
 /** `roleLabels`: who signs as each role (an uploaded envelope's signers), shown beside it. */
@@ -111,24 +112,27 @@ export const FieldEditor=React.forwardRef<EditorHandle,EditorProps>(function Fie
   }
   async function save(draft=false):Promise<EditorSaveResult>{
     // Shown here, embedded too, and the answer says so: a host may then leave it out (esign.editor.save-error `shown`).
-    const fail=(message:string):EditorSaveResult=>{setError(message);return {ok:false,message,shown:true};};
+    const fail=(message:string)=>{setError(message);return {ok:false as const,message,shown:true as const};};
+    // Nothing was saved: the editor's own checks before saving, or the server refused the fields. Never a save whose
+    // result is unknown, which may have been saved.
+    const refuse=(message:string):EditorSaveResult=>({...fail(message),refused:true});
     /** A refused save that names fields (EditorPage.ts refusal): the first is selected and shown. */
     const showRefused=(error:Error)=>{const id=(error as Error&{fields?:string[]}).fields?.[0];if(id&&fields.some(f=>f.id===id)){setSelected(id);setReveal(id);}};
     if(!onSave||inFlightRef.current||savedRef.current)return fail('Saving is unavailable or already in progress. Check the host for the saved result.');
-    if(!readyRef.current)return fail('Upload a PDF and wait for the preview before saving.');
-    if(fields.filter(f=>f.type!==PREFILL).length>MAX_FIELDS)return fail(`Place at most ${MAX_FIELDS} fields in all.`);
-    for(const d of definitions){if(!d.label.trim())return fail(`Pre-filled field ${d.name}: give it a label.`);if(!PREFILL_NAME.test(d.name)||d.name.length>64)return fail(`Pre-filled field ${d.label}: give it a name of letters and digits, in parts joined by dots.`);if(d.default!==undefined&&!drawable(d.default))return fail(`Pre-filled field ${d.label}: its default can hold plain English letters, digits and punctuation, at most 128 characters.`);}
-    if(definitions.length>30||fields.filter(f=>f.type===PREFILL).length>60)return fail('Use at most 30 pre-filled fields, placed at most 60 times.');
-    for(const r of roles){const owned=fields.filter(f=>f.role===r);if(owned.some(f=>!types.includes(f.type)))return fail(`Role ${r}: remove unsupported fields.`);if(draft)continue;if(!owned.some(f=>f.type==='Signature'))return fail(`Role ${r}: add a Signature field.`);if(!owned.some(f=>f.type==='Signature'&&f.required))return fail(`Role ${r}: make at least one Signature field required.`);}
+    if(!readyRef.current)return refuse('Upload a PDF and wait for the preview before saving.');
+    if(fields.filter(f=>f.type!==PREFILL).length>MAX_FIELDS)return refuse(`Place at most ${MAX_FIELDS} fields in all.`);
+    for(const d of definitions){if(!d.label.trim())return refuse(`Pre-filled field ${d.name}: give it a label.`);if(!PREFILL_NAME.test(d.name)||d.name.length>64)return refuse(`Pre-filled field ${d.label}: give it a name of letters and digits, in parts joined by dots.`);if(d.default!==undefined&&!drawable(d.default))return refuse(`Pre-filled field ${d.label}: its default can hold plain English letters, digits and punctuation, at most 128 characters.`);}
+    if(definitions.length>30||fields.filter(f=>f.type===PREFILL).length>60)return refuse('Use at most 30 pre-filled fields, placed at most 60 times.');
+    for(const r of roles){const owned=fields.filter(f=>f.role===r);if(owned.some(f=>!types.includes(f.type)))return refuse(`Role ${r}: remove unsupported fields.`);if(draft)continue;if(!owned.some(f=>f.type==='Signature'))return refuse(`Role ${r}: add a Signature field.`);if(!owned.some(f=>f.type==='Signature'&&f.required))return refuse(`Role ${r}: make at least one Signature field required.`);}
     // A draft is saved as it is now, and again later in place: retrying it is safe, and the editor stays open.
     if(draft){
       inFlightRef.current=true;setSaving(true);setError('');
       try{const templateId=await onSave(editingSource?null:file,[...roles],cleaned(),true);return typeof templateId==='string'?{ok:true,templateId}:fail('Draft saved. Check the host for the confirmed result.');}
-      catch(error){if(error instanceof Error&&(error as Error&{refused?:boolean}).refused){showRefused(error);return fail(error.message);}return fail(error instanceof Error&&error.message==='draft_not_allowed'?'A template in use is saved as a new version, not as a draft.':'The draft could not be saved. Try again.');}
+      catch(error){if(error instanceof Error&&(error as Error&{refused?:boolean}).refused){showRefused(error);return refuse(error.message);}return error instanceof Error&&error.message==='draft_not_allowed'?refuse('A template in use is saved as a new version, not as a draft.'):fail('The draft could not be saved. Try again.');}
       finally{inFlightRef.current=false;setSaving(false);}
     }
     snapshot.current ??= {file:editingSource?null:file,roles:[...roles],fields:cleaned()};
-    lockedRef.current=true;inFlightRef.current=true;setSaving(true);setError('');try{const templateId=await onSave(snapshot.current.file,snapshot.current.roles,snapshot.current.fields);savedRef.current=true;setSaved(true);return typeof templateId==='string'?{ok:true,templateId}:{ok:false,message:'Saved. Check the host for the confirmed result.'};}catch(error){if(error instanceof Error&&(error as Error&{refused?:boolean}).refused){snapshot.current=null;lockedRef.current=false;showRefused(error);return fail(error.message);}setUncertain(true);return fail('Save result is unknown. Retry the same snapshot or ask the host to check the session. Editing remains locked.');}finally{inFlightRef.current=false;setSaving(false);}
+    lockedRef.current=true;inFlightRef.current=true;setSaving(true);setError('');try{const templateId=await onSave(snapshot.current.file,snapshot.current.roles,snapshot.current.fields);savedRef.current=true;setSaved(true);return typeof templateId==='string'?{ok:true,templateId}:{ok:false,message:'Saved. Check the host for the confirmed result.'};}catch(error){if(error instanceof Error&&(error as Error&{refused?:boolean}).refused){snapshot.current=null;lockedRef.current=false;showRefused(error);return refuse(error.message);}setUncertain(true);return fail('Save result is unknown. Retry the same snapshot or ask the host to check the session. Editing remains locked.');}finally{inFlightRef.current=false;setSaving(false);}
   }
   React.useImperativeHandle(ref,()=>({save}));
   const selectedField=fields.find(f=>f.id===selected);

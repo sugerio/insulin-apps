@@ -21,10 +21,22 @@ test('a save that fails is shown in the editor, embedded too, and its answer say
   try{
    await act(async()=>{renderer=Renderer.create(React.createElement(FieldEditor,{ref,embedded,onSave:async()=>'unused'}));});
    let result:any;await act(async()=>{result=await ref.current.save();});
-   assert.deepEqual(result,{ok:false,message:'Upload a PDF and wait for the preview before saving.',shown:true});
+   assert.deepEqual(result,{ok:false,message:'Upload a PDF and wait for the preview before saving.',shown:true,refused:true});
    // Shown here, embedded or not: a host that doesn't show esign.editor.save-error still lets its user see it.
    assert.equal(alertText(renderer),'Upload a PDF and wait for the preview before saving.');
   }finally{if(renderer)await act(async()=>renderer.unmount());}
  }
  delete (globalThis as any).IS_REACT_ACT_ENVIRONMENT;
+});
+
+test('a save that may have been saved, or that the editor never tried, is never marked refused', async () => {
+ const {default:Renderer,act}=await import('react-test-renderer');
+ (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+ const ref=React.createRef<any>();let renderer:any;
+ try{
+  // No way to save: nothing is known about a save the host may have made, so the host must check.
+  await act(async()=>{renderer=Renderer.create(React.createElement(FieldEditor,{ref,embedded:true}));});
+  let result:any;await act(async()=>{result=await ref.current.save();});
+  assert.deepEqual(result,{ok:false,message:'Saving is unavailable or already in progress. Check the host for the saved result.',shown:true});
+ }finally{if(renderer)await act(async()=>renderer.unmount());delete (globalThis as any).IS_REACT_ACT_ENVIRONMENT;}
 });

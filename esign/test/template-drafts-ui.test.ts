@@ -35,6 +35,8 @@ test('the field editor saves a draft and stays open, then saves it as ready; the
     // Save draft: the editor is asked for a draft, stays open, and the list shows it.
     await app.click(app.button('Save draft'), 'Save draft');
     assert.equal(saveRequests()[0]!.draft, true);
+    // An editor that hasn't said it answers flags (one from before them would ignore the request) is asked without.
+    assert.equal(Object.hasOwn(saveRequests()[0]!, 'flags'), false);
     templates = [row('draft')];
     await reply(saveRequests()[0]!.requestId);
     assert.match(app.text(), /Draft saved\. It can't be used to send envelopes until you save it as ready/);
@@ -70,7 +72,10 @@ test('a failed save the editor showed itself is not said again on the page; one 
     await app.type(app.byLabel('Role 1'), 'partner');
     await app.click(app.button('Upload and place fields'), 'Place fields');
     await app.dispatch({ origin: ORIGIN, source: app.frameWindow, data: { type: 'esign.editor.ready' } });
+    await app.dispatch({ origin: ORIGIN, source: app.frameWindow, data: { type: 'esign.editor.features', flags: true } });
     await app.click(app.button('Save'), 'Save');
+    // The editor said it answers flags: the page asks for them, without which the editor never says it showed the error.
+    assert.equal((saveRequests()[0] as { flags?: unknown }).flags, true);
     await fail(saveRequests()[0]!.requestId, 'partner — Signature and partner — Title overlap on page 2: move them apart and save again.', true);
     assert.doesNotMatch(app.text(), /overlap on page 2|Saving the fields/, 'the editor said it: not again, and no longer saving');
     assert.equal(app.button('Save').props.disabled, false, 'and it can be saved again');

@@ -191,9 +191,12 @@ finished envelope then waits, `FINALIZING`, until it is fixed.
 ## The signing lifecycle
 
 1. **Template.** The host uploads a PDF (`POST /api/templates`, multipart `file` and `roles`), or
-   opens the embedded editor to place fields on one (see "Embedded editor"). A template without
-   placed fields is signed on an appended signature page; one with placed fields is signed in those
-   fields.
+   opens the embedded editor to place fields on one (see "Embedded editor"). A host that keeps the
+   fields placed once may send them with the PDF instead (`fields`, as the editor saves them): they
+   are checked as an editor save that makes a template ready checks them, each must also be at
+   least 20 × 10 points, and a PDF that can't be prepared for them is refused, not kept. A template
+   without placed fields is signed on an appended signature page; one with placed fields is signed
+   in those fields.
 2. **Envelope.** `POST /api/envelopes` with an `Idempotency-Key` header names the template and one
    recipient per role (name, email, optional deadline, title, company, who named them), plus an
    optional document name and sender. It prepares the envelope in the same request: the template's
@@ -279,7 +282,7 @@ Pages that still share one indirect content list after that each get their own c
 stored byte for byte. A changed one is refused when it would be over
 5 MiB (`pdf_too_large`: saving writes compressed object streams out in full), from the size
 pdf-lib's writer computes before it builds the output, then saved, read back and checked
-with `validateFieldsPdf`. `POST /api/templates` passes `keepUnprepared`: a PDF refused only for
+with `validateFieldsPdf`. `POST /api/templates` without `fields` passes `keepUnprepared`: a PDF refused only for
 placed fields is kept as uploaded there (logged), since that template is signed on an added page. It is refused (`PdfUploadRefused`, `422` with the route's own `error`, a
 `reason` and maybe a `page`) when encrypted, unreadable, outside 1–100 pages, an XFA form, a form
 with `NeedAppearances` and a value, more than 10,000 annotations (counted where named: repeats and
@@ -616,7 +619,7 @@ is enabled.
 | `GET /api/catalog` | The management routes the caller may use |
 | `GET /api/templates`, `GET /api/envelopes` | The templates and envelopes the caller sees, newest first (`limit`, `cursor` from a page's `next`, or `before`; `scope`, `tag`, `q`, `since`; envelopes also `status` and `view`), each with its owner, the caller's role and tags |
 | `POST /api/process-due` † | Sends the scheduled drafts whose time has come, expires envelopes past a deadline, finishes envelopes the signing request did not, and retries completion notices and invitations, for the caller's organization, at once (the platform's tick does it for every organization every five minutes) |
-| `POST /api/templates` | Multipart `file` (PDF, at most 5 MiB and 100 pages) and `roles` (JSON array, 1–20 unique names of `[A-Za-z0-9_-]`), optionally `name`, `metadata` and `defaultSigners`; returns `{id, roles, defaultSigners, ...}` |
+| `POST /api/templates` | Multipart `file` (PDF, at most 5 MiB and 100 pages) and `roles` (JSON array, 1–20 unique names of `[A-Za-z0-9_-]`), optionally `name`, `metadata`, `defaultSigners` and `fields` (JSON array of placed fields, as an editor save sends them: `{id, type, role, page, required, rect}`, and `name`, `label`, `default` for `Prefill`); returns `{id, roles, defaultSigners, ...}`, and `fields` as stored when given. With `fields` the PDF is prepared without `keepUnprepared` (`422 invalid_pdf` with a `reason`), and the fields are checked as an editor save of a ready template checks them (`editor-routes.ts` `checkPlacedFields`, `signingFieldsRefusal`), with its answers (`422 invalid_pdf_or_fields`, maybe with `reason` and `fields`; `422 invalid_signing_fields` with a `message`), and each at least 20 × 10 points (`reason: "field_too_small"`) |
 | `POST /api/templates/:id`, `POST /api/templates/:id/delete` | Rename (editor); delete (admin): `archived_at`, which only takes it off the lists; everything by its id works as before |
 | `POST /api/templates/:id/default-signers` | Replaces the template's default signers; a recipient of a new envelope that leaves out its name or email gets its role's |
 | `GET /api/templates/:id` | Roles, the placed fields (type, role, page, normalized box) and whether they can be signed (`positionedFieldsSupported`) |
@@ -706,8 +709,8 @@ page, for the editor to name and select). It also refuses what signing could ref
 where a signature may be drawn, from its box's left edge to the page's right edge (or as far as the widest 64-letter
 signature reaches), 30 points high from its top (`"signature_runs_into_field"`, the Signature's id then the other's),
 and a Signature box under 30 points high (`"signature_too_short"`). Pre-filled fields are not checked: signing doesn't
-check them. Templates saved before are not checked again. It requires exactly one
-Signature field per role and no field types other than Signature, Date signed and Title.
+check them. Templates saved before are not checked again. It requires a required
+Signature field for every role and no field types other than Signature, Date signed and Title.
 
 A code is a bearer credential and can be redeemed outside a browser; CSP constrains browsers only.
 Never log codes or tokens or put them in query strings.

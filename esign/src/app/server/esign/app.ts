@@ -13,7 +13,7 @@ import { mountSigningRoutes } from './signing-routes.ts';
 import { mountRecipientChangeRoutes } from './recipient-change.ts';
 import { eventRecipients } from '../../lib/recipient-history.ts';
 import { signingEnabled, type EnvironmentEnv } from './environment.ts';
-import { mountEditorRoutes } from './editor-routes.ts';
+import { checkPlacedFields, fieldsRefusal, mountEditorRoutes, signingFieldsRefusal } from './editor-routes.ts';
 import { sendDueInvitations, sweepEnvelopes } from './envelope-completion.ts';
 import { parseDelivery, parseMessage, type Delivery, type Message } from './invitations.ts';
 import type { BlobStore } from './blob-store.ts';
@@ -316,7 +316,7 @@ app.post('/api/templates', bodyLimit({ maxSize: MAX_PDF_BYTES + 65536 }), async 
   const rawRoles = form.get('roles');
   if (!(file instanceof File) || typeof rawRoles !== 'string' || file.size === 0) return context.json({ error: 'invalid_template' }, 400);
   // The host's name and metadata for the template (metadata.ts), as form fields; metadata is a JSON object.
-  const unknown = unknownKeys(Object.fromEntries(Array.from(form.keys(), (key) => [key, true])), ['file', 'roles', 'name', 'metadata', 'defaultSigners', 'tags', 'share']);
+  const unknown = unknownKeys(Object.fromEntries(Array.from(form.keys(), (key) => [key, true])), ['file', 'roles', 'name', 'metadata', 'defaultSigners', 'tags', 'share', 'fields']);
   if (unknown.length) return context.json({ error: 'unknown_field', fields: unknown }, 422);
   const name = parseTemplateName(form.get('name') ?? undefined);
   let metadata: ReturnType<typeof parseMetadata> = null;
@@ -332,6 +332,15 @@ app.post('/api/templates', bodyLimit({ maxSize: MAX_PDF_BYTES + 65536 }), async 
   let roles: unknown;
   try { roles = JSON.parse(rawRoles); } catch { return context.json({ error: 'invalid_roles' }, 422); }
   if (!Array.isArray(roles) || roles.length === 0 || roles.length > 20 || roles.some((r) => typeof r !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(r)) || new Set(roles).size !== roles.length) return context.json({ error: 'invalid_roles' }, 422);
+  // The fields placed on it, when the host sends them (`fields`, a JSON array): as the field editor saves them, each with
+  // its id, coordinates normalized to the displayed page's top-left. Checked below, on the PDF as stored; JSON that isn't
+  // is refused as fields that can't be placed are.
+  const rawFields = form.get('fields'), withFields = rawFields !== null;
+  let fields: unknown;
+  if (withFields) {
+    try { if (typeof rawFields !== 'string') throw new Error('Invalid fields'); fields = JSON.parse(rawFields); }
+    catch (error) { return context.json(fieldsRefusal(error), 422); }
+  }
   // Who usually signs as some of the roles (default-signers.ts), a JSON object.
   let defaultSigners: ReturnType<typeof parseDefaultSigners> = null;
   const rawSigners = form.get('defaultSigners');
@@ -341,14 +350,24 @@ app.post('/api/templates', bodyLimit({ maxSize: MAX_PDF_BYTES + 65536 }), async 
   if (defaultSigners === 'invalid') return context.json({ error: 'invalid_template' }, 422);
   try { await assertRenderableRecipientNames(defaultSignerNames(defaultSigners)); }
   catch { return context.json({ error: 'unsupported_recipient_name' }, 422); }
-  // Flattened and reoriented as an envelope's upload is (pdf-upload.ts), so placed fields can be signed on it. One that
-  // can't be is kept as it came: a template uploaded here is signed on a page Esign adds, which needs none of that.
+  // Flattened and reoriented as an envelope's upload is (pdf-upload.ts), so placed fields can be signed on it. Without
+  // fields, one that can't be is kept as it came: such a template is signed on a page Esign adds, which needs none of
+  // that. With fields it is refused, as the field editor refuses it.
   let prepared: PreparedPdf;
   const id = crypto.randomUUID();
-  try { prepared = await preparePdfUpload(new Uint8Array(await file.arrayBuffer()), { route: 'template', tenantId: context.get('tenantId'), subjectId: id }, { keepUnprepared: true }); }
+  try { prepared = await preparePdfUpload(new Uint8Array(await file.arrayBuffer()), { route: 'template', tenantId: context.get('tenantId'), subjectId: id }, { keepUnprepared: !withFields }); }
   catch (error) {
     if (error instanceof PdfUploadRefused) return context.json(pdfRefusalBody('invalid_pdf', error), 422);
     throw error;
+  }
+  // The fields, checked as the field editor checks a save that makes a template ready (editor-routes.ts), with the same
+  // answers, and each at least 20 by 10 points, as sending requires: it is signed in them as the editor's would be.
+  let placed: TemplateField[] = [];
+  if (withFields) {
+    try { placed = await checkPlacedFields(prepared.bytes, fields, roles as string[], { minimumSize: true }); }
+    catch (error) { return context.json(fieldsRefusal(error), 422); }
+    const refused = signingFieldsRefusal(placed, roles as string[]);
+    if (refused) return context.json(refused, 422);
   }
   const [uploadedSha256, changesJson] = uploadRecord(prepared);
   const key = `templates/${id}/source.pdf`;
@@ -360,12 +379,12 @@ app.post('/api/templates', bodyLimit({ maxSize: MAX_PDF_BYTES + 65536 }), async 
   const tenantId = context.get('tenantId'), caller = context.get('caller'), now = Date.now(), db = context.env.DB;
   const given = sharesFor(shares, caller);
   await db.batch([
-    db.prepare('INSERT INTO templates (id, tenant_id, object_key, roles_json, created_at, name, metadata_json, default_signers_json, owner_user_id, uploaded_sha256, upload_changes_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(id, tenantId, key, JSON.stringify(roles), now, name, JSON.stringify(metadata ?? {}), JSON.stringify(defaultSigners ?? {}), caller.userId, uploadedSha256, changesJson),
+    db.prepare('INSERT INTO templates (id, tenant_id, object_key, roles_json, fields_json, created_at, name, metadata_json, default_signers_json, owner_user_id, uploaded_sha256, upload_changes_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(id, tenantId, key, JSON.stringify(roles), JSON.stringify(placed), now, name, JSON.stringify(metadata ?? {}), JSON.stringify(defaultSigners ?? {}), caller.userId, uploadedSha256, changesJson),
     ...shareInserts(db, tenantId, 'template', id, given, caller.userId, now),
     ...tagWrites(db, tenantId, caller.userId, 'template', id, tags),
   ]);
-  return context.json({ id, ...(name ? { name } : {}), metadata: metadata ?? {}, roles, defaultSigners: defaultSigners ?? {}, tags, changes: prepared.changes }, 201);
+  return context.json({ id, ...(name ? { name } : {}), metadata: metadata ?? {}, roles, defaultSigners: defaultSigners ?? {}, tags, changes: prepared.changes, ...(withFields ? { fields: placed } : {}) }, 201);
 });
 
 /** A multipart field holding JSON, parsed by `parse`; absent is the parser's undefined. */

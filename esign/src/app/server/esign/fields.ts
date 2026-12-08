@@ -37,10 +37,10 @@ export function parsePrefillCatalog(value:unknown):PrefillCatalogEntry[]|null|'i
   }
   return out;
 }
-/** A field placed where it can't be: two that overlap, one past its page's edge, or one where a signature may be drawn
- * or too short for one (field-render.ts assertSignatureRoom). `fields` are their ids, as the editor gave them, so that
- * it can say which (editor-routes.ts). */
-export type FieldPlacementReason='fields_overlap'|'field_off_page'|'signature_runs_into_field'|'signature_too_short';
+/** A field placed where it can't be: two that overlap, one past its page's edge, one where a signature may be drawn
+ * or too short for one (field-render.ts assertSignatureRoom), or one smaller than 20 by 10 points (validateFieldPlacement).
+ * `fields` are their ids, as the editor or the host gave them, so that it can say which (editor-routes.ts, app.ts). */
+export type FieldPlacementReason='fields_overlap'|'field_off_page'|'signature_runs_into_field'|'signature_too_short'|'field_too_small';
 export class FieldPlacementError extends Error {
   readonly reason:FieldPlacementReason;readonly fields:string[];
   constructor(message:string,reason:FieldPlacementReason,fields:string[]){super(message);this.reason=reason;this.fields=fields;}
@@ -118,7 +118,7 @@ export function validateFieldsPdf(pdf:PDFDocument):void {
 
 /** Every field is at least 20 × 10 points on its page. */
 export function validateFieldPlacement(pdf:PDFDocument,fields:TemplateField[]):void {
- for(const field of fields){const page=pdf.getPage(field.page-1);if(field.rect.width*page.getWidth()<20||field.rect.height*page.getHeight()<10)throw new Error('Signature field too small');}
+ for(const field of fields){const page=pdf.getPage(field.page-1);if(field.rect.width*page.getWidth()<20||field.rect.height*page.getHeight()<10)throw new FieldPlacementError('Field too small','field_too_small',[field.id]);}
 }
 
 /** A value the signer gives (or, for Date signed, the server's date) for one of their own fields. */

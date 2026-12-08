@@ -27,10 +27,12 @@ The PDF must be a valid PDF; a file Esign can't read is refused.
 A template is signed in one of two ways:
 
 - **In placed fields.** You put each role's **Signature**, and optionally **Title** and **Date signed**, exactly where
-  they belong on the document's pages. This is how the **Templates** page makes templates.
+  they belong on the document's pages. This is how the **Templates** page makes templates. A host product that keeps the
+  fields placed once can also send them with each new PDF of the same form, through the API (`POST /api/templates` with
+  `fields`; see [Placed fields sent with a template](/docs/esign/api#placed-fields-sent-with-a-template)).
 - **On an added signature page.** Esign appends a page after the document's last page. Each signer gets a block on it
   with their name and the time they signed, eight blocks to a page. This works with any PDF; a host makes such a
-  template through the API (`POST /api/templates`).
+  template through the API (`POST /api/templates` without `fields`).
 
 ## Upload a template
 
@@ -96,9 +98,12 @@ Rules the editor and the server check:
 - a save refused for an overlap, a field off its page or a field in a signature's way names the fields and their page,
   and the editor selects the first;
 - the PDF has no form fields or annotations, and its pages are upright and uncropped. Esign makes it so when the PDF is
-  uploaded (below). A template uploaded before Esign did, or one uploaded through the API that Esign couldn't prepare
-  (it is kept as uploaded), can break these rules: it can still be signed on a signature page, but an envelope sent
-  from it with placed fields is refused.
+  uploaded (below). A template uploaded before Esign did, or one uploaded through the API without fields that Esign
+  couldn't prepare (it is kept as uploaded), can break these rules: it can still be signed on a signature page, but an
+  envelope sent from it with placed fields is refused.
+
+Fields a host sends with a PDF through the API are checked by the same rules, and the PDF is refused when Esign can't
+prepare it.
 
 ## What Esign does to a PDF
 

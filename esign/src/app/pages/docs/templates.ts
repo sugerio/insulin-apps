@@ -42,6 +42,7 @@ export const templates: DocTopic = {
       body: [
         p('On ', h(PageLink, { to: '/templates' }, 'Templates'), ', choose ', b('New template'), '; in the dialog, choose the PDF, name the template (it starts as the file\'s name) and its roles, then choose ', b('Upload and place fields'), ': the field editor opens, so you can put each role\'s signature, title and date exactly where they belong in the document.'),
         p('A host product can also upload a template through the API without placing fields; its signers then sign on a page Esign adds after the document\'s last page, one after another. A PDF Esign can\'t prepare for placed fields is kept as uploaded then, since that page needs none of it.'),
+        p('Or a host product can send the fields with the PDF, placed as the field editor places them, for example the ones it placed once on an earlier copy of the same form. Esign checks them as the editor does when it saves a template, and refuses a PDF it can\'t prepare; its signers then sign in those fields.'),
         p('Templates lists each one by its name, when a host product gave it one through the API, then its id; a new envelope\'s template picker shows the name first too.'),
       ],
     },

@@ -102,8 +102,8 @@ Rules the editor and the server check:
   couldn't prepare (it is kept as uploaded), can break these rules: it can still be signed on a signature page, but an
   envelope sent from it with placed fields is refused.
 
-Fields a host sends with a PDF through the API are checked by the same rules, and the PDF is refused when Esign can't
-prepare it.
+Fields a host sends with a PDF through the API are checked by the same rules, each box must also be big enough for what
+is written in it (a date, a title, a pre-filled value), and the PDF is refused when Esign can't prepare it.
 
 ## What Esign does to a PDF
 

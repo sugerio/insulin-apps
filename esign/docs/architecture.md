@@ -194,7 +194,9 @@ finished envelope then waits, `FINALIZING`, until it is fixed.
    opens the embedded editor to place fields on one (see "Embedded editor"). A host that keeps the
    fields placed once may send them with the PDF instead (`fields`, as the editor saves them): they
    are checked as an editor save that makes a template ready checks them, each must also be at
-   least 20 × 10 points, and a PDF that can't be prepared for them is refused, not kept. A template
+   least 20 × 10 points and hold its text (any date in a Date signed box, a letter in a Title box,
+   12 points of height for a pre-filled value), and a PDF that can't be prepared for them is
+   refused, not kept. A template
    without placed fields is signed on an appended signature page; one with placed fields is signed
    in those fields.
 2. **Envelope.** `POST /api/envelopes` with an `Idempotency-Key` header names the template and one
@@ -619,7 +621,7 @@ is enabled.
 | `GET /api/catalog` | The management routes the caller may use |
 | `GET /api/templates`, `GET /api/envelopes` | The templates and envelopes the caller sees, newest first (`limit`, `cursor` from a page's `next`, or `before`; `scope`, `tag`, `q`, `since`; envelopes also `status` and `view`), each with its owner, the caller's role and tags |
 | `POST /api/process-due` † | Sends the scheduled drafts whose time has come, expires envelopes past a deadline, finishes envelopes the signing request did not, and retries completion notices and invitations, for the caller's organization, at once (the platform's tick does it for every organization every five minutes) |
-| `POST /api/templates` | Multipart `file` (PDF, at most 5 MiB and 100 pages) and `roles` (JSON array, 1–20 unique names of `[A-Za-z0-9_-]`), optionally `name`, `metadata`, `defaultSigners` and `fields` (JSON array of placed fields, as an editor save sends them: `{id, type, role, page, required, rect}`, and `name`, `label`, `default` for `Prefill`); returns `{id, roles, defaultSigners, ...}`, and `fields` as stored when given. With `fields` the PDF is prepared without `keepUnprepared` (`422 invalid_pdf` with a `reason`), and the fields are checked as an editor save of a ready template checks them (`editor-routes.ts` `checkPlacedFields`, `signingFieldsRefusal`), with its answers (`422 invalid_pdf_or_fields`, maybe with `reason` and `fields`; `422 invalid_signing_fields` with a `message`), and each at least 20 × 10 points (`reason: "field_too_small"`) |
+| `POST /api/templates` | Multipart `file` (PDF, at most 5 MiB and 100 pages) and `roles` (JSON array, 1–20 unique names of `[A-Za-z0-9_-]`), optionally `name`, `metadata`, `defaultSigners` and `fields` (JSON array of placed fields, as an editor save sends them: `{id, type, role, page, required, rect}`, and `name`, `label`, `default` for `Prefill`); returns `{id, roles, defaultSigners, ...}`, and `fields` as stored when given. With `fields` the PDF is prepared without `keepUnprepared` (`422 invalid_pdf` with a `reason`), and the fields are checked as an editor save of a ready template checks them (`editor-routes.ts` `checkPlacedFields`, `signingFieldsRefusal`), with its answers (`422 invalid_pdf_or_fields`, maybe with `reason` and `fields`; `422 invalid_signing_fields` with a `message`), and each at least 20 × 10 points and big enough for its text (field-render.ts `assertTextRoom`, prefill.ts `assertPrefillRoom`; `reason: "field_too_small"`) |
 | `POST /api/templates/:id`, `POST /api/templates/:id/delete` | Rename (editor); delete (admin): `archived_at`, which only takes it off the lists; everything by its id works as before |
 | `POST /api/templates/:id/default-signers` | Replaces the template's default signers; a recipient of a new envelope that leaves out its name or email gets its role's |
 | `GET /api/templates/:id` | Roles, the placed fields (type, role, page, normalized box) and whether they can be signed (`positionedFieldsSupported`) |

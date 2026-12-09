@@ -230,16 +230,16 @@ The rules are the editor's, checked on the PDF as Esign stores it (prepared as [
 - each field stays on its page, overlaps no other and is at least 20 by 10 points;
 - a `Signature` box is at least 30 points high, and no other field but a pre-filled one is to its right on its line
   (within the 30 points a signature is high, up to the page's edge), so any name can be signed;
-- a `Date signed` box must fit the date (about 65 by 26 points), and a `Title` box the title the signer types, in
-  18-point text. These are checked when the signer signs, not when the template is made. The editor's boxes are 150 by
-  34 points.
+- a `Date signed` box fits any date (about 65.3 by 25.3 points), and a `Title` box is at least 25.3 points high: their
+  text is 18 points high, drawn 7.3 points below the box's top. A pre-filled box is at least 12 points high. Whether the
+  title a signer types fits is checked when they sign. The editor's boxes are 150 by 34 points.
 
 Refusals, each `422`, with nothing stored:
 
 | `error` | Why |
 | --- | --- |
 | `invalid_pdf` | The PDF can't be prepared for placed fields; `reason` and maybe `page` say why (see [Uploaded PDFs](#uploaded-pdfs)). |
-| `invalid_pdf_or_fields` with `reason` and `fields` | A field placed where it can't be, named by its `id`: `fields_overlap` (the two), `field_off_page`, `signature_runs_into_field` (the Signature, then the field in its way), `signature_too_short` or `field_too_small`. |
+| `invalid_pdf_or_fields` with `reason` and `fields` | A field placed where it can't be, named by its `id`: `fields_overlap` (the two), `field_off_page`, `signature_runs_into_field` (the Signature, then the field in its way), `signature_too_short` or `field_too_small` (under 20 by 10 points, or too small for its text). |
 | `invalid_pdf_or_fields` alone | `fields` isn't a JSON array of fields as above: malformed JSON, a field without an `id` or with one already used, a type Esign doesn't know, a role the template hasn't, a page the PDF hasn't, a pre-filled field without a valid `name` and `label` or placed twice unlike itself. |
 | `invalid_signing_fields` with `message` | A role without a required Signature (`Role seller: missing Signature field`, `Role seller: no required Signature field`), a field type signers can't sign (`Role seller: unsupported field type`), or too many fields (`At most 20 fields`, `At most 30 pre-filled fields, placed 60 times`). |
 

@@ -168,6 +168,14 @@ test('fields the field editor would refuse are refused with its answers, and not
     await refuse([partnerSignature, moved(partnerDate, { x: 0.5, y: 0.7 }), sellerSignature], { error: 'invalid_pdf_or_fields', reason: 'signature_runs_into_field', fields: ['partner-sig', 'partner-date'] }, 'a field to the right of a signature, on its line');
     await refuse([moved(partnerSignature, { height: 0.03 }), partnerDate, sellerSignature], { error: 'invalid_pdf_or_fields', reason: 'signature_too_short', fields: ['partner-sig'] }, 'a Signature box shorter than a signature');
     await refuse([partnerSignature, moved(partnerDate, { width: 0.02 }), sellerSignature], { error: 'invalid_pdf_or_fields', reason: 'field_too_small', fields: ['partner-date'] }, 'a field under 20 points wide, which sending refuses');
+    // Boxes too small for the text drawn in them, which no signer could ever sign or no sender ever fill: a date is about
+    // 65 by 18 points, drawn 7.3 points below the box's top, and every Date signed field is drawn, optional ones too.
+    const too = (field: Field = partnerDate) => ({ error: 'invalid_pdf_or_fields', reason: 'field_too_small', fields: [field.id] }) as const;
+    await refuse([partnerSignature, moved(partnerDate, { width: 0.08, height: 0.025 }), sellerSignature], too(), 'a Date signed box about 49 by 20 points');
+    await refuse([partnerSignature, { ...moved(partnerDate, { width: 0.1 }), required: false }, sellerSignature], too(), 'an optional Date signed box tall enough but 61 points wide');
+    const title: Field = { id: 'partner-title', type: 'Title', role: 'partner', page: 1, required: true, rect: { x: 0.6, y: 0.1, width: 0.3, height: 0.03 } };
+    await refuse([...signers, title], too(title), 'a Title box 24 points high');
+    await refuse([...signers, moved(legalName, { height: 0.014 })], too(legalName), 'a pre-filled box 11 points high');
     await refuse([partnerSignature, partnerDate, { ...sellerSignature, required: false }], { error: 'invalid_signing_fields', message: 'Role seller: no required Signature field' }, 'a role whose only Signature is optional');
     await refuse([partnerSignature, partnerDate], { error: 'invalid_signing_fields', message: 'Role seller: missing Signature field' }, 'a role without a Signature');
     await refuse([], { error: 'invalid_signing_fields', message: 'Role partner: missing Signature field' }, 'no fields at all');
@@ -186,6 +194,9 @@ test('fields the field editor would refuse are refused with its answers, and not
     const asFile = await h.req('/api/templates', { method: 'POST', headers: h.auth, body: form });
     assert.deepEqual([asFile.status, await asFile.json()], [422, { error: 'invalid_pdf_or_fields' }]);
     assert.deepEqual(await h.stored(), before, 'no template and no PDF stored');
+    // Just big enough: a date box 66 by 26 points, a title 26 points high, a pre-filled box 12 points high.
+    const fits = await h.upload(pdf, [partnerSignature, moved(partnerDate, { width: 0.108, height: 0.033 }), sellerSignature, { ...title, rect: { ...title.rect, height: 0.033 } }, moved(legalName, { height: 0.0152 })]);
+    assert.equal(fits.status, 201, await fits.clone().text());
   } finally { await h.mf.dispose(); }
 });
 

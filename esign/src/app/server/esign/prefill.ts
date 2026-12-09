@@ -9,12 +9,26 @@
 // retried send stores the very same D0.
 import { PDFDocument } from 'pdf-lib';
 import { renderText } from './field-render.ts';
-import { PREFILL, validPrefillValue, type PrefillDefinition, type TemplateField } from './fields.ts';
+import { FieldPlacementError, PREFILL, validPrefillValue, type PrefillDefinition, type TemplateField } from './fields.ts';
 
 /** The tallest and smallest text a pre-filled value is drawn with, in PDF points. */
 const PREFILL_HEIGHT = 18, PREFILL_MIN_HEIGHT = 12;
 /** renderText's image height, in pixels. */
 const TEXT_ROWS = 96;
+
+/**
+ * Every pre-filled box is at least PREFILL_MIN_HEIGHT high, so a value can be drawn in it (stampPrefill): else every send
+ * with a value would be refused. For a host's fields (POST /api/templates with `fields`); the field editor's boxes are
+ * 34 points high.
+ */
+export function assertPrefillRoom(pages: { getHeight(): number }[], fields: TemplateField[]): void {
+  for (const field of fields) {
+    if (field.type !== PREFILL) continue;
+    const page = pages[field.page - 1];
+    if (!page) throw new Error('Invalid page');
+    if (field.rect.height * page.getHeight() < PREFILL_MIN_HEIGHT - 1e-9) throw new FieldPlacementError('Pre-filled field too small', 'field_too_small', [field.id]);
+  }
+}
 
 /** A value given, by name. */
 export type PrefillInput = Record<string, string>;

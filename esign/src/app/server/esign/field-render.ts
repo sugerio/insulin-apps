@@ -212,6 +212,22 @@ export function assertTextFits(page:PDFPage,field:Pick<TemplateField,'rect'>,ima
  const epsilon=1e-9; // Normalized coordinates can lose fractions of a PDF point to floating-point rounding.
  if(g.width>field.rect.width*page.getWidth()+epsilon||g.y+g.height>(field.rect.y+field.rect.height)*page.getHeight()+epsilon||g.x+g.width>page.getWidth()+epsilon||g.y+g.height>page.getHeight()+epsilon)throw new TextDoesNotFitError();
 }
+/** The widest date a Date signed field shows: the atlas's digits share one advance, and 4's ink is the widest. */
+const WIDEST_DATE='4444-44-44';
+/**
+ * Every Date signed box holds any date, and every Title box a one-letter title, as assertTextFits draws
+ * them: else nobody could ever sign it, since every Date signed field is drawn, optional ones too. For a host's fields
+ * (POST /api/templates with `fields`); the field editor's boxes are 150 by 34 points, which always do.
+ */
+export async function assertTextRoom(pages:PDFPage[],fields:TemplateField[]):Promise<void>{
+ const images=new Map<string,Promise<Uint8Array>>(),image=(text:string)=>{let drawn=images.get(text);if(!drawn)images.set(text,drawn=renderText(text));return drawn;};
+ for(const field of fields){
+  if(field.type!=='Date signed'&&field.type!=='Title')continue;
+  const page=pages[field.page-1];if(!page)throw new Error('Invalid page');
+  try{assertTextFits(page,field,await image(field.type==='Date signed'?WIDEST_DATE:'W'));}
+  catch(error){if(error instanceof TextDoesNotFitError)throw new FieldPlacementError('Text field too small','field_too_small',[field.id]);throw error;}
+ }
+}
 
 // --- Preview receipts --------------------------------------------------------------------------
 

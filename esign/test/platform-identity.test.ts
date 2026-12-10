@@ -188,6 +188,8 @@ test('the catalog lists every management route, as the routes take it', async ()
   // Uploading a template (multipart) or saving an uploaded envelope as one (JSON): either body, as each is taken.
   const template = body('POST', '/api/templates') as { oneOf: { required: string[]; properties: Record<string, { type?: unknown }> }[] };
   assert.deepEqual(template.oneOf.map((b) => b.required), [['file', 'roles'], ['fromEnvelope']]);
+  // Every multipart field the upload takes, the fields placed on the PDF among them.
+  assert.deepEqual(Object.keys(template.oneOf[0]!.properties).sort(), ['defaultSigners', 'fields', 'file', 'metadata', 'name', 'roles', 'share', 'tags']);
   assert.deepEqual([template.oneOf[1]!.properties.roles!.type, template.oneOf[1]!.properties.defaultSigners!.type], ['array', 'boolean']);
   // A draft's body is a new envelope's, closed as the route takes it; a host's signing link names its signed-in account.
   const draft = body('POST', '/api/envelopes/{id}') as { additionalProperties: boolean; properties: Record<string, unknown> };

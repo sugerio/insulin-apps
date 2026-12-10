@@ -171,7 +171,7 @@ export function oauthClientsPage(ctx: Context, session: Session, data: OAuthClie
           <ClientsTable ctx={ctx} data={data} />
           <p className={`text-sm text-muted-foreground ${proseLinks}`}>
             Secrets aren&apos;t shown here. A client&apos;s secret is shown once, when it is created or rotated on its app&apos;s API access page:{" "}
-            {ctx.config.apps.map((app, index) => (
+            {ctx.config.apps.filter((app) => !app.personal).map((app, index) => (
               <span key={app.name}>
                 {index ? ", " : ""}
                 <a href={appSettingsPath(app, "api")}>{app.title}</a>

@@ -26,7 +26,8 @@ work and contacts. It is for people who send and for AI agents acting for them.
    [default signer](/docs/esign/templates#default-signers) has them filled in. As you type two or more characters in either, matching
    [contacts](#contacts) are suggested; choose one (or use the arrow keys and Enter) to fill in the signer.
 4. Under **Document**, add what signers should see about the document, and a sign-by day if there is one. All optional.
-5. Choose **Send for signature**.
+5. Choose **Send for signature**. If something is missing (a signer's email, say, or a required pre-filled field), the
+   page says what beside the button and takes you to the field.
 
 The envelope's page opens. It is **Out for signature**, and the first signer is **Asked to sign**.
 
@@ -89,7 +90,7 @@ the envelope is not changed.
 | Field | What it does |
 | --- | --- |
 | **Name** | The signer's name, shown on their signing page and recorded with the signature. It must use characters the signature page's font (Helvetica) can draw, and fit at its size; otherwise sending is refused. |
-| **Email** | Where their verification code and, at the end, the link to their signed copy are sent. Only someone who can read this mailbox can sign. It can't be changed after sending. |
+| **Email** | Where their verification code and, at the end, the link to their signed copy are sent. Only someone who can read this mailbox can sign. After sending, it changes only when you change who signs, before they sign (`POST /api/envelopes/{id}/tasks/{taskId}/recipient`). |
 | **Title (optional)** | Shown on the signing page and recorded with the signature. |
 | **Signs for company (optional)** | The company they sign for. The signer must then give their title and confirm "I'm authorized to sign for" that company. |
 | **Email subject** and **Message to** *the signer* (optional) | Their own message, shown when **Write a different message to each signer** is chosen (below). |
@@ -110,7 +111,7 @@ the envelope is not changed.
 An envelope is yours when you send it, and nobody else sees it, your organization's owners and admins included, until
 you share it: **Who sees it** on its page shares it by email, as Viewer, Editor (who may also void it and resend
 invitations) or Admin (who may also share it), or, with **General access**, with everyone in your organization, as Viewer or Editor. Tags you give it, on the form or on its page, are yours alone, along with
-yours on its template; **Envelopes** filters by them (**Tags**), and by **Sent by me** or **Shared with me** (**Sender**). See
+yours on its template, which the form shows as **From the template** and a saved draft keeps; **Envelopes** filters by them (**Tags**), and by **Sent by me** or **Shared with me** (**Sender**). See
 [Roles and access](/docs/esign/roles-and-access#who-sees-each-template-and-envelope).
 
 ## Signing order

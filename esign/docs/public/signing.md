@@ -68,14 +68,15 @@ The document is shown again, with the signer's fields on it. Beside it, under **
 2. checks the **Preview**, which shows how the signature will look, drawn by the server;
 3. gives their **Title**, when it is asked for (as on the first step);
 4. signs each field by selecting it, on the document (**Sign**, or **Title** for a title field) or under
-   **Fields to sign**. A required field is marked with \*; an optional one may be left empty. **Remove** clears a
-   field again, and **Next required field** shows the next one still to sign. **Date signed** fields fill in by
-   themselves;
+   **Fields to sign**. A required field is marked with \*; an optional one may be left empty. Signing a required field
+   moves on to the next one still to sign, on whichever page it is; **Remove** clears a field again, and **Next
+   required field** shows the next one still to sign. **Date signed** fields fill in by themselves;
 5. reads the electronic records disclosure (**Read the electronic records disclosure**);
 6. ticks the consent box, which says: "I agree to use electronic records and signatures, and I intend this to be my
    signature on" the document (and "on behalf of" the company, when there is one);
-7. chooses **Sign document**. It stays unavailable while a required field is not signed, and the panel says how many
-   are left.
+7. chooses **Sign document**. It stays unavailable while a required field is not signed, and says so beside it, with
+   how many are left and on which pages ("2 required fields left, on pages 2 and 27") and **Next required field**,
+   which goes to the next one.
 
 The panel also repeats the document's details and shows **After you sign**: what happens next, including any lines the
 sender added.

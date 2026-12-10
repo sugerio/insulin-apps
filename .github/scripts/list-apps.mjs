@@ -72,7 +72,8 @@ export async function listApps(root = repositoryRoot) {
     const navigation = readNavigation(entry.name, manifest.insulin?.navigation)
     const { engine, engineApi } = readEngine(entry.name, manifest.insulin?.engine, manifest.insulin?.engineApi)
     const limits = readLimits(entry.name, manifest.insulin?.limits)
-    apps.push({ name: entry.name, title, summary, permissions, publicPaths, scheduled, clientSettings, navigation, secrets, engine, engineApi, limits })
+    const personal = readPersonal(entry.name, manifest.insulin?.personal, { permissions, clientSettings, limits })
+    apps.push({ name: entry.name, title, summary, permissions, publicPaths, scheduled, clientSettings, navigation, secrets, engine, engineApi, limits, personal })
   }
 
   checkSecretNamespaces(apps)
@@ -102,6 +103,21 @@ export function checkSecretNamespaces(apps) {
       if (owner) throw new Error(`App ${JSON.stringify(app.name)}: insulin.secrets name ${name} belongs to app ${JSON.stringify(owner.name)}`)
     }
   }
+}
+
+/**
+ * Whether the app is personal, `insulin.personal` in its package.json (.github/hosting/DESIGN.md §2.6): each signed-in
+ * person uses it on their own, whatever their organizations. Such an app belongs to no organization, so it declares no
+ * permission catalog (custom roles), page of settings for OAuth clients (API clients) or limits (set per organization).
+ * The gateway checks it again and refuses to start otherwise.
+ */
+export function readPersonal(app, raw, { permissions = [], clientSettings = null, limits = [] } = {}) {
+  if (raw === undefined || raw === false) return false
+  if (raw !== true) throw new Error(`App ${JSON.stringify(app)}: insulin.personal must be true or false`)
+  if (permissions.length) throw new Error(`App ${JSON.stringify(app)}: a personal app declares no insulin.permissions (it has no custom roles)`)
+  if (clientSettings) throw new Error(`App ${JSON.stringify(app)}: a personal app declares no insulin.clientSettings (it has no API clients)`)
+  if (limits.length) throw new Error(`App ${JSON.stringify(app)}: a personal app declares no insulin.limits (limits are set per organization)`)
+  return true
 }
 
 const PERMISSION_KEY = /^[a-z][a-z0-9_.-]{0,63}$/

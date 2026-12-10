@@ -6,8 +6,10 @@ forms, filled in, to sign and mail, or numbers to copy into certified software. 
 federal return (Form 1040), with California's Form 540 for a California resident and New York's Form IT-201 for a New
 York resident: a year is started for one country.
 
-It is an Insulin app: you start from it in the Insulin console, change it with the AppBuilder if you want to, preview it
-and publish it. It brings its own database.
+It is an Insulin app, and a personal one: everyone signed in to Insulin Apps uses it for themselves, with or without an
+organization, and no organization's owners or admins can see or manage it. Each person's tax profile is theirs, by
+their sign-in address, and they share it by address with their spouse or a tax professional. It brings its own
+database.
 
 **Status: early.** It is being built in parts. Today a year can be prepared from start to finish: the profile,
 uploaded slips read by AI (or typed in), income, deductions, credits, the results, and the filled-in CRA forms.
@@ -34,7 +36,7 @@ uploaded slips read by AI (or typed in), income, deductions, credits, the result
   and Details opens the lines. On Finish the column keeps only the result.
 - **Step 2, AI reading.** Upload a folder or files into a return; Claude reads each one into slips, receipts (RRSP, donation,
   medical) and last year's notice of assessment (a document with the other person's name goes to their return), using
-  the organization's Anthropic credential (Settings › Integrations, key `anthropic`). A file with the same name as one in the
+  Insulin Apps' key for Taxi (the app secret `TAXI_ANTHROPIC_API_KEY`), up to 100 files a day per profile. A file with the same name as one in the
   return replaces it and its slips; the same content under another name, or the same slip, isn't saved twice. Every slip starts
   unconfirmed. A file can be deleted with the slips read from it, and one
   that couldn't be read can be read again.
@@ -68,8 +70,9 @@ uploaded slips read by AI (or typed in), income, deductions, credits, the result
   each W-2). California's forms (ftb.ca.gov) are placed the same way, from each field's tooltip ("Line 13.", "Line 2b.
   Column B."), and New York's (tax.ny.gov) from each field's name ("Line33"); both are in whole dollars with the cents
   printed (`wholeDollars`).
-- **Roles.** Owners, admins and editors prepare returns; viewers see everything and change nothing. Custom roles pick
-  from two permissions: Prepare returns and View returns.
+- **Sharing.** Your profile is yours; on the Sharing page you share it by e-mail address as Admin (prepares and shares),
+  Editor (prepares) or Viewer (sees everything, changes nothing), change a role or remove someone, and the person is
+  told by e-mail. A profile shared with you opens from the switcher at the top of the navigation, and you can leave it.
 - **Built-in Docs.** **Docs**, in everyone's navigation, explains the app and covers Canadian and US tax basics in plain
   words, with a glossary.
 
@@ -113,9 +116,8 @@ community property state, and a part-year California or New York resident say so
 - **No SIN, address or bank details in Taxi's fields.** You write them on the paper return when you sign it. An
   uploaded file is kept as it was uploaded, so a slip's printed SIN and address are in it until the file is deleted or a new version of it is read.
 - **Hourly usage counts.** On insulinapps.com, the platform calls Taxi every five minutes, and once an hour it
-  sends counts for each organization (profiles, people, tax years, returns and files), the bytes each one stores and
-  the database's size. Never names,
-  birth dates, amounts or documents.
+  sends the app's totals, everyone's together (profiles, people, tax years, returns, files, bytes stored, shares) and
+  the database's size. Nothing per person; never names, addresses, birth dates, amounts or documents.
 - **General information, not advice.** The Docs explain tax terms in general; they are not tax advice.
 
 ## Run it

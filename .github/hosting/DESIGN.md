@@ -14,7 +14,7 @@ are in the repository's [AGENTS.md](../../AGENTS.md).
 | `insulinapps.com` | The single entry for everything that is not an app: landing, privacy and terms; the public docs at `/docs/` (generated from `.github/hosting/docs/` and each app's `docs/public/`, with `/docs/llms.txt` for AI agents and the images at `/docs/assets/*` from the static-assets binding), searchable at `/docs/search` and `/docs/search.json` and through the docs' own MCP server at `/docs/mcp`, all public with no sign-in and limited per IP; `/robots.txt` (every crawler, AI crawlers included, may read all but the search results), `/sitemap.xml` (the landing page, privacy, terms and every docs page) and `/llms.txt`; sign-up, sign-in, MFA, Google and enterprise SSO; account and organizations; `/settings/users` and `/settings/roles` (the organization's people and roles); `/settings/organization` (name, who can be invited, leave, delete); `/settings/oauth-clients` (every OAuth client of the organization, §5.4); `/settings/sso` (SAML or OIDC and SCIM); each app's settings: people, integrations, API access and Connect AI at `/apps/<app>/settings/users`, `/integrations`, `/api` and `/connect-ai`; the OAuth authorization server for MCP clients and OAuth clients (service accounts); SCIM; the operator console at `/super` (§11), for Insulin Apps staff only; and what app Workers call with their own token: their hourly usage reports at `/__insulin/metrics` (§8.6), their limits at `/__insulin/limits` (§8.8) and their organizations' members at `/__insulin/members`, `/__insulin/members/status` and `/__insulin/member-events` (§8.9). |
 | `auth.insulinapps.com` | A 308 redirect to the same path on the apex, so links in e-mails already sent keep working. |
 | `www.insulinapps.com` | A 301 redirect to the apex. |
-| `<app>.insulinapps.com` | The app, plus the gateway's endpoints on that host: `/mcp` and its OAuth metadata, and `/settings/users`, `/settings/integrations`, `/settings/api` and `/settings/connect-ai`, which only redirect (GET) to the app's settings on the apex. Everything else goes to the app Worker: after sign-in, or, on the paths the app declares public (§8.1), for anyone, with no identity. |
+| `<app>.insulinapps.com` | The app, plus the gateway's endpoints on that host: `/mcp` and its OAuth metadata, and `/settings/users`, `/settings/integrations`, `/settings/api` and `/settings/connect-ai`, which only redirect (GET) to the app's settings on the apex. Everything else goes to the app Worker: after sign-in (in an organization, or for a personal app on the person's own, §2.6), or, on the paths the app declares public (§8.1), for anyone, with no identity. |
 
 Paths the gateway keeps on every app host, so apps must not use them: `/__insulin/*`, `/settings/users`,
 `/settings/integrations`, `/settings/api`, `/settings/connect-ai` (and everything below each), `/mcp`, and
@@ -87,7 +87,7 @@ incoming `x-suger-*` header is removed first.
 | Header | Value |
 |---|---|
 | `x-suger-user-id`, `x-suger-user-email`, `x-suger-user-name` | The person (or service account, §5.3) |
-| `x-suger-organization-id` | The organization the request acts in |
+| `x-suger-organization-id` | The organization the request acts in; for a personal app (§2.6), the person's own id |
 | `x-suger-app-id` | `insulin-apps-<app>` |
 | `x-suger-app-role` | `ADMIN`, `EDITOR` or `VIEWER`. For a custom role: the least built-in role that covers its permissions |
 | `x-suger-app-permissions` | Apps with a catalog only: the permissions, space-separated. For built-in roles, every permission at or below the role; for a custom role, its own |
@@ -130,6 +130,34 @@ and deleting to §4's browser-only actions. Every app with resource roles keeps 
   member events keep the app's roles in step with people and API clients who leave, return or change role (§8.9).
 - **Leaving and returning** follow the app's own rule, stated in its Docs. Knowledge keeps a person's shares on hold
   and restores them if they return; the platform's AI agent grants still don't come back (§5.2).
+
+### 2.6 Personal apps
+
+Most apps are an organization's: its people use them with the roles it gives. A **personal app** (`insulin.personal:
+true` in the app's `package.json`; Taxi, which prepares each person's own tax returns) is the person's instead:
+
+- **Everyone signed in uses it, on their own.** Any person with a confirmed address, in no organization or in many,
+  opens it as its `ADMIN`. The gateway sends no organization role and no member lookup, and `x-suger-organization-id`
+  is the person's own id, so an app that scopes its rows by tenant keeps each person's apart. The gateway checks no
+  organization: being suspended or disabled is the person's account (§11.3), not an organization's.
+- **No organization has a say.** No organization role, app grant or custom role reaches it, and its owners and admins
+  can't see, give or take away anyone's use of it. It is left out of the organization's people and roles pages, its
+  invitations and its OAuth clients (§5.4), and it has none of the app settings pages (§3): `/apps/<app>/settings/*`
+  answer 404 with a page saying it is personal, and nothing posted there changes anything. The home page lists it
+  under **Personal apps**, for people in no organization too.
+- **Sharing is the app's.** The person's records are theirs. To let someone else in (a spouse, an accountant), the app
+  shares them by e-mail address, with roles of its own, as §2.5 describes for records, and keeps sharing browser-only.
+  It knows people by `x-suger-user-email`, since there is no member directory to look them up in.
+- **What it can't use.** No permission catalog (`insulin.permissions`) and no `clientSettings`, which the config
+  refuses for a personal app; no integrations (§6), whose credentials are an organization's (an outside API's key is
+  an app secret, §8.3, instead), so the integration proxy refuses it, even a credential an organization stored for the
+  app before it became personal; no API clients (§5.3); and no AI agents yet: the authorization server refuses one for
+  a personal app (§5.2), since an agent's grant belongs to an organization. An organization's tokens for the app from
+  before it was personal are refused (`no_app_access`).
+- **What it still uses.** Mail through the relay, for the person (§8.2), app secrets (§8.3), the tick (§8.5) and usage
+  reports, with app-wide values only (§8.6).
+- **Leaving and returning** are the app's rule, stated in its Docs: nothing follows an organization, and a person whose
+  account is suspended or deleted can't sign in, so they can't open it.
 
 ## 3. Organization and app people pages
 
@@ -217,7 +245,9 @@ section open in it).
     organizations and the link to create one. In an app it reads `/__insulin/me` and switches through
     `/__insulin/switch-org`, as the account bar does; on the gateway the page renders it;
   - the app's sections, from its navigation manifest (below), each an icon and a label, under optional group headings;
-  - then the platform's items, in every app: **Docs** (the app's in-app Docs) and **Settings**, whose level 2 is
+  - then the platform's items, in every app: **Docs** (the app's in-app Docs) and, except in a personal app (§2.6),
+    which has no settings pages and puts a switcher of its own (the person's records and those shared with them) in the
+    organization switcher's place, **Settings**, whose level 2 is
     People, Integrations, API access and Connect AI. Those four stay the gateway's pages on the apex
     (`insulinapps.com/apps/<app>/settings/...`, §3), so an app's code can never read or submit them; the app links to
     them (`/__insulin/me` gives their addresses as `settings: { users, integrations, api, connectAi }`, null where the
@@ -332,7 +362,9 @@ rule is the app's to enforce, for its own roles, not owner- or admin-only.
 ### 5.2 MCP clients (Claude, Codex, Gemini, opencode, …)
 
 Each app is its own OAuth protected resource, `https://<app>.insulinapps.com/mcp`, and the apex is the one
-authorization server for all of them, so a client registers and is authorized separately for each app.
+authorization server for all of them, so a client registers and is authorized separately for each app. A personal app
+(§2.6) has none yet: `/oauth/authorize` for it answers 403 with a page that says so, as a grant belongs to an
+organization.
 
 ```
 client ──► https://captable.insulinapps.com/mcp           401 + resource_metadata
@@ -582,7 +614,8 @@ for the app's members.
 
 Apps have no e-mail binding. An app Worker that must write to someone (a one-time code, a link to a signed copy)
 sends one message per request to `POST https://insulinapps.com/__insulin/mail`, with its `SUGER_APP_TOKEN` as a bearer
-token and the organization it serves in `x-suger-organization-id`:
+token and the organization it serves in `x-suger-organization-id` (a personal app, §2.6: the person it serves, the id
+it was sent in that header):
 
 ```json
 { "to": "one address", "subject": "≤ 200 characters", "text": "≤ 20,000 characters", "html": "optional, ≤ 100,000", "replyTo": "optional address" }
@@ -592,10 +625,11 @@ token and the organization it serves in `x-suger-organization-id`:
   `replyTo` if it gave one.
 - **Limits.** Apps' mail has its own per-recipient allowance (ten an hour, all apps together), counted apart from the
   gateway's own sign-in and security mail so an app can never crowd those out; 500 messages a day for each organization
-  and app, 5,000 a day for each app across organizations, and `RL_AUTH`
-  per app and organization.
+  and app (50 for each person and personal app), 5,000 a day for each app across organizations, and `RL_AUTH`
+  per app and organization (or person).
 - **Responses.** 202 `{ "status": "sent" }`. Otherwise an error: 400 `invalid_request`, 401 `unauthorized`, 404
-  `unknown_organization`, 429 `rate_limited`, 502 `send_failed`, or 503 `not_configured` without
+  `unknown_organization` (a personal app: `unknown_person`), 403 `organization_unavailable` (`person_unavailable`) for
+  one the operators suspended or disabled, 429 `rate_limited`, 502 `send_failed`, or 503 `not_configured` without
   `GATEWAY_SECRET_KEY`.
 - **Privacy.** Logs carry the app, the organization and the kind, never an address or the text.
 - **Configuration.** The deploy gives each app `SUGER_MAIL_URL` next to `SUGER_INTEGRATIONS_URL` and
@@ -672,7 +706,7 @@ of each kind and the bytes of files stored. Counts and sizes only: never a name,
   measured in, not in the future and at most seven days old. Each
   metrics object holds at most 20 entries, each a name matching `[a-z][a-z0-9_]{0,39}` and a number from 0 to 10^15;
   `organizations` at most 500, each id once. A larger report is several requests for the same hour (`app` in the
-  first). Every value is a gauge, the total when measured; activity shows as the difference between reports. A name
+  first). A personal app (§2.6) sends `app` alone: totals for everyone together, nothing per person. Every value is a gauge, the total when measured; activity shows as the difference between reports. A name
   ending in `_bytes` is shown as a size.
 - **What the gateway does.** It checks the token (401), the size (413), the shape (400 `invalid_request`, with a
   `detail` naming the rule, never echoing a value) and `RL_APP` per app (429), then stores what the request carries,

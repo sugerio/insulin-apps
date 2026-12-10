@@ -8,7 +8,7 @@ import type { HeaderAccount } from "@/components/site-header"
 import type { ActiveOrg, Session } from "../auth/session.ts"
 import type { HostedApp } from "../config.ts"
 import type { Context } from "../context.ts"
-import { apexUrl, ownOrigin } from "../context.ts"
+import { apexUrl, appUrl, ownOrigin } from "../context.ts"
 import { htmlResponse, redirect } from "../http/response.ts"
 import { accountOf, barePage, page } from "./document.tsx"
 
@@ -80,6 +80,23 @@ export function noAppAccessPage(ctx: Context, session: Session, org: ActiveOrg, 
       <ButtonLink href={apexUrl(ctx)}>See your apps and organizations</ButtonLink>
     </>
   ), { user: accountOf(session) })
+}
+
+/**
+ * A personal app's settings on the apex (DESIGN.md §2.6): it has none. It is each person's own, so no organization's
+ * people, integrations, API clients or AI agents apply to it; sharing, where the app has it, is inside the app.
+ */
+export function personalAppSettingsPage(ctx: Context, app: HostedApp): Response {
+  return messagePage(ctx, 404, `${app.title} is a personal app`, (
+    <>
+      <p>
+        Everyone who signs in to Insulin Apps has {app.title} for themselves, whatever their organizations, and what they keep in it is
+        theirs alone. No organization&apos;s owners or admins manage it, so it has no people, integrations, API access or AI agents
+        here. To let someone else in, share from inside {app.title}.
+      </p>
+      <ButtonLink href={appUrl(ctx, app)} primary>Open {app.title}</ButtonLink>
+    </>
+  ))
 }
 
 /** Sessions are only created for confirmed addresses; this covers an account whose address is somehow unconfirmed. */

@@ -53,7 +53,8 @@ export function parseAccessForm(config: Config, form: URLSearchParams, actor: Ro
   if (!isRole(role)) return { problem: 'Choose the access to give.', status: 400 }
   if (!grantableRoles(actor).includes(role)) return { problem: `Your role can't give ${ROLE_LABELS[role]} access.`, status: 403 }
   const grants: GrantInput[] = []
-  for (const app of config.apps) {
+  // A personal app (DESIGN.md §2.6) is everyone's own: no organization gives access to it, so it has no field here.
+  for (const app of config.apps.filter((candidate) => !candidate.personal)) {
     const grant = parseGrant(app, field(form, grantField(app)), customRoles)
     if (grant === 'invalid') return { problem: `Choose a role for ${app.title}.`, status: 400 }
     if (grant) grants.push(grant)

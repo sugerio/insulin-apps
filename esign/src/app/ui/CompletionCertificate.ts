@@ -1,5 +1,6 @@
 import React from 'react';
 import {describeUploadChanges,type UploadChanges} from '../lib/upload-changes.ts';
+import {changedPerson,eventRecipients} from '../lib/recipient-history.ts';
 /**
  * The completion certificate as the envelope page shows it (member/EnvelopePage.ts), from
  * `GET /api/envelopes/:id/certificate`: the seal, the envelope and document, each signer's recorded
@@ -22,8 +23,19 @@ type Certificate={
   recipients:{id:string;role:string;recipient_name:string;recipient_email:string;routing_order:number;status:string}[];
   signatures:{id:string;sequence:number;task_id:string;recipient_name:string;input_artifact_id:string;input_sha256:string;otp_verified_at:number;consented_at:number;previous_hash:string;event_hash:string;artifact_id:string;sha256:string}[];
 };
-type AuditEntry={id:number;taskId:string|null;type:string;occurredAt:number;ip:string|null;userAgent:string|null};
-export const AUDIT_LABELS:Record<string,string>={RECIPIENT_VIEW_ISSUED:'Signing link issued (by the sender)',SIGNING_SESSION_OPENED:'Signing page opened',INVITATION_SENT:'Invitation emailed',INVITATION_OPENED:'Invitation link opened',OTP_SENT:'Verification code sent',OTP_VERIFIED:'OTP verified',DOCUMENT_VIEWED:'Document viewed',PAGES_VIEWED:'Pages viewed',SIGNED:'Signed',COMPLETED:'Sealed and completed',COPY_SENT:'Signed copy sent',COPY_DOWNLOADED:'Signed copy downloaded',DECLINED:'Declined',VOIDED:'Voided',EXPIRED:'Deadline passed'};
+type AuditEntry={id:number;taskId:string|null;type:string;occurredAt:number;ip:string|null;userAgent:string|null;detail?:Record<string,unknown>|null};
+export const AUDIT_LABELS:Record<string,string>={RECIPIENT_VIEW_ISSUED:'Signing link issued (by the sender)',SIGNING_SESSION_OPENED:'Signing page opened',INVITATION_SENT:'Invitation emailed',INVITATION_OPENED:'Invitation link opened',OTP_SENT:'Verification code sent',OTP_VERIFIED:'OTP verified',DOCUMENT_VIEWED:'Document viewed',PAGES_VIEWED:'Pages viewed',SIGNED:'Signed',COMPLETED:'Sealed and completed',COPY_SENT:'Signed copy sent',COPY_DOWNLOADED:'Signed copy downloaded',DECLINED:'Declined',VOIDED:'Voided',EXPIRED:'Deadline passed',RECIPIENT_CHANGED:'Signer changed'};
+/** The audit trail's rows: each event, whether the seal covers it, and the signer it was about (recipient-history.ts). */
+function auditRows(c:Certificate):(readonly [AuditEntry,boolean,string])[]{
+  const all=[...(c.audit?.sealed??[]).map(e=>[e,true] as const),...(c.audit?.afterSeal??[]).map(e=>[e,false] as const)];
+  const people=eventRecipients(all.map(([e])=>e),new Map(c.recipients.map(r=>[r.id,{name:r.recipient_name,email:r.recipient_email}])));
+  return all.map(([e,sealed],i)=>[e,sealed,people[i]?.name??''] as const);
+}
+/** An event's label; a change of signer says who replaced whom. */
+function eventLabel(e:AuditEntry):string{
+  const label=AUDIT_LABELS[e.type]??e.type, from=changedPerson(e.detail?.from), to=changedPerson(e.detail?.to);
+  return e.type==='RECIPIENT_CHANGED'&&from&&to?`${label}: ${from.name} (${from.email}) replaced by ${to.name} (${to.email})`:label;
+}
 const utc=(value:number)=>Number.isFinite(value) && !Number.isNaN(new Date(value).getTime()) ? new Date(value).toISOString() : 'Not recorded';
 export function CompletionCertificate({certificate:c}:{certificate:Certificate}) {
   const field=(label:string,value:string|number)=>h('div',{key:label,className:'flex flex-col gap-0.5'},h('dt',{className:'text-xs font-medium text-muted-foreground'},label),h('dd',{className:'text-sm break-all'},value));
@@ -60,8 +72,8 @@ export function CompletionCertificate({certificate:c}:{certificate:Certificate})
     c.audit?h('section',{'aria-label':'Audit trail',className:'flex flex-col gap-2'},h('h3',null,'Audit trail'),
       h('div',{className:'overflow-x-auto'},h('table',{className:'w-full text-xs'},
         h('thead',null,h('tr',{className:'border-b'},...['Time (UTC)','Event','Signer','IP address','Browser',''].map(t=>h('th',{key:t,className:'p-2 text-left font-medium'},t)))),
-        h('tbody',null,...[...c.audit.sealed.map(e=>[e,true] as const),...c.audit.afterSeal.map(e=>[e,false] as const)].map(([e,sealed])=>h('tr',{key:e.id,className:'border-b last:border-0'},
-          ...[utc(e.occurredAt),AUDIT_LABELS[e.type]??e.type,c.recipients.find(r=>r.id===e.taskId)?.recipient_name??'',e.ip??'',e.userAgent??'',sealed||c.mode!=='KEY_TSA'?'':e.type==='COMPLETED'?'records the seal':'recorded after sealing'].map((v,i)=>h('td',{key:i,className:'p-2 align-top break-all'},v))))))),
+        h('tbody',null,...auditRows(c).map(([e,sealed,signer])=>h('tr',{key:e.id,className:'border-b last:border-0'},
+          ...[utc(e.occurredAt),eventLabel(e),signer,e.ip??'',e.userAgent??'',sealed||c.mode!=='KEY_TSA'?'':e.type==='COMPLETED'?'records the seal':'recorded after sealing'].map((v,i)=>h('td',{key:i,className:'p-2 align-top break-all'},v))))))),
       h('p',{className:'text-xs text-muted-foreground'},'For a signing link issued, the signer is who the link is for; the IP address and browser are those of whoever issued it (a member, or the host product\'s server), not the signer\'s.'))
     :h('p',null,'Sending, reading, IP address and identity verification beyond the emailed code are not recorded or established.'),
     h('a',{className:'w-fit text-sm font-medium underline underline-offset-4',href:`data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(c,null,2))}`,download:c.mode==='KEY_TSA'?'certificate.json':'local-test-certificate.json'},'Download certificate JSON'));

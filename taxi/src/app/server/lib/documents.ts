@@ -48,14 +48,14 @@ interface DocumentRow {
 
 const DOCUMENT_COLUMNS = "id, name, content_type, byte_size, status, message, person_id, created_at";
 
-export async function listDocuments(db: Db, orgId: string, year: number): Promise<DocumentList> {
-  const row = await openYear(db, orgId, year);
+export async function listDocuments(db: Db, owner: string, year: number): Promise<DocumentList> {
+  const row = await openYear(db, owner, year);
   const [documents, workspace] = await Promise.all([
     db
       .prepare(`SELECT ${DOCUMENT_COLUMNS} FROM documents WHERE org_id = ? AND tax_year_id = ? AND status <> ${STAGED_SQL} ORDER BY created_at DESC, id`)
-      .bind(orgId, row.id)
+      .bind(owner, row.id)
       .all<DocumentRow>(),
-    loadWorkspace(db, orgId, row.id),
+    loadWorkspace(db, owner, row.id),
   ]);
   return { documents: documents.results.map((document) => recordOf(document, workspace.slips)) };
 }
@@ -76,28 +76,28 @@ function recordOf(document: DocumentRow, slips: { id: string; type: string; pers
   };
 }
 
-async function openYear(db: Db, orgId: string, year: number): Promise<YearRow> {
-  const row = await yearRow(db, orgId, year);
+async function openYear(db: Db, owner: string, year: number): Promise<YearRow> {
+  const row = await yearRow(db, owner, year);
   if (!row) throw notFound(`The ${year} tax year hasn't been started`);
   return row;
 }
 
-async function documentRow(db: Db, orgId: string, taxYearId: string, id: string): Promise<DocumentRow> {
+async function documentRow(db: Db, owner: string, taxYearId: string, id: string): Promise<DocumentRow> {
   const document = await db
     .prepare(`SELECT ${DOCUMENT_COLUMNS} FROM documents WHERE id = ? AND org_id = ? AND tax_year_id = ? AND status <> ${STAGED_SQL}`)
-    .bind(id, orgId, taxYearId)
+    .bind(id, owner, taxYearId)
     .first<DocumentRow>();
   if (!document) throw notFound("No such file in this year");
   return document;
 }
 
 /** A stored file's bytes, put back together, for showing it beside its numbers. */
-export async function documentFile(db: Db, orgId: string, year: number, id: string): Promise<{ bytes: Uint8Array<ArrayBuffer>; contentType: string; name: string }> {
-  const row = await openYear(db, orgId, year);
-  const document = await documentRow(db, orgId, row.id, id);
+export async function documentFile(db: Db, owner: string, year: number, id: string): Promise<{ bytes: Uint8Array<ArrayBuffer>; contentType: string; name: string }> {
+  const row = await openYear(db, owner, year);
+  const document = await documentRow(db, owner, row.id, id);
   const { results } = await db
     .prepare("SELECT bytes FROM document_chunks WHERE document_id = ? AND org_id = ? ORDER BY chunk_index")
-    .bind(id, orgId)
+    .bind(id, owner)
     .all<{ bytes: ArrayBuffer | Uint8Array }>();
   const bytes = new Uint8Array(document.byte_size);
   let offset = 0;
@@ -111,7 +111,7 @@ export async function documentFile(db: Db, orgId: string, year: number, id: stri
 }
 
 export async function uploadDocument(db: Db, caller: Caller, year: number, request: Request, reader: SlipReader, now: number): Promise<ReadResult> {
-  const row = await openYear(db, caller.orgId, year);
+  const row = await openYear(db, caller.owner, year);
   const contentType = (request.headers.get("Content-Type") ?? "").split(";")[0]!.trim().toLowerCase();
   if (!(DOCUMENT_TYPES as readonly string[]).includes(contentType)) {
     throw new ApiError("validation_failed", "Upload a PDF, PNG or JPEG file", [{ path: "Content-Type", message: "Not a PDF, PNG or JPEG" }]);
@@ -123,8 +123,8 @@ export async function uploadDocument(db: Db, caller: Caller, year: number, reque
   }
   const sha256 = hex(await crypto.subtle.digest("SHA-256", bytes));
   const personHeader = request.headers.get("X-Person-Id");
-  const before = await getYear(db, caller.orgId, year);
-  const stored = await storedLike(db, caller.orgId, row.id, name, uploaderOf(before, personHeader).id, sha256);
+  const before = await getYear(db, caller.owner, year);
+  const stored = await storedLike(db, caller.owner, row.id, name, uploaderOf(before, personHeader).id, sha256);
   if (stored.earlier) return { status: "duplicate", message: alreadyHere(stored.earlier), document: null, replaced: [], year: before };
   const outcome = await readFile(year, before, { bytes, contentType: contentType as FileToRead["contentType"] }, reader);
 
@@ -138,11 +138,11 @@ export async function uploadDocument(db: Db, caller: Caller, year: number, reque
   try {
     for (let attempt = 1; ; attempt += 1) {
       // The revision first, then what it guards: a change saved after it makes the publish below a conflict.
-      const view = await getYear(db, caller.orgId, year);
+      const view = await getYear(db, caller.owner, year);
       const uploader = uploaderOf(view, personHeader);
-      const { previous, earlier, unreadCopies } = await storedLike(db, caller.orgId, row.id, name, uploader.id, sha256);
+      const { previous, earlier, unreadCopies } = await storedLike(db, caller.owner, row.id, name, uploader.id, sha256);
       if (earlier) return { status: "duplicate", message: alreadyHere(earlier), document: null, replaced: [], year: view };
-      const { slips } = await loadWorkspace(db, caller.orgId, row.id);
+      const { slips } = await loadWorkspace(db, caller.owner, row.id);
       const reading = checkReading(outcome, year, view, uploader, slips, previous);
       // An earlier version is replaced only by a file read into slips: one that couldn't be read keeps it, and isn't saved.
       if (previous.length > 0 && reading.status !== "read" && reading.status !== "duplicate") {
@@ -153,17 +153,17 @@ export async function uploadDocument(db: Db, caller: Caller, year: number, reque
       const replacing = previous.length > 0 ? `Replaced the earlier ${name}${slipsNote(slips.filter((slip) => slip.documentId !== null && previous.includes(slip.documentId)))}. ` : "";
       const replaced = previous.map((old) => ({ id: old, name }));
       const removePrevious = [
-        bumpRevision(db, caller.orgId, row.id, view.revision, now),
-        ...previous.flatMap((old) => [...deleteDocumentRows(db, caller.orgId, row.id, old), audit(db, caller, "document.replaced", old, now)]),
+        bumpRevision(db, caller.owner, row.id, view.revision, now),
+        ...previous.flatMap((old) => [...deleteDocumentRows(db, caller.owner, row.id, old), audit(db, caller, "document.replaced", old, now)]),
       ];
       if (reading.status === "duplicate") {
         if (!(await publish(db, removePrevious, attempt))) continue;
-        return { status: "duplicate", message: `${replacing}${reading.message} This file wasn't saved.`, document: null, replaced, year: await getYear(db, caller.orgId, year) };
+        return { status: "duplicate", message: `${replacing}${reading.message} This file wasn't saved.`, document: null, replaced, year: await getYear(db, caller.owner, year) };
       }
 
       if (!staged) {
         staged = true;
-        await stage(db, caller.orgId, row.id, { id, name, contentType, bytes, sha256, personId: uploader.id }, now);
+        await stage(db, caller.owner, row.id, { id, name, contentType, bytes, sha256, personId: uploader.id }, now);
       }
       const slipIds = reading.found.map(() => crypto.randomUUID());
       const saved = await publish(
@@ -171,11 +171,11 @@ export async function uploadDocument(db: Db, caller: Caller, year: number, reque
         [
           ...removePrevious,
           // The same file uploaded before that couldn't be read is replaced by this one too: it has no slips.
-          ...unreadCopies.flatMap((old) => deleteDocumentRows(db, caller.orgId, row.id, old)),
+          ...unreadCopies.flatMap((old) => deleteDocumentRows(db, caller.owner, row.id, old)),
           db
             .prepare("UPDATE documents SET status = ?, message = ?, model_id = ?, person_id = ? WHERE id = ? AND org_id = ?")
-            .bind(reading.status, reading.message, reading.modelId, uploader.id, id, caller.orgId),
-          ...reading.found.map((slip, index) => insertSlip(db, caller.orgId, row.id, slipIds[index]!, slip, id, now)),
+            .bind(reading.status, reading.message, reading.modelId, uploader.id, id, caller.owner),
+          ...reading.found.map((slip, index) => insertSlip(db, caller.owner, row.id, slipIds[index]!, slip, id, now)),
           audit(db, caller, "document.uploaded", id, now),
         ],
         attempt,
@@ -194,11 +194,11 @@ export async function uploadDocument(db: Db, caller: Caller, year: number, reque
         slips: reading.found.map((slip, index) => ({ id: slipIds[index]!, type: slip.type, personId: slip.personId, issuer: slip.issuer, status: "unconfirmed" })),
         createdAt: now,
       };
-      return { status: reading.status, message: `${replacing}${reading.message}`, document, replaced, year: await getYear(db, caller.orgId, year) };
+      return { status: reading.status, message: `${replacing}${reading.message}`, document, replaced, year: await getYear(db, caller.owner, year) };
     }
   } finally {
     // Best effort: a staged file nobody published is cleared by a later upload if this fails too.
-    if (staged && !published) await db.batch(deleteDocumentRows(db, caller.orgId, row.id, id, STAGED_SQL)).catch(() => undefined);
+    if (staged && !published) await db.batch(deleteDocumentRows(db, caller.owner, row.id, id, STAGED_SQL)).catch(() => undefined);
   }
 }
 
@@ -208,7 +208,7 @@ const alreadyHere = (earlier: { name: string }) => `The same file is already her
  * What is stored that bears on a file of this name and content uploaded into `personId`'s return: its earlier versions,
  * a copy under another name (or in the other return), and copies that couldn't be read. Staged files aren't stored yet.
  */
-async function storedLike(db: Db, orgId: string, taxYearId: string, name: string, personId: string, sha256: string) {
+async function storedLike(db: Db, owner: string, taxYearId: string, name: string, personId: string, sha256: string) {
   // A file of the same name in this return (uploaded in it, or holding a slip of its adult) is an earlier version of
   // this one, whatever its content: this one replaces it, with its slips, once it is read.
   const previous = (
@@ -217,13 +217,13 @@ async function storedLike(db: Db, orgId: string, taxYearId: string, name: string
         `SELECT id FROM documents d WHERE org_id = ? AND tax_year_id = ? AND name = ? AND status <> ${STAGED_SQL}
            AND (person_id = ? OR EXISTS (SELECT 1 FROM slips s WHERE s.document_id = d.id AND s.person_id = ?))`,
       )
-      .bind(orgId, taxYearId, name, personId, personId)
+      .bind(owner, taxYearId, name, personId, personId)
       .all<{ id: string }>()
   ).results.map((each) => each.id);
   const copies = (
     await db
       .prepare(`SELECT id, name, status FROM documents WHERE org_id = ? AND tax_year_id = ? AND sha256 = ? AND status <> ${STAGED_SQL}`)
-      .bind(orgId, taxYearId, sha256)
+      .bind(owner, taxYearId, sha256)
       .all<{ id: string; name: string; status: string }>()
   ).results.filter((each) => !previous.includes(each.id));
   return {
@@ -251,7 +251,7 @@ async function publish(db: Db, statements: D1PreparedStatement[], attempt: numbe
  */
 async function stage(
   db: Db,
-  orgId: string,
+  owner: string,
   taxYearId: string,
   file: { id: string; name: string; contentType: string; bytes: Uint8Array; sha256: string; personId: string },
   now: number,
@@ -259,18 +259,18 @@ async function stage(
   const chunks = split(file.bytes);
   const stale = `org_id = ? AND tax_year_id = ? AND status = ${STAGED_SQL} AND created_at < ?`;
   await db.batch([
-    db.prepare(`DELETE FROM document_chunks WHERE org_id = ? AND document_id IN (SELECT id FROM documents WHERE ${stale})`).bind(orgId, orgId, taxYearId, now - STALE_STAGED_MS),
-    db.prepare(`DELETE FROM documents WHERE ${stale}`).bind(orgId, taxYearId, now - STALE_STAGED_MS),
+    db.prepare(`DELETE FROM document_chunks WHERE org_id = ? AND document_id IN (SELECT id FROM documents WHERE ${stale})`).bind(owner, owner, taxYearId, now - STALE_STAGED_MS),
+    db.prepare(`DELETE FROM documents WHERE ${stale}`).bind(owner, taxYearId, now - STALE_STAGED_MS),
     db
       .prepare(
         `INSERT INTO documents (id, org_id, tax_year_id, name, content_type, byte_size, sha256, status, message, model_id, person_id, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ${STAGED_SQL}, '', NULL, ?, ?)`,
       )
-      .bind(file.id, orgId, taxYearId, file.name, file.contentType, file.bytes.byteLength, file.sha256, file.personId, now),
-    ...chunks.slice(0, CHUNKS_PER_BATCH).map((chunk, index) => insertChunk(db, orgId, file.id, index, chunk)),
+      .bind(file.id, owner, taxYearId, file.name, file.contentType, file.bytes.byteLength, file.sha256, file.personId, now),
+    ...chunks.slice(0, CHUNKS_PER_BATCH).map((chunk, index) => insertChunk(db, owner, file.id, index, chunk)),
   ]);
   for (let start = CHUNKS_PER_BATCH; start < chunks.length; start += CHUNKS_PER_BATCH) {
-    await db.batch(chunks.slice(start, start + CHUNKS_PER_BATCH).map((chunk, offset) => insertChunk(db, orgId, file.id, start + offset, chunk)));
+    await db.batch(chunks.slice(start, start + CHUNKS_PER_BATCH).map((chunk, offset) => insertChunk(db, owner, file.id, start + offset, chunk)));
   }
 }
 
@@ -289,45 +289,45 @@ function slipsNote(slips: { status: string }[]): string {
  * year already is removed, as an upload of it wouldn't have been saved.
  */
 export async function readDocumentAgain(db: Db, caller: Caller, year: number, id: string, reader: SlipReader, now: number): Promise<ReadResult> {
-  const row = await openYear(db, caller.orgId, year);
-  const document = await documentRow(db, caller.orgId, row.id, id);
+  const row = await openYear(db, caller.owner, year);
+  const document = await documentRow(db, caller.owner, row.id, id);
   if (!isUnread(document.status)) throw conflict("This file was read already");
-  const file = await documentFile(db, caller.orgId, year, id);
-  const before = await getYear(db, caller.orgId, year);
+  const file = await documentFile(db, caller.owner, year, id);
+  const before = await getYear(db, caller.owner, year);
   // Refused before reading when the year has no adult left to read it into.
   uploadedFor(before, document);
   const outcome = await readFile(year, before, { bytes: file.bytes, contentType: file.contentType as FileToRead["contentType"] }, reader);
 
   for (let attempt = 1; ; attempt += 1) {
     // The revision first, then what it guards: a change saved after it makes the publish below a conflict.
-    const view = await getYear(db, caller.orgId, year);
-    const current = await documentRow(db, caller.orgId, row.id, id);
+    const view = await getYear(db, caller.owner, year);
+    const current = await documentRow(db, caller.owner, row.id, id);
     if (!isUnread(current.status)) throw conflict("This file was read already");
     const uploader = uploadedFor(view, current);
-    const reading = checkReading(outcome, year, view, uploader, (await loadWorkspace(db, caller.orgId, row.id)).slips);
+    const reading = checkReading(outcome, year, view, uploader, (await loadWorkspace(db, caller.owner, row.id)).slips);
 
     const stillUnread = `EXISTS (SELECT 1 FROM documents WHERE id = ? AND org_id = ? AND status IN (${UNREAD_SQL}))`;
     const slipIds = reading.found.map(() => crypto.randomUUID());
     const statements =
       reading.status === "duplicate"
-        ? deleteDocumentRows(db, caller.orgId, row.id, id, UNREAD_SQL)
+        ? deleteDocumentRows(db, caller.owner, row.id, id, UNREAD_SQL)
         : [
             // The slips first, while the file is still unread; then the file's new status.
-            ...reading.found.map((slip, index) => insertSlip(db, caller.orgId, row.id, slipIds[index]!, slip, id, now, stillUnread, [id, caller.orgId])),
+            ...reading.found.map((slip, index) => insertSlip(db, caller.owner, row.id, slipIds[index]!, slip, id, now, stillUnread, [id, caller.owner])),
             db
               .prepare(`UPDATE documents SET status = ?, message = ?, model_id = ?, person_id = ? WHERE id = ? AND org_id = ? AND status IN (${UNREAD_SQL})`)
-              .bind(reading.status, reading.message, reading.modelId, uploader.id, id, caller.orgId),
+              .bind(reading.status, reading.message, reading.modelId, uploader.id, id, caller.owner),
           ];
     const saved = await publish(
       db,
-      [bumpRevision(db, caller.orgId, row.id, view.revision, now), ...statements, audit(db, caller, reading.status === "duplicate" ? "document.deleted" : "document.read_again", id, now)],
+      [bumpRevision(db, caller.owner, row.id, view.revision, now), ...statements, audit(db, caller, reading.status === "duplicate" ? "document.deleted" : "document.read_again", id, now)],
       attempt,
     );
     if (!saved) continue;
 
-    const updated = await getYear(db, caller.orgId, year);
+    const updated = await getYear(db, caller.owner, year);
     if (reading.status === "duplicate") return { status: "duplicate", message: reading.message, document: null, replaced: [], year: updated };
-    const record = recordOf(await documentRow(db, caller.orgId, row.id, id), (await loadWorkspace(db, caller.orgId, row.id)).slips);
+    const record = recordOf(await documentRow(db, caller.owner, row.id, id), (await loadWorkspace(db, caller.owner, row.id)).slips);
     return { status: reading.status, message: reading.message, document: record, replaced: [], year: updated };
   }
 }
@@ -340,31 +340,31 @@ function uploadedFor(view: TaxYear, document: DocumentRow): Person {
 
 /** Deletes an uploaded file and every slip read from it, in whichever return it is, under the year's revision. */
 export async function deleteDocument(db: Db, caller: Caller, year: number, id: string, revision: number, now: number): Promise<TaxYear> {
-  const row = await openYear(db, caller.orgId, year);
-  await documentRow(db, caller.orgId, row.id, id);
-  await runGuarded(db, [bumpRevision(db, caller.orgId, row.id, revision, now), ...deleteDocumentRows(db, caller.orgId, row.id, id), audit(db, caller, "document.deleted", id, now)]);
-  return getYear(db, caller.orgId, year);
+  const row = await openYear(db, caller.owner, year);
+  await documentRow(db, caller.owner, row.id, id);
+  await runGuarded(db, [bumpRevision(db, caller.owner, row.id, revision, now), ...deleteDocumentRows(db, caller.owner, row.id, id), audit(db, caller, "document.deleted", id, now)]);
+  return getYear(db, caller.owner, year);
 }
 
 /** A file's slips, pieces and row; with `onlyIf`, only while its status is one of those (the last statement's changes say whether it was). */
-function deleteDocumentRows(db: Db, orgId: string, taxYearId: string, id: string, onlyIf?: string): D1PreparedStatement[] {
+function deleteDocumentRows(db: Db, owner: string, taxYearId: string, id: string, onlyIf?: string): D1PreparedStatement[] {
   const status = onlyIf ? ` AND status IN (${onlyIf})` : "";
   const exists = onlyIf ? ` AND EXISTS (SELECT 1 FROM documents WHERE id = ? AND org_id = ?${status})` : "";
-  const existsBinds = onlyIf ? [id, orgId] : [];
+  const existsBinds = onlyIf ? [id, owner] : [];
   return [
-    db.prepare(`DELETE FROM slips WHERE document_id = ? AND org_id = ? AND tax_year_id = ?${exists}`).bind(id, orgId, taxYearId, ...existsBinds),
-    db.prepare(`DELETE FROM document_chunks WHERE document_id = ? AND org_id = ?${exists}`).bind(id, orgId, ...existsBinds),
-    db.prepare(`DELETE FROM documents WHERE id = ? AND org_id = ? AND tax_year_id = ?${status}`).bind(id, orgId, taxYearId),
+    db.prepare(`DELETE FROM slips WHERE document_id = ? AND org_id = ? AND tax_year_id = ?${exists}`).bind(id, owner, taxYearId, ...existsBinds),
+    db.prepare(`DELETE FROM document_chunks WHERE document_id = ? AND org_id = ?${exists}`).bind(id, owner, ...existsBinds),
+    db.prepare(`DELETE FROM documents WHERE id = ? AND org_id = ? AND tax_year_id = ?${status}`).bind(id, owner, taxYearId),
   ];
 }
 
-function insertSlip(db: Db, orgId: string, taxYearId: string, id: string, slip: Planned, documentId: string, now: number, onlyIf?: string, onlyIfBinds: unknown[] = []): D1PreparedStatement {
+function insertSlip(db: Db, owner: string, taxYearId: string, id: string, slip: Planned, documentId: string, now: number, onlyIf?: string, onlyIfBinds: unknown[] = []): D1PreparedStatement {
   return db
     .prepare(
       `INSERT INTO slips (id, org_id, tax_year_id, person_id, type, issuer, boxes, status, source, document_id, unsure, created_at, updated_at)
        SELECT ?, ?, ?, ?, ?, ?, ?, 'unconfirmed', 'ai', ?, ?, ?, ?${onlyIf ? ` WHERE ${onlyIf}` : ""}`,
     )
-    .bind(id, orgId, taxYearId, slip.personId, slip.type, slip.issuer, JSON.stringify(slip.boxes), documentId, JSON.stringify(slip.unsure), now, now, ...onlyIfBinds);
+    .bind(id, owner, taxYearId, slip.personId, slip.type, slip.issuer, JSON.stringify(slip.boxes), documentId, JSON.stringify(slip.unsure), now, now, ...onlyIfBinds);
 }
 
 interface Reading {
@@ -594,8 +594,8 @@ function split(bytes: Uint8Array): Uint8Array[] {
   return chunks;
 }
 
-const insertChunk = (db: Db, orgId: string, documentId: string, index: number, bytes: Uint8Array) =>
-  db.prepare("INSERT INTO document_chunks (document_id, chunk_index, org_id, bytes) VALUES (?, ?, ?, ?)").bind(documentId, index, orgId, bytes);
+const insertChunk = (db: Db, owner: string, documentId: string, index: number, bytes: Uint8Array) =>
+  db.prepare("INSERT INTO document_chunks (document_id, chunk_index, org_id, bytes) VALUES (?, ?, ?, ?)").bind(documentId, index, owner, bytes);
 
 function hex(buffer: ArrayBuffer): string {
   return [...new Uint8Array(buffer)].map((byte) => byte.toString(16).padStart(2, "0")).join("");

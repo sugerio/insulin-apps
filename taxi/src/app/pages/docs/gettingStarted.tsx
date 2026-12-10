@@ -1,6 +1,7 @@
 import { DocLink, DocTable, type DocTopic } from "./parts.tsx";
 
 // Docs › Getting started: what the app does, the seven steps of a tax year, who can do what, and what it stores.
+// Sharing and roles in depth are in Docs › Sharing and access (sharing.tsx).
 
 export const gettingStarted: DocTopic = {
   slug: "getting-started",
@@ -14,8 +15,12 @@ export const gettingStarted: DocTopic = {
       body: (
         <>
           <p>
-            Taxi prepares your Canadian income tax return (the T1), and your spouse's or common-law partner's if you have one. 
+            Taxi prepares your Canadian income tax return (the T1), and your spouse's or common-law partner's if you have one.
             You describe yourself and your family, and the app works out each return.
+          </p>
+          <p>
+            Taxi is personal: your tax profile is yours, by the address you sign in with, whatever organizations you belong to, and nobody else
+            sees it unless you share it. See <DocLink to="sharing">Sharing and access</DocLink>.
           </p>
           <p>
             The app doesn't file anything with the CRA. When a return is done, you get the CRA's own forms, filled in, to sign and mail. You can also
@@ -160,19 +165,21 @@ export const gettingStarted: DocTopic = {
       title: "Who can do what",
       body: (
         <>
-          <p>People and roles are managed on Insulin Apps, under Settings › People. Your role decides what you can do here.</p>
+          <p>
+            You are the Owner of your own profile. In a profile someone shared with you, your role is the one they gave you; the menu at the top of
+            the navigation names it. No organization's roles count here.
+          </p>
           <DocTable
             label="Roles"
-            columns={["Role", "In Taxi"]}
+            columns={["Role", "In a profile"]}
             rows={[
-              ["Owner, Admin, Editor", "Add and change the people in the profile, start a tax year, enter and confirm slips, and answer the questions."],
+              ["Owner, Admin", "Everything: prepare the returns, and share the profile with others on the Sharing page."],
+              ["Editor", "Add and change the people in the profile, start a tax year, enter and confirm slips, and answer the questions."],
               ["Viewer", "See the profile and every return, but change nothing."],
-              ["Custom role", "What its permissions allow: Prepare returns (which includes viewing), or View returns."],
             ]}
           />
           <p>
-            AI agents and API clients that you connect on Insulin Apps act with the role they were given, and no more. They see the same API as the
-            browser: <code>GET /api/catalog</code> lists what they can call.
+            See <DocLink to="sharing">Sharing and access</DocLink> for sharing your profile, opening one shared with you and leaving it.
           </p>
         </>
       ),
@@ -188,8 +195,9 @@ export const gettingStarted: DocTopic = {
             hints you applied. A file that is saved is kept as you uploaded it, until you delete it or a new version of it is read. Every change records who made it and when.
           </p>
           <p>
-            Each uploaded file is sent to Anthropic's Claude to be read, with your organization's own Anthropic credential (set on the app's
-            Integrations page).
+            Each uploaded file is sent to Anthropic's Claude to be read, with Insulin Apps' own Anthropic key for Taxi. AI reads up to 100 files a
+            day for each profile, and every file it reads counts, also one read again or uploaded again under its name; past that, a file is
+            kept without being read, and you can enter its slips by hand or upload it again the next day.
           </p>
           <p>
             <b>Never asked for:</b> a social insurance number (SIN), a home address or bank details. You write those on the paper return when you
@@ -203,8 +211,10 @@ export const gettingStarted: DocTopic = {
       title: "Usage reports every hour",
       body: (
         <p>
-          Once an hour, the app sends Insulin Apps a count of its records for each organization: profiles, people, tax years, returns and
-          uploaded files, the bytes each organization stores (its files and its copies of the official forms), and the size of its database. It never sends a name, a birth date, an amount or a document.
+          Once an hour, the app sends Insulin Apps its totals, everyone's together: the number of profiles, people, tax years, returns and
+          uploaded files, the bytes stored (the files and the copies of the official forms), how many profiles are shared and with how many
+          people, and the size of its database. Nothing is counted per person, and it never sends a name, an address, a birth date, an amount or
+          a document.
         </p>
       ),
     },

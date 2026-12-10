@@ -86,7 +86,8 @@ When your browser opens a page of an app:
 4. Otherwise it checks your session. Signed out, a page navigation is sent to sign in and comes back; anything else gets
    `401`.
 5. It finds your active organization and your role in this app. With no organization you are sent to create one; with
-   no access to the app you see **You don't have access to** the app.
+   no access to the app you see **You don't have access to** the app. A personal app skips this step: everyone signed
+   in uses it as its admin, on their own (see [Personal apps](/docs/platform/organizations-and-roles#personal-apps)).
 6. It forwards the request to the app Worker over its service binding, with the identity headers.
 7. On an HTML page, it adds the small account bar (organization switch, the app's people, integrations and Connect AI
    pages, your account, sign out). The bar runs under the app's own content security policy, and draws nothing on a
@@ -101,7 +102,7 @@ These headers reach the app on every request from a person, an AI agent or an OA
 | `x-suger-user-id` | The person's id, or the OAuth client's |
 | `x-suger-user-email` | Their e-mail address, URL-encoded. An OAuth client's is `<id>@service-accounts.invalid` |
 | `x-suger-user-name` | Their name, URL-encoded |
-| `x-suger-organization-id` | The organization the request acts in |
+| `x-suger-organization-id` | The organization the request acts in; for a personal app, the person's own id |
 | `x-suger-app-id` | `insulin-apps-<app>` |
 | `x-suger-app-role` | `ADMIN`, `EDITOR` or `VIEWER`. For a custom role, the least built-in role that covers its permissions |
 | `x-suger-app-permissions` | Apps with a permission catalog only: the effective permissions, space-separated |

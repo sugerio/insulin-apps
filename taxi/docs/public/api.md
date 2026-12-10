@@ -1,27 +1,44 @@
 ---
 title: Taxi API
-description: Taxi's HTTP API for AI agents and OAuth clients: every endpoint, the permission it needs, and how saves are protected from overwriting someone else's change.
+description: Taxi's HTTP API: every endpoint, the role it needs on a tax profile, how a call names a profile shared with you, sharing, and how saves are protected from overwriting someone else's change.
 order: 4
 ---
 
-This page describes Taxi's API. It is for developers connecting another system with an OAuth client, and for AI
-agents connected over MCP. The list for any caller is `GET /api/catalog`, which returns only what that caller may use.
+This page describes Taxi's API: what its pages call, for developers and AI agents who want to know what Taxi does.
+The list for any caller is `GET /api/catalog`, which returns only what that caller may use.
 
 ## Base URL and authentication
 
 The base URL is `https://taxi.insulinapps.com`, and every endpoint is under `/api/`.
 
-- **AI agents over MCP.** Connect an MCP client to `https://taxi.insulinapps.com/mcp`. The **Connect AI** page
-  (**Settings › Connect AI**) has the setup for each client. The agent acts with your role.
-- **OAuth clients.** An owner or admin creates one on the **API access** page (**Settings › API access**), with a role.
-  Get a token with the client-credentials grant and send it as `Authorization: Bearer <token>`.
+Taxi is a personal app (see [Sharing and access](/docs/taxi/roles-and-access)): it is used in the browser, by a person
+signed in to Insulin Apps, and AI agents (MCP) and OAuth clients can't connect to it yet. Calls are made with the
+person's Insulin Apps session.
+
+## Profiles and roles
+
+Every endpoint acts on one tax profile: your own, unless the query names one shared with you as `?profile=<id>`
+(`GET /api/profiles` lists them, with your role on each). A profile that doesn't exist and one not shared with you both
+answer 404. On your own profile you are the Owner; on one shared with you, your role is the one you were given. The
+table names what each endpoint needs:
+
+| Needs | Roles that have it |
+|---|---|
+| View returns | Owner, Admin, Editor, Viewer |
+| Prepare returns | Owner, Admin, Editor |
+| Share | Owner, Admin |
 
 ## Endpoints
 
 | Method and path | Permission | What it does |
 |---|---|---|
-| `GET /api/me` | any | Who is calling: their role and permissions. |
+| `GET /api/me` | any | Who is calling, the profile open (`profile`: its `id`, `owner` and whether it is `own`), their role on it and its permissions. |
 | `GET /api/catalog` | any | The endpoints the caller may use, with request bodies and query parameters as JSON Schema, the two that answer with a file included. |
+| `GET /api/profiles` | any | The profiles you can open: your own first (its `id` is null until something is saved in it), then each one shared with you, with its owner and your role. Takes no `?profile=`. |
+| `GET /api/shares` | View returns | Whose the profile is (`owner`) and everyone it is shared with (`shares`: `id`, `email`, `role`, `invitedBy`, `createdAt`, `updatedAt`). |
+| `POST /api/shares` | Share | Share the profile with someone: `{"email", "role"}`, `role` being `ADMIN`, `EDITOR` or `VIEWER`. The address is kept in lower case. Answers 201 with the share and `emailed` (whether the e-mail telling them could be sent). Refused with 409 for the owner's own address, someone it is shared with already, or a 21st person. Browser only. |
+| `PATCH /api/shares/{id}` | Share | Change someone's role: `{"role"}`. Browser only. |
+| `DELETE /api/shares/{id}` | View returns | Stop sharing with someone. The owner and admins remove anyone; anyone removes their own share, to leave the profile. Answers 204. Browser only. |
 | `GET /api/years` | View returns | The people in the profile and tax years, each with its `country` and each adult's return and its steps; `supported` lists the years a return can be started for, by country. |
 | `POST /api/years` | Prepare returns | Start a tax year with the people in it: `{"year": 2025, "country": "ca", "people": ["…"]}`. `country` is `ca` (the default) or `us`. You must be one of them; your spouse in it prepares both returns together. Starting one that exists returns it unchanged; starting it for the other country is refused with 409, since a year is of one country. |
 | `GET /api/years/{year}` | View returns | A tax year: its `country`, who is in it, the marital status, a married couple's US `filingStatus` (`joint` or `separate`), each adult's province (a US year: state) and residency, open issues, and each return with who is on it (`members`: one adult, or both spouses on a US joint return, the person preparing's), the state of its seven steps (`returns`: personal, upload, income, deductions, credits, confirm, finish), and each member's own steps (`memberSteps`: on a joint return each spouse's personal info, income, deductions, credits and slips are their own; finish is the return's). |
@@ -127,6 +144,6 @@ and `false` on the other. These answers are ordinary answers: the estimate expla
 ## Errors
 
 Every error is JSON: `{"error": {"code", "message", "issues"?}}`. The codes are `validation_failed` (400, with each
-field's issue), `unauthenticated` (401), `forbidden` (403), `not_found` (404, also for another organization's records),
+field's issue), `unauthenticated` (401), `forbidden` (403), `not_found` (404, also for a profile not shared with you and its records),
 `conflict` (409), `payload_too_large` (413), `internal` (500) and `unavailable` (503, when canada.ca or
 revenuquebec.ca doesn't answer or a form changed).

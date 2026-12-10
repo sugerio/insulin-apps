@@ -6,7 +6,7 @@ import type { Me } from "#shared";
 // level 1, which the app and the Insulin Apps gateway both render. Its paths are the app's own pages.
 
 /** The Lucide icons the shell draws, by name: a manifest icon is one of these (components/Icon.tsx). */
-export const NAV_ICONS = ["file-text", "users", "calendar", "folder", "list", "receipt", "home"] as const;
+export const NAV_ICONS = ["file-text", "users", "send", "calendar", "folder", "list", "receipt", "home"] as const;
 export type NavIconName = (typeof NAV_ICONS)[number];
 
 /** App roles, least first: an item's `role` is the least role that sees it. */
@@ -35,7 +35,7 @@ export const NAVIGATION: readonly NavItem[] = navigationSchema.parse(packageJson
 
 const rank = (role: AppRole) => APP_ROLES.indexOf(role);
 
-/** The person's role for the manifest, lowered by what their permissions leave them (a custom role that only views). */
+/** The person's role on the open profile, as the manifest's roles name it, lowered by what their permissions leave them. */
 export function navigationRole(me: Pick<Me, "role" | "permissions">): AppRole {
   const byRole: AppRole = me.role === "OWNER" || me.role === "ADMIN" ? "ADMIN" : me.role === "EDITOR" ? "EDITOR" : "VIEWER";
   return me.permissions.includes("taxi.prepare") ? byRole : "VIEWER";

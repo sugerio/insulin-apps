@@ -325,7 +325,7 @@ describe("Upload documents", () => {
     await renderApp("/returns/2025/income", { seed: seedWithFacts });
     fireEvent.click(within(await screen.findByRole("region", { name: "Add to your return" })).getByRole("button", { name: "Add Interest or dividends" }));
     fireEvent.change(screen.getByLabelText("Upload the T5"), { target: { files: [new File(["%PDF-1.4 t5"], "t5.pdf", { type: "application/pdf" })] } });
-    expect(await screen.findByText(/^t5\.pdf: Files can't be read here yet\./, undefined, { timeout: 5000 })).toBeTruthy();
+    expect(await screen.findByText(/^t5\.pdf: Files can't be read by AI here yet/, undefined, { timeout: 5000 })).toBeTruthy();
   });
 
   it("flags at Confirm a slip that may be the same as one above it, without stopping it being confirmed", async () => {

@@ -326,12 +326,13 @@ export function sanitizeAppBaseConfig(baseConfig) {
  * gateway needs (the permissions, public paths, scheduled path, client settings page and level 1 of the navigation),
  * never the names of an app's secrets, its engine or its limit catalog (that goes to the gateway's D1,
  * writeLimitCatalogs). Cloudflare holds a variable to 5 KB, so what the gateway works out for itself is left out too:
- * the binding (APP_<NAME>, from the name) and every field that is null or an empty list (no public paths, tick, client
- * settings page, permissions or navigation).
+ * the binding (APP_<NAME>, from the name) and every field that is null, false or an empty list (no public paths, tick,
+ * client settings page, permissions or navigation, and `personal` for an app that isn't).
  */
 export function siteAppEntry({ secrets: _secrets, engine: _engine, engineApi: _engineApi, limits: _limits, binding: _binding, ...app }, extra = {}) {
   const entry = { ...app, navigation: gatewayNavigation(app.navigation ?? []), ...extra }
-  return Object.fromEntries(Object.entries(entry).filter(([, value]) => value !== null && value !== undefined && !(Array.isArray(value) && value.length === 0)))
+  // `personal` only when true: false is what the gateway assumes without it.
+  return Object.fromEntries(Object.entries(entry).filter(([, value]) => value !== null && value !== undefined && value !== false && !(Array.isArray(value) && value.length === 0)))
 }
 
 /**

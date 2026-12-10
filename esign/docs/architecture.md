@@ -191,9 +191,14 @@ finished envelope then waits, `FINALIZING`, until it is fixed.
 ## The signing lifecycle
 
 1. **Template.** The host uploads a PDF (`POST /api/templates`, multipart `file` and `roles`), or
-   opens the embedded editor to place fields on one (see "Embedded editor"). A template without
-   placed fields is signed on an appended signature page; one with placed fields is signed in those
-   fields.
+   opens the embedded editor to place fields on one (see "Embedded editor"). A host that keeps the
+   fields placed once may send them with the PDF instead (`fields`, as the editor saves them): they
+   are checked as an editor save that makes a template ready checks them, each must also be at
+   least 20 × 10 points and hold its text (any date in a Date signed box, a letter in a Title box,
+   12 points of height for a pre-filled value), and a PDF that can't be prepared for them is
+   refused, not kept. A template
+   without placed fields is signed on an appended signature page; one with placed fields is signed
+   in those fields.
 2. **Envelope.** `POST /api/envelopes` with an `Idempotency-Key` header names the template and one
    recipient per role (name, email, optional deadline, title, company, who named them), plus an
    optional document name and sender. It prepares the envelope in the same request: the template's
@@ -279,7 +284,7 @@ Pages that still share one indirect content list after that each get their own c
 stored byte for byte. A changed one is refused when it would be over
 5 MiB (`pdf_too_large`: saving writes compressed object streams out in full), from the size
 pdf-lib's writer computes before it builds the output, then saved, read back and checked
-with `validateFieldsPdf`. `POST /api/templates` passes `keepUnprepared`: a PDF refused only for
+with `validateFieldsPdf`. `POST /api/templates` without `fields` passes `keepUnprepared`: a PDF refused only for
 placed fields is kept as uploaded there (logged), since that template is signed on an added page. It is refused (`PdfUploadRefused`, `422` with the route's own `error`, a
 `reason` and maybe a `page`) when encrypted, unreadable, outside 1–100 pages, an XFA form, a form
 with `NeedAppearances` and a value, more than 10,000 annotations (counted where named: repeats and
@@ -299,7 +304,7 @@ as unsealed database values; the sealed source is the stored PDF.
 
 | Field | What is drawn |
 | --- | --- |
-| Signature | The typed text (Latin letters and single spaces, 1–64 characters) rendered on the server from a bundled Caveat bitmap atlas (`caveat-bitmap-v2`), 30 points high. It may extend to the right of its box but not off the page or over another field. Typed text is not the authenticated recipient name |
+| Signature | The typed text (Latin letters and single spaces, 1–64 characters) rendered on the server from a bundled Caveat bitmap atlas (`caveat-bitmap-v2`), 30 points high. It may extend to the right of its box but not off the page or over another field; saving a template refuses a field where it may extend (above). Typed text is not the authenticated recipient name |
 | Title | The title the signer gave on Review (printable ASCII, at most 128 characters), 18-point text that must fit its box |
 | Date signed | The server's UTC date when the signature is accepted, 18-point text that must fit its box |
 
@@ -359,7 +364,7 @@ tables:
 | --- | --- |
 | `templates` | The source PDF's object key, `roles_json` and `fields_json` (placed fields; `[]` for none; pre-filled ones, type `Prefill`, nobody's, with a name, label and maybe a default), the host's `name` and `metadata_json`, and `default_signers_json` (who usually signs as some roles, `default-signers.ts`; the one part of a template that can change, and never evidence) |
 | `envelopes` | Tenant, template, status, creation time, `request_sha256`, `details_json` |
-| `tasks` | One per recipient: role, name, email (immutable by trigger), routing order, status, `expires_at`, `details_json` |
+| `tasks` | One per recipient: role, name, email (changed only by a recipient change, which the trigger ties to its `RECIPIENT_CHANGED` audit event: migration 0008), routing order, status, `expires_at`, `details_json` |
 | `artifacts` | Each envelope's initial document (D0): object key and SHA-256; for an upload Esign changed, `uploaded_sha256` and `upload_changes_json` (Uploaded PDFs, above). With pre-filled fields, D0 is the template's PDF with their values drawn on it when the envelope was sent (`prefill.ts`: loaded and saved as a signature's output is, so the same values give the same bytes and a retry stores the same D0); the envelope's `fields_json` then keeps its signers' fields only, and `details_json` the values (`prefill`) |
 | `access_codes` | One-time page codes (hashed) with scope, tenant, subject, origin, expiry, `used_at`, and how a recipient code was issued (`entry_json`) |
 | `access_sessions` | Page sessions (hashed tokens) with the same fields and `otp_verified_at` |
@@ -439,7 +444,8 @@ only the current state.
 | Signing | Field images in the object store | One `INSERT INTO signatures ... SELECT ... WHERE` (below); then the task is marked `SIGNED` |
 | Rendering | The output PDF in the object store | `PENDING` → `DONE` naming that output; then the envelope moves on |
 | Sealing (both seals) | The seal object in the object store | A `seals` row only while `FINALIZING`, then `FINALIZING` → `COMPLETED` only with that seal |
-| Void, decline, expiry | — | The status change from `IN_PROGRESS`, with its single audit event in the same batch |
+| Void, decline, expiry | — | The status change from `IN_PROGRESS`, with its single audit event in the same batch; a decline only while the page's session is still live and verified |
+| Recipient change | — | The `RECIPIENT_CHANGED` event, written only while the task is as read (unsigned, `IN_PROGRESS`, the same recipient), then the task and the end of the earlier recipient's access (codes spent, sessions expired at 0, the emailed code and the invitation deleted, so no clock decides it), each only if that event was written |
 
 The signing insert requires the page session to be live at its origin and verified, the task's
 current email to be the one read, the envelope `IN_PROGRESS`, the task `ACTIVE` with the role, name
@@ -531,7 +537,9 @@ without that header, and strips every `x-suger-*` one.
 
 **Emailed code (OTP).** Six digits, valid for ten minutes, used once. Only an HMAC is stored, keyed
 by `OTP_KEY` over the task, the task's email and the code, so it verifies only while the task has
-the address it was sent to (a task's email cannot change, the trigger in `0001_triggers.sql`). Per task, across all its
+the address it was sent to. A task's email changes only through a recipient change (the trigger as migration 0008 narrows
+it), which also deletes the task's code; issuing a recipient code, reserving an invitation and recording it as sent all
+bind the email the request read, so no code or link that still works reaches a replaced recipient after the change. Per task, across all its
 sessions: at most three sends and five entries per 15-minute window, and 60 seconds between sends;
 a new page session does not reset the budget. Only the session the code was sent for can enter it,
 and only the session that entered the task's latest code can sign (`access_sessions.otp_verified_at`).
@@ -613,14 +621,15 @@ is enabled.
 | `GET /api/catalog` | The management routes the caller may use |
 | `GET /api/templates`, `GET /api/envelopes` | The templates and envelopes the caller sees, newest first (`limit`, `cursor` from a page's `next`, or `before`; `scope`, `tag`, `q`, `since`; envelopes also `status` and `view`), each with its owner, the caller's role and tags |
 | `POST /api/process-due` † | Sends the scheduled drafts whose time has come, expires envelopes past a deadline, finishes envelopes the signing request did not, and retries completion notices and invitations, for the caller's organization, at once (the platform's tick does it for every organization every five minutes) |
-| `POST /api/templates` | Multipart `file` (PDF, at most 5 MiB and 100 pages) and `roles` (JSON array, 1–20 unique names of `[A-Za-z0-9_-]`), optionally `name`, `metadata` and `defaultSigners`; returns `{id, roles, defaultSigners, ...}` |
+| `POST /api/templates` | Multipart `file` (PDF, at most 5 MiB and 100 pages) and `roles` (JSON array, 1–20 unique names of `[A-Za-z0-9_-]`), optionally `name`, `metadata`, `defaultSigners` and `fields` (JSON array of placed fields, as an editor save sends them: `{id, type, role, page, required, rect}`, and `name`, `label`, `default` for `Prefill`); returns `{id, roles, defaultSigners, ...}`, and `fields` as stored when given. With `fields` the PDF is prepared without `keepUnprepared` (`422 invalid_pdf` with a `reason`), and the fields are checked as an editor save of a ready template checks them (`editor-routes.ts` `checkPlacedFields`, `signingFieldsRefusal`), with its answers (`422 invalid_pdf_or_fields`, maybe with `reason` and `fields`; `422 invalid_signing_fields` with a `message`), and each at least 20 × 10 points and big enough for its text (field-render.ts `assertTextRoom`, prefill.ts `assertPrefillRoom`; `reason: "field_too_small"`) |
 | `POST /api/templates/:id`, `POST /api/templates/:id/delete` | Rename (editor); delete (admin): `archived_at`, which only takes it off the lists; everything by its id works as before |
 | `POST /api/templates/:id/default-signers` | Replaces the template's default signers; a recipient of a new envelope that leaves out its name or email gets its role's |
 | `GET /api/templates/:id` | Roles, the placed fields (type, role, page, normalized box) and whether they can be signed (`positionedFieldsSupported`) |
 | `POST /api/envelopes` | Creates and prepares an envelope (lifecycle step 2); `Idempotency-Key` required |
 | `GET /api/envelopes/:id` | Status and tasks (role, name, email, order, status, `expiresAt`, `openedAt`) |
 | `POST /api/envelopes/:id/void` | Optional `{reason}` (at most 500 characters); a repeat is a no-op; any status other than `IN_PROGRESS` answers `409 envelope_not_voidable` |
-| `GET /api/envelopes/:id/audit` | Events with type, time, recipient, IP, user agent and an allow-listed detail; never codes or message ids |
+| `POST /api/envelopes/:id/tasks/:taskId/recipient` | Changes who signs as the task's role before they sign (`recipient-change.ts`): `{name, email, title?, onBehalfOf?, namedBy?, reason?, by?, expectedEmail}`; one batch writes `RECIPIENT_CHANGED`, the new recipient, and ends the earlier one's codes, page sessions, emailed code and invitation; `409 task_already_signed`, `envelope_not_editable`, `recipient_changed` |
+| `GET /api/envelopes/:id/audit` | Events with type, time, recipient (the one the event was about, replayed across recipient changes: `src/app/lib/recipient-history.ts`), IP, user agent and an allow-listed detail; never codes or message ids |
 | `POST /api/envelopes/:id/tasks/:taskId/recipient-view` † | `{signedInEmail, origin?, allowedParentOrigin?, hostAuthentication?}`, `signedInEmail` the account signed in to the host, which must be the signer's; `allowedParentOrigin` the page that will frame the signing page, which the code is bound to (`422 invalid_parent_origin` unless https; http on a loopback host outside prod); returns `{code, url}` for the active task, `url` being `/sign?host=<allowedParentOrigin>#code=<code>` (`409 recipient_signs_by_email` for a signer Esign invites) |
 | `GET /api/envelopes/:id/delivery-pdf` | The signed PDF with its certificate, for a `COMPLETED` envelope |
 | `GET /api/envelopes/:id/certificate` | The completion certificate as JSON (shown on the envelope page), verified on every read |
@@ -682,14 +691,28 @@ The host names its parent origin, `allowedParentOrigin` (https, or http on `loca
 framed by any other origin ("Who may frame the pages" above); the iframe removes the code from its URL before the exchange and
 keeps its token in memory. It posts `esign.editor.ready`, and answers the parent's
 `esign.editor.save` (with a request id) with `esign.editor.saved` or `esign.editor.save-error`, only
-to the parent origin. A message is only a prompt: the host's backend reads the result with
+to the parent origin. Right after `esign.editor.ready` it posts `esign.editor.features` with `flags: true`; a host
+that has seen it may add `flags: true` to its request (`editor-save-protocol.ts`; an editor from before ignores a
+request with a key it doesn't know, which a page left open across a rollback could meet) and gets two more keys on
+a save-error: `shown: true` when the editor showed the message itself, and a host may leave it out (Esign's own pages
+ask, and do), else it shows it; and `refused: true` when nothing was saved and the editor is open again (its own checks
+before saving, or the server refused the fields), so the host can let its user fix them and save again instead of
+checking the session. A save whose result is unknown is never `refused`. A host that doesn't ask, as every host before
+these keys, gets `type`, `requestId` and `message` only, which is what its parser accepts. A message is only a prompt: the host's backend reads the result with
 `GET /api/template-editing-sessions/:id`. One session saves once; another version needs a new
 session.
 
 Saved fields use coordinates normalized to the displayed page's top-left. A file sent with a save
 is prepared as Uploaded PDFs says before its fields are checked. A save allows at most 20
-roles and 200 fields, refuses rotated pages and overlapping fields, and requires exactly one
-Signature field per role and no field types other than Signature, Date signed and Title.
+roles and 200 fields, refuses rotated pages and overlapping fields (`422 invalid_pdf_or_fields`, with
+`reason: "fields_overlap"` or `"field_off_page"` and `fields`, the ids of the two that overlap or of the one off its
+page, for the editor to name and select). It also refuses what signing could refuse a signature for
+(`field-render.ts` `assertSignatureRoom`, the same geometry as `assertSignatureGeometrySafe`): another signing field
+where a signature may be drawn, from its box's left edge to the page's right edge (or as far as the widest 64-letter
+signature reaches), 30 points high from its top (`"signature_runs_into_field"`, the Signature's id then the other's),
+and a Signature box under 30 points high (`"signature_too_short"`). Pre-filled fields are not checked: signing doesn't
+check them. Templates saved before are not checked again. It requires a required
+Signature field for every role and no field types other than Signature, Date signed and Title.
 
 A code is a bearer credential and can be redeemed outside a browser; CSP constrains browsers only.
 Never log codes or tokens or put them in query strings.

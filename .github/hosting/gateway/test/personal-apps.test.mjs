@@ -1,0 +1,178 @@
+// Personal apps (DESIGN.md §2.6): every signed-in person uses one on their own, whatever their organizations, as its
+// admin; the person is the tenant; no organization's people, roles, integrations, API clients or AI agents apply.
+import { after, before, test } from 'node:test'
+import assert from 'node:assert/strict'
+import { APPS, NAVIGATE, SECRET_KEY, startGateway, uniqueEmail } from './helpers/harness.mjs'
+import { authorizeUrl, pkce, registerClient } from './helpers/oauth.mjs'
+import { appToken } from '../../../scripts/deploy-apps.mjs'
+import { readConfig } from '../src/config.ts'
+
+const DIARY = { name: 'diary', title: 'Diary', summary: 'A personal app for these tests.', binding: 'APP_DIARY', personal: true }
+
+let h
+before(async () => { h = await startGateway({ apps: [...APPS, DIARY], stubBindings: ['APP_DIARY'] }) })
+after(async () => { await h?.close() })
+
+const echo = async (client, path = '/api/echo') => {
+  const response = await client.get(h.url('diary', path))
+  assert.equal(response.status, 200, response.text.slice(0, 300))
+  return JSON.parse(response.text).headers
+}
+
+test('anyone signed in uses a personal app as its admin, on their own, with or without an organization', async () => {
+  const loner = await h.user({ name: 'Ada Example' })
+  const headers = await echo(loner.client)
+  assert.equal(headers['x-suger-user-id'], loner.id)
+  assert.equal(headers['x-suger-organization-id'], loner.id, 'the person is the tenant')
+  assert.equal(headers['x-suger-app-id'], 'insulin-apps-diary')
+  assert.equal(headers['x-suger-app-role'], 'ADMIN')
+  assert.equal(headers['x-suger-access-via'], 'browser')
+  assert.equal(headers['x-suger-user-email'], encodeURIComponent(loner.email))
+  for (const name of ['x-suger-org-role', 'x-suger-member-lookup', 'x-suger-app-permissions']) assert.equal(headers[name], undefined, name)
+
+  // An organization's owner gets the same: the organization has no say in it.
+  const owner = await h.user()
+  const orgId = await h.org(owner.client, 'Personal Apps Org')
+  const own = await echo(owner.client)
+  assert.equal(own['x-suger-organization-id'], owner.id)
+  assert.equal(own['x-suger-org-role'], undefined)
+
+  // Someone with access to specific apps, none of them this one, uses it too.
+  const member = await h.user()
+  const invited = await owner.client.post(h.url('auth', `/orgs/${orgId}/invitations`), { email: member.email, role: 'APPS', 'app:ledger': 'VIEWER' })
+  assert.equal(invited.status, 303, invited.text.slice(0, 300))
+  const accepted = await member.client.post(`${await h.link(member.email, '/invitations/')}/accept`, {})
+  assert.ok([200, 303].includes(accepted.status))
+  assert.equal((await member.client.get(h.url('captable', '/api/echo'))).status, 403, 'no grant for Cap Table')
+  assert.equal((await echo(member.client))['x-suger-organization-id'], member.id)
+
+  // Signed out, a navigation goes to sign in and an API call gets 401.
+  const stranger = h.client()
+  const page = await stranger.raw(h.url('diary', '/'), { headers: NAVIGATE })
+  assert.equal(page.status, 302)
+  assert.match(page.location, /\/login\?return_to=/)
+  assert.equal((await stranger.get(h.url('diary', '/api/echo'))).status, 401)
+})
+
+test("a personal app's settings pages are nobody's, and no organization gives access to it", async () => {
+  const owner = await h.user()
+  const orgId = await h.org(owner.client, 'Settings Org')
+  for (const page of ['users', 'integrations', 'api', 'connect-ai']) {
+    const response = await owner.client.get(h.url('apex', `/apps/diary/settings/${page}?org=${orgId}`))
+    assert.equal(response.status, 404, page)
+    assert.match(response.text, /Diary is a personal app/, page)
+  }
+  const posted = await owner.client.post(h.url('apex', '/apps/diary/settings/users/invite'), { email: uniqueEmail(), role: 'EDITOR' })
+  assert.equal(posted.status, 404, 'nothing posted there changes anything')
+  assert.equal((await h.sql("SELECT COUNT(*) AS n FROM invitations WHERE org_id = ?1", orgId))[0].n, 0)
+
+  // The organization's people page offers no role in it, and a form naming it gives none.
+  const people = await owner.client.get(h.url('apex', `/settings/users?org=${orgId}`))
+  assert.equal(people.status, 200)
+  assert.ok(people.text.includes('name="app:captable"'))
+  assert.ok(!people.text.includes('name="app:diary"'))
+  const invitee = uniqueEmail()
+  const invited = await owner.client.post(h.url('apex', `/orgs/${orgId}/invitations`), { email: invitee, role: 'APPS', 'app:captable': 'VIEWER', 'app:diary': 'ADMIN' })
+  assert.equal(invited.status, 303, invited.text.slice(0, 300))
+  const grants = await h.sql('SELECT g.app FROM invitation_grants g JOIN invitations i ON i.id = g.invitation_id WHERE i.email = ?1', invitee)
+  assert.deepEqual(grants.map((row) => row.app), ['captable'])
+
+  // In the app, the account bar's data has no settings for it.
+  const me = JSON.parse((await owner.client.get(h.url('diary', '/__insulin/me'))).text)
+  assert.equal(me.settings, null)
+  assert.equal(me.links.integrations, null)
+  assert.equal(me.links.connectAi, null)
+})
+
+test('the home page lists personal apps apart, for someone in no organization too', async () => {
+  const loner = await h.user()
+  const home = await loner.client.get(h.url('apex', '/'))
+  assert.equal(home.status, 200)
+  assert.match(home.text, /Personal apps/)
+  assert.ok(home.text.includes(h.url('diary', '/')), 'with a link to open it')
+  assert.ok(!home.text.includes(h.url('captable', '/')), 'an organization app needs an organization')
+})
+
+test("AI agents can't connect to a personal app", async () => {
+  const person = await h.user()
+  const client = await registerClient(h)
+  const { challenge } = pkce()
+  const response = await person.client.get(authorizeUrl(h, { client, challenge, resource: h.url('diary', '/mcp') }))
+  assert.equal(response.status, 403)
+  assert.match(response.text, /AI agents can(&#x27;|')t connect to Diary yet/)
+})
+
+function relay({ app = 'diary', tenant, to = uniqueEmail('friend') } = {}) {
+  return h.client().request(h.url('apex', '/__insulin/mail'), {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${appToken(SECRET_KEY, app)}`, 'x-suger-organization-id': tenant, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ to, subject: 'Shared with you', text: 'Someone shared their diary with you.' }),
+  })
+}
+
+test("a personal app reaches no organization's stored credentials, even one stored for it before it was personal", async () => {
+  const owner = await h.user()
+  const orgId = await h.org(owner.client, 'Credentials Org')
+  const saved = await owner.client.post(h.url('apex', '/apps/captable/settings/integrations/credentials'), {
+    org_id: orgId, key: 'upstream', name: 'Upstream', base_url: 'https://api.example.test/v1', auth_scheme: 'bearer', secret: 'bearer-synthetic',
+  })
+  assert.ok([200, 303].includes(saved.status), saved.text.slice(0, 300))
+  // As an organization's credential for an app that has since become personal.
+  await h.sql("UPDATE integrations SET app = 'diary' WHERE org_id = ?1 AND key = 'upstream'", orgId)
+  let upstream = 0
+  h.outbound.on('https://api.example.test/', async () => { upstream += 1; return new Response('{}', { status: 200 }) })
+  for (const tenant of [orgId, owner.id]) {
+    const response = await h.client().get(h.url('apex', '/__insulin/integrations/upstream/proxy/_/items'), {
+      headers: { Authorization: `Bearer ${appToken(SECRET_KEY, 'diary')}`, 'x-suger-organization-id': tenant },
+    })
+    assert.equal(response.status, 404, response.text)
+  }
+  assert.equal(upstream, 0, 'nothing left the gateway')
+})
+
+test("a personal app's mail is sent for the person it serves, under a cap of its own", async () => {
+  const person = await h.user()
+  const to = uniqueEmail('friend')
+  const sent = await relay({ tenant: person.id, to })
+  assert.equal(sent.status, 202, sent.text)
+  assert.equal((await h.mails(to)).length, 1)
+  const [logged] = await h.sql("SELECT org_id, user_id FROM mail_log WHERE kind = 'app:diary' ORDER BY id DESC LIMIT 1")
+  assert.deepEqual({ ...logged }, { org_id: null, user_id: person.id })
+
+  // An organization's id isn't a person.
+  const owner = await h.user()
+  const orgId = await h.org(owner.client, 'Mail Org')
+  const refused = await relay({ tenant: orgId })
+  assert.equal(refused.status, 404)
+  assert.equal(JSON.parse(refused.text).error, 'unknown_person')
+  // And an organization app can't write for a person.
+  assert.equal(JSON.parse((await relay({ app: 'captable', tenant: person.id })).text).error, 'unknown_organization')
+
+  // Someone the operators suspended gets nothing sent.
+  await h.sql("UPDATE users SET status = 'suspended' WHERE id = ?1", person.id)
+  const suspended = await relay({ tenant: person.id })
+  assert.equal(suspended.status, 403)
+  assert.equal(JSON.parse(suspended.text).error, 'person_unavailable')
+})
+
+test('a personal app declares no custom roles or API clients, and says personal with a boolean', () => {
+  const binding = { prepare() {}, limit() {}, send() {}, fetch() {} }
+  const env = {
+    DB: binding, RL_AUTH: binding, RL_APP: binding, RL_PUBLIC: binding, EMAIL: binding, APP_DIARY: binding,
+    SITE_DOMAIN: 'example.test', TURNSTILE_SITE_KEY: 'k', TURNSTILE_SECRET_KEY: 's', EMAIL_FROM: 'no-reply@example.test',
+  }
+  const ok = readConfig({ ...env, SITE_APP_DIARY: { name: 'diary', title: 'Diary', personal: true } })
+  assert.equal(ok.ok, true)
+  assert.equal(ok.config.apps[0].personal, true)
+  assert.equal(readConfig({ ...env, SITE_APP_DIARY: { name: 'diary' } }).config.apps[0].personal, false)
+  const permission = { key: 'diary.read', label: 'Read', role: 'VIEWER' }
+  for (const [entry, problem] of [
+    [{ personal: 'yes' }, /personal \(expected true or false\)/],
+    [{ personal: true, permissions: [permission] }, /permissions \(a personal app has no custom roles\)/],
+    [{ personal: true, clientSettings: '/clients' }, /clientSettings \(a personal app has no API clients\)/],
+  ]) {
+    const result = readConfig({ ...env, SITE_APP_DIARY: { name: 'diary', ...entry } })
+    assert.equal(result.ok, false)
+    assert.match(result.problems.join('\n'), problem)
+  }
+})

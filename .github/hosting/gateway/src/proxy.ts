@@ -1,7 +1,7 @@
 // App hosts: forwards to the app Worker over its service binding with the Insulin console identity headers, the way
 // the console's entry worker does. Apps trust these headers, so whatever the browser sent under x-suger-* is dropped,
 // and the session cookie never reaches an app.
-import { appAccess } from './access.ts'
+import { appAccess, personalAccess } from './access.ts'
 import { apiCall } from './oauth/app-api.ts'
 import { hasBearer } from './oauth/tokens.ts'
 import { isPublicPath, type HostedApp } from './config.ts'
@@ -17,7 +17,7 @@ import { allowApp, allowPublic, allowPublicChange } from './ratelimit.ts'
 import { verifyNotice } from './auth/guard.ts'
 import { appUseProblem, noteAppUse } from './members/app-use.ts'
 import { signMemberLookup } from './members/lookup-token.ts'
-import { activeOrg, loadSession } from './auth/session.ts'
+import { activeOrg, loadSession, type Session } from './auth/session.ts'
 
 export const BAR_TAG = '<script src="/__insulin/bar.js" defer></script>'
 
@@ -62,6 +62,7 @@ export async function proxyToApp(ctx: Context, app: HostedApp): Promise<Response
     return navigation ? redirect(apexUrl(ctx, withReturnTo('/login', ctx.url.href)), 302) : jsonResponse({ error: 'unauthorized' }, 401)
   }
   if (!session.user.verified) return navigation ? verifyNotice(ctx, session) : jsonResponse({ error: 'unauthorized' }, 401)
+  if (app.personal) return proxyPersonal(ctx, app, session, navigation)
   const org = await activeOrg(ctx, session)
   if (!org) {
     return navigation ? redirect(apexUrl(ctx, withReturnTo('/orgs/new', ctx.url.href)), 302) : jsonResponse({ error: 'no_organization' }, 403)
@@ -80,6 +81,26 @@ export async function proxyToApp(ctx: Context, app: HostedApp): Promise<Response
   let upstream: Response
   try {
     upstream = await app.service.fetch(forwardRequest(ctx.request, identityHeaders(session.user, org.id, app, access, 'browser', { memberLookup })))
+  } catch (error) {
+    logError('app_unreachable', error, { app: app.name })
+    return navigation ? appUnavailablePage(ctx, 502) : jsonResponse({ error: 'bad_gateway' }, 502)
+  }
+  return appResponse(ctx, app, upstream)
+}
+
+/**
+ * A personal app (DESIGN.md §2.6): every signed-in person with a confirmed address, whatever their organizations, is
+ * its admin, on their own. The tenant is the person: `x-suger-organization-id` carries their own id (so an app scoping
+ * by organization keeps each person's records apart), and no organization role or member lookup is sent, since no
+ * organization has a say in it.
+ */
+async function proxyPersonal(ctx: Context, app: HostedApp, session: Session, navigation: boolean): Promise<Response> {
+  if (!(await allowApp(ctx, session.user.id))) {
+    return navigation ? rateLimitedPage(ctx) : jsonResponse({ error: 'rate_limited' }, 429, { 'Retry-After': '60' })
+  }
+  let upstream: Response
+  try {
+    upstream = await app.service!.fetch(forwardRequest(ctx.request, identityHeaders(session.user, session.user.id, app, personalAccess(app), 'browser')))
   } catch (error) {
     logError('app_unreachable', error, { app: app.name })
     return navigation ? appUnavailablePage(ctx, 502) : jsonResponse({ error: 'bad_gateway' }, 502)

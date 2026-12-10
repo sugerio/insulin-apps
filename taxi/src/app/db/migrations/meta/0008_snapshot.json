@@ -1,9 +1,49 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "d5c3b157-19f9-4dd2-a9a0-89528ae2e432",
-  "prevId": "d3473e33-891d-4de6-b33b-aa4e2bb27b25",
+  "id": "0a47e78b-c251-4eac-850e-5c1b0919d453",
+  "prevId": "61082d63-ed5c-4311-900a-4f7d29358e00",
   "tables": {
+    "ai_reads": {
+      "name": "ai_reads",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "read_at": {
+          "name": "read_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "ai_reads_org_at": {
+          "name": "ai_reads_org_at",
+          "columns": [
+            "org_id",
+            "read_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "answers": {
       "name": "answers",
       "columns": {
@@ -730,6 +770,122 @@
         }
       }
     },
+    "profile_shares": {
+      "name": "profile_shares",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "profile_id": {
+          "name": "profile_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "invited_by": {
+          "name": "invited_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "profile_shares_profile_email": {
+          "name": "profile_shares_profile_email",
+          "columns": [
+            "profile_id",
+            "email"
+          ],
+          "isUnique": true
+        },
+        "profile_shares_email": {
+          "name": "profile_shares_email",
+          "columns": [
+            "email"
+          ],
+          "isUnique": false
+        },
+        "profile_shares_org": {
+          "name": "profile_shares_org",
+          "columns": [
+            "org_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "profile_shares_profile_id_households_id_fk": {
+          "name": "profile_shares_profile_id_households_id_fk",
+          "tableFrom": "profile_shares",
+          "tableTo": "households",
+          "columnsFrom": [
+            "profile_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "profile_shares_role": {
+          "name": "profile_shares_role",
+          "value": "role IN ('ADMIN', 'EDITOR', 'VIEWER')"
+        },
+        "profile_shares_not_owner": {
+          "name": "profile_shares_not_owner",
+          "value": "email <> org_id"
+        },
+        "profile_shares_email_length": {
+          "name": "profile_shares_email_length",
+          "value": "length(email) BETWEEN 3 AND 254"
+        }
+      }
+    },
     "households": {
       "name": "households",
       "columns": {
@@ -752,6 +908,13 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
+          "autoincrement": false
+        },
+        "owner_name": {
+          "name": "owner_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
           "autoincrement": false
         }
       },
@@ -802,6 +965,13 @@
         },
         "province": {
           "name": "province",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "state": {
+          "name": "state",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

@@ -4,6 +4,7 @@
  * (seal/managed.ts); later ones, such as the copies sent, are recorded after it.
  */
 import { RECIPIENT_SESSION_FROM } from './access.ts';
+import { RECIPIENT_CHANGED } from '../../lib/recipient-history.ts';
 
 export const AUDIT = {
   /** A signing link was issued for a recipient (by the host's backend). */
@@ -31,6 +32,11 @@ export const AUDIT = {
   expired: 'EXPIRED',
   /** The signer whose turn it was declined to sign, with a reason. */
   declined: 'DECLINED',
+  /**
+   * A task's recipient was replaced before they signed (recipient-change.ts): detail `{role, from: {name, email}, to:
+   * {name, email}, by, reason?}`. The event belongs to the replaced recipient; the task's later events to the new one.
+   */
+  recipientChanged: RECIPIENT_CHANGED,
 } as const;
 
 export type AuditEvent = {

@@ -14,6 +14,7 @@ export const evidence: DocTopic = {
       title: 'The audit trail',
       body: [
         p('Every envelope has an audit trail: what happened, when, to which signer, and from which IP address and browser. It records when a signing link was issued and the page opened, when a code was sent and verified, which pages the signer viewed, when they signed or declined, when the envelope was voided, expired or completed, and when signed copies were sent and downloaded.'),
+        p('When the sender changes who signs for a role before that person signs, the audit trail records who was replaced, by whom, who asked and why. What the earlier signer did stays under their name, and the certificate of completion lists the change. Their links and codes stop working at once.'),
         p('Nothing in the audit trail can be changed or deleted, and it is the same for every role. Open an envelope to see it.'),
       ],
     },

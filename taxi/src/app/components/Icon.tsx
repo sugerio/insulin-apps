@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Calendar, FileText, Folder, House, List, Receipt, Users } from "lucide-react";
+import { Calendar, FileText, Folder, House, List, Receipt, Send, Users } from "lucide-react";
 import { cn } from "@/lib/utils.ts";
 import type { NavIconName } from "../lib/navigation.ts";
 
@@ -9,6 +9,7 @@ import type { NavIconName } from "../lib/navigation.ts";
 const NAV_ICON: Record<NavIconName, LucideIcon> = {
   "file-text": FileText,
   users: Users,
+  send: Send,
   calendar: Calendar,
   folder: Folder,
   list: List,

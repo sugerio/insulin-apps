@@ -30,7 +30,13 @@
 .esign-role-list legend { font-size: .75rem; font-weight: 600; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 10px; }
 .esign-role-option { display: flex; align-items: center; gap: 9px; border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; margin-bottom: 8px; cursor: pointer; font-size: .875rem; }
 .esign-role-option:has(input:checked) { border-color: var(--ring); background: var(--accent); }
-.esign-field-tool { width: 100%; justify-content: flex-start; cursor: grab; margin-bottom: 8px; }
+.esign-field-tool { width: 100%; justify-content: flex-start; cursor: pointer; margin-bottom: 8px; }
+.esign-placing-hint { margin: 0 0 8px; font-size: .875rem; color: var(--muted-foreground); }
+/* Click to place: while a tool is held, the pages take a click anywhere, the fields on them included. */
+.esign-document-surface [data-placing], .esign-document-surface [data-placing] * { cursor: crosshair; }
+.esign-place-preview { position: absolute; box-sizing: border-box; overflow: hidden; padding: 0 24px 0 2px; color: oklch(0.205 0 0); font-size: .75rem; white-space: nowrap; border: 2px solid oklch(0.145 0 0); border-radius: 2px; opacity: .8; pointer-events: none; background: oklch(0.93 0.04 250); }
+.esign-place-preview[data-first-role] { background: oklch(0.95 0.05 150); }
+.esign-place-preview[data-prefill] { background: oklch(0.97 0.06 95); border-style: dashed; }
 /* A placed field on the page: the role's colour, the box it starts in; the colours stay light in dark mode, since
    they sit on the white PDF page. */
 .esign-placed-field { position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; min-height: 0; box-sizing: border-box; padding: 0 24px 0 2px; overflow: hidden; color: oklch(0.205 0 0); font-size: .75rem; text-align: left; border: 1px solid oklch(0.45 0 0); border-radius: 2px; cursor: grab; }
@@ -148,7 +154,9 @@
 /* The actions of each step, at the bottom: secondary on the left, Cancel/Back and the main action on the right. */
 .esign-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0 16px; border-top: 1px solid var(--border); }
 .esign-actions-start, .esign-actions-end { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.esign-actions-end { flex: none; }
+.esign-actions-end { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; }
+/* Beside Sign document while required fields are left: how many and on which pages, then Next required field. */
+.esign-sign-reason { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; font-size: .8125rem; color: var(--muted-foreground); }
 .esign-status { font-size: .8125rem; color: var(--muted-foreground); }
 .esign-finished { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--muted-foreground); }
 /* Decline, the disclosure and the help open over the page. */

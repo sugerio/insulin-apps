@@ -25,8 +25,8 @@ import { loadWorkspace, stepStatuses } from "./workspace.ts";
 import type { Caller } from "./identity.ts";
 
 // The people (the profile) and their tax years in D1. People are the profile's, the same every year; a year names who is in it
-// (`tax_year_people`). Every statement names the caller's organization (`org_id`), so another
-// organization's ids are simply not found. Each change is one batch, which D1 runs as one transaction, with its audit
+// (`tax_year_people`). Every statement names the open profile's owner (`org_id`, identity.ts), so another
+// person's ids are simply not found. Each change is one batch, which D1 runs as one transaction, with its audit
 // event in the same batch.
 
 type Db = D1Database;
@@ -63,24 +63,32 @@ export function audit(db: Db, caller: Caller, action: string, subjectId: string 
       `INSERT INTO audit_events (id, org_id, at, actor_id, actor_name, access_via, action, subject_id)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .bind(crypto.randomUUID(), caller.orgId, now, caller.userId, caller.name, caller.accessVia, action, subjectId);
+    .bind(crypto.randomUUID(), caller.owner, now, caller.userId, caller.name, caller.accessVia, action, subjectId);
 }
 
-/** The organization's profile id, made on first use (one per organization: a unique index decides a race). */
-async function ensureProfile(db: Db, orgId: string, now: number): Promise<string> {
+/**
+ * The open profile's id, made on first use (one per owner: a unique index decides a race). The owner's name is kept
+ * from their own changes, so the people they share it with see whose it is.
+ */
+export async function ensureProfile(db: Db, caller: Caller, now: number): Promise<string> {
+  const ownerName = caller.owner === caller.email ? caller.name : null;
   await db
-    .prepare("INSERT INTO households (id, org_id, created_at) VALUES (?, ?, ?) ON CONFLICT(org_id) DO NOTHING")
-    .bind(crypto.randomUUID(), orgId, now)
+    .prepare(
+      `INSERT INTO households (id, org_id, created_at, owner_name) VALUES (?1, ?2, ?3, ?4)
+       ON CONFLICT(org_id) DO UPDATE SET owner_name = excluded.owner_name
+       WHERE excluded.owner_name IS NOT NULL AND households.owner_name IS NOT excluded.owner_name`,
+    )
+    .bind(crypto.randomUUID(), caller.owner, now, ownerName)
     .run();
-  const row = await db.prepare("SELECT id FROM households WHERE org_id = ?").bind(orgId).first<{ id: string }>();
+  const row = await db.prepare("SELECT id FROM households WHERE org_id = ?").bind(caller.owner).first<{ id: string }>();
   if (!row) throw new Error("The profile was not created");
   return row.id;
 }
 
-export async function listPeople(db: Db, orgId: string): Promise<Person[]> {
+export async function listPeople(db: Db, owner: string): Promise<Person[]> {
   const { results } = await db
     .prepare("SELECT id, name, relationship, birth_date FROM people WHERE org_id = ? ORDER BY created_at, id")
-    .bind(orgId)
+    .bind(owner)
     .all<PersonRow>();
   return results
     .map(toPerson)
@@ -168,23 +176,23 @@ export function assess(
 // ---------------------------------------------------------------------------
 // Reads
 
-export async function yearRow(db: Db, orgId: string, year: number): Promise<YearRow | null> {
+export async function yearRow(db: Db, owner: string, year: number): Promise<YearRow | null> {
   return db
     .prepare(
       `SELECT id, year, country, marital_status, filing_status, revision, updated_at
        FROM tax_years WHERE org_id = ? AND year = ?`,
     )
-    .bind(orgId, year)
+    .bind(owner, year)
     .first<YearRow>();
 }
 
-async function viewOf(db: Db, orgId: string, row: YearRow): Promise<TaxYear> {
+async function viewOf(db: Db, owner: string, row: YearRow): Promise<TaxYear> {
   const [people, memberRows, returns] = await Promise.all([
-    listPeople(db, orgId),
-    db.prepare("SELECT person_id FROM tax_year_people WHERE org_id = ? AND tax_year_id = ?").bind(orgId, row.id).all<{ person_id: string }>(),
+    listPeople(db, owner),
+    db.prepare("SELECT person_id FROM tax_year_people WHERE org_id = ? AND tax_year_id = ?").bind(owner, row.id).all<{ person_id: string }>(),
     db
       .prepare("SELECT person_id, province, state, resident_all_year FROM returns WHERE org_id = ? AND tax_year_id = ?")
-      .bind(orgId, row.id)
+      .bind(owner, row.id)
       .all<ReturnRow>(),
   ]);
   const memberIds = new Set(memberRows.results.map((entry) => entry.person_id));
@@ -202,7 +210,7 @@ async function viewOf(db: Db, orgId: string, row: YearRow): Promise<TaxYear> {
     });
   const issues = assess(row.country, people, memberIds, row.marital_status, adults, row.filing_status);
   const members = people.filter((person) => memberIds.has(person.id)).map((person) => person.id);
-  const workspace = await loadWorkspace(db, orgId, row.id);
+  const workspace = await loadWorkspace(db, owner, row.id);
   return {
     year: row.year,
     country: row.country,
@@ -223,24 +231,24 @@ async function viewOf(db: Db, orgId: string, row: YearRow): Promise<TaxYear> {
   };
 }
 
-export async function getYear(db: Db, orgId: string, year: number): Promise<TaxYear> {
-  const row = await yearRow(db, orgId, year);
+export async function getYear(db: Db, owner: string, year: number): Promise<TaxYear> {
+  const row = await yearRow(db, owner, year);
   if (!row) throw notFound(`The ${year} tax year hasn't been started`);
-  return viewOf(db, orgId, row);
+  return viewOf(db, owner, row);
 }
 
-export async function listYears(db: Db, orgId: string, supported: YearList["supported"]): Promise<YearList> {
+export async function listYears(db: Db, owner: string, supported: YearList["supported"]): Promise<YearList> {
   const { results } = await db
     .prepare(
       `SELECT id, year, country, marital_status, filing_status, revision, updated_at
        FROM tax_years WHERE org_id = ? ORDER BY year DESC`,
     )
-    .bind(orgId)
+    .bind(owner)
     .all<YearRow>();
-  const years = await Promise.all(results.map((row) => viewOf(db, orgId, row)));
+  const years = await Promise.all(results.map((row) => viewOf(db, owner, row)));
   return {
     supported,
-    people: await listPeople(db, orgId),
+    people: await listPeople(db, owner),
     years: years.map((view) => ({
       year: view.year,
       country: view.country,
@@ -271,13 +279,13 @@ function checkMembers(people: Person[], ids: string[]): void {
   }
 }
 
-const insertMember = (db: Db, orgId: string, taxYearId: string, personId: string, now: number) =>
+const insertMember = (db: Db, owner: string, taxYearId: string, personId: string, now: number) =>
   db
     .prepare(
       `INSERT INTO tax_year_people (tax_year_id, person_id, org_id, created_at) VALUES (?, ?, ?, ?)
        ON CONFLICT(tax_year_id, person_id) DO NOTHING`,
     )
-    .bind(taxYearId, personId, orgId, now);
+    .bind(taxYearId, personId, owner, now);
 
 /**
  * Starts a tax year with the people in it. One that exists is returned as it is, whoever was asked for (the unique
@@ -291,14 +299,14 @@ export async function startYear(
   memberIds: string[],
   now: number,
 ): Promise<{ view: TaxYear; created: boolean }> {
-  const existing = await yearRow(db, caller.orgId, year);
+  const existing = await yearRow(db, caller.owner, year);
   if (existing) {
     // A year is of one country: the profile can't hold Canada's and the United States' return for the same year.
     if (existing.country !== country) throw conflict(`The ${year} tax year was started for ${COUNTRY_NAMES[existing.country]}.`);
-    return { view: await viewOf(db, caller.orgId, existing), created: false };
+    return { view: await viewOf(db, caller.owner, existing), created: false };
   }
-  checkMembers(await listPeople(db, caller.orgId), memberIds);
-  const profileId = await ensureProfile(db, caller.orgId, now);
+  checkMembers(await listPeople(db, caller.owner), memberIds);
+  const profileId = await ensureProfile(db, caller, now);
   const id = crypto.randomUUID();
   const [inserted] = await db.batch([
     db
@@ -306,7 +314,7 @@ export async function startYear(
         `INSERT INTO tax_years (id, org_id, household_id, year, country, revision, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, 1, ?, ?) ON CONFLICT(household_id, year) DO NOTHING`,
       )
-      .bind(id, caller.orgId, profileId, year, country, now, now),
+      .bind(id, caller.owner, profileId, year, country, now, now),
     // Only into the year this batch made: when another start won the race, `id` names no row and nothing is added.
     ...memberIds.map((personId) =>
       db
@@ -314,15 +322,15 @@ export async function startYear(
           `INSERT INTO tax_year_people (tax_year_id, person_id, org_id, created_at)
            SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM tax_years WHERE id = ?)`,
         )
-        .bind(id, personId, caller.orgId, now, id),
+        .bind(id, personId, caller.owner, now, id),
     ),
     audit(db, caller, "tax_year.started", id, now),
   ]);
-  const row = await yearRow(db, caller.orgId, year);
+  const row = await yearRow(db, caller.owner, year);
   if (!row) throw new Error("The tax year was not created");
   // Another start won the race, for another country.
   if (row.country !== country) throw conflict(`The ${year} tax year was started for ${COUNTRY_NAMES[row.country]}.`);
-  return { view: await viewOf(db, caller.orgId, row), created: (inserted?.meta.changes ?? 0) > 0 };
+  return { view: await viewOf(db, caller.owner, row), created: (inserted?.meta.changes ?? 0) > 0 };
 }
 
 /**
@@ -330,13 +338,13 @@ export async function startYear(
  * which `CHECK (revision >= 1)` refuses: the whole batch then rolls back and the caller gets a 409 to reload. It goes
  * first in every batch that changes a year.
  */
-export function bumpRevision(db: Db, orgId: string, taxYearId: string, revision: number, now: number, set = "", values: unknown[] = []) {
+export function bumpRevision(db: Db, owner: string, taxYearId: string, revision: number, now: number, set = "", values: unknown[] = []) {
   return db
     .prepare(
       `UPDATE tax_years SET ${set}updated_at = ?, revision = CASE WHEN revision = ? THEN revision + 1 ELSE -1 END
        WHERE id = ? AND org_id = ?`,
     )
-    .bind(...values, now, revision, taxYearId, orgId);
+    .bind(...values, now, revision, taxYearId, owner);
 }
 
 export async function runGuarded(db: Db, statements: D1PreparedStatement[]): Promise<void> {
@@ -352,9 +360,9 @@ export async function runGuarded(db: Db, statements: D1PreparedStatement[]): Pro
 
 /** Changes who is in a year. Someone taken out loses their facts, answers, slips and hint decisions for that year. */
 export async function setYearPeople(db: Db, caller: Caller, year: number, input: SetYearPeople, now: number): Promise<TaxYear> {
-  const row = await yearRow(db, caller.orgId, year);
+  const row = await yearRow(db, caller.owner, year);
   if (!row) throw notFound(`The ${year} tax year hasn't been started`);
-  const people = await listPeople(db, caller.orgId);
+  const people = await listPeople(db, caller.owner);
   checkMembers(people, input.people);
   const keep = JSON.stringify(input.people);
   // A joint return needs the spouse in the year: without them, the couple files separately (the only status left).
@@ -365,35 +373,35 @@ export async function setYearPeople(db: Db, caller: Caller, year: number, input:
   const stillUsed = `EXISTS (SELECT 1 FROM slips WHERE slips.document_id = documents.id)`;
   await runGuarded(db, [
     spouseLeaves && row.filing_status === "joint"
-      ? bumpRevision(db, caller.orgId, row.id, input.revision, now, "filing_status = ?, ", ["separate"])
-      : bumpRevision(db, caller.orgId, row.id, input.revision, now),
+      ? bumpRevision(db, caller.owner, row.id, input.revision, now, "filing_status = ?, ", ["separate"])
+      : bumpRevision(db, caller.owner, row.id, input.revision, now),
     db
       .prepare("DELETE FROM tax_year_people WHERE org_id = ? AND tax_year_id = ? AND person_id NOT IN (SELECT value FROM json_each(?))")
-      .bind(caller.orgId, row.id, keep),
+      .bind(caller.owner, row.id, keep),
     // Someone taken out of the year takes their facts, answers, slips and hint decisions for that year with them.
     ...["returns", "answers", "slips", "hint_decisions"].map((table) =>
       db
         .prepare(`DELETE FROM ${table} WHERE org_id = ? AND tax_year_id = ? AND person_id NOT IN (SELECT value FROM json_each(?))`)
-        .bind(caller.orgId, row.id, keep),
+        .bind(caller.owner, row.id, keep),
     ),
     // ...and the files uploaded in their return, once their slips are gone; one still holding someone else's slip goes
     // to the person preparing's return (no person), as when someone is removed from the profile.
     db
       .prepare(`DELETE FROM document_chunks WHERE org_id = ? AND document_id IN (SELECT id FROM documents WHERE ${leftFiles} AND NOT ${stillUsed})`)
-      .bind(caller.orgId, caller.orgId, row.id, keep),
-    db.prepare(`DELETE FROM documents WHERE ${leftFiles} AND NOT ${stillUsed}`).bind(caller.orgId, row.id, keep),
-    db.prepare(`UPDATE documents SET person_id = NULL WHERE ${leftFiles}`).bind(caller.orgId, row.id, keep),
-    ...input.people.map((personId) => insertMember(db, caller.orgId, row.id, personId, now)),
+      .bind(caller.owner, caller.owner, row.id, keep),
+    db.prepare(`DELETE FROM documents WHERE ${leftFiles} AND NOT ${stillUsed}`).bind(caller.owner, row.id, keep),
+    db.prepare(`UPDATE documents SET person_id = NULL WHERE ${leftFiles}`).bind(caller.owner, row.id, keep),
+    ...input.people.map((personId) => insertMember(db, caller.owner, row.id, personId, now)),
     audit(db, caller, "tax_year.people_changed", row.id, now),
   ]);
-  return getYear(db, caller.orgId, year);
+  return getYear(db, caller.owner, year);
 }
 
 /** Saves a year's facts (marital status, each adult's province and residency) under the year's revision. */
 export async function savePersonalInfo(db: Db, caller: Caller, year: number, input: SavePersonalInfo, now: number): Promise<TaxYear> {
-  const row = await yearRow(db, caller.orgId, year);
+  const row = await yearRow(db, caller.owner, year);
   if (!row) throw notFound(`The ${year} tax year hasn't been started`);
-  const view = await viewOf(db, caller.orgId, row);
+  const view = await viewOf(db, caller.owner, row);
   const adults = new Set(view.adults.map((adult) => adult.personId));
   const seen = new Set<string>();
   for (const [index, adult] of input.adults.entries()) {
@@ -428,7 +436,7 @@ export async function savePersonalInfo(db: Db, caller: Caller, year: number, inp
     ]);
   }
   await runGuarded(db, [
-    bumpRevision(db, caller.orgId, row.id, input.revision, now, "marital_status = ?, filing_status = ?, ", [input.maritalStatus, filingStatus]),
+    bumpRevision(db, caller.owner, row.id, input.revision, now, "marital_status = ?, filing_status = ?, ", [input.maritalStatus, filingStatus]),
     ...input.adults.map((adult) =>
       db
         .prepare(
@@ -440,7 +448,7 @@ export async function savePersonalInfo(db: Db, caller: Caller, year: number, inp
         )
         .bind(
           crypto.randomUUID(),
-          caller.orgId,
+          caller.owner,
           row.id,
           adult.personId,
           view.country === "ca" ? adult.province : null,
@@ -452,7 +460,7 @@ export async function savePersonalInfo(db: Db, caller: Caller, year: number, inp
     ),
     audit(db, caller, "personal_info.saved", row.id, now),
   ]);
-  return getYear(db, caller.orgId, year);
+  return getYear(db, caller.owner, year);
 }
 
 function personConflict(error: unknown): never {
@@ -463,7 +471,7 @@ function personConflict(error: unknown): never {
 }
 
 export async function addPerson(db: Db, caller: Caller, input: CreatePerson, now: number): Promise<Person> {
-  const profileId = await ensureProfile(db, caller.orgId, now);
+  const profileId = await ensureProfile(db, caller, now);
   const id = crypto.randomUUID();
   try {
     await db.batch([
@@ -472,7 +480,7 @@ export async function addPerson(db: Db, caller: Caller, input: CreatePerson, now
           `INSERT INTO people (id, org_id, household_id, name, relationship, birth_date, created_at, updated_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         )
-        .bind(id, caller.orgId, profileId, input.name, input.relationship, input.birthDate, now, now),
+        .bind(id, caller.owner, profileId, input.name, input.relationship, input.birthDate, now, now),
       audit(db, caller, "person.added", id, now),
     ]);
   } catch (error) {
@@ -481,10 +489,10 @@ export async function addPerson(db: Db, caller: Caller, input: CreatePerson, now
   return { id, ...input };
 }
 
-async function personRow(db: Db, orgId: string, id: string): Promise<PersonRow> {
+async function personRow(db: Db, owner: string, id: string): Promise<PersonRow> {
   const row = await db
     .prepare("SELECT id, name, relationship, birth_date FROM people WHERE org_id = ? AND id = ?")
-    .bind(orgId, id)
+    .bind(owner, id)
     .first<PersonRow>();
   if (!row) throw notFound("Person not found");
   return row;
@@ -495,17 +503,17 @@ async function personRow(db: Db, orgId: string, id: string): Promise<PersonRow> 
  * their facts out, so a save started from the year as read before is refused (409) rather than lost or failing.
  * Unguarded: the change is the profile's, not one year's someone opened.
  */
-function bumpYearsOf(db: Db, orgId: string, personId: string, now: number): D1PreparedStatement {
+function bumpYearsOf(db: Db, owner: string, personId: string, now: number): D1PreparedStatement {
   return db
     .prepare(
       `UPDATE tax_years SET revision = revision + 1, updated_at = ?
        WHERE org_id = ? AND id IN (SELECT tax_year_id FROM tax_year_people WHERE person_id = ? AND org_id = ?)`,
     )
-    .bind(now, orgId, personId, orgId);
+    .bind(now, owner, personId, owner);
 }
 
 export async function updatePerson(db: Db, caller: Caller, id: string, input: UpdatePerson, now: number): Promise<Person> {
-  const current = await personRow(db, caller.orgId, id);
+  const current = await personRow(db, caller.owner, id);
   // The person preparing stays themselves: who "you" are is the one fact the profile is built around.
   if (input.relationship !== undefined && (current.relationship === "self") !== (input.relationship === "self")) {
     throw conflict("You can't change who \"you\" are. Add or remove people instead.");
@@ -516,31 +524,31 @@ export async function updatePerson(db: Db, caller: Caller, id: string, input: Up
   const noReturn = input.relationship !== undefined && !isAdult(input.relationship);
   try {
     await db.batch([
-      ...(input.relationship !== undefined ? [bumpYearsOf(db, caller.orgId, id, now)] : []),
+      ...(input.relationship !== undefined ? [bumpYearsOf(db, caller.owner, id, now)] : []),
       db
         .prepare(`UPDATE people SET ${fields.map(([column]) => `${column} = ?, `).join("")}updated_at = ? WHERE id = ? AND org_id = ?`)
-        .bind(...fields.map(([, value]) => value), now, id, caller.orgId),
-      ...(noReturn ? [db.prepare("DELETE FROM returns WHERE person_id = ? AND org_id = ?").bind(id, caller.orgId)] : []),
+        .bind(...fields.map(([, value]) => value), now, id, caller.owner),
+      ...(noReturn ? [db.prepare("DELETE FROM returns WHERE person_id = ? AND org_id = ?").bind(id, caller.owner)] : []),
       audit(db, caller, "person.changed", id, now),
     ]);
   } catch (error) {
     personConflict(error);
   }
-  return toPerson(await personRow(db, caller.orgId, id));
+  return toPerson(await personRow(db, caller.owner, id));
 }
 
 export async function removePerson(db: Db, caller: Caller, id: string, now: number): Promise<void> {
-  const current = await personRow(db, caller.orgId, id);
+  const current = await personRow(db, caller.owner, id);
   if (current.relationship === "self") throw conflict("You can't remove yourself from the profile.");
   await db.batch([
-    bumpYearsOf(db, caller.orgId, id, now),
-    db.prepare("DELETE FROM returns WHERE person_id = ? AND org_id = ?").bind(id, caller.orgId),
-    db.prepare("DELETE FROM answers WHERE person_id = ? AND org_id = ?").bind(id, caller.orgId),
-    db.prepare("DELETE FROM slips WHERE person_id = ? AND org_id = ?").bind(id, caller.orgId),
-    db.prepare("DELETE FROM hint_decisions WHERE person_id = ? AND org_id = ?").bind(id, caller.orgId),
-    db.prepare("UPDATE documents SET person_id = NULL WHERE person_id = ? AND org_id = ?").bind(id, caller.orgId),
-    db.prepare("DELETE FROM tax_year_people WHERE person_id = ? AND org_id = ?").bind(id, caller.orgId),
-    db.prepare("DELETE FROM people WHERE id = ? AND org_id = ?").bind(id, caller.orgId),
+    bumpYearsOf(db, caller.owner, id, now),
+    db.prepare("DELETE FROM returns WHERE person_id = ? AND org_id = ?").bind(id, caller.owner),
+    db.prepare("DELETE FROM answers WHERE person_id = ? AND org_id = ?").bind(id, caller.owner),
+    db.prepare("DELETE FROM slips WHERE person_id = ? AND org_id = ?").bind(id, caller.owner),
+    db.prepare("DELETE FROM hint_decisions WHERE person_id = ? AND org_id = ?").bind(id, caller.owner),
+    db.prepare("UPDATE documents SET person_id = NULL WHERE person_id = ? AND org_id = ?").bind(id, caller.owner),
+    db.prepare("DELETE FROM tax_year_people WHERE person_id = ? AND org_id = ?").bind(id, caller.owner),
+    db.prepare("DELETE FROM people WHERE id = ? AND org_id = ?").bind(id, caller.owner),
     audit(db, caller, "person.removed", id, now),
   ]);
 }

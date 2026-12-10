@@ -348,6 +348,21 @@ test('a draft sent without tags keeps the sender\'s tags on it', async () => {
   } finally { await h.mf.dispose(); }
 });
 
+test('a draft saved again with tags keeps the sender\'s tags on its template, as sending it does', async () => {
+  const h = await setup();
+  try {
+    const id = await h.template(h.ana, { tags: ['NDA'] });
+    const recipients = [{ role: 'partner', name: 'Pat Partner', email: 'pat@partner.example' }];
+    const created = await h.post('/api/envelopes', h.ana, { draft: true, templateId: id, recipients, tags: ['Q3'] }, { 'idempotency-key': crypto.randomUUID() });
+    const draft = (await created.json() as { id: string }).id;
+    assert.deepEqual((await h.envelopes(h.ana, '?status=DRAFT')).find(e => e.id === draft)?.tags, ['NDA', 'Q3']);
+    // The form's tags replace what was typed before, never the template's.
+    assert.equal((await h.post(`/api/envelopes/${draft}`, h.ana, { draft: true, templateId: id, recipients, tags: ['Q4'] })).status, 200);
+    assert.deepEqual((await h.envelopes(h.ana, '?status=DRAFT')).find(e => e.id === draft)?.tags, ['NDA', 'Q4']);
+    assert.deepEqual((await h.envelopes(h.ana, '?status=DRAFT&tag=nda')).map(e => e.id), [draft], 'found by the template\'s tag');
+  } finally { await h.mf.dispose(); }
+});
+
 test('pages follow `next` to the end: documents made in the same millisecond are each listed once', async () => {
   const h = await setup();
   try {

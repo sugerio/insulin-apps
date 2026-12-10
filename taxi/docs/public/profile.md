@@ -17,7 +17,8 @@ live with you:
 
 Enter each person's name and birth date. Use the names as they appear on their tax slips: AI will use them to decide
 whose document each file is. The people stay the same from one year to the next. You can't remove yourself, and you
-can't change who "you" are. Someone with the Viewer role sees the people but can't change them.
+can't change who "you" are: in a profile, "you" is its owner, also for someone it is shared with. Someone it is shared
+with as Viewer sees the people but can't change them.
 
 **Remove** asks first: removing someone deletes their facts, answers and slips (confirmed ones too) in every tax year
 they are in. Files uploaded in their return stay in the year. To leave someone out of one year only, change who is in

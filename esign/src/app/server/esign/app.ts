@@ -10,8 +10,10 @@ import { assertEditorSigningFields, assertNoOverlappingFields, PREFILL, prefillD
 import { assertRenderableRecipientNames } from './field-render.ts';
 import { envelopeIdFor, InitialDocumentConflict, storeInitialDocument } from './prepare.ts';
 import { mountSigningRoutes } from './signing-routes.ts';
+import { mountRecipientChangeRoutes } from './recipient-change.ts';
+import { eventRecipients } from '../../lib/recipient-history.ts';
 import { signingEnabled, type EnvironmentEnv } from './environment.ts';
-import { mountEditorRoutes } from './editor-routes.ts';
+import { checkPlacedFields, fieldsRefusal, mountEditorRoutes, signingFieldsRefusal } from './editor-routes.ts';
 import { sendDueInvitations, sweepEnvelopes } from './envelope-completion.ts';
 import { parseDelivery, parseMessage, type Delivery, type Message } from './invitations.ts';
 import type { BlobStore } from './blob-store.ts';
@@ -314,7 +316,7 @@ app.post('/api/templates', bodyLimit({ maxSize: MAX_PDF_BYTES + 65536 }), async 
   const rawRoles = form.get('roles');
   if (!(file instanceof File) || typeof rawRoles !== 'string' || file.size === 0) return context.json({ error: 'invalid_template' }, 400);
   // The host's name and metadata for the template (metadata.ts), as form fields; metadata is a JSON object.
-  const unknown = unknownKeys(Object.fromEntries(Array.from(form.keys(), (key) => [key, true])), ['file', 'roles', 'name', 'metadata', 'defaultSigners', 'tags', 'share']);
+  const unknown = unknownKeys(Object.fromEntries(Array.from(form.keys(), (key) => [key, true])), ['file', 'roles', 'name', 'metadata', 'defaultSigners', 'tags', 'share', 'fields']);
   if (unknown.length) return context.json({ error: 'unknown_field', fields: unknown }, 422);
   const name = parseTemplateName(form.get('name') ?? undefined);
   let metadata: ReturnType<typeof parseMetadata> = null;
@@ -330,6 +332,15 @@ app.post('/api/templates', bodyLimit({ maxSize: MAX_PDF_BYTES + 65536 }), async 
   let roles: unknown;
   try { roles = JSON.parse(rawRoles); } catch { return context.json({ error: 'invalid_roles' }, 422); }
   if (!Array.isArray(roles) || roles.length === 0 || roles.length > 20 || roles.some((r) => typeof r !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(r)) || new Set(roles).size !== roles.length) return context.json({ error: 'invalid_roles' }, 422);
+  // The fields placed on it, when the host sends them (`fields`, a JSON array): as the field editor saves them, each with
+  // its id, coordinates normalized to the displayed page's top-left. Checked below, on the PDF as stored; JSON that isn't
+  // is refused as fields that can't be placed are.
+  const rawFields = form.get('fields'), withFields = rawFields !== null;
+  let fields: unknown;
+  if (withFields) {
+    try { if (typeof rawFields !== 'string') throw new Error('Invalid fields'); fields = JSON.parse(rawFields); }
+    catch (error) { return context.json(fieldsRefusal(error), 422); }
+  }
   // Who usually signs as some of the roles (default-signers.ts), a JSON object.
   let defaultSigners: ReturnType<typeof parseDefaultSigners> = null;
   const rawSigners = form.get('defaultSigners');
@@ -339,14 +350,24 @@ app.post('/api/templates', bodyLimit({ maxSize: MAX_PDF_BYTES + 65536 }), async 
   if (defaultSigners === 'invalid') return context.json({ error: 'invalid_template' }, 422);
   try { await assertRenderableRecipientNames(defaultSignerNames(defaultSigners)); }
   catch { return context.json({ error: 'unsupported_recipient_name' }, 422); }
-  // Flattened and reoriented as an envelope's upload is (pdf-upload.ts), so placed fields can be signed on it. One that
-  // can't be is kept as it came: a template uploaded here is signed on a page Esign adds, which needs none of that.
+  // Flattened and reoriented as an envelope's upload is (pdf-upload.ts), so placed fields can be signed on it. Without
+  // fields, one that can't be is kept as it came: such a template is signed on a page Esign adds, which needs none of
+  // that. With fields it is refused, as the field editor refuses it.
   let prepared: PreparedPdf;
   const id = crypto.randomUUID();
-  try { prepared = await preparePdfUpload(new Uint8Array(await file.arrayBuffer()), { route: 'template', tenantId: context.get('tenantId'), subjectId: id }, { keepUnprepared: true }); }
+  try { prepared = await preparePdfUpload(new Uint8Array(await file.arrayBuffer()), { route: 'template', tenantId: context.get('tenantId'), subjectId: id }, { keepUnprepared: !withFields }); }
   catch (error) {
     if (error instanceof PdfUploadRefused) return context.json(pdfRefusalBody('invalid_pdf', error), 422);
     throw error;
+  }
+  // The fields, checked as the field editor checks a save that makes a template ready (editor-routes.ts), with the same
+  // answers, and each at least 20 by 10 points, as sending requires: it is signed in them as the editor's would be.
+  let placed: TemplateField[] = [];
+  if (withFields) {
+    try { placed = await checkPlacedFields(prepared.bytes, fields, roles as string[], { minimumSize: true }); }
+    catch (error) { return context.json(fieldsRefusal(error), 422); }
+    const refused = signingFieldsRefusal(placed, roles as string[]);
+    if (refused) return context.json(refused, 422);
   }
   const [uploadedSha256, changesJson] = uploadRecord(prepared);
   const key = `templates/${id}/source.pdf`;
@@ -358,12 +379,12 @@ app.post('/api/templates', bodyLimit({ maxSize: MAX_PDF_BYTES + 65536 }), async 
   const tenantId = context.get('tenantId'), caller = context.get('caller'), now = Date.now(), db = context.env.DB;
   const given = sharesFor(shares, caller);
   await db.batch([
-    db.prepare('INSERT INTO templates (id, tenant_id, object_key, roles_json, created_at, name, metadata_json, default_signers_json, owner_user_id, uploaded_sha256, upload_changes_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(id, tenantId, key, JSON.stringify(roles), now, name, JSON.stringify(metadata ?? {}), JSON.stringify(defaultSigners ?? {}), caller.userId, uploadedSha256, changesJson),
+    db.prepare('INSERT INTO templates (id, tenant_id, object_key, roles_json, fields_json, created_at, name, metadata_json, default_signers_json, owner_user_id, uploaded_sha256, upload_changes_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(id, tenantId, key, JSON.stringify(roles), JSON.stringify(placed), now, name, JSON.stringify(metadata ?? {}), JSON.stringify(defaultSigners ?? {}), caller.userId, uploadedSha256, changesJson),
     ...shareInserts(db, tenantId, 'template', id, given, caller.userId, now),
     ...tagWrites(db, tenantId, caller.userId, 'template', id, tags),
   ]);
-  return context.json({ id, ...(name ? { name } : {}), metadata: metadata ?? {}, roles, defaultSigners: defaultSigners ?? {}, tags, changes: prepared.changes }, 201);
+  return context.json({ id, ...(name ? { name } : {}), metadata: metadata ?? {}, roles, defaultSigners: defaultSigners ?? {}, tags, changes: prepared.changes, ...(withFields ? { fields: placed } : {}) }, 201);
 });
 
 /** A multipart field holding JSON, parsed by `parse`; absent is the parser's undefined. */
@@ -774,16 +795,20 @@ async function saveDraft(context: import('hono').Context<Env>, body: Record<stri
   // Saved as a draft, it is not scheduled; scheduled, it keeps when and by whom (scheduled-send.ts).
   const draft = JSON.stringify(schedule ? { ...body, schedule } : body), now = Date.now();
   const view = scheduleView(schedule);
+  // The caller's tags on its template go with them, as when it is sent: the form shows them, not among its own.
+  const withTemplateTags = async () => templateId === null ? tags : mergeTags(tags, await tagsOf(db, tenantId, caller.userId, 'template', templateId));
   if ('draftId' in target) {
     const id = target.draftId;
+    // The caller's tags, as the form has them now, and theirs on the template; none given leaves theirs as they are.
+    const draftTags = body.tags === undefined ? null : await withTemplateTags();
     let saved: D1Result[];
     try {
       saved = await db.batch([
         // Only a draft of the kind it began as is saved: otherwise its status would be null, which the table refuses,
         // and nothing in the batch (its tags and shares included) is written.
         db.prepare(`UPDATE envelopes SET status = CASE WHEN status = '${DRAFT}' AND (template_id IS NULL) = (? IS NULL) THEN status ELSE NULL END, template_id = ?, details_json = ?, draft_json = ? WHERE id = ? AND tenant_id = ?`).bind(templateId, templateId, details, draft, id, tenantId),
-        // The caller's tags, as the form has them now; whom else it is shared with, added.
-        ...(body.tags === undefined ? [] : tagWrites(db, tenantId, caller.userId, 'envelope', id, tags)),
+        // The caller's tags; whom else it is shared with, added.
+        ...(draftTags === null ? [] : tagWrites(db, tenantId, caller.userId, 'envelope', id, draftTags)),
         ...shareInserts(db, tenantId, 'envelope', id, sharesFor(shares, caller), caller.userId, now),
       ]);
     } catch (error) {
@@ -806,7 +831,7 @@ async function saveDraft(context: import('hono').Context<Env>, body: Record<stri
   const existing = await lookup();
   if (existing) return replay(existing);
   const given = sharesFor(shares, caller);
-  const allTags = templateId === null ? tags : mergeTags(tags, await tagsOf(db, tenantId, caller.userId, 'template', templateId));
+  const allTags = await withTemplateTags();
   try {
     await db.batch([
       db.prepare('INSERT INTO envelopes (id, tenant_id, template_id, status, created_at, request_sha256, owner_user_id, details_json, draft_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(id, tenantId, templateId, DRAFT, now, hash, caller.userId, details, draft),
@@ -1085,12 +1110,14 @@ app.get('/api/envelopes/:id', async (context) => {
   await expireIfDue(context.env.DB, id);
   const envelope = await context.env.DB.prepare(`SELECT x.id, x.template_id, x.status, x.created_at, x.details_json, x.owner_user_id, x.draft_json, x.roles_json, x.fields_json, ${sharedRoleColumn('envelope', 'x')} AS shared_role FROM envelopes x WHERE x.id = ? AND x.tenant_id = ?`).bind(...sharedRoleBinds(context.get('caller')), id, tenantId).first<Owned & { template_id: string | null; status: string; created_at: number; details_json: string; draft_json: string | null; roles_json: string | null; fields_json: string | null }>();
   if (!envelope) return context.json({ error: 'not_found' }, 404);
-  // openedAt: when the recipient first opened the signing page (the audit trail's first SIGNING_SESSION_OPENED).
+  // openedAt: when the recipient first opened the signing page (the audit trail's first SIGNING_SESSION_OPENED since the
+  // task's recipient last changed: a replaced recipient's opening is not theirs).
   // invitedAt: when Esign last emailed the signer's invitation (delivery 'email').
   const tasks = await context.env.DB.prepare(`SELECT t.id, t.role, t.recipient_name, t.recipient_email, t.routing_order, t.status, t.expires_at, t.details_json,
-      (SELECT MIN(a.occurred_at) FROM audit_events a WHERE a.envelope_id = t.envelope_id AND a.task_id = t.id AND a.type = ?) AS opened_at,
+      (SELECT MIN(a.occurred_at) FROM audit_events a WHERE a.envelope_id = t.envelope_id AND a.task_id = t.id AND a.type = ?
+        AND a.id > COALESCE((SELECT MAX(c.id) FROM audit_events c WHERE c.envelope_id = t.envelope_id AND c.task_id = t.id AND c.type = ?), 0)) AS opened_at,
       (SELECT i.sent_at FROM invitations i WHERE i.task_id = t.id) AS invited_at
-    FROM tasks t WHERE t.envelope_id = ? ORDER BY t.routing_order`).bind(AUDIT.sessionOpened, id).all<{ id: string; role: string; recipient_name: string; recipient_email: string; routing_order: number; status: string ; expires_at: number | null; details_json: string; opened_at: number | null; invited_at: number | null }>();
+    FROM tasks t WHERE t.envelope_id = ? ORDER BY t.routing_order`).bind(AUDIT.sessionOpened, AUDIT.recipientChanged, id).all<{ id: string; role: string; recipient_name: string; recipient_email: string; routing_order: number; status: string ; expires_at: number | null; details_json: string; opened_at: number | null; invited_at: number | null }>();
   const details = envelopeDetails(envelope.details_json);
   // A draft: its request as saved (`draft`), to go on with it; it has no tasks yet.
   // Scheduled, also when it sends or why it didn't (scheduled-send.ts), apart from the request.
@@ -1122,23 +1149,32 @@ app.post('/api/envelopes/:id/prepare', async (context) => {
   return context.body(null, 204);
 });
 
-// The envelope's audit trail for its host: each event in order, with the signer it concerns. Only
-// detail that is safe to show is passed on (never a code, a message id or a key).
-const AUDIT_DETAIL_SHOWN = ['reason', 'title', 'onBehalfOf', 'authorityConfirmed', 'consentDisclosureVersion', 'to', 'delivery', 'hostAuthentication', 'pages', 'total'];
+// The envelope's audit trail for its host: each event in order, with the signer it concerns (the one replaced, for an
+// event before their task's recipient changed: recipient-history.ts). Only detail that is safe to show is passed on
+// (never a code, a message id or a key).
+const AUDIT_DETAIL_SHOWN = ['reason', 'title', 'onBehalfOf', 'authorityConfirmed', 'consentDisclosureVersion', 'to', 'delivery', 'hostAuthentication', 'pages', 'total', 'role', 'from', 'by'];
 app.get('/api/envelopes/:id/audit', async (context) => {
   const id = context.req.param('id');
   const refused = await requireRole(context, 'envelope', id, 'viewer');
   if (refused) return refused;
-  const rows = await context.env.DB.prepare('SELECT a.type, a.occurred_at, a.ip, a.user_agent, a.detail_json, t.role, t.recipient_name, t.recipient_email FROM audit_events a LEFT JOIN tasks t ON t.id = a.task_id WHERE a.envelope_id = ? ORDER BY a.id')
-    .bind(id).all<{ type: string; occurred_at: number; ip: string | null; user_agent: string | null; detail_json: string | null; role: string | null; recipient_name: string | null; recipient_email: string | null }>();
-  const events = rows.results.map(row => {
+  const [rows, tasks] = await Promise.all([
+    context.env.DB.prepare('SELECT a.task_id, a.type, a.occurred_at, a.ip, a.user_agent, a.detail_json, t.role FROM audit_events a LEFT JOIN tasks t ON t.id = a.task_id WHERE a.envelope_id = ? ORDER BY a.id')
+      .bind(id).all<{ task_id: string | null; type: string; occurred_at: number; ip: string | null; user_agent: string | null; detail_json: string | null; role: string | null }>(),
+    context.env.DB.prepare('SELECT id, recipient_name, recipient_email FROM tasks WHERE envelope_id = ?').bind(id).all<{ id: string; recipient_name: string; recipient_email: string }>(),
+  ]);
+  const parsed = rows.results.map(row => {
     let detail: Record<string, unknown> | null = null;
     try { detail = row.detail_json ? JSON.parse(row.detail_json) : null; } catch { detail = null; }
+    return { row, taskId: row.task_id, type: row.type, detail };
+  });
+  const people = eventRecipients(parsed, new Map(tasks.results.map(task => [task.id, { name: task.recipient_name, email: task.recipient_email }])));
+  const events = parsed.map(({ row, detail }, i) => {
     const shown = detail ? Object.fromEntries(Object.entries(detail).filter(([k]) => AUDIT_DETAIL_SHOWN.includes(k))) : {};
+    const person = people[i];
     return {
       type: row.type,
       at: new Date(row.occurred_at).toISOString(),
-      ...(row.role ? { recipient: { role: row.role, name: row.recipient_name ?? '', email: row.recipient_email ?? '' } } : {}),
+      ...(row.role ? { recipient: { role: row.role, name: person?.name ?? '', email: person?.email ?? '' } } : {}),
       ...(row.ip ? { ip: row.ip } : {}),
       ...(row.user_agent ? { userAgent: row.user_agent } : {}),
       ...(Object.keys(shown).length ? { detail: shown } : {}),
@@ -1201,6 +1237,7 @@ mountTagRoutes(app);
 mountEnvelopeDocumentRoutes(app);
 mountMemberRoutes(app);
 mountSigningRoutes(app);
+mountRecipientChangeRoutes(app);
 return app;
 }
 

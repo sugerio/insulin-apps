@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path'
 import { after, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { limitsProblems } from '../hosting/gateway/scripts/limits-catalog.mjs'
-import { NAVIGATION_ICONS, listApps, navigationPathProblem, publicPathProblem, readClientSettings, readEngine, readLimits, readNavigation, scheduledProblem, validateAppName } from './list-apps.mjs'
+import { NAVIGATION_ICONS, listApps, navigationPathProblem, publicPathProblem, readClientSettings, readEngine, readLimits, readNavigation, readPersonal, scheduledProblem, validateAppName } from './list-apps.mjs'
 
 const temporary = []
 after(async () => Promise.all(temporary.map((directory) => rm(directory, { recursive: true, force: true }))))
@@ -30,9 +30,25 @@ test('discovers top-level apps in stable order with their public metadata', asyn
   await mkdir(join(root, 'not-an-app'))
 
   assert.deepEqual(await listApps(root), [
-    { name: 'alpha-app', title: 'Alpha App', summary: 'First app', permissions: [], publicPaths: [], scheduled: null, clientSettings: null, navigation: [], secrets: [], engine: null, engineApi: null, limits: [] },
-    { name: 'zebra', title: 'zebra', summary: 'Last app', permissions: [], publicPaths: [], scheduled: null, clientSettings: null, navigation: [], secrets: [], engine: null, engineApi: null, limits: [] },
+    { name: 'alpha-app', title: 'Alpha App', summary: 'First app', permissions: [], publicPaths: [], scheduled: null, clientSettings: null, navigation: [], secrets: [], engine: null, engineApi: null, limits: [], personal: false },
+    { name: 'zebra', title: 'zebra', summary: 'Last app', permissions: [], publicPaths: [], scheduled: null, clientSettings: null, navigation: [], secrets: [], engine: null, engineApi: null, limits: [], personal: false },
   ])
+})
+
+test('reads whether an app is personal, which leaves out what only an organization has', async () => {
+  const root = await repository({ diary: { insulin: { personal: true, scheduled: '/api/tick' } }, team: { insulin: { personal: false } } })
+  const [diary, team] = await listApps(root)
+  assert.equal(diary.personal, true)
+  assert.equal(team.personal, false)
+  assert.equal(readPersonal('diary', undefined), false)
+  assert.throws(() => readPersonal('diary', 'yes'), /insulin\.personal must be true or false/)
+  assert.throws(() => readPersonal('diary', 1), /insulin\.personal must be true or false/)
+  const permission = { key: 'diary.read', label: 'Read', description: '', role: 'VIEWER' }
+  assert.throws(() => readPersonal('diary', true, { permissions: [permission] }), /declares no insulin\.permissions/)
+  assert.throws(() => readPersonal('diary', true, { clientSettings: { path: '/clients', description: null } }), /declares no insulin\.clientSettings/)
+  assert.throws(() => readPersonal('diary', true, { limits: [{ key: 'a', label: 'A', unit: 'count', default: 1 }] }), /declares no insulin\.limits/)
+  const refused = await repository({ diary: { insulin: { personal: true, permissions: [permission] } } })
+  await assert.rejects(listApps(refused), /declares no insulin\.permissions/)
 })
 
 test("reads an app's permission catalog for custom roles, and refuses a malformed one", async () => {

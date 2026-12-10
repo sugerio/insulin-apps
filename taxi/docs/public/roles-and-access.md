@@ -1,38 +1,79 @@
 ---
-title: Roles and access
-description: What owners, admins, editors and viewers can do in Taxi, the two permissions for custom roles, and how AI agents and API clients are limited.
+title: Sharing and access
+description: Taxi is personal; your tax profile is yours. Share it as Admin, Editor or Viewer, open one shared with you, leave it, and what happens when an account changes.
 order: 3
 ---
 
-Taxi follows the roles of your Insulin Apps organization. This page says what each role can do, which
-permissions a custom role can be given, and how AI agents and API clients are limited.
+Taxi is a personal app: every Insulin Apps account can use it, with or without an organization, and each person has a
+tax profile of their own. This page says who can open a profile, how to share yours with your spouse or a tax
+professional, what each role can do, and what happens when someone leaves.
+
+## Your profile is yours alone
+
+Taxi knows you by the e-mail address you sign in to Insulin Apps with. Your profile is the one for that address, and you
+are its **Owner**. Nobody else can open it until you share it.
+
+No organization has a say in Taxi. The owners and admins of your organizations can't see your profile, give anyone a
+role in it or take yours away, and Taxi isn't listed among an organization's people and roles. Taxi has no settings
+pages on Insulin Apps (people, integrations, API access, Connect AI): who can open your profile is decided on Taxi's own
+**Sharing** page.
+
+Returns prepared in an organization's Taxi, before Taxi became personal, aren't shown.
+
+## Share your profile with someone
+
+1. Open **Sharing** in Taxi's navigation.
+2. Under **Share with someone**, enter the person's e-mail address and choose their role: Admin, Editor or Viewer.
+3. Select **Share**. Taxi e-mails them through Insulin Apps; if the e-mail can't be sent, the page says so, and you can
+   tell them yourself.
+
+They sign in to Insulin Apps with that address (signing up first, if they have no account) and open Taxi. Your profile
+is under **Shared with you** on their Sharing page and in the profile switcher at the top of the navigation. A profile
+can be shared with up to 20 people.
+
+- **Filing as a couple.** A couple's two returns are prepared together, in one profile. Share yours with your spouse or
+  common-law partner as Editor or Admin, and you can both work on both returns.
+- **A tax professional.** Share as Viewer to have your returns reviewed, or as Editor to have them fixed.
+
+Sharing, changing a role and removing someone are done in the browser, by a person; the API refuses them from anything
+else.
 
 ## What each role can do
 
-| Role | In Taxi |
+| Role | In the profile |
 |---|---|
-| Owner, Admin, Editor | Add and change the people in the profile, start a tax year and choose who is in it, and save its facts. |
-| Viewer | See the people in the profile and every tax year, and change nothing. |
-| Custom role | What its permissions allow (below). |
+| Owner | The person whose profile it is: everything, and it stays theirs. Nobody can remove them. |
+| Admin | Everything an editor does, and shares the profile with others, changes their roles and removes them, as the owner does. |
+| Editor | Prepares the returns: adds and changes the people, starts tax years, uploads, enters and confirms slips, answers the questions and downloads the forms. |
+| Viewer | Sees the profile and every return and downloads the files and forms, but changes nothing. |
 
-People and roles are managed on Insulin Apps, under **Settings › People**. Taxi has no sign-in or user list of
-its own.
+Everyone a profile is shared with sees who else has it, and each person's role. A change of role counts from their next
+action. There are no custom roles: the roles above are the only ones.
 
-## Permissions for custom roles
+## Open a profile shared with you
 
-| Permission | Lets someone | Least built-in role with it |
-|---|---|---|
-| Prepare returns (`taxi.prepare`) | Change the profile, add and confirm documents, enter answers, and apply or dismiss hints. Includes viewing. | Editor |
-| View returns (`taxi.view`) | See the profile, its documents and every number, read only, and download a finished return's forms. | Viewer |
+The menu at the top of Taxi's navigation says whose returns are open and your role on them. Select it to list your own
+returns and every profile shared with you, and choose one to open it. The choice is kept in your browser. If the profile
+stops being shared with you while you have it open, its pages say it isn't shared with you, and you choose your own
+from the menu; the next time you open Taxi, it opens your own.
 
-A custom role only takes permissions away from its base role; it never adds one.
+## Change a role, remove someone, or leave
+
+On the Sharing page, the owner and the profile's admins change someone's role from the list, or remove them. Anyone a
+profile is shared with can leave it, with **Leave** beside their own name. Every share, change of role, removal and
+leaving is recorded, with who did it and when.
+
+## When an account changes
+
+- **Leaving an organization**, or a new role in one, changes nothing in Taxi.
+- **A suspended or deleted Insulin Apps account** can't sign in, so it can't open Taxi. Its profile and shares are kept,
+  tied to the address: signing in again with the same address finds them. People the profile was shared with keep their
+  access until the owner removes them.
+- **A new sign-in address** is a new person to Taxi: the profile stays with the old address. Before the change, share
+  your profile with your new address as Admin to keep working on it.
 
 ## AI agents and API clients
 
-An AI agent connected over MCP acts as its person, with their current role. An API client has the role an owner or
-admin gave it. Both see the same API as the browser, under the same rules: `GET /api/catalog` lists only what the caller
-may use. See [Taxi API](/docs/taxi/api).
-
-## Organizations
-
-Each organization has one profile. One organization never sees another's people or tax years.
+AI agents (MCP) and API clients can't connect to Taxi yet, because it isn't an organization's app: it is used in the
+browser. Its API is published at `GET /api/catalog`; see [Taxi API](/docs/taxi/api). When agents can connect, sharing
+will still be done in the browser only.

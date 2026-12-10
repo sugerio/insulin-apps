@@ -11,6 +11,7 @@ import { FinishStep } from "./pages/FinishStep.tsx";
 import { UploadStep } from "./pages/UploadStep.tsx";
 import { NotFoundPage, RouteErrorPage } from "./pages/Pages.tsx";
 import { ReturnsPage } from "./pages/ReturnsPage.tsx";
+import { SharingPage } from "./pages/SharingPage.tsx";
 
 export const routes: RouteObject[] = [
   {
@@ -24,6 +25,7 @@ export const routes: RouteObject[] = [
           { index: true, element: <Navigate to="/returns" replace /> },
           { path: "/returns", element: <ReturnsPage /> },
           { path: "/profile", element: <ProfilePage /> },
+          { path: "/sharing", element: <SharingPage /> },
           {
             path: "/returns/:year",
             element: <YearFrame />,

@@ -71,11 +71,16 @@ test('upload and send: the document and signers, the fields in the editor, the r
     await app.dispatch({ origin: ORIGIN, source: app.frameWindow, data: { type: 'esign.editor.ready' } });
     await app.click(app.button('Save draft'), 'Save draft');
     assert.equal(saves()[0]!.draft, true);
+    // An editor that hasn't said it answers flags (one from before them would ignore the request) is asked without.
+    assert.equal(Object.hasOwn(saves()[0]!, 'flags'), false);
     fields = [{ role: 'partner', type: 'Signature' }];
     await reply(saves()[0]!.requestId);
     assert.match(app.text(), /Draft saved, with the fields placed so far/);
+    // Once it says so, the page asks for them, to leave out an error the editor showed.
+    await app.dispatch({ origin: ORIGIN, source: app.frameWindow, data: { type: 'esign.editor.features', flags: true } });
     await app.click(app.button('Next: review'), 'Next');
     assert.equal(Object.hasOwn(saves()[1]!, 'draft'), false);
+    assert.equal((saves()[1] as { flags?: unknown }).flags, true);
     fields = [{ role: 'partner', type: 'Signature' }, { role: 'partner', type: 'Date signed' }, { role: 'seller', type: 'Signature' }];
     await reply(saves()[1]!.requestId);
     // Step 3: the review, then Send: the draft itself.

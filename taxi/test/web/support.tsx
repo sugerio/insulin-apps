@@ -4,23 +4,31 @@ import { afterEach, expect, onTestFinished, vi } from "vitest";
 import { AuthProvider } from "../../src/app/auth/AuthProvider.tsx";
 import { routes } from "../../src/app/router.tsx";
 import type { AppOptions } from "../../src/app/server/app.ts";
+import { rememberProfile } from "../../src/app/lib/profile.ts";
 import { ORIGIN, OWNER, identityHeaders, startServer, type Identity, type TestServer } from "../support/server.ts";
 
 // Renders the whole app (router, auth, shell) at a path, with the browser's fetch answered by the real server and a
-// fresh database in this process: what the page sends is what the API receives, with no mocked answers.
+// fresh database in this process: what the page sends is what the API receives, with no mocked answers. Rendered as
+// someone a profile is shared with, the app has that profile open.
 
 let server: TestServer | undefined;
 afterEach(() => {
   server?.close();
   server = undefined;
   window.localStorage.clear();
+  rememberProfile(null);
 });
 
-export async function renderApp(path: string, options: { as?: Identity; seed?: (server: TestServer) => Promise<void>; server?: AppOptions } = {}) {
+export async function renderApp(
+  path: string,
+  options: { as?: Identity; seed?: (server: TestServer) => Promise<void>; server?: AppOptions; profile?: string | null } = {},
+) {
   server = await startServer({ enforceSameOrigin: false, ...options.server });
   await options.seed?.(server);
   const as = options.as ?? OWNER;
   const app = server;
+  // Someone a profile is shared with has opened it in this browser, as the profile switcher does.
+  rememberProfile(options.profile === undefined ? await app.profileOf(as) : options.profile);
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, ORIGIN);
     const headers = new Headers(init.headers);

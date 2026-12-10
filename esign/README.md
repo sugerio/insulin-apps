@@ -14,8 +14,9 @@ each envelope's status.
 ## What it does
 
 - **Templates.** A PDF with the roles that sign it (for example `partner` and `seller`). Fields
-  (signature, title, date signed) can be placed on its pages in the template editor; without fields,
-  a signature page is appended.
+  (signature, title, date signed) can be placed on its pages in the template editor, or sent with
+  the PDF by a host through the API, placed as the editor places them; without fields, a signature
+  page is appended.
 - **Envelopes.** A template sent to named recipients, one per role, who sign in order. An envelope
   can carry the document's name and version, the sender, a sign-by deadline, and what each signer
   sees after signing. It can be voided; a signer can decline with a reason.

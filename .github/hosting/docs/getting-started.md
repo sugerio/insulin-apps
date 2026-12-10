@@ -22,6 +22,8 @@ and the same account, organization and teammates work in every app, such as [Cap
 - **Role**: what you may do. Most people get an organization role (Owner, Admin, Editor or Viewer) that applies in every
   app. Others get access to specific apps only, with a role in each. See
   [Organizations and roles](/docs/platform/organizations-and-roles).
+- **Personal app**: an app for you on your own, such as [Taxi](/docs/taxi/overview), which needs no organization and
+  which no organization manages. See [Personal apps](/docs/platform/organizations-and-roles#personal-apps).
 
 ## Step 1: Create your account
 
@@ -150,14 +152,16 @@ company's e-mail domains: ask them about it.
 
 Your home page at `https://insulinapps.com`, **Apps in** your active organization, shows the apps you can use there.
 Choose the app's **Open** button on its card (for example **Open Cap Table**), or go straight to its address, such as
-`https://captable.insulinapps.com`.
+`https://captable.insulinapps.com`. A personal app, such as Taxi, is listed apart under **Personal apps**, with or
+without an organization: it opens for you, not in an organization (see [Personal apps](/docs/platform/organizations-and-roles#personal-apps)).
 
 ![The signed-in home page, Apps in Northwind Robotics, with a card for Cap Table and one for Esign](/docs/assets/screenshots/platform-home.png "Your home page")
 
 Inside an app, the same navigation runs down the left: the organization menu at the top (with **All apps**, to come
 back here), the app's own pages, then **Docs** and **Settings**, whose pages are the app's **People**,
 **Integrations**, **API access** and **Connect AI**, and you at the bottom, with **Account** and **Sign out**. An app
-without this navigation shows a small account bar from Insulin Apps instead, with the same links.
+without this navigation shows a small account bar from Insulin Apps instead, with the same links. A personal app has
+no organization menu or **Settings**: Taxi's menu at the top says whose returns are open instead.
 
 The first time you open an app, it may ask you to set it up for your organization. For example, Cap Table asks how to
 start your company's records. The app's own docs explain this: [Cap Table](/docs/captable/overview),
@@ -172,6 +176,7 @@ Once you are signed in, `https://insulinapps.com` is your home page. It shows:
 
 - **Apps in** your active organization: a card for each app you can use there, with a button to open it. With access
   to specific apps, you see only those apps.
+- **Personal apps**, such as Taxi: yours alone, whatever your organizations, and there even if you have none.
 - **Invitations** waiting for your address, if any, with **Accept** and **Decline**.
 - If you don't belong to any organization yet, **You're not in an organization yet**, with **Create an organization**.
 
@@ -196,7 +201,7 @@ button at the top opens the whole navigation.
 
 ## Switching organizations
 
-Every app opens in your **active organization**. If you belong to more than one:
+Every app but a personal one opens in your **active organization**. If you belong to more than one:
 
 - open the organization menu at the top of the navigation, on `insulinapps.com` or inside an app, and choose another
   organization; or

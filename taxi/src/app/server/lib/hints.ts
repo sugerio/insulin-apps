@@ -23,9 +23,9 @@ interface DecisionRow {
   previous: string;
 }
 
-export async function listHints(db: Db, orgId: string, year: number): Promise<HintList> {
-  const { row, view } = await openYear(db, orgId, year);
-  const [workspace, decisions] = await Promise.all([loadWorkspace(db, orgId, row.id), loadDecisions(db, orgId, row.id)]);
+export async function listHints(db: Db, owner: string, year: number): Promise<HintList> {
+  const { row, view } = await openYear(db, owner, year);
+  const [workspace, decisions] = await Promise.all([loadWorkspace(db, owner, row.id), loadDecisions(db, owner, row.id)]);
   const rules = rulesFor(view.country, year)!;
   const adults = new Set(view.adults.map((adult) => adult.personId));
   const decisionOf = (personId: string, hint: string) => decisions.find((each) => each.person_id === personId && each.hint === hint);
@@ -66,30 +66,30 @@ export async function listHints(db: Db, orgId: string, year: number): Promise<Hi
 }
 
 export async function decideHint(db: Db, caller: Caller, year: number, hintId: string, input: DecideHint, now: number): Promise<TaxYear> {
-  const { row, view } = await openYear(db, caller.orgId, year);
+  const { row, view } = await openYear(db, caller.owner, year);
   checkAdult(view, input.personId, "personId");
   const hint = rulesFor(view.country, year)!.hints.get(hintId);
   if (!hint) throw notFound(`There is no hint ${hintId} for ${year}`);
-  const decisions = await loadDecisions(db, caller.orgId, row.id);
+  const decisions = await loadDecisions(db, caller.owner, row.id);
   const current = decisions.find((each) => each.person_id === input.personId && each.hint === hintId);
   const forget = db
     .prepare("DELETE FROM hint_decisions WHERE org_id = ? AND tax_year_id = ? AND person_id = ? AND hint = ?")
-    .bind(caller.orgId, row.id, input.personId, hintId);
+    .bind(caller.owner, row.id, input.personId, hintId);
   const record = (decision: DecisionRow["decision"], effect: string | null, previous: { before: AnswersByPerson; after: AnswersByPerson } | Record<string, never>) =>
     db
       .prepare(
         `INSERT INTO hint_decisions (id, org_id, tax_year_id, person_id, hint, decision, effect, previous, decided_by, decided_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .bind(crypto.randomUUID(), caller.orgId, row.id, input.personId, hintId, decision, effect, JSON.stringify(previous), caller.userId, now);
+      .bind(crypto.randomUUID(), caller.owner, row.id, input.personId, hintId, decision, effect, JSON.stringify(previous), caller.userId, now);
 
-  const statements: D1PreparedStatement[] = [bumpRevision(db, caller.orgId, row.id, input.revision, now)];
+  const statements: D1PreparedStatement[] = [bumpRevision(db, caller.owner, row.id, input.revision, now)];
   switch (input.decision) {
     case "accept": {
       if (hint.kind !== "saving") {
         throw new ApiError("validation_failed", "Only a saving can be accepted", [{ path: "decision", message: "This hint is only something to know: dismiss it" }]);
       }
-      const workspace = await loadWorkspace(db, caller.orgId, row.id);
+      const workspace = await loadWorkspace(db, caller.owner, row.id);
       const offer = hintsOf(view, workspace).find((each) => each.id === hintId && each.personId === input.personId);
       if (!offer) throw conflict("This hint doesn't apply to the return any more. Reload to see its hints now.");
       // The answers it changes as they were, to undo it, and as it sets them, to tell later whether it still holds.
@@ -100,10 +100,10 @@ export async function decideHint(db: Db, caller: Caller, year: number, hintId: s
         (after[change.personId] ??= {})[change.question] = change.value;
       }
       statements.push(
-        ...offer.change.map((change) => answerStatement(db, caller.orgId, row.id, change.personId, change.question, change.value, now)),
+        ...offer.change.map((change) => answerStatement(db, caller.owner, row.id, change.personId, change.question, change.value, now)),
         // A saving accepted replaces any earlier one of the same hint in the year (from either return: an allocation
         // moved back the other way), whose answers it has just changed.
-        db.prepare("DELETE FROM hint_decisions WHERE org_id = ? AND tax_year_id = ? AND hint = ? AND decision = 'accepted'").bind(caller.orgId, row.id, hintId),
+        db.prepare("DELETE FROM hint_decisions WHERE org_id = ? AND tax_year_id = ? AND hint = ? AND decision = 'accepted'").bind(caller.owner, row.id, hintId),
         forget,
         record("accepted", offer.effect, { before, after }),
         audit(db, caller, "hint.accepted", row.id, now),
@@ -114,7 +114,7 @@ export async function decideHint(db: Db, caller: Caller, year: number, hintId: s
       // A saving that still holds is undone, not dismissed; one whose answers were changed since is offered again,
       // with Dismiss, so its old decision is replaced.
       if (current?.decision === "accepted") {
-        const workspace = await loadWorkspace(db, caller.orgId, row.id);
+        const workspace = await loadWorkspace(db, caller.owner, row.id);
         if (stillApplied([current], hintsOf(view, workspace), workspace.answers).length > 0) throw conflict("This saving is applied. Undo it to dismiss it.");
       }
       statements.push(forget, record("dismissed", null, {}), audit(db, caller, "hint.dismissed", row.id, now));
@@ -123,20 +123,20 @@ export async function decideHint(db: Db, caller: Caller, year: number, hintId: s
     case "undo": {
       if (!current) throw notFound("There is no decision on this hint to undo");
       // A saving that no longer holds is only forgotten: its earlier answers would overwrite the ones entered since.
-      const workspace = await loadWorkspace(db, caller.orgId, row.id);
+      const workspace = await loadWorkspace(db, caller.owner, row.id);
       const holds = current.decision !== "accepted" || stillApplied([current], hintsOf(view, workspace), workspace.answers).length > 0;
       const adults = new Set(view.adults.map((adult) => adult.personId));
       const previous = holds ? changeOf(current.previous).before : {};
       for (const [personId, answers] of Object.entries(previous)) {
         if (!adults.has(personId)) continue;
-        for (const [question, value] of Object.entries(answers)) statements.push(answerStatement(db, caller.orgId, row.id, personId, question, value, now));
+        for (const [question, value] of Object.entries(answers)) statements.push(answerStatement(db, caller.owner, row.id, personId, question, value, now));
       }
       statements.push(forget, audit(db, caller, "hint.undone", row.id, now));
       break;
     }
   }
   await runGuarded(db, statements);
-  return getYear(db, caller.orgId, year);
+  return getYear(db, caller.owner, year);
 }
 
 /**
@@ -181,10 +181,10 @@ export function hintsOf(view: TaxYear, workspace: Workspace): FoundHint[] {
   }
 }
 
-async function loadDecisions(db: Db, orgId: string, taxYearId: string): Promise<DecisionRow[]> {
+async function loadDecisions(db: Db, owner: string, taxYearId: string): Promise<DecisionRow[]> {
   const rows = await db
     .prepare("SELECT person_id, hint, decision, effect, previous FROM hint_decisions WHERE org_id = ? AND tax_year_id = ? ORDER BY decided_at, id")
-    .bind(orgId, taxYearId)
+    .bind(owner, taxYearId)
     .all<DecisionRow>();
   return rows.results;
 }

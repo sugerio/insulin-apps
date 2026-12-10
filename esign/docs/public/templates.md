@@ -27,10 +27,12 @@ The PDF must be a valid PDF; a file Esign can't read is refused.
 A template is signed in one of two ways:
 
 - **In placed fields.** You put each role's **Signature**, and optionally **Title** and **Date signed**, exactly where
-  they belong on the document's pages. This is how the **Templates** page makes templates.
+  they belong on the document's pages. This is how the **Templates** page makes templates. A host product that keeps the
+  fields placed once can also send them with each new PDF of the same form, through the API (`POST /api/templates` with
+  `fields`; see [Placed fields sent with a template](/docs/esign/api#placed-fields-sent-with-a-template)).
 - **On an added signature page.** Esign appends a page after the document's last page. Each signer gets a block on it
   with their name and the time they signed, eight blocks to a page. This works with any PDF; a host makes such a
-  template through the API (`POST /api/templates`).
+  template through the API (`POST /api/templates` without `fields`).
 
 ## Upload a template
 
@@ -55,8 +57,11 @@ of placed fields) and when it was uploaded.
 The editor shows the PDF's pages on the left and the tools on the right.
 
 1. Under **Placing fields for**, choose a role.
-2. Drag a field from **Fields** onto a page, or choose its button to add it: **Signature**, **Date signed** or **Title**.
-   A new box marks a starting area of 150 by 34 points.
+2. Under **Fields**, choose **Signature**, **Date signed** or **Title**, then click where it goes on a page. Until you
+   click, the field's box follows the pointer over the pages, and the button stays pressed; one click places one field,
+   selected and ready for the arrow keys. Press Esc, choose the same button again or click outside the PDF to stop
+   without placing it. You can also drag a field from **Fields** onto a page. From the keyboard, a field's button adds
+   it on the page most in view, below the fields already there. A new box marks a starting area of 150 by 34 points.
 3. Move a placed field by dragging it, or select it and use the arrow keys. Page Up and Page Down move it to another
    page. Remove it with the × in the field.
 4. Fields are required. To let the signer leave a Signature or Title field empty, select it and clear **Required**
@@ -67,18 +72,18 @@ The editor shows the PDF's pages on the left and the tools on the right.
 6. Choose **Save**. The page says "Saved: the template is ready to use." and the template has **Use** in the list.
 
 Not finished? Choose **Save draft** instead: the template is saved as it is, even without a Signature field for every
-role, and the editor stays open. A draft shows **Draft** in the list and can't be used to send envelopes: its **Edit**
-opens its fields again, where **Save draft** saves it again and **Save** makes it ready, once every rule below holds.
+role, and the editor stays open. A draft shows **Draft** in the list and can't be used to send envelopes: its **Edit
+fields** opens its fields again, where **Save draft** saves it again and **Save** makes it ready, once every rule below holds.
 Until then it changes in place; once ready, editing its fields makes a new version, as for any template in use (only
 **Save**). **Status** above the list shows drafts or ready templates only.
 
 Choose **Close the editor** to leave without saving.
 
-![The field editor with signature and date fields placed for two roles](/docs/assets/screenshots/esign-template-editor.png "Placing fields: choose a role, drag fields onto the page, then save")
+![The field editor with signature and date fields placed for two roles](/docs/assets/screenshots/esign-template-editor.png "Placing fields: choose a role, place fields on the page, then save")
 
 | Field | What the signer gives | How it is drawn |
 | --- | --- | --- |
-| **Signature** | Their full name, typed | A handwriting-style image of the typed name, 30 points high. It may extend to the right of its box, so leave clear space there, but not off the page or over another field. |
+| **Signature** | Their full name, typed | A handwriting-style image of the typed name, 30 points high. It may extend to the right of its box, up to the page's edge, but not off the page or over another field: the arrow at the box's top right marks it (point at it to read why). |
 | **Title** | Their title, typed | Text that must fit inside the box. |
 | **Date signed** | Nothing | The date they sign (UTC), filled in by Esign. It must fit inside the box. |
 
@@ -87,10 +92,18 @@ Rules the editor and the server check:
 - every role has at least one required Signature field, and only these three field types are used;
 - at most 20 fields per template can be signed, and fields don't overlap;
 - each field is at least 20 by 10 points and stays on its page;
+- no field is to the right of a Signature box on its line (within the 30 points a signature is high, up to the page's
+  edge), where a long name would run into it, and a Signature box is at least 30 points high, so any name that fits on
+  the page can be signed;
+- a save refused for an overlap, a field off its page or a field in a signature's way names the fields and their page,
+  and the editor selects the first;
 - the PDF has no form fields or annotations, and its pages are upright and uncropped. Esign makes it so when the PDF is
-  uploaded (below). A template uploaded before Esign did, or one uploaded through the API that Esign couldn't prepare
-  (it is kept as uploaded), can break these rules: it can still be signed on a signature page, but an envelope sent
-  from it with placed fields is refused.
+  uploaded (below). A template uploaded before Esign did, or one uploaded through the API without fields that Esign
+  couldn't prepare (it is kept as uploaded), can break these rules: it can still be signed on a signature page, but an
+  envelope sent from it with placed fields is refused.
+
+Fields a host sends with a PDF through the API are checked by the same rules, each box must also be big enough for what
+is written in it (a date, a title, a pre-filled value), and the PDF is refused when Esign can't prepare it.
 
 ## What Esign does to a PDF
 
@@ -123,9 +136,11 @@ signers see it, sign it and the seal covers it, and can't change it.
 
 In the editor, under **Pre-filled fields**, give it a **Label** (what people read, such as "Partner legal name") and a
 **Name** (what a host product gives the value by, such as `partner.legalName`, made from the label until you type one),
-then **Add pre-filled field** and drag it where it goes. To show the same value in another place, drag its entry from the
-list again. Select one to change its label, name, **Default value** or whether it is **Required**: the change applies
-wherever it is placed. Values are plain English letters, digits and punctuation, at most 128 characters; a value too
+then **Add pre-filled field** and click where it goes on the page. To show the same value in another place, choose its
+entry in the list and click there too. Select one and **Selected field** says what it changes: its label (shown to the sender), its name (by which
+the sender or the API gives its value), its **Default value** (used when no value is given) and whether it is
+**Required**, wherever it is placed. In a host product that names the pre-filled fields, the label and name are the
+host's, and only the default and **Required** change. Values are plain English letters, digits and punctuation, at most 128 characters; a value too
 wide for its box is refused rather than cut, so make the box as wide as the longest value. A template has at most 30
 pre-filled fields, placed at most 60 times. A document uploaded with its envelope (**Upload and send**) has none.
 
@@ -144,15 +159,16 @@ A default signer's name must be one the signature can draw, as for any signer.
 
 ## Edit, tag, share or delete a template
 
-Each template's row has **Use** (send an envelope from it), or **Edit** for a draft, and a **⋯** menu:
+Each template's row has **Use** (send an envelope from it), or **Edit fields** for a draft, and a **⋯** menu:
 
 - **View** (anyone who sees it), or a click on its name: its page, read only. **Details** shows its name, id, owner,
   your role in it, when it was uploaded, its signer roles in signing order with their default signers and fields, your
   tags and its metadata; below, **Document** shows its PDF as stored (prepared for signing when it was uploaded), with the box of each placed field, in its role's
   colour and named by role and type (dashed when optional). Those who manage find **Use** there too.
-- **Edit** (its editors, admins and owner): on **Details**, its **Name** and its default signers; on **Fields**, the field
-  editor. Saving the fields makes a new version of the template, which takes its place in the list with the same name,
-  owner, people and tags.
+- **Edit details** and **Edit fields** (its editors, admins and owner) open the same dialog, on its **Details** or its
+  **Fields** tab: **Details** has its **Name** and its default signers; **Fields** has the field editor. Saving the
+  fields makes a new version of the template, which takes its place in the list with the same name, owner, people and
+  tags. A draft's **Edit fields** in its row is the same as its menu's.
 - **Tags**: your own tags on it.
 - **Share** (its admins and owner): see below.
 - **Delete** (its admins and owner): it no longer appears in Esign. You are asked first.
@@ -197,7 +213,13 @@ A host product can show the field editor inside its own pages. Its backend calls
    (`Content-Type: application/pdf`), once, before the page is opened.
 3. Frame the `url` in the host page. The editor posts `esign.editor.ready` to the parent; the host sends
    `esign.editor.save` with a request id, and the editor answers `esign.editor.saved` or `esign.editor.save-error`, only
-   to the parent origin. Add `draft: true` to save a draft: the editor stays open, and each save after the first saves
+   to the parent origin. Show a save-error's `message` on your page. Once the editor has posted
+   `{"type": "esign.editor.features", "flags": true}` (right after `esign.editor.ready`), you may add `flags: true` to
+   the request for two more things in a save-error (an editor from before them ignores a request with `flags`, so ask
+   only after it says so): `shown: true` when the editor showed the message already, so you may leave it out, and
+   `refused: true` when nothing was saved and the editor is open again, so your user can change the fields and save
+   again (any other save-error may have saved: read the result, step 4). Without `flags`, a save-error has only `type`,
+   `requestId` and `message`. Add `draft: true` to save a draft: the editor stays open, and each save after the first saves
    the same draft again; a save without it makes the template ready and ends the session. A template in use (with
    `replace`) is saved as ready only; one that is a draft, with `replace`, is saved in place.
 4. Treat the message as a prompt only: read the result with `GET /api/template-editing-sessions/{id}`, which answers
@@ -210,6 +232,6 @@ Rules for embedding:
   to open inside any other page.
 - One session saves once. For another version, open a new session.
 - `prefill`, `[{"name": "partner.name", "label": "Partner name"}, …]` (1 to 30): the [pre-filled fields](#pre-filled-fields)
-  your product fills in when it sends. The editor offers those, to drag onto the page, and the author can't add their
+  your product fills in when it sends. The editor offers those, to place on the page, and the author can't add their
   own or rename them; without it, the author names their own.
 - The editor's code works once, within two minutes. Never log codes or put them in a query string.

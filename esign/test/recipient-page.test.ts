@@ -637,3 +637,76 @@ test('each field is signed by selecting it: Sign waits for every required one, a
   await act(async()=>{r.unmount();});
  } finally {URL.createObjectURL=oldCreate;URL.revokeObjectURL=oldRevoke;globalThis.fetch=oldFetch;(globalThis as any).window=oldWindow;delete (globalThis as any).IS_REACT_ACT_ENVIRONMENT;}
 });
+
+test('what holds Sign document back: the required fields left and their pages', ()=>{
+ const f=(page:number)=>({page});
+ assert.equal(page.requiredLeftText([f(2)]),'1 required field left, on page 2');
+ assert.equal(page.requiredLeftText([f(2),f(27)]),'2 required fields left, on pages 2 and 27');
+ assert.equal(page.requiredLeftText([f(27),f(1),f(2),f(2)]),'4 required fields left, on pages 1, 2 and 27');
+ assert.equal(page.requiredLeftText([]),'');
+});
+
+test('signing several pages: each required field signed moves on to the next one, and Sign document says what is left and goes there', async()=>{
+ const {default:Renderer,act}=await import('react-test-renderer');(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+ const oldCreate=URL.createObjectURL,oldRevoke=URL.revokeObjectURL,oldFetch=globalThis.fetch,oldWindow=(globalThis as any).window;
+ let made=0;
+ URL.createObjectURL=()=>`blob:test/${++made}`;URL.revokeObjectURL=()=>{};
+ const rect=(y:number)=>({x:0.1,y,width:0.4,height:0.08});
+ // Which field the page brought into view, as showField finds it on the document.
+ const shown:string[]=[];
+ const box=(id:string)=>({scrollIntoView(){shown.push(id);},querySelector:()=>null});
+ try{
+  (globalThis as any).window={location:{origin:'http://127.0.0.1:5173',hash:'#code=test',pathname:'/'},history:{replaceState(){}}};
+  globalThis.fetch=async(input:any)=>{const path=new URL(String(input)).pathname;
+   if(path.endsWith('/signing-page'))return Response.json({hosts:[],signingEnabled:true});
+   if(path.endsWith('/exchange'))return Response.json({token:'token'});
+   if(path.endsWith('/otp'))return Response.json({messageId:'test'});
+   if(path.endsWith('/verify'))return new Response(null,{status:204});
+   if(path.endsWith('/current'))return Response.json({id:'d0',sha256:'hash',fields:[{id:'s1',type:'Signature',page:1,required:true,rect:rect(0.1)},{id:'o1',type:'Signature',page:1,required:false,rect:rect(0.3)},{id:'s2',type:'Signature',page:2,required:true,rect:rect(0.1)},{id:'s27',type:'Signature',page:27,required:true,rect:rect(0.1)}]});
+   if(path.endsWith('/pdf'))return new Response(new Blob(['pdf']));
+   if(path.endsWith('/api/public/signing/preview'))return new Response(new Blob(['png']),{headers:{'X-Signature-Preview':'a'.repeat(64),'X-Signature-Width':'0.4','X-Signature-Height':'0.08'}});
+   throw new Error(path);};
+  const node=():any=>({nodeType:1,style:{},dataset:{},children:[] as any[],appendChild(child:any){this.children.push(child);},replaceChildren(...nodes:any[]){this.children=nodes;},replaceWith(){},querySelectorAll(){return this.children.filter((c:any)=>c.canvas);},ownerDocument:{createElement:()=>node(),querySelector:(selector:string)=>{const id=/data-signature-field="([^"]+)"/.exec(selector)?.[1];return id?box(id):null;}}});
+  // 27 pages, so that the fields on pages 2 and 27 have a page to be on.
+  const render=async(_blob:Blob,target:any)=>{for(let i=0;i<27;i++)target.appendChild({...node(),canvas:true});};
+  let r:any;await act(async()=>{r=Renderer.create(React.createElement(page.RecipientPage,{renderDocument:render}),{createNodeMock:()=>node()});}); await settle(act);
+  const buttons=(s:string)=>r.root.findAllByType('button').filter((b:any)=>b.children.includes(s));
+  const item=(i:number)=>r.root.findAll((n:any)=>n.type==='li'&&n.props['data-field-state'])[i];
+  const reason=()=>r.root.findAll((n:any)=>n.props?.id==='esign-sign-reason'&&typeof n.type==='string')[0];
+  await toSignStep(r,act);
+  await act(async()=>{r.root.findAll((n:any)=>n.props?.['aria-label']==='Full name')[0].props.onChange({target:{value:'Ana Ribeiro'}});}); await settle(act);
+  await act(async()=>{consentBox(r).props.onChange({target:{checked:true}});}); await settle(act);
+  // Beside Sign document: why it can't be chosen yet, as its description, and a button to the next field.
+  const sign=buttons('Sign document')[0];
+  assert.equal(sign.props.disabled,true);
+  assert.equal(visibleText(reason()).trim(),'3 required fields left, on pages 1, 2 and 27');
+  const described=r.root.findAll((n:any)=>typeof n.type==='string'&&n.type==='button'&&n.props['aria-describedby']==='esign-sign-reason');
+  assert.equal(described.length,1,'Sign document is described by the reason');
+  assert.equal(visibleText(described[0]).trim(),'Sign document');
+  assert.equal(buttons('Next required field').length,2,'beside Sign document, and under Fields to sign');
+  await act(async()=>{buttons('Next required field').at(-1).props.onClick();});
+  assert.deepEqual(shown,['s1']);
+  // Signing page 1's required field goes on to page 2's.
+  shown.length=0;
+  await act(async()=>{item(0).findAllByType('button')[0].props.onClick();}); await settle(act);
+  assert.deepEqual(shown,['s2'],'on to the next required field, not the one just signed');
+  assert.equal(visibleText(reason()).trim(),'2 required fields left, on pages 2 and 27');
+  // An optional one doesn't move on: it is shown, as before.
+  shown.length=0;
+  await act(async()=>{item(1).findAllByType('button')[0].props.onClick();}); await settle(act);
+  assert.deepEqual(shown,['o1']);
+  // Page 27 signed out of order: back to page 2, the one left.
+  shown.length=0;
+  await act(async()=>{item(3).findAllByType('button')[0].props.onClick();}); await settle(act);
+  assert.deepEqual(shown,['s2']);
+  assert.equal(visibleText(reason()).trim(),'1 required field left, on page 2');
+  // The last one: nothing left to move to, the reason goes and Sign document can be chosen.
+  shown.length=0;
+  await act(async()=>{item(2).findAllByType('button')[0].props.onClick();}); await settle(act);
+  assert.deepEqual(shown,['s2'],'the field just signed stays in view');
+  assert.equal(reason(),undefined);
+  assert.equal(r.root.findAll((n:any)=>n.props?.['aria-describedby']==='esign-sign-reason').length,0);
+  assert.equal(buttons('Sign document')[0].props.disabled,false);
+  await act(async()=>{r.unmount();});
+ } finally {URL.createObjectURL=oldCreate;URL.revokeObjectURL=oldRevoke;globalThis.fetch=oldFetch;(globalThis as any).window=oldWindow;delete (globalThis as any).IS_REACT_ACT_ENVIRONMENT;}
+});

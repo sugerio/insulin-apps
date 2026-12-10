@@ -58,7 +58,7 @@ that are shared with them (see [Owners, sharing and tags](#owners-sharing-and-ta
 | --- | --- | --- |
 | `GET /api/templates` | View | The templates you own or that are shared with you, newest first: `{templates: [{id, name?, metadata, defaultSigners, roles, fields, createdAt, owner, myRole, tags}], next?}`. Filters: `q` (the name contains it, or it is the template's id), `since` (uploaded at or after, epoch ms), `status` (`active`, the default: ready to use; `draft`; or `all`), `scope` and `tag`; `next` is the `cursor` of the following page. Each has its `status`. |
 | `POST /api/templates` (JSON) | Manage | Save as template: `{fromEnvelope, name?, roles?, defaultSigners?, tags?, share?}` makes a template of an envelope you see that was sent with a document uploaded with it (not a draft, no template): its PDF and fields, `roles` renaming its roles in their order (its own by default), its document name unless `name`, and with `defaultSigners: true` its signers as default signers. You own it; it is ready. Answers `201 {id, name?, roles, defaultSigners, tags}`; an envelope of another kind answers `409 not_an_uploaded_envelope`. |
-| `POST /api/templates` | Manage | Upload a PDF (at most 5 MiB and 100 pages; prepared for signing as [Uploaded PDFs](#uploaded-pdfs) says) as multipart form fields `file` and `roles` (a JSON array of 1 to 20 distinct role names, in signing order), and optionally `name`, `metadata` (a JSON object; see [Names and metadata](#names-and-metadata)), `defaultSigners` (a JSON object; see [Default signers](#default-signers)), `tags` and `share` (JSON arrays; see [Owners, sharing and tags](#owners-sharing-and-tags)). You own it. Answers `201 {id, name?, metadata, roles, defaultSigners, tags, changes}`. Signed on an added signature page. A PDF Esign can't prepare for placed fields is kept as uploaded (`changes` null), as it is signed on that page; one it can't read is `422 invalid_pdf` with its `reason`. |
+| `POST /api/templates` | Manage | Upload a PDF (at most 5 MiB and 100 pages; prepared for signing as [Uploaded PDFs](#uploaded-pdfs) says) as multipart form fields `file` and `roles` (a JSON array of 1 to 20 distinct role names, in signing order), and optionally `name`, `metadata` (a JSON object; see [Names and metadata](#names-and-metadata)), `defaultSigners` (a JSON object; see [Default signers](#default-signers)), `tags` and `share` (JSON arrays; see [Owners, sharing and tags](#owners-sharing-and-tags)) and `fields` (a JSON array: the fields placed on it; see [Placed fields sent with a template](#placed-fields-sent-with-a-template)). You own it. Answers `201 {id, name?, metadata, roles, defaultSigners, tags, changes}`, and `fields` as stored when you sent them. Without `fields` it is signed on an added signature page: a PDF Esign can't prepare for placed fields is kept as uploaded (`changes` null), as it is signed on that page; one it can't read is `422 invalid_pdf` with its `reason`. With `fields` it is signed in them, ready to send, and every PDF Esign can't prepare is refused. |
 | `GET /api/templates/{id}` | Viewer | A template's name, metadata and default signers, its roles and placed fields (type, role, page, box, `required`; a pre-filled field's type is `Prefill`, its role empty, with its `name` and `label`), its pre-filled fields once per name (`prefill: [{name, label, required, default?}]`), whether they can be signed, `createdAt`, `status` (`active`, or `draft`: saved from the field editor before it is ready, and not usable to send), its owner, your role and your tags, and `archivedAt` when it was deleted or replaced by a new version. Lists show the templates that aren't archived only. |
 | `GET /api/templates/{id}/pdf` | Viewer | Its PDF as stored, prepared for signing when it was uploaded (`application/pdf`), to show it. |
 | `POST /api/templates/{id}` | Editor | Rename it: `{name}` (`null` clears it). Answers `{id, name?}`. Envelopes already sent keep their document name. |
@@ -77,9 +77,10 @@ that are shared with them (see [Owners, sharing and tags](#owners-sharing-and-ta
 | `POST /api/envelopes/{id}` | Editor | A draft, changed (the same body as `POST /api/envelopes`, with `draft: true`, which also cancels a scheduled send; answers `{id, status: "DRAFT"}`), scheduled or rescheduled (with `sendAt`, as above; answers `{id, status: "DRAFT", sendAt}`) or sent (without it: checked and sent as a new envelope, once; answers `{id, status: "IN_PROGRESS"}`). No `Idempotency-Key`. An envelope that isn't a draft answers `409 not_draft`. |
 | `POST /api/envelopes/{id}/document` | Editor | The PDF of a draft created without `templateId` (its document is uploaded with it), as the body (`application/pdf`, at most 5 MiB and 100 pages, prepared for signing as [Uploaded PDFs](#uploaded-pdfs) says); again to replace it, which clears the fields placed on it. Answers `201 {id, pages, sha256, uploadedSha256, changes}`; a PDF Esign can't prepare is `422 unsupported_pdf` with its `reason`. Its fields are placed with an editing session's `envelopeId`, on the document it opened on: once that is replaced, the session's save answers `409 source_changed`; sending it (`POST /api/envelopes/{id}` without `templateId`) answers `409 document_required` or `fields_required` until they are there, and `422 fields_not_ready` until every role has a required Signature field. The envelope's `templateId` is then null. |
 | `GET /api/envelopes/{id}` | Viewer | The status, `documentName`, `metadata` and `message`, the pre-filled fields' values drawn on the document (`prefill: [{name, label, value}]`), a draft's request as saved (`draft`), for a draft with an uploaded document `upload: {document, changes, roles, fields}` (`changes`: what Esign changed in it, see [Uploaded PDFs](#uploaded-pdfs)), and each signer's task, in order: `id`, `role`, `recipientName`, `recipientEmail`, `routingOrder`, `status`, `delivery`, `message`, `expiresAt`, `openedAt`, `invitedAt`; its owner, your role and your tags. |
-| `GET /api/envelopes/{id}/audit` | Viewer | The audit trail, in order: `{events: [{type, at, recipient?, ip?, userAgent?, detail?}]}`. Never codes or message ids. |
+| `GET /api/envelopes/{id}/audit` | Viewer | The audit trail, in order: `{events: [{type, at, recipient?, ip?, userAgent?, detail?}]}`. `recipient` is the signer the event was about: for a task whose recipient was changed, the earlier recipient up to the change. Never codes or message ids. |
 | `POST /api/envelopes/{id}/void` | Editor | Withdraw an envelope that is out for signature, with an optional `{reason}` (up to 500 characters). Repeating it is harmless; any other status answers `409 envelope_not_voidable`. A draft is discarded: deleted, with its shares and tags (`{id, status: "DISCARDED"}`). |
 | `POST /api/envelopes/{id}/tasks/{taskId}/recipient-view` † | Editor | A one-time code for the active signer's signing page and the page to frame: `{code, url}`. Body: `{signedInEmail, allowedParentOrigin?, origin?, hostAuthentication?}`; see [Embed the signing page](#embed-the-signing-page). |
+| `POST /api/envelopes/{id}/tasks/{taskId}/recipient` | Editor | Change who signs as the task's role, in the same envelope, before they sign: `{name, email, title?, onBehalfOf?, namedBy?, reason?, by?, expectedEmail}`. `expectedEmail` is the recipient you are replacing; `by` names who asked (your account's name by default); `reason` is up to 500 characters. The earlier recipient's invitation link, one-time codes and open signing pages stop working at once; the new one is invited when it is their turn, as the task's `delivery` says, and added to your contacts. The envelope, the task's id, its deadline and everything signed so far stay as they are. Answers `{envelopeId, taskId, role, recipientName, recipientEmail, status, changed}`; the same change again answers `changed: false`. `409 task_already_signed`, `409 envelope_not_editable` (not out for signature) or `409 recipient_changed` (the recipient is no longer `expectedEmail`: someone else changed it). The audit trail records it as `RECIPIENT_CHANGED` (detail `{role, from, to, by, reason?}`); the task's earlier events stay the earlier recipient's, and the certificate of completion lists the change. |
 | `POST /api/envelopes/{id}/tasks/{taskId}/invitation` | Editor | Email the active signer's invitation again, with a new link; the earlier link stops working. Answers `204`; `409 not_invited` for a signer Esign doesn't invite. |
 | `GET /api/envelopes/{id}/delivery-pdf` | Viewer | A completed envelope's signed PDF followed by its certificate of completion. `Content-Disposition` names it by its document and the day it was completed (UTC), such as `Reseller Agreement - Signed 2026-11-13.pdf`; each signer's copy has the same name. |
 | `GET /api/envelopes/{id}/certificate` | Viewer | A completed envelope's certificate as JSON: the seal, checked against the stored files on every read. `upload` is `{uploadedSha256, changes, fromTemplate}` when Esign changed the PDF on upload (a database record, not sealed), else null. |
@@ -156,6 +157,9 @@ Each recipient's `delivery` says how they get to the signing page:
   send it again with `POST /api/envelopes/{id}/tasks/{taskId}/invitation`; the earlier link then stops working. A link
   works while it is the signer's turn.
 
+To change who signs as a role before they sign, use `POST /api/envelopes/{id}/tasks/{taskId}/recipient`: the envelope
+stays the same, and the new signer reaches the page the same way.
+
 Either way the signer then confirms a code emailed to them before they sign, and the certificate says how they came:
 "signed in to the sender's system as …" or "Email invitation link".
 
@@ -198,9 +202,46 @@ its `page`: `{"error": "unsupported_pdf", "reason": "pdf_annotation_without_appe
 | `pdf_too_large` | Over 5 MiB once rewritten (its compressed object streams written out in full) |
 | `pdf_unsupported` | Anything else that keeps it from being signed with placed fields, such as more than 10,000 annotations |
 
-Printing such a PDF to PDF (Save as PDF) usually makes one Esign can use. `POST /api/templates` refuses only a PDF it can't read (`pdf_encrypted`, `pdf_unreadable`, `pdf_page_count`): another it can't prepare is kept as uploaded, since that template is signed on an added page, and placing fields on it later is refused.
+Printing such a PDF to PDF (Save as PDF) usually makes one Esign can use. `POST /api/templates` without `fields` refuses only a PDF it can't read (`pdf_encrypted`, `pdf_unreadable`, `pdf_page_count`): another it can't prepare is kept as uploaded, since that template is signed on an added page, and placing fields on it later is refused. With `fields`, it refuses every PDF it can't prepare (`422 invalid_pdf`), as the field editor does.
 
 An annotation in optional content (a layer) keeps its condition: it is drawn as that layer's marked content, shown where the layer is.
+
+## Placed fields sent with a template
+
+A host that keeps the fields placed once in the field editor can send them with each new PDF of the same form:
+`POST /api/templates` with the multipart field `fields`, a JSON array of fields as the editor saves them. The template is
+then signed in them, exactly as one the editor saved: `GET /api/templates/{id}` says `positionedFieldsSupported: true`,
+and envelopes sent from it are signed in its fields.
+
+| Key | What it is |
+| --- | --- |
+| `id` | Your name for the field, unique in the template: letters, digits, `-` and `_`, up to 64 characters. Refusals name fields by it. `GET /api/templates/{id}` lists fields without their ids, so give each one again. |
+| `type` | `Signature`, `Date signed` or `Title`, signed by `role`; or `Prefill`, a [pre-filled field](/docs/esign/templates#pre-filled-fields) nobody signs. |
+| `role` | One of the template's `roles`; `""` for `Prefill`. |
+| `page` | The page it is on, from 1. In a PDF that joins several documents, count the pages before yours. |
+| `required` | Whether the signer must sign it (for `Prefill`, whether the sender must give its value). |
+| `rect` | `{x, y, width, height}`: fractions (0 to 1) of the page as shown, from its top-left corner. A box keeps its size in points only on a page of the same size: on another, scale it. |
+| `name`, `label`, `default` | `Prefill` only: the name a sender gives its value by (such as `partner.legalName`), what people read, and the value used when none is given. `GET /api/templates/{id}` lists the default in `prefill`. |
+
+The rules are the editor's, checked on the PDF as Esign stores it (prepared as [Uploaded PDFs](#uploaded-pdfs) says):
+
+- every role has at least one required `Signature`; at most 20 fields that signers sign, and at most 60 pre-filled ones,
+  of 30 names;
+- each field stays on its page, overlaps no other and is at least 20 by 10 points;
+- a `Signature` box is at least 30 points high, and no other field but a pre-filled one is to its right on its line
+  (within the 30 points a signature is high, up to the page's edge), so any name can be signed;
+- a `Date signed` box fits any date (about 65.3 by 25.3 points), and a `Title` box is at least 25.3 points high: their
+  text is 18 points high, drawn 7.3 points below the box's top. A pre-filled box is at least 12 points high. Whether the
+  title a signer types fits is checked when they sign. The editor's boxes are 150 by 34 points.
+
+Refusals, each `422`, with nothing stored:
+
+| `error` | Why |
+| --- | --- |
+| `invalid_pdf` | The PDF can't be prepared for placed fields; `reason` and maybe `page` say why (see [Uploaded PDFs](#uploaded-pdfs)). |
+| `invalid_pdf_or_fields` with `reason` and `fields` | A field placed where it can't be, named by its `id`: `fields_overlap` (the two), `field_off_page`, `signature_runs_into_field` (the Signature, then the field in its way), `signature_too_short` or `field_too_small` (under 20 by 10 points, or too small for its text). |
+| `invalid_pdf_or_fields` alone | `fields` isn't a JSON array of fields as above: malformed JSON, a field without an `id` or with one already used, a type Esign doesn't know, a role the template hasn't, a page the PDF hasn't, a pre-filled field without a valid `name` and `label` or placed twice unlike itself. |
+| `invalid_signing_fields` with `message` | A role without a required Signature (`Role seller: missing Signature field`, `Role seller: no required Signature field`), a field type signers can't sign (`Role seller: unsupported field type`), or too many fields (`At most 20 fields`, `At most 30 pre-filled fields, placed 60 times`). |
 
 ## Names and metadata
 
@@ -303,6 +344,30 @@ curl -s https://esign.insulinapps.com/api/templates \
 ```json
 { "id": "3f0c8a5e-0d7b-4b7e-9a51-2f6d0c1e7a90", "metadata": {}, "roles": ["partner", "seller"] }
 ```
+
+### Upload a template with its fields
+
+With `fields.json` holding the fields placed on it (see [Placed fields sent with a template](#placed-fields-sent-with-a-template)):
+
+```json
+[
+  { "id": "optionee-sig", "type": "Signature", "role": "optionee", "page": 2, "required": true, "rect": { "x": 0.1, "y": 0.7, "width": 0.245, "height": 0.043 } },
+  { "id": "optionee-date", "type": "Date signed", "role": "optionee", "page": 2, "required": true, "rect": { "x": 0.1, "y": 0.76, "width": 0.245, "height": 0.043 } },
+  { "id": "company-sig", "type": "Signature", "role": "company", "page": 2, "required": true, "rect": { "x": 0.55, "y": 0.85, "width": 0.245, "height": 0.043 } }
+]
+```
+
+```bash
+curl -s https://esign.insulinapps.com/api/templates \
+  -H "Authorization: Bearer $TOKEN" \
+  -F file=@./notice-of-grant.pdf \
+  -F 'roles=["optionee","company"]' \
+  -F 'fields=<./fields.json'
+```
+
+`<` sends the file's contents as the field's value; `@` would send it as a file, which is refused. The answer has the
+fields as stored: `{"id": "…", "metadata": {}, "roles": ["optionee", "company"], "defaultSigners": {}, "tags": [],
+"changes": null, "fields": [...]}`.
 
 ### Send it
 

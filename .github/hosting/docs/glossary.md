@@ -93,7 +93,7 @@ never see each other's data.
 **Organization menu**: the button at the top of the navigation with your active organization's name. It lists your
 organizations to switch between, and has All apps and Create an organization.
 
-**Organization role**: Owner, Admin, Editor or Viewer, a role that applies in every app.
+**Organization role**: Owner, Admin, Editor or Viewer, a role that applies in every app but a personal one.
 
 **Owner**: the organization role with every power, including owners, custom roles, single sign-on, who can be invited,
 renaming and deleting the organization. Every organization keeps at least one.

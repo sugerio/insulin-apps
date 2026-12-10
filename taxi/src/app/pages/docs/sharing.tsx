@@ -85,7 +85,8 @@ export const sharing: DocTopic = {
         <p>
           The menu at the top of the navigation says whose returns are open, and your role on them. Select it to see your own returns and every
           profile shared with you, and choose one to open it; Taxi starts again on <b>Returns</b>. The choice is kept in this browser. You can also
-          open one from <b>Shared with you</b> on the Sharing page. If a profile is no longer shared with you, Taxi opens your own.
+          open one from <b>Shared with you</b> on the Sharing page. If a profile stops being shared with you while you have it open, its pages
+          say it isn't shared with you: choose your own from the menu. The next time you open Taxi, it opens your own.
         </p>
       ),
     },

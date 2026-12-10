@@ -23,7 +23,7 @@ case), with:
 - **Uploaded files:** each file uploaded for a year, kept as it was uploaded, with its name, size and fingerprint
   (SHA-256), and what reading it found. Slips read from a file link to it.
 - **Shares:** the address of each person the profile is shared with, their role, who shared it and when.
-- **History:** who made each change, when, and whether they used the browser, an AI agent or an API client.
+- **History:** who made each change and when.
 
 Every read and write is scoped to the open profile: your own, or one shared with you, which Taxi checks against its
 shares on every request. Nobody reaches a profile through an organization: no organization's role counts in Taxi.
@@ -36,7 +36,9 @@ new version of it that Taxi reads.
 
 Each uploaded file (PDF, PNG or JPEG, up to 10 MiB) is sent on its own to Anthropic's Claude, with Insulin Apps' own
 Anthropic key for Taxi, which Insulin Apps keeps as one of the app's secrets. AI reads up to 100 files a day for each
-profile, so that everyone using the one key gets their turn; past that, a file is stored but not read, and says so.
+profile, so that everyone using the one key gets their turn. Every file it reads counts, whatever becomes of it (read
+again, replaced by one of the same name, not saved because its slips are already in the year, or deleted); past that, a
+file is stored but not read, and says so.
 Without the key, files are stored but not read, and slips can be typed in by hand.
 
 With the file, Claude gets the year, the names of the people in the year, and the slip types the app reads with their

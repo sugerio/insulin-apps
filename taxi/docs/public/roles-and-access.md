@@ -53,8 +53,9 @@ action. There are no custom roles: the roles above are the only ones.
 ## Open a profile shared with you
 
 The menu at the top of Taxi's navigation says whose returns are open and your role on them. Select it to list your own
-returns and every profile shared with you, and choose one to open it. The choice is kept in your browser; if the profile
-is no longer shared with you, Taxi opens your own.
+returns and every profile shared with you, and choose one to open it. The choice is kept in your browser. If the profile
+stops being shared with you while you have it open, its pages say it isn't shared with you, and you choose your own
+from the menu; the next time you open Taxi, it opens your own.
 
 ## Change a role, remove someone, or leave
 

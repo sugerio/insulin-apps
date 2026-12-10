@@ -107,23 +107,32 @@ export async function createShare(
   const email = input.email.trim().toLowerCase();
   if (email === caller.owner) throw conflict("That is the owner's address: the profile is theirs already");
   const profileId = caller.profileId ?? (await ensureProfile(db, caller, now));
-  const count = await db.prepare("SELECT COUNT(*) AS n FROM profile_shares WHERE org_id = ? AND profile_id = ?").bind(caller.owner, profileId).first<{ n: number }>();
-  if ((count?.n ?? 0) >= SHARES_PER_PROFILE) throw conflict(`A profile can be shared with at most ${SHARES_PER_PROFILE} people. Remove someone first.`);
   const id = crypto.randomUUID();
+  let inserted: D1Result<{ id: string }> | undefined;
   try {
-    await db.batch([
+    // The cap is counted in the insert itself, so shares sent together can't all pass it; the audit event is written
+    // only when the share was.
+    [inserted] = await db.batch<{ id: string }>([
       db
         .prepare(
           `INSERT INTO profile_shares (id, org_id, profile_id, email, role, invited_by, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+           SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7
+           WHERE (SELECT COUNT(*) FROM profile_shares WHERE org_id = ?2 AND profile_id = ?3) < ?8
+           RETURNING id`,
         )
-        .bind(id, caller.owner, profileId, email, input.role, caller.email, now, now),
-      audit(db, caller, "share.created", id, now),
+        .bind(id, caller.owner, profileId, email, input.role, caller.email, now, SHARES_PER_PROFILE),
+      db
+        .prepare(
+          `INSERT INTO audit_events (id, org_id, at, actor_id, actor_name, access_via, action, subject_id)
+           SELECT ?, ?, ?, ?, ?, ?, 'share.created', ? WHERE EXISTS (SELECT 1 FROM profile_shares WHERE id = ? AND org_id = ?)`,
+        )
+        .bind(crypto.randomUUID(), caller.owner, now, caller.userId, caller.name, caller.accessVia, id, id, caller.owner),
     ]);
   } catch (error) {
     if (isConstraintError(error, "profile_shares.profile_id")) throw conflict(`It is shared with ${email} already. Change their role instead.`);
     throw error;
   }
+  if (!inserted?.results.length) throw conflict(`A profile can be shared with at most ${SHARES_PER_PROFILE} people. Remove someone first.`);
   const share: Share = { id, email, role: input.role, invitedBy: caller.email, createdAt: now, updatedAt: now };
   return { share, emailed: await tellShared(mail, caller, share, origin) };
 }

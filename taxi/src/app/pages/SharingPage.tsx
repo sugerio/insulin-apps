@@ -232,7 +232,8 @@ function ShareForm({ me, onShared, onNotice }: { me: Me; onShared: () => Promise
         <form className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_180px_auto] sm:items-end" onSubmit={(event) => void submit(event)}>
           <div className="grid gap-2">
             <Label htmlFor={emailId}>E-mail address</Label>
-            <Input id={emailId} type="email" autoComplete="off" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)}
+            {/* Text, not type="email": the browser's rule refuses addresses Insulin Apps signs people in with (josé@…). */}
+            <Input id={emailId} type="text" inputMode="email" autoCapitalize="none" spellCheck={false} autoComplete="off" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)}
               placeholder="name@example.com" />
           </div>
           <div className="grid gap-2">

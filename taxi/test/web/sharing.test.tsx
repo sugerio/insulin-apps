@@ -41,6 +41,15 @@ describe("the Sharing page", () => {
     expect(await sharesOf(server)).toEqual([]);
   });
 
+  it("shares with any address Insulin Apps signs people in with, which a browser's e-mail field would refuse", async () => {
+    const { server } = await renderApp("/sharing", { seed });
+    fireEvent.change(await screen.findByLabelText("E-mail address"), { target: { value: "josé@example.test" } });
+    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "VIEWER" } });
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    expect(await screen.findByText(/Shared with josé@example\.test as Viewer/)).toBeTruthy();
+    expect((await sharesOf(server)).map((share) => share.email)).toEqual(["josé@example.test"]);
+  });
+
   it("says why a share is refused", async () => {
     await renderApp("/sharing", { seed });
     fireEvent.change(await screen.findByLabelText("E-mail address"), { target: { value: OWNER.email } });

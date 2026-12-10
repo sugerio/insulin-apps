@@ -31,12 +31,16 @@ export function rolePermissions(role: ProfileRole): readonly Permission[] {
 export const accessViaSchema = z.enum(["browser", "mcp", "api"]);
 export type AccessVia = z.infer<typeof accessViaSchema>;
 
-/** An e-mail address as Taxi keeps it: trimmed and in lower case, so the same address is always the same person. */
+/**
+ * An e-mail address as Taxi keeps it: trimmed and in lower case, so the same address is always the same person. The rule
+ * is the platform's own (the gateway's `normalizeEmail`): anyone Insulin Apps signs in can use Taxi and be shared with.
+ */
 export const emailSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .pipe(z.email({ message: "Enter an e-mail address, like name@example.com" }).max(254, "That address is too long"));
+  .max(254, "That address is too long")
+  .regex(/^[^\s@\p{Cc}]+@[^\s@\p{Cc}.]+(?:\.[^\s@\p{Cc}.]+)+$/u, "Enter an e-mail address, like name@example.com");
 
 /** The profile a request acts on: its id (null for your own until something is saved in it) and whose it is. */
 export const openProfileSchema = z.strictObject({

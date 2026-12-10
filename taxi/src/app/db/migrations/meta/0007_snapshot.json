@@ -1,9 +1,49 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "31f6cd02-5b9d-4cbb-bdaf-ea1c423fde6f",
+  "id": "61082d63-ed5c-4311-900a-4f7d29358e00",
   "prevId": "f86ae308-a73e-44e1-bddc-f15f2e19da03",
   "tables": {
+    "ai_reads": {
+      "name": "ai_reads",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "read_at": {
+          "name": "read_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "ai_reads_org_at": {
+          "name": "ai_reads_org_at",
+          "columns": [
+            "org_id",
+            "read_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "answers": {
       "name": "answers",
       "columns": {

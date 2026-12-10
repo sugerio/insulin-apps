@@ -150,7 +150,8 @@ true` in the app's `package.json`; Taxi, which prepares each person's own tax re
   It knows people by `x-suger-user-email`, since there is no member directory to look them up in.
 - **What it can't use.** No permission catalog (`insulin.permissions`) and no `clientSettings`, which the config
   refuses for a personal app; no integrations (§6), whose credentials are an organization's (an outside API's key is
-  an app secret, §8.3, instead); no API clients (§5.3); and no AI agents yet: the authorization server refuses one for
+  an app secret, §8.3, instead), so the integration proxy refuses it, even a credential an organization stored for the
+  app before it became personal; no API clients (§5.3); and no AI agents yet: the authorization server refuses one for
   a personal app (§5.2), since an agent's grant belongs to an organization. An organization's tokens for the app from
   before it was personal are refused (`no_app_access`).
 - **What it still uses.** Mail through the relay, for the person (§8.2), app secrets (§8.3), the tick (§8.5) and usage

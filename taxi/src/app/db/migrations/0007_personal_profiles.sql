@@ -1,3 +1,10 @@
+CREATE TABLE `ai_reads` (
+	`id` text PRIMARY KEY NOT NULL,
+	`org_id` text NOT NULL,
+	`read_at` integer NOT NULL
+);
+--> statement-breakpoint
+CREATE INDEX `ai_reads_org_at` ON `ai_reads` (`org_id`,`read_at`);--> statement-breakpoint
 CREATE TABLE `profile_shares` (
 	`id` text PRIMARY KEY NOT NULL,
 	`org_id` text NOT NULL,

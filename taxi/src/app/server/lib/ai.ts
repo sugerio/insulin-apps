@@ -22,16 +22,30 @@ function apiKey(): string | undefined {
 export function platformReader(caller: Caller, db: D1Database, now: number): SlipReader {
   const key = apiKey();
   if (!key) return unavailableReader("Files can't be read by AI here yet: Insulin Apps hasn't set it up. Enter the slip's boxes by hand.");
-  const reader = claudeReader(new Anthropic({ apiKey: key, maxRetries: 1, timeout: 120_000 }));
+  return capReads(claudeReader(new Anthropic({ apiKey: key, maxRetries: 1, timeout: 120_000 })), caller, db, now);
+}
+
+/**
+ * `reader`, limited to `limit` files a day for the caller's open profile. Each read claims a row in `ai_reads` first, in
+ * one statement that counts the profile's last day and inserts only under the cap, so reads that arrive together can't
+ * all pass. A claim stands whatever becomes of the file (replaced, not saved, deleted, failed): the model was called.
+ */
+export function capReads(reader: SlipReader, caller: Caller, db: D1Database, now: number, limit = AI_READS_PER_DAY): SlipReader {
   return {
     async read(file, context) {
-      // Files read by a model for this profile in the last day: once at the cap, the next one waits.
-      const read = await db
-        .prepare("SELECT COUNT(*) AS n FROM documents WHERE org_id = ? AND model_id IS NOT NULL AND created_at > ?")
-        .bind(caller.owner, now - DAY_MS)
-        .first<{ n: number }>();
-      if ((read?.n ?? 0) >= AI_READS_PER_DAY) {
-        return { kind: "not_available", message: `AI has read ${AI_READS_PER_DAY} files for this profile today, as many as it reads in a day. Try again tomorrow, or enter the slip's boxes by hand.` };
+      const since = now - DAY_MS;
+      const [, claimed] = await db.batch([
+        db.prepare("DELETE FROM ai_reads WHERE org_id = ? AND read_at <= ?").bind(caller.owner, since),
+        db
+          .prepare(
+            `INSERT INTO ai_reads (id, org_id, read_at)
+             SELECT ?1, ?2, ?3 WHERE (SELECT COUNT(*) FROM ai_reads WHERE org_id = ?2 AND read_at > ?4) < ?5
+             RETURNING id`,
+          )
+          .bind(crypto.randomUUID(), caller.owner, now, since, limit),
+      ]);
+      if (!claimed?.results.length) {
+        return { kind: "not_available", message: `AI has read ${limit} files for this profile today, as many as it reads in a day. Try again tomorrow, or enter the slip's boxes by hand.` };
       }
       return reader.read(file, context);
     },

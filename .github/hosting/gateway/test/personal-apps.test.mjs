@@ -110,6 +110,26 @@ function relay({ app = 'diary', tenant, to = uniqueEmail('friend') } = {}) {
   })
 }
 
+test("a personal app reaches no organization's stored credentials, even one stored for it before it was personal", async () => {
+  const owner = await h.user()
+  const orgId = await h.org(owner.client, 'Credentials Org')
+  const saved = await owner.client.post(h.url('apex', '/apps/captable/settings/integrations/credentials'), {
+    org_id: orgId, key: 'upstream', name: 'Upstream', base_url: 'https://api.example.test/v1', auth_scheme: 'bearer', secret: 'bearer-synthetic',
+  })
+  assert.ok([200, 303].includes(saved.status), saved.text.slice(0, 300))
+  // As an organization's credential for an app that has since become personal.
+  await h.sql("UPDATE integrations SET app = 'diary' WHERE org_id = ?1 AND key = 'upstream'", orgId)
+  let upstream = 0
+  h.outbound.on('https://api.example.test/', async () => { upstream += 1; return new Response('{}', { status: 200 }) })
+  for (const tenant of [orgId, owner.id]) {
+    const response = await h.client().get(h.url('apex', '/__insulin/integrations/upstream/proxy/_/items'), {
+      headers: { Authorization: `Bearer ${appToken(SECRET_KEY, 'diary')}`, 'x-suger-organization-id': tenant },
+    })
+    assert.equal(response.status, 404, response.text)
+  }
+  assert.equal(upstream, 0, 'nothing left the gateway')
+})
+
 test("a personal app's mail is sent for the person it serves, under a cap of its own", async () => {
   const person = await h.user()
   const to = uniqueEmail('friend')

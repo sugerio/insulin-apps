@@ -45,6 +45,18 @@ describe("identity", () => {
     });
   });
 
+  it("lets in every address the platform signs people in with, and shares with it", async () => {
+    // Shaped like someone@example.test, as Insulin Apps checks them, though not all are what a stricter rule would take.
+    for (const email of ["sam&co@example.test", "josé@example.test", "lee@my_host.example.test"]) {
+      const me = await server.call("GET", "/api/me", { as: { userId: `user-${email.length}`, email, name: "Someone" } });
+      expect(me.status, email).toBe(200);
+      expect(((await me.json()) as Me).profile.owner.email).toBe(email);
+      expect((await server.call("POST", "/api/shares", { body: { email: email.toUpperCase(), role: "VIEWER" } })).status, email).toBe(201);
+    }
+    const { shares } = await json<ShareList>(server.call("GET", "/api/shares"));
+    expect(shares.map((share) => share.email).sort()).toEqual(["josé@example.test", "lee@my_host.example.test", "sam&co@example.test"]);
+  });
+
   it("knows a person by their address, whatever the case it comes in", async () => {
     const alex = await seed();
     const shouting = { ...OWNER, userId: "user-owner-2", email: OWNER.email.toUpperCase() };
@@ -282,6 +294,18 @@ describe("sharing", () => {
       expect((await server.call("POST", "/api/shares", { body: { email: `p${index}@example.test`, role: "VIEWER" } })).status).toBe(201);
     }
     expect((await server.call("POST", "/api/shares", { body: { email: "p20@example.test", role: "VIEWER" } })).status).toBe(409);
+  });
+
+  it("shares with at most 20 people when shares arrive together", async () => {
+    for (let index = 0; index < 19; index += 1) {
+      expect((await server.call("POST", "/api/shares", { body: { email: `p${index}@example.test`, role: "VIEWER" } })).status).toBe(201);
+    }
+    const together = await Promise.all(
+      ["late-a", "late-b", "late-c"].map((name) => server.call("POST", "/api/shares", { body: { email: `${name}@example.test`, role: "VIEWER" } })),
+    );
+    expect(together.map((response) => response.status).sort()).toEqual([201, 409, 409]);
+    const { shares } = await json<ShareList>(server.call("GET", "/api/shares"));
+    expect(shares).toHaveLength(20);
   });
 
   it("tells the person by e-mail through the platform's relay, for the person sharing", async () => {

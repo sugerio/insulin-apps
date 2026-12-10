@@ -349,6 +349,20 @@ export const auditEvents = sqliteTable(
   (table) => [index("audit_events_org_at").on(table.orgId, table.at)],
 );
 
+/**
+ * Files AI read for a profile (server/lib/ai.ts): one row claimed before each read, whatever becomes of the file, so a
+ * profile's reads in a day can be counted and capped. Rows older than a day are deleted as new ones are claimed.
+ */
+export const aiReads = sqliteTable(
+  "ai_reads",
+  {
+    id: text("id").primaryKey(),
+    orgId: text("org_id").notNull(),
+    readAt: integer("read_at").notNull(),
+  },
+  (table) => [index("ai_reads_org_at").on(table.orgId, table.readAt)],
+);
+
 /** The hourly usage report's claims (server/lib/usage-metrics.ts). */
 export const metricsReports = sqliteTable("metrics_reports", {
   hour: integer("hour").primaryKey(),

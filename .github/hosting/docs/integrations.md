@@ -10,7 +10,7 @@ secrets). The first part is for app admins; the last part is for people who buil
 
 ## The Integrations page
 
-Each app has an **Integrations** page on the apex: `https://insulinapps.com/apps/<app>/settings/integrations`, for
+Each app, except a personal one, has an **Integrations** page on the apex: `https://insulinapps.com/apps/<app>/settings/integrations`, for
 example `https://insulinapps.com/apps/esign/settings/integrations`. The app's own
 `https://<app>.insulinapps.com/settings/integrations` leads there, and so does **Settings** → **Integrations** in the
 app's navigation.

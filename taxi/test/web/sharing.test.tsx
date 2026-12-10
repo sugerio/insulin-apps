@@ -1,0 +1,160 @@
+import "./setup.ts";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import type { Person, ShareList } from "#shared";
+import { browser } from "../../src/app/lib/platform.ts";
+import { PROFILE_STORAGE_KEY, chosenProfile } from "../../src/app/lib/profile.ts";
+import { EDITOR, OTHER, OWNER, VIEWER, type TestServer } from "../support/server.ts";
+import { renderApp } from "./support.tsx";
+
+// The Sharing page and the profile switcher: Taxi is personal, so the owner shares their profile with people by
+// address, and someone it is shared with opens it from the switcher and may leave it.
+
+async function seed(server: TestServer) {
+  const alex = (await (await server.call("POST", "/api/people", { as: OWNER, body: { name: "Alex Martin", relationship: "self", birthDate: "1985-04-02" } })).json()) as Person;
+  await server.call("POST", "/api/years", { as: OWNER, body: { year: 2025, people: [alex.id] } });
+}
+
+const sharesOf = async (server: TestServer) => ((await (await server.call("GET", "/api/shares", { as: OWNER })).json()) as ShareList).shares;
+
+describe("the Sharing page", () => {
+  it("shares your profile by address and role, changes the role and removes the person", async () => {
+    const { server } = await renderApp("/sharing", { seed });
+    const people = await screen.findByRole("region", { name: "People with access" }).catch(() => screen.findByText("People with access"));
+    expect(people).toBeTruthy();
+    expect(screen.getByText("Not shared with anyone.")).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("E-mail address"), { target: { value: "Pat.Lee@example.test" } });
+    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "VIEWER" } });
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    // No mail relay in tests: the share stands, and the page says the e-mail wasn't sent.
+    expect(await screen.findByText(/Shared with pat\.lee@example\.test as Viewer, but the e-mail couldn't be sent/)).toBeTruthy();
+    expect((await sharesOf(server)).map((share) => [share.email, share.role])).toEqual([["pat.lee@example.test", "VIEWER"]]);
+
+    fireEvent.change(await screen.findByLabelText("Role of pat.lee@example.test"), { target: { value: "EDITOR" } });
+    expect(await screen.findByText("pat.lee@example.test is now Editor.")).toBeTruthy();
+    expect((await sharesOf(server))[0]!.role).toBe("EDITOR");
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove pat.lee@example.test" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    expect(await screen.findByText("pat.lee@example.test no longer has access.")).toBeTruthy();
+    expect(await sharesOf(server)).toEqual([]);
+  });
+
+  it("shares with any address Insulin Apps signs people in with, which a browser's e-mail field would refuse", async () => {
+    const { server } = await renderApp("/sharing", { seed });
+    fireEvent.change(await screen.findByLabelText("E-mail address"), { target: { value: "josé@example.test" } });
+    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "VIEWER" } });
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    expect(await screen.findByText(/Shared with josé@example\.test as Viewer/)).toBeTruthy();
+    expect((await sharesOf(server)).map((share) => share.email)).toEqual(["josé@example.test"]);
+  });
+
+  it("says why a share is refused", async () => {
+    await renderApp("/sharing", { seed });
+    fireEvent.change(await screen.findByLabelText("E-mail address"), { target: { value: OWNER.email } });
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    expect(await screen.findByText(/That is the owner's address/)).toBeTruthy();
+  });
+
+  it("shows an editor who has access, with no way to share or change it, and lets them leave", async () => {
+    const assign = vi.spyOn(browser, "assign").mockImplementation(() => {});
+    await renderApp("/sharing", { as: EDITOR, seed });
+    const leave = await screen.findByRole("button", { name: "Leave this profile" });
+    const table = screen.getByRole("table");
+    expect(within(table).getByText(OWNER.name!)).toBeTruthy();
+    expect(within(table).getByText("Editor")).toBeTruthy();
+    expect(screen.queryByLabelText("E-mail address")).toBeNull();
+    expect(screen.queryByLabelText(`Role of ${EDITOR.email}`)).toBeNull();
+    expect(chosenProfile()).not.toBeNull();
+    fireEvent.click(leave);
+    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/returns"));
+    expect(chosenProfile()).toBeNull();
+    expect(window.localStorage.getItem(PROFILE_STORAGE_KEY)).toBeNull();
+  });
+
+  it("lets a long address wrap and keeps Remove and Leave in reach on a phone", async () => {
+    // jsdom lays nothing out, so this checks the classes that do: a table cell doesn't wrap by default, and a person
+    // cell that can't wrap pushes the row's buttons past a phone's edge.
+    const long = "a-rather-long-address-for-a-phone-screen@example.test";
+    await renderApp("/sharing", { seed });
+    fireEvent.change(await screen.findByLabelText("E-mail address"), { target: { value: long } });
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    const person = (await screen.findByText(long)).closest("td")!;
+    expect(person.className).toMatch(/\bwhitespace-normal\b/);
+    expect(person.className).not.toMatch(/\bwhitespace-nowrap\b/);
+    expect(within(screen.getByRole("table")).getByText(OWNER.name!).closest("td")!.className).toMatch(/\bwhitespace-normal\b/);
+    // The address wraps instead of the role select shrinking past its words.
+    expect(screen.getByLabelText(`Role of ${long}`).parentElement!.className).toMatch(/\bmin-w-max\b/);
+    fireEvent.click(screen.getByRole("button", { name: `Remove ${long}` }));
+    expect(screen.getByRole("button", { name: "Cancel" }).parentElement!.className).toMatch(/\bflex-wrap\b/);
+  });
+
+  it("lists the profiles shared with you, to open", async () => {
+    const assign = vi.spyOn(browser, "assign").mockImplementation(() => {});
+    const { server } = await renderApp("/sharing", {
+      as: OTHER,
+      seed: async (s) => {
+        await seed(s);
+        await s.call("POST", "/api/shares", { as: OWNER, body: { email: OTHER.email, role: "VIEWER" } });
+      },
+    });
+    const shared = (await screen.findByText("Shared with you")).closest<HTMLElement>("[data-slot=card]")!;
+    expect(await within(shared).findByText(OWNER.name!)).toBeTruthy();
+    fireEvent.click(within(shared).getByRole("button", { name: "Open" }));
+    const id = (await server.db.prepare("SELECT id FROM households WHERE org_id = ?").bind(OWNER.email).first<{ id: string }>())!.id;
+    expect(assign).toHaveBeenCalledWith("/returns");
+    expect(chosenProfile()).toBe(id);
+    expect(window.localStorage.getItem(PROFILE_STORAGE_KEY)).toBe(id);
+  });
+});
+
+describe("the profile switcher", () => {
+  it("names whose returns are open and your role on them", async () => {
+    await renderApp("/returns", { as: VIEWER, seed });
+    expect(await screen.findByRole("button", { name: `Profile: ${OWNER.name}` })).toBeTruthy();
+    expect(screen.getByText("Taxi · Viewer")).toBeTruthy();
+    // The owner's returns are what is open.
+    expect((await screen.findAllByText("Alex Martin")).length).toBeGreaterThan(0);
+  });
+
+  it("lists your own returns and those shared with you, and opens another", async () => {
+    const assign = vi.spyOn(browser, "assign").mockImplementation(() => {});
+    await renderApp("/returns", {
+      as: OTHER,
+      seed: async (s) => {
+        await seed(s);
+        await s.call("POST", "/api/shares", { as: OWNER, body: { email: OTHER.email, role: "EDITOR" } });
+      },
+    });
+    const switcher = await screen.findByRole("button", { name: "Profile: Your returns" });
+    fireEvent.keyDown(switcher, { key: "Enter" });
+    const own = await screen.findByRole("menuitem", { name: /Your returns/ });
+    expect(own.getAttribute("aria-current")).toBe("true");
+    fireEvent.click(await screen.findByRole("menuitem", { name: new RegExp(OWNER.name!) }));
+    expect(assign).toHaveBeenCalledWith("/returns");
+    expect(chosenProfile()).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it("opens your own returns when the profile chosen in this browser is no longer shared with you", async () => {
+    await renderApp("/returns", { as: OTHER, seed, profile: crypto.randomUUID() });
+    expect(await screen.findByRole("button", { name: "Profile: Your returns" })).toBeTruthy();
+    expect(chosenProfile()).toBeNull();
+  });
+
+  it("sends the open profile with every call", async () => {
+    const { server } = await renderApp("/profile", { as: EDITOR, seed });
+    const form = await screen.findByRole("form", { name: "Add a person" }).catch(async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "Add person" }));
+      return screen.findByRole("form", { name: "Add a person" });
+    });
+    fireEvent.change(within(form).getByLabelText("Name"), { target: { value: "Jamie Martin" } });
+    fireEvent.change(within(form).getByLabelText("Relationship"), { target: { value: "child" } });
+    fireEvent.change(within(form).getByLabelText("Birth date"), { target: { value: "2019-06-20" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Add" }));
+    expect(await screen.findByRole("button", { name: "Edit Jamie Martin" })).toBeTruthy();
+    const owners = (await (await server.call("GET", "/api/people", { as: OWNER })).json()) as { people: Person[] };
+    expect(owners.people.map((person) => person.name)).toContain("Jamie Martin");
+  });
+});

@@ -19,7 +19,7 @@ export const documentSchema = z.strictObject({
   byteSize: z.number().int(),
   /**
    * `read`: slips were found and added, unconfirmed. `not_a_slip`: nothing the app reads. `failed`: reading went
-   * wrong; read it again. `not_available`: AI reading isn't set up for the organization.
+   * wrong; read it again. `not_available`: AI reading isn't set up, or has read as many files for the profile as it does in a day.
    */
   status: z.enum(DOCUMENT_STATUSES),
   message: z.string(),

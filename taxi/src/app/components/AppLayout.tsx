@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 import {
-  BookOpen, Bot, Check, ChevronsUpDown, KeyRound, LayoutGrid, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plug, Plus, Settings,
-  SunMoon, UserRound, Users, X, type LucideIcon,
+  BookOpen, Check, ChevronsUpDown, LayoutGrid, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Send, SunMoon, UserRound, X,
 } from "lucide-react";
-import type { Me } from "#shared";
+import { PROFILE_ROLE_LABELS, routes, type Me, type ProfileSummary } from "#shared";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
@@ -16,31 +15,30 @@ import {
 } from "@/components/ui/sidebar.tsx";
 import { TooltipProvider } from "@/components/ui/tooltip.tsx";
 import { cn } from "@/lib/utils.ts";
+import { apiRequest } from "../api/client.ts";
 import { useMe } from "../auth/AuthProvider.tsx";
-import { personName, roleLabel } from "../auth/access.ts";
+import { personName, profileName, roleLabel } from "../auth/access.ts";
 import { PreviewStrip } from "../auth/guards.tsx";
 import {
   NAVIGATION, groupNavigation, matchNavigation, navigationFor, navigationRole, readNavCollapse, writeNavCollapse, type NavCollapse,
 } from "../lib/navigation.ts";
-import {
-  createOrganizationLink, httpUrl, initials, PlatformAccountContext, settingsLinks, signOut, switchOrganization, usePlatformAccount,
-  type PlatformAccount, type SettingsPage,
-} from "../lib/platform.ts";
+import { httpUrl, initials, PlatformAccountContext, signOut, usePlatformAccount, type PlatformAccount } from "../lib/platform.ts";
+import { openProfile } from "../lib/profile.ts";
 import { BrandMark } from "./BrandMark.tsx";
 import { NavIcon } from "./Icon.tsx";
 import { CrumbSlotContext } from "./Page.tsx";
 
-// The shell around every page: the two-level navigation every Insulin app shares (DESIGN.md §3.2 at the repository's
-// root), built from shadcn/ui's Sidebar. Level 1 has the organization switcher, the app's sections from the navigation
-// manifest (`insulin.navigation` in package.json) for the person's role, then Docs and Settings, and the person at the
-// bottom. Level 2 opens for Settings, whose pages are Insulin Apps' own pages on insulinapps.com. Each level collapses
-// to its icons (a collapsed item's label is its `title` and `aria-label`), remembered in this browser (`insulin-nav`).
-// On a narrow screen both levels open stacked in a sheet from the menu button beside the breadcrumb.
+// The shell around every page: the navigation every Insulin app shares (DESIGN.md §3.2 at the repository's root),
+// built from shadcn/ui's Sidebar. Taxi is a personal app (DESIGN.md §2.6), which no organization has a say in, so in
+// the organization switcher's place is the profile switcher: your own returns, or a profile shared with you. Then the
+// app's sections from the navigation manifest (`insulin.navigation` in package.json) for the person's role on the
+// open profile, then Docs, and the person at the bottom. A personal app has none of the platform's settings pages
+// (people, integrations, API access, Connect AI), so there is no Settings and no level 2: sharing is the Sharing
+// section. Level 1 collapses to its icons (a collapsed item's label is its `title` and `aria-label`), remembered in this
+// browser (`insulin-nav`). On a narrow screen it opens in a sheet from the menu button beside the breadcrumb.
 
 const PANELS_ID = "insulin-nav";
 const L1_ID = "insulin-nav-primary";
-const L2_ID = "insulin-nav-section";
-const SETTINGS_ICONS: Record<SettingsPage, LucideIcon> = { users: Users, integrations: Plug, api: KeyRound, "connect-ai": Bot };
 
 export function AppLayout() {
   const [collapse, setCollapse] = useState<NavCollapse>(readNavCollapse);
@@ -69,7 +67,6 @@ function Shell({ collapse, setLevel }: {
   const location = useLocation();
   const platform = usePlatformAccount();
   const { isMobile, openMobile, setOpenMobile } = useSidebar();
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [crumbSlot, setCrumbSlot] = useState<HTMLElement | null>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
 
@@ -77,12 +74,10 @@ function Shell({ collapse, setLevel }: {
   const inDocs = location.pathname === "/docs" || location.pathname.startsWith("/docs/");
   const match = inDocs ? null : matchNavigation(items, location.pathname);
   const l1Collapsed = collapse.l1 === "collapsed" && !isMobile;
-  const l2Collapsed = collapse.l2 === "collapsed" && !isMobile;
 
-  // A new page closes the narrow screens' sheet and Settings' column.
+  // A new page closes the narrow screens' sheet.
   useEffect(() => {
     setOpenMobile(false);
-    setSettingsOpen(false);
   }, [location.key, setOpenMobile]);
   useEffect(() => {
     if (!openMobile || isMobile) return;
@@ -95,10 +90,7 @@ function Shell({ collapse, setLevel }: {
     return () => document.removeEventListener("keydown", onKey);
   }, [openMobile, isMobile, setOpenMobile]);
 
-  const chose = () => {
-    setSettingsOpen(false);
-    setOpenMobile(false);
-  };
+  const chose = () => setOpenMobile(false);
 
   return (
     <div className="flex min-h-svh w-full" data-insulin-shell="" data-l1={collapse.l1} data-l2={collapse.l2} data-menu={openMobile ? "open" : "closed"}>
@@ -111,7 +103,7 @@ function Shell({ collapse, setLevel }: {
               <Button type="button" variant="ghost" size="sm" className="self-end" onClick={() => setOpenMobile(false)}>
                 <X aria-hidden="true" /> Close navigation
               </Button>
-            ) : <OrgSwitcher platform={platform} collapsed={l1Collapsed} />}
+            ) : <ProfileSwitcher me={me} platform={platform} collapsed={l1Collapsed} />}
           </SidebarHeader>
           <SidebarContent>
             <nav aria-label="Primary" className="flex flex-1 flex-col">
@@ -129,29 +121,16 @@ function Shell({ collapse, setLevel }: {
                   </SidebarMenu>
                 </SidebarGroup>
               ))}
-              {/* The platform's items, in every app: the in-app Docs, and Settings (Insulin Apps' pages for this app). */}
+              {/* The platform's item in every app: the in-app Docs. A personal app has no Settings (see above). */}
               <SidebarGroup className="mt-auto">
                 <SidebarMenu>
                   <SidebarMenuItem>
                     <NavEntry to="/docs" label="Docs" icon={<BookOpen aria-hidden="true" />} current={inDocs ? "page" : undefined}
                       collapsed={l1Collapsed} onClick={chose} />
                   </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton isActive={settingsOpen} aria-expanded={settingsOpen} aria-controls={L2_ID} {...collapsedName(l1Collapsed, "Settings")}
-                      onClick={() => setSettingsOpen((open) => !open)}>
-                      <Settings aria-hidden="true" />
-                      <span>Settings</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
                 </SidebarMenu>
               </SidebarGroup>
             </nav>
-            {isMobile && settingsOpen ? (
-              <SidebarGroup id={L2_ID} className="border-t border-sidebar-border">
-                <SidebarGroupLabel>Settings</SidebarGroupLabel>
-                <nav aria-label="Section"><SettingsItems platform={platform} collapsed={false} /></nav>
-              </SidebarGroup>
-            ) : null}
           </SidebarContent>
           <SidebarFooter className="border-t border-sidebar-border">
             <PersonMenu me={me} platform={platform} collapsed={l1Collapsed} />
@@ -165,30 +144,11 @@ function Shell({ collapse, setLevel }: {
             )}
           </SidebarFooter>
         </Sidebar>
-        {isMobile ? null : (
-          <Sidebar collapsible="none" id={L2_ID} hidden={!settingsOpen} data-collapsible={l2Collapsed ? "icon" : ""}
-            data-state={l2Collapsed ? "collapsed" : "expanded"}
-            className={cn("group sticky top-0 h-svh shrink-0 border-r border-sidebar-border transition-[width] duration-200 ease-linear",
-              l2Collapsed ? "w-(--sidebar-width-icon)" : "w-56")}>
-            {settingsOpen ? (
-              <>
-                <SidebarHeader className="flex-row items-center gap-2 group-data-[collapsible=icon]:justify-center">
-                  <h2 className="min-w-0 flex-1 truncate px-2 text-sm font-semibold group-data-[collapsible=icon]:sr-only">Settings</h2>
-                  <CollapseToggle collapsed={l2Collapsed} controls={L2_ID} name="Settings"
-                    onToggle={() => setLevel("l2", l2Collapsed ? "expanded" : "collapsed")} />
-                </SidebarHeader>
-                <SidebarContent className="px-2">
-                  <nav aria-label="Section"><SettingsItems platform={platform} collapsed={l2Collapsed} /></nav>
-                </SidebarContent>
-              </>
-            ) : null}
-          </Sidebar>
-        )}
       </div>
       <div data-slot="sidebar-inset" className="relative flex min-w-0 flex-1 flex-col bg-background">
         {me.preview ? <PreviewStrip /> : null}
         <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-2 border-b px-4 md:px-8">
-          {isMobile ? <div className="min-w-0 flex-1"><OrgSwitcher platform={platform} collapsed={false} /></div> : null}
+          {isMobile ? <div className="min-w-0 flex-1"><ProfileSwitcher me={me} platform={platform} collapsed={false} /></div> : null}
           <Button ref={menuButton} type="button" variant="ghost" size="icon-sm" className="md:hidden" aria-expanded={openMobile} aria-controls={PANELS_ID}
             aria-label={openMobile ? "Close navigation" : "Open navigation"} onClick={() => setOpenMobile(!openMobile)}>
             {openMobile ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
@@ -253,124 +213,75 @@ function CollapseToggle({ collapsed, controls, name, menu = false, onToggle }: {
   );
 }
 
-/** Settings' level 2: Insulin Apps' pages for this app, on insulinapps.com, which the app only links to. */
-function SettingsItems({ platform, collapsed }: { platform: PlatformAccount | null | undefined; collapsed: boolean }) {
-  const links = settingsLinks(platform);
-  const reachable = links.some((link) => link.href);
-  return (
-    <SidebarGroup className="px-0">
-      <SidebarMenu>
-        {links.map(({ key, label, href }) => {
-          const Glyph = SETTINGS_ICONS[key];
-          return (
-            <SidebarMenuItem key={key}>
-              <SidebarMenuButton asChild>
-                {href ? (
-                  <a href={href} {...collapsedName(collapsed, label)}>
-                    <Glyph aria-hidden="true" />
-                    <span>{label}</span>
-                  </a>
-                ) : (
-                  <span aria-disabled="true" title={collapsed ? label : undefined}>
-                    <Glyph aria-hidden="true" />
-                    <span>{label}</span>
-                  </span>
-                )}
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          );
-        })}
-      </SidebarMenu>
-      {reachable ? null : (
-        <p className="mt-2 px-2 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
-          People, integrations, API access and Connect AI are managed on Insulin Apps (insulinapps.com) when Taxi is used there.
-        </p>
-      )}
-    </SidebarGroup>
-  );
-}
-
 const initialOf = (name: string) => Array.from(name.trim())[0]?.toLocaleUpperCase("en") ?? "?";
 
-/** A square tile for an organization: its initial. */
-function OrgTile({ name, className }: { name: string; className?: string }) {
+/** A square tile for a profile: its owner's initial. */
+function ProfileTile({ name, className }: { name: string; className?: string }) {
   return (
     <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sm font-semibold text-sidebar-primary-foreground", className)}
-      aria-hidden="true" data-org-initial="">
+      aria-hidden="true" data-profile-initial="">
       {initialOf(name)}
     </span>
   );
 }
 
 /**
- * The organization switcher: the mark, the organization's name and a chevron (the initial alone when level 1 is
- * collapsed). On Insulin Apps it lists the person's organizations, switches between them and links to creating one;
- * elsewhere it names the app, with nothing to switch.
+ * The profile switcher, in the organization switcher's place: the mark, whose returns are open and a chevron (the
+ * initial alone when level 1 is collapsed). It lists your own profile and those shared with you, each with your role
+ * on it, and opens another; then Sharing and, on Insulin Apps, all your apps.
  */
-function OrgSwitcher({ platform, collapsed }: { platform: PlatformAccount | null | undefined; collapsed: boolean }) {
+function ProfileSwitcher({ me, platform, collapsed }: { me: Me; platform: PlatformAccount | null | undefined; collapsed: boolean }) {
   const { isMobile } = useSidebar();
+  const [profiles, setProfiles] = useState<ProfileSummary[] | null>(null);
   const [status, setStatus] = useState("");
-  const name = platform?.organization?.name ?? "Taxi";
-  const face = (
-    <>
-      {collapsed ? <OrgTile name={name} /> : <BrandMark size={32} />}
-      <span className="grid min-w-0 flex-1 text-left leading-tight">
-        <span className="truncate font-semibold">{name}</span>
-        <span className="truncate text-xs text-sidebar-foreground/70">{platform ? "Taxi" : "Personal tax returns"}</span>
-      </span>
-    </>
-  );
-  if (!platform) {
-    return (
-      <SidebarMenu>
-        <SidebarMenuItem data-org-switcher="">
-          <div className="flex h-12 w-full items-center gap-2 overflow-hidden rounded-md p-2 text-sm group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-0!"
-            title={collapsed ? name : undefined}>
-            {face}
-          </div>
-        </SidebarMenuItem>
-      </SidebarMenu>
-    );
-  }
-  const create = createOrganizationLink(platform);
-  const apps = httpUrl(platform.links.apps);
-  async function choose(orgId: string) {
-    setStatus("Switching…");
+  const name = profileName(me.profile);
+  const detail = me.profile.own ? "Taxi" : `Taxi · ${roleLabel(me)}`;
+  const apps = platform ? httpUrl(platform.links.apps) : null;
+  async function load() {
+    setStatus("");
     try {
-      await switchOrganization(orgId);
+      setProfiles((await apiRequest(routes.listProfiles, {})).profiles);
     } catch {
-      setStatus("Couldn’t switch organization. Please try again.");
+      setStatus("Couldn’t load your profiles. Please try again.");
     }
   }
+  const current = (profile: ProfileSummary) => (profile.own ? me.profile.own : profile.id === me.profile.id);
   return (
     <SidebarMenu>
-      <SidebarMenuItem data-org-switcher="">
-        <DropdownMenu onOpenChange={() => setStatus("")}>
+      <SidebarMenuItem data-profile-switcher="">
+        <DropdownMenu onOpenChange={(open) => { if (open) void load(); }}>
           <DropdownMenuTrigger asChild>
-            <SidebarMenuButton size="lg" className="data-open:bg-sidebar-accent data-open:text-sidebar-accent-foreground" aria-label={`Organization: ${name}`}
+            <SidebarMenuButton size="lg" className="data-open:bg-sidebar-accent data-open:text-sidebar-accent-foreground" aria-label={`Profile: ${name}`}
               title={collapsed ? name : undefined}>
-              {face}
+              {collapsed ? <ProfileTile name={name} /> : <BrandMark size={32} />}
+              <span className="grid min-w-0 flex-1 text-left leading-tight">
+                <span className="truncate font-semibold">{name}</span>
+                <span className="truncate text-xs text-sidebar-foreground/70">{detail}</span>
+              </span>
               <ChevronsUpDown className="ml-auto" aria-hidden="true" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-(--radix-dropdown-menu-trigger-width) min-w-60" align="start" side={isMobile ? "bottom" : "right"} sideOffset={4}>
-            <DropdownMenuLabel className="text-xs text-muted-foreground">Organizations</DropdownMenuLabel>
+            <DropdownMenuLabel className="text-xs text-muted-foreground">Whose returns</DropdownMenuLabel>
             <DropdownMenuGroup>
-              {platform.organizations.map((organization) => (
-                <DropdownMenuItem key={organization.id} className="gap-2 p-2" aria-current={organization.active ? "true" : undefined} disabled={organization.active}
-                  onSelect={(event) => { event.preventDefault(); void choose(organization.id); }}>
-                  <OrgTile name={organization.name} className="size-6 rounded-md text-xs" />
+              {(profiles ?? []).map((profile) => (
+                <DropdownMenuItem key={profile.own ? "own" : profile.id} className="gap-2 p-2" aria-current={current(profile) ? "true" : undefined}
+                  disabled={current(profile)} onSelect={() => openProfile(profile.own ? null : profile.id)}>
+                  <ProfileTile name={profileName(profile)} className="size-6 rounded-md text-xs" />
                   <span className="grid min-w-0 flex-1 leading-tight">
-                    <span className="truncate font-medium">{organization.name}</span>
-                    <span className="truncate text-xs text-muted-foreground">{organization.roleLabel}</span>
+                    <span className="truncate font-medium">{profileName(profile)}</span>
+                    <span className="truncate text-xs text-muted-foreground">
+                      {profile.own ? PROFILE_ROLE_LABELS.OWNER : `${PROFILE_ROLE_LABELS[profile.role]} · ${profile.owner.email}`}
+                    </span>
                   </span>
-                  {organization.active ? <Check aria-hidden="true" /> : null}
+                  {current(profile) ? <Check aria-hidden="true" /> : null}
                 </DropdownMenuItem>
               ))}
+              {profiles === null && !status ? <p className="px-2 py-1 text-xs text-muted-foreground" role="status">Loading…</p> : null}
             </DropdownMenuGroup>
-            {apps || create ? <DropdownMenuSeparator /> : null}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild><Link to="/sharing"><Send aria-hidden="true" />Sharing</Link></DropdownMenuItem>
             {apps ? <DropdownMenuItem asChild><a href={apps}><LayoutGrid aria-hidden="true" />All apps</a></DropdownMenuItem> : null}
-            {create ? <DropdownMenuItem asChild><a href={create}><Plus aria-hidden="true" />Create organization</a></DropdownMenuItem> : null}
             <p className="px-2 py-1 text-xs text-muted-foreground empty:hidden" role="status" aria-live="polite">{status}</p>
           </DropdownMenuContent>
         </DropdownMenu>

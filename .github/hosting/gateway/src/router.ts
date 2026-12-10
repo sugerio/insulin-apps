@@ -12,7 +12,7 @@ import { BodyTooLarge, FORM_LIMIT_BYTES, isFormBody, isSameOrigin, readText } fr
 import { redirect } from './http/response.ts'
 import { httpsUpgrade, isFromApp, markFromApp } from './http/secure.ts'
 import { log, logError } from './log.ts'
-import { badRequestPage, forbiddenPage, methodNotAllowed, notConfiguredResponse, notFoundPage } from './pages/status.tsx'
+import { badRequestPage, forbiddenPage, methodNotAllowed, notConfiguredResponse, notFoundPage, personalAppSettingsPage } from './pages/status.tsx'
 import { proxyToApp } from './proxy.ts'
 import { landing, privacy, terms } from './site.ts'
 import { robotsTxt, sitemapXml } from './crawl.ts'
@@ -186,6 +186,8 @@ function forApp(handler: Handler): Handler {
   return (ctx, [name, ...params]) => {
     const app = ctx.config.apps.find((candidate) => candidate.name === name)
     if (!app) return notFoundPage(ctx)
+    // A personal app is no organization's (DESIGN.md §2.6): none of these pages apply to it, and nothing posted changes.
+    if (app.personal) return personalAppSettingsPage(ctx, app)
     ctx.app = app
     return handler(ctx, params)
   }

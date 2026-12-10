@@ -10,9 +10,8 @@ const file = { bytes: new TextEncoder().encode("%PDF-1.4 sample"), contentType: 
 function stubbed(reply: object) {
   const requests: { url: string; headers: Headers; body: Record<string, unknown> }[] = [];
   const client = new Anthropic({
-    apiKey: "added-by-insulin-apps",
+    apiKey: "test-key",
     baseURL: "https://api.anthropic.com",
-    defaultHeaders: { "x-suger-organization-id": "org-1" },
     maxRetries: 0,
     fetch: async (input, init) => {
       requests.push({ url: String(input), headers: new Headers(init?.headers), body: JSON.parse(String(init?.body)) as Record<string, unknown> });
@@ -35,7 +34,6 @@ describe("reading a slip with Claude", () => {
     const [request] = requests;
     expect(request!.url).toBe("https://api.anthropic.com/v1/messages");
     expect(request!.headers.get("anthropic-beta")).toContain("server-side-fallback-2026-07-01");
-    expect(request!.headers.get("x-suger-organization-id")).toBe("org-1");
     expect(request!.body).toMatchObject({ model: "claude-opus-5-5", fallbacks: "default", output_config: { effort: "medium", format: { type: "json_schema" } } });
     const content = (request!.body.messages as { content: { type: string; source?: { media_type: string } }[] }[])[0]!.content;
     expect(content.map((block) => block.type)).toEqual(["document", "text"]);

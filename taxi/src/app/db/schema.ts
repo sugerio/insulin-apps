@@ -1,8 +1,10 @@
 // The app's tables, in Drizzle's SQLite dialect. After changing this file, run `npm run db:generate` to write the
 // migration; never edit a published migration.
 //
-// Conventions: ids are server-made UUIDs. Every table carries `org_id`, the platform's organization id from
-// `getCurrentUser().organizationId`, and every query names it, so one organization never reads another's rows.
+// Conventions: ids are server-made UUIDs. Every table carries `org_id`, the owner of the profile the row belongs to,
+// by their e-mail address in lower case (Taxi is a personal app: server/lib/identity.ts), and every query names it, so
+// one person's profile never reads another's rows. The column keeps the name it had when it held the platform's
+// organization id; rows from then are keyed by an organization's id, which no person's address matches.
 // Instants are INTEGER Unix epoch milliseconds (`*_at`); dates are TEXT 'YYYY-MM-DD'; booleans are INTEGER 0/1.
 //
 // No column holds a SIN, a home address or bank details: people write those on the paper return when they sign it.
@@ -14,15 +16,53 @@ import { MARITAL_STATUSES, PROVINCES, RELATIONSHIPS } from "../shared/people.ts"
 const inList = (column: string, values: readonly string[]) =>
   sql.raw(`${column} IN (${values.map((value) => `'${value}'`).join(", ")})`);
 
-/** One profile per organization, made by the first change. The table keeps its first name, `households`. */
+/**
+ * One profile per person, made by their first change or their first share. The table keeps its first name,
+ * `households`.
+ */
 export const profiles = sqliteTable(
   "households",
   {
     id: text("id").primaryKey(),
     orgId: text("org_id").notNull(),
     createdAt: integer("created_at").notNull(),
+    /** The owner's name as the platform last gave it when they saved something, for the people they share it with. */
+    ownerName: text("owner_name"),
   },
   (table) => [uniqueIndex("households_org_unique").on(table.orgId)],
+);
+
+export const SHARE_ROLES = ["ADMIN", "EDITOR", "VIEWER"] as const;
+
+/**
+ * Someone a profile is shared with, by their e-mail address in lower case, and their role on it: Admin (prepares and
+ * shares), Editor (prepares) or Viewer (reads). They have it from the moment it is shared: signing in to Insulin Apps
+ * with that address is all it takes. The owner is never a share.
+ */
+export const profileShares = sqliteTable(
+  "profile_shares",
+  {
+    id: text("id").primaryKey(),
+    /** The profile's owner, as on every other table. */
+    orgId: text("org_id").notNull(),
+    profileId: text("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    role: text("role", { enum: SHARE_ROLES }).notNull(),
+    /** Who shared it, by address: the owner or one of the profile's admins. */
+    invitedBy: text("invited_by").notNull(),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("profile_shares_profile_email").on(table.profileId, table.email),
+    index("profile_shares_email").on(table.email),
+    index("profile_shares_org").on(table.orgId),
+    check("profile_shares_role", inList("role", SHARE_ROLES)),
+    check("profile_shares_not_owner", sql`email <> org_id`),
+    check("profile_shares_email_length", sql`length(email) BETWEEN 3 AND 254`),
+  ],
 );
 
 /** The people in the profile. At most one `self` and one `spouse` per profile (partial unique indexes). */
@@ -240,9 +280,10 @@ export const documentChunks = sqliteTable(
 );
 
 /**
- * A CRA print form (rules/<country>/<year>/forms.yaml), downloaded from canada.ca the first time an organization prints
- * a return, so it is fetched once. Its bytes are the CRA's, kept only if they match the SHA-256 the layout was measured
- * on. Never committed to the repository.
+ * A CRA print form (rules/<country>/<year>/forms.yaml), downloaded from canada.ca the first time anyone prints a return
+ * on it, so it is fetched once for everyone: `org_id` is `*` (server/lib/forms.ts; copies kept per organization before
+ * Taxi was personal are left as they were). Its bytes are the CRA's, kept only if they match the SHA-256 the layout was
+ * measured on. Never committed to the repository.
  */
 export const formFiles = sqliteTable(
   "form_files",
@@ -306,6 +347,20 @@ export const auditEvents = sqliteTable(
     subjectId: text("subject_id"),
   },
   (table) => [index("audit_events_org_at").on(table.orgId, table.at)],
+);
+
+/**
+ * Files AI read for a profile (server/lib/ai.ts): one row claimed before each read, whatever becomes of the file, so a
+ * profile's reads in a day can be counted and capped. Rows older than a day are deleted as new ones are claimed.
+ */
+export const aiReads = sqliteTable(
+  "ai_reads",
+  {
+    id: text("id").primaryKey(),
+    orgId: text("org_id").notNull(),
+    readAt: integer("read_at").notNull(),
+  },
+  (table) => [index("ai_reads_org_at").on(table.orgId, table.readAt)],
 );
 
 /** The hourly usage report's claims (server/lib/usage-metrics.ts). */

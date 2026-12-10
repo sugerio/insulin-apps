@@ -39,7 +39,8 @@ connected and turned on. Ask them, or sign in with your password or Google meanw
 
 ### What is the difference between an organization role and specific apps?
 
-An organization role (Owner, Admin, Editor or Viewer) applies in every app, including apps added later. **Specific
+An organization role (Owner, Admin, Editor or Viewer) applies in every app, including apps added later, except
+personal apps such as Taxi, which are each person's own. **Specific
 apps** gives access only to the apps chosen, with a role in each. A person has one or the other, never both. See
 [Organizations and roles](/docs/platform/organizations-and-roles).
 
@@ -63,7 +64,7 @@ address. To see the whole cap table without changing it, ask an owner for a cust
 
 ### Can I be in more than one organization?
 
-Yes. Apps open in your active organization. Switch it from the organization menu at the top of the navigation, on
+Yes. Apps open in your active organization, except personal apps such as Taxi, which open for you. Switch it from the organization menu at the top of the navigation, on
 `insulinapps.com` and inside an app (or from the account bar, in an app without the navigation). The same menu has
 **Create an organization**.
 
@@ -131,7 +132,8 @@ No. Data is kept until you delete it. Nothing on Insulin Apps is a demo that res
 ### Can other organizations see our data?
 
 No. Every app scopes its data by organization, and the gateway sends each request with exactly one organization's id.
-Members of your organization see what their role in each app allows.
+Members of your organization see what their role in each app allows. A personal app, such as Taxi, scopes its data by
+person instead: what you keep in it is yours, and nobody else sees it unless you share it from inside the app.
 
 ### What happens to app data when an organization is deleted?
 

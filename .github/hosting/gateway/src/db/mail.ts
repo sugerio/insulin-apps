@@ -24,6 +24,8 @@ export async function reserveMailSlot(db: D1Database, slot: { recipientHash: str
 
 /** Messages an app may send for one organization in a day, through the mail relay (DESIGN.md §8.2). */
 export const APP_MAIL_DAILY_LIMIT = 500
+/** Messages a personal app (DESIGN.md §2.6) may send for one person in a day: a person invites a few people, not a team. */
+export const PERSONAL_APP_MAIL_DAILY_LIMIT = 50
 /** Messages one app may send in a day across every organization: a leaked app token can't multiply the cap above. */
 export const APP_MAIL_GLOBAL_DAILY_LIMIT = 5000
 /** Apps' messages to one recipient per hour, all apps together; counted apart from the gateway's own mail. */
@@ -31,18 +33,20 @@ export const APP_RECIPIENT_LIMIT = 10
 
 /**
  * Records an app's message about to be sent through the relay, atomically checking the apps' per-recipient cap, the
- * app's daily cap for the organization and its daily cap overall (`kind` is `app:<name>`). Returns the log row id, or
- * null when a cap is reached.
+ * app's daily cap for the organization (for a personal app, the person: `orgId` null and `userId` theirs) and its daily
+ * cap overall (`kind` is `app:<name>`). Returns the log row id, or null when a cap is reached.
  */
-export async function reserveAppMailSlot(db: D1Database, slot: { recipientHash: string; kind: string; orgId: string; now: number }): Promise<number | null> {
+export async function reserveAppMailSlot(db: D1Database, slot: { recipientHash: string; kind: string; orgId: string | null; userId?: string | null; now: number }): Promise<number | null> {
+  // A personal app's mail (DESIGN.md §2.6) counts against the person it serves, as an organization's does against it.
+  const tenant = slot.orgId !== null ? 'org_id = ?3' : 'user_id = ?10 AND org_id IS NULL'
   const row = await db.prepare(
-    `INSERT INTO mail_log (recipient_hash, kind, org_id, created_at)
-     SELECT ?1, ?2, ?3, ?4
+    `INSERT INTO mail_log (recipient_hash, kind, org_id, user_id, created_at)
+     SELECT ?1, ?2, ?3, ?10, ?4
      WHERE (SELECT COUNT(*) FROM mail_log WHERE recipient_hash = ?1 AND kind LIKE 'app:%' AND created_at > ?4 - ?5) < ?6
-       AND (SELECT COUNT(*) FROM mail_log WHERE org_id = ?3 AND kind = ?2 AND created_at > ?4 - ?7) < ?8
+       AND (SELECT COUNT(*) FROM mail_log WHERE ${tenant} AND kind = ?2 AND created_at > ?4 - ?7) < ?8
        AND (SELECT COUNT(*) FROM mail_log WHERE kind = ?2 AND created_at > ?4 - ?7) < ?9
      RETURNING id`,
-  ).bind(slot.recipientHash, slot.kind, slot.orgId, slot.now, RECIPIENT_WINDOW_MS, APP_RECIPIENT_LIMIT, ORG_WINDOW_MS, APP_MAIL_DAILY_LIMIT, APP_MAIL_GLOBAL_DAILY_LIMIT)
+  ).bind(slot.recipientHash, slot.kind, slot.orgId, slot.now, RECIPIENT_WINDOW_MS, APP_RECIPIENT_LIMIT, ORG_WINDOW_MS, slot.orgId === null ? PERSONAL_APP_MAIL_DAILY_LIMIT : APP_MAIL_DAILY_LIMIT, APP_MAIL_GLOBAL_DAILY_LIMIT, slot.orgId === null ? (slot.userId ?? null) : null)
     .first<{ id: number }>()
   return row?.id ?? null
 }

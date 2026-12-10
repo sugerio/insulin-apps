@@ -12,10 +12,10 @@ import { loadWorkspace } from "./workspace.ts";
 
 type Db = D1Database;
 
-export async function openYear(db: Db, orgId: string, year: number): Promise<{ row: YearRow; view: TaxYear }> {
-  const row = await yearRow(db, orgId, year);
+export async function openYear(db: Db, owner: string, year: number): Promise<{ row: YearRow; view: TaxYear }> {
+  const row = await yearRow(db, owner, year);
   if (!row) throw notFound(`The ${year} tax year hasn't been started`);
-  return { row, view: await getYear(db, orgId, year) };
+  return { row, view: await getYear(db, owner, year) };
 }
 
 /** The adult must be one whose return is prepared this year. */
@@ -25,14 +25,14 @@ export function checkAdult(view: TaxYear, personId: string, path: string): void 
   }
 }
 
-export async function listSlips(db: Db, orgId: string, year: number): Promise<SlipList> {
-  const { row } = await openYear(db, orgId, year);
-  return { revision: row.revision, slips: (await loadWorkspace(db, orgId, row.id)).slips };
+export async function listSlips(db: Db, owner: string, year: number): Promise<SlipList> {
+  const { row } = await openYear(db, owner, year);
+  return { revision: row.revision, slips: (await loadWorkspace(db, owner, row.id)).slips };
 }
 
 /** Saves answers to the year's questions, each checked against its question; null clears one. */
 export async function saveAnswers(db: Db, caller: Caller, year: number, input: SaveAnswers, now: number): Promise<TaxYear> {
-  const { row, view } = await openYear(db, caller.orgId, year);
+  const { row, view } = await openYear(db, caller.owner, year);
   checkAdult(view, input.personId, "personId");
   const rules = rulesFor(year)!;
   const issues: { path: string; message: string }[] = [];
@@ -54,17 +54,17 @@ export async function saveAnswers(db: Db, caller: Caller, year: number, input: S
   }
   if (issues.length > 0) throw new ApiError("validation_failed", "Some answers don't fit their questions", issues);
   await runGuarded(db, [
-    bumpRevision(db, caller.orgId, row.id, input.revision, now),
-    ...Object.entries(input.answers).map(([question, value]) => answerStatement(db, caller.orgId, row.id, input.personId, question, value, now)),
+    bumpRevision(db, caller.owner, row.id, input.revision, now),
+    ...Object.entries(input.answers).map(([question, value]) => answerStatement(db, caller.owner, row.id, input.personId, question, value, now)),
     audit(db, caller, "answers.saved", row.id, now),
   ]);
-  return getYear(db, caller.orgId, year);
+  return getYear(db, caller.owner, year);
 }
 
 /** Saves one answer, or clears it (null). */
-export function answerStatement(db: Db, orgId: string, taxYearId: string, personId: string, question: string, value: string | boolean | null, now: number): D1PreparedStatement {
+export function answerStatement(db: Db, owner: string, taxYearId: string, personId: string, question: string, value: string | boolean | null, now: number): D1PreparedStatement {
   if (value === null) {
-    return db.prepare("DELETE FROM answers WHERE org_id = ? AND tax_year_id = ? AND person_id = ? AND question = ?").bind(orgId, taxYearId, personId, question);
+    return db.prepare("DELETE FROM answers WHERE org_id = ? AND tax_year_id = ? AND person_id = ? AND question = ?").bind(owner, taxYearId, personId, question);
   }
   return db
     .prepare(
@@ -72,7 +72,7 @@ export function answerStatement(db: Db, orgId: string, taxYearId: string, person
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(tax_year_id, person_id, question) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
     )
-    .bind(crypto.randomUUID(), orgId, taxYearId, personId, question, JSON.stringify(canonical(value)), now, now);
+    .bind(crypto.randomUUID(), owner, taxYearId, personId, question, JSON.stringify(canonical(value)), now, now);
 }
 
 /** Money as canonical decimal text ("1200.5" not "1200.50"), so equal amounts are stored alike. */
@@ -97,27 +97,27 @@ function checkSlip(year: number, type: string, boxes: Record<string, string> | u
 }
 
 export async function addSlip(db: Db, caller: Caller, year: number, input: CreateSlip, now: number): Promise<TaxYear> {
-  const { row, view } = await openYear(db, caller.orgId, year);
+  const { row, view } = await openYear(db, caller.owner, year);
   checkAdult(view, input.personId, "personId");
   const boxes = checkSlip(year, input.type, input.boxes)!;
   const id = crypto.randomUUID();
   await runGuarded(db, [
-    bumpRevision(db, caller.orgId, row.id, input.revision, now),
+    bumpRevision(db, caller.owner, row.id, input.revision, now),
     db
       .prepare(
         `INSERT INTO slips (id, org_id, tax_year_id, person_id, type, issuer, boxes, status, source, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, 'unconfirmed', 'manual', ?, ?)`,
       )
-      .bind(id, caller.orgId, row.id, input.personId, input.type, input.issuer, JSON.stringify(boxes), now, now),
+      .bind(id, caller.owner, row.id, input.personId, input.type, input.issuer, JSON.stringify(boxes), now, now),
     audit(db, caller, "slip.added", id, now),
   ]);
-  return getYear(db, caller.orgId, year);
+  return getYear(db, caller.owner, year);
 }
 
-async function slipRow(db: Db, orgId: string, taxYearId: string, id: string): Promise<{ type: string; unsure: string[] }> {
+async function slipRow(db: Db, owner: string, taxYearId: string, id: string): Promise<{ type: string; unsure: string[] }> {
   const slip = await db
     .prepare("SELECT type, unsure FROM slips WHERE id = ? AND org_id = ? AND tax_year_id = ?")
-    .bind(id, orgId, taxYearId)
+    .bind(id, owner, taxYearId)
     .first<{ type: string; unsure: string }>();
   if (!slip) throw notFound("No such slip in this year");
   return { type: slip.type, unsure: JSON.parse(slip.unsure) as string[] };
@@ -130,34 +130,34 @@ async function slipRow(db: Db, orgId: string, taxYearId: string, id: string): Pr
  * the slip be confirmed without it.
  */
 export async function updateSlip(db: Db, caller: Caller, year: number, id: string, input: UpdateSlip, now: number): Promise<TaxYear> {
-  const { row, view } = await openYear(db, caller.orgId, year);
+  const { row, view } = await openYear(db, caller.owner, year);
   if (input.personId !== undefined) checkAdult(view, input.personId, "personId");
-  const current = await slipRow(db, caller.orgId, row.id, id);
+  const current = await slipRow(db, caller.owner, row.id, id);
   const boxes = checkSlip(year, current.type, input.boxes);
   const unsure = boxes ? current.unsure.filter((box) => !(box in boxes)) : current.unsure;
   await runGuarded(db, [
-    bumpRevision(db, caller.orgId, row.id, input.revision, now),
+    bumpRevision(db, caller.owner, row.id, input.revision, now),
     db
       .prepare(
         `UPDATE slips SET person_id = coalesce(?, person_id), issuer = coalesce(?, issuer), boxes = coalesce(?, boxes), unsure = ?,
            status = 'unconfirmed', confirmed_at = NULL, confirmed_by = NULL, updated_at = ?
          WHERE id = ? AND org_id = ? AND tax_year_id = ?`,
       )
-      .bind(input.personId ?? null, input.issuer ?? null, boxes ? JSON.stringify(boxes) : null, JSON.stringify(unsure), now, id, caller.orgId, row.id),
+      .bind(input.personId ?? null, input.issuer ?? null, boxes ? JSON.stringify(boxes) : null, JSON.stringify(unsure), now, id, caller.owner, row.id),
     audit(db, caller, "slip.changed", id, now),
   ]);
-  return getYear(db, caller.orgId, year);
+  return getYear(db, caller.owner, year);
 }
 
 export async function removeSlip(db: Db, caller: Caller, year: number, id: string, revision: number, now: number): Promise<TaxYear> {
-  const { row } = await openYear(db, caller.orgId, year);
-  await slipRow(db, caller.orgId, row.id, id);
+  const { row } = await openYear(db, caller.owner, year);
+  await slipRow(db, caller.owner, row.id, id);
   await runGuarded(db, [
-    bumpRevision(db, caller.orgId, row.id, revision, now),
-    db.prepare("DELETE FROM slips WHERE id = ? AND org_id = ? AND tax_year_id = ?").bind(id, caller.orgId, row.id),
+    bumpRevision(db, caller.owner, row.id, revision, now),
+    db.prepare("DELETE FROM slips WHERE id = ? AND org_id = ? AND tax_year_id = ?").bind(id, caller.owner, row.id),
     audit(db, caller, "slip.removed", id, now),
   ]);
-  return getYear(db, caller.orgId, year);
+  return getYear(db, caller.owner, year);
 }
 
 /**
@@ -165,10 +165,10 @@ export async function removeSlip(db: Db, caller: Caller, year: number, id: strin
  * AI couldn't read and has no amount is refused: confirmed, the slip would put nothing on that line.
  */
 export async function confirmSlips(db: Db, caller: Caller, year: number, input: ConfirmSlips, now: number): Promise<TaxYear> {
-  const { row, view } = await openYear(db, caller.orgId, year);
+  const { row, view } = await openYear(db, caller.owner, year);
   if (input.personId !== undefined) checkAdult(view, input.personId, "personId");
   const rules = rulesFor(year)!;
-  const unread = (await loadWorkspace(db, caller.orgId, row.id)).slips
+  const unread = (await loadWorkspace(db, caller.owner, row.id)).slips
     .filter((slip) => slip.status === "unconfirmed" && (input.personId === undefined || slip.personId === input.personId))
     .map((slip) => ({ slip, boxes: unreadBoxes(slip) }))
     .filter((each) => each.boxes.length > 0);
@@ -186,14 +186,14 @@ export async function confirmSlips(db: Db, caller: Caller, year: number, input: 
     );
   }
   await runGuarded(db, [
-    bumpRevision(db, caller.orgId, row.id, input.revision, now),
+    bumpRevision(db, caller.owner, row.id, input.revision, now),
     db
       .prepare(
         `UPDATE slips SET status = 'confirmed', confirmed_at = ?, confirmed_by = ?, updated_at = ?
          WHERE org_id = ? AND tax_year_id = ? AND status = 'unconfirmed' AND (? IS NULL OR person_id = ?)`,
       )
-      .bind(now, caller.userId, now, caller.orgId, row.id, input.personId ?? null, input.personId ?? null),
+      .bind(now, caller.userId, now, caller.owner, row.id, input.personId ?? null, input.personId ?? null),
     audit(db, caller, "slips.confirmed", row.id, now),
   ]);
-  return getYear(db, caller.orgId, year);
+  return getYear(db, caller.owner, year);
 }

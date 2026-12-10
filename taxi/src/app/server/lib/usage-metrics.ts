@@ -2,15 +2,16 @@ import { logError } from './http.ts'
 
 /**
  * The hourly usage report to the platform. The platform can't read this database, so its operator console sees
- * Taxi's usage only through these reports: counts of records and bytes of stored files per organization, never a
- * name, a birth date, an amount or a document.
+ * Taxi's usage only through these reports: counts of records and bytes of stored files, never a name, an address, a
+ * birth date, an amount or a document. Taxi is a personal app, used by people rather than organizations, so the report
+ * holds the app's totals only (`app`), with no organization in it.
  *
  * The platform's tick (`POST /api/scheduled`, every five minutes) calls `reportUsage`. The first tick of each UTC hour
  * claims the hour in `metrics_reports` with one conditional statement, so two overlapping ticks never both send, then
- * sends `POST <SUGER_METRICS_URL>` with the app's token: at most 500 organizations per request, `app` in the first.
- * Every value is a gauge (the total now), and each request replaces the values it carries for that hour, so a report
- * sent twice is harmless. The hour counts as sent once every request was answered 202; otherwise the claim is released
- * and the next tick tries again. Without the URL or the token (the local preview, tests) nothing is reported.
+ * sends `POST <SUGER_METRICS_URL>` with the app's token. Every value is a gauge (the total now), and a request replaces
+ * the values it carries for that hour, so a report sent twice is harmless. The hour counts as sent once it was answered
+ * 202; otherwise the claim is released and the next tick tries again. Without the URL or the token (the local preview,
+ * tests) nothing is reported.
  */
 export type MetricsEnv = {
   SUGER_METRICS_URL?: string
@@ -28,45 +29,39 @@ const STALE_CLAIM_MS = 10 * 60_000
 /** Hours older than this are deleted. */
 const KEEP_MS = 3 * 24 * HOUR_MS
 /**
- * How long the report's requests may take together: well inside the platform's 25 seconds for the tick, so a gateway
+ * How long the report's request may take: well inside the platform's 25 seconds for the tick, so a gateway
  * that doesn't answer still leaves this tick time to release the claim, and the next tick tries again.
  */
 const REQUESTS_BUDGET_MS = 15_000
-/** The platform takes at most this many organizations in one request. */
-export const ORGANIZATIONS_PER_REQUEST = 500
-
-/** Each organization's metrics, in the order they are sent. */
-export const ORGANIZATION_METRICS = ['profiles', 'people', 'tax_years', 'returns', 'documents', 'storage_bytes'] as const
-export type OrganizationMetric = (typeof ORGANIZATION_METRICS)[number]
+/** The app's metrics, in the order they are sent, besides the database's size. */
+export const APP_METRICS = ['profiles', 'people', 'tax_years', 'returns', 'documents', 'storage_bytes', 'shares', 'shared_profiles'] as const
+export type AppMetric = (typeof APP_METRICS)[number]
 
 /**
- * One GROUP BY over a whole table per query, so the work doesn't grow with the number of organizations; each column
- * other than `organization_id` is a metric. The first query lists every organization with a profile (one each).
- * `documents` counts the uploads, and `storage_bytes` adds up the files kept in D1: the uploads, by their recorded size
- * (their bytes are in `document_chunks`), and the CRA's forms downloaded for the organization (`form_files`). An upload
- * is staged as `duplicate` while its pieces are stored (documents.ts): such a row is left out of both, as it is still
- * being stored or was left by an upload that stopped part-way, and its recorded size isn't what is stored.
+ * One query of whole-table counts. `documents` counts the uploads, and `storage_bytes` adds up the files kept in D1:
+ * the uploads, by their recorded size (their bytes are in `document_chunks`), and the copies of the official forms
+ * (`form_files`). An upload is staged as `duplicate` while its pieces are stored (documents.ts): such a row is left out
+ * of both, as it is still being stored or was left by an upload that stopped part-way, and its recorded size isn't what
+ * is stored. `shares` counts the people profiles are shared with, `shared_profiles` the profiles shared at all.
  */
-const QUERIES = [
-  'SELECT org_id AS organization_id, count(*) AS profiles FROM households GROUP BY org_id',
-  'SELECT org_id AS organization_id, count(*) AS people FROM people GROUP BY org_id',
-  'SELECT org_id AS organization_id, count(*) AS tax_years FROM tax_years GROUP BY org_id',
-  'SELECT org_id AS organization_id, count(*) AS returns FROM returns GROUP BY org_id',
-  // What an organization stores: its uploaded files and its copies of the official forms, which are nearly all of
-  // the database's size.
-  `SELECT org_id AS organization_id, sum(file) AS documents, sum(size) AS storage_bytes FROM (
-     SELECT org_id, 1 AS file, byte_size AS size FROM documents WHERE status <> 'duplicate'
-     UNION ALL SELECT org_id, 0, length(bytes) FROM form_files
-   ) GROUP BY org_id`,
-]
+const QUERY = `SELECT
+  (SELECT count(*) FROM households) AS profiles,
+  (SELECT count(*) FROM people) AS people,
+  (SELECT count(*) FROM tax_years) AS tax_years,
+  (SELECT count(*) FROM returns) AS returns,
+  (SELECT count(*) FROM documents WHERE status <> 'duplicate') AS documents,
+  (SELECT coalesce(sum(byte_size), 0) FROM documents WHERE status <> 'duplicate')
+    + (SELECT coalesce(sum(length(bytes)), 0) FROM form_files) AS storage_bytes,
+  (SELECT count(*) FROM profile_shares) AS shares,
+  (SELECT count(DISTINCT profile_id) FROM profile_shares) AS shared_profiles`
 
 export interface UsageReport {
   /** The start of the UTC hour the values were measured in, epoch milliseconds. */
   hour: number
   /** The database's size from D1, when it gave one. */
   databaseBytes: number | null
-  /** Every organization with a profile, by id, with every metric (0 when it has none of those records). */
-  organizations: { id: string; metrics: Record<OrganizationMetric, number> }[]
+  /** The app's totals. */
+  metrics: Record<AppMetric, number>
 }
 
 /** The platform's address and the app's token, when both are set and the address is https (http only on loopback). */
@@ -86,46 +81,20 @@ export function metricsConfig(env: MetricsEnv): { url: string; token: string } |
 /** The start of the UTC hour `now` falls in. */
 export const hourOf = (now: number) => Math.floor(now / HOUR_MS) * HOUR_MS
 
-/** Measures every organization's metrics, in one batch of read-only queries. */
+/** Measures the app's totals, with one read-only query. */
 export async function measureUsage(db: D1Database, hour: number, databaseBytes: number | null): Promise<UsageReport> {
-  const results = await db.batch<Record<string, unknown>>(QUERIES.map((query) => db.prepare(query)))
-  const byId = new Map<string, Record<OrganizationMetric, number>>()
-  // The first query lists every organization with a profile; the others only add to them.
-  for (const [index, result] of results.entries()) {
-    for (const row of result.results) {
-      const id = String(row.organization_id)
-      let metrics = byId.get(id)
-      if (!metrics) {
-        if (index > 0) continue
-        metrics = Object.fromEntries(ORGANIZATION_METRICS.map((metric) => [metric, 0])) as Record<OrganizationMetric, number>
-        byId.set(id, metrics)
-      }
-      for (const metric of ORGANIZATION_METRICS) {
-        const value = Number(row[metric])
-        if (metric in row && Number.isFinite(value) && value >= 0) metrics[metric] = value
-      }
-    }
-  }
-  const organizations = [...byId].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([id, metrics]) => ({ id, metrics }))
-  return { hour, databaseBytes, organizations }
+  const row = (await db.prepare(QUERY).first<Record<string, unknown>>()) ?? {}
+  const metrics = Object.fromEntries(APP_METRICS.map((metric) => {
+    const value = Number(row[metric])
+    return [metric, Number.isFinite(value) && value >= 0 ? value : 0]
+  })) as Record<AppMetric, number>
+  return { hour, databaseBytes, metrics }
 }
 
-/** The report as the platform takes it: one body per 500 organizations (one, when there are none), `app` in the first. */
-export function reportBodies(report: UsageReport): Record<string, unknown>[] {
+/** The report as the platform takes it: the hour and the app's metrics, no organizations. */
+export function reportBody(report: UsageReport): Record<string, unknown> {
   const hour = new Date(report.hour).toISOString().replace(/\.\d{3}Z$/, 'Z')
-  const app = {
-    ...(report.databaseBytes === null ? {} : { database_bytes: report.databaseBytes }),
-    organizations: report.organizations.length,
-  }
-  const bodies: Record<string, unknown>[] = []
-  for (let start = 0; start === 0 || start < report.organizations.length; start += ORGANIZATIONS_PER_REQUEST) {
-    bodies.push({
-      hour,
-      ...(start === 0 ? { app } : {}),
-      organizations: report.organizations.slice(start, start + ORGANIZATIONS_PER_REQUEST),
-    })
-  }
-  return bodies
+  return { hour, app: { ...(report.databaseBytes === null ? {} : { database_bytes: report.databaseBytes }), ...report.metrics } }
 }
 
 export class MetricsReportError extends Error {
@@ -154,17 +123,14 @@ export async function reportUsage(db: D1Database, env: MetricsEnv, now: number):
   try {
     const report = await measureUsage(db, hour, typeof size === 'number' && Number.isFinite(size) && size >= 0 ? size : null)
     const send = env.METRICS_FETCH ?? fetch
-    const signal = AbortSignal.timeout(REQUESTS_BUDGET_MS)
-    for (const body of reportBodies(report)) {
-      const response = await send(target.url, {
-        method: 'POST',
-        headers: { authorization: `Bearer ${target.token}`, 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-        redirect: 'manual',
-        signal,
-      })
-      if (response.status !== 202) throw new MetricsReportError(response.status)
-    }
+    const response = await send(target.url, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${target.token}`, 'content-type': 'application/json' },
+      body: JSON.stringify(reportBody(report)),
+      redirect: 'manual',
+      signal: AbortSignal.timeout(REQUESTS_BUDGET_MS),
+    })
+    if (response.status !== 202) throw new MetricsReportError(response.status)
     await db.batch([
       db.prepare('UPDATE metrics_reports SET sent_at = ? WHERE hour = ? AND started_at = ?').bind(now, hour, now),
       db.prepare('DELETE FROM metrics_reports WHERE hour < ?').bind(hour - KEEP_MS),

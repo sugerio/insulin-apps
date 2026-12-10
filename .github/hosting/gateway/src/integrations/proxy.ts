@@ -92,6 +92,9 @@ export async function integrationProxy(ctx: Context): Promise<Response> {
   if (!master) return problem('not_configured', 503)
   const app = await appForToken(ctx, master, bearerToken(ctx.request))
   if (!app) return problem('unauthorized', 401)
+  // A personal app has no integrations (DESIGN.md §2.6): credentials are an organization's, and none has a say in it,
+  // even one stored for the app before it became personal.
+  if (app.personal) return problem('unknown_integration', 404)
   const orgId = ctx.request.headers.get('x-suger-organization-id')
   if (!isId(orgId)) return problem('organization_required', 400)
   if (!(await allowApp(ctx, `integration:${app.name}:${orgId}`))) return jsonResponse({ error: 'rate_limited', code: 'rate_limited' }, 429, { 'Retry-After': '60' })

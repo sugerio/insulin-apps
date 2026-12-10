@@ -6,7 +6,7 @@ export const API_ERROR_CODES = [
   "validation_failed", // 400
   "unauthenticated", // 401
   "forbidden", // 403
-  "not_found", // 404, also another organization's records
+  "not_found", // 404, also a profile not shared with the caller, and its records
   "conflict", // 409, a stale revision or a rule about the profile
   "payload_too_large", // 413
   "internal", // 500

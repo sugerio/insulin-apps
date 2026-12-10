@@ -24,6 +24,7 @@ export class ApiError extends Error {
 export const notFound = (message = "Not found") => new ApiError("not_found", message);
 export const forbidden = (message = "You do not have permission to do that") => new ApiError("forbidden", message);
 export const conflict = (message: string) => new ApiError("conflict", message);
+export const validation = (message: string) => new ApiError("validation_failed", message);
 
 const MAX_BODY_BYTES = 64 * 1024;
 

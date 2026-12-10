@@ -73,6 +73,12 @@ export interface HostedApp {
    * the app; empty for an app without a manifest.
    */
   navigation: NavigationItem[]
+  /**
+   * A personal app (`insulin.personal`, DESIGN.md §2.6): each signed-in person uses it on their own, whatever their
+   * organizations, and no organization's owners or admins manage it. It has no permission catalog, client settings
+   * page, app grants, integrations, API clients or AI agents.
+   */
+  personal: boolean
 }
 
 /**
@@ -546,6 +552,7 @@ function parseApps(env: Env, domain: string, problems: string[]): HostedApp[] {
     const service = env[binding as `APP_${string}`]
     if (!hasMethod(service, 'fetch')) log('config_app_binding_missing', { app: name, binding })
     const publicPaths = parsePublicPaths(item.publicPaths, `${variable}.publicPaths`, problems)
+    const personal = parsePersonal(item, variable, problems)
     apps.push({
       name,
       title: truncate(cleanText(item.title), 80) || name,
@@ -560,9 +567,27 @@ function parseApps(env: Env, domain: string, problems: string[]): HostedApp[] {
       scheduled: parseScheduled(item.scheduled, publicPaths, `${variable}.scheduled`, problems),
       clientSettings: parseClientSettings(item.clientSettings, publicPaths, `${variable}.clientSettings`, problems),
       navigation: parseNavigation(item.navigation, `${variable}.navigation`, problems),
+      personal,
     })
   }
   return apps
+}
+
+/**
+ * `personal`: true for a personal app (DESIGN.md §2.6), false when left out. A personal app is nobody's organization's,
+ * so a permission catalog (custom roles) or a page of settings for OAuth clients (API clients) has nothing to apply to:
+ * either fails the config closed, like a value that isn't a boolean.
+ */
+function parsePersonal(item: Record<string, unknown>, variable: string, problems: string[]): boolean {
+  if (item.personal === undefined || item.personal === false) return false
+  if (item.personal !== true) {
+    problems.push(`${variable}.personal (expected true or false)`)
+    return false
+  }
+  const empty = (value: unknown) => value === undefined || value === null || (Array.isArray(value) && value.length === 0)
+  if (!empty(item.permissions)) problems.push(`${variable}.permissions (a personal app has no custom roles)`)
+  if (!empty(item.clientSettings)) problems.push(`${variable}.clientSettings (a personal app has no API clients)`)
+  return true
 }
 
 export function readConfig(env: Env): ConfigResult {

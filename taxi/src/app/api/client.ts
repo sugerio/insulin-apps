@@ -1,9 +1,11 @@
 import { z } from "zod";
 import { apiErrorBodySchema, type AnyRoute, type ApiErrorBody, type ApiErrorCode } from "#shared";
+import { withProfile } from "../lib/profile.ts";
 
 // The browser's API client: a route from the shared route table, its params and body, and the answer parsed with the
-// route's own schema. A 401 means the app was opened outside Insulin Apps: the app swaps every page for the message
-// that says so (auth/AuthProvider.tsx listens here).
+// route's own schema. A route that acts on a profile carries the one chosen in this browser (lib/profile.ts). A 401
+// means the app was opened outside Insulin Apps: the app swaps every page for the message that says so
+// (auth/AuthProvider.tsx listens here).
 
 export class ApiError extends Error {
   override name = "ApiError";
@@ -38,7 +40,8 @@ export interface RawBody {
 export type RequestOf<R extends AnyRoute> = ParamsOf<R> & BodyOf<R> & { signal?: AbortSignal; raw?: RawBody };
 
 export function routePath(route: AnyRoute, params: Record<string, unknown> = {}): string {
-  return route.path.replace(/:([A-Za-z][A-Za-z0-9]*)/g, (_, name: string) => encodeURIComponent(String(params[name])));
+  const path = route.path.replace(/:([A-Za-z][A-Za-z0-9]*)/g, (_, name: string) => encodeURIComponent(String(params[name])));
+  return "profile" in route && route.profile === false ? path : withProfile(path);
 }
 
 export async function apiRequest<R extends AnyRoute>(route: R, request: RequestOf<R>): Promise<ResultOf<R>> {
@@ -92,7 +95,7 @@ function attachmentName(disposition: string | null): string | null {
 export async function saveFile(path: string, fallbackName: string): Promise<void> {
   let response: Response;
   try {
-    response = await fetch(path, { credentials: "same-origin" });
+    response = await fetch(withProfile(path), { credentials: "same-origin" });
   } catch {
     throw new ApiError(0, "network_error", "Couldn't reach the server. Check your connection and try again.");
   }

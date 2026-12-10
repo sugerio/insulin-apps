@@ -1,6 +1,6 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
-import { FORM_LANGUAGES, ROUTE_TABLE, SUPPORTED_YEARS, fileRoutes, routes, type AnyRoute, type ApiCatalog, type Me } from "#shared";
+import { FORM_LANGUAGES, PROFILE_QUERY, ROUTE_TABLE, SUPPORTED_YEARS, fileRoutes, routes, type AnyRoute, type ApiCatalog, type Me } from "#shared";
 import { platformReader } from "./lib/ai.ts";
 import * as documents from "./lib/documents.ts";
 import { getEstimate } from "./lib/estimate.ts";
@@ -9,31 +9,39 @@ import { craForms, printReturn, type FormSource } from "./lib/forms.ts";
 import * as people from "./lib/people.ts";
 import * as returns from "./lib/returns.ts";
 import { ApiError, forbidden, logError, notFound, parseOr400, readJson } from "./lib/http.ts";
-import { isScheduleTick, readCaller, type Caller } from "./lib/identity.ts";
+import { isScheduleTick, openProfile, profileParam, readPerson, type Caller, type Person } from "./lib/identity.ts";
+import * as sharing from "./lib/sharing.ts";
 import type { SlipReader } from "./lib/reader.ts";
 import { reportUsage, type MetricsEnv } from "./lib/usage-metrics.ts";
 import { requireSameOrigin } from "./middleware/same-origin.ts";
 import { securityHeaders } from "./middleware/security-headers.ts";
 
 export type AppEnv = {
-  /** The D1 database, and where the hourly usage report goes (router.ts): absent in the local preview and in tests. */
-  Bindings: { DB: D1Database } & MetricsEnv;
-  Variables: { caller: Caller; origin: string };
+  /**
+   * The D1 database, where the hourly usage report goes and where a share's e-mail is sent (router.ts): the platform's
+   * addresses are absent in the local preview and in tests.
+   */
+  Bindings: { DB: D1Database } & MetricsEnv & sharing.MailEnv;
+  Variables: { person: Person; origin: string };
 };
 
 export interface AppOptions {
   now?: () => number;
-  /** What reads an uploaded slip for an organization; tests pass recorded answers. */
-  reader?: (orgId: string) => SlipReader;
+  /** What reads an uploaded slip for a profile; tests pass recorded answers. */
+  reader?: (caller: Caller, db: D1Database, now: number) => SlipReader;
   /** The same-origin check on writes; off only in the dev server, where the console preview's origin differs. */
   enforceSameOrigin?: boolean;
   /** Where the CRA's print forms come from; tests pass blank stand-in pages. */
   forms?: FormSource;
 }
 
-/** What a route's handler gets: the caller, its parsed params and body, the database and the time. */
+/** What a route's handler gets: the caller on the profile they opened, its parsed params and body, the database and the time. */
 interface Call<R extends AnyRoute> {
   caller: Caller;
+  /** Where the app is served from, for links in what it sends (a share's e-mail). */
+  origin: string;
+  /** The Worker's environment, for what it sends through the platform (a share's e-mail). */
+  env: AppEnv["Bindings"];
   params: R["params"] extends z.ZodType ? z.infer<R["params"]> : Record<string, never>;
   body: R["body"] extends z.ZodType ? z.infer<R["body"]> : undefined;
   db: D1Database;
@@ -65,24 +73,31 @@ export function createApp(options: AppOptions = {}) {
 
   if (options.enforceSameOrigin ?? !import.meta.env.DEV) app.use("/api/*", requireSameOrigin());
   app.use("/api/*", async (c, next) => {
-    const caller = readCaller(c.req.raw);
-    if (!caller) return c.json({ error: { code: "unauthenticated", message: "Open this app from Insulin Apps" } }, 401);
-    c.set("caller", caller);
+    const person = readPerson(c.req.raw);
+    if (!person) return c.json({ error: { code: "unauthenticated", message: "Open this app from Insulin Apps" } }, 401);
+    c.set("person", person);
     await next();
   });
+
+  /** The caller on the profile the request opens (`?profile=`), or on their own for a route about the caller. */
+  async function callerOf(c: Context<AppEnv>, profile: boolean): Promise<Caller> {
+    return openProfile(c.env.DB, c.get("person"), profile ? profileParam(c.req.raw) : null);
+  }
 
   /** Mounts a route of the table: its permission, its params and body checked, its answer checked against the contract. */
   function mount<R extends AnyRoute>(route: R, handle: (call: Call<R>) => Promise<Answer<R>>) {
     app.on(route.method, route.path, async (c: Context<AppEnv>) => {
-      const caller = c.get("caller");
+      const caller = await callerOf(c, route.profile !== false);
+      // Sharing is for people in the browser: AI agents and API clients use what is shared with them (AGENTS.md).
+      if ("browserOnly" in route && route.browserOnly && caller.accessVia !== "browser") throw forbidden("Sharing is done in the browser, by a person");
       if (route.permission && !caller.permissions.has(route.permission)) {
-        throw forbidden(route.permission === "taxi.prepare" ? "Your role can view returns but not change them" : undefined);
+        throw forbidden(forbiddenMessage(route.permission));
       }
       // A path param that fails its schema names nothing that exists.
       const params = route.params ? (route.params as z.ZodType).safeParse(c.req.param()) : null;
       if (params && !params.success) throw notFound();
       const body = route.body ? parseOr400(route.body as z.ZodType, await readJson(c.req.raw), "request body") : undefined;
-      const answer = await handle({ caller, params: params?.data ?? {}, body, db: c.env.DB, now: now(), request: c.req.raw } as Call<R>);
+      const answer = await handle({ caller, params: params?.data ?? {}, body, db: c.env.DB, now: now(), request: c.req.raw, origin: c.get("origin"), env: c.env } as Call<R>);
       if (route.response === null) return c.body(null, 204);
       const created = typeof answer === "object" && answer !== null && "status" in answer && answer.status === 201;
       const payload = (route.response as z.ZodType).parse(created ? (answer as { body: unknown }).body : answer);
@@ -92,30 +107,38 @@ export function createApp(options: AppOptions = {}) {
 
   mount(routes.getMe, async ({ caller }) => meOf(caller));
   mount(routes.getCatalog, async ({ caller }) => catalogFor(caller));
-  mount(routes.listYears, async ({ caller, db }) => people.listYears(db, caller.orgId, SUPPORTED_YEARS));
+  mount(routes.listProfiles, async ({ caller, db }) => sharing.listProfiles(db, caller));
+  mount(routes.listShares, async ({ caller, db }) => sharing.listShares(db, caller));
+  mount(routes.createShare, async ({ caller, body, db, now, origin, env, request }) => ({
+    status: 201,
+    body: await sharing.createShare(db, caller, body, now, { origin, mail: sharing.mailConfig(env, request) }),
+  }));
+  mount(routes.updateShare, async ({ caller, params, body, db, now }) => sharing.updateShare(db, caller, params.id, body, now));
+  mount(routes.removeShare, async ({ caller, params, db, now }) => sharing.removeShare(db, caller, params.id, now));
+  mount(routes.listYears, async ({ caller, db }) => people.listYears(db, caller.owner, SUPPORTED_YEARS));
   mount(routes.startYear, async ({ caller, body, db, now }) => {
     const { view, created } = await people.startYear(db, caller, body.year, body.people, now);
     return created ? { status: 201, body: view } : view;
   });
-  mount(routes.getYear, async ({ caller, params, db }) => people.getYear(db, caller.orgId, params.year));
-  mount(routes.getEstimate, async ({ caller, params, db }) => getEstimate(db, caller.orgId, params.year));
-  mount(routes.listHints, async ({ caller, params, db }) => hints.listHints(db, caller.orgId, params.year));
+  mount(routes.getYear, async ({ caller, params, db }) => people.getYear(db, caller.owner, params.year));
+  mount(routes.getEstimate, async ({ caller, params, db }) => getEstimate(db, caller.owner, params.year));
+  mount(routes.listHints, async ({ caller, params, db }) => hints.listHints(db, caller.owner, params.year));
   mount(routes.decideHint, async ({ caller, params, body, db, now }) => hints.decideHint(db, caller, params.year, params.hint, body, now));
   mount(routes.setYearPeople, async ({ caller, params, body, db, now }) => people.setYearPeople(db, caller, params.year, body, now));
   mount(routes.savePersonalInfo, async ({ caller, params, body, db, now }) => people.savePersonalInfo(db, caller, params.year, body, now));
-  mount(routes.listDocuments, async ({ caller, params, db }) => documents.listDocuments(db, caller.orgId, params.year));
+  mount(routes.listDocuments, async ({ caller, params, db }) => documents.listDocuments(db, caller.owner, params.year));
   mount(routes.uploadDocument, async ({ caller, params, db, now, request }) =>
-    documents.uploadDocument(db, caller, params.year, request, readerFor(caller.orgId), now),
+    documents.uploadDocument(db, caller, params.year, request, readerFor(caller, db, now), now),
   );
-  mount(routes.readDocumentAgain, async ({ caller, params, db, now }) => documents.readDocumentAgain(db, caller, params.year, params.id, readerFor(caller.orgId), now));
+  mount(routes.readDocumentAgain, async ({ caller, params, db, now }) => documents.readDocumentAgain(db, caller, params.year, params.id, readerFor(caller, db, now), now));
   mount(routes.deleteDocument, async ({ caller, params, body, db, now }) => documents.deleteDocument(db, caller, params.year, params.id, body.revision, now));
   // A stored file's bytes, to show it beside the numbers read from it: not JSON, so outside the route table.
   app.get(fileRoutes.documentFile.path, async (c) => {
-    const caller = c.get("caller");
+    const caller = await callerOf(c, true);
     if (!caller.permissions.has(fileRoutes.documentFile.permission)) throw forbidden();
     const year = Number(c.req.param("year"));
     if (!(SUPPORTED_YEARS as readonly number[]).includes(year)) throw notFound();
-    const file = await documents.documentFile(c.env.DB, caller.orgId, year, c.req.param("id"));
+    const file = await documents.documentFile(c.env.DB, caller.owner, year, c.req.param("id"));
     return new Response(file.bytes, {
       headers: {
         "Content-Type": file.contentType,
@@ -128,12 +151,12 @@ export function createApp(options: AppOptions = {}) {
   // A return printed on the CRA's forms, with its worksheet, as a PDF to save: not JSON, so outside the route table.
   // ?language=fr prints Revenu Québec's forms on their French versions.
   app.get(fileRoutes.returnForms.path, async (c) => {
-    const caller = c.get("caller");
+    const caller = await callerOf(c, true);
     if (!caller.permissions.has(fileRoutes.returnForms.permission)) throw forbidden();
     const year = Number(c.req.param("year"));
     if (!(SUPPORTED_YEARS as readonly number[]).includes(year)) throw notFound();
     const language = parseOr400(z.enum(FORM_LANGUAGES).default("en"), c.req.query("language"), "language");
-    const pdf = await printReturn(c.env.DB, caller.orgId, year, c.req.param("personId"), options.forms ?? craForms, now(), language);
+    const pdf = await printReturn(c.env.DB, caller.owner, year, c.req.param("personId"), options.forms ?? craForms, now(), language);
     return new Response(pdf.bytes, {
       headers: {
         "Content-Type": "application/pdf",
@@ -145,12 +168,12 @@ export function createApp(options: AppOptions = {}) {
     });
   });
   mount(routes.saveAnswers, async ({ caller, params, body, db, now }) => returns.saveAnswers(db, caller, params.year, body, now));
-  mount(routes.listSlips, async ({ caller, params, db }) => returns.listSlips(db, caller.orgId, params.year));
+  mount(routes.listSlips, async ({ caller, params, db }) => returns.listSlips(db, caller.owner, params.year));
   mount(routes.addSlip, async ({ caller, params, body, db, now }) => ({ status: 201, body: await returns.addSlip(db, caller, params.year, body, now) }));
   mount(routes.updateSlip, async ({ caller, params, body, db, now }) => returns.updateSlip(db, caller, params.year, params.id, body, now));
   mount(routes.removeSlip, async ({ caller, params, body, db, now }) => returns.removeSlip(db, caller, params.year, params.id, body.revision, now));
   mount(routes.confirmSlips, async ({ caller, params, body, db, now }) => returns.confirmSlips(db, caller, params.year, body, now));
-  mount(routes.listPeople, async ({ caller, db }) => ({ people: await people.listPeople(db, caller.orgId) }));
+  mount(routes.listPeople, async ({ caller, db }) => ({ people: await people.listPeople(db, caller.owner) }));
   mount(routes.addPerson, async ({ caller, body, db, now }) => ({ status: 201, body: await people.addPerson(db, caller, body, now) }));
   mount(routes.updatePerson, async ({ caller, params, body, db, now }) => people.updatePerson(db, caller, params.id, body, now));
   mount(routes.removePerson, async ({ caller, params, db, now }) => people.removePerson(db, caller, params.id, now));
@@ -166,13 +189,22 @@ export function createApp(options: AppOptions = {}) {
   return app;
 }
 
+function forbiddenMessage(permission: string): string {
+  if (permission === "taxi.prepare") return "Your role on this profile can view returns but not change them";
+  if (permission === "taxi.share") return "Only the profile's owner and its admins share it";
+  return "You do not have permission to do that";
+}
+
 function meOf(caller: Caller): Me {
+  const own = caller.owner === caller.email;
   return {
     user: { id: caller.userId, email: caller.email, displayName: caller.name },
     role: caller.role,
     permissions: [...caller.permissions],
     accessVia: caller.accessVia,
     preview: caller.preview,
+    // Your own profile is named after you until you save something in it (people.ts keeps the name then).
+    profile: { id: caller.profileId, owner: { email: caller.owner, name: caller.ownerName ?? (own ? caller.name : null) }, own },
   };
 }
 
@@ -181,16 +213,21 @@ function jsonSchemaOf(schema: z.ZodType): Record<string, unknown> {
   return document;
 }
 
-/** `GET /api/catalog`: only the routes the caller may use, with their bodies as JSON Schema, then those that answer with a file. */
-export function catalogFor(caller: Pick<Caller, "permissions">): ApiCatalog {
+/**
+ * `GET /api/catalog`: only the routes the caller may use on the open profile (sharing only in the browser), with their
+ * bodies as JSON Schema and the `profile` query of those that act on a profile, then those that answer with a file.
+ */
+export function catalogFor(caller: Pick<Caller, "permissions" | "accessVia">): ApiCatalog {
   const pathOf = (path: string) => path.replace(/:([A-Za-z][A-Za-z0-9]*)/g, "{$1}");
+  const usable = (route: AnyRoute) =>
+    (route.permission === null || caller.permissions.has(route.permission)) && !("browserOnly" in route && route.browserOnly && caller.accessVia !== "browser");
   return {
     endpoints: [
-      ...ROUTE_TABLE.filter((route) => route.permission === null || caller.permissions.has(route.permission)).map((route) => ({
+      ...ROUTE_TABLE.filter(usable).map((route) => ({
         method: route.method,
         path: pathOf(route.path),
         summary: route.summary,
-        query: null,
+        query: "profile" in route && route.profile === false ? null : PROFILE_QUERY,
         body: route.body ? jsonSchemaOf(route.body) : null,
         idempotencyKey: false,
       })),

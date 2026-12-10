@@ -94,6 +94,13 @@ or `APPS` for specific apps), and a browser's `x-suger-member-lookup` (DESIGN.md
   no record by itself, so an app Admin without a role on a record can't read it. Without the app permission to change,
   every resource role only reads. Sharing, unsharing and deleting such a record are browser-only (below). Say in the
   app's Docs what happens to someone's records and shares when they leave and when they return.
+- **Personal apps** (`insulin.personal: true`, DESIGN.md §2.6), such as Taxi, are the person's, not an organization's:
+  everyone signed in opens one as `ADMIN`, with their own id as `x-suger-organization-id` and no organization role or
+  member lookup, and no organization's owners or admins have a say in it. Such an app knows people by
+  `x-suger-user-email`, shares the person's records by address with roles of its own (as records with roles of their
+  own, above), and declares no `insulin.permissions` or `clientSettings`. It has no settings pages, integrations, API
+  clients or AI agents (yet); its usage report carries app-wide values only, and its Docs say what happens when someone's
+  account is suspended, deleted or changes address.
 - **Enforce on the server.** Hiding a button isn't access control.
 
 **AI agents and API clients.** Each app is its own MCP server at `https://<app>.insulinapps.com/mcp`, with its own OAuth

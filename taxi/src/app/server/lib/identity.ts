@@ -1,45 +1,70 @@
 import { getCurrentUser } from "@fours/app/server";
-import { accessViaSchema, roleSchema, rolePermissions, withIncluded, type AccessVia, type Permission, type Role } from "#shared";
+import {
+  PROFILE_PARAM,
+  accessViaSchema,
+  emailSchema,
+  rolePermissions,
+  type AccessVia,
+  type Permission,
+  type ProfileRole,
+} from "#shared";
 import { readAppEnv } from "#platform";
+import { notFound, validation } from "./http.ts";
 
-// Who is calling, from the platform's headers. With `isScheduleTick`, the only code that reads identity headers.
+// Who is calling, from the platform's headers, and which tax profile they act on. With `isScheduleTick`, the only code
+// that reads identity headers.
+//
+// Taxi is a personal app (package.json `insulin.personal`, DESIGN.md §2.6): the platform lets in everyone signed in to
+// Insulin Apps, whatever their organizations, as the app's admin, and sends no organization role. The person is known
+// by their e-mail address: their own profile is the one whose owner is that address, and a profile shared with them
+// names that address. No organization's owners or admins have any say here.
 
-export interface Caller {
+export interface Person {
   userId: string;
-  /** The platform's organization: the tenant every query is scoped by. */
-  orgId: string;
-  email: string | null;
+  /** Their e-mail address, trimmed and in lower case. */
+  email: string;
   name: string | null;
-  role: Role;
-  /** The role's permissions, narrowed by `x-suger-app-permissions` when the platform sends it. */
-  permissions: ReadonlySet<Permission>;
   accessVia: AccessVia;
   /** The local preview's stand-in owner (dev server only, never in a build). */
   preview: boolean;
+  /**
+   * What the platform sent as `x-suger-organization-id`: for a personal app, the person's own id. The mail relay takes
+   * it back to know whom the message is sent for.
+   */
+  tenantId: string;
+}
+
+export interface Caller extends Person {
+  /**
+   * The open profile's owner, by their address: the tenant every query is scoped by (the `org_id` column, which held the
+   * organization's id before Taxi was personal).
+   */
+  owner: string;
+  /** The open profile's id; null for your own profile until something is saved in it. */
+  profileId: string | null;
+  /** The owner's name, as they last saved something in it. */
+  ownerName: string | null;
+  /** The caller's role on the open profile. */
+  role: ProfileRole;
+  permissions: ReadonlySet<Permission>;
 }
 
 const PREVIEW = {
   userId: "preview-user",
-  organizationId: "preview-organization",
-  role: "OWNER",
+  organizationId: "preview-user",
+  role: "ADMIN",
   email: "preview@example.test",
   name: "Preview owner",
 } as const;
 
 /**
- * `x-suger-app-permissions` only takes permissions away: the result is the role's own set intersected with the header,
- * so a forged header gains nothing, and then what those include (Prepare returns includes viewing, which every role
- * that prepares has). `x-suger-access-via` absent means the browser (the Insulin console sends neither); a value that
- * isn't one of the three counts as an API client, the most limited channel.
+ * `x-suger-access-via` absent means the browser (the Insulin console sends none); a value that isn't one of the three
+ * counts as an API client, the most limited channel.
  */
-export function readGrant(request: Request, role: Role): { permissions: Set<Permission>; accessVia: AccessVia } {
-  const own = rolePermissions(role);
-  const header = request.headers.get("x-suger-app-permissions");
-  const listed = header === null ? null : new Set(header.split(/[\s,]+/).filter(Boolean));
-  const permissions = new Set(withIncluded(listed === null ? own : own.filter((permission) => listed.has(permission))));
+export function readAccessVia(request: Request): AccessVia {
   const raw = request.headers.get("x-suger-access-via");
   const via = accessViaSchema.safeParse(raw?.trim().toLowerCase());
-  return { permissions, accessVia: raw === null ? "browser" : via.success ? via.data : "api" };
+  return raw === null ? "browser" : via.success ? via.data : "api";
 }
 
 const IDENTITY_HEADERS = [
@@ -60,8 +85,11 @@ export function isScheduleTick(request: Request): boolean {
   return IDENTITY_HEADERS.every((name) => !request.headers.has(name)) && getCurrentUser(request) === null;
 }
 
-/** The caller, or null: no identity, or a request marked `schedule` (nobody, on every route but the tick's). */
-export function readCaller(request: Request): Caller | null {
+/**
+ * The person calling, or null: no identity, no usable e-mail address, or a request marked `schedule` (nobody, on every
+ * route but the tick's).
+ */
+export function readPerson(request: Request): Person | null {
   if (request.headers.get("x-suger-access-via")?.trim().toLowerCase() === "schedule") return null;
   const user = getCurrentUser(request);
   const preview = user === null && import.meta.env.DEV && readAppEnv("SUGER_ACCESS_MODE") !== "console";
@@ -69,18 +97,59 @@ export function readCaller(request: Request): Caller | null {
   if (!current) return null;
   if (current.userId.length < 3 || current.userId.length > 80) return null;
   if (current.organizationId.length < 1 || current.organizationId.length > 128) return null;
-  // The console may still send OWNER and USER; both are known roles here.
-  const role = roleSchema.safeParse(current.role);
-  if (!role.success) return null;
-  const grant = readGrant(request, role.data);
+  const email = emailSchema.safeParse(current.email ?? "");
+  if (!email.success) return null;
   return {
     userId: current.userId,
-    orgId: current.organizationId,
-    email: current.email ?? null,
+    email: email.data,
     name: current.name?.slice(0, 200) ?? null,
-    role: role.data,
-    permissions: grant.permissions,
-    accessVia: grant.accessVia,
+    accessVia: readAccessVia(request),
     preview,
+    tenantId: current.organizationId,
   };
+}
+
+/** The profile a request names (`?profile=<id>`), or null for the caller's own. A malformed id is a 400. */
+export function profileParam(request: Request): string | null {
+  const raw = new URL(request.url).searchParams.get(PROFILE_PARAM);
+  if (raw === null || raw === "") return null;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(raw)) {
+    throw validation(`${PROFILE_PARAM} must be a profile's id`);
+  }
+  return raw.toLowerCase();
+}
+
+interface ProfileRow {
+  id: string;
+  owner: string;
+  owner_name: string | null;
+  role: ProfileRole | null;
+}
+
+/**
+ * The caller on the profile they open: their own (no `?profile=`, or their own profile's id), where they are the
+ * Owner, or one shared with them, with the role it was shared as. Any other id is not found, so nobody learns whether
+ * a profile they can't open exists.
+ */
+export async function openProfile(db: D1Database, person: Person, requested: string | null): Promise<Caller> {
+  if (requested === null) {
+    const own = await db.prepare("SELECT id, owner_name FROM households WHERE org_id = ?").bind(person.email).first<{ id: string; owner_name: string | null }>();
+    return asCaller(person, { owner: person.email, profileId: own?.id ?? null, ownerName: own?.owner_name ?? null, role: "OWNER" });
+  }
+  const row = await db
+    .prepare(
+      `SELECT h.id, h.org_id AS owner, h.owner_name, s.role
+       FROM households h LEFT JOIN profile_shares s ON s.profile_id = h.id AND s.email = ?2
+       WHERE h.id = ?1`,
+    )
+    .bind(requested, person.email)
+    .first<ProfileRow>();
+  if (!row) throw notFound("This profile doesn't exist or isn't shared with you");
+  if (row.owner === person.email) return asCaller(person, { owner: row.owner, profileId: row.id, ownerName: row.owner_name, role: "OWNER" });
+  if (!row.role) throw notFound("This profile doesn't exist or isn't shared with you");
+  return asCaller(person, { owner: row.owner, profileId: row.id, ownerName: row.owner_name, role: row.role });
+}
+
+function asCaller(person: Person, profile: { owner: string; profileId: string | null; ownerName: string | null; role: ProfileRole }): Caller {
+  return { ...person, ...profile, permissions: new Set(rolePermissions(profile.role)) };
 }

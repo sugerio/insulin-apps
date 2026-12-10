@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { meSchema, type Permission } from "./access.ts";
+import { PROFILE_PARAM, meSchema, type Permission } from "./access.ts";
 import { documentListSchema, readResultSchema } from "./documents.ts";
 import { FORM_LANGUAGES } from "./engine/rules.ts";
 import { estimateSchema } from "./estimate.ts";
@@ -18,10 +18,15 @@ import {
   yearListSchema,
   yearSchema,
 } from "./people.ts";
+import { createShareSchema, createdShareSchema, profileListSchema, shareListSchema, shareSchema, updateShareSchema } from "./sharing.ts";
 
 // The API's route table: the server mounts these paths, the browser calls them through `apiRequest`, and
 // `GET /api/catalog` publishes them for AI agents and API clients (AGENTS.md, "Publish your API"). The platform's tick
 // (`POST /api/scheduled`) and `GET /api/health` are not in it.
+//
+// Every route acts on one tax profile, the caller's own unless `?profile=<id>` names one shared with them, except those
+// marked `profile: false`, which are about the caller (`GET /api/profiles`). Those marked `browserOnly` (sharing) are
+// for people in the browser only.
 
 export interface Route<
   Params extends z.ZodType | null = z.ZodType | null,
@@ -37,6 +42,10 @@ export interface Route<
   body: Body;
   /** The answer's schema; null for 204 No Content. */
   response: Response;
+  /** False for a route about the caller rather than a profile: it takes no `?profile=`. */
+  profile?: false;
+  /** For people in the browser only: refused to AI agents and API clients, and left out of their catalog. */
+  browserOnly?: true;
 }
 
 const route = <P extends z.ZodType | null, B extends z.ZodType | null, R extends z.ZodType | null>(spec: Route<P, B, R>) => spec;
@@ -44,6 +53,20 @@ const route = <P extends z.ZodType | null, B extends z.ZodType | null, R extends
 const yearParams = z.strictObject({ year: yearSchema });
 const personParams = z.strictObject({ id: idSchema });
 const slipParams = z.strictObject({ year: yearSchema, id: idSchema });
+const shareParams = z.strictObject({ id: z.uuid() });
+
+/** The query every route that acts on a profile takes, as JSON Schema for the catalog. */
+export const PROFILE_QUERY = {
+  type: "object",
+  properties: {
+    [PROFILE_PARAM]: {
+      type: "string",
+      format: "uuid",
+      description: "The profile to act on, one shared with you (GET /api/profiles lists them). Leave it out for your own.",
+    },
+  },
+  additionalProperties: false,
+} as const;
 const documentParams = z.strictObject({ year: yearSchema, id: idSchema });
 
 export const apiCatalogSchema = z.strictObject({
@@ -78,6 +101,56 @@ export const routes = {
     params: null,
     body: null,
     response: apiCatalogSchema,
+  }),
+  listProfiles: route({
+    method: "GET",
+    path: "/api/profiles",
+    summary: "The tax profiles you can open: your own first, then those shared with you, each with your role on it. Pass a profile's id as ?profile= to any other route to act on it.",
+    permission: null,
+    params: null,
+    body: null,
+    response: profileListSchema,
+    profile: false,
+  }),
+  listShares: route({
+    method: "GET",
+    path: "/api/shares",
+    summary: "Whose profile this is and who it is shared with, each with their role (Admin, Editor or Viewer).",
+    permission: "taxi.view",
+    params: null,
+    body: null,
+    response: shareListSchema,
+  }),
+  createShare: route({
+    method: "POST",
+    path: "/api/shares",
+    summary:
+      "Share the profile with someone by their e-mail address, as Admin (prepares and shares), Editor (prepares) or Viewer (reads). They are told by e-mail and find it under Shared with you once they sign in with that address. Browser only.",
+    permission: "taxi.share",
+    params: null,
+    body: createShareSchema,
+    response: createdShareSchema,
+    browserOnly: true,
+  }),
+  updateShare: route({
+    method: "PATCH",
+    path: "/api/shares/:id",
+    summary: "Change the role someone has on the profile. Browser only.",
+    permission: "taxi.share",
+    params: shareParams,
+    body: updateShareSchema,
+    response: shareSchema,
+    browserOnly: true,
+  }),
+  removeShare: route({
+    method: "DELETE",
+    path: "/api/shares/:id",
+    summary: "Stop sharing the profile with someone; anyone may remove their own share to leave a profile shared with them. Browser only.",
+    permission: "taxi.view",
+    params: shareParams,
+    body: null,
+    response: null,
+    browserOnly: true,
   }),
   listYears: route({
     method: "GET",
@@ -311,7 +384,7 @@ export const fileRoutes = {
     path: "/api/years/:year/documents/:id/file",
     summary: "An uploaded file's bytes as stored: the PDF, PNG or JPEG itself, with its Content-Type, to look at beside the slips read from it.",
     permission: "taxi.view",
-    query: null,
+    query: PROFILE_QUERY,
   },
   returnForms: {
     method: "GET",
@@ -322,6 +395,7 @@ export const fileRoutes = {
     query: {
       type: "object",
       properties: {
+        ...PROFILE_QUERY.properties,
         download: { type: "string", description: "Set (download=1) to get the PDF as an attachment to save; without it, it opens inline." },
         language: { type: "string", enum: [...FORM_LANGUAGES], description: "fr prints Revenu Québec's forms in French; the CRA's forms and the worksheet stay in English. en by default." },
       },

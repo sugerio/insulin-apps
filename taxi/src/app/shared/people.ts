@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 // The people and their tax years, as the browser, the server and API clients see them. The people (the profile)
-// belong to one organization and are the same every year. Each tax year names who is in it (the person preparing always; their spouse
+// belong to one tax profile and are the same every year. Each tax year names who is in it (the person preparing always; their spouse
 // when the two returns are prepared together; the dependants who lived with them) and records the facts that can
 // change from year to year: marital status on December 31, each adult's province, whether they lived in Canada all
 // year.

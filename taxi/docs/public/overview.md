@@ -10,8 +10,8 @@ needs the big picture before calling its API.
 
 ## What Taxi does
 
-Taxi prepares the T1 return of the person preparing it and, if they choose, of their spouse or common-law
-partner. It never files with the CRA. When a return is done, you get the CRA's own forms, filled in, to sign and mail.
+Taxi prepares the T1 return of the profile's owner and, if they choose, of their spouse or common-law partner. It
+never files with the CRA. When a return is done, you get the CRA's own forms, filled in, to sign and mail.
 You can also copy the numbers into certified tax software.
 
 You and your spouse or partner each have a return. You work on one return at a time, and switch to the other from the
@@ -76,7 +76,8 @@ and address printed on it are in the file until you delete it or upload a new ve
 
 ## On Insulin Apps
 
-Taxi runs at `https://taxi.insulinapps.com`. Sign in to Insulin Apps, create an organization (a
-family can be an organization of one), and open the app. People and roles are managed on Insulin Apps; see
-[Roles and access](/docs/taxi/roles-and-access). AI agents connect over MCP, and API clients call the same API
-as the browser; see [Taxi API](/docs/taxi/api).
+Taxi runs at `https://taxi.insulinapps.com`. It is a personal app: sign in to Insulin Apps (no organization needed)
+and open it, and your tax profile is yours, by the address you signed in with. No organization's owners or admins can
+see it. Share it with your spouse or a tax professional as Admin, Editor or Viewer, and open the profiles shared with
+you; see [Sharing and access](/docs/taxi/roles-and-access). AI agents and API clients can't connect to Taxi yet; its API
+is described in [Taxi API](/docs/taxi/api).

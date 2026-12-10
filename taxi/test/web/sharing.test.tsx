@@ -74,6 +74,23 @@ describe("the Sharing page", () => {
     expect(window.localStorage.getItem(PROFILE_STORAGE_KEY)).toBeNull();
   });
 
+  it("lets a long address wrap and keeps Remove and Leave in reach on a phone", async () => {
+    // jsdom lays nothing out, so this checks the classes that do: a table cell doesn't wrap by default, and a person
+    // cell that can't wrap pushes the row's buttons past a phone's edge.
+    const long = "a-rather-long-address-for-a-phone-screen@example.test";
+    await renderApp("/sharing", { seed });
+    fireEvent.change(await screen.findByLabelText("E-mail address"), { target: { value: long } });
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    const person = (await screen.findByText(long)).closest("td")!;
+    expect(person.className).toMatch(/\bwhitespace-normal\b/);
+    expect(person.className).not.toMatch(/\bwhitespace-nowrap\b/);
+    expect(within(screen.getByRole("table")).getByText(OWNER.name!).closest("td")!.className).toMatch(/\bwhitespace-normal\b/);
+    // The address wraps instead of the role select shrinking past its words.
+    expect(screen.getByLabelText(`Role of ${long}`).parentElement!.className).toMatch(/\bmin-w-max\b/);
+    fireEvent.click(screen.getByRole("button", { name: `Remove ${long}` }));
+    expect(screen.getByRole("button", { name: "Cancel" }).parentElement!.className).toMatch(/\bflex-wrap\b/);
+  });
+
   it("lists the profiles shared with you, to open", async () => {
     const assign = vi.spyOn(browser, "assign").mockImplementation(() => {});
     const { server } = await renderApp("/sharing", {

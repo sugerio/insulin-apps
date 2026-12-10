@@ -91,7 +91,7 @@ function PeopleWithAccess({ me, data, onChanged, onNotice }: {
           </TableHeader>
           <TableBody>
             <TableRow>
-              <TableCell className="min-w-0 wrap-anywhere">
+              <TableCell className="whitespace-normal wrap-anywhere">
                 <div className="font-medium">{data.owner.name ?? data.owner.email}</div>
                 {data.owner.name ? <div className="text-xs text-muted-foreground">{data.owner.email}</div> : null}
               </TableCell>
@@ -155,7 +155,7 @@ function ShareRow({ me, share, manage, onChanged, onNotice }: {
 
   return (
     <TableRow>
-      <TableCell className="min-w-0 wrap-anywhere">
+      <TableCell className="whitespace-normal wrap-anywhere">
         <div className="font-medium">{share.email}{yours ? <span className="text-muted-foreground"> (you)</span> : null}</div>
         <div className="text-xs text-muted-foreground">Shared by {share.invitedBy}</div>
       </TableCell>
@@ -163,7 +163,7 @@ function ShareRow({ me, share, manage, onChanged, onNotice }: {
         {manage ? (
           <>
             <Label htmlFor={roleId} className="sr-only">Role of {share.email}</Label>
-            <NativeSelect id={roleId} value={share.role} disabled={busy} onChange={(event) => void changeRole(event.target.value as ShareRole)}>
+            <NativeSelect id={roleId} className="min-w-max" value={share.role} disabled={busy} onChange={(event) => void changeRole(event.target.value as ShareRole)}>
               {SHARE_ROLES.map((role) => <NativeSelectOption key={role} value={role}>{SHARE_ROLE_LABELS[role]}</NativeSelectOption>)}
             </NativeSelect>
           </>
@@ -174,7 +174,7 @@ function ShareRow({ me, share, manage, onChanged, onNotice }: {
       <TableCell className="text-right whitespace-nowrap">
         {canRemove ? (
           confirming ? (
-            <span className="inline-flex items-center gap-2">
+            <span className="inline-flex flex-wrap items-center justify-end gap-2">
               <Button size="sm" variant="destructive" disabled={busy} onClick={() => void remove()}>
                 {yours ? "Leave" : "Remove"}
               </Button>

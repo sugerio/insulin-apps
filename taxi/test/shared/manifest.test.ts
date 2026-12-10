@@ -1,21 +1,25 @@
 import { describe, expect, it } from "vitest";
 import packageJson from "../../package.json";
-import { PERMISSIONS, rolePermissions } from "#shared";
+import { rolePermissions } from "#shared";
 import { NAVIGATION, navigationFor } from "../../src/app/lib/navigation.ts";
 
 describe("the package.json manifest", () => {
-  it("declares exactly the permissions the server checks, each with the least role that has it", () => {
-    const declared = packageJson.insulin.permissions.map((permission) => permission.key);
-    expect(declared).toEqual([...PERMISSIONS]);
-    for (const permission of packageJson.insulin.permissions) {
-      const least = permission.role as "EDITOR" | "VIEWER";
-      expect(rolePermissions(least)).toContain(permission.key);
-    }
-    expect(rolePermissions("VIEWER")).not.toContain("taxi.prepare");
+  it("is a personal app: no organization's custom roles, API clients or limits, and AI reading's own key", () => {
+    const insulin = packageJson.insulin as Record<string, unknown>;
+    expect(insulin.personal).toBe(true);
+    for (const field of ["permissions", "clientSettings", "limits"]) expect(insulin[field]).toBeUndefined();
+    expect(insulin.secrets).toEqual(["TAXI_ANTHROPIC_API_KEY"]);
   });
 
-  it("has a navigation every role sees, with Returns and Profile", () => {
-    expect(NAVIGATION.map((item) => item.path)).toEqual(["/returns", "/profile"]);
-    expect(navigationFor(NAVIGATION, "VIEWER")).toHaveLength(2);
+  it("gives each role on a profile what it says", () => {
+    expect(rolePermissions("OWNER")).toEqual(["taxi.prepare", "taxi.view", "taxi.share"]);
+    expect(rolePermissions("ADMIN")).toEqual(["taxi.prepare", "taxi.view", "taxi.share"]);
+    expect(rolePermissions("EDITOR")).toEqual(["taxi.prepare", "taxi.view"]);
+    expect(rolePermissions("VIEWER")).toEqual(["taxi.view"]);
+  });
+
+  it("has a navigation every role sees, with Returns, Profile and Sharing", () => {
+    expect(NAVIGATION.map((item) => item.path)).toEqual(["/returns", "/profile", "/sharing"]);
+    expect(navigationFor(NAVIGATION, "VIEWER")).toHaveLength(3);
   });
 });

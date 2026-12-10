@@ -7,19 +7,9 @@
   "private": true,
   "type": "module",
   "insulin": {
-    "permissions": [
-      {
-        "key": "taxi.prepare",
-        "label": "Prepare returns",
-        "description": "Change the profile, add and confirm documents and answers, and download the filled-in forms. Includes viewing.",
-        "role": "EDITOR"
-      },
-      {
-        "key": "taxi.view",
-        "label": "View returns",
-        "description": "See the profile, its documents and every number on its returns, read only.",
-        "role": "VIEWER"
-      }
+    "personal": true,
+    "secrets": [
+      "TAXI_ANTHROPIC_API_KEY"
     ],
     "navigation": [
       {
@@ -34,6 +24,13 @@
         "label": "Profile",
         "icon": "users",
         "path": "/profile",
+        "group": "Taxi"
+      },
+      {
+        "key": "sharing",
+        "label": "Sharing",
+        "icon": "send",
+        "path": "/sharing",
         "group": "Taxi"
       }
     ],

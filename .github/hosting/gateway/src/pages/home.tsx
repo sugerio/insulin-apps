@@ -160,8 +160,8 @@ function NoOrgCard({ session, invitations }: { session: Session; invitations: In
         </CardTitle>
         <CardDescription>
           {invitations.length
-            ? "The apps open in an organization. Accept one of your invitations below, or create your own organization."
-            : `The apps open in an organization. Create one, or ask someone to invite ${session.user.email}.`}
+            ? "Apps for teams open in an organization. Accept one of your invitations below, or create your own organization."
+            : `Apps for teams open in an organization. Create one, or ask someone to invite ${session.user.email}.`}
         </CardDescription>
       </CardHeader>
       <CardFooter className="flex-wrap gap-2">
@@ -180,13 +180,16 @@ function NoOrgCard({ session, invitations }: { session: Session; invitations: In
 }
 
 /**
- * `apps`: the apps the user can use in the active organization (all of them with an organization role); the others
- * aren't listed. The organizations themselves are in the navigation's organization menu, with "Create an
+ * `apps`: the apps the user can use in the active organization (all of them with an organization role) and the personal
+ * apps; the others aren't listed. The organizations themselves are in the navigation's organization menu, with "Create an
  * organization". `unavailable`: the user's organizations that Insulin Apps suspended or disabled (DESIGN.md §11.3),
  * which the menu leaves out.
  */
 export function homePage(ctx: Context, session: Session, memberships: MembershipRow[], invitations: InvitationRow[], grants: Map<string, InvitationGrantRow[]>, active: ActiveOrg | null, apps: HostedApp[], unavailable: { id: string; name: string; status: "suspended" | "disabled" }[] = []): Html {
   const message = HOME_NOTICES[ctx.url.searchParams.get("notice") ?? ""]
+  // A personal app (DESIGN.md §2.6) opens for the person, not in the organization: listed apart, organization or not.
+  const orgApps = apps.filter((app) => !app.personal)
+  const personalApps = apps.filter((app) => app.personal)
   const shell = orgShell(ctx, session, { orgs: memberships, org: active, apps: apps.filter((app) => app.service) }, "home")
   return page(ctx, { title: "Your apps", shell }, (
     <Container className="flex flex-col gap-8 py-10 sm:py-12">
@@ -205,14 +208,25 @@ export function homePage(ctx: Context, session: Session, memberships: Membership
         </Notice>
       ))}
       {active ? (
-        apps.length ? (
-          <AppCards ctx={ctx} apps={apps} level={2} />
+        orgApps.length ? (
+          <AppCards ctx={ctx} apps={orgApps} level={2} />
         ) : (
           <p className="text-muted-foreground">You don&apos;t have access to any app in this organization yet. Ask one of its owners or admins.</p>
         )
       ) : (
         <NoOrgCard session={session} invitations={invitations} />
       )}
+      {personalApps.length ? (
+        <section aria-labelledby="personal-apps" className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <h2 id="personal-apps" className="text-lg font-semibold">Personal apps</h2>
+            <p className="text-sm text-muted-foreground">
+              Yours alone, whatever your organizations: nobody else sees what you keep in them unless you share it from inside the app.
+            </p>
+          </div>
+          <AppCards ctx={ctx} apps={personalApps} />
+        </section>
+      ) : null}
       <InvitationList ctx={ctx} invitations={invitations} grants={grants} returnTo={null} />
     </Container>
   ))

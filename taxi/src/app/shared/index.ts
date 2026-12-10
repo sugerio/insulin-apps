@@ -9,3 +9,4 @@ export * from "./print.ts";
 export * from "./progress.ts";
 export * from "./returns.ts";
 export * from "./routes.ts";
+export * from "./sharing.ts";

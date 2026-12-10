@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
-import { VIEWER, startServer, type TestServer } from "../support/server.ts";
+import { OWNER, VIEWER, startServer, type TestServer } from "../support/server.ts";
 
 let server: TestServer;
 beforeEach(async () => {
@@ -59,7 +59,7 @@ describe("a year's estimate", () => {
     const { id: taxYearId } = (await server.db.prepare("SELECT id FROM tax_years").first<{ id: string }>())!;
     await server.db
       .prepare("INSERT INTO answers (id, org_id, tax_year_id, person_id, question, value, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, 0)")
-      .bind("stale", "org-a", taxYearId, alex.id, "selfEmploymentKind", JSON.stringify("an option that no longer exists"))
+      .bind("stale", OWNER.email, taxYearId, alex.id, "selfEmploymentKind", JSON.stringify("an option that no longer exists"))
       .run();
 
     const estimate = await server.call("GET", "/api/years/2025/estimate");

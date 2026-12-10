@@ -33,8 +33,9 @@ async function home(ctx: Context, session: Session): Promise<Response> {
     listUnavailableOrgs(db, session.user.id),
   ])
   const grants = await listInvitationGrants(db, invitations.map((invitation) => invitation.id))
-  // A specific-apps member sees only their apps; an organization role reaches every app.
+  // A specific-apps member sees only their apps; an organization role reaches every app; a personal app (DESIGN.md
+  // §2.6) is everyone's own, with or without an organization.
   const mine = active?.role === 'APPS' ? new Set((await listUserGrants(db, active.id, session.user.id)).map((grant) => grant.app)) : null
-  const apps = ctx.config.apps.filter((app) => !mine || mine.has(app.name))
+  const apps = ctx.config.apps.filter((app) => app.personal || (active && (!mine || mine.has(app.name))))
   return htmlResponse(homePage(ctx, session, memberships, invitations, grants, active, apps, unavailable))
 }

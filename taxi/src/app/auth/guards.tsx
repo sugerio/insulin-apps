@@ -38,7 +38,7 @@ export function RequireAuth() {
 export function PreviewStrip() {
   return (
     <div className="border-b bg-muted px-5 py-2 text-sm text-muted-foreground" role="status">
-      <b>Preview mode.</b> You're using the app as a stand-in owner, with no Insulin Apps account. Once published, everyone opens it with their own role.
+      <b>Preview mode.</b> You're using the app as a stand-in owner, with no Insulin Apps account. Once published, everyone signs in to Insulin Apps and has a profile of their own.
     </div>
   );
 }

@@ -14,7 +14,7 @@ export const profile: DocTopic = {
       body: (
         <>
           <p>
-            Open <b>Profile</b> in the navigation. Start with yourself: the person preparing the returns. Then add the others who live with you:
+            Open <b>Profile</b> in the navigation. Start with yourself, the profile's owner (in a profile shared with you, that is the person who shared it). Then add the others who live with you:
           </p>
           <ul>
             <li>

@@ -652,11 +652,11 @@ describe("uploading a slip", () => {
       await server.db
         .prepare(
           `INSERT INTO documents (id, org_id, tax_year_id, name, content_type, byte_size, sha256, status, message, created_at)
-           VALUES (?, 'org-a', ?, 'T4.pdf', 'application/pdf', ?, ?, 'duplicate', '', ?)`,
+           VALUES (?, ?, ?, 'T4.pdf', 'application/pdf', ?, ?, 'duplicate', '', ?)`,
         )
-        .bind(id, taxYear, bytes.byteLength, sha256, createdAt)
+        .bind(id, OWNER.email, taxYear, bytes.byteLength, sha256, createdAt)
         .run();
-      await server.db.prepare("INSERT INTO document_chunks (document_id, chunk_index, org_id, bytes) VALUES (?, 0, 'org-a', ?)").bind(id, bytes).run();
+      await server.db.prepare("INSERT INTO document_chunks (document_id, chunk_index, org_id, bytes) VALUES (?, 0, ?, ?)").bind(id, OWNER.email, bytes).run();
     }
     expect((await json<DocumentList>(server.call("GET", "/api/years/2025/documents"))).documents).toEqual([]);
     expect((await server.call("GET", `/api/years/2025/documents/${storing}/file`)).status).toBe(404);

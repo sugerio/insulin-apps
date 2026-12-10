@@ -158,10 +158,11 @@ export async function loadShell(ctx: Context, session: Session, options: { orgs?
     options.org !== undefined ? options.org : activeOrg(ctx, session),
   ])
   if (options.apps) return { orgs, org, apps: options.apps }
-  if (!org) return { orgs, org, apps: [] }
+  // A personal app (DESIGN.md §2.6) is everyone's own, with or without an organization.
+  if (!org) return { orgs, org, apps: ctx.config.apps.filter((app) => app.service && app.personal) }
   // An organization role reaches every app; a specific-apps member, only theirs.
   const mine = org.role === 'APPS' ? new Set((await listUserGrants(ctx.config.db, org.id, session.user.id)).map((grant) => grant.app)) : null
-  return { orgs, org, apps: ctx.config.apps.filter((app) => app.service && (!mine || mine.has(app.name))) }
+  return { orgs, org, apps: ctx.config.apps.filter((app) => app.service && (app.personal || !mine || mine.has(app.name))) }
 }
 
 /** The page's own address on this host, for the toggles; a POST (a form shown again) falls back to `fallback`. */

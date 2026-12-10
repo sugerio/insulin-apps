@@ -1,16 +1,19 @@
-import { rolePermissions, type Me, type Role } from "#shared";
+import { PROFILE_ROLE_LABELS, type Me, type OpenProfile } from "#shared";
 
-// What the shell says about the person: their name and role. What they may do follows `me.permissions`, which the
-// server works out from the role and any custom role; these helpers only read its answer.
+// What the shell says about the person: their name, and their role on the profile open. What they may do follows
+// `me.permissions`, which the server works out from that role; these helpers only read its answer.
 
-const ROLE_LABELS: Record<Role, string> = { OWNER: "Owner", ADMIN: "Admin", EDITOR: "Editor", USER: "User", VIEWER: "Viewer" };
-
-/** "Custom role" when the organization narrowed the role's permissions, else the role. */
-export function roleLabel(me: Me): string {
-  const narrowed = rolePermissions(me.role).some((permission) => !me.permissions.includes(permission));
-  return narrowed ? "Custom role" : ROLE_LABELS[me.role];
+/** "Owner" on your own profile, else the role it was shared with you as. */
+export function roleLabel(me: Pick<Me, "role">): string {
+  return PROFILE_ROLE_LABELS[me.role];
 }
 
 export function personName(me: Me): string {
   return me.user.displayName ?? me.user.email ?? "Insulin Apps user";
+}
+
+/** Whose a profile is, for a menu or a heading: "Your returns", or the owner's name (their address without one). */
+export function profileName(profile: Pick<OpenProfile, "own" | "owner">): string {
+  if (profile.own) return "Your returns";
+  return profile.owner.name ?? profile.owner.email;
 }

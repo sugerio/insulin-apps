@@ -29,22 +29,22 @@ export interface Workspace {
   uploadedIn: Set<string>;
 }
 
-export async function loadWorkspace(db: D1Database, orgId: string, taxYearId: string): Promise<Workspace> {
+export async function loadWorkspace(db: D1Database, owner: string, taxYearId: string): Promise<Workspace> {
   const [slips, answers, documents] = await Promise.all([
     db
       .prepare(
         `SELECT id, person_id, type, issuer, boxes, status, source, document_id, unsure, confirmed_at, updated_at
          FROM slips WHERE org_id = ? AND tax_year_id = ? ORDER BY created_at, id`,
       )
-      .bind(orgId, taxYearId)
+      .bind(owner, taxYearId)
       .all<SlipRow>(),
     db
       .prepare("SELECT person_id, question, value FROM answers WHERE org_id = ? AND tax_year_id = ?")
-      .bind(orgId, taxYearId)
+      .bind(owner, taxYearId)
       .all<{ person_id: string; question: string; value: string }>(),
     db
       .prepare("SELECT DISTINCT person_id FROM documents WHERE org_id = ? AND tax_year_id = ? AND status = 'read' AND person_id IS NOT NULL")
-      .bind(orgId, taxYearId)
+      .bind(owner, taxYearId)
       .all<{ person_id: string }>(),
   ]);
   const byPerson: Workspace["answers"] = {};

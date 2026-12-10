@@ -21,6 +21,7 @@ import {
   registryDigest,
   removeAppPublicAccess,
   sanitizeAppBaseConfig,
+  siteAppEntry,
   verifyBuildOutput,
 } from './deploy-apps.mjs'
 import { engineImageTag } from './engine.mjs'
@@ -1407,4 +1408,10 @@ test("a catalog the gateway's module refuses stops the deploy before any Worker 
     await assert.rejects(() => deployApps({ root, skipBuild: true, spawn, fetchImpl: api.fetch, ...options }), /Malformed limit catalog/, JSON.stringify(options).slice(0, 60))
     assert.deepEqual(calls.filter(({ args }) => args[0] === 'deploy' || args[1] === 'migrations'), [], 'nothing deployed or migrated')
   }
+})
+
+test("a personal app's gateway entry says so; any other app's leaves `personal` out", () => {
+  const base = { name: 'diary', title: 'Diary', summary: '', permissions: [], publicPaths: [], scheduled: '/api/tick', clientSettings: null, navigation: [], secrets: [], engine: null, engineApi: null, limits: [] }
+  assert.deepEqual(siteAppEntry({ ...base, personal: true }), { name: 'diary', title: 'Diary', summary: '', scheduled: '/api/tick', personal: true })
+  assert.equal('personal' in siteAppEntry({ ...base, personal: false }), false, 'false is what the gateway assumes without it')
 })

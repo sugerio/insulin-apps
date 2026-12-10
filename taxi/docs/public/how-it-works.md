@@ -1,6 +1,6 @@
 ---
 title: How Taxi works
-description: What Taxi stores, how it computes a return, how saves stay consistent, the usage it reports to Insulin Apps, and its limits.
+description: What Taxi stores, how profiles are kept apart, how it computes a return, how saves stay consistent, the usage it reports to Insulin Apps, and its limits.
 order: 5
 ---
 
@@ -9,7 +9,8 @@ and for AI agents answering questions about the app.
 
 ## What is stored
 
-Taxi keeps its own database. Each organization has one profile, with:
+Taxi keeps its own database. Each person has one profile, kept under the e-mail address they sign in with (in lower
+case), with:
 
 - **People:** name, relationship and birth date.
 - **Tax years:** who is in each one, the marital status on December 31, and a revision number that changes with each
@@ -21,7 +22,11 @@ Taxi keeps its own database. Each organization has one profile, with:
   income.
 - **Uploaded files:** each file uploaded for a year, kept as it was uploaded, with its name, size and fingerprint
   (SHA-256), and what reading it found. Slips read from a file link to it.
+- **Shares:** the address of each person the profile is shared with, their role, who shared it and when.
 - **History:** who made each change, when, and whether they used the browser, an AI agent or an API client.
+
+Every read and write is scoped to the open profile: your own, or one shared with you, which Taxi checks against its
+shares on every request. Nobody reaches a profile through an organization: no organization's role counts in Taxi.
 
 Taxi never asks for a SIN, a home address or bank details, and none of its fields holds them. An uploaded file is kept
 as it was uploaded, so the SIN and address printed on a slip are in it. Deleting the file removes it, and so does a
@@ -29,10 +34,10 @@ new version of it that Taxi reads.
 
 ## How AI reads a slip
 
-Each uploaded file (PDF, PNG or JPEG, up to 10 MiB) is sent on its own to Anthropic's Claude, with the organization's
-own Anthropic credential: an admin stores it on the app's **Integrations** page under the key `anthropic` (base URL
-`https://api.anthropic.com`, sent as the named header `x-api-key`). Insulin Apps adds the key to each request, so Taxi
-never holds it. Without that credential, files are stored but not read, and slips can be typed in by hand.
+Each uploaded file (PDF, PNG or JPEG, up to 10 MiB) is sent on its own to Anthropic's Claude, with Insulin Apps' own
+Anthropic key for Taxi, which Insulin Apps keeps as one of the app's secrets. AI reads up to 100 files a day for each
+profile, so that everyone using the one key gets their turn; past that, a file is stored but not read, and says so.
+Without the key, files are stored but not read, and slips can be typed in by hand.
 
 With the file, Claude gets the year, the names of the people in the year, and the slip types the app reads with their
 boxes. It answers in a fixed shape: each slip's type, the name on it, the issuer, its boxes and the boxes it couldn't
@@ -121,8 +126,8 @@ Canada all year are given), every slip is there and confirmed (a kind of income 
 every line is worked out from answers, and nothing is left that the app doesn't handle. Until then Finish lists what is
 left under Before you file, and the download is refused.
 
-- The forms are the CRA's print versions. The first time an organization prints a return, Taxi downloads them from
-  canada.ca and keeps them in its database. It checks each file against the one it was measured on, and refuses to fill
+- The forms are the CRA's print versions. The first time anyone prints a return on a form, Taxi downloads it from
+  canada.ca and keeps it in its database, one copy for everyone. It checks each file against the one it was measured on, and refuses to fill
   a form the CRA has changed, rather than write amounts in the wrong places. When canada.ca (or revenuquebec.ca)
   doesn't send a form within 15 seconds, the print is refused with a message to try again later. Finish says the forms
   are being prepared while they are, and shows that message if they can't be. The PDF is saved as a file, not opened in
@@ -156,10 +161,12 @@ same, dropping why its last save was refused), and if it was removed, the form c
 
 ## Usage reports
 
-Once an hour, Taxi sends Insulin Apps a count of its records for each organization (profiles, people, tax
-years, returns and uploaded files), the bytes each organization stores (its files and its copies of the official
-forms) and the size of its database, so that Insulin Apps can watch usage and plan capacity. It never sends
-a name, a birth date, an amount or a document.
+Once an hour, Taxi sends Insulin Apps its totals, everyone's together: the number of profiles, people, tax years,
+returns and uploaded files (`profiles`, `people`, `tax_years`, `returns`, `documents`), the bytes stored, the files and
+the copies of the official forms (`storage_bytes`), the people profiles are shared with and the profiles shared
+(`shares`, `shared_profiles`), and the size of its database, so that Insulin Apps can watch usage and plan capacity.
+Nothing is counted per person or per organization, and it never sends a name, an address, a birth date, an amount or a
+document.
 
 ## Limits today
 

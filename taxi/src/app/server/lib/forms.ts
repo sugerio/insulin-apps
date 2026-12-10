@@ -12,8 +12,8 @@ import { engineInputOf, loadWorkspace, printYear, spouseResult } from "./workspa
 
 // A return printed on the CRA's own forms (and, for a resident of Quebec, on Revenu Québec's TP-1 and schedules after
 // them), with a worksheet: built on request from what is stored, only once the return is finished (shared/print.ts).
-// The print PDFs are downloaded from canada.ca or revenuquebec.ca the first time an organization prints and kept in D1
-// (form_files); a file whose SHA-256 isn't the one the layout was measured on is refused, so a form its publisher
+// The print PDFs are downloaded from canada.ca or revenuquebec.ca the first time anyone prints on them and kept in D1
+// (form_files) once for everyone, as they are the same public forms for all; a file whose SHA-256 isn't the one the layout was measured on is refused, so a form its publisher
 // changed is never filled in the wrong places.
 
 type Db = D1Database;
@@ -80,18 +80,18 @@ export const craForms = officialForms();
  */
 export async function printReturn(
   db: Db,
-  orgId: string,
+  owner: string,
   year: number,
   personId: string,
   source: FormSource,
   now: number,
   language: FormLanguage = "en",
 ): Promise<{ bytes: Uint8Array<ArrayBuffer>; name: string }> {
-  const { row, view } = await openYear(db, orgId, year);
+  const { row, view } = await openYear(db, owner, year);
   if (!view.adults.some((adult) => adult.personId === personId)) throw notFound("There is no such return in this year");
   const rules = rulesFor(year);
   if (!rules) throw notFound(`No tax rules for ${year}`);
-  const workspace = await loadWorkspace(db, orgId, row.id);
+  const workspace = await loadWorkspace(db, owner, row.id);
   const evaluation = new Evaluation(rules, engineInputOf(view, workspace));
   const people = evaluation.result().people;
   const result = people.find((person) => person.personId === personId)!;
@@ -108,11 +108,11 @@ export async function printReturn(
   });
   const filled = fillForms(rules, evaluation, personId, facts, language);
   const forms = [];
-  for (const each of filled) forms.push({ filled: each, template: await formTemplate(db, orgId, each.form, source, now) });
+  for (const each of filled) forms.push({ filled: each, template: await formTemplate(db, each.form, source, now) });
   const person = view.people.find((each) => each.id === personId)!;
   const accepted = await db
     .prepare("SELECT person_id, hint, decision, effect, previous FROM hint_decisions WHERE org_id = ? AND tax_year_id = ? AND person_id = ? AND decision = 'accepted' ORDER BY decided_at")
-    .bind(orgId, row.id, personId)
+    .bind(owner, row.id, personId)
     .all<{ person_id: string; hint: string; decision: "accepted"; effect: string | null; previous: string }>();
   // Only the savings that still hold: one whose answers were changed since isn't applied any more.
   const applied = accepted.results.length > 0 ? stillApplied(accepted.results, hintsOf(view, workspace), workspace.answers) : [];
@@ -128,9 +128,12 @@ export async function printReturn(
   return { bytes: new Uint8Array(await buildReturnPdf(forms, worksheet)), name: `Taxi ${year} return - ${person.name}.pdf` };
 }
 
-/** A form's PDF: the copy kept for the organization, or downloaded from its publisher's site and kept. */
-async function formTemplate(db: Db, orgId: string, form: FormSpec, source: FormSource, now: number): Promise<Uint8Array> {
-  const kept = await db.prepare("SELECT sha256, bytes FROM form_files WHERE org_id = ? AND url = ?").bind(orgId, form.url).first<{ sha256: string; bytes: ArrayBuffer | Uint8Array }>();
+/** Where the copies of the official forms are kept: not anyone's profile, as they are the same public forms for all. */
+export const SHARED_FORMS = "*";
+
+/** A form's PDF: the copy kept, or downloaded from its publisher's site and kept for everyone. */
+async function formTemplate(db: Db, form: FormSpec, source: FormSource, now: number): Promise<Uint8Array> {
+  const kept = await db.prepare("SELECT sha256, bytes FROM form_files WHERE org_id = ? AND url = ?").bind(SHARED_FORMS, form.url).first<{ sha256: string; bytes: ArrayBuffer | Uint8Array }>();
   if (kept && (!source.checkHash || kept.sha256 === form.sha256)) return kept.bytes instanceof Uint8Array ? kept.bytes : new Uint8Array(kept.bytes);
   const bytes = await source.fetch(form.url);
   const sha256 = await sha256Of(bytes);
@@ -146,7 +149,7 @@ async function formTemplate(db: Db, orgId: string, form: FormSpec, source: FormS
       `INSERT INTO form_files (org_id, url, sha256, bytes, fetched_at) VALUES (?, ?, ?, ?, ?)
        ON CONFLICT(org_id, url) DO UPDATE SET sha256 = excluded.sha256, bytes = excluded.bytes, fetched_at = excluded.fetched_at`,
     )
-    .bind(orgId, form.url, sha256, bytes, now)
+    .bind(SHARED_FORMS, form.url, sha256, bytes, now)
     .run();
   return bytes;
 }

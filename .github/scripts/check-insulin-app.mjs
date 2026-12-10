@@ -14,7 +14,7 @@
 import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs'
 import { basename, join, relative, resolve, sep } from 'node:path'
 import { ENGINE_BUNDLE, engineProblems } from './engine.mjs'
-import { readClientSettings, readEngine, readLimits, readNavigation, readPermissions, readPublicPaths, readScheduled, readSecretNames } from './list-apps.mjs'
+import { readClientSettings, readEngine, readLimits, readNavigation, readPermissions, readPersonal, readPublicPaths, readScheduled, readSecretNames } from './list-apps.mjs'
 
 const [appArg, ...flags] = process.argv.slice(2)
 if (!appArg) {
@@ -147,8 +147,15 @@ try {
 } catch (error) {
   fail(error.message)
 }
+let declaredClientSettings = null
 try {
-  readClientSettings(appName, manifest.insulin?.clientSettings, declaredPublicPaths)
+  declaredClientSettings = readClientSettings(appName, manifest.insulin?.clientSettings, declaredPublicPaths)
+} catch (error) {
+  fail(error.message)
+}
+// A personal app (§2.6) belongs to no organization: no custom roles, API clients or limits.
+try {
+  readPersonal(appName, manifest.insulin?.personal, { permissions: declared.permissions ?? [], clientSettings: declaredClientSettings, limits: declared.limits ?? [] })
 } catch (error) {
   fail(error.message)
 }

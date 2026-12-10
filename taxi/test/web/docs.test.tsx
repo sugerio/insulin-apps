@@ -2,14 +2,14 @@ import "./setup.ts";
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { DOC_TOPICS } from "../../src/app/pages/docs/topics.ts";
-import { OWNER, VIEWER } from "../support/server.ts";
+import { OTHER, OWNER, VIEWER } from "../support/server.ts";
 import { renderApp } from "./support.tsx";
 
 describe("the in-app Docs", () => {
   it.each([
     ["an owner", OWNER],
-    ["a viewer", VIEWER],
-    ["a role left with no permission", { ...VIEWER, permissions: "" }],
+    ["someone a profile is shared with as Viewer", VIEWER],
+    ["someone who hasn't saved anything yet", OTHER],
   ])("are in the navigation for %s", async (_, as) => {
     await renderApp("/docs", { as });
     expect(within(await screen.findByRole("navigation", { name: "Primary" })).getByRole("link", { name: "Docs" })).toBeTruthy();

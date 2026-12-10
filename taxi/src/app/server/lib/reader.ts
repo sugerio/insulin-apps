@@ -136,7 +136,7 @@ export function claudeReader(client: Anthropic): SlipReader {
         });
       } catch (error) {
         if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
-          return { kind: "not_available", message: "The organization's Anthropic credential was refused. An admin can check it under Settings › Integrations." };
+          return { kind: "not_available", message: "The app's key for AI reading was refused, so files can't be read just now. Enter the slip's boxes by hand." };
         }
         if (error instanceof Anthropic.RateLimitError) return { kind: "failed", message: "Too many files are being read right now. Try this one again in a minute." };
         if (error instanceof Anthropic.APIError) return { kind: "failed", message: `Reading this file failed (${error.status ?? "no answer"}). Try again.` };

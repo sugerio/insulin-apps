@@ -215,7 +215,8 @@ function AppFields({ ctx, idPrefix, customRoles, grants }: { ctx: Context; idPre
     <fieldset className="flex flex-col gap-3 rounded-lg border p-4">
       <legend className="px-1 text-sm font-medium">Apps, for &ldquo;Specific apps&rdquo; access</legend>
       <div className="grid gap-4 sm:grid-cols-2">
-        {ctx.config.apps.map((app) => {
+        {/* A personal app (DESIGN.md §2.6) is everyone's own: no organization gives access to it. */}
+        {ctx.config.apps.filter((app) => !app.personal).map((app) => {
           const current = grants.find((grant) => grant.app === app.name)
           return (
             <SelectField

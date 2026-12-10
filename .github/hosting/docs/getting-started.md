@@ -22,6 +22,8 @@ and the same account, organization and teammates work in every app, such as [Cap
 - **Role**: what you may do. Most people get an organization role (Owner, Admin, Editor or Viewer) that applies in every
   app. Others get access to specific apps only, with a role in each. See
   [Organizations and roles](/docs/platform/organizations-and-roles).
+- **Personal app**: an app for you on your own, such as [Taxi](/docs/taxi/overview), which needs no organization and
+  which no organization manages. See [Personal apps](/docs/platform/organizations-and-roles#personal-apps).
 
 ## Step 1: Create your account
 

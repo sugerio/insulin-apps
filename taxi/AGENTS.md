@@ -5,11 +5,15 @@ and the repository's root `AGENTS.md`, before changing code.
 
 ## The app in brief
 
-Taxi prepares Canadian T1 returns for one profile per organization: the person preparing and, together, their
-spouse or common-law partner, in any province or territory; a resident of Quebec also gets Revenu Québec's TP-1. It
-never files with the CRA: it fills in the CRA's (and Revenu Québec's) own forms for the person to sign and mail. It runs on the Insulin app template: one npm package, Vite + React +
-Nitro, deployed as a Cloudflare Worker with one D1 database. Users, roles and permissions come from the Insulin
-platform; the organization is the tenant.
+Taxi prepares Canadian T1 returns for one tax profile per person: its owner and, together, their spouse or common-law
+partner, in any province or territory; a resident of Quebec also gets Revenu Québec's TP-1. It never files with the
+CRA: it fills in the CRA's (and Revenu Québec's) own forms for the person to sign and mail. It runs on the Insulin app
+template: one npm package, Vite + React + Nitro, deployed as a Cloudflare Worker with one D1 database.
+
+Taxi is a **personal app** (`insulin.personal` in `package.json`, DESIGN.md §2.6 at the repository's root): the
+platform lets in everyone signed in to Insulin Apps, whatever their organizations, and no organization's owners or
+admins have any say in it. The person, known by their sign-in e-mail address, owns their profile and shares it with
+others by address as Admin, Editor or Viewer (`profile_shares`); the profile's owner is the tenant.
 
 Each adult of a tax year (the person preparing, and their spouse when in the year) has a return with seven steps:
 personal info, upload documents, income, deductions, credits, confirm, finish. Income, deductions and credits are built
@@ -35,29 +39,29 @@ Run from `taxi/` unless noted.
 | After any TypeScript change | `npm run typecheck` |
 | Before you finish, and after every behaviour change | `npm test` (Vitest: `test/server`, `test/shared` and `test/engine` on Node, `test/web` under jsdom against the real server in-process) |
 | After changing anything under `rules/` | `npm run rules` (checks the YAML and writes `src/app/shared/rules/<country>-<year>.json`; a test fails while the JSON is out of date) |
-| To try AI reading in the dev server | Start it with `ANTHROPIC_API_KEY` set in the environment (dev server only; on Insulin Apps the key is the organization's stored credential `anthropic`). Without it, uploads are stored and say AI reading isn't set up |
+| To try AI reading in the dev server | Start it with `ANTHROPIC_API_KEY` set in the environment (dev server only; on Insulin Apps the key is the app's secret `TAXI_ANTHROPIC_API_KEY`, `insulin.secrets`). Without it, uploads are stored and say AI reading isn't set up |
 | To try uploads, or AI reading of slips | `npm run sample-slips -- [--self <name>] [--spouse <name>] [--out <dir>]` (sample T4, T5 and T2202 PDFs, marked as samples, in `.suger/data/sample-slips/`; never committed) |
 | To see how a year's returns are computed | `npm run rules:try -- test/golden/ca-2025/single-employee-on.json` (each result line and why) |
 | After changing `src/app/db/schema.ts` | `npm run db:generate` (drizzle-kit 0.31.11 with drizzle-orm 0.45.3, as in Cap Table's README, "Database changes") |
 | To check what publishing will build | `NITRO_PRESET=cloudflare_module npm run build` |
-| To try it | `npm run dev` (port 3000; you are the "Preview owner", a stand-in owner). If 3000 is taken, `npx vite --configLoader native --port 3010` |
+| To try it | `npm run dev` (port 3000; you are the "Preview owner", `preview@example.test`, a stand-in owner). If 3000 is taken, `npx vite --configLoader native --port 3010` |
 | From the repository root, before you finish | `node .github/scripts/check-insulin-app.mjs taxi` and `node .github/scripts/check-public-content.mjs` |
 
 ## Where things live
 
 | Path | What |
 |---|---|
-| `src/app/shared/` | The contract the browser, the server and API clients share: `access.ts` (roles, the two permissions, `/api/me`), `people.ts` (the people and tax-year schemas), `estimate.ts`, `routes.ts` (the route table, also `GET /api/catalog`), `errors.ts` |
+| `src/app/shared/` | The contract the browser, the server and API clients share: `access.ts` (roles on a profile, the three permissions, `/api/me`), `sharing.ts` (profiles and shares), `people.ts` (the people and tax-year schemas), `estimate.ts`, `routes.ts` (the route table, also `GET /api/catalog`), `errors.ts` |
 | `rules/<country>/<year>/` | All tax knowledge, as YAML: `year.yaml` (country, year, the year it extends, the result lines), params, lines (formulas), questions and slip types. Each number names its source |
 | `src/app/shared/engine/` | The rule engine, which knows no country or year: `formula.ts` (the formula language), `rules.ts` (the compiled rule set and its checks), `compile.ts` (YAML entries → JSON, with `extends`), `evaluate.ts` (statuses, explain), `decimal.ts` (copied from Cap Table) |
 | `src/app/shared/rules/` | The compiled rule sets (generated by `npm run rules`; never edit the JSON) and `rulesFor(year)` |
 | `scripts/` | `compile-rules.ts`, `try-rules.ts`, `rules-source.ts` (reads the YAML folders), `sample-slips.ts` (sample slip PDFs); run with Node's own TypeScript support |
 | `test/golden/<country>-<year>/` | Golden cases: an engine input and the expected lines, matched to the cent; a new case is a new file, not test code. A test also requires every line of the rules to be non-zero in at least one golden case |
-| `src/app/server/app.ts` | The Hono app: security headers, the tick (`POST /api/scheduled`), same-origin and identity checks, and every route of the table mounted with its permission, params, body and answer checked |
-| `src/app/server/lib/` | `identity.ts` (the platform's headers, the only reader of them), `people.ts` (D1 reads and writes of the people and years, the issues of a year), `returns.ts` (answers and slips), `workspace.ts` (a year's answers and slips, the engine input, each step's state), `estimate.ts`, `documents.ts` (uploads, reading again and deleting: checks, D1 chunks, duplicates, matching slips to people), `reader.ts` (the Claude call: prompt from slips.yaml, structured output; tests inject a reader with recorded answers), `ai.ts` (the reader through `integrationFetch('anthropic')`), `usage-metrics.ts` (the hourly report), `http.ts` (errors, JSON bodies) |
+| `src/app/server/app.ts` | The Hono app: security headers, the tick (`POST /api/scheduled`), same-origin and identity checks, the profile each request opens, and every route of the table mounted with its permission, params, body and answer checked |
+| `src/app/server/lib/` | `identity.ts` (the platform's headers, the only reader of them, and the profile a request opens), `sharing.ts` (profiles, shares and the e-mail through the platform's mail relay), `people.ts` (D1 reads and writes of the people and years, the issues of a year), `returns.ts` (answers and slips), `workspace.ts` (a year's answers and slips, the engine input, each step's state), `estimate.ts`, `documents.ts` (uploads, reading again and deleting: checks, D1 chunks, duplicates, matching slips to people), `reader.ts` (the Claude call: prompt from slips.yaml, structured output; tests inject a reader with recorded answers), `ai.ts` (the reader with the app's secret `TAXI_ANTHROPIC_API_KEY`, at most 100 files a day per profile), `usage-metrics.ts` (the hourly report), `http.ts` (errors, JSON bodies) |
 | `src/app/db/` | `schema.ts`, `client.ts`, `migrations/` (generated) |
-| `src/app/router.tsx`, `src/app/pages/`, `src/app/components/` | The React app: Returns (`/returns`, with Start a year), Profile (`/profile`, the people), one person's return (`/returns/:year/:personId/:step`, framed by `YearFrame.tsx`: the year, its estimate and slips, the open return and the switcher; an old `/returns/:year/:step` link opens the person preparing's return), Docs; `PeopleEditor.tsx` holds the people list and the picker of who is in a year |
-| `src/app/components/AppLayout.tsx`, `src/app/lib/navigation.ts`, `lib/platform.ts` | The shell: the two-level navigation, Docs and Settings, the organization switcher and the person |
+| `src/app/router.tsx`, `src/app/pages/`, `src/app/components/` | The React app: Returns (`/returns`, with Start a year), Profile (`/profile`, the people), Sharing (`/sharing`), one person's return (`/returns/:year/:personId/:step`, framed by `YearFrame.tsx`: the year, its estimate and slips, the open return and the switcher; an old `/returns/:year/:step` link opens the person preparing's return), Docs; `PeopleEditor.tsx` holds the people list and the picker of who is in a year |
+| `src/app/components/AppLayout.tsx`, `src/app/lib/navigation.ts`, `lib/platform.ts`, `lib/profile.ts` | The shell: the navigation and Docs (no Settings: a personal app has none), the profile switcher in the organization switcher's place, and the person; `lib/profile.ts` keeps the profile chosen in this browser and adds `?profile=` to API calls |
 | `src/app/pages/docs/`, `components/Docs.tsx` | The in-app Docs: one static TSX file per topic |
 | `docs/public/` | The public docs at `insulinapps.com/docs/taxi/` |
 | `test/support/server.ts`, `test/web/support.tsx` | The real server on an in-memory D1 with the platform's headers; the whole React app rendered against it |
@@ -80,19 +84,35 @@ the Insulin template and stay byte-identical to it (`test/server/framework-templ
 
 ## Access
 
-- **Two permissions**, declared in `package.json` `insulin.permissions` and in `shared/access.ts`:
-  `taxi.prepare` (Owner, Admin, Editor: every change) and `taxi.view` (every role: every read). Each
-  route in `shared/routes.ts` names the one it needs and `mount()` in `app.ts` enforces it; decide by permission, never
-  by role name. `x-suger-app-permissions` narrows a role, never widens it (`readGrant`); `taxi.prepare` includes
-  `taxi.view` (`withIncluded`), so a custom role with only Prepare returns still reads.
-- **The organization is the tenant.** Every row has `org_id`, and every statement names it, from the caller's
-  `x-suger-organization-id`. Another organization's ids answer 404.
+- **A personal app.** The gateway sends every signed-in person as `ADMIN`, with their own id as
+  `x-suger-organization-id`, and no organization role, member lookup or app permissions. Taxi ignores the app role:
+  the person is known by `x-suger-user-email` (trimmed, lower case; without one, 401), and their role comes from the
+  profile they open (`openProfile` in `identity.ts`). There is no `insulin.permissions` (no custom roles), no
+  integration, API client or Settings page, and AI agents can't connect yet (the gateway refuses MCP for a personal
+  app).
+- **The profile's owner is the tenant.** Every row's `org_id` holds the owner's lower-case e-mail address (the column
+  kept its name; the TypeScript property is `owner`), and every statement names it, from the profile the request opens:
+  the caller's own, or `?profile=<id>` naming one shared with them (`profile_shares`). An id that isn't theirs or
+  shared with them answers 404, the same as one that doesn't exist. Rows from before Taxi was personal are keyed by an
+  organization id and are never reached.
+- **Roles on a profile** (`shared/access.ts`): Owner (their own), and Admin, Editor or Viewer as shared. Three
+  permissions follow from the role: `taxi.prepare` (Owner, Admin, Editor: every change), `taxi.view` (every role:
+  every read) and `taxi.share` (Owner, Admin: share, change a role, remove someone). Each route in
+  `shared/routes.ts` names the one it needs and `mount()` in `app.ts` enforces it; decide by permission, never by role
+  name. Anyone may remove their own share (leave).
+- **Sharing is browser-only** (`browserOnly` routes: create, change, remove a share): refused unless
+  `x-suger-access-via` is `browser`, and left out of other callers' catalogs. The e-mail that tells someone goes through
+  the platform's mail relay (`SUGER_MAIL_URL`, `SUGER_APP_TOKEN`, the `SUGER_GATEWAY` binding), sent for the person
+  sharing; the share stands whether or not it was sent. At most 20 shares per profile.
 - **The tick** (`/api/scheduled`): only `x-suger-access-via: schedule` with no identity passes; such a request is
-  nobody on every other route (`readCaller`). It is never in the catalog.
-- **Usage reports** (`usage-metrics.ts`): once an hour, counts per organization (profiles, people, tax_years,
-  returns, documents) with its `storage_bytes` (uploaded files and copies of the official forms), and the database
-  size. Counts and sizes only: never a name, a birth date, an amount or a document. A new metric goes
-  in the in-app Docs ("Usage reports every hour") and `docs/public/how-it-works.md`.
+  nobody on every other route (`readPerson`). It is never in the catalog.
+- **Usage reports** (`usage-metrics.ts`): once an hour, the app's totals only, with no organization (profiles, people,
+  tax_years, returns, documents, storage_bytes, shares, shared_profiles) and the database size. Counts and sizes only:
+  never a name, an address, a birth date, an amount or a document. A new metric goes in the in-app Docs ("Usage reports
+  every hour") and `docs/public/how-it-works.md`.
+- **Leaving and returning** (Docs › Sharing and access): nothing in Taxi follows an organization. A person whose account
+  is suspended or deleted can't sign in; their profile and shares stay under their address, and they find them again
+  when they sign in with it. A change of sign-in address is a new person.
 - **No login of our own.** The preview owner exists only in the dev server.
 
 ## Data
@@ -131,10 +151,11 @@ in `src/app/components/ui/` (add one by copying it from shadcn/ui), `cn()` from 
 
 Every Insulin app has the two-level, collapsible navigation of
 [DESIGN.md §3.2](../.github/hosting/DESIGN.md): the organization switcher, its sections from `insulin.navigation` in
-`package.json` (Returns and Profile), then Docs and Settings (People, Integrations, API access, Connect AI, which
-link to the gateway's pages), and the person at the bottom; each level collapses to icons. Docs and Settings are added
-by the shell and never in the manifest. A manifest icon must be one `lib/navigation.ts` (`NAV_ICONS`) and
-`components/Icon.tsx` draw.
+`package.json`, then Docs and Settings (People, Integrations, API access, Connect AI, which link to the gateway's
+pages), and the person at the bottom; each level collapses to icons. Taxi, a personal app (DESIGN.md §2.6), puts the
+profile switcher (your returns, and the profiles shared with you) in the organization switcher's place and has no
+Settings, so no second level: its sections are Returns, Profile and Sharing, then Docs. Docs is added by the shell and
+never in the manifest. A manifest icon must be one `lib/navigation.ts` (`NAV_ICONS`) and `components/Icon.tsx` draw.
 
 ## Public repository
 

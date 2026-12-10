@@ -131,7 +131,8 @@ No. Data is kept until you delete it. Nothing on Insulin Apps is a demo that res
 ### Can other organizations see our data?
 
 No. Every app scopes its data by organization, and the gateway sends each request with exactly one organization's id.
-Members of your organization see what their role in each app allows.
+Members of your organization see what their role in each app allows. A personal app, such as Taxi, scopes its data by
+person instead: what you keep in it is yours, and nobody else sees it unless you share it from inside the app.
 
 ### What happens to app data when an organization is deleted?
 

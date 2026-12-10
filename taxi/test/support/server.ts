@@ -1,12 +1,13 @@
 import { drizzle } from "drizzle-orm/d1";
 import { migrate } from "drizzle-orm/d1/migrator";
 import { resolve } from "node:path";
+import type { ShareRole } from "#shared";
 import { createApp, type AppOptions } from "../../src/app/server/app.ts";
 import { type LocalD1, openLocalD1 } from "../../src/local-d1.ts";
 
 // The real server against a fresh in-memory D1 (src/local-d1.ts: foreign keys on, `batch()` atomic), with every
 // migration applied the way the preview applies them. Requests carry the platform's identity headers, as the gateway
-// sends them.
+// sends them for a personal app (DESIGN.md §2.6).
 
 export const MIGRATIONS_FOLDER = resolve(import.meta.dirname, "../../src/app/db/migrations");
 export const ORIGIN = "http://app.test";
@@ -17,31 +18,45 @@ export async function openMigratedDatabase(): Promise<LocalD1> {
   return database;
 }
 
+/**
+ * A person calling, as the gateway sends a personal app's caller: their id (also as the organization id), their
+ * address and name, always as the app's admin. `of` makes them someone the other person's profile is shared with, as
+ * `role`: their calls then open that profile (`?profile=`), and the share is made the first time they call.
+ */
 export interface Identity {
-  userId?: string;
-  orgId?: string;
-  role?: "OWNER" | "ADMIN" | "EDITOR" | "USER" | "VIEWER";
-  /** `x-suger-app-permissions`, space-separated, as the platform sends it for a custom role. */
-  permissions?: string;
-  via?: string;
+  userId: string;
+  email: string;
   name?: string;
+  via?: string;
+  of?: { owner: Identity; role: ShareRole };
 }
 
-export const OWNER: Identity = { userId: "user-owner", orgId: "org-a", role: "OWNER", name: "Avery Owner" };
-export const VIEWER: Identity = { userId: "user-viewer", orgId: "org-a", role: "VIEWER", name: "Vic Viewer" };
-export const OTHER_ORG: Identity = { userId: "user-other", orgId: "org-b", role: "OWNER", name: "Olive Other" };
+export const OWNER: Identity = { userId: "user-owner", email: "avery.owner@example.test", name: "Avery Owner" };
+/** Someone Avery shared their profile with as a Viewer. */
+export const VIEWER: Identity = { userId: "user-viewer", email: "vic.viewer@example.test", name: "Vic Viewer", of: { owner: OWNER, role: "VIEWER" } };
+/** Someone Avery shared their profile with as an Editor. */
+export const EDITOR: Identity = { userId: "user-editor", email: "eden.editor@example.test", name: "Eden Editor", of: { owner: OWNER, role: "EDITOR" } };
+/** Someone Avery shared their profile with as an Admin. */
+export const ADMIN: Identity = { userId: "user-admin", email: "ada.admin@example.test", name: "Ada Admin", of: { owner: OWNER, role: "ADMIN" } };
+/** Another person, with nothing shared with them: they see their own profile only. */
+export const OTHER: Identity = { userId: "user-other", email: "olive.other@example.test", name: "Olive Other" };
 
+/** The headers the gateway sends for a personal app: the person's id as the organization, ADMIN, nothing else. */
 export function identityHeaders(identity: Identity): Record<string, string> {
   return {
-    "x-suger-user-id": identity.userId ?? "user-owner",
-    "x-suger-organization-id": identity.orgId ?? "org-a",
+    "x-suger-user-id": identity.userId,
+    "x-suger-organization-id": identity.userId,
     "x-suger-app-id": "app-taxi",
-    "x-suger-app-role": identity.role ?? "OWNER",
-    "x-suger-user-email": `${identity.userId ?? "user"}@example.test`,
+    "x-suger-app-role": "ADMIN",
+    "x-suger-user-email": identity.email,
     "x-suger-user-name": identity.name ?? "Test Person",
-    ...(identity.permissions === undefined ? {} : { "x-suger-app-permissions": identity.permissions }),
     ...(identity.via === undefined ? {} : { "x-suger-access-via": identity.via }),
   };
+}
+
+/** `path` with `?profile=<id>` added. */
+export function withProfileParam(path: string, profileId: string): string {
+  return `${path}${path.includes("?") ? "&" : "?"}profile=${profileId}`;
 }
 
 export interface TestServer {
@@ -49,32 +64,50 @@ export interface TestServer {
   app: ReturnType<typeof createApp>;
   /** Sends a request as `identity` (null: no identity), with a JSON body when given. */
   call(method: string, path: string, options?: { as?: Identity | null; body?: unknown; raw?: Uint8Array<ArrayBuffer>; headers?: Record<string, string> }): Promise<Response>;
+  /** The profile `identity` opens: the one shared with them (shared first, if it isn't yet), else none (their own). */
+  profileOf(identity: Identity): Promise<string | null>;
   close(): void;
 }
 
 export async function startServer(options: AppOptions = {}): Promise<TestServer> {
   const db = await openMigratedDatabase();
   const app = createApp({ enforceSameOrigin: true, ...options });
+  const send = (method: string, path: string, as: Identity | null, body: unknown, raw: Uint8Array<ArrayBuffer> | undefined, headers: Record<string, string>) =>
+    Promise.resolve(
+      app.fetch(
+        new Request(`${ORIGIN}${path}`, {
+          method,
+          headers: {
+            ...(as ? identityHeaders(as) : {}),
+            ...(method === "GET" ? {} : { Origin: ORIGIN }),
+            ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+            ...headers,
+          },
+          body: raw ?? (body === undefined ? undefined : JSON.stringify(body)),
+        }),
+        { DB: db },
+      ),
+    );
+  async function profileOf(identity: Identity): Promise<string | null> {
+    if (!identity.of) return null;
+    const { owner, role } = identity.of;
+    const shared = await db
+      .prepare("SELECT h.id FROM households h JOIN profile_shares s ON s.profile_id = h.id WHERE h.org_id = ? AND s.email = ?")
+      .bind(owner.email, identity.email)
+      .first<{ id: string }>();
+    if (shared) return shared.id;
+    const response = await send("POST", "/api/shares", owner, { email: identity.email, role }, undefined, {});
+    if (response.status !== 201) throw new Error(`Sharing with ${identity.email} failed: ${response.status} ${await response.text()}`);
+    return (await db.prepare("SELECT id FROM households WHERE org_id = ?").bind(owner.email).first<{ id: string }>())!.id;
+  }
   return {
     db,
     app,
-    call(method, path, { as = OWNER, body, raw, headers = {} } = {}) {
-      return Promise.resolve(
-        app.fetch(
-          new Request(`${ORIGIN}${path}`, {
-            method,
-            headers: {
-              ...(as ? identityHeaders(as) : {}),
-              ...(method === "GET" ? {} : { Origin: ORIGIN }),
-              ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-              ...headers,
-            },
-            body: raw ?? (body === undefined ? undefined : JSON.stringify(body)),
-          }),
-          { DB: db },
-        ),
-      );
+    async call(method, path, { as = OWNER, body, raw, headers = {} } = {}) {
+      const profile = as ? await profileOf(as) : null;
+      return send(method, profile ? withProfileParam(path, profile) : path, as, body, raw, headers);
     },
+    profileOf,
     close: () => db.close(),
   };
 }

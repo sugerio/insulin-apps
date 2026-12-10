@@ -3,37 +3,28 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { renderApp } from "./support.tsx";
 
-// The shell's two levels: each collapses to its icons, and this browser remembers each level's choice.
+// The shell's navigation: Taxi's sections, then Docs. A personal app has none of the platform's settings pages, so
+// there is no Settings and no second level. The navigation collapses to its icons, and this browser remembers it.
 
 const stored = () => JSON.parse(window.localStorage.getItem("insulin-nav") ?? "null") as unknown;
-const settingsColumn = () => document.getElementById("insulin-nav-section")!;
 
 describe("the navigation", () => {
-  it("collapses Settings' column to its icons, keeping each level's choice", async () => {
+  it("has Returns, Profile, Sharing and Docs, and no Settings", async () => {
     await renderApp("/returns");
-    fireEvent.click(await screen.findByRole("button", { name: "Settings" }));
-    const column = settingsColumn();
-    expect(column.hidden).toBe(false);
-    expect(column.getAttribute("data-collapsible")).toBe("");
-
-    fireEvent.click(within(column).getByRole("button", { name: "Collapse Settings" }));
-    expect(column.getAttribute("data-collapsible")).toBe("icon");
-    // Collapsed, each page is its icon, named by its tooltip.
-    expect(within(column).getByTitle("People")).toBeTruthy();
-    expect(stored()).toEqual({ l1: "expanded", l2: "collapsed" });
-
-    fireEvent.click(screen.getByRole("button", { name: "Collapse navigation" }));
-    expect(stored()).toEqual({ l1: "collapsed", l2: "collapsed" });
-    fireEvent.click(within(column).getByRole("button", { name: "Expand Settings" }));
-    expect(column.getAttribute("data-collapsible")).toBe("");
-    expect(stored()).toEqual({ l1: "collapsed", l2: "expanded" });
+    const primary = await screen.findByRole("navigation", { name: "Primary" });
+    expect(within(primary).getAllByRole("link").map((link) => link.textContent)).toEqual(["Returns", "Profile", "Sharing", "Docs"]);
+    expect(screen.queryByRole("button", { name: "Settings" })).toBeNull();
+    expect(document.getElementById("insulin-nav-section")).toBeNull();
   });
 
-  it("opens Settings collapsed when this browser last chose so", async () => {
-    window.localStorage.setItem("insulin-nav", JSON.stringify({ l1: "expanded", l2: "collapsed" }));
+  it("collapses to its icons, and remembers it in this browser", async () => {
     await renderApp("/returns");
-    fireEvent.click(await screen.findByRole("button", { name: "Settings" }));
-    expect(settingsColumn().getAttribute("data-collapsible")).toBe("icon");
-    expect(within(settingsColumn()).getByRole("button", { name: "Expand Settings" })).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Collapse navigation" }));
+    expect(stored()).toEqual({ l1: "collapsed", l2: "expanded" });
+    const primary = screen.getByRole("navigation", { name: "Primary" });
+    // Collapsed, each section is its icon, named by its tooltip.
+    expect(within(primary).getByTitle("Sharing")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Expand navigation" }));
+    expect(stored()).toEqual({ l1: "expanded", l2: "expanded" });
   });
 });

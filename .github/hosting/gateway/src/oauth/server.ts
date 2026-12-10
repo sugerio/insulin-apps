@@ -116,6 +116,10 @@ export async function authorize(ctx: Context): Promise<Response> {
   if (state !== null && state.length > STATE_MAX) return back('invalid_request', 'The state is too long.')
   const app = appForResource(ctx, params.get('resource') ?? '')
   if (!app) return back('invalid_target', 'Name the app\'s MCP server as the resource, for example https://<app>.<domain>/mcp.')
+  // A personal app (DESIGN.md §2.6) has no AI agents yet: a grant belongs to an organization, and none has a say in it.
+  if (app.personal) {
+    return oauthProblemPage(ctx, 403, `AI agents can't connect to ${app.title} yet`, `${app.title} is a personal app: what each person keeps in it is theirs alone, outside every organization, and AI agents can't connect to a personal app yet. Use ${app.title} in your browser.`)
+  }
 
   const session = await requireSession(ctx)
   if (session instanceof Response) return session

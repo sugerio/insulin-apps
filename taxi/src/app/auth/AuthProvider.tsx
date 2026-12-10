@@ -1,10 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { routes, type Me } from "#shared";
 import { ApiError, apiRequest, onUnauthorized } from "../api/client.ts";
+import { chosenProfile, rememberProfile } from "../lib/profile.ts";
 
 // Who is using the app comes from the platform: the server reads its identity on every request and answers `/api/me`
-// with the person, their role and permissions. There is no sign-in of the app's own; a 401 (on /api/me or any later
-// call) means the app was opened outside Insulin Apps.
+// with the person, the profile open (lib/profile.ts), their role on it and its permissions. There is no sign-in of the
+// app's own; a 401 (on /api/me or any later call) means the app was opened outside Insulin Apps. A profile chosen in
+// this browser that is no longer shared with them is let go, and their own opens instead.
 
 type AuthState =
   | { status: "loading" }
@@ -24,6 +26,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setState({ status: "authenticated", me: await apiRequest(routes.getMe, { signal }) });
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
+      if (error instanceof ApiError && error.status === 404 && chosenProfile()) {
+        rememberProfile(null);
+        return load(signal);
+      }
       setState(error instanceof ApiError && error.status === 401 ? { status: "unauthenticated" } : { status: "error", error });
     }
   }, []);

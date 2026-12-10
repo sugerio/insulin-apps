@@ -42,6 +42,21 @@ arrow inapp.b:0.529 -> headers.t:0.543
 Insulin Apps works out your role in an app and passes it to the app with every request. The app then decides what that
 role lets you see and do. The rules are checked on the server, every time: hiding a button is never the only protection.
 
+## Personal apps
+
+A few apps are **personal**: they are for each person on their own, not for an organization. [Taxi](/docs/taxi/overview),
+which prepares your own tax returns, is one. Everyone signed in to Insulin Apps can use a personal app, with or without an
+organization, and what they keep in it is theirs alone:
+
+- No organization role, specific-apps access or custom role applies to it, and the organization's owners and admins
+  can't see it, manage who uses it or take it away. It isn't on the People pages, and it has no settings pages
+  (people, integrations, API access, Connect AI).
+- To let someone else in, such as a spouse or an accountant, you share from inside the app, by their e-mail address,
+  with the roles the app offers.
+- AI agents and API clients can't connect to a personal app yet.
+
+On the Insulin Apps home page, personal apps are listed under **Personal apps**, apart from your organization's apps.
+
 ## Organization roles
 
 | Role | Manages people and roles | In every app |

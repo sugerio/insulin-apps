@@ -165,7 +165,7 @@ export const routes = {
     method: "POST",
     path: "/api/years",
     summary:
-      "Start a tax year (only supported years) with the people in it: you, your spouse to prepare both returns together, and the dependants who lived with you. Starting one that exists returns it unchanged.",
+      "Start a tax year (only supported years) for a country (country: ca, the default, or us) with the people in it: you, your spouse to prepare both returns together, and the dependants who lived with you. Starting one that exists returns it unchanged; starting it for the other country is refused with 409, as a year is of one country.",
     permission: "taxi.prepare",
     params: null,
     body: startYearSchema,
@@ -174,7 +174,8 @@ export const routes = {
   getYear: route({
     method: "GET",
     path: "/api/years/:year",
-    summary: "A tax year: who is in it, the marital status, each adult's province and residency, and open issues.",
+    summary:
+      "A tax year: its country, who is in it, the marital status, a married couple's US filingStatus (joint or separate), each adult's province (a US year: state) and residency, open issues, and each return with who is on it (members: one adult, or both spouses on a US joint return) and its steps.",
     permission: "taxi.view",
     params: yearParams,
     body: null,
@@ -214,7 +215,7 @@ export const routes = {
     method: "PUT",
     path: "/api/years/:year/people",
     summary:
-      "Change who is in a tax year. Including your spouse prepares both returns together. Send the revision you read; a stale one is refused with 409.",
+      "Change who is in a tax year. Including your spouse prepares both returns together. Someone taken out loses their facts, answers, slips and the files uploaded in their return for the year (a file still holding someone else's slip stays, in the person preparing's return); taking the spouse out of a US joint return makes it married filing separately. Send the revision you read; a stale one is refused with 409.",
     permission: "taxi.prepare",
     params: yearParams,
     body: setYearPeopleSchema,
@@ -224,7 +225,7 @@ export const routes = {
     method: "PUT",
     path: "/api/years/:year/personal-info",
     summary:
-      "Save the year's facts: marital status on December 31, and each adult's province and residency. Send the revision you read; a stale one is refused with 409.",
+      "Save the year's facts: marital status on December 31, a married couple's filingStatus on a US year (joint or separate), and each adult's province and residency (province holds a US year's state). Send the revision you read; a stale one is refused with 409.",
     permission: "taxi.prepare",
     params: yearParams,
     body: savePersonalInfoSchema,
@@ -273,7 +274,7 @@ export const routes = {
     method: "PUT",
     path: "/api/years/:year/answers",
     summary:
-      "Save an adult's answers to the year's questions: {question: value}, money as decimal text, yes/no as true/false, null to clear. The questions are in GET /api/years/{year}/estimate. Send the revision you read.",
+      "Save an adult's answers to the year's questions, or a dependant's in the year to the questions asked about dependants: {question: value}, money as decimal text, yes/no as true/false, null to clear. The questions are in GET /api/years/{year}/estimate. A choice the app makes by working the year out each way (on a US return filed separately with both returns here, whether both spouses itemize) can't be answered: 400. Send the revision you read.",
     permission: "taxi.prepare",
     params: yearParams,
     body: saveAnswersSchema,
@@ -291,7 +292,8 @@ export const routes = {
   addSlip: route({
     method: "POST",
     path: "/api/years/:year/slips",
-    summary: "Add a slip for an adult of the year: its type (T4, T5, T3, T5008, T2202), issuer and boxes as printed. It starts unconfirmed.",
+    summary:
+      "Add a slip for an adult of the year: its type (one of the year's slip types, such as T4 or T5 in Canada, W2 or INT in the US), issuer and boxes as printed; a code box (such as box 7 of a 1099-R) holds one of its codes. It starts unconfirmed.",
     permission: "taxi.prepare",
     params: yearParams,
     body: createSlipSchema,
@@ -320,7 +322,7 @@ export const routes = {
     method: "POST",
     path: "/api/years/:year/slips/confirm",
     summary:
-      "Confirm the unconfirmed slips of one adult (personId), or of every adult without it: someone checked each one against the paper slip. Refused with 400, naming each box, while a slip has a box AI couldn't read and no amount: enter it first (0 if it is blank on the slip).",
+      "Confirm the unconfirmed slips of one adult (personId), or of every adult without it: someone checked each one against the paper slip. With slipIds, only those slips (each must be in the year, and the adult's when personId is given; 400 otherwise). Refused with 400, naming each box, while a slip has a box AI couldn't read and no amount: enter it first (0 if it is blank on the slip).",
     permission: "taxi.prepare",
     params: yearParams,
     body: confirmSlipsSchema,
@@ -390,7 +392,7 @@ export const fileRoutes = {
     method: "GET",
     path: "/api/years/:year/returns/:personId/forms",
     summary:
-      "A finished return as a PDF (application/pdf): the CRA's T1 and provincial form with the amounts filled in, then a worksheet; for a resident of Quebec, Revenu Québec's TP-1 and its schedules come after the federal forms. Refused with 400 for another language, with 409 while anything is left before filing (the message says what), and with 503 when canada.ca or revenuquebec.ca doesn't answer or its form changed.",
+      "A finished return as a PDF (application/pdf): the CRA's T1 and provincial form with the amounts filled in, then a worksheet; for a resident of Quebec, Revenu Québec's TP-1 and its schedules come after the federal forms. A US return prints on the IRS's Form 1040 and its schedules, then for a resident of California FTB's Form 540 and for a resident of New York Form IT-201, with their schedules; on a joint return only the person preparing's prints (404 for the spouse). Refused with 400 for another language, with 409 while anything is left before filing (the message says what), and with 503 when canada.ca, revenuquebec.ca, irs.gov, ftb.ca.gov or tax.ny.gov doesn't answer or its form changed.",
     permission: "taxi.view",
     query: {
       type: "object",

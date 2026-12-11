@@ -41,14 +41,16 @@ export const profile: DocTopic = {
       body: (
         <>
           <p>
-            On <b>Returns</b>, choose <b>Start 2025</b>. The app lists everyone in the profile with a box to tick. Only you are ticked to begin with:
+            On <b>Returns</b>, choose <b>Start 2025</b>, then whose return it is: Canada's or the United States'. A year is of one country: once
+            it is started for one, it can't be started for the other. The app lists everyone in the profile with a box to tick. Only you are ticked
+            to begin with:
           </p>
           <ul>
             <li>
               <b>You</b> are always in your own year.
             </li>
             <li>
-              <b>Your spouse or partner:</b> tick them to prepare both returns together. Each of you still files your own return; together, the app
+              <b>Your spouse or partner:</b> tick them to prepare both returns together. Each of you still files your own return (in a US year, a married couple filing jointly files one return together); together, the app
               can later decide who claims shared credits, such as donations and medical expenses, so the two of you pay less. Leave them unticked to
               prepare only your return.
             </li>
@@ -58,7 +60,7 @@ export const profile: DocTopic = {
           </ul>
           <p>
             Someone missing? Choose <b>Add a new person</b>: it opens the Profile page, and <b>Back to Start 2025</b> brings you back to the list.
-            To change who is in a year later, use <b>Change</b> under <b>People in 2025</b> on <b>Returns</b>. Someone taken out of a year loses their facts, answers and slips for that year.
+            To change who is in a year later, use <b>Change</b> under <b>People in 2025</b> on <b>Returns</b>. Someone taken out of a year loses their facts, answers and slips for that year, and the files uploaded in their return; a file that still holds someone else's slip stays, in the person preparing's return.
           </p>
         </>
       ),
@@ -69,23 +71,45 @@ export const profile: DocTopic = {
       body: (
         <>
           <p>
-            Choose your status on the last day of the year, as the T1 asks it. If it changed during the year, the status on December 31 counts.
+            Choose your status on the last day of the year, as the T1 and Form 1040 ask it. If it changed during the year, the status on December 31
+            counts.
           </p>
           <p>
-            The choices follow the Profile. With a spouse or partner there, choose married or living common-law, even if their return isn't
-            prepared this year. Without one, choose single, widowed, divorced or separated. If you add or remove a spouse later, the year asks for
-            the status again.
+            The choices follow the Profile. With a spouse or partner there, choose married or living common-law (in a US year, married), even if
+            their return isn't prepared this year. Without one, choose single, widowed, divorced or separated (in a US year, legally separated,
+            under a decree). If you add or remove a spouse later, the year asks for the status again.
           </p>
           <p>
-            The tax treats married and common-law couples the same; the T1 only has a separate box for each. The app doesn't prepare the return
-            for the year of a separation yet. See <DocLink to="tax-basics" section="spouses">Spouses and common-law partners</DocLink>.
+            In a Canadian year, the tax treats married and common-law couples the same; the T1 only has a separate box for each. The app doesn't
+            prepare the return for the year of a separation yet. See <DocLink to="tax-basics" section="spouses">Spouses and common-law partners</DocLink>.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: "filing-status",
+      title: "Filing status (a US year)",
+      body: (
+        <>
+          <p>
+            In a US year, a married couple chooses how to file. <b>Married filing jointly</b> is one return with both incomes on it, prepared on the
+            return of the person preparing: your spouse must be in the year (add them under <b>People in 2025</b> on <b>Returns</b>), and taking
+            them out of the year makes it separate. <b>Married filing separately</b> is a return each. Filing separately, each dependant is claimed
+            on one of the two returns: each dependant's card asks <b>Claimed on whose return</b>.
+          </p>
+          <p>
+            Unmarried, the app works out the filing status from your answers: single; head of household, with a qualifying child or relative,
+            when you paid over half the cost of keeping up your home; or qualifying surviving spouse, when your spouse died in 2023 or 2024 and a
+            child lived with you all year. If your spouse died in 2025, you can file jointly for 2025: the app doesn't prepare that return yet, and
+            says so. Finish shows a hint when filing jointly or separately would cost a married couple less. See{" "}
+            <DocLink to="us-tax-basics" section="filing-status">Filing status</DocLink>.
           </p>
         </>
       ),
     },
     {
       id: "province-and-residency",
-      title: "Province and residency",
+      title: "Province and residency (a Canadian year)",
       body: (
         <>
           <p>On each return, choose the province the person lived in on December 31, and say whether they lived in Canada all year.</p>
@@ -101,6 +125,49 @@ export const profile: DocTopic = {
             lived in Canada on the same days (the app then works it out from the spouse's return) and, if not, the spouse's net world income on
             the person's days. When the spouse's return isn't prepared here, it asks the spouse's net world income for the year, and for the
             person's days too if the person moved. Credits that depend on family income use both spouses' net incomes for the year.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: "state-and-residency",
+      title: "State and residency (a US year)",
+      body: (
+        <>
+          <p>
+            On each return, choose the state the person lived in on December 31 (or the District of Columbia), and say whether they were a U.S.
+            citizen or resident alien all year.
+          </p>
+          <p>
+            The app prepares the federal Form 1040 whatever the state. For a resident of California or New York, it also prepares that state's
+            return (Form 540 or Form IT-201), and asks what it needs, such as where in New York you lived. For another state, the page says
+            whether it has an income tax return to file with other software. A nonresident or dual-status alien files Form 1040-NR, which the
+            app doesn't prepare: answer No, and the return says so. Filing separately in a community property state (Arizona, California,
+            Idaho, Louisiana, Nevada, New Mexico, Texas, Washington or Wisconsin), each spouse reports half of the income earned together, which
+            the app doesn't work out: it says so on the return.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: "us-questions",
+      title: "About you and your dependants (a US year)",
+      body: (
+        <>
+          <p>
+            Personal info then asks what the federal return reads about each person on it, and only that: for example, whether someone can
+            claim you as a dependent, whether you are blind, whether you have a social security number valid for employment, and for some returns
+            whether you paid over half the cost of keeping up your home. It never asks for the number itself.
+          </p>
+          <p>
+            Each dependant in the year has a card with the questions that decide who is a qualifying child or relative, such as their
+            relationship to you, the months they lived with you and whether they have a social security number; child care and college expenses
+            for them are entered there too.
+          </p>
+          <p>
+            Filing separately, a couple either both itemize deductions or both take the standard deduction. When your spouse's return is
+            prepared here too, the app works out your two returns both ways and keeps whichever costs the two of you less. When it isn't,
+            Personal info asks whether your spouse itemizes.
           </p>
         </>
       ),

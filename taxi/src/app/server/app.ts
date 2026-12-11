@@ -1,6 +1,7 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
-import { FORM_LANGUAGES, PROFILE_QUERY, ROUTE_TABLE, SUPPORTED_YEARS, fileRoutes, routes, type AnyRoute, type ApiCatalog, type Me } from "#shared";
+import { COUNTRIES, FORM_LANGUAGES, PROFILE_QUERY, ROUTE_TABLE, SUPPORTED_YEARS, fileRoutes, routes, type AnyRoute, type ApiCatalog, type Me } from "#shared";
+import { yearsFor } from "../shared/rules/index.ts";
 import { platformReader } from "./lib/ai.ts";
 import * as documents from "./lib/documents.ts";
 import { getEstimate } from "./lib/estimate.ts";
@@ -115,9 +116,9 @@ export function createApp(options: AppOptions = {}) {
   }));
   mount(routes.updateShare, async ({ caller, params, body, db, now }) => sharing.updateShare(db, caller, params.id, body, now));
   mount(routes.removeShare, async ({ caller, params, db, now }) => sharing.removeShare(db, caller, params.id, now));
-  mount(routes.listYears, async ({ caller, db }) => people.listYears(db, caller.owner, SUPPORTED_YEARS));
+  mount(routes.listYears, async ({ caller, db }) => people.listYears(db, caller.owner, COUNTRIES.map((country) => ({ country, years: yearsFor(country) }))));
   mount(routes.startYear, async ({ caller, body, db, now }) => {
-    const { view, created } = await people.startYear(db, caller, body.year, body.people, now);
+    const { view, created } = await people.startYear(db, caller, body.year, body.country, body.people, now);
     return created ? { status: 201, body: view } : view;
   });
   mount(routes.getYear, async ({ caller, params, db }) => people.getYear(db, caller.owner, params.year));

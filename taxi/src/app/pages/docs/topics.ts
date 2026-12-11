@@ -4,6 +4,7 @@ import { profile } from "./profile.tsx";
 import { sharing } from "./sharing.tsx";
 import { TOPIC_SLUGS, type DocTopic, type TopicSlug } from "./parts.tsx";
 import { taxBasics } from "./taxBasics.tsx";
+import { usTaxBasics } from "./usTaxBasics.tsx";
 
 // The docs' topics, in reading order: the order of the topic list and of "Previous" and "Next".
 
@@ -12,6 +13,7 @@ const BY_SLUG: Record<TopicSlug, DocTopic> = {
   profile,
   sharing,
   "tax-basics": taxBasics,
+  "us-tax-basics": usTaxBasics,
   glossary,
 };
 

@@ -7,7 +7,7 @@ export const taxBasics: DocTopic = {
   title: "Canadian tax basics",
   summary: "The return, the deadline, slips and the notice of assessment, in plain words.",
   group: "tax",
-  generalInformation: true,
+  generalInformation: "ca",
   sections: [
     {
       id: "the-return",

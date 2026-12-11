@@ -2025,14 +2025,32 @@
       "label": "This person's IRA contribution limit",
       "formula": "if(person.age >= 50, param.iraLimitOlder, param.iraLimit)"
     },
+    "US.iraSeparate": {
+      "label": "Filing separately, having lived with the spouse at some time in 2025 (1 for yes)",
+      "formula": "if(line.US.separate == 1, if(answer.livedApartAllYear, 0, 1), 0)",
+      "source": "Instructions, IRA Deduction Worksheet, line 1: married filing separately and lived apart all year, the single amounts"
+    },
+    "US.iraSpouseCovered": {
+      "label": "The spouse was covered by a retirement plan at work (1 for yes)",
+      "formula": "if(family.partnerInYear, if(spouse.answer.coveredByPlan, 1, 0), if(answer.spouseCoveredByPlan, 1, 0))"
+    },
+    "US.iraPhasedOut": {
+      "label": "This person's IRA deduction can be reduced (1 for yes)",
+      "formula": "if(answer.coveredByPlan, 1, if(line.US.joint == 1 or line.US.iraSeparate == 1, line.US.iraSpouseCovered, 0))",
+      "source": "Instructions, IRA Deduction Worksheet: covered by a plan, or (married filing jointly, or separately having lived together) a spouse covered by one; otherwise the deduction isn't reduced"
+    },
     "US.iraPhaseOutStart": {
-      "label": "Where this person's IRA deduction starts to be reduced (0 if it isn't)",
-      "formula": "if(answer.coveredByPlan, if(line.US.joint == 1, param.iraPhaseOutJoint, if(line.US.separate == 1, 0, param.iraPhaseOutSingle)), if(line.US.joint == 1, if(spouse.answer.coveredByPlan, param.iraPhaseOutSpouseCovered, 0), 0))",
-      "source": "Instructions, IRA Deduction Worksheet, lines 1 and 2 (married filing separately and covered: from $0; a separate spouse who lived apart all year files as single, not worked out)"
+      "label": "Where this person's IRA deduction starts to be reduced",
+      "formula": "if(line.US.iraPhasedOut == 0, 0, if(answer.coveredByPlan, if(line.US.jointRates == 1, param.iraPhaseOutJoint, if(line.US.iraSeparate == 1, 0, param.iraPhaseOutSingle)), if(line.US.joint == 1, param.iraPhaseOutSpouseCovered, 0)))",
+      "source": "Instructions, IRA Deduction Worksheet, lines 1 and 2: $79,000 single or head of household (and filing separately having lived apart all year), $126,000 jointly or as a qualifying surviving spouse, $236,000 jointly for someone not covered whose spouse is, and $0 filing separately having lived together"
+    },
+    "US.iraPhaseOutRange": {
+      "label": "Width of this person's IRA phase-out",
+      "formula": "if(answer.coveredByPlan and line.US.jointRates == 1, param.iraPhaseOutRangeJoint, param.iraPhaseOutRange)"
     },
     "US.iraReduced": {
       "label": "This person's IRA limit after the phase-out",
-      "formula": "if(line.US.iraPhaseOutStart == 0 and line.US.separate == 0, line.US.iraLimit, if(line.US.separate == 0 and line.US.iraMagi <= line.US.iraPhaseOutStart, line.US.iraLimit, if(sum(SSA.box5) + if(line.US.joint == 1, sum(spouse.SSA.box5), 0) > 0, unsupported(\"With social security benefits and a retirement plan at work, the IRA deduction is figured with Pub. 590-A, which this app doesn't do\"), if(line.US.iraMagi >= line.US.iraPhaseOutStart + if(line.US.joint == 1 and answer.coveredByPlan, param.iraPhaseOutRangeJoint, param.iraPhaseOutRange), 0, max(param.iraMinimum, 0 - floor(0 - line.US.iraLimit * (line.US.iraPhaseOutStart + if(line.US.joint == 1 and answer.coveredByPlan, param.iraPhaseOutRangeJoint, param.iraPhaseOutRange) - line.US.iraMagi) / if(line.US.joint == 1 and answer.coveredByPlan, param.iraPhaseOutRangeJoint, param.iraPhaseOutRange), 10))))))",
+      "formula": "if(line.US.iraPhasedOut == 0, line.US.iraLimit, if(line.US.iraMagi <= line.US.iraPhaseOutStart, line.US.iraLimit, if(sum(SSA.box5) + if(line.US.joint == 1, sum(spouse.SSA.box5), 0) > 0, unsupported(\"With social security benefits and a retirement plan at work, the IRA deduction is figured with Pub. 590-A, which this app doesn't do\"), if(line.US.iraMagi >= line.US.iraPhaseOutStart + line.US.iraPhaseOutRange, 0, max(param.iraMinimum, 0 - floor(0 - line.US.iraLimit * (line.US.iraPhaseOutStart + line.US.iraPhaseOutRange - line.US.iraMagi) / line.US.iraPhaseOutRange, 10))))))",
       "source": "Instructions, IRA Deduction Worksheet, lines 3 to 6: the limit times the part of the range left, rounded up to $10, and at least $200"
     },
     "US.ownIraDeduction": {
@@ -2760,7 +2778,7 @@
     },
     "F2441.19": {
       "label": "Your spouse's earned income, or yours",
-      "formula": "if(line.US.joint == 1, line.US.careEarnedSpouse, if(line.US.separate == 1, if(line.US.careUnmarried == 1, line.F2441.18, spouse.line.US.ownEarned), line.F2441.18))",
+      "formula": "if(line.US.joint == 1, line.US.careEarnedSpouse, if(line.US.separate == 1, if(line.US.careUnmarried == 1, line.F2441.18, if(family.partnerInYear, spouse.line.US.ownEarned, answer.careSpouseEarned)), line.F2441.18))",
       "source": "2441 instructions, line 19: filing separately and not treated as unmarried, your spouse's earned income"
     },
     "F2441.20": {"label":"The smallest of lines 17, 18 and 19","formula":"max(0, min(line.F2441.17, line.F2441.18, line.F2441.19))"},
@@ -2972,18 +2990,31 @@
       "formula": "if(line.S8812.16a == 0, 0, if(line.S8812.16b >= param.actcThreeChildren, min(line.S8812.17, line.S8812.26), min(line.S8812.17, line.S8812.20)))",
       "source": "Schedule 8812, lines 16a to 27: Part II-B when line 16b is $5,100 or more (three or more children)"
     },
+    "US.ownClaimedOnAnother": {
+      "label": "Someone claims this person as a dependent on their return (1 for yes)",
+      "formula": "if(answer.canBeClaimed, if(answer.claimedAsDependent, 1, 0), 0)"
+    },
+    "US.claimedOnAnother": {
+      "label": "Someone claims you, or your spouse on a joint return, as a dependent on their return (1 for yes)",
+      "formula": "if(line.US.ownClaimedOnAnother == 1, 1, if(line.US.joint == 1, spouse.line.US.ownClaimedOnAnother, 0))"
+    },
     "US.educationAllowed": {
-      "label": "This return can take the education credits and the student loan interest deduction (1 for yes)",
+      "label": "This return can take the education credits (1 for yes)",
+      "formula": "if(line.US.separate == 1, 0, if(line.US.claimedOnAnother == 1, 0, 1))",
+      "source": "8863 instructions, Who Can Claim an Education Credit: not married filing separately, and not someone listed as a dependent on another's return"
+    },
+    "US.studentLoanAllowed": {
+      "label": "This return can take the student loan interest deduction (1 for yes)",
       "formula": "if(line.US.separate == 1, 0, if(line.US.claimable == 1, 0, 1))",
-      "source": "8863 instructions, Who Can Claim an Education Credit: not married filing separately, and not someone listed as a dependent on another's return; Instructions, Schedule 1, line 21: the same for the student loan interest deduction"
+      "source": "Instructions, Schedule 1, line 21: not married filing separately, and not someone who can be claimed as a dependent"
     },
     "US.educationAsked": {
-      "label": "You, or your spouse on a joint return, paid for higher education (1 for yes)",
-      "formula": "if(line.US.educationAllowed == 0, 0, if(answer.paidForEducation, 1, if(line.US.joint == 1, if(spouse.answer.paidForEducation, 1, 0), 0)))"
+      "label": "You, or your spouse on a joint return, paid for higher education, and this return can take the credits (1 for yes)",
+      "formula": "if(line.US.separate == 1, 0, if(if(answer.paidForEducation, 1, if(line.US.joint == 1, if(spouse.answer.paidForEducation, 1, 0), 0)) == 0, 0, line.US.educationAllowed))"
     },
     "US.ownStudentExpenses": {
       "label": "This person's own adjusted qualified education expenses",
-      "formula": "if(line.US.educationAllowed == 0, 0, if(answer.paidForEducation, answer.educationExpenses, 0))",
+      "formula": "if(line.US.educationAsked == 0, 0, if(answer.paidForEducation, answer.educationExpenses, 0))",
       "source": "8863 instructions, Adjusted Qualified Education Expenses Worksheet: expenses paid in 2025, less tax-free educational assistance"
     },
     "US.tuitionStatements": {
@@ -3158,7 +3189,7 @@
     "SLW.8": {"label":"Interest not deducted","formula":"round(line.SLW.1 * line.SLW.7, 2)"},
     "S1.21": {
       "label": "Student loan interest deduction",
-      "formula": "if(line.SLW.1 == 0, 0, if(line.US.educationAllowed == 0, 0, line.SLW.1 - line.SLW.8))",
+      "formula": "if(line.SLW.1 == 0, 0, if(line.US.studentLoanAllowed == 0, 0, line.SLW.1 - line.SLW.8))",
       "source": "Student Loan Interest Deduction Worksheet, line 9: line 1 less line 8; not filing separately, or when someone can claim you"
     },
     "DEP.eicChild": {
@@ -3208,8 +3239,8 @@
     },
     "US.eicEligible": {
       "label": "Can take the earned income credit (1 for yes)",
-      "formula": "if(line.US.claimable == 1, 0, if(line.US.earnedIncome < 1, 0, if(line.F1040.2a + line.F1040.2b + line.F1040.3b + max(0, line.F1040.7a) > param.eicInvestmentLimit, 0, if(line.F1040.11a >= line.US.eicLimit or line.US.earnedIncome >= line.US.eicLimit, 0, if(line.US.eicKids == 0, if(line.US.separate == 1 or line.US.hoh == 1, 0, if(line.US.eicAge > 0, line.US.eicSSN, 0)), if(line.US.separate == 1, if(answer.livedApartLastSixMonths, line.US.eicSSN, 0), line.US.eicSSN))))))",
-      "source": "Instructions, line 27a: Step 1 (AGI under the limit, valid SSNs), Step 2 (investment income: lines 2a, 2b and 3b, and line 7a when a gain), Step 3 (filing separately: a qualifying child and living apart for the last 6 months; not someone else's qualifying child, which the app takes as not being someone's dependent), Step 4 (no qualifying child: 25 to 64, not separately or head of household) and Step 5 (earned income under the limit)"
+      "formula": "if(line.US.claimable == 1, 0, if(line.US.earnedIncome < 1, 0, if(line.F1040.2a + line.F1040.2b + line.F1040.3b + max(0, line.F1040.7a) > param.eicInvestmentLimit, 0, if(line.F1040.11a >= line.US.eicLimit or line.US.earnedIncome >= line.US.eicLimit, 0, if(line.US.eicKids == 0, if(line.US.separate == 1, 0, if(line.US.eicAge > 0, line.US.eicSSN, 0)), if(line.US.separate == 1, if(answer.livedApartLastSixMonths, line.US.eicSSN, 0), line.US.eicSSN))))))",
+      "source": "Instructions, line 27a: Step 1 (AGI under the limit, valid SSNs), Step 2 (investment income: lines 2a, 2b and 3b, and line 7a when a gain), Step 3 (filing separately: a qualifying child and living apart for the last 6 months; not someone else's qualifying child, which the app takes as not being someone's dependent), Step 4 (no qualifying child: 25 to 64, not separately) and Step 5 (earned income under the limit)"
     },
     "US.eicRowEarned": {
       "label": "Start of the EIC Table's row for earned income",
@@ -3377,7 +3408,7 @@
     },
     "S1A.37": {
       "label": "Enhanced deduction for seniors",
-      "formula": "if(line.US.separate == 1, 0, if(person.age >= 65, line.S1A.35, 0) + if(line.US.joint == 1, if(spouse.person.age >= 65, line.S1A.35, 0), 0))",
+      "formula": "if(line.US.separate == 1, 0, if(person.age >= 65, if(answer.hasValidSSN, line.S1A.35, 0), 0) + if(line.US.joint == 1, if(spouse.person.age >= 65, if(spouse.answer.hasValidSSN, line.S1A.35, 0), 0), 0))",
       "source": "Schedule 1-A, lines 36a and 36b: you, and your spouse on a joint return, born before January 2, 1961, with a valid social security number"
     },
     "F1040.13b": {
@@ -3748,8 +3779,8 @@
     "US.ownMedical": {"label":"This person's medical and dental expenses","formula":"if(answer.hasItemized, answer.itemMedical, 0)"},
     "US.ownIncomeTaxes": {
       "label": "State and local income taxes this person paid",
-      "formula": "sum(W2.box17) + if(answer.hasItemized, answer.itemStateTax, 0)",
-      "source": "Schedule A instructions, line 5a: state and local income taxes withheld (Form W-2, box 17) and paid in 2025"
+      "formula": "sum(W2.box17) + sum(W2.box19) + if(answer.hasItemized, answer.itemStateTax, 0)",
+      "source": "Schedule A instructions, line 5a: state and local income taxes withheld (Form W-2, boxes 17 and 19) and paid in 2025"
     },
     "US.ownRealEstateTax": {"label":"Real estate taxes this person paid","formula":"if(answer.hasItemized, answer.itemRealEstateTax, 0)"},
     "US.ownPersonalPropertyTax": {
@@ -3828,8 +3859,8 @@
     },
     "US.itemizes": {
       "label": "The return itemizes (1 for yes)",
-      "formula": "if(line.US.separate == 1, if(answer.spouseItemizes, 1, if(line.SA.17 > line.US.standard, 1, 0)), if(line.SA.17 > line.US.standard, 1, 0))",
-      "source": "Instructions, line 12e: the larger of the standard deduction and the itemized deductions; filing separately, itemize if your spouse does (line 12b)"
+      "formula": "if(line.US.separate == 0, if(line.SA.17 > line.US.standard, 1, 0), if(family.partnerInYear, if(line.SA.17 + spouse.line.SA.17 > line.US.standard + spouse.line.US.standard, 1, 0), if(answer.spouseItemizes, 1, if(line.SA.17 > line.US.standard, 1, 0))))",
+      "source": "Instructions, line 12e: the larger of the standard deduction and the itemized deductions; filing separately, itemize if your spouse does (line 12b). With both spouses' returns prepared here, both itemize when their itemized deductions together are larger than their two standard deductions, and neither does otherwise"
     },
     "NYS.files": {
       "label": "A New York return is filed with this one (1 for yes)",
@@ -3962,8 +3993,8 @@
     },
     "NYS.itemizes": {
       "label": "The New York return itemizes (1 for yes)",
-      "formula": "if(line.US.separate == 1, line.US.itemizes, if(line.IT196.49 > line.NYS.standard, 1, 0))",
-      "source": "Instructions, line 34: the larger of the standard deduction and Form IT-196, whatever the federal return does; filing separately, both spouses take the standard deduction unless both itemize, which this app takes as the federal return's choice (both spouses make it the same there)"
+      "formula": "if(line.US.separate == 0, if(line.IT196.49 > line.NYS.standard, 1, 0), if(family.partnerInYear, if(spouse.person.province == \"NY\", if(line.IT196.49 + spouse.line.IT196.49 > line.NYS.standard + spouse.line.NYS.standard, 1, 0), if(line.IT196.49 > line.NYS.standard, 1, 0)), line.US.itemizes))",
+      "source": "Instructions, line 34: the larger of the standard deduction and Form IT-196, whatever the federal return does; filing separately, both spouses take the standard deduction unless both itemize on their New York returns: with both returns here, both itemize when their IT-196 deductions together are larger than their two standard deductions, and neither does otherwise; a spouse with no New York return doesn't count; with only yours here, this app takes the federal return's choice"
     },
     "IT201.34": {"label":"Standard or itemized deduction","formula":"if(line.NYS.itemizes == 1, line.IT196.49, line.NYS.standard)"},
     "IT201.35": {
@@ -4016,10 +4047,15 @@
       "source": "IT-196-I, Line 40 worksheet: the smaller of 80% of the deductions other than medical (line 2), or 3% of federal AGI over the limit"
     },
     "IT196.40": {"label":"Total itemized deductions","formula":"line.NYS.peaseTotal - line.NYS.peaseReduction"},
+    "NYS.subtractionRatio": {
+      "label": "Share of IT-196's deductions the line 40 limitation took away",
+      "formula": "if(line.NYS.peaseReduction == 0, 0, round(line.NYS.peaseReduction / (line.NYS.peaseTotal - line.IT196.4), 4))",
+      "source": "IT-196-I, line 41, Worksheet 2, lines 1 to 3: line 9 of the Line 40 worksheet divided by its line 3, rounded to the fourth decimal place"
+    },
     "IT196.41": {
       "label": "State and local income taxes, subtracted",
-      "formula": "line.IT196.5",
-      "source": "IT-196-I, line 41, A: state and local income taxes from line 5"
+      "formula": "if(line.IT201.19 <= line.NYS.peaseFloor, line.IT196.5, line.IT196.5 - round(line.IT196.5 * line.NYS.subtractionRatio, 0))",
+      "source": "IT-196-I, line 41, A: state and local income taxes from line 5; over Table 1's federal AGI (the Line 40 worksheet's amounts), Worksheet 2: line 5 less line 5 times the ratio (lines 4 to 8, with no subtractions B to F)"
     },
     "IT196.42": {"label":"Total itemized deductions less the subtraction adjustments","formula":"line.IT196.40 - line.IT196.41"},
     "IT196.45": {
@@ -4097,17 +4133,17 @@
     },
     "NYS.separateSize": {
       "label": "People counted for the household credits filing separately",
-      "formula": "line.NYS.dependents + spouse.line.NYS.dependents + 2",
+      "formula": "line.NYS.dependents + if(family.partnerInYear, spouse.line.NYS.dependents, answer.spouseNyDependents) + 2",
       "source": "Instructions, line 40, table 3: the dependents on both returns plus one for you and one for your spouse"
     },
     "NYS.separateAgi": {
       "label": "Federal AGI of both spouses filing separately",
-      "formula": "line.IT201.19 + spouse.line.IT201.19",
+      "formula": "line.IT201.19 + if(family.partnerInYear, spouse.line.IT201.19, answer.spouseNyFederalAgi)",
       "source": "Instructions, line 40, Note 4: the federal AGI total from both returns"
     },
     "IT201.40": {
       "label": "New York State household credit",
-      "formula": "if(line.US.claimable == 1, 0, if(line.US.single == 1, step(param.nysHouseholdSingle, line.IT201.19), if(line.US.separate == 1, round((step(param.nysHouseholdFirst, line.NYS.separateAgi) + step(param.nysHouseholdMore, line.NYS.separateAgi) * (min(line.NYS.separateSize, 7) - 1)) / 2, 0) + round(step(param.nysHouseholdMore, line.NYS.separateAgi) / 2, 0) * max(0, line.NYS.separateSize - 7), step(param.nysHouseholdFirst, line.IT201.19) + step(param.nysHouseholdMore, line.IT201.19) * (line.NYS.householdSize - 1))))",
+      "formula": "if(line.US.claimable == 1, 0, if(line.US.single == 1, step(param.nysHouseholdSingle, line.IT201.19), if(line.US.separate == 1, if(not family.partnerInYear and step(param.nysHouseholdFirst, line.IT201.19) == 0, 0, round((step(param.nysHouseholdFirst, line.NYS.separateAgi) + step(param.nysHouseholdMore, line.NYS.separateAgi) * (min(line.NYS.separateSize, 7) - 1)) / 2, 0) + round(step(param.nysHouseholdMore, line.NYS.separateAgi) / 2, 0) * max(0, line.NYS.separateSize - 7)), step(param.nysHouseholdFirst, line.IT201.19) + step(param.nysHouseholdMore, line.IT201.19) * (line.NYS.householdSize - 1))))",
       "source": "Instructions, line 40: none if someone can claim you (item C); table 1 for Single, table 2 for the others by the people in the household, and table 3 filing separately, on both spouses' federal AGI and both returns' people (test/engine checks every cell of tables 2 and 3)"
     },
     "IT201.43": {
@@ -4142,7 +4178,7 @@
     },
     "IT201.48": {
       "label": "New York City household credit",
-      "formula": "if(line.NYS.nyc == 0, 0, if(line.US.claimable == 1, 0, if(line.US.single == 1, step(param.nycHouseholdSingle, line.IT201.19), if(line.US.separate == 1, round(step(param.nycHouseholdEach, line.NYS.separateAgi) * min(line.NYS.separateSize, 7) / 2, 0) + round(step(param.nycHouseholdEach, line.NYS.separateAgi) / 2, 0) * max(0, line.NYS.separateSize - 7), step(param.nycHouseholdEach, line.IT201.19) * line.NYS.householdSize))))",
+      "formula": "if(line.NYS.nyc == 0, 0, if(line.US.claimable == 1, 0, if(line.US.single == 1, step(param.nycHouseholdSingle, line.IT201.19), if(line.US.separate == 1, if(not family.partnerInYear and step(param.nycHouseholdEach, line.IT201.19) == 0, 0, round(step(param.nycHouseholdEach, line.NYS.separateAgi) * min(line.NYS.separateSize, 7) / 2, 0) + round(step(param.nycHouseholdEach, line.NYS.separateAgi) / 2, 0) * max(0, line.NYS.separateSize - 7)), step(param.nycHouseholdEach, line.IT201.19) * line.NYS.householdSize))))",
       "source": "Instructions, line 48: none if someone can claim you; table 4 for Single, table 5 by the people in the household, table 6 filing separately (test/engine checks every cell of tables 5 and 6)"
     },
     "IT201.49": {"label":"New York City tax after the household credit","formula":"max(0, line.IT201.47a - line.IT201.48)"},
@@ -4850,6 +4886,12 @@
       "module": "deductions",
       "help": "The \"Retirement plan\" box in box 13 of your W-2 is checked (a 401(k), 403(b), pension or the like). It can make your IRA deduction smaller."
     },
+    "spouseCoveredByPlan": {
+      "type": "boolean",
+      "ask": "An employer's retirement plan covered your spouse in 2025",
+      "module": "deductions",
+      "help": "Filing separately, with your spouse's return not prepared here: the \"Retirement plan\" box in box 13 of their W-2 is checked. It can make your IRA deduction smaller, unless you lived apart all year."
+    },
     "livedInCaliforniaAllYear": {
       "type": "boolean",
       "ask": "You lived in California all of 2025",
@@ -4951,6 +4993,12 @@
       "help": "Paid in 2025 for care given in 2025, including what dependent care benefits from your employer paid. For a child who turned 13 in 2025, only care before their birthday. Not food, clothing, school from kindergarten up, or overnight camp.",
       "dependant": true
     },
+    "careSpouseEarned": {
+      "type": "money",
+      "ask": "Your spouse's earned income in 2025",
+      "module": "credits",
+      "help": "Filing separately, with your spouse's return not prepared here: their wages and net earnings from self-employment. Your dependent care benefits are excluded up to it (Form 2441, line 19)."
+    },
     "careBenefitsCarriedOver": {
       "type": "money",
       "ask": "Dependent care benefits from 2024 used in 2025's grace period",
@@ -4985,7 +5033,7 @@
       "type": "count",
       "ask": "Months they lived with you in 2025",
       "module": "about",
-      "help": "Count time away at school, in hospital or on vacation as time with you. For a child born or who died in 2025, count the months they were alive.",
+      "help": "Count time away at school, in hospital or on vacation as time with you. For a child born or who died in 2025, enter 12 if your home was theirs for more than half of the time they were alive in 2025.",
       "dependant": true,
       "max": 12
     },
@@ -5041,7 +5089,7 @@
       "type": "boolean",
       "ask": "You have a social security number valid for employment",
       "module": "about",
-      "help": "Issued by the due date of the return. The child tax credit needs one (filing jointly, one spouse's is enough); the earned income credit needs one for you and, filing jointly, for your spouse; the deductions for tips and overtime need one for the person who received them."
+      "help": "Issued by the due date of the return. The child tax credit needs one (filing jointly, one spouse's is enough); the earned income credit needs one for you and, filing jointly, for your spouse; the deductions for tips and overtime need one for the person who received them, and the deduction for seniors one for each person 65 or older."
     },
     "paidHalfOfHome": {
       "type": "boolean",
@@ -5180,7 +5228,7 @@
       "type": "money",
       "ask": "State and local income tax paid in 2025, not on a W-2",
       "module": "deductions",
-      "help": "Estimated state tax payments for 2025, and a balance you paid in 2025 for 2024. Box 17 of your W-2s is already counted.",
+      "help": "Estimated state tax payments for 2025, and a balance you paid in 2025 for 2024. Boxes 17 and 19 of your W-2s are already counted.",
       "parent": "hasItemized"
     },
     "itemRealEstateTax": {
@@ -5246,6 +5294,18 @@
         "partYear": "New York City or Yonkers for only part of the year"
       },
       "options": ["elsewhere","nyc","yonkers","partYear"]
+    },
+    "spouseNyFederalAgi": {
+      "type": "money",
+      "ask": "Your spouse's federal adjusted gross income for 2025",
+      "module": "about",
+      "help": "Filing separately, with your spouse's return not prepared here: line 11 of their Form 1040. New York's household credit for married people filing separately is worked out on both spouses' federal AGI (Form IT-201, line 40)."
+    },
+    "spouseNyDependents": {
+      "type": "count",
+      "ask": "Dependents your spouse claims on their own 2025 return",
+      "module": "about",
+      "help": "The household credit counts the people on both returns (Form IT-201, line 40). Enter 0 if they claim none."
     },
     "nyBondInterest": {
       "type": "money",
@@ -5352,6 +5412,12 @@
       "help": "A parent or other person can claim you as a dependent on their 2025 return, even if they don't. Your standard deduction is then smaller (Form 1040, line 12a).",
       "default": false
     },
+    "claimedAsDependent": {
+      "type": "boolean",
+      "ask": "Someone claims you as a dependent on their 2025 return",
+      "module": "about",
+      "help": "They list you as a dependent on their return, not only could. They then take the education credits for your expenses, and you can't (Form 8863); if they don't claim you, you can."
+    },
     "isBlind": {
       "type": "boolean",
       "ask": "You are blind",
@@ -5363,7 +5429,7 @@
       "type": "boolean",
       "ask": "Your spouse itemizes deductions on their separate return",
       "module": "about",
-      "help": "When a married couple files separately and one of them itemizes on Schedule A, the other must itemize too (Form 1040, line 12b)."
+      "help": "When a married couple files separately and one of them itemizes on Schedule A, the other must itemize too (Form 1040, line 12b). Asked only when your spouse's return isn't prepared here; when it is, both of you itemize if that deducts more together."
     },
     "spouseDiedIn2025": {
       "type": "boolean",
@@ -5452,7 +5518,7 @@
       "type": "boolean",
       "ask": "You and your spouse lived apart all of 2025",
       "module": "about",
-      "help": "Filing separately, more of your social security benefits are taxable if you lived with your spouse at any time in 2025 (Form 1040, line 6d)."
+      "help": "Filing separately, more of your social security benefits are taxable if you lived with your spouse at any time in 2025 (Form 1040, line 6d), and the IRA deduction has a smaller limit."
     },
     "qualifiedTips": {
       "type": "money",
@@ -6281,9 +6347,8 @@
     "fileSeparately": {
       "kind": "info",
       "title": "Filing separately would cost you less",
-      "text": "Filed separately, each of you with your own return, the two of you would pay less, as worked out from what you entered, with both of you taking the standard deduction and every dependant on your return. Each of you is then liable only for your own return. To file separately, choose it on Personal info.",
+      "text": "Filed separately, each of you with your own return, the two of you would pay less, as worked out from what you entered, with both of you itemizing or both taking the standard deduction, whichever deducts more together, and every dependant on your return. Each of you is then liable only for your own return. To file separately, choose it on Personal info.",
       "when": "person.role == \"self\" and line.US.joint == 1",
-      "change": {"answer.spouseItemizes":"false","spouse.answer.spouseItemizes":"false"},
       "effectLabel": "Filing separately saves",
       "filingStatus": "separate",
       "onlyIfSaving": true
@@ -6473,7 +6538,7 @@
           "page": 2,
           "x": 119.2,
           "y": 726,
-          "value": "line.US.separate == 1 and answer.spouseItemizes"
+          "value": "line.US.separate == 1 and if(family.partnerInYear, line.US.itemizes == 1, answer.spouseItemizes)"
         },
         {"key":"12e","kind":"amount","page":2,"x":575.5,"y":686.7,"value":"line.F1040.12e","plain":true},
         {"key":"13a","kind":"amount","page":2,"x":575.5,"y":674.8,"value":"line.F1040.13a","plain":true},
@@ -10279,5 +10344,5 @@
       "A corrected form (marked CORRECTED) replaces the first one: read it like any other."
     ]
   },
-  "version": "61a1f5461544ba6d"
+  "version": "070b6d8bc494489d"
 }

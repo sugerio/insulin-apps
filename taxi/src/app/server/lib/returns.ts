@@ -1,4 +1,4 @@
-import { isAdult, unreadBoxes, type ConfirmSlips, type CreateSlip, type SaveAnswers, type SlipList, type TaxYear, type UpdateSlip } from "#shared";
+import { isAdult, slipAmountSchema, unreadBoxes, type ConfirmSlips, type CreateSlip, type SaveAnswers, type SlipList, type TaxYear, type UpdateSlip } from "#shared";
 import { Dec } from "../../shared/engine/decimal.ts";
 import { documentName } from "../../shared/engine/rules.ts";
 import { rulesFor } from "../../shared/rules/index.ts";
@@ -96,8 +96,8 @@ function checkSlip(view: TaxYear, year: number, type: string, boxes: Record<stri
       unknown.map((box) => ({ path: `boxes.${box}`, message: `${type} has no box ${box}` })),
     );
   }
-  // A code box holds one of its codes; every other box an amount.
-  const wrong = Object.entries(boxes).filter(([box, value]) => (box in slip.codes ? !slip.codes[box]!.includes(value) : !/^\d/.test(value)));
+  // A code box holds one of its codes; every other box an amount (the schema lets a code's characters through).
+  const wrong = Object.entries(boxes).filter(([box, value]) => (box in slip.codes ? !slip.codes[box]!.includes(value) : !slipAmountSchema.safeParse(value).success));
   if (wrong.length > 0) {
     throw new ApiError(
       "validation_failed",

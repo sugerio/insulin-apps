@@ -64,7 +64,8 @@ export const gettingStarted: DocTopic = {
           <p>
             First add the people in the profile under <b>Profile</b>. Then open <b>Returns</b> and start the tax year, choosing who is in it (only you, to begin with). To change who is in it later, use <b>Change</b> under the year on <b>Returns</b>.
             You and your spouse or partner each have a return, and you work on one return at a time. The return you are on is named above
-            the steps; select it to switch to the other return. Each return has seven steps, in a row above the page, and a step that is
+            the steps; select it to switch to the other return. On a US return filed jointly, there is one return: each of you still has your
+            own steps, showing your own income and answers, and the result is the joint return's. Each return has seven steps, in a row above the page, and a step that is
             done shows a check mark.
           </p>
           <p>

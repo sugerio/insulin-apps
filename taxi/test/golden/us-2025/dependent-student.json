@@ -1,5 +1,5 @@
 {
-  "about": "A 20-year-old student whom a parent can claim: earned income plus $450 as the standard deduction, no tax",
+  "about": "A 20-year-old student whom a parent claims, who paid $2,000 of tuition: earned income plus $450 as the standard deduction, no tax, and no education credit (the parent takes it)",
   "input": {
     "country": "us",
     "year": 2025,
@@ -28,7 +28,10 @@
         "hasCarLoan": false,
         "hasSelfEmployment": false,
         "hasStudentLoan": false,
-        "paidForEducation": false,
+        "paidForEducation": true,
+        "educationExpenses": "2000",
+        "educationCredit": "aotc",
+        "claimedAsDependent": true,
         "hasDividends": false,
         "hasBrokerSales": false,
         "hasIraDistribution": false,

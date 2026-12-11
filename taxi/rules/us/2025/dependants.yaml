@@ -66,7 +66,9 @@ questions:
     dependant: true
     max: 12
     ask: Months they lived with you in 2025
-    help: Count time away at school, in hospital or on vacation as time with you. For a child born or who died in 2025, count the months they were alive.
+    help: >-
+      Count time away at school, in hospital or on vacation as time with you. For a child born or who died in 2025,
+      enter 12 if your home was theirs for more than half of the time they were alive in 2025.
   fullTimeStudent:
     type: boolean
     module: about
@@ -132,7 +134,7 @@ questions:
     help: >-
       Issued by the due date of the return. The child tax credit needs one (filing jointly, one spouse's is enough); the
       earned income credit needs one for you and, filing jointly, for your spouse; the deductions for tips and overtime
-      need one for the person who received them.
+      need one for the person who received them, and the deduction for seniors one for each person 65 or older.
   paidHalfOfHome:
     type: boolean
     module: about

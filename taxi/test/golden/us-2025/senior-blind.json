@@ -19,6 +19,7 @@
     },
     "answers": {
       "p1": {
+        "hasValidSSN": true,
         "hasWages": true,
         "hasInterest": true,
         "hasTipsOrOvertime": false,

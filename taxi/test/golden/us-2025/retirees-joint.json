@@ -28,6 +28,7 @@
     },
     "answers": {
       "p1": {
+        "hasValidSSN": true,
         "hasWages": false,
         "hasInterest": false,
         "hasTipsOrOvertime": false,
@@ -52,6 +53,7 @@
         "paidForCare": false
       },
       "p2": {
+        "hasValidSSN": true,
         "hasWages": false,
         "hasInterest": false,
         "hasTipsOrOvertime": false,

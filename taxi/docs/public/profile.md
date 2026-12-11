@@ -29,14 +29,16 @@ that year instead.
 Open **Returns** and choose **Start 2025**. The app lists everyone in the profile with a box to tick. Only you are ticked to begin with:
 
 - **You** are always in your own year.
-- **Your spouse or partner:** tick them to prepare both returns together. Each of you still files your own return;
-  together, the app can decide who claims shared credits, such as donations and medical expenses, so the two of you pay
-  less. Leave them unticked to prepare only your own return.
+- **Your spouse or partner:** tick them to prepare both returns together. Each of you still files your own return (in
+  a US year, a married couple filing jointly files one return together); together, the app can decide who claims shared
+  credits, such as donations and medical expenses, so the two of you pay less. Leave them unticked to prepare only your
+  own return.
 - **Children and other dependants:** tick those who lived with you that year.
 
 If someone is missing, choose **Add a new person**: it opens the Profile page, and **Back to Start 2025** returns to
 the list. To change who is in a year later, choose **Change** under **People in 2025** on **Returns**. Someone taken out of a
-year loses their facts, answers and slips for that year.
+year loses their facts, answers and slips for that year, and the files uploaded in their return; a file that still holds
+someone else's slip stays, in the person preparing's return.
 
 ## Marital status on December 31
 

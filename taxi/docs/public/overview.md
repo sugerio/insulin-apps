@@ -16,7 +16,9 @@ never files with the CRA. When a return is done, you get the CRA's own forms, fi
 You can also copy the numbers into certified tax software.
 
 You and your spouse or partner each have a return. You work on one return at a time, and switch to the other from the
-return's name above its steps. Both returns are worked out together, so each can use the other's numbers.
+return's name above its steps. Both returns are worked out together, so each can use the other's numbers. On a US
+return filed jointly, there is one return: each of you still has your own steps, showing your own income and answers,
+and the result is the joint return's.
 
 Each return has seven steps:
 
@@ -118,19 +120,22 @@ The US return covers:
   credit is all of the first $2,000 and 25% of the next $2,000 for each student, and 40% of it is refundable. The
   lifetime learning credit is 20% of up to $10,000 for the return. Both are smaller from $80,000 of modified AGI
   ($160,000 jointly), and none is left at $90,000 ($180,000). They come after the care credit and before the child tax
-  credit. Filing separately, or if someone can claim you, you can't take them.
+  credit. Filing separately, or if someone claims you as a dependent on their return, you can't take them.
 - Deductions: the standard deduction, with the additional amounts at 65 or older and for blindness, the smaller
   deduction of someone who can be claimed as a dependent, or itemized deductions (Schedule A) when they are larger:
   medical expenses over 7.5% of AGI, state and local taxes up to the 2025 limit of $40,000 (less at a higher income),
   mortgage interest and points on Form 1098, and gifts to charity. Filing separately, you itemize when your spouse
-  does. Also the 2025 deductions on Schedule 1-A: for seniors, for
+  does: with both returns prepared here, both of you itemize when that deducts more together than your two standard
+  deductions, and neither does otherwise; with only yours, Personal info asks whether your spouse itemizes. The choice
+  is made on the deductions, not the tax: when your incomes are far apart, the other choice can cost less. Also the 2025 deductions on Schedule 1-A: for seniors (each 65 or older with a valid social security number), for
   qualified tips (up to $25,000), for the "half" of time-and-a-half overtime pay (up to $12,500, or $25,000 jointly),
   and for interest on a loan for a new car assembled in the U.S. (up to $10,000). Each is smaller at a higher income.
   Filing separately, the tips and overtime deductions can't be taken. The tips amount starts from box 7 of the W-2.
 - Student loan interest: up to $2,500 (Schedule 1, line 21), smaller from $85,000 of modified AGI ($170,000 jointly).
   It lowers the AGI. Filing separately, or if someone can claim you, you can't deduct it.
 - Adjustments: contributions to a traditional IRA (up to $7,000, $8,000 at 50 or older), smaller in the phase-out
-  when you or your spouse are covered by a retirement plan at work; and contributions to a health savings account
+  when you or your spouse are covered by a retirement plan at work (filing separately while you lived together, it is
+  gone at $10,000 of modified AGI); and contributions to a health savings account
   (Form 8889), up to the 2025 limit less what your employer put in (box 12 of the W-2, code W).
 - Tax: the IRS Tax Table under $100,000 and the Tax Computation Worksheet from $100,000, the capital gain rates, the
   alternative minimum tax (Form 6251, with private activity bond interest), the Additional Medicare Tax, the net
@@ -184,7 +189,8 @@ where in New York you lived.
   York State, local or federal government pension, and New York 529 contributions (up to $5,000 for each owner) are
   subtracted. Someone who was 59½ or older can exclude up to $20,000 of other pension and IRA income.
 - The New York standard deduction ($8,000, $16,050 jointly, $11,200 as head of household, $3,100 for someone another
-  person can claim), or Form IT-196 itemized deductions when they are larger, whatever the federal return does. Form
+  person can claim), or Form IT-196 itemized deductions when they are larger, whatever the federal return does (filing
+  separately with both New York returns here, both of you itemize or neither does, whichever deducts more together). Form
   IT-196 has no limit on property taxes, leaves out income taxes, uses a 10% floor for medical expenses, and is limited
   at a high income. Each dependent gives a $1,000 exemption.
 - The New York State tax from the Tax Table, the tax rate schedule, or the tax computation worksheets over $107,650 of

@@ -298,8 +298,8 @@ lines:
   S1A.37:
     label: Enhanced deduction for seniors
     formula: >-
-      if(line.US.separate == 1, 0, if(person.age >= 65, line.S1A.35, 0)
-      + if(line.US.joint == 1, if(spouse.person.age >= 65, line.S1A.35, 0), 0))
+      if(line.US.separate == 1, 0, if(person.age >= 65, if(answer.hasValidSSN, line.S1A.35, 0), 0)
+      + if(line.US.joint == 1, if(spouse.person.age >= 65, if(spouse.answer.hasValidSSN, line.S1A.35, 0), 0), 0))
     source: "Schedule 1-A, lines 36a and 36b: you, and your spouse on a joint return, born before January 2, 1961, with a valid social security number"
   F1040.13b:
     label: Additional deductions from Schedule 1-A

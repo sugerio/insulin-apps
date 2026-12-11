@@ -80,9 +80,14 @@ export function useReturn(): ReturnValue {
   return value;
 }
 
-/** A return's steps in a year the server answered with (null when the person no longer has a return in it). */
+/**
+ * A person's steps in a year the server answered with: on a joint return, their own part of it, as ReturnFrame shows it
+ * (null when the person is on no return in it).
+ */
 export function stepsOf(year: TaxYear, personId: string): StepStatuses | null {
-  return year.returns.find((each) => each.personId === personId)?.steps ?? null;
+  const progress = year.returns.find((each) => each.members.includes(personId));
+  if (!progress) return null;
+  return progress.memberSteps.find((each) => each.personId === personId)?.steps ?? progress.steps;
 }
 
 /** The first step that isn't done: where "Continue" leads. */

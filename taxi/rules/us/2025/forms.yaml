@@ -72,7 +72,7 @@ forms:
       youBlind: { tick: answer.isBlind }
       spouseSenior: { tick: "line.US.joint == 1 and spouse.person.age >= 65" }
       spouseBlind: { tick: "line.US.joint == 1 and spouse.answer.isBlind" }
-      spouseItemizes: { tick: "line.US.separate == 1 and answer.spouseItemizes" }
+      spouseItemizes: { tick: "line.US.separate == 1 and if(family.partnerInYear, line.US.itemizes == 1, answer.spouseItemizes)" }
       12e: line.F1040.12e
       13a: line.F1040.13a
       13b: line.F1040.13b

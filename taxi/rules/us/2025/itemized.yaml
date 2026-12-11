@@ -96,7 +96,7 @@ questions:
     module: deductions
     parent: hasItemized
     ask: State and local income tax paid in 2025, not on a W-2
-    help: Estimated state tax payments for 2025, and a balance you paid in 2025 for 2024. Box 17 of your W-2s is already counted.
+    help: Estimated state tax payments for 2025, and a balance you paid in 2025 for 2024. Boxes 17 and 19 of your W-2s are already counted.
   itemRealEstateTax:
     type: money
     module: deductions
@@ -149,8 +149,8 @@ lines:
     formula: "if(answer.hasItemized, answer.itemMedical, 0)"
   US.ownIncomeTaxes:
     label: State and local income taxes this person paid
-    formula: "sum(W2.box17) + if(answer.hasItemized, answer.itemStateTax, 0)"
-    source: "Schedule A instructions, line 5a: state and local income taxes withheld (Form W-2, box 17) and paid in 2025"
+    formula: "sum(W2.box17) + sum(W2.box19) + if(answer.hasItemized, answer.itemStateTax, 0)"
+    source: "Schedule A instructions, line 5a: state and local income taxes withheld (Form W-2, boxes 17 and 19) and paid in 2025"
   US.ownRealEstateTax:
     label: Real estate taxes this person paid
     formula: "if(answer.hasItemized, answer.itemRealEstateTax, 0)"
@@ -253,5 +253,10 @@ lines:
   US.itemizes:
     label: The return itemizes (1 for yes)
     formula: >-
-      if(line.US.separate == 1, if(answer.spouseItemizes, 1, if(line.SA.17 > line.US.standard, 1, 0)), if(line.SA.17 > line.US.standard, 1, 0))
-    source: "Instructions, line 12e: the larger of the standard deduction and the itemized deductions; filing separately, itemize if your spouse does (line 12b)"
+      if(line.US.separate == 0, if(line.SA.17 > line.US.standard, 1, 0),
+      if(family.partnerInYear, if(line.SA.17 + spouse.line.SA.17 > line.US.standard + spouse.line.US.standard, 1, 0),
+      if(answer.spouseItemizes, 1, if(line.SA.17 > line.US.standard, 1, 0))))
+    source: >-
+      Instructions, line 12e: the larger of the standard deduction and the itemized deductions; filing separately, itemize
+      if your spouse does (line 12b). With both spouses' returns prepared here, both itemize when their itemized
+      deductions together are larger than their two standard deductions, and neither does otherwise

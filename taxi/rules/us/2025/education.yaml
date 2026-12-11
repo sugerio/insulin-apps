@@ -191,21 +191,35 @@ questions:
       or more): the interest only, not the payments of the loan itself.
 
 lines:
-  # Who can take the credits: not filing separately, and not someone who can be claimed as a dependent.
+  # Who can take the credits: not filing separately, and not someone another person claims as a dependent (someone who
+  # could be claimed but isn't can take them). The student loan interest deduction: not someone who can be claimed.
+  US.ownClaimedOnAnother:
+    label: Someone claims this person as a dependent on their return (1 for yes)
+    formula: "if(answer.canBeClaimed, if(answer.claimedAsDependent, 1, 0), 0)"
+  US.claimedOnAnother:
+    label: Someone claims you, or your spouse on a joint return, as a dependent on their return (1 for yes)
+    formula: "if(line.US.ownClaimedOnAnother == 1, 1, if(line.US.joint == 1, spouse.line.US.ownClaimedOnAnother, 0))"
   US.educationAllowed:
-    label: This return can take the education credits and the student loan interest deduction (1 for yes)
-    formula: "if(line.US.separate == 1, 0, if(line.US.claimable == 1, 0, 1))"
+    label: This return can take the education credits (1 for yes)
+    formula: "if(line.US.separate == 1, 0, if(line.US.claimedOnAnother == 1, 0, 1))"
     source: >-
       8863 instructions, Who Can Claim an Education Credit: not married filing separately, and not someone listed as a
-      dependent on another's return; Instructions, Schedule 1, line 21: the same for the student loan interest deduction
+      dependent on another's return
+  US.studentLoanAllowed:
+    label: This return can take the student loan interest deduction (1 for yes)
+    formula: "if(line.US.separate == 1, 0, if(line.US.claimable == 1, 0, 1))"
+    source: "Instructions, Schedule 1, line 21: not married filing separately, and not someone who can be claimed as a dependent"
+  # Whether someone claims you is asked only of someone who can be claimed and paid for education.
   US.educationAsked:
-    label: You, or your spouse on a joint return, paid for higher education (1 for yes)
-    formula: "if(line.US.educationAllowed == 0, 0, if(answer.paidForEducation, 1, if(line.US.joint == 1, if(spouse.answer.paidForEducation, 1, 0), 0)))"
+    label: You, or your spouse on a joint return, paid for higher education, and this return can take the credits (1 for yes)
+    formula: >-
+      if(line.US.separate == 1, 0, if(if(answer.paidForEducation, 1, if(line.US.joint == 1, if(spouse.answer.paidForEducation, 1, 0), 0)) == 0, 0,
+      line.US.educationAllowed))
 
   # Each adult's own courses (Part III for you or your spouse)
   US.ownStudentExpenses:
     label: This person's own adjusted qualified education expenses
-    formula: "if(line.US.educationAllowed == 0, 0, if(answer.paidForEducation, answer.educationExpenses, 0))"
+    formula: "if(line.US.educationAsked == 0, 0, if(answer.paidForEducation, answer.educationExpenses, 0))"
     source: "8863 instructions, Adjusted Qualified Education Expenses Worksheet: expenses paid in 2025, less tax-free educational assistance"
   US.tuitionStatements:
     label: Payments on this person's Forms 1098-T, less scholarships and refunds
@@ -387,5 +401,5 @@ lines:
     formula: "round(line.SLW.1 * line.SLW.7, 2)"
   S1.21:
     label: Student loan interest deduction
-    formula: "if(line.SLW.1 == 0, 0, if(line.US.educationAllowed == 0, 0, line.SLW.1 - line.SLW.8))"
+    formula: "if(line.SLW.1 == 0, 0, if(line.US.studentLoanAllowed == 0, 0, line.SLW.1 - line.SLW.8))"
     source: "Student Loan Interest Deduction Worksheet, line 9: line 1 less line 8; not filing separately, or when someone can claim you"

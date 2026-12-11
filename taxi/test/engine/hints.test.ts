@@ -219,6 +219,24 @@ describe("2025 US hints", () => {
     expect(hints.map((hint) => hint.id)).not.toContain("fileSeparately");
   });
 
+  it("compares filing jointly with separate returns that both itemize or neither does", () => {
+    const input = golden("joint-same-couple");
+    const items = { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0" };
+    const medical: EngineInput = {
+      ...input,
+      slips: [
+        { id: "a", person: "p1", type: "W2", issuer: "Globex", boxes: { 1: "100000", 2: "0", 5: "100000", 6: "1450" } },
+        { id: "b", person: "p2", type: "W2", issuer: "Initech", boxes: { 1: "60000", 2: "0", 5: "60000", 6: "870" } },
+      ],
+      answers: { p1: { ...input.answers.p1, ...items }, p2: { ...input.answers.p2, hasInterest: false, ...items, itemMedical: "40000" } },
+    };
+    const filed = (given: EngineInput, filingStatus: string) => ({ ...given, family: { ...given.family, filingStatus } });
+    // Separately, Ana's $40,000 of medical expenses has both of them itemize (Sam with nothing), which costs more than
+    // filing jointly; Sam taking the standard deduction beside Ana's itemized ones would cost less, but isn't allowed.
+    expect(net(filed(medical, "separate"))).toBeLessThan(net(medical));
+    expect(findHints(us, medical, filed).map((hint) => hint.id)).not.toContain("fileSeparately");
+  });
+
   it("warns of the estimated tax penalty from $1,000 owed and over a tenth of the tax, on the return of the person preparing", () => {
     const owing = findHints(us, golden("joint-high-earners")).filter((hint) => hint.id === "estimatedTaxPenalty");
     expect(owing).toEqual([expect.objectContaining({ personId: "p1", kind: "warning", amount: { label: "Amount you owe", value: "7960.4" } })]);

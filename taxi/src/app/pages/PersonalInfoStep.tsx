@@ -146,7 +146,9 @@ function UsTaxNotes() {
         </p>
         <p>
           <b className="text-foreground">Standard deduction.</b> $15,750, plus $2,000 ($1,600 if married) for being 65 or older and again for being
-          blind. Someone who can be claimed as a dependent gets less. Itemized deductions aren't handled yet.
+          blind. Someone who can be claimed as a dependent gets less. If your itemized deductions on Schedule A come to more, the return takes
+          them instead. Filing separately, both of you itemize or neither does: with both returns here, whichever deducts more together
+          (when your incomes are far apart, the other choice can cost less in tax).
         </p>
         <p>
           <b className="text-foreground">Dependants.</b> Each dependant in the year is asked a few questions below. They decide who is a
@@ -165,7 +167,8 @@ function UsTaxNotes() {
         </p>
         <p>
           <b className="text-foreground">Residency.</b> This is the federal return of a U.S. citizen or resident alien for the whole year. A
-          nonresident or dual-status alien files Form 1040-NR, which the app doesn't prepare. State returns aren't prepared.
+          nonresident or dual-status alien files Form 1040-NR, which the app doesn't prepare. A resident of California or New York on
+          December 31 also gets that state's return; another state's isn't prepared.
         </p>
       </CardContent>
     </Card>
@@ -278,7 +281,15 @@ function YearFacts({
   const choosesClaimer = year.country === "us" && year.filingStatus === "separate" && year.adults.length === 2;
   const dependantsHere = yearDependants.filter((each) => members.some((member) => member.id === (each.claimedBy ?? selfId)));
   const dependantsShown = choosesClaimer ? yearDependants : dependantsHere;
-  const claimedByQuestion = rules.questions.get("claimedBy");
+  // `self` is the person preparing's return and `spouse` the spouse's, so on either spouse's page "Yours" is the one it
+  // is about and the other return is named.
+  const claimedByRule = rules.questions.get("claimedBy");
+  const claimerLabel = (option: string) => {
+    const claimer = year.people.find((person) => (option === "self" ? person.id === selfId : person.relationship === "spouse"));
+    if (!claimer) return claimedByRule?.optionLabels?.[option] ?? option;
+    return claimer.id === owner.id ? "Yours" : `${claimer.name}'s`;
+  };
+  const claimedByQuestion = claimedByRule && { ...claimedByRule, optionLabels: Object.fromEntries((claimedByRule.options ?? []).map((option) => [option, claimerLabel(option)])) };
   const about = aboutOf(owner.id);
   // An adult's amount can start from their documents (a 1098-T's payments for their own education expenses).
   const evaluation = useMemo(() => (estimate.status === "ready" ? new Evaluation(rules, estimate.data.input) : null), [rules, estimate.status === "ready" ? estimate.data.input : null]);

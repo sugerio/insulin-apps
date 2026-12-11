@@ -28,6 +28,7 @@
     },
     "answers": {
       "p1": {
+        "hasValidSSN": true,
         "hasWages": false,
         "hasInterest": true,
         "hasTipsOrOvertime": false,
@@ -64,6 +65,7 @@
         "nyBondInterest": "500"
       },
       "p2": {
+        "hasValidSSN": true,
         "hasWages": false,
         "hasInterest": false,
         "hasTipsOrOvertime": false,

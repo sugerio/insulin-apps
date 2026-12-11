@@ -8,6 +8,13 @@ questions:
     ask: Someone can claim you as a dependent
     help: A parent or other person can claim you as a dependent on their 2025 return, even if they don't. Your standard deduction is then smaller (Form 1040, line 12a).
     default: false
+  claimedAsDependent:
+    type: boolean
+    module: about
+    ask: Someone claims you as a dependent on their 2025 return
+    help: >-
+      They list you as a dependent on their return, not only could. They then take the education credits for your
+      expenses, and you can't (Form 8863); if they don't claim you, you can.
   isBlind:
     type: boolean
     module: about
@@ -18,7 +25,10 @@ questions:
     type: boolean
     module: about
     ask: Your spouse itemizes deductions on their separate return
-    help: When a married couple files separately and one of them itemizes on Schedule A, the other must itemize too (Form 1040, line 12b).
+    help: >-
+      When a married couple files separately and one of them itemizes on Schedule A, the other must itemize too (Form
+      1040, line 12b). Asked only when your spouse's return isn't prepared here; when it is, both of you itemize if that
+      deducts more together.
 
   spouseDiedIn2025:
     type: boolean

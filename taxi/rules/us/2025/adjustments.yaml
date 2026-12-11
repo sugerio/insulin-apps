@@ -116,6 +116,13 @@ questions:
     help: >-
       The "Retirement plan" box in box 13 of your W-2 is checked (a 401(k), 403(b), pension or the like). It can make
       your IRA deduction smaller.
+  spouseCoveredByPlan:
+    type: boolean
+    module: deductions
+    ask: An employer's retirement plan covered your spouse in 2025
+    help: >-
+      Filing separately, with your spouse's return not prepared here: the "Retirement plan" box in box 13 of their W-2
+      is checked. It can make your IRA deduction smaller, unless you lived apart all year.
 
 lines:
   # Form 8889, Part I, for each person: their own HSA.
@@ -164,22 +171,42 @@ lines:
   US.iraLimit:
     label: This person's IRA contribution limit
     formula: "if(person.age >= 50, param.iraLimitOlder, param.iraLimit)"
+  # Married filing separately, a couple who lived apart all year uses the single amounts.
+  US.iraSeparate:
+    label: Filing separately, having lived with the spouse at some time in 2025 (1 for yes)
+    formula: "if(line.US.separate == 1, if(answer.livedApartAllYear, 0, 1), 0)"
+    source: "Instructions, IRA Deduction Worksheet, line 1: married filing separately and lived apart all year, the single amounts"
+  US.iraSpouseCovered:
+    label: The spouse was covered by a retirement plan at work (1 for yes)
+    formula: "if(family.partnerInYear, if(spouse.answer.coveredByPlan, 1, 0), if(answer.spouseCoveredByPlan, 1, 0))"
+  US.iraPhasedOut:
+    label: This person's IRA deduction can be reduced (1 for yes)
+    formula: "if(answer.coveredByPlan, 1, if(line.US.joint == 1 or line.US.iraSeparate == 1, line.US.iraSpouseCovered, 0))"
+    source: >-
+      Instructions, IRA Deduction Worksheet: covered by a plan, or (married filing jointly, or separately having lived
+      together) a spouse covered by one; otherwise the deduction isn't reduced
   US.iraPhaseOutStart:
-    label: Where this person's IRA deduction starts to be reduced (0 if it isn't)
+    label: Where this person's IRA deduction starts to be reduced
     formula: >-
-      if(answer.coveredByPlan, if(line.US.joint == 1, param.iraPhaseOutJoint, if(line.US.separate == 1, 0, param.iraPhaseOutSingle)),
-      if(line.US.joint == 1, if(spouse.answer.coveredByPlan, param.iraPhaseOutSpouseCovered, 0), 0))
-    source: "Instructions, IRA Deduction Worksheet, lines 1 and 2 (married filing separately and covered: from $0; a separate spouse who lived apart all year files as single, not worked out)"
+      if(line.US.iraPhasedOut == 0, 0, if(answer.coveredByPlan,
+      if(line.US.jointRates == 1, param.iraPhaseOutJoint, if(line.US.iraSeparate == 1, 0, param.iraPhaseOutSingle)),
+      if(line.US.joint == 1, param.iraPhaseOutSpouseCovered, 0)))
+    source: >-
+      Instructions, IRA Deduction Worksheet, lines 1 and 2: $79,000 single or head of household (and filing separately
+      having lived apart all year), $126,000 jointly or as a qualifying surviving spouse, $236,000 jointly for someone
+      not covered whose spouse is, and $0 filing separately having lived together
+  US.iraPhaseOutRange:
+    label: Width of this person's IRA phase-out
+    formula: "if(answer.coveredByPlan and line.US.jointRates == 1, param.iraPhaseOutRangeJoint, param.iraPhaseOutRange)"
   US.iraReduced:
     label: This person's IRA limit after the phase-out
     formula: >-
-      if(line.US.iraPhaseOutStart == 0 and line.US.separate == 0, line.US.iraLimit,
-      if(line.US.separate == 0 and line.US.iraMagi <= line.US.iraPhaseOutStart, line.US.iraLimit,
+      if(line.US.iraPhasedOut == 0, line.US.iraLimit, if(line.US.iraMagi <= line.US.iraPhaseOutStart, line.US.iraLimit,
       if(sum(SSA.box5) + if(line.US.joint == 1, sum(spouse.SSA.box5), 0) > 0,
       unsupported("With social security benefits and a retirement plan at work, the IRA deduction is figured with Pub. 590-A, which this app doesn't do"),
-      if(line.US.iraMagi >= line.US.iraPhaseOutStart + if(line.US.joint == 1 and answer.coveredByPlan, param.iraPhaseOutRangeJoint, param.iraPhaseOutRange), 0,
-      max(param.iraMinimum, 0 - floor(0 - line.US.iraLimit * (line.US.iraPhaseOutStart + if(line.US.joint == 1 and answer.coveredByPlan, param.iraPhaseOutRangeJoint, param.iraPhaseOutRange) - line.US.iraMagi)
-      / if(line.US.joint == 1 and answer.coveredByPlan, param.iraPhaseOutRangeJoint, param.iraPhaseOutRange), 10))))))
+      if(line.US.iraMagi >= line.US.iraPhaseOutStart + line.US.iraPhaseOutRange, 0,
+      max(param.iraMinimum, 0 - floor(0 - line.US.iraLimit * (line.US.iraPhaseOutStart + line.US.iraPhaseOutRange - line.US.iraMagi)
+      / line.US.iraPhaseOutRange, 10))))))
     source: "Instructions, IRA Deduction Worksheet, lines 3 to 6: the limit times the part of the range left, rounded up to $10, and at least $200"
   US.ownIraDeduction:
     label: This person's IRA deduction

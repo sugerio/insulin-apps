@@ -1,7 +1,7 @@
 import "./setup.ts";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { Person, TaxYear } from "#shared";
+import type { Estimate, Person, TaxYear } from "#shared";
 import type { TestServer } from "../support/server.ts";
 import { renderApp } from "./support.tsx";
 
@@ -130,6 +130,36 @@ describe("a joint return in the browser", () => {
     expect(await screen.findByText("You are blind")).toBeTruthy();
   });
 
+  it("moves on from each spouse's Personal info once their own part of it is done", async () => {
+    let couple: { alex: Person; sam: Person } | undefined;
+    const { router } = await renderApp("/returns/2025", {
+      seed: async (s) => {
+        couple = await seedCouple(s, true);
+        // Alex's part is done; Sam's isn't.
+        const year = (await (await s.call("GET", "/api/years/2025")).json()) as TaxYear;
+        await s.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: couple.alex.id, answers: { canBeClaimed: false, isBlind: false, paidForEducation: false } } });
+      },
+    });
+    const saveAndContinue = async () => {
+      const button = (await screen.findByRole("button", { name: "Save and continue" })) as HTMLButtonElement;
+      await waitFor(() => expect(button.disabled).toBe(false));
+      fireEvent.click(button);
+    };
+    await screen.findByRole("heading", { name: "Personal info" });
+    expect(router.state.location.pathname).toBe(`/returns/2025/${couple!.alex.id}/personal`);
+    await saveAndContinue();
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/returns/2025/${couple!.alex.id}/upload`));
+    // Sam's page: once Sam's own questions are answered, it goes on to Sam's Upload.
+    await router.navigate(`/returns/2025/${couple!.sam.id}/personal`);
+    await screen.findByRole("button", { name: "Return of Sam Rivera: switch return" });
+    expect(router.state.location.pathname).toBe(`/returns/2025/${couple!.sam.id}/personal`);
+    for (const ask of ["Someone can claim you as a dependent", "You are blind", "You paid for college or other higher education in 2025, for yourself or for a dependant"]) {
+      fireEvent.click(within(await screen.findByRole("radiogroup", { name: ask })).getByRole("radio", { name: "No" }));
+    }
+    await saveAndContinue();
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/returns/2025/${couple!.sam.id}/upload`));
+  });
+
   it("shows each spouse's own income on their own page, with no choice of whose, and keeps each spouse's W-2 as theirs", async () => {
     let couple: { alex: Person; sam: Person } | undefined;
     const { router, server } = await renderApp("/returns", { seed: async (s) => void (couple = await seedCouple(s, true)) });
@@ -225,6 +255,75 @@ describe("dependants in the browser", () => {
     expect(within(keyLines).getByText("Child tax credit and credit for other dependents").closest("li")?.textContent).toMatch(/\$2,200\.00/);
     // 20% of $3,000 at $58,000 of AGI.
     expect(within(keyLines).getByText("Credit for child and dependent care expenses").closest("li")?.textContent).toMatch(/\$600\.00/);
+  });
+});
+
+describe("a couple filing separately in the browser", () => {
+  it("chooses whose return claims a dependant from either spouse's page, in that spouse's words", async () => {
+    let people: { alex: Person; sam: Person; ava: Person } | undefined;
+    const { router, server } = await renderApp("/returns", {
+      seed: async (s) => {
+        const add = async (name: string, relationship: string, birthDate: string) =>
+          (await (await s.call("POST", "/api/people", { body: { name, relationship, birthDate } })).json()) as Person;
+        const alex = await add("Alex Rivera", "self", "1984-02-02");
+        const sam = await add("Sam Rivera", "spouse", "1986-06-06");
+        const ava = await add("Ava Rivera", "child", "2018-04-04");
+        const year = (await (await s.call("POST", "/api/years", { body: { year: 2025, country: "us", people: [alex.id, sam.id, ava.id] } })).json()) as TaxYear;
+        await s.call("PUT", "/api/years/2025/personal-info", {
+          body: { revision: year.revision, maritalStatus: "married", filingStatus: "separate", adults: [alex, sam].map((person) => ({ personId: person.id, province: "FL", residentAllYear: true })) },
+        });
+        people = { alex, sam, ava };
+      },
+    });
+    await screen.findByText("United States. File by April 15, 2026.");
+    await router.navigate(`/returns/2025/${people!.sam.id}/personal`);
+    await screen.findByRole("heading", { name: "Dependant: Ava Rivera" });
+    // On Sam's page, "Yours" is Sam's return.
+    const claimer = (await screen.findByLabelText("Claimed on whose return")) as HTMLSelectElement;
+    expect([...claimer.options].map((option) => option.text)).toEqual(["Choose…", "Alex Rivera's", "Yours"]);
+    fireEvent.change(claimer, { target: { value: claimer.options[2]!.value } });
+    const save = screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
+    await waitFor(() => expect(save.disabled).toBe(false));
+    fireEvent.click(save);
+    await waitFor(async () => {
+      const estimate = (await (await server.call("GET", "/api/years/2025/estimate")).json()) as Estimate;
+      expect(estimate.input.family.dependants.map((each) => each.claimedBy)).toEqual([people!.sam.id]);
+    });
+    // On Alex's page, the same answer is Sam's return.
+    await router.navigate(`/returns/2025/${people!.alex.id}/personal`);
+    await screen.findByRole("button", { name: "Return of Alex Rivera: switch return" });
+    await waitFor(() => {
+      const theirs = screen.getByLabelText("Claimed on whose return") as HTMLSelectElement;
+      expect([...theirs.options].map((option) => option.text)).toEqual(["Choose…", "Yours", "Sam Rivera's"]);
+      expect(theirs.selectedOptions[0]!.text).toBe("Sam Rivera's");
+    });
+  });
+});
+
+describe("a New Yorker filing separately without their spouse in the year", () => {
+  it("asks about the spouse's AGI and dependents for the household credit in the spouse's card", async () => {
+    await renderApp("/returns/2025", {
+      seed: async (s) => {
+        const alex = await seedAlex(s);
+        // Sam is Alex's spouse, whose return isn't prepared here.
+        await s.call("POST", "/api/people", { body: { name: "Sam Rivera", relationship: "spouse", birthDate: "1986-06-06" } });
+        const call = async (method: string, path: string, body: object) => (await (await s.call(method, path, { body })).json()) as TaxYear;
+        let year = await call("POST", "/api/years", { year: 2025, country: "us", people: [alex.id] });
+        year = await call("PUT", "/api/years/2025/personal-info", { revision: year.revision, maritalStatus: "married", filingStatus: "separate", adults: [{ personId: alex.id, province: "NY", residentAllYear: true }] });
+        year = await call("POST", "/api/years/2025/slips", { revision: year.revision, personId: alex.id, type: "W2", issuer: "Acme Tools", boxes: { 1: "20000", 2: "0", 5: "20000", 6: "0", 15: "NY", 16: "20000", 17: "0" } });
+        await call("PUT", "/api/years/2025/answers", {
+          revision: year.revision,
+          personId: alex.id,
+          answers: {
+            hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, hasHsa: false, hasIraContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, hasValidSSN: true, estimatedPayments: "0",
+            livedInNewYorkAllYear: true, nySalesTax: "0", nyEstimatedPayments: "0", nyPublicRetirement: "0", nyOtherAdditions: false, nyOtherSubtractions: false, nyGovernmentPension: "0", ny529: "0",
+          },
+        });
+      },
+    });
+    const card = (await screen.findByRole("heading", { name: "Your spouse or partner" })).closest("[data-slot=card]") as HTMLElement;
+    expect(within(card).getByText("Your spouse's federal adjusted gross income for 2025")).toBeTruthy();
+    expect(within(card).getByText("Dependents your spouse claims on their own 2025 return")).toBeTruthy();
   });
 });
 

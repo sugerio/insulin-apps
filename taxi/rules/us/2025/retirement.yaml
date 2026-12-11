@@ -142,7 +142,7 @@ questions:
     ask: You and your spouse lived apart all of 2025
     help: >-
       Filing separately, more of your social security benefits are taxable if you lived with your spouse at any time in
-      2025 (Form 1040, line 6d).
+      2025 (Form 1040, line 6d), and the IRA deduction has a smaller limit.
 
 lines:
   # Lines 4a to 5b: the gross and taxable amounts, for distributions with a code this app works out.

@@ -738,6 +738,18 @@ questions:
     help: >-
       New York City and Yonkers have their own income tax on the New York return. Someone who moved in or out of
       either during 2025 files Form IT-360.1, which this app doesn't prepare.
+  spouseNyFederalAgi:
+    type: money
+    module: about
+    ask: Your spouse's federal adjusted gross income for 2025
+    help: >-
+      Filing separately, with your spouse's return not prepared here: line 11 of their Form 1040. New York's household
+      credit for married people filing separately is worked out on both spouses' federal AGI (Form IT-201, line 40).
+  spouseNyDependents:
+    type: count
+    module: about
+    ask: Dependents your spouse claims on their own 2025 return
+    help: The household credit counts the people on both returns (Form IT-201, line 40). Enter 0 if they claim none.
   nyBondInterest:
     type: money
     module: income
@@ -998,11 +1010,18 @@ lines:
     source: "Instructions, line 34, New York State standard deduction table"
   NYS.itemizes:
     label: The New York return itemizes (1 for yes)
-    formula: "if(line.US.separate == 1, line.US.itemizes, if(line.IT196.49 > line.NYS.standard, 1, 0))"
+    formula: >-
+      if(line.US.separate == 0, if(line.IT196.49 > line.NYS.standard, 1, 0),
+      if(family.partnerInYear, if(spouse.person.province == "NY",
+      if(line.IT196.49 + spouse.line.IT196.49 > line.NYS.standard + spouse.line.NYS.standard, 1, 0),
+      if(line.IT196.49 > line.NYS.standard, 1, 0)),
+      line.US.itemizes))
     source: >-
       Instructions, line 34: the larger of the standard deduction and Form IT-196, whatever the federal return does;
-      filing separately, both spouses take the standard deduction unless both itemize, which this app takes as the
-      federal return's choice (both spouses make it the same there)
+      filing separately, both spouses take the standard deduction unless both itemize on their New York returns: with
+      both returns here, both itemize when their IT-196 deductions together are larger than their two standard
+      deductions, and neither does otherwise; a spouse with no New York return doesn't count; with only yours here, this
+      app takes the federal return's choice
   IT201.34:
     label: Standard or itemized deduction
     formula: "if(line.NYS.itemizes == 1, line.IT196.49, line.NYS.standard)"
@@ -1079,10 +1098,16 @@ lines:
   IT196.40:
     label: Total itemized deductions
     formula: "line.NYS.peaseTotal - line.NYS.peaseReduction"
+  NYS.subtractionRatio:
+    label: Share of IT-196's deductions the line 40 limitation took away
+    formula: "if(line.NYS.peaseReduction == 0, 0, round(line.NYS.peaseReduction / (line.NYS.peaseTotal - line.IT196.4), 4))"
+    source: "IT-196-I, line 41, Worksheet 2, lines 1 to 3: line 9 of the Line 40 worksheet divided by its line 3, rounded to the fourth decimal place"
   IT196.41:
     label: State and local income taxes, subtracted
-    formula: "line.IT196.5"
-    source: "IT-196-I, line 41, A: state and local income taxes from line 5"
+    formula: "if(line.IT201.19 <= line.NYS.peaseFloor, line.IT196.5, line.IT196.5 - round(line.IT196.5 * line.NYS.subtractionRatio, 0))"
+    source: >-
+      IT-196-I, line 41, A: state and local income taxes from line 5; over Table 1's federal AGI (the Line 40 worksheet's
+      amounts), Worksheet 2: line 5 less line 5 times the ratio (lines 4 to 8, with no subtractions B to F)
   IT196.42:
     label: Total itemized deductions less the subtraction adjustments
     formula: "line.IT196.40 - line.IT196.41"
@@ -1178,21 +1203,22 @@ lines:
     label: People counted for the household credit
     formula: "line.NYS.dependents + if(line.US.joint == 1, 2, 1)"
     source: "Instructions, line 40, table 2: the dependents on item H plus one for you and one for your spouse on a joint return"
+  # Filing separately, the spouse's return is read when it is prepared here too, and asked about when it isn't.
   NYS.separateSize:
     label: People counted for the household credits filing separately
-    formula: "line.NYS.dependents + spouse.line.NYS.dependents + 2"
+    formula: "line.NYS.dependents + if(family.partnerInYear, spouse.line.NYS.dependents, answer.spouseNyDependents) + 2"
     source: "Instructions, line 40, table 3: the dependents on both returns plus one for you and one for your spouse"
   NYS.separateAgi:
     label: Federal AGI of both spouses filing separately
-    formula: "line.IT201.19 + spouse.line.IT201.19"
+    formula: "line.IT201.19 + if(family.partnerInYear, spouse.line.IT201.19, answer.spouseNyFederalAgi)"
     source: "Instructions, line 40, Note 4: the federal AGI total from both returns"
   IT201.40:
     label: New York State household credit
     formula: >-
       if(line.US.claimable == 1, 0, if(line.US.single == 1, step(param.nysHouseholdSingle, line.IT201.19),
-      if(line.US.separate == 1,
+      if(line.US.separate == 1, if(not family.partnerInYear and step(param.nysHouseholdFirst, line.IT201.19) == 0, 0,
       round((step(param.nysHouseholdFirst, line.NYS.separateAgi) + step(param.nysHouseholdMore, line.NYS.separateAgi) * (min(line.NYS.separateSize, 7) - 1)) / 2, 0)
-      + round(step(param.nysHouseholdMore, line.NYS.separateAgi) / 2, 0) * max(0, line.NYS.separateSize - 7),
+      + round(step(param.nysHouseholdMore, line.NYS.separateAgi) / 2, 0) * max(0, line.NYS.separateSize - 7)),
       step(param.nysHouseholdFirst, line.IT201.19) + step(param.nysHouseholdMore, line.IT201.19) * (line.NYS.householdSize - 1))))
     source: >-
       Instructions, line 40: none if someone can claim you (item C); table 1 for Single, table 2 for the others by the
@@ -1233,9 +1259,9 @@ lines:
     label: New York City household credit
     formula: >-
       if(line.NYS.nyc == 0, 0, if(line.US.claimable == 1, 0, if(line.US.single == 1, step(param.nycHouseholdSingle, line.IT201.19),
-      if(line.US.separate == 1,
+      if(line.US.separate == 1, if(not family.partnerInYear and step(param.nycHouseholdEach, line.IT201.19) == 0, 0,
       round(step(param.nycHouseholdEach, line.NYS.separateAgi) * min(line.NYS.separateSize, 7) / 2, 0)
-      + round(step(param.nycHouseholdEach, line.NYS.separateAgi) / 2, 0) * max(0, line.NYS.separateSize - 7),
+      + round(step(param.nycHouseholdEach, line.NYS.separateAgi) / 2, 0) * max(0, line.NYS.separateSize - 7)),
       step(param.nycHouseholdEach, line.IT201.19) * line.NYS.householdSize))))
     source: >-
       Instructions, line 48: none if someone can claim you; table 4 for Single, table 5 by the people in the household,

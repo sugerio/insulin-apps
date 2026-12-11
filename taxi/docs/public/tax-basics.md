@@ -54,7 +54,7 @@ year. Quebec residents also file a separate Quebec return.
 
 This part is about the United States. A U.S. citizen or resident files Form 1040 for each calendar year with the IRS
 (the Internal Revenue Service). It reports income, takes deductions and credits, and works out the federal tax. Each
-state has its own return. Taxi prepares only the federal one.
+state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York.
 
 - **The deadline.** For the 2025 tax year, the return and any tax you owe are due on April 15, 2026. Form 4868 gives
   you until October 15, 2026 to file, but not to pay.

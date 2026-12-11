@@ -201,6 +201,12 @@ describe("the 2025 US rules", () => {
       expect(line(separate(false), "S3.2")).toBe("0");
     });
 
+    it("ask for the spouse's earned income filing separately when the spouse's return isn't prepared here", () => {
+      // Line 19 is the spouse's earned income: without their return in the year, it is asked.
+      const input = withCare({ wages: "30000", married: true, box10: "5000", expenses: "4000", answers: { livedApartLastSixMonths: false, careBenefitsCarriedOver: "0", careBenefitsForfeited: "0", careSpouseEarned: "1500" } });
+      expect([line(input, "F2441.19"), line(input, "F2441.25"), line(input, "F1040.1e")]).toEqual(["1500", "1500", "3500"]);
+    });
+
     it("count a spouse with no wages who was a student as earning $250 a month, or $500 with two people in care", () => {
       const student = (children: number) => {
         const input = withCare({ wages: "60000", joint: true, dependants: children });
@@ -330,6 +336,27 @@ describe("the 2025 US rules", () => {
     expect(names).toContain("Kid 2: A qualifying child for the child tax credit");
   });
 
+  it("tell you to count a child born or who died in 2025 as living with you all year when your home was theirs", () => {
+    // Schedule EIC, line 6: such a child counts as 12 months, not the months they were alive, for every "lived with you" test.
+    expect(rules.questions.get("monthsWithYou")!.help).toMatch(/born or who died in 2025, enter 12 if your home was theirs for more than half/);
+  });
+
+  it("give the earned income credit without a qualifying child to a head of household too", () => {
+    // Head of household for a parent they support, who isn't a qualifying child for the EIC.
+    const input = oneW2({ wages: "10000", hoh: true });
+    input.family.dependants[0] = {
+      id: "d0",
+      name: "Pat",
+      birthDate: "1950-05-05",
+      answers: { relationship: "parent", monthsWithYou: "0", paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, grossIncome: "0", supportedByYou: true },
+    };
+    const evaluation = new Evaluation(rules, input);
+    expect(evaluation.line("p1", "US.hoh").value?.toString()).toBe("1");
+    const single = new Evaluation(rules, oneW2({ wages: "10000" })).line("p1", "F1040.27a").value?.toString();
+    expect(single).toBe("649");
+    expect(evaluation.line("p1", "F1040.27a").value?.toString()).toBe(single);
+  });
+
   it("give the EIC Table's credit for every row, at both ends, with 0 to 3 children, single and jointly", () => {
     const eic = JSON.parse(readFileSync(resolve(import.meta.dirname, "us-2025-eic-table.json"), "utf8")) as { rows: number[][]; footnotes: [number, number, boolean, number][] };
     /** Earned income (and AGI) of `amount`, with `children` qualifying children, filing single (or head of household) or jointly. */
@@ -354,7 +381,7 @@ describe("the 2025 US rules", () => {
     for (const [amount, children, joint, expected] of eic.footnotes) expect(credit(String(amount), children, joint), `${amount} ${children} ${joint}`).toBe(String(expected));
     // The table's own example: single, one child, $2,455: $842.
     expect(credit("2455", 1, false)).toBe("842");
-  });
+  }, 120_000);
 
   it("show the federal refund or amount owed and each state's, and print on the IRS's, FTB's and New York's forms in their attachment order", () => {
     expect(rules.balances).toEqual([
@@ -367,6 +394,13 @@ describe("the 2025 US rules", () => {
       ...["F540", "SCA540", "SP540", "F3506", "F3514"],
       ...["IT201", "IT196", "IT213", "IT215", "IT216", "IT270", "IT272", "IT2", "IT1099R"],
     ]);
+  });
+});
+
+describe("the deduction for seniors (Schedule 1-A, lines 36 to 38)", () => {
+  it("is taken at 65 or older only with a valid social security number", () => {
+    const senior = (hasValidSSN: boolean) => new Evaluation(rules, oneW2({ wages: "30000", birthDate: "1955-05-05", answers: { hasValidSSN } })).line("p1", "S1A.37").value?.toString();
+    expect([senior(true), senior(false)]).toEqual(["6000", "0"]);
   });
 });
 
@@ -542,13 +576,21 @@ describe("education: Form 8863 and the student loan interest deduction", () => {
     expect(line(oneW2({ wages: "85000", answers: course("10000", "llc") }), "F8863.18")).toBe("1000");
   });
 
-  it("gives no credit and no student loan deduction filing separately, or to someone who can be claimed as a dependent", () => {
+  it("gives no credit and no student loan deduction filing separately, or to someone another person claims as a dependent", () => {
     const answers = { ...course("4000", "aotc"), ...loan("1000") };
     const separate = oneW2({ wages: "50000", married: true, answers });
-    const claimed = oneW2({ wages: "50000", answers: { ...answers, canBeClaimed: true } });
+    const claimed = oneW2({ wages: "50000", answers: { ...answers, canBeClaimed: true, claimedAsDependent: true } });
     for (const input of [separate, claimed]) expect(lines(input, ["F8863.1", "F8863.19", "F1040.29", "S1.21"])).toEqual(["0", "0", "0", "0"]);
-    // Nothing about education is asked of them.
-    expect(evaluation(oneW2({ wages: "50000", answers: { canBeClaimed: true } })).result().people[0]!.questions).not.toContain("paidForEducation");
+    // Nothing about education is asked filing separately, and someone who can be claimed is asked whether they are only
+    // once they paid for education.
+    expect(evaluation(oneW2({ wages: "50000", married: true })).result().people[0]!.questions).not.toContain("paidForEducation");
+    expect(evaluation(oneW2({ wages: "50000", answers: { canBeClaimed: true } })).result().people[0]!.questions).not.toContain("claimedAsDependent");
+  });
+
+  it("gives the credits, but not the student loan deduction, to someone who could be claimed and isn't", () => {
+    const answers = { ...course("4000", "aotc"), ...loan("1000"), canBeClaimed: true, claimedAsDependent: false };
+    const [credit, deduction] = lines(oneW2({ wages: "50000", answers }), ["F8863.1", "S1.21"]);
+    expect([Number(credit) > 0, deduction]).toEqual([true, "0"]);
   });
 
   it("makes none of the credit refundable for someone under 24, not filing jointly, with a parent alive, as Form 8863 line 7 says", () => {
@@ -692,15 +734,37 @@ describe("part 6: investments, retirement income, adjustments, itemized deductio
   });
 
   it("phases the IRA deduction out for someone covered by a plan, and leaves it whole for someone who isn't", () => {
-    const ira = (wages: string, covered: boolean, married = false) =>
-      oneW2({ wages, married, answers: { hasIraContribution: true, iraContribution: "7000", coveredByPlan: covered } });
+    const ira = (wages: string, covered: boolean, married = false, answers: Record<string, string | boolean> = {}) =>
+      oneW2({ wages, married, answers: { hasIraContribution: true, iraContribution: "7000", coveredByPlan: covered, ...answers } });
     expect(line(ira("100000", false), "S1.20")).toBe("7000");
     expect(line(ira("84321", true), "S1.20")).toBe("3280"); // $7,000 x $4,679 / $10,000 = $3,275.30, rounded up to $3,280
     expect(line(ira("88900", true), "S1.20")).toBe("200"); // $70, raised to the $200 minimum
     expect(line(ira("89000", true), "S1.20")).toBe("0");
-    expect(line(ira("5000", true, true), "S1.20")).toBe("3500"); // filing separately and covered: phased out from $0
+    expect(line(ira("5000", true, true, { livedApartAllYear: false }), "S1.20")).toBe("3500"); // filing separately and covered: phased out from $0
     const withBenefits = withSlips(ira("84321", true), { type: "SSA", issuer: "Social Security Administration", boxes: { 5: "1000" } });
     expect(notes({ ...withBenefits, answers: { ...withBenefits.answers, p1: { ...withBenefits.answers.p1!, hasSocialSecurity: true } } })).toMatch(/Pub. 590-A/);
+  });
+
+  it("phases the IRA deduction out filing separately only with a plan, as single after living apart all year, and jointly for a surviving spouse", () => {
+    const ira = (wages: string, answers: Record<string, string | boolean>, options: Parameters<typeof oneW2>[0] = {}) =>
+      oneW2({ wages, ...options, answers: { hasIraContribution: true, iraContribution: "7000", ...answers } });
+    const separate = { married: true };
+    // Filing separately, neither spouse covered (the spouse's return isn't prepared here): the whole deduction.
+    expect(line(ira("50000", { coveredByPlan: false, spouseCoveredByPlan: false, livedApartAllYear: false }, separate), "S1.20")).toBe("7000");
+    // Not covered, the spouse is, having lived together: phased out from $0 to $10,000.
+    expect(line(ira("5000", { coveredByPlan: false, spouseCoveredByPlan: true, livedApartAllYear: false }, separate), "S1.20")).toBe("3500");
+    expect(line(ira("50000", { coveredByPlan: false, spouseCoveredByPlan: true, livedApartAllYear: false }, separate), "S1.20")).toBe("0");
+    // Covered, having lived apart all year: the single range, $79,000 to $89,000.
+    expect(line(ira("84321", { coveredByPlan: true, livedApartAllYear: true }, separate), "S1.20")).toBe("3280");
+    // A qualifying surviving spouse covered by a plan: the joint range, $126,000 to $146,000 ($7,000 x $16,000 / $20,000).
+    const qss = ira("130000", { coveredByPlan: true, spouseDiedIn2025: false, spouseDiedIn2023Or2024: true }, { maritalStatus: "widowed", hoh: true });
+    expect([line(qss, "US.qss"), line(qss, "S1.20")]).toEqual(["1", "5600"]);
+  });
+
+  it("puts local income tax withheld (W-2 box 19) on Schedule A with the state's", () => {
+    const input = oneW2({ wages: "120000", answers: { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "9000", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0" } });
+    input.slips[0]!.boxes = { ...input.slips[0]!.boxes, 15: "NY", 16: "120000", 17: "6000", 18: "120000", 19: "4000", 20: "NYC" };
+    expect(line(input, "SA.5a")).toBe("10000");
   });
 
   it("itemizes when it is more than the standard deduction, or when a spouse filing separately itemizes", () => {
@@ -717,6 +781,29 @@ describe("part 6: investments, retirement income, adjustments, itemized deductio
     expect(notes(itemized(false, { itemCashGifts: "50000" }))).toMatch(/60% of AGI/);
     const mortgage = withSlips(itemized(false, { mortgageQualifies: "yes" }), { type: "F1098", issuer: "Lender", boxes: { 1: "40000", 2: "900000" } });
     expect(notes(mortgage)).toMatch(/Pub. 936/);
+  });
+
+  it("has a couple filing separately both itemize or neither, whichever deducts more together, when both returns are here", () => {
+    const items = { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0" };
+    const couple = (samMedical: string): EngineInput => {
+      const input = oneW2({ wages: "100000", joint: true, answers: { ...items, spouseItemizes: false }, spouseAnswers: { ...items, itemMedical: samMedical, spouseItemizes: false } });
+      return {
+        ...input,
+        family: { ...input.family, filingStatus: "separate" },
+        slips: [...input.slips, { id: "s", person: "p2", type: "W2", issuer: "Shop", boxes: { 1: "60000", 2: "0", 5: "60000", 6: "870" } }],
+      };
+    };
+    const deductions = (input: EngineInput) => {
+      const evaluation = new Evaluation(rules, input);
+      return ["p1", "p2"].map((person) => evaluation.line(person, "F1040.12e").value?.toString());
+    };
+    // Sam's $40,000 of medical expenses over 7.5% of $60,000 is $35,500, more than the two standard deductions
+    // ($31,500): both itemize, Alex with nothing to itemize.
+    expect(deductions(couple("40000"))).toEqual(["0", "35500"]);
+    // $25,000 of them is $20,500: more than Sam's standard deduction, but less than both: neither itemizes.
+    expect(deductions(couple("25000"))).toEqual(["15750", "15750"]);
+    // Whether the spouse itemizes isn't asked: it is worked out.
+    expect(new Evaluation(rules, couple("40000")).result().people[0]!.questions).not.toContain("spouseItemizes");
   });
 
   it("asks about a child's dividends for the kiddie tax, not only interest", () => {

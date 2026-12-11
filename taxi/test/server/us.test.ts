@@ -1,7 +1,7 @@
 import { PDFArray, PDFDocument, PDFName, type PDFPage } from "pdf-lib";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { Estimate, Person, SlipList, TaxYear, YearList } from "#shared";
+import type { ApiCatalog, Estimate, Person, SlipList, TaxYear, YearList } from "#shared";
 import { userAgentFor, type FormSource } from "../../src/app/server/lib/forms.ts";
 import type { ReadSlip } from "../../src/app/server/lib/reader.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
@@ -571,6 +571,19 @@ describe("the earned income credit", () => {
   });
 });
 
+describe("the US contract in GET /api/catalog", () => {
+  it("describes each route as it serves a US year", async () => {
+    const { endpoints } = await json<ApiCatalog>(server.call("GET", "/api/catalog"));
+    const summary = (method: string, path: string) => endpoints.find((each) => each.method === method && each.path === path)?.summary ?? "";
+    expect(summary("POST", "/api/years")).toMatch(/country.*409/s);
+    expect(summary("GET", "/api/years/{year}")).toMatch(/filingStatus/);
+    expect(summary("PUT", "/api/years/{year}/personal-info")).toMatch(/filingStatus.*state/s);
+    expect(summary("PUT", "/api/years/{year}/answers")).toMatch(/dependant/);
+    expect(summary("POST", "/api/years/{year}/slips")).toMatch(/W2/);
+    expect(summary("GET", "/api/years/{year}/returns/{personId}/forms")).toMatch(/IRS.*ftb\.ca\.gov.*tax\.ny\.gov/s);
+  });
+});
+
 describe("a US form with a code box", () => {
   it("keeps a code the box can hold, and refuses another, or an amount, there", async () => {
     const alex = await addPerson("Alex Rivera", "self");
@@ -580,6 +593,11 @@ describe("a US form with a code box", () => {
     expect(refused.error.issues).toEqual([{ path: "boxes.CAT", message: "One of A, B, D, E" }]);
     const amount = await json<{ error: { issues: { path: string; message: string }[] } }>(add({ CAT: "A", "1D": "D" }), 400);
     expect(amount.error.issues).toEqual([{ path: "boxes.1D", message: "Enter an amount like 1234.56" }]);
+    // A code's characters, or more than nine digits, in an amount box: refused like any other wrong amount, not a 500.
+    for (const wrong of ["12AB", "1234567890"]) {
+      const refusal = await json<{ error: { issues: { path: string; message: string }[] } }>(add({ CAT: "A", "1D": wrong }), 400);
+      expect(refusal.error.issues).toEqual([{ path: "boxes.1D", message: "Enter an amount like 1234.56" }]);
+    }
     year = await json<TaxYear>(add({ CAT: "A", "1D": "100.50", "1E": "50" }), 201);
     const { slips } = await json<SlipList>(server.call("GET", "/api/years/2025/slips"));
     expect(slips[0]!.boxes).toEqual({ CAT: "A", "1D": "100.5", "1E": "50" });

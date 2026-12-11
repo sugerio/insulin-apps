@@ -339,6 +339,25 @@ describe("the 2025 New York return", () => {
     expect(value(newYorker({ wages: "6000", answers: { canBeClaimed: true } }), "IT201.40")).toBe("0");
   }, 120_000);
 
+  it("asks for the spouse's federal AGI and dependents filing separately when the spouse's return isn't prepared here", () => {
+    /** Married filing separately with only you in the year. */
+    const alone = (wages: string, answers: Record<string, string | boolean> = {}) => {
+      const input = newYorker({ wages, married: true, answers });
+      return { ...input, people: input.people.filter((person) => person.id === "p1"), answers: { p1: input.answers.p1! } };
+    };
+    // Both spouses' AGI total and people decide, as when the spouse is in the year: $20,000 + $5,000 is $25,000.
+    const together = value(newYorker({ wages: "25000", married: true }), "IT201.40");
+    expect(together).not.toBe("0");
+    expect(value(alone("20000", { spouseNyFederalAgi: "5000", spouseNyDependents: "0" }), "IT201.40")).toBe(together);
+    expect(value(alone("20000", { spouseNyFederalAgi: "5000", spouseNyDependents: "0", nyLocality: "nyc" }), "IT201.48")).toBe(
+      value(newYorker({ wages: "25000", married: true, locality: "nyc" }), "IT201.48"),
+    );
+    // Over the tables' last row on your own AGI, there is no credit and nothing to ask.
+    const high = new Evaluation(rules, alone("60000"));
+    expect(high.line("p1", "IT201.40").value?.toString()).toBe("0");
+    expect(high.result().people[0]!.questions).not.toContain("spouseNyFederalAgi");
+  });
+
   it("gives every row of the child and dependent care credit limitation tables", () => {
     const table = read<{ nys: [number, number | null, string][]; nyc: [number, number | null, string][] }>("us-2025-ny-care-table.json");
     const wrong: string[] = [];
@@ -468,6 +487,50 @@ describe("the 2025 New York return", () => {
     // New York AGI of $150,000, single: 25% of line 45 phased in over $50,000 above $100,000.
     expect(itemizer["IT196.46"]).toBe(String(Math.round(round4(50000 / 50000) * Math.round(52000 * 0.25))));
     expect(itemizer["NYS.itemizes"]).toBe("1");
+  });
+
+  it("has a couple filing separately both itemize on IT-196 or neither, whichever deducts more together, whatever the federal returns do", () => {
+    const items = { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0" };
+    const deductions = (input: EngineInput) => {
+      const evaluation = new Evaluation(rules, input);
+      return ["p1", "p2"].map((person) => [evaluation.line(person, "F1040.12e").value?.toString(), evaluation.line(person, "IT201.34").value?.toString()]);
+    };
+    // Federally $5,000 and $30,000 of itemized deductions beat two $15,750 standard deductions; on IT-196 the income
+    // taxes come out, leaving $0 and $10,000, less than two $8,000 ones: both take New York's.
+    const incomeTaxes = newYorker({ wages: "100000", box17: "5000", married: true, spouseWages: "60000", answers: items, spouseAnswers: { ...items, itemStateTax: "20000", itemCashGifts: "10000" } });
+    expect(deductions(incomeTaxes)).toEqual([["5000", "8000"], ["30000", "8000"]]);
+    // $25,000 of property tax is $20,000 under the federal limit, less than two standard deductions, but all of it on
+    // IT-196: both itemize in New York.
+    const propertyTax = newYorker({ wages: "100000", married: true, spouseWages: "60000", answers: { ...items, itemRealEstateTax: "25000" }, spouseAnswers: items });
+    expect(deductions(propertyTax)).toEqual([["15750", "25000"], ["15750", "0"]]);
+    // A spouse living in New Jersey files no New York return: the larger of your own.
+    const apart = newYorker({ wages: "100000", married: true, spouseWages: "60000", spouseState: "NJ", answers: { ...items, itemRealEstateTax: "25000" }, spouseAnswers: items });
+    const evaluation = new Evaluation(rules, apart);
+    expect(evaluation.line("p1", "IT201.34").value?.toString()).toBe("25000");
+    expect(evaluation.result().people[1]!.questions).not.toContain("nyLocality");
+  });
+
+  it("takes back only part of the income taxes on IT-196 when the line 40 limitation applies (Worksheet 2)", () => {
+    const limited = values(
+      newYorker({
+        wages: "400000",
+        box17: "24000",
+        answers: {
+          hasItemized: true,
+          itemMedical: "0",
+          itemStateTax: "0",
+          itemRealEstateTax: "30000",
+          itemPersonalPropertyTax: "0",
+          itemMortgageOther: "0",
+          itemCashGifts: "16000",
+          itemNoncashGifts: "0",
+        },
+      }),
+      ["IT196.5", "NYS.peaseReduction", "IT196.40", "IT196.41", "IT196.42"],
+    );
+    // Line 40 worksheet: lines 9, 15 and 19 come to $70,000 (line 3, with no medical); 3% of $400,000 less $340,700 is
+    // $1,779 (line 9). Worksheet 2: 1,779 / 70,000 rounded to four places is .0254, so $610 of the $24,000 stays.
+    expect(limited).toEqual({ "IT196.5": "24000", "NYS.peaseReduction": "1779", "IT196.40": "68221", "IT196.41": "23390", "IT196.42": "44831" });
   });
 
   it("gives the college tuition credit", () => {

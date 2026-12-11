@@ -130,7 +130,8 @@ The 2025 US hints are something to know, on the return of the person preparing w
 
 - **Filing jointly or separately would cost less.** For a married couple, the engine works out the year again with the
   other filing status, from what is stored, and the hint shows only when the two of you would pay $1 or more less.
-  Filed separately, it has both of you take the standard deduction and puts every dependant on your return. You change
+  Filed separately, both of you itemize or neither does, whichever deducts more together, and every dependant is on
+  your return. You change
   the filing status on Personal info: it changes who is on each return, so the hint can't be applied for you.
 - **A penalty for paying too little during the year** (Form 2210), when the amount owed is $1,000 or more and more
   than a tenth of the tax on the return. The app doesn't work out the penalty.

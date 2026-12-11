@@ -96,6 +96,13 @@ questions:
       overnight camp.
 
   # Dependent care benefits (Credits)
+  careSpouseEarned:
+    type: money
+    module: credits
+    ask: Your spouse's earned income in 2025
+    help: >-
+      Filing separately, with your spouse's return not prepared here: their wages and net earnings from
+      self-employment. Your dependent care benefits are excluded up to it (Form 2441, line 19).
   careBenefitsCarriedOver:
     type: money
     module: credits
@@ -245,7 +252,8 @@ lines:
     label: Your spouse's earned income, or yours
     formula: >-
       if(line.US.joint == 1, line.US.careEarnedSpouse,
-      if(line.US.separate == 1, if(line.US.careUnmarried == 1, line.F2441.18, spouse.line.US.ownEarned), line.F2441.18))
+      if(line.US.separate == 1, if(line.US.careUnmarried == 1, line.F2441.18,
+      if(family.partnerInYear, spouse.line.US.ownEarned, answer.careSpouseEarned)), line.F2441.18))
     source: "2441 instructions, line 19: filing separately and not treated as unmarried, your spouse's earned income"
   F2441.20:
     label: The smallest of lines 17, 18 and 19

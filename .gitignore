@@ -11,3 +11,4 @@ node_modules
 /knowledge/engine/test
 /knowledge/engine/container/__pycache__
 /knowledge/engine/harness/report
+/.playwright-mcp

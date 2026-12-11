@@ -339,7 +339,43 @@ describe("the 2025 US rules", () => {
 
   it("tell you to count a child born or who died in 2025 as living with you all year when your home was theirs", () => {
     // Schedule EIC, line 6: such a child counts as 12 months, not the months they were alive, for every "lived with you" test.
-    expect(rules.questions.get("monthsWithYou")!.help).toMatch(/born or who died in 2025, enter 12 if your home was theirs for more than half/);
+    expect(rules.questions.get("monthsWithYou")!.help).toMatch(/born in 2025, count the months since their birth/);
+    expect(rules.questions.get("monthsWithYou")!.help).toMatch(/died in\s+2025, enter 12 if your home was theirs for more than half/);
+  });
+
+  describe("a child born in 2025", () => {
+    /** Head of household with one child born on `birthDate`, who lived with you `months` months of 2025. */
+    const newborn = (birthDate: string, months: string) => {
+      const input = oneW2({ wages: "40000", hoh: true });
+      input.family.dependants[0] = { ...input.family.dependants[0]!, birthDate, answers: { ...input.family.dependants[0]!.answers, monthsWithYou: months } };
+      return new Evaluation(rules, input);
+    };
+
+    it("lived with you all year when your home was theirs for more than half of the months since their birth", () => {
+      // Born on November 1: November and December, both with you.
+      const november = newborn("2025-11-01", "2");
+      expect(november.line("p1", "US.hoh").value?.toString()).toBe("1");
+      expect(november.line("p1", "F1040.12e").value?.toString()).toBe("23625");
+      expect(Number(november.line("p1", "F1040.19").value) + Number(november.line("p1", "F1040.28").value)).toBeGreaterThan(0);
+      expect(Number(november.line("p1", "F1040.27a").value)).toBeGreaterThan(649);
+      // Born on December 31, home from the hospital that month: the birth month counts.
+      expect(newborn("2025-12-31", "1").line("p1", "US.hoh").value?.toString()).toBe("1");
+      // The answer the help used to ask for still counts.
+      expect(newborn("2025-11-01", "12").line("p1", "US.hoh").value?.toString()).toBe("1");
+    });
+
+    it("didn't when your home was theirs for half of that time or less, and an older child still needs 7 months", () => {
+      // Born on September 1, four months alive, two with you: not more than half.
+      expect(newborn("2025-09-01", "2").line("d0", "DEP.qualifyingChild").value?.toString()).toBe("0");
+      expect(newborn("2025-12-01", "0").line("d0", "DEP.qualifyingChild").value?.toString()).toBe("0");
+      expect(newborn("2024-11-01", "2").line("d0", "DEP.qualifyingChild").value?.toString()).toBe("0");
+      expect(newborn("2025-09-01", "3").line("d0", "DEP.qualifyingChild").value?.toString()).toBe("1");
+    });
+
+    it("prints as 12 months on Schedule EIC, as its line 6 asks", () => {
+      expect(newborn("2025-11-01", "2").line("d0", "DEP.monthsWithYou").value?.toString()).toBe("12");
+      expect(newborn("2025-09-01", "2").line("d0", "DEP.monthsWithYou").value?.toString()).toBe("2");
+    });
   });
 
   it("give the earned income credit without a qualifying child to a head of household too", () => {

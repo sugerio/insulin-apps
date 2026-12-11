@@ -110,7 +110,9 @@ number itself.
 
 Each dependant in the year has a card with the questions that decide who is a qualifying child or relative, such as
 their relationship to you, the months they lived with you and whether they have a social security number; child care
-and college expenses for them are entered there too.
+and college expenses for them are entered there too. For a child born in 2025, count the months since their birth, the
+month they were born included: when your home was theirs for more than half of that time, Taxi counts them as living
+with you all year, as the IRS does.
 
 Filing separately, a couple either both itemize deductions or both take the standard deduction. When your spouse's
 return is prepared here too, Taxi works out your two returns both ways and keeps whichever costs the two of you less.

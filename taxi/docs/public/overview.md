@@ -175,7 +175,8 @@ For a person who lived in California all year, Taxi also prepares Form 540, from
 Married filing separately in a community property state (California, Texas and seven others) needs Form 8958, which
 Taxi doesn't prepare: the federal return says so. On the California return, Taxi says so instead of giving a wrong
 amount for: a part-year resident or a spouse in another state (Form 540NR), tax withheld for another state, a year
-without health coverage (form FTB 3853), and the Young Child Tax Credit with no earned income. The California forms are
+without health coverage (form FTB 3853), and the Young Child Tax Credit with no California earned income (when W-2s
+show wages but none for California, it asks you to check their state boxes, 15 and 16). The California forms are
 printed after the federal ones, from ftb.ca.gov: Form 540, Schedule CA (540), Schedule P (540), FTB 3506 and FTB 3514.
 
 ### New York

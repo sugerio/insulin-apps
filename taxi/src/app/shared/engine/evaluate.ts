@@ -360,9 +360,12 @@ export class Evaluation {
       const computed = this.formula(line.formula, dependant.id, reads, notes);
       return { ...computed, label: `${dependant.name}: ${line.label}`, formula: line.text, source: line.source, reads: [...new Set(reads)], ...(notes.length > 0 ? { notes } : {}) };
     }
-    // dependant.age, dependant.answer.<question>
+    // dependant.age, dependant.birthMonth, dependant.answer.<question>
     if (rest[0] === "age") {
       return { value: Dec.of(this.input.year - Number(dependant.birthDate.slice(0, 4))), status: "complete", label: `${dependant.name}: age on December 31`, reads: [] };
+    }
+    if (rest[0] === "birthMonth") {
+      return { value: Dec.of(Number(dependant.birthDate.slice(5, 7))), status: "complete", label: `${dependant.name}: month of birth`, reads: [] };
     }
     const question = this.rules.questions.get(rest[1]!)!;
     return { ...this.answerNode(question, dependant.answers?.[question.id]), label: `${dependant.name}: ${question.ask}` };

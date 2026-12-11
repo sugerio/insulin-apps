@@ -2496,7 +2496,7 @@
     },
     "DEP.calEitcChild": {
       "label": "A qualifying child for the California EITC (1 for yes)",
-      "formula": "if(line.DEP.relatedChild == 1 and dependant.answer.monthsWithYou >= 7 and line.DEP.ageTest == 1 and not dependant.answer.filedJointReturn, 1, 0)",
+      "formula": "if(line.DEP.relatedChild == 1 and line.DEP.monthsWithYou >= 7 and line.DEP.ageTest == 1 and not dependant.answer.filedJointReturn, 1, 0)",
       "source": "3514 Booklet, Step 3, Qualifying Child Definition",
       "each": "dependant"
     },
@@ -2668,11 +2668,11 @@
     },
     "CALSCOPE.youngChild": {
       "label": "The Young Child Tax Credit with no earned income",
-      "formula": "if(line.CAL.youngChildren > 0 and line.F3514.19 < 1, unsupported(\"With a child under 6 and no earned income, you may still get the Young Child Tax Credit (FTB 3514, line 23), which this app doesn't work out\"), 0)"
+      "formula": "if(line.CAL.youngChildren > 0 and line.F3514.19 < 1, if(line.US.ownWages + if(line.US.joint == 1, spouse.line.US.ownWages, 0) > 0, unsupported(\"Your W-2s show wages but no California wages (box 15 CA and box 16), so the Young Child Tax Credit (FTB 3514) can't be worked out: check their state boxes at Confirm\"), unsupported(\"With a child under 6 and no earned income, you may still get the Young Child Tax Credit (FTB 3514, line 23), which this app doesn't work out\")), 0)"
     },
     "DEP.livedWithYou": {
       "label": "Lived with you more than half of 2025 (1 for yes)",
-      "formula": "if(dependant.answer.monthsWithYou >= 7, 1, 0)",
+      "formula": "if(line.DEP.monthsWithYou >= 7, 1, 0)",
       "each": "dependant"
     },
     "DEP.careChild": {
@@ -2683,7 +2683,7 @@
     },
     "DEP.careDependant": {
       "label": "Your dependent, or would be but for their gross income or a joint return (1 for yes)",
-      "formula": "if(line.DEP.relatedChild == 1 and line.DEP.ageTest == 1 and not dependant.answer.paidOwnSupport and dependant.answer.citizenOrResident, 1, if(dependant.answer.relationship == \"none\" and dependant.answer.monthsWithYou < 12, 0, if(dependant.answer.supportedByYou and dependant.answer.citizenOrResident, 1, 0)))",
+      "formula": "if(line.DEP.relatedChild == 1 and line.DEP.ageTest == 1 and not dependant.answer.paidOwnSupport and dependant.answer.citizenOrResident, 1, if(dependant.answer.relationship == \"none\" and line.DEP.withYouAllYear == 0, 0, if(dependant.answer.supportedByYou and dependant.answer.citizenOrResident, 1, 0)))",
       "source": "2441 instructions, Qualifying Person(s), 3: a dependent, or one but for a gross income of $5,200 or more or a joint return",
       "each": "dependant"
     },
@@ -2874,15 +2874,27 @@
       "source": "Instructions, Qualifying child: under 19 at the end of 2025, or under 24 and a full-time student, or any age and permanently and totally disabled",
       "each": "dependant"
     },
+    "DEP.monthsWithYou": {
+      "label": "Months they lived with you, a child born in 2025 counting as all year",
+      "formula": "if(dependant.age == 0 and dependant.answer.monthsWithYou * 2 > 13 - dependant.birthMonth, 12, dependant.answer.monthsWithYou)",
+      "source": "Instructions, Qualifying child, residency test: a child born in 2025 is treated as having lived with you more than half of 2025 if your home was the child's home more than half of the time they were alive in 2025",
+      "each": "dependant"
+    },
+    "DEP.withYouAllYear": {
+      "label": "Lived with you all year, a child born in 2025 every month since their birth (1 for yes)",
+      "formula": "if(dependant.age == 0, if(dependant.answer.monthsWithYou >= 13 - dependant.birthMonth, 1, 0), if(dependant.answer.monthsWithYou == 12, 1, 0))",
+      "source": "Pub. 501, Qualifying Surviving Spouse and Qualifying Relative (member of household): a child born during the year lived with you all year if your home was their home the entire time they were alive",
+      "each": "dependant"
+    },
     "DEP.qualifyingChild": {
       "label": "A qualifying child (1 for yes)",
-      "formula": "if(line.DEP.relatedChild == 1 and dependant.answer.monthsWithYou >= 7 and line.DEP.ageTest == 1 and not dependant.answer.paidOwnSupport and not dependant.answer.filedJointReturn and dependant.answer.citizenOrResident, 1, 0)",
+      "formula": "if(line.DEP.relatedChild == 1 and line.DEP.monthsWithYou >= 7 and line.DEP.ageTest == 1 and not dependant.answer.paidOwnSupport and not dependant.answer.filedJointReturn and dependant.answer.citizenOrResident, 1, 0)",
       "source": "Instructions, Who Qualifies as Your Dependent: lived with you more than half of 2025, didn't pay over half of their own support, files no joint return",
       "each": "dependant"
     },
     "DEP.qualifyingRelative": {
       "label": "A qualifying relative (1 for yes)",
-      "formula": "if(line.DEP.qualifyingChild == 1, 0, if(dependant.answer.relationship == \"none\" and dependant.answer.monthsWithYou < 12, 0, if(dependant.answer.grossIncome < param.relativeIncomeLimit and dependant.answer.supportedByYou and dependant.answer.citizenOrResident and not dependant.answer.filedJointReturn, 1, 0)))",
+      "formula": "if(line.DEP.qualifyingChild == 1, 0, if(dependant.answer.relationship == \"none\" and line.DEP.withYouAllYear == 0, 0, if(dependant.answer.grossIncome < param.relativeIncomeLimit and dependant.answer.supportedByYou and dependant.answer.citizenOrResident and not dependant.answer.filedJointReturn, 1, 0)))",
       "source": "Instructions, Qualifying relative: related to you or lived with you all year, gross income under $5,200, and you paid over half of their support",
       "each": "dependant"
     },
@@ -2899,13 +2911,13 @@
     },
     "DEP.hohQualifying": {
       "label": "Lets you file as head of household (1 for yes)",
-      "formula": "if(line.DEP.qualifyingChild == 1, 1, if(line.DEP.qualifyingRelative == 1, if(dependant.answer.relationship == \"parent\", 1, if(dependant.answer.relationship == \"none\", 0, if(dependant.answer.monthsWithYou >= 7, 1, 0))), 0))",
+      "formula": "if(line.DEP.qualifyingChild == 1, 1, if(line.DEP.qualifyingRelative == 1, if(dependant.answer.relationship == \"parent\", 1, if(dependant.answer.relationship == \"none\", 0, if(line.DEP.monthsWithYou >= 7, 1, 0))), 0))",
       "source": "Instructions, Head of Household: a qualifying child, a related qualifying relative who lived with you more than half the year, or a parent who didn't have to live with you",
       "each": "dependant"
     },
     "DEP.qssChild": {
       "label": "Lets a widow or widower file as a qualifying surviving spouse (1 for yes)",
-      "formula": "if(dependant.answer.relationship == \"child\" and line.DEP.dependent == 1 and dependant.answer.monthsWithYou == 12, 1, 0)",
+      "formula": "if(dependant.answer.relationship == \"child\" and line.DEP.dependent == 1 and line.DEP.withYouAllYear == 1, 1, 0)",
       "source": "Instructions, Qualifying Surviving Spouse: a child or stepchild (not a foster child) you can claim, who lived in your home all year",
       "each": "dependant"
     },
@@ -3194,7 +3206,7 @@
     },
     "DEP.eicChild": {
       "label": "A qualifying child for the earned income credit (1 for yes)",
-      "formula": "if(line.DEP.relatedChild == 1 and dependant.answer.monthsWithYou >= 7 and line.DEP.ageTest == 1 and not dependant.answer.filedJointReturn, if(dependant.answer.hasSSN, 1, 0), 0)",
+      "formula": "if(line.DEP.relatedChild == 1 and line.DEP.monthsWithYou >= 7 and line.DEP.ageTest == 1 and not dependant.answer.filedJointReturn, if(dependant.answer.hasSSN, 1, 0), 0)",
       "source": "Instructions, line 27a, Step 3, Qualifying Child, with a valid SSN (Step 1)",
       "each": "dependant"
     },
@@ -5033,7 +5045,7 @@
       "type": "count",
       "ask": "Months they lived with you in 2025",
       "module": "about",
-      "help": "Count time away at school, in hospital or on vacation as time with you. For a child born or who died in 2025, enter 12 if your home was theirs for more than half of the time they were alive in 2025.",
+      "help": "Count time away at school, in hospital or on vacation as time with you. For a child born in 2025, count the months since their birth that they lived with you, the month they were born included. For a child who died in 2025, enter 12 if your home was theirs for more than half of the time they were alive in 2025.",
       "dependant": true,
       "max": 12
     },
@@ -6604,7 +6616,7 @@
             "page": 1,
             "x": 173.6,
             "y": 429,
-            "value": "dependant.answer.monthsWithYou >= 7"
+            "value": "line.DEP.monthsWithYou >= 7"
           },
           {
             "key": "student@1",
@@ -6665,7 +6677,7 @@
             "page": 1,
             "x": 281.6,
             "y": 429,
-            "value": "dependant.answer.monthsWithYou >= 7"
+            "value": "line.DEP.monthsWithYou >= 7"
           },
           {
             "key": "student@2",
@@ -6726,7 +6738,7 @@
             "page": 1,
             "x": 389.6,
             "y": 429,
-            "value": "dependant.answer.monthsWithYou >= 7"
+            "value": "line.DEP.monthsWithYou >= 7"
           },
           {
             "key": "student@3",
@@ -6787,7 +6799,7 @@
             "page": 1,
             "x": 497.6,
             "y": 429,
-            "value": "dependant.answer.monthsWithYou >= 7"
+            "value": "line.DEP.monthsWithYou >= 7"
           },
           {
             "key": "student@4",
@@ -7926,15 +7938,7 @@
             "labels": {"child":"Child","foster":"Foster child"},
             "width": 116.6
           },
-          {
-            "key": "months@1",
-            "column": 1,
-            "kind": "count",
-            "page": 1,
-            "x": 265.9,
-            "y": 68.7,
-            "value": "dependant.answer.monthsWithYou"
-          },
+          {"key":"months@1","column":1,"kind":"count","page":1,"x":265.9,"y":68.7,"value":"line.DEP.monthsWithYou"},
           {"key":"name@2","column":2,"kind":"text","page":1,"x":334.2,"y":470.7,"value":"name","width":116.7},
           {"key":"birthYear@2","column":2,"kind":"text","page":1,"x":363.6,"y":332.7,"value":"birthYear","cell":21.6},
           {
@@ -7975,15 +7979,7 @@
             "labels": {"child":"Child","foster":"Foster child"},
             "width": 116.7
           },
-          {
-            "key": "months@2",
-            "column": 2,
-            "kind": "count",
-            "page": 1,
-            "x": 388.3,
-            "y": 68.7,
-            "value": "dependant.answer.monthsWithYou"
-          },
+          {"key":"months@2","column":2,"kind":"count","page":1,"x":388.3,"y":68.7,"value":"line.DEP.monthsWithYou"},
           {"key":"name@3","column":3,"kind":"text","page":1,"x":456.6,"y":470.7,"value":"name","width":117.4},
           {"key":"birthYear@3","column":3,"kind":"text","page":1,"x":486,"y":332.7,"value":"birthYear","cell":21.6},
           {
@@ -8024,15 +8020,7 @@
             "labels": {"child":"Child","foster":"Foster child"},
             "width": 117.4
           },
-          {
-            "key": "months@3",
-            "column": 3,
-            "kind": "count",
-            "page": 1,
-            "x": 510.7,
-            "y": 68.7,
-            "value": "dependant.answer.monthsWithYou"
-          }
+          {"key":"months@3","column":3,"kind":"count","page":1,"x":510.7,"y":68.7,"value":"line.DEP.monthsWithYou"}
         ]
       },
       "tables": []
@@ -9919,15 +9907,7 @@
             "labels": {"child":"Child","foster":"Foster child","sibling":"Sibling","descendant":"Grandchild"},
             "width": 133.5
           },
-          {
-            "key": "months@1",
-            "column": 1,
-            "kind": "amount",
-            "page": 1,
-            "x": 143,
-            "y": 511.8,
-            "value": "dependant.answer.monthsWithYou"
-          },
+          {"key":"months@1","column":1,"kind":"count","page":1,"x":143,"y":511.8,"value":"line.DEP.monthsWithYou"},
           {"key":"firstName@2","column":2,"kind":"text","page":1,"x":74.5,"y":487.8,"value":"firstName","width":116.5},
           {"key":"lastName@2","column":2,"kind":"text","page":1,"x":212.5,"y":487.8,"value":"lastName","width":200.5},
           {
@@ -9941,15 +9921,7 @@
             "labels": {"child":"Child","foster":"Foster child","sibling":"Sibling","descendant":"Grandchild"},
             "width": 133.5
           },
-          {
-            "key": "months@2",
-            "column": 2,
-            "kind": "amount",
-            "page": 1,
-            "x": 143,
-            "y": 463.8,
-            "value": "dependant.answer.monthsWithYou"
-          },
+          {"key":"months@2","column":2,"kind":"count","page":1,"x":143,"y":463.8,"value":"line.DEP.monthsWithYou"},
           {"key":"firstName@3","column":3,"kind":"text","page":1,"x":74.5,"y":439.8,"value":"firstName","width":116.5},
           {"key":"lastName@3","column":3,"kind":"text","page":1,"x":212.5,"y":439.8,"value":"lastName","width":200.5},
           {
@@ -9963,15 +9935,7 @@
             "labels": {"child":"Child","foster":"Foster child","sibling":"Sibling","descendant":"Grandchild"},
             "width": 133.5
           },
-          {
-            "key": "months@3",
-            "column": 3,
-            "kind": "amount",
-            "page": 1,
-            "x": 143,
-            "y": 415.8,
-            "value": "dependant.answer.monthsWithYou"
-          }
+          {"key":"months@3","column":3,"kind":"count","page":1,"x":143,"y":415.8,"value":"line.DEP.monthsWithYou"}
         ]
       },
       "tables": []
@@ -10372,5 +10336,5 @@
       "A corrected form (marked CORRECTED) replaces the first one: read it like any other."
     ]
   },
-  "version": "abae22b4b4c3facc"
+  "version": "5e709e0ce27d7e8e"
 }

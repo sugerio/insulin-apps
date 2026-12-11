@@ -118,7 +118,7 @@ forms:
         firstName: { text: firstName }
         lastName: { text: lastName }
         relationship: { choice: relationship, labels: { child: Child, foster: Foster child } }
-        livedWithYou: { tick: "dependant.answer.monthsWithYou >= 7" }
+        livedWithYou: { tick: "line.DEP.monthsWithYou >= 7" }
         student: { tick: dependant.answer.fullTimeStudent }
         disabled: { tick: dependant.answer.disabled }
         childTaxCredit: { tick: "line.DEP.ctcChild == 1", when: "line.US.filerSSN == 1" }
@@ -463,7 +463,7 @@ forms:
         studentNo: { tick: "dependant.age >= 24 or (dependant.age >= 19 and not dependant.answer.fullTimeStudent)" }
         disabledYes: { tick: "line.DEP.ageTest == 1 and dependant.age >= 19 and not (dependant.age < 24 and dependant.answer.fullTimeStudent)" }
         relationship: { choice: relationship, labels: { child: Child, foster: Foster child } }
-        months: { count: dependant.answer.monthsWithYou }
+        months: { count: line.DEP.monthsWithYou }
 
   S8812:
     title: Schedule 8812 (Form 1040), Credits for Qualifying Children and Other Dependents
@@ -1112,7 +1112,7 @@ forms:
         firstName: { text: firstName }
         lastName: { text: lastName }
         relationship: { choice: relationship, labels: { child: Child, foster: Foster child, sibling: Sibling, descendant: Grandchild } }
-        months: dependant.answer.monthsWithYou
+        months: { count: line.DEP.monthsWithYou }
 
   IT216:
     title: Form IT-216, Claim for Child and Dependent Care Credit (New York State and New York City)

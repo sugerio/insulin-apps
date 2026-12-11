@@ -210,6 +210,24 @@ export class Evaluation {
     return [...this.rules.lines.keys()].filter((id) => reached.has(this.key(personId, ["line", ...splitLine(id)])));
   }
 
+  /** The adults' answers a line reads, directly or through other lines (the spouse's too), worked out from this person's side. */
+  answersRead(personId: string, lineId: string): { personId: string; question: string }[] {
+    const reached = new Set<string>();
+    const walk = (key: string) => {
+      if (reached.has(key)) return;
+      reached.add(key);
+      for (const next of this.node(key).reads) walk(next);
+    };
+    walk(this.key(personId, ["line", ...splitLine(lineId)]));
+    const read: { personId: string; question: string }[] = [];
+    for (const key of reached) {
+      for (const person of this.input.people) {
+        if (key.startsWith(`${person.id}:answer.`)) read.push({ personId: person.id, question: key.slice(`${person.id}:answer.`.length) });
+      }
+    }
+    return read;
+  }
+
   /** The result lines a person's return shows: all of them but those whose `resultWhen` is no for this person. */
   resultOf(personId: string): string[] {
     return this.rules.result.filter((id) => {

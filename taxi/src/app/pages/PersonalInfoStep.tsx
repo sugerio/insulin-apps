@@ -147,8 +147,8 @@ function UsTaxNotes() {
         <p>
           <b className="text-foreground">Standard deduction.</b> $15,750, plus $2,000 ($1,600 if married) for being 65 or older and again for being
           blind. Someone who can be claimed as a dependent gets less. If your itemized deductions on Schedule A come to more, the return takes
-          them instead. Filing separately, both of you itemize or neither does: with both returns here, whichever deducts more together
-          (when your incomes are far apart, the other choice can cost less in tax).
+          them instead. Filing separately, both of you itemize or neither does: with both returns here, the app works out both and keeps
+          whichever costs the two of you less in tax.
         </p>
         <p>
           <b className="text-foreground">Dependants.</b> Each dependant in the year is asked a few questions below. They decide who is a

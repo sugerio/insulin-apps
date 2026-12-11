@@ -1,6 +1,6 @@
 ---
 title: Profile and personal info
-description: The people in your Taxi profile, who is in each tax year, and the year's facts: marital status, province and residency.
+description: The people in your Taxi profile, who is in each tax year, and the year's facts: marital status, filing status, province or state, and residency.
 order: 2
 ---
 
@@ -26,7 +26,9 @@ that year instead.
 
 ## Start a tax year: who is in it
 
-Open **Returns** and choose **Start 2025**. The app lists everyone in the profile with a box to tick. Only you are ticked to begin with:
+Open **Returns** and choose **Start 2025**, then whose return it is: Canada's or the United States'. A year is of one
+country: once it is started for one, it can't be started for the other. The app lists everyone in the profile with a
+box to tick. Only you are ticked to begin with:
 
 - **You** are always in your own year.
 - **Your spouse or partner:** tick them to prepare both returns together. Each of you still files your own return (in
@@ -42,17 +44,34 @@ someone else's slip stays, in the person preparing's return.
 
 ## Marital status on December 31
 
-Choose your status on the last day of the year, as the T1 asks it. If it changed during the year, the status on
-December 31 counts.
+Choose your status on the last day of the year, as the T1 and Form 1040 ask it. If it changed during the year, the
+status on December 31 counts.
 
-The choices follow the Profile. With a spouse or partner there, choose married or living common-law, even if their
-return isn't prepared this year. Without one, choose single, widowed, divorced or separated. If you add or remove a
-spouse later, the year asks for the status again.
+The choices follow the Profile. With a spouse or partner there, choose married or living common-law (in a US year,
+married), even if their return isn't prepared this year. Without one, choose single, widowed, divorced or separated (in
+a US year, legally separated, under a decree). If you add or remove a spouse later, the year asks for the status
+again.
 
-The tax treats married and common-law couples the same; the T1 only has a separate box for each. The app doesn't
-prepare the return for the year of a separation yet.
+In a Canadian year, the tax treats married and common-law couples the same; the T1 only has a separate box for each.
+The app doesn't prepare the return for the year of a separation yet.
 
-## Province and residency
+## Filing status (a US year)
+
+In a US year, a married couple chooses how to file:
+
+- **Married filing jointly:** one return with both incomes on it, prepared on the return of the person preparing. Your
+  spouse must be in the year (add them under **People in 2025** on **Returns**); taking them out of the year makes it
+  separate.
+- **Married filing separately:** a return each. Each dependant is claimed on one of the two returns: each dependant's
+  card asks **Claimed on whose return**.
+
+Unmarried, Taxi works out the filing status from your answers: single; head of household, with a qualifying child or
+relative, when you paid over half the cost of keeping up your home; or qualifying surviving spouse, when your spouse
+died in 2023 or 2024 and a child lived with you all year. If your spouse died in 2025, you can file jointly for 2025:
+Taxi doesn't prepare that return yet, and says so. Finish shows a hint when filing jointly or separately would cost a
+married couple less.
+
+## Province and residency (a Canadian year)
 
 On each return, choose the province the person lived in on December 31, and say whether they lived in Canada all
 year. Taxi prepares returns for every province and territory. A resident of Quebec gets two returns: the federal one
@@ -69,6 +88,33 @@ spouse's return is prepared here too, Personal info asks whether the spouse live
 works it out from the spouse's return) and, if not, the spouse's net world income on the person's days. When the
 spouse's return isn't prepared here, it asks the spouse's net world income for the year, and for the person's days too
 if the person moved. Credits that depend on family income use both spouses' net incomes for the year.
+
+## State and residency (a US year)
+
+On each return, choose the state the person lived in on December 31 (or the District of Columbia), and say whether
+they were a U.S. citizen or resident alien all year.
+
+Taxi prepares the federal Form 1040 whatever the state. For a resident of California or New York, it also prepares
+that state's return (Form 540 or Form IT-201), and asks what it needs, such as where in New York you lived. For another
+state, the page says whether it has an income tax return to file with other software. A nonresident or dual-status
+alien files Form 1040-NR, which Taxi doesn't prepare: answer No, and the return says so. Filing separately in a
+community property state (Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington or Wisconsin),
+each spouse reports half of the income earned together, which Taxi doesn't work out: it says so on the return.
+
+## About you and your dependants (a US year)
+
+Personal info then asks what the federal return reads about each person on it, and only that: for example, whether
+someone can claim you as a dependent, whether you are blind, whether you have a social security number valid for
+employment, and for some returns whether you paid over half the cost of keeping up your home. It never asks for the
+number itself.
+
+Each dependant in the year has a card with the questions that decide who is a qualifying child or relative, such as
+their relationship to you, the months they lived with you and whether they have a social security number; child care
+and college expenses for them are entered there too.
+
+Filing separately, a couple either both itemize deductions or both take the standard deduction. When your spouse's
+return is prepared here too, Taxi works out your two returns both ways and keeps whichever costs the two of you less.
+When it isn't, Personal info asks whether your spouse itemizes.
 
 ## Save the step
 

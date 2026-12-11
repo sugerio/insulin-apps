@@ -107,6 +107,8 @@ describe("starting a year", () => {
     const text = covers.textContent ?? "";
     expect(text).toMatch(/Residents of every province and territory, with income from work, pensions, benefits, investments, a business or rent/);
     expect(text).toMatch(/Quebec residents get both returns/);
+    expect(text).toMatch(/California's Form 540/);
+    expect(text).toMatch(/New York's Form IT-201/);
     expect(text).not.toMatch(/Not yet/);
   });
 

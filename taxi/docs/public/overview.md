@@ -125,9 +125,9 @@ The US return covers:
   deduction of someone who can be claimed as a dependent, or itemized deductions (Schedule A) when they are larger:
   medical expenses over 7.5% of AGI, state and local taxes up to the 2025 limit of $40,000 (less at a higher income),
   mortgage interest and points on Form 1098, and gifts to charity. Filing separately, you itemize when your spouse
-  does: with both returns prepared here, both of you itemize when that deducts more together than your two standard
-  deductions, and neither does otherwise; with only yours, Personal info asks whether your spouse itemizes. The choice
-  is made on the deductions, not the tax: when your incomes are far apart, the other choice can cost less. Also the 2025 deductions on Schedule 1-A: for seniors (each 65 or older with a valid social security number), for
+  does: with both returns prepared here, Taxi works out your two returns both ways (both of you itemizing, or both
+  taking the standard deduction) and keeps whichever costs the two of you less in tax, state returns included; with
+  only yours, Personal info asks whether your spouse itemizes. Also the 2025 deductions on Schedule 1-A: for seniors (each 65 or older with a valid social security number), for
   qualified tips (up to $25,000), for the "half" of time-and-a-half overtime pay (up to $12,500, or $25,000 jointly),
   and for interest on a loan for a new car assembled in the U.S. (up to $10,000). Each is smaller at a higher income.
   Filing separately, the tips and overtime deductions can't be taken. The tips amount starts from box 7 of the W-2.
@@ -190,7 +190,7 @@ where in New York you lived.
   subtracted. Someone who was 59½ or older can exclude up to $20,000 of other pension and IRA income.
 - The New York standard deduction ($8,000, $16,050 jointly, $11,200 as head of household, $3,100 for someone another
   person can claim), or Form IT-196 itemized deductions when they are larger, whatever the federal return does (filing
-  separately with both New York returns here, both of you itemize or neither does, whichever deducts more together). Form
+  separately with both New York returns here, both of you itemize or neither does, whichever costs the two of you less). Form
   IT-196 has no limit on property taxes, leaves out income taxes, uses a 10% floor for medical expenses, and is limited
   at a high income. Each dependent gives a $1,000 exemption.
 - The New York State tax from the Tax Table, the tax rate schedule, or the tax computation worksheets over $107,650 of

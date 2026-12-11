@@ -1,5 +1,6 @@
 import { STEPS, filesJointly, isIssueOf, leftInModule, printBlockers, returnsOf, spouseOf, type AdultYear, type Country, type FilingStatus, type Issue, type MaritalStatus, type Person, type PrintYear, type ReturnProgress, type Slip, type StepStatuses } from "#shared";
-import { Evaluation, type EngineInput, type EvaluationResult } from "../../shared/engine/evaluate.ts";
+import { decide } from "../../shared/engine/decide.ts";
+import type { EngineInput, EvaluationResult } from "../../shared/engine/evaluate.ts";
 import type { Module, RuleSet } from "../../shared/engine/rules.ts";
 import { rulesFor } from "../../shared/rules/index.ts";
 import { logError } from "./http.ts";
@@ -132,13 +133,16 @@ function claimerOf(facts: YearFacts, answers: Record<string, string | boolean>):
   return facts.adults.find((adult) => facts.people.find((person) => person.id === adult.personId)?.relationship === "spouse")?.personId;
 }
 
-/** The engine's result for a year, or null when the rules can't read what is stored (logged). */
+/**
+ * The engine's result for a year, or null when the rules can't read what is stored (logged). The input it gives back
+ * holds the app's best decisions (decide.ts) as answers, so the pages work out the same returns.
+ */
 export function evaluateYear(facts: YearFacts, workspace: Workspace): { input: EngineInput; result: EvaluationResult } | null {
   const rules = rulesFor(facts.country, facts.year);
   if (!rules || facts.adults.length === 0) return null;
-  const input = engineInputOf(facts, workspace);
   try {
-    return { input, result: new Evaluation(rules, input).result() };
+    const evaluation = decide(rules, engineInputOf(facts, workspace));
+    return { input: evaluation.input, result: evaluation.result() };
   } catch (error) {
     logError("evaluation_failed", error, { year: facts.year });
     return null;

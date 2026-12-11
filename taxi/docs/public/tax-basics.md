@@ -5,10 +5,11 @@ order: 6
 ---
 
 > [!NOTE]
-> This page is general information, not tax, legal or financial advice. Tax rules change every year, and the CRA's own
-> guides decide what applies. For advice about your situation, talk to a tax professional or contact the CRA.
+> This page is general information, not tax, legal or financial advice. Tax rules change every year, and each tax
+> agency's own guides decide what applies: the CRA's for a Canadian return, the IRS's for a US federal return and the
+> state's for a state return. For advice about your situation, talk to a tax professional or contact the tax agency.
 
-This page explains the Canadian tax terms Taxi uses, in plain words.
+This page explains the Canadian tax terms Taxi uses, in plain words, then the basics of the US federal return.
 
 ## The T1 return
 

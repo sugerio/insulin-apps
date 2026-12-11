@@ -76,7 +76,7 @@ export const glossary: DocTopic = {
   title: "Glossary",
   summary: "The tax terms the app uses, A to Z.",
   group: "tax",
-  generalInformation: true,
+  generalInformation: "both",
   compactContents: true,
   sections: sections(),
 };

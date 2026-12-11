@@ -1,6 +1,7 @@
 import { NO_INCOME_TAX_STATES, PROVINCE_NAMES, SUPPORTED_STATES, US_STATE_NAMES, filesJointly, formsToAdd, isAdult, printBlockers, returnsOf, type Province, type Slip, type TaxYear, type UsState } from "#shared";
 import { Dec } from "../../shared/engine/decimal.ts";
-import { Evaluation } from "../../shared/engine/evaluate.ts";
+import { decide } from "../../shared/engine/decide.ts";
+import type { Evaluation } from "../../shared/engine/evaluate.ts";
 import { fillForms, personalFacts } from "../../shared/engine/forms.ts";
 import { documentName, type FormLanguage, type FormSpec, type RuleSet } from "../../shared/engine/rules.ts";
 import { rulesFor } from "../../shared/rules/index.ts";
@@ -112,7 +113,7 @@ export async function printReturn(
   if (!rules) throw notFound(`No tax rules for ${year}`);
   if (rules.forms.size === 0) throw notFound("Printing this return on the official forms isn't available yet");
   const workspace = await loadWorkspace(db, owner, row.id);
-  const evaluation = new Evaluation(rules, engineInputOf(view, workspace));
+  const evaluation = decide(rules, engineInputOf(view, workspace));
   const evaluated = evaluation.result();
   const people = evaluated.people;
   const result = people.find((person) => person.personId === personId)!;

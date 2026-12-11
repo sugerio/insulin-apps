@@ -103,6 +103,11 @@ computes is stored: each time a year is read, it computes again from what was en
   deduction).
 - **Missing:** a question it needs has no answer and no usual answer.
 
+Some choices are the app's, not questions: on a US return filed separately with both spouses' returns here, whether
+both of you itemize or both take the standard deduction (federally, and on New York's returns). The engine works the
+year out each way and keeps the one where the two of you pay less in all (refunds less amounts owed, state returns
+included). Until both returns can be worked out, it takes whichever deducts more together.
+
 Any number can be explained: its formula, the values that went into it, and so on down to the answers and the slip
 boxes. Money is computed exactly, without rounding errors, and rounded to the cent where the CRA rounds.
 
@@ -130,8 +135,8 @@ The 2025 US hints are something to know, on the return of the person preparing w
 
 - **Filing jointly or separately would cost less.** For a married couple, the engine works out the year again with the
   other filing status, from what is stored, and the hint shows only when the two of you would pay $1 or more less.
-  Filed separately, both of you itemize or neither does, whichever deducts more together, and every dependant is on
-  your return. You change
+  Filed separately, both of you itemize or neither does, whichever costs the two of you less, and every dependant is
+  on your return. You change
   the filing status on Personal info: it changes who is on each return, so the hint can't be applied for you.
 - **A penalty for paying too little during the year** (Form 2210), when the amount owed is $1,000 or more and more
   than a tenth of the tax on the return. The app doesn't work out the penalty.

@@ -110,6 +110,11 @@ export interface Question {
   default?: string | boolean;
   /** The default is the app's choice, not a guess: the result is complete without an answer (a hint may change it). */
   decision?: boolean;
+  /**
+   * For a decision: the app works the year out with each of its other options too, and keeps the one the year's
+   * returns come out best with together (`decide`, in decide.ts). It is never answered: it is the app's choice.
+   */
+  best?: boolean;
   /** Asked about each dependant in the year (dependant.answer.<id>), not about an adult. */
   dependant?: boolean;
   options?: string[];
@@ -476,6 +481,7 @@ export const compiledRulesSchema = z.strictObject({
       suggest: z.string().optional(),
       default: z.union([z.string(), z.boolean()]).optional(),
       decision: z.boolean().optional(),
+      best: z.boolean().optional(),
       dependant: z.boolean().optional(),
       options: z.array(z.string()).optional(),
       parent: z.string().optional(),
@@ -934,6 +940,9 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
       if (!ok) fail(entry, `The default doesn't fit a ${question.type} question`);
     }
     if (question.decision && question.default === undefined) fail(entry, "A decision needs a default");
+    if (question.best && (!question.decision || question.module !== undefined || question.dependant || (question.type !== "boolean" && question.type !== "choice"))) {
+      fail(entry, "A best decision is a yes/no or a choice the app makes: a decision, asked on no step and not about a dependant");
+    }
     if (question.max !== undefined) {
       if (question.type !== "count") fail(entry, "Only a count has a max");
       if (question.default !== undefined && Number(question.default) > question.max) fail(entry, `The default is more than the max, ${question.max}`);

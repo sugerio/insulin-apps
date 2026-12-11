@@ -44,6 +44,7 @@ export async function saveAnswers(db: Db, caller: Caller, year: number, input: S
     if (!question) issues.push({ path, message: "Not a question of this year" });
     else if (Boolean(question.dependant) !== dependant) issues.push({ path, message: dependant ? "Not a question about a dependant" : "A question about a dependant" });
     else if (value === null) continue;
+    else if (question.best) issues.push({ path, message: "The app makes this choice: it works out the year each way and keeps the better one" });
     else if (question.type === "money" && !(typeof value === "string" && /^\d{1,9}(\.\d{1,2})?$/.test(value))) {
       issues.push({ path, message: "Enter an amount like 1234.56" });
     } else if (question.type === "percent" && !(typeof value === "string" && /^\d{1,3}(\.\d{1,2})?$/.test(value) && Number(value) <= 100)) {

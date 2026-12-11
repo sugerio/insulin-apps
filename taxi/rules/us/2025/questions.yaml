@@ -27,8 +27,23 @@ questions:
     ask: Your spouse itemizes deductions on their separate return
     help: >-
       When a married couple files separately and one of them itemizes on Schedule A, the other must itemize too (Form
-      1040, line 12b). Asked only when your spouse's return isn't prepared here; when it is, both of you itemize if that
-      deducts more together.
+      1040, line 12b). Asked only when your spouse's return isn't prepared here; when it is, the app has both of you
+      itemize or both take the standard deduction, whichever costs the two of you less tax.
+  itemizeTogether:
+    type: choice
+    ask: Filing separately, both of you itemize or both take the standard deduction
+    help: >-
+      The app's choice when both spouses' separate returns are prepared here: it works out your two returns both ways
+      and keeps the one where the two of you pay less (refunds less amounts owed, state returns included). Until both
+      returns can be worked out, whichever deducts more together.
+    options: [deductsMore, itemize, standard]
+    optionLabels:
+      deductsMore: Whichever deducts more together
+      itemize: Both itemize
+      standard: Both take the standard deduction
+    default: deductsMore
+    decision: true
+    best: true
 
   spouseDiedIn2025:
     type: boolean

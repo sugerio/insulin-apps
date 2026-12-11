@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { combinedOutcome, decide } from "../../src/app/shared/engine/decide.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 
@@ -508,6 +509,23 @@ describe("the 2025 New York return", () => {
     const evaluation = new Evaluation(rules, apart);
     expect(evaluation.line("p1", "IT201.34").value?.toString()).toBe("25000");
     expect(evaluation.result().people[1]!.questions).not.toContain("nyLocality");
+  });
+
+  it("has the app keep whichever New York deduction costs a couple filing separately less", () => {
+    const items = { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0" };
+    const couple = (wages: string, spouseWages: string, propertyTax: string) =>
+      newYorker({ wages, married: true, spouseWages, answers: items, spouseAnswers: { ...items, itemRealEstateTax: propertyTax } });
+    const nyDeductions = (evaluation: Evaluation) => ["p1", "p2"].map((person) => evaluation.line(person, "IT201.34").value?.toString());
+    // Sam's $16,500 of property tax is more than two $8,000 New York standard deductions with Alex's $0, but $8,500 off
+    // Sam's income saves less than $8,000 more of Alex's costs, taxed at a higher rate: both take the standard
+    // deduction, $12 less in all.
+    const input = couple("100000", "60000", "16500");
+    expect(nyDeductions(new Evaluation(rules, input))).toEqual(["0", "16500"]);
+    const decided = decide(rules, input);
+    expect(nyDeductions(decided)).toEqual(["8000", "8000"]);
+    expect(combinedOutcome(rules, decided)!.sub(combinedOutcome(rules, new Evaluation(rules, input))!).toString()).toBe("12");
+    // With Alex's $150,000 and Sam's $40,000, Sam's $17,000 is worth more: both itemize.
+    expect(nyDeductions(decide(rules, couple("150000", "40000", "17000")))).toEqual(["0", "17000"]);
   });
 
   it("takes back only part of the income taxes on IT-196 when the line 40 limitation applies (Worksheet 2)", () => {

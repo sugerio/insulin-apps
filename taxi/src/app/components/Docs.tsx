@@ -113,7 +113,7 @@ export function Docs({ base, topic }: { base: string; topic: DocTopic }) {
             <h1 id="docs-title" ref={title} tabIndex={-1} className="text-2xl font-semibold tracking-tight sm:text-[1.625rem]">{topic.title}</h1>
             <p className="mt-1.5 text-[0.9375rem] text-muted-foreground">{topic.summary}</p>
           </header>
-          {topic.generalInformation ? <div className="mb-4"><GeneralInformation /></div> : null}
+          {topic.generalInformation ? <div className="mb-4"><GeneralInformation about={topic.generalInformation} /></div> : null}
           <nav className="mb-1 rounded-lg border bg-muted/50 px-4 py-3" aria-label="On this page">
             <p className="mb-1.5 text-xs font-medium tracking-wide text-muted-foreground uppercase" aria-hidden="true">On this page</p>
             {topic.compactContents ? (
@@ -160,12 +160,15 @@ export function Docs({ base, topic }: { base: string; topic: DocTopic }) {
   );
 }
 
-/** On tax topics: what the page is, and who gives advice. */
-function GeneralInformation() {
+/** On tax topics: what the page is, whose guides decide what applies, and who gives advice. */
+function GeneralInformation({ about }: { about: NonNullable<DocTopic["generalInformation"]> }) {
   return (
     <Banner kind="info" title="General information, not advice">
-      This page explains common Canadian tax terms in general. It isn't tax, legal or financial advice. Tax rules change every year,
-      and the CRA's own guides decide what applies. For advice about your situation, talk to a tax professional or contact the CRA.
+      {about === "ca"
+        ? "This page explains common Canadian tax terms in general. It isn't tax, legal or financial advice. Tax rules change every year, and the CRA's own guides decide what applies. For advice about your situation, talk to a tax professional or contact the CRA."
+        : about === "us"
+          ? "This page explains the US federal return, and California's and New York's, in general. It isn't tax, legal or financial advice. Tax rules change every year, and the IRS's own instructions decide what applies, and for a state return the state's. For advice about your situation, talk to a tax professional or contact the IRS or your state's tax agency."
+          : "This page explains common Canadian and US tax terms in general. It isn't tax, legal or financial advice. Tax rules change every year, and each tax agency's own guides decide what applies: the CRA's for a Canadian return, the IRS's for a US federal return and the state's for a state return. For advice about your situation, talk to a tax professional or contact the tax agency."}
     </Banner>
   );
 }

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Dec } from "../../src/app/shared/engine/decimal.ts";
+import { combinedOutcome, decide } from "../../src/app/shared/engine/decide.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 
@@ -783,8 +784,9 @@ describe("part 6: investments, retirement income, adjustments, itemized deductio
     expect(notes(mortgage)).toMatch(/Pub. 936/);
   });
 
-  it("has a couple filing separately both itemize or neither, whichever deducts more together, when both returns are here", () => {
+  describe("a couple filing separately with both returns here", () => {
     const items = { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0" };
+    /** Alex's $100,000 of wages and Sam's $60,000, with Sam's medical expenses. */
     const couple = (samMedical: string): EngineInput => {
       const input = oneW2({ wages: "100000", joint: true, answers: { ...items, spouseItemizes: false }, spouseAnswers: { ...items, itemMedical: samMedical, spouseItemizes: false } });
       return {
@@ -793,17 +795,37 @@ describe("part 6: investments, retirement income, adjustments, itemized deductio
         slips: [...input.slips, { id: "s", person: "p2", type: "W2", issuer: "Shop", boxes: { 1: "60000", 2: "0", 5: "60000", 6: "870" } }],
       };
     };
-    const deductions = (input: EngineInput) => {
-      const evaluation = new Evaluation(rules, input);
-      return ["p1", "p2"].map((person) => evaluation.line(person, "F1040.12e").value?.toString());
-    };
-    // Sam's $40,000 of medical expenses over 7.5% of $60,000 is $35,500, more than the two standard deductions
-    // ($31,500): both itemize, Alex with nothing to itemize.
-    expect(deductions(couple("40000"))).toEqual(["0", "35500"]);
-    // $25,000 of them is $20,500: more than Sam's standard deduction, but less than both: neither itemizes.
-    expect(deductions(couple("25000"))).toEqual(["15750", "15750"]);
-    // Whether the spouse itemizes isn't asked: it is worked out.
-    expect(new Evaluation(rules, couple("40000")).result().people[0]!.questions).not.toContain("spouseItemizes");
+    const deductions = (evaluation: Evaluation) => ["p1", "p2"].map((person) => evaluation.line(person, "F1040.12e").value?.toString());
+
+    it("both itemize or neither, whichever deducts more together, until the app works it out both ways", () => {
+      // Sam's $40,000 of medical expenses over 7.5% of $60,000 is $35,500, more than the two standard deductions
+      // ($31,500): both itemize, Alex with nothing to itemize.
+      expect(deductions(new Evaluation(rules, couple("40000")))).toEqual(["0", "35500"]);
+      // $25,000 of them is $20,500: more than Sam's standard deduction, but less than both: neither itemizes.
+      expect(deductions(new Evaluation(rules, couple("25000")))).toEqual(["15750", "15750"]);
+      // Whether the spouse itemizes isn't asked: it is worked out.
+      expect(new Evaluation(rules, couple("40000")).result().people[0]!.questions).not.toContain("spouseItemizes");
+    });
+
+    it("keep whichever costs the two of them less: both itemizing or both taking the standard deduction", () => {
+      // Both itemizing deducts more, but then all of Alex's $100,000 is taxed, at Alex's higher rate: both taking the
+      // standard deduction costs the two of them $1,089 less.
+      const decided = decide(rules, couple("40000"));
+      expect(deductions(decided)).toEqual(["15750", "15750"]);
+      expect(combinedOutcome(rules, decided)!.sub(combinedOutcome(rules, new Evaluation(rules, couple("40000")))!).toString()).toBe("1089");
+      expect(decided.input.answers.p1!.itemizeTogether).toBe("standard");
+      // With $80,000 of them, Sam's deduction is worth more than what Alex gives up: both itemize.
+      expect(deductions(decide(rules, couple("80000")))).toEqual(["0", "75500"]);
+      // The choice is the app's: the result is complete without an answer, and an answer given to it is set aside.
+      const result = decided.result();
+      expect(result.people.flatMap((person) => [...person.missing, ...person.estimates].map((each) => each.question))).not.toContain("itemizeTogether");
+      const answered = couple("40000");
+      for (const person of ["p1", "p2"]) answered.answers[person]!.itemizeTogether = "itemize";
+      expect(deductions(decide(rules, answered))).toEqual(["15750", "15750"]);
+      // A joint return has nothing to decide.
+      const joint = oneW2({ wages: "100000", joint: true, answers: { ...items, itemMedical: "40000" }, spouseAnswers: items });
+      expect(decide(rules, joint).input.answers.p1!.itemizeTogether).toBeUndefined();
+    });
   });
 
   it("asks about a child's dividends for the kiddie tax, not only interest", () => {

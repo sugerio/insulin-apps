@@ -8,7 +8,7 @@ export const usTaxBasics: DocTopic = {
   title: "US tax basics",
   summary: "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, California's Form 540 and New York's Form IT-201, in plain words.",
   group: "tax",
-  generalInformation: true,
+  generalInformation: "us",
   sections: [
     {
       id: "form-1040",
@@ -109,7 +109,11 @@ export const usTaxBasics: DocTopic = {
             You itemize instead (Schedule A) when your mortgage interest, state and local taxes (up to $40,000 for 2025), gifts to charity and
             medical expenses over 7.5% of your income add up to more. If one spouse filing separately itemizes, the other must too.
           </p>
-          <InApp>enter the expenses under "Expenses you can itemize" on Deductions: the app takes the larger of the two.</InApp>
+          <InApp>
+            enter the expenses under "Expenses you can itemize" on Deductions: the app takes the larger of the two. Filing separately with both
+            returns here, it works out both ways (both of you itemizing, or both taking the standard deduction) and keeps whichever costs the two
+            of you less in tax.
+          </InApp>
         </>
       ),
     },

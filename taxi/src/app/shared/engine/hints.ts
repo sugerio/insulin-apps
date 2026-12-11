@@ -1,11 +1,13 @@
 import { Dec } from "./decimal.ts";
-import { Evaluation, type EngineInput } from "./evaluate.ts";
+import { combinedOutcome, decide } from "./decide.ts";
+import type { Evaluation, EngineInput } from "./evaluate.ts";
 import type { Hint, HintKind, RuleSet } from "./rules.ts";
 
 // Finds the hints that apply to the returns of a year (hints.yaml). A hint with a change is a what-if: the engine works
 // out every return again with the changed answers, and the difference in the combined outcome (the refund less the
 // balance owing, added up over both returns) is what the change is worth. A saving shows only when that is positive,
-// so a saving is never a guess.
+// so a saving is never a guess. The year and each what-if are worked out with the app's best decisions made for them
+// (decide.ts), so filed separately, a couple itemizes or not as costs them less.
 
 /** Less than this is not worth a hint. */
 const SMALLEST_SAVING = Dec.of(1);
@@ -43,8 +45,8 @@ const refileInput: Refile = (input, filingStatus) => ({
 
 export function findHints(rules: RuleSet, input: EngineInput, refile: Refile = refileInput): FoundHint[] {
   if (rules.hints.size === 0) return [];
-  const base = new Evaluation(rules, input);
-  const before = outcomeOf(rules, base);
+  const base = decide(rules, input);
+  const before = combinedOutcome(rules, base);
   const found: FoundHint[] = [];
   for (const person of input.people) {
     for (const hint of rules.hints.values()) {
@@ -56,7 +58,7 @@ export function findHints(rules: RuleSet, input: EngineInput, refile: Refile = r
       let effect: Dec | null = null;
       if ((changed.length > 0 || hint.filingStatus !== undefined) && before !== null) {
         const changedInput = withAnswers(hint.filingStatus === undefined ? input : refile(input, hint.filingStatus), changed);
-        const after = outcomeOf(rules, new Evaluation(rules, changedInput));
+        const after = combinedOutcome(rules, decide(rules, changedInput));
         effect = after === null ? null : after.sub(before);
       }
       if ((hint.kind === "saving" || hint.onlyIfSaving) && (effect === null || effect.lt(SMALLEST_SAVING))) continue;
@@ -89,18 +91,6 @@ function bestOfEachAllocation(rules: RuleSet, found: FoundHint[]): FoundHint[] {
     if (!other || Dec.from(hint.effect ?? "0").gt(Dec.from(other.effect ?? "0"))) best.set(hint.id, hint);
   }
   return found.filter((hint) => !best.has(hint.id) || best.get(hint.id) === hint);
-}
-
-/** The combined outcome: the outcome line added up over every return; null when a return's can't be worked out. */
-function outcomeOf(rules: RuleSet, evaluation: Evaluation): Dec | null {
-  if (rules.outcome === undefined) return null;
-  let total = Dec.ZERO;
-  for (const person of evaluation.input.people) {
-    const { value } = evaluation.line(person.id, rules.outcome);
-    if (value === null) return null;
-    total = total.add(value);
-  }
-  return total;
 }
 
 /** The answers a hint sets, worked out from the person's side: money to the cent and never below zero. */

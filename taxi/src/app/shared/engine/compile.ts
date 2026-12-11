@@ -54,6 +54,8 @@ const sourceQuestion = z.strictObject({
   suggest: z.string().min(1).optional(),
   default: z.union([sourceNumber, z.boolean()]).optional(),
   decision: z.boolean().optional(),
+  /** A decision the app makes by working the year out with each option: see Question.best in rules.ts. */
+  best: z.boolean().optional(),
   /** Asked about each dependant (read as dependant.answer.<id>), not about an adult. */
   dependant: z.boolean().optional(),
   parent: z.string().min(1).optional(),

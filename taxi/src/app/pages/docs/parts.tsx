@@ -22,8 +22,11 @@ export interface DocTopic {
   summary: string;
   /** Where the topic list shows it: using the app, or personal tax in general. */
   group: "app" | "tax";
-  /** Tax matters: the topic opens with the note that it is general information, not advice. */
-  generalInformation?: true;
+  /**
+   * Tax matters: the topic opens with the note that it is general information, not advice, naming whose guides decide
+   * what applies: Canada's (the CRA), the United States' (the IRS and the state), or both.
+   */
+  generalInformation?: "ca" | "us" | "both";
   /** The glossary's sections are letters: "On this page" lists them on one line. */
   compactContents?: true;
   sections: readonly DocSection[];

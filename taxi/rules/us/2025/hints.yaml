@@ -22,8 +22,8 @@ hints:
     title: Filing separately would cost you less
     text: >-
       Filed separately, each of you with your own return, the two of you would pay less, as worked out from what you
-      entered, with both of you itemizing or both taking the standard deduction, whichever deducts more together, and
-      every dependant on your return. Each of you is then liable only for your own return. To file separately, choose it
+      entered, with both of you itemizing or both taking the standard deduction, whichever costs the two of you less,
+      and every dependant on your return. Each of you is then liable only for your own return. To file separately, choose it
       on Personal info.
     when: 'person.role == "self" and line.US.joint == 1'
     filingStatus: separate

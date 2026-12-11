@@ -415,6 +415,31 @@ describe("a joint return", () => {
     }
   });
 
+  it("files separately with both itemizing or neither, whichever costs the couple less, and doesn't take an answer to that choice", async () => {
+    const { alex, sam, year } = await couple();
+    let current = await json<TaxYear>(personal(year.revision, "separate", [{ personId: alex.id }, { personId: sam.id }]));
+    const items = { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0" };
+    const done = { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, hasHsa: false, hasIraContribution: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", hasValidSSN: true };
+    for (const [personId, wages, medical] of [[alex.id, "100000", "0"], [sam.id, "60000", "40000"]] as const) {
+      current = await json<TaxYear>(
+        server.call("POST", "/api/years/2025/slips", { body: { revision: current.revision, personId, type: "W2", issuer: "Globex", boxes: { 1: wages, 2: "0", 4: "0", 5: wages, 6: (Number(wages) * 0.0145).toFixed(2) } } }),
+        201,
+      );
+      current = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: current.revision, personId, answers: { ...done, ...items, itemMedical: medical } } }));
+    }
+    // Sam's medical expenses deduct more itemized, but both taking the standard deduction costs the two of them less.
+    const estimate = await json<Estimate>(server.call("GET", "/api/years/2025/estimate"));
+    const deduction = (index: number) => estimate.result.people[index]!.lines.find((each) => each.id === "F1040.12e")?.value;
+    expect([deduction(0), deduction(1)]).toEqual(["15750", "15750"]);
+    expect(estimate.input.answers[alex.id]!.itemizeTogether).toBe("standard");
+    // The choice is the app's.
+    const refused = await server.call("PUT", "/api/years/2025/answers", { body: { revision: current.revision, personId: alex.id, answers: { itemizeTogether: "itemize" } } });
+    expect(refused.status).toBe(400);
+    expect(((await refused.json()) as { error: { issues: { path: string; message: string }[] } }).error.issues).toEqual([
+      { path: "answers.itemizeTogether", message: "The app makes this choice: it works out the year each way and keeps the better one" },
+    ]);
+  });
+
   it("works out both spouses' income on one return, and finishes when both are done", async () => {
     const { alex, sam, year } = await couple();
     let current = await json<TaxYear>(personal(year.revision, "joint", [{ personId: alex.id }, { personId: sam.id }]));

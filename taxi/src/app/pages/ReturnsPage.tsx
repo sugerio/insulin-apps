@@ -107,6 +107,10 @@ function Years({ data, reload }: { data: YearList; reload: () => void }) {
               United States: the federal Form 1040 for wages and interest, in every filing status, with dependants, the child tax credit, the
               earned income credit and the credit for child care, printed on the IRS's own forms.
             </p>
+            <p>
+              California residents also get California's Form 540, and New York residents New York's Form IT-201, with New York City's tax,
+              each on the state's own forms.
+            </p>
           </CardContent>
         </Card>
       </aside>

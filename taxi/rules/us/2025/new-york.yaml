@@ -718,6 +718,21 @@ params:
     value: 4%
 
 questions:
+  nyItemizeTogether:
+    type: choice
+    ask: Filing separately, both of you itemize on your New York returns or both take the New York standard deduction
+    help: >-
+      The app's choice when both spouses' separate New York returns are prepared here: it works out your returns both
+      ways and keeps the one where the two of you pay less. Until both returns can be worked out, whichever deducts more
+      together.
+    options: [deductsMore, itemize, standard]
+    optionLabels:
+      deductsMore: Whichever deducts more together
+      itemize: Both itemize
+      standard: Both take the standard deduction
+    default: deductsMore
+    decision: true
+    best: true
   livedInNewYorkAllYear:
     type: boolean
     module: about
@@ -1013,15 +1028,16 @@ lines:
     formula: >-
       if(line.US.separate == 0, if(line.IT196.49 > line.NYS.standard, 1, 0),
       if(family.partnerInYear, if(spouse.person.province == "NY",
-      if(line.IT196.49 + spouse.line.IT196.49 > line.NYS.standard + spouse.line.NYS.standard, 1, 0),
+      if(answer.nyItemizeTogether == "itemize", 1, if(answer.nyItemizeTogether == "standard", 0,
+      if(line.IT196.49 + spouse.line.IT196.49 > line.NYS.standard + spouse.line.NYS.standard, 1, 0))),
       if(line.IT196.49 > line.NYS.standard, 1, 0)),
       line.US.itemizes))
     source: >-
       Instructions, line 34: the larger of the standard deduction and Form IT-196, whatever the federal return does;
       filing separately, both spouses take the standard deduction unless both itemize on their New York returns: with
-      both returns here, both itemize when their IT-196 deductions together are larger than their two standard
-      deductions, and neither does otherwise; a spouse with no New York return doesn't count; with only yours here, this
-      app takes the federal return's choice
+      both returns here, both itemize or neither does, whichever costs the two of you less (nyItemizeTogether, the
+      app's choice; until that can be worked out, whichever deducts more together); a spouse with no New York return
+      doesn't count; with only yours here, this app takes the federal return's choice
   IT201.34:
     label: Standard or itemized deduction
     formula: "if(line.NYS.itemizes == 1, line.IT196.49, line.NYS.standard)"

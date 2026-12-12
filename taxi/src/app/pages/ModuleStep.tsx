@@ -1,10 +1,10 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { ChevronRight, FileUp, PencilLine, Plus } from "lucide-react";
-import { canPrepare, isAsked, leftInModule, routes, type Country, type Estimate, type Slip, type SlipList, type Step, type TaxYear } from "#shared";
+import { OUTSIDE_US, canPrepare, isAsked, leftInModule, routes, yearName, type Country, type Estimate, type Slip, type SlipList, type Step, type TaxYear } from "#shared";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.tsx";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.tsx";
 import { Label } from "@/components/ui/label.tsx";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select.tsx";
 import { cn } from "@/lib/utils.ts";
@@ -19,7 +19,10 @@ import { stepPath, useReturn, useYear } from "../components/YearFrame.tsx";
 import { formatMoney } from "../lib/format.ts";
 import { saveAnswersFor } from "../lib/saveAnswers.ts";
 import { uploadFile, uploadType } from "../lib/upload.ts";
+import { useResource } from "../lib/useResource.ts";
 import { useEstimate, useSlips } from "../lib/useYearData.ts";
+import { fromCanadianReturn, fromUsReturn } from "../shared/crossBorder.ts";
+import { Dec } from "../shared/engine/decimal.ts";
 import { Evaluation } from "../shared/engine/evaluate.ts";
 import { documentName, type Question } from "../shared/engine/rules.ts";
 import { rulesFor } from "../shared/rules/index.ts";
@@ -215,9 +218,14 @@ export function ModuleStep({ module }: { module: ReturnModule }) {
       if (!next.delete(id)) next.add(id);
       return next;
     });
+  const { adult } = useReturn();
+  // Income in a year the profile also has for the other country: its amounts for this return's foreign income. A US
+  // return asks about Canadian income only of someone living outside the United States.
+  const otherReturn = module === "income" && year.otherKey !== null && (year.country === "ca" || adult.province === OUTSIDE_US);
   return (
     <StepLayout step={module} title={MODULE_PAGES[module].title}>
       <p className="-mt-3 text-sm text-muted-foreground">{MODULE_PAGES[module].about}</p>
+      {otherReturn ? <FromOtherReturn otherKey={year.otherKey!} requests={requests} /> : null}
       <ResourceView resource={estimate}>
         {(answers) => (
           <ResourceView resource={slips}>
@@ -1053,6 +1061,82 @@ function UploadSlip({ label, busy, onFile }: { label: string; busy: boolean; onF
 }
 
 /** The module's amounts the slips already claim (rule lines with this `module`), when not zero. */
+/**
+ * The other country's return of the same year, for this return's foreign income: its amounts (shared/crossBorder.ts),
+ * converted at the receiving country's rate, each with where it comes from. Saved only when the person says so, as
+ * answers they can change after.
+ */
+function FromOtherReturn({ otherKey, requests }: { otherKey: string; requests: Requests }) {
+  const me = useMe();
+  const { year } = useYear();
+  const { person, adult } = useReturn();
+  const estimate = useEstimate();
+  const other = useResource(`other-estimate-${otherKey}-${year.revision}`, (signal) => apiRequest(routes.getEstimate, { params: { year: otherKey }, signal }));
+  if (other.status !== "ready" || estimate.status !== "ready") return null;
+  const filled = year.country === "us" ? fromCanadianReturn(other.data.input, person.id) : fromUsReturn(other.data.input, person.id);
+  if (!filled) return null;
+  const otherYear = { year: year.year, country: other.data.input.country === "ca" ? ("ca" as const) : ("us" as const) };
+  const given = estimate.data.input.answers[person.id] ?? {};
+  const same = (a: string | boolean | undefined, b: string | boolean) =>
+    typeof a === "string" && typeof b === "string" ? Dec.from(a).eq(Dec.from(b)) : a === b;
+  const applied = Object.entries(filled.answers).every(([question, value]) => same(given[question], value));
+  const [from, to] = year.country === "us" ? ["C", "US"] : ["US", "C"];
+  const money = (prefix: string, value: string) => `${prefix}${formatMoney(value)}`;
+  const working = requests.state.status === "working";
+  return (
+    <Card role="region" aria-label={`From your ${yearName(otherYear)} return`}>
+      <CardHeader>
+        <CardTitle>
+          <h2 className="text-base font-semibold">From your {yearName(otherYear)} return</h2>
+        </CardTitle>
+        <CardDescription>
+          {year.country === "us"
+            ? `Your income from Canada below, filled from your Canadian return, in US dollars at ${filled.rate.value} Canadian dollars to the US dollar (the IRS's 2025 average).`
+            : `Your income from outside Canada below, filled from your US return, in Canadian dollars at ${filled.rate.value} to the US dollar (the Bank of Canada's 2025 average).`}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        <ul className="flex flex-col divide-y rounded-lg border px-3">
+          {filled.amounts.map((amount) => (
+            <li key={amount.question} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2 text-sm">
+              <span className="min-w-0 flex-1">
+                {amount.label}
+                <span className="block text-xs text-muted-foreground">{amount.from}</span>
+              </span>
+              <span className="text-right tabular-nums">
+                {money(to, amount.value)}
+                <span className="block text-xs text-muted-foreground">{money(from, amount.original)}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        {!filled.complete ? <p className="text-xs text-muted-foreground">That return isn't finished: these are its amounts so far.</p> : null}
+        {year.country === "ca" && adult.province === "QC" ? (
+          <p className="text-xs text-muted-foreground">Quebec's return doesn't take foreign income in this app yet: it will say so.</p>
+        ) : null}
+        {filled.notes.map((note) => (
+          <p key={note} className="text-xs text-muted-foreground">
+            {note}
+          </p>
+        ))}
+        {applied ? (
+          <p className="text-sm">These amounts are on this return.</p>
+        ) : canPrepare(me) ? (
+          <div>
+            <Button
+              size="sm"
+              disabled={working}
+              onClick={() => void requests.run(async (answered) => void answered(await saveAnswersFor(year, { [person.id]: filled.answers })))}
+            >
+              Use these amounts
+            </Button>
+          </div>
+        ) : null}
+      </CardContent>
+    </Card>
+  );
+}
+
 function FromYourSlips({ module, estimate }: { module: ReturnModule; estimate: Estimate }) {
   const { person } = useReturn();
   const { year } = useYear();

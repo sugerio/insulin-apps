@@ -224,6 +224,8 @@ export const taxYearSchema = z.strictObject({
   year: z.number().int(),
   /** Whose return it is: Canada's or the United States'. A year is of one country; a profile can hold the same year for each. */
   country: countrySchema,
+  /** The key of the profile's year of the same number for the other country, when it has one; null otherwise. */
+  otherKey: z.string().nullable(),
   /** Bumped on every change to the year's personal info; a save names the revision it started from. */
   revision: z.number().int().min(1),
   maritalStatus: maritalStatusSchema.nullable(),

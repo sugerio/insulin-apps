@@ -222,13 +222,14 @@ function yearRowOf(db: Db, owner: string, year: number, country: Country): Promi
 }
 
 async function viewOf(db: Db, owner: string, row: YearRow): Promise<TaxYear> {
-  const [people, memberRows, returns] = await Promise.all([
+  const [people, memberRows, returns, other] = await Promise.all([
     listPeople(db, owner),
     db.prepare("SELECT person_id FROM tax_year_people WHERE org_id = ? AND tax_year_id = ?").bind(owner, row.id).all<{ person_id: string }>(),
     db
       .prepare("SELECT person_id, province, state, resident_all_year FROM returns WHERE org_id = ? AND tax_year_id = ?")
       .bind(owner, row.id)
       .all<ReturnRow>(),
+    db.prepare("SELECT year, country FROM tax_years WHERE org_id = ? AND year = ? AND id <> ?").bind(owner, row.year, row.id).first<{ year: number; country: Country }>(),
   ]);
   const memberIds = new Set(memberRows.results.map((entry) => entry.person_id));
   const byPerson = new Map(returns.results.map((entry) => [entry.person_id, entry]));
@@ -250,6 +251,7 @@ async function viewOf(db: Db, owner: string, row: YearRow): Promise<TaxYear> {
     key: yearKeyOf(row),
     year: row.year,
     country: row.country,
+    otherKey: other ? yearKeyOf(other) : null,
     revision: row.revision,
     maritalStatus: row.marital_status,
     filingStatus: row.filing_status,

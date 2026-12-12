@@ -40,6 +40,9 @@ describe("both countries' returns for one year", () => {
     const us = await start("us", [jordan.id]);
     const ca = await start("ca", [jordan.id]);
     expect([us.key, ca.key]).toEqual(["2025-us", "2025-ca"]);
+    // Each names the other, for the pages that fill one return's foreign income from the other.
+    expect([us.otherKey, ca.otherKey]).toEqual([null, "2025-us"]);
+    expect((await json<TaxYear>(server.call("GET", "/api/years/2025-us"))).otherKey).toBe("2025-ca");
     expect(ca.revision).toBe(1);
     // Starting either again gives it back unchanged.
     expect((await start("ca", [jordan.id], 200)).key).toBe("2025-ca");

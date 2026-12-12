@@ -256,7 +256,10 @@ questions:
     type: boolean
     module: income
     ask: Income from outside Canada
-    help: Interest, dividends or employment income earned abroad, in Canadian dollars. Foreign tax paid on it gives a foreign tax credit (Form T2209).
+    help: >-
+      Interest, dividends or employment income earned abroad, such as wages for work in the United States, in Canadian
+      dollars (for US dollars received through the year, multiply by 1.3978, the Bank of Canada's 2025 average). Foreign
+      tax paid on it gives a foreign tax credit (Form T2209). With your US return here too, Income offers its amounts.
     default: false
   foreignInvestmentIncome:
     type: money

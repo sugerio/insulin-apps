@@ -84,6 +84,36 @@ describe("a United States year", () => {
     expect(await screen.findByRole("heading", { name: "2025 Canadian tax year" })).toBeTruthy();
   });
 
+  it("fills a US return's income from Canada from the Canadian return, and the Canadian return's foreign income from the US one", async () => {
+    let alex!: Person;
+    const { router, server } = await renderApp("/returns", {
+      seed: async (s) => {
+        alex = await seedAlex(s);
+        const call = async (method: string, path: string, body: object) => (await (await s.call(method, path, { body })).json()) as TaxYear;
+        let us = await call("POST", "/api/years", { year: 2025, country: "us", people: [alex.id] });
+        us = await call("PUT", "/api/years/2025-us/personal-info", { revision: us.revision, maritalStatus: "single", adults: [{ personId: alex.id, province: "ABROAD", residentAllYear: true }] });
+        await call("POST", "/api/years/2025-us/slips", { revision: us.revision, personId: alex.id, type: "W2", issuer: "Example Tools Inc.", boxes: { 1: "10000", 2: "1000", 4: "620", 5: "10000", 6: "145" } });
+        let ca = await call("POST", "/api/years", { year: 2025, country: "ca", people: [alex.id] });
+        ca = await call("PUT", "/api/years/2025-ca/personal-info", { revision: ca.revision, maritalStatus: "single", adults: [{ personId: alex.id, province: "ON", residentAllYear: true }] });
+        await call("POST", "/api/years/2025-ca/slips", { revision: ca.revision, personId: alex.id, type: "T4", issuer: "Example Maple Ltd.", boxes: { 14: "72000", 22: "12000" } });
+      },
+    });
+    await screen.findByRole("heading", { name: "2025 US tax year" });
+    await router.navigate(`/returns/2025-us/${alex.id}/income`);
+    const panel = await screen.findByRole("region", { name: "From your 2025 Canadian return" });
+    expect(within(panel).getByText("Wages from a Canadian employer").closest("li")?.textContent).toContain("US$51,502.15");
+    expect(within(panel).getByText("Wages from a Canadian employer").closest("li")?.textContent).toContain("C$72,000.00");
+    fireEvent.click(within(panel).getByRole("button", { name: "Use these amounts" }));
+    await waitFor(() => expect(within(screen.getByRole("region", { name: "From your 2025 Canadian return" })).getByText("These amounts are on this return.")).toBeTruthy());
+    const saved = ((await (await server.call("GET", "/api/years/2025-us/estimate")).json()) as Estimate).input.answers[alex.id]!;
+    expect(saved).toMatchObject({ hasCanadianIncome: true, canadianWages: "51502.15" });
+    // The Canadian return's Income offers the US wages, in Canadian dollars.
+    await router.navigate(`/returns/2025-ca/${alex.id}/income`);
+    const back = await screen.findByRole("region", { name: "From your 2025 US return" });
+    expect(within(back).getByText("Employment income earned abroad").closest("li")?.textContent).toContain("C$13,978.00");
+    expect(within(back).getByText(/Add your state's income tax/)).toBeTruthy();
+  });
+
   it("asks about residency without a province, in the US's words", async () => {
     await renderApp("/returns/2025", {
       seed: async (s) => {

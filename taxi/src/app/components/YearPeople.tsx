@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { Plus } from "lucide-react";
-import { canPrepare, routes, type Person, type TaxYear } from "#shared";
+import { canPrepare, routes, yearName, type Country, type Person, type TaxYear } from "#shared";
 import { Button } from "@/components/ui/button.tsx";
 import { apiRequest, describeError } from "../api/client.ts";
 import { useMe } from "../auth/AuthProvider.tsx";
@@ -24,7 +24,8 @@ export function YearPeople({
   onSaved,
   back,
 }: {
-  year: number;
+  /** The year, by its key, number and country. */
+  year: { key: string; year: number; country: Country };
   revision: number;
   members: string[];
   people: Person[];
@@ -43,7 +44,7 @@ export function YearPeople({
     setState({ status: "saving" });
     try {
       const ids = people.filter((person) => person.relationship === "self" || selected.has(person.id)).map((person) => person.id);
-      const saved = await apiRequest(routes.setYearPeople, { params: { year }, body: { revision, people: ids } });
+      const saved = await apiRequest(routes.setYearPeople, { params: { year: year.key }, body: { revision, people: ids } });
       setChanging(false);
       setState({ status: "idle" });
       onSaved(saved);
@@ -53,9 +54,9 @@ export function YearPeople({
   }
 
   return (
-    <section aria-label={`People in ${year}`} className="flex flex-col gap-2">
+    <section aria-label={`People in the ${yearName(year)} returns`} className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-sm font-medium">People in {year}</h3>
+        <h3 className="text-sm font-medium">People in the {yearName(year)} returns</h3>
         {canPrepare(me) && !changing ? (
           <Button
             variant="outline"
@@ -84,8 +85,8 @@ export function YearPeople({
             }
           />
           {leaving.length > 0 ? (
-            <Banner kind="warning" title={`Taking ${leaving.map((person) => person.name).join(" and ")} out of ${year}`}>
-              Their facts, answers and slips for {year}, and the files uploaded in their return, are deleted when you save.
+            <Banner kind="warning" title={`Taking ${leaving.map((person) => person.name).join(" and ")} out of the ${yearName(year)} returns`}>
+              Their facts, answers and slips for the {yearName(year)} returns, and the files uploaded in their return, are deleted when you save.
               {leaving.some((person) => person.relationship === "spouse") ? " Without your spouse in the year, a joint return becomes married filing separately." : ""}
             </Banner>
           ) : null}

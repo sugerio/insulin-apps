@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from "react-router";
 import { ArrowLeft } from "lucide-react";
-import { canPrepare, routes } from "#shared";
+import { canPrepare, routes, yearName, type Country } from "#shared";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.tsx";
 import { apiRequest } from "../api/client.ts";
@@ -18,8 +18,9 @@ export function backTarget(value: string | null): { to: string; label: string } 
   if (!value || !/^\/returns(?:[/?]|$)/.test(value)) return null;
   const start = /[?&]start=(\d{4})/.exec(value)?.[1];
   if (start) return { to: value, label: `Back to Start ${start}` };
-  const year = /^\/returns\/(\d{4})/.exec(value)?.[1];
-  return { to: value, label: year ? `Back to ${year}` : "Back to returns" };
+  const [, year, country] = /^\/returns\/(\d{4})(?:-(ca|us))?(?:[/?]|$)/.exec(value) ?? [];
+  if (!year) return { to: value, label: "Back to returns" };
+  return { to: value, label: country ? `Back to the ${yearName({ year: Number(year), country: country as Country })} returns` : `Back to ${year}` };
 }
 
 export function ProfilePage() {

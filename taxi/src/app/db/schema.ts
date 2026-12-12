@@ -91,8 +91,9 @@ export const people = sqliteTable(
 );
 
 /**
- * A tax year of the profile: the facts that change from year to year, under one revision. Whether the two adults'
- * returns are prepared together isn't stored: it is whether the spouse is one of the year's people.
+ * A tax year of the profile for one country: the facts that change from year to year, under one revision. A profile
+ * can hold a year for each country (Canada's and the United States' returns for the same year). Whether the two
+ * adults' returns are prepared together isn't stored: it is whether the spouse is one of the year's people.
  */
 export const taxYears = sqliteTable(
   "tax_years",
@@ -115,7 +116,7 @@ export const taxYears = sqliteTable(
     updatedAt: integer("updated_at").notNull(),
   },
   (table) => [
-    uniqueIndex("tax_years_household_year").on(table.profileId, table.year),
+    uniqueIndex("tax_years_household_year_country").on(table.profileId, table.year, table.country),
     index("tax_years_org").on(table.orgId),
     check("tax_years_marital_status", sql`marital_status IS NULL OR ${inList("marital_status", MARITAL_STATUSES)}`),
     check("tax_years_revision", sql`revision >= 1`),

@@ -4,11 +4,12 @@ import { z } from "zod";
 // belong to one tax profile and are the same every year. Each tax year names who is in it (the person preparing always; their spouse
 // when the two returns are prepared together; the dependants who lived with them) and records the facts that can
 // change from year to year: marital status on December 31, each adult's province (or US state), whether they lived in
-// the country all year.
+// the country all year. A profile can hold a year for each country: Canada's and the United States' returns for the
+// same year, each with its own people, facts, answers, slips and files.
 
 /**
  * The countries the app prepares returns for: Canada (the CRA's T1, and Revenu Québec's TP-1) and the United States
- * (federal Form 1040). A tax year is of one country.
+ * (federal Form 1040). A tax year is of one country; a profile can hold the same year for each.
  */
 export const COUNTRIES = ["ca", "us"] as const;
 export const countrySchema = z.enum(COUNTRIES);
@@ -20,6 +21,26 @@ export const SUPPORTED_YEARS = [2025] as const;
 export const yearSchema = z.coerce.number().int().refine((year) => (SUPPORTED_YEARS as readonly number[]).includes(year), {
   message: `Only ${SUPPORTED_YEARS.join(", ")} is supported`,
 });
+
+/**
+ * How a path names a year of the profile: its key, `2025-ca` or `2025-us`, or the bare year, `2025`, which names the
+ * profile's only year of that number (refused with 409 when it has one for each country).
+ */
+export const yearKeySchema = z
+  .string()
+  .regex(/^\d{4}(-(ca|us))?$/, "A year, as 2025-ca, 2025-us or 2025")
+  .transform((key): { year: number; country?: Country } => {
+    const [year, country] = key.split("-");
+    return country ? { year: Number(year), country: country as Country } : { year: Number(year) };
+  })
+  .refine((key) => (SUPPORTED_YEARS as readonly number[]).includes(key.year), { message: `Only ${SUPPORTED_YEARS.join(", ")} is supported` });
+export type YearKey = z.output<typeof yearKeySchema>;
+/** A year's key, as its paths name it. */
+export const yearKeyOf = (year: { year: number; country: Country }) => `${year.year}-${year.country}`;
+/** How a country's returns are named: the 2025 Canadian returns, the 2025 US returns. */
+export const COUNTRY_ADJECTIVES: Record<Country, string> = { ca: "Canadian", us: "US" };
+/** A year as pages name it, before "returns" or "tax year": `2025 Canadian`, `2025 US`. */
+export const yearName = (year: { year: number; country: Country }) => `${year.year} ${COUNTRY_ADJECTIVES[year.country]}`;
 
 export const RELATIONSHIPS = ["self", "spouse", "child", "other_dependant"] as const;
 export const relationshipSchema = z.enum(RELATIONSHIPS);
@@ -193,8 +214,10 @@ export const returnProgressSchema = z.strictObject({
 export type ReturnProgress = z.infer<typeof returnProgressSchema>;
 
 export const taxYearSchema = z.strictObject({
+  /** How paths name the year: its number and country, as `2025-us`. */
+  key: z.string(),
   year: z.number().int(),
-  /** Whose return it is: Canada's or the United States'. A year is of one country. */
+  /** Whose return it is: Canada's or the United States'. A year is of one country; a profile can hold the same year for each. */
   country: countrySchema,
   /** Bumped on every change to the year's personal info; a save names the revision it started from. */
   revision: z.number().int().min(1),
@@ -222,7 +245,10 @@ const memberIdsSchema = z
   .max(30)
   .refine((ids) => new Set(ids).size === ids.length, { message: "A person is listed twice" });
 
-/** Start a year with the people in it: you, and whoever else is in this year. The country is Canada when not given. */
+/**
+ * Start a year for a country with the people in it: you, and whoever else is in this year. The country is Canada when
+ * not given, even when the profile has the United States' year of that number.
+ */
 export const startYearSchema = z.strictObject({ year: yearSchema, country: countrySchema.default("ca"), people: memberIdsSchema });
 
 /** Change who is in a year, from the revision you read. */
@@ -248,6 +274,8 @@ export const savePersonalInfoSchema = z.strictObject({
 export type SavePersonalInfo = z.infer<typeof savePersonalInfoSchema>;
 
 export const yearSummarySchema = z.strictObject({
+  /** How paths name the year, as `2025-us`. */
+  key: z.string(),
   year: z.number().int(),
   country: countrySchema,
   /** The year's revision, to change who is in it from the list of years. */

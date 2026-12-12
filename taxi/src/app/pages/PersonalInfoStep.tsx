@@ -70,7 +70,7 @@ export function PersonalInfoStep() {
         if (!last.year) return;
         replace(last.year);
         if (!thenContinue) return;
-        if (stepsOf(last.year, person.id)?.personal === "done") navigate(stepPath(year.year, person.id, "upload"));
+        if (stepsOf(last.year, person.id)?.personal === "done") navigate(stepPath(year.key, person.id, "upload"));
         else setShowMissing(true);
       } catch (error) {
         setRequest({ status: "error", error });
@@ -88,12 +88,12 @@ export function PersonalInfoStep() {
       <Card>
         <CardContent>
           <YearPeople
-            year={year.year}
+            year={year}
             revision={year.revision}
             members={year.members}
             people={year.people}
             onSaved={replace}
-            back={stepPath(year.year, person.id, "personal")}
+            back={stepPath(year.key, person.id, "personal")}
           />
         </CardContent>
       </Card>
@@ -441,7 +441,7 @@ function YearFacts({
         ...(year.country === "us" ? { filingStatus: asksFilingStatus ? filingStatus : null } : {}),
         adults: members.map((member) => ({ personId: member.id, ...factsOf(member.id) })),
       };
-      const saved = answered(await apiRequest(routes.savePersonalInfo, { params: { year: year.year }, body }));
+      const saved = answered(await apiRequest(routes.savePersonalInfo, { params: { year: year.key }, body }));
       answered(await saveAnswersFor(saved, byPerson));
       // What this save sent is stored now, so it is no longer a change: the facts, and the answers it sent.
       const stored = (full: string) => {
@@ -483,7 +483,7 @@ function YearFacts({
             ))}
           </RadioGroup>
           {partner ? null : (
-            <Link to={`/profile?back=${encodeURIComponent(stepPath(year.year, owner.id, "personal"))}`} className="text-sm underline underline-offset-2">
+            <Link to={`/profile?back=${encodeURIComponent(stepPath(year.key, owner.id, "personal"))}`} className="text-sm underline underline-offset-2">
               Add a spouse or partner
             </Link>
           )}
@@ -630,7 +630,7 @@ function YearFacts({
           </div>
         ) : (
           <Button asChild variant="outline">
-            <Link to={stepPath(year.year, owner.id, "upload")}>Next step</Link>
+            <Link to={stepPath(year.key, owner.id, "upload")}>Next step</Link>
           </Button>
         )}
       </div>

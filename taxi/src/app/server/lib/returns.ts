@@ -2,7 +2,7 @@ import { isAdult, slipAmountSchema, unreadBoxes, type ConfirmSlips, type CreateS
 import { Dec } from "../../shared/engine/decimal.ts";
 import { documentName } from "../../shared/engine/rules.ts";
 import { rulesFor } from "../../shared/rules/index.ts";
-import { audit, bumpRevision, getYear, runGuarded, yearRow, type YearRow } from "./people.ts";
+import { audit, bumpRevision, getYear, runGuarded, yearRow, type YearRef, type YearRow } from "./people.ts";
 import { ApiError, notFound } from "./http.ts";
 import type { Caller } from "./identity.ts";
 import { loadWorkspace } from "./workspace.ts";
@@ -12,9 +12,8 @@ import { loadWorkspace } from "./workspace.ts";
 
 type Db = D1Database;
 
-export async function openYear(db: Db, owner: string, year: number): Promise<{ row: YearRow; view: TaxYear }> {
+export async function openYear(db: Db, owner: string, year: YearRef): Promise<{ row: YearRow; view: TaxYear }> {
   const row = await yearRow(db, owner, year);
-  if (!row) throw notFound(`The ${year} tax year hasn't been started`);
   return { row, view: await getYear(db, owner, year) };
 }
 
@@ -25,18 +24,18 @@ export function checkAdult(view: TaxYear, personId: string, path: string): void 
   }
 }
 
-export async function listSlips(db: Db, owner: string, year: number): Promise<SlipList> {
+export async function listSlips(db: Db, owner: string, year: YearRef): Promise<SlipList> {
   const { row } = await openYear(db, owner, year);
   return { revision: row.revision, slips: (await loadWorkspace(db, owner, row.id)).slips };
 }
 
 /** Saves answers to the year's questions, each checked against its question; null clears one. */
-export async function saveAnswers(db: Db, caller: Caller, year: number, input: SaveAnswers, now: number): Promise<TaxYear> {
+export async function saveAnswers(db: Db, caller: Caller, year: YearRef, input: SaveAnswers, now: number): Promise<TaxYear> {
   const { row, view } = await openYear(db, caller.owner, year);
   // An adult answers about themselves; a dependant in the year has answers too, to the questions asked about dependants.
   const dependant = view.members.includes(input.personId) && view.people.some((person) => person.id === input.personId && !isAdult(person.relationship));
   if (!dependant) checkAdult(view, input.personId, "personId");
-  const rules = rulesFor(view.country, year)!;
+  const rules = rulesFor(view.country, year.year)!;
   const issues: { path: string; message: string }[] = [];
   for (const [id, value] of Object.entries(input.answers)) {
     const question = rules.questions.get(id);
@@ -85,8 +84,8 @@ function canonical(value: string | boolean): string | boolean {
 }
 
 /** The slip's type must be one of the year's, and every box one that type has. */
-function checkSlip(view: TaxYear, year: number, type: string, boxes: Record<string, string> | undefined): Record<string, string> | undefined {
-  const slip = rulesFor(view.country, year)!.slips.get(type);
+function checkSlip(view: TaxYear, year: YearRef, type: string, boxes: Record<string, string> | undefined): Record<string, string> | undefined {
+  const slip = rulesFor(view.country, year.year)!.slips.get(type);
   if (!slip) throw new ApiError("validation_failed", "Not a slip type of this year", [{ path: "type", message: "Unknown slip type" }]);
   if (!boxes) return undefined;
   const unknown = Object.keys(boxes).filter((box) => !(box in slip.boxes));
@@ -109,7 +108,7 @@ function checkSlip(view: TaxYear, year: number, type: string, boxes: Record<stri
   return Object.fromEntries(Object.entries(boxes).map(([box, value]) => [box, box in slip.codes ? value : Dec.from(value).toString()]));
 }
 
-export async function addSlip(db: Db, caller: Caller, year: number, input: CreateSlip, now: number): Promise<TaxYear> {
+export async function addSlip(db: Db, caller: Caller, year: YearRef, input: CreateSlip, now: number): Promise<TaxYear> {
   const { row, view } = await openYear(db, caller.owner, year);
   checkAdult(view, input.personId, "personId");
   const boxes = checkSlip(view, year, input.type, input.boxes)!;
@@ -142,7 +141,7 @@ async function slipRow(db: Db, owner: string, taxYearId: string, id: string): Pr
  * couldn't read stays marked until it is entered (0 when it is blank on the slip), so saving the others never lets
  * the slip be confirmed without it.
  */
-export async function updateSlip(db: Db, caller: Caller, year: number, id: string, input: UpdateSlip, now: number): Promise<TaxYear> {
+export async function updateSlip(db: Db, caller: Caller, year: YearRef, id: string, input: UpdateSlip, now: number): Promise<TaxYear> {
   const { row, view } = await openYear(db, caller.owner, year);
   if (input.personId !== undefined) checkAdult(view, input.personId, "personId");
   const current = await slipRow(db, caller.owner, row.id, id);
@@ -162,7 +161,7 @@ export async function updateSlip(db: Db, caller: Caller, year: number, id: strin
   return getYear(db, caller.owner, year);
 }
 
-export async function removeSlip(db: Db, caller: Caller, year: number, id: string, revision: number, now: number): Promise<TaxYear> {
+export async function removeSlip(db: Db, caller: Caller, year: YearRef, id: string, revision: number, now: number): Promise<TaxYear> {
   const { row } = await openYear(db, caller.owner, year);
   await slipRow(db, caller.owner, row.id, id);
   await runGuarded(db, [
@@ -178,17 +177,17 @@ export async function removeSlip(db: Db, caller: Caller, year: number, id: strin
  * recording who did and when. A box
  * AI couldn't read and has no amount is refused: confirmed, the slip would put nothing on that line.
  */
-export async function confirmSlips(db: Db, caller: Caller, year: number, input: ConfirmSlips, now: number): Promise<TaxYear> {
+export async function confirmSlips(db: Db, caller: Caller, year: YearRef, input: ConfirmSlips, now: number): Promise<TaxYear> {
   const { row, view } = await openYear(db, caller.owner, year);
   if (input.personId !== undefined) checkAdult(view, input.personId, "personId");
-  const rules = rulesFor(view.country, year)!;
+  const rules = rulesFor(view.country, year.year)!;
   const slips = (await loadWorkspace(db, caller.owner, row.id)).slips;
   const chosen = input.slipIds === undefined ? null : new Set(input.slipIds);
   const strangers = (input.slipIds ?? []).filter((id) => !slips.some((slip) => slip.id === id && (input.personId === undefined || slip.personId === input.personId)));
   if (strangers.length > 0) {
     throw new ApiError(
       "validation_failed",
-      input.personId === undefined ? `No such slip in ${year}` : "Each slip must be the adult's",
+      input.personId === undefined ? `No such slip in ${year.year}` : "Each slip must be the adult's",
       strangers.map((id) => ({ path: "slipIds", message: `No slip ${id}${input.personId === undefined ? "" : " of this adult"}` })),
     );
   }

@@ -182,7 +182,7 @@ export function ModuleStep({ module }: { module: ReturnModule }) {
         await calls((answered) => (last.year = answered));
         setRequest({ status: "idle" });
         if (last.year) replace(last.year);
-        if (thenNext) navigate(stepPath(year.year, person.id, MODULE_PAGES[module].next));
+        if (thenNext) navigate(stepPath(year.key, person.id, MODULE_PAGES[module].next));
         return true;
       } catch (error) {
         setRequest({ status: "error", error });
@@ -398,7 +398,7 @@ function ModuleForm({
         for (const { slip, key, change } of changes) {
           slipForms.fail(key, null);
           try {
-            latest = answered(await apiRequest(routes.updateSlip, { params: { year: year.year, id: slip.id }, body: { revision: latest.revision, ...change } }));
+            latest = answered(await apiRequest(routes.updateSlip, { params: { year: year.key, id: slip.id }, body: { revision: latest.revision, ...change } }));
           } catch (error) {
             // Someone else's change says so above the buttons; anything else shows on the slip, which stays open.
             if (error instanceof ApiError && error.status === 409) throw error;
@@ -414,7 +414,7 @@ function ModuleForm({
         if (thenContinue && toConfirm.length > 0) {
           answered(
             await apiRequest(routes.confirmSlips, {
-              params: { year: year.year },
+              params: { year: year.key },
               body: { revision: latest.revision, personId: person.id, slipIds: toConfirm.map((slip) => slip.id) },
             }),
           );
@@ -455,7 +455,7 @@ function ModuleForm({
     if (last) answers[person.id]![last.question.id] = true;
     const sent = sentOf(draft);
     await requests.run(async (answered) => {
-      const without = answered(await apiRequest(routes.removeSlip, { params: { year: year.year, id: slip.id }, body: { revision: year.revision } }));
+      const without = answered(await apiRequest(routes.removeSlip, { params: { year: year.key, id: slip.id }, body: { revision: year.revision } }));
       slipForms.keep(`slip:${slip.id}`, undefined);
       answered(await saveAnswersFor(without, answers));
       clearSent(draft, sent);
@@ -473,7 +473,7 @@ function ModuleForm({
     await requests.run(async (answered) => {
       let latest = year;
       for (const slip of its) {
-        latest = answered(await apiRequest(routes.removeSlip, { params: { year: year.year, id: slip.id }, body: { revision: latest.revision } }));
+        latest = answered(await apiRequest(routes.removeSlip, { params: { year: year.key, id: slip.id }, body: { revision: latest.revision } }));
         slipForms.keep(`slip:${slip.id}`, undefined);
       }
       answered(await saveAnswersFor(latest, answers));
@@ -493,7 +493,7 @@ function ModuleForm({
     await requests.run(async (answered) => {
       const saved = answered(await saveAnswersFor(year, answers));
       clearSent(draft, sent);
-      const uploaded = await uploadFile(year.year, person.id, file, type);
+      const uploaded = await uploadFile(year.key, person.id, file, type);
       // Said above this form, which starts again with the year it answered with.
       if (uploaded.status !== "read") onNote(`${file.name}: ${uploaded.message}`);
       if (uploaded.year.revision > saved.revision) answered(uploaded.year);
@@ -741,7 +741,7 @@ function ModuleForm({
       ) : (
         <div className="flex justify-end">
           <Button asChild>
-            <Link to={stepPath(year.year, person.id, MODULE_PAGES[module].next)}>Next</Link>
+            <Link to={stepPath(year.key, person.id, MODULE_PAGES[module].next)}>Next</Link>
           </Button>
         </div>
       )}
@@ -929,7 +929,7 @@ function FoundSlip({
       {open ? (
         <div id={panel} className="flex flex-col gap-3 pt-2 pb-3 pl-6">
           {editable ? <SlipForm personId={slip.personId} slip={slip} host={hostOf(`slip:${slip.id}`)} inline /> : <SlipBoxTable slipType={slipType} boxes={slip.boxes} unsure={confirmed ? [] : slip.unsure} />}
-          {slip.documentId ? <OriginalFile year={year.year} documentId={slip.documentId} /> : null}
+          {slip.documentId ? <OriginalFile year={year.key} documentId={slip.documentId} /> : null}
         </div>
       ) : null}
     </li>

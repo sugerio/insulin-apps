@@ -18,7 +18,9 @@ import {
   type SetYearPeople,
   type TaxYear,
   type UpdatePerson,
+  type YearKey,
   type YearList,
+  yearKeyOf,
 } from "#shared";
 import { ApiError, conflict, isConstraintError, notFound } from "./http.ts";
 import { loadWorkspace, stepStatuses } from "./workspace.ts";
@@ -176,14 +178,47 @@ export function assess(
 // ---------------------------------------------------------------------------
 // Reads
 
-export async function yearRow(db: Db, owner: string, year: number): Promise<YearRow | null> {
-  return db
-    .prepare(
-      `SELECT id, year, country, marital_status, filing_status, revision, updated_at
-       FROM tax_years WHERE org_id = ? AND year = ?`,
-    )
-    .bind(owner, year)
-    .first<YearRow>();
+/** A year of the profile as a request named it, resolved once (`resolveYear`): its row, number and country. */
+export interface YearRef {
+  id: string;
+  year: number;
+  country: Country;
+}
+
+const YEAR_COLUMNS = "id, year, country, marital_status, filing_status, revision, updated_at";
+
+/**
+ * The year a path names (`2025-us`, or a bare `2025`), resolved once per request: everything after reads it by id, so a
+ * year of the other country started meanwhile changes nothing. A bare year is refused when the profile holds that year
+ * for both countries.
+ */
+export async function resolveYear(db: Db, owner: string, key: YearKey): Promise<YearRef> {
+  const { results } = await db
+    .prepare(`SELECT id, year, country FROM tax_years WHERE org_id = ? AND year = ?${key.country ? " AND country = ?" : ""} ORDER BY country`)
+    .bind(owner, key.year, ...(key.country ? [key.country] : []))
+    .all<YearRef>();
+  const named = (country: Country) => (country === "us" ? "the United States" : COUNTRY_NAMES[country]);
+  if (results.length === 0) {
+    throw notFound(`The ${key.year} tax year hasn't been started${key.country ? ` for ${named(key.country)}` : ""}`);
+  }
+  if (results.length > 1) {
+    throw conflict(
+      `Your profile has ${key.year} returns for ${results.map((row) => named(row.country)).join(" and ")}: name one, as ${results.map((row) => yearKeyOf(row)).join(" or ")}.`,
+    );
+  }
+  return results[0]!;
+}
+
+/** A year's row, by the year a request resolved. Years are never deleted, so it is always there. */
+export async function yearRow(db: Db, owner: string, year: YearRef): Promise<YearRow> {
+  const row = await db.prepare(`SELECT ${YEAR_COLUMNS} FROM tax_years WHERE org_id = ? AND id = ?`).bind(owner, year.id).first<YearRow>();
+  if (!row) throw notFound(`The ${year.year} tax year hasn't been started`);
+  return row;
+}
+
+/** The profile's year of a number for a country, if it was started. */
+function yearRowOf(db: Db, owner: string, year: number, country: Country): Promise<YearRow | null> {
+  return db.prepare(`SELECT ${YEAR_COLUMNS} FROM tax_years WHERE org_id = ? AND year = ? AND country = ?`).bind(owner, year, country).first<YearRow>();
 }
 
 async function viewOf(db: Db, owner: string, row: YearRow): Promise<TaxYear> {
@@ -212,6 +247,7 @@ async function viewOf(db: Db, owner: string, row: YearRow): Promise<TaxYear> {
   const members = people.filter((person) => memberIds.has(person.id)).map((person) => person.id);
   const workspace = await loadWorkspace(db, owner, row.id);
   return {
+    key: yearKeyOf(row),
     year: row.year,
     country: row.country,
     revision: row.revision,
@@ -231,17 +267,14 @@ async function viewOf(db: Db, owner: string, row: YearRow): Promise<TaxYear> {
   };
 }
 
-export async function getYear(db: Db, owner: string, year: number): Promise<TaxYear> {
-  const row = await yearRow(db, owner, year);
-  if (!row) throw notFound(`The ${year} tax year hasn't been started`);
-  return viewOf(db, owner, row);
+export async function getYear(db: Db, owner: string, year: YearRef): Promise<TaxYear> {
+  return viewOf(db, owner, await yearRow(db, owner, year));
 }
 
 export async function listYears(db: Db, owner: string, supported: YearList["supported"]): Promise<YearList> {
   const { results } = await db
     .prepare(
-      `SELECT id, year, country, marital_status, filing_status, revision, updated_at
-       FROM tax_years WHERE org_id = ? ORDER BY year DESC`,
+      `SELECT ${YEAR_COLUMNS} FROM tax_years WHERE org_id = ? ORDER BY year DESC, country`,
     )
     .bind(owner)
     .all<YearRow>();
@@ -250,6 +283,7 @@ export async function listYears(db: Db, owner: string, supported: YearList["supp
     supported,
     people: await listPeople(db, owner),
     years: years.map((view) => ({
+      key: view.key,
       year: view.year,
       country: view.country,
       revision: view.revision,
@@ -288,8 +322,9 @@ const insertMember = (db: Db, owner: string, taxYearId: string, personId: string
     .bind(taxYearId, personId, owner, now);
 
 /**
- * Starts a tax year with the people in it. One that exists is returned as it is, whoever was asked for (the unique
- * index settles a race: the people go in only with the year this call inserted).
+ * Starts a tax year for a country with the people in it. One that exists for that country is returned as it is,
+ * whoever was asked for (the unique index settles a race: the people go in only with the year this call inserted); the
+ * other country's year of the same number is a year of its own.
  */
 export async function startYear(
   db: Db,
@@ -299,12 +334,8 @@ export async function startYear(
   memberIds: string[],
   now: number,
 ): Promise<{ view: TaxYear; created: boolean }> {
-  const existing = await yearRow(db, caller.owner, year);
-  if (existing) {
-    // A year is of one country: the profile can't hold Canada's and the United States' return for the same year.
-    if (existing.country !== country) throw conflict(`The ${year} tax year was started for ${COUNTRY_NAMES[existing.country]}.`);
-    return { view: await viewOf(db, caller.owner, existing), created: false };
-  }
+  const existing = await yearRowOf(db, caller.owner, year, country);
+  if (existing) return { view: await viewOf(db, caller.owner, existing), created: false };
   checkMembers(await listPeople(db, caller.owner), memberIds);
   const profileId = await ensureProfile(db, caller, now);
   const id = crypto.randomUUID();
@@ -312,7 +343,7 @@ export async function startYear(
     db
       .prepare(
         `INSERT INTO tax_years (id, org_id, household_id, year, country, revision, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, 1, ?, ?) ON CONFLICT(household_id, year) DO NOTHING`,
+         VALUES (?, ?, ?, ?, ?, 1, ?, ?) ON CONFLICT(household_id, year, country) DO NOTHING`,
       )
       .bind(id, caller.owner, profileId, year, country, now, now),
     // Only into the year this batch made: when another start won the race, `id` names no row and nothing is added.
@@ -326,10 +357,8 @@ export async function startYear(
     ),
     audit(db, caller, "tax_year.started", id, now),
   ]);
-  const row = await yearRow(db, caller.owner, year);
+  const row = await yearRowOf(db, caller.owner, year, country);
   if (!row) throw new Error("The tax year was not created");
-  // Another start won the race, for another country.
-  if (row.country !== country) throw conflict(`The ${year} tax year was started for ${COUNTRY_NAMES[row.country]}.`);
   return { view: await viewOf(db, caller.owner, row), created: (inserted?.meta.changes ?? 0) > 0 };
 }
 
@@ -359,9 +388,8 @@ export async function runGuarded(db: Db, statements: D1PreparedStatement[]): Pro
 }
 
 /** Changes who is in a year. Someone taken out loses their facts, answers, slips and hint decisions for that year. */
-export async function setYearPeople(db: Db, caller: Caller, year: number, input: SetYearPeople, now: number): Promise<TaxYear> {
+export async function setYearPeople(db: Db, caller: Caller, year: YearRef, input: SetYearPeople, now: number): Promise<TaxYear> {
   const row = await yearRow(db, caller.owner, year);
-  if (!row) throw notFound(`The ${year} tax year hasn't been started`);
   const people = await listPeople(db, caller.owner);
   checkMembers(people, input.people);
   const keep = JSON.stringify(input.people);
@@ -398,9 +426,8 @@ export async function setYearPeople(db: Db, caller: Caller, year: number, input:
 }
 
 /** Saves a year's facts (marital status, each adult's province and residency) under the year's revision. */
-export async function savePersonalInfo(db: Db, caller: Caller, year: number, input: SavePersonalInfo, now: number): Promise<TaxYear> {
+export async function savePersonalInfo(db: Db, caller: Caller, year: YearRef, input: SavePersonalInfo, now: number): Promise<TaxYear> {
   const row = await yearRow(db, caller.owner, year);
-  if (!row) throw notFound(`The ${year} tax year hasn't been started`);
   const view = await viewOf(db, caller.owner, row);
   const adults = new Set(view.adults.map((adult) => adult.personId));
   const seen = new Set<string>();

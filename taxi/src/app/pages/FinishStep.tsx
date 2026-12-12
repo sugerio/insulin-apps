@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { FileDown } from "lucide-react";
-import { balancesOf, filesJointly, formsToAdd, printBlockers, spouseOf, type Estimate, type FormLanguage, type SlipList, type Step } from "#shared";
+import { balancesOf, filesJointly, formsToAdd, printBlockers, spouseOf, yearName, type Estimate, type FormLanguage, type SlipList, type Step } from "#shared";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
 import { Label } from "@/components/ui/label.tsx";
@@ -107,7 +107,7 @@ function Results({ estimate, slips }: { estimate: Estimate; slips: SlipList }) {
                 <li key={check.text} className="flex flex-wrap items-baseline justify-between gap-x-3">
                   <span className="min-w-0 text-muted-foreground wrap-anywhere">{check.text}</span>
                   {check.step ? (
-                    <Link className="text-xs underline underline-offset-2" to={stepPath(year.year, check.personId, check.step)}>
+                    <Link className="text-xs underline underline-offset-2" to={stepPath(year.key, check.personId, check.step)}>
                       Go to the step
                     </Link>
                   ) : null}
@@ -131,8 +131,8 @@ function Results({ estimate, slips }: { estimate: Estimate; slips: SlipList }) {
           quebec={balances.some((balance) => balance.name === "Quebec")}
           states={balances.map((balance) => balance.name).filter((name) => name in STATE_RETURNS)}
           toAdd={formsToAdd(rules, evaluation, owner.id)}
-          href={`/api/years/${year.year}/returns/${owner.id}/forms`}
-          fileName={`Taxi ${year.year} return - ${owner.name}.pdf`}
+          href={`/api/years/${year.key}/returns/${owner.id}/forms`}
+          fileName={`Taxi ${yearName(year)} return - ${owner.name}.pdf`}
         />
         )}
       </CardContent>

@@ -1,4 +1,4 @@
-import { NO_INCOME_TAX_STATES, PROVINCE_NAMES, SUPPORTED_STATES, US_STATE_NAMES, filesJointly, formsToAdd, isAdult, printBlockers, returnsOf, type Province, type Slip, type TaxYear, type UsState } from "#shared";
+import { COUNTRY_ADJECTIVES, NO_INCOME_TAX_STATES, PROVINCE_NAMES, SUPPORTED_STATES, US_STATE_NAMES, filesJointly, formsToAdd, isAdult, printBlockers, returnsOf, type Province, type Slip, type TaxYear, type UsState } from "#shared";
 import { Dec } from "../../shared/engine/decimal.ts";
 import { decide } from "../../shared/engine/decide.ts";
 import type { Evaluation } from "../../shared/engine/evaluate.ts";
@@ -8,6 +8,7 @@ import { rulesFor } from "../../shared/rules/index.ts";
 import { buildReturnPdf, type Worksheet, type WorksheetRow } from "./forms-pdf.ts";
 import { hintsOf, stillApplied } from "./hints.ts";
 import { ApiError, conflict, logError, notFound } from "./http.ts";
+import type { YearRef } from "./people.ts";
 import { openYear } from "./returns.ts";
 import { engineInputOf, loadWorkspace, printYear, spouseResult } from "./workspace.ts";
 
@@ -98,7 +99,7 @@ export const craForms = officialForms();
 export async function printReturn(
   db: Db,
   owner: string,
-  year: number,
+  year: YearRef,
   personId: string,
   source: FormSource,
   now: number,
@@ -109,8 +110,8 @@ export async function printReturn(
   // A joint return is the person preparing's: the spouse has none of their own to print.
   const members = returnsOf(view).find((each) => each.personId === personId)?.members;
   if (!members) throw notFound("This person is on a joint return: print it from the return of the person preparing");
-  const rules = rulesFor(view.country, year);
-  if (!rules) throw notFound(`No tax rules for ${year}`);
+  const rules = rulesFor(view.country, year.year);
+  if (!rules) throw notFound(`No tax rules for ${year.year}`);
   if (rules.forms.size === 0) throw notFound("Printing this return on the official forms isn't available yet");
   const workspace = await loadWorkspace(db, owner, row.id);
   const evaluation = decide(rules, engineInputOf(view, workspace));
@@ -158,7 +159,7 @@ export async function printReturn(
     slipsLeft: filled.flatMap((each) => (each.slipsLeft.length > 0 ? [{ form: each.form, names: each.slipsLeft }] : [])),
     now,
   });
-  return { bytes: new Uint8Array(await buildReturnPdf(forms, worksheet)), name: `Taxi ${year} return - ${person.name}.pdf` };
+  return { bytes: new Uint8Array(await buildReturnPdf(forms, worksheet)), name: `Taxi ${year.year} ${COUNTRY_ADJECTIVES[view.country]} return - ${person.name}.pdf` };
 }
 
 /** Where the copies of the official forms are kept: not anyone's profile, as they are the same public forms for all. */
@@ -275,7 +276,7 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, view: TaxYear, inpu
     });
 
   return {
-    title: `${input.name}: ${view.year} return worksheet`,
+    title: `${input.name}: ${view.year} ${COUNTRY_ADJECTIVES[view.country]} return worksheet`,
     intro,
     sections: [
       { heading: "Result", rows: result },

@@ -21,7 +21,7 @@ const ICON = { saving: PiggyBank, warning: TriangleAlert, info: Info } as const;
 
 export function HintList({ personId }: { personId: string }) {
   const { year } = useYear();
-  const hints = useResource(`hints-${year.year}-${year.revision}`, (signal) => apiRequest(routes.listHints, { params: { year: year.year }, signal }));
+  const hints = useResource(`hints-${year.key}-${year.revision}`, (signal) => apiRequest(routes.listHints, { params: { year: year.key }, signal }));
   return <ResourceView resource={hints}>{(data) => <Hints hints={data.hints.filter((hint) => hint.personId === personId)} personId={personId} />}</ResourceView>;
 }
 
@@ -34,7 +34,7 @@ function Hints({ hints, personId }: { hints: HintView[]; personId: string }) {
   async function decide(hint: HintView, decision: "accept" | "dismiss" | "undo") {
     setState({ status: "saving", hint: hint.id });
     try {
-      replace(await apiRequest(routes.decideHint, { params: { year: year.year, hint: hint.id }, body: { revision: year.revision, personId, decision } }));
+      replace(await apiRequest(routes.decideHint, { params: { year: year.key, hint: hint.id }, body: { revision: year.revision, personId, decision } }));
       setState({ status: "idle" });
     } catch (error) {
       setState({ status: "error", error });

@@ -3,7 +3,7 @@ import { normalizeAmount, sameBoxValue } from "../../shared/amount.ts";
 import { Dec } from "../../shared/engine/decimal.ts";
 import { documentName } from "../../shared/engine/rules.ts";
 import { rulesFor } from "../../shared/rules/index.ts";
-import { audit, bumpRevision, getYear, runGuarded, yearRow, type YearRow } from "./people.ts";
+import { audit, bumpRevision, getYear, runGuarded, yearRow, type YearRef, type YearRow } from "./people.ts";
 import { ApiError, conflict, notFound } from "./http.ts";
 import type { Caller } from "./identity.ts";
 import type { FileToRead, ReadOutcome, ReadSlip, SlipReader } from "./reader.ts";
@@ -48,7 +48,7 @@ interface DocumentRow {
 
 const DOCUMENT_COLUMNS = "id, name, content_type, byte_size, status, message, person_id, created_at";
 
-export async function listDocuments(db: Db, owner: string, year: number): Promise<DocumentList> {
+export async function listDocuments(db: Db, owner: string, year: YearRef): Promise<DocumentList> {
   const row = await openYear(db, owner, year);
   const [documents, workspace] = await Promise.all([
     db
@@ -76,9 +76,8 @@ function recordOf(document: DocumentRow, slips: { id: string; type: string; pers
   };
 }
 
-async function openYear(db: Db, owner: string, year: number): Promise<YearRow> {
+async function openYear(db: Db, owner: string, year: YearRef): Promise<YearRow> {
   const row = await yearRow(db, owner, year);
-  if (!row) throw notFound(`The ${year} tax year hasn't been started`);
   return row;
 }
 
@@ -92,7 +91,7 @@ async function documentRow(db: Db, owner: string, taxYearId: string, id: string)
 }
 
 /** A stored file's bytes, put back together, for showing it beside its numbers. */
-export async function documentFile(db: Db, owner: string, year: number, id: string): Promise<{ bytes: Uint8Array<ArrayBuffer>; contentType: string; name: string }> {
+export async function documentFile(db: Db, owner: string, year: YearRef, id: string): Promise<{ bytes: Uint8Array<ArrayBuffer>; contentType: string; name: string }> {
   const row = await openYear(db, owner, year);
   const document = await documentRow(db, owner, row.id, id);
   const { results } = await db
@@ -110,7 +109,7 @@ export async function documentFile(db: Db, owner: string, year: number, id: stri
   return { bytes, contentType: document.content_type, name: document.name };
 }
 
-export async function uploadDocument(db: Db, caller: Caller, year: number, request: Request, reader: SlipReader, now: number): Promise<ReadResult> {
+export async function uploadDocument(db: Db, caller: Caller, year: YearRef, request: Request, reader: SlipReader, now: number): Promise<ReadResult> {
   const row = await openYear(db, caller.owner, year);
   const contentType = (request.headers.get("Content-Type") ?? "").split(";")[0]!.trim().toLowerCase();
   if (!(DOCUMENT_TYPES as readonly string[]).includes(contentType)) {
@@ -126,7 +125,7 @@ export async function uploadDocument(db: Db, caller: Caller, year: number, reque
   const before = await getYear(db, caller.owner, year);
   const stored = await storedLike(db, caller.owner, row.id, name, uploaderOf(before, personHeader).id, sha256);
   if (stored.earlier) return { status: "duplicate", message: alreadyHere(stored.earlier), document: null, replaced: [], year: before };
-  const outcome = await readFile(year, before, { bytes, contentType: contentType as FileToRead["contentType"] }, reader);
+  const outcome = await readFile(year.year, before, { bytes, contentType: contentType as FileToRead["contentType"] }, reader);
 
   // Reading takes seconds and the page uploads several files at once, so what is stored is looked at again after it,
   // and the outcome is saved under the year's revision: of two copies uploaded together, the second sees the first.
@@ -143,7 +142,7 @@ export async function uploadDocument(db: Db, caller: Caller, year: number, reque
       const { previous, earlier, unreadCopies } = await storedLike(db, caller.owner, row.id, name, uploader.id, sha256);
       if (earlier) return { status: "duplicate", message: alreadyHere(earlier), document: null, replaced: [], year: view };
       const { slips } = await loadWorkspace(db, caller.owner, row.id);
-      const reading = checkReading(outcome, year, view, uploader, slips, previous);
+      const reading = checkReading(outcome, year.year, view, uploader, slips, previous);
       // An earlier version is replaced only by a file read into slips: one that couldn't be read keeps it, and isn't saved.
       if (previous.length > 0 && reading.status !== "read" && reading.status !== "duplicate") {
         return { status: reading.status, message: `${reading.message} The earlier ${name} is kept.`, document: null, replaced: [], year: view };
@@ -288,7 +287,7 @@ function slipsNote(slips: { status: string }[]): string {
  * read. Its slips and its new status are also saved only while it is still unread. A file whose slips are all in the
  * year already is removed, as an upload of it wouldn't have been saved.
  */
-export async function readDocumentAgain(db: Db, caller: Caller, year: number, id: string, reader: SlipReader, now: number): Promise<ReadResult> {
+export async function readDocumentAgain(db: Db, caller: Caller, year: YearRef, id: string, reader: SlipReader, now: number): Promise<ReadResult> {
   const row = await openYear(db, caller.owner, year);
   const document = await documentRow(db, caller.owner, row.id, id);
   if (!isUnread(document.status)) throw conflict("This file was read already");
@@ -296,7 +295,7 @@ export async function readDocumentAgain(db: Db, caller: Caller, year: number, id
   const before = await getYear(db, caller.owner, year);
   // Refused before reading when the year has no adult left to read it into.
   uploadedFor(before, document);
-  const outcome = await readFile(year, before, { bytes: file.bytes, contentType: file.contentType as FileToRead["contentType"] }, reader);
+  const outcome = await readFile(year.year, before, { bytes: file.bytes, contentType: file.contentType as FileToRead["contentType"] }, reader);
 
   for (let attempt = 1; ; attempt += 1) {
     // The revision first, then what it guards: a change saved after it makes the publish below a conflict.
@@ -304,7 +303,7 @@ export async function readDocumentAgain(db: Db, caller: Caller, year: number, id
     const current = await documentRow(db, caller.owner, row.id, id);
     if (!isUnread(current.status)) throw conflict("This file was read already");
     const uploader = uploadedFor(view, current);
-    const reading = checkReading(outcome, year, view, uploader, (await loadWorkspace(db, caller.owner, row.id)).slips);
+    const reading = checkReading(outcome, year.year, view, uploader, (await loadWorkspace(db, caller.owner, row.id)).slips);
 
     const stillUnread = `EXISTS (SELECT 1 FROM documents WHERE id = ? AND org_id = ? AND status IN (${UNREAD_SQL}))`;
     const slipIds = reading.found.map(() => crypto.randomUUID());
@@ -339,7 +338,7 @@ function uploadedFor(view: TaxYear, document: DocumentRow): Person {
 }
 
 /** Deletes an uploaded file and every slip read from it, in whichever return it is, under the year's revision. */
-export async function deleteDocument(db: Db, caller: Caller, year: number, id: string, revision: number, now: number): Promise<TaxYear> {
+export async function deleteDocument(db: Db, caller: Caller, year: YearRef, id: string, revision: number, now: number): Promise<TaxYear> {
   const row = await openYear(db, caller.owner, year);
   await documentRow(db, caller.owner, row.id, id);
   await runGuarded(db, [bumpRevision(db, caller.owner, row.id, revision, now), ...deleteDocumentRows(db, caller.owner, row.id, id), audit(db, caller, "document.deleted", id, now)]);

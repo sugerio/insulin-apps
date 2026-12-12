@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { ArrowRight, Check, Plus } from "lucide-react";
-import { COUNTRY_NAMES, STEPS, canPrepare, filingDeadline, routes, type Country, type Person, type YearList } from "#shared";
+import { COUNTRY_NAMES, STEPS, canPrepare, filingDeadline, routes, yearKeyOf, yearName, type Country, type Person, type YearList } from "#shared";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.tsx";
@@ -19,7 +19,8 @@ import { useResource } from "../lib/useResource.ts";
 
 // `/returns`: the tax years. Each year shows its country, the filing deadline and each adult's return with its
 // steps and their state; a year not yet started can be started, for Canada or the United States, by someone who
-// prepares returns.
+// prepares returns, and a year started for one country can be started for the other too (both countries' returns
+// for the same year).
 
 export function ReturnsPage() {
   const resource = useResource("years", (signal) => apiRequest(routes.listYears, { signal }));
@@ -33,37 +34,40 @@ export function ReturnsPage() {
 
 function Years({ data, reload }: { data: YearList; reload: () => void }) {
   const me = useMe();
-  const started = new Set(data.years.map((year) => year.year));
-  // A year is of one country: each year not started yet, with the countries that have rules for it.
+  const started = new Set(data.years.map((year) => year.key));
+  // Each year with a country not started yet that has rules for it, and the country it was started for, if any.
   const notStarted = [...new Set(data.supported.flatMap((each) => each.years))]
-    .filter((year) => !started.has(year))
     .sort((a, b) => b - a)
-    .map((year) => ({ year, countries: data.supported.filter((each) => each.years.includes(year)).map((each) => each.country) }));
+    .map((year) => {
+      const countries = data.supported.filter((each) => each.years.includes(year)).map((each) => each.country);
+      return { year, countries: countries.filter((country) => !started.has(yearKeyOf({ year, country }))), also: countries.some((country) => started.has(yearKeyOf({ year, country }))) };
+    })
+    .filter((each) => each.countries.length > 0);
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="flex min-w-0 flex-col gap-4">
         {data.years.map((year) => (
-          <Card key={year.year}>
+          <Card key={year.key}>
             <CardHeader>
               <CardTitle>
-                <h2 className="text-lg font-semibold">{year.year} tax year</h2>
+                <h2 className="text-lg font-semibold">{yearName(year)} tax year</h2>
               </CardTitle>
               <CardDescription>
                 {COUNTRY_NAMES[year.country]}. File by {formatDate(filingDeadline(year.country, year.year))}.
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-5">
-              <YearPeople year={year.year} revision={year.revision} members={year.members} people={data.people} onSaved={reload} back="/returns" />
-              <ul className="flex flex-col divide-y" aria-label={`${year.year} returns`}>
+              <YearPeople year={year} revision={year.revision} members={year.members} people={data.people} onSaved={reload} back="/returns" />
+              <ul className="flex flex-col divide-y" aria-label={`${yearName(year)} returns`}>
                 {year.returns.map((progress) => (
-                  <ReturnRow key={progress.personId} year={year.year} progress={progress} />
+                  <ReturnRow key={progress.personId} year={year.key} progress={progress} />
                 ))}
               </ul>
             </CardContent>
           </Card>
         ))}
-        {notStarted.map(({ year, countries }) => (
-          <StartYear key={year} year={year} countries={countries} people={data.people} />
+        {notStarted.map(({ year, countries, also }) => (
+          <StartYear key={year} year={year} countries={countries} also={also} people={data.people} />
         ))}
       </div>
       <aside className="flex flex-col gap-4">
@@ -119,7 +123,7 @@ function Years({ data, reload }: { data: YearList; reload: () => void }) {
 }
 
 /** One adult's return in a year: its steps and the way to the first one still to do. */
-function ReturnRow({ year, progress }: { year: number; progress: YearList["years"][number]["returns"][number] }) {
+function ReturnRow({ year, progress }: { year: string; progress: YearList["years"][number]["returns"][number] }) {
   const me = useMe();
   const done = STEPS.filter((step) => progress.steps[step] === "done").length;
   const next = nextStep(progress.steps);
@@ -162,11 +166,12 @@ function ReturnRow({ year, progress }: { year: number; progress: YearList["years
 }
 
 /**
- * A supported year not started yet. Starting it asks whose return it is (Canada's or the United States') and who is in
- * it: you always, and whoever you choose of the profile (your spouse to prepare their return too, the dependants who
- * lived with you). `?start=<year>` opens the choice (the way back from the Profile), and `&country=us` keeps the country.
+ * A supported year not started yet, or started for one country only (`also`): starting it asks whose return it is
+ * (Canada's or the United States', of those not started) and who is in it: you always, and whoever you choose of the
+ * profile (your spouse to prepare their return too, the dependants who lived with you). `?start=<year>` opens the
+ * choice (the way back from the Profile), and `&country=us` keeps the country.
  */
-function StartYear({ year, countries, people }: { year: number; countries: Country[]; people: Person[] }) {
+function StartYear({ year, countries, also, people }: { year: number; countries: Country[]; also: boolean; people: Person[] }) {
   const me = useMe();
   const navigate = useNavigate();
   const [search] = useSearchParams();
@@ -184,8 +189,8 @@ function StartYear({ year, countries, people }: { year: number; countries: Count
     setState({ status: "starting" });
     try {
       const ids = people.filter((person) => person.relationship === "self" || selected.has(person.id)).map((person) => person.id);
-      await apiRequest(routes.startYear, { body: { year, country, people: ids } });
-      navigate(`/returns/${year}`);
+      const started = await apiRequest(routes.startYear, { body: { year, country, people: ids } });
+      navigate(`/returns/${started.key}`);
     } catch (error) {
       setState({ status: "error", error });
     }
@@ -195,10 +200,16 @@ function StartYear({ year, countries, people }: { year: number; countries: Count
     <Card className={choosing ? undefined : "border-dashed"}>
       <CardHeader>
         <CardTitle>
-          <h2 className="text-lg font-semibold">{choosing ? `Start ${year}: who is in this year?` : `${year} tax year`}</h2>
+          <h2 className="text-lg font-semibold">
+            {choosing ? `Start ${year}: who is in this year?` : also ? `Also file for ${year} in ${countryIn(country)}` : `${year} tax year`}
+          </h2>
         </CardTitle>
         <CardDescription>
-          {choosing ? `${COUNTRY_NAMES[country]}. File by ${formatDate(filingDeadline(country, year))}.` : `Canada or the United States, one return each year.`}
+          {choosing
+            ? `${COUNTRY_NAMES[country]}. File by ${formatDate(filingDeadline(country, year))}.`
+            : also
+              ? `A U.S. citizen living in Canada, or someone who lived or earned income in both countries, files both returns. Each has its own people, facts and slips.`
+              : `Canada or the United States, or both.`}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -250,7 +261,7 @@ function StartYear({ year, countries, people }: { year: number; countries: Count
           </>
         ) : (
           <div>
-            <Button onClick={() => setChoosing(true)}>Start {year}</Button>
+            <Button onClick={() => setChoosing(true)}>{also ? `Start the ${yearName({ year, country })} returns` : `Start ${year}`}</Button>
           </div>
         )}
         {state.status === "error" ? <Banner kind="error" title="The year wasn't started">{describeError(state.error)}</Banner> : null}
@@ -258,3 +269,6 @@ function StartYear({ year, countries, people }: { year: number; countries: Count
     </Card>
   );
 }
+
+/** A country's name after "in": Canada, the United States. */
+const countryIn = (country: Country) => (country === "us" ? "the United States" : COUNTRY_NAMES[country]);

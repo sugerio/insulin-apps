@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Person, TaxYear } from "#shared";
 import { OWNER, VIEWER, type TestServer } from "../support/server.ts";
+import { backTarget } from "../../src/app/pages/ProfilePage.tsx";
 import { clickWhenEnabled, holdRequests, renderApp } from "./support.tsx";
 
 async function add(server: TestServer, name: string, relationship: string, birthDate: string): Promise<Person> {
@@ -94,6 +95,16 @@ describe("the Profile page", () => {
   });
 });
 
+describe("the way back from the Profile", () => {
+  it("names the year and country it leads back to, and leads only to the returns", () => {
+    expect(backTarget("/returns/2025-us/p1/personal")?.label).toBe("Back to the 2025 US returns");
+    expect(backTarget("/returns/2025-ca")?.label).toBe("Back to the 2025 Canadian returns");
+    expect(backTarget("/returns/2025/p1/personal")?.label).toBe("Back to 2025");
+    expect(backTarget("/returns?start=2025&country=us")?.label).toBe("Back to Start 2025");
+    expect(backTarget("https://example.com/returns")).toBeNull();
+  });
+});
+
 describe("starting a year", () => {
   it("sends you to the Profile when you haven't added yourself", async () => {
     await renderApp("/returns");
@@ -123,26 +134,26 @@ describe("starting a year", () => {
     fireEvent.click(checkbox("Sam Martin"));
     expect(screen.getByRole("link", { name: "Add a new person" }).getAttribute("href")).toBe(`/profile?back=${encodeURIComponent("/returns?start=2025&country=ca")}`);
     fireEvent.click(screen.getByRole("button", { name: "Start 2025" }));
-    await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/returns\/2025\/[0-9a-f-]{36}\/personal$/));
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/returns\/2025-ca\/[0-9a-f-]{36}\/personal$/));
     const year = (await (await server.call("GET", "/api/years/2025")).json()) as TaxYear;
     // The year opens on the return of the person preparing.
-    expect(router.state.location.pathname).toBe(`/returns/2025/${year.adults[0]!.personId}/personal`);
+    expect(router.state.location.pathname).toBe(`/returns/2025-ca/${year.adults[0]!.personId}/personal`);
     expect(year.prepareTogether).toBe(true);
     expect(year.members.map((id) => year.people.find((person) => person.id === id)?.name)).toEqual(["Alex Martin", "Sam Martin"]);
   });
 
   it("changes who is in a started year on the Tax years page", async () => {
     const { server } = await renderApp("/returns", { seed: seedCouple });
-    const people = await screen.findByRole("region", { name: "People in 2025" });
+    const people = await screen.findByRole("region", { name: "People in the 2025 Canadian returns" });
     expect(within(people).getByText("Sam Martin")).toBeTruthy();
-    expect(screen.getByRole("list", { name: "2025 returns" }).querySelectorAll(":scope > li")).toHaveLength(2);
+    expect(screen.getByRole("list", { name: "2025 Canadian returns" }).querySelectorAll(":scope > li")).toHaveLength(2);
     fireEvent.click(within(people).getByRole("button", { name: "Change" }));
     fireEvent.click(checkbox("Sam Martin"));
-    expect(within(people).getByText("Taking Sam Martin out of 2025")).toBeTruthy();
+    expect(within(people).getByText("Taking Sam Martin out of the 2025 Canadian returns")).toBeTruthy();
     fireEvent.click(checkbox("Jamie Martin"));
     fireEvent.click(within(people).getByRole("button", { name: "Save people" }));
     // Sam out of the year has no return; Jamie is a dependant on Alex's.
-    await waitFor(() => expect(screen.getByRole("list", { name: "2025 returns" }).querySelectorAll(":scope > li")).toHaveLength(1));
+    await waitFor(() => expect(screen.getByRole("list", { name: "2025 Canadian returns" }).querySelectorAll(":scope > li")).toHaveLength(1));
     const year = (await (await server.call("GET", "/api/years/2025")).json()) as TaxYear;
     expect(year.members.map((id) => year.people.find((person) => person.id === id)?.name)).toEqual(["Alex Martin", "Jamie Martin"]);
     expect(year.prepareTogether).toBe(false);
@@ -150,10 +161,10 @@ describe("starting a year", () => {
 
   it("changes who is in the year on Personal info too", async () => {
     const { server } = await renderApp("/returns/2025/personal", { seed: seedCouple });
-    const people = await screen.findByRole("region", { name: "People in 2025" });
+    const people = await screen.findByRole("region", { name: "People in the 2025 Canadian returns" });
     expect(within(people).getByText("Sam Martin")).toBeTruthy();
     fireEvent.click(within(people).getByRole("button", { name: "Change" }));
-    expect(within(people).getByRole("link", { name: "Add a new person" }).getAttribute("href")).toMatch(/^\/profile\?back=%2Freturns%2F2025%2F.+%2Fpersonal$/);
+    expect(within(people).getByRole("link", { name: "Add a new person" }).getAttribute("href")).toMatch(/^\/profile\?back=%2Freturns%2F2025-ca%2F.+%2Fpersonal$/);
     fireEvent.click(checkbox("Jamie Martin"));
     fireEvent.click(within(people).getByRole("button", { name: "Save people" }));
     await waitFor(async () => {
@@ -163,7 +174,7 @@ describe("starting a year", () => {
     expect(await within(people).findByText("Jamie Martin")).toBeTruthy();
     fireEvent.click(within(people).getByRole("button", { name: "Change" }));
     fireEvent.click(checkbox("Jamie Martin"));
-    expect(within(people).getByText("Taking Jamie Martin out of 2025")).toBeTruthy();
+    expect(within(people).getByText("Taking Jamie Martin out of the 2025 Canadian returns")).toBeTruthy();
     fireEvent.click(within(people).getByRole("button", { name: "Save people" }));
     await waitFor(async () => {
       const year = (await (await server.call("GET", "/api/years/2025")).json()) as TaxYear;
@@ -184,7 +195,7 @@ describe("starting a year", () => {
 
   it("doesn't offer a viewer to change who is in a year", async () => {
     await renderApp("/returns", { as: VIEWER, seed: seedCouple });
-    const people = await screen.findByRole("region", { name: "People in 2025" });
+    const people = await screen.findByRole("region", { name: "People in the 2025 Canadian returns" });
     expect(within(people).getByText("Sam Martin")).toBeTruthy();
     expect(within(people).queryByRole("button", { name: "Change" })).toBeNull();
   });
@@ -201,13 +212,13 @@ describe("step 1 of a year", () => {
     });
     fireEvent.click(await screen.findByRole("radio", { name: "Single" }));
     expect(screen.queryByRole("radio", { name: "Married" })).toBeNull();
-    const back = `/returns/2025/${alex!.id}/personal`;
+    const back = `/returns/2025-ca/${alex!.id}/personal`;
     expect(screen.getByRole("link", { name: "Add a spouse or partner" }).getAttribute("href")).toBe(`/profile?back=${encodeURIComponent(back)}`);
     fireEvent.change(screen.getByLabelText("Province on December 31"), { target: { value: "BC" } });
     fireEvent.click(screen.getByRole("radio", { name: "Yes" }));
     // Saving waits for the answers (the estimate), which the facts above don't.
     await clickWhenEnabled(() => screen.getByRole("button", { name: "Save and continue" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe(`/returns/2025/${alex!.id}/upload`));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/returns/2025-ca/${alex!.id}/upload`));
     expect(await screen.findByRole("heading", { name: "Upload documents" })).toBeTruthy();
     const stored = (await (await server.call("GET", "/api/years/2025")).json()) as TaxYear;
     expect(stored.maritalStatus).toBe("single");
@@ -277,7 +288,7 @@ describe("step 1 of a year", () => {
     expect(await province()).toBe("ON");
     fireEvent.keyDown(screen.getByRole("button", { name: "Return of Alex Martin: switch return" }), { key: "Enter" });
     fireEvent.click(await screen.findByRole("menuitem", { name: /Sam Martin/ }));
-    await waitFor(() => expect(router.state.location.pathname).toBe(`/returns/2025/${people!.sam.id}/personal`));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/returns/2025-ca/${people!.sam.id}/personal`));
     await screen.findByRole("button", { name: "Return of Sam Martin: switch return" });
     expect(await province()).toBe("BC");
     expect(screen.getByRole("radio", { name: "No" }).getAttribute("aria-checked")).toBe("true");

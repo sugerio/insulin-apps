@@ -15,8 +15,8 @@ import {
   startYearSchema,
   taxYearSchema,
   updatePersonSchema,
+  yearKeySchema,
   yearListSchema,
-  yearSchema,
 } from "./people.ts";
 import { createShareSchema, createdShareSchema, profileListSchema, shareListSchema, shareSchema, updateShareSchema } from "./sharing.ts";
 
@@ -27,6 +27,10 @@ import { createShareSchema, createdShareSchema, profileListSchema, shareListSche
 // Every route acts on one tax profile, the caller's own unless `?profile=<id>` names one shared with them, except those
 // marked `profile: false`, which are about the caller (`GET /api/profiles`). Those marked `browserOnly` (sharing) are
 // for people in the browser only.
+//
+// A `{year}` in a path is the year's key, `2025-ca` or `2025-us` (each year's `key`), or the bare year, `2025`, while the
+// profile has that year for one country only: a profile can hold Canada's and the United States' year of the same
+// number, and then a bare year is refused with 409.
 
 export interface Route<
   Params extends z.ZodType | null = z.ZodType | null,
@@ -50,9 +54,9 @@ export interface Route<
 
 const route = <P extends z.ZodType | null, B extends z.ZodType | null, R extends z.ZodType | null>(spec: Route<P, B, R>) => spec;
 
-const yearParams = z.strictObject({ year: yearSchema });
+const yearParams = z.strictObject({ year: yearKeySchema });
 const personParams = z.strictObject({ id: idSchema });
-const slipParams = z.strictObject({ year: yearSchema, id: idSchema });
+const slipParams = z.strictObject({ year: yearKeySchema, id: idSchema });
 const shareParams = z.strictObject({ id: z.uuid() });
 
 /** The query every route that acts on a profile takes, as JSON Schema for the catalog. */
@@ -67,7 +71,7 @@ export const PROFILE_QUERY = {
   },
   additionalProperties: false,
 } as const;
-const documentParams = z.strictObject({ year: yearSchema, id: idSchema });
+const documentParams = z.strictObject({ year: yearKeySchema, id: idSchema });
 
 export const apiCatalogSchema = z.strictObject({
   endpoints: z.array(
@@ -155,7 +159,7 @@ export const routes = {
   listYears: route({
     method: "GET",
     path: "/api/years",
-    summary: "The people in the profile and tax years, with each year's progress.",
+    summary: "The people in the profile and its tax years, each with its key (2025-ca, 2025-us), country and progress; a year can be started for each country.",
     permission: "taxi.view",
     params: null,
     body: null,
@@ -165,7 +169,7 @@ export const routes = {
     method: "POST",
     path: "/api/years",
     summary:
-      "Start a tax year (only supported years) for a country (country: ca, the default, or us) with the people in it: you, your spouse to prepare both returns together, and the dependants who lived with you. Starting one that exists returns it unchanged; starting it for the other country is refused with 409, as a year is of one country.",
+      "Start a tax year (only supported years) for a country (country: ca, the default, or us) with the people in it: you, your spouse to prepare both returns together, and the dependants who lived with you. Starting one that exists returns it unchanged. A profile can hold the same year for each country (both countries' returns for one year, such as a U.S. citizen living in Canada); each has its own key, as 2025-ca and 2025-us, which the year paths take.",
     permission: "taxi.prepare",
     params: null,
     body: startYearSchema,
@@ -175,7 +179,7 @@ export const routes = {
     method: "GET",
     path: "/api/years/:year",
     summary:
-      "A tax year: its country, who is in it, the marital status, a married couple's US filingStatus (joint or separate), each adult's province (a US year: state) and residency, open issues, and each return with who is on it (members: one adult, or both spouses on a US joint return) and its steps.",
+      "A tax year, by its key (2025-us; or 2025 when the profile has that year for one country only): its country, who is in it, the marital status, a married couple's US filingStatus (joint or separate), each adult's province (a US year: state) and residency, open issues, and each return with who is on it (members: one adult, or both spouses on a US joint return) and its steps.",
     permission: "taxi.view",
     params: yearParams,
     body: null,

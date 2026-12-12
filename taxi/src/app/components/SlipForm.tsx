@@ -105,7 +105,7 @@ export function SlipBoxTable({
 }
 
 /** Saves the file a slip came from, to check its amounts against; says why when it can't (deleted meanwhile, say). */
-export function OriginalFile({ year, documentId }: { year: number; documentId: string }) {
+export function OriginalFile({ year, documentId }: { year: string; documentId: string }) {
   const [state, setState] = useState<{ status: "idle" | "working" } | { status: "error"; error: unknown }>({ status: "idle" });
   async function download() {
     setState({ status: "working" });
@@ -258,8 +258,8 @@ export function SlipForm({
     const change = { issuer, boxes: filled(boxes) };
     const send = (revision: number) =>
       slip
-        ? apiRequest(routes.updateSlip, { params: { year: year.year, id: slip.id }, body: { revision, ...change } })
-        : apiRequest(routes.addSlip, { params: { year: year.year }, body: { revision, personId, type, ...change } });
+        ? apiRequest(routes.updateSlip, { params: { year: year.key, id: slip.id }, body: { revision, ...change } })
+        : apiRequest(routes.addSlip, { params: { year: year.key }, body: { revision, personId, type, ...change } });
     if (host) {
       // The page keeps why it failed: this form may have started again by the time it answers.
       const saved = await host.save(send);

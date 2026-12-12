@@ -44,6 +44,46 @@ describe("a United States year", () => {
     expect(year.country).toBe("us");
   });
 
+  it("can be started for Canada too, as a year of its own with its own card and pages", async () => {
+    let alex!: Person;
+    const { router } = await renderApp("/returns", {
+      seed: async (s) => {
+        alex = await seedAlex(s);
+        await s.call("POST", "/api/years", { body: { year: 2025, country: "us", people: [alex.id] } });
+      },
+    });
+    expect(await screen.findByRole("heading", { name: "2025 US tax year" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Alex Rivera: continue, Personal info" }).getAttribute("href")).toBe(`/returns/2025-us/${alex.id}/personal`);
+    // The other country is offered for the same year.
+    expect(screen.getByRole("heading", { name: "Also file for 2025 in Canada" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Start the 2025 Canadian returns" }));
+    expect(screen.queryByRole("radiogroup", { name: "Which country's return?" })).toBeNull();
+    expect(screen.getByText("Canada. File by April 30, 2026.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Start 2025" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/returns/2025-ca/${alex.id}/personal`));
+    expect(await screen.findByLabelText("Province on December 31")).toBeTruthy();
+    // Both years are listed, and nothing is left to start.
+    await router.navigate("/returns");
+    expect(await screen.findByRole("heading", { name: "2025 Canadian tax year" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "2025 US tax year" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Start/ })).toBeNull();
+  });
+
+  it("opens a link without the country at the year's key, or on Returns when the profile has both countries' year", async () => {
+    let alex!: Person;
+    const { router, server } = await renderApp("/returns/2025/upload", {
+      seed: async (s) => {
+        alex = await seedAlex(s);
+        await s.call("POST", "/api/years", { body: { year: 2025, country: "us", people: [alex.id] } });
+      },
+    });
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/returns/2025-us/${alex.id}/upload`));
+    await server.call("POST", "/api/years", { body: { year: 2025, country: "ca", people: [alex.id] } });
+    await router.navigate(`/returns/2025/${alex.id}/income`);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/returns"));
+    expect(await screen.findByRole("heading", { name: "2025 Canadian tax year" })).toBeTruthy();
+  });
+
   it("asks about residency without a province, in the US's words", async () => {
     await renderApp("/returns/2025", {
       seed: async (s) => {
@@ -124,7 +164,7 @@ describe("a joint return in the browser", () => {
     expect(screen.queryByRole("heading", { name: "Where you lived: Sam Rivera" })).toBeNull();
     fireEvent.pointerDown(screen.getByRole("button", { name: "Return of Alex Rivera: switch return" }), { button: 0, ctrlKey: false });
     fireEvent.click(await screen.findByRole("menuitem", { name: /Sam Rivera/ }));
-    await waitFor(() => expect(router.state.location.pathname).toBe(`/returns/2025/${couple!.sam.id}/personal`));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/returns/2025-us/${couple!.sam.id}/personal`));
     expect(await screen.findByRole("button", { name: "Return of Sam Rivera: switch return" })).toBeTruthy();
     expect(screen.getByRole("radiogroup", { name: "A U.S. citizen or resident alien all year?" })).toBeTruthy();
     expect(await screen.findByText("You are blind")).toBeTruthy();
@@ -146,29 +186,29 @@ describe("a joint return in the browser", () => {
       fireEvent.click(button);
     };
     await screen.findByRole("heading", { name: "Personal info" });
-    expect(router.state.location.pathname).toBe(`/returns/2025/${couple!.alex.id}/personal`);
+    expect(router.state.location.pathname).toBe(`/returns/2025-us/${couple!.alex.id}/personal`);
     await saveAndContinue();
-    await waitFor(() => expect(router.state.location.pathname).toBe(`/returns/2025/${couple!.alex.id}/upload`));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/returns/2025-us/${couple!.alex.id}/upload`));
     // Sam's page: once Sam's own questions are answered, it goes on to Sam's Upload.
     await router.navigate(`/returns/2025/${couple!.sam.id}/personal`);
     await screen.findByRole("button", { name: "Return of Sam Rivera: switch return" });
-    expect(router.state.location.pathname).toBe(`/returns/2025/${couple!.sam.id}/personal`);
+    expect(router.state.location.pathname).toBe(`/returns/2025-us/${couple!.sam.id}/personal`);
     for (const ask of ["Someone can claim you as a dependent", "You are blind", "You paid for college or other higher education in 2025, for yourself or for a dependant"]) {
       fireEvent.click(within(await screen.findByRole("radiogroup", { name: ask })).getByRole("radio", { name: "No" }));
     }
     await saveAndContinue();
-    await waitFor(() => expect(router.state.location.pathname).toBe(`/returns/2025/${couple!.sam.id}/upload`));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/returns/2025-us/${couple!.sam.id}/upload`));
   });
 
   it("shows each spouse's own income on their own page, with no choice of whose, and keeps each spouse's W-2 as theirs", async () => {
     let couple: { alex: Person; sam: Person } | undefined;
     const { router, server } = await renderApp("/returns", { seed: async (s) => void (couple = await seedCouple(s, true)) });
     await screen.findByText("United States. File by April 15, 2026.");
-    expect(screen.getByRole("list", { name: "2025 returns" }).querySelectorAll(":scope > li")).toHaveLength(1);
+    expect(screen.getByRole("list", { name: "2025 US returns" }).querySelectorAll(":scope > li")).toHaveLength(1);
     // Sam's own address opens Sam's part of the joint return.
     await router.navigate(`/returns/2025/${couple!.sam.id}/income`);
     await screen.findByRole("heading", { name: "Income" });
-    expect(router.state.location.pathname).toBe(`/returns/2025/${couple!.sam.id}/income`);
+    expect(router.state.location.pathname).toBe(`/returns/2025-us/${couple!.sam.id}/income`);
     expect(screen.queryByRole("radiogroup", { name: "Whose income?" })).toBeNull();
     fireEvent.click(await screen.findByRole("button", { name: "Add Wages from an employer" }));
     fireEvent.click(screen.getByRole("button", { name: "Enter the W-2" }));

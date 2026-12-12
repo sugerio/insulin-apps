@@ -4,7 +4,8 @@ Taxi prepares Canadian personal income tax returns (the T1): yours, and your spo
 partner's if you prepare them together. It never files with the CRA. When a return is done, you get the CRA's own
 forms, filled in, to sign and mail, or numbers to copy into certified software. It also prepares the United States
 federal return (Form 1040), with California's Form 540 for a California resident and New York's Form IT-201 for a New
-York resident: a year is started for one country.
+York resident. A year is started for a country, and a profile can hold the same year for both: a U.S. citizen living in
+Canada files both returns, and each can be filled from the other.
 
 It is an Insulin app, and a personal one: everyone signed in to Insulin Apps uses it for themselves, with or without an
 organization, and no organization's owners or admins can see or manage it. Each person's tax profile is theirs, by
@@ -108,8 +109,15 @@ tax credits), with its own refund or amount owed; for a New York resident it add
 (`rules/us/2025/new-york.yaml`): New York's additions and subtractions, the standard deduction or Form IT-196, the Tax
 Table, rates and tax computation worksheets, the household credits, IT-213, IT-215, IT-216, IT-270 and IT-272, the
 New York City tax and credits, the Yonkers surcharge and the MCTMT, printed with Form IT-2. Another state's return isn't
-prepared. Allocated tips, a household employee, Form 8949 adjustments, other income, married filing separately in a
-community property state, and a part-year California or New York resident say so when they apply.
+prepared. A U.S. citizen living in Canada (the state "Outside the United States", `rules/us/2025/foreign.yaml`) enters
+Canadian wages, interest and dividends in US dollars, and gets the foreign tax credit for the Canadian tax on Form 1116
+(`ftc.yaml`: general and passive categories, the high-tax kickout, printed) or the foreign earned income exclusion on
+Form 2555 (`feie.yaml`, with the Foreign Earned Income Tax Worksheet and info hints comparing the two); a spouse who is a
+nonresident alien allows head of household. With both countries' 2025 in the profile, Income offers each return's
+foreign income from the other (`src/app/shared/crossBorder.ts`). Allocated tips, a household employee, Form 8949 adjustments, other income, married filing separately in a
+community property state, a part-year California or New York resident, and abroad: Canadian pensions, RRSP, RRIF, CPP
+and OAS, Canadian funds (PFICs), self-employment, a third country's income, itemized deductions with Form 1116 and a
+part-year Form 2555 say so when they apply.
 
 ## Good to know
 

@@ -1,7 +1,7 @@
 import { createContext, useContext, useRef, useState } from "react";
 import { Link, Navigate, Outlet, useLocation, useParams } from "react-router";
 import { Check, ChevronRight, ChevronsUpDown } from "lucide-react";
-import { STEPS, SUPPORTED_YEARS, balancesOf, routes, type AdultYear, type Estimate, type Person, type SlipList, type Step, type StepStatuses, type TaxYear } from "#shared";
+import { STEPS, balancesOf, routes, yearKeySchema, yearName, type AdultYear, type Estimate, type Person, type SlipList, type Step, type StepStatuses, type TaxYear } from "#shared";
 import { Button } from "@/components/ui/button.tsx";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu.tsx";
 import { cn } from "@/lib/utils.ts";
@@ -14,7 +14,8 @@ import { rulesFor } from "../shared/rules/index.ts";
 import { ErrorState, Loading } from "./Feedback.tsx";
 
 // A tax year's pages. The year is loaded once here, with its estimate and slips (again whenever its revision changes),
-// and shared through YearContext. Each adult of the year has a return of their own at `/returns/:year/:personId/:step`:
+// and shared through YearContext. The year is named by its key (`/returns/2025-us/…`): a profile can hold the same year
+// for Canada and the United States. Each adult of the year has a return of their own at `/returns/:year/:personId/:step`:
 // one person's steps (about them, their documents, their income, deductions and credits, confirming the slips,
 // finishing), with a switcher to the other returns of the year. A step that saves replaces the year with what the
 // server answered, unless the year held is newer already.
@@ -38,7 +39,8 @@ export function stepFrom(segment: string): Step | null {
   return RENAMED_STEPS[segment] ?? null;
 }
 
-export const stepPath = (year: number, personId: string, step: Step) => `/returns/${year}/${personId}/${step}`;
+/** A step's path, by the year's key (`2025-us`). */
+export const stepPath = (year: string, personId: string, step: Step) => `/returns/${year}/${personId}/${step}`;
 
 interface YearValue {
   year: TaxYear;
@@ -96,9 +98,10 @@ export function nextStep(steps: StepStatuses): Step {
 }
 
 export function YearFrame() {
-  const year = Number(useParams().year);
-  const known = (SUPPORTED_YEARS as readonly number[]).includes(year);
-  const resource = useResource(`year-${year}`, (signal) => apiRequest(routes.getYear, { params: { year }, signal }));
+  const param = useParams().year ?? "";
+  const known = yearKeySchema.safeParse(param).success;
+  const { pathname, search } = useLocation();
+  const resource = useResource(`year-${param}`, (signal) => apiRequest(routes.getYear, { params: { year: param }, signal }));
   // The newest year known, loaded or answered by a save. Answers arrive in any order, some for a page no longer open (an
   // upload in the other return): one with an older revision than the year held would undo a newer change here, and the
   // next save would be refused. It stays on screen while the year loads again (Reload, after someone else changed it),
@@ -107,17 +110,21 @@ export function YearFrame() {
   // if the year has moved on, never applied to a newer one.
   const held = useRef<TaxYear | null>(null);
   const [, setReplaced] = useState(0);
-  if (held.current?.year !== year) held.current = null;
-  if (resource.status === "ready" && (held.current === null || resource.data.revision >= held.current.revision)) held.current = resource.data;
+  if (held.current?.key !== param) held.current = null;
+  // A bare year (`/returns/2025`, an old link) opens at its key, so everything below compares keys.
+  const canonical = resource.status === "ready" && resource.data.key !== param ? resource.data.key : null;
+  if (canonical === null && resource.status === "ready" && (held.current === null || resource.data.revision >= held.current.revision)) held.current = resource.data;
   const replace = (next: TaxYear) => {
     const current = held.current;
-    if (current === null || next.year !== current.year || next.revision < current.revision) return;
+    if (current === null || next.key !== current.key || next.revision < current.revision) return;
     held.current = next;
     setReplaced((count) => count + 1);
   };
   if (!known) return <NotFoundPage />;
-  // A year that hasn't been started (or no longer is) opens on the list of years, where it can be.
-  if (resource.status === "error" && resource.error instanceof ApiError && resource.error.status === 404) {
+  if (canonical !== null) return <Navigate to={`/returns/${canonical}${pathname.replace(/^\/returns\/[^/]+/, "")}${search}`} replace />;
+  // A year that hasn't been started (or no longer is) opens on the list of years, where it can be; so does a bare year
+  // when the profile holds it for both countries (409), to choose one.
+  if (resource.status === "error" && resource.error instanceof ApiError && (resource.error.status === 404 || resource.error.status === 409)) {
     return <Navigate to="/returns" replace />;
   }
   // Loading it the first time, or failing to: nothing to show yet.
@@ -126,8 +133,8 @@ export function YearFrame() {
 }
 
 function YearData({ year, replace, reload, reloadError }: Pick<YearValue, "year" | "replace" | "reload" | "reloadError">) {
-  const estimate = useResource(`estimate-${year.year}-${year.revision}`, (signal) => apiRequest(routes.getEstimate, { params: { year: year.year }, signal }));
-  const slips = useResource(`slips-${year.year}-${year.revision}`, (signal) => apiRequest(routes.listSlips, { params: { year: year.year }, signal }));
+  const estimate = useResource(`estimate-${year.key}-${year.revision}`, (signal) => apiRequest(routes.getEstimate, { params: { year: year.key }, signal }));
+  const slips = useResource(`slips-${year.key}-${year.revision}`, (signal) => apiRequest(routes.listSlips, { params: { year: year.key }, signal }));
   return (
     <YearContext value={{ year, replace, reload, reloadError, estimate, slips }}>
       <Outlet />
@@ -140,7 +147,7 @@ export function YearIndex() {
   const { year } = useYear();
   const first = year.returns[0];
   if (!first) return <NotFoundPage />;
-  return <Navigate to={stepPath(year.year, first.personId, nextStep(first.steps))} replace />;
+  return <Navigate to={stepPath(year.key, first.personId, nextStep(first.steps))} replace />;
 }
 
 /**
@@ -160,8 +167,8 @@ export function ReturnFrame() {
     const first = year.returns[0];
     if (!first) return <NotFoundPage />;
     const step = stepFrom(param);
-    if (step) return <Navigate to={stepPath(year.year, first.personId, step)} replace />;
-    return <Navigate to={`/returns/${year.year}`} replace />;
+    if (step) return <Navigate to={stepPath(year.key, first.personId, step)} replace />;
+    return <Navigate to={`/returns/${year.key}`} replace />;
   }
   const onReturn = progress.members.map((id) => year.people.find((each) => each.id === id)!).filter(Boolean);
   const steps = progress.memberSteps.find((each) => each.personId === person.id)?.steps ?? progress.steps;
@@ -178,7 +185,7 @@ export function ReturnFrame() {
 export function ReturnIndex() {
   const { year } = useYear();
   const { person, steps } = useReturn();
-  return <Navigate to={stepPath(year.year, person.id, nextStep(steps))} replace />;
+  return <Navigate to={stepPath(year.key, person.id, nextStep(steps))} replace />;
 }
 
 /** The step open, from the path. */
@@ -227,12 +234,12 @@ export function ReturnSwitcher() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-(--radix-dropdown-menu-trigger-width) min-w-56">
-        <DropdownMenuLabel>{year.year} returns</DropdownMenuLabel>
+        <DropdownMenuLabel>{yearName(year)} returns</DropdownMenuLabel>
         {returns.map(({ person: each, owner }) => {
           const other = resultOf(rulesFor(year.country, year.year)!, estimate, owner);
           return (
             <DropdownMenuItem key={each.id} asChild>
-              <Link to={stepPath(year.year, each.id, step)} aria-current={each.id === person.id ? "page" : undefined} className="flex items-center gap-2">
+              <Link to={stepPath(year.key, each.id, step)} aria-current={each.id === person.id ? "page" : undefined} className="flex items-center gap-2">
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate font-medium">{each.name}</span>
                   {other ? <span className="text-xs text-muted-foreground tabular-nums">{owner === each.id ? other : `Joint: ${other}`}</span> : null}
@@ -262,7 +269,7 @@ export function StepNav() {
             <li key={step} className="flex items-center gap-1">
               {index > 0 ? <ChevronRight className="size-3.5 shrink-0 text-muted-foreground/50" aria-hidden="true" /> : null}
               <Link
-                to={stepPath(year.year, person.id, step)}
+                to={stepPath(year.key, person.id, step)}
                 aria-current={current ? "step" : undefined}
                 className={cn(
                   "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm whitespace-nowrap hover:bg-muted",

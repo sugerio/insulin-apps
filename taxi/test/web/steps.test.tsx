@@ -61,7 +61,7 @@ describe("a return", () => {
     let alex: Person | undefined;
     // What applies became Income: an old link opens it.
     const { router } = await renderApp("/returns/2025/applies", { seed: async (s) => void (alex = await seed(s)) });
-    await waitFor(() => expect(router.state.location.pathname).toBe(`/returns/2025/${alex!.id}/income`));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/returns/2025-ca/${alex!.id}/income`));
     expect(await screen.findByText("Alex Martin", { selector: "span" })).toBeTruthy();
   });
 });
@@ -227,7 +227,7 @@ describe("Personal info", () => {
     const days = (await screen.findByLabelText("Days you lived in Canada in 2025")) as HTMLInputElement;
     fireEvent.change(province, { target: { value: "BC" } });
     fireEvent.change(days, { target: { value: "183" } });
-    const held = holdRequests((method, path) => method === "PUT" && path.startsWith("/api/years/2025/"));
+    const held = holdRequests((method, path) => method === "PUT" && path.startsWith("/api/years/2025-ca/"));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(held.held()).toBe(1));
     expect(province.disabled).toBe(true);
@@ -266,7 +266,7 @@ describe("Personal info", () => {
     const days = async () => (await screen.findByLabelText("Days you lived in Canada in 2025")) as HTMLInputElement;
     fireEvent.change(await province(), { target: { value: "BC" } });
     fireEvent.change(await days(), { target: { value: "183" } });
-    const held = holdRequests((method, path) => method === "PUT" && path === "/api/years/2025/personal-info");
+    const held = holdRequests((method, path) => method === "PUT" && path === "/api/years/2025-ca/personal-info");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(held.held()).toBe(1));
 
@@ -369,7 +369,7 @@ describe("Personal info", () => {
       expect((await server.call("POST", "/api/years/2025/slips", { as: OWNER, body: slip })).status).toBe(201);
       await save();
       const refused = (await screen.findByText("Someone else changed this year")).closest<HTMLElement>("[role=alert]")!;
-      const held = holdRequests((method, path) => method === "GET" && path === "/api/years/2025/estimate");
+      const held = holdRequests((method, path) => method === "GET" && path === "/api/years/2025-ca/estimate");
       fireEvent.click(within(refused).getByRole("button", { name: "Reload" }));
       // The newer year is here; its answers (the estimate) aren't yet.
       await waitFor(() => expect(held.held()).toBe(1));
@@ -387,7 +387,7 @@ describe("Personal info", () => {
       expect((await server.call("POST", "/api/years/2025/slips", { as: OWNER, body: slip })).status).toBe(201);
       await save();
       const refused = (await screen.findByText("Someone else changed this year")).closest<HTMLElement>("[role=alert]")!;
-      failRequestOnce((method, path) => method === "GET" && path === "/api/years/2025");
+      failRequestOnce((method, path) => method === "GET" && path === "/api/years/2025-ca");
       fireEvent.click(within(refused).getByRole("button", { name: "Reload" }));
       const banner = (await screen.findByText("The year couldn't be loaded again")).closest<HTMLElement>("[role=alert]")!;
       expect((await province()).value).toBe("BC");
@@ -670,7 +670,7 @@ describe("Confirm", () => {
     const form = screen.getByRole("form", { name: "Edit T4 from Maple Corp" });
     const box22 = within(form).getByLabelText(/Box 22/) as HTMLInputElement;
     fireEvent.change(box22, { target: { value: "9500" } });
-    const held = holdRequests((method, path) => method === "PATCH" && path.startsWith("/api/years/2025/slips/"));
+    const held = holdRequests((method, path) => method === "PATCH" && path.startsWith("/api/years/2025-ca/slips/"));
     fireEvent.click(within(form).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(held.held()).toBe(1));
     expect(box22.disabled).toBe(true);
@@ -711,7 +711,7 @@ describe("Confirm", () => {
 
   it("locks the slips while they are confirmed", async () => {
     const { router } = await renderApp("/returns/2025/confirm", { seed: (s) => seed(s, { applies: true, slip: true }).then(() => undefined) });
-    const held = holdRequests((method, path) => method === "POST" && path === "/api/years/2025/slips/confirm");
+    const held = holdRequests((method, path) => method === "POST" && path === "/api/years/2025-ca/slips/confirm");
     fireEvent.click(await screen.findByRole("button", { name: "Confirm 1 slip and continue" }));
     await waitFor(() => expect(held.held()).toBe(1));
     const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
@@ -741,7 +741,7 @@ describe("Confirm", () => {
     const editor = () => screen.getByRole("form", { name: "Edit T4 from Maple Corp" });
     const box = (number: number) => within(editor()).getByLabelText(new RegExp(`^Box ${number} `)) as HTMLInputElement;
     const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
-    const reloadingSlips = (method: string, path: string) => method === "GET" && path === "/api/years/2025/slips";
+    const reloadingSlips = (method: string, path: string) => method === "GET" && path === "/api/years/2025-ca/slips";
     /** The T4 as stored, and the year's revision, as another tab would read them. */
     async function storedT4(server: TestServer) {
       const { slips } = (await (await server.call("GET", "/api/years/2025/slips")).json()) as SlipList;

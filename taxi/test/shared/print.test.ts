@@ -101,6 +101,11 @@ describe("printBlockers", () => {
 });
 
 describe("formsToAdd", () => {
+  it.each(["ca", "us"] as const)("gives each of %s's forms a reason without the period Finish adds after it", (country) => {
+    // Finish lists each as "<form>: <why>.", so a reason ending in its own period showed two.
+    expect(rulesFor(country, 2025)!.formsToAdd.filter((each) => /[.!?]\s*$/.test(each.why)).map((each) => each.id)).toEqual([]);
+  });
+
   const golden = (name: string): EngineInput => JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/ca-2025/${name}.json`), "utf8")).input;
   const named = (input: EngineInput, personId = "p1") => formsToAdd(rules, new Evaluation(rules, input), personId).map(({ form }) => form.split(",")[0]);
 

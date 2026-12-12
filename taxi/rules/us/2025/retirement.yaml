@@ -222,7 +222,7 @@ lines:
     label: Half the benefits plus other income
     formula: >-
       round(line.SSW.1 * param.benefitsHalf, 2) + line.F1040.1z + line.F1040.2b + line.F1040.3b + line.F1040.4b + line.F1040.5b
-      + line.F1040.7a + line.F1040.8 + line.F1040.2a
+      + line.F1040.7a + line.F1040.8 + line.F1040.2a + line.US.excludedForeign
     source: "Worksheet, lines 2 to 5: half of line 1, Form 1040 lines 1z, 2b, 3b, 4b, 5b, 7a and 8, and line 2a"
   SSW.6:
     label: Adjustments from Schedule 1

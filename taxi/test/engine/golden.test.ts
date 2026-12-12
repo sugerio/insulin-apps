@@ -35,6 +35,12 @@ const ALWAYS_ZERO: Record<string, string> = {
   "US.ownRetirementScope": "one person's Forms 1099-R this app doesn't work out: zero, or says so",
   "SA.8b": "mortgage interest not on a Form 1098: zero, or says so",
   "SCOPE.communityProperty": "married filing separately in a community property state: zero, or says so",
+  "SCOPE.foreign": "living outside the United States, what isn't handled (Canadian funds and pensions, another country's income): zero, or says so (test/engine/us-abroad.test.ts)",
+  "US.ownForeignScope": "one person's foreign situations this app doesn't work out: zero, or says so",
+  "SCOPE.feie": "the foreign earned income exclusion cases this app doesn't work out (part of 2025, with qualified dividends or capital gains, the AMT): zero, or says so (test/engine/us-abroad.test.ts)",
+  "US.ownFeieScope": "one person's qualifying period of part of 2025: zero, or says so",
+  "F1116G.16": "a loss in the passive category reducing general income: passive income is never less than its share of the deductions unless the deductions are more than all of the gross income, and then the tax is 0",
+  "SCOPE.ftc": "Form 1116 cases this app doesn't work out (1099 foreign tax with Canadian tax, itemizing, interest expense, qualified dividends outside the exception, the AMT): zero, or says so (test/engine/us-abroad.test.ts)",
   // California: each CALSCOPE line is zero, or says what the California return doesn't handle (test/engine/california.test.ts).
   "CALSCOPE.return": "situations the California return doesn't handle yet: zero, or says so",
   "CALSCOPE.residency": "a nonresident or part-year resident of California (Form 540NR): zero, or says so",

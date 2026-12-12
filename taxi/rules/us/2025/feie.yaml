@@ -1,0 +1,158 @@
+# Form 2555, the foreign earned income exclusion (2025 form and instructions, i2555): a U.S. citizen living in Canada
+# can leave up to $130,000 of wages earned there out of US income instead of crediting Canada's tax on them (Form
+# 1116, ftc.yaml). It is an election that stays: revoked, it can't be chosen again for five years without the IRS's
+# consent. So the app doesn't choose it: the person does, and a hint shows what the other way would save this year.
+#
+# Each spouse claims their own exclusion; the return subtracts both on Schedule 1, line 8d, and figures the tax on line
+# 16 with the Foreign Earned Income Tax Worksheet (the instructions for line 16), at the rates of the income before the
+# exclusion. While it is claimed there is no earned income credit and no additional child tax credit, the excluded
+# wages aren't compensation for an IRA or earned income for the child care credit (Form 2441), the modified AGIs add
+# it back, and Form 1116 credits none of the Canadian tax on the excluded wages (its line 12).
+#
+# Not worked out, and said so (SCOPE.feie): a qualifying period of part of 2025 (the exclusion prorated by days), the
+# exclusion with qualified dividends or capital gains (a second Qualified Dividends and Capital Gain Tax Worksheet), and
+# the AMT with it. The housing exclusion and deduction aren't worked out (a benefit not taken).
+
+params:
+  feieMax:
+    label: Maximum foreign earned income exclusion
+    source: "Form 2555 (2025), line 37: $130,000 (Rev. Proc. 2024-40)"
+    value: 130000
+  feieDays:
+    label: Days in the qualifying period that fall in 2025, for a qualifying period of all of 2025
+    source: "Form 2555, line 38: the number of days in your qualifying period that fall within your 2025 tax year (365)"
+    value: 365
+
+questions:
+  claimForeignExclusion:
+    type: boolean
+    module: income
+    ask: Exclude your Canadian wages from US income (Form 2555), instead of crediting Canada's tax on them
+    help: >-
+      The foreign earned income exclusion leaves up to $130,000 of wages you earned in Canada out of your US income,
+      instead of the foreign tax credit for the Canadian tax on them (Form 1116). It stays chosen for later years: after
+      revoking it you can't choose it again for five years without the IRS's consent. While you claim it there is no
+      earned income credit or additional child tax credit, and the excluded wages don't count for an IRA. Canadian tax is
+      usually higher than US tax, so most U.S. citizens in Canada take the credit; a hint on Finish shows when excluding
+      would cost you less this year. The excluded wages also don't count as earned income for the child care credit. The
+      housing exclusion isn't worked out by this app.
+  foreignBonaFide:
+    type: boolean
+    module: income
+    ask: You were a bona fide resident of Canada for all of 2025
+    help: >-
+      Your home was in Canada for an uninterrupted period that includes all of 2025, and you didn't tell the Canadian
+      authorities you aren't a resident (Form 2555, Part II).
+  foreignPresence330:
+    type: boolean
+    module: income
+    ask: You were in Canada or another foreign country at least 330 full days of 2025
+    help: The physical presence test (Form 2555, Part III), with 2025 as its 12-month period.
+
+lines:
+  US.ownForeignEarned:
+    label: This person's foreign earned income, wages for work done in Canada
+    formula: "line.US.ownGeneralForeign"
+  US.ownFeie:
+    label: This person claims the foreign earned income exclusion (1 for yes)
+    formula: "if(line.US.ownForeignEarned > 0, if(answer.claimForeignExclusion, 1, 0), 0)"
+  US.ownFeieQualifies:
+    label: This person's qualifying period is all of 2025 (1 for yes)
+    formula: "if(line.US.ownFeie == 0, 0, if(answer.foreignBonaFide, 1, if(answer.foreignPresence330, 1, 0)))"
+    source: "Form 2555, Parts II and III: the bona fide residence test or the physical presence test"
+  F2555.19:
+    label: Total wages, salaries, bonuses, commissions
+    formula: "if(line.US.ownFeie == 1, line.US.ownForeignEarned, 0)"
+  F2555.24:
+    label: Foreign earned income (lines 19 to 23)
+    formula: "line.F2555.19"
+  F2555.26:
+    label: Foreign earned income less excludable meals and lodging
+    formula: "line.F2555.24"
+    source: "Form 2555, lines 25 and 26 (no meals or lodging)"
+  F2555.27:
+    label: Foreign earned income (line 26)
+    formula: "line.F2555.26"
+  F2555.37:
+    label: Maximum foreign earned income exclusion
+    formula: "if(line.US.ownFeie == 1, param.feieMax, 0)"
+  F2555.38:
+    label: Days of the qualifying period in 2025
+    formula: "if(line.US.ownFeie == 1, param.feieDays, 0)"
+  F2555.39:
+    label: Part of the year qualifying
+    formula: "if(line.US.ownFeie == 1, 1, 0)"
+    source: "Form 2555, line 39: 1.000 when line 38 is the number of days in 2025"
+  F2555.40:
+    label: Exclusion for the qualifying period
+    formula: "line.F2555.37 * line.F2555.39"
+  F2555.42:
+    label: Foreign earned income exclusion
+    formula: "min(line.F2555.40, line.F2555.27)"
+    source: "Form 2555, lines 41 and 42: the smaller of line 40 and line 27 less the housing exclusion (none)"
+  F2555.45:
+    label: Foreign earned income exclusion, to Schedule 1, line 8d
+    formula: "line.F2555.42"
+    source: "Form 2555, lines 43 to 45: no housing exclusion (line 36) and no deductions allocable to the excluded income (line 44)"
+  US.excludedForeign:
+    label: Foreign earned income excluded on Form 2555 (both spouses' on a joint return)
+    formula: "line.F2555.45 + if(line.US.joint == 1, spouse.line.F2555.45, 0)"
+  US.feie:
+    label: The return excludes foreign earned income (1 for yes)
+    formula: "if(line.US.excludedForeign > 0, 1, 0)"
+  S1.8d:
+    label: Foreign earned income exclusion from Form 2555
+    formula: "0 - line.US.excludedForeign"
+  S1.9:
+    label: Total other income
+    formula: "line.S1.8d"
+    source: "Schedule 1, line 9: lines 8a to 8z (only line 8d is worked out by this app)"
+
+  # Foreign Earned Income Tax Worksheet (instructions for line 16): the tax on taxable income plus the exclusion, less
+  # the tax on the exclusion, each from the Tax Table under $100,000 and the Tax Computation Worksheet from $100,000.
+  FEIW.3:
+    label: Taxable income plus the excluded income
+    formula: "line.F1040.15 + line.US.excludedForeign"
+    source: "Worksheet, lines 1 to 3 (no itemized deductions or exclusions related to the excluded income, line 2b)"
+  FEIW.row3:
+    label: The middle of the Tax Table's row for line 3
+    formula: >-
+      if(line.FEIW.3 < 5, 2.5, if(line.FEIW.3 < 15, 10, if(line.FEIW.3 < 25, 20,
+      if(line.FEIW.3 < 3000, floor(line.FEIW.3, 25) + 12.5, floor(line.FEIW.3, 50) + 25))))
+  FEIW.4:
+    label: Tax on line 3
+    formula: >-
+      if(line.FEIW.3 < param.taxTableLimit,
+      round(if(line.US.jointRates == 1, bracket(param.bracketsJoint, line.FEIW.row3), if(line.US.hoh == 1, bracket(param.bracketsHead, line.FEIW.row3),
+      if(line.US.single == 1, bracket(param.bracketsSingle, line.FEIW.row3), bracket(param.bracketsSeparate, line.FEIW.row3)))), 0),
+      round(if(line.US.jointRates == 1, bracket(param.bracketsJoint, line.FEIW.3), if(line.US.hoh == 1, bracket(param.bracketsHead, line.FEIW.3),
+      if(line.US.single == 1, bracket(param.bracketsSingle, line.FEIW.3), bracket(param.bracketsSeparate, line.FEIW.3)))), 2))
+  FEIW.row5:
+    label: The middle of the Tax Table's row for the excluded income
+    formula: >-
+      if(line.US.excludedForeign < 5, 2.5, if(line.US.excludedForeign < 15, 10, if(line.US.excludedForeign < 25, 20,
+      if(line.US.excludedForeign < 3000, floor(line.US.excludedForeign, 25) + 12.5, floor(line.US.excludedForeign, 50) + 25))))
+  FEIW.5:
+    label: Tax on the excluded income
+    formula: >-
+      if(line.US.excludedForeign < param.taxTableLimit,
+      round(if(line.US.jointRates == 1, bracket(param.bracketsJoint, line.FEIW.row5), if(line.US.hoh == 1, bracket(param.bracketsHead, line.FEIW.row5),
+      if(line.US.single == 1, bracket(param.bracketsSingle, line.FEIW.row5), bracket(param.bracketsSeparate, line.FEIW.row5)))), 0),
+      round(if(line.US.jointRates == 1, bracket(param.bracketsJoint, line.US.excludedForeign), if(line.US.hoh == 1, bracket(param.bracketsHead, line.US.excludedForeign),
+      if(line.US.single == 1, bracket(param.bracketsSingle, line.US.excludedForeign), bracket(param.bracketsSeparate, line.US.excludedForeign)))), 2))
+  FEIW.6:
+    label: Tax, with the foreign earned income exclusion
+    formula: "if(line.F1040.15 <= 0, 0, max(0, line.FEIW.4 - line.FEIW.5))"
+    source: "Worksheet, line 6: line 4 less line 5, at least 0; not completed when Form 1040 line 15 is zero"
+
+  US.ownFeieScope:
+    label: The foreign earned income exclusion, what this app doesn't work out for this person
+    formula: >-
+      if(line.US.ownFeie == 1, if(line.US.ownFeieQualifies == 1, 0,
+      unsupported("A qualifying period of only part of 2025 prorates the foreign earned income exclusion by its days (Form 2555, lines 38 and 39), which this app doesn't work out")), 0)
+  SCOPE.feie:
+    label: The foreign earned income exclusion, what this app doesn't work out
+    formula: >-
+      line.US.ownFeieScope + if(line.US.joint == 1, spouse.line.US.ownFeieScope, 0)
+      + if(line.US.feie == 1, if(line.QDW.applies == 1, unsupported("The foreign earned income exclusion with qualified dividends or capital gains needs a second Qualified Dividends and Capital Gain Tax Worksheet, which this app doesn't work out"), 0)
+      + if(line.F1040.17 > 0, unsupported("The alternative minimum tax with the foreign earned income exclusion isn't worked out by this app"), 0), 0)

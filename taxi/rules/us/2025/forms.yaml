@@ -13,7 +13,7 @@
 #
 # A form applies to the returns whose `applies` is yes; the forms print in the order of the attachment sequence number
 # printed at the top right of each, as the IRS asks them attached: Form 1040, then Schedules 1, 1-A, 2, 3, A, C, D and
-# SE (on a joint return, the spouse's copy after the preparer's), Forms 2441 and 6251, Schedule EIC, Schedule 8812, and
+# SE (on a joint return, the spouse's copy after the preparer's), Form 1116 (passive, then general), Forms 2441, 6251 and 2555, Schedule EIC, Schedule 8812, and
 # Forms 8863, 8889, 8995, 8959 and 8960. A form with `side: spouse` is the spouse's copy, worked out from their side; `layout` reuses another
 # form's places on the same PDF.
 #
@@ -72,7 +72,7 @@ forms:
       youBlind: { tick: answer.isBlind }
       spouseSenior: { tick: "line.US.joint == 1 and spouse.person.age >= 65" }
       spouseBlind: { tick: "line.US.joint == 1 and spouse.answer.isBlind" }
-      spouseItemizes: { tick: "line.US.separate == 1 and if(family.partnerInYear, line.US.itemizes == 1, answer.spouseItemizes)" }
+      spouseItemizes: { tick: "line.US.separate == 1 and if(family.partnerInYear, line.US.itemizes == 1, line.US.considerUnmarried == 0 and answer.spouseItemizes)" }
       12e: line.F1040.12e
       13a: line.F1040.13a
       13b: line.F1040.13b
@@ -118,7 +118,7 @@ forms:
         firstName: { text: firstName }
         lastName: { text: lastName }
         relationship: { choice: relationship, labels: { child: Child, foster: Foster child } }
-        livedWithYou: { tick: "dependant.answer.monthsWithYou >= 7" }
+        livedWithYou: { tick: "line.DEP.monthsWithYou >= 7" }
         student: { tick: dependant.answer.fullTimeStudent }
         disabled: { tick: dependant.answer.disabled }
         childTaxCredit: { tick: "line.DEP.ctcChild == 1", when: "line.US.filerSSN == 1" }
@@ -128,12 +128,15 @@ forms:
   S1:
     title: Schedule 1 (Form 1040), Additional Income and Adjustments to Income
     url: https://www.irs.gov/pub/irs-prior/f1040s1--2025.pdf
-    applies: "line.S1.10 > 0 or line.S1.26 > 0"
+    applies: "line.S1.10 != 0 or line.S1.26 > 0"
     fields:
       names: { text: returnNames }
-      # Part I: business income only; Part II: the HSA deduction, the deductible part of self-employment tax, the IRA
-      # deduction and the student loan interest deduction.
+      # Part I: business income and the foreign earned income exclusion (line 8d, in the form's own brackets); Part II:
+      # the HSA deduction, the deductible part of self-employment tax, the IRA deduction and the student loan interest
+      # deduction.
       "3": line.S1.3
+      8d: "0 - line.S1.8d"
+      "9": line.S1.9
       "10": line.S1.10
       "13": line.S1.13
       "15": line.S1.15
@@ -341,6 +344,111 @@ forms:
     layout: SE
     fields: *scheduleSE
 
+  # Form 1116, one for each category with Canadian tax (ftc.yaml): passive (interest and dividends) and general (wages).
+  # Part I's column A is Canada; column B is passive income moved to the general category as high-taxed ("HTKO", as the
+  # instructions name it), negative on the passive form and positive on the general one. Part II's row A is Canada's
+  # income tax in US dollars, accrued at the end of 2025 (column t, other foreign taxes); its Canadian dollar amount
+  # (column p) is left for the person. Part IV is filled in on one form only: the general category's, or the passive
+  # category's when there is no general one.
+  F1116P:
+    title: Form 1116, Foreign Tax Credit (passive category income)
+    url: https://www.irs.gov/pub/irs-prior/f1116--2025.pdf
+    applies: "line.US.form1116 == 1 and line.F1116P.9 > 0"
+    fields:
+      names: { text: returnNames }
+      passive: { tick: "line.US.form1116 == 1" }
+      residentOf: { write: Canada, when: "line.US.abroad == 1" }
+      countryA: { write: Canada }
+      countryB: { write: HTKO, when: "line.F1116P.htko == 1" }
+      incomeKind: { write: Interest and dividends }
+      1aA: line.F1116P.3d
+      1aB: "if(line.F1116P.htko == 1, 0 - line.F1116P.3d, 0)"
+      1a: { value: line.F1116P.1a, zero: true }
+      3aA: line.F1116.3a
+      3bA: line.F1116.3b
+      3cA: line.F1116.3c
+      3dA: line.F1116P.3d
+      3eA: line.F1116.3e
+      3fA: { value: line.F1116P.3f, decimals: 4 }
+      3gA: line.F1116P.3g
+      6A: line.F1116P.3g
+      6B: "if(line.F1116P.htko == 1, 0 - line.F1116P.3g, 0)"
+      "6": { value: line.F1116P.6, zero: true }
+      "7": { value: line.F1116P.7, zero: true }
+      accrued: { tick: "line.US.form1116 == 1" }
+      dateA: { write: 12/31/2025 }
+      otherTaxA: line.F1116P.9
+      totalTaxA: line.F1116P.9
+      "8": line.F1116P.9
+      "9": line.F1116P.9
+      "11": line.F1116P.9
+      "13": line.F1116P.13
+      "14": { value: line.F1116P.14, zero: true }
+      "15": { value: line.F1116P.7, zero: true }
+      "16": line.F1116P.16
+      "17": { value: line.F1116P.17, zero: true }
+      "18": line.F1116.18
+      "19": { value: line.F1116P.19, decimals: 4, zero: true }
+      "20": line.F1116.20
+      "21": { value: line.F1116P.21, zero: true }
+      "23": { value: line.F1116P.21, zero: true }
+      "24": { value: line.F1116P.24, zero: true }
+      "27": { value: line.F1116P.24, when: "line.F1116G.9 + line.F1116G.13 == 0", zero: true }
+      "32": { value: line.F1116.32, when: "line.F1116G.9 + line.F1116G.13 == 0", zero: true }
+      "33": { value: line.F1116.33, when: "line.F1116G.9 + line.F1116G.13 == 0", zero: true }
+      "35": { value: line.F1116.35, when: "line.F1116G.9 + line.F1116G.13 == 0", zero: true }
+
+  F1116G:
+    title: Form 1116, Foreign Tax Credit (general category income)
+    url: https://www.irs.gov/pub/irs-prior/f1116--2025.pdf
+    applies: "line.US.form1116 == 1 and line.F1116G.9 + line.F1116G.13 > 0"
+    layout: F1116P
+    fields:
+      names: { text: returnNames }
+      general: { tick: "line.US.form1116 == 1" }
+      residentOf: { write: Canada, when: "line.US.abroad == 1" }
+      countryA: { write: Canada, when: "line.F1116G.3d > 0" }
+      countryB: { write: HTKO, when: "line.F1116P.htko == 1" }
+      incomeKind: { write: Wages, when: "line.F1116G.3d > 0" }
+      1aA: line.F1116G.gross1a
+      1aB: "if(line.F1116P.htko == 1, line.F1116P.3d, 0)"
+      1a: { value: line.F1116G.1a, zero: true }
+      3aA: "if(line.F1116G.3d > 0, line.F1116.3a, 0)"
+      3bA: "if(line.F1116G.3d > 0, line.F1116.3b, 0)"
+      3cA: "if(line.F1116G.3d > 0, line.F1116.3c, 0)"
+      3dA: line.F1116G.3d
+      3eA: "if(line.F1116G.3d > 0, line.F1116.3e, 0)"
+      3fA: { value: line.F1116G.3f, decimals: 4 }
+      3gA: line.F1116G.3g
+      6A: line.F1116G.3g
+      6B: "if(line.F1116P.htko == 1, line.F1116P.3g, 0)"
+      "6": { value: line.F1116G.6, zero: true }
+      "7": { value: line.F1116G.7, zero: true }
+      accrued: { tick: "line.F1116G.9 > 0" }
+      dateA: { write: 12/31/2025, when: "line.F1116G.9 > 0" }
+      otherTaxA: line.F1116G.9
+      totalTaxA: line.F1116G.9
+      "8": line.F1116G.9
+      "9": line.F1116G.9
+      "11": line.F1116G.9
+      "12": "0 - line.F1116G.12"
+      "13": line.F1116G.13
+      "14": { value: line.F1116G.14, zero: true }
+      "15": { value: line.F1116G.7, zero: true }
+      "16": line.F1116G.16
+      "17": { value: line.F1116G.17, zero: true }
+      "18": line.F1116.18
+      "19": { value: line.F1116G.19, decimals: 4, zero: true }
+      "20": line.F1116.20
+      "21": { value: line.F1116G.21, zero: true }
+      "23": { value: line.F1116G.21, zero: true }
+      "24": { value: line.F1116G.24, zero: true }
+      "27": line.F1116P.24
+      "28": { value: line.F1116G.24, zero: true }
+      "32": { value: line.F1116.32, zero: true }
+      "33": { value: line.F1116.33, zero: true }
+      "35": { value: line.F1116.35, zero: true }
+
   F2441:
     title: Form 2441, Child and Dependent Care Expenses
     url: https://www.irs.gov/pub/irs-prior/f2441--2025.pdf
@@ -445,6 +553,38 @@ forms:
       "39": { value: line.F6251.39, when: "line.QDW.applies == 1" }
       "40": { value: line.F6251.40, when: "line.QDW.applies == 1" }
 
+  # Form 2555 (feie.yaml), each spouse's own: the amounts of Parts IV, VII and VIII for a qualifying period of all of
+  # 2025, and Part V's No (no housing exclusion). Parts I to III (the foreign address, the employer, the dates of the
+  # bona fide residence or the physical presence) are left for the person.
+  F2555:
+    title: Form 2555, Foreign Earned Income
+    url: https://www.irs.gov/pub/irs-prior/f2555--2025.pdf
+    applies: "line.F2555.45 > 0"
+    fields: &form2555
+      names: { text: name }
+      "19": line.F2555.19
+      "24": line.F2555.24
+      "26": line.F2555.26
+      "27": line.F2555.27
+      housingNo: { tick: "line.US.ownFeie == 1" }
+      "37": line.F2555.37
+      "38": { count: line.F2555.38 }
+      "39": { count: line.F2555.39 }
+      39d: { count: "0", digits: 3, when: "line.US.ownFeie == 1" }
+      "40": line.F2555.40
+      "41": line.F2555.27
+      "42": line.F2555.42
+      "43": line.F2555.42
+      "45": line.F2555.45
+
+  F2555S:
+    title: Form 2555, Foreign Earned Income (spouse)
+    url: https://www.irs.gov/pub/irs-prior/f2555--2025.pdf
+    applies: "line.US.joint == 1 and spouse.line.F2555.45 > 0"
+    side: spouse
+    layout: F2555
+    fields: *form2555
+
   SEIC:
     title: Schedule EIC (Form 1040), Earned Income Credit
     url: https://www.irs.gov/pub/irs-prior/f1040sei--2025.pdf
@@ -463,7 +603,7 @@ forms:
         studentNo: { tick: "dependant.age >= 24 or (dependant.age >= 19 and not dependant.answer.fullTimeStudent)" }
         disabledYes: { tick: "line.DEP.ageTest == 1 and dependant.age >= 19 and not (dependant.age < 24 and dependant.answer.fullTimeStudent)" }
         relationship: { choice: relationship, labels: { child: Child, foster: Foster child } }
-        months: { count: dependant.answer.monthsWithYou }
+        months: { count: line.DEP.monthsWithYou }
 
   S8812:
     title: Schedule 8812 (Form 1040), Credits for Qualifying Children and Other Dependents
@@ -473,6 +613,8 @@ forms:
       names: { text: returnNames }
       # Part I
       "1": line.F1040.11a
+      2b: line.S8812.2b
+      2d: line.S8812.2b
       "3": line.S8812.3
       "4": { count: line.S8812.4 }
       "5": line.S8812.5
@@ -1112,7 +1254,7 @@ forms:
         firstName: { text: firstName }
         lastName: { text: lastName }
         relationship: { choice: relationship, labels: { child: Child, foster: Foster child, sibling: Sibling, descendant: Grandchild } }
-        months: dependant.answer.monthsWithYou
+        months: { count: line.DEP.monthsWithYou }
 
   IT216:
     title: Form IT-216, Claim for Child and Dependent Care Credit (New York State and New York City)
@@ -1244,14 +1386,33 @@ formsToAdd:
       because your taxable interest or your ordinary dividends are more than $1,500: list each payer and amount (your
       1099-INT and 1099-DIV forms, below) in Parts I and II, and answer the questions about foreign accounts and trusts
       in Part III
-    applies: "line.F1040.2b > 1500 or line.F1040.3b > 1500"
+    applies: "line.F1040.2b > 1500 or line.F1040.3b > 1500 or line.US.foreignAccounts > 0"
+  FBAR:
+    form: FinCEN Form 114, Report of Foreign Bank and Financial Accounts (the FBAR)
+    why: >-
+      because you have accounts outside the United States: answer Yes on Schedule B, line 7a, and when their total was
+      over $10,000 at any time in 2025, file the FBAR online with FinCEN (bsaefiling.fincen.treas.gov) by April 15, 2026
+      (October 15 automatically). It isn't mailed with the return
+    applies: "line.US.foreignAccounts > 0"
+  F8938:
+    form: Form 8938, Statement of Specified Foreign Financial Assets
+    why: >-
+      because your foreign accounts and assets are over its threshold: list them on Form 8938 and attach it to your
+      return
+    applies: "line.US.foreignAssets8938 > 0"
+  STATENR:
+    form: A state's nonresident or part-year resident return
+    why: >-
+      because a W-2 or 1099 shows state income tax withheld, and you lived outside the United States on December 31:
+      Taxi doesn't prepare it; file it with that state's software, which may refund the tax withheld
+    applies: "line.US.stateWithheldAbroad > 0"
   F8863P2:
     form: Form 8863, page 2, for each other student
     why: >-
       because more than one student has an education credit: Taxi fills in page 2 (Part III) for the first, and each
       other student needs a copy of it. For a student with the American opportunity credit, line 27 is their expenses up
       to $4,000 and line 30 the credit (all of the first $2,000 and 25% of the rest); for one with the lifetime learning
-      credit, line 31 is their expenses. "How each line is worked out", below, has each student's amounts.
+      credit, line 31 is their expenses. "How each line is worked out", below, has each student's amounts
     applies: "line.US.students > 1"
   CA540DEP:
     form: A statement of your other dependents, for Form 540, line 10

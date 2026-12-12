@@ -27,8 +27,9 @@ export const gettingStarted: DocTopic = {
             copy the numbers into certified tax software.
           </p>
           <p>
-            <b>United States:</b> when you start a year, choose Canada or the United States. A US year prepares the federal Form 1040 of a U.S.
-            citizen or resident alien for the whole year, in every filing status (single, married filing jointly or separately, head of
+            <b>United States:</b> when you start a year, choose Canada or the United States, or start it for both (a U.S. citizen living in
+            Canada files both). A US year prepares the federal Form 1040 of a U.S. citizen or resident alien for the whole year, living in the
+            United States or in Canada (with the foreign tax credit, Form 1116, or the foreign earned income exclusion, Form 2555), in every filing status (single, married filing jointly or separately, head of
             household, qualifying surviving spouse), with wages (W-2), interest (1099-INT), one business for each person (1099-NEC, Schedules C
             and SE), the standard deduction, the 2025 deduction for
             seniors, tips, overtime pay and car loan interest, dependants with the child tax credit and the credit for other dependents, the
@@ -212,7 +213,8 @@ export const gettingStarted: DocTopic = {
       title: "Usage reports every hour",
       body: (
         <p>
-          Once an hour, the app sends Insulin Apps its totals, everyone's together: the number of profiles, people, tax years, returns and
+          Once an hour, the app sends Insulin Apps its totals, everyone's together: the number of profiles, people, tax years (a year started
+          for both countries counts twice), returns and
           uploaded files, the bytes stored (the files and the copies of the official forms), how many profiles are shared and with how many
           people, and the size of its database. Nothing is counted per person, and it never sends a name, an address, a birth date, an amount or
           a document.

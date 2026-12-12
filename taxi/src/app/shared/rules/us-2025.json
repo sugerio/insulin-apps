@@ -982,6 +982,46 @@
       "value": "2700",
       "source": "Instructions, line 16, Form 8615: unearned income over $2,700"
     },
+    "feieMax": {
+      "label": "Maximum foreign earned income exclusion",
+      "value": "130000",
+      "source": "Form 2555 (2025), line 37: $130,000 (Rev. Proc. 2024-40)"
+    },
+    "feieDays": {
+      "label": "Days in the qualifying period that fall in 2025, for a qualifying period of all of 2025",
+      "value": "365",
+      "source": "Form 2555, line 38: the number of days in your qualifying period that fall within your 2025 tax year (365)"
+    },
+    "irsCadPerUsd": {
+      "label": "Canadian dollars to one US dollar, the IRS's 2025 yearly average",
+      "value": "1.398",
+      "source": "IRS, Yearly Average Currency Exchange Rates, Canada, 2025: 1.398 (divide the Canadian dollar amount by it)"
+    },
+    "htkoRate": {
+      "label": "Highest US tax rate, for passive income that is high-taxed",
+      "value": "0.37",
+      "source": "i1116, Passive category income, high-taxed income: foreign tax over the highest US rate (37% for individuals) on the income after its deductions"
+    },
+    "ftcExceptionLimit": {
+      "label": "Line 5 of the Qualified Dividends and Capital Gain Tax Worksheet up to which the adjustment exception applies",
+      "value": "197300",
+      "source": "i1116, Adjustment exception: $197,300 (single, head of household, married filing separately)"
+    },
+    "ftcExceptionLimitJoint": {
+      "label": "The same, married filing jointly or qualifying surviving spouse",
+      "value": "394600",
+      "source": "i1116, Adjustment exception: $394,600 (married filing jointly or qualifying surviving spouse)"
+    },
+    "ftcExceptionDividends": {
+      "label": "Foreign qualified dividends and capital gain distributions below which the adjustment exception applies",
+      "value": "20000",
+      "source": "i1116, Adjustment exception: less than $20,000"
+    },
+    "ftcInterestLimit": {
+      "label": "Gross foreign income up to which all interest expense can be allocated to US income",
+      "value": "5000",
+      "source": "i1116, lines 4a and 4b: gross foreign source income of $5,000 or less"
+    },
     "zeroRateTopSingle": {
       "label": "Taxable income up to which qualified dividends and capital gains are taxed at 0%, Single or Married filing separately",
       "value": "48350",
@@ -2013,12 +2053,12 @@
     },
     "US.ownCompensation": {
       "label": "This person's compensation for an IRA",
-      "formula": "line.US.ownWages + max(0, line.SC.31 - line.SE.13)",
-      "source": "Instructions, IRA Deduction Worksheet, line 7: wages, plus self-employment income less the deductible part of self-employment tax"
+      "formula": "line.US.ownWages - line.F2555.45 + max(0, line.SC.31 - line.SE.13)",
+      "source": "Instructions, IRA Deduction Worksheet, line 7: wages, less those excluded on Form 2555, plus self-employment income less the deductible part of self-employment tax"
     },
     "US.iraMagi": {
       "label": "Modified AGI for the IRA deduction",
-      "formula": "line.F1040.1z + line.F1040.2b + line.F1040.3b + line.F1040.4b + line.F1040.5b + line.F1040.7a + line.F1040.8 - line.S1.13 - line.S1.15",
+      "formula": "line.F1040.1z + line.F1040.2b + line.F1040.3b + line.F1040.4b + line.F1040.5b + line.F1040.7a + line.F1040.8 + line.US.excludedForeign - line.S1.13 - line.S1.15",
       "source": "Instructions, IRA Deduction Worksheet, line 3: Form 1040 line 9 less Schedule 1 lines 11 to 19, 23 and 25, without the IRA and student loan interest deductions. Social security benefits are left out: with them, a phase-out is figured with Pub. 590-A, which this app doesn't do"
     },
     "US.iraLimit": {
@@ -2496,7 +2536,7 @@
     },
     "DEP.calEitcChild": {
       "label": "A qualifying child for the California EITC (1 for yes)",
-      "formula": "if(line.DEP.relatedChild == 1 and dependant.answer.monthsWithYou >= 7 and line.DEP.ageTest == 1 and not dependant.answer.filedJointReturn, 1, 0)",
+      "formula": "if(line.DEP.relatedChild == 1 and line.DEP.monthsWithYou >= 7 and line.DEP.ageTest == 1 and not dependant.answer.filedJointReturn, 1, 0)",
       "source": "3514 Booklet, Step 3, Qualifying Child Definition",
       "each": "dependant"
     },
@@ -2668,11 +2708,11 @@
     },
     "CALSCOPE.youngChild": {
       "label": "The Young Child Tax Credit with no earned income",
-      "formula": "if(line.CAL.youngChildren > 0 and line.F3514.19 < 1, unsupported(\"With a child under 6 and no earned income, you may still get the Young Child Tax Credit (FTB 3514, line 23), which this app doesn't work out\"), 0)"
+      "formula": "if(line.CAL.youngChildren > 0 and line.F3514.19 < 1, if(line.US.ownWages + if(line.US.joint == 1, spouse.line.US.ownWages, 0) > 0, unsupported(\"Your W-2s show wages but no California wages (box 15 CA and box 16), so the Young Child Tax Credit (FTB 3514) can't be worked out: check their state boxes at Confirm\"), unsupported(\"With a child under 6 and no earned income, you may still get the Young Child Tax Credit (FTB 3514, line 23), which this app doesn't work out\")), 0)"
     },
     "DEP.livedWithYou": {
       "label": "Lived with you more than half of 2025 (1 for yes)",
-      "formula": "if(dependant.answer.monthsWithYou >= 7, 1, 0)",
+      "formula": "if(line.DEP.monthsWithYou >= 7, 1, 0)",
       "each": "dependant"
     },
     "DEP.careChild": {
@@ -2683,7 +2723,7 @@
     },
     "DEP.careDependant": {
       "label": "Your dependent, or would be but for their gross income or a joint return (1 for yes)",
-      "formula": "if(line.DEP.relatedChild == 1 and line.DEP.ageTest == 1 and not dependant.answer.paidOwnSupport and dependant.answer.citizenOrResident, 1, if(dependant.answer.relationship == \"none\" and dependant.answer.monthsWithYou < 12, 0, if(dependant.answer.supportedByYou and dependant.answer.citizenOrResident, 1, 0)))",
+      "formula": "if(line.DEP.relatedChild == 1 and line.DEP.ageTest == 1 and not dependant.answer.paidOwnSupport and dependant.answer.citizenOrResident, 1, if(dependant.answer.relationship == \"none\" and line.DEP.withYouAllYear == 0, 0, if(dependant.answer.supportedByYou and dependant.answer.citizenOrResident, 1, 0)))",
       "source": "2441 instructions, Qualifying Person(s), 3: a dependent, or one but for a gross income of $5,200 or more or a joint return",
       "each": "dependant"
     },
@@ -2874,15 +2914,27 @@
       "source": "Instructions, Qualifying child: under 19 at the end of 2025, or under 24 and a full-time student, or any age and permanently and totally disabled",
       "each": "dependant"
     },
+    "DEP.monthsWithYou": {
+      "label": "Months they lived with you, a child born in 2025 counting as all year",
+      "formula": "if(dependant.age == 0 and dependant.answer.monthsWithYou * 2 > 13 - dependant.birthMonth, 12, dependant.answer.monthsWithYou)",
+      "source": "Instructions, Qualifying child, residency test: a child born in 2025 is treated as having lived with you more than half of 2025 if your home was the child's home more than half of the time they were alive in 2025",
+      "each": "dependant"
+    },
+    "DEP.withYouAllYear": {
+      "label": "Lived with you all year, a child born in 2025 every month since their birth (1 for yes)",
+      "formula": "if(dependant.age == 0, if(dependant.answer.monthsWithYou >= 13 - dependant.birthMonth, 1, 0), if(dependant.answer.monthsWithYou == 12, 1, 0))",
+      "source": "Pub. 501, Qualifying Surviving Spouse and Qualifying Relative (member of household): a child born during the year lived with you all year if your home was their home the entire time they were alive",
+      "each": "dependant"
+    },
     "DEP.qualifyingChild": {
       "label": "A qualifying child (1 for yes)",
-      "formula": "if(line.DEP.relatedChild == 1 and dependant.answer.monthsWithYou >= 7 and line.DEP.ageTest == 1 and not dependant.answer.paidOwnSupport and not dependant.answer.filedJointReturn and dependant.answer.citizenOrResident, 1, 0)",
+      "formula": "if(line.DEP.relatedChild == 1 and line.DEP.monthsWithYou >= 7 and line.DEP.ageTest == 1 and not dependant.answer.paidOwnSupport and not dependant.answer.filedJointReturn and dependant.answer.citizenOrResident, 1, 0)",
       "source": "Instructions, Who Qualifies as Your Dependent: lived with you more than half of 2025, didn't pay over half of their own support, files no joint return",
       "each": "dependant"
     },
     "DEP.qualifyingRelative": {
       "label": "A qualifying relative (1 for yes)",
-      "formula": "if(line.DEP.qualifyingChild == 1, 0, if(dependant.answer.relationship == \"none\" and dependant.answer.monthsWithYou < 12, 0, if(dependant.answer.grossIncome < param.relativeIncomeLimit and dependant.answer.supportedByYou and dependant.answer.citizenOrResident and not dependant.answer.filedJointReturn, 1, 0)))",
+      "formula": "if(line.DEP.qualifyingChild == 1, 0, if(dependant.answer.relationship == \"none\" and line.DEP.withYouAllYear == 0, 0, if(dependant.answer.grossIncome < param.relativeIncomeLimit and dependant.answer.supportedByYou and dependant.answer.citizenOrResident and not dependant.answer.filedJointReturn, 1, 0)))",
       "source": "Instructions, Qualifying relative: related to you or lived with you all year, gross income under $5,200, and you paid over half of their support",
       "each": "dependant"
     },
@@ -2899,13 +2951,13 @@
     },
     "DEP.hohQualifying": {
       "label": "Lets you file as head of household (1 for yes)",
-      "formula": "if(line.DEP.qualifyingChild == 1, 1, if(line.DEP.qualifyingRelative == 1, if(dependant.answer.relationship == \"parent\", 1, if(dependant.answer.relationship == \"none\", 0, if(dependant.answer.monthsWithYou >= 7, 1, 0))), 0))",
+      "formula": "if(line.DEP.qualifyingChild == 1, 1, if(line.DEP.qualifyingRelative == 1, if(dependant.answer.relationship == \"parent\", 1, if(dependant.answer.relationship == \"none\", 0, if(line.DEP.monthsWithYou >= 7, 1, 0))), 0))",
       "source": "Instructions, Head of Household: a qualifying child, a related qualifying relative who lived with you more than half the year, or a parent who didn't have to live with you",
       "each": "dependant"
     },
     "DEP.qssChild": {
       "label": "Lets a widow or widower file as a qualifying surviving spouse (1 for yes)",
-      "formula": "if(dependant.answer.relationship == \"child\" and line.DEP.dependent == 1 and dependant.answer.monthsWithYou == 12, 1, 0)",
+      "formula": "if(dependant.answer.relationship == \"child\" and line.DEP.dependent == 1 and line.DEP.withYouAllYear == 1, 1, 0)",
       "source": "Instructions, Qualifying Surviving Spouse: a child or stepchild (not a foster child) you can claim, who lived in your home all year",
       "each": "dependant"
     },
@@ -2919,10 +2971,15 @@
       "formula": "if(answer.hasValidSSN, 1, if(line.US.joint == 1, if(spouse.answer.hasValidSSN, 1, 0), 0))",
       "source": "8812 instructions: from 2025 you need a valid SSN to claim the CTC or ACTC; filing jointly, one spouse's is enough"
     },
+    "S8812.2b": {
+      "label": "Foreign earned income excluded on Form 2555",
+      "formula": "line.US.excludedForeign",
+      "source": "Schedule 8812, line 2b: Form 2555, lines 45 and 50"
+    },
     "S8812.3": {
       "label": "Modified adjusted gross income",
-      "formula": "line.F1040.11a",
-      "source": "Schedule 8812, line 3: line 11b, plus income excluded from Puerto Rico or abroad (not handled)"
+      "formula": "line.F1040.11a + line.S8812.2b",
+      "source": "Schedule 8812, line 3: line 11b, plus income excluded abroad (line 2b; income from Puerto Rico isn't handled)"
     },
     "S8812.4": {
       "label": "Qualifying children for the child tax credit",
@@ -2953,7 +3010,11 @@
       "source": "8812 instructions, Credit Limit Worksheet A: Form 1040 line 18, less Schedule 3 lines 1 to 3 (the foreign tax credit and the credits for child and dependent care expenses and for education); the other credits it lists aren't worked out by this app"
     },
     "S8812.14": {"label":"Child tax credit and credit for other dependents","formula":"min(line.S8812.12, line.S8812.13)"},
-    "S8812.16a": {"label":"Credits more than the tax","formula":"max(0, line.S8812.12 - line.S8812.14)"},
+    "S8812.16a": {
+      "label": "Credits more than the tax",
+      "formula": "if(line.US.feie == 1, 0, max(0, line.S8812.12 - line.S8812.14))",
+      "source": "Schedule 8812, line 16a; with Form 2555 there is no additional child tax credit (the caution before Part II-A)"
+    },
     "S8812.16b": {"label":"Most additional child tax credit","formula":"line.S8812.4 * param.actcPerChild"},
     "S8812.17": {"label":"The smaller of line 16a and line 16b","formula":"min(line.S8812.16a, line.S8812.16b)"},
     "S8812.18a": {
@@ -3105,8 +3166,8 @@
     },
     "F8863.3": {
       "label": "Modified adjusted gross income",
-      "formula": "line.F1040.11a",
-      "source": "8863 instructions, line 3: Form 1040, line 11b (no income excluded from Puerto Rico or abroad)"
+      "formula": "line.F1040.11a + line.US.excludedForeign",
+      "source": "8863 instructions, line 3: Form 1040, line 11b, plus the foreign earned income excluded on Form 2555 (income from Puerto Rico isn't handled)"
     },
     "F8863.4": {
       "label": "Modified AGI under the limit",
@@ -3173,7 +3234,7 @@
     },
     "SLW.4": {
       "label": "Modified adjusted gross income",
-      "formula": "line.F1040.9 - line.S1.13 - line.S1.15 - line.S1.20",
+      "formula": "line.F1040.9 + line.US.excludedForeign - line.S1.13 - line.S1.15 - line.S1.20",
       "source": "Student Loan Interest Deduction Worksheet, lines 2 to 4: Form 1040 line 9, less Schedule 1 lines 11 to 20, 23 and 25 (only line 15 is worked out by this app)"
     },
     "SLW.5": {
@@ -3194,7 +3255,7 @@
     },
     "DEP.eicChild": {
       "label": "A qualifying child for the earned income credit (1 for yes)",
-      "formula": "if(line.DEP.relatedChild == 1 and dependant.answer.monthsWithYou >= 7 and line.DEP.ageTest == 1 and not dependant.answer.filedJointReturn, if(dependant.answer.hasSSN, 1, 0), 0)",
+      "formula": "if(line.DEP.relatedChild == 1 and line.DEP.monthsWithYou >= 7 and line.DEP.ageTest == 1 and not dependant.answer.filedJointReturn, if(dependant.answer.hasSSN, 1, 0), 0)",
       "source": "Instructions, line 27a, Step 3, Qualifying Child, with a valid SSN (Step 1)",
       "each": "dependant"
     },
@@ -3239,8 +3300,8 @@
     },
     "US.eicEligible": {
       "label": "Can take the earned income credit (1 for yes)",
-      "formula": "if(line.US.claimable == 1, 0, if(line.US.earnedIncome < 1, 0, if(line.F1040.2a + line.F1040.2b + line.F1040.3b + max(0, line.F1040.7a) > param.eicInvestmentLimit, 0, if(line.F1040.11a >= line.US.eicLimit or line.US.earnedIncome >= line.US.eicLimit, 0, if(line.US.eicKids == 0, if(line.US.separate == 1, 0, if(line.US.eicAge > 0, line.US.eicSSN, 0)), if(line.US.separate == 1, if(answer.livedApartLastSixMonths, line.US.eicSSN, 0), line.US.eicSSN))))))",
-      "source": "Instructions, line 27a: Step 1 (AGI under the limit, valid SSNs), Step 2 (investment income: lines 2a, 2b and 3b, and line 7a when a gain), Step 3 (filing separately: a qualifying child and living apart for the last 6 months; not someone else's qualifying child, which the app takes as not being someone's dependent), Step 4 (no qualifying child: 25 to 64, not separately) and Step 5 (earned income under the limit)"
+      "formula": "if(line.US.feie == 1, 0, if(line.US.claimable == 1, 0, if(line.US.earnedIncome < 1, 0, if(line.F1040.2a + line.F1040.2b + line.F1040.3b + max(0, line.F1040.7a) > param.eicInvestmentLimit, 0, if(line.F1040.11a >= line.US.eicLimit or line.US.earnedIncome >= line.US.eicLimit, 0, if(line.US.usHome == 0, 0, if(line.US.eicKids == 0, if(line.US.separate == 1, 0, if(line.US.eicAge > 0, line.US.eicSSN, 0)), if(line.US.separate == 1, if(answer.livedApartLastSixMonths, line.US.eicSSN, 0), line.US.eicSSN))))))))",
+      "source": "Instructions, line 27a: no Form 2555 (Rule 6), Step 1 (AGI under the limit, valid SSNs), Step 2 (investment income: lines 2a, 2b and 3b, and line 7a when a gain), Step 3 (filing separately: a qualifying child and living apart for the last 6 months; not someone else's qualifying child, which the app takes as not being someone's dependent), Step 4 (no qualifying child: 25 to 64, not separately; a main home in the United States more than half the year, foreign.yaml) and Step 5 (earned income under the limit)"
     },
     "US.eicRowEarned": {
       "label": "Start of the EIC Table's row for earned income",
@@ -3288,8 +3349,8 @@
     },
     "US.hoh": {
       "label": "Filing status is Head of household (1 for yes)",
-      "formula": "if(family.maritalStatus == \"married\", 0, if(line.US.qss == 1, 0, if(line.US.claimsDependants == 0, 0, if(sum(dependants.DEP.hohQualifying) == 0, 0, if(answer.paidHalfOfHome, 1, 0)))))",
-      "source": "Instructions, Head of Household: unmarried, paid over half the cost of keeping up a home, with a qualifying person; it is never worse than Single"
+      "formula": "if(family.maritalStatus == \"married\" and line.US.considerUnmarried == 0, 0, if(line.US.qss == 1, 0, if(line.US.claimsDependants == 0, 0, if(sum(dependants.DEP.hohQualifying) == 0, 0, if(answer.paidHalfOfHome, 1, 0)))))",
+      "source": "Instructions, Head of Household: unmarried, or considered unmarried with a spouse who was a nonresident alien (foreign.yaml), paid over half the cost of keeping up a home, with a qualifying person; it is never worse than Single or married filing separately"
     },
     "US.qss": {
       "label": "Filing status is Qualifying surviving spouse (1 for yes)",
@@ -3306,10 +3367,16 @@
     },
     "US.separate": {
       "label": "Filing status is Married filing separately (1 for yes)",
-      "formula": "if(family.maritalStatus == \"married\", if(family.filingStatus == \"separate\", 1, 0), 0)"
+      "formula": "if(family.maritalStatus == \"married\", if(family.filingStatus == \"separate\", if(line.US.hoh == 1, 0, 1), 0), 0)"
     },
-    "US.ownWages": {"label":"Wages on this person's Forms W-2, box 1","formula":"sum(W2.box1)"},
-    "US.ownTaxableInterest": {"label":"This person's taxable interest, Forms 1099-INT boxes 1 and 3","formula":"sum(INT.box1) + sum(INT.box3)"},
+    "US.ownWages": {
+      "label": "This person's wages, Forms W-2 box 1 and a Canadian employer's",
+      "formula": "sum(W2.box1) + line.US.ownCanadianWages"
+    },
+    "US.ownTaxableInterest": {
+      "label": "This person's taxable interest, Forms 1099-INT boxes 1 and 3, and interest paid in Canada",
+      "formula": "sum(INT.box1) + sum(INT.box3) + line.US.ownCanadianInterest"
+    },
     "US.ownExemptInterest": {
       "label": "This person's tax-exempt interest, Forms 1099-INT box 8 and 1099-DIV box 12",
       "formula": "sum(INT.box8) + sum(DIV.box12)"
@@ -3333,7 +3400,7 @@
       "source": "Instructions, Schedule 3, line 11: with more than one employer, the tax withheld over $10,918.20, figured separately for you and your spouse"
     },
     "F1040.1a": {
-      "label": "Wages from Forms W-2, box 1",
+      "label": "Wages, Forms W-2 box 1 and a Canadian employer's",
       "formula": "line.US.ownWages + if(line.US.joint == 1, spouse.line.US.ownWages, 0)"
     },
     "F1040.1e": {
@@ -3394,8 +3461,8 @@
     },
     "S1A.3": {
       "label": "Modified adjusted gross income",
-      "formula": "line.F1040.11a",
-      "source": "Schedule 1-A, line 3: line 11b, plus income excluded from Puerto Rico or abroad (not handled)"
+      "formula": "line.F1040.11a + line.US.excludedForeign",
+      "source": "Schedule 1-A, line 3: line 11b, plus foreign earned income excluded on Form 2555 (income from Puerto Rico isn't handled)"
     },
     "S1A.32": {
       "label": "Modified AGI over which the deduction is reduced",
@@ -3442,8 +3509,8 @@
     },
     "F1040.16": {
       "label": "Tax",
-      "formula": "if(line.QDW.applies == 1, line.QDW.25, line.US.regularTax)",
-      "source": "Instructions, line 16: the Tax Table under $100,000, the Tax Computation Worksheet from $100,000, or the Qualified Dividends and Capital Gain Tax Worksheet (investments.yaml) with qualified dividends or capital gains"
+      "formula": "if(line.US.feie == 1, line.FEIW.6, if(line.QDW.applies == 1, line.QDW.25, line.US.regularTax))",
+      "source": "Instructions, line 16: the Tax Table under $100,000, the Tax Computation Worksheet from $100,000, or the Qualified Dividends and Capital Gain Tax Worksheet (investments.yaml) with qualified dividends or capital gains; with Form 2555, the Foreign Earned Income Tax Worksheet (feie.yaml)"
     },
     "F1040.18": {"label":"Tax and the alternative minimum tax","formula":"line.F1040.16 + line.F1040.17"},
     "F1040.19": {
@@ -3499,7 +3566,11 @@
       "formula": "max(0, line.F8960.8)",
       "source": "Form 8960, line 12: line 8 less the deductions of lines 9 to 11 (none worked out); if zero or less, 0"
     },
-    "F8960.13": {"label":"Modified adjusted gross income","formula":"line.F1040.11a"},
+    "F8960.13": {
+      "label": "Modified adjusted gross income",
+      "formula": "line.F1040.11a + line.US.excludedForeign",
+      "source": "Form 8960, line 13: Form 1040 line 11b, plus the foreign earned income excluded on Form 2555"
+    },
     "F8960.14": {
       "label": "Threshold for the net investment income tax",
       "formula": "if(line.US.jointRates == 1, param.niitThresholdJoint, if(line.US.separate == 1, param.niitThresholdSeparate, param.niitThresholdSingle))",
@@ -3579,7 +3650,7 @@
     },
     "SCOPE.return": {
       "label": "Situations this app doesn't handle yet",
-      "formula": "line.SCOPE.residency + line.SCOPE.widowed + line.SCOPE.kiddie + line.SCOPE.care + line.SCOPE.otherIncome + line.SCOPE.investments + line.SCOPE.retirement + line.SCOPE.communityProperty"
+      "formula": "line.SCOPE.residency + line.SCOPE.widowed + line.SCOPE.kiddie + line.SCOPE.care + line.SCOPE.otherIncome + line.SCOPE.investments + line.SCOPE.retirement + line.SCOPE.communityProperty + line.SCOPE.foreign + line.SCOPE.ftc + line.SCOPE.feie"
     },
     "SCOPE.residency": {
       "label": "A nonresident or dual-status alien",
@@ -3616,8 +3687,336 @@
       "label": "Retirement income this app doesn't take yet",
       "formula": "line.US.ownRetirementScope + if(line.US.joint == 1, spouse.line.US.ownRetirementScope, 0)"
     },
-    "US.ownOrdinaryDividends": {"label":"Ordinary dividends on this person's Forms 1099-DIV, box 1a","formula":"sum(DIV.box1A)"},
-    "US.ownQualifiedDividends": {"label":"Qualified dividends on this person's Forms 1099-DIV, box 1b","formula":"sum(DIV.box1B)"},
+    "US.ownForeignEarned": {"label":"This person's foreign earned income, wages for work done in Canada","formula":"line.US.ownGeneralForeign"},
+    "US.ownFeie": {
+      "label": "This person claims the foreign earned income exclusion (1 for yes)",
+      "formula": "if(line.US.ownForeignEarned > 0, if(answer.claimForeignExclusion, 1, 0), 0)"
+    },
+    "US.ownFeieQualifies": {
+      "label": "This person's qualifying period is all of 2025 (1 for yes)",
+      "formula": "if(line.US.ownFeie == 0, 0, if(answer.foreignBonaFide, 1, if(answer.foreignPresence330, 1, 0)))",
+      "source": "Form 2555, Parts II and III: the bona fide residence test or the physical presence test"
+    },
+    "F2555.19": {
+      "label": "Total wages, salaries, bonuses, commissions",
+      "formula": "if(line.US.ownFeie == 1, line.US.ownForeignEarned, 0)"
+    },
+    "F2555.24": {"label":"Foreign earned income (lines 19 to 23)","formula":"line.F2555.19"},
+    "F2555.26": {
+      "label": "Foreign earned income less excludable meals and lodging",
+      "formula": "line.F2555.24",
+      "source": "Form 2555, lines 25 and 26 (no meals or lodging)"
+    },
+    "F2555.27": {"label":"Foreign earned income (line 26)","formula":"line.F2555.26"},
+    "F2555.37": {"label":"Maximum foreign earned income exclusion","formula":"if(line.US.ownFeie == 1, param.feieMax, 0)"},
+    "F2555.38": {"label":"Days of the qualifying period in 2025","formula":"if(line.US.ownFeie == 1, param.feieDays, 0)"},
+    "F2555.39": {
+      "label": "Part of the year qualifying",
+      "formula": "if(line.US.ownFeie == 1, 1, 0)",
+      "source": "Form 2555, line 39: 1.000 when line 38 is the number of days in 2025"
+    },
+    "F2555.40": {"label":"Exclusion for the qualifying period","formula":"line.F2555.37 * line.F2555.39"},
+    "F2555.42": {
+      "label": "Foreign earned income exclusion",
+      "formula": "min(line.F2555.40, line.F2555.27)",
+      "source": "Form 2555, lines 41 and 42: the smaller of line 40 and line 27 less the housing exclusion (none)"
+    },
+    "F2555.45": {
+      "label": "Foreign earned income exclusion, to Schedule 1, line 8d",
+      "formula": "line.F2555.42",
+      "source": "Form 2555, lines 43 to 45: no housing exclusion (line 36) and no deductions allocable to the excluded income (line 44)"
+    },
+    "US.excludedForeign": {
+      "label": "Foreign earned income excluded on Form 2555 (both spouses' on a joint return)",
+      "formula": "line.F2555.45 + if(line.US.joint == 1, spouse.line.F2555.45, 0)"
+    },
+    "US.feie": {"label":"The return excludes foreign earned income (1 for yes)","formula":"if(line.US.excludedForeign > 0, 1, 0)"},
+    "S1.8d": {"label":"Foreign earned income exclusion from Form 2555","formula":"0 - line.US.excludedForeign"},
+    "S1.9": {
+      "label": "Total other income",
+      "formula": "line.S1.8d",
+      "source": "Schedule 1, line 9: lines 8a to 8z (only line 8d is worked out by this app)"
+    },
+    "FEIW.3": {
+      "label": "Taxable income plus the excluded income",
+      "formula": "line.F1040.15 + line.US.excludedForeign",
+      "source": "Worksheet, lines 1 to 3 (no itemized deductions or exclusions related to the excluded income, line 2b)"
+    },
+    "FEIW.row3": {
+      "label": "The middle of the Tax Table's row for line 3",
+      "formula": "if(line.FEIW.3 < 5, 2.5, if(line.FEIW.3 < 15, 10, if(line.FEIW.3 < 25, 20, if(line.FEIW.3 < 3000, floor(line.FEIW.3, 25) + 12.5, floor(line.FEIW.3, 50) + 25))))"
+    },
+    "FEIW.4": {
+      "label": "Tax on line 3",
+      "formula": "if(line.FEIW.3 < param.taxTableLimit, round(if(line.US.jointRates == 1, bracket(param.bracketsJoint, line.FEIW.row3), if(line.US.hoh == 1, bracket(param.bracketsHead, line.FEIW.row3), if(line.US.single == 1, bracket(param.bracketsSingle, line.FEIW.row3), bracket(param.bracketsSeparate, line.FEIW.row3)))), 0), round(if(line.US.jointRates == 1, bracket(param.bracketsJoint, line.FEIW.3), if(line.US.hoh == 1, bracket(param.bracketsHead, line.FEIW.3), if(line.US.single == 1, bracket(param.bracketsSingle, line.FEIW.3), bracket(param.bracketsSeparate, line.FEIW.3)))), 2))"
+    },
+    "FEIW.row5": {
+      "label": "The middle of the Tax Table's row for the excluded income",
+      "formula": "if(line.US.excludedForeign < 5, 2.5, if(line.US.excludedForeign < 15, 10, if(line.US.excludedForeign < 25, 20, if(line.US.excludedForeign < 3000, floor(line.US.excludedForeign, 25) + 12.5, floor(line.US.excludedForeign, 50) + 25))))"
+    },
+    "FEIW.5": {
+      "label": "Tax on the excluded income",
+      "formula": "if(line.US.excludedForeign < param.taxTableLimit, round(if(line.US.jointRates == 1, bracket(param.bracketsJoint, line.FEIW.row5), if(line.US.hoh == 1, bracket(param.bracketsHead, line.FEIW.row5), if(line.US.single == 1, bracket(param.bracketsSingle, line.FEIW.row5), bracket(param.bracketsSeparate, line.FEIW.row5)))), 0), round(if(line.US.jointRates == 1, bracket(param.bracketsJoint, line.US.excludedForeign), if(line.US.hoh == 1, bracket(param.bracketsHead, line.US.excludedForeign), if(line.US.single == 1, bracket(param.bracketsSingle, line.US.excludedForeign), bracket(param.bracketsSeparate, line.US.excludedForeign)))), 2))"
+    },
+    "FEIW.6": {
+      "label": "Tax, with the foreign earned income exclusion",
+      "formula": "if(line.F1040.15 <= 0, 0, max(0, line.FEIW.4 - line.FEIW.5))",
+      "source": "Worksheet, line 6: line 4 less line 5, at least 0; not completed when Form 1040 line 15 is zero"
+    },
+    "US.ownFeieScope": {
+      "label": "The foreign earned income exclusion, what this app doesn't work out for this person",
+      "formula": "if(line.US.ownFeie == 1, if(line.US.ownFeieQualifies == 1, 0, unsupported(\"A qualifying period of only part of 2025 prorates the foreign earned income exclusion by its days (Form 2555, lines 38 and 39), which this app doesn't work out\")), 0)"
+    },
+    "SCOPE.feie": {
+      "label": "The foreign earned income exclusion, what this app doesn't work out",
+      "formula": "line.US.ownFeieScope + if(line.US.joint == 1, spouse.line.US.ownFeieScope, 0) + if(line.US.feie == 1, if(line.QDW.applies == 1, unsupported(\"The foreign earned income exclusion with qualified dividends or capital gains needs a second Qualified Dividends and Capital Gain Tax Worksheet, which this app doesn't work out\"), 0) + if(line.F1040.17 > 0, unsupported(\"The alternative minimum tax with the foreign earned income exclusion isn't worked out by this app\"), 0), 0)"
+    },
+    "US.abroad": {
+      "label": "Lived outside the United States on December 31 (1 for yes)",
+      "formula": "if(person.province == \"ABROAD\", 1, 0)"
+    },
+    "US.ownCanadianWages": {
+      "label": "This person's wages from a Canadian employer, in US dollars",
+      "formula": "if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianWages, 0), 0)",
+      "source": "Pub. 525: include all your pay on Form 1040, line 1a, even if you don't receive Form W-2"
+    },
+    "US.ownCanadianInterest": {
+      "label": "This person's interest paid in Canada, in US dollars",
+      "formula": "if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianInterest, 0), 0)"
+    },
+    "US.ownCanadianDividends": {
+      "label": "This person's dividends paid in Canada, in US dollars",
+      "formula": "if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianDividends, 0), 0)"
+    },
+    "US.ownCanadianQualified": {
+      "label": "This person's qualified dividends paid in Canada, in US dollars",
+      "formula": "if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianQualifiedDividends, 0), 0)"
+    },
+    "US.ownUsHome": {
+      "label": "This person's main home was in the United States for more than half of 2025 (1 for yes)",
+      "formula": "if(line.US.abroad == 1, if(answer.usHomeHalfYear, 1, 0), 1)",
+      "source": "Instructions, line 27a, Rule 13 (no qualifying child) and Rule 7 (a qualifying child lived with you in the United States)"
+    },
+    "US.usHome": {
+      "label": "The main home was in the United States for more than half of 2025 (1 for yes)",
+      "formula": "if(line.US.joint == 1, min(line.US.ownUsHome, spouse.line.US.ownUsHome), line.US.ownUsHome)"
+    },
+    "US.considerUnmarried": {
+      "label": "Considered unmarried for head of household, with a spouse who was a nonresident alien (1 for yes)",
+      "formula": "if(family.maritalStatus == \"married\", if(family.filingStatus == \"separate\", if(family.partnerInYear, 0, if(line.US.abroad == 0, 0, if(answer.spouseNonresidentAlien, 1, 0))), 0), 0)",
+      "source": "Pub. 501, Head of Household, Considered Unmarried: your spouse was a nonresident alien at any time during the year"
+    },
+    "US.ownForeignScope": {
+      "label": "What this app doesn't work out for this person living outside the United States",
+      "formula": "if(line.US.abroad == 0, 0, if(answer.hasOtherForeignIncome, unsupported(\"Income from a country other than Canada or the United States isn't worked out by this app\"), 0) + if(answer.hasCanadianFunds, unsupported(\"Canadian mutual funds and ETFs held outside an RRSP or RRIF are passive foreign investment companies, each reported on Form 8621, which this app doesn't prepare\"), 0) + if(answer.hasCanadianPension, unsupported(\"Payments from a Canadian pension, RRSP, RRIF, CPP or OAS aren't worked out by this app\"), 0) + if(answer.hasSelfEmployment, unsupported(\"Self-employment while living outside the United States: under the US–Canada social security agreement its social security tax may be Canada's (a certificate of coverage), which this app doesn't work out\"), 0) + if(line.US.ownCanadianQualified > line.US.ownCanadianDividends, unsupported(\"The qualified dividends from Canada can't be more than the dividends: check them on Income\"), 0))"
+    },
+    "SCOPE.foreign": {
+      "label": "Living outside the United States, what this app doesn't work out",
+      "formula": "line.US.ownForeignScope + if(line.US.joint == 1, spouse.line.US.ownForeignScope, 0) + if(line.US.foreignAccounts + line.US.foreignAssets8938 >= 0, 0, 0)"
+    },
+    "US.ownStateWithheldAbroad": {
+      "label": "State income tax withheld on this person's forms while they lived outside the United States",
+      "formula": "if(line.US.abroad == 1, sum(W2.box17) + sum(INT.box17) + sum(DIV.box16) + sum(NEC.box5) + sum(RIRA.box14) + sum(R.box14), 0)"
+    },
+    "US.stateWithheldAbroad": {
+      "label": "State income tax withheld while living outside the United States",
+      "formula": "line.US.ownStateWithheldAbroad + if(line.US.joint == 1, spouse.line.US.ownStateWithheldAbroad, 0)"
+    },
+    "US.foreignAccounts": {
+      "label": "Accounts outside the United States (1 for yes)",
+      "formula": "if(line.US.abroad == 1, if(answer.hasForeignAccounts, 1, 0), 0) + if(line.US.joint == 1, if(spouse.line.US.abroad == 1, if(spouse.answer.hasForeignAccounts, 1, 0), 0), 0)"
+    },
+    "US.foreignAssets8938": {
+      "label": "Foreign assets over Form 8938's threshold (1 for yes)",
+      "formula": "if(line.US.abroad == 1, if(answer.hasForeignAssets8938, 1, 0), 0) + if(line.US.joint == 1, if(spouse.line.US.abroad == 1, if(spouse.answer.hasForeignAssets8938, 1, 0), 0), 0)"
+    },
+    "US.ownGeneralForeign": {
+      "label": "This person's wages from work in Canada, in US dollars",
+      "formula": "if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianWages + if(W2.slips > 0, answer.w2WagesWorkInCanada, 0), 0), 0)"
+    },
+    "US.ownGeneralTax": {
+      "label": "This person's Canadian income tax on their wages, in US dollars",
+      "formula": "if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianWagesTax, 0), 0)"
+    },
+    "US.ownPassiveForeign": {
+      "label": "This person's interest and dividends paid in Canada, in US dollars",
+      "formula": "line.US.ownCanadianInterest + line.US.ownCanadianDividends"
+    },
+    "US.ownPassiveTax": {
+      "label": "This person's Canadian income tax on their interest and dividends, in US dollars",
+      "formula": "if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianInvestmentTax, 0), 0)"
+    },
+    "US.generalForeign": {
+      "label": "Wages from work in Canada",
+      "formula": "line.US.ownGeneralForeign + if(line.US.joint == 1, spouse.line.US.ownGeneralForeign, 0)"
+    },
+    "US.generalTax": {
+      "label": "Canadian income tax on wages",
+      "formula": "line.US.ownGeneralTax + if(line.US.joint == 1, spouse.line.US.ownGeneralTax, 0)"
+    },
+    "US.passiveForeign": {
+      "label": "Interest and dividends paid in Canada",
+      "formula": "line.US.ownPassiveForeign + if(line.US.joint == 1, spouse.line.US.ownPassiveForeign, 0)"
+    },
+    "US.passiveTax": {
+      "label": "Canadian income tax on interest and dividends",
+      "formula": "line.US.ownPassiveTax + if(line.US.joint == 1, spouse.line.US.ownPassiveTax, 0)"
+    },
+    "US.canadianQualified": {
+      "label": "Qualified dividends paid in Canada",
+      "formula": "line.US.ownCanadianQualified + if(line.US.joint == 1, spouse.line.US.ownCanadianQualified, 0)"
+    },
+    "US.form1116": {
+      "label": "The return credits Canadian tax on Form 1116 (1 for yes)",
+      "formula": "if(line.US.generalTax + line.US.passiveTax > 0, 1, 0)"
+    },
+    "F1116.3a": {
+      "label": "Standard deduction (or the itemized deductions not definitely related)",
+      "formula": "if(line.US.form1116 == 1, line.F1040.12e, 0)",
+      "source": "i1116, line 3a: if you don't itemize, your standard deduction"
+    },
+    "F1116.3b": {
+      "label": "Other deductions not definitely related",
+      "formula": "if(line.US.form1116 == 1, line.F1040.10 - line.S1.21 + line.F1040.13b - line.S1A.37 - line.S1A.30, 0)",
+      "source": "i1116, line 3b: the adjustments to income of Schedule 1, Part II, and the other deductions of Schedule 1-A, less the enhanced deduction for seniors (line 37); student loan and car loan interest are interest expense (line 4b)"
+    },
+    "F1116.3c": {"label":"Lines 3a and 3b","formula":"line.F1116.3a + line.F1116.3b"},
+    "F1116.3e": {
+      "label": "Gross income from all sources",
+      "formula": "if(line.US.form1116 == 1, line.F1040.1z + line.F1040.2b + line.F1040.3b + line.F1040.4b + line.F1040.5b + line.F1040.6b + line.F1116.gains + line.SC.7 + if(line.US.joint == 1, spouse.line.SC.7, 0), 0)",
+      "source": "i1116, lines 3d and 3e: gross income from all sources and categories: gross receipts less the cost of goods sold (Schedule C, line 7), capital gains before subtracting any losses, and all other income before deductions"
+    },
+    "F1116.gains": {
+      "label": "Capital gains before subtracting any losses",
+      "formula": "if(line.US.scheduleD == 1, max(0, line.SD.1ah) + max(0, line.SD.8ah) + line.SD.13, max(0, line.F1040.7a))"
+    },
+    "F1116.18": {
+      "label": "Taxable income for the limit (line 11b less line 14, plus Schedule 1-A line 37)",
+      "formula": "if(line.US.form1116 == 1, max(0, line.F1040.11a - line.F1040.14 + line.S1A.37), 0)",
+      "source": "Form 1116, line 18: Form 1040 line 11b minus line 14, plus Schedule 1-A line 37"
+    },
+    "F1116.20": {
+      "label": "US tax against which the credit is allowed",
+      "formula": "if(line.US.form1116 == 1, line.F1040.16, 0)",
+      "source": "Form 1116, line 20: Form 1040, line 16, and Schedule 2, line 1z (none here)"
+    },
+    "F1116P.3d": {"label":"Passive, gross foreign source income","formula":"if(line.US.form1116 == 1, line.US.passiveForeign, 0)"},
+    "F1116P.3f": {
+      "label": "Passive, share of gross income",
+      "formula": "if(line.F1116.3e > 0, min(1, round(line.F1116P.3d / line.F1116.3e, 4)), 0)",
+      "source": "i1116, line 3f: line 3d divided by line 3e, to four places, at most 1"
+    },
+    "F1116P.3g": {"label":"Passive, deductions apportioned","formula":"round(line.F1116.3c * line.F1116P.3f, 2)"},
+    "F1116P.raw7": {
+      "label": "Passive income from Canada after its deductions, before the high-tax kickout",
+      "formula": "line.F1116P.3d - line.F1116P.3g"
+    },
+    "F1116P.htko": {
+      "label": "The passive income is high-taxed and moves to the general category (1 for yes)",
+      "formula": "if(line.US.form1116 == 1, if(line.US.passiveTax > 0, if(line.US.passiveTax > round(max(0, line.F1116P.raw7) * param.htkoRate, 2), 1, 0), 0), 0)",
+      "source": "i1116, high-taxed income, and Regulations section 1.904-4(c): the foreign tax exceeds the highest US tax on the income"
+    },
+    "F1116P.1a": {
+      "label": "Passive, gross income (Canada, less any high-taxed income)",
+      "formula": "if(line.F1116P.htko == 1, 0, line.F1116P.3d)"
+    },
+    "F1116P.6": {
+      "label": "Passive, deductions (Canada, less those of high-taxed income)",
+      "formula": "if(line.F1116P.htko == 1, 0, line.F1116P.3g)"
+    },
+    "F1116P.7": {"label":"Passive, taxable income from Canada","formula":"line.F1116P.1a - line.F1116P.6"},
+    "F1116P.9": {"label":"Passive, foreign taxes paid or accrued","formula":"if(line.US.form1116 == 1, line.US.passiveTax, 0)"},
+    "F1116P.13": {
+      "label": "Passive, taxes reclassified under the high-tax kickout",
+      "formula": "if(line.F1116P.htko == 1, 0 - line.F1116P.9, 0)"
+    },
+    "F1116P.14": {"label":"Passive, foreign taxes available for credit","formula":"line.F1116P.9 + line.F1116P.13"},
+    "F1116P.16": {
+      "label": "Passive, adjustments (the general category's loss)",
+      "formula": "if(line.F1116G.7 < 0 and line.F1116P.7 > 0, 0 - min(line.F1116P.7, 0 - line.F1116G.7), 0)",
+      "source": "i1116, line 16: allocation of separate limitation losses (Pub. 514)"
+    },
+    "F1116P.17": {
+      "label": "Passive, net foreign source taxable income",
+      "formula": "line.F1116P.7 + line.F1116P.16",
+      "source": "Form 1116, lines 15 to 17"
+    },
+    "F1116P.19": {
+      "label": "Passive, share of taxable income",
+      "formula": "if(line.F1116P.17 <= 0 or line.F1116.18 <= 0, 0, min(1, round(line.F1116P.17 / line.F1116.18, 4)))"
+    },
+    "F1116P.21": {"label":"Passive, most credit allowed","formula":"round(line.F1116.20 * line.F1116P.19, 2)"},
+    "F1116P.24": {"label":"Passive, credit","formula":"min(line.F1116P.14, line.F1116P.21)"},
+    "F1116G.3d": {"label":"General, gross foreign source income","formula":"if(line.US.form1116 == 1, line.US.generalForeign, 0)"},
+    "F1116G.3f": {
+      "label": "General, share of gross income",
+      "formula": "if(line.F1116.3e > 0, min(1, round(line.F1116G.3d / line.F1116.3e, 4)), 0)"
+    },
+    "F1116G.3g": {"label":"General, deductions apportioned","formula":"round(line.F1116.3c * line.F1116G.3f, 2)"},
+    "F1116G.gross1a": {
+      "label": "General, gross income from Canada, less the wages excluded on Form 2555",
+      "formula": "line.F1116G.3d - line.US.excludedForeign",
+      "source": "i1116, line 1a: don't include any earned income excluded on Form 2555 (lines 3d and 3e include it)"
+    },
+    "F1116G.1a": {
+      "label": "General, gross income (Canada, and high-taxed passive income)",
+      "formula": "line.F1116G.gross1a + if(line.F1116P.htko == 1, line.F1116P.3d, 0)"
+    },
+    "F1116G.6": {
+      "label": "General, deductions (Canada, and those of high-taxed passive income)",
+      "formula": "line.F1116G.3g + if(line.F1116P.htko == 1, line.F1116P.3g, 0)"
+    },
+    "F1116G.7": {"label":"General, taxable income from Canada","formula":"line.F1116G.1a - line.F1116G.6"},
+    "F1116G.9": {"label":"General, foreign taxes paid or accrued","formula":"if(line.US.form1116 == 1, line.US.generalTax, 0)"},
+    "US.ownExcludedTax": {
+      "label": "This person's Canadian tax on the wages they excluded on Form 2555",
+      "formula": "if(line.US.ownGeneralForeign > 0, round(line.US.ownGeneralTax * line.F2555.45 / line.US.ownGeneralForeign, 2), 0)"
+    },
+    "F1116G.12": {
+      "label": "General, reduction for the tax on wages excluded on Form 2555",
+      "formula": "if(line.US.form1116 == 1, 0 - (line.US.ownExcludedTax + if(line.US.joint == 1, spouse.line.US.ownExcludedTax, 0)), 0)",
+      "source": "i1116, line 12, and Pub. 514: reduce the taxes on line 11 by those allocable to foreign earned income excluded on Form 2555"
+    },
+    "F1116G.13": {
+      "label": "General, taxes reclassified under the high-tax kickout",
+      "formula": "if(line.F1116P.htko == 1, line.F1116P.9, 0)"
+    },
+    "F1116G.14": {"label":"General, foreign taxes available for credit","formula":"line.F1116G.9 + line.F1116G.12 + line.F1116G.13"},
+    "F1116G.16": {
+      "label": "General, adjustments (the passive category's loss)",
+      "formula": "if(line.F1116P.7 < 0 and line.F1116G.7 > 0, 0 - min(line.F1116G.7, 0 - line.F1116P.7), 0)",
+      "source": "i1116, line 16: allocation of separate limitation losses (Pub. 514)"
+    },
+    "F1116G.17": {"label":"General, net foreign source taxable income","formula":"line.F1116G.7 + line.F1116G.16"},
+    "F1116G.19": {
+      "label": "General, share of taxable income",
+      "formula": "if(line.F1116G.17 <= 0 or line.F1116.18 <= 0, 0, min(1, round(line.F1116G.17 / line.F1116.18, 4)))"
+    },
+    "F1116G.21": {"label":"General, most credit allowed","formula":"round(line.F1116.20 * line.F1116G.19, 2)"},
+    "F1116G.24": {"label":"General, credit","formula":"min(line.F1116G.14, line.F1116G.21)"},
+    "F1116.32": {"label":"Credits of the categories","formula":"line.F1116P.24 + line.F1116G.24"},
+    "F1116.33": {"label":"Credits, up to the US tax on line 20","formula":"min(line.F1116.20, line.F1116.32)"},
+    "F1116.35": {
+      "label": "Foreign tax credit",
+      "formula": "line.F1116.33",
+      "source": "Form 1116, line 35: line 33 less the reduction for international boycott operations (line 34, none)"
+    },
+    "F1116.unused": {
+      "label": "Foreign tax not credited this year (it carries back one year and forward ten)",
+      "formula": "max(0, line.F1116P.14 - line.F1116P.24) + max(0, line.F1116G.14 - line.F1116G.24)"
+    },
+    "SCOPE.ftc": {
+      "label": "Form 1116, what this app doesn't work out",
+      "formula": "if(line.US.form1116 == 0, 0, if(line.US.foreignTax > 0, unsupported(\"Foreign tax on Forms 1099 together with Canadian tax on Form 1116 isn't worked out by this app\"), 0) + if(line.US.itemizes == 1, unsupported(\"Itemized deductions with Form 1116 (their share of the foreign income, lines 3a and 4a) aren't worked out by this app\"), 0) + if(line.S1.21 + line.S1A.30 > 0, if(line.F1116P.3d + line.F1116G.3d > param.ftcInterestLimit, unsupported(\"Student loan or car loan interest with more than $5,000 of foreign income is apportioned by the asset method (Form 1116, line 4b), which this app doesn't do\"), 0), 0) + if(line.QDW.applies == 1, if(line.QDW.5 > 0 and line.QDW.23 < line.US.regularTax and (line.QDW.5 > if(line.US.jointRates == 1, param.ftcExceptionLimitJoint, param.ftcExceptionLimit) or line.US.canadianQualified >= param.ftcExceptionDividends), unsupported(\"Qualified dividends or capital gains outside the adjustment exception are adjusted on Form 1116 (line 16, and line 18 by the Worksheet for Line 18), which this app doesn't do\"), 0), 0) + if(line.F1040.17 > 0, unsupported(\"The alternative minimum tax with Form 1116 needs a Form 1116 for the AMT, which this app doesn't prepare\"), 0))"
+    },
+    "US.ownOrdinaryDividends": {
+      "label": "Ordinary dividends on this person's Forms 1099-DIV, box 1a, and dividends paid in Canada",
+      "formula": "sum(DIV.box1A) + line.US.ownCanadianDividends"
+    },
+    "US.ownQualifiedDividends": {
+      "label": "Qualified dividends on this person's Forms 1099-DIV, box 1b, and qualified dividends paid in Canada",
+      "formula": "sum(DIV.box1B) + line.US.ownCanadianQualified"
+    },
     "US.ownCapitalGainDistributions": {"label":"Capital gain distributions on this person's Forms 1099-DIV, box 2a","formula":"sum(DIV.box2A)"},
     "US.ownReitDividends": {"label":"Section 199A dividends on this person's Forms 1099-DIV, box 5","formula":"sum(DIV.box5)"},
     "US.ownForeignTax": {
@@ -3773,8 +4172,8 @@
     },
     "S3.1": {
       "label": "Foreign tax credit",
-      "formula": "if(line.US.foreignTax == 0, 0, if(line.US.foreignTax > if(line.US.joint == 1, param.foreignTaxSimpleLimitJoint, param.foreignTaxSimpleLimit), unsupported(\"Foreign tax over $300 ($600 jointly) is figured on Form 1116, which this app doesn't prepare\"), min(line.US.foreignTax, line.F1040.16)))",
-      "source": "Instructions, Schedule 3, line 1: the foreign tax paid, without Form 1116 when it is $300 or less ($600 jointly) and all on Forms 1099; it can't be more than the regular tax (line 16)"
+      "formula": "if(line.US.form1116 == 1, line.F1116.35, if(line.US.foreignTax == 0, 0, if(line.US.foreignTax > if(line.US.joint == 1, param.foreignTaxSimpleLimitJoint, param.foreignTaxSimpleLimit), unsupported(\"Foreign tax on Forms 1099 over $300 ($600 jointly) is figured on Form 1116, which this app prepares only for Canadian tax\"), min(line.US.foreignTax, line.F1040.16))))",
+      "source": "Instructions, Schedule 3, line 1: Canadian income tax on Form 1116 (ftc.yaml); otherwise the foreign tax paid, without Form 1116 when it is $300 or less ($600 jointly) and all on Forms 1099; it can't be more than the regular tax (line 16)"
     },
     "US.ownMedical": {"label":"This person's medical and dental expenses","formula":"if(answer.hasItemized, answer.itemMedical, 0)"},
     "US.ownIncomeTaxes": {
@@ -3820,7 +4219,7 @@
     "SA.5d": {"label":"State and local taxes","formula":"line.SA.5a + line.SA.5b + line.SA.5c"},
     "SA.saltLimit": {
       "label": "Limit on state and local taxes",
-      "formula": "round(max(param.saltFloor, param.saltCap - round(max(0, line.F1040.11a - if(line.US.separate == 1, param.saltPhaseOutStartSeparate, param.saltPhaseOutStart)) * param.saltPhaseOutRate, 2)) * if(line.US.separate == 1, param.saltHalfSeparate, 1), 2)",
+      "formula": "round(max(param.saltFloor, param.saltCap - round(max(0, line.F1040.11a + line.US.excludedForeign - if(line.US.separate == 1, param.saltPhaseOutStartSeparate, param.saltPhaseOutStart)) * param.saltPhaseOutRate, 2)) * if(line.US.separate == 1, param.saltHalfSeparate, 1), 2)",
       "source": "Schedule A instructions, State and Local Tax Deduction Worksheet, lines 1 to 10: $40,000 less 30% of modified AGI (here, line 11b) over $500,000 ($250,000 if married filing separately), at least $10,000, and half of that if married filing separately"
     },
     "SA.5e": {"label":"State and local taxes deducted","formula":"min(line.SA.5d, line.SA.saltLimit)"},
@@ -3859,8 +4258,8 @@
     },
     "US.itemizes": {
       "label": "The return itemizes (1 for yes)",
-      "formula": "if(line.US.separate == 0, if(line.SA.17 > line.US.standard, 1, 0), if(family.partnerInYear, if(answer.itemizeTogether == \"itemize\", 1, if(answer.itemizeTogether == \"standard\", 0, if(line.SA.17 + spouse.line.SA.17 > line.US.standard + spouse.line.US.standard, 1, 0))), if(answer.spouseItemizes, 1, if(line.SA.17 > line.US.standard, 1, 0))))",
-      "source": "Instructions, line 12e: the larger of the standard deduction and the itemized deductions; filing separately, itemize if your spouse does (line 12b). With both spouses' returns prepared here, both itemize or neither does, whichever costs the two of you less (itemizeTogether, the app's choice); until that can be worked out, whichever deducts more together"
+      "formula": "if(line.US.separate == 0, if(line.SA.17 > line.US.standard, 1, 0), if(family.partnerInYear, if(answer.itemizeTogether == \"itemize\", 1, if(answer.itemizeTogether == \"standard\", 0, if(line.SA.17 + spouse.line.SA.17 > line.US.standard + spouse.line.US.standard, 1, 0))), if(line.US.considerUnmarried == 0 and answer.spouseItemizes, 1, if(line.SA.17 > line.US.standard, 1, 0))))",
+      "source": "Instructions, line 12e: the larger of the standard deduction and the itemized deductions; filing separately, itemize if your spouse does (line 12b; a spouse who was a nonresident alien files no US return, foreign.yaml). With both spouses' returns prepared here, both itemize or neither does, whichever costs the two of you less (itemizeTogether, the app's choice); until that can be worked out, whichever deducts more together"
     },
     "NYS.files": {
       "label": "A New York return is filed with this one (1 for yes)",
@@ -4575,7 +4974,7 @@
     },
     "SSW.5": {
       "label": "Half the benefits plus other income",
-      "formula": "round(line.SSW.1 * param.benefitsHalf, 2) + line.F1040.1z + line.F1040.2b + line.F1040.3b + line.F1040.4b + line.F1040.5b + line.F1040.7a + line.F1040.8 + line.F1040.2a",
+      "formula": "round(line.SSW.1 * param.benefitsHalf, 2) + line.F1040.1z + line.F1040.2b + line.F1040.3b + line.F1040.4b + line.F1040.5b + line.F1040.7a + line.F1040.8 + line.F1040.2a + line.US.excludedForeign",
       "source": "Worksheet, lines 2 to 5: half of line 1, Form 1040 lines 1z, 2b, 3b, 4b, 5b, 7a and 8, and line 2a"
     },
     "SSW.6": {
@@ -4762,8 +5161,8 @@
     "SE.13": {"label":"Deduction for half of the self-employment tax","formula":"round(line.SE.12 * param.seDeductibleShare, 2)"},
     "US.ownEarned": {
       "label": "This person's earned income",
-      "formula": "line.US.ownWages + line.SC.31 - line.SE.13",
-      "source": "Instructions, line 27a, Worksheet B, and the Earned Income Chart of Schedule 8812 and Form 2441's earned income: wages, plus the Schedule SE, line 3 profit less the Schedule 1, line 15 deduction"
+      "formula": "line.US.ownWages - line.F2555.42 + line.SC.31 - line.SE.13",
+      "source": "Instructions, line 27a, Worksheet B, and the Earned Income Chart of Schedule 8812 and Form 2441's earned income: wages less those excluded on Form 2555 (line 43), plus the Schedule SE, line 3 profit less the Schedule 1, line 15 deduction"
     },
     "S1.3": {
       "label": "Business income",
@@ -4772,8 +5171,8 @@
     },
     "S1.10": {
       "label": "Additional income",
-      "formula": "line.S1.3",
-      "source": "Schedule 1, line 10: only business income is worked out"
+      "formula": "line.S1.3 + line.S1.9",
+      "source": "Schedule 1, line 10: lines 1 to 7 and 9; only business income (line 3) and the foreign earned income exclusion (line 8d, feie.yaml) are worked out"
     },
     "S1.15": {
       "label": "Deductible part of self-employment tax",
@@ -5033,7 +5432,7 @@
       "type": "count",
       "ask": "Months they lived with you in 2025",
       "module": "about",
-      "help": "Count time away at school, in hospital or on vacation as time with you. For a child born or who died in 2025, enter 12 if your home was theirs for more than half of the time they were alive in 2025.",
+      "help": "Count time away at school, in hospital or on vacation as time with you. For a child born in 2025, count the months since their birth that they lived with you, the month they were born included. For a child who died in 2025, enter 12 if your home was theirs for more than half of the time they were alive in 2025.",
       "dependant": true,
       "max": 12
     },
@@ -5174,6 +5573,125 @@
       "ask": "You and your spouse lived apart for the last 6 months of 2025",
       "module": "about",
       "help": "Filing separately, you can get the earned income credit (with a qualifying child) or the credit for child care only if you didn't share a home with your spouse for the last 6 months of 2025."
+    },
+    "claimForeignExclusion": {
+      "type": "boolean",
+      "ask": "Exclude your Canadian wages from US income (Form 2555), instead of crediting Canada's tax on them",
+      "module": "income",
+      "help": "The foreign earned income exclusion leaves up to $130,000 of wages you earned in Canada out of your US income, instead of the foreign tax credit for the Canadian tax on them (Form 1116). It stays chosen for later years: after revoking it you can't choose it again for five years without the IRS's consent. While you claim it there is no earned income credit or additional child tax credit, and the excluded wages don't count for an IRA. Canadian tax is usually higher than US tax, so most U.S. citizens in Canada take the credit; a hint on Finish shows when excluding would cost you less this year. The excluded wages also don't count as earned income for the child care credit. The housing exclusion isn't worked out by this app."
+    },
+    "foreignBonaFide": {
+      "type": "boolean",
+      "ask": "You were a bona fide resident of Canada for all of 2025",
+      "module": "income",
+      "help": "Your home was in Canada for an uninterrupted period that includes all of 2025, and you didn't tell the Canadian authorities you aren't a resident (Form 2555, Part II)."
+    },
+    "foreignPresence330": {
+      "type": "boolean",
+      "ask": "You were in Canada or another foreign country at least 330 full days of 2025",
+      "module": "income",
+      "help": "The physical presence test (Form 2555, Part III), with 2025 as its 12-month period."
+    },
+    "usHomeHalfYear": {
+      "type": "boolean",
+      "ask": "Your main home was in the United States for more than half of 2025",
+      "module": "about",
+      "help": "You lived outside the United States on December 31. The earned income credit needs a main home in the United States for more than half of the year (a member of the U.S. military stationed abroad counts as living in the United States)."
+    },
+    "spouseNonresidentAlien": {
+      "type": "boolean",
+      "ask": "Your spouse was neither a U.S. citizen nor a resident alien at any time in 2025",
+      "module": "about",
+      "help": "Such as a Canadian spouse who doesn't live in the United States. You file separately, and your spouse files no US return: write \"NRA\" where Form 1040 asks for their social security number. With a qualifying person, you can file as head of household instead (you are considered unmarried). Filing jointly with them takes an election this app doesn't handle."
+    },
+    "hasCanadianIncome": {
+      "type": "boolean",
+      "ask": "Income from Canada",
+      "module": "income",
+      "help": "Wages from a Canadian employer (box 14 of your T4 slips), and interest or dividends paid in Canada (your T5 slips), including in a TFSA or RESP, which the United States taxes. Enter them in US dollars: divide Canadian dollars by 1.398, the IRS's 2025 yearly average rate.",
+      "default": false
+    },
+    "canadianWages": {
+      "type": "money",
+      "ask": "Wages from a Canadian employer, in US dollars",
+      "module": "income",
+      "help": "Box 14 of your T4 slips (box A of your RL-1 slips in Quebec), divided by 1.398. They are wages on Form 1040, line 1a.",
+      "parent": "hasCanadianIncome"
+    },
+    "canadianInterest": {
+      "type": "money",
+      "ask": "Interest paid in Canada, in US dollars",
+      "module": "income",
+      "help": "Box 13 of your T5 slips and the interest in a TFSA or RESP, divided by 1.398. Enter 0 if you have none.",
+      "parent": "hasCanadianIncome"
+    },
+    "canadianDividends": {
+      "type": "money",
+      "ask": "Dividends paid in Canada, in US dollars",
+      "module": "income",
+      "help": "The actual amount of dividends from Canadian corporations (boxes 10 and 24 of your T5 slips, not the taxable amounts), divided by 1.398. Enter 0 if you have none.",
+      "parent": "hasCanadianIncome"
+    },
+    "canadianQualifiedDividends": {
+      "type": "money",
+      "ask": "Of those dividends, the qualified dividends",
+      "module": "income",
+      "help": "Dividends of a Canadian corporation whose shares you held more than 60 days in the 121 days around the ex-dividend date are qualified dividends, taxed at the capital gain rates (Canada has a tax treaty with the United States). Enter 0 if none are.",
+      "parent": "hasCanadianIncome"
+    },
+    "hasOtherForeignIncome": {
+      "type": "boolean",
+      "ask": "Income from a country other than Canada or the United States",
+      "module": "income",
+      "default": false
+    },
+    "hasCanadianFunds": {
+      "type": "boolean",
+      "ask": "Canadian mutual funds or ETFs outside an RRSP or RRIF",
+      "module": "income",
+      "help": "Including in a TFSA or RESP, and the trusts that send T3 slips. For the United States they are passive foreign investment companies (PFICs), each reported on Form 8621.",
+      "default": false
+    },
+    "hasCanadianPension": {
+      "type": "boolean",
+      "ask": "Payments from a Canadian pension, RRSP, RRIF, CPP or OAS",
+      "module": "income",
+      "default": false
+    },
+    "hasForeignAccounts": {
+      "type": "boolean",
+      "ask": "Bank or investment accounts outside the United States",
+      "module": "income",
+      "help": "Accounts in Canada, an RRSP or TFSA included. Schedule B, Part III, asks about them, and when their total was over $10,000 at any time in 2025 you also file FinCEN Form 114 (the FBAR) online, apart from your return.",
+      "default": false
+    },
+    "hasForeignAssets8938": {
+      "type": "boolean",
+      "ask": "Foreign accounts and assets worth more than $200,000 at the end of 2025, or $300,000 at any time",
+      "module": "income",
+      "help": "Living outside the United States, $400,000 and $600,000 filing jointly (Form 8938 instructions). Form 8938 then lists them with your return.",
+      "default": false
+    },
+    "canadianWagesTax": {
+      "type": "money",
+      "ask": "Canadian income tax on those wages, in US dollars",
+      "module": "income",
+      "help": "The part of the federal and provincial income tax of your 2025 Canadian return (lines 42000 and 42800, or for Quebec the TP-1's tax) that is on these wages, divided by 1.398. Not CPP, QPP, EI or QPIP premiums. The credit is taken for the tax of the year it is for (accrued), which binds later years too. Enter 0 if none.",
+      "parent": "hasCanadianIncome"
+    },
+    "canadianInvestmentTax": {
+      "type": "money",
+      "ask": "Canadian income tax on that interest and those dividends, in US dollars",
+      "module": "income",
+      "help": "The part of your 2025 Canadian income tax that is on the interest and dividends above, divided by 1.398. Enter 0 if none.",
+      "parent": "hasCanadianIncome"
+    },
+    "w2WagesWorkInCanada": {
+      "type": "money",
+      "ask": "Of your W-2 wages, the part for work you did in Canada",
+      "module": "income",
+      "help": "Wages are from where the work is done: a US employer's wages for days you worked in Canada are Canadian income, credited for Canada's tax on them (add that tax to the tax on wages above). Enter 0 if you did all your work in the United States.",
+      "parent": "hasCanadianIncome"
     },
     "hasDividends": {
       "type": "boolean",
@@ -6381,6 +6899,42 @@
       "filingStatus": "separate",
       "onlyIfSaving": true
     },
+    "foreignExclusion": {
+      "kind": "info",
+      "title": "Excluding your Canadian wages would cost you less this year",
+      "text": "Claiming the foreign earned income exclusion (Form 2555) for your Canadian wages, instead of crediting Canada's tax on them, would lower this year's US tax, as worked out from what you entered, if you were a bona fide resident of Canada all of 2025. The exclusion stays chosen: after revoking it you can't choose it again for five years without the IRS's consent. While you claim it there is no earned income credit or additional child tax credit, and Canadian tax not credited this year can't be carried to later years for the excluded wages. To claim it, answer yes to \"Exclude your Canadian wages\" on Income.",
+      "when": "(person.role == \"self\" or line.US.joint == 0) and line.US.ownForeignEarned > 0 and not answer.claimForeignExclusion",
+      "change": {"answer.claimForeignExclusion":"true","answer.foreignBonaFide":"true"},
+      "effectLabel": "Excluding saves",
+      "onlyIfSaving": true
+    },
+    "foreignCredit": {
+      "kind": "info",
+      "title": "Crediting Canada's tax would cost you less this year",
+      "text": "Instead of excluding your Canadian wages (Form 2555), crediting the Canadian tax on them (Form 1116) would lower this year's US tax, as worked out from what you entered, and the tax not credited carries over to later years. Revoking the exclusion means you can't claim it again for five years without the IRS's consent. To credit the tax instead, answer no to \"Exclude your Canadian wages\" on Income.",
+      "when": "(person.role == \"self\" or line.US.joint == 0) and line.US.ownFeie == 1",
+      "change": {"answer.claimForeignExclusion":"false"},
+      "effectLabel": "Crediting saves",
+      "onlyIfSaving": true
+    },
+    "foreignExclusionSpouse": {
+      "kind": "info",
+      "title": "Excluding your spouse's Canadian wages would cost you less this year",
+      "text": "Claiming the foreign earned income exclusion (Form 2555) for your spouse's Canadian wages, instead of crediting Canada's tax on them, would lower this year's US tax, as worked out from what you entered, if your spouse was a bona fide resident of Canada all of 2025. The exclusion stays chosen: after revoking it your spouse can't choose it again for five years without the IRS's consent. While it is claimed there is no earned income credit or additional child tax credit. To claim it, answer yes to \"Exclude your Canadian wages\" on your spouse's Income.",
+      "when": "person.role == \"self\" and line.US.joint == 1 and spouse.line.US.ownForeignEarned > 0 and not spouse.answer.claimForeignExclusion",
+      "change": {"spouse.answer.claimForeignExclusion":"true","spouse.answer.foreignBonaFide":"true"},
+      "effectLabel": "Excluding saves",
+      "onlyIfSaving": true
+    },
+    "foreignCreditSpouse": {
+      "kind": "info",
+      "title": "Crediting Canada's tax on your spouse's wages would cost you less this year",
+      "text": "Instead of excluding your spouse's Canadian wages (Form 2555), crediting the Canadian tax on them (Form 1116) would lower this year's US tax, as worked out from what you entered, and the tax not credited carries over to later years. Revoking the exclusion means your spouse can't claim it again for five years without the IRS's consent. To credit the tax instead, answer no to \"Exclude your Canadian wages\" on your spouse's Income.",
+      "when": "person.role == \"self\" and line.US.joint == 1 and spouse.line.US.ownFeie == 1",
+      "change": {"spouse.answer.claimForeignExclusion":"false"},
+      "effectLabel": "Crediting saves",
+      "onlyIfSaving": true
+    },
     "interestWithoutForm": {
       "kind": "warning",
       "title": "Interest is taxable even without a 1099-INT",
@@ -6566,7 +7120,7 @@
           "page": 2,
           "x": 119.2,
           "y": 726,
-          "value": "line.US.separate == 1 and if(family.partnerInYear, line.US.itemizes == 1, answer.spouseItemizes)"
+          "value": "line.US.separate == 1 and if(family.partnerInYear, line.US.itemizes == 1, line.US.considerUnmarried == 0 and answer.spouseItemizes)"
         },
         {"key":"12e","kind":"amount","page":2,"x":575.5,"y":686.7,"value":"line.F1040.12e","plain":true},
         {"key":"13a","kind":"amount","page":2,"x":575.5,"y":674.8,"value":"line.F1040.13a","plain":true},
@@ -6604,7 +7158,7 @@
             "page": 1,
             "x": 173.6,
             "y": 429,
-            "value": "dependant.answer.monthsWithYou >= 7"
+            "value": "line.DEP.monthsWithYou >= 7"
           },
           {
             "key": "student@1",
@@ -6665,7 +7219,7 @@
             "page": 1,
             "x": 281.6,
             "y": 429,
-            "value": "dependant.answer.monthsWithYou >= 7"
+            "value": "line.DEP.monthsWithYou >= 7"
           },
           {
             "key": "student@2",
@@ -6726,7 +7280,7 @@
             "page": 1,
             "x": 389.6,
             "y": 429,
-            "value": "dependant.answer.monthsWithYou >= 7"
+            "value": "line.DEP.monthsWithYou >= 7"
           },
           {
             "key": "student@3",
@@ -6787,7 +7341,7 @@
             "page": 1,
             "x": 497.6,
             "y": 429,
-            "value": "dependant.answer.monthsWithYou >= 7"
+            "value": "line.DEP.monthsWithYou >= 7"
           },
           {
             "key": "student@4",
@@ -6837,16 +7391,18 @@
       "url": "https://www.irs.gov/pub/irs-prior/f1040s1--2025.pdf",
       "sha256": "8dafec719f6a4716c259a2bdaca546d9bb9e262d1eabef885fe116a7327458fa",
       "pages": 2,
-      "applies": "line.S1.10 > 0 or line.S1.26 > 0",
+      "applies": "line.S1.10 != 0 or line.S1.26 > 0",
       "fields": [
         {"key":"3","kind":"amount","page":1,"x":575.5,"y":572.8,"value":"line.S1.3","plain":true},
+        {"key":"9","kind":"amount","page":1,"x":575.5,"y":140.8,"value":"line.S1.9","plain":true},
         {"key":"10","kind":"amount","page":1,"x":575.5,"y":116.8,"value":"line.S1.10","plain":true},
         {"key":"13","kind":"amount","page":2,"x":575.5,"y":686.7,"value":"line.S1.13","plain":true},
         {"key":"15","kind":"amount","page":2,"x":575.5,"y":650.7,"value":"line.S1.15","plain":true},
         {"key":"20","kind":"amount","page":2,"x":575.5,"y":554.8,"value":"line.S1.20","plain":true},
         {"key":"21","kind":"amount","page":2,"x":575.5,"y":542.7,"value":"line.S1.21","plain":true},
         {"key":"26","kind":"amount","page":2,"x":575.5,"y":242.8,"value":"line.S1.26","plain":true},
-        {"key":"names","kind":"text","page":1,"x":38,"y":687.8,"value":"returnNames","width":405.7}
+        {"key":"names","kind":"text","page":1,"x":38,"y":687.8,"value":"returnNames","width":405.7},
+        {"key":"8d","kind":"amount","page":1,"x":477.9,"y":452.7,"value":"0 - line.S1.8d","plain":true}
       ],
       "tables": []
     },
@@ -7331,6 +7887,299 @@
         {"key":"4c","kind":"amount","page":1,"x":575.5,"y":458.8,"value":"line.SE.4a","plain":true},
         {"key":"8a","kind":"amount","page":1,"x":481.2,"y":350.8,"value":"line.SE.8a","plain":true},
         {"key":"8d","kind":"amount","page":1,"x":575.5,"y":314.8,"value":"line.SE.8a","plain":true}
+      ],
+      "tables": []
+    },
+    "F1116P": {
+      "title": "Form 1116, Foreign Tax Credit (passive category income)",
+      "url": "https://www.irs.gov/pub/irs-prior/f1116--2025.pdf",
+      "sha256": "2575162f86c37297265c28d3d23ff1d99e06b2b1aeeadf396f5d6e798a8cffc5",
+      "pages": 2,
+      "applies": "line.US.form1116 == 1 and line.F1116P.9 > 0",
+      "fields": [
+        {"key":"6","kind":"amount","page":1,"x":575.5,"y":200.7,"value":"line.F1116P.6","zero":true,"plain":true},
+        {"key":"7","kind":"amount","page":1,"x":575.5,"y":188.8,"value":"line.F1116P.7","zero":true,"plain":true},
+        {"key":"8","kind":"amount","page":1,"x":575.5,"y":56.7,"value":"line.F1116P.9","plain":true},
+        {"key":"9","kind":"amount","page":2,"x":466.8,"y":710.8,"value":"line.F1116P.9","plain":true},
+        {"key":"11","kind":"amount","page":2,"x":466.8,"y":632.7,"value":"line.F1116P.9","plain":true},
+        {"key":"13","kind":"amount","page":2,"x":466.8,"y":608.8,"value":"line.F1116P.13","plain":true},
+        {"key":"14","kind":"amount","page":2,"x":575.5,"y":596.7,"value":"line.F1116P.14","zero":true,"plain":true},
+        {"key":"15","kind":"amount","page":2,"x":466.8,"y":560.7,"value":"line.F1116P.7","zero":true,"plain":true},
+        {"key":"16","kind":"amount","page":2,"x":466.8,"y":548.8,"value":"line.F1116P.16","plain":true},
+        {"key":"17","kind":"amount","page":2,"x":466.8,"y":512.8,"value":"line.F1116P.17","zero":true,"plain":true},
+        {"key":"18","kind":"amount","page":2,"x":466.8,"y":464.8,"value":"line.F1116.18","plain":true},
+        {
+          "key": "19",
+          "kind": "amount",
+          "page": 2,
+          "x": 575.5,
+          "y": 428.8,
+          "value": "line.F1116P.19",
+          "zero": true,
+          "plain": true,
+          "decimals": 4
+        },
+        {"key":"20","kind":"amount","page":2,"x":575.5,"y":404.8,"value":"line.F1116.20","plain":true},
+        {"key":"21","kind":"amount","page":2,"x":575.5,"y":368.8,"value":"line.F1116P.21","zero":true,"plain":true},
+        {"key":"23","kind":"amount","page":2,"x":575.5,"y":344.7,"value":"line.F1116P.21","zero":true,"plain":true},
+        {"key":"24","kind":"amount","page":2,"x":575.5,"y":332.8,"value":"line.F1116P.24","zero":true,"plain":true},
+        {
+          "key": "27",
+          "kind": "amount",
+          "page": 2,
+          "x": 466.8,
+          "y": 272.7,
+          "value": "line.F1116P.24",
+          "when": "line.F1116G.9 + line.F1116G.13 == 0",
+          "zero": true,
+          "plain": true
+        },
+        {
+          "key": "32",
+          "kind": "amount",
+          "page": 2,
+          "x": 575.5,
+          "y": 212.8,
+          "value": "line.F1116.32",
+          "when": "line.F1116G.9 + line.F1116G.13 == 0",
+          "zero": true,
+          "plain": true
+        },
+        {
+          "key": "33",
+          "kind": "amount",
+          "page": 2,
+          "x": 575.5,
+          "y": 200.7,
+          "value": "line.F1116.33",
+          "when": "line.F1116G.9 + line.F1116G.13 == 0",
+          "zero": true,
+          "plain": true
+        },
+        {
+          "key": "35",
+          "kind": "amount",
+          "page": 2,
+          "x": 575.5,
+          "y": 164.7,
+          "value": "line.F1116.35",
+          "when": "line.F1116G.9 + line.F1116G.13 == 0",
+          "zero": true,
+          "plain": true
+        },
+        {"key":"names","kind":"text","page":1,"x":38,"y":687.8,"value":"returnNames","width":348.1},
+        {"key":"passive","kind":"tick","page":1,"x":198.4,"y":655,"value":"line.US.form1116 == 1"},
+        {
+          "key": "residentOf",
+          "kind": "write",
+          "page": 1,
+          "x": 168,
+          "y": 626.8,
+          "value": "Canada",
+          "width": 406,
+          "when": "line.US.abroad == 1"
+        },
+        {"key":"countryA","kind":"write","page":1,"x":269.4,"y":548.8,"value":"Canada","width":66.3},
+        {
+          "key": "countryB",
+          "kind": "write",
+          "page": 1,
+          "x": 341.4,
+          "y": 548.8,
+          "value": "HTKO",
+          "width": 66.3,
+          "when": "line.F1116P.htko == 1"
+        },
+        {"key":"incomeKind","kind":"write","page":1,"x":66.8,"y":494.7,"value":"Interest and dividends","width":190.4},
+        {"key":"1aA","kind":"amount","page":1,"x":337.2,"y":482.8,"value":"line.F1116P.3d","plain":true},
+        {
+          "key": "1aB",
+          "kind": "amount",
+          "page": 1,
+          "x": 409.2,
+          "y": 482.8,
+          "value": "if(line.F1116P.htko == 1, 0 - line.F1116P.3d, 0)",
+          "plain": true
+        },
+        {"key":"1a","kind":"amount","page":1,"x":575.5,"y":482.8,"value":"line.F1116P.1a","zero":true,"plain":true},
+        {"key":"3aA","kind":"amount","page":1,"x":337.2,"y":344.7,"value":"line.F1116.3a","plain":true},
+        {"key":"3bA","kind":"amount","page":1,"x":337.2,"y":332.7,"value":"line.F1116.3b","plain":true},
+        {"key":"3cA","kind":"amount","page":1,"x":337.2,"y":320.7,"value":"line.F1116.3c","plain":true},
+        {"key":"3dA","kind":"amount","page":1,"x":337.2,"y":308.7,"value":"line.F1116P.3d","plain":true},
+        {"key":"3eA","kind":"amount","page":1,"x":337.2,"y":296.8,"value":"line.F1116.3e","plain":true},
+        {"key":"3fA","kind":"amount","page":1,"x":337.2,"y":284.8,"value":"line.F1116P.3f","plain":true,"decimals":4},
+        {"key":"3gA","kind":"amount","page":1,"x":337.2,"y":272.8,"value":"line.F1116P.3g","plain":true},
+        {"key":"6A","kind":"amount","page":1,"x":337.2,"y":200.8,"value":"line.F1116P.3g","plain":true},
+        {
+          "key": "6B",
+          "kind": "amount",
+          "page": 1,
+          "x": 409.2,
+          "y": 200.8,
+          "value": "if(line.F1116P.htko == 1, 0 - line.F1116P.3g, 0)",
+          "plain": true
+        },
+        {"key":"accrued","kind":"tick","page":1,"x":78,"y":132,"value":"line.US.form1116 == 1"},
+        {"key":"dateA","kind":"write","page":1,"x":52.4,"y":92.8,"value":"12/31/2025","width":68},
+        {"key":"otherTaxA","kind":"amount","page":1,"x":502.8,"y":92.8,"value":"line.F1116P.9","plain":true},
+        {"key":"totalTaxA","kind":"amount","page":1,"x":575.5,"y":92.8,"value":"line.F1116P.9","plain":true}
+      ],
+      "tables": []
+    },
+    "F1116G": {
+      "title": "Form 1116, Foreign Tax Credit (general category income)",
+      "url": "https://www.irs.gov/pub/irs-prior/f1116--2025.pdf",
+      "sha256": "2575162f86c37297265c28d3d23ff1d99e06b2b1aeeadf396f5d6e798a8cffc5",
+      "pages": 2,
+      "applies": "line.US.form1116 == 1 and line.F1116G.9 + line.F1116G.13 > 0",
+      "fields": [
+        {"key":"6","kind":"amount","page":1,"x":575.5,"y":200.7,"value":"line.F1116G.6","zero":true,"plain":true},
+        {"key":"7","kind":"amount","page":1,"x":575.5,"y":188.8,"value":"line.F1116G.7","zero":true,"plain":true},
+        {"key":"8","kind":"amount","page":1,"x":575.5,"y":56.7,"value":"line.F1116G.9","plain":true},
+        {"key":"9","kind":"amount","page":2,"x":466.8,"y":710.8,"value":"line.F1116G.9","plain":true},
+        {"key":"11","kind":"amount","page":2,"x":466.8,"y":632.7,"value":"line.F1116G.9","plain":true},
+        {"key":"12","kind":"amount","page":2,"x":463.5,"y":620.8,"value":"0 - line.F1116G.12","plain":true},
+        {"key":"13","kind":"amount","page":2,"x":466.8,"y":608.8,"value":"line.F1116G.13","plain":true},
+        {"key":"14","kind":"amount","page":2,"x":575.5,"y":596.7,"value":"line.F1116G.14","zero":true,"plain":true},
+        {"key":"15","kind":"amount","page":2,"x":466.8,"y":560.7,"value":"line.F1116G.7","zero":true,"plain":true},
+        {"key":"16","kind":"amount","page":2,"x":466.8,"y":548.8,"value":"line.F1116G.16","plain":true},
+        {"key":"17","kind":"amount","page":2,"x":466.8,"y":512.8,"value":"line.F1116G.17","zero":true,"plain":true},
+        {"key":"18","kind":"amount","page":2,"x":466.8,"y":464.8,"value":"line.F1116.18","plain":true},
+        {
+          "key": "19",
+          "kind": "amount",
+          "page": 2,
+          "x": 575.5,
+          "y": 428.8,
+          "value": "line.F1116G.19",
+          "zero": true,
+          "plain": true,
+          "decimals": 4
+        },
+        {"key":"20","kind":"amount","page":2,"x":575.5,"y":404.8,"value":"line.F1116.20","plain":true},
+        {"key":"21","kind":"amount","page":2,"x":575.5,"y":368.8,"value":"line.F1116G.21","zero":true,"plain":true},
+        {"key":"23","kind":"amount","page":2,"x":575.5,"y":344.7,"value":"line.F1116G.21","zero":true,"plain":true},
+        {"key":"24","kind":"amount","page":2,"x":575.5,"y":332.8,"value":"line.F1116G.24","zero":true,"plain":true},
+        {"key":"27","kind":"amount","page":2,"x":466.8,"y":272.7,"value":"line.F1116P.24","plain":true},
+        {"key":"28","kind":"amount","page":2,"x":466.8,"y":260.8,"value":"line.F1116G.24","zero":true,"plain":true},
+        {"key":"32","kind":"amount","page":2,"x":575.5,"y":212.8,"value":"line.F1116.32","zero":true,"plain":true},
+        {"key":"33","kind":"amount","page":2,"x":575.5,"y":200.7,"value":"line.F1116.33","zero":true,"plain":true},
+        {"key":"35","kind":"amount","page":2,"x":575.5,"y":164.7,"value":"line.F1116.35","zero":true,"plain":true},
+        {"key":"names","kind":"text","page":1,"x":38,"y":687.8,"value":"returnNames","width":348.1},
+        {"key":"general","kind":"tick","page":1,"x":198.4,"y":643,"value":"line.US.form1116 == 1"},
+        {
+          "key": "residentOf",
+          "kind": "write",
+          "page": 1,
+          "x": 168,
+          "y": 626.8,
+          "value": "Canada",
+          "width": 406,
+          "when": "line.US.abroad == 1"
+        },
+        {
+          "key": "countryA",
+          "kind": "write",
+          "page": 1,
+          "x": 269.4,
+          "y": 548.8,
+          "value": "Canada",
+          "width": 66.3,
+          "when": "line.F1116G.3d > 0"
+        },
+        {
+          "key": "countryB",
+          "kind": "write",
+          "page": 1,
+          "x": 341.4,
+          "y": 548.8,
+          "value": "HTKO",
+          "width": 66.3,
+          "when": "line.F1116P.htko == 1"
+        },
+        {
+          "key": "incomeKind",
+          "kind": "write",
+          "page": 1,
+          "x": 66.8,
+          "y": 494.7,
+          "value": "Wages",
+          "width": 190.4,
+          "when": "line.F1116G.3d > 0"
+        },
+        {"key":"1aA","kind":"amount","page":1,"x":337.2,"y":482.8,"value":"line.F1116G.gross1a","plain":true},
+        {
+          "key": "1aB",
+          "kind": "amount",
+          "page": 1,
+          "x": 409.2,
+          "y": 482.8,
+          "value": "if(line.F1116P.htko == 1, line.F1116P.3d, 0)",
+          "plain": true
+        },
+        {"key":"1a","kind":"amount","page":1,"x":575.5,"y":482.8,"value":"line.F1116G.1a","zero":true,"plain":true},
+        {
+          "key": "3aA",
+          "kind": "amount",
+          "page": 1,
+          "x": 337.2,
+          "y": 344.7,
+          "value": "if(line.F1116G.3d > 0, line.F1116.3a, 0)",
+          "plain": true
+        },
+        {
+          "key": "3bA",
+          "kind": "amount",
+          "page": 1,
+          "x": 337.2,
+          "y": 332.7,
+          "value": "if(line.F1116G.3d > 0, line.F1116.3b, 0)",
+          "plain": true
+        },
+        {
+          "key": "3cA",
+          "kind": "amount",
+          "page": 1,
+          "x": 337.2,
+          "y": 320.7,
+          "value": "if(line.F1116G.3d > 0, line.F1116.3c, 0)",
+          "plain": true
+        },
+        {"key":"3dA","kind":"amount","page":1,"x":337.2,"y":308.7,"value":"line.F1116G.3d","plain":true},
+        {
+          "key": "3eA",
+          "kind": "amount",
+          "page": 1,
+          "x": 337.2,
+          "y": 296.8,
+          "value": "if(line.F1116G.3d > 0, line.F1116.3e, 0)",
+          "plain": true
+        },
+        {"key":"3fA","kind":"amount","page":1,"x":337.2,"y":284.8,"value":"line.F1116G.3f","plain":true,"decimals":4},
+        {"key":"3gA","kind":"amount","page":1,"x":337.2,"y":272.8,"value":"line.F1116G.3g","plain":true},
+        {"key":"6A","kind":"amount","page":1,"x":337.2,"y":200.8,"value":"line.F1116G.3g","plain":true},
+        {
+          "key": "6B",
+          "kind": "amount",
+          "page": 1,
+          "x": 409.2,
+          "y": 200.8,
+          "value": "if(line.F1116P.htko == 1, line.F1116P.3g, 0)",
+          "plain": true
+        },
+        {"key":"accrued","kind":"tick","page":1,"x":78,"y":132,"value":"line.F1116G.9 > 0"},
+        {
+          "key": "dateA",
+          "kind": "write",
+          "page": 1,
+          "x": 52.4,
+          "y": 92.8,
+          "value": "12/31/2025",
+          "width": 68,
+          "when": "line.F1116G.9 > 0"
+        },
+        {"key":"otherTaxA","kind":"amount","page":1,"x":502.8,"y":92.8,"value":"line.F1116G.9","plain":true},
+        {"key":"totalTaxA","kind":"amount","page":1,"x":575.5,"y":92.8,"value":"line.F1116G.9","plain":true}
       ],
       "tables": []
     },
@@ -7875,6 +8724,57 @@
       ],
       "tables": []
     },
+    "F2555": {
+      "title": "Form 2555, Foreign Earned Income",
+      "url": "https://www.irs.gov/pub/irs-prior/f2555--2025.pdf",
+      "sha256": "979a90f0f83723a43f7ae8600f38892d5b8e9d85683d357c7c5e4282654fad6a",
+      "pages": 3,
+      "applies": "line.F2555.45 > 0",
+      "fields": [
+        {"key":"19","kind":"amount","page":2,"x":575.5,"y":446.8,"value":"line.F2555.19","plain":true},
+        {"key":"24","kind":"amount","page":2,"x":575.5,"y":122.8,"value":"line.F2555.24","plain":true},
+        {"key":"26","kind":"amount","page":2,"x":575.5,"y":74.7,"value":"line.F2555.26","plain":true},
+        {"key":"27","kind":"amount","page":3,"x":575.5,"y":710.8,"value":"line.F2555.27","plain":true},
+        {"key":"37","kind":"amount","page":3,"x":575.5,"y":434.7,"value":"line.F2555.37","plain":true},
+        {"key":"38","kind":"count","page":3,"x":453.1,"y":410.8,"value":"line.F2555.38"},
+        {"key":"39","kind":"count","page":3,"x":546.7,"y":374.8,"value":"line.F2555.39"},
+        {"key":"40","kind":"amount","page":3,"x":575.5,"y":350.8,"value":"line.F2555.40","plain":true},
+        {"key":"41","kind":"amount","page":3,"x":575.5,"y":338.8,"value":"line.F2555.27","plain":true},
+        {"key":"42","kind":"amount","page":3,"x":575.5,"y":326.7,"value":"line.F2555.42","plain":true},
+        {"key":"43","kind":"amount","page":3,"x":575.5,"y":302.8,"value":"line.F2555.42","plain":true},
+        {"key":"45","kind":"amount","page":3,"x":575.5,"y":242.8,"value":"line.F2555.45","plain":true},
+        {"key":"names","kind":"text","page":1,"x":38,"y":675.7,"value":"name","width":412.9},
+        {"key":"housingNo","kind":"tick","page":3,"x":68.8,"y":678,"value":"line.US.ownFeie == 1"},
+        {"key":"39d","kind":"count","page":3,"x":575.5,"y":374.8,"value":"0","when":"line.US.ownFeie == 1","digits":3}
+      ],
+      "tables": []
+    },
+    "F2555S": {
+      "title": "Form 2555, Foreign Earned Income (spouse)",
+      "url": "https://www.irs.gov/pub/irs-prior/f2555--2025.pdf",
+      "sha256": "979a90f0f83723a43f7ae8600f38892d5b8e9d85683d357c7c5e4282654fad6a",
+      "pages": 3,
+      "applies": "line.US.joint == 1 and spouse.line.F2555.45 > 0",
+      "side": "spouse",
+      "fields": [
+        {"key":"19","kind":"amount","page":2,"x":575.5,"y":446.8,"value":"line.F2555.19","plain":true},
+        {"key":"24","kind":"amount","page":2,"x":575.5,"y":122.8,"value":"line.F2555.24","plain":true},
+        {"key":"26","kind":"amount","page":2,"x":575.5,"y":74.7,"value":"line.F2555.26","plain":true},
+        {"key":"27","kind":"amount","page":3,"x":575.5,"y":710.8,"value":"line.F2555.27","plain":true},
+        {"key":"37","kind":"amount","page":3,"x":575.5,"y":434.7,"value":"line.F2555.37","plain":true},
+        {"key":"38","kind":"count","page":3,"x":453.1,"y":410.8,"value":"line.F2555.38"},
+        {"key":"39","kind":"count","page":3,"x":546.7,"y":374.8,"value":"line.F2555.39"},
+        {"key":"40","kind":"amount","page":3,"x":575.5,"y":350.8,"value":"line.F2555.40","plain":true},
+        {"key":"41","kind":"amount","page":3,"x":575.5,"y":338.8,"value":"line.F2555.27","plain":true},
+        {"key":"42","kind":"amount","page":3,"x":575.5,"y":326.7,"value":"line.F2555.42","plain":true},
+        {"key":"43","kind":"amount","page":3,"x":575.5,"y":302.8,"value":"line.F2555.42","plain":true},
+        {"key":"45","kind":"amount","page":3,"x":575.5,"y":242.8,"value":"line.F2555.45","plain":true},
+        {"key":"names","kind":"text","page":1,"x":38,"y":675.7,"value":"name","width":412.9},
+        {"key":"housingNo","kind":"tick","page":3,"x":68.8,"y":678,"value":"line.US.ownFeie == 1"},
+        {"key":"39d","kind":"count","page":3,"x":575.5,"y":374.8,"value":"0","when":"line.US.ownFeie == 1","digits":3}
+      ],
+      "tables": []
+    },
     "SEIC": {
       "title": "Schedule EIC (Form 1040), Earned Income Credit",
       "url": "https://www.irs.gov/pub/irs-prior/f1040sei--2025.pdf",
@@ -7926,15 +8826,7 @@
             "labels": {"child":"Child","foster":"Foster child"},
             "width": 116.6
           },
-          {
-            "key": "months@1",
-            "column": 1,
-            "kind": "count",
-            "page": 1,
-            "x": 265.9,
-            "y": 68.7,
-            "value": "dependant.answer.monthsWithYou"
-          },
+          {"key":"months@1","column":1,"kind":"count","page":1,"x":265.9,"y":68.7,"value":"line.DEP.monthsWithYou"},
           {"key":"name@2","column":2,"kind":"text","page":1,"x":334.2,"y":470.7,"value":"name","width":116.7},
           {"key":"birthYear@2","column":2,"kind":"text","page":1,"x":363.6,"y":332.7,"value":"birthYear","cell":21.6},
           {
@@ -7975,15 +8867,7 @@
             "labels": {"child":"Child","foster":"Foster child"},
             "width": 116.7
           },
-          {
-            "key": "months@2",
-            "column": 2,
-            "kind": "count",
-            "page": 1,
-            "x": 388.3,
-            "y": 68.7,
-            "value": "dependant.answer.monthsWithYou"
-          },
+          {"key":"months@2","column":2,"kind":"count","page":1,"x":388.3,"y":68.7,"value":"line.DEP.monthsWithYou"},
           {"key":"name@3","column":3,"kind":"text","page":1,"x":456.6,"y":470.7,"value":"name","width":117.4},
           {"key":"birthYear@3","column":3,"kind":"text","page":1,"x":486,"y":332.7,"value":"birthYear","cell":21.6},
           {
@@ -8024,15 +8908,7 @@
             "labels": {"child":"Child","foster":"Foster child"},
             "width": 117.4
           },
-          {
-            "key": "months@3",
-            "column": 3,
-            "kind": "count",
-            "page": 1,
-            "x": 510.7,
-            "y": 68.7,
-            "value": "dependant.answer.monthsWithYou"
-          }
+          {"key":"months@3","column":3,"kind":"count","page":1,"x":510.7,"y":68.7,"value":"line.DEP.monthsWithYou"}
         ]
       },
       "tables": []
@@ -8140,6 +9016,8 @@
         },
         {"key":"27","kind":"amount","page":2,"x":575.5,"y":314.8,"value":"line.S8812.27","plain":true},
         {"key":"names","kind":"text","page":1,"x":38,"y":675.7,"value":"returnNames","width":420.1},
+        {"key":"2b","kind":"amount","page":1,"x":481.2,"y":626.8,"value":"line.S8812.2b","plain":true},
+        {"key":"2d","kind":"amount","page":1,"x":575.5,"y":602.8,"value":"line.S8812.2b","plain":true},
         {"key":"line12No","kind":"tick","page":1,"x":69.2,"y":378,"value":"line.S8812.8 <= line.S8812.11"},
         {"key":"line12Yes","kind":"tick","page":1,"x":69.2,"y":366,"value":"line.S8812.8 > line.S8812.11"},
         {"key":"16a","kind":"amount","page":2,"x":575.5,"y":698.8,"value":"line.S8812.16a","plain":true},
@@ -9919,15 +10797,7 @@
             "labels": {"child":"Child","foster":"Foster child","sibling":"Sibling","descendant":"Grandchild"},
             "width": 133.5
           },
-          {
-            "key": "months@1",
-            "column": 1,
-            "kind": "amount",
-            "page": 1,
-            "x": 143,
-            "y": 511.8,
-            "value": "dependant.answer.monthsWithYou"
-          },
+          {"key":"months@1","column":1,"kind":"count","page":1,"x":143,"y":511.8,"value":"line.DEP.monthsWithYou"},
           {"key":"firstName@2","column":2,"kind":"text","page":1,"x":74.5,"y":487.8,"value":"firstName","width":116.5},
           {"key":"lastName@2","column":2,"kind":"text","page":1,"x":212.5,"y":487.8,"value":"lastName","width":200.5},
           {
@@ -9941,15 +10811,7 @@
             "labels": {"child":"Child","foster":"Foster child","sibling":"Sibling","descendant":"Grandchild"},
             "width": 133.5
           },
-          {
-            "key": "months@2",
-            "column": 2,
-            "kind": "amount",
-            "page": 1,
-            "x": 143,
-            "y": 463.8,
-            "value": "dependant.answer.monthsWithYou"
-          },
+          {"key":"months@2","column":2,"kind":"count","page":1,"x":143,"y":463.8,"value":"line.DEP.monthsWithYou"},
           {"key":"firstName@3","column":3,"kind":"text","page":1,"x":74.5,"y":439.8,"value":"firstName","width":116.5},
           {"key":"lastName@3","column":3,"kind":"text","page":1,"x":212.5,"y":439.8,"value":"lastName","width":200.5},
           {
@@ -9963,15 +10825,7 @@
             "labels": {"child":"Child","foster":"Foster child","sibling":"Sibling","descendant":"Grandchild"},
             "width": 133.5
           },
-          {
-            "key": "months@3",
-            "column": 3,
-            "kind": "amount",
-            "page": 1,
-            "x": 143,
-            "y": 415.8,
-            "value": "dependant.answer.monthsWithYou"
-          }
+          {"key":"months@3","column":3,"kind":"count","page":1,"x":143,"y":415.8,"value":"line.DEP.monthsWithYou"}
         ]
       },
       "tables": []
@@ -10336,12 +11190,30 @@
       "id": "SB",
       "form": "Schedule B (Form 1040), Interest and Ordinary Dividends",
       "why": "because your taxable interest or your ordinary dividends are more than $1,500: list each payer and amount (your 1099-INT and 1099-DIV forms, below) in Parts I and II, and answer the questions about foreign accounts and trusts in Part III",
-      "applies": "line.F1040.2b > 1500 or line.F1040.3b > 1500"
+      "applies": "line.F1040.2b > 1500 or line.F1040.3b > 1500 or line.US.foreignAccounts > 0"
+    },
+    {
+      "id": "FBAR",
+      "form": "FinCEN Form 114, Report of Foreign Bank and Financial Accounts (the FBAR)",
+      "why": "because you have accounts outside the United States: answer Yes on Schedule B, line 7a, and when their total was over $10,000 at any time in 2025, file the FBAR online with FinCEN (bsaefiling.fincen.treas.gov) by April 15, 2026 (October 15 automatically). It isn't mailed with the return",
+      "applies": "line.US.foreignAccounts > 0"
+    },
+    {
+      "id": "F8938",
+      "form": "Form 8938, Statement of Specified Foreign Financial Assets",
+      "why": "because your foreign accounts and assets are over its threshold: list them on Form 8938 and attach it to your return",
+      "applies": "line.US.foreignAssets8938 > 0"
+    },
+    {
+      "id": "STATENR",
+      "form": "A state's nonresident or part-year resident return",
+      "why": "because a W-2 or 1099 shows state income tax withheld, and you lived outside the United States on December 31: Taxi doesn't prepare it; file it with that state's software, which may refund the tax withheld",
+      "applies": "line.US.stateWithheldAbroad > 0"
     },
     {
       "id": "F8863P2",
       "form": "Form 8863, page 2, for each other student",
-      "why": "because more than one student has an education credit: Taxi fills in page 2 (Part III) for the first, and each other student needs a copy of it. For a student with the American opportunity credit, line 27 is their expenses up to $4,000 and line 30 the credit (all of the first $2,000 and 25% of the rest); for one with the lifetime learning credit, line 31 is their expenses. \"How each line is worked out\", below, has each student's amounts.",
+      "why": "because more than one student has an education credit: Taxi fills in page 2 (Part III) for the first, and each other student needs a copy of it. For a student with the American opportunity credit, line 27 is their expenses up to $4,000 and line 30 the credit (all of the first $2,000 and 25% of the rest); for one with the lifetime learning credit, line 31 is their expenses. \"How each line is worked out\", below, has each student's amounts",
       "applies": "line.US.students > 1"
     },
     {
@@ -10372,5 +11244,5 @@
       "A corrected form (marked CORRECTED) replaces the first one: read it like any other."
     ]
   },
-  "version": "abae22b4b4c3facc"
+  "version": "2ab7090d51565a5f"
 }

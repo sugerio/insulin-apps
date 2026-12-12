@@ -157,13 +157,13 @@ lines:
   # Schedule 1, line 20: the IRA Deduction Worksheet, for each person.
   US.ownCompensation:
     label: This person's compensation for an IRA
-    formula: "line.US.ownWages + max(0, line.SC.31 - line.SE.13)"
-    source: "Instructions, IRA Deduction Worksheet, line 7: wages, plus self-employment income less the deductible part of self-employment tax"
+    formula: "line.US.ownWages - line.F2555.45 + max(0, line.SC.31 - line.SE.13)"
+    source: "Instructions, IRA Deduction Worksheet, line 7: wages, less those excluded on Form 2555, plus self-employment income less the deductible part of self-employment tax"
   US.iraMagi:
     label: Modified AGI for the IRA deduction
     formula: >-
       line.F1040.1z + line.F1040.2b + line.F1040.3b + line.F1040.4b + line.F1040.5b + line.F1040.7a + line.F1040.8
-      - line.S1.13 - line.S1.15
+      + line.US.excludedForeign - line.S1.13 - line.S1.15
     source: >-
       Instructions, IRA Deduction Worksheet, line 3: Form 1040 line 9 less Schedule 1 lines 11 to 19, 23 and 25, without
       the IRA and student loan interest deductions. Social security benefits are left out: with them, a phase-out is

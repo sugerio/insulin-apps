@@ -5,6 +5,7 @@ import {
   PROVINCES,
   SUPPORTED_PROVINCES,
   SUPPORTED_STATES,
+  OUTSIDE_US,
   US_STATES,
   US_STATE_NAMES,
   canPrepare,
@@ -70,7 +71,7 @@ export function PersonalInfoStep() {
         if (!last.year) return;
         replace(last.year);
         if (!thenContinue) return;
-        if (stepsOf(last.year, person.id)?.personal === "done") navigate(stepPath(year.year, person.id, "upload"));
+        if (stepsOf(last.year, person.id)?.personal === "done") navigate(stepPath(year.key, person.id, "upload"));
         else setShowMissing(true);
       } catch (error) {
         setRequest({ status: "error", error });
@@ -88,12 +89,12 @@ export function PersonalInfoStep() {
       <Card>
         <CardContent>
           <YearPeople
-            year={year.year}
+            year={year}
             revision={year.revision}
             members={year.members}
             people={year.people}
             onSaved={replace}
-            back={stepPath(year.year, person.id, "personal")}
+            back={stepPath(year.key, person.id, "personal")}
           />
         </CardContent>
       </Card>
@@ -168,7 +169,8 @@ function UsTaxNotes() {
         <p>
           <b className="text-foreground">Residency.</b> This is the federal return of a U.S. citizen or resident alien for the whole year. A
           nonresident or dual-status alien files Form 1040-NR, which the app doesn't prepare. A resident of California or New York on
-          December 31 also gets that state's return; another state's isn't prepared.
+          December 31 also gets that state's return; another state's isn't prepared. A U.S. citizen living in Canada answers Yes, and
+          chooses Outside the United States for the state: the return then takes your Canadian income, in US dollars.
         </p>
       </CardContent>
     </Card>
@@ -441,7 +443,7 @@ function YearFacts({
         ...(year.country === "us" ? { filingStatus: asksFilingStatus ? filingStatus : null } : {}),
         adults: members.map((member) => ({ personId: member.id, ...factsOf(member.id) })),
       };
-      const saved = answered(await apiRequest(routes.savePersonalInfo, { params: { year: year.year }, body }));
+      const saved = answered(await apiRequest(routes.savePersonalInfo, { params: { year: year.key }, body }));
       answered(await saveAnswersFor(saved, byPerson));
       // What this save sent is stored now, so it is no longer a change: the facts, and the answers it sent.
       const stored = (full: string) => {
@@ -483,7 +485,7 @@ function YearFacts({
             ))}
           </RadioGroup>
           {partner ? null : (
-            <Link to={`/profile?back=${encodeURIComponent(stepPath(year.year, owner.id, "personal"))}`} className="text-sm underline underline-offset-2">
+            <Link to={`/profile?back=${encodeURIComponent(stepPath(year.key, owner.id, "personal"))}`} className="text-sm underline underline-offset-2">
               Add a spouse or partner
             </Link>
           )}
@@ -630,7 +632,7 @@ function YearFacts({
           </div>
         ) : (
           <Button asChild variant="outline">
-            <Link to={stepPath(year.year, owner.id, "upload")}>Next step</Link>
+            <Link to={stepPath(year.key, owner.id, "upload")}>Next step</Link>
           </Button>
         )}
       </div>
@@ -661,7 +663,8 @@ function AdultCard({
   const id = useId();
   const others = PROVINCES.filter((province) => !SUPPORTED_PROVINCES.includes(province));
   const federalOnly = US_STATES.filter((state) => !SUPPORTED_STATES.includes(state));
-  const state = country === "us" && draft.province !== null ? (draft.province as UsState) : null;
+  const abroad = country === "us" && draft.province === OUTSIDE_US;
+  const state = country === "us" && draft.province !== null && !abroad ? (draft.province as UsState) : null;
   return (
     <Card>
       <CardHeader>
@@ -720,8 +723,16 @@ function AdultCard({
                   </NativeSelectOption>
                 ))}
               </NativeSelectOptGroup>
+              <NativeSelectOptGroup label="No state">
+                <NativeSelectOption value={OUTSIDE_US}>Outside the United States</NativeSelectOption>
+              </NativeSelectOptGroup>
             </NativeSelect>
-            {state !== null && !SUPPORTED_STATES.includes(state) ? (
+            {abroad ? (
+              <p className="text-xs text-muted-foreground">
+                No state return. Income asks about your income from Canada, and the return gives the foreign tax credit for Canadian tax (Form
+                1116).
+              </p>
+            ) : state !== null && !SUPPORTED_STATES.includes(state) ? (
               <p className="text-xs text-muted-foreground">
                 {NO_INCOME_TAX_STATES.includes(state)
                   ? `${US_STATE_NAMES[state]} has no state income tax return for wages and interest. Taxi prepares your federal return.`

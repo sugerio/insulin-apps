@@ -1,0 +1,95 @@
+{
+  "about": "Head of household with a child born on November 1, 2025, who lived with them both months since birth (answered 2): counted as all year, so head of household, the child tax credit (limited by the tax, the rest refundable) and the earned income credit with one child",
+  "input": {
+    "country": "us",
+    "year": 2025,
+    "people": [
+      {
+        "id": "p1",
+        "name": "Casey Moreau",
+        "role": "self",
+        "birthDate": "1993-08-08",
+        "province": "FL",
+        "residentAllYear": true
+      }
+    ],
+    "family": {
+      "maritalStatus": "single",
+      "dependants": [
+        {
+          "id": "d1",
+          "name": "Robin Moreau",
+          "birthDate": "2025-11-01",
+          "answers": {
+            "relationship": "child",
+            "monthsWithYou": "2",
+            "hasSSN": true,
+            "paidOwnSupport": false,
+            "filedJointReturn": false,
+            "citizenOrResident": true
+          }
+        }
+      ]
+    },
+    "answers": {
+      "p1": {
+        "hasWages": true,
+        "hasInterest": false,
+        "hasTipsOrOvertime": false,
+        "canBeClaimed": false,
+        "isBlind": false,
+        "estimatedPayments": "0",
+        "hasCarLoan": false,
+        "hasSelfEmployment": false,
+        "hasStudentLoan": false,
+        "paidForEducation": false,
+        "hasDividends": false,
+        "hasBrokerSales": false,
+        "hasIraDistribution": false,
+        "hasPension": false,
+        "hasSocialSecurity": false,
+        "hasLossCarryover": false,
+        "hasHsa": false,
+        "hasIraContribution": false,
+        "hasItemized": false,
+        "hasOtherIncome": false,
+        "paidForCare": false,
+        "paidHalfOfHome": true,
+        "hasValidSSN": true
+      }
+    },
+    "slips": [
+      {
+        "id": "w",
+        "person": "p1",
+        "type": "W2",
+        "issuer": "Example Tools Inc.",
+        "boxes": {
+          "1": "40000",
+          "2": "3000",
+          "4": "2480",
+          "5": "40000",
+          "6": "580"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "p1": {
+      "US.hoh": "1",
+      "F1040.1a": "40000",
+      "F1040.9": "40000",
+      "F1040.11a": "40000",
+      "F1040.12e": "23625",
+      "F1040.15": "16375",
+      "F1040.16": "1638",
+      "F1040.19": "1638",
+      "F1040.24": "0",
+      "F1040.27a": "1663",
+      "F1040.28": "562",
+      "F1040.33": "5225",
+      "F1040.34": "5225",
+      "F1040.37": "0"
+    }
+  }
+}

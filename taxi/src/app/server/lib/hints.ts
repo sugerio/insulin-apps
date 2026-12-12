@@ -1,7 +1,7 @@
 import type { DecideHint, HintList, HintView, TaxYear } from "#shared";
 import { findHints, type FoundHint } from "../../shared/engine/hints.ts";
 import { rulesFor } from "../../shared/rules/index.ts";
-import { audit, bumpRevision, getYear, runGuarded } from "./people.ts";
+import { audit, bumpRevision, getYear, runGuarded, type YearRef } from "./people.ts";
 import { ApiError, conflict, logError, notFound } from "./http.ts";
 import type { Caller } from "./identity.ts";
 import { answerStatement, checkAdult, openYear } from "./returns.ts";
@@ -23,10 +23,10 @@ interface DecisionRow {
   previous: string;
 }
 
-export async function listHints(db: Db, owner: string, year: number): Promise<HintList> {
+export async function listHints(db: Db, owner: string, year: YearRef): Promise<HintList> {
   const { row, view } = await openYear(db, owner, year);
   const [workspace, decisions] = await Promise.all([loadWorkspace(db, owner, row.id), loadDecisions(db, owner, row.id)]);
-  const rules = rulesFor(view.country, year)!;
+  const rules = rulesFor(view.country, year.year)!;
   const adults = new Set(view.adults.map((adult) => adult.personId));
   const decisionOf = (personId: string, hint: string) => decisions.find((each) => each.person_id === personId && each.hint === hint);
   const offers = hintsOf(view, workspace);
@@ -65,11 +65,11 @@ export async function listHints(db: Db, owner: string, year: number): Promise<Hi
   return { revision: row.revision, hints };
 }
 
-export async function decideHint(db: Db, caller: Caller, year: number, hintId: string, input: DecideHint, now: number): Promise<TaxYear> {
+export async function decideHint(db: Db, caller: Caller, year: YearRef, hintId: string, input: DecideHint, now: number): Promise<TaxYear> {
   const { row, view } = await openYear(db, caller.owner, year);
   checkAdult(view, input.personId, "personId");
-  const hint = rulesFor(view.country, year)!.hints.get(hintId);
-  if (!hint) throw notFound(`There is no hint ${hintId} for ${year}`);
+  const hint = rulesFor(view.country, year.year)!.hints.get(hintId);
+  if (!hint) throw notFound(`There is no hint ${hintId} for ${year.year}`);
   const decisions = await loadDecisions(db, caller.owner, row.id);
   const current = decisions.find((each) => each.person_id === input.personId && each.hint === hintId);
   const forget = db

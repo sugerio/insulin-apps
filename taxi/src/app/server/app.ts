@@ -1,6 +1,6 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
-import { COUNTRIES, FORM_LANGUAGES, PROFILE_QUERY, ROUTE_TABLE, SUPPORTED_YEARS, fileRoutes, routes, type AnyRoute, type ApiCatalog, type Me } from "#shared";
+import { COUNTRIES, FORM_LANGUAGES, PROFILE_QUERY, ROUTE_TABLE, fileRoutes, routes, yearKeySchema, type AnyRoute, type ApiCatalog, type Me, type YearKey } from "#shared";
 import { yearsFor } from "../shared/rules/index.ts";
 import { platformReader } from "./lib/ai.ts";
 import * as documents from "./lib/documents.ts";
@@ -106,6 +106,9 @@ export function createApp(options: AppOptions = {}) {
     });
   }
 
+  /** The year a path names, resolved once for the request (people.resolveYear): 404 when not started, 409 when ambiguous. */
+  const resolve = (db: D1Database, caller: Caller, key: YearKey) => people.resolveYear(db, caller.owner, key);
+
   mount(routes.getMe, async ({ caller }) => meOf(caller));
   mount(routes.getCatalog, async ({ caller }) => catalogFor(caller));
   mount(routes.listProfiles, async ({ caller, db }) => sharing.listProfiles(db, caller));
@@ -121,25 +124,25 @@ export function createApp(options: AppOptions = {}) {
     const { view, created } = await people.startYear(db, caller, body.year, body.country, body.people, now);
     return created ? { status: 201, body: view } : view;
   });
-  mount(routes.getYear, async ({ caller, params, db }) => people.getYear(db, caller.owner, params.year));
-  mount(routes.getEstimate, async ({ caller, params, db }) => getEstimate(db, caller.owner, params.year));
-  mount(routes.listHints, async ({ caller, params, db }) => hints.listHints(db, caller.owner, params.year));
-  mount(routes.decideHint, async ({ caller, params, body, db, now }) => hints.decideHint(db, caller, params.year, params.hint, body, now));
-  mount(routes.setYearPeople, async ({ caller, params, body, db, now }) => people.setYearPeople(db, caller, params.year, body, now));
-  mount(routes.savePersonalInfo, async ({ caller, params, body, db, now }) => people.savePersonalInfo(db, caller, params.year, body, now));
-  mount(routes.listDocuments, async ({ caller, params, db }) => documents.listDocuments(db, caller.owner, params.year));
+  mount(routes.getYear, async ({ caller, params, db }) => people.getYear(db, caller.owner, await resolve(db, caller, params.year)));
+  mount(routes.getEstimate, async ({ caller, params, db }) => getEstimate(db, caller.owner, await resolve(db, caller, params.year)));
+  mount(routes.listHints, async ({ caller, params, db }) => hints.listHints(db, caller.owner, await resolve(db, caller, params.year)));
+  mount(routes.decideHint, async ({ caller, params, body, db, now }) => hints.decideHint(db, caller, await resolve(db, caller, params.year), params.hint, body, now));
+  mount(routes.setYearPeople, async ({ caller, params, body, db, now }) => people.setYearPeople(db, caller, await resolve(db, caller, params.year), body, now));
+  mount(routes.savePersonalInfo, async ({ caller, params, body, db, now }) => people.savePersonalInfo(db, caller, await resolve(db, caller, params.year), body, now));
+  mount(routes.listDocuments, async ({ caller, params, db }) => documents.listDocuments(db, caller.owner, await resolve(db, caller, params.year)));
   mount(routes.uploadDocument, async ({ caller, params, db, now, request }) =>
-    documents.uploadDocument(db, caller, params.year, request, readerFor(caller, db, now), now),
+    documents.uploadDocument(db, caller, await resolve(db, caller, params.year), request, readerFor(caller, db, now), now),
   );
-  mount(routes.readDocumentAgain, async ({ caller, params, db, now }) => documents.readDocumentAgain(db, caller, params.year, params.id, readerFor(caller, db, now), now));
-  mount(routes.deleteDocument, async ({ caller, params, body, db, now }) => documents.deleteDocument(db, caller, params.year, params.id, body.revision, now));
+  mount(routes.readDocumentAgain, async ({ caller, params, db, now }) => documents.readDocumentAgain(db, caller, await resolve(db, caller, params.year), params.id, readerFor(caller, db, now), now));
+  mount(routes.deleteDocument, async ({ caller, params, body, db, now }) => documents.deleteDocument(db, caller, await resolve(db, caller, params.year), params.id, body.revision, now));
   // A stored file's bytes, to show it beside the numbers read from it: not JSON, so outside the route table.
   app.get(fileRoutes.documentFile.path, async (c) => {
     const caller = await callerOf(c, true);
     if (!caller.permissions.has(fileRoutes.documentFile.permission)) throw forbidden();
-    const year = Number(c.req.param("year"));
-    if (!(SUPPORTED_YEARS as readonly number[]).includes(year)) throw notFound();
-    const file = await documents.documentFile(c.env.DB, caller.owner, year, c.req.param("id"));
+    const key = yearKeySchema.safeParse(c.req.param("year"));
+    if (!key.success) throw notFound();
+    const file = await documents.documentFile(c.env.DB, caller.owner, await resolve(c.env.DB, caller, key.data), c.req.param("id"));
     return new Response(file.bytes, {
       headers: {
         "Content-Type": file.contentType,
@@ -154,9 +157,10 @@ export function createApp(options: AppOptions = {}) {
   app.get(fileRoutes.returnForms.path, async (c) => {
     const caller = await callerOf(c, true);
     if (!caller.permissions.has(fileRoutes.returnForms.permission)) throw forbidden();
-    const year = Number(c.req.param("year"));
-    if (!(SUPPORTED_YEARS as readonly number[]).includes(year)) throw notFound();
+    const key = yearKeySchema.safeParse(c.req.param("year"));
+    if (!key.success) throw notFound();
     const language = parseOr400(z.enum(FORM_LANGUAGES).default("en"), c.req.query("language"), "language");
+    const year = await resolve(c.env.DB, caller, key.data);
     const pdf = await printReturn(c.env.DB, caller.owner, year, c.req.param("personId"), options.forms ?? craForms, now(), language);
     return new Response(pdf.bytes, {
       headers: {
@@ -168,12 +172,12 @@ export function createApp(options: AppOptions = {}) {
       },
     });
   });
-  mount(routes.saveAnswers, async ({ caller, params, body, db, now }) => returns.saveAnswers(db, caller, params.year, body, now));
-  mount(routes.listSlips, async ({ caller, params, db }) => returns.listSlips(db, caller.owner, params.year));
-  mount(routes.addSlip, async ({ caller, params, body, db, now }) => ({ status: 201, body: await returns.addSlip(db, caller, params.year, body, now) }));
-  mount(routes.updateSlip, async ({ caller, params, body, db, now }) => returns.updateSlip(db, caller, params.year, params.id, body, now));
-  mount(routes.removeSlip, async ({ caller, params, body, db, now }) => returns.removeSlip(db, caller, params.year, params.id, body.revision, now));
-  mount(routes.confirmSlips, async ({ caller, params, body, db, now }) => returns.confirmSlips(db, caller, params.year, body, now));
+  mount(routes.saveAnswers, async ({ caller, params, body, db, now }) => returns.saveAnswers(db, caller, await resolve(db, caller, params.year), body, now));
+  mount(routes.listSlips, async ({ caller, params, db }) => returns.listSlips(db, caller.owner, await resolve(db, caller, params.year)));
+  mount(routes.addSlip, async ({ caller, params, body, db, now }) => ({ status: 201, body: await returns.addSlip(db, caller, await resolve(db, caller, params.year), body, now) }));
+  mount(routes.updateSlip, async ({ caller, params, body, db, now }) => returns.updateSlip(db, caller, await resolve(db, caller, params.year), params.id, body, now));
+  mount(routes.removeSlip, async ({ caller, params, body, db, now }) => returns.removeSlip(db, caller, await resolve(db, caller, params.year), params.id, body.revision, now));
+  mount(routes.confirmSlips, async ({ caller, params, body, db, now }) => returns.confirmSlips(db, caller, await resolve(db, caller, params.year), body, now));
   mount(routes.listPeople, async ({ caller, db }) => ({ people: await people.listPeople(db, caller.owner) }));
   mount(routes.addPerson, async ({ caller, body, db, now }) => ({ status: 201, body: await people.addPerson(db, caller, body, now) }));
   mount(routes.updatePerson, async ({ caller, params, body, db, now }) => people.updatePerson(db, caller, params.id, body, now));

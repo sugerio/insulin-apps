@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { HINT_KINDS } from "./engine/rules.ts";
-import { idSchema, yearSchema } from "./people.ts";
+import { idSchema, yearKeySchema } from "./people.ts";
 import { revisionSchema } from "./returns.ts";
 
 // Hints: checks on each return of a year (rules/<country>/<year>/hints.yaml), worked out from what is stored. A saving
@@ -41,4 +41,4 @@ export const decideHintSchema = z.strictObject({
 });
 export type DecideHint = z.infer<typeof decideHintSchema>;
 
-export const hintParamsSchema = z.strictObject({ year: yearSchema, hint: z.string().regex(/^[A-Za-z][A-Za-z0-9]{0,59}$/) });
+export const hintParamsSchema = z.strictObject({ year: yearKeySchema, hint: z.string().regex(/^[A-Za-z][A-Za-z0-9]{0,59}$/) });

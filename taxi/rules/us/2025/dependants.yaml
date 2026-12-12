@@ -67,8 +67,9 @@ questions:
     max: 12
     ask: Months they lived with you in 2025
     help: >-
-      Count time away at school, in hospital or on vacation as time with you. For a child born or who died in 2025,
-      enter 12 if your home was theirs for more than half of the time they were alive in 2025.
+      Count time away at school, in hospital or on vacation as time with you. For a child born in 2025, count the
+      months since their birth that they lived with you, the month they were born included. For a child who died in
+      2025, enter 12 if your home was theirs for more than half of the time they were alive in 2025.
   fullTimeStudent:
     type: boolean
     module: about
@@ -163,18 +164,39 @@ lines:
       if(dependant.age < 19, 1, if(dependant.age < 24, if(dependant.answer.fullTimeStudent, 1, if(dependant.answer.disabled, 1, 0)),
       if(dependant.answer.disabled, 1, 0)))
     source: "Instructions, Qualifying child: under 19 at the end of 2025, or under 24 and a full-time student, or any age and permanently and totally disabled"
+  # A child born in 2025 lived with you all year when your home was theirs for more than half of the time they were
+  # alive (the residency test's exception); the months alive count the birth month. A child who died in 2025 isn't
+  # known to the app: the question's help asks for 12 then.
+  DEP.monthsWithYou:
+    each: dependant
+    label: Months they lived with you, a child born in 2025 counting as all year
+    formula: >-
+      if(dependant.age == 0 and dependant.answer.monthsWithYou * 2 > 13 - dependant.birthMonth, 12,
+      dependant.answer.monthsWithYou)
+    source: >-
+      Instructions, Qualifying child, residency test: a child born in 2025 is treated as having lived with you more
+      than half of 2025 if your home was the child's home more than half of the time they were alive in 2025
+  DEP.withYouAllYear:
+    each: dependant
+    label: Lived with you all year, a child born in 2025 every month since their birth (1 for yes)
+    formula: >-
+      if(dependant.age == 0, if(dependant.answer.monthsWithYou >= 13 - dependant.birthMonth, 1, 0),
+      if(dependant.answer.monthsWithYou == 12, 1, 0))
+    source: >-
+      Pub. 501, Qualifying Surviving Spouse and Qualifying Relative (member of household): a child born during the year
+      lived with you all year if your home was their home the entire time they were alive
   DEP.qualifyingChild:
     each: dependant
     label: A qualifying child (1 for yes)
     formula: >-
-      if(line.DEP.relatedChild == 1 and dependant.answer.monthsWithYou >= 7 and line.DEP.ageTest == 1
+      if(line.DEP.relatedChild == 1 and line.DEP.monthsWithYou >= 7 and line.DEP.ageTest == 1
       and not dependant.answer.paidOwnSupport and not dependant.answer.filedJointReturn and dependant.answer.citizenOrResident, 1, 0)
     source: "Instructions, Who Qualifies as Your Dependent: lived with you more than half of 2025, didn't pay over half of their own support, files no joint return"
   DEP.qualifyingRelative:
     each: dependant
     label: A qualifying relative (1 for yes)
     formula: >-
-      if(line.DEP.qualifyingChild == 1, 0, if(dependant.answer.relationship == "none" and dependant.answer.monthsWithYou < 12, 0,
+      if(line.DEP.qualifyingChild == 1, 0, if(dependant.answer.relationship == "none" and line.DEP.withYouAllYear == 0, 0,
       if(dependant.answer.grossIncome < param.relativeIncomeLimit and dependant.answer.supportedByYou
       and dependant.answer.citizenOrResident and not dependant.answer.filedJointReturn, 1, 0)))
     source: "Instructions, Qualifying relative: related to you or lived with you all year, gross income under $5,200, and you paid over half of their support"
@@ -192,12 +214,12 @@ lines:
     label: Lets you file as head of household (1 for yes)
     formula: >-
       if(line.DEP.qualifyingChild == 1, 1, if(line.DEP.qualifyingRelative == 1, if(dependant.answer.relationship == "parent", 1,
-      if(dependant.answer.relationship == "none", 0, if(dependant.answer.monthsWithYou >= 7, 1, 0))), 0))
+      if(dependant.answer.relationship == "none", 0, if(line.DEP.monthsWithYou >= 7, 1, 0))), 0))
     source: "Instructions, Head of Household: a qualifying child, a related qualifying relative who lived with you more than half the year, or a parent who didn't have to live with you"
   DEP.qssChild:
     each: dependant
     label: Lets a widow or widower file as a qualifying surviving spouse (1 for yes)
-    formula: 'if(dependant.answer.relationship == "child" and line.DEP.dependent == 1 and dependant.answer.monthsWithYou == 12, 1, 0)'
+    formula: 'if(dependant.answer.relationship == "child" and line.DEP.dependent == 1 and line.DEP.withYouAllYear == 1, 1, 0)'
     source: "Instructions, Qualifying Surviving Spouse: a child or stepchild (not a foster child) you can claim, who lived in your home all year"
   # Schedule 8812: the child tax credit, the credit for other dependents, and the additional child tax credit. Someone
   # who can be claimed as a dependent claims no one.
@@ -209,10 +231,14 @@ lines:
     label: You, or your spouse on a joint return, have a social security number valid for employment (1 for yes)
     formula: "if(answer.hasValidSSN, 1, if(line.US.joint == 1, if(spouse.answer.hasValidSSN, 1, 0), 0))"
     source: "8812 instructions: from 2025 you need a valid SSN to claim the CTC or ACTC; filing jointly, one spouse's is enough"
+  S8812.2b:
+    label: Foreign earned income excluded on Form 2555
+    formula: "line.US.excludedForeign"
+    source: "Schedule 8812, line 2b: Form 2555, lines 45 and 50"
   S8812.3:
     label: Modified adjusted gross income
-    formula: "line.F1040.11a"
-    source: "Schedule 8812, line 3: line 11b, plus income excluded from Puerto Rico or abroad (not handled)"
+    formula: "line.F1040.11a + line.S8812.2b"
+    source: "Schedule 8812, line 3: line 11b, plus income excluded abroad (line 2b; income from Puerto Rico isn't handled)"
   S8812.4:
     label: Qualifying children for the child tax credit
     formula: >-
@@ -253,7 +279,8 @@ lines:
     formula: "min(line.S8812.12, line.S8812.13)"
   S8812.16a:
     label: Credits more than the tax
-    formula: "max(0, line.S8812.12 - line.S8812.14)"
+    formula: "if(line.US.feie == 1, 0, max(0, line.S8812.12 - line.S8812.14))"
+    source: "Schedule 8812, line 16a; with Form 2555 there is no additional child tax credit (the caution before Part II-A)"
   S8812.16b:
     label: Most additional child tax credit
     formula: "line.S8812.4 * param.actcPerChild"

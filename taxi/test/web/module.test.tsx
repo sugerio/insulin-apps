@@ -37,7 +37,7 @@ describe("a step's requests", () => {
     fireEvent.change(rents(), { target: { value: "1000" } });
     const onReturn = screen.getByRole("region", { name: "On your return" });
     fireEvent.change(within(onReturn).getByLabelText(/^Box 22/), { target: { value: "9500" } });
-    const held = holdRequests((method, path) => method !== "GET" && path.startsWith("/api/years/2025/"));
+    const held = holdRequests((method, path) => method !== "GET" && path.startsWith("/api/years/2025-ca/"));
     fireEvent.click(within(onReturn).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(held.held()).toBe(1));
     // While it is sent, nothing in the form can change.
@@ -63,7 +63,7 @@ describe("a step's requests", () => {
     await act(() => router.navigate(router.state.location.pathname.replace(/upload$/, "income")));
     fireEvent.click(within(await screen.findByRole("region", { name: "Add to your return" })).getByRole("button", { name: "Add Rental income" }));
     fireEvent.change(rents(), { target: { value: "1000" } });
-    const held = holdRequests((method, path) => method === "PUT" && path === "/api/years/2025/answers");
+    const held = holdRequests((method, path) => method === "PUT" && path === "/api/years/2025-ca/answers");
     fireEvent.click(screen.getByRole("button", { name: "Save and continue" }));
     await waitFor(() => expect(held.held()).toBe(1));
 
@@ -97,7 +97,7 @@ describe("a step's requests", () => {
     const box22 = () => within(screen.getByRole("region", { name: "On your return" })).getByLabelText(/^Box 22/) as HTMLInputElement;
     await screen.findByRole("region", { name: "On your return" });
     fireEvent.change(box22(), { target: { value: "9500" } });
-    const held = holdRequests((method, path) => method === "PATCH" && path.startsWith("/api/years/2025/slips/"));
+    const held = holdRequests((method, path) => method === "PATCH" && path.startsWith("/api/years/2025-ca/slips/"));
     fireEvent.click(within(screen.getByRole("form", { name: "Edit T4 from Maple Corp" })).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(held.held()).toBe(1));
 

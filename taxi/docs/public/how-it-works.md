@@ -13,10 +13,11 @@ Taxi keeps its own database. Each person has one profile, kept under the e-mail 
 case), with:
 
 - **People:** name, relationship and birth date.
-- **Tax years:** who is in each one, the marital status on December 31, and a revision number that changes with each
-  save. Both returns are prepared together when your spouse is in the year.
-- **Returns:** for each adult and year, the province (a US year: the state) on December 31 and whether they lived in
-  the country all year.
+- **Tax years:** for each year and country, who is in it, the marital status on December 31, and a revision number that
+  changes with each save. A profile can hold the same year for Canada and the United States, each a year of its own.
+  Both returns are prepared together when your spouse is in the year.
+- **Returns:** for each adult and year, the province (a US year: the state, or outside the United States) on December 31
+  and whether they lived in the country all year.
 - **Slips:** each adult's slips for the year, box by box as printed, and whether someone confirmed them against the
   paper slip (who and when).
 - **Answers:** each adult's answers to the year's questions, such as an RRSP deduction or whether they had rental
@@ -170,8 +171,8 @@ left under Before you file, and the download is refused.
 - A row Taxi doesn't know (a dependant's details, each expense category, a property's address) is left blank. The
   worksheet lists the slips, the answers, the hints applied and every line with its formula.
 - A US return prints on the IRS's own forms: Form 1040, then each schedule and form the return uses, in the order the
-  IRS asks them attached (Schedules 1, 1-A, 2, 3, A, C, D and SE, Forms 2441 and 6251, Schedule EIC, Schedule 8812,
-  and Forms 8863, 8889, 8995, 8959 and 8960). On a joint return each spouse with a business gets their own Schedule C
+  IRS asks them attached (Schedules 1, 1-A, 2, 3, A, C, D and SE, Form 1116 for each category, Forms 2441, 6251 and
+  2555, Schedule EIC, Schedule 8812, and Forms 8863, 8889, 8995, 8959 and 8960). On a joint return each spouse with a business gets their own Schedule C
   and SE, and each spouse with an HSA their own Form 8889. Form 6251 prints when there is an AMT to pay. Form 8863 has
   one page 2 for each student: Taxi fills it in for one student (you, else your spouse, else the first dependant), and
   the worksheet asks for a copy for each other student. Lines 6 and 17 of Form 8863 are decimals: the digit before the
@@ -214,8 +215,8 @@ same, dropping why its last save was refused), and if it was removed, the form c
 
 ## Usage reports
 
-Once an hour, Taxi sends Insulin Apps its totals, everyone's together: the number of profiles, people, tax years,
-returns and uploaded files (`profiles`, `people`, `tax_years`, `returns`, `documents`), the bytes stored, the files and
+Once an hour, Taxi sends Insulin Apps its totals, everyone's together: the number of profiles, people, tax years (a
+year started for both countries counts twice), returns and uploaded files (`profiles`, `people`, `tax_years`, `returns`, `documents`), the bytes stored, the files and
 the copies of the official forms (`storage_bytes`), the people profiles are shared with and the profiles shared
 (`shares`, `shared_profiles`), and the size of its database, so that Insulin Apps can watch usage and plan capacity.
 Nothing is counted per person or per organization, and it never sends a name, an address, a birth date, an amount or a

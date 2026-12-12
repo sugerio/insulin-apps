@@ -11,7 +11,7 @@
 // Uploaded files are kept as uploaded (document_chunks), so a slip's printed SIN and address are in its bytes.
 import { sql } from "drizzle-orm";
 import { blob, check, index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
-import { COUNTRIES, FILING_STATUSES, MARITAL_STATUSES, PROVINCES, RELATIONSHIPS, US_STATES } from "../shared/people.ts";
+import { COUNTRIES, FILING_STATUSES, MARITAL_STATUSES, OUTSIDE_US, PROVINCES, RELATIONSHIPS, US_STATES } from "../shared/people.ts";
 
 const inList = (column: string, values: readonly string[]) =>
   sql.raw(`${column} IN (${values.map((value) => `'${value}'`).join(", ")})`);
@@ -91,8 +91,9 @@ export const people = sqliteTable(
 );
 
 /**
- * A tax year of the profile: the facts that change from year to year, under one revision. Whether the two adults'
- * returns are prepared together isn't stored: it is whether the spouse is one of the year's people.
+ * A tax year of the profile for one country: the facts that change from year to year, under one revision. A profile
+ * can hold a year for each country (Canada's and the United States' returns for the same year). Whether the two
+ * adults' returns are prepared together isn't stored: it is whether the spouse is one of the year's people.
  */
 export const taxYears = sqliteTable(
   "tax_years",
@@ -115,7 +116,7 @@ export const taxYears = sqliteTable(
     updatedAt: integer("updated_at").notNull(),
   },
   (table) => [
-    uniqueIndex("tax_years_household_year").on(table.profileId, table.year),
+    uniqueIndex("tax_years_household_year_country").on(table.profileId, table.year, table.country),
     index("tax_years_org").on(table.orgId),
     check("tax_years_marital_status", sql`marital_status IS NULL OR ${inList("marital_status", MARITAL_STATUSES)}`),
     check("tax_years_revision", sql`revision >= 1`),
@@ -154,9 +155,10 @@ export const returns = sqliteTable(
       .notNull()
       .references(() => people.id, { onDelete: "cascade" }),
     province: text("province", { enum: PROVINCES }),
-    // A US year's state on December 31 (shared/people.ts US_STATES), in its own column because the CHECK on province
-    // names the provinces; checked by the app, as a CHECK added here would make SQLite rebuild the table.
-    state: text("state", { enum: US_STATES }),
+    // A US year's state on December 31 (shared/people.ts US_STATES), or ABROAD for outside the United States, in its own
+    // column because the CHECK on province names the provinces; checked by the app, as a CHECK added here would make
+    // SQLite rebuild the table.
+    state: text("state", { enum: [...US_STATES, OUTSIDE_US] }),
     residentAllYear: integer("resident_all_year", { mode: "boolean" }),
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),

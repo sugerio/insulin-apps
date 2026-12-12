@@ -48,6 +48,11 @@ export async function buildReturnPdf(forms: { filled: FilledForm; template: Uint
         page.drawText(dollars, { x: amount.x - 2.5 - font.widthOfTextAtSize(dollars, SIZE), y: amount.y, size: SIZE, font, color: INK });
         continue;
       }
+      if (amount.decimals !== undefined) {
+        const text = amount.value.toString();
+        page.drawText(text, { x: amount.x - 2.5 - font.widthOfTextAtSize(text, SIZE), y: amount.y, size: SIZE, font, color: INK });
+        continue;
+      }
       if (amount.plain) {
         const text = `${dollars}${filled.language === "fr" ? "," : "."}${cents}`;
         page.drawText(text, { x: amount.x - 2.5 - font.widthOfTextAtSize(text, SIZE), y: amount.y, size: SIZE, font, color: INK });

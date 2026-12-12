@@ -30,6 +30,70 @@ hints:
     onlyIfSaving: true
     effectLabel: Filing separately saves
 
+  # Form 2555 or Form 1116 for Canadian wages: an election that stays (feie.yaml), so only something to know, worked
+  # out for this year, when the other way saves.
+  foreignExclusion:
+    kind: info
+    title: Excluding your Canadian wages would cost you less this year
+    text: >-
+      Claiming the foreign earned income exclusion (Form 2555) for your Canadian wages, instead of crediting Canada's tax
+      on them, would lower this year's US tax, as worked out from what you entered, if you were a bona fide resident of
+      Canada all of 2025. The exclusion stays chosen: after revoking it you can't choose it again for five years without
+      the IRS's consent. While you claim it there is no earned income credit or additional child tax credit, and Canadian
+      tax not credited this year can't be carried to later years for the excluded wages. To claim it, answer yes to
+      "Exclude your Canadian wages" on Income.
+    when: '(person.role == "self" or line.US.joint == 0) and line.US.ownForeignEarned > 0 and not answer.claimForeignExclusion'
+    change:
+      answer.claimForeignExclusion: "true"
+      answer.foreignBonaFide: "true"
+    onlyIfSaving: true
+    effectLabel: Excluding saves
+
+  foreignCredit:
+    kind: info
+    title: Crediting Canada's tax would cost you less this year
+    text: >-
+      Instead of excluding your Canadian wages (Form 2555), crediting the Canadian tax on them (Form 1116) would lower
+      this year's US tax, as worked out from what you entered, and the tax not credited carries over to later years.
+      Revoking the exclusion means you can't claim it again for five years without the IRS's consent. To credit the tax
+      instead, answer no to "Exclude your Canadian wages" on Income.
+    when: '(person.role == "self" or line.US.joint == 0) and line.US.ownFeie == 1'
+    change:
+      answer.claimForeignExclusion: "false"
+    onlyIfSaving: true
+    effectLabel: Crediting saves
+
+  # The same, for the spouse's wages on a joint return: it is the person preparing's return, so the hints are theirs.
+  foreignExclusionSpouse:
+    kind: info
+    title: Excluding your spouse's Canadian wages would cost you less this year
+    text: >-
+      Claiming the foreign earned income exclusion (Form 2555) for your spouse's Canadian wages, instead of crediting
+      Canada's tax on them, would lower this year's US tax, as worked out from what you entered, if your spouse was a bona
+      fide resident of Canada all of 2025. The exclusion stays chosen: after revoking it your spouse can't choose it
+      again for five years without the IRS's consent. While it is claimed there is no earned income credit or additional
+      child tax credit. To claim it, answer yes to "Exclude your Canadian wages" on your spouse's Income.
+    when: 'person.role == "self" and line.US.joint == 1 and spouse.line.US.ownForeignEarned > 0 and not spouse.answer.claimForeignExclusion'
+    change:
+      spouse.answer.claimForeignExclusion: "true"
+      spouse.answer.foreignBonaFide: "true"
+    onlyIfSaving: true
+    effectLabel: Excluding saves
+
+  foreignCreditSpouse:
+    kind: info
+    title: Crediting Canada's tax on your spouse's wages would cost you less this year
+    text: >-
+      Instead of excluding your spouse's Canadian wages (Form 2555), crediting the Canadian tax on them (Form 1116) would
+      lower this year's US tax, as worked out from what you entered, and the tax not credited carries over to later years.
+      Revoking the exclusion means your spouse can't claim it again for five years without the IRS's consent. To credit
+      the tax instead, answer no to "Exclude your Canadian wages" on your spouse's Income.
+    when: 'person.role == "self" and line.US.joint == 1 and spouse.line.US.ownFeie == 1'
+    change:
+      spouse.answer.claimForeignExclusion: "false"
+    onlyIfSaving: true
+    effectLabel: Crediting saves
+
   interestWithoutForm:
     kind: warning
     title: Interest is taxable even without a 1099-INT

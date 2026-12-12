@@ -115,6 +115,10 @@ function Years({ data, reload }: { data: YearList; reload: () => void }) {
               California residents also get California's Form 540, and New York residents New York's Form IT-201, with New York City's tax,
               each on the state's own forms.
             </p>
+            <p>
+              Both countries for the same year: a U.S. citizen living in Canada gets the US return with the foreign tax credit for Canadian tax
+              (Form 1116) or the foreign earned income exclusion (Form 2555), and each return can be filled from the other.
+            </p>
           </CardContent>
         </Card>
       </aside>

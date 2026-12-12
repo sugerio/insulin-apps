@@ -70,9 +70,9 @@ investment tax credits. The app says so when a case it doesn't handle applies.
 
 ## United States
 
-When you start a year, you choose Canada or the United States. A year is of one country. A US year prepares the
-federal Form 1040 of a U.S. citizen or resident alien for the whole year, and Personal info asks each person's state on
-December 31. For a California resident, Taxi also prepares the California return (Form 540), and for a New York
+When you start a year, you choose Canada or the United States, and you can start the same year for the other too: a
+U.S. citizen living in Canada files both. A US year prepares the federal Form 1040 of a U.S. citizen or resident alien
+for the whole year, and Personal info asks each person's state on December 31, or Outside the United States. For a California resident, Taxi also prepares the California return (Form 540), and for a New York
 resident the New York return (Form IT-201). For another state, Taxi
 prepares the federal return only, and says to file the state return with other software. A state with no income tax
 return (such as Texas or Florida) needs none.
@@ -87,6 +87,12 @@ The US return covers:
   filing separately), and a loss carried over from 2024 is asked. Qualified dividends and long-term gains are taxed at
   0%, 15% or 20% (the Qualified Dividends and Capital Gain Tax Worksheet). Foreign tax on these forms of $300 or less
   ($600 jointly) is a credit, without Form 1116.
+- Living in Canada: Canadian wages, interest and dividends in US dollars, and the foreign tax credit for the Canadian
+  income tax on Form 1116 (the general and passive categories, the high-tax kickout), or the foreign earned income
+  exclusion on Form 2555 for a qualifying period of all of 2025, with hints when the other way would cost less this
+  year. The earned income credit needs a main home in the United States; a spouse who wasn't a U.S. citizen or resident
+  allows head of household. Accounts and assets abroad add Schedule B, the FBAR and Form 8938 as forms to file, and
+  state tax withheld a state's nonresident return.
 - Retirement income: IRA distributions and pensions on Form 1099-R, with the taxable amount in box 2a and the
   distribution code in box 7 (codes 1, 2, 3, 4 and 7, and direct rollovers G and H). An early distribution (code 1)
   adds the 10% additional tax. Social security benefits on Form SSA-1099 are taxed by the Social Security Benefits
@@ -145,12 +151,15 @@ The US return covers:
 These come in later versions: a parent's release of the claim to a child (Form 8332), allocated tips (box 8 of the
 W-2) and unreported tips (Form 4137), a business loss, a household employee (Schedule H), other income (unemployment,
 rent, alimony and the like: asked on Income), sales that need Form 8949, the 28% and section 1250 rates (the Schedule D
-Tax Worksheet), foreign tax over $300 (Form 1116), a 1099-R code other than those above or a taxable amount the payer
+Tax Worksheet), foreign tax on Forms 1099 over $300 without Canadian tax (Form 1116 is prepared only for Canadian tax),
+Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian mutual funds (Form 8621), self-employment abroad,
+income from a country other than Canada, itemized deductions with Form 1116, a qualifying period of part of the year for
+Form 2555, a 1099-R code other than those above or a taxable amount the payer
 didn't figure, nondeductible IRA contributions (Form 8606), an exception to the 10% tax (Form 5329), HSA coverage for
 part of the year, mortgage interest on more than $750,000 of debt, and noncash gifts over $500 (Form 8283). The app
 says so when one of them applies, instead of giving a wrong amount. A finished US return downloads as one PDF: the
-IRS's Form 1040 and the schedules and forms it uses (Schedules 1, 1-A, 2, 3, A, C, D, SE, 8812 and EIC, and Forms 2441,
-6251, 8863, 8889, 8995, 8959 and 8960), filled in, then a worksheet. Schedule B (more than $1,500 of interest or
+IRS's Form 1040 and the schedules and forms it uses (Schedules 1, 1-A, 2, 3, A, C, D, SE, 8812 and EIC, and Forms 1116,
+2441, 6251, 2555, 8863, 8889, 8995, 8959 and 8960), filled in, then a worksheet. Schedule B (more than $1,500 of interest or
 dividends) is named on the worksheet for you to fill in.
 
 ### California

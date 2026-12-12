@@ -41,9 +41,11 @@ export const profile: DocTopic = {
       body: (
         <>
           <p>
-            On <b>Returns</b>, choose <b>Start 2025</b>, then whose return it is: Canada's or the United States'. A year is of one country: once
-            it is started for one, it can't be started for the other. The app lists everyone in the profile with a box to tick. Only you are ticked
-            to begin with:
+            On <b>Returns</b>, choose <b>Start 2025</b>, then whose return it is: Canada's or the United States'. A year is of one country, and
+            you can start it for the other too: a U.S. citizen living in Canada, or someone who lived or earned income in both countries, files
+            both. Once 2025 is started for one, Returns offers <b>Also file for 2025 in</b> the other; each has its own people, facts, slips and
+            files, and pages name it by its country (the 2025 Canadian returns, the 2025 US returns). The app lists everyone in the profile with a
+            box to tick. Only you are ticked to begin with:
           </p>
           <ul>
             <li>
@@ -60,7 +62,7 @@ export const profile: DocTopic = {
           </ul>
           <p>
             Someone missing? Choose <b>Add a new person</b>: it opens the Profile page, and <b>Back to Start 2025</b> brings you back to the list.
-            To change who is in a year later, use <b>Change</b> under <b>People in 2025</b> on <b>Returns</b>. Someone taken out of a year loses their facts, answers and slips for that year, and the files uploaded in their return; a file that still holds someone else's slip stays, in the person preparing's return.
+            To change who is in a year later, use <b>Change</b> under <b>People in the 2025 Canadian returns</b> (or US returns) on <b>Returns</b>. Someone taken out of a year loses their facts, answers and slips for that year, and the files uploaded in their return; a file that still holds someone else's slip stays, in the person preparing's return.
           </p>
         </>
       ),
@@ -141,8 +143,11 @@ export const profile: DocTopic = {
           <p>
             The app prepares the federal Form 1040 whatever the state. For a resident of California or New York, it also prepares that state's
             return (Form 540 or Form IT-201), and asks what it needs, such as where in New York you lived. For another state, the page says
-            whether it has an income tax return to file with other software. A nonresident or dual-status alien files Form 1040-NR, which the
-            app doesn't prepare: answer No, and the return says so. Filing separately in a community property state (Arizona, California,
+            whether it has an income tax return to file with other software. Someone living outside the United States on December 31, such as a
+            U.S. citizen living in Canada, chooses <b>Outside the United States</b>: there is no state return, and Income asks about their Canadian
+            income (see <DocLink to="us-tax-basics" section="living-in-canada">living in Canada</DocLink>). Married to a spouse who wasn't a U.S.
+            citizen or resident alien, they file separately, or as head of household with a qualifying person. A nonresident or dual-status
+            alien files Form 1040-NR, which the app doesn't prepare: answer No, and the return says so. Filing separately in a community property state (Arizona, California,
             Idaho, Louisiana, Nevada, New Mexico, Texas, Washington or Wisconsin), each spouse reports half of the income earned together, which
             the app doesn't work out: it says so on the return.
           </p>

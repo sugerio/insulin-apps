@@ -6,7 +6,7 @@ import { DocLink, InApp, type DocTopic } from "./parts.tsx";
 export const usTaxBasics: DocTopic = {
   slug: "us-tax-basics",
   title: "US tax basics",
-  summary: "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, California's Form 540 and New York's Form IT-201, in plain words.",
+  summary: "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, living in Canada, California's Form 540 and New York's Form IT-201, in plain words.",
   group: "tax",
   generalInformation: "us",
   sections: [
@@ -33,7 +33,8 @@ export const usTaxBasics: DocTopic = {
       body: (
         <p>
           For the 2025 tax year, the return and any tax you owe are due on April 15, 2026. Form 4868 gives you until October 15, 2026 to file, but
-          not to pay.
+          not to pay. A U.S. citizen living outside the United States on April 15 has until June 15, 2026 to file and pay, with a statement saying
+          so; interest on tax owed still runs from April 15.
         </p>
       ),
     },
@@ -177,6 +178,37 @@ export const usTaxBasics: DocTopic = {
             Each W-2 goes on Form IT-2 with the return, instead of the W-2 itself. A self-employed person with more than $50,000 of earnings in
             New York City or the counties near it also pays the MCTMT, a tax for the region's public transit.
           </p>
+        </>
+      ),
+    },
+    {
+      id: "living-in-canada",
+      title: "Living in Canada: both returns",
+      body: (
+        <>
+          <p>
+            The United States taxes its citizens wherever they live, so a U.S. citizen living in Canada files a US return as well as the Canadian
+            one, both on their worldwide income. Canada taxes the Canadian income first; the United States then gives a foreign tax credit for the
+            Canadian income tax on it (Form 1116), up to the US tax on that income, so most people in Canada owe little or no US tax. Canadian tax
+            not credited carries back one year and forward ten. Instead of the credit, the foreign earned income exclusion (Form 2555) can leave up
+            to $130,000 of wages earned abroad out of US income; it stays chosen, and after revoking it you can't choose it again for five years
+            without the IRS's consent. Someone who lives in Canada and works in the United States files both too: the United States taxes the US
+            wages, and Canada credits the US tax on them.
+          </p>
+          <p>
+            Amounts go in US dollars on the US return: the IRS's yearly average for 2025 is 1.398 Canadian dollars to the US dollar. Accounts outside
+            the United States are reported on Schedule B, and when their total was over $10,000 at any time of the year, on FinCEN Form 114 (the
+            FBAR), filed online apart from the return; larger foreign assets also need Form 8938. Canadian mutual funds and ETFs are passive foreign
+            investment companies for the United States (Form 8621 for each).
+          </p>
+          <InApp>
+            start the year for both countries on Returns. On the US return, choose Outside the United States for the state: Income asks about your
+            Canadian wages, interest and dividends and the Canadian tax on them, and the return gives the foreign tax credit on Form 1116 (passive
+            and general categories, printed filled in), or the exclusion on Form 2555 if you choose it, with a hint when the other way would cost
+            less this year. Income offers each return's amounts from the other (Use these amounts). A spouse who isn't a U.S. citizen or resident
+            lets you file as head of household with a qualifying person. Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian funds,
+            self-employment abroad and income from a third country aren't worked out: the return says so.
+          </InApp>
         </>
       ),
     },

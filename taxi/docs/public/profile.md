@@ -27,8 +27,10 @@ that year instead.
 ## Start a tax year: who is in it
 
 Open **Returns** and choose **Start 2025**, then whose return it is: Canada's or the United States'. A year is of one
-country: once it is started for one, it can't be started for the other. The app lists everyone in the profile with a
-box to tick. Only you are ticked to begin with:
+country, and you can start it for the other too: a U.S. citizen living in Canada, or someone who lived or earned income
+in both countries, files both. Once 2025 is started for one, Returns offers **Also file for 2025 in** the other; each
+has its own people, facts, slips and files, and pages name it by its country (the 2025 Canadian returns, the 2025 US
+returns). The app lists everyone in the profile with a box to tick. Only you are ticked to begin with:
 
 - **You** are always in your own year.
 - **Your spouse or partner:** tick them to prepare both returns together. Each of you still files your own return (in
@@ -38,7 +40,8 @@ box to tick. Only you are ticked to begin with:
 - **Children and other dependants:** tick those who lived with you that year.
 
 If someone is missing, choose **Add a new person**: it opens the Profile page, and **Back to Start 2025** returns to
-the list. To change who is in a year later, choose **Change** under **People in 2025** on **Returns**. Someone taken out of a
+the list. To change who is in a year later, choose **Change** under **People in the 2025 Canadian returns** (or US
+returns) on **Returns**. Someone taken out of a
 year loses their facts, answers and slips for that year, and the files uploaded in their return; a file that still holds
 someone else's slip stays, in the person preparing's return.
 
@@ -96,8 +99,12 @@ they were a U.S. citizen or resident alien all year.
 
 Taxi prepares the federal Form 1040 whatever the state. For a resident of California or New York, it also prepares
 that state's return (Form 540 or Form IT-201), and asks what it needs, such as where in New York you lived. For another
-state, the page says whether it has an income tax return to file with other software. A nonresident or dual-status
-alien files Form 1040-NR, which Taxi doesn't prepare: answer No, and the return says so. Filing separately in a
+state, the page says whether it has an income tax return to file with other software. Someone living outside the
+United States on December 31, such as a U.S. citizen living in Canada, chooses **Outside the United States**: there is
+no state return, and Income asks about their Canadian income (see
+[Living in Canada](/docs/taxi/tax-basics#living-in-canada-both-returns)). Married to a spouse who wasn't a U.S.
+citizen or resident alien, they file separately, or as head of household with a qualifying person. A nonresident or
+dual-status alien files Form 1040-NR, which Taxi doesn't prepare: answer No, and the return says so. Filing separately in a
 community property state (Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington or Wisconsin),
 each spouse reports half of the income earned together, which Taxi doesn't work out: it says so on the return.
 

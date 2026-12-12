@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { FileDown } from "lucide-react";
-import { balancesOf, filesJointly, formsToAdd, printBlockers, spouseOf, yearName, type Estimate, type FormLanguage, type SlipList, type Step } from "#shared";
+import { OUTSIDE_US, balancesOf, filesJointly, formsToAdd, printBlockers, spouseOf, yearName, type Estimate, type FormLanguage, type SlipList, type Step } from "#shared";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
 import { Label } from "@/components/ui/label.tsx";
@@ -128,6 +128,7 @@ function Results({ estimate, slips }: { estimate: Estimate; slips: SlipList }) {
         <Download
           ready={checks.length === 0}
           country={year.country}
+          abroad={year.country === "us" && year.adults.find((adult) => adult.personId === owner.id)?.province === OUTSIDE_US}
           quebec={balances.some((balance) => balance.name === "Quebec")}
           states={balances.map((balance) => balance.name).filter((name) => name in STATE_RETURNS)}
           toAdd={formsToAdd(rules, evaluation, owner.id)}
@@ -168,6 +169,7 @@ function Headline({ title, refund, owing }: { title?: string; refund: string | n
 function Download({
   ready,
   country,
+  abroad,
   quebec,
   states,
   toAdd,
@@ -176,6 +178,8 @@ function Download({
 }: {
   ready: boolean;
   country: string;
+  /** The return of someone living outside the United States: no state return, and until June 15 to file. */
+  abroad: boolean;
   quebec: boolean;
   /** The state returns printed after the federal forms (STATE_RETURNS), by their balance's name. */
   states: string[];
@@ -206,6 +210,9 @@ function Download({
           out. Add the social security numbers, your address and the other answers Taxi doesn't ask by hand. Attach Copy B of each W-2, sign Form 1040
           and mail it to the IRS; or copy the amounts into IRS e-file software.
           {states.map((name) => ` ${STATE_RETURNS[name]}`).join("")}
+          {abroad
+            ? " Living outside the United States on April 15, 2026, and your main place of work is outside the United States too, you have until June 15, 2026 to file and pay: attach a statement saying so. Interest on tax owed still runs from April 15."
+            : ""}
         </p>
       ) : quebec ? (
         <p className="text-xs text-muted-foreground">

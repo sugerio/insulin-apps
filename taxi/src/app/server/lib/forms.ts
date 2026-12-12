@@ -425,7 +425,7 @@ function usWorksheet(
   const abroad = state === OUTSIDE_US;
   const otherState = abroad
     ? [
-        "You lived outside the United States on December 31: there is no state return. Living outside the United States on April 15, 2026, you have until June 15, 2026 to file and pay (attach a statement saying so); interest on tax owed still runs from April 15.",
+        "You lived outside the United States on December 31: there is no state return. Living outside the United States on April 15, 2026, and your main place of work is outside the United States too, you have until June 15, 2026 to file and pay (attach a statement saying so); interest on tax owed still runs from April 15. Working in the United States, the return is due April 15.",
       ]
     : state === null || states.length > 0 || !(state in US_STATE_NAMES) || SUPPORTED_STATES.includes(state as UsState)
       ? []

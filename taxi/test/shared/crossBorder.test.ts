@@ -57,6 +57,31 @@ describe("the Canadian return's foreign income, from the US return", () => {
     expect(filled.notes.join(" ")).toContain("state's income tax");
   });
 
+  /** Avery, a U.S. citizen living in Canada (the golden case), with a US employer's W-2 too. */
+  const commuter = (boxes: Record<string, string>, answers: Record<string, string | boolean> = {}) => {
+    const input = golden("us-2025/abroad-ftc-wages-interest-single").input;
+    input.answers.p1 = { ...input.answers.p1, hasWages: true, w2WagesWorkInCanada: "0", ...answers };
+    input.slips = [{ id: "w", person: "p1", type: "W2", issuer: "Example Tools Inc.", boxes }];
+    return input;
+  };
+
+  it("caps the US tax on a U.S. citizen's US wages at what a non-citizen would pay on them alone", () => {
+    // $150,000 of Canadian wages put the worldwide US tax in higher brackets; a non-citizen's tax on $50,000 of wages
+    // alone, at the single rates with no standard deduction, is $5,914. Social security and Medicare tax counts too.
+    const input = commuter({ 1: "50000", 2: "6000", 4: "3100", 5: "50000", 6: "725" }, { canadianWages: "150000", canadianWagesTax: "55000" });
+    expect(fromUsReturn(input, "p1")!.amounts.find((each) => each.question === "foreignEmploymentTax")?.original).toBe("9739");
+  });
+
+  it("leaves out W-2 wages for work done in Canada, with their social security and Medicare tax, and says so", () => {
+    const input = commuter({ 1: "100000", 2: "15000", 4: "6200", 5: "100000", 6: "1450" }, { w2WagesWorkInCanada: "20000" });
+    const filled = fromUsReturn(input, "p1")!;
+    expect(filled.amounts.find((each) => each.question === "foreignEmploymentIncome")?.original).toBe("80000");
+    // A non-citizen's tax on the $80,000 (12,514), and 80% of the 7,650 of social security and Medicare tax (6,120).
+    expect(filled.amounts.find((each) => each.question === "foreignEmploymentTax")?.original).toBe("18634");
+    expect(filled.amounts.find((each) => each.question === "foreignEmploymentTax")?.from).toContain("boxes 4 and 6");
+    expect(filled.notes.join(" ")).toContain("C$27,956.00 of your W-2 wages are for work done in Canada");
+  });
+
   it("caps the tax on dividends at 15% of them, and counts none on interest", () => {
     // At $500,000 of wages the US tax is far more than 15% of income: the dividends' share is capped at $1,500.
     const input = golden("us-2025/dividends-qualified-single").input;

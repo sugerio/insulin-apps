@@ -372,6 +372,18 @@ describe("the 2025 US rules", () => {
       expect(newborn("2025-09-01", "3").line("d0", "DEP.qualifyingChild").value?.toString()).toBe("1");
     });
 
+    it("lets a widow or widower file as a qualifying surviving spouse only when the child lived with them every month since birth", () => {
+      const qss = (birthDate: string, months: string) => {
+        const input = oneW2({ wages: "40000", hoh: true, maritalStatus: "widowed", answers: { spouseDiedIn2025: false, spouseDiedIn2023Or2024: true } });
+        input.family.dependants[0] = { ...input.family.dependants[0]!, birthDate, answers: { ...input.family.dependants[0]!.answers, monthsWithYou: months } };
+        return new Evaluation(rules, input).line("p1", "US.qss").value?.toString();
+      };
+      // Born June 1: seven months alive, counting June.
+      expect(qss("2025-06-01", "7")).toBe("1");
+      expect(qss("2025-06-01", "6")).toBe("0");
+      expect(qss("2025-11-01", "2")).toBe("1");
+    });
+
     it("prints as 12 months on Schedule EIC, as its line 6 asks", () => {
       expect(newborn("2025-11-01", "2").line("d0", "DEP.monthsWithYou").value?.toString()).toBe("12");
       expect(newborn("2025-09-01", "2").line("d0", "DEP.monthsWithYou").value?.toString()).toBe("2");

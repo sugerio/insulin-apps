@@ -1126,7 +1126,14 @@ function FromOtherReturn({ otherKey, requests }: { otherKey: string; requests: R
             <Button
               size="sm"
               disabled={working}
-              onClick={() => void requests.run(async (answered) => void answered(await saveAnswersFor(year, { [person.id]: filled.answers })))}
+              onClick={() =>
+                void requests.run(async (answered) => {
+                  // The other return may have changed since this page loaded it (in another tab): save what it shows now.
+                  const now = await apiRequest(routes.getEstimate, { params: { year: otherKey } });
+                  const fresh = year.country === "us" ? fromCanadianReturn(now.input, person.id) : fromUsReturn(now.input, person.id);
+                  if (fresh) answered(await saveAnswersFor(year, { [person.id]: fresh.answers }));
+                })
+              }
             >
               Use these amounts
             </Button>

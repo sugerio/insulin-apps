@@ -33,8 +33,8 @@ export const usTaxBasics: DocTopic = {
       body: (
         <p>
           For the 2025 tax year, the return and any tax you owe are due on April 15, 2026. Form 4868 gives you until October 15, 2026 to file, but
-          not to pay. A U.S. citizen living outside the United States on April 15 has until June 15, 2026 to file and pay, with a statement saying
-          so; interest on tax owed still runs from April 15.
+          not to pay. A U.S. citizen living outside the United States on April 15, whose main place of work is outside the United States too, has
+          until June 15, 2026 to file and pay, with a statement saying so; interest on tax owed still runs from April 15.
         </p>
       ),
     },
@@ -192,7 +192,8 @@ export const usTaxBasics: DocTopic = {
             Canadian income tax on it (Form 1116), up to the US tax on that income, so most people in Canada owe little or no US tax. Canadian tax
             not credited carries back one year and forward ten. Instead of the credit, the foreign earned income exclusion (Form 2555) can leave up
             to $130,000 of wages earned abroad out of US income; it stays chosen, and after revoking it you can't choose it again for five years
-            without the IRS's consent. Someone who lives in Canada and works in the United States files both too: the United States taxes the US
+            without the IRS's consent. While it is claimed there is no earned income credit or additional child tax credit, and the excluded wages
+            don't count as earned income for the child care credit or as compensation for an IRA. Someone who lives in Canada and works in the United States files both too: the United States taxes the US
             wages, and Canada credits the US tax on them.
           </p>
           <p>
@@ -204,8 +205,8 @@ export const usTaxBasics: DocTopic = {
           <InApp>
             start the year for both countries on Returns. On the US return, choose Outside the United States for the state: Income asks about your
             Canadian wages, interest and dividends and the Canadian tax on them, and the return gives the foreign tax credit on Form 1116 (passive
-            and general categories, printed filled in), or the exclusion on Form 2555 if you choose it, with a hint when the other way would cost
-            less this year. Income offers each return's amounts from the other (Use these amounts). A spouse who isn't a U.S. citizen or resident
+            and general categories, printed filled in), or the exclusion on Form 2555 if you choose it. Finish shows a hint when the other way
+            would cost less this year: on a joint return, for each spouse's wages. Income offers each return's amounts from the other (Use these amounts). A spouse who isn't a U.S. citizen or resident
             lets you file as head of household with a qualifying person. Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian funds,
             self-employment abroad and income from a third country aren't worked out: the return says so.
           </InApp>

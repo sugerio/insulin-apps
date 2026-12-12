@@ -6,8 +6,8 @@
 # Each spouse claims their own exclusion; the return subtracts both on Schedule 1, line 8d, and figures the tax on line
 # 16 with the Foreign Earned Income Tax Worksheet (the instructions for line 16), at the rates of the income before the
 # exclusion. While it is claimed there is no earned income credit and no additional child tax credit, the excluded
-# wages aren't compensation for an IRA, the modified AGIs add it back, and Form 1116 credits none of the Canadian tax
-# on the excluded wages (its line 12).
+# wages aren't compensation for an IRA or earned income for the child care credit (Form 2441), the modified AGIs add
+# it back, and Form 1116 credits none of the Canadian tax on the excluded wages (its line 12).
 #
 # Not worked out, and said so (SCOPE.feie): a qualifying period of part of 2025 (the exclusion prorated by days), the
 # exclusion with qualified dividends or capital gains (a second Qualified Dividends and Capital Gain Tax Worksheet), and
@@ -33,8 +33,9 @@ questions:
       instead of the foreign tax credit for the Canadian tax on them (Form 1116). It stays chosen for later years: after
       revoking it you can't choose it again for five years without the IRS's consent. While you claim it there is no
       earned income credit or additional child tax credit, and the excluded wages don't count for an IRA. Canadian tax is
-      usually higher than US tax, so most U.S. citizens in Canada take the credit; a hint shows when excluding would cost
-      you less this year. The housing exclusion isn't worked out by this app.
+      usually higher than US tax, so most U.S. citizens in Canada take the credit; a hint on Finish shows when excluding
+      would cost you less this year. The excluded wages also don't count as earned income for the child care credit. The
+      housing exclusion isn't worked out by this app.
   foreignBonaFide:
     type: boolean
     module: income

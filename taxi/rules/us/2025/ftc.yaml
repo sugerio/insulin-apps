@@ -5,8 +5,9 @@
 #
 # Not worked out, and said so (SCOPE.ftc): foreign tax on Forms 1099 together with Canadian tax, itemized deductions
 # with Form 1116 (their apportionment, line 3a, and the home mortgage interest worksheet, line 4a), interest expense to
-# apportion when gross foreign income is over $5,000 (line 4b), foreign qualified dividends outside the adjustment
-# exception (line 16), and the AMT with Form 1116 (its own Form 1116). A carryover of unused foreign tax isn't used or
+# apportion when gross foreign income is over $5,000 (line 4b), qualified dividends or capital gains outside the
+# adjustment exception (line 16, and line 18's worksheet: those from any source count), and the AMT with Form 1116
+# (its own Form 1116). A carryover of unused foreign tax isn't used or
 # worked out (line 10).
 
 params:
@@ -111,10 +112,14 @@ lines:
     label: Gross income from all sources
     formula: >-
       if(line.US.form1116 == 1, line.F1040.1z + line.F1040.2b + line.F1040.3b + line.F1040.4b + line.F1040.5b + line.F1040.6b
-      + max(0, line.F1040.7a), 0)
+      + line.F1116.gains + line.SC.7 + if(line.US.joint == 1, spouse.line.SC.7, 0), 0)
     source: >-
-      i1116, lines 3d and 3e: gross income from all sources and categories, before deductions and losses (no business
-      income here: self-employment abroad isn't handled)
+      i1116, lines 3d and 3e: gross income from all sources and categories: gross receipts less the cost of goods sold
+      (Schedule C, line 7), capital gains before subtracting any losses, and all other income before deductions
+  F1116.gains:
+    label: Capital gains before subtracting any losses
+    formula: >-
+      if(line.US.scheduleD == 1, max(0, line.SD.1ah) + max(0, line.SD.8ah) + line.SD.13, max(0, line.F1040.7a))
   F1116.18:
     label: Taxable income for the limit (line 11b less line 14, plus Schedule 1-A line 37)
     formula: "if(line.US.form1116 == 1, max(0, line.F1040.11a - line.F1040.14 + line.S1A.37), 0)"
@@ -207,10 +212,14 @@ lines:
   F1116G.9:
     label: General, foreign taxes paid or accrued
     formula: "if(line.US.form1116 == 1, line.US.generalTax, 0)"
+  # Each spouse's Canadian tax is on their own wages: the tax on each one's excluded part is removed from it.
+  US.ownExcludedTax:
+    label: This person's Canadian tax on the wages they excluded on Form 2555
+    formula: "if(line.US.ownGeneralForeign > 0, round(line.US.ownGeneralTax * line.F2555.45 / line.US.ownGeneralForeign, 2), 0)"
   F1116G.12:
     label: General, reduction for the tax on wages excluded on Form 2555
-    formula: "if(line.US.generalForeign > 0, 0 - round(line.F1116G.9 * line.US.excludedForeign / line.US.generalForeign, 2), 0)"
-    source: "i1116, line 12: reduce the taxes on line 11 by those allocable to foreign earned income excluded on Form 2555"
+    formula: "if(line.US.form1116 == 1, 0 - (line.US.ownExcludedTax + if(line.US.joint == 1, spouse.line.US.ownExcludedTax, 0)), 0)"
+    source: "i1116, line 12, and Pub. 514: reduce the taxes on line 11 by those allocable to foreign earned income excluded on Form 2555"
   F1116G.13:
     label: General, taxes reclassified under the high-tax kickout
     formula: "if(line.F1116P.htko == 1, line.F1116P.9, 0)"
@@ -257,7 +266,7 @@ lines:
       + if(line.US.itemizes == 1, unsupported("Itemized deductions with Form 1116 (their share of the foreign income, lines 3a and 4a) aren't worked out by this app"), 0)
       + if(line.S1.21 + line.S1A.30 > 0, if(line.F1116P.3d + line.F1116G.3d > param.ftcInterestLimit,
       unsupported("Student loan or car loan interest with more than $5,000 of foreign income is apportioned by the asset method (Form 1116, line 4b), which this app doesn't do"), 0), 0)
-      + if(line.US.canadianQualified > 0, if(line.QDW.5 > if(line.US.jointRates == 1, param.ftcExceptionLimitJoint, param.ftcExceptionLimit)
-      or line.US.canadianQualified >= param.ftcExceptionDividends,
-      unsupported("Qualified dividends from Canada outside the adjustment exception are adjusted on Form 1116 (line 16), which this app doesn't do"), 0), 0)
+      + if(line.QDW.applies == 1, if(line.QDW.5 > 0 and line.QDW.23 < line.US.regularTax
+      and (line.QDW.5 > if(line.US.jointRates == 1, param.ftcExceptionLimitJoint, param.ftcExceptionLimit) or line.US.canadianQualified >= param.ftcExceptionDividends),
+      unsupported("Qualified dividends or capital gains outside the adjustment exception are adjusted on Form 1116 (line 16, and line 18 by the Worksheet for Line 18), which this app doesn't do"), 0), 0)
       + if(line.F1040.17 > 0, unsupported("The alternative minimum tax with Form 1116 needs a Form 1116 for the AMT, which this app doesn't prepare"), 0))

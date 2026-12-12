@@ -711,7 +711,7 @@ function call(name: string, args: Value[]): Value {
 }
 
 /** Progressive tax: each bracket's rate on the part of the amount inside it, or the form's base and one rate. */
-function bracket(rows: BracketRow[], amount: Dec): Dec {
+export function bracket(rows: BracketRow[], amount: Dec): Dec {
   if (rows.every((row) => row.base !== undefined)) {
     let floor = Dec.ZERO;
     for (const row of rows) {

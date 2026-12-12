@@ -256,9 +256,9 @@ lines:
       if(line.US.separate == 0, if(line.SA.17 > line.US.standard, 1, 0),
       if(family.partnerInYear, if(answer.itemizeTogether == "itemize", 1, if(answer.itemizeTogether == "standard", 0,
       if(line.SA.17 + spouse.line.SA.17 > line.US.standard + spouse.line.US.standard, 1, 0))),
-      if(answer.spouseItemizes, 1, if(line.SA.17 > line.US.standard, 1, 0))))
+      if(line.US.considerUnmarried == 0 and answer.spouseItemizes, 1, if(line.SA.17 > line.US.standard, 1, 0))))
     source: >-
       Instructions, line 12e: the larger of the standard deduction and the itemized deductions; filing separately, itemize
-      if your spouse does (line 12b). With both spouses' returns prepared here, both itemize or neither does, whichever
+      if your spouse does (line 12b; a spouse who was a nonresident alien files no US return, foreign.yaml). With both spouses' returns prepared here, both itemize or neither does, whichever
       costs the two of you less (itemizeTogether, the app's choice); until that can be worked out, whichever deducts
       more together

@@ -3883,8 +3883,12 @@
     "F1116.3c": {"label":"Lines 3a and 3b","formula":"line.F1116.3a + line.F1116.3b"},
     "F1116.3e": {
       "label": "Gross income from all sources",
-      "formula": "if(line.US.form1116 == 1, line.F1040.1z + line.F1040.2b + line.F1040.3b + line.F1040.4b + line.F1040.5b + line.F1040.6b + max(0, line.F1040.7a), 0)",
-      "source": "i1116, lines 3d and 3e: gross income from all sources and categories, before deductions and losses (no business income here: self-employment abroad isn't handled)"
+      "formula": "if(line.US.form1116 == 1, line.F1040.1z + line.F1040.2b + line.F1040.3b + line.F1040.4b + line.F1040.5b + line.F1040.6b + line.F1116.gains + line.SC.7 + if(line.US.joint == 1, spouse.line.SC.7, 0), 0)",
+      "source": "i1116, lines 3d and 3e: gross income from all sources and categories: gross receipts less the cost of goods sold (Schedule C, line 7), capital gains before subtracting any losses, and all other income before deductions"
+    },
+    "F1116.gains": {
+      "label": "Capital gains before subtracting any losses",
+      "formula": "if(line.US.scheduleD == 1, max(0, line.SD.1ah) + max(0, line.SD.8ah) + line.SD.13, max(0, line.F1040.7a))"
     },
     "F1116.18": {
       "label": "Taxable income for the limit (line 11b less line 14, plus Schedule 1-A line 37)",
@@ -3964,10 +3968,14 @@
     },
     "F1116G.7": {"label":"General, taxable income from Canada","formula":"line.F1116G.1a - line.F1116G.6"},
     "F1116G.9": {"label":"General, foreign taxes paid or accrued","formula":"if(line.US.form1116 == 1, line.US.generalTax, 0)"},
+    "US.ownExcludedTax": {
+      "label": "This person's Canadian tax on the wages they excluded on Form 2555",
+      "formula": "if(line.US.ownGeneralForeign > 0, round(line.US.ownGeneralTax * line.F2555.45 / line.US.ownGeneralForeign, 2), 0)"
+    },
     "F1116G.12": {
       "label": "General, reduction for the tax on wages excluded on Form 2555",
-      "formula": "if(line.US.generalForeign > 0, 0 - round(line.F1116G.9 * line.US.excludedForeign / line.US.generalForeign, 2), 0)",
-      "source": "i1116, line 12: reduce the taxes on line 11 by those allocable to foreign earned income excluded on Form 2555"
+      "formula": "if(line.US.form1116 == 1, 0 - (line.US.ownExcludedTax + if(line.US.joint == 1, spouse.line.US.ownExcludedTax, 0)), 0)",
+      "source": "i1116, line 12, and Pub. 514: reduce the taxes on line 11 by those allocable to foreign earned income excluded on Form 2555"
     },
     "F1116G.13": {
       "label": "General, taxes reclassified under the high-tax kickout",
@@ -3999,7 +4007,7 @@
     },
     "SCOPE.ftc": {
       "label": "Form 1116, what this app doesn't work out",
-      "formula": "if(line.US.form1116 == 0, 0, if(line.US.foreignTax > 0, unsupported(\"Foreign tax on Forms 1099 together with Canadian tax on Form 1116 isn't worked out by this app\"), 0) + if(line.US.itemizes == 1, unsupported(\"Itemized deductions with Form 1116 (their share of the foreign income, lines 3a and 4a) aren't worked out by this app\"), 0) + if(line.S1.21 + line.S1A.30 > 0, if(line.F1116P.3d + line.F1116G.3d > param.ftcInterestLimit, unsupported(\"Student loan or car loan interest with more than $5,000 of foreign income is apportioned by the asset method (Form 1116, line 4b), which this app doesn't do\"), 0), 0) + if(line.US.canadianQualified > 0, if(line.QDW.5 > if(line.US.jointRates == 1, param.ftcExceptionLimitJoint, param.ftcExceptionLimit) or line.US.canadianQualified >= param.ftcExceptionDividends, unsupported(\"Qualified dividends from Canada outside the adjustment exception are adjusted on Form 1116 (line 16), which this app doesn't do\"), 0), 0) + if(line.F1040.17 > 0, unsupported(\"The alternative minimum tax with Form 1116 needs a Form 1116 for the AMT, which this app doesn't prepare\"), 0))"
+      "formula": "if(line.US.form1116 == 0, 0, if(line.US.foreignTax > 0, unsupported(\"Foreign tax on Forms 1099 together with Canadian tax on Form 1116 isn't worked out by this app\"), 0) + if(line.US.itemizes == 1, unsupported(\"Itemized deductions with Form 1116 (their share of the foreign income, lines 3a and 4a) aren't worked out by this app\"), 0) + if(line.S1.21 + line.S1A.30 > 0, if(line.F1116P.3d + line.F1116G.3d > param.ftcInterestLimit, unsupported(\"Student loan or car loan interest with more than $5,000 of foreign income is apportioned by the asset method (Form 1116, line 4b), which this app doesn't do\"), 0), 0) + if(line.QDW.applies == 1, if(line.QDW.5 > 0 and line.QDW.23 < line.US.regularTax and (line.QDW.5 > if(line.US.jointRates == 1, param.ftcExceptionLimitJoint, param.ftcExceptionLimit) or line.US.canadianQualified >= param.ftcExceptionDividends), unsupported(\"Qualified dividends or capital gains outside the adjustment exception are adjusted on Form 1116 (line 16, and line 18 by the Worksheet for Line 18), which this app doesn't do\"), 0), 0) + if(line.F1040.17 > 0, unsupported(\"The alternative minimum tax with Form 1116 needs a Form 1116 for the AMT, which this app doesn't prepare\"), 0))"
     },
     "US.ownOrdinaryDividends": {
       "label": "Ordinary dividends on this person's Forms 1099-DIV, box 1a, and dividends paid in Canada",
@@ -4250,8 +4258,8 @@
     },
     "US.itemizes": {
       "label": "The return itemizes (1 for yes)",
-      "formula": "if(line.US.separate == 0, if(line.SA.17 > line.US.standard, 1, 0), if(family.partnerInYear, if(answer.itemizeTogether == \"itemize\", 1, if(answer.itemizeTogether == \"standard\", 0, if(line.SA.17 + spouse.line.SA.17 > line.US.standard + spouse.line.US.standard, 1, 0))), if(answer.spouseItemizes, 1, if(line.SA.17 > line.US.standard, 1, 0))))",
-      "source": "Instructions, line 12e: the larger of the standard deduction and the itemized deductions; filing separately, itemize if your spouse does (line 12b). With both spouses' returns prepared here, both itemize or neither does, whichever costs the two of you less (itemizeTogether, the app's choice); until that can be worked out, whichever deducts more together"
+      "formula": "if(line.US.separate == 0, if(line.SA.17 > line.US.standard, 1, 0), if(family.partnerInYear, if(answer.itemizeTogether == \"itemize\", 1, if(answer.itemizeTogether == \"standard\", 0, if(line.SA.17 + spouse.line.SA.17 > line.US.standard + spouse.line.US.standard, 1, 0))), if(line.US.considerUnmarried == 0 and answer.spouseItemizes, 1, if(line.SA.17 > line.US.standard, 1, 0))))",
+      "source": "Instructions, line 12e: the larger of the standard deduction and the itemized deductions; filing separately, itemize if your spouse does (line 12b; a spouse who was a nonresident alien files no US return, foreign.yaml). With both spouses' returns prepared here, both itemize or neither does, whichever costs the two of you less (itemizeTogether, the app's choice); until that can be worked out, whichever deducts more together"
     },
     "NYS.files": {
       "label": "A New York return is filed with this one (1 for yes)",
@@ -5153,8 +5161,8 @@
     "SE.13": {"label":"Deduction for half of the self-employment tax","formula":"round(line.SE.12 * param.seDeductibleShare, 2)"},
     "US.ownEarned": {
       "label": "This person's earned income",
-      "formula": "line.US.ownWages + line.SC.31 - line.SE.13",
-      "source": "Instructions, line 27a, Worksheet B, and the Earned Income Chart of Schedule 8812 and Form 2441's earned income: wages, plus the Schedule SE, line 3 profit less the Schedule 1, line 15 deduction"
+      "formula": "line.US.ownWages - line.F2555.42 + line.SC.31 - line.SE.13",
+      "source": "Instructions, line 27a, Worksheet B, and the Earned Income Chart of Schedule 8812 and Form 2441's earned income: wages less those excluded on Form 2555 (line 43), plus the Schedule SE, line 3 profit less the Schedule 1, line 15 deduction"
     },
     "S1.3": {
       "label": "Business income",
@@ -5570,7 +5578,7 @@
       "type": "boolean",
       "ask": "Exclude your Canadian wages from US income (Form 2555), instead of crediting Canada's tax on them",
       "module": "income",
-      "help": "The foreign earned income exclusion leaves up to $130,000 of wages you earned in Canada out of your US income, instead of the foreign tax credit for the Canadian tax on them (Form 1116). It stays chosen for later years: after revoking it you can't choose it again for five years without the IRS's consent. While you claim it there is no earned income credit or additional child tax credit, and the excluded wages don't count for an IRA. Canadian tax is usually higher than US tax, so most U.S. citizens in Canada take the credit; a hint shows when excluding would cost you less this year. The housing exclusion isn't worked out by this app."
+      "help": "The foreign earned income exclusion leaves up to $130,000 of wages you earned in Canada out of your US income, instead of the foreign tax credit for the Canadian tax on them (Form 1116). It stays chosen for later years: after revoking it you can't choose it again for five years without the IRS's consent. While you claim it there is no earned income credit or additional child tax credit, and the excluded wages don't count for an IRA. Canadian tax is usually higher than US tax, so most U.S. citizens in Canada take the credit; a hint on Finish shows when excluding would cost you less this year. The excluded wages also don't count as earned income for the child care credit. The housing exclusion isn't worked out by this app."
     },
     "foreignBonaFide": {
       "type": "boolean",
@@ -6909,6 +6917,24 @@
       "effectLabel": "Crediting saves",
       "onlyIfSaving": true
     },
+    "foreignExclusionSpouse": {
+      "kind": "info",
+      "title": "Excluding your spouse's Canadian wages would cost you less this year",
+      "text": "Claiming the foreign earned income exclusion (Form 2555) for your spouse's Canadian wages, instead of crediting Canada's tax on them, would lower this year's US tax, as worked out from what you entered, if your spouse was a bona fide resident of Canada all of 2025. The exclusion stays chosen: after revoking it your spouse can't choose it again for five years without the IRS's consent. While it is claimed there is no earned income credit or additional child tax credit. To claim it, answer yes to \"Exclude your Canadian wages\" on your spouse's Income.",
+      "when": "person.role == \"self\" and line.US.joint == 1 and spouse.line.US.ownForeignEarned > 0 and not spouse.answer.claimForeignExclusion",
+      "change": {"spouse.answer.claimForeignExclusion":"true","spouse.answer.foreignBonaFide":"true"},
+      "effectLabel": "Excluding saves",
+      "onlyIfSaving": true
+    },
+    "foreignCreditSpouse": {
+      "kind": "info",
+      "title": "Crediting Canada's tax on your spouse's wages would cost you less this year",
+      "text": "Instead of excluding your spouse's Canadian wages (Form 2555), crediting the Canadian tax on them (Form 1116) would lower this year's US tax, as worked out from what you entered, and the tax not credited carries over to later years. Revoking the exclusion means your spouse can't claim it again for five years without the IRS's consent. To credit the tax instead, answer no to \"Exclude your Canadian wages\" on your spouse's Income.",
+      "when": "person.role == \"self\" and line.US.joint == 1 and spouse.line.US.ownFeie == 1",
+      "change": {"spouse.answer.claimForeignExclusion":"false"},
+      "effectLabel": "Crediting saves",
+      "onlyIfSaving": true
+    },
     "interestWithoutForm": {
       "kind": "warning",
       "title": "Interest is taxable even without a 1099-INT",
@@ -7094,7 +7120,7 @@
           "page": 2,
           "x": 119.2,
           "y": 726,
-          "value": "line.US.separate == 1 and if(family.partnerInYear, line.US.itemizes == 1, answer.spouseItemizes)"
+          "value": "line.US.separate == 1 and if(family.partnerInYear, line.US.itemizes == 1, line.US.considerUnmarried == 0 and answer.spouseItemizes)"
         },
         {"key":"12e","kind":"amount","page":2,"x":575.5,"y":686.7,"value":"line.F1040.12e","plain":true},
         {"key":"13a","kind":"amount","page":2,"x":575.5,"y":674.8,"value":"line.F1040.13a","plain":true},
@@ -11218,5 +11244,5 @@
       "A corrected form (marked CORRECTED) replaces the first one: read it like any other."
     ]
   },
-  "version": "f8f92e8b34ede9a4"
+  "version": "4d77df984fb9e784"
 }

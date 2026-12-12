@@ -120,6 +120,10 @@ describe("a U.S. citizen living in Canada", () => {
     expect(["US.hoh", "US.separate"].map((id) => value(married(true, false), id))).toEqual(["0", "1"]);
     // Asked only of a married person filing separately.
     expect(new Evaluation(rules, abroad({ child: true })).result().people[0]!.questions).not.toContain("spouseNonresidentAlien");
+    // A spouse who files no US return doesn't itemize on one: not asked.
+    const questions = (input: EngineInput) => new Evaluation(rules, input).result().people[0]!.questions;
+    expect(questions(married(true, false))).not.toContain("spouseItemizes");
+    expect(questions(married(false, false))).toContain("spouseItemizes");
   });
 
   it("says what it doesn't work out: another country's income, Canadian funds, Canadian pensions, self-employment", () => {
@@ -175,6 +179,27 @@ describe("Form 1116 for Canadian tax", () => {
     expect(new Evaluation(rules, taxed()).result().people[0]!.questions).not.toContain("w2WagesWorkInCanada");
   });
 
+  it("says line 18 needs its worksheet when qualified dividends from any source are outside the adjustment exception", () => {
+    // US qualified dividends with taxable income other than them over $197,300: the Worksheet for Line 18 adjusts line 18.
+    const fund = { id: "d", person: "p1", type: "DIV", issuer: "Example Fund", boxes: { "1A": "10000", "1B": "10000" } };
+    expect(unhandled(taxed({ hasDividends: true, canadianWages: "260000", canadianWagesTax: "95000" }, [fund]))).toContain("Worksheet for Line 18");
+    // Under the exception's limit, nothing to adjust.
+    expect(unhandled(taxed({ hasDividends: true }, [fund]))).toBe("");
+  });
+
+  it("apportions the deductions by gross income from all sources: a spouse's business, and capital gains before losses", () => {
+    // A US broker's long-term gain of $10,000 and short-term loss of $4,000: line 3e counts the $10,000.
+    const sales = [
+      { id: "b1", person: "p1", type: "B", issuer: "Example Broker", boxes: { CAT: "D", "1D": "30000", "1E": "20000" } },
+      { id: "b2", person: "p1", type: "B", issuer: "Example Broker", boxes: { CAT: "A", "1D": "6000", "1E": "10000" } },
+    ];
+    const withSales = taxed({ hasBrokerSales: true, hasLossCarryover: false }, sales);
+    expect(value(withSales, "F1040.7a")).toBe("6000");
+    expect(value(withSales, "F1116.3e")).toBe("70000");
+    // A business's gross income counts too (here self-employment abroad, which the return says it doesn't work out).
+    expect(value(taxed({ hasSelfEmployment: true, businessIncome: "5000" }), "F1116.3e")).toBe("65000");
+  });
+
   it("says what it doesn't work out with Form 1116 instead of a wrong credit", () => {
     const fund = { id: "d", person: "p1", type: "DIV", issuer: "Example Fund", boxes: { "1A": "1000", "7": "50" } };
     expect(unhandled(taxed({ hasDividends: true }, [fund]))).toContain("Foreign tax on Forms 1099 together with Canadian tax");
@@ -211,6 +236,17 @@ describe("Form 2555, the foreign earned income exclusion", () => {
     expect(value(changed({ claimForeignExclusion: false }), "F1040.28")).toBe("1700");
   });
 
+  it("leaves the excluded wages out of the earned income that limits the child care credit (Form 2441)", () => {
+    // All $120,000 of Canadian wages excluded: no earned income for Form 2441, so no credit for $3,000 of care.
+    const input = changed({ canadianWages: "120000", canadianWagesTax: "30000", paidForCare: true, householdEmployer: false, priorYearCare: false });
+    input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, careExpenses: "3000" };
+    expect(["US.ownEarned", "F2441.4", "F2441.11"].map((id) => value(input, id))).toEqual(["0", "0", "0"]);
+    // Not excluded, the wages are earned income.
+    const credited = changed({ canadianWages: "120000", canadianWagesTax: "30000", claimForeignExclusion: false, paidForCare: true, householdEmployer: false, priorYearCare: false });
+    credited.family.dependants[0]!.answers = { ...credited.family.dependants[0]!.answers, careExpenses: "3000" };
+    expect(value(credited, "F2441.4")).toBe("120000");
+  });
+
   it("credits none of the Canadian tax on the excluded wages on Form 1116 (line 12)", () => {
     expect(["F1116G.gross1a", "F1116G.12", "F1116G.14"].map((id) => value(feie(), id))).toEqual(["20000", "-34666.67", "5333.33"]);
   });
@@ -233,5 +269,68 @@ describe("Form 2555, the foreign earned income exclusion", () => {
       expect.objectContaining({ kind: "info", effect: "1700", effectLabel: "Crediting saves" }),
     ]);
     expect(findHints(rules, feie()).some((hint) => hint.id === "foreignExclusion")).toBe(false);
+  });
+});
+
+describe("a joint return of a couple living in Canada", () => {
+  /** Jordan and Sam, both U.S. citizens in Canada, filing jointly; Sam excludes their wages on Form 2555, Jordan doesn't. */
+  const joint = (): EngineInput => {
+    const canadian = (wages: string, tax: string, exclude: boolean) => ({
+      ...NO,
+      hasCanadianIncome: true,
+      canadianWages: wages,
+      canadianWagesTax: tax,
+      canadianInterest: "0",
+      canadianDividends: "0",
+      canadianQualifiedDividends: "0",
+      canadianInvestmentTax: "0",
+      usHomeHalfYear: false,
+      claimForeignExclusion: exclude,
+      ...(exclude ? { foreignBonaFide: true } : {}),
+    });
+    return {
+      country: "us",
+      year: 2025,
+      people: [
+        { id: "p1", name: "Jordan Lee", role: "self", birthDate: "1988-02-02", province: "ABROAD", residentAllYear: true },
+        { id: "p2", name: "Sam Lee", role: "spouse", birthDate: "1987-07-07", province: "ABROAD", residentAllYear: true },
+      ],
+      family: { maritalStatus: "married", filingStatus: "joint", dependants: [] },
+      answers: { p1: { ...canadian("50000", "10000", false), paidHalfOfHome: false }, p2: canadian("150000", "40000", true) },
+      slips: [],
+    };
+  };
+
+  it("excludes the spouse's wages on their own Form 2555, and adds both spouses' amounts on the joint return", () => {
+    const input = joint();
+    expect(["F2555.45", "US.excludedForeign", "S1.8d", "F1040.1a", "F1040.11a"].map((id) => value(input, id))).toEqual(["0", "130000", "-130000", "200000", "70000"]);
+    expect(new Evaluation(rules, input).line("p2", "F2555.45").value?.toString()).toBe("130000");
+  });
+
+  it("shows on the joint return what excluding, or crediting instead, the spouse's wages would save", () => {
+    // With $40,000 of US interest, the exclusion stacks it in higher brackets: crediting the tax on Sam's wages instead
+    // would save on this joint return (the person preparing's, which Finish shows).
+    const withInterest = () => {
+      const input = joint();
+      input.answers.p1 = { ...input.answers.p1, hasInterest: true };
+      input.slips = [{ id: "i", person: "p1", type: "INT", issuer: "Example Bank", boxes: { 1: "40000" } }];
+      return input;
+    };
+    expect(findHints(rules, withInterest()).filter((hint) => hint.id === "foreignCreditSpouse")).toEqual([
+      expect.objectContaining({ personId: "p1", kind: "info", effect: "1704.51", effectLabel: "Crediting saves", change: [expect.objectContaining({ personId: "p2", question: "claimForeignExclusion", value: false })] }),
+    ]);
+    // Sam's wages taxed little by Canada and not excluded: excluding them would save.
+    const low = withInterest();
+    low.answers.p1 = { ...low.answers.p1, canadianWagesTax: "1000" };
+    low.answers.p2 = { ...low.answers.p2, claimForeignExclusion: false, canadianWages: "100000", canadianWagesTax: "1000" };
+    expect(findHints(rules, low).filter((hint) => hint.id === "foreignExclusionSpouse")).toEqual([
+      expect.objectContaining({ personId: "p1", effect: "10828", effectLabel: "Excluding saves", change: expect.arrayContaining([expect.objectContaining({ personId: "p2", question: "claimForeignExclusion", value: true })]) }),
+    ]);
+  });
+
+  it("removes from Form 1116 only the tax on each spouse's own excluded wages (line 12)", () => {
+    // Sam's $40,000 of Canadian tax is on $150,000 of wages, $130,000 of them excluded: $34,666.67 isn't credited.
+    // Jordan's tax on their wages, none of them excluded, is all available.
+    expect(["F1116G.9", "F1116G.12", "F1116G.14"].map((id) => value(joint(), id))).toEqual(["50000", "-34666.67", "15333.33"]);
   });
 });

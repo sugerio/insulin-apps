@@ -269,10 +269,11 @@ lines:
   # Each person's earned income: wages and the business's net profit, less the deductible half of the tax.
   US.ownEarned:
     label: This person's earned income
-    formula: "line.US.ownWages + line.SC.31 - line.SE.13"
+    formula: "line.US.ownWages - line.F2555.42 + line.SC.31 - line.SE.13"
     source: >-
       Instructions, line 27a, Worksheet B, and the Earned Income Chart of Schedule 8812 and Form 2441's earned income:
-      wages, plus the Schedule SE, line 3 profit less the Schedule 1, line 15 deduction
+      wages less those excluded on Form 2555 (line 43), plus the Schedule SE, line 3 profit less the Schedule 1, line 15
+      deduction
 
   # Schedule 1
   S1.3:

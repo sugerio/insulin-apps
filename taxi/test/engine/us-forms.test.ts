@@ -175,6 +175,24 @@ describe("2025 US forms", () => {
     expect(["16", "17", "19"].map((key) => at(formOf(filled, "F1116P"), key))).toEqual(["-846.7", "16375", "1"]);
   });
 
+  it("prints the spouse's own Form 2555 on a joint return, with their name", () => {
+    const input = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2025/abroad-feie-hoh.json"), "utf8")).input as EngineInput;
+    input.people = [
+      { ...input.people[0]!, id: "p1", name: "Jordan Lee" },
+      { id: "p2", name: "Sam Lee", role: "spouse", birthDate: "1987-07-07", province: "ABROAD", residentAllYear: true },
+    ];
+    input.family = { maritalStatus: "married", filingStatus: "joint", dependants: [] };
+    input.answers = {
+      p1: { ...input.answers.p1, claimForeignExclusion: false, canadianWages: "50000", canadianWagesTax: "10000", canadianInterest: "0", canadianInvestmentTax: "0" },
+      p2: { ...input.answers.p1, paidHalfOfHome: false },
+    };
+    const filled = print(input);
+    expect(filled.map((each) => each.form.id)).toContain("F2555S");
+    expect(filled.map((each) => each.form.id)).not.toContain("F2555");
+    const spouse = formOf(filled, "F2555S");
+    expect(["names", "19", "42", "45"].map((key) => at(spouse, key))).toEqual(["Sam Lee", "150000", "130000", "130000"]);
+  });
+
   it("puts high-taxed passive income in column B (HTKO) of both forms, and its tax on line 13", () => {
     const filled = print(golden("abroad-canada-hoh-nra-spouse").input);
     const passive = formOf(filled, "F1116P");

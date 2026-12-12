@@ -114,6 +114,53 @@ describe("a United States year", () => {
     expect(within(back).getByText(/Add your state's income tax/)).toBeTruthy();
   });
 
+  it("uses the other return's amounts as they are when Use these amounts is chosen, even if it changed meanwhile", async () => {
+    let alex!: Person;
+    let t4!: string;
+    const { router, server } = await renderApp("/returns", {
+      seed: async (s) => {
+        alex = await seedAlex(s);
+        const call = async (method: string, path: string, body: object) => (await (await s.call(method, path, { body })).json()) as TaxYear;
+        const us = await call("POST", "/api/years", { year: 2025, country: "us", people: [alex.id] });
+        await call("PUT", "/api/years/2025-us/personal-info", { revision: us.revision, maritalStatus: "single", adults: [{ personId: alex.id, province: "ABROAD", residentAllYear: true }] });
+        let ca = await call("POST", "/api/years", { year: 2025, country: "ca", people: [alex.id] });
+        ca = await call("PUT", "/api/years/2025-ca/personal-info", { revision: ca.revision, maritalStatus: "single", adults: [{ personId: alex.id, province: "ON", residentAllYear: true }] });
+        ca = await call("POST", "/api/years/2025-ca/slips", { revision: ca.revision, personId: alex.id, type: "T4", issuer: "Example Maple Ltd.", boxes: { 14: "72000", 22: "12000" } });
+        t4 = ((await (await s.call("GET", "/api/years/2025-ca/slips")).json()) as { slips: { id: string }[] }).slips[0]!.id;
+      },
+    });
+    await screen.findByRole("heading", { name: "2025 US tax year" });
+    await router.navigate(`/returns/2025-us/${alex.id}/income`);
+    const panel = await screen.findByRole("region", { name: "From your 2025 Canadian return" });
+    expect(within(panel).getByText("Wages from a Canadian employer").closest("li")?.textContent).toContain("US$51,502.15");
+    // The T4 is changed in another tab while this page is open.
+    const ca = (await (await server.call("GET", "/api/years/2025-ca")).json()) as TaxYear;
+    await server.call("PATCH", `/api/years/2025-ca/slips/${t4}`, { body: { revision: ca.revision, boxes: { 14: "100000", 22: "18000" } } });
+    fireEvent.click(within(panel).getByRole("button", { name: "Use these amounts" }));
+    await waitFor(async () => {
+      const saved = ((await (await server.call("GET", "/api/years/2025-us/estimate")).json()) as Estimate).input.answers[alex.id]!;
+      expect(saved.canadianWages).toBe("71530.76");
+    });
+    await waitFor(() => expect(within(screen.getByRole("region", { name: "From your 2025 Canadian return" })).getByText("Wages from a Canadian employer").closest("li")?.textContent).toContain("US$71,530.76"));
+  });
+
+  it("tells someone living outside the United States on Finish that they have until June 15 to file", async () => {
+    let alex!: Person;
+    const { router } = await renderApp("/returns", {
+      seed: async (s) => {
+        alex = await seedAlex(s);
+        const us = (await (await s.call("POST", "/api/years", { body: { year: 2025, country: "us", people: [alex.id] } })).json()) as TaxYear;
+        await s.call("PUT", "/api/years/2025-us/personal-info", {
+          body: { revision: us.revision, maritalStatus: "single", adults: [{ personId: alex.id, province: "ABROAD", residentAllYear: true }] },
+        });
+      },
+    });
+    await screen.findByRole("heading", { name: "2025 US tax year" });
+    await router.navigate(`/returns/2025-us/${alex.id}/finish`);
+    const forms = await screen.findByRole("region", { name: "Your forms" });
+    expect(forms.textContent).toContain("and your main place of work is outside the United States too, you have until June 15, 2026 to file and pay");
+  });
+
   it("asks about residency without a province, in the US's words", async () => {
     await renderApp("/returns/2025", {
       seed: async (s) => {

@@ -1,5 +1,6 @@
 import { Dec } from "./engine/decimal.ts";
-import { Evaluation, type EngineInput } from "./engine/evaluate.ts";
+import { Evaluation, bracket, type EngineInput } from "./engine/evaluate.ts";
+import type { BracketRow } from "./engine/rules.ts";
 import { rulesFor } from "./rules/index.ts";
 
 // Each return's foreign income answers, filled from the other country's return of the same year: a U.S. citizen living
@@ -101,10 +102,12 @@ export function fromCanadianReturn(input: EngineInput, personId: string): FromOt
 
 /**
  * The Canadian return's foreign income, from the person's US return: W-2 wages for work in the United States, with the
- * US income tax on them (the tax before the foreign tax credit, by the wages' share of total income) and the social
- * security and Medicare tax withheld (boxes 4 and 6, credited under Article XXIV(2)(a)(ii) of the treaty), and US
- * interest and ordinary dividends, with US tax on the dividends up to 15% of them and none on the interest (Article
- * XXIV(4)(a), for a U.S. citizen). Null when the person has no return in it, or none of that income.
+ * US income tax on them (the tax before the foreign tax credit, by the wages' share of total income, up to what a
+ * non-citizen would pay on them alone) and the social security and Medicare tax withheld on them (boxes 4 and 6,
+ * credited under Article XXIV(2)(a)(ii) of the treaty), and US interest and ordinary dividends, with US tax on the
+ * dividends up to 15% of them and none on the interest. Article XXIV(4)(a): for a U.S. citizen living in Canada, Canada
+ * credits US tax only up to what the United States would tax someone who isn't a citizen. Null when the person has no
+ * return in it, or none of that income.
  */
 export function fromUsReturn(input: EngineInput, personId: string): FromOtherReturn | null {
   const rules = rulesFor("us", input.year);
@@ -122,22 +125,27 @@ export function fromUsReturn(input: EngineInput, personId: string): FromOtherRet
   };
   const answers = input.answers[personId] ?? {};
   const inCanada = answers.hasCanadianIncome === true && typeof answers.w2WagesWorkInCanada === "string" ? Dec.from(answers.w2WagesWorkInCanada) : Dec.ZERO;
-  const wages = boxOf(input, personId, "W2", "1").sub(inCanada).clampZero();
+  const w2Wages = boxOf(input, personId, "W2", "1");
+  const wages = w2Wages.sub(inCanada).clampZero();
   const interest = boxOf(input, personId, "INT", "1").add(boxOf(input, personId, "INT", "3"));
   const dividends = boxOf(input, personId, "DIV", "1A");
   if (wages.isZero() && interest.isZero() && dividends.isZero()) return null;
   const tax = line("F1040.22").add(line("S3.1"));
   const total = line("F1040.9");
   const share = (part: Dec) => (total.gt(Dec.ZERO) ? tax.mul(part).divideTo(total, 2, "HALF_UP") : Dec.ZERO);
-  const socialSecurity = boxOf(input, personId, "W2", "4").add(boxOf(input, personId, "W2", "6"));
-  const wageTax = share(wages).add(socialSecurity);
+  // The social security and Medicare tax on the wages for work in the United States only.
+  const withheld = boxOf(input, personId, "W2", "4").add(boxOf(input, personId, "W2", "6"));
+  const socialSecurity = w2Wages.gt(Dec.ZERO) ? withheld.mul(wages).divideTo(w2Wages, 2, "HALF_UP") : Dec.ZERO;
+  // A non-citizen pays the graduated rates on the wages alone, with no standard deduction (married: the separate rates).
+  const rates = rules.params.get(input.family.maritalStatus === "married" ? "bracketsSeparate" : "bracketsSingle")?.value as BracketRow[];
+  const wageTax = Dec.min(share(wages), cents(bracket(rates, wages))).add(socialSecurity);
   const dividendTax = Dec.min(share(dividends), cents(dividends.mul("0.15")));
   const rate = rateOf("ca", input.year, "bocCadPerUsd");
   const cad = (value: Dec) => cents(value.mul(rate.value));
   const investment = interest.add(dividends);
   const filled: FilledAmount[] = [
     { question: "foreignEmploymentIncome", label: "Employment income earned abroad", original: cents(wages).toString(), value: cad(wages).toString(), from: `Box 1 of your W-2s${inCanada.isZero() ? "" : ", less the wages for work done in Canada"}` },
-    { question: "foreignEmploymentTax", label: "Foreign tax paid on it", original: wageTax.toString(), value: cad(wageTax).toString(), from: "The wages' share of your US income tax (Form 1040, line 22, before the foreign tax credit), by their share of total income (line 9), and the social security and Medicare tax withheld (boxes 4 and 6)" },
+    { question: "foreignEmploymentTax", label: "Foreign tax paid on it", original: wageTax.toString(), value: cad(wageTax).toString(), from: "The wages' share of your US income tax (Form 1040, line 22, before the foreign tax credit), by their share of total income (line 9), up to a non-citizen's tax on them, and the social security and Medicare tax withheld on them (boxes 4 and 6)" },
     { question: "foreignInvestmentIncome", label: "Foreign interest and dividends", original: cents(investment).toString(), value: cad(investment).toString(), from: "Boxes 1 and 3 of your 1099-INTs and box 1a of your 1099-DIVs" },
     { question: "foreignInvestmentTax", label: "Foreign tax withheld on them", original: dividendTax.toString(), value: cad(dividendTax).toString(), from: "The dividends' share of your US income tax, up to 15% of them; none on the interest (the treaty's rates for a U.S. citizen)" },
   ];
@@ -145,7 +153,22 @@ export function fromUsReturn(input: EngineInput, personId: string): FromOtherRet
     rate: { value: rate.value.toString(), source: rate.source },
     answers: { hasForeignIncome: true, ...Object.fromEntries(filled.map((each) => [each.question, each.value])) },
     amounts: filled,
-    notes: ["Add your state's income tax on these wages, from your state's return, to the foreign tax on employment income."],
+    notes: [
+      "Add your state's income tax on these wages, from your state's return, to the foreign tax on employment income.",
+      ...(inCanada.gt(Dec.ZERO)
+        ? [
+            `C${dollars(cad(inCanada))} of your W-2 wages are for work done in Canada (US${dollars(cents(inCanada))}): they are Canadian employment income, not foreign income, and this Canadian return has no place yet for wages without a T4.`,
+          ]
+        : []),
+    ],
     complete,
   };
+}
+
+const GROUPED = new Intl.NumberFormat("en-CA", { maximumFractionDigits: 0 });
+
+/** Decimal text as "$27,956.00", for the notes. */
+function dollars(value: Dec): string {
+  const [whole = "0", fraction = "00"] = value.abs().toFixed(2, "HALF_UP").split(".");
+  return `${value.isNegative() ? "-" : ""}$${GROUPED.format(BigInt(whole))}.${fraction}`;
 }

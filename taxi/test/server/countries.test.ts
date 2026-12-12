@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Person, ReadResult, SlipList, TaxYear, YearList } from "#shared";
-import type { SlipReader } from "../../src/app/server/lib/reader.ts";
+import type { ReadOutcome, SlipReader } from "../../src/app/server/lib/reader.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 
 // A profile with Canada's and the United States' returns for the same year: two years of their own, each named by its
@@ -9,15 +9,20 @@ import { startServer, type TestServer } from "../support/server.ts";
 let server: TestServer;
 /** Runs during a read, before the reader answers. */
 let duringRead: (() => Promise<void>) | undefined;
+/** What the next read answers, when set: by default, a file with no slips. */
+let nextOutcome: ReadOutcome | undefined;
 const reader: SlipReader = {
   async read() {
     await duringRead?.();
-    return { kind: "read", taxYear: 2025, slips: [], model: "test-model" };
+    const outcome = nextOutcome ?? { kind: "read", taxYear: 2025, slips: [], model: "test-model" };
+    nextOutcome = undefined;
+    return outcome;
   },
 };
 
 beforeEach(async () => {
   duringRead = undefined;
+  nextOutcome = undefined;
   server = await startServer({ now: () => 1_767_225_600_000, reader: () => reader });
 });
 afterEach(() => server.close());
@@ -114,6 +119,26 @@ describe("both countries' returns for one year", () => {
     );
     expect(result.year.key).toBe("2025-ca");
     expect((await json<YearList>(server.call("GET", "/api/years"))).years.map((year) => year.key)).toEqual(["2025-ca", "2025-us"]);
+  });
+
+  it("serves a year's stored files and printed forms by its key, and refuses a bare year once there are both", async () => {
+    const jordan = await addPerson("Jordan Lee", "self");
+    await start("ca", [jordan.id]);
+    // A file AI couldn't read is kept, to read again.
+    nextOutcome = { kind: "not_available", message: "Files can't be read by AI here yet." };
+    const uploaded = await json<ReadResult>(
+      server.call("POST", "/api/years/2025-ca/documents", { raw: new TextEncoder().encode("%PDF-1.4\n%%EOF\n") as Uint8Array<ArrayBuffer>, headers: { "Content-Type": "application/pdf", "X-File-Name": "t4.pdf" } }),
+    );
+    const id = uploaded.document!.id;
+    expect((await server.call("GET", `/api/years/2025/documents/${id}/file`)).status).toBe(200);
+    await start("us", [jordan.id]);
+    expect((await server.call("GET", `/api/years/2025-ca/documents/${id}/file`)).status).toBe(200);
+    // The other country's year has no such file; a bare year names neither.
+    expect((await server.call("GET", `/api/years/2025-us/documents/${id}/file`)).status).toBe(404);
+    expect((await server.call("GET", `/api/years/2025/documents/${id}/file`)).status).toBe(409);
+    expect((await server.call("GET", `/api/years/2025/returns/${jordan.id}/forms`)).status).toBe(409);
+    // A year not started for a country, or a key the app doesn't know, names nothing.
+    expect((await server.call("GET", `/api/years/2025-mx/returns/${jordan.id}/forms`)).status).toBe(404);
   });
 
   it("removes someone taken out of the profile from both years", async () => {

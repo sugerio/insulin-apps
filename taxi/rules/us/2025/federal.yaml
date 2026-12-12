@@ -493,7 +493,7 @@ lines:
     label: Situations this app doesn't handle yet
     formula: >-
       line.SCOPE.residency + line.SCOPE.widowed + line.SCOPE.kiddie + line.SCOPE.care + line.SCOPE.otherIncome + line.SCOPE.investments + line.SCOPE.retirement
-      + line.SCOPE.communityProperty + line.SCOPE.foreign
+      + line.SCOPE.communityProperty + line.SCOPE.foreign + line.SCOPE.ftc
   SCOPE.residency:
     label: A nonresident or dual-status alien
     formula: >-

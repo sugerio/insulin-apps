@@ -345,7 +345,10 @@ lines:
   S3.1:
     label: Foreign tax credit
     formula: >-
-      if(line.US.foreignTax == 0, 0, if(line.US.foreignTax > if(line.US.joint == 1, param.foreignTaxSimpleLimitJoint, param.foreignTaxSimpleLimit),
-      unsupported("Foreign tax over $300 ($600 jointly) is figured on Form 1116, which this app doesn't prepare"),
-      min(line.US.foreignTax, line.F1040.16)))
-    source: "Instructions, Schedule 3, line 1: the foreign tax paid, without Form 1116 when it is $300 or less ($600 jointly) and all on Forms 1099; it can't be more than the regular tax (line 16)"
+      if(line.US.form1116 == 1, line.F1116.35, if(line.US.foreignTax == 0, 0,
+      if(line.US.foreignTax > if(line.US.joint == 1, param.foreignTaxSimpleLimitJoint, param.foreignTaxSimpleLimit),
+      unsupported("Foreign tax on Forms 1099 over $300 ($600 jointly) is figured on Form 1116, which this app prepares only for Canadian tax"),
+      min(line.US.foreignTax, line.F1040.16))))
+    source: >-
+      Instructions, Schedule 3, line 1: Canadian income tax on Form 1116 (ftc.yaml); otherwise the foreign tax paid, without
+      Form 1116 when it is $300 or less ($600 jointly) and all on Forms 1099; it can't be more than the regular tax (line 16)

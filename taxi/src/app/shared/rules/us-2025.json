@@ -987,6 +987,31 @@
       "value": "1.398",
       "source": "IRS, Yearly Average Currency Exchange Rates, Canada, 2025: 1.398 (divide the Canadian dollar amount by it)"
     },
+    "htkoRate": {
+      "label": "Highest US tax rate, for passive income that is high-taxed",
+      "value": "0.37",
+      "source": "i1116, Passive category income, high-taxed income: foreign tax over the highest US rate (37% for individuals) on the income after its deductions"
+    },
+    "ftcExceptionLimit": {
+      "label": "Line 5 of the Qualified Dividends and Capital Gain Tax Worksheet up to which the adjustment exception applies",
+      "value": "197300",
+      "source": "i1116, Adjustment exception: $197,300 (single, head of household, married filing separately)"
+    },
+    "ftcExceptionLimitJoint": {
+      "label": "The same, married filing jointly or qualifying surviving spouse",
+      "value": "394600",
+      "source": "i1116, Adjustment exception: $394,600 (married filing jointly or qualifying surviving spouse)"
+    },
+    "ftcExceptionDividends": {
+      "label": "Foreign qualified dividends and capital gain distributions below which the adjustment exception applies",
+      "value": "20000",
+      "source": "i1116, Adjustment exception: less than $20,000"
+    },
+    "ftcInterestLimit": {
+      "label": "Gross foreign income up to which all interest expense can be allocated to US income",
+      "value": "5000",
+      "source": "i1116, lines 4a and 4b: gross foreign source income of $5,000 or less"
+    },
     "zeroRateTopSingle": {
       "label": "Taxable income up to which qualified dividends and capital gains are taxed at 0%, Single or Married filing separately",
       "value": "48350",
@@ -3602,7 +3627,7 @@
     },
     "SCOPE.return": {
       "label": "Situations this app doesn't handle yet",
-      "formula": "line.SCOPE.residency + line.SCOPE.widowed + line.SCOPE.kiddie + line.SCOPE.care + line.SCOPE.otherIncome + line.SCOPE.investments + line.SCOPE.retirement + line.SCOPE.communityProperty + line.SCOPE.foreign"
+      "formula": "line.SCOPE.residency + line.SCOPE.widowed + line.SCOPE.kiddie + line.SCOPE.care + line.SCOPE.otherIncome + line.SCOPE.investments + line.SCOPE.retirement + line.SCOPE.communityProperty + line.SCOPE.foreign + line.SCOPE.ftc"
     },
     "SCOPE.residency": {
       "label": "A nonresident or dual-status alien",
@@ -3697,6 +3722,157 @@
     "US.foreignAssets8938": {
       "label": "Foreign assets over Form 8938's threshold (1 for yes)",
       "formula": "if(line.US.abroad == 1, if(answer.hasForeignAssets8938, 1, 0), 0) + if(line.US.joint == 1, if(spouse.line.US.abroad == 1, if(spouse.answer.hasForeignAssets8938, 1, 0), 0), 0)"
+    },
+    "US.ownGeneralForeign": {
+      "label": "This person's wages from work in Canada, in US dollars",
+      "formula": "if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianWages + if(W2.slips > 0, answer.w2WagesWorkInCanada, 0), 0), 0)"
+    },
+    "US.ownGeneralTax": {
+      "label": "This person's Canadian income tax on their wages, in US dollars",
+      "formula": "if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianWagesTax, 0), 0)"
+    },
+    "US.ownPassiveForeign": {
+      "label": "This person's interest and dividends paid in Canada, in US dollars",
+      "formula": "line.US.ownCanadianInterest + line.US.ownCanadianDividends"
+    },
+    "US.ownPassiveTax": {
+      "label": "This person's Canadian income tax on their interest and dividends, in US dollars",
+      "formula": "if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianInvestmentTax, 0), 0)"
+    },
+    "US.generalForeign": {
+      "label": "Wages from work in Canada",
+      "formula": "line.US.ownGeneralForeign + if(line.US.joint == 1, spouse.line.US.ownGeneralForeign, 0)"
+    },
+    "US.generalTax": {
+      "label": "Canadian income tax on wages",
+      "formula": "line.US.ownGeneralTax + if(line.US.joint == 1, spouse.line.US.ownGeneralTax, 0)"
+    },
+    "US.passiveForeign": {
+      "label": "Interest and dividends paid in Canada",
+      "formula": "line.US.ownPassiveForeign + if(line.US.joint == 1, spouse.line.US.ownPassiveForeign, 0)"
+    },
+    "US.passiveTax": {
+      "label": "Canadian income tax on interest and dividends",
+      "formula": "line.US.ownPassiveTax + if(line.US.joint == 1, spouse.line.US.ownPassiveTax, 0)"
+    },
+    "US.canadianQualified": {
+      "label": "Qualified dividends paid in Canada",
+      "formula": "line.US.ownCanadianQualified + if(line.US.joint == 1, spouse.line.US.ownCanadianQualified, 0)"
+    },
+    "US.form1116": {
+      "label": "The return credits Canadian tax on Form 1116 (1 for yes)",
+      "formula": "if(line.US.generalTax + line.US.passiveTax > 0, 1, 0)"
+    },
+    "F1116.3a": {
+      "label": "Standard deduction (or the itemized deductions not definitely related)",
+      "formula": "if(line.US.form1116 == 1, line.F1040.12e, 0)",
+      "source": "i1116, line 3a: if you don't itemize, your standard deduction"
+    },
+    "F1116.3b": {
+      "label": "Other deductions not definitely related",
+      "formula": "if(line.US.form1116 == 1, line.F1040.10 - line.S1.21 + line.F1040.13b - line.S1A.37 - line.S1A.30, 0)",
+      "source": "i1116, line 3b: the adjustments to income of Schedule 1, Part II, and the other deductions of Schedule 1-A, less the enhanced deduction for seniors (line 37); student loan and car loan interest are interest expense (line 4b)"
+    },
+    "F1116.3c": {"label":"Lines 3a and 3b","formula":"line.F1116.3a + line.F1116.3b"},
+    "F1116.3e": {
+      "label": "Gross income from all sources",
+      "formula": "if(line.US.form1116 == 1, line.F1040.1z + line.F1040.2b + line.F1040.3b + line.F1040.4b + line.F1040.5b + line.F1040.6b + max(0, line.F1040.7a), 0)",
+      "source": "i1116, lines 3d and 3e: gross income from all sources and categories, before deductions and losses (no business income here: self-employment abroad isn't handled)"
+    },
+    "F1116.18": {
+      "label": "Taxable income for the limit (line 11b less line 14, plus Schedule 1-A line 37)",
+      "formula": "if(line.US.form1116 == 1, max(0, line.F1040.11a - line.F1040.14 + line.S1A.37), 0)",
+      "source": "Form 1116, line 18: Form 1040 line 11b minus line 14, plus Schedule 1-A line 37"
+    },
+    "F1116.20": {
+      "label": "US tax against which the credit is allowed",
+      "formula": "if(line.US.form1116 == 1, line.F1040.16, 0)",
+      "source": "Form 1116, line 20: Form 1040, line 16, and Schedule 2, line 1z (none here)"
+    },
+    "F1116P.3d": {"label":"Passive, gross foreign source income","formula":"if(line.US.form1116 == 1, line.US.passiveForeign, 0)"},
+    "F1116P.3f": {
+      "label": "Passive, share of gross income",
+      "formula": "if(line.F1116.3e > 0, min(1, round(line.F1116P.3d / line.F1116.3e, 4)), 0)",
+      "source": "i1116, line 3f: line 3d divided by line 3e, to four places, at most 1"
+    },
+    "F1116P.3g": {"label":"Passive, deductions apportioned","formula":"round(line.F1116.3c * line.F1116P.3f, 2)"},
+    "F1116P.raw7": {
+      "label": "Passive income from Canada after its deductions, before the high-tax kickout",
+      "formula": "line.F1116P.3d - line.F1116P.3g"
+    },
+    "F1116P.htko": {
+      "label": "The passive income is high-taxed and moves to the general category (1 for yes)",
+      "formula": "if(line.US.form1116 == 1, if(line.US.passiveTax > 0, if(line.US.passiveTax > round(max(0, line.F1116P.raw7) * param.htkoRate, 2), 1, 0), 0), 0)",
+      "source": "i1116, high-taxed income, and Regulations section 1.904-4(c): the foreign tax exceeds the highest US tax on the income"
+    },
+    "F1116P.1a": {
+      "label": "Passive, gross income (Canada, less any high-taxed income)",
+      "formula": "if(line.F1116P.htko == 1, 0, line.F1116P.3d)"
+    },
+    "F1116P.6": {
+      "label": "Passive, deductions (Canada, less those of high-taxed income)",
+      "formula": "if(line.F1116P.htko == 1, 0, line.F1116P.3g)"
+    },
+    "F1116P.7": {"label":"Passive, taxable income from Canada","formula":"line.F1116P.1a - line.F1116P.6"},
+    "F1116P.9": {"label":"Passive, foreign taxes paid or accrued","formula":"if(line.US.form1116 == 1, line.US.passiveTax, 0)"},
+    "F1116P.13": {
+      "label": "Passive, taxes reclassified under the high-tax kickout",
+      "formula": "if(line.F1116P.htko == 1, 0 - line.F1116P.9, 0)"
+    },
+    "F1116P.14": {"label":"Passive, foreign taxes available for credit","formula":"line.F1116P.9 + line.F1116P.13"},
+    "F1116P.17": {
+      "label": "Passive, net foreign source taxable income",
+      "formula": "line.F1116P.7",
+      "source": "Form 1116, lines 15 to 17 (no adjustments under the adjustment exception, line 16)"
+    },
+    "F1116P.19": {
+      "label": "Passive, share of taxable income",
+      "formula": "if(line.F1116P.17 <= 0 or line.F1116.18 <= 0, 0, min(1, round(line.F1116P.17 / line.F1116.18, 4)))"
+    },
+    "F1116P.21": {"label":"Passive, most credit allowed","formula":"round(line.F1116.20 * line.F1116P.19, 2)"},
+    "F1116P.24": {"label":"Passive, credit","formula":"min(line.F1116P.14, line.F1116P.21)"},
+    "F1116G.3d": {"label":"General, gross foreign source income","formula":"if(line.US.form1116 == 1, line.US.generalForeign, 0)"},
+    "F1116G.3f": {
+      "label": "General, share of gross income",
+      "formula": "if(line.F1116.3e > 0, min(1, round(line.F1116G.3d / line.F1116.3e, 4)), 0)"
+    },
+    "F1116G.3g": {"label":"General, deductions apportioned","formula":"round(line.F1116.3c * line.F1116G.3f, 2)"},
+    "F1116G.1a": {
+      "label": "General, gross income (Canada, and high-taxed passive income)",
+      "formula": "line.F1116G.3d + if(line.F1116P.htko == 1, line.F1116P.3d, 0)"
+    },
+    "F1116G.6": {
+      "label": "General, deductions (Canada, and those of high-taxed passive income)",
+      "formula": "line.F1116G.3g + if(line.F1116P.htko == 1, line.F1116P.3g, 0)"
+    },
+    "F1116G.7": {"label":"General, taxable income from Canada","formula":"line.F1116G.1a - line.F1116G.6"},
+    "F1116G.9": {"label":"General, foreign taxes paid or accrued","formula":"if(line.US.form1116 == 1, line.US.generalTax, 0)"},
+    "F1116G.13": {
+      "label": "General, taxes reclassified under the high-tax kickout",
+      "formula": "if(line.F1116P.htko == 1, line.F1116P.9, 0)"
+    },
+    "F1116G.14": {"label":"General, foreign taxes available for credit","formula":"line.F1116G.9 + line.F1116G.13"},
+    "F1116G.17": {"label":"General, net foreign source taxable income","formula":"line.F1116G.7"},
+    "F1116G.19": {
+      "label": "General, share of taxable income",
+      "formula": "if(line.F1116G.17 <= 0 or line.F1116.18 <= 0, 0, min(1, round(line.F1116G.17 / line.F1116.18, 4)))"
+    },
+    "F1116G.21": {"label":"General, most credit allowed","formula":"round(line.F1116.20 * line.F1116G.19, 2)"},
+    "F1116G.24": {"label":"General, credit","formula":"min(line.F1116G.14, line.F1116G.21)"},
+    "F1116.32": {"label":"Credits of the categories","formula":"line.F1116P.24 + line.F1116G.24"},
+    "F1116.33": {"label":"Credits, up to the US tax on line 20","formula":"min(line.F1116.20, line.F1116.32)"},
+    "F1116.35": {
+      "label": "Foreign tax credit",
+      "formula": "line.F1116.33",
+      "source": "Form 1116, line 35: line 33 less the reduction for international boycott operations (line 34, none)"
+    },
+    "F1116.unused": {
+      "label": "Foreign tax not credited this year (it carries back one year and forward ten)",
+      "formula": "max(0, line.F1116P.14 - line.F1116P.24) + max(0, line.F1116G.14 - line.F1116G.24)"
+    },
+    "SCOPE.ftc": {
+      "label": "Form 1116, what this app doesn't work out",
+      "formula": "if(line.US.form1116 == 0, 0, if(line.US.foreignTax > 0, unsupported(\"Foreign tax on Forms 1099 together with Canadian tax on Form 1116 isn't worked out by this app\"), 0) + if(line.US.itemizes == 1, unsupported(\"Itemized deductions with Form 1116 (their share of the foreign income, lines 3a and 4a) aren't worked out by this app\"), 0) + if(line.S1.21 + line.S1A.30 > 0, if(line.F1116P.3d + line.F1116G.3d > param.ftcInterestLimit, unsupported(\"Student loan or car loan interest with more than $5,000 of foreign income is apportioned by the asset method (Form 1116, line 4b), which this app doesn't do\"), 0), 0) + if(line.US.canadianQualified > 0, if(line.QDW.5 > if(line.US.jointRates == 1, param.ftcExceptionLimitJoint, param.ftcExceptionLimit) or line.US.canadianQualified >= param.ftcExceptionDividends, unsupported(\"Qualified dividends from Canada outside the adjustment exception are adjusted on Form 1116 (line 16), which this app doesn't do\"), 0), 0) + if(line.F1040.17 > 0, unsupported(\"The alternative minimum tax with Form 1116 needs a Form 1116 for the AMT, which this app doesn't prepare\"), 0))"
     },
     "US.ownOrdinaryDividends": {
       "label": "Ordinary dividends on this person's Forms 1099-DIV, box 1a, and dividends paid in Canada",
@@ -3861,8 +4037,8 @@
     },
     "S3.1": {
       "label": "Foreign tax credit",
-      "formula": "if(line.US.foreignTax == 0, 0, if(line.US.foreignTax > if(line.US.joint == 1, param.foreignTaxSimpleLimitJoint, param.foreignTaxSimpleLimit), unsupported(\"Foreign tax over $300 ($600 jointly) is figured on Form 1116, which this app doesn't prepare\"), min(line.US.foreignTax, line.F1040.16)))",
-      "source": "Instructions, Schedule 3, line 1: the foreign tax paid, without Form 1116 when it is $300 or less ($600 jointly) and all on Forms 1099; it can't be more than the regular tax (line 16)"
+      "formula": "if(line.US.form1116 == 1, line.F1116.35, if(line.US.foreignTax == 0, 0, if(line.US.foreignTax > if(line.US.joint == 1, param.foreignTaxSimpleLimitJoint, param.foreignTaxSimpleLimit), unsupported(\"Foreign tax on Forms 1099 over $300 ($600 jointly) is figured on Form 1116, which this app prepares only for Canadian tax\"), min(line.US.foreignTax, line.F1040.16))))",
+      "source": "Instructions, Schedule 3, line 1: Canadian income tax on Form 1116 (ftc.yaml); otherwise the foreign tax paid, without Form 1116 when it is $300 or less ($600 jointly) and all on Forms 1099; it can't be more than the regular tax (line 16)"
     },
     "US.ownMedical": {"label":"This person's medical and dental expenses","formula":"if(answer.hasItemized, answer.itemMedical, 0)"},
     "US.ownIncomeTaxes": {
@@ -5342,6 +5518,27 @@
       "module": "income",
       "help": "Living outside the United States, $400,000 and $600,000 filing jointly (Form 8938 instructions). Form 8938 then lists them with your return.",
       "default": false
+    },
+    "canadianWagesTax": {
+      "type": "money",
+      "ask": "Canadian income tax on those wages, in US dollars",
+      "module": "income",
+      "help": "The part of the federal and provincial income tax of your 2025 Canadian return (lines 42000 and 42800, or for Quebec the TP-1's tax) that is on these wages, divided by 1.398. Not CPP, QPP, EI or QPIP premiums. The credit is taken for the tax of the year it is for (accrued), which binds later years too. Enter 0 if none.",
+      "parent": "hasCanadianIncome"
+    },
+    "canadianInvestmentTax": {
+      "type": "money",
+      "ask": "Canadian income tax on that interest and those dividends, in US dollars",
+      "module": "income",
+      "help": "The part of your 2025 Canadian income tax that is on the interest and dividends above, divided by 1.398. Enter 0 if none.",
+      "parent": "hasCanadianIncome"
+    },
+    "w2WagesWorkInCanada": {
+      "type": "money",
+      "ask": "Of your W-2 wages, the part for work you did in Canada",
+      "module": "income",
+      "help": "Wages are from where the work is done: a US employer's wages for days you worked in Canada are Canadian income, credited for Canada's tax on them (add that tax to the tax on wages above). Enter 0 if you did all your work in the United States.",
+      "parent": "hasCanadianIncome"
     },
     "hasDividends": {
       "type": "boolean",
@@ -10510,5 +10707,5 @@
       "A corrected form (marked CORRECTED) replaces the first one: read it like any other."
     ]
   },
-  "version": "422a49be28c99a13"
+  "version": "d7c3309b2158d61d"
 }

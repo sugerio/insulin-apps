@@ -142,3 +142,42 @@ describe("a U.S. citizen living in Canada", () => {
     expect(new Evaluation(rules, commuter).line("p1", "F1040.24").status).toBe("complete");
   });
 });
+
+describe("Form 1116 for Canadian tax", () => {
+  /** Jordan, single, with $60,000 of Canadian wages and the Canadian tax given on them. */
+  const taxed = (answers: Record<string, string | boolean> = {}, slips: EngineInput["slips"] = []) =>
+    abroad({ answers: { canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0", canadianWages: "60000", canadianWagesTax: "9000", canadianInvestmentTax: "0", ...answers }, slips });
+
+  it("credits the Canadian tax on wages up to the US tax on them, and carries the rest", () => {
+    const input = taxed();
+    expect(["F1040.16", "F1116G.19", "F1116G.24", "S3.1", "F1040.22", "F1116.unused"].map((id) => value(input, id))).toEqual(["5075", "1", "5075", "5075", "0", "3925"]);
+    // Less Canadian tax than the US tax on the income: all of it is credited.
+    expect(value(taxed({ canadianWagesTax: "2000" }), "S3.1")).toBe("2000");
+    // No Canadian tax: no Form 1116, and no credit.
+    expect(["US.form1116", "S3.1"].map((id) => value(taxed({ canadianWagesTax: "0" }), id))).toEqual(["0", "0"]);
+  });
+
+  it("keeps passive income in its category when it isn't high-taxed, and moves it to general when it is", () => {
+    const passive = (tax: string) => taxed({ canadianWages: "30000", canadianWagesTax: "3000", canadianInterest: "2000", canadianInvestmentTax: tax });
+    expect(["F1116P.htko", "F1116P.1a", "F1116G.1a"].map((id) => value(passive("300"), id))).toEqual(["0", "2000", "30000"]);
+    expect(["F1116P.htko", "F1116P.1a", "F1116P.13", "F1116G.1a", "F1116G.13"].map((id) => value(passive("900"), id))).toEqual(["1", "0", "-900", "32000", "900"]);
+  });
+
+  it("counts a W-2's wages for work done in Canada as Canadian income", () => {
+    const w2 = { id: "w", person: "p1", type: "W2", issuer: "Example Tools Inc.", boxes: { 1: "50000", 2: "4000" } };
+    const input = taxed({ hasWages: true, canadianWages: "0", w2WagesWorkInCanada: "20000", canadianWagesTax: "4000" }, [w2]);
+    expect(["F1040.1a", "F1116G.3d"].map((id) => value(input, id))).toEqual(["50000", "20000"]);
+    // Asked only with a W-2.
+    expect(new Evaluation(rules, taxed()).result().people[0]!.questions).not.toContain("w2WagesWorkInCanada");
+  });
+
+  it("says what it doesn't work out with Form 1116 instead of a wrong credit", () => {
+    const fund = { id: "d", person: "p1", type: "DIV", issuer: "Example Fund", boxes: { "1A": "1000", "7": "50" } };
+    expect(unhandled(taxed({ hasDividends: true }, [fund]))).toContain("Foreign tax on Forms 1099 together with Canadian tax");
+    expect(unhandled(taxed({ canadianDividends: "25000", canadianQualifiedDividends: "21000", canadianInvestmentTax: "3750" }))).toContain("adjustment exception");
+    expect(unhandled(taxed({ canadianDividends: "1000", canadianQualifiedDividends: "1000", canadianInvestmentTax: "150" }))).toBe("");
+    expect(unhandled(taxed())).toBe("");
+    // Without Form 1116, foreign tax on Forms 1099 over $300 still says so.
+    expect(unhandled(abroad({ state: "FL", answers: { hasDividends: true }, slips: [{ ...fund, boxes: { "1A": "10000", "7": "400" } }] }))).toContain("Form 1116, which this app prepares only for Canadian tax");
+  });
+});

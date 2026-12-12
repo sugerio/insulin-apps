@@ -164,6 +164,54 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
     line22No: { field: "c2_3[1]", label: "22. No" },
   },
   F6251: names("f1_1[0]"),
+  // Form 2555: the name, Part V's "No" (no housing exclusion), and the amounts of Parts IV, VII and VIII; lines 35 and
+  // 39 are a decimal in two boxes (before and after its point). Lines whose labels start with their part are named.
+  F2555: {
+    names: { field: "f1_1[0]", label: "Name shown on Form 1040" },
+    housingNo: { field: "c3_1[1]", label: "27. No. Go to Part V I I." },
+    "19": { field: "f2_28[0]", label: "Part I V. All Taxpayers" },
+    "27": { field: "Line27TagCorrectingSubform[0].f3_1[0]", label: "27. Enter the amount from line 26" },
+    "28": { field: "Line28TagCorrectingSubform[0].f3_2[0]", label: "28. Qualified housing expenses" },
+    "35": { field: "f3_10[0]", label: "35. Divide line 34 by line 27", count: true },
+    "35d": { field: "f3_11[0]", label: "35. Digits after the decimal", count: true },
+    "37": { field: "f3_13[0]", label: "37. Maximum foreign earned income exclusion" },
+    "38": { field: "f3_14[0]", label: "38. If you completed Part V I", count: true },
+    "39": { field: "f3_15[0]", label: "39. If line 38", count: true },
+    "39d": { field: "f3_16[0]", label: "39. Digits after the decimal", count: true },
+    "43": { field: "f3_20[0]", label: "43. Add lines 36 and 42" },
+    "46": { field: "f3_23[0]", label: "Part I X" },
+    "49": { field: "f3_26[0]", label: "Note: If line 47 is more than line 48" },
+  },
+  // Form 1116: the category's tick, the country of residence, and Part I's table by column (A for Canada, B for passive
+  // income moved to the general category as high-taxed, "HTKO"; C unused), with each row's total; Part II's row A.
+  F1116P: {
+    names: { field: "f1_01[0]", label: "Name" },
+    passive: { field: "LineC-D_ReadOrder[0].c1_1[0]", label: "c. Passive category income" },
+    general: { field: "LineC-D_ReadOrder[0].c1_1[1]", label: "d. General category income" },
+    residentOf: { field: "f1_03[0]", label: "Resident of (name of country)" },
+    ...Object.fromEntries(
+      (["A", "B", "C"] as const).map((column, index) => [`country${column}`, { field: `Table_Part1_LinesI-1a[0].Rowi[0].f1_0${4 + index}[0]`, label: `Territory. ${column}.` }]),
+    ),
+    incomeKind: { field: "Table_Part1_LinesI-1a[0].Line1a[0].Line1a_Text[0].f1_07[0]", label: "Row: 1a. Gross income" },
+    ...Object.fromEntries(
+      (["A", "B", "C"] as const).map((column, index) => [`1a${column}`, { field: `Table_Part1_LinesI-1a[0].Line1a[0].Col${column}[0].f1_${10 + index}[0]`, label: `Territory. ${column}.` }]),
+    ),
+    "1a": { field: "f1_13[0]", label: "Column: Total" },
+    ...Object.fromEntries(
+      ["2", "3a", "3b", "3c", "3d", "3e", "3f", "3g", "4a", "4b", "5", "6"].flatMap((row, rowIndex) =>
+        (["A", "B", "C"] as const).map((column, index) => [
+          `${row}${column}`,
+          { field: `Table_Part1_Lines2-6[0].Line${row}[0].f1_${14 + rowIndex * 3 + index}[0]`, label: `Row: ${row}. ` },
+        ]),
+      ),
+    ),
+    "6": { field: "f1_50[0]", label: "Column: Total" },
+    accrued: { field: "Part2[0].ActiveHeaderElements[0].c1_3[1]", label: "(k) Accrued" },
+    dateA: { field: "Table_Part2[0].RowA[0].f1_52[0]", label: "(l) Date paid or accrued" },
+    otherTaxA: { field: "Table_Part2[0].RowA[0].f1_60[0]", label: "In U.S. dollars. (t) Other foreign taxes" },
+    totalTaxA: { field: "Table_Part2[0].RowA[0].f1_61[0]", label: "(u) Total foreign taxes" },
+    "9": { field: "Line9_ReadOrder[0].f2_01[0]", label: "9. Enter the amount from line 8" },
+  },
   F8889: { ...names("f1_1[0]"), selfOnly: { field: "c1_1[0]", label: "Self-only" }, family: { field: "c1_1[1]", label: "1. Family" } },
   // Part V's rows are numbered 1 to 9 like page 1's lines: they are named, and only its first row is used.
   SC: {

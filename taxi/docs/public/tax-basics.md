@@ -51,6 +51,21 @@ expenses, can be claimed by either one.
 Provincial tax is the tax of the province you lived in on December 31, even if you lived somewhere else for part of the
 year. Quebec residents also file a separate Quebec return.
 
+## Income from the United States
+
+Canada taxes its residents on their worldwide income: US wages, interest and dividends go on the T1, in Canadian dollars
+(the Bank of Canada's average for 2025 is 1.3978 to the US dollar), and the US tax on them gives a foreign tax credit
+(Form T2209, and Form T2036 for the provincial credit). US social security and Medicare tax on US wages counts too. For a
+U.S. citizen, US tax counts only up to what the United States would tax someone who isn't a citizen: on US wages, the
+tax on those wages alone, and on US interest and dividends the treaty's rates, none on interest and 15% of dividends.
+Wages from a US employer for work done in Canada are Canadian employment income, not foreign income.
+
+With your US return in the same profile, Taxi's Income step offers its amounts, converted: the W-2 wages for work in
+the United States, with the US tax on them up to a non-citizen's and the social security and Medicare tax on them, and
+the US interest and dividends. W-2 wages for work done in Canada aren't brought over, and the Canadian return has no
+place yet for wages without a T4: the panel says so. Quebec's return doesn't take foreign income in Taxi yet: it says
+so.
+
 ## The US federal return
 
 This part is about the United States. A U.S. citizen or resident files Form 1040 for each calendar year with the IRS
@@ -58,7 +73,9 @@ This part is about the United States. A U.S. citizen or resident files Form 1040
 state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York.
 
 - **The deadline.** For the 2025 tax year, the return and any tax you owe are due on April 15, 2026. Form 4868 gives
-  you until October 15, 2026 to file, but not to pay.
+  you until October 15, 2026 to file, but not to pay. A U.S. citizen living outside the United States on April 15,
+  whose main place of work is outside the United States too, has until June 15, 2026 to file and pay, with a statement
+  saying so; interest on tax owed still runs from April 15.
 - **Filing status.** Single, married filing jointly, married filing separately, head of household, or qualifying
   surviving spouse. Your status on December 31 and the people who live with you decide which ones you can use. Filing
   jointly, a married couple files one return with both incomes, and usually pays less.
@@ -80,3 +97,31 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   tax, such as the earned income credit and part of the child tax credit.
 - **The social security number.** Each person on the return, and each dependant, needs one (or a taxpayer
   identification number). Taxi never asks for it: you write it on the paper return.
+
+## Living in Canada: both returns
+
+The United States taxes its citizens wherever they live, so a U.S. citizen living in Canada files a US return as well as
+the Canadian one, both on their worldwide income. Canada taxes the Canadian income first; the United States then gives a
+foreign tax credit for the Canadian income tax on it (Form 1116), up to the US tax on that income, so most people in
+Canada owe little or no US tax. Canadian tax not credited carries back one year and forward ten. Instead of the credit,
+the foreign earned income exclusion (Form 2555) can leave up to $130,000 of wages earned abroad out of US income; it
+stays chosen, and after revoking it you can't choose it again for five years without the IRS's consent. While it is
+claimed there is no earned income credit or additional child tax credit, and the excluded wages don't count as earned
+income for the child care credit or as compensation for an IRA. Someone who lives in Canada and works in the United
+States files both too: the United States taxes the US wages, and Canada credits
+the US tax on them.
+
+Amounts go in US dollars on the US return: the IRS's yearly average for 2025 is 1.398 Canadian dollars to the US dollar.
+Accounts outside the United States are reported on Schedule B, and when their total was over $10,000 at any time of the
+year, on FinCEN Form 114 (the FBAR), filed online apart from the return; larger foreign assets also need Form 8938.
+Canadian mutual funds and ETFs are passive foreign investment companies for the United States (Form 8621 for each).
+
+In Taxi, start the year for both countries on Returns. On the US return, choose Outside the United States for the state:
+Income asks about your Canadian wages, interest and dividends and the Canadian tax on them, and the return gives the
+foreign tax credit on Form 1116 (passive and general categories, printed filled in), or the exclusion on Form 2555 if you
+choose it. Finish shows a hint when the other way would cost less this year: on a joint return, for each spouse's wages.
+Income offers each return's amounts from the other
+(**Use these amounts**). A spouse who isn't a U.S. citizen or resident lets you file as head of household with a
+qualifying person. Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian funds, self-employment abroad and
+income from a third country aren't worked out: the return says so. A Canadian who isn't a U.S. citizen or resident and
+earns US income files Form 1040-NR, which Taxi doesn't prepare.

@@ -1,0 +1,272 @@
+# Form 1116, the foreign tax credit, for Canadian income tax (2025 form and instructions, i1116). A U.S. citizen living
+# in Canada pays Canada's tax on their Canadian income, and the United States credits it, up to the US tax on that
+# income: one Form 1116 for each category, general (wages) and passive (interest and dividends). Amounts are in US
+# dollars (foreign.yaml). The credit for Canadian tax is on the accrual basis: the tax of the 2025 Canadian return.
+#
+# Not worked out, and said so (SCOPE.ftc): foreign tax on Forms 1099 together with Canadian tax, itemized deductions
+# with Form 1116 (their apportionment, line 3a, and the home mortgage interest worksheet, line 4a), interest expense to
+# apportion when gross foreign income is over $5,000 (line 4b), qualified dividends or capital gains outside the
+# adjustment exception (line 16, and line 18's worksheet: those from any source count), and the AMT with Form 1116
+# (its own Form 1116). A carryover of unused foreign tax isn't used or
+# worked out (line 10).
+
+params:
+  htkoRate:
+    label: Highest US tax rate, for passive income that is high-taxed
+    source: "i1116, Passive category income, high-taxed income: foreign tax over the highest US rate (37% for individuals) on the income after its deductions"
+    value: 37%
+  ftcExceptionLimit:
+    label: Line 5 of the Qualified Dividends and Capital Gain Tax Worksheet up to which the adjustment exception applies
+    source: "i1116, Adjustment exception: $197,300 (single, head of household, married filing separately)"
+    value: 197300
+  ftcExceptionLimitJoint:
+    label: The same, married filing jointly or qualifying surviving spouse
+    source: "i1116, Adjustment exception: $394,600 (married filing jointly or qualifying surviving spouse)"
+    value: 394600
+  ftcExceptionDividends:
+    label: Foreign qualified dividends and capital gain distributions below which the adjustment exception applies
+    source: "i1116, Adjustment exception: less than $20,000"
+    value: 20000
+  ftcInterestLimit:
+    label: Gross foreign income up to which all interest expense can be allocated to US income
+    source: "i1116, lines 4a and 4b: gross foreign source income of $5,000 or less"
+    value: 5000
+
+questions:
+  canadianWagesTax:
+    type: money
+    module: income
+    parent: hasCanadianIncome
+    ask: Canadian income tax on those wages, in US dollars
+    help: >-
+      The part of the federal and provincial income tax of your 2025 Canadian return (lines 42000 and 42800, or for
+      Quebec the TP-1's tax) that is on these wages, divided by 1.398. Not CPP, QPP, EI or QPIP premiums. The credit is
+      taken for the tax of the year it is for (accrued), which binds later years too. Enter 0 if none.
+  canadianInvestmentTax:
+    type: money
+    module: income
+    parent: hasCanadianIncome
+    ask: Canadian income tax on that interest and those dividends, in US dollars
+    help: >-
+      The part of your 2025 Canadian income tax that is on the interest and dividends above, divided by 1.398. Enter 0
+      if none.
+  w2WagesWorkInCanada:
+    type: money
+    module: income
+    parent: hasCanadianIncome
+    ask: Of your W-2 wages, the part for work you did in Canada
+    help: >-
+      Wages are from where the work is done: a US employer's wages for days you worked in Canada are Canadian income,
+      credited for Canada's tax on them (add that tax to the tax on wages above). Enter 0 if you did all your work in the
+      United States.
+
+lines:
+  # Each person's Canadian income and tax, then the return's (both spouses' on a joint return).
+  US.ownGeneralForeign:
+    label: This person's wages from work in Canada, in US dollars
+    formula: >-
+      if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianWages + if(W2.slips > 0, answer.w2WagesWorkInCanada, 0), 0), 0)
+  US.ownGeneralTax:
+    label: This person's Canadian income tax on their wages, in US dollars
+    formula: "if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianWagesTax, 0), 0)"
+  US.ownPassiveForeign:
+    label: This person's interest and dividends paid in Canada, in US dollars
+    formula: "line.US.ownCanadianInterest + line.US.ownCanadianDividends"
+  US.ownPassiveTax:
+    label: This person's Canadian income tax on their interest and dividends, in US dollars
+    formula: "if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianInvestmentTax, 0), 0)"
+  US.generalForeign:
+    label: Wages from work in Canada
+    formula: "line.US.ownGeneralForeign + if(line.US.joint == 1, spouse.line.US.ownGeneralForeign, 0)"
+  US.generalTax:
+    label: Canadian income tax on wages
+    formula: "line.US.ownGeneralTax + if(line.US.joint == 1, spouse.line.US.ownGeneralTax, 0)"
+  US.passiveForeign:
+    label: Interest and dividends paid in Canada
+    formula: "line.US.ownPassiveForeign + if(line.US.joint == 1, spouse.line.US.ownPassiveForeign, 0)"
+  US.passiveTax:
+    label: Canadian income tax on interest and dividends
+    formula: "line.US.ownPassiveTax + if(line.US.joint == 1, spouse.line.US.ownPassiveTax, 0)"
+  US.canadianQualified:
+    label: Qualified dividends paid in Canada
+    formula: "line.US.ownCanadianQualified + if(line.US.joint == 1, spouse.line.US.ownCanadianQualified, 0)"
+  US.form1116:
+    label: The return credits Canadian tax on Form 1116 (1 for yes)
+    formula: "if(line.US.generalTax + line.US.passiveTax > 0, 1, 0)"
+
+  # Lines 3a to 3g: the deductions not definitely related to any income, apportioned by gross income.
+  F1116.3a:
+    label: Standard deduction (or the itemized deductions not definitely related)
+    formula: "if(line.US.form1116 == 1, line.F1040.12e, 0)"
+    source: "i1116, line 3a: if you don't itemize, your standard deduction"
+  F1116.3b:
+    label: Other deductions not definitely related
+    formula: "if(line.US.form1116 == 1, line.F1040.10 - line.S1.21 + line.F1040.13b - line.S1A.37 - line.S1A.30, 0)"
+    source: >-
+      i1116, line 3b: the adjustments to income of Schedule 1, Part II, and the other deductions of Schedule 1-A, less
+      the enhanced deduction for seniors (line 37); student loan and car loan interest are interest expense (line 4b)
+  F1116.3c:
+    label: Lines 3a and 3b
+    formula: "line.F1116.3a + line.F1116.3b"
+  F1116.3e:
+    label: Gross income from all sources
+    formula: >-
+      if(line.US.form1116 == 1, line.F1040.1z + line.F1040.2b + line.F1040.3b + line.F1040.4b + line.F1040.5b + line.F1040.6b
+      + line.F1116.gains + line.SC.7 + if(line.US.joint == 1, spouse.line.SC.7, 0), 0)
+    source: >-
+      i1116, lines 3d and 3e: gross income from all sources and categories: gross receipts less the cost of goods sold
+      (Schedule C, line 7), capital gains before subtracting any losses, and all other income before deductions
+  F1116.gains:
+    label: Capital gains before subtracting any losses
+    formula: >-
+      if(line.US.scheduleD == 1, max(0, line.SD.1ah) + max(0, line.SD.8ah) + line.SD.13, max(0, line.F1040.7a))
+  F1116.18:
+    label: Taxable income for the limit (line 11b less line 14, plus Schedule 1-A line 37)
+    formula: "if(line.US.form1116 == 1, max(0, line.F1040.11a - line.F1040.14 + line.S1A.37), 0)"
+    source: "Form 1116, line 18: Form 1040 line 11b minus line 14, plus Schedule 1-A line 37"
+  F1116.20:
+    label: US tax against which the credit is allowed
+    formula: "if(line.US.form1116 == 1, line.F1040.16, 0)"
+    source: "Form 1116, line 20: Form 1040, line 16, and Schedule 2, line 1z (none here)"
+
+  # Passive category: interest and dividends from Canada, column A. Passive income taxed by Canada at more than 37%
+  # after its deductions is high-taxed: it moves to the general category (column B, "HTKO", on both forms).
+  F1116P.3d:
+    label: Passive, gross foreign source income
+    formula: "if(line.US.form1116 == 1, line.US.passiveForeign, 0)"
+  F1116P.3f:
+    label: Passive, share of gross income
+    formula: "if(line.F1116.3e > 0, min(1, round(line.F1116P.3d / line.F1116.3e, 4)), 0)"
+    source: "i1116, line 3f: line 3d divided by line 3e, to four places, at most 1"
+  F1116P.3g:
+    label: Passive, deductions apportioned
+    formula: "round(line.F1116.3c * line.F1116P.3f, 2)"
+  F1116P.raw7:
+    label: Passive income from Canada after its deductions, before the high-tax kickout
+    formula: "line.F1116P.3d - line.F1116P.3g"
+  F1116P.htko:
+    label: The passive income is high-taxed and moves to the general category (1 for yes)
+    formula: "if(line.US.form1116 == 1, if(line.US.passiveTax > 0, if(line.US.passiveTax > round(max(0, line.F1116P.raw7) * param.htkoRate, 2), 1, 0), 0), 0)"
+    source: "i1116, high-taxed income, and Regulations section 1.904-4(c): the foreign tax exceeds the highest US tax on the income"
+  F1116P.1a:
+    label: Passive, gross income (Canada, less any high-taxed income)
+    formula: "if(line.F1116P.htko == 1, 0, line.F1116P.3d)"
+  F1116P.6:
+    label: Passive, deductions (Canada, less those of high-taxed income)
+    formula: "if(line.F1116P.htko == 1, 0, line.F1116P.3g)"
+  F1116P.7:
+    label: Passive, taxable income from Canada
+    formula: "line.F1116P.1a - line.F1116P.6"
+  F1116P.9:
+    label: Passive, foreign taxes paid or accrued
+    formula: "if(line.US.form1116 == 1, line.US.passiveTax, 0)"
+  F1116P.13:
+    label: Passive, taxes reclassified under the high-tax kickout
+    formula: "if(line.F1116P.htko == 1, 0 - line.F1116P.9, 0)"
+  F1116P.14:
+    label: Passive, foreign taxes available for credit
+    formula: "line.F1116P.9 + line.F1116P.13"
+  # Line 16: a loss in one category (a separate limitation loss) reduces the other category's income first; no
+  # qualified dividend adjustments under the adjustment exception.
+  F1116P.16:
+    label: Passive, adjustments (the general category's loss)
+    formula: "if(line.F1116G.7 < 0 and line.F1116P.7 > 0, 0 - min(line.F1116P.7, 0 - line.F1116G.7), 0)"
+    source: "i1116, line 16: allocation of separate limitation losses (Pub. 514)"
+  F1116P.17:
+    label: Passive, net foreign source taxable income
+    formula: "line.F1116P.7 + line.F1116P.16"
+    source: "Form 1116, lines 15 to 17"
+  F1116P.19:
+    label: Passive, share of taxable income
+    formula: "if(line.F1116P.17 <= 0 or line.F1116.18 <= 0, 0, min(1, round(line.F1116P.17 / line.F1116.18, 4)))"
+  F1116P.21:
+    label: Passive, most credit allowed
+    formula: "round(line.F1116.20 * line.F1116P.19, 2)"
+  F1116P.24:
+    label: Passive, credit
+    formula: "min(line.F1116P.14, line.F1116P.21)"
+
+  # General category: wages from work in Canada (column A), and passive income moved here as high-taxed (column B).
+  F1116G.3d:
+    label: General, gross foreign source income
+    formula: "if(line.US.form1116 == 1, line.US.generalForeign, 0)"
+  F1116G.3f:
+    label: General, share of gross income
+    formula: "if(line.F1116.3e > 0, min(1, round(line.F1116G.3d / line.F1116.3e, 4)), 0)"
+  F1116G.3g:
+    label: General, deductions apportioned
+    formula: "round(line.F1116.3c * line.F1116G.3f, 2)"
+  F1116G.gross1a:
+    label: General, gross income from Canada, less the wages excluded on Form 2555
+    formula: "line.F1116G.3d - line.US.excludedForeign"
+    source: "i1116, line 1a: don't include any earned income excluded on Form 2555 (lines 3d and 3e include it)"
+  F1116G.1a:
+    label: General, gross income (Canada, and high-taxed passive income)
+    formula: "line.F1116G.gross1a + if(line.F1116P.htko == 1, line.F1116P.3d, 0)"
+  F1116G.6:
+    label: General, deductions (Canada, and those of high-taxed passive income)
+    formula: "line.F1116G.3g + if(line.F1116P.htko == 1, line.F1116P.3g, 0)"
+  F1116G.7:
+    label: General, taxable income from Canada
+    formula: "line.F1116G.1a - line.F1116G.6"
+  F1116G.9:
+    label: General, foreign taxes paid or accrued
+    formula: "if(line.US.form1116 == 1, line.US.generalTax, 0)"
+  # Each spouse's Canadian tax is on their own wages: the tax on each one's excluded part is removed from it.
+  US.ownExcludedTax:
+    label: This person's Canadian tax on the wages they excluded on Form 2555
+    formula: "if(line.US.ownGeneralForeign > 0, round(line.US.ownGeneralTax * line.F2555.45 / line.US.ownGeneralForeign, 2), 0)"
+  F1116G.12:
+    label: General, reduction for the tax on wages excluded on Form 2555
+    formula: "if(line.US.form1116 == 1, 0 - (line.US.ownExcludedTax + if(line.US.joint == 1, spouse.line.US.ownExcludedTax, 0)), 0)"
+    source: "i1116, line 12, and Pub. 514: reduce the taxes on line 11 by those allocable to foreign earned income excluded on Form 2555"
+  F1116G.13:
+    label: General, taxes reclassified under the high-tax kickout
+    formula: "if(line.F1116P.htko == 1, line.F1116P.9, 0)"
+  F1116G.14:
+    label: General, foreign taxes available for credit
+    formula: "line.F1116G.9 + line.F1116G.12 + line.F1116G.13"
+  F1116G.16:
+    label: General, adjustments (the passive category's loss)
+    formula: "if(line.F1116P.7 < 0 and line.F1116G.7 > 0, 0 - min(line.F1116G.7, 0 - line.F1116P.7), 0)"
+    source: "i1116, line 16: allocation of separate limitation losses (Pub. 514)"
+  F1116G.17:
+    label: General, net foreign source taxable income
+    formula: "line.F1116G.7 + line.F1116G.16"
+  F1116G.19:
+    label: General, share of taxable income
+    formula: "if(line.F1116G.17 <= 0 or line.F1116.18 <= 0, 0, min(1, round(line.F1116G.17 / line.F1116.18, 4)))"
+  F1116G.21:
+    label: General, most credit allowed
+    formula: "round(line.F1116.20 * line.F1116G.19, 2)"
+  F1116G.24:
+    label: General, credit
+    formula: "min(line.F1116G.14, line.F1116G.21)"
+
+  # Part IV: the credits of both categories, up to the US tax.
+  F1116.32:
+    label: Credits of the categories
+    formula: "line.F1116P.24 + line.F1116G.24"
+  F1116.33:
+    label: Credits, up to the US tax on line 20
+    formula: "min(line.F1116.20, line.F1116.32)"
+  F1116.35:
+    label: Foreign tax credit
+    formula: "line.F1116.33"
+    source: "Form 1116, line 35: line 33 less the reduction for international boycott operations (line 34, none)"
+  F1116.unused:
+    label: Foreign tax not credited this year (it carries back one year and forward ten)
+    formula: "max(0, line.F1116P.14 - line.F1116P.24) + max(0, line.F1116G.14 - line.F1116G.24)"
+
+  SCOPE.ftc:
+    label: Form 1116, what this app doesn't work out
+    formula: >-
+      if(line.US.form1116 == 0, 0,
+      if(line.US.foreignTax > 0, unsupported("Foreign tax on Forms 1099 together with Canadian tax on Form 1116 isn't worked out by this app"), 0)
+      + if(line.US.itemizes == 1, unsupported("Itemized deductions with Form 1116 (their share of the foreign income, lines 3a and 4a) aren't worked out by this app"), 0)
+      + if(line.S1.21 + line.S1A.30 > 0, if(line.F1116P.3d + line.F1116G.3d > param.ftcInterestLimit,
+      unsupported("Student loan or car loan interest with more than $5,000 of foreign income is apportioned by the asset method (Form 1116, line 4b), which this app doesn't do"), 0), 0)
+      + if(line.QDW.applies == 1, if(line.QDW.5 > 0 and line.QDW.23 < line.US.regularTax
+      and (line.QDW.5 > if(line.US.jointRates == 1, param.ftcExceptionLimitJoint, param.ftcExceptionLimit) or line.US.canadianQualified >= param.ftcExceptionDividends),
+      unsupported("Qualified dividends or capital gains outside the adjustment exception are adjusted on Form 1116 (line 16, and line 18 by the Worksheet for Line 18), which this app doesn't do"), 0), 0)
+      + if(line.F1040.17 > 0, unsupported("The alternative minimum tax with Form 1116 needs a Form 1116 for the AMT, which this app doesn't prepare"), 0))

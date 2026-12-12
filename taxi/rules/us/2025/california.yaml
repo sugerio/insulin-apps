@@ -752,7 +752,7 @@ lines:
     each: dependant
     label: A qualifying child for the California EITC (1 for yes)
     formula: >-
-      if(line.DEP.relatedChild == 1 and dependant.answer.monthsWithYou >= 7 and line.DEP.ageTest == 1
+      if(line.DEP.relatedChild == 1 and line.DEP.monthsWithYou >= 7 and line.DEP.ageTest == 1
       and not dependant.answer.filedJointReturn, 1, 0)
     source: "3514 Booklet, Step 3, Qualifying Child Definition"
   DEP.calYoungChild:
@@ -941,8 +941,12 @@ lines:
   CALSCOPE.coverage:
     label: The health coverage penalty
     formula: 'if(answer.caFullYearCoverage, 0, unsupported("Without health coverage all year, the Individual Shared Responsibility Penalty (Form 540, line 92, and form FTB 3853) applies, which this app doesn''t work out"))'
+  # California earned income counts only the wages on a W-2 for California (box 16 with box 15 CA): wages without
+  # them are more likely a W-2 whose state boxes weren't entered than no earned income.
   CALSCOPE.youngChild:
     label: The Young Child Tax Credit with no earned income
     formula: >-
       if(line.CAL.youngChildren > 0 and line.F3514.19 < 1,
-      unsupported("With a child under 6 and no earned income, you may still get the Young Child Tax Credit (FTB 3514, line 23), which this app doesn't work out"), 0)
+      if(line.US.ownWages + if(line.US.joint == 1, spouse.line.US.ownWages, 0) > 0,
+      unsupported("Your W-2s show wages but no California wages (box 15 CA and box 16), so the Young Child Tax Credit (FTB 3514) can't be worked out: check their state boxes at Confirm"),
+      unsupported("With a child under 6 and no earned income, you may still get the Young Child Tax Credit (FTB 3514, line 23), which this app doesn't work out")), 0)

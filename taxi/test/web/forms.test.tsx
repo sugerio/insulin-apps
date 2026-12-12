@@ -58,7 +58,7 @@ describe("the forms on Finish", () => {
     expect((within(forms).getByRole("button", { name: /Download the forms|Preparing/ }) as HTMLButtonElement).disabled).toBe(true);
     held.release();
     await waitFor(() => expect(saved).toHaveLength(1));
-    expect(saved[0]!.name).toBe("Taxi 2025 return - Alex Martin.pdf");
+    expect(saved[0]!.name).toBe("Taxi 2025 Canadian return - Alex Martin.pdf");
     expect(saved[0]!.blob.type).toBe("application/pdf");
     expect(new TextDecoder().decode((await saved[0]!.blob.arrayBuffer()).slice(0, 5))).toBe("%PDF-");
     // The download is handed over before the page says it is done, which it renders a moment later.
@@ -69,7 +69,7 @@ describe("the forms on Finish", () => {
     const saved = catchDownloads();
     await renderApp("/returns/2025/finish", { as: VIEWER, seed: (s) => seed(s, true), server: { forms: standIn() } });
     fireEvent.click(within(await screen.findByRole("region", { name: "Your forms" })).getByRole("button", { name: "Download the forms (PDF)" }));
-    await waitFor(() => expect(saved.map((file) => file.name)).toEqual(["Taxi 2025 return - Alex Martin.pdf"]));
+    await waitFor(() => expect(saved.map((file) => file.name)).toEqual(["Taxi 2025 Canadian return - Alex Martin.pdf"]));
   });
 
   it("say why the forms couldn't be printed", async () => {

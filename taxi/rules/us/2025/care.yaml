@@ -124,7 +124,7 @@ lines:
   DEP.livedWithYou:
     each: dependant
     label: Lived with you more than half of 2025 (1 for yes)
-    formula: "if(dependant.answer.monthsWithYou >= 7, 1, 0)"
+    formula: "if(line.DEP.monthsWithYou >= 7, 1, 0)"
   DEP.careChild:
     each: dependant
     label: A qualifying child under 13 for the care credit (1 for yes)
@@ -137,7 +137,7 @@ lines:
     label: Your dependent, or would be but for their gross income or a joint return (1 for yes)
     formula: >-
       if(line.DEP.relatedChild == 1 and line.DEP.ageTest == 1 and not dependant.answer.paidOwnSupport and dependant.answer.citizenOrResident, 1,
-      if(dependant.answer.relationship == "none" and dependant.answer.monthsWithYou < 12, 0,
+      if(dependant.answer.relationship == "none" and line.DEP.withYouAllYear == 0, 0,
       if(dependant.answer.supportedByYou and dependant.answer.citizenOrResident, 1, 0)))
     source: "2441 instructions, Qualifying Person(s), 3: a dependent, or one but for a gross income of $5,200 or more or a joint return"
   DEP.careDisabled:

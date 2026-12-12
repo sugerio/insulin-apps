@@ -1,4 +1,4 @@
-import { NO_INCOME_TAX_STATES, PROVINCE_NAMES, SUPPORTED_STATES, US_STATE_NAMES, filesJointly, formsToAdd, isAdult, printBlockers, returnsOf, type Province, type Slip, type TaxYear, type UsState } from "#shared";
+import { COUNTRY_ADJECTIVES, NO_INCOME_TAX_STATES, OUTSIDE_US, PROVINCE_NAMES, SUPPORTED_STATES, US_STATE_NAMES, filesJointly, formsToAdd, isAdult, printBlockers, returnsOf, type Province, type Slip, type TaxYear, type UsState } from "#shared";
 import { Dec } from "../../shared/engine/decimal.ts";
 import { decide } from "../../shared/engine/decide.ts";
 import type { Evaluation } from "../../shared/engine/evaluate.ts";
@@ -8,6 +8,7 @@ import { rulesFor } from "../../shared/rules/index.ts";
 import { buildReturnPdf, type Worksheet, type WorksheetRow } from "./forms-pdf.ts";
 import { hintsOf, stillApplied } from "./hints.ts";
 import { ApiError, conflict, logError, notFound } from "./http.ts";
+import type { YearRef } from "./people.ts";
 import { openYear } from "./returns.ts";
 import { engineInputOf, loadWorkspace, printYear, spouseResult } from "./workspace.ts";
 
@@ -98,7 +99,7 @@ export const craForms = officialForms();
 export async function printReturn(
   db: Db,
   owner: string,
-  year: number,
+  year: YearRef,
   personId: string,
   source: FormSource,
   now: number,
@@ -109,8 +110,8 @@ export async function printReturn(
   // A joint return is the person preparing's: the spouse has none of their own to print.
   const members = returnsOf(view).find((each) => each.personId === personId)?.members;
   if (!members) throw notFound("This person is on a joint return: print it from the return of the person preparing");
-  const rules = rulesFor(view.country, year);
-  if (!rules) throw notFound(`No tax rules for ${year}`);
+  const rules = rulesFor(view.country, year.year);
+  if (!rules) throw notFound(`No tax rules for ${year.year}`);
   if (rules.forms.size === 0) throw notFound("Printing this return on the official forms isn't available yet");
   const workspace = await loadWorkspace(db, owner, row.id);
   const evaluation = decide(rules, engineInputOf(view, workspace));
@@ -158,7 +159,7 @@ export async function printReturn(
     slipsLeft: filled.flatMap((each) => (each.slipsLeft.length > 0 ? [{ form: each.form, names: each.slipsLeft }] : [])),
     now,
   });
-  return { bytes: new Uint8Array(await buildReturnPdf(forms, worksheet)), name: `Taxi ${year} return - ${person.name}.pdf` };
+  return { bytes: new Uint8Array(await buildReturnPdf(forms, worksheet)), name: `Taxi ${year.year} ${COUNTRY_ADJECTIVES[view.country]} return - ${person.name}.pdf` };
 }
 
 /** Where the copies of the official forms are kept: not anyone's profile, as they are the same public forms for all. */
@@ -275,7 +276,7 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, view: TaxYear, inpu
     });
 
   return {
-    title: `${input.name}: ${view.year} return worksheet`,
+    title: `${input.name}: ${view.year} ${COUNTRY_ADJECTIVES[view.country]} return worksheet`,
     intro,
     sections: [
       { heading: "Result", rows: result },
@@ -403,6 +404,8 @@ function usWorksheet(
   const carLoan = line("S1A.30")?.gt(Dec.ZERO) ?? false;
   const business = line("S1.3")?.gt(Dec.ZERO) ?? false;
   const education = (line("F8863.7")?.gt(Dec.ZERO) ?? false) || (line("F8863.18")?.gt(Dec.ZERO) ?? false);
+  const foreignCredit = line("US.form1116")?.eq(Dec.ONE) ?? false;
+  const exclusion = line("US.feie")?.eq(Dec.ONE) ?? false;
   const owing = line("F1040.37");
   const result: WorksheetRow[] = [
     owing && !owing.isZero() ? { text: named("F1040.37"), amount: money(owing) } : { text: named("F1040.34"), amount: money(line("F1040.34") ?? Dec.ZERO) },
@@ -419,8 +422,12 @@ function usWorksheet(
       ...each.lines.map((id) => ({ text: stateNamed(id), amount: money(line(id) ?? Dec.ZERO) })),
     );
   }
-  const otherState =
-    state === null || states.length > 0 || !(state in US_STATE_NAMES) || SUPPORTED_STATES.includes(state as UsState)
+  const abroad = state === OUTSIDE_US;
+  const otherState = abroad
+    ? [
+        "You lived outside the United States on December 31: there is no state return. Living outside the United States on April 15, 2026, and your main place of work is outside the United States too, you have until June 15, 2026 to file and pay (attach a statement saying so); interest on tax owed still runs from April 15. Working in the United States, the return is due April 15.",
+      ]
+    : state === null || states.length > 0 || !(state in US_STATE_NAMES) || SUPPORTED_STATES.includes(state as UsState)
       ? []
       : [
           NO_INCOME_TAX_STATES.includes(state as UsState)
@@ -431,8 +438,10 @@ function usWorksheet(
     intro: [
       `Prepared with Taxi on ${prepared}. Taxi doesn't file returns. Before this worksheet are the IRS's own forms, filled in with what Taxi knows: ${formNames}.`,
       `Filled in for you: on Form 1040, ${joint ? "your names" : "your name"}, your filing status, each dependent's name and relationship with the boxes that apply, and every line Taxi works out; on each schedule and form above, the names on the return and every row Taxi works out. A row left blank is one Taxi doesn't know or that doesn't apply to you.`,
-      `Still to do by hand before you file on paper: the social security numbers (${joint ? "yours, your spouse's" : "yours"} and each dependent's or child's) on Form 1040 and at the top of each schedule and form; your address; the questions Taxi doesn't ask (the presidential election campaign fund, digital assets, whether your main home was in the U.S., and "And in the U.S." for each dependent); your bank details if you want the refund deposited; on Form 2441, each care provider's name, address and identifying number (Part I);${carLoan ? " on Schedule 1-A, line 22, the vehicle identification number (VIN) of each car whose loan interest you deduct;" : ""}${business ? " on Schedule C, the business's description, code, name, address and accounting method, the questions at the top, Part IV about your vehicle if you deduct car expenses, and what your other expenses are in Part V; on Form 8995, each business's name;" : ""}${education ? " on page 2 of Form 8863, the student's social security number, each school's name, address and EIN with the Form 1098-T questions (line 22), and lines 23 to 26 for a student with the lifetime learning credit;" : ""} and ${otherForms}. Then sign and date Form 1040${joint ? " (both of you)" : ""}, and attach Copy B of each Form W-2. Keep your forms and records; the IRS may ask for them.`,
-      "Mail the return to the IRS address for your state on irs.gov/WhereToFile: it is different when you send a payment with it.",
+      `Still to do by hand before you file on paper: the social security numbers (${joint ? "yours, your spouse's" : "yours"} and each dependent's or child's) on Form 1040 and at the top of each schedule and form; your address; the questions Taxi doesn't ask (the presidential election campaign fund, digital assets, whether your main home was in the U.S., and "And in the U.S." for each dependent); your bank details if you want the refund deposited; on Form 2441, each care provider's name, address and identifying number (Part I);${carLoan ? " on Schedule 1-A, line 22, the vehicle identification number (VIN) of each car whose loan interest you deduct;" : ""}${business ? " on Schedule C, the business's description, code, name, address and accounting method, the questions at the top, Part IV about your vehicle if you deduct car expenses, and what your other expenses are in Part V; on Form 8995, each business's name;" : ""}${education ? " on page 2 of Form 8863, the student's social security number, each school's name, address and EIN with the Form 1098-T questions (line 22), and lines 23 to 26 for a student with the lifetime learning credit;" : ""}${foreignCredit ? " on each Form 1116, the Canadian tax in Canadian dollars (Part II, column p);" : ""}${exclusion ? " on Form 2555, Parts I to III: your foreign address and occupation, your employer, your tax home, and the dates of your bona fide residence in Canada (or of your days abroad);" : ""} and ${otherForms}. Then sign and date Form 1040${joint ? " (both of you)" : ""}, and attach Copy B of each Form W-2. Keep your forms and records; the IRS may ask for them.`,
+      abroad
+        ? "Mail the return to the IRS address for someone living in a foreign country on irs.gov/WhereToFile: it is different when you send a payment with it."
+        : "Mail the return to the IRS address for your state on irs.gov/WhereToFile: it is different when you send a payment with it.",
       "To file online: copy the amounts into IRS e-file software (irs.gov/efile) and file there.",
       ...states.flatMap((each) => [each.todo(joint), each.mail]),
       ...otherState,

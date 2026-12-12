@@ -27,18 +27,22 @@ const addPerson = (name: string, relationship: string, birthDate = "1990-03-03")
   json<Person>(server.call("POST", "/api/people", { body: { name, relationship, birthDate } }), 201);
 
 describe("a United States year", () => {
-  it("starts for the United States and stays one country", async () => {
+  it("starts for the United States, and for Canada as a year of its own", async () => {
     const alex = await addPerson("Alex Rivera", "self");
     const year = await json<TaxYear>(server.call("POST", "/api/years", { body: { year: 2025, country: "us", people: [alex.id] } }), 201);
     expect(year.country).toBe("us");
     expect(year.issues.map((issue) => issue.code).sort()).toEqual(["no_marital_status", "no_province", "no_residency"]);
     expect(year.issues.find((issue) => issue.code === "no_residency")?.message).toBe("Say whether Alex Rivera was a U.S. citizen or resident alien all year.");
-    // Starting it again for the US gives the same year; for Canada, it is refused.
-    expect((await json<TaxYear>(server.call("POST", "/api/years", { body: { year: 2025, country: "us", people: [alex.id] } }))).country).toBe("us");
-    const refused = await json<{ error: { message: string } }>(server.call("POST", "/api/years", { body: { year: 2025, country: "ca", people: [alex.id] } }), 409);
-    expect(refused.error.message).toBe("The 2025 tax year was started for United States.");
+    expect(year.key).toBe("2025-us");
+    // Starting it again for the US gives the same year; for Canada, a year of its own.
+    expect((await json<TaxYear>(server.call("POST", "/api/years", { body: { year: 2025, country: "us", people: [alex.id] } }))).key).toBe("2025-us");
+    const canadian = await json<TaxYear>(server.call("POST", "/api/years", { body: { year: 2025, country: "ca", people: [alex.id] } }), 201);
+    expect(canadian.key).toBe("2025-ca");
     const list = await json<YearList>(server.call("GET", "/api/years"));
-    expect(list.years.map((each) => [each.year, each.country])).toEqual([[2025, "us"]]);
+    expect(list.years.map((each) => [each.key, each.year, each.country])).toEqual([
+      ["2025-ca", 2025, "ca"],
+      ["2025-us", 2025, "us"],
+    ]);
   });
 
   it("is Canada's when no country is given", async () => {
@@ -215,10 +219,68 @@ describe("printing a US return", () => {
     // $40,000 less $15,750: the refund is line 34, and all of it is refunded (35a).
     expect(near("35a")).toContain("825.00");
     const worksheet = pages.slice(f1040.pages).flat().map((item) => item.text).join(" ");
-    expect(worksheet).toContain("Alex Rivera: 2025 return worksheet");
+    expect(worksheet).toContain("Alex Rivera: 2025 US return worksheet");
     expect(worksheet).toContain("Refund (line 34)");
     expect(worksheet).toContain("irs.gov/WhereToFile");
     expect(worksheet).toContain("W-2 from Acme Tools");
+  });
+
+  it("prints a U.S. citizen living in Canada's return with Form 1116 for each category, and no state return", async () => {
+    server.close();
+    const source = standIn();
+    server = await startServer({ now: () => 1_767_225_600_000, forms: source });
+    const jordan = await addPerson("Jordan Lee", "self", "1988-02-02");
+    let year = await json<TaxYear>(server.call("POST", "/api/years", { body: { year: 2025, country: "us", people: [jordan.id] } }), 201);
+    year = await json<TaxYear>(
+      server.call("PUT", "/api/years/2025/personal-info", { body: { revision: year.revision, maritalStatus: "single", adults: [{ personId: jordan.id, province: "ABROAD", residentAllYear: true }] } }),
+    );
+    year = await json<TaxYear>(
+      server.call("PUT", "/api/years/2025/answers", {
+        body: {
+          revision: year.revision,
+          personId: jordan.id,
+          answers: {
+            ...ANSWERS,
+            hasWages: false,
+            hasCanadianIncome: true,
+            canadianWages: "60000",
+            canadianWagesTax: "9000",
+            canadianInterest: "2000",
+            canadianDividends: "0",
+            canadianQualifiedDividends: "0",
+            canadianInvestmentTax: "300",
+            usHomeHalfYear: false,
+            hasOtherForeignIncome: false,
+            hasCanadianFunds: false,
+            hasCanadianPension: false,
+            hasForeignAccounts: true,
+            hasForeignAssets8938: false,
+            claimForeignExclusion: false,
+          },
+        },
+      }),
+    );
+    expect(year.returns[0]!.steps.finish).toBe("done");
+    const response = await server.call("GET", `/api/years/2025-us/returns/${jordan.id}/forms`);
+    expect(response.status, await response.clone().text()).toBe(200);
+    expect(response.headers.get("Content-Disposition")).toBe(`inline; filename*=UTF-8''${encodeURIComponent("Taxi 2025 US return - Jordan Lee.pdf")}`);
+    expect(source.fetched).toEqual([
+      "https://www.irs.gov/pub/irs-prior/f1040--2025.pdf",
+      "https://www.irs.gov/pub/irs-prior/f1040s3--2025.pdf",
+      "https://www.irs.gov/pub/irs-prior/f1116--2025.pdf",
+    ]);
+    const pages = await pagesOf(await response.arrayBuffer());
+    const before = rules.forms.get("F1040")!.pages + rules.forms.get("S3")!.pages;
+    const passive = pages.slice(before, before + 2).flat().map((item) => item.text);
+    const general = pages.slice(before + 2, before + 4).flat().map((item) => item.text);
+    expect(passive).toEqual(expect.arrayContaining(["Canada", "Interest and dividends", "2,000.00", "0.0323", "300.00", "171.14"]));
+    expect(general).toEqual(expect.arrayContaining(["Canada", "Wages", "60,000.00", "0.9678", "9,000.00", "5,143.86", "5,315.00"]));
+    const worksheet = pages.slice(before + 4).flat().map((item) => item.text).join(" ");
+    expect(worksheet).toContain("there is no state return");
+    expect(worksheet).toContain("and your main place of work is outside the United States too, you have until June 15, 2026");
+    expect(worksheet).toContain("someone living in a foreign country");
+    expect(worksheet).toContain("FinCEN Form 114");
+    expect(worksheet).toContain("on each Form 1116, the Canadian tax in Canadian dollars (Part II, column p)");
   });
 
   it("prints a California resident's Form 540 after Form 1040, from ftb.ca.gov, in whole dollars, with where to mail it", async () => {
@@ -401,18 +463,12 @@ describe("a joint return", () => {
       ["no_filing_status", "Sam Rivera isn't in this year: add them to file jointly, or file separately."],
     ]);
     expect(changed.returns.map((each) => each.members)).toEqual([[alex.id]]);
-    // A Canadian year has no filing status.
-    const other = await startServer({ now: () => 1_767_225_600_000 });
-    try {
-      const pat = (await (await other.call("POST", "/api/people", { body: { name: "Pat Lee", relationship: "self", birthDate: "1980-01-01" } })).json()) as Person;
-      const ca = (await (await other.call("POST", "/api/years", { body: { year: 2025, people: [pat.id] } })).json()) as TaxYear;
-      const refused = await other.call("PUT", "/api/years/2025/personal-info", {
-        body: { revision: ca.revision, maritalStatus: "single", filingStatus: "joint", adults: [{ personId: pat.id, province: "ON", residentAllYear: true }] },
-      });
-      expect(refused.status).toBe(400);
-    } finally {
-      other.close();
-    }
+    // A Canadian year has no filing status, even in a profile that also has the US year.
+    const ca = await json<TaxYear>(server.call("POST", "/api/years", { body: { year: 2025, country: "ca", people: [alex.id] } }), 201);
+    const refused = await server.call("PUT", "/api/years/2025-ca/personal-info", {
+      body: { revision: ca.revision, maritalStatus: "single", filingStatus: "joint", adults: [{ personId: alex.id, province: "ON", residentAllYear: true }] },
+    });
+    expect(refused.status).toBe(400);
   });
 
   it("files separately with both itemizing or neither, whichever costs the couple less, and doesn't take an answer to that choice", async () => {
@@ -600,7 +656,7 @@ describe("the US contract in GET /api/catalog", () => {
   it("describes each route as it serves a US year", async () => {
     const { endpoints } = await json<ApiCatalog>(server.call("GET", "/api/catalog"));
     const summary = (method: string, path: string) => endpoints.find((each) => each.method === method && each.path === path)?.summary ?? "";
-    expect(summary("POST", "/api/years")).toMatch(/country.*409/s);
+    expect(summary("POST", "/api/years")).toMatch(/each country.*2025-ca and 2025-us/s);
     expect(summary("GET", "/api/years/{year}")).toMatch(/filingStatus/);
     expect(summary("PUT", "/api/years/{year}/personal-info")).toMatch(/filingStatus.*state/s);
     expect(summary("PUT", "/api/years/{year}/answers")).toMatch(/dependant/);

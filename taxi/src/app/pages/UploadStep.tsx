@@ -41,7 +41,7 @@ function noteOf(result: ReadResult): { badge: string; message: string } | null {
 
 export function UploadStep() {
   const { year } = useYear();
-  const documents = useResource(`documents-${year.year}-${year.revision}`, (signal) => apiRequest(routes.listDocuments, { params: { year: year.year }, signal }));
+  const documents = useResource(`documents-${year.key}-${year.revision}`, (signal) => apiRequest(routes.listDocuments, { params: { year: year.key }, signal }));
   // Uploads bump the year's revision, so the files list waits for them before deleting or reading again.
   const [uploading, setUploading] = useState(false);
   // Kept here: the files list reloads (and remounts) whenever the year changes.
@@ -92,7 +92,7 @@ function Uploader({ onUploading }: { onUploading: (uploading: boolean) => void }
       if (!item) return;
       update(item.key, { key: item.key, name: item.file.name, state: "reading" });
       try {
-        const result: ReadResult = await uploadFile(year.year, person.id, item.file, item.type);
+        const result: ReadResult = await uploadFile(year.key, person.id, item.file, item.type);
         // A saved file is listed under "Uploaded files"; one that wasn't, or that replaced another, stays here with why.
         const note = noteOf(result);
         update(item.key, note ? { key: item.key, name: item.file.name, state: "note", ...note } : null);
@@ -186,7 +186,7 @@ function Uploader({ onUploading }: { onUploading: (uploading: boolean) => void }
         ) : null}
         <div className="flex justify-end">
           <Button asChild variant={rows.length > 0 && !reading ? "default" : "outline"}>
-            <Link to={stepPath(year.year, person.id, "income")}>Next: income</Link>
+            <Link to={stepPath(year.key, person.id, "income")}>Next: income</Link>
           </Button>
         </div>
       </CardContent>
@@ -272,7 +272,7 @@ function UploadedFile({ document, uploading, onNotice }: { document: DocumentRec
   async function remove() {
     setState({ status: "working", action: "delete" });
     try {
-      const updated = await apiRequest(routes.deleteDocument, { params: { year: year.year, id: document.id }, body: { revision: year.revision } });
+      const updated = await apiRequest(routes.deleteDocument, { params: { year: year.key, id: document.id }, body: { revision: year.revision } });
       onNotice(null);
       replace(updated);
     } catch (error) {
@@ -283,7 +283,7 @@ function UploadedFile({ document, uploading, onNotice }: { document: DocumentRec
   async function download() {
     setState({ status: "working", action: "download" });
     try {
-      await saveFile(`/api/years/${year.year}/documents/${document.id}/file`, document.name);
+      await saveFile(`/api/years/${year.key}/documents/${document.id}/file`, document.name);
       setState({ status: "idle" });
     } catch (error) {
       setState({ status: "error", error });
@@ -293,7 +293,7 @@ function UploadedFile({ document, uploading, onNotice }: { document: DocumentRec
   async function readAgain() {
     setState({ status: "working", action: "read" });
     try {
-      const result = await apiRequest(routes.readDocumentAgain, { params: { year: year.year, id: document.id } });
+      const result = await apiRequest(routes.readDocumentAgain, { params: { year: year.key, id: document.id } });
       onNotice(result.document ? null : `${document.name}: ${result.message} The file was removed.`);
       replace(result.year);
     } catch (error) {

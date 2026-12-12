@@ -205,7 +205,7 @@ export type PersonalFact = (typeof PERSONAL_FACTS)[number];
  */
 export const DEPENDANT_FACTS = ["firstName", "lastName", "name", "birthYear"] as const;
 export type DependantFact = (typeof DEPENDANT_FACTS)[number];
-export const FIELD_KINDS = ["amount", "count", "tick", "text"] as const;
+export const FIELD_KINDS = ["amount", "count", "tick", "text", "write"] as const;
 
 /** Where a form's field is (form-layout.yaml): the page, and x and y in PDF points from the bottom left. */
 interface FieldPlace {
@@ -224,10 +224,11 @@ interface FieldPlace {
  * and y are the box's centre) and a personal fact as text (x is where it starts; a date's boxes have a cell width).
  */
 export type FormField =
-  | (FieldPlace & { kind: "amount"; formula: Formula; text: string; zero: boolean; plain: boolean })
+  | (FieldPlace & { kind: "amount"; formula: Formula; text: string; zero: boolean; plain: boolean; decimals?: number })
   | (FieldPlace & { kind: "count"; formula: Formula; text: string; digits?: number })
   | (FieldPlace & { kind: "tick"; formula: Formula; text: string })
-  | (FieldPlace & { kind: "text"; fact: PersonalFact; width?: number; cell?: number });
+  | (FieldPlace & { kind: "text"; fact: PersonalFact; width?: number; cell?: number })
+  | (FieldPlace & { kind: "write"; text: string; width?: number });
 
 /**
  * A field of a form's table of dependants, in the column (or row) of the table it is in: worked out for the dependant
@@ -430,6 +431,8 @@ const compiledFieldSchema = z.strictObject({
   cell: z.number().optional(),
   /** A count written with this many digits, zeros included. */
   digits: z.number().int().min(1).optional(),
+  /** An amount that is a ratio, written with this many decimals. */
+  decimals: z.number().int().min(1).optional(),
   /** In a table of dependants: the column. */
   column: z.number().int().min(1).optional(),
   /** A choice's answers in the form's words. */
@@ -718,8 +721,11 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
               const fact = PERSONAL_FACTS.find((each) => each === field.value) ?? fail(where, `No personal fact ${field.value}`);
               return { ...place, kind: "text", fact, ...sizeOf(field) };
             }
+            if (field.kind === "write") return { ...place, kind: "write", text: field.value, ...(field.width === undefined ? {} : { width: field.width }) };
             const formula = { formula: parse(where, field.value), text: field.value };
-            if (field.kind === "amount") return { ...place, kind: "amount", ...formula, zero: field.zero ?? false, plain: field.plain ?? false };
+            if (field.kind === "amount") {
+              return { ...place, kind: "amount", ...formula, zero: field.zero ?? false, plain: field.plain ?? false, ...(field.decimals === undefined ? {} : { decimals: field.decimals }) };
+            }
             if (field.kind === "count") return { ...place, kind: "count", ...formula, ...(field.digits === undefined ? {} : { digits: field.digits }) };
             return { ...place, kind: field.kind, ...formula };
           }),
@@ -743,6 +749,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
                     if (field.kind === "choice") {
                       return { ...place, kind: "choice", question: field.value, labels: field.labels ?? {}, ...(field.width === undefined ? {} : { width: field.width }) };
                     }
+                    if (field.kind === "write") return fail(where, "A table of dependants writes their facts, not the form's words");
                     const formula = { formula: parse(where, field.value), text: field.value };
                     return field.kind === "amount" ? { ...place, kind: "amount", ...formula, plain: field.plain ?? false } : { ...place, kind: field.kind, ...formula };
                   }),
@@ -1193,14 +1200,14 @@ function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => ne
   switch (head) {
     case "dependant": {
       if (scope !== "dependant") return fail(`${name}: only a line with each: dependant reads dependant.<…>; a return reads dependants.<line>`);
-      if (rest.length === 1 && rest[0] === "age") return "number";
+      if (rest.length === 1 && (rest[0] === "age" || rest[0] === "birthMonth")) return "number";
       if (rest.length === 2 && rest[0] === "answer") {
         const question = ruleSet.questions.get(rest[1]!);
         if (!question) return fail(`No question ${rest[1]}`);
         if (!question.dependant) return fail(`${name}: ${question.id} is asked about an adult (add dependant: true to ask it about each dependant)`);
         return isNumberQuestion(question.type) ? "number" : question.type === "boolean" ? "boolean" : "string";
       }
-      return fail(`${name}: a dependant has age and answer.<question>`);
+      return fail(`${name}: a dependant has age, birthMonth and answer.<question>`);
     }
     case "dependants": {
       // One value per dependant claimed on this return: a list, like a slip box.

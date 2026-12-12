@@ -113,6 +113,10 @@ describe("2025 US forms", () => {
     ["ca-retirees-joint", "F1040,S1A,F540,SCA540"],
     ["ca-self-employed-parent", "F1040,S1,S2,SC,SE,SEIC,S8812,F540,F3514"],
     ["ca-single-renter", "F1040,F540,SCA540"],
+    ["abroad-canada-hoh-nra-spouse", "F1040,S3,F1116P,F1116G,S8812"],
+    ["abroad-ftc-wages-interest-single", "F1040,S1,S3,F1116P,F1116G"],
+    ["abroad-commuter-new-york-w2", "F1040"],
+    ["abroad-feie-hoh", "F1040,S1,S3,F1116P,F1116G,F2555,S8812"],
   ] as const) {
     it(`${name}: its forms hold the case's expected lines`, () => {
       const example = golden(name);
@@ -132,7 +136,7 @@ describe("2025 US forms", () => {
           const line = /^line\.([A-Z0-9]+\.[A-Za-z0-9_]+)$/.exec(field.text)?.[1];
           if (!line || !(line in expected)) continue;
           const shown = !field.when || evaluation.evaluate(self, field.when.formula).value === true;
-          const value = Dec.from(expected[line]!).roundTo(2, "HALF_UP");
+          const value = Dec.from(expected[line]!).roundTo(field.decimals ?? 2, "HALF_UP");
           const written = amounts.find((amount) => amount.key === field.key)?.value.toString();
           expect(written ?? "0", `${form.id} row ${field.key} (${line})`).toBe(shown && (!value.isZero() || field.zero) ? value.toString() : "0");
           if (!shown || (value.isZero() && !field.zero)) expect(written, `${form.id} row ${field.key} is blank`).toBeUndefined();
@@ -142,6 +146,64 @@ describe("2025 US forms", () => {
       expect(checked).toBeGreaterThan(15);
     });
   }
+
+  it("fills Form 1116 for each category: the box, Canada, Part I's columns, the ratios to four places and Part IV on the general form", () => {
+    const filled = print(golden("abroad-ftc-wages-interest-single").input);
+    const passive = formOf(filled, "F1116P");
+    const general = formOf(filled, "F1116G");
+    expect(["passive", "general", "residentOf", "countryA", "countryB", "incomeKind", "accrued", "dateA"].map((key) => at(passive, key))).toEqual([
+      "X", undefined, "Canada", "Canada", undefined, "Interest and dividends", "X", "12/31/2025",
+    ]);
+    expect(["1aA", "3aA", "3bA", "3cA", "3dA", "3eA", "3fA", "3gA", "6A", "6", "7", "otherTaxA", "8", "9", "14", "18", "19", "20", "21", "24"].map((key) => at(passive, key))).toEqual([
+      "2000", "15750", "2000", "17750", "2000", "62000", "0.0323", "573.33", "573.33", "573.33", "1426.67", "300", "300", "300", "300", "44250", "0.0322", "5075", "163.42", "163.42",
+    ]);
+    // Part IV is on the general category's form.
+    expect(["27", "32", "35"].map((key) => at(passive, key))).toEqual([undefined, undefined, undefined]);
+    expect(["general", "countryA", "incomeKind", "1aA", "3fA", "7", "19", "21", "24", "27", "28", "32", "33", "35"].map((key) => at(general, key))).toEqual([
+      "X", "Canada", "Wages", "60000", "0.9677", "42823.32", "0.9678", "4911.59", "4911.59", "163.42", "4911.59", "5075.01", "5075", "5075",
+    ]);
+  });
+
+  it("fills Form 2555's exclusion for all of 2025, Schedule 1's line 8d in its brackets, and Form 1116's line 12", () => {
+    const filled = print(golden("abroad-feie-hoh").input);
+    const f2555 = formOf(filled, "F2555");
+    expect(["names", "19", "24", "27", "housingNo", "37", "38", "39", "39d", "40", "42", "43", "45"].map((key) => at(f2555, key))).toEqual([
+      "Morgan Hale", "150000", "150000", "150000", "X", "130000", "365", "1", "000", "130000", "130000", "130000", "130000",
+    ]);
+    expect(["8d", "9", "10"].map((key) => at(formOf(filled, "S1"), key))).toEqual(["130000", "-130000", "-130000"]);
+    expect(["1aA", "12", "14", "7", "17"].map((key) => at(formOf(filled, "F1116G"), key))).toEqual(["20000", "34666.67", "5333.33", "-846.7", "-846.7"]);
+    expect(["16", "17", "19"].map((key) => at(formOf(filled, "F1116P"), key))).toEqual(["-846.7", "16375", "1"]);
+  });
+
+  it("prints the spouse's own Form 2555 on a joint return, with their name", () => {
+    const input = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2025/abroad-feie-hoh.json"), "utf8")).input as EngineInput;
+    input.people = [
+      { ...input.people[0]!, id: "p1", name: "Jordan Lee" },
+      { id: "p2", name: "Sam Lee", role: "spouse", birthDate: "1987-07-07", province: "ABROAD", residentAllYear: true },
+    ];
+    input.family = { maritalStatus: "married", filingStatus: "joint", dependants: [] };
+    input.answers = {
+      p1: { ...input.answers.p1, claimForeignExclusion: false, canadianWages: "50000", canadianWagesTax: "10000", canadianInterest: "0", canadianInvestmentTax: "0" },
+      p2: { ...input.answers.p1, paidHalfOfHome: false },
+    };
+    const filled = print(input);
+    expect(filled.map((each) => each.form.id)).toContain("F2555S");
+    expect(filled.map((each) => each.form.id)).not.toContain("F2555");
+    const spouse = formOf(filled, "F2555S");
+    expect(["names", "19", "42", "45"].map((key) => at(spouse, key))).toEqual(["Sam Lee", "150000", "130000", "130000"]);
+  });
+
+  it("puts high-taxed passive income in column B (HTKO) of both forms, and its tax on line 13", () => {
+    const filled = print(golden("abroad-canada-hoh-nra-spouse").input);
+    const passive = formOf(filled, "F1116P");
+    const general = formOf(filled, "F1116G");
+    expect(["countryB", "1aA", "1aB", "1a", "6A", "6B", "6", "7", "9", "13", "14"].map((key) => at(passive, key))).toEqual([
+      "HTKO", "700", "-700", "0", "538.65", "-538.65", "0", "0", "100", "-100", "0",
+    ]);
+    expect(["countryB", "1aA", "1aB", "1a", "6", "7", "9", "13", "14", "24", "35"].map((key) => at(general, key))).toEqual([
+      "HTKO", "30000", "700", "30700", "23625", "7075", "3500", "100", "3600", "668", "668",
+    ]);
+  });
 
   it("fills Form 540's names, filing status, exemption boxes, dependents and ticks, in whole dollars", () => {
     const f540 = formOf(print(golden("ca-joint-young-children").input), "F540");

@@ -1,0 +1,99 @@
+{
+  "about": "A U.S. citizen living in Canada who works in New York: a W-2 with New York tax withheld, single, the federal return only (New York's nonresident return is a form to add), and foreign assets over Form 8938's threshold",
+  "input": {
+    "country": "us",
+    "year": 2025,
+    "people": [
+      {
+        "id": "p1",
+        "name": "Sam Ortiz",
+        "role": "self",
+        "birthDate": "1985-08-08",
+        "province": "ABROAD",
+        "residentAllYear": true
+      }
+    ],
+    "family": {
+      "maritalStatus": "single",
+      "dependants": []
+    },
+    "answers": {
+      "p1": {
+        "hasWages": true,
+        "hasInterest": false,
+        "hasTipsOrOvertime": false,
+        "canBeClaimed": false,
+        "isBlind": false,
+        "estimatedPayments": "0",
+        "hasCarLoan": false,
+        "hasSelfEmployment": false,
+        "hasStudentLoan": false,
+        "paidForEducation": false,
+        "hasDividends": false,
+        "hasBrokerSales": false,
+        "hasIraDistribution": false,
+        "hasPension": false,
+        "hasSocialSecurity": false,
+        "hasLossCarryover": false,
+        "hasHsa": false,
+        "hasIraContribution": false,
+        "hasItemized": false,
+        "hasOtherIncome": false,
+        "paidForCare": false,
+        "hasValidSSN": true,
+        "hasOtherForeignIncome": false,
+        "hasCanadianFunds": false,
+        "hasCanadianPension": false,
+        "paidHalfOfHome": false,
+        "hasCanadianIncome": false,
+        "hasForeignAccounts": true,
+        "hasForeignAssets8938": true
+      }
+    },
+    "slips": [
+      {
+        "id": "w",
+        "person": "p1",
+        "type": "W2",
+        "issuer": "Example Tools Inc.",
+        "boxes": {
+          "1": "50000",
+          "2": "5000",
+          "4": "3100",
+          "5": "50000",
+          "6": "725",
+          "15": "NY",
+          "16": "50000",
+          "17": "2000"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "p1": {
+      "US.abroad": "1",
+      "US.ownStateWithheldAbroad": "2000",
+      "US.stateWithheldAbroad": "2000",
+      "US.foreignAccounts": "1",
+      "US.foreignAssets8938": "1",
+      "F1040.1a": "50000",
+      "F1040.9": "50000",
+      "F1040.12e": "15750",
+      "F1040.15": "34250",
+      "F1040.16": "3875",
+      "F1040.24": "3875",
+      "F1040.25a": "5000",
+      "F1040.33": "5000",
+      "F1040.34": "1125",
+      "F1040.37": "0",
+      "F1040.1z": "50000",
+      "F1040.11a": "50000",
+      "F1040.14": "15750",
+      "F1040.18": "3875",
+      "F1040.22": "3875",
+      "F1040.25d": "5000",
+      "F1040.2b": "0",
+      "F1040.3b": "0"
+    }
+  }
+}

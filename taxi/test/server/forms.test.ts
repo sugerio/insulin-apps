@@ -178,7 +178,7 @@ describe("printing a return", () => {
     const response = await download(alex.id);
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe("application/pdf");
-    expect(response.headers.get("Content-Disposition")).toBe(`inline; filename*=UTF-8''${encodeURIComponent("Taxi 2025 return - Alex Martin.pdf")}`);
+    expect(response.headers.get("Content-Disposition")).toBe(`inline; filename*=UTF-8''${encodeURIComponent("Taxi 2025 Canadian return - Alex Martin.pdf")}`);
     const saved = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms?download=1`);
     expect(saved.headers.get("Content-Disposition")).toMatch(/^attachment; /);
     const pages = await pagesOf(await response.arrayBuffer());
@@ -210,7 +210,7 @@ describe("printing a return", () => {
     expect(pages[0]!.map((item) => item.text)).toEqual(expect.arrayContaining(["Alex", "Martin", "Ontario"]));
 
     const worksheet = pages.slice(t1.pages + 4).flat().map((item) => item.text);
-    expect(worksheet).toContain("Alex Martin: 2025 return worksheet");
+    expect(worksheet).toContain("Alex Martin: 2025 Canadian return worksheet");
     expect(worksheet).toContain("How each line is worked out");
     expect(worksheet).toContain("T4 from Maple Corp");
     // Only the lines this return reads: Ontario's, not another province's.
@@ -272,7 +272,7 @@ describe("printing a return", () => {
     expect(at("spouseNo")).toEqual(["X"]);
 
     const worksheet = pages.slice(printed.reduce((sum, form) => sum + form.pages, 0)).flat().map((item) => item.text);
-    expect(worksheet).toContain("Camille Roy: 2025 return worksheet");
+    expect(worksheet).toContain("Camille Roy: 2025 Canadian return worksheet");
     expect(worksheet.some((text) => text.startsWith("Quebec refund (TP-1 line 478)") || text.startsWith("Quebec balance due (TP-1 line 479)"))).toBe(true);
     expect(worksheet.join(" ")).toMatch(/Mail the two returns in two parts, each signed/);
   });

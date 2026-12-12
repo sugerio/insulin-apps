@@ -289,6 +289,23 @@ describe("the 2025 California return", () => {
     expect(status(californian({ wages: "60000", answers: { caFullYearCoverage: false } }))[2]).toContain("FTB 3853");
   });
 
+  it("points a young child's credit at the W-2's state boxes when wages have no California wages, and not otherwise", () => {
+    const young = (boxes: Record<string, string> | null) => {
+      const input = californian({ wages: "40000", children: 1, hoh: true, childBirthDate: "2025-11-01" });
+      input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, monthsWithYou: "2" };
+      if (boxes) input.slips[0]!.boxes = boxes;
+      return new Evaluation(rules, input).result().people[0]!.unhandled.join(" ");
+    };
+    // A W-2 entered without its state boxes (15, 16 and 17).
+    const withoutState = young({ 1: "40000", 2: "3500", 5: "40000", 6: "580" });
+    expect(withoutState).toContain("no California wages (box 15 CA and box 16)");
+    expect(withoutState).not.toContain("no earned income");
+    // No wages at all: the credit with no earned income isn't worked out.
+    expect(young({ 1: "0", 2: "0", 15: "CA", 16: "0" })).toContain("With a child under 6 and no earned income");
+    // California wages: the credit is worked out.
+    expect(young(null)).not.toContain("Young Child Tax Credit");
+  });
+
   it("says a separate return in a community property state isn't handled, on the federal return too", () => {
     const separate = new Evaluation(rules, californian({ wages: "60000", married: true, answers: { livedApartLastSixMonths: false } }));
     expect(separate.line("p1", "F1040.24").status).toBe("missing");

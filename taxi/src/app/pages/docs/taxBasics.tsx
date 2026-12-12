@@ -99,5 +99,27 @@ export const taxBasics: DocTopic = {
         </p>
       ),
     },
+    {
+      id: "us-income",
+      title: "Income from the United States",
+      body: (
+        <>
+          <p>
+            Canada taxes its residents on their worldwide income: US wages, interest and dividends go on the T1, in Canadian dollars (the Bank of
+            Canada's average for 2025 is 1.3978 to the US dollar), and the US tax on them gives a foreign tax credit (Form T2209, and Form T2036 for
+            the provincial credit). US social security and Medicare tax on US wages counts too. For a U.S. citizen, US tax counts only up to
+            what the United States would tax someone who isn't a citizen: on US wages, the tax on those wages alone, and on US interest and
+            dividends the treaty's rates, none on interest and 15% of dividends. Wages from a US employer for work done in Canada are Canadian
+            employment income, not foreign income.
+          </p>
+          <InApp>
+            Income asks about income from outside Canada. With your 2025 US return in the profile too, Income offers its amounts, converted, to use:
+            the W-2 wages for work in the United States, with the US tax on them up to a non-citizen's and the social security and Medicare tax
+            on them, and the US interest and dividends. W-2 wages for work done in Canada aren't brought over, and this return has no place yet
+            for wages without a T4: the panel says so. Quebec's return doesn't take foreign income yet: it says so.
+          </InApp>
+        </>
+      ),
+    },
   ],
 };

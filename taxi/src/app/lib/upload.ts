@@ -9,7 +9,7 @@ export function uploadType(file: File): string | null {
 }
 
 /** Uploads one file into an adult's return for AI to read into slips (step 2, or a missing slip in step 3). */
-export function uploadFile(year: number, personId: string, file: File, type: string): Promise<ReadResult> {
+export function uploadFile(year: string, personId: string, file: File, type: string): Promise<ReadResult> {
   return apiRequest(routes.uploadDocument, {
     params: { year },
     raw: { body: file, contentType: type, headers: { "X-File-Name": encodeURIComponent(file.name), "X-Person-Id": personId } },

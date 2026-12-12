@@ -1,0 +1,171 @@
+# A U.S. citizen or resident alien living outside the United States, in Canada: the federal return taxes their
+# worldwide income, so a Canadian employer's wages, and interest and dividends paid in Canada, are on it, in US dollars
+# (Pub. 54, Tax Guide for U.S. Citizens and Resident Aliens Abroad, 2025). Living outside the United States on
+# December 31 is the state "ABROAD" (person.province): no state return. A spouse who was neither a U.S. citizen nor a
+# resident alien makes the person preparing "considered unmarried" for head of household. What this app doesn't work
+# out for someone living abroad is said on the return (SCOPE.foreign).
+
+params:
+  irsCadPerUsd:
+    label: Canadian dollars to one US dollar, the IRS's 2025 yearly average
+    source: "IRS, Yearly Average Currency Exchange Rates, Canada, 2025: 1.398 (divide the Canadian dollar amount by it)"
+    value: 1.398
+
+questions:
+  usHomeHalfYear:
+    type: boolean
+    module: about
+    ask: Your main home was in the United States for more than half of 2025
+    help: >-
+      You lived outside the United States on December 31. The earned income credit needs a main home in the United
+      States for more than half of the year (a member of the U.S. military stationed abroad counts as living in the
+      United States).
+  spouseNonresidentAlien:
+    type: boolean
+    module: about
+    ask: Your spouse was neither a U.S. citizen nor a resident alien at any time in 2025
+    help: >-
+      Such as a Canadian spouse who doesn't live in the United States. You file separately, and your spouse files no US
+      return: write "NRA" where Form 1040 asks for their social security number. With a qualifying person, you can file
+      as head of household instead (you are considered unmarried). Filing jointly with them takes an election this app
+      doesn't handle.
+  hasCanadianIncome:
+    type: boolean
+    module: income
+    ask: Income from Canada
+    help: >-
+      Wages from a Canadian employer (box 14 of your T4 slips), and interest or dividends paid in Canada (your T5
+      slips), including in a TFSA or RESP, which the United States taxes. Enter them in US dollars: divide Canadian
+      dollars by 1.398, the IRS's 2025 yearly average rate.
+    default: false
+  canadianWages:
+    type: money
+    module: income
+    parent: hasCanadianIncome
+    ask: Wages from a Canadian employer, in US dollars
+    help: Box 14 of your T4 slips (box A of your RL-1 slips in Quebec), divided by 1.398. They are wages on Form 1040, line 1a.
+  canadianInterest:
+    type: money
+    module: income
+    parent: hasCanadianIncome
+    ask: Interest paid in Canada, in US dollars
+    help: Box 13 of your T5 slips and the interest in a TFSA or RESP, divided by 1.398. Enter 0 if you have none.
+  canadianDividends:
+    type: money
+    module: income
+    parent: hasCanadianIncome
+    ask: Dividends paid in Canada, in US dollars
+    help: >-
+      The actual amount of dividends from Canadian corporations (boxes 10 and 24 of your T5 slips, not the taxable
+      amounts), divided by 1.398. Enter 0 if you have none.
+  canadianQualifiedDividends:
+    type: money
+    module: income
+    parent: hasCanadianIncome
+    ask: Of those dividends, the qualified dividends
+    help: >-
+      Dividends of a Canadian corporation whose shares you held more than 60 days in the 121 days around the
+      ex-dividend date are qualified dividends, taxed at the capital gain rates (Canada has a tax treaty with the United
+      States). Enter 0 if none are.
+  hasOtherForeignIncome:
+    type: boolean
+    module: income
+    ask: Income from a country other than Canada or the United States
+    default: false
+  hasCanadianFunds:
+    type: boolean
+    module: income
+    ask: Canadian mutual funds or ETFs outside an RRSP or RRIF
+    help: >-
+      Including in a TFSA or RESP, and the trusts that send T3 slips. For the United States they are passive foreign
+      investment companies (PFICs), each reported on Form 8621.
+    default: false
+  hasCanadianPension:
+    type: boolean
+    module: income
+    ask: Payments from a Canadian pension, RRSP, RRIF, CPP or OAS
+    default: false
+  hasForeignAccounts:
+    type: boolean
+    module: income
+    ask: Bank or investment accounts outside the United States
+    help: >-
+      Accounts in Canada, an RRSP or TFSA included. Schedule B, Part III, asks about them, and when their total was over
+      $10,000 at any time in 2025 you also file FinCEN Form 114 (the FBAR) online, apart from your return.
+    default: false
+  hasForeignAssets8938:
+    type: boolean
+    module: income
+    ask: Foreign accounts and assets worth more than $200,000 at the end of 2025, or $300,000 at any time
+    help: >-
+      Living outside the United States, $400,000 and $600,000 filing jointly (Form 8938 instructions). Form 8938 then
+      lists them with your return.
+    default: false
+
+lines:
+  US.abroad:
+    label: Lived outside the United States on December 31 (1 for yes)
+    formula: 'if(person.province == "ABROAD", 1, 0)'
+  US.ownCanadianWages:
+    label: This person's wages from a Canadian employer, in US dollars
+    formula: "if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianWages, 0), 0)"
+    source: "Pub. 525: include all your pay on Form 1040, line 1a, even if you don't receive Form W-2"
+  US.ownCanadianInterest:
+    label: This person's interest paid in Canada, in US dollars
+    formula: "if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianInterest, 0), 0)"
+  US.ownCanadianDividends:
+    label: This person's dividends paid in Canada, in US dollars
+    formula: "if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianDividends, 0), 0)"
+  US.ownCanadianQualified:
+    label: This person's qualified dividends paid in Canada, in US dollars
+    formula: "if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianQualifiedDividends, 0), 0)"
+  # The earned income credit needs a main home in the United States for more than half of the year: yours, and your
+  # spouse's on a joint return.
+  US.ownUsHome:
+    label: This person's main home was in the United States for more than half of 2025 (1 for yes)
+    formula: "if(line.US.abroad == 1, if(answer.usHomeHalfYear, 1, 0), 1)"
+    source: "Instructions, line 27a, Rule 13 (no qualifying child) and Rule 7 (a qualifying child lived with you in the United States)"
+  US.usHome:
+    label: The main home was in the United States for more than half of 2025 (1 for yes)
+    formula: "if(line.US.joint == 1, min(line.US.ownUsHome, spouse.line.US.ownUsHome), line.US.ownUsHome)"
+  # Married to a nonresident alien at any time of the year, and not choosing to treat them as a resident (a joint
+  # return), you are considered unmarried for head of household; otherwise you file separately. Asked of someone
+  # living outside the United States who files separately, their spouse's return not prepared here.
+  US.considerUnmarried:
+    label: Considered unmarried for head of household, with a spouse who was a nonresident alien (1 for yes)
+    formula: >-
+      if(family.maritalStatus == "married", if(family.filingStatus == "separate", if(family.partnerInYear, 0,
+      if(line.US.abroad == 0, 0, if(answer.spouseNonresidentAlien, 1, 0))), 0), 0)
+    source: "Pub. 501, Head of Household, Considered Unmarried: your spouse was a nonresident alien at any time during the year"
+  US.ownForeignScope:
+    label: What this app doesn't work out for this person living outside the United States
+    formula: >-
+      if(line.US.abroad == 0, 0,
+      if(answer.hasOtherForeignIncome, unsupported("Income from a country other than Canada or the United States isn't worked out by this app"), 0)
+      + if(answer.hasCanadianFunds, unsupported("Canadian mutual funds and ETFs held outside an RRSP or RRIF are passive foreign investment companies, each reported on Form 8621, which this app doesn't prepare"), 0)
+      + if(answer.hasCanadianPension, unsupported("Payments from a Canadian pension, RRSP, RRIF, CPP or OAS aren't worked out by this app"), 0)
+      + if(answer.hasSelfEmployment, unsupported("Self-employment while living outside the United States: under the US–Canada social security agreement its social security tax may be Canada's (a certificate of coverage), which this app doesn't work out"), 0)
+      + if(line.US.ownCanadianQualified > line.US.ownCanadianDividends, unsupported("The qualified dividends from Canada can't be more than the dividends: check them on Income"), 0))
+  # The foreign accounts and assets change no amount, only the forms filed with the return (formsToAdd): they are read
+  # here, as 0, so that someone living abroad is asked them.
+  SCOPE.foreign:
+    label: Living outside the United States, what this app doesn't work out
+    formula: >-
+      line.US.ownForeignScope + if(line.US.joint == 1, spouse.line.US.ownForeignScope, 0)
+      + if(line.US.foreignAccounts + line.US.foreignAssets8938 >= 0, 0, 0)
+  US.ownStateWithheldAbroad:
+    label: State income tax withheld on this person's forms while they lived outside the United States
+    formula: "if(line.US.abroad == 1, sum(W2.box17) + sum(INT.box17) + sum(DIV.box16) + sum(NEC.box5) + sum(RIRA.box14) + sum(R.box14), 0)"
+  US.stateWithheldAbroad:
+    label: State income tax withheld while living outside the United States
+    formula: "line.US.ownStateWithheldAbroad + if(line.US.joint == 1, spouse.line.US.ownStateWithheldAbroad, 0)"
+  US.foreignAccounts:
+    label: Accounts outside the United States (1 for yes)
+    formula: >-
+      if(line.US.abroad == 1, if(answer.hasForeignAccounts, 1, 0), 0)
+      + if(line.US.joint == 1, if(spouse.line.US.abroad == 1, if(spouse.answer.hasForeignAccounts, 1, 0), 0), 0)
+  US.foreignAssets8938:
+    label: Foreign assets over Form 8938's threshold (1 for yes)
+    formula: >-
+      if(line.US.abroad == 1, if(answer.hasForeignAssets8938, 1, 0), 0)
+      + if(line.US.joint == 1, if(spouse.line.US.abroad == 1, if(spouse.answer.hasForeignAssets8938, 1, 0), 0), 0)

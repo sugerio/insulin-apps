@@ -143,9 +143,9 @@ function ReturnSlips({
   async function confirmAndContinue() {
     setState({ status: "saving" });
     try {
-      replace(await apiRequest(routes.confirmSlips, { params: { year: year.year }, body: { revision: year.revision, personId: person.id } }));
+      replace(await apiRequest(routes.confirmSlips, { params: { year: year.key }, body: { revision: year.revision, personId: person.id } }));
       setState({ status: "idle" });
-      navigate(stepPath(year.year, person.id, "finish"));
+      navigate(stepPath(year.key, person.id, "finish"));
     } catch (error) {
       setState({ status: "error", error });
     }
@@ -207,7 +207,7 @@ function ReturnSlips({
           </Button>
         ) : (
           <Button asChild>
-            <Link to={stepPath(year.year, person.id, "finish")}>Next: finish</Link>
+            <Link to={stepPath(year.key, person.id, "finish")}>Next: finish</Link>
           </Button>
         )}
       </div>
@@ -290,7 +290,7 @@ function PersonSlips({
                   </p>
                   {slip.documentId ? (
                     <p className="text-xs">
-                      <OriginalFile year={year.year} documentId={slip.documentId} />
+                      <OriginalFile year={year.key} documentId={slip.documentId} />
                     </p>
                   ) : null}
                   {duplicates.has(slip.id) ? (
@@ -340,7 +340,7 @@ function RemoveSlip({ slip, disabled }: { slip: Slip; disabled: boolean }) {
         aria-label={`Remove ${slip.type} from ${slip.issuer}`}
         onClick={() => {
           setError(null);
-          apiRequest(routes.removeSlip, { params: { year: year.year, id: slip.id }, body: { revision: year.revision } }).then(replace, setError);
+          apiRequest(routes.removeSlip, { params: { year: year.key, id: slip.id }, body: { revision: year.revision } }).then(replace, setError);
         }}
       >
         Remove
@@ -364,7 +364,7 @@ function MoveSlip({ slip, to, disabled }: { slip: Slip; to: Person; disabled: bo
         aria-label={`Move ${slip.type} from ${slip.issuer} to ${to.name}'s return`}
         onClick={() => {
           setError(null);
-          apiRequest(routes.updateSlip, { params: { year: year.year, id: slip.id }, body: { revision: year.revision, personId: to.id } }).then(replace, setError);
+          apiRequest(routes.updateSlip, { params: { year: year.key, id: slip.id }, body: { revision: year.revision, personId: to.id } }).then(replace, setError);
         }}
       >
         Not yours? Move to {first}'s return

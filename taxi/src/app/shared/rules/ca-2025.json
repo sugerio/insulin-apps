@@ -296,6 +296,11 @@
       "value": "6",
       "source": "5010-PC, renter's tax credit: you rented and lived in a rental unit in British Columbia for at least six months of the year"
     },
+    "bocCadPerUsd": {
+      "label": "Canadian dollars to one US dollar, the Bank of Canada's 2025 annual average",
+      "value": "1.3978",
+      "source": "Bank of Canada, Annual Exchange Rates, US dollar, 2025: 1.3978 (the CRA accepts the year's average rate for income received through the year)"
+    },
     "taxBrackets": {
       "label": "Federal tax brackets",
       "value": [
@@ -8467,7 +8472,7 @@
       "type": "boolean",
       "ask": "Income from outside Canada",
       "module": "income",
-      "help": "Interest, dividends or employment income earned abroad, in Canadian dollars. Foreign tax paid on it gives a foreign tax credit (Form T2209).",
+      "help": "Interest, dividends or employment income earned abroad, such as wages for work in the United States, in Canadian dollars (for US dollars received through the year, multiply by 1.3978, the Bank of Canada's 2025 average). Foreign tax paid on it gives a foreign tax credit (Form T2209). With your US return here too, Income offers its amounts.",
       "default": false
     },
     "foreignInvestmentIncome": {"type":"money","ask":"Foreign interest and dividends","module":"income","parent":"hasForeignIncome"},
@@ -18218,5 +18223,5 @@
       "For a notice of assessment, taxYear is the year it assesses, such as {lastYear}; for an RRSP receipt, the year of the contributions."
     ]
   },
-  "version": "e83015f8fbf586ee"
+  "version": "e61bace861c8fd63"
 }

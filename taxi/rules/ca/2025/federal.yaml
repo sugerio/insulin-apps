@@ -11,6 +11,10 @@
 # person.province == "QC" for these; Quebec's own tax is on the TP-1, not on line 42800, and there is no Form 479.
 
 params:
+  bocCadPerUsd:
+    label: Canadian dollars to one US dollar, the Bank of Canada's 2025 annual average
+    source: "Bank of Canada, Annual Exchange Rates, US dollar, 2025: 1.3978 (the CRA accepts the year's average rate for income received through the year)"
+    value: 1.3978
   taxBrackets:
     label: Federal tax brackets
     source: "T1 Step 5 Part A. The lowest rate went from 15% to 14% on July 1, 2025, so 14.5% applies for the year. Bases as printed on the form."

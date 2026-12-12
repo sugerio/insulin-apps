@@ -7,8 +7,11 @@ and the repository's root `AGENTS.md`, before changing code.
 
 Taxi prepares Canadian T1 returns for one tax profile per person: its owner and, together, their spouse or common-law
 partner, in any province or territory; a resident of Quebec also gets Revenu Québec's TP-1. A tax year is of one country
-(`tax_years.country`): a US year uses the federal Form 1040 rules in `rules/us/2025/`, and `rulesFor(country, year)`
-picks the rule set. A US year records each adult's state (`returns.state`, as the API's `province`), and a California
+(`tax_years.country`), and a profile can hold the same year for each (unique on household, year and country): a US year
+uses the federal Form 1040 rules in `rules/us/2025/`, and `rulesFor(country, year)` picks the rule set. Paths name a
+year by its key, `2025-ca` or `2025-us` (`yearKeySchema`; a bare `2025` while the profile has one), which `app.ts`
+resolves once per request (`people.resolveYear`) to the row every function below reads by id. A US year records each adult's state (`returns.state`, as the API's `province`; `ABROAD` for outside the United States,
+`foreign.yaml`, with Form 1116 in `ftc.yaml` and Form 2555 in `feie.yaml`), and a California
 resident's return adds Form 540 (`california.yaml`) and a New York resident's Form IT-201 (`new-york.yaml`), each
 selected by `person.province`, like a province's rules in Canada. It never files with the CRA: it fills in the CRA's
 (and Revenu Québec's) own forms for the person to sign and mail. It runs on the Insulin app template: one npm package,
@@ -23,7 +26,7 @@ Each adult of a tax year (the person preparing, and their spouse when in the yea
 personal info, upload documents, income, deductions, credits, confirm, finish. Income, deductions and credits are built
 from the questions' `module` in questions.yaml (one `ModuleStep`); a yes/no question with parts (`parent`) is a group
 whose parts are asked in its card. The app shows one return at a time, at
-`/returns/:year/:personId/:step`, with a switcher to the other; the server reports each return's steps
+`/returns/:year/:personId/:step` (the year's key), with a switcher to the other; the server reports each return's steps
 (`TaxYear.returns`). The engine works out both returns together, so the couple's credits and transfers hold. Hints
 (`rules/<country>/<year>/hints.yaml`, `src/app/shared/engine/hints.ts`) are what-ifs on those returns: a saving is the
 combined `outcome` line (year.yaml) with its change of answers less without it; an accepted one is saved as answers
@@ -66,7 +69,7 @@ Run from `taxi/` unless noted.
 | `src/app/server/app.ts` | The Hono app: security headers, the tick (`POST /api/scheduled`), same-origin and identity checks, the profile each request opens, and every route of the table mounted with its permission, params, body and answer checked |
 | `src/app/server/lib/` | `identity.ts` (the platform's headers, the only reader of them, and the profile a request opens), `sharing.ts` (profiles, shares and the e-mail through the platform's mail relay), `people.ts` (D1 reads and writes of the people and years, the issues of a year), `returns.ts` (answers and slips), `workspace.ts` (a year's answers and slips, the engine input, each step's state), `estimate.ts`, `documents.ts` (uploads, reading again and deleting: checks, D1 chunks, duplicates, matching slips to people), `reader.ts` (the Claude call: prompt from slips.yaml and the reading notes in year.yaml, structured output; tests inject a reader with recorded answers), `ai.ts` (the reader with the app's secret `TAXI_ANTHROPIC_API_KEY`, at most 100 files a day per profile: each read first claims a row in `ai_reads`, in one statement that counts the day), `usage-metrics.ts` (the hourly report), `http.ts` (errors, JSON bodies) |
 | `src/app/db/` | `schema.ts`, `client.ts`, `migrations/` (generated) |
-| `src/app/router.tsx`, `src/app/pages/`, `src/app/components/` | The React app: Returns (`/returns`, with Start a year), Profile (`/profile`, the people), Sharing (`/sharing`), one person's return (`/returns/:year/:personId/:step`, framed by `YearFrame.tsx`: the year, its estimate and slips, the open return and the switcher; an old `/returns/:year/:step` link opens the person preparing's return), Docs; `PeopleEditor.tsx` holds the people list and the picker of who is in a year |
+| `src/app/router.tsx`, `src/app/pages/`, `src/app/components/` | The React app: Returns (`/returns`, with Start a year), Profile (`/profile`, the people), Sharing (`/sharing`), one person's return (`/returns/:year/:personId/:step`, by the year's key, framed by `YearFrame.tsx`: the year, its estimate and slips, the open return and the switcher; an old `/returns/:year/:step` link, or a bare year, opens at the year's key), Docs; `PeopleEditor.tsx` holds the people list and the picker of who is in a year |
 | `src/app/components/AppLayout.tsx`, `src/app/lib/navigation.ts`, `lib/platform.ts`, `lib/profile.ts` | The shell: the navigation and Docs (no Settings: a personal app has none), the profile switcher in the organization switcher's place, and the person; `lib/profile.ts` keeps the profile chosen in this browser and adds `?profile=` to API calls |
 | `src/app/pages/docs/`, `components/Docs.tsx` | The in-app Docs: one static TSX file per topic |
 | `docs/public/` | The public docs at `insulinapps.com/docs/taxi/` |

@@ -15,10 +15,12 @@ export interface PlacedAmount {
   x: number;
   /** The baseline. */
   y: number;
-  /** Rounded to the cent. */
+  /** Rounded to the cent, or to `decimals`. */
   value: Dec;
   /** A box with no cents line: the amount is written with its decimal point, ending at x. */
   plain?: true;
+  /** A ratio in a plain box (Form 1116's line 19): written with up to this many decimals, as worked out. */
+  decimals?: number;
 }
 
 /**
@@ -102,13 +104,17 @@ export function fillForms(rules: RuleSet, evaluation: Evaluation, personId: stri
     const factOf = (fact: PersonalFact) => (spec.side === "spouse" ? facts[SPOUSE_FACT[fact] ?? fact] : facts[fact]);
     const amounts: PlacedAmount[] = [];
     const marks: PlacedMark[] = [];
-    const place = (key: string, page: number, x: number, y: number, value: Dec | null, zero = false, plain = false) => {
+    const place = (key: string, page: number, x: number, y: number, value: Dec | null, zero = false, plain = false, decimals?: number) => {
       if (value === null || (value.isZero() && !zero)) return;
-      amounts.push({ key, page, x, y, value: value.roundTo(2, "HALF_UP"), ...(plain ? { plain } : {}) });
+      amounts.push({ key, page, x, y, value: value.roundTo(decimals ?? 2, "HALF_UP"), ...(plain ? { plain } : {}), ...(decimals === undefined ? {} : { decimals }) });
     };
     for (const field of form.fields) {
       if (field.when && evaluation.evaluate(side, field.when.formula).value !== true) continue;
       const { key, page, x, y } = field;
+      if (field.kind === "write") {
+        marks.push({ kind: "text", key, page, x, y, text: field.text, ...(field.width === undefined ? {} : { width: field.width }) });
+        continue;
+      }
       if (field.kind === "text") {
         const fact = factOf(field.fact);
         if (!fact) continue;
@@ -127,7 +133,7 @@ export function fillForms(rules: RuleSet, evaluation: Evaluation, personId: stri
         if (field.digits !== undefined && value instanceof Dec) marks.push({ kind: "count", key, page, x, y, text: value.roundTo(0, "HALF_UP").toString().padStart(field.digits, "0") });
         else if (value instanceof Dec && !value.isZero()) marks.push({ kind: "count", key, page, x, y, text: value.roundTo(0, "HALF_UP").toString() });
       } else if (field.kind === "amount") {
-        place(key, page, x, y, value instanceof Dec ? value : null, field.zero, field.plain);
+        place(key, page, x, y, value instanceof Dec ? value : null, field.zero, field.plain, field.decimals);
       }
     }
     for (const table of form.tables) {

@@ -44,6 +44,123 @@ describe("a United States year", () => {
     expect(year.country).toBe("us");
   });
 
+  it("can be started for Canada too, as a year of its own with its own card and pages", async () => {
+    let alex!: Person;
+    const { router } = await renderApp("/returns", {
+      seed: async (s) => {
+        alex = await seedAlex(s);
+        await s.call("POST", "/api/years", { body: { year: 2025, country: "us", people: [alex.id] } });
+      },
+    });
+    expect(await screen.findByRole("heading", { name: "2025 US tax year" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Alex Rivera: continue, Personal info" }).getAttribute("href")).toBe(`/returns/2025-us/${alex.id}/personal`);
+    // The other country is offered for the same year.
+    expect(screen.getByRole("heading", { name: "Also file for 2025 in Canada" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Start the 2025 Canadian returns" }));
+    expect(screen.queryByRole("radiogroup", { name: "Which country's return?" })).toBeNull();
+    expect(screen.getByText("Canada. File by April 30, 2026.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Start 2025" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/returns/2025-ca/${alex.id}/personal`));
+    expect(await screen.findByLabelText("Province on December 31")).toBeTruthy();
+    // Both years are listed, and nothing is left to start.
+    await router.navigate("/returns");
+    expect(await screen.findByRole("heading", { name: "2025 Canadian tax year" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "2025 US tax year" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Start/ })).toBeNull();
+  });
+
+  it("opens a link without the country at the year's key, or on Returns when the profile has both countries' year", async () => {
+    let alex!: Person;
+    const { router, server } = await renderApp("/returns/2025/upload", {
+      seed: async (s) => {
+        alex = await seedAlex(s);
+        await s.call("POST", "/api/years", { body: { year: 2025, country: "us", people: [alex.id] } });
+      },
+    });
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/returns/2025-us/${alex.id}/upload`));
+    await server.call("POST", "/api/years", { body: { year: 2025, country: "ca", people: [alex.id] } });
+    await router.navigate(`/returns/2025/${alex.id}/income`);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/returns"));
+    expect(await screen.findByRole("heading", { name: "2025 Canadian tax year" })).toBeTruthy();
+  });
+
+  it("fills a US return's income from Canada from the Canadian return, and the Canadian return's foreign income from the US one", async () => {
+    let alex!: Person;
+    const { router, server } = await renderApp("/returns", {
+      seed: async (s) => {
+        alex = await seedAlex(s);
+        const call = async (method: string, path: string, body: object) => (await (await s.call(method, path, { body })).json()) as TaxYear;
+        let us = await call("POST", "/api/years", { year: 2025, country: "us", people: [alex.id] });
+        us = await call("PUT", "/api/years/2025-us/personal-info", { revision: us.revision, maritalStatus: "single", adults: [{ personId: alex.id, province: "ABROAD", residentAllYear: true }] });
+        await call("POST", "/api/years/2025-us/slips", { revision: us.revision, personId: alex.id, type: "W2", issuer: "Example Tools Inc.", boxes: { 1: "10000", 2: "1000", 4: "620", 5: "10000", 6: "145" } });
+        let ca = await call("POST", "/api/years", { year: 2025, country: "ca", people: [alex.id] });
+        ca = await call("PUT", "/api/years/2025-ca/personal-info", { revision: ca.revision, maritalStatus: "single", adults: [{ personId: alex.id, province: "ON", residentAllYear: true }] });
+        await call("POST", "/api/years/2025-ca/slips", { revision: ca.revision, personId: alex.id, type: "T4", issuer: "Example Maple Ltd.", boxes: { 14: "72000", 22: "12000" } });
+      },
+    });
+    await screen.findByRole("heading", { name: "2025 US tax year" });
+    await router.navigate(`/returns/2025-us/${alex.id}/income`);
+    const panel = await screen.findByRole("region", { name: "From your 2025 Canadian return" });
+    expect(within(panel).getByText("Wages from a Canadian employer").closest("li")?.textContent).toContain("US$51,502.15");
+    expect(within(panel).getByText("Wages from a Canadian employer").closest("li")?.textContent).toContain("C$72,000.00");
+    fireEvent.click(within(panel).getByRole("button", { name: "Use these amounts" }));
+    await waitFor(() => expect(within(screen.getByRole("region", { name: "From your 2025 Canadian return" })).getByText("These amounts are on this return.")).toBeTruthy());
+    const saved = ((await (await server.call("GET", "/api/years/2025-us/estimate")).json()) as Estimate).input.answers[alex.id]!;
+    expect(saved).toMatchObject({ hasCanadianIncome: true, canadianWages: "51502.15" });
+    // The Canadian return's Income offers the US wages, in Canadian dollars.
+    await router.navigate(`/returns/2025-ca/${alex.id}/income`);
+    const back = await screen.findByRole("region", { name: "From your 2025 US return" });
+    expect(within(back).getByText("Employment income earned abroad").closest("li")?.textContent).toContain("C$13,978.00");
+    expect(within(back).getByText(/Add your state's income tax/)).toBeTruthy();
+  });
+
+  it("uses the other return's amounts as they are when Use these amounts is chosen, even if it changed meanwhile", async () => {
+    let alex!: Person;
+    let t4!: string;
+    const { router, server } = await renderApp("/returns", {
+      seed: async (s) => {
+        alex = await seedAlex(s);
+        const call = async (method: string, path: string, body: object) => (await (await s.call(method, path, { body })).json()) as TaxYear;
+        const us = await call("POST", "/api/years", { year: 2025, country: "us", people: [alex.id] });
+        await call("PUT", "/api/years/2025-us/personal-info", { revision: us.revision, maritalStatus: "single", adults: [{ personId: alex.id, province: "ABROAD", residentAllYear: true }] });
+        let ca = await call("POST", "/api/years", { year: 2025, country: "ca", people: [alex.id] });
+        ca = await call("PUT", "/api/years/2025-ca/personal-info", { revision: ca.revision, maritalStatus: "single", adults: [{ personId: alex.id, province: "ON", residentAllYear: true }] });
+        ca = await call("POST", "/api/years/2025-ca/slips", { revision: ca.revision, personId: alex.id, type: "T4", issuer: "Example Maple Ltd.", boxes: { 14: "72000", 22: "12000" } });
+        t4 = ((await (await s.call("GET", "/api/years/2025-ca/slips")).json()) as { slips: { id: string }[] }).slips[0]!.id;
+      },
+    });
+    await screen.findByRole("heading", { name: "2025 US tax year" });
+    await router.navigate(`/returns/2025-us/${alex.id}/income`);
+    const panel = await screen.findByRole("region", { name: "From your 2025 Canadian return" });
+    expect(within(panel).getByText("Wages from a Canadian employer").closest("li")?.textContent).toContain("US$51,502.15");
+    // The T4 is changed in another tab while this page is open.
+    const ca = (await (await server.call("GET", "/api/years/2025-ca")).json()) as TaxYear;
+    await server.call("PATCH", `/api/years/2025-ca/slips/${t4}`, { body: { revision: ca.revision, boxes: { 14: "100000", 22: "18000" } } });
+    fireEvent.click(within(panel).getByRole("button", { name: "Use these amounts" }));
+    await waitFor(async () => {
+      const saved = ((await (await server.call("GET", "/api/years/2025-us/estimate")).json()) as Estimate).input.answers[alex.id]!;
+      expect(saved.canadianWages).toBe("71530.76");
+    });
+    await waitFor(() => expect(within(screen.getByRole("region", { name: "From your 2025 Canadian return" })).getByText("Wages from a Canadian employer").closest("li")?.textContent).toContain("US$71,530.76"));
+  });
+
+  it("tells someone living outside the United States on Finish that they have until June 15 to file", async () => {
+    let alex!: Person;
+    const { router } = await renderApp("/returns", {
+      seed: async (s) => {
+        alex = await seedAlex(s);
+        const us = (await (await s.call("POST", "/api/years", { body: { year: 2025, country: "us", people: [alex.id] } })).json()) as TaxYear;
+        await s.call("PUT", "/api/years/2025-us/personal-info", {
+          body: { revision: us.revision, maritalStatus: "single", adults: [{ personId: alex.id, province: "ABROAD", residentAllYear: true }] },
+        });
+      },
+    });
+    await screen.findByRole("heading", { name: "2025 US tax year" });
+    await router.navigate(`/returns/2025-us/${alex.id}/finish`);
+    const forms = await screen.findByRole("region", { name: "Your forms" });
+    expect(forms.textContent).toContain("and your main place of work is outside the United States too, you have until June 15, 2026 to file and pay");
+  });
+
   it("asks about residency without a province, in the US's words", async () => {
     await renderApp("/returns/2025", {
       seed: async (s) => {
@@ -58,7 +175,11 @@ describe("a United States year", () => {
     // it has none.
     const state = screen.getByLabelText("State on December 31") as HTMLSelectElement;
     expect(within(state).getByRole("group", { name: "State return prepared here too" }).textContent).toBe("CaliforniaNew York");
-    expect(within(state).getAllByRole("option")).toHaveLength(52);
+    // Living outside the United States on December 31 (in Canada, say): no state return.
+    expect(within(state).getByRole("group", { name: "No state" }).textContent).toBe("Outside the United States");
+    fireEvent.change(state, { target: { value: "ABROAD" } });
+    expect(screen.getByText(/No state return\. Income asks about your income from Canada/)).toBeTruthy();
+    expect(within(state).getAllByRole("option")).toHaveLength(53);
     fireEvent.change(state, { target: { value: "NJ" } });
     expect(screen.getByText("Taxi prepares your federal return only. File your New Jersey return with other software.")).toBeTruthy();
     fireEvent.change(state, { target: { value: "TX" } });
@@ -124,7 +245,7 @@ describe("a joint return in the browser", () => {
     expect(screen.queryByRole("heading", { name: "Where you lived: Sam Rivera" })).toBeNull();
     fireEvent.pointerDown(screen.getByRole("button", { name: "Return of Alex Rivera: switch return" }), { button: 0, ctrlKey: false });
     fireEvent.click(await screen.findByRole("menuitem", { name: /Sam Rivera/ }));
-    await waitFor(() => expect(router.state.location.pathname).toBe(`/returns/2025/${couple!.sam.id}/personal`));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/returns/2025-us/${couple!.sam.id}/personal`));
     expect(await screen.findByRole("button", { name: "Return of Sam Rivera: switch return" })).toBeTruthy();
     expect(screen.getByRole("radiogroup", { name: "A U.S. citizen or resident alien all year?" })).toBeTruthy();
     expect(await screen.findByText("You are blind")).toBeTruthy();
@@ -146,29 +267,29 @@ describe("a joint return in the browser", () => {
       fireEvent.click(button);
     };
     await screen.findByRole("heading", { name: "Personal info" });
-    expect(router.state.location.pathname).toBe(`/returns/2025/${couple!.alex.id}/personal`);
+    expect(router.state.location.pathname).toBe(`/returns/2025-us/${couple!.alex.id}/personal`);
     await saveAndContinue();
-    await waitFor(() => expect(router.state.location.pathname).toBe(`/returns/2025/${couple!.alex.id}/upload`));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/returns/2025-us/${couple!.alex.id}/upload`));
     // Sam's page: once Sam's own questions are answered, it goes on to Sam's Upload.
     await router.navigate(`/returns/2025/${couple!.sam.id}/personal`);
     await screen.findByRole("button", { name: "Return of Sam Rivera: switch return" });
-    expect(router.state.location.pathname).toBe(`/returns/2025/${couple!.sam.id}/personal`);
+    expect(router.state.location.pathname).toBe(`/returns/2025-us/${couple!.sam.id}/personal`);
     for (const ask of ["Someone can claim you as a dependent", "You are blind", "You paid for college or other higher education in 2025, for yourself or for a dependant"]) {
       fireEvent.click(within(await screen.findByRole("radiogroup", { name: ask })).getByRole("radio", { name: "No" }));
     }
     await saveAndContinue();
-    await waitFor(() => expect(router.state.location.pathname).toBe(`/returns/2025/${couple!.sam.id}/upload`));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/returns/2025-us/${couple!.sam.id}/upload`));
   });
 
   it("shows each spouse's own income on their own page, with no choice of whose, and keeps each spouse's W-2 as theirs", async () => {
     let couple: { alex: Person; sam: Person } | undefined;
     const { router, server } = await renderApp("/returns", { seed: async (s) => void (couple = await seedCouple(s, true)) });
     await screen.findByText("United States. File by April 15, 2026.");
-    expect(screen.getByRole("list", { name: "2025 returns" }).querySelectorAll(":scope > li")).toHaveLength(1);
+    expect(screen.getByRole("list", { name: "2025 US returns" }).querySelectorAll(":scope > li")).toHaveLength(1);
     // Sam's own address opens Sam's part of the joint return.
     await router.navigate(`/returns/2025/${couple!.sam.id}/income`);
     await screen.findByRole("heading", { name: "Income" });
-    expect(router.state.location.pathname).toBe(`/returns/2025/${couple!.sam.id}/income`);
+    expect(router.state.location.pathname).toBe(`/returns/2025-us/${couple!.sam.id}/income`);
     expect(screen.queryByRole("radiogroup", { name: "Whose income?" })).toBeNull();
     fireEvent.click(await screen.findByRole("button", { name: "Add Wages from an employer" }));
     fireEvent.click(screen.getByRole("button", { name: "Enter the W-2" }));
@@ -255,6 +376,50 @@ describe("dependants in the browser", () => {
     expect(within(keyLines).getByText("Child tax credit and credit for other dependents").closest("li")?.textContent).toMatch(/\$2,200\.00/);
     // 20% of $3,000 at $58,000 of AGI.
     expect(within(keyLines).getByText("Credit for child and dependent care expenses").closest("li")?.textContent).toMatch(/\$600\.00/);
+  });
+});
+
+describe("the explanation of a line", () => {
+  it("shows the facts and answers that aren't money as what they are, down to a newborn's answers", async () => {
+    let alex!: Person;
+    const { router } = await renderApp("/returns", {
+      seed: async (s) => {
+        const add = async (name: string, relationship: string, birthDate: string) =>
+          (await (await s.call("POST", "/api/people", { body: { name, relationship, birthDate } })).json()) as Person;
+        alex = await add("Alex Rivera", "self", "1985-02-02");
+        const kit = await add("Kit Rivera", "child", "2025-11-01");
+        const call = async (method: string, path: string, body: object) => (await (await s.call(method, path, { body })).json()) as TaxYear;
+        let year = await call("POST", "/api/years", { year: 2025, country: "us", people: [alex.id, kit.id] });
+        year = await call("PUT", "/api/years/2025/personal-info", { revision: year.revision, maritalStatus: "single", adults: [{ personId: alex.id, province: "FL", residentAllYear: true }] });
+        year = await call("POST", "/api/years/2025/slips", { revision: year.revision, personId: alex.id, type: "W2", issuer: "City Clinic", boxes: { 1: "58000", 2: "1500", 4: "3596", 5: "58000", 6: "841" } });
+        year = await call("PUT", "/api/years/2025/answers", { revision: year.revision, personId: alex.id, answers: { hasWages: true, paidHalfOfHome: true, hasValidSSN: true } });
+        await call("PUT", "/api/years/2025/answers", {
+          revision: year.revision,
+          personId: kit.id,
+          answers: { relationship: "child", monthsWithYou: "2", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true },
+        });
+      },
+    });
+    await screen.findByRole("heading", { name: "2025 US tax year" });
+    await router.navigate(`/returns/2025/${alex.id}/finish`);
+    const keyLines = await screen.findByRole("list", { name: "Key lines" });
+    const open = (name: RegExp) => fireEvent.click(within(keyLines).getAllByRole("button", { name })[0]!);
+    const shown = (name: RegExp) => within(keyLines).getAllByRole("button", { name }).map((button) => button.textContent);
+    open(/^Standard deduction or itemized deductions/);
+    open(/^Standard deduction with line 12d's boxes/);
+    // Its formula reads the marital status: before, every value but an answer was shown as money, and "single" threw.
+    open(/^Filing status is Head of household \(1 for yes\)/);
+    expect(shown(/^Marital status on December 31/)).toEqual(["Marital status on December 31single"]);
+    open(/^Lets you file as head of household \(1 for yes\), for each dependant/);
+    open(/^Kit Rivera: Lets you file as head of household/);
+    open(/^Kit Rivera: A qualifying child \(1 for yes\)/);
+    expect(shown(/^Kit Rivera: Paid over half of their own support in 2025/)).toEqual(["Kit Rivera: Paid over half of their own support in 2025no"]);
+    open(/^Kit Rivera: Related as a qualifying child can be/);
+    expect(shown(/^Kit Rivera: Their relationship to you/)).toEqual(["Kit Rivera: Their relationship to youSon, daughter, stepchild or adopted child"]);
+    open(/^Kit Rivera: Months they lived with you, a child born in 2025 counting as all year/);
+    expect(shown(/^Kit Rivera: Months they lived with you in 2025/)).toEqual(["Kit Rivera: Months they lived with you in 20252"]);
+    expect(shown(/^Kit Rivera: month of birth/)).toEqual(["Kit Rivera: month of birth11"]);
+    expect(screen.queryByText("Something went wrong")).toBeNull();
   });
 });
 

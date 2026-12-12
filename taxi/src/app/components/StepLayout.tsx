@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
-import type { Step } from "#shared";
+import { yearName, type Step } from "#shared";
 import { Button } from "@/components/ui/button.tsx";
 import { describeError } from "../api/client.ts";
 import { useEstimateColumnCollapsed, useMediaQuery, WIDE_QUERY } from "../lib/useEstimateColumn.ts";
@@ -37,8 +37,8 @@ export function StepLayout({ step, title, estimate = true, aside, children }: { 
   );
   return (
     <Page
-      title={`${person.name} · ${year.year} ${STEP_LABELS[step].toLowerCase()}`}
-      crumbs={[["Returns", "/returns"], [String(year.year), `/returns/${year.year}`], [person.name, stepPath(year.year, person.id, "personal")], [STEP_LABELS[step]]]}
+      title={`${person.name} · ${yearName(year)} ${STEP_LABELS[step].toLowerCase()}`}
+      crumbs={[["Returns", "/returns"], [`${yearName(year)} returns`, `/returns/${year.key}`], [person.name, stepPath(year.key, person.id, "personal")], [STEP_LABELS[step]]]}
       wide={beside}
     >
       {beside ? (

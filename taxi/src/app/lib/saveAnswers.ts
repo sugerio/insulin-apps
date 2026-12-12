@@ -9,7 +9,7 @@ export async function saveAnswersFor(year: TaxYear, byPerson: Record<string, Rec
   let current = year;
   for (const [personId, answers] of Object.entries(byPerson)) {
     if (Object.keys(answers).length === 0) continue;
-    current = await apiRequest(routes.saveAnswers, { params: { year: year.year }, body: { revision: current.revision, personId, answers } });
+    current = await apiRequest(routes.saveAnswers, { params: { year: year.key }, body: { revision: current.revision, personId, answers } });
   }
   return current;
 }

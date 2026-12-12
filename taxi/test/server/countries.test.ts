@@ -82,6 +82,15 @@ describe("both countries' returns for one year", () => {
     expect([canada.revision, canada.maritalStatus, canada.adults[0]!.province]).toEqual([1, null, null]);
     expect((await json<SlipList>(server.call("GET", "/api/years/2025-ca/slips"))).slips).toEqual([]);
     expect((await json<SlipList>(server.call("GET", "/api/years/2025-us/slips"))).slips.map((slip) => slip.issuer)).toEqual(["Example Tools Inc."]);
+    // A US year takes "outside the United States", for a U.S. citizen living in Canada; a Canadian year doesn't.
+    const living = await json<TaxYear>(
+      server.call("PUT", "/api/years/2025-us/personal-info", {
+        body: { revision: us.revision + 2, maritalStatus: "single", adults: [{ personId: jordan.id, province: "ABROAD", residentAllYear: true }] },
+      }),
+    );
+    expect(living.adults[0]!.province).toBe("ABROAD");
+    expect(living.issues).toEqual([]);
+    expect((await server.call("PUT", "/api/years/2025-ca/personal-info", { body: { revision: 1, maritalStatus: "single", adults: [{ personId: jordan.id, province: "ABROAD", residentAllYear: true }] } })).status).toBe(400);
     // A Canadian year takes a province, not a state.
     const refused = await server.call("PUT", "/api/years/2025-ca/personal-info", {
       body: { revision: 1, maritalStatus: "single", adults: [{ personId: jordan.id, province: "NY", residentAllYear: true }] },

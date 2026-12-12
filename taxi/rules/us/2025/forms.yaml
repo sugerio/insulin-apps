@@ -1244,7 +1244,26 @@ formsToAdd:
       because your taxable interest or your ordinary dividends are more than $1,500: list each payer and amount (your
       1099-INT and 1099-DIV forms, below) in Parts I and II, and answer the questions about foreign accounts and trusts
       in Part III
-    applies: "line.F1040.2b > 1500 or line.F1040.3b > 1500"
+    applies: "line.F1040.2b > 1500 or line.F1040.3b > 1500 or line.US.foreignAccounts > 0"
+  FBAR:
+    form: FinCEN Form 114, Report of Foreign Bank and Financial Accounts (the FBAR)
+    why: >-
+      because you have accounts outside the United States: answer Yes on Schedule B, line 7a, and when their total was
+      over $10,000 at any time in 2025, file the FBAR online with FinCEN (bsaefiling.fincen.treas.gov) by April 15, 2026
+      (October 15 automatically). It isn't mailed with the return.
+    applies: "line.US.foreignAccounts > 0"
+  F8938:
+    form: Form 8938, Statement of Specified Foreign Financial Assets
+    why: >-
+      because your foreign accounts and assets are over its threshold: list them on Form 8938 and attach it to your
+      return
+    applies: "line.US.foreignAssets8938 > 0"
+  STATENR:
+    form: A state's nonresident or part-year resident return
+    why: >-
+      because a W-2 or 1099 shows state income tax withheld, and you lived outside the United States on December 31:
+      Taxi doesn't prepare it; file it with that state's software, which may refund the tax withheld
+    applies: "line.US.stateWithheldAbroad > 0"
   F8863P2:
     form: Form 8863, page 2, for each other student
     why: >-

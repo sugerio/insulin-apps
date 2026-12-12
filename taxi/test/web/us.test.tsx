@@ -98,7 +98,11 @@ describe("a United States year", () => {
     // it has none.
     const state = screen.getByLabelText("State on December 31") as HTMLSelectElement;
     expect(within(state).getByRole("group", { name: "State return prepared here too" }).textContent).toBe("CaliforniaNew York");
-    expect(within(state).getAllByRole("option")).toHaveLength(52);
+    // Living outside the United States on December 31 (in Canada, say): no state return.
+    expect(within(state).getByRole("group", { name: "No state" }).textContent).toBe("Outside the United States");
+    fireEvent.change(state, { target: { value: "ABROAD" } });
+    expect(screen.getByText(/No state return\. Income asks about your income from Canada/)).toBeTruthy();
+    expect(within(state).getAllByRole("option")).toHaveLength(53);
     fireEvent.change(state, { target: { value: "NJ" } });
     expect(screen.getByText("Taxi prepares your federal return only. File your New Jersey return with other software.")).toBeTruthy();
     fireEvent.change(state, { target: { value: "TX" } });

@@ -121,12 +121,17 @@ export const SUPPORTED_STATES: readonly UsState[] = ["CA", "NY"];
  * ended with 2024; Washington taxes only large capital gains, on its own return).
  */
 export const NO_INCOME_TAX_STATES: readonly UsState[] = ["AK", "FL", "NV", "NH", "SD", "TN", "TX", "WA", "WY"];
-/** Where an adult lived on December 31: a province in a Canadian year, a state in a US year. */
-export const regionSchema = z.enum([...PROVINCES, ...US_STATES]);
+/**
+ * A US year's "state" for a U.S. citizen or resident alien who lived outside the United States on December 31 (in
+ * Canada, say): no state return (rules/us/2025/foreign.yaml).
+ */
+export const OUTSIDE_US = "ABROAD";
+/** Where an adult lived on December 31: a province in a Canadian year, a state (or outside the US) in a US year. */
+export const regionSchema = z.enum([...PROVINCES, ...US_STATES, OUTSIDE_US]);
 export type Region = z.infer<typeof regionSchema>;
 /** Whether a code is a region of the year's country. */
 export const isRegionOf = (country: Country, region: Region): boolean =>
-  country === "ca" ? (PROVINCES as readonly string[]).includes(region) : (US_STATES as readonly string[]).includes(region);
+  country === "ca" ? (PROVINCES as readonly string[]).includes(region) : region === OUTSIDE_US || (US_STATES as readonly string[]).includes(region);
 
 export const idSchema = z.uuid();
 const isoDateSchema = z.iso.date();

@@ -35,6 +35,8 @@ const ALWAYS_ZERO: Record<string, string> = {
   "US.ownRetirementScope": "one person's Forms 1099-R this app doesn't work out: zero, or says so",
   "SA.8b": "mortgage interest not on a Form 1098: zero, or says so",
   "SCOPE.communityProperty": "married filing separately in a community property state: zero, or says so",
+  "SCOPE.foreign": "living outside the United States, what isn't handled (Canadian funds and pensions, another country's income): zero, or says so (test/engine/us-abroad.test.ts)",
+  "US.ownForeignScope": "one person's foreign situations this app doesn't work out: zero, or says so",
   // California: each CALSCOPE line is zero, or says what the California return doesn't handle (test/engine/california.test.ts).
   "CALSCOPE.return": "situations the California return doesn't handle yet: zero, or says so",
   "CALSCOPE.residency": "a nonresident or part-year resident of California (Form 540NR): zero, or says so",

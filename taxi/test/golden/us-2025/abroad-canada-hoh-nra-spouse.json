@@ -1,0 +1,105 @@
+{
+  "about": "A U.S. citizen living in Canada, married to a Canadian who is a nonresident alien, with a child: head of household (considered unmarried), $30,000 of Canadian wages, $200 of Canadian interest and $500 of Canadian dividends ($400 qualified), in US dollars; no earned income credit without a main home in the United States",
+  "input": {
+    "country": "us",
+    "year": 2025,
+    "people": [
+      {
+        "id": "p1",
+        "name": "Jordan Lee",
+        "role": "self",
+        "birthDate": "1988-02-02",
+        "province": "ABROAD",
+        "residentAllYear": true
+      }
+    ],
+    "family": {
+      "maritalStatus": "married",
+      "filingStatus": "separate",
+      "dependants": [
+        {
+          "id": "d1",
+          "name": "Riley Lee",
+          "birthDate": "2019-06-06",
+          "answers": {
+            "relationship": "child",
+            "monthsWithYou": "12",
+            "hasSSN": true,
+            "paidOwnSupport": false,
+            "filedJointReturn": false,
+            "citizenOrResident": true
+          }
+        }
+      ]
+    },
+    "answers": {
+      "p1": {
+        "hasWages": false,
+        "hasInterest": false,
+        "hasTipsOrOvertime": false,
+        "canBeClaimed": false,
+        "isBlind": false,
+        "estimatedPayments": "0",
+        "hasCarLoan": false,
+        "hasSelfEmployment": false,
+        "hasStudentLoan": false,
+        "paidForEducation": false,
+        "hasDividends": false,
+        "hasBrokerSales": false,
+        "hasIraDistribution": false,
+        "hasPension": false,
+        "hasSocialSecurity": false,
+        "hasLossCarryover": false,
+        "hasHsa": false,
+        "hasIraContribution": false,
+        "hasItemized": false,
+        "hasOtherIncome": false,
+        "paidForCare": false,
+        "hasValidSSN": true,
+        "hasOtherForeignIncome": false,
+        "hasCanadianFunds": false,
+        "hasCanadianPension": false,
+        "paidHalfOfHome": true,
+        "spouseNonresidentAlien": true,
+        "usHomeHalfYear": false,
+        "hasCanadianIncome": true,
+        "canadianWages": "30000",
+        "canadianInterest": "200",
+        "canadianDividends": "500",
+        "canadianQualifiedDividends": "400",
+        "hasForeignAccounts": true,
+        "hasForeignAssets8938": false
+      }
+    },
+    "slips": []
+  },
+  "expected": {
+    "p1": {
+      "US.abroad": "1",
+      "US.considerUnmarried": "1",
+      "US.hoh": "1",
+      "US.ownCanadianWages": "30000",
+      "US.ownCanadianInterest": "200",
+      "US.ownCanadianDividends": "500",
+      "US.ownCanadianQualified": "400",
+      "US.usHome": "0",
+      "US.foreignAccounts": "1",
+      "F1040.1a": "30000",
+      "F1040.2b": "200",
+      "F1040.3a": "400",
+      "F1040.3b": "500",
+      "F1040.9": "30700",
+      "F1040.11a": "30700",
+      "F1040.12e": "23625",
+      "F1040.15": "7075",
+      "F1040.16": "668",
+      "F1040.19": "668",
+      "F1040.24": "0",
+      "F1040.27a": "0",
+      "F1040.28": "1532",
+      "F1040.33": "1532",
+      "F1040.34": "1532",
+      "F1040.37": "0"
+    }
+  }
+}

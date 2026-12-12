@@ -982,6 +982,11 @@
       "value": "2700",
       "source": "Instructions, line 16, Form 8615: unearned income over $2,700"
     },
+    "irsCadPerUsd": {
+      "label": "Canadian dollars to one US dollar, the IRS's 2025 yearly average",
+      "value": "1.398",
+      "source": "IRS, Yearly Average Currency Exchange Rates, Canada, 2025: 1.398 (divide the Canadian dollar amount by it)"
+    },
     "zeroRateTopSingle": {
       "label": "Taxable income up to which qualified dividends and capital gains are taxed at 0%, Single or Married filing separately",
       "value": "48350",
@@ -3251,8 +3256,8 @@
     },
     "US.eicEligible": {
       "label": "Can take the earned income credit (1 for yes)",
-      "formula": "if(line.US.claimable == 1, 0, if(line.US.earnedIncome < 1, 0, if(line.F1040.2a + line.F1040.2b + line.F1040.3b + max(0, line.F1040.7a) > param.eicInvestmentLimit, 0, if(line.F1040.11a >= line.US.eicLimit or line.US.earnedIncome >= line.US.eicLimit, 0, if(line.US.eicKids == 0, if(line.US.separate == 1, 0, if(line.US.eicAge > 0, line.US.eicSSN, 0)), if(line.US.separate == 1, if(answer.livedApartLastSixMonths, line.US.eicSSN, 0), line.US.eicSSN))))))",
-      "source": "Instructions, line 27a: Step 1 (AGI under the limit, valid SSNs), Step 2 (investment income: lines 2a, 2b and 3b, and line 7a when a gain), Step 3 (filing separately: a qualifying child and living apart for the last 6 months; not someone else's qualifying child, which the app takes as not being someone's dependent), Step 4 (no qualifying child: 25 to 64, not separately) and Step 5 (earned income under the limit)"
+      "formula": "if(line.US.claimable == 1, 0, if(line.US.earnedIncome < 1, 0, if(line.F1040.2a + line.F1040.2b + line.F1040.3b + max(0, line.F1040.7a) > param.eicInvestmentLimit, 0, if(line.F1040.11a >= line.US.eicLimit or line.US.earnedIncome >= line.US.eicLimit, 0, if(line.US.usHome == 0, 0, if(line.US.eicKids == 0, if(line.US.separate == 1, 0, if(line.US.eicAge > 0, line.US.eicSSN, 0)), if(line.US.separate == 1, if(answer.livedApartLastSixMonths, line.US.eicSSN, 0), line.US.eicSSN)))))))",
+      "source": "Instructions, line 27a: Step 1 (AGI under the limit, valid SSNs), Step 2 (investment income: lines 2a, 2b and 3b, and line 7a when a gain), Step 3 (filing separately: a qualifying child and living apart for the last 6 months; not someone else's qualifying child, which the app takes as not being someone's dependent), Step 4 (no qualifying child: 25 to 64, not separately; a main home in the United States more than half the year, foreign.yaml) and Step 5 (earned income under the limit)"
     },
     "US.eicRowEarned": {
       "label": "Start of the EIC Table's row for earned income",
@@ -3300,8 +3305,8 @@
     },
     "US.hoh": {
       "label": "Filing status is Head of household (1 for yes)",
-      "formula": "if(family.maritalStatus == \"married\", 0, if(line.US.qss == 1, 0, if(line.US.claimsDependants == 0, 0, if(sum(dependants.DEP.hohQualifying) == 0, 0, if(answer.paidHalfOfHome, 1, 0)))))",
-      "source": "Instructions, Head of Household: unmarried, paid over half the cost of keeping up a home, with a qualifying person; it is never worse than Single"
+      "formula": "if(family.maritalStatus == \"married\" and line.US.considerUnmarried == 0, 0, if(line.US.qss == 1, 0, if(line.US.claimsDependants == 0, 0, if(sum(dependants.DEP.hohQualifying) == 0, 0, if(answer.paidHalfOfHome, 1, 0)))))",
+      "source": "Instructions, Head of Household: unmarried, or considered unmarried with a spouse who was a nonresident alien (foreign.yaml), paid over half the cost of keeping up a home, with a qualifying person; it is never worse than Single or married filing separately"
     },
     "US.qss": {
       "label": "Filing status is Qualifying surviving spouse (1 for yes)",
@@ -3318,10 +3323,16 @@
     },
     "US.separate": {
       "label": "Filing status is Married filing separately (1 for yes)",
-      "formula": "if(family.maritalStatus == \"married\", if(family.filingStatus == \"separate\", 1, 0), 0)"
+      "formula": "if(family.maritalStatus == \"married\", if(family.filingStatus == \"separate\", if(line.US.hoh == 1, 0, 1), 0), 0)"
     },
-    "US.ownWages": {"label":"Wages on this person's Forms W-2, box 1","formula":"sum(W2.box1)"},
-    "US.ownTaxableInterest": {"label":"This person's taxable interest, Forms 1099-INT boxes 1 and 3","formula":"sum(INT.box1) + sum(INT.box3)"},
+    "US.ownWages": {
+      "label": "This person's wages, Forms W-2 box 1 and a Canadian employer's",
+      "formula": "sum(W2.box1) + line.US.ownCanadianWages"
+    },
+    "US.ownTaxableInterest": {
+      "label": "This person's taxable interest, Forms 1099-INT boxes 1 and 3, and interest paid in Canada",
+      "formula": "sum(INT.box1) + sum(INT.box3) + line.US.ownCanadianInterest"
+    },
     "US.ownExemptInterest": {
       "label": "This person's tax-exempt interest, Forms 1099-INT box 8 and 1099-DIV box 12",
       "formula": "sum(INT.box8) + sum(DIV.box12)"
@@ -3345,7 +3356,7 @@
       "source": "Instructions, Schedule 3, line 11: with more than one employer, the tax withheld over $10,918.20, figured separately for you and your spouse"
     },
     "F1040.1a": {
-      "label": "Wages from Forms W-2, box 1",
+      "label": "Wages, Forms W-2 box 1 and a Canadian employer's",
       "formula": "line.US.ownWages + if(line.US.joint == 1, spouse.line.US.ownWages, 0)"
     },
     "F1040.1e": {
@@ -3591,7 +3602,7 @@
     },
     "SCOPE.return": {
       "label": "Situations this app doesn't handle yet",
-      "formula": "line.SCOPE.residency + line.SCOPE.widowed + line.SCOPE.kiddie + line.SCOPE.care + line.SCOPE.otherIncome + line.SCOPE.investments + line.SCOPE.retirement + line.SCOPE.communityProperty"
+      "formula": "line.SCOPE.residency + line.SCOPE.widowed + line.SCOPE.kiddie + line.SCOPE.care + line.SCOPE.otherIncome + line.SCOPE.investments + line.SCOPE.retirement + line.SCOPE.communityProperty + line.SCOPE.foreign"
     },
     "SCOPE.residency": {
       "label": "A nonresident or dual-status alien",
@@ -3628,8 +3639,73 @@
       "label": "Retirement income this app doesn't take yet",
       "formula": "line.US.ownRetirementScope + if(line.US.joint == 1, spouse.line.US.ownRetirementScope, 0)"
     },
-    "US.ownOrdinaryDividends": {"label":"Ordinary dividends on this person's Forms 1099-DIV, box 1a","formula":"sum(DIV.box1A)"},
-    "US.ownQualifiedDividends": {"label":"Qualified dividends on this person's Forms 1099-DIV, box 1b","formula":"sum(DIV.box1B)"},
+    "US.abroad": {
+      "label": "Lived outside the United States on December 31 (1 for yes)",
+      "formula": "if(person.province == \"ABROAD\", 1, 0)"
+    },
+    "US.ownCanadianWages": {
+      "label": "This person's wages from a Canadian employer, in US dollars",
+      "formula": "if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianWages, 0), 0)",
+      "source": "Pub. 525: include all your pay on Form 1040, line 1a, even if you don't receive Form W-2"
+    },
+    "US.ownCanadianInterest": {
+      "label": "This person's interest paid in Canada, in US dollars",
+      "formula": "if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianInterest, 0), 0)"
+    },
+    "US.ownCanadianDividends": {
+      "label": "This person's dividends paid in Canada, in US dollars",
+      "formula": "if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianDividends, 0), 0)"
+    },
+    "US.ownCanadianQualified": {
+      "label": "This person's qualified dividends paid in Canada, in US dollars",
+      "formula": "if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianQualifiedDividends, 0), 0)"
+    },
+    "US.ownUsHome": {
+      "label": "This person's main home was in the United States for more than half of 2025 (1 for yes)",
+      "formula": "if(line.US.abroad == 1, if(answer.usHomeHalfYear, 1, 0), 1)",
+      "source": "Instructions, line 27a, Rule 13 (no qualifying child) and Rule 7 (a qualifying child lived with you in the United States)"
+    },
+    "US.usHome": {
+      "label": "The main home was in the United States for more than half of 2025 (1 for yes)",
+      "formula": "if(line.US.joint == 1, min(line.US.ownUsHome, spouse.line.US.ownUsHome), line.US.ownUsHome)"
+    },
+    "US.considerUnmarried": {
+      "label": "Considered unmarried for head of household, with a spouse who was a nonresident alien (1 for yes)",
+      "formula": "if(family.maritalStatus == \"married\", if(family.filingStatus == \"separate\", if(family.partnerInYear, 0, if(line.US.abroad == 0, 0, if(answer.spouseNonresidentAlien, 1, 0))), 0), 0)",
+      "source": "Pub. 501, Head of Household, Considered Unmarried: your spouse was a nonresident alien at any time during the year"
+    },
+    "US.ownForeignScope": {
+      "label": "What this app doesn't work out for this person living outside the United States",
+      "formula": "if(line.US.abroad == 0, 0, if(answer.hasOtherForeignIncome, unsupported(\"Income from a country other than Canada or the United States isn't worked out by this app\"), 0) + if(answer.hasCanadianFunds, unsupported(\"Canadian mutual funds and ETFs held outside an RRSP or RRIF are passive foreign investment companies, each reported on Form 8621, which this app doesn't prepare\"), 0) + if(answer.hasCanadianPension, unsupported(\"Payments from a Canadian pension, RRSP, RRIF, CPP or OAS aren't worked out by this app\"), 0) + if(answer.hasSelfEmployment, unsupported(\"Self-employment while living outside the United States: under the US–Canada social security agreement its social security tax may be Canada's (a certificate of coverage), which this app doesn't work out\"), 0) + if(line.US.ownCanadianQualified > line.US.ownCanadianDividends, unsupported(\"The qualified dividends from Canada can't be more than the dividends: check them on Income\"), 0))"
+    },
+    "SCOPE.foreign": {
+      "label": "Living outside the United States, what this app doesn't work out",
+      "formula": "line.US.ownForeignScope + if(line.US.joint == 1, spouse.line.US.ownForeignScope, 0) + if(line.US.foreignAccounts + line.US.foreignAssets8938 >= 0, 0, 0)"
+    },
+    "US.ownStateWithheldAbroad": {
+      "label": "State income tax withheld on this person's forms while they lived outside the United States",
+      "formula": "if(line.US.abroad == 1, sum(W2.box17) + sum(INT.box17) + sum(DIV.box16) + sum(NEC.box5) + sum(RIRA.box14) + sum(R.box14), 0)"
+    },
+    "US.stateWithheldAbroad": {
+      "label": "State income tax withheld while living outside the United States",
+      "formula": "line.US.ownStateWithheldAbroad + if(line.US.joint == 1, spouse.line.US.ownStateWithheldAbroad, 0)"
+    },
+    "US.foreignAccounts": {
+      "label": "Accounts outside the United States (1 for yes)",
+      "formula": "if(line.US.abroad == 1, if(answer.hasForeignAccounts, 1, 0), 0) + if(line.US.joint == 1, if(spouse.line.US.abroad == 1, if(spouse.answer.hasForeignAccounts, 1, 0), 0), 0)"
+    },
+    "US.foreignAssets8938": {
+      "label": "Foreign assets over Form 8938's threshold (1 for yes)",
+      "formula": "if(line.US.abroad == 1, if(answer.hasForeignAssets8938, 1, 0), 0) + if(line.US.joint == 1, if(spouse.line.US.abroad == 1, if(spouse.answer.hasForeignAssets8938, 1, 0), 0), 0)"
+    },
+    "US.ownOrdinaryDividends": {
+      "label": "Ordinary dividends on this person's Forms 1099-DIV, box 1a, and dividends paid in Canada",
+      "formula": "sum(DIV.box1A) + line.US.ownCanadianDividends"
+    },
+    "US.ownQualifiedDividends": {
+      "label": "Qualified dividends on this person's Forms 1099-DIV, box 1b, and qualified dividends paid in Canada",
+      "formula": "sum(DIV.box1B) + line.US.ownCanadianQualified"
+    },
     "US.ownCapitalGainDistributions": {"label":"Capital gain distributions on this person's Forms 1099-DIV, box 2a","formula":"sum(DIV.box2A)"},
     "US.ownReitDividends": {"label":"Section 199A dividends on this person's Forms 1099-DIV, box 5","formula":"sum(DIV.box5)"},
     "US.ownForeignTax": {
@@ -5186,6 +5262,86 @@
       "ask": "You and your spouse lived apart for the last 6 months of 2025",
       "module": "about",
       "help": "Filing separately, you can get the earned income credit (with a qualifying child) or the credit for child care only if you didn't share a home with your spouse for the last 6 months of 2025."
+    },
+    "usHomeHalfYear": {
+      "type": "boolean",
+      "ask": "Your main home was in the United States for more than half of 2025",
+      "module": "about",
+      "help": "You lived outside the United States on December 31. The earned income credit needs a main home in the United States for more than half of the year (a member of the U.S. military stationed abroad counts as living in the United States)."
+    },
+    "spouseNonresidentAlien": {
+      "type": "boolean",
+      "ask": "Your spouse was neither a U.S. citizen nor a resident alien at any time in 2025",
+      "module": "about",
+      "help": "Such as a Canadian spouse who doesn't live in the United States. You file separately, and your spouse files no US return: write \"NRA\" where Form 1040 asks for their social security number. With a qualifying person, you can file as head of household instead (you are considered unmarried). Filing jointly with them takes an election this app doesn't handle."
+    },
+    "hasCanadianIncome": {
+      "type": "boolean",
+      "ask": "Income from Canada",
+      "module": "income",
+      "help": "Wages from a Canadian employer (box 14 of your T4 slips), and interest or dividends paid in Canada (your T5 slips), including in a TFSA or RESP, which the United States taxes. Enter them in US dollars: divide Canadian dollars by 1.398, the IRS's 2025 yearly average rate.",
+      "default": false
+    },
+    "canadianWages": {
+      "type": "money",
+      "ask": "Wages from a Canadian employer, in US dollars",
+      "module": "income",
+      "help": "Box 14 of your T4 slips (box A of your RL-1 slips in Quebec), divided by 1.398. They are wages on Form 1040, line 1a.",
+      "parent": "hasCanadianIncome"
+    },
+    "canadianInterest": {
+      "type": "money",
+      "ask": "Interest paid in Canada, in US dollars",
+      "module": "income",
+      "help": "Box 13 of your T5 slips and the interest in a TFSA or RESP, divided by 1.398. Enter 0 if you have none.",
+      "parent": "hasCanadianIncome"
+    },
+    "canadianDividends": {
+      "type": "money",
+      "ask": "Dividends paid in Canada, in US dollars",
+      "module": "income",
+      "help": "The actual amount of dividends from Canadian corporations (boxes 10 and 24 of your T5 slips, not the taxable amounts), divided by 1.398. Enter 0 if you have none.",
+      "parent": "hasCanadianIncome"
+    },
+    "canadianQualifiedDividends": {
+      "type": "money",
+      "ask": "Of those dividends, the qualified dividends",
+      "module": "income",
+      "help": "Dividends of a Canadian corporation whose shares you held more than 60 days in the 121 days around the ex-dividend date are qualified dividends, taxed at the capital gain rates (Canada has a tax treaty with the United States). Enter 0 if none are.",
+      "parent": "hasCanadianIncome"
+    },
+    "hasOtherForeignIncome": {
+      "type": "boolean",
+      "ask": "Income from a country other than Canada or the United States",
+      "module": "income",
+      "default": false
+    },
+    "hasCanadianFunds": {
+      "type": "boolean",
+      "ask": "Canadian mutual funds or ETFs outside an RRSP or RRIF",
+      "module": "income",
+      "help": "Including in a TFSA or RESP, and the trusts that send T3 slips. For the United States they are passive foreign investment companies (PFICs), each reported on Form 8621.",
+      "default": false
+    },
+    "hasCanadianPension": {
+      "type": "boolean",
+      "ask": "Payments from a Canadian pension, RRSP, RRIF, CPP or OAS",
+      "module": "income",
+      "default": false
+    },
+    "hasForeignAccounts": {
+      "type": "boolean",
+      "ask": "Bank or investment accounts outside the United States",
+      "module": "income",
+      "help": "Accounts in Canada, an RRSP or TFSA included. Schedule B, Part III, asks about them, and when their total was over $10,000 at any time in 2025 you also file FinCEN Form 114 (the FBAR) online, apart from your return.",
+      "default": false
+    },
+    "hasForeignAssets8938": {
+      "type": "boolean",
+      "ask": "Foreign accounts and assets worth more than $200,000 at the end of 2025, or $300,000 at any time",
+      "module": "income",
+      "help": "Living outside the United States, $400,000 and $600,000 filing jointly (Form 8938 instructions). Form 8938 then lists them with your return.",
+      "default": false
     },
     "hasDividends": {
       "type": "boolean",
@@ -10300,7 +10456,25 @@
       "id": "SB",
       "form": "Schedule B (Form 1040), Interest and Ordinary Dividends",
       "why": "because your taxable interest or your ordinary dividends are more than $1,500: list each payer and amount (your 1099-INT and 1099-DIV forms, below) in Parts I and II, and answer the questions about foreign accounts and trusts in Part III",
-      "applies": "line.F1040.2b > 1500 or line.F1040.3b > 1500"
+      "applies": "line.F1040.2b > 1500 or line.F1040.3b > 1500 or line.US.foreignAccounts > 0"
+    },
+    {
+      "id": "FBAR",
+      "form": "FinCEN Form 114, Report of Foreign Bank and Financial Accounts (the FBAR)",
+      "why": "because you have accounts outside the United States: answer Yes on Schedule B, line 7a, and when their total was over $10,000 at any time in 2025, file the FBAR online with FinCEN (bsaefiling.fincen.treas.gov) by April 15, 2026 (October 15 automatically). It isn't mailed with the return.",
+      "applies": "line.US.foreignAccounts > 0"
+    },
+    {
+      "id": "F8938",
+      "form": "Form 8938, Statement of Specified Foreign Financial Assets",
+      "why": "because your foreign accounts and assets are over its threshold: list them on Form 8938 and attach it to your return",
+      "applies": "line.US.foreignAssets8938 > 0"
+    },
+    {
+      "id": "STATENR",
+      "form": "A state's nonresident or part-year resident return",
+      "why": "because a W-2 or 1099 shows state income tax withheld, and you lived outside the United States on December 31: Taxi doesn't prepare it; file it with that state's software, which may refund the tax withheld",
+      "applies": "line.US.stateWithheldAbroad > 0"
     },
     {
       "id": "F8863P2",
@@ -10336,5 +10510,5 @@
       "A corrected form (marked CORRECTED) replaces the first one: read it like any other."
     ]
   },
-  "version": "5e709e0ce27d7e8e"
+  "version": "422a49be28c99a13"
 }

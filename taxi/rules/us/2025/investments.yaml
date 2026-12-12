@@ -151,11 +151,11 @@ questions:
 lines:
   # Each person's own amounts; a joint return adds the spouse's.
   US.ownOrdinaryDividends:
-    label: Ordinary dividends on this person's Forms 1099-DIV, box 1a
-    formula: "sum(DIV.box1A)"
+    label: Ordinary dividends on this person's Forms 1099-DIV, box 1a, and dividends paid in Canada
+    formula: "sum(DIV.box1A) + line.US.ownCanadianDividends"
   US.ownQualifiedDividends:
-    label: Qualified dividends on this person's Forms 1099-DIV, box 1b
-    formula: "sum(DIV.box1B)"
+    label: Qualified dividends on this person's Forms 1099-DIV, box 1b, and qualified dividends paid in Canada
+    formula: "sum(DIV.box1B) + line.US.ownCanadianQualified"
   US.ownCapitalGainDistributions:
     label: Capital gain distributions on this person's Forms 1099-DIV, box 2a
     formula: "sum(DIV.box2A)"

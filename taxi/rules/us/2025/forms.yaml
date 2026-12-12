@@ -13,7 +13,7 @@
 #
 # A form applies to the returns whose `applies` is yes; the forms print in the order of the attachment sequence number
 # printed at the top right of each, as the IRS asks them attached: Form 1040, then Schedules 1, 1-A, 2, 3, A, C, D and
-# SE (on a joint return, the spouse's copy after the preparer's), Forms 2441 and 6251, Schedule EIC, Schedule 8812, and
+# SE (on a joint return, the spouse's copy after the preparer's), Form 1116 (passive, then general), Forms 2441 and 6251, Schedule EIC, Schedule 8812, and
 # Forms 8863, 8889, 8995, 8959 and 8960. A form with `side: spouse` is the spouse's copy, worked out from their side; `layout` reuses another
 # form's places on the same PDF.
 #
@@ -340,6 +340,108 @@ forms:
     side: spouse
     layout: SE
     fields: *scheduleSE
+
+  # Form 1116, one for each category with Canadian tax (ftc.yaml): passive (interest and dividends) and general (wages).
+  # Part I's column A is Canada; column B is passive income moved to the general category as high-taxed ("HTKO", as the
+  # instructions name it), negative on the passive form and positive on the general one. Part II's row A is Canada's
+  # income tax in US dollars, accrued at the end of 2025 (column t, other foreign taxes); its Canadian dollar amount
+  # (column p) is left for the person. Part IV is filled in on one form only: the general category's, or the passive
+  # category's when there is no general one.
+  F1116P:
+    title: Form 1116, Foreign Tax Credit (passive category income)
+    url: https://www.irs.gov/pub/irs-prior/f1116--2025.pdf
+    applies: "line.US.form1116 == 1 and line.F1116P.9 > 0"
+    fields:
+      names: { text: returnNames }
+      passive: { tick: "line.US.form1116 == 1" }
+      residentOf: { write: Canada, when: "line.US.abroad == 1" }
+      countryA: { write: Canada }
+      countryB: { write: HTKO, when: "line.F1116P.htko == 1" }
+      incomeKind: { write: Interest and dividends }
+      1aA: line.F1116P.3d
+      1aB: "if(line.F1116P.htko == 1, 0 - line.F1116P.3d, 0)"
+      1a: { value: line.F1116P.1a, zero: true }
+      3aA: line.F1116.3a
+      3bA: line.F1116.3b
+      3cA: line.F1116.3c
+      3dA: line.F1116P.3d
+      3eA: line.F1116.3e
+      3fA: { value: line.F1116P.3f, decimals: 4 }
+      3gA: line.F1116P.3g
+      6A: line.F1116P.3g
+      6B: "if(line.F1116P.htko == 1, 0 - line.F1116P.3g, 0)"
+      "6": { value: line.F1116P.6, zero: true }
+      "7": { value: line.F1116P.7, zero: true }
+      accrued: { tick: "line.US.form1116 == 1" }
+      dateA: { write: 12/31/2025 }
+      otherTaxA: line.F1116P.9
+      totalTaxA: line.F1116P.9
+      "8": line.F1116P.9
+      "9": line.F1116P.9
+      "11": line.F1116P.9
+      "13": line.F1116P.13
+      "14": { value: line.F1116P.14, zero: true }
+      "15": { value: line.F1116P.7, zero: true }
+      "17": { value: line.F1116P.17, zero: true }
+      "18": line.F1116.18
+      "19": { value: line.F1116P.19, decimals: 4, zero: true }
+      "20": line.F1116.20
+      "21": { value: line.F1116P.21, zero: true }
+      "23": { value: line.F1116P.21, zero: true }
+      "24": { value: line.F1116P.24, zero: true }
+      "27": { value: line.F1116P.24, when: "line.F1116G.9 + line.F1116G.13 == 0", zero: true }
+      "32": { value: line.F1116.32, when: "line.F1116G.9 + line.F1116G.13 == 0", zero: true }
+      "33": { value: line.F1116.33, when: "line.F1116G.9 + line.F1116G.13 == 0", zero: true }
+      "35": { value: line.F1116.35, when: "line.F1116G.9 + line.F1116G.13 == 0", zero: true }
+
+  F1116G:
+    title: Form 1116, Foreign Tax Credit (general category income)
+    url: https://www.irs.gov/pub/irs-prior/f1116--2025.pdf
+    applies: "line.US.form1116 == 1 and line.F1116G.9 + line.F1116G.13 > 0"
+    layout: F1116P
+    fields:
+      names: { text: returnNames }
+      general: { tick: "line.US.form1116 == 1" }
+      residentOf: { write: Canada, when: "line.US.abroad == 1" }
+      countryA: { write: Canada, when: "line.F1116G.3d > 0" }
+      countryB: { write: HTKO, when: "line.F1116P.htko == 1" }
+      incomeKind: { write: Wages, when: "line.F1116G.3d > 0" }
+      1aA: line.F1116G.3d
+      1aB: "if(line.F1116P.htko == 1, line.F1116P.3d, 0)"
+      1a: { value: line.F1116G.1a, zero: true }
+      3aA: "if(line.F1116G.3d > 0, line.F1116.3a, 0)"
+      3bA: "if(line.F1116G.3d > 0, line.F1116.3b, 0)"
+      3cA: "if(line.F1116G.3d > 0, line.F1116.3c, 0)"
+      3dA: line.F1116G.3d
+      3eA: "if(line.F1116G.3d > 0, line.F1116.3e, 0)"
+      3fA: { value: line.F1116G.3f, decimals: 4 }
+      3gA: line.F1116G.3g
+      6A: line.F1116G.3g
+      6B: "if(line.F1116P.htko == 1, line.F1116P.3g, 0)"
+      "6": { value: line.F1116G.6, zero: true }
+      "7": { value: line.F1116G.7, zero: true }
+      accrued: { tick: "line.F1116G.9 > 0" }
+      dateA: { write: 12/31/2025, when: "line.F1116G.9 > 0" }
+      otherTaxA: line.F1116G.9
+      totalTaxA: line.F1116G.9
+      "8": line.F1116G.9
+      "9": line.F1116G.9
+      "11": line.F1116G.9
+      "13": line.F1116G.13
+      "14": { value: line.F1116G.14, zero: true }
+      "15": { value: line.F1116G.7, zero: true }
+      "17": { value: line.F1116G.17, zero: true }
+      "18": line.F1116.18
+      "19": { value: line.F1116G.19, decimals: 4, zero: true }
+      "20": line.F1116.20
+      "21": { value: line.F1116G.21, zero: true }
+      "23": { value: line.F1116G.21, zero: true }
+      "24": { value: line.F1116G.24, zero: true }
+      "27": line.F1116P.24
+      "28": { value: line.F1116G.24, zero: true }
+      "32": { value: line.F1116.32, zero: true }
+      "33": { value: line.F1116.33, zero: true }
+      "35": { value: line.F1116.35, zero: true }
 
   F2441:
     title: Form 2441, Child and Dependent Care Expenses

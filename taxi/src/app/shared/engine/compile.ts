@@ -95,14 +95,17 @@ const sourceFormula = z.string().min(1);
 /**
  * A form's field, by its row (or line code, or named place): an amount (a formula, or `value` with `when` and `zero`),
  * a whole number (`count`, with `digits` for the digits of a decimal written with their zeros, such as 075 of 0.075),
- * a tick (`tick`, a yes/no formula) or a personal fact as text (`text`).
+ * a tick (`tick`, a yes/no formula), a personal fact as text (`text`), or the form's own words (`write`, such as the
+ * country a column of Form 1116 is for), when `when` is yes.
  */
 const sourceField = z.union([
   sourceFormula,
-  z.strictObject({ value: sourceFormula, when: sourceFormula.optional(), zero: z.boolean().optional() }),
+  /** `decimals`: a ratio written with that many decimals in a plain box (Form 1116's lines 3f and 19). */
+  z.strictObject({ value: sourceFormula, when: sourceFormula.optional(), zero: z.boolean().optional(), decimals: z.number().int().min(3).max(6).optional() }),
   z.strictObject({ count: sourceFormula, when: sourceFormula.optional(), digits: z.number().int().min(1).optional() }),
   z.strictObject({ tick: sourceFormula }),
   z.strictObject({ text: z.enum(PERSONAL_FACTS), when: sourceFormula.optional() }),
+  z.strictObject({ write: z.string().min(1), when: sourceFormula.optional() }),
 ]);
 /**
  * A field of a form's table of dependants, by its place's name (each column's place is `<name>@<column>`, or
@@ -368,6 +371,10 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
         const [page, x, y, size] = place;
         return { key, kind: "text", page, x, y, value: spec.text, ...(key in (layout!.text ?? {}) ? { width: size } : { cell: size }), ...(spec.when === undefined ? {} : { when: spec.when }) };
       }
+      if ("write" in spec) {
+        const [page, x, y, width] = layout!.text?.[key] ?? fail(`The form has no text box ${key} (form-layout.yaml)`);
+        return { key, kind: "write", page, x, y, value: spec.write, width, ...(spec.when === undefined ? {} : { when: spec.when }) };
+      }
       if ("tick" in spec) {
         const [page, x, y] = layout!.ticks?.[key] ?? fail(`The form has no tick box ${key} (form-layout.yaml)`);
         return { key, kind: "tick", page, x, y, value: spec.tick };
@@ -380,7 +387,20 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
       }
       // A box with no cents line (x is its right end) gets the amount with its decimal point.
       const plain = (layout!.plain ?? []).some((each) => each === key || each === name);
-      return { key, kind: "amount", page, x, y, value: spec.value, ...(spec.when === undefined ? {} : { when: spec.when }), ...(spec.zero ? { zero: true } : {}), ...(plain ? { plain } : {}) };
+      const decimals = "decimals" in spec ? spec.decimals : undefined;
+      if (decimals !== undefined && !plain) fail(`Row ${key} has a cents line: a ratio with ${decimals} decimals goes in a plain box`);
+      return {
+        key,
+        kind: "amount",
+        page,
+        x,
+        y,
+        value: spec.value,
+        ...(spec.when === undefined ? {} : { when: spec.when }),
+        ...(spec.zero ? { zero: true } : {}),
+        ...(plain ? { plain } : {}),
+        ...(decimals === undefined ? {} : { decimals }),
+      };
     }),
     ...(form.dependants === undefined ? {} : { dependants: placeDependants(form.dependants, layout!, fail) }),
     ...(form.slips === undefined ? {} : { slips: placeSlips(form.slips, layout!, fail) }),

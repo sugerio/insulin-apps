@@ -225,6 +225,63 @@ describe("printing a US return", () => {
     expect(worksheet).toContain("W-2 from Acme Tools");
   });
 
+  it("prints a U.S. citizen living in Canada's return with Form 1116 for each category, and no state return", async () => {
+    server.close();
+    const source = standIn();
+    server = await startServer({ now: () => 1_767_225_600_000, forms: source });
+    const jordan = await addPerson("Jordan Lee", "self", "1988-02-02");
+    let year = await json<TaxYear>(server.call("POST", "/api/years", { body: { year: 2025, country: "us", people: [jordan.id] } }), 201);
+    year = await json<TaxYear>(
+      server.call("PUT", "/api/years/2025/personal-info", { body: { revision: year.revision, maritalStatus: "single", adults: [{ personId: jordan.id, province: "ABROAD", residentAllYear: true }] } }),
+    );
+    year = await json<TaxYear>(
+      server.call("PUT", "/api/years/2025/answers", {
+        body: {
+          revision: year.revision,
+          personId: jordan.id,
+          answers: {
+            ...ANSWERS,
+            hasWages: false,
+            hasCanadianIncome: true,
+            canadianWages: "60000",
+            canadianWagesTax: "9000",
+            canadianInterest: "2000",
+            canadianDividends: "0",
+            canadianQualifiedDividends: "0",
+            canadianInvestmentTax: "300",
+            usHomeHalfYear: false,
+            hasOtherForeignIncome: false,
+            hasCanadianFunds: false,
+            hasCanadianPension: false,
+            hasForeignAccounts: true,
+            hasForeignAssets8938: false,
+          },
+        },
+      }),
+    );
+    expect(year.returns[0]!.steps.finish).toBe("done");
+    const response = await server.call("GET", `/api/years/2025-us/returns/${jordan.id}/forms`);
+    expect(response.status, await response.clone().text()).toBe(200);
+    expect(response.headers.get("Content-Disposition")).toBe(`inline; filename*=UTF-8''${encodeURIComponent("Taxi 2025 US return - Jordan Lee.pdf")}`);
+    expect(source.fetched).toEqual([
+      "https://www.irs.gov/pub/irs-prior/f1040--2025.pdf",
+      "https://www.irs.gov/pub/irs-prior/f1040s3--2025.pdf",
+      "https://www.irs.gov/pub/irs-prior/f1116--2025.pdf",
+    ]);
+    const pages = await pagesOf(await response.arrayBuffer());
+    const before = rules.forms.get("F1040")!.pages + rules.forms.get("S3")!.pages;
+    const passive = pages.slice(before, before + 2).flat().map((item) => item.text);
+    const general = pages.slice(before + 2, before + 4).flat().map((item) => item.text);
+    expect(passive).toEqual(expect.arrayContaining(["Canada", "Interest and dividends", "2,000.00", "0.0323", "300.00", "171.14"]));
+    expect(general).toEqual(expect.arrayContaining(["Canada", "Wages", "60,000.00", "0.9678", "9,000.00", "5,143.86", "5,315.00"]));
+    const worksheet = pages.slice(before + 4).flat().map((item) => item.text).join(" ");
+    expect(worksheet).toContain("there is no state return");
+    expect(worksheet).toContain("June 15, 2026");
+    expect(worksheet).toContain("someone living in a foreign country");
+    expect(worksheet).toContain("FinCEN Form 114");
+    expect(worksheet).toContain("on each Form 1116, the Canadian tax in Canadian dollars (Part II, column p)");
+  });
+
   it("prints a California resident's Form 540 after Form 1040, from ftb.ca.gov, in whole dollars, with where to mail it", async () => {
     server.close();
     const source = standIn();

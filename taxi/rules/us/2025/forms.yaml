@@ -13,7 +13,7 @@
 #
 # A form applies to the returns whose `applies` is yes; the forms print in the order of the attachment sequence number
 # printed at the top right of each, as the IRS asks them attached: Form 1040, then Schedules 1, 1-A, 2, 3, A, C, D and
-# SE (on a joint return, the spouse's copy after the preparer's), Form 1116 (passive, then general), Forms 2441 and 6251, Schedule EIC, Schedule 8812, and
+# SE (on a joint return, the spouse's copy after the preparer's), Form 1116 (passive, then general), Forms 2441, 6251 and 2555, Schedule EIC, Schedule 8812, and
 # Forms 8863, 8889, 8995, 8959 and 8960. A form with `side: spouse` is the spouse's copy, worked out from their side; `layout` reuses another
 # form's places on the same PDF.
 #
@@ -128,12 +128,15 @@ forms:
   S1:
     title: Schedule 1 (Form 1040), Additional Income and Adjustments to Income
     url: https://www.irs.gov/pub/irs-prior/f1040s1--2025.pdf
-    applies: "line.S1.10 > 0 or line.S1.26 > 0"
+    applies: "line.S1.10 != 0 or line.S1.26 > 0"
     fields:
       names: { text: returnNames }
-      # Part I: business income only; Part II: the HSA deduction, the deductible part of self-employment tax, the IRA
-      # deduction and the student loan interest deduction.
+      # Part I: business income and the foreign earned income exclusion (line 8d, in the form's own brackets); Part II:
+      # the HSA deduction, the deductible part of self-employment tax, the IRA deduction and the student loan interest
+      # deduction.
       "3": line.S1.3
+      8d: "0 - line.S1.8d"
+      "9": line.S1.9
       "10": line.S1.10
       "13": line.S1.13
       "15": line.S1.15
@@ -382,6 +385,7 @@ forms:
       "13": line.F1116P.13
       "14": { value: line.F1116P.14, zero: true }
       "15": { value: line.F1116P.7, zero: true }
+      "16": line.F1116P.16
       "17": { value: line.F1116P.17, zero: true }
       "18": line.F1116.18
       "19": { value: line.F1116P.19, decimals: 4, zero: true }
@@ -406,7 +410,7 @@ forms:
       countryA: { write: Canada, when: "line.F1116G.3d > 0" }
       countryB: { write: HTKO, when: "line.F1116P.htko == 1" }
       incomeKind: { write: Wages, when: "line.F1116G.3d > 0" }
-      1aA: line.F1116G.3d
+      1aA: line.F1116G.gross1a
       1aB: "if(line.F1116P.htko == 1, line.F1116P.3d, 0)"
       1a: { value: line.F1116G.1a, zero: true }
       3aA: "if(line.F1116G.3d > 0, line.F1116.3a, 0)"
@@ -427,9 +431,11 @@ forms:
       "8": line.F1116G.9
       "9": line.F1116G.9
       "11": line.F1116G.9
+      "12": "0 - line.F1116G.12"
       "13": line.F1116G.13
       "14": { value: line.F1116G.14, zero: true }
       "15": { value: line.F1116G.7, zero: true }
+      "16": line.F1116G.16
       "17": { value: line.F1116G.17, zero: true }
       "18": line.F1116.18
       "19": { value: line.F1116G.19, decimals: 4, zero: true }
@@ -547,6 +553,38 @@ forms:
       "39": { value: line.F6251.39, when: "line.QDW.applies == 1" }
       "40": { value: line.F6251.40, when: "line.QDW.applies == 1" }
 
+  # Form 2555 (feie.yaml), each spouse's own: the amounts of Parts IV, VII and VIII for a qualifying period of all of
+  # 2025, and Part V's No (no housing exclusion). Parts I to III (the foreign address, the employer, the dates of the
+  # bona fide residence or the physical presence) are left for the person.
+  F2555:
+    title: Form 2555, Foreign Earned Income
+    url: https://www.irs.gov/pub/irs-prior/f2555--2025.pdf
+    applies: "line.F2555.45 > 0"
+    fields: &form2555
+      names: { text: name }
+      "19": line.F2555.19
+      "24": line.F2555.24
+      "26": line.F2555.26
+      "27": line.F2555.27
+      housingNo: { tick: "line.US.ownFeie == 1" }
+      "37": line.F2555.37
+      "38": { count: line.F2555.38 }
+      "39": { count: line.F2555.39 }
+      39d: { count: "0", digits: 3, when: "line.US.ownFeie == 1" }
+      "40": line.F2555.40
+      "41": line.F2555.27
+      "42": line.F2555.42
+      "43": line.F2555.42
+      "45": line.F2555.45
+
+  F2555S:
+    title: Form 2555, Foreign Earned Income (spouse)
+    url: https://www.irs.gov/pub/irs-prior/f2555--2025.pdf
+    applies: "line.US.joint == 1 and spouse.line.F2555.45 > 0"
+    side: spouse
+    layout: F2555
+    fields: *form2555
+
   SEIC:
     title: Schedule EIC (Form 1040), Earned Income Credit
     url: https://www.irs.gov/pub/irs-prior/f1040sei--2025.pdf
@@ -575,6 +613,8 @@ forms:
       names: { text: returnNames }
       # Part I
       "1": line.F1040.11a
+      2b: line.S8812.2b
+      2d: line.S8812.2b
       "3": line.S8812.3
       "4": { count: line.S8812.4 }
       "5": line.S8812.5

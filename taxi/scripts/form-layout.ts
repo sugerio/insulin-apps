@@ -164,6 +164,24 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
     line22No: { field: "c2_3[1]", label: "22. No" },
   },
   F6251: names("f1_1[0]"),
+  // Form 2555: the name, Part V's "No" (no housing exclusion), and the amounts of Parts IV, VII and VIII; lines 35 and
+  // 39 are a decimal in two boxes (before and after its point). Lines whose labels start with their part are named.
+  F2555: {
+    names: { field: "f1_1[0]", label: "Name shown on Form 1040" },
+    housingNo: { field: "c3_1[1]", label: "27. No. Go to Part V I I." },
+    "19": { field: "f2_28[0]", label: "Part I V. All Taxpayers" },
+    "27": { field: "Line27TagCorrectingSubform[0].f3_1[0]", label: "27. Enter the amount from line 26" },
+    "28": { field: "Line28TagCorrectingSubform[0].f3_2[0]", label: "28. Qualified housing expenses" },
+    "35": { field: "f3_10[0]", label: "35. Divide line 34 by line 27", count: true },
+    "35d": { field: "f3_11[0]", label: "35. Digits after the decimal", count: true },
+    "37": { field: "f3_13[0]", label: "37. Maximum foreign earned income exclusion" },
+    "38": { field: "f3_14[0]", label: "38. If you completed Part V I", count: true },
+    "39": { field: "f3_15[0]", label: "39. If line 38", count: true },
+    "39d": { field: "f3_16[0]", label: "39. Digits after the decimal", count: true },
+    "43": { field: "f3_20[0]", label: "43. Add lines 36 and 42" },
+    "46": { field: "f3_23[0]", label: "Part I X" },
+    "49": { field: "f3_26[0]", label: "Note: If line 47 is more than line 48" },
+  },
   // Form 1116: the category's tick, the country of residence, and Part I's table by column (A for Canada, B for passive
   // income moved to the general category as high-taxed, "HTKO"; C unused), with each row's total; Part II's row A.
   F1116P: {

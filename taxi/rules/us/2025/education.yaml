@@ -301,8 +301,8 @@ lines:
     formula: "if(line.US.joint == 1, param.educationLimitJoint, param.educationLimit)"
   F8863.3:
     label: Modified adjusted gross income
-    formula: "line.F1040.11a"
-    source: "8863 instructions, line 3: Form 1040, line 11b (no income excluded from Puerto Rico or abroad)"
+    formula: "line.F1040.11a + line.US.excludedForeign"
+    source: "8863 instructions, line 3: Form 1040, line 11b, plus the foreign earned income excluded on Form 2555 (income from Puerto Rico isn't handled)"
   F8863.4:
     label: Modified AGI under the limit
     formula: "max(0, line.F8863.2 - line.F8863.3)"
@@ -384,7 +384,7 @@ lines:
     source: "Student Loan Interest Deduction Worksheet, line 1: $2,500 for the return, filing jointly too"
   SLW.4:
     label: Modified adjusted gross income
-    formula: "line.F1040.9 - line.S1.13 - line.S1.15 - line.S1.20"
+    formula: "line.F1040.9 + line.US.excludedForeign - line.S1.13 - line.S1.15 - line.S1.20"
     source: "Student Loan Interest Deduction Worksheet, lines 2 to 4: Form 1040 line 9, less Schedule 1 lines 11 to 20, 23 and 25 (only line 15 is worked out by this app)"
   SLW.5:
     label: Modified AGI over which the deduction is reduced

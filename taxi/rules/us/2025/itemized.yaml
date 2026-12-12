@@ -198,7 +198,7 @@ lines:
   SA.saltLimit:
     label: Limit on state and local taxes
     formula: >-
-      round(max(param.saltFloor, param.saltCap - round(max(0, line.F1040.11a - if(line.US.separate == 1, param.saltPhaseOutStartSeparate, param.saltPhaseOutStart))
+      round(max(param.saltFloor, param.saltCap - round(max(0, line.F1040.11a + line.US.excludedForeign - if(line.US.separate == 1, param.saltPhaseOutStartSeparate, param.saltPhaseOutStart))
       * param.saltPhaseOutRate, 2)) * if(line.US.separate == 1, param.saltHalfSeparate, 1), 2)
     source: >-
       Schedule A instructions, State and Local Tax Deduction Worksheet, lines 1 to 10: $40,000 less 30% of modified AGI

@@ -56,7 +56,8 @@
         "canadianQualifiedDividends": "0",
         "canadianInvestmentTax": "300",
         "iraContribution": "2000",
-        "coveredByPlan": false
+        "coveredByPlan": false,
+        "claimForeignExclusion": false
       }
     },
     "slips": []

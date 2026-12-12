@@ -255,6 +255,7 @@ describe("printing a US return", () => {
             hasCanadianPension: false,
             hasForeignAccounts: true,
             hasForeignAssets8938: false,
+            claimForeignExclusion: false,
           },
         },
       }),

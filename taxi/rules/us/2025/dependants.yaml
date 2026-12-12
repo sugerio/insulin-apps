@@ -231,10 +231,14 @@ lines:
     label: You, or your spouse on a joint return, have a social security number valid for employment (1 for yes)
     formula: "if(answer.hasValidSSN, 1, if(line.US.joint == 1, if(spouse.answer.hasValidSSN, 1, 0), 0))"
     source: "8812 instructions: from 2025 you need a valid SSN to claim the CTC or ACTC; filing jointly, one spouse's is enough"
+  S8812.2b:
+    label: Foreign earned income excluded on Form 2555
+    formula: "line.US.excludedForeign"
+    source: "Schedule 8812, line 2b: Form 2555, lines 45 and 50"
   S8812.3:
     label: Modified adjusted gross income
-    formula: "line.F1040.11a"
-    source: "Schedule 8812, line 3: line 11b, plus income excluded from Puerto Rico or abroad (not handled)"
+    formula: "line.F1040.11a + line.S8812.2b"
+    source: "Schedule 8812, line 3: line 11b, plus income excluded abroad (line 2b; income from Puerto Rico isn't handled)"
   S8812.4:
     label: Qualifying children for the child tax credit
     formula: >-
@@ -275,7 +279,8 @@ lines:
     formula: "min(line.S8812.12, line.S8812.13)"
   S8812.16a:
     label: Credits more than the tax
-    formula: "max(0, line.S8812.12 - line.S8812.14)"
+    formula: "if(line.US.feie == 1, 0, max(0, line.S8812.12 - line.S8812.14))"
+    source: "Schedule 8812, line 16a; with Form 2555 there is no additional child tax credit (the caution before Part II-A)"
   S8812.16b:
     label: Most additional child tax credit
     formula: "line.S8812.4 * param.actcPerChild"

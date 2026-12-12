@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { findHints } from "../../src/app/shared/engine/hints.ts";
 import { formsToAdd } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 
@@ -36,6 +39,7 @@ const NO = {
   hasCanadianPension: false,
   hasForeignAccounts: false,
   hasForeignAssets8938: false,
+  claimForeignExclusion: false,
 };
 
 /** Jordan, a U.S. citizen who lives in Canada, with Canadian wages and the answers given. */
@@ -179,5 +183,55 @@ describe("Form 1116 for Canadian tax", () => {
     expect(unhandled(taxed())).toBe("");
     // Without Form 1116, foreign tax on Forms 1099 over $300 still says so.
     expect(unhandled(abroad({ state: "FL", answers: { hasDividends: true }, slips: [{ ...fund, boxes: { "1A": "10000", "7": "400" } }] }))).toContain("Form 1116, which this app prepares only for Canadian tax");
+  });
+});
+
+describe("Form 2555, the foreign earned income exclusion", () => {
+  const feie = () => (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2025/abroad-feie-hoh.json"), "utf8")) as { input: EngineInput }).input;
+  const changed = (answers: Record<string, string | boolean>) => {
+    const input = feie();
+    input.answers.p1 = { ...input.answers.p1, ...answers };
+    return input;
+  };
+
+  it("excludes up to $130,000 of Canadian wages on Schedule 1 line 8d, and taxes the rest at the rates of the whole income", () => {
+    expect(["F2555.42", "S1.8d", "F1040.11a", "F1040.15", "FEIW.4", "FEIW.5", "F1040.16"].map((id) => value(feie(), id))).toEqual([
+      "130000", "-130000", "40000", "16375", "26238", "22308", "3930",
+    ]);
+    // Wages under the maximum are all excluded.
+    expect(value(changed({ canadianWages: "100000" }), "F2555.42")).toBe("100000");
+    // Not claimed: nothing excluded, and the tax from the Tax Computation Worksheet.
+    expect(["S1.8d", "F1040.16"].map((id) => value(changed({ claimForeignExclusion: false }), id))).toEqual(["0", "26238"]);
+  });
+
+  it("gives no additional child tax credit or earned income credit, and adds the exclusion back to the modified AGIs", () => {
+    const input = feie();
+    expect(["S8812.16a", "F1040.28", "F1040.27a"].map((id) => value(input, id))).toEqual(["0", "0", "0"]);
+    expect(["S8812.3", "S1A.3", "F8863.3", "F8960.13", "US.iraMagi"].map((id) => value(input, id))).toEqual(["170000", "170000", "170000", "170000", "170000"]);
+    expect(value(changed({ claimForeignExclusion: false }), "F1040.28")).toBe("1700");
+  });
+
+  it("credits none of the Canadian tax on the excluded wages on Form 1116 (line 12)", () => {
+    expect(["F1116G.gross1a", "F1116G.12", "F1116G.14"].map((id) => value(feie(), id))).toEqual(["20000", "-34666.67", "5333.33"]);
+  });
+
+  it("asks how the person qualifies, and says when it isn't all of 2025", () => {
+    expect(new Evaluation(rules, feie()).result().people[0]!.questions).toEqual(expect.arrayContaining(["claimForeignExclusion", "foreignBonaFide"]));
+    expect(unhandled(changed({ foreignBonaFide: false, foreignPresence330: true }))).toBe("");
+    expect(unhandled(changed({ foreignBonaFide: false, foreignPresence330: false }))).toContain("part of 2025");
+    expect(unhandled(changed({ canadianDividends: "1000", canadianQualifiedDividends: "1000" }))).toContain("second Qualified Dividends and Capital Gain Tax Worksheet");
+  });
+
+  it("shows what excluding, or crediting instead, would save this year, as something to know", () => {
+    // Little Canadian tax on the wages: excluding them saves the US tax the credit doesn't cover.
+    const lowTax = abroad({ answers: { canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0", canadianWages: "60000", canadianWagesTax: "1000", canadianInvestmentTax: "0" } });
+    expect(findHints(rules, lowTax).filter((hint) => hint.id === "foreignExclusion")).toEqual([
+      expect.objectContaining({ kind: "info", effect: "4075", effectLabel: "Excluding saves" }),
+    ]);
+    // Excluding gives up the additional child tax credit, which crediting the tax keeps.
+    expect(findHints(rules, feie()).filter((hint) => hint.id === "foreignCredit")).toEqual([
+      expect.objectContaining({ kind: "info", effect: "1700", effectLabel: "Crediting saves" }),
+    ]);
+    expect(findHints(rules, feie()).some((hint) => hint.id === "foreignExclusion")).toBe(false);
   });
 });

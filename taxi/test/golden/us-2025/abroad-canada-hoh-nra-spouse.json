@@ -70,7 +70,8 @@
         "hasForeignAccounts": true,
         "hasForeignAssets8938": false,
         "canadianWagesTax": "3500",
-        "canadianInvestmentTax": "100"
+        "canadianInvestmentTax": "100",
+        "claimForeignExclusion": false
       }
     },
     "slips": []

@@ -161,10 +161,16 @@ lines:
   F1116P.14:
     label: Passive, foreign taxes available for credit
     formula: "line.F1116P.9 + line.F1116P.13"
+  # Line 16: a loss in one category (a separate limitation loss) reduces the other category's income first; no
+  # qualified dividend adjustments under the adjustment exception.
+  F1116P.16:
+    label: Passive, adjustments (the general category's loss)
+    formula: "if(line.F1116G.7 < 0 and line.F1116P.7 > 0, 0 - min(line.F1116P.7, 0 - line.F1116G.7), 0)"
+    source: "i1116, line 16: allocation of separate limitation losses (Pub. 514)"
   F1116P.17:
     label: Passive, net foreign source taxable income
-    formula: "line.F1116P.7"
-    source: "Form 1116, lines 15 to 17 (no adjustments under the adjustment exception, line 16)"
+    formula: "line.F1116P.7 + line.F1116P.16"
+    source: "Form 1116, lines 15 to 17"
   F1116P.19:
     label: Passive, share of taxable income
     formula: "if(line.F1116P.17 <= 0 or line.F1116.18 <= 0, 0, min(1, round(line.F1116P.17 / line.F1116.18, 4)))"
@@ -185,9 +191,13 @@ lines:
   F1116G.3g:
     label: General, deductions apportioned
     formula: "round(line.F1116.3c * line.F1116G.3f, 2)"
+  F1116G.gross1a:
+    label: General, gross income from Canada, less the wages excluded on Form 2555
+    formula: "line.F1116G.3d - line.US.excludedForeign"
+    source: "i1116, line 1a: don't include any earned income excluded on Form 2555 (lines 3d and 3e include it)"
   F1116G.1a:
     label: General, gross income (Canada, and high-taxed passive income)
-    formula: "line.F1116G.3d + if(line.F1116P.htko == 1, line.F1116P.3d, 0)"
+    formula: "line.F1116G.gross1a + if(line.F1116P.htko == 1, line.F1116P.3d, 0)"
   F1116G.6:
     label: General, deductions (Canada, and those of high-taxed passive income)
     formula: "line.F1116G.3g + if(line.F1116P.htko == 1, line.F1116P.3g, 0)"
@@ -197,15 +207,23 @@ lines:
   F1116G.9:
     label: General, foreign taxes paid or accrued
     formula: "if(line.US.form1116 == 1, line.US.generalTax, 0)"
+  F1116G.12:
+    label: General, reduction for the tax on wages excluded on Form 2555
+    formula: "if(line.US.generalForeign > 0, 0 - round(line.F1116G.9 * line.US.excludedForeign / line.US.generalForeign, 2), 0)"
+    source: "i1116, line 12: reduce the taxes on line 11 by those allocable to foreign earned income excluded on Form 2555"
   F1116G.13:
     label: General, taxes reclassified under the high-tax kickout
     formula: "if(line.F1116P.htko == 1, line.F1116P.9, 0)"
   F1116G.14:
     label: General, foreign taxes available for credit
-    formula: "line.F1116G.9 + line.F1116G.13"
+    formula: "line.F1116G.9 + line.F1116G.12 + line.F1116G.13"
+  F1116G.16:
+    label: General, adjustments (the passive category's loss)
+    formula: "if(line.F1116P.7 < 0 and line.F1116G.7 > 0, 0 - min(line.F1116G.7, 0 - line.F1116P.7), 0)"
+    source: "i1116, line 16: allocation of separate limitation losses (Pub. 514)"
   F1116G.17:
     label: General, net foreign source taxable income
-    formula: "line.F1116G.7"
+    formula: "line.F1116G.7 + line.F1116G.16"
   F1116G.19:
     label: General, share of taxable income
     formula: "if(line.F1116G.17 <= 0 or line.F1116.18 <= 0, 0, min(1, round(line.F1116G.17 / line.F1116.18, 4)))"

@@ -281,8 +281,8 @@ lines:
     source: "Schedule 1, line 3: Schedule C, line 31 (each spouse's on a joint return)"
   S1.10:
     label: Additional income
-    formula: "line.S1.3"
-    source: "Schedule 1, line 10: only business income is worked out"
+    formula: "line.S1.3 + line.S1.9"
+    source: "Schedule 1, line 10: lines 1 to 7 and 9; only business income (line 3) and the foreign earned income exclusion (line 8d, feie.yaml) are worked out"
   S1.15:
     label: Deductible part of self-employment tax
     formula: "line.SE.13 + if(line.US.joint == 1, spouse.line.SE.13, 0)"

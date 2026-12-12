@@ -228,22 +228,30 @@ export function ExplanationBody({ explanation, rules }: { explanation: Explanati
   );
 }
 
-/** A value as the kind of thing it is: money, a rate, a bracket table, an age, an answer. */
+/** A value as the kind of thing it is: money, a rate, a bracket table, an age, an answer, a fact. */
 function showValue(explanation: Explanation, rules: RuleSet): string {
   const { ref, value } = explanation;
   if (value === null) return "Missing";
-  const path = ref.startsWith("spouse.") ? ref.slice("spouse.".length) : ref;
+  // A dependant's value is named by the dependant ("Kit: dependant.answer.hasSSN"), the other spouse's by `spouse.`.
+  const named = ref.lastIndexOf(": ");
+  const own = named < 0 ? ref : ref.slice(named + 2);
+  const path = own.startsWith("spouse.") ? own.slice("spouse.".length) : own;
   if (path.startsWith("param.")) {
     const param = rules.params.get(path.slice("param.".length));
     if (param && Array.isArray(param.value)) return `${param.value.length} brackets`;
     return value.includes(".") && !value.startsWith("-") && Number(value) < 1 ? formatRate(value) : formatMoney(value);
   }
-  if (path.startsWith("answer.")) {
-    const question = rules.questions.get(path.slice("answer.".length));
+  const answer = /^(?:dependant\.)?answer\.(.+)$/.exec(path)?.[1];
+  if (answer !== undefined) {
+    const question = rules.questions.get(answer);
     if (question?.type === "money") return formatMoney(value);
     if (question?.type === "percent") return `${value}%`;
     return question?.optionLabels?.[value] ?? value;
   }
-  if (path.startsWith("person.")) return value;
-  return formatMoney(value);
+  // A person's, a dependant's or the family's facts (an age, a month of birth, the marital status) aren't money.
+  if (path.startsWith("person.") || path.startsWith("dependant.") || path.startsWith("family.")) return value;
+  // Nor is any other value that isn't a number, such as a yes or no: shown as money, it would throw.
+  return DECIMAL.test(value) ? formatMoney(value) : value;
 }
+
+const DECIMAL = /^-?\d+(\.\d+)?$/;

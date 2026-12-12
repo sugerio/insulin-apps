@@ -11195,7 +11195,7 @@
     {
       "id": "FBAR",
       "form": "FinCEN Form 114, Report of Foreign Bank and Financial Accounts (the FBAR)",
-      "why": "because you have accounts outside the United States: answer Yes on Schedule B, line 7a, and when their total was over $10,000 at any time in 2025, file the FBAR online with FinCEN (bsaefiling.fincen.treas.gov) by April 15, 2026 (October 15 automatically). It isn't mailed with the return.",
+      "why": "because you have accounts outside the United States: answer Yes on Schedule B, line 7a, and when their total was over $10,000 at any time in 2025, file the FBAR online with FinCEN (bsaefiling.fincen.treas.gov) by April 15, 2026 (October 15 automatically). It isn't mailed with the return",
       "applies": "line.US.foreignAccounts > 0"
     },
     {
@@ -11213,7 +11213,7 @@
     {
       "id": "F8863P2",
       "form": "Form 8863, page 2, for each other student",
-      "why": "because more than one student has an education credit: Taxi fills in page 2 (Part III) for the first, and each other student needs a copy of it. For a student with the American opportunity credit, line 27 is their expenses up to $4,000 and line 30 the credit (all of the first $2,000 and 25% of the rest); for one with the lifetime learning credit, line 31 is their expenses. \"How each line is worked out\", below, has each student's amounts.",
+      "why": "because more than one student has an education credit: Taxi fills in page 2 (Part III) for the first, and each other student needs a copy of it. For a student with the American opportunity credit, line 27 is their expenses up to $4,000 and line 30 the credit (all of the first $2,000 and 25% of the rest); for one with the lifetime learning credit, line 31 is their expenses. \"How each line is worked out\", below, has each student's amounts",
       "applies": "line.US.students > 1"
     },
     {
@@ -11244,5 +11244,5 @@
       "A corrected form (marked CORRECTED) replaces the first one: read it like any other."
     ]
   },
-  "version": "4d77df984fb9e784"
+  "version": "2ab7090d51565a5f"
 }

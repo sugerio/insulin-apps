@@ -379,6 +379,50 @@ describe("dependants in the browser", () => {
   });
 });
 
+describe("the explanation of a line", () => {
+  it("shows the facts and answers that aren't money as what they are, down to a newborn's answers", async () => {
+    let alex!: Person;
+    const { router } = await renderApp("/returns", {
+      seed: async (s) => {
+        const add = async (name: string, relationship: string, birthDate: string) =>
+          (await (await s.call("POST", "/api/people", { body: { name, relationship, birthDate } })).json()) as Person;
+        alex = await add("Alex Rivera", "self", "1985-02-02");
+        const kit = await add("Kit Rivera", "child", "2025-11-01");
+        const call = async (method: string, path: string, body: object) => (await (await s.call(method, path, { body })).json()) as TaxYear;
+        let year = await call("POST", "/api/years", { year: 2025, country: "us", people: [alex.id, kit.id] });
+        year = await call("PUT", "/api/years/2025/personal-info", { revision: year.revision, maritalStatus: "single", adults: [{ personId: alex.id, province: "FL", residentAllYear: true }] });
+        year = await call("POST", "/api/years/2025/slips", { revision: year.revision, personId: alex.id, type: "W2", issuer: "City Clinic", boxes: { 1: "58000", 2: "1500", 4: "3596", 5: "58000", 6: "841" } });
+        year = await call("PUT", "/api/years/2025/answers", { revision: year.revision, personId: alex.id, answers: { hasWages: true, paidHalfOfHome: true, hasValidSSN: true } });
+        await call("PUT", "/api/years/2025/answers", {
+          revision: year.revision,
+          personId: kit.id,
+          answers: { relationship: "child", monthsWithYou: "2", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true },
+        });
+      },
+    });
+    await screen.findByRole("heading", { name: "2025 US tax year" });
+    await router.navigate(`/returns/2025/${alex.id}/finish`);
+    const keyLines = await screen.findByRole("list", { name: "Key lines" });
+    const open = (name: RegExp) => fireEvent.click(within(keyLines).getAllByRole("button", { name })[0]!);
+    const shown = (name: RegExp) => within(keyLines).getAllByRole("button", { name }).map((button) => button.textContent);
+    open(/^Standard deduction or itemized deductions/);
+    open(/^Standard deduction with line 12d's boxes/);
+    // Its formula reads the marital status: before, every value but an answer was shown as money, and "single" threw.
+    open(/^Filing status is Head of household \(1 for yes\)/);
+    expect(shown(/^Marital status on December 31/)).toEqual(["Marital status on December 31single"]);
+    open(/^Lets you file as head of household \(1 for yes\), for each dependant/);
+    open(/^Kit Rivera: Lets you file as head of household/);
+    open(/^Kit Rivera: A qualifying child \(1 for yes\)/);
+    expect(shown(/^Kit Rivera: Paid over half of their own support in 2025/)).toEqual(["Kit Rivera: Paid over half of their own support in 2025no"]);
+    open(/^Kit Rivera: Related as a qualifying child can be/);
+    expect(shown(/^Kit Rivera: Their relationship to you/)).toEqual(["Kit Rivera: Their relationship to youSon, daughter, stepchild or adopted child"]);
+    open(/^Kit Rivera: Months they lived with you, a child born in 2025 counting as all year/);
+    expect(shown(/^Kit Rivera: Months they lived with you in 2025/)).toEqual(["Kit Rivera: Months they lived with you in 20252"]);
+    expect(shown(/^Kit Rivera: month of birth/)).toEqual(["Kit Rivera: month of birth11"]);
+    expect(screen.queryByText("Something went wrong")).toBeNull();
+  });
+});
+
 describe("a couple filing separately in the browser", () => {
   it("chooses whose return claims a dependant from either spouse's page, in that spouse's words", async () => {
     let people: { alex: Person; sam: Person; ava: Person } | undefined;

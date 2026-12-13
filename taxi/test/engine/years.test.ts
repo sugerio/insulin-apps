@@ -66,7 +66,12 @@ const folder = (value: number, extendsYear: number | null, files: Record<string,
 
 const compile = (chain: SourceYear[]) => loadRuleSet(compileRules(chain, () => "test"));
 const rules2025 = compile([folder(2025, null, { "a.yaml": texts })]);
-const rules2026 = compile([folder(2025, null, { "a.yaml": texts }), folder(2026, 2025, {})]);
+// A year prints only the forms it lists itself, on its own year's PDF (compile.ts): 2026 lists Form F again.
+const forms2026 = {
+  forms: { F: { ...texts.forms.F, url: "https://example.com/f-2026.pdf" } },
+  formLayout: { F: { ...texts.formLayout.F, sha256: "1".repeat(64) } },
+};
+const rules2026 = compile([folder(2025, null, { "a.yaml": texts }), folder(2026, 2025, { "forms.yaml": forms2026 })]);
 
 /** Every text a person reads in the fixture, as the loaded rule set gives it. */
 function read(rules: RuleSet) {
@@ -125,6 +130,12 @@ describe("the year in rule texts", () => {
     expect(texts2025.slip[2]).toBe("From January 1 to March 2, 2026");
     // The formula's text, as an explanation shows it, says the year too; its parts compare as written.
     expect(rules2026.lines.get("A.3")!.text).toBe('if(answer.status == "married", unsupported("A loss from before 2025 isn\'t handled for 2026 yet"), 0)');
+  });
+
+  it("names a form not out yet as the year it isn't out for", () => {
+    const notOut = compile([folder(2025, null, { "a.yaml": texts }), folder(2026, 2025, {})]);
+    expect(notOut.forms.size).toBe(0);
+    expect(notOut.formsNotOut.map((form) => form.title)).toEqual(["Form F (2026)"]);
   });
 
   it("refuses a name in braces that isn't one of the three, and a year in an option, which is the answer stored", () => {

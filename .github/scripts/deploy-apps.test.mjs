@@ -384,6 +384,11 @@ test('dry-run writes private app configs, the complete gateway config, and a red
   assert.equal(gateway.name, 'insulin-apps-gateway')
   assert.equal(gateway.compatibility_date, '2026-10-13')
   assert.deepEqual(gateway.compatibility_flags, ['nodejs_compat'], "SAML's XML signature library needs Node's crypto")
+  assert.deepEqual(
+    gateway.observability,
+    { enabled: true, redact_query_string: true, logs: { invocation_logs: false } },
+    "Workers Logs keeps the gateway's own lines, without invocation logs or query strings",
+  )
   assert.equal(gateway.workers_dev, false)
   assert.equal(gateway.preview_urls, false)
   assert.deepEqual(gateway.routes, [

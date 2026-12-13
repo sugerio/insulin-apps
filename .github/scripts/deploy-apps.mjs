@@ -358,6 +358,10 @@ export function buildGatewayConfig({ root, apps, settings, databaseId }) {
     compatibility_date: COMPATIBILITY_DATE,
     // SAML's XML signature library (xml-crypto) needs Node's crypto module.
     compatibility_flags: ['nodejs_compat'],
+    // Workers Logs keeps the gateway's own log lines (src/log.ts: event names, ids and codes, never an address, a
+    // password or a token), so a failure such as a wrong Turnstile secret shows in the dashboard after the fact. No
+    // invocation logs, which would add every request's metadata, and no query strings, which can carry a link's token.
+    observability: { enabled: true, redact_query_string: true, logs: { invocation_logs: false } },
     workers_dev: false,
     preview_urls: false,
     routes: [

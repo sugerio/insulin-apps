@@ -455,7 +455,10 @@ attributes there anyway (it treats `*.localhost` as secure), but curl's cookie e
   storage and operations and the Durable Object requests, so it needs no R2 permission either; each such product is
   a part of its own, and Durable Objects' duration and Workers AI's neurons, which Cloudflare documents no source for,
   stay unknown.
-- **Logs** carry event names, ids, error class names and identifier-like codes; never exception messages.
+- **Logs** carry event names, ids, error class names and identifier-like codes; never exception messages. A problem
+  someone has to fix, such as `turnstile_misconfigured` (siteverify's `invalid-input-secret`: every form fails), is
+  written at error level. The deploy keeps these lines in Workers Logs (`observability`), and nothing else: no
+  invocation logs, and query strings redacted.
 - **Retention.** Expired sessions, used or expired links, mail-log rows older than two days, apps' hourly usage
   reports past three days and daily ones past 400, member events past 90 days, and the console's expired sessions and
   sign-ins, job records past a week and Cloudflare snapshots past 90 days are deleted in batches of at most 200 per table after each POST

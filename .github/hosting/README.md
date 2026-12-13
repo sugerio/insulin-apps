@@ -360,8 +360,12 @@ whose latest check passed, so the next one, whatever it changes, would put the b
 - **Email fails:** confirm Email Service onboarding, the approved sender, and that `EMAIL_FROM` contains that address.
 - **Google redirects fail:** compare the registered redirect URI character-for-character with
   `https://<SITE_DOMAIN>/auth/google/callback` (the apex, not `auth.`).
-- **Turnstile rejects every form:** verify that the widget permits the site's hostname and rotate both keys together
-  when replacing the widget.
+- **Turnstile rejects every form** ("Please complete the security check" although the widget says Success): the
+  gateway's log line says why (Workers Logs, the gateway Worker). `turnstile_misconfigured` with `invalid-input-secret`
+  means the environment's `TURNSTILE_SECRET_KEY` isn't the secret of the widget whose site key is `TURNSTILE_SITE_KEY`:
+  set it to that widget's secret, then release again (until then, `wrangler secret put TURNSTILE_SECRET_KEY` on the
+  gateway Worker fixes the running version). `turnstile_wrong_hostname` means the widget doesn't permit the site's
+  hostname. Rotate both keys together when replacing the widget.
 - **An app is missing:** run `node .github/scripts/list-apps.mjs` and fix the directory name or required files it
   reports, then run `node .github/scripts/check-app-workflows.mjs` to verify its workflow.
 - **Release can't tag a version** (`Couldn't tag … as v…`, a permission error, or a missing `RELEASE_DEPLOY_KEY`): run

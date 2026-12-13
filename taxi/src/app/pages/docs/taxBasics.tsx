@@ -26,10 +26,16 @@ export const taxBasics: DocTopic = {
       id: "deadline",
       title: "The filing deadline",
       body: (
-        <p>
-          For most people, the return and any balance owing are due on April 30 of the next year: April 30, 2026 for the 2025 tax year. People who are
-          self-employed, and their spouses, have until June 15 to file, but any balance is still due on April 30.
-        </p>
+        <>
+          <p>
+            For most people, the return and any balance owing are due on April 30 of the year after the tax year. People who are self-employed,
+            and their spouses, have until June 15 to file, but any balance is still due on April 30. When a deadline falls on a Saturday, a
+            Sunday or a public holiday the CRA recognizes, a return received or postmarked on the next business day is on time.
+          </p>
+          <InApp>
+            <b>Returns</b> shows each year's date.
+          </InApp>
+        </>
       ),
     },
     {
@@ -113,7 +119,7 @@ export const taxBasics: DocTopic = {
             employment income, not foreign income.
           </p>
           <InApp>
-            Income asks about income from outside Canada. With your 2025 US return in the profile too, Income offers its amounts, converted, to use:
+            Income asks about income from outside Canada. With your US return for the same year in the profile too, Income offers its amounts, converted, to use:
             the W-2 wages for work in the United States, with the US tax on them up to a non-citizen's and the social security and Medicare tax
             on them, and the US interest and dividends. W-2 wages for work done in Canada aren't brought over, and this return has no place yet
             for wages without a T4: the panel says so. Quebec's return doesn't take foreign income yet: it says so.

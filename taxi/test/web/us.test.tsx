@@ -103,6 +103,8 @@ describe("a United States year", () => {
     const panel = await screen.findByRole("region", { name: "From your 2025 Canadian return" });
     expect(within(panel).getByText("Wages from a Canadian employer").closest("li")?.textContent).toContain("US$51,502.15");
     expect(within(panel).getByText("Wages from a Canadian employer").closest("li")?.textContent).toContain("C$72,000.00");
+    // The rate is the year's.
+    expect(panel.textContent).toContain("Canadian dollars to the US dollar (the IRS's 2025 average).");
     fireEvent.click(within(panel).getByRole("button", { name: "Use these amounts" }));
     await waitFor(() => expect(within(screen.getByRole("region", { name: "From your 2025 Canadian return" })).getByText("These amounts are on this return.")).toBeTruthy());
     const saved = ((await (await server.call("GET", "/api/years/2025-us/estimate")).json()) as Estimate).input.answers[alex.id]!;
@@ -111,6 +113,7 @@ describe("a United States year", () => {
     await router.navigate(`/returns/2025-ca/${alex.id}/income`);
     const back = await screen.findByRole("region", { name: "From your 2025 US return" });
     expect(within(back).getByText("Employment income earned abroad").closest("li")?.textContent).toContain("C$13,978.00");
+    expect(back.textContent).toContain("to the US dollar (the Bank of Canada's 2025 average).");
     expect(within(back).getByText(/Add your state's income tax/)).toBeTruthy();
   });
 
@@ -158,7 +161,9 @@ describe("a United States year", () => {
     await screen.findByRole("heading", { name: "2025 US tax year" });
     await router.navigate(`/returns/2025-us/${alex.id}/finish`);
     const forms = await screen.findByRole("region", { name: "Your forms" });
-    expect(forms.textContent).toContain("and your main place of work is outside the United States too, you have until June 15, 2026 to file and pay");
+    expect(forms.textContent).toContain(
+      "Living outside the United States on April 15, 2026, and your main place of work is outside the United States too, you have until June 15, 2026 to file and pay: attach a statement saying so. Interest on tax owed still runs from April 15, 2026.",
+    );
   });
 
   it("asks about residency without a province, in the US's words", async () => {
@@ -189,6 +194,8 @@ describe("a United States year", () => {
     const statuses = screen.getByRole("radiogroup", { name: "Marital status on December 31, 2025" });
     expect(within(statuses).getAllByRole("radio").map((radio) => radio.closest("label")?.textContent)).toEqual(["Single", "Widowed", "Divorced", "Legally separated"]);
     expect(screen.getByText(/Filing status\./).closest("p")?.textContent).toMatch(/A married couple chooses: jointly, one return with both incomes/);
+    // The years before the year's own.
+    expect(screen.getByText(/Filing status\./).closest("p")?.textContent).toContain("Qualifying surviving spouse when the spouse died in 2023 or 2024 and a child lived with you all year.");
   });
 
   it("shows the federal refund, and offers the IRS's forms to download", async () => {

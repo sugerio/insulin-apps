@@ -26,11 +26,11 @@ that year instead.
 
 ## Start a tax year: who is in it
 
-Open **Returns** and choose **Start 2025**, then whose return it is: Canada's or the United States'. A year is of one
+Open **Returns** and choose **Start** *year*, then whose return it is: Canada's or the United States'. A year is of one
 country, and you can start it for the other too: a U.S. citizen living in Canada, or someone who lived or earned income
-in both countries, files both. Once 2025 is started for one, Returns offers **Also file for 2025 in** the other; each
-has its own people, facts, slips and files, and pages name it by its country (the 2025 Canadian returns, the 2025 US
-returns). The app lists everyone in the profile with a box to tick. Only you are ticked to begin with:
+in both countries, files both. Once a year is started for one, Returns offers **Also file for** *year* **in** the other;
+each has its own people, facts, slips and files, and pages name it by its year and country (the *year* Canadian
+returns, the *year* US returns). The app lists everyone in the profile with a box to tick. Only you are ticked to begin with:
 
 - **You** are always in your own year.
 - **Your spouse or partner:** tick them to prepare both returns together. Each of you still files your own return (in
@@ -39,9 +39,9 @@ returns). The app lists everyone in the profile with a box to tick. Only you are
   own return.
 - **Children and other dependants:** tick those who lived with you that year.
 
-If someone is missing, choose **Add a new person**: it opens the Profile page, and **Back to Start 2025** returns to
-the list. To change who is in a year later, choose **Change** under **People in the 2025 Canadian returns** (or US
-returns) on **Returns**. Someone taken out of a
+If someone is missing, choose **Add a new person**: it opens the Profile page, and **Back to Start** *year* returns to
+the list. To change who is in a year later, choose **Change** under **People in the** *year* **Canadian returns** (or
+**US returns**) on **Returns**. Someone taken out of a
 year loses their facts, answers and slips for that year, and the files uploaded in their return; a file that still holds
 someone else's slip stays, in the person preparing's return.
 
@@ -63,14 +63,15 @@ The app doesn't prepare the return for the year of a separation yet.
 In a US year, a married couple chooses how to file:
 
 - **Married filing jointly:** one return with both incomes on it, prepared on the return of the person preparing. Your
-  spouse must be in the year (add them under **People in 2025** on **Returns**); taking them out of the year makes it
+  spouse must be in the year (add them under **People in the** *year* **US returns** on **Returns**); taking them out of the year makes it
   separate.
 - **Married filing separately:** a return each. Each dependant is claimed on one of the two returns: each dependant's
   card asks **Claimed on whose return**.
 
 Unmarried, Taxi works out the filing status from your answers: single; head of household, with a qualifying child or
 relative, when you paid over half the cost of keeping up your home; or qualifying surviving spouse, when your spouse
-died in 2023 or 2024 and a child lived with you all year. If your spouse died in 2025, you can file jointly for 2025:
+died in one of the two years before the tax year and a child lived with you all year. If your spouse died in the tax
+year, you can file jointly for that year:
 Taxi doesn't prepare that return yet, and says so. Finish shows a hint when filing jointly or separately would cost a
 married couple less.
 
@@ -117,7 +118,7 @@ number itself.
 
 Each dependant in the year has a card with the questions that decide who is a qualifying child or relative, such as
 their relationship to you, the months they lived with you and whether they have a social security number; child care
-and college expenses for them are entered there too. For a child born in 2025, count the months since their birth, the
+and college expenses for them are entered there too. For a child born in the tax year, count the months since their birth, the
 month they were born included: when your home was theirs for more than half of that time, Taxi counts them as living
 with you all year, as the IRS does.
 

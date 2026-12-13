@@ -33,13 +33,8 @@ export const PROVINCE_LABELS: Record<Province, string> = {
   YT: "Yukon",
 };
 
-const DATE = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
-
-/** A 'YYYY-MM-DD' date as "April 30, 2026", read as a calendar date (never shifted by the time zone). */
-export function formatDate(date: string): string {
-  const parsed = new Date(`${date}T00:00:00Z`);
-  return Number.isNaN(parsed.getTime()) ? date : DATE.format(parsed);
-}
+/** A 'YYYY-MM-DD' date as "April 30, 2026": in shared/dates.ts, as the server writes dates too. */
+export { formatDate } from "#shared";
 
 const GROUPED = new Intl.NumberFormat("en-CA", { maximumFractionDigits: 0 });
 

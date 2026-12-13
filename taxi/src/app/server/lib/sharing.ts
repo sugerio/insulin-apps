@@ -61,12 +61,15 @@ export async function listProfiles(db: Db, caller: Caller): Promise<ProfileList>
   };
 }
 
-/** Whose the open profile is and everyone it is shared with, oldest first. */
+/**
+ * Whose the open profile is and everyone it is shared with, oldest first. Shares made in the same millisecond keep the
+ * order they were made in: the table's rowid, which grows with each insert, breaks the tie, not the random id.
+ */
 export async function listShares(db: Db, caller: Caller): Promise<ShareList> {
   const owner = { email: caller.owner, name: caller.ownerName ?? (caller.owner === caller.email ? caller.name : null) };
   if (!caller.profileId) return { owner, shares: [] };
   const { results } = await db
-    .prepare(`SELECT ${SHARE_COLUMNS} FROM profile_shares WHERE org_id = ? AND profile_id = ? ORDER BY created_at, id`)
+    .prepare(`SELECT ${SHARE_COLUMNS} FROM profile_shares WHERE org_id = ? AND profile_id = ? ORDER BY created_at, rowid`)
     .bind(caller.owner, caller.profileId)
     .all<ShareRow>();
   return { owner, shares: results.map(toShare) };

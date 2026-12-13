@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type ApiCatalog, type CreatedShare, type Me, type Person, type ProfileList, type Share, type ShareList } from "#shared";
 import { ADMIN, EDITOR, OTHER, OWNER, VIEWER, startServer, withProfileParam, type Identity, type TestServer } from "../support/server.ts";
 
@@ -233,6 +233,31 @@ describe("sharing", () => {
     expect((await server.call("POST", "/api/shares", { body: { email: OWNER.email.toUpperCase(), role: "EDITOR" } })).status).toBe(409);
     expect((await server.call("POST", "/api/shares", { body: { email: "nobody", role: "EDITOR" } })).status).toBe(400);
     expect((await server.call("POST", "/api/shares", { body: { email: "pat@example.test", role: "OWNER" } })).status).toBe(400);
+  });
+
+  it("lists shares made in the same millisecond in the order they were made", async () => {
+    // A fixed clock gives every share the same created_at, and ids that count down would put them last first if the
+    // id broke the tie.
+    server.close();
+    server = await startServer({ now: () => 1_767_225_600_000 });
+    await seed();
+    let next = 0xffff;
+    const ids = vi.spyOn(crypto, "randomUUID").mockImplementation(() => `00000000-0000-4000-8000-${(next--).toString(16).padStart(12, "0")}`);
+    try {
+      expect((await server.call("POST", "/api/shares", { body: { email: "pat@example.test", role: "VIEWER" } })).status).toBe(201);
+      await server.profileOf(ADMIN);
+      expect((await server.call("POST", "/api/shares", { as: ADMIN, body: { email: "kim@example.test", role: "EDITOR" } })).status).toBe(201);
+      expect((await server.call("POST", "/api/shares", { body: { email: "eli@example.test", role: "VIEWER" } })).status).toBe(201);
+    } finally {
+      ids.mockRestore();
+    }
+    const { shares } = await json<ShareList>(server.call("GET", "/api/shares"));
+    expect(shares.map((share) => [share.email, share.createdAt])).toEqual([
+      ["pat@example.test", 1_767_225_600_000],
+      [ADMIN.email, 1_767_225_600_000],
+      ["kim@example.test", 1_767_225_600_000],
+      ["eli@example.test", 1_767_225_600_000],
+    ]);
   });
 
   it("starts a profile when someone shares it before saving anything", async () => {

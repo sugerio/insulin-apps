@@ -1091,8 +1091,8 @@ function FromOtherReturn({ otherKey, requests }: { otherKey: string; requests: R
         </CardTitle>
         <CardDescription>
           {year.country === "us"
-            ? `Your income from Canada below, filled from your Canadian return, in US dollars at ${filled.rate.value} Canadian dollars to the US dollar (the IRS's 2025 average).`
-            : `Your income from outside Canada below, filled from your US return, in Canadian dollars at ${filled.rate.value} to the US dollar (the Bank of Canada's 2025 average).`}
+            ? `Your income from Canada below, filled from your Canadian return, in US dollars at ${filled.rate.value} Canadian dollars to the US dollar (the IRS's ${year.year} average).`
+            : `Your income from outside Canada below, filled from your US return, in Canadian dollars at ${filled.rate.value} to the US dollar (the Bank of Canada's ${year.year} average).`}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">

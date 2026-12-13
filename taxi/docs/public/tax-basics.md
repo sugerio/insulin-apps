@@ -19,9 +19,10 @@ lived in on December 31.
 
 ## The filing deadline
 
-For most people, the return and any balance owing are due on April 30 of the next year: April 30, 2026 for the 2025 tax
-year. People who are self-employed, and their spouses, have until June 15 to file, but any balance is still due on
-April 30.
+For most people, the return and any balance owing are due on April 30 of the year after the tax year. People who are
+self-employed, and their spouses, have until June 15 to file, but any balance is still due on April 30. When a deadline
+falls on a Saturday, a Sunday or a public holiday the CRA recognizes, a return received or postmarked on the next
+business day is on time. In Taxi, **Returns** shows each year's date.
 
 ## Slips and receipts
 
@@ -72,10 +73,14 @@ This part is about the United States. A U.S. citizen or resident files Form 1040
 (the Internal Revenue Service). It reports income, takes deductions and credits, and works out the federal tax. Each
 state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York.
 
-- **The deadline.** For the 2025 tax year, the return and any tax you owe are due on April 15, 2026. Form 4868 gives
-  you until October 15, 2026 to file, but not to pay. A U.S. citizen living outside the United States on April 15,
-  whose main place of work is outside the United States too, has until June 15, 2026 to file and pay, with a statement
-  saying so; interest on tax owed still runs from April 15.
+- **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
+  date. When a deadline falls on a Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day,
+  April 16), the next business day is on time; a holiday in your state can give you a day more (Patriots' Day in Maine
+  and Massachusetts). Form 4868 gives you until October 15 to file, but not to pay. A U.S. citizen living outside the
+  United States on the regular due date, whose main place of work is outside the United States too, has until June 15
+  to file and pay, with a statement saying so; interest on tax owed still runs from the regular due date. In Taxi,
+  **Returns** shows each year's date, the one for most people, and **Finish** the later one for someone living outside
+  the United States.
 - **Filing status.** Single, married filing jointly, married filing separately, head of household, or qualifying
   surviving spouse. Your status on December 31 and the people who live with you decide which ones you can use. Filing
   jointly, a married couple files one return with both incomes, and usually pays less.

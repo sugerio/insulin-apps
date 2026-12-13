@@ -9,18 +9,19 @@ D1 database.
 | [`captable/`](captable/) | Cap table and equity management: stakeholders, share classes, equity plans, option grants, vesting, exercises, terminations, 409A valuations, documents and a holder view, set up by importing Pulley's reports or a spreadsheet template. |
 | [`esign/`](esign/) | Electronic signatures: templates, envelopes signed in order on a public signing page after an emailed code, an embeddable template editor, hash-chained evidence, a signed and timestamped seal, and certificates of completion. Experimental: synthetic documents only. |
 | [`knowledge/`](knowledge/) | A team's knowledge, answered with sources: collections of files, web pages and notes, shared with people and AI assistants, answers that cite their passages or say they won't guess, facts to check, corrections that apply everywhere and a restore point after every change. Each collection is learned by its own engine in a Cloudflare Container, so it runs on insulinapps.com rather than in the Insulin console. |
-| [`taxi/`](taxi/) | Canadian personal income tax: your profile (you, your spouse, your dependants), AI-read slips, deductions and credits in every province and territory, and the CRA's and Revenu Québec's own forms filled in to sign and mail; and the US federal return (Form 1040), with California's Form 540 and New York's Form IT-201, filled in on the IRS's and the states' own forms. Early: built in parts. |
+| [`taxi/`](taxi/) | Canadian and US personal income tax, as a personal app: your profile (you, your spouse, your dependants), shared by e-mail address with your spouse or a tax professional, and AI-read slips. Canada's return, with deductions and credits in every province and territory, filled in on the CRA's and Revenu Québec's own forms; the US federal return (Form 1040), with California's Form 540 and New York's Form IT-201, filled in on the IRS's and the states' own forms; and both countries for the same year, such as a US citizen living in Canada, with Forms 1116 and 2555 and each return's foreign income filled from the other. Every return is printed to sign and mail. Early: built in parts. |
 
 ## Use the apps online
 
 Every app here also runs at its own address on insulinapps.com, for example [Cap Table](https://captable.insulinapps.com).
 Sign up with an e-mail address, Google or your company's single sign-on, create an organization and invite your
 team, with a role in every app or in the apps each person needs. Connect AI agents such as Claude or Codex to an app
-over MCP, or call its API with a service account. **The documentation is at
-[insulinapps.com/docs](https://insulinapps.com/docs/)**: getting started, organizations and roles, sign-in and security,
-AI agents, the API and each app, for people and for AI agents (`/docs/llms.txt`). Its pages are Markdown in this
-repository, next to what they describe: [`.github/hosting/docs/`](.github/hosting/docs/) for the platform and each
-app's `docs/public/`. Maintainers run the site with the [hosting runbook](.github/hosting/README.md).
+over MCP, or call its API with a service account. A personal app, such as Taxi, needs no organization: everyone signed
+in uses it for themselves, no organization's owners or admins can see it, and it has no AI agents or API clients yet.
+**The documentation is at [insulinapps.com/docs](https://insulinapps.com/docs/)**: getting started, organizations and
+roles, sign-in and security, AI agents, the API and each app, for people and for AI agents (`/docs/llms.txt`). Its pages
+are Markdown in this repository, next to what they describe: [`.github/hosting/docs/`](.github/hosting/docs/) for the
+platform and each app's `docs/public/`. Maintainers run the site with the [hosting runbook](.github/hosting/README.md).
 
 ## Using an app
 

@@ -318,14 +318,6 @@ export const yearListSchema = z.strictObject({
 });
 export type YearList = z.infer<typeof yearListSchema>;
 
-/**
- * The filing deadline for most people, for a tax year: April 30 of the next year in Canada; April 15 in the United
- * States (the next business day when it falls on a weekend or holiday; for 2025 returns, Wednesday April 15, 2026).
- */
-export function filingDeadline(country: Country, year: number): string {
-  return country === "ca" ? `${year + 1}-04-30` : `${year + 1}-04-15`;
-}
-
 /** What decides a year's returns: its country, the couple's statuses, and its adults (you first). */
 export interface ReturnFacts {
   country: Country;

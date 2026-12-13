@@ -41,10 +41,11 @@ export const profile: DocTopic = {
       body: (
         <>
           <p>
-            On <b>Returns</b>, choose <b>Start 2025</b>, then whose return it is: Canada's or the United States'. A year is of one country, and
-            you can start it for the other too: a U.S. citizen living in Canada, or someone who lived or earned income in both countries, files
-            both. Once 2025 is started for one, Returns offers <b>Also file for 2025 in</b> the other; each has its own people, facts, slips and
-            files, and pages name it by its country (the 2025 Canadian returns, the 2025 US returns). The app lists everyone in the profile with a
+            On <b>Returns</b>, choose <b>Start</b> <i>year</i>, then whose return it is: Canada's or the United States'. A year is of one country,
+            and you can start it for the other too: a U.S. citizen living in Canada, or someone who lived or earned income in both countries,
+            files both. Once a year is started for one, Returns offers <b>Also file for</b> <i>year</i> <b>in</b> the other; each has its own
+            people, facts, slips and files, and pages name it by its year and country (the <i>year</i> Canadian returns, the <i>year</i> US
+            returns). The app lists everyone in the profile with a
             box to tick. Only you are ticked to begin with:
           </p>
           <ul>
@@ -61,8 +62,9 @@ export const profile: DocTopic = {
             </li>
           </ul>
           <p>
-            Someone missing? Choose <b>Add a new person</b>: it opens the Profile page, and <b>Back to Start 2025</b> brings you back to the list.
-            To change who is in a year later, use <b>Change</b> under <b>People in the 2025 Canadian returns</b> (or US returns) on <b>Returns</b>. Someone taken out of a year loses their facts, answers and slips for that year, and the files uploaded in their return; a file that still holds someone else's slip stays, in the person preparing's return.
+            Someone missing? Choose <b>Add a new person</b>: it opens the Profile page, and <b>Back to Start</b> <i>year</i> brings you back to the
+            list. To change who is in a year later, use <b>Change</b> under <b>People in the</b> <i>year</i> <b>Canadian returns</b> (or{" "}
+            <b>US returns</b>) on <b>Returns</b>. Someone taken out of a year loses their facts, answers and slips for that year, and the files uploaded in their return; a file that still holds someone else's slip stays, in the person preparing's return.
           </p>
         </>
       ),
@@ -95,15 +97,15 @@ export const profile: DocTopic = {
         <>
           <p>
             In a US year, a married couple chooses how to file. <b>Married filing jointly</b> is one return with both incomes on it, prepared on the
-            return of the person preparing: your spouse must be in the year (add them under <b>People in 2025</b> on <b>Returns</b>), and taking
+            return of the person preparing: your spouse must be in the year (add them under <b>People in the</b> <i>year</i> <b>US returns</b> on <b>Returns</b>), and taking
             them out of the year makes it separate. <b>Married filing separately</b> is a return each. Filing separately, each dependant is claimed
             on one of the two returns: each dependant's card asks <b>Claimed on whose return</b>.
           </p>
           <p>
             Unmarried, the app works out the filing status from your answers: single; head of household, with a qualifying child or relative,
-            when you paid over half the cost of keeping up your home; or qualifying surviving spouse, when your spouse died in 2023 or 2024 and a
-            child lived with you all year. If your spouse died in 2025, you can file jointly for 2025: the app doesn't prepare that return yet, and
-            says so. Finish shows a hint when filing jointly or separately would cost a married couple less. See{" "}
+            when you paid over half the cost of keeping up your home; or qualifying surviving spouse, when your spouse died in one of the two years
+            before the tax year and a child lived with you all year. If your spouse died in the tax year, you can file jointly for that year: the
+            app doesn't prepare that return yet, and says so. Finish shows a hint when filing jointly or separately would cost a married couple less. See{" "}
             <DocLink to="us-tax-basics" section="filing-status">Filing status</DocLink>.
           </p>
         </>
@@ -167,7 +169,7 @@ export const profile: DocTopic = {
           <p>
             Each dependant in the year has a card with the questions that decide who is a qualifying child or relative, such as their
             relationship to you, the months they lived with you and whether they have a social security number; child care and college expenses
-            for them are entered there too. For a child born in 2025, count the months since their birth, the month they were born included:
+            for them are entered there too. For a child born in the tax year, count the months since their birth, the month they were born included:
             when your home was theirs for more than half of that time, the app counts them as living with you all year, as the IRS does.
           </p>
           <p>

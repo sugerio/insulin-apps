@@ -386,7 +386,7 @@ test('dry-run writes private app configs, the complete gateway config, and a red
   assert.deepEqual(gateway.compatibility_flags, ['nodejs_compat'], "SAML's XML signature library needs Node's crypto")
   assert.deepEqual(
     gateway.observability,
-    { enabled: true, redact_query_string: true, logs: { invocation_logs: false } },
+    { enabled: true, redact_query_string: true, logs: { enabled: true, invocation_logs: false } },
     "Workers Logs keeps the gateway's own lines, without invocation logs or query strings",
   )
   assert.equal(gateway.workers_dev, false)

@@ -361,7 +361,9 @@ export function buildGatewayConfig({ root, apps, settings, databaseId }) {
     // Workers Logs keeps the gateway's own log lines (src/log.ts: event names, ids and codes, never an address, a
     // password or a token), so a failure such as a wrong Turnstile secret shows in the dashboard after the fact. No
     // invocation logs, which would add every request's metadata, and no query strings, which can carry a link's token.
-    observability: { enabled: true, redact_query_string: true, logs: { invocation_logs: false } },
+    // Cloudflare takes `logs` only with both `enabled` and `invocation_logs`, and Wrangler applies these settings after
+    // the deploy, warning about something else if they are refused.
+    observability: { enabled: true, redact_query_string: true, logs: { enabled: true, invocation_logs: false } },
     workers_dev: false,
     preview_urls: false,
     routes: [

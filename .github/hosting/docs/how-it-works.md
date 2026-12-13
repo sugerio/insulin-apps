@@ -347,6 +347,7 @@ do is recorded with the reason they give.
   days of member events, and the operator console's audit log.
 - Each app's database holds what you enter in that app, for every organization, each organization's rows marked with its
   id.
+- The gateway's application logs (ids and event names, as above) are kept in Cloudflare's Workers Logs for up to 7 days.
 - Nothing is reset. Data stays until you delete it. Deleting an organization removes it from sign-in, and each app it
   used is told (`org_deleted`): an app may then delete the organization's data, as Knowledge does; data an app keeps can't
   be reached again, because the organization's id is never issued again.

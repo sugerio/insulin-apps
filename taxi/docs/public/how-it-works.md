@@ -148,8 +148,9 @@ The 2025 US hints are something to know, on the return of the person preparing w
 A tax year opens one country at a time. A year's rules (`rules/<country>/<year>/`) arrive over several releases, so a
 year Taxi has rules for isn't offered until it is open for that country, once all of its rules there are in: the
 federal return, and each state, province and territory Taxi prepares. Until then Returns doesn't offer it in that
-country, starting it is refused, and every path that names it answers that Taxi doesn't prepare it yet. Today 2025 is
-open for Canada and the United States.
+country, starting it is refused, and every path that names it is refused: while the year is open in the other
+country, saying Taxi doesn't prepare that year's returns there yet, and while it is open in neither, naming the years
+Taxi prepares. Today 2025 is open for Canada and the United States.
 
 A year's rules extend the year before's and list only what changed, except its forms: a year prints only the forms it
 lists itself, each checked against its own year's PDF by its SHA-256, and never on an earlier year's PDF. The agencies

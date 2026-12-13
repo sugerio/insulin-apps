@@ -237,13 +237,14 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, view: TaxYear, inpu
           state: evaluation.input.people.find((each) => each.id === input.personId)?.province ?? null,
         })
       : canadaWorksheet(rules, evaluation, line, input.personId, { prepared, formNames, otherForms });
-  // Some forms not out yet: the worksheet says so first, instead of naming the forms before it as the whole return.
+  // Some forms not out yet: the worksheet says so first, instead of naming the forms before it as the whole return, and
+  // keeps only its last paragraph (every line below): the others tell how to file, and name forms the PDF doesn't hold.
   if (input.notOut.length > 0) {
-    intro[0] = [
+    intro.splice(0, intro.length - 1, [
       `Prepared with Taxi on ${prepared}. Taxi doesn't file returns. Not ready to file yet: these ${view.year} forms aren't out yet, so Taxi doesn't print them: they are listed under "Forms not out yet", below.`,
       formNames ? `Before this worksheet are the forms that are out, filled in with what Taxi knows: ${formNames}.` : "None of this return's forms is out yet, so none comes before this worksheet.",
       `Don't file until every form is out: Taxi adds each one once its agency puts out its ${view.year} version, and this worksheet shows every amount until then.`,
-    ].join(" ");
+    ].join(" "));
   }
   const notOut: WorksheetRow[] = input.notOut.flatMap(({ agency, forms }) => forms.map((form) => ({ text: `${agency}: ${form}` })));
   const slips: WorksheetRow[] = input.slips.map((slip) => {

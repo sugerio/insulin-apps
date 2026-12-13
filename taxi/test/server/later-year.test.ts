@@ -1,7 +1,7 @@
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { PDFDocument } from "pdf-lib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ROUTE_TABLE, fileRoutes, type Estimate, type Person, type TaxYear, type YearList } from "#shared";
+import { ROUTE_TABLE, fileRoutes, type ApiCatalog, type Estimate, type Person, type TaxYear, type YearList } from "#shared";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { LATER, LATER_F1040 } from "../support/later-year.ts";
@@ -142,6 +142,13 @@ describe("a later year's forms", () => {
     return alex;
   }
 
+  it("says in GET /api/catalog what the PDF holds while some forms aren't out", async () => {
+    server = await startServer();
+    const { endpoints } = await json<ApiCatalog>(server.call("GET", "/api/catalog"));
+    const forms = endpoints.find((each) => each.method === "GET" && each.path === "/api/years/{year}/returns/{personId}/forms")!;
+    expect(forms.summary).toMatch(/aren't out yet.*the forms that are out.*worksheet/s);
+  });
+
   it("prints only the forms it lists, never an earlier year's PDF, and names the forms not out yet by agency", async () => {
     const source = standIn();
     server = await startServer({ now: () => 1_767_225_600_000, forms: source });
@@ -159,6 +166,9 @@ describe("a later year's forms", () => {
       expect(worksheet).toContain(`Not ready to file yet: these ${LATER} forms aren't out yet`);
       expect(worksheet).toContain("California's Franchise Tax Board (FTB): Form 540, California Resident Income Tax Return");
       expect(worksheet).not.toMatch(/IRS: .*Form 1040, U\.S\. Individual Income Tax Return/);
+      // Nor does it say how to file a return that isn't ready, or that Form 540, which isn't out, follows Form 1040.
+      expect(worksheet).not.toMatch(/come after the federal forms|Mail the return|Mail Form 540|To file online/);
+      expect(worksheet).toContain("Every line Taxi works out is listed below with how it was worked out.");
     }
     // Only the later year's own Form 1040 was downloaded, never a 2025 form; none of 2025's is kept for printing.
     expect(source.fetched).toEqual([LATER_F1040.url]);

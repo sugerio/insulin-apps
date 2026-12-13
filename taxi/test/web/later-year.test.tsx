@@ -55,6 +55,10 @@ describe("a later year open for one country", () => {
         await server.call("POST", "/api/people", { body: { name: "Alex Rivera", relationship: "self", birthDate: "1984-02-02" } });
       },
     });
+    // Its card names the one country it is open for.
+    const card = (await screen.findByRole("heading", { name: `${LATER} tax year` })).closest<HTMLElement>('[data-slot="card"]')!;
+    expect(within(card).getByText("United States.")).toBeTruthy();
+    expect(within(card).queryByText(/Canada/)).toBeNull();
     fireEvent.click(await screen.findByRole("button", { name: `Start ${LATER}` }));
     expect(await screen.findByRole("heading", { name: `Start ${LATER}: who is in this year?` })).toBeTruthy();
     // No choice of country: only the United States' is open.

@@ -65,5 +65,8 @@ describe("a later year with none of its forms out", () => {
     expect(text).toContain("None of this return's forms is out yet, so none comes before this worksheet.");
     expect(text).toContain("CRA: T1 Income Tax and Benefit Return");
     expect(text).toContain("CRA: Form ON428, Ontario Tax");
+    // Nothing on it says how to file a return that isn't ready, or what is filled in on forms it doesn't hold.
+    expect(text).not.toMatch(/Filled in for you|sign the T1|To file online/);
+    expect(text).toContain("Every line Taxi works out is listed below with how it was worked out.");
   });
 });

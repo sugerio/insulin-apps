@@ -135,6 +135,7 @@ function Results({ estimate, slips }: { estimate: Estimate; slips: SlipList }) {
           taxYear={year.year}
           notOut={formsNotOut(rules, evaluation, owner.id)}
           printed={[...rules.forms.values()].some((form) => evaluation.evaluate(owner.id, form.applies).value === true)}
+          french={[...rules.forms.values()].some((form) => form.french !== undefined && evaluation.evaluate(owner.id, form.applies).value === true)}
           href={`/api/years/${year.key}/returns/${owner.id}/forms`}
           fileName={`Taxi ${yearName(year)} return - ${owner.name}.pdf`}
         />
@@ -181,6 +182,7 @@ function Download({
   taxYear,
   notOut,
   printed,
+  french,
   href,
   fileName,
 }: {
@@ -197,6 +199,8 @@ function Download({
   notOut: { agency: string; forms: string[] }[];
   /** Whether any of the return's forms is out: without one, the PDF is the worksheet alone. */
   printed: boolean;
+  /** Whether a form that prints has a French version (Revenu Québec's): only then is there a language to choose. */
+  french: boolean;
   href: string;
   fileName: string;
 }) {
@@ -205,7 +209,7 @@ function Download({
   const languageLabel = useId();
 
   async function download() {
-    const query = new URLSearchParams({ ...(quebec && language === "fr" ? { language } : {}), download: "1" });
+    const query = new URLSearchParams({ ...(french && language === "fr" ? { language } : {}), download: "1" });
     setState({ status: "preparing" });
     try {
       await saveFile(`${href}?${query}`, fileName);
@@ -275,7 +279,7 @@ function Download({
           </ul>
         </div>
       ) : null}
-      {quebec && ready ? (
+      {french && ready ? (
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <span id={languageLabel}>Revenu Québec's forms in</span>
           <RadioGroup aria-labelledby={languageLabel} value={language} onValueChange={(value) => setLanguage(value as FormLanguage)} className="flex gap-3">

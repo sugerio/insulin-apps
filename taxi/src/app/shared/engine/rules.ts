@@ -341,6 +341,19 @@ export interface FormToAdd {
   applies: Formula;
 }
 
+/**
+ * A form of the year this one extends that this year doesn't print yet (compile.ts `formsNotOut`): this year's version
+ * isn't out, or isn't measured yet. A return it applies to names it, by the agency that publishes it (`site`).
+ */
+export interface FormNotOut {
+  id: string;
+  title: string;
+  /** The publisher's site, as the year before's form gave it: www.irs.gov, www.canada.ca, www.revenuquebec.ca… */
+  site: string;
+  applies: Formula;
+  appliesText: string;
+}
+
 /** The languages a return's forms print in: English, or French where the form has a French version. */
 export const FORM_LANGUAGES = ["en", "fr"] as const;
 export type FormLanguage = (typeof FORM_LANGUAGES)[number];
@@ -377,6 +390,8 @@ export interface RuleSet {
   forms: Map<string, FormSpec>;
   /** The forms a return can need that aren't printed, in the order they're attached. */
   formsToAdd: FormToAdd[];
+  /** The forms of the year this one extends that it doesn't print yet, in their order. */
+  formsNotOut: FormNotOut[];
   /** The line a hint's what-if compares, added up over the year's returns: the refund less the balance owing. */
   outcome?: string;
   /**
@@ -572,6 +587,7 @@ export const compiledRulesSchema = z.strictObject({
     }),
   ),
   formsToAdd: z.array(z.strictObject({ id: z.string(), form: z.string(), why: z.string(), applies: z.string() })),
+  formsNotOut: z.array(z.strictObject({ id: z.string(), title: z.string(), site: z.string(), applies: z.string() })).optional(),
   slips: z.record(
     z.string(),
     z.strictObject({
@@ -700,6 +716,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     usedBoxes,
     hints,
     formsToAdd: compiled.formsToAdd.map((each) => ({ id: each.id, form: each.form, why: each.why, applies: parse(`formsToAdd.${each.id}`, each.applies) })),
+    formsNotOut: (compiled.formsNotOut ?? []).map((each) => ({ ...each, applies: parse(`formsNotOut.${each.id}`, each.applies), appliesText: each.applies })),
     forms: new Map(
       Object.entries(compiled.forms).map(([id, form]) => {
         const entry = `forms.${id}`;
@@ -1097,6 +1114,10 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
 
   for (const each of ruleSet.formsToAdd) {
     const at = (message: string, column?: number) => fail(`formsToAdd.${each.id}`, message, column);
+    if (formulaType(ruleSet, each.applies, at, new Set()) !== "boolean") at("applies must be a yes/no value");
+  }
+  for (const each of ruleSet.formsNotOut) {
+    const at = (message: string, column?: number) => fail(`formsNotOut.${each.id}`, message, column);
     if (formulaType(ruleSet, each.applies, at, new Set()) !== "boolean") at("applies must be a yes/no value");
   }
 

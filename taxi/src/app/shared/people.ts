@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isOpen, openYears } from "./rules/index.ts";
 
 // The people and their tax years, as the browser, the server and API clients see them. The people (the profile)
 // belong to one tax profile and are the same every year. Each tax year names who is in it (the person preparing always; their spouse
@@ -16,15 +17,19 @@ export const countrySchema = z.enum(COUNTRIES);
 export type Country = z.infer<typeof countrySchema>;
 export const COUNTRY_NAMES: Record<Country, string> = { ca: "Canada", us: "United States" };
 
-/** The years the app prepares returns for. A year is data for the tax engine; adding one adds its rule files. */
-export const SUPPORTED_YEARS = [2025] as const;
-export const yearSchema = z.coerce.number().int().refine((year) => (SUPPORTED_YEARS as readonly number[]).includes(year), {
-  message: `Only ${SUPPORTED_YEARS.join(", ")} is supported`,
-});
+/**
+ * The years the app prepares returns for: those open for a country (shared/rules/index.ts). A year is data for the tax
+ * engine, and it opens one country at a time, so a year can be open for one country and not the other.
+ */
+export const SUPPORTED_YEARS: readonly number[] = [...new Set(COUNTRIES.flatMap(openYears))].sort((a, b) => a - b);
+const supportedMessage = `Only ${SUPPORTED_YEARS.join(" and ")} ${SUPPORTED_YEARS.length === 1 ? "is" : "are"} supported`;
+export const yearSchema = z.coerce.number().int().refine((year) => COUNTRIES.some((country) => isOpen(country, year)), { message: supportedMessage });
 
 /**
  * How a path names a year of the profile: its key, `2025-ca` or `2025-us`, or the bare year, `2025`, which names the
- * profile's only year of that number (refused with 409 when it has one for each country).
+ * profile's only year of that number (refused with 409 when it has one for each country). A key names a year open for
+ * its country; a bare year, one open for either, and the year it resolves to is checked once resolved (people.resolveYear
+ * on the server).
  */
 export const yearKeySchema = z
   .string()
@@ -33,7 +38,10 @@ export const yearKeySchema = z
     const [year, country] = key.split("-");
     return country ? { year: Number(year), country: country as Country } : { year: Number(year) };
   })
-  .refine((key) => (SUPPORTED_YEARS as readonly number[]).includes(key.year), { message: `Only ${SUPPORTED_YEARS.join(", ")} is supported` });
+  .superRefine((key, context) => {
+    if (!COUNTRIES.some((country) => isOpen(country, key.year))) context.addIssue({ code: "custom", message: supportedMessage });
+    else if (key.country && !isOpen(key.country, key.year)) context.addIssue({ code: "custom", message: notOpenMessage({ year: key.year, country: key.country }) });
+  });
 export type YearKey = z.output<typeof yearKeySchema>;
 /** A year's key, as its paths name it. */
 export const yearKeyOf = (year: { year: number; country: Country }) => `${year.year}-${year.country}`;
@@ -41,6 +49,8 @@ export const yearKeyOf = (year: { year: number; country: Country }) => `${year.y
 export const COUNTRY_ADJECTIVES: Record<Country, string> = { ca: "Canadian", us: "US" };
 /** A year as pages name it, before "returns" or "tax year": `2025 Canadian`, `2025 US`. */
 export const yearName = (year: { year: number; country: Country }) => `${year.year} ${COUNTRY_ADJECTIVES[year.country]}`;
+/** Why a country's year that isn't open is refused: on starting it, and on every route that names it. */
+export const notOpenMessage = (year: { year: number; country: Country }) => `Taxi doesn't prepare ${yearName(year)} returns yet`;
 
 export const RELATIONSHIPS = ["self", "spouse", "child", "other_dependant"] as const;
 export const relationshipSchema = z.enum(RELATIONSHIPS);
@@ -254,9 +264,14 @@ const memberIdsSchema = z
 
 /**
  * Start a year for a country with the people in it: you, and whoever else is in this year. The country is Canada when
- * not given, even when the profile has the United States' year of that number.
+ * not given, even when the profile has the United States' year of that number. The year must be open for the country.
  */
-export const startYearSchema = z.strictObject({ year: yearSchema, country: countrySchema.default("ca"), people: memberIdsSchema });
+export const startYearSchema = z
+  .strictObject({ year: yearSchema, country: countrySchema.default("ca"), people: memberIdsSchema })
+  .refine((body) => !COUNTRIES.some((country) => isOpen(country, body.year)) || isOpen(body.country, body.year), {
+    path: ["year"],
+    error: (issue) => notOpenMessage(issue.input as { year: number; country: Country }),
+  });
 
 /** Change who is in a year, from the revision you read. */
 export const setYearPeopleSchema = z.strictObject({ revision: z.number().int().min(1), people: memberIdsSchema });

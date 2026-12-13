@@ -143,6 +143,22 @@ The 2025 US hints are something to know, on the return of the person preparing w
   than a tenth of the tax on the return. The app doesn't work out the penalty.
 - **Interest without a 1099-INT**, which is taxable even when no form was sent.
 
+## Tax years and their forms
+
+A tax year opens one country at a time. A year's rules (`rules/<country>/<year>/`) arrive over several releases, so a
+year Taxi has rules for isn't offered until it is open for that country, once all of its rules there are in: the
+federal return, and each state, province and territory Taxi prepares. Until then Returns doesn't offer it in that
+country, starting it is refused, and every path that names it answers that Taxi doesn't prepare it yet. Today 2025 is
+open for Canada and the United States.
+
+A year's rules extend the year before's and list only what changed, except its forms: a year prints only the forms it
+lists itself, each checked against its own year's PDF by its SHA-256, and never on an earlier year's PDF. The agencies
+put out a year's forms from December to February. While a form the return needs isn't out yet for its year, Finish
+says the return isn't ready to file and names each such form by agency (the IRS, California's Franchise Tax Board, New
+York's Department of Taxation and Finance, the CRA, Revenu Québec). The download then holds the forms that are out,
+filled in, and the worksheet, which names the missing forms first; with none out, it is the worksheet alone. Don't file
+until every form is out.
+
 ## The CRA's forms
 
 A finished return downloads as one PDF: the CRA's own T1, the schedules and forms the return uses (such as Schedule 9,
@@ -253,4 +269,5 @@ document.
 - Not handled and not asked: electing to stop CPP contributions (Form CPT30), a CPP disability pension (which changes
   the months of CPP), and business, investment, mining and similar tax credits.
 - When the rules meet a case they don't handle, the number is shown as missing with the reason, never guessed.
-- Only the 2025 tax year.
+- The 2025 tax year, for Canada and the United States. A new year opens one country at a time (see "Tax years and their
+  forms", above).

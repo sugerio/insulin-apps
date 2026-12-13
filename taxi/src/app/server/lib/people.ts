@@ -20,8 +20,10 @@ import {
   type UpdatePerson,
   type YearKey,
   type YearList,
+  notOpenMessage,
   yearKeyOf,
 } from "#shared";
+import { isOpen } from "../../shared/rules/index.ts";
 import { ApiError, conflict, isConstraintError, notFound } from "./http.ts";
 import { loadWorkspace, stepStatuses } from "./workspace.ts";
 import type { Caller } from "./identity.ts";
@@ -190,14 +192,17 @@ const YEAR_COLUMNS = "id, year, country, marital_status, filing_status, revision
 /**
  * The year a path names (`2025-us`, or a bare `2025`), resolved once per request: everything after reads it by id, so a
  * year of the other country started meanwhile changes nothing. A bare year is refused when the profile holds that year
- * for both countries.
+ * for both countries. A year not open for its country (shared/rules/index.ts) is refused, whether its key or a bare year
+ * names it: one started while it was open is kept, and reached again once it opens.
  */
 export async function resolveYear(db: Db, owner: string, key: YearKey): Promise<YearRef> {
-  const { results } = await db
+  const { results: rows } = await db
     .prepare(`SELECT id, year, country FROM tax_years WHERE org_id = ? AND year = ?${key.country ? " AND country = ?" : ""} ORDER BY country`)
     .bind(owner, key.year, ...(key.country ? [key.country] : []))
     .all<YearRef>();
+  const results = rows.filter((row) => isOpen(row.country, row.year));
   const named = (country: Country) => (country === "us" ? "the United States" : COUNTRY_NAMES[country]);
+  if (results.length === 0 && rows.length > 0) throw notFound(notOpenMessage(rows[0]!));
   if (results.length === 0) {
     throw notFound(`The ${key.year} tax year hasn't been started${key.country ? ` for ${named(key.country)}` : ""}`);
   }
@@ -222,16 +227,18 @@ function yearRowOf(db: Db, owner: string, year: number, country: Country): Promi
 }
 
 async function viewOf(db: Db, owner: string, row: YearRow): Promise<TaxYear> {
-  const [people, memberRows, returns, other] = await Promise.all([
+  const [people, memberRows, returns, others] = await Promise.all([
     listPeople(db, owner),
     db.prepare("SELECT person_id FROM tax_year_people WHERE org_id = ? AND tax_year_id = ?").bind(owner, row.id).all<{ person_id: string }>(),
     db
       .prepare("SELECT person_id, province, state, resident_all_year FROM returns WHERE org_id = ? AND tax_year_id = ?")
       .bind(owner, row.id)
       .all<ReturnRow>(),
-    db.prepare("SELECT year, country FROM tax_years WHERE org_id = ? AND year = ? AND id <> ?").bind(owner, row.year, row.id).first<{ year: number; country: Country }>(),
+    db.prepare("SELECT year, country FROM tax_years WHERE org_id = ? AND year = ? AND id <> ?").bind(owner, row.year, row.id).all<{ year: number; country: Country }>(),
   ]);
   const memberIds = new Set(memberRows.results.map((entry) => entry.person_id));
+  // The other country's year of the same number, while it is open.
+  const other = others.results.find((each) => isOpen(each.country, each.year));
   const byPerson = new Map(returns.results.map((entry) => [entry.person_id, entry]));
   const adults: AdultYear[] = people
     .filter((person) => isAdult(person.relationship) && memberIds.has(person.id))
@@ -273,6 +280,7 @@ export async function getYear(db: Db, owner: string, year: YearRef): Promise<Tax
   return viewOf(db, owner, await yearRow(db, owner, year));
 }
 
+/** The profile's years open for their country, and `supported`: the years open for each country. */
 export async function listYears(db: Db, owner: string, supported: YearList["supported"]): Promise<YearList> {
   const { results } = await db
     .prepare(
@@ -280,7 +288,7 @@ export async function listYears(db: Db, owner: string, supported: YearList["supp
     )
     .bind(owner)
     .all<YearRow>();
-  const years = await Promise.all(results.map((row) => viewOf(db, owner, row)));
+  const years = await Promise.all(results.filter((row) => isOpen(row.country, row.year)).map((row) => viewOf(db, owner, row)));
   return {
     supported,
     people: await listPeople(db, owner),

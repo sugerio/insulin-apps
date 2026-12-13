@@ -388,9 +388,38 @@ export interface RuleSet {
   residency: string;
   /**
    * What AI reading is told about this country's documents: what they are ("Canadian personal tax slips, receipts and
-   * notices"), and notes on reading the ones that need it. `{year}`, `{nextYear}` and `{lastYear}` in a note are years.
+   * notices"), and notes on reading the ones that need it.
    */
   reading: { documents: string; notes: string[] };
+}
+
+/**
+ * A rule text with `{year}`, `{nextYear}` and `{lastYear}` written as the years they name for a tax year: "March 2,
+ * {nextYear}" is "March 2, 2027" in 2026. The rule files write them in every text a person reads (a question's ask,
+ * help, note and option labels, a hint, an unsupported() reason, a label, a slip type, a form's words, AI reading's
+ * notes), so a year that extends another, keeping its texts, says its own year. loadRuleSet writes them in.
+ */
+export function withYears(text: string, year: number): string {
+  const years: Record<string, number> = { year, nextYear: year + 1, lastYear: year - 1 };
+  return text.replace(/\{(year|nextYear|lastYear)\}/g, (_, name: string) => String(years[name]));
+}
+
+/** A formula with each unsupported() reason passed through `write`; its other text values compare as written. */
+function withReasons(formula: Formula, write: (reason: string) => string): Formula {
+  switch (formula.kind) {
+    case "call": {
+      const args = formula.args.map((arg) => withReasons(arg, write));
+      const reason = args[0];
+      if (formula.name === "unsupported" && reason?.kind === "string") args[0] = { ...reason, value: write(reason.value) };
+      return { ...formula, args };
+    }
+    case "unary":
+      return { ...formula, operand: withReasons(formula.operand, write) };
+    case "binary":
+      return { ...formula, left: withReasons(formula.left, write), right: withReasons(formula.right, write) };
+    default:
+      return formula;
+  }
 }
 
 export interface Balance {
@@ -595,6 +624,16 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
   const fail = (entry: string, message: string, column?: number): never => {
     throw new RuleError({ file: where(entry), entry, column }, message);
   };
+  /** A text a person reads, with its years written in (`withYears`); any other name in braces is a mistake. */
+  const text = (entry: string, value: string): string => {
+    const written = withYears(value, compiled.year);
+    const unknown = /\{[A-Za-z_]\w*\}/.exec(written);
+    if (unknown) fail(entry, `${unknown[0]} isn't a year: write {year}, {nextYear} or {lastYear}`);
+    return written;
+  };
+  const texts = (entry: string, values: Record<string, string>) => Object.fromEntries(Object.entries(values).map(([key, value]) => [key, text(entry, value)]));
+  /** A formula's source as an explanation shows it: its unsupported() reasons as evaluated (a text value holds no quote). */
+  const shown = (source: string) => source.replace(/(?<![\w.])(unsupported\(\s*")([^"]*)"/g, (_, call: string, reason: string) => `${call}${withYears(reason, compiled.year)}"`);
 
   const params = new Map<string, Param>();
   for (const [id, param] of Object.entries(compiled.params)) {
@@ -607,15 +646,18 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
             ...(row.base === undefined ? {} : { base: Dec.from(row.base) }),
           }));
     if (Array.isArray(value)) checkBrackets(value, (message) => fail(`params.${id}`, message));
-    params.set(id, { id, label: param.label, value, source: param.source });
+    params.set(id, { id, label: text(`params.${id}`, param.label), value, source: param.source });
   }
-  const parse = (entry: string, text: string): Formula => {
+  /** A formula, its unsupported() reasons with their years written in (only text values can hold braces). */
+  const parse = (entry: string, source: string): Formula => {
+    let formula: Formula;
     try {
-      return parseFormula(text);
+      formula = parseFormula(source);
     } catch (error) {
       if (error instanceof FormulaSyntaxError) fail(entry, error.message, error.column);
       throw error;
     }
+    return source.includes("{") ? withReasons(formula, (reason) => text(entry, reason)) : formula;
   };
   /** A compiled field's place, and its condition. */
   const placeOf = (where: string, field: z.infer<typeof compiledFieldSchema>) => ({
@@ -631,16 +673,35 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     const formula = parse(`lines.${id}`, line.formula);
     lines.set(id, {
       id,
-      label: line.label,
-      text: line.formula,
+      label: text(`lines.${id}`, line.label),
+      text: shown(line.formula),
       formula,
       ...(line.source === undefined ? {} : { source: line.source }),
       ...(line.module === undefined ? {} : { module: line.module }),
       ...(line.each === undefined ? {} : { each: line.each }),
     });
   }
-  const questions = new Map(Object.entries(compiled.questions).map(([id, question]) => [id, { id, ...question } satisfies Question]));
-  const slips = new Map(Object.entries(compiled.slips).map(([id, slip]) => [id, { id, ...slip } satisfies SlipType]));
+  const questions = new Map(
+    Object.entries(compiled.questions).map(([id, question]) => {
+      const entry = `questions.${id}`;
+      // An option is the answer stored, not words: a year in what the person sees goes in its optionLabels.
+      if (question.options?.some((option) => option.includes("{"))) fail(entry, "An option is a value: write {year} in its optionLabels");
+      const words = {
+        ask: text(entry, question.ask),
+        ...(question.help === undefined ? {} : { help: text(entry, question.help) }),
+        ...(question.note === undefined ? {} : { note: text(entry, question.note) }),
+        ...(question.optionLabels === undefined ? {} : { optionLabels: texts(entry, question.optionLabels) }),
+      };
+      return [id, { id, ...question, ...words } satisfies Question];
+    }),
+  );
+  const slips = new Map(
+    Object.entries(compiled.slips).map(([id, slip]) => {
+      const entry = `slips.${id}`;
+      const words = { title: text(entry, slip.title), about: text(entry, slip.about), boxes: texts(entry, slip.boxes), ...(slip.name === undefined ? {} : { name: text(entry, slip.name) }) };
+      return [id, { id, ...slip, ...words } satisfies SlipType];
+    }),
+  );
   const hints = new Map<string, Hint>();
   for (const [id, hint] of Object.entries(compiled.hints)) {
     const entry = `hints.${id}`;
@@ -653,13 +714,13 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     hints.set(id, {
       id,
       kind: hint.kind,
-      title: hint.title,
-      text: hint.text,
+      title: text(entry, hint.title),
+      text: text(entry, hint.text),
       when: parse(entry, hint.when),
       whenText: hint.when,
       change,
-      ...(hint.amount === undefined ? {} : { amount: { formula: parse(entry, hint.amount), text: hint.amount, label: hint.amountLabel! } }),
-      ...(hint.effectLabel === undefined ? {} : { effectLabel: hint.effectLabel }),
+      ...(hint.amount === undefined ? {} : { amount: { formula: parse(entry, hint.amount), text: hint.amount, label: text(entry, hint.amountLabel!) } }),
+      ...(hint.effectLabel === undefined ? {} : { effectLabel: text(entry, hint.effectLabel) }),
       ...(hint.filingStatus === undefined ? {} : { filingStatus: hint.filingStatus }),
       ...(hint.onlyIfSaving === undefined ? {} : { onlyIfSaving: hint.onlyIfSaving }),
     });
@@ -699,13 +760,16 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     slips,
     usedBoxes,
     hints,
-    formsToAdd: compiled.formsToAdd.map((each) => ({ id: each.id, form: each.form, why: each.why, applies: parse(`formsToAdd.${each.id}`, each.applies) })),
+    formsToAdd: compiled.formsToAdd.map((each) => {
+      const entry = `formsToAdd.${each.id}`;
+      return { id: each.id, form: text(entry, each.form), why: text(entry, each.why), applies: parse(entry, each.applies) };
+    }),
     forms: new Map(
       Object.entries(compiled.forms).map(([id, form]) => {
         const entry = `forms.${id}`;
         const spec: FormSpec = {
           id,
-          title: form.title,
+          title: text(entry, form.title),
           url: form.url,
           sha256: form.sha256,
           pages: form.pages,
@@ -721,7 +785,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
               const fact = PERSONAL_FACTS.find((each) => each === field.value) ?? fail(where, `No personal fact ${field.value}`);
               return { ...place, kind: "text", fact, ...sizeOf(field) };
             }
-            if (field.kind === "write") return { ...place, kind: "write", text: field.value, ...(field.width === undefined ? {} : { width: field.width }) };
+            if (field.kind === "write") return { ...place, kind: "write", text: text(where, field.value), ...(field.width === undefined ? {} : { width: field.width }) };
             const formula = { formula: parse(where, field.value), text: field.value };
             if (field.kind === "amount") {
               return { ...place, kind: "amount", ...formula, zero: field.zero ?? false, plain: field.plain ?? false, ...(field.decimals === undefined ? {} : { decimals: field.decimals }) };
@@ -747,7 +811,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
                       return { ...place, kind: "text", fact, ...sizeOf(field) };
                     }
                     if (field.kind === "choice") {
-                      return { ...place, kind: "choice", question: field.value, labels: field.labels ?? {}, ...(field.width === undefined ? {} : { width: field.width }) };
+                      return { ...place, kind: "choice", question: field.value, labels: texts(where, field.labels ?? {}), ...(field.width === undefined ? {} : { width: field.width }) };
                     }
                     if (field.kind === "write") return fail(where, "A table of dependants writes their facts, not the form's words");
                     const formula = { formula: parse(where, field.value), text: field.value };
@@ -786,7 +850,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
           const { french } = form;
           if (french.places.length !== spec.fields.length || french.tables.length !== spec.tables.length) fail(entry, "The French version places each field and table");
           spec.french = {
-            title: french.title,
+            title: text(entry, french.title),
             url: french.url,
             sha256: french.sha256,
             pages: french.pages,
@@ -806,8 +870,10 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     ),
     ...(compiled.outcome === undefined ? {} : { outcome: compiled.outcome }),
     balances: compiled.balances,
-    residency: compiled.residency ?? "Lived in the country all year",
-    reading: compiled.reading ?? { documents: "personal tax documents", notes: [] },
+    residency: text("residency", compiled.residency ?? "Lived in the country all year"),
+    reading: compiled.reading
+      ? { documents: text("reading", compiled.reading.documents), notes: compiled.reading.notes.map((note) => text("reading", note)) }
+      : { documents: "personal tax documents", notes: [] },
   };
   checkRuleSet(ruleSet, fail);
   return ruleSet;

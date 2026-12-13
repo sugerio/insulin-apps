@@ -84,7 +84,7 @@ export function PersonalInfoStep() {
     },
   };
   return (
-    <StepLayout step="personal" title="Personal info" aside={year.country === "us" ? <UsTaxNotes /> : <TaxNotes year={year.year} />}>
+    <StepLayout step="personal" title="Personal info" aside={year.country === "us" ? <UsTaxNotes year={year.year} /> : <TaxNotes year={year.year} />}>
       {/* Who is in the year, the same as on the Tax years page: added or taken out here too. */}
       <Card>
         <CardContent>
@@ -130,7 +130,7 @@ interface Requests {
 }
 
 /** What each answer means for a US return. */
-function UsTaxNotes() {
+function UsTaxNotes({ year }: { year: number }) {
   return (
     <Card size="sm">
       <CardHeader>
@@ -142,7 +142,7 @@ function UsTaxNotes() {
         <p>
           <b className="text-foreground">Filing status.</b> It follows the marital status on December 31. Unmarried (single, divorced, legally
           separated under a decree, or widowed) files Single, or Head of household with a qualifying child or relative, or Qualifying surviving
-          spouse when the spouse died in 2023 or 2024 and a child lived with you all year. A married couple chooses: jointly, one return with
+          spouse when the spouse died in {year - 2} or {year - 1} and a child lived with you all year. A married couple chooses: jointly, one return with
           both incomes, which usually costs less; or separately, a return each.
         </p>
         <p>

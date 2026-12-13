@@ -278,6 +278,7 @@ describe("printing a US return", () => {
     const worksheet = pages.slice(before + 4).flat().map((item) => item.text).join(" ");
     expect(worksheet).toContain("there is no state return");
     expect(worksheet).toContain("and your main place of work is outside the United States too, you have until June 15, 2026");
+    expect(worksheet).toContain("interest on tax owed still runs from April 15, 2026. Working in the United States, the return is due April 15, 2026.");
     expect(worksheet).toContain("someone living in a foreign country");
     expect(worksheet).toContain("FinCEN Form 114");
     expect(worksheet).toContain("on each Form 1116, the Canadian tax in Canadian dollars (Part II, column p)");

@@ -87,12 +87,10 @@ const answerSchema = z.object({
 
 /**
  * The instructions for one file: the year, the names in the profile, each slip type with its boxes, and the country's
- * notes on reading its documents (year.yaml, `reading`).
+ * notes on reading its documents (year.yaml, `reading`, with their years written in by the rule set).
  */
 export function promptFor(context: ReadContext): string {
   const { reading } = context.rules;
-  const years: Record<string, number> = { year: context.year, nextYear: context.year + 1, lastYear: context.year - 1 };
-  const withYears = (note: string) => note.replace(/\{(year|nextYear|lastYear)\}/g, (_, name: string) => String(years[name]));
   const types = [...context.rules.slips.values()].map(
     (slip) =>
       `- ${slip.id}, ${slip.title}: ${slip.about}. Boxes: ${Object.entries(slip.boxes)
@@ -112,7 +110,7 @@ export function promptFor(context: ReadContext): string {
     "- issuer: who issued the slip (the employer, payer, trust, broker or institution).",
     "- boxes: each box from that type's list that shows an amount, with the amount exactly as printed but without $ signs, spaces or thousands separators, and a point as the decimal mark (for example 60000.00). A box marked as a code holds its code instead (for example G). Leave out empty boxes and boxes not in the list. Copy amounts; never add them up.",
     "- unsure: the numbers of any boxes you could not read clearly.",
-    ...reading.notes.map(withYears),
+    ...reading.notes,
     "taxYear: the tax year printed on the document, or null if none is printed.",
     "Never return an identification number: no social insurance, social security, taxpayer or employer identification number. If the file holds none of these types (a letter, another form), return no slips.",
   ].join("\n");

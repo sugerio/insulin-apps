@@ -70,8 +70,9 @@ file it was read from (on Upload documents, a file's name downloads it). A box A
 couldn't read at all shows as couldn't be read, and the slip can't be confirmed until that box is entered (0 when it
 is blank on the paper slip). Saving the slip's other boxes leaves it marked.
 
-Receipts and last year's notice of assessment are read the same way: RRSP contribution receipts (for March 4, 2025 to
-March 2, 2026), official donation receipts, medical receipts, and the 2024 notice of assessment. Donation and medical
+Receipts and last year's notice of assessment are read the same way: RRSP contribution receipts (the contributions made
+after the previous year's RRSP deadline, up to the year's own, 60 days after the year ends), official donation
+receipts, medical receipts, and the notice of assessment for the year before. Donation and medical
 receipts are added to the amounts claimed; what is entered by hand is what isn't on an uploaded receipt. RRSP receipts
 and the notice of assessment give a starting amount for the RRSP deduction (the contributions, up to the deduction
 limit) and for unused tuition, which the person checks and saves. Two receipts with the same amount from the same place
@@ -114,7 +115,7 @@ boxes. Money is computed exactly, without rounding errors, and rounded to the ce
 
 ## Hints
 
-Hints are checks on each return, in `rules/<country>/2025/hints.yaml` next to the other rules. A hint shows when its condition
+Hints are checks on each return, in `rules/<country>/<year>/hints.yaml` next to the other rules. A hint shows when its condition
 holds for the return. It is one of:
 
 - **A saving:** a change of answers, such as claiming both spouses' donations on one return. The engine computes both
@@ -127,12 +128,12 @@ Applying a saving saves its answers, so the return explains the change like any 
 are kept, so **Undo** puts them back. If you later change one of the answers it set, the saving is no longer applied.
 If it still saves something, it shows as a hint again, which you can apply or dismiss. Your newer answers stay. A dismissed hint can be shown again.
 
-The 2025 hints: claim both spouses' donations on one return; claim the family's medical expenses on one return (usually
+The Canadian hints: claim both spouses' donations on one return; claim the family's medical expenses on one return (usually
 the lower income); transfer this year's tuition the student doesn't need to their spouse; deduct RRSP contributions in a
 later year when this year's income is in the lowest bracket; RRSP contributions over the limit; and interest without a
 T5. Moving claims between the returns works only when both spouses' returns are prepared here.
 
-The 2025 US hints are something to know, on the return of the person preparing when it is a joint return:
+The US hints are something to know, on the return of the person preparing when it is a joint return:
 
 - **Filing jointly or separately would cost less.** For a married couple, the engine works out the year again with the
   other filing status, from what is stored, and the hint shows only when the two of you would pay $1 or more less.
@@ -227,7 +228,7 @@ document.
 - The forms leave the social insurance number, address, signature and the other Step 1 answers to fill in by hand.
   Taxi doesn't print Schedule 7 (RRSP contributions), Form T1135, a few worksheets (such as ON428-A), or the forms
   it names under "Forms to fill in yourself" (above).
-- The 2025 rules cover one or two adults in every province and territory:
+- The rules cover one or two adults in every province and territory:
   - the T1, or the 5005-R for a resident of Quebec, with Schedules 2, 3, 5, 6, 8, 9, 11 and 12 and Forms T2125, T2042,
     T2121, T776, T777, T778, T1-M, T1032, T2091(IND), T2204, T2209, T2036 and T2222;
   - the Form 428 of each province and territory, with its S2 and S11 schedules and its Form 479 credits;

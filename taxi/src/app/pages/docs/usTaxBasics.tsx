@@ -31,11 +31,20 @@ export const usTaxBasics: DocTopic = {
       id: "deadline",
       title: "The filing deadline",
       body: (
-        <p>
-          For the 2025 tax year, the return and any tax you owe are due on April 15, 2026. Form 4868 gives you until October 15, 2026 to file, but
-          not to pay. A U.S. citizen living outside the United States on April 15, whose main place of work is outside the United States too, has
-          until June 15, 2026 to file and pay, with a statement saying so; interest on tax owed still runs from April 15.
-        </p>
+        <>
+          <p>
+            The return and any tax you owe are due on April 15 of the year after the tax year, the regular due date. When a deadline falls on a
+            Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day, April 16), the next business day is on time; a
+            holiday in your state can give you a day more (Patriots' Day in Maine and Massachusetts). Form 4868 gives you until October 15 to
+            file, but not to pay. A U.S. citizen living outside the United States on the regular due date, whose main place of work is outside
+            the United States too, has until June 15 to file and pay, with a statement saying so; interest on tax owed still runs from the
+            regular due date.
+          </p>
+          <InApp>
+            <b>Returns</b> shows each year's date, the one for most people, and <b>Finish</b> the later one for someone living outside the United
+            States.
+          </InApp>
+        </>
       ),
     },
     {

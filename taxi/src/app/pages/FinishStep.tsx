@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { FileDown } from "lucide-react";
-import { OUTSIDE_US, balancesOf, filesJointly, formsToAdd, printBlockers, spouseOf, yearName, type Estimate, type FormLanguage, type SlipList, type Step } from "#shared";
+import { OUTSIDE_US, abroadDeadline, balancesOf, filesJointly, filingDeadline, formatDate, formsToAdd, printBlockers, spouseOf, yearName, type Estimate, type FormLanguage, type SlipList, type Step } from "#shared";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
 import { Label } from "@/components/ui/label.tsx";
@@ -127,6 +127,7 @@ function Results({ estimate, slips }: { estimate: Estimate; slips: SlipList }) {
         ) : (
         <Download
           ready={checks.length === 0}
+          year={year.year}
           country={year.country}
           abroad={year.country === "us" && year.adults.find((adult) => adult.personId === owner.id)?.province === OUTSIDE_US}
           quebec={balances.some((balance) => balance.name === "Quebec")}
@@ -168,6 +169,7 @@ function Headline({ title, refund, owing }: { title?: string; refund: string | n
  */
 function Download({
   ready,
+  year,
   country,
   abroad,
   quebec,
@@ -177,8 +179,9 @@ function Download({
   fileName,
 }: {
   ready: boolean;
+  year: number;
   country: string;
-  /** The return of someone living outside the United States: no state return, and until June 15 to file. */
+  /** The return of someone living outside the United States: no state return, and until June 15 to file (abroadDeadline). */
   abroad: boolean;
   quebec: boolean;
   /** The state returns printed after the federal forms (STATE_RETURNS), by their balance's name. */
@@ -211,7 +214,7 @@ function Download({
           and mail it to the IRS; or copy the amounts into IRS e-file software.
           {states.map((name) => ` ${STATE_RETURNS[name]}`).join("")}
           {abroad
-            ? " Living outside the United States on April 15, 2026, and your main place of work is outside the United States too, you have until June 15, 2026 to file and pay: attach a statement saying so. Interest on tax owed still runs from April 15."
+            ? ` Living outside the United States on ${formatDate(filingDeadline("us", year))}, and your main place of work is outside the United States too, you have until ${formatDate(abroadDeadline(year))} to file and pay: attach a statement saying so. Interest on tax owed still runs from ${formatDate(filingDeadline("us", year))}.`
             : ""}
         </p>
       ) : quebec ? (

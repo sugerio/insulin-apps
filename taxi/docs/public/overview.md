@@ -84,12 +84,12 @@ The US return covers:
 - Investments: dividends on Form 1099-DIV, and sales of stocks, bonds and funds on Form 1099-B. A broker's 1099-B is
   entered as one summary for each part of Form 8949 (box A, B, D or E). Sales whose basis was reported to the IRS (box A
   or D) and that need no adjustment go on Schedule D, lines 1a and 8a. A capital loss is deducted up to $3,000 ($1,500
-  filing separately), and a loss carried over from 2024 is asked. Qualified dividends and long-term gains are taxed at
+  filing separately), and a loss carried over from the year before is asked. Qualified dividends and long-term gains are taxed at
   0%, 15% or 20% (the Qualified Dividends and Capital Gain Tax Worksheet). Foreign tax on these forms of $300 or less
   ($600 jointly) is a credit, without Form 1116.
 - Living in Canada: Canadian wages, interest and dividends in US dollars, and the foreign tax credit for the Canadian
   income tax on Form 1116 (the general and passive categories, the high-tax kickout), or the foreign earned income
-  exclusion on Form 2555 for a qualifying period of all of 2025, with hints when the other way would cost less this
+  exclusion on Form 2555 for a qualifying period of the whole tax year, with hints when the other way would cost less this
   year. The earned income credit needs a main home in the United States; a spouse who wasn't a U.S. citizen or resident
   allows head of household. Accounts and assets abroad add Schedule B, the FBAR and Form 8938 as forms to file, and
   state tax withheld a state's nonresident return.
@@ -133,7 +133,7 @@ The US return covers:
   mortgage interest and points on Form 1098, and gifts to charity. Filing separately, you itemize when your spouse
   does: with both returns prepared here, Taxi works out your two returns both ways (both of you itemizing, or both
   taking the standard deduction) and keeps whichever costs the two of you less in tax, state returns included; with
-  only yours, Personal info asks whether your spouse itemizes. Also the 2025 deductions on Schedule 1-A: for seniors (each 65 or older with a valid social security number), for
+  only yours, Personal info asks whether your spouse itemizes. Also the deductions on Schedule 1-A: for seniors (each 65 or older with a valid social security number), for
   qualified tips (up to $25,000), for the "half" of time-and-a-half overtime pay (up to $12,500, or $25,000 jointly),
   and for interest on a loan for a new car assembled in the U.S. (up to $10,000). Each is smaller at a higher income.
   Filing separately, the tips and overtime deductions can't be taken. The tips amount starts from box 7 of the W-2.
@@ -142,7 +142,7 @@ The US return covers:
 - Adjustments: contributions to a traditional IRA (up to $7,000, $8,000 at 50 or older), smaller in the phase-out
   when you or your spouse are covered by a retirement plan at work (filing separately while you lived together, it is
   gone at $10,000 of modified AGI); and contributions to a health savings account
-  (Form 8889), up to the 2025 limit less what your employer put in (box 12 of the W-2, code W).
+  (Form 8889), up to the year's limit less what your employer put in (box 12 of the W-2, code W).
 - Tax: the IRS Tax Table under $100,000 and the Tax Computation Worksheet from $100,000, the capital gain rates, the
   alternative minimum tax (Form 6251, with private activity bond interest), the Additional Medicare Tax, the net
   investment income tax on interest, dividends and gains, and a credit for excess social security tax withheld by two

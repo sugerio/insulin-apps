@@ -31,8 +31,8 @@ export const gettingStarted: DocTopic = {
             Canada files both). A US year prepares the federal Form 1040 of a U.S. citizen or resident alien for the whole year, living in the
             United States or in Canada (with the foreign tax credit, Form 1116, or the foreign earned income exclusion, Form 2555), in every filing status (single, married filing jointly or separately, head of
             household, qualifying surviving spouse), with wages (W-2), interest (1099-INT), one business for each person (1099-NEC, Schedules C
-            and SE), the standard deduction, the 2025 deduction for
-            seniors, tips, overtime pay and car loan interest, dependants with the child tax credit and the credit for other dependents, the
+            and SE), the standard deduction, the deductions for
+            seniors, tips, overtime pay and car loan interest (Schedule 1-A), dependants with the child tax credit and the credit for other dependents, the
             earned income credit, the credit for child and dependent care, the education credits and the student loan interest deduction. A
             finished return downloads on the IRS's own forms: Form 1040 and the schedules it uses, filled in. Add
             the social security numbers and your address by hand, attach Copy B of each W-2, sign and mail it to the IRS. Investments (1099-DIV, 1099-B and

@@ -325,7 +325,7 @@ params:
     source: "2026: = the start of the 33% bracket. IDX; T4127 Table 8.1"
     value: 258482
   topUpThreshold:
-    label: Credits that the 14.5% rate fully covers
+    label: Credits that the 14% rate fully covers
     source: "2026: ITA 118(11) B × C (C15 s. 125): 14% × 58,523 = 8,193.22. The 2026 Federal Worksheet is not published."
     value: 8193.22
   topUpRate:

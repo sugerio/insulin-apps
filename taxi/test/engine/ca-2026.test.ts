@@ -114,6 +114,69 @@ describe("the Canada workers benefit in Quebec, Alberta and Nunavut for 2026 (th
       refused(evaluation, "p1", "T1.41500", SCHEDULE[province]!);
       expect(evaluation.line("p1", "CWB.basic").value?.toString()).toBe("0");
     });
+
+    it(`${province}: refuses advance payments of the disability supplement (RC210 box 11), and a spouse's that this return reports`, () => {
+      // Above every income of the guard, so only the advance payments can refuse line 41500.
+      const own = single(province, 100000).input;
+      own.slips.push({ id: "s9", person: "p1", type: "RC210", issuer: "Canada Revenue Agency", boxes: { 11: "100" } });
+      const alone = new Evaluation(rules, own);
+      expect(alone.line("p1", "CWB.basic")).toMatchObject({ status: "complete" });
+      refused(alone, "p1", "T1.41500", SCHEDULE[province]!);
+
+      // The spouse earns nothing, so this return claims the couple's basic benefit and reports the spouse's box 10.
+      const spouses = family(province, 100000, { spouse: true }).input;
+      spouses.slips.push({ id: "s9", person: "p2", type: "RC210", issuer: "Canada Revenue Agency", boxes: { 10: "100" } });
+      const evaluation = new Evaluation(rules, spouses);
+      expect(evaluation.line("p1", "CWB.reportsAdvance").value?.toString()).toBe("1");
+      expect(evaluation.line("p1", "CWB.basic")).toMatchObject({ status: "complete" });
+      refused(evaluation, "p1", "T1.41500", SCHEDULE[province]!);
+    });
+  }
+
+  /**
+   * `single`, with a spouse who earns nothing (so the adjusted family net income is still the wages) and a child as
+   * asked: the family types of the province's schedule.
+   */
+  const family = (province: string, wages: number, { spouse = false, dependant = false, answers = {} }: { spouse?: boolean; dependant?: boolean; answers?: Record<string, string | boolean> } = {}) => {
+    const { input } = single(province, wages, answers);
+    if (dependant) input.family.dependants = [{ id: "d1", name: "Robin Example", birthDate: "2018-04-01" }];
+    if (spouse) {
+      input.family.maritalStatus = "married";
+      input.people.push({ ...input.people[0]!, id: "p2", name: "Sam Example", role: "spouse", birthDate: "1993-05-05" });
+      input.answers.p2 = { ...input.answers.p1, hasDisability: false };
+    }
+    return { input, evaluation: new Evaluation(rules, input) };
+  };
+
+  // The guard's incomes for each family type (figures §3.2), written out so that a wrong param or a wrong choice fails:
+  // [province, spouse, dependant, basic, with the disability tax credit]. Alberta and Nunavut have one couple type.
+  const FAMILIES: [string, boolean, boolean, number, number][] = [
+    ["QC", false, true, 28000, 32000],
+    ["QC", true, false, 57000, 67000],
+    ["QC", true, true, 46000, 55000],
+    ["AB", false, true, 56000, 62000],
+    ["AB", true, false, 56000, 68000],
+    ["AB", true, true, 56000, 68000],
+    ["NU", false, true, 75000, 83000],
+    ["NU", true, false, 75000, 92000],
+    ["NU", true, true, 75000, 92000],
+  ];
+  for (const [province, spouse, dependant, basic, disability] of FAMILIES) {
+    const type = `${spouse ? "a couple" : "a single parent"}${spouse && dependant ? " with a dependant" : ""}`;
+    it(`${province}, ${type}: refuses just below ${basic} and ${disability} (the disability supplement), and is 0 just above`, () => {
+      const below = family(province, basic - 100, { spouse, dependant });
+      expect(below.evaluation.line("p1", "CWB.familyIncome").value?.toString()).toBe(String(basic - 100));
+      refused(below.evaluation, "p1", "CWB.basic", SCHEDULE[province]!);
+      const above = family(province, basic + 100, { spouse, dependant });
+      expect(above.evaluation.line("p1", "CWB.basic")).toMatchObject({ status: "complete" });
+      expect(above.evaluation.line("p1", "CWB.basic").value?.toString()).toBe("0");
+
+      const disabledBelow = family(province, disability - 100, { spouse, dependant, answers: { hasDisability: true } });
+      refused(disabledBelow.evaluation, "p1", "CWB.disability", SCHEDULE[province]!);
+      const disabledAbove = family(province, disability + 100, { spouse, dependant, answers: { hasDisability: true } });
+      expect(disabledAbove.evaluation.line("p1", "CWB.disability")).toMatchObject({ status: "complete" });
+      expect(disabledAbove.evaluation.line("p1", "CWB.disability").value?.toString()).toBe("0");
+    });
   }
 
   it("works out the federal benefit elsewhere, with the 2026 amounts", () => {
@@ -166,5 +229,29 @@ describe("the Bank of Canada's 2026 exchange rate", () => {
   it("isn't inherited from 2025", () => {
     expect(rulesFor("ca", 2025)!.params.get("bocCadPerUsd")).toBeDefined();
     expect(rules.params.has("bocCadPerUsd")).toBe(false);
+  });
+});
+
+describe("the 2026 texts a person reads", () => {
+  // Texts inherited from 2025 that name a 2025 figure or date, which `{year}` can't move: each says 2026's.
+  it("name 2026's figures and dates, not 2025's", () => {
+    const help = (id: string) => rules.questions.get(id)!.help ?? "";
+    expect(help("hasForeignIncome")).not.toContain("1.3978");
+    expect(help("hasForeignIncome")).toContain("the Bank of Canada's 2026 average");
+    expect(help("rrspDeduction")).toContain("from March 3, 2026 to March 1, 2027");
+    expect(rules.questions.get("rrspDeduction")!.ask).toBe("RRSP contributions to deduct for 2026");
+    expect(help("hasInfirmDependant")).toContain(`$${Number(rules.params.get("caregiverBase")!.value).toLocaleString("en-US")}`);
+    expect(rules.hints.get("medicalOnOneReturn")!.text).toContain(`$${Number(rules.params.get("medicalThresholdMax")!.value).toLocaleString("en-US")}`);
+    expect(rules.params.get("topUpThreshold")!.label).toContain("14%");
+  });
+
+  it("ask about children with a disability or an infirmity by the birth years of the year's child care limits", () => {
+    // Form T778's bands come from the dependants' ages at the end of the year (family.childrenUnder7, childrenUnder17):
+    // a child born in 2019 is 7 at the end of 2026, so isn't counted as under 7.
+    const ask = (id: string) => rules.questions.get(id)!.ask;
+    expect(ask("childCareDisabledUnder7")).toContain(`born in ${2026 - 6} or later`);
+    expect(ask("childCareDisabled7to16")).toContain(`born from ${2026 - 16} to ${2026 - 7}`);
+    expect(ask("childCareDisabledOlder")).toContain(`born in ${2026 - 17} or earlier`);
+    expect(ask("childCareInfirmOlder")).toContain(`born in ${2026 - 17} or earlier`);
   });
 });

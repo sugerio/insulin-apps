@@ -472,7 +472,7 @@
     },
     "donationIncomeLimit": {"label":"Donation limit, share of net income","value":"0.75","source":"Schedule 9 line 6: 75% of net income"},
     "topUpThreshold": {
-      "label": "Credits that the 14.5% rate fully covers",
+      "label": "Credits that the 14% rate fully covers",
       "value": "8193.22",
       "source": "2026: ITA 118(11) B × C (C15 s. 125): 14% × 58,523 = 8,193.22. The 2026 Federal Worksheet is not published."
     },
@@ -8484,7 +8484,7 @@
       "type": "boolean",
       "ask": "Income from outside Canada",
       "module": "income",
-      "help": "Interest, dividends or employment income earned abroad, such as wages for work in the United States, in Canadian dollars (for US dollars received through the year, multiply by 1.3978, the Bank of Canada's 2025 average). Foreign tax paid on it gives a foreign tax credit (Form T2209). With your US return here too, Income offers its amounts.",
+      "help": "Interest, dividends or employment income earned abroad, such as wages for work in the United States, in Canadian dollars (for US dollars received through the year, multiply by the Bank of Canada's {year} average, which it publishes on the last business day of the year). Foreign tax paid on it gives a foreign tax credit (Form T2209). With your US return here too, Income offers its amounts once that average is out.",
       "default": false
     },
     "foreignInvestmentIncome": {"type":"money","ask":"Foreign interest and dividends","module":"income","parent":"hasForeignIncome"},
@@ -8597,9 +8597,9 @@
     },
     "rrspDeduction": {
       "type": "money",
-      "ask": "RRSP contributions to deduct for 2025",
+      "ask": "RRSP contributions to deduct for {year}",
       "module": "deductions",
-      "help": "Contributions from March 4, 2025 to March 2, 2026, up to your limit on last year's notice of assessment.",
+      "help": "Contributions from March 3, {year} to March 1, {nextYear}, up to your limit on last year's notice of assessment.",
       "receipts": "RRSP",
       "suggest": "SUGGEST.rrspDeduction",
       "default": "0"
@@ -8651,21 +8651,21 @@
     },
     "childCareDisabledUnder7": {
       "type": "count",
-      "ask": "Children born in 2019 or later with the disability tax credit",
+      "ask": "Children born in 2020 or later with the disability tax credit",
       "module": "deductions",
       "parent": "hasChildCare",
       "default": "0"
     },
     "childCareDisabled7to16": {
       "type": "count",
-      "ask": "Children born from 2009 to 2018 with the disability tax credit",
+      "ask": "Children born from 2010 to 2019 with the disability tax credit",
       "module": "deductions",
       "parent": "hasChildCare",
       "default": "0"
     },
     "childCareDisabledOlder": {
       "type": "count",
-      "ask": "Children born in 2008 or earlier with the disability tax credit",
+      "ask": "Children born in 2009 or earlier with the disability tax credit",
       "module": "deductions",
       "help": "An infirm child who depends on you, of any age.",
       "parent": "hasChildCare",
@@ -8673,7 +8673,7 @@
     },
     "childCareInfirmOlder": {
       "type": "count",
-      "ask": "Children born in 2008 or earlier with an infirmity, without the disability tax credit",
+      "ask": "Children born in 2009 or earlier with an infirmity, without the disability tax credit",
       "module": "deductions",
       "help": "An infirm child who depends on you.",
       "parent": "hasChildCare",
@@ -8826,7 +8826,7 @@
       "type": "boolean",
       "ask": "An adult relative with an impairment depends on you",
       "module": "credits",
-      "help": "A parent, grandparent, adult child, brother, sister, aunt, uncle, niece or nephew, 18 or older, with a net income under $28,798.",
+      "help": "A parent, grandparent, adult child, brother, sister, aunt, uncle, niece or nephew, 18 or older, with a net income under $29,374.",
       "default": false
     },
     "infirmDependants": {"type":"count","ask":"Number of dependants","module":"credits","parent":"hasInfirmDependant"},
@@ -9809,7 +9809,7 @@
     "medicalOnOneReturn": {
       "kind": "saving",
       "title": "Claim the family's medical expenses on this return",
-      "text": "Medical expenses count only above 3% of the claimant's net income (or $2,834, if less), so they usually save more on the return with the lower income. Your spouse's or partner's medical expenses are then claimed on this return and left off theirs.",
+      "text": "Medical expenses count only above 3% of the claimant's net income (or $2,890, if less), so they usually save more on the return with the lower income. Your spouse's or partner's medical expenses are then claimed on this return and left off theirs.",
       "when": "line.SPOUSES.together == 1 and spouse.line.OWN.medical > 0 and not answer.claimSpouseMedical",
       "change": {"answer.claimSpouseMedical":"true","spouse.answer.claimSpouseMedical":"false"},
       "amount": "spouse.line.OWN.medical",
@@ -10309,5 +10309,5 @@
       "For a notice of assessment, taxYear is the year it assesses, such as {lastYear}; for an RRSP receipt, the year of the contributions."
     ]
   },
-  "version": "0d77f4634a09d692"
+  "version": "ee460b0777a19fdc"
 }

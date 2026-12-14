@@ -36,3 +36,60 @@ questions:
     ask: Home accessibility renovations not claimed as medical expenses
     help: Up to $20,000 to make a home safer or easier to use for someone 65 or older or with the disability tax credit. From {year}, leave out what you or anyone else claims as a medical expense, in any year; it can't be claimed here too.
     default: 0
+  # The Bank of Canada's 2026 average isn't published until the last business day of 2026 (federal.yaml, bocCadPerUsd):
+  # no 2025 rate here.
+  hasForeignIncome:
+    type: boolean
+    module: income
+    ask: Income from outside Canada
+    help: >-
+      Interest, dividends or employment income earned abroad, such as wages for work in the United States, in Canadian
+      dollars (for US dollars received through the year, multiply by the Bank of Canada's {year} average, which it
+      publishes on the last business day of the year). Foreign tax paid on it gives a foreign tax credit (Form T2209).
+      With your US return here too, Income offers its amounts once that average is out.
+    default: false
+  # The 2026 contribution year runs from March 3, 2026 to March 1, 2027 (slips.yaml, RRSP): these dates move every year.
+  rrspDeduction:
+    type: money
+    module: deductions
+    receipts: RRSP
+    suggest: SUGGEST.rrspDeduction
+    ask: RRSP contributions to deduct for {year}
+    help: Contributions from March 3, {year} to March 1, {nextYear}, up to your limit on last year's notice of assessment.
+    default: 0
+  # The Canada caregiver amount's 2026 income limit (federal.yaml, caregiverBase).
+  hasInfirmDependant:
+    type: boolean
+    module: credits
+    ask: An adult relative with an impairment depends on you
+    help: A parent, grandparent, adult child, brother, sister, aunt, uncle, niece or nephew, 18 or older, with a net income under $29,374.
+    default: false
+  # Form T778's child care limits go by birth year, which moves every year: for 2026, born in 2020 or later (under 7),
+  # from 2010 to 2019 (7 to 16), in 2009 or earlier (figures: childCareUnder7, childCare7to16). The bands themselves come
+  # from the dependants' ages at the end of the year (federal.yaml, T778.1 and T778.3).
+  childCareDisabledUnder7:
+    type: count
+    module: deductions
+    parent: hasChildCare
+    ask: Children born in 2020 or later with the disability tax credit
+    default: "0"
+  childCareDisabled7to16:
+    type: count
+    module: deductions
+    parent: hasChildCare
+    ask: Children born from 2010 to 2019 with the disability tax credit
+    default: "0"
+  childCareDisabledOlder:
+    type: count
+    module: deductions
+    parent: hasChildCare
+    ask: Children born in 2009 or earlier with the disability tax credit
+    help: An infirm child who depends on you, of any age.
+    default: "0"
+  childCareInfirmOlder:
+    type: count
+    module: deductions
+    parent: hasChildCare
+    ask: Children born in 2009 or earlier with an infirmity, without the disability tax credit
+    help: An infirm child who depends on you.
+    default: "0"

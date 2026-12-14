@@ -9142,7 +9142,7 @@
       "type": "money",
       "ask": "Home renovation expenses",
       "module": "credits",
-      "help": "Renovations to the home you own and live in, in Saskatchewan, paid from October 1, 2024 to December 31, 2025 (Schedule SK(S12)), such as a kitchen, bathroom, roof, floors, deck or furnace. Not repairs, maintenance, furniture or appliances. Enter the family's expenses on one return.",
+      "help": "Renovations to the home you own and live in, in Saskatchewan, with the expenses incurred in {year} (Schedule SK(S12)), such as a kitchen, bathroom, roof, floors, deck or furnace. Not repairs, maintenance, furniture or appliances. Enter the family's expenses on one return.",
       "default": "0"
     },
     "fertilityExpenses": {
@@ -10309,5 +10309,5 @@
       "For a notice of assessment, taxYear is the year it assesses, such as {lastYear}; for an RRSP receipt, the year of the contributions."
     ]
   },
-  "version": "ee460b0777a19fdc"
+  "version": "d82b26a16af95ed1"
 }

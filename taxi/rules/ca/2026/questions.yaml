@@ -93,3 +93,13 @@ questions:
     ask: Children born in 2009 or earlier with an infirmity, without the disability tax credit
     help: An infirm child who depends on you.
     default: "0"
+  # Saskatchewan's home renovation tax credit took the expenses incurred from October 1, 2024 to December 31, 2025 on the
+  # 2025 return; in later years, those incurred during the year: saskatchewan.ca, "Saskatchewan Home Renovation Tax
+  # Credit" ("In subsequent taxation years, total qualified expenses incurred, during that taxation year"); The Income
+  # Tax Act, 2000 (Saskatchewan), s. 19.12.
+  homeRenovationExpenses:
+    type: money
+    module: credits
+    ask: Home renovation expenses
+    help: Renovations to the home you own and live in, in Saskatchewan, with the expenses incurred in {year} (Schedule SK(S12)), such as a kitchen, bathroom, roof, floors, deck or furnace. Not repairs, maintenance, furniture or appliances. Enter the family's expenses on one return.
+    default: 0

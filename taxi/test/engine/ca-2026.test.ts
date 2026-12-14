@@ -243,6 +243,10 @@ describe("the 2026 texts a person reads", () => {
     expect(help("hasInfirmDependant")).toContain(`$${Number(rules.params.get("caregiverBase")!.value).toLocaleString("en-US")}`);
     expect(rules.hints.get("medicalOnOneReturn")!.text).toContain(`$${Number(rules.params.get("medicalThresholdMax")!.value).toLocaleString("en-US")}`);
     expect(rules.params.get("topUpThreshold")!.label).toContain("14%");
+    // Saskatchewan's home renovation credit took the expenses incurred from October 1, 2024 to December 31, 2025 on the
+    // 2025 return only; a later return takes those incurred in its year.
+    expect(help("homeRenovationExpenses")).not.toMatch(/2024|2025/);
+    expect(help("homeRenovationExpenses")).toContain("incurred in 2026");
   });
 
   it("ask about children with a disability or an infirmity by the birth years of the year's child care limits", () => {

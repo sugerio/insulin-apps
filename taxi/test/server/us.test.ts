@@ -473,6 +473,34 @@ describe("printing a US return", () => {
     expect([...new Set(ink.slice(0, forms).flatMap((page) => page.colours))]).toEqual(["#000000"]);
   });
 
+  it("measures a text as it is drawn, without the font's kerning: a name that fits only kerned is left for the worksheet", async () => {
+    server.close();
+    server = await startServer({ now: () => 1_767_225_600_000, forms: standIn() });
+    // Synthetic capitals with many of Helvetica's kerning pairs (AV, VA, AY, TA…): at 8 points the first name is 93.5
+    // points kerned but 103.2 as drawn, wider than IT-201's 97.5-point box; the employer is one word wider than a line.
+    const first = "AVA TAVITA VAYA LAVAYA";
+    const word = "AVATAWAYTOYOTA".repeat(7).slice(0, 95);
+    const second = { type: "W2", issuer: word, boxes: { 1: "1000", 2: "100", 4: "0", 5: "1000", 6: "14.50", 15: "NY", 16: "1000", 17: "40", 18: "1000", 19: "10", 20: "NYC" } };
+    const { alex } = await finished(false, "NY", { name: `${first} Rivera`, answers: {}, slips: [second] });
+    const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);
+    expect(response.status, await response.clone().text()).toBe(200);
+    const pages = await pagesOf(await response.arrayBuffer());
+    const f1040 = rules.forms.get("F1040")!;
+    const forms = f1040.pages + rules.forms.get("IT201")!.pages + rules.forms.get("IT2")!.pages;
+    // Form 1040's wider box takes it; IT-201's first-name box is left empty, and the worksheet lists it.
+    expect(pages.slice(0, f1040.pages).flat().map((item) => item.text)).toContain(first);
+    expect(pages[f1040.pages]!.filter((item) => item.text.includes("TAVITA"))).toEqual([]);
+    const items = pages.slice(forms).flat();
+    expect(items.map((item) => item.text).join(" ")).toContain(`Form IT-201, page 1, first name ${first}`);
+    // The word is broken so that each piece, as drawn, ends within the note's column: the page less its margins and
+    // the worksheet's amount column.
+    const section = items.slice(items.findIndex((item) => item.text === "Still to do by hand"), items.findIndex((item) => item.text === "Slips, receipts and notices"));
+    const pieces = section.filter((item) => word.includes(item.text));
+    expect(pieces.length).toBeGreaterThan(1);
+    expect(pieces.map((item) => item.text).join("")).toBe(word);
+    expect(pieces.filter((item) => item.x + item.width > 612 - 54 - 110 + 0.5)).toEqual([]);
+  });
+
   it("writes each agency's amounts its way, by the form's host", () => {
     const NEW_YORK = { negative: "minus", separators: false };
     const QUEBEC = { negative: "minus", separators: true };

@@ -139,8 +139,8 @@ function drawMark(page: PDFPage, font: PDFFont, clean: (text: string) => string,
   } else {
     // A long name gets smaller to stay in its box, down to 8 points; one that still doesn't fit isn't written at all,
     // rather than smaller, cut or past its box.
-    const width = font.widthOfTextAtSize(text, SIZE);
-    if (mark.width !== undefined && width > mark.width && font.widthOfTextAtSize(text, MIN_SIZE) > mark.width) return false;
+    const width = widthOf(font, text, SIZE);
+    if (mark.width !== undefined && width > mark.width && widthOf(font, text, MIN_SIZE) > mark.width) return false;
     const size = mark.width !== undefined && width > mark.width ? Math.max(MIN_SIZE, (SIZE * mark.width) / width) : SIZE;
     page.drawText(text, { x: mark.x, y: mark.y, size, font, color: INK });
   }
@@ -197,9 +197,9 @@ function wrap(text: string, font: PDFFont, size: number, width: number): string[
   const lines: string[] = [];
   let line = "";
   for (const word of text.split(/\s+/).filter(Boolean)) {
-    for (const piece of font.widthOfTextAtSize(word, size) <= width ? [word] : pieces(word, font, size, width)) {
+    for (const piece of widthOf(font, word, size) <= width ? [word] : pieces(word, font, size, width)) {
       const next = line ? `${line} ${piece}` : piece;
-      if (font.widthOfTextAtSize(next, size) <= width || !line) {
+      if (widthOf(font, next, size) <= width || !line) {
         line = next;
         continue;
       }
@@ -216,13 +216,23 @@ function pieces(word: string, font: PDFFont, size: number, width: number): strin
   const out: string[] = [];
   let piece = "";
   for (const char of word) {
-    if (piece && font.widthOfTextAtSize(piece + char, size) > width) {
+    if (piece && widthOf(font, piece + char, size) > width) {
       out.push(piece);
       piece = "";
     }
     piece += char;
   }
   return [...out, piece];
+}
+
+/**
+ * A text's width as drawText draws it, which is without the font's kerning: pdf-lib's widthOfTextAtSize subtracts
+ * Helvetica's kerning pairs (AV, TA, Yo…), so a name in capitals can measure about a tenth narrower than it is drawn.
+ */
+function widthOf(font: PDFFont, text: string, size: number): number {
+  let width = 0;
+  for (const char of text) width += font.widthOfTextAtSize(char, size);
+  return width;
 }
 
 /** The standard fonts write only Windows-1252 text: other characters become their nearest plain form, or "?". */

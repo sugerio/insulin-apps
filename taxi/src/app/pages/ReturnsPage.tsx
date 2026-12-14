@@ -213,7 +213,9 @@ function StartYear({ year, countries, also, people }: { year: number; countries:
             ? `${COUNTRY_NAMES[country]}. File by ${formatDate(filingDeadline(country, year))}.`
             : also
               ? `A U.S. citizen living in Canada, or someone who lived or earned income in both countries, files both returns. Each has its own people, facts and slips.`
-              : `Canada or the United States, or both.`}
+              : countries.length > 1
+                ? `Canada or the United States, or both.`
+                : `${COUNTRY_NAMES[countries[0]!]}.`}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">

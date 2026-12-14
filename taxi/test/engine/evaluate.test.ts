@@ -35,6 +35,9 @@ const rules = loadRuleSet(
                 "R.partner": { label: "Partner's total", formula: "spouse.line.R.total" },
                 "R.gated": { label: "Gated", formula: 'if(answer.hasPet and answer.petKind == "dog", answer.petCost, 0)' },
                 "R.older": { label: "Older", formula: "if(person.age >= 65, 1, 0)" },
+                "R.age": { label: "Age", formula: "person.age" },
+                "R.ageDayBefore": { label: "Age, reached on the day before the birthday", formula: "person.ageDayBefore" },
+                "R.partnerAgeDayBefore": { label: "Partner's age, reached on the day before the birthday", formula: "spouse.person.ageDayBefore" },
                 "R.birthMonth": { label: "Birth month", formula: "person.birthMonth" },
                 "R.kids": { label: "Children under 18", formula: "family.childrenUnder18" },
                 "R.youngMonths": { label: "Fewest months under 6", formula: "min(family.childMonthsUnder6)" },
@@ -138,6 +141,18 @@ describe("evaluating a year", () => {
   it("uses the age on December 31", () => {
     expect(value(new Evaluation(rules, input()), "a", "R.older")).toEqual(["1", "complete"]);
     expect(value(new Evaluation(rules, input()), "b", "R.older")).toEqual(["0", "complete"]);
+  });
+
+  it("counts an age reached on the day before the birthday only where a rule asks: someone born on January 1 is a year older", () => {
+    const born = (a: string, b: string) => new Evaluation(rules, input({ people: [{ ...input().people[0]!, birthDate: a }, { ...input().people[1]!, birthDate: b }] }));
+    // Born on January 1, 1961: 64 on December 31, 2025 by the birthday, 65 by the day before it.
+    const january1 = born("1961-01-01", "1961-01-02");
+    expect([value(january1, "a", "R.age"), value(january1, "a", "R.ageDayBefore")]).toEqual([["64", "complete"], ["65", "complete"]]);
+    // Born on January 2 or later, the day before is in the same year: the two ages agree.
+    expect([value(january1, "b", "R.age"), value(january1, "b", "R.ageDayBefore")]).toEqual([["64", "complete"], ["64", "complete"]]);
+    expect([value(january1, "a", "R.partnerAgeDayBefore"), value(january1, "b", "R.partnerAgeDayBefore")]).toEqual([["64", "complete"], ["65", "complete"]]);
+    const december31 = born("1960-12-31", "1961-12-31");
+    expect([value(december31, "a", "R.ageDayBefore"), value(december31, "b", "R.ageDayBefore")]).toEqual([["65", "complete"], ["64", "complete"]]);
   });
 
   it("reads the month of birth", () => {

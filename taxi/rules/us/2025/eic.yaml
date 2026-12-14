@@ -179,8 +179,11 @@ lines:
     formula: "if(line.US.eicKids == 0, if(line.US.joint == 1, param.eicLimitNoChildJoint, param.eicLimitNoChild), if(line.US.eicKids == 1, if(line.US.joint == 1, param.eicLimitOneChildJoint, param.eicLimitOneChild), if(line.US.eicKids == 2, if(line.US.joint == 1, param.eicLimitTwoChildrenJoint, param.eicLimitTwoChildren), if(line.US.joint == 1, param.eicLimitThreeChildrenJoint, param.eicLimitThreeChildren))))"
   US.eicAge:
     label: People on the return 25 to 64 at the end of 2025
-    formula: "if(person.age >= 25 and person.age < 65, 1, 0) + if(line.US.joint == 1, if(spouse.person.age >= 25 and spouse.person.age < 65, 1, 0), 0)"
-    source: "Instructions, line 27a, Step 4: at least 25 but under 65 at the end of 2025 (you, or your spouse filing jointly)"
+    formula: "if(person.ageDayBefore >= 25 and person.age < 65, 1, 0) + if(line.US.joint == 1, if(spouse.person.ageDayBefore >= 25 and spouse.person.age < 65, 1, 0), 0)"
+    source: >-
+      Instructions, line 27a, Step 4: at least 25 but under 65 at the end of 2025 (you, or your spouse filing jointly),
+      "born after December 31, 1960, and before January 2, 2001". Pub 596, Rule 11: 25 is reached on the day before
+      the 25th birthday, but 65 on the 65th birthday itself
   US.eicSSN:
     label: You, and your spouse filing jointly, have a valid SSN (1 for yes)
     formula: "if(answer.hasValidSSN, if(line.US.joint == 1, if(spouse.answer.hasValidSSN, 1, 0), 1), 0)"

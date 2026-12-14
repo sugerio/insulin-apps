@@ -131,13 +131,14 @@ The US return covers:
   lifetime learning credit is 20% of up to $10,000 for the return. Both are smaller from $80,000 of modified AGI
   ($160,000 jointly), and none is left at $90,000 ($180,000). They come after the care credit and before the child tax
   credit. Filing separately, or if someone claims you as a dependent on their return, you can't take them.
-- Deductions: the standard deduction, with the additional amounts at 65 or older and for blindness, the smaller
+- Deductions: the standard deduction, with the additional amounts at 65 or older (born before January 2, 1961: the
+  IRS counts 65 as reached on the day before the birthday) and for blindness, the smaller
   deduction of someone who can be claimed as a dependent, or itemized deductions (Schedule A) when they are larger:
   medical expenses over 7.5% of AGI, state and local taxes up to the 2025 limit of $40,000 (less at a higher income),
   mortgage interest and points on Form 1098, and gifts to charity. Filing separately, you itemize when your spouse
   does: with both returns prepared here, Taxi works out your two returns both ways (both of you itemizing, or both
   taking the standard deduction) and keeps whichever costs the two of you less in tax, state returns included; with
-  only yours, Personal info asks whether your spouse itemizes. Also the deductions on Schedule 1-A: for seniors (each 65 or older with a valid social security number), for
+  only yours, Personal info asks whether your spouse itemizes. Also the deductions on Schedule 1-A: for seniors (each 65 or older with their own valid social security number, none when married filing separately), for
   qualified tips (up to $25,000), for the "half" of time-and-a-half overtime pay (up to $12,500, or $25,000 jointly),
   and for interest on a loan for a new car assembled in the U.S. (up to $10,000). Each is smaller at a higher income.
   Filing separately, the tips and overtime deductions can't be taken. The tips amount starts from box 7 of the W-2.
@@ -165,6 +166,12 @@ says so when one of them applies, instead of giving a wrong amount. A finished U
 IRS's Form 1040 and the schedules and forms it uses (Schedules 1, 1-A, 2, 3, A, C, D, SE, 8812 and EIC, and Forms 1116,
 2441, 6251, 2555, 8863, 8889, 8995, 8959 and 8960), filled in, then a worksheet. Schedule B (more than $1,500 of interest or
 dividends) is named on the worksheet for you to fill in.
+
+**A 2025 US return printed earlier.** Taxi used to count every age from the birthday, so it counted someone born on
+January 1 a year too young for the tests that count from the day before ("Ages" in
+[The US federal return](/docs/taxi/tax-basics#the-us-federal-return)). If you printed a 2025 US return before this
+changed and you or your spouse was born on January 1, or someone 65 or older on it has no valid social security number,
+print it again and compare.
 
 ### California
 

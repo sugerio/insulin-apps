@@ -225,6 +225,45 @@ describe("printing a US return", () => {
     expect(worksheet).toContain("W-2 from Acme Tools");
   });
 
+  it("ticks both spouses' boxes for age, and prints Schedule 1-A's line 36b only for a spouse with a valid social security number", async () => {
+    // Lee and Kim, both born in 1958, file jointly; only Lee has a social security number valid for employment.
+    server.close();
+    const source = standIn();
+    server = await startServer({ now: () => 1_767_225_600_000, forms: source });
+    const lee = await addPerson("Lee Marsh", "self", "1958-03-03");
+    const kim = await addPerson("Kim Marsh", "spouse", "1958-08-08");
+    let year = await json<TaxYear>(server.call("POST", "/api/years", { body: { year: 2025, country: "us", people: [lee.id, kim.id] } }), 201);
+    year = await json<TaxYear>(
+      server.call("PUT", "/api/years/2025/personal-info", {
+        body: { revision: year.revision, maritalStatus: "married", filingStatus: "joint", adults: [lee, kim].map((each) => ({ personId: each.id, province: "FL", residentAllYear: true })) },
+      }),
+    );
+    const boxes = { 1: "80000", 2: "4000", 4: "4960", 5: "80000", 6: "1160" };
+    year = await json<TaxYear>(server.call("POST", "/api/years/2025/slips", { body: { revision: year.revision, personId: lee.id, type: "W2", issuer: "Delta Works", boxes } }), 201);
+    year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: lee.id, answers: { ...ANSWERS, hasValidSSN: true } } }));
+    year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: kim.id, answers: { ...ANSWERS, hasWages: false, hasValidSSN: false } } }));
+    year = await json<TaxYear>(server.call("POST", "/api/years/2025/slips/confirm", { body: { revision: year.revision } }));
+    expect(year.returns[0]!.steps.finish).toBe("done");
+
+    const response = await server.call("GET", `/api/years/2025/returns/${lee.id}/forms`);
+    expect(response.status, await response.clone().text()).toBe(200);
+    expect(source.fetched).toEqual(["https://www.irs.gov/pub/irs-prior/f1040--2025.pdf", "https://www.irs.gov/pub/irs-prior/f1040s1a--2025.pdf"]);
+    const pages = await pagesOf(await response.arrayBuffer());
+    const f1040 = rules.forms.get("F1040")!;
+    const s1a = rules.forms.get("S1A")!;
+    const ticked = (key: string) => {
+      const place = f1040.fields.find((field) => field.key === key)!;
+      return pages[place.page - 1]!.some((item) => item.text === "X" && Math.abs(item.x - place.x) < 6 && Math.abs(item.y - place.y) < 6);
+    };
+    expect([ticked("youSenior"), ticked("spouseSenior")]).toEqual([true, true]);
+    // Schedule 1-A follows Form 1040: Part V's lines 36a, 36b and 37, at their rows' right ends.
+    const row = (key: string) => {
+      const place = s1a.fields.find((field) => field.key === key)!;
+      return pages[f1040.pages + place.page - 1]!.filter((item) => Math.abs(item.y - place.y) < 4 && Math.abs(item.x - place.x) < 80).map((item) => item.text);
+    };
+    expect([row("36a"), row("36b"), row("37")]).toEqual([["6,000.00"], [], ["6,000.00"]]);
+  });
+
   it("prints a U.S. citizen living in Canada's return with Form 1116 for each category, and no state return", async () => {
     server.close();
     const source = standIn();

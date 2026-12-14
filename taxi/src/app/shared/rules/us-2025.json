@@ -2205,7 +2205,8 @@
     "CAL.ownBlind": {"label":"Blind and not a dependent (1 for yes)","formula":"if(answer.isBlind, if(answer.canBeClaimed, 0, 1), 0)"},
     "CAL.ownSenior": {
       "label": "65 or older and not a dependent (1 for yes)",
-      "formula": "if(person.age >= 65, if(answer.canBeClaimed, 0, 1), 0)"
+      "formula": "if(person.ageDayBefore >= 65, if(answer.canBeClaimed, 0, 1), 0)",
+      "source": "Form 540 Booklet, line 9: \"If your 65th birthday is on January 1, 2026, you are considered to be age 65 on December 31, 2025\", an age reached on the day before the birthday"
     },
     "F540.8box": {
       "label": "Blind exemptions",
@@ -2444,8 +2445,8 @@
     },
     "SP.22": {
       "label": "Exemption amount",
-      "formula": "if(line.US.joint == 0 and line.US.claimable == 1 and person.age < 24, min(max(0, line.CAL.amtExemptionFull - round(max(0, line.SP.21 - line.CAL.amtPhaseOut) * param.caAmtPhaseOutRate, 0)), param.caAmtChildAmount + round(line.US.earnedIncome, 0)), max(0, line.CAL.amtExemptionFull - round(max(0, line.SP.21 - line.CAL.amtPhaseOut) * param.caAmtPhaseOutRate, 0)))",
-      "source": "Schedule P instructions, line 22 and the Exemption Worksheet: 25% of AMTI over the threshold off the exemption; for someone under 24 whom another can claim (not on a joint return), at most earned income plus $9,750"
+      "formula": "if(line.US.joint == 0 and line.US.claimable == 1 and person.ageDayBefore < 24, min(max(0, line.CAL.amtExemptionFull - round(max(0, line.SP.21 - line.CAL.amtPhaseOut) * param.caAmtPhaseOutRate, 0)), param.caAmtChildAmount + round(line.US.earnedIncome, 0)), max(0, line.CAL.amtExemptionFull - round(max(0, line.SP.21 - line.CAL.amtPhaseOut) * param.caAmtPhaseOutRate, 0)))",
+      "source": "Schedule P instructions, line 22 and the Exemption Worksheet: 25% of AMTI over the threshold off the exemption; for someone under 24 whom another can claim (not on a joint return), at most earned income plus $9,750. \"If you were born on January 1, 2002, you are considered to be age 24 at the end of 2025\" (Certain January 1 Birthdays)"
     },
     "SP.23": {"label":"AMTI over the exemption","formula":"max(0, line.SP.21 - line.SP.22)"},
     "SP.24": {"label":"Tentative minimum tax","formula":"round(line.SP.23 * param.caAmtRate, 0)"},
@@ -2575,7 +2576,8 @@
     },
     "CAL.eitcAge": {
       "label": "You, or your spouse filing jointly, are 18 or older (1 for yes)",
-      "formula": "if(person.age >= param.calEitcAge, 1, if(line.US.joint == 1, if(spouse.person.age >= param.calEitcAge, 1, 0), 0))"
+      "formula": "if(person.ageDayBefore >= param.calEitcAge, 1, if(line.US.joint == 1, if(spouse.person.ageDayBefore >= param.calEitcAge, 1, 0), 0))",
+      "source": "3514 Booklet, Step 4: 18 or older means \"born on or before January 1, 2008\", an age reached on the day before the birthday"
     },
     "CAL.eitcEligible": {
       "label": "Can take the California EITC (1 for yes)",
@@ -3186,8 +3188,8 @@
     "F8863.7": {"label":"American opportunity credit after the income limit","formula":"round(line.F8863.1 * line.F8863.6, 2)"},
     "US.aotcNoRefund": {
       "label": "None of the American opportunity credit is refundable (1 for yes)",
-      "formula": "if(line.US.joint == 1, 0, if(person.age >= 24, 0, if(line.F8863.7 == 0, 0, if(answer.parentAlive, if(person.age < 18, 1, if(person.age == 18, if(answer.earnedUnderHalfSupport, 1, 0), if(answer.fullTimeStudentSelf, if(answer.earnedUnderHalfSupport, 1, 0), 0))), 0))))",
-      "source": "8863 instructions, line 7: you were under 18; or 18, or a full-time student under 24, with earned income less than half of your support; at least one of your parents was alive at the end of 2025; and you aren't filing jointly. The age is the year less the birth year"
+      "formula": "if(line.US.joint == 1, 0, if(person.ageDayBefore >= 24, 0, if(line.F8863.7 == 0, 0, if(answer.parentAlive, if(person.ageDayBefore < 18, 1, if(person.ageDayBefore == 18, if(answer.earnedUnderHalfSupport, 1, 0), if(answer.fullTimeStudentSelf, if(answer.earnedUnderHalfSupport, 1, 0), 0))), 0))))",
+      "source": "8863 instructions, line 7: you were under 18; or 18, or a full-time student under 24, with earned income less than half of your support; at least one of your parents was alive at the end of 2025; and you aren't filing jointly. That is IRC §25A(i), a child to whom the kiddie tax (§1(g)) applies, so the ages are Form 8615's, reached on the day before the birthday: born on January 1, 2008, you are 18; on January 1, 2002, 24 (Form 8615 instructions, \"Certain January 1 birthdays\")"
     },
     "F8863.8": {
       "label": "Refundable American opportunity credit",
@@ -3290,8 +3292,8 @@
     },
     "US.eicAge": {
       "label": "People on the return 25 to 64 at the end of 2025",
-      "formula": "if(person.age >= 25 and person.age < 65, 1, 0) + if(line.US.joint == 1, if(spouse.person.age >= 25 and spouse.person.age < 65, 1, 0), 0)",
-      "source": "Instructions, line 27a, Step 4: at least 25 but under 65 at the end of 2025 (you, or your spouse filing jointly)"
+      "formula": "if(person.ageDayBefore >= 25 and person.age < 65, 1, 0) + if(line.US.joint == 1, if(spouse.person.ageDayBefore >= 25 and spouse.person.age < 65, 1, 0), 0)",
+      "source": "Instructions, line 27a, Step 4: at least 25 but under 65 at the end of 2025 (you, or your spouse filing jointly), \"born after December 31, 1960, and before January 2, 2001\". Pub 596, Rule 11: 25 is reached on the day before the 25th birthday, but 65 on the 65th birthday itself"
     },
     "US.eicSSN": {
       "label": "You, and your spouse filing jointly, have a valid SSN (1 for yes)",
@@ -3391,8 +3393,8 @@
     "US.ownEstimated": {"label":"This person's estimated tax payments","formula":"answer.estimatedPayments"},
     "US.ownBoxes": {
       "label": "This person's boxes on line 12d (born before January 2, 1961; blind)",
-      "formula": "if(person.age >= 65, 1, 0) + if(answer.isBlind, 1, 0)",
-      "source": "Form 1040, line 12d. Someone born on January 1, 1961 counts as 65 for 2025; the app knows the birth year only and counts them as 64. On a separate return the spouse's boxes, which count only when the spouse had no income and files no return, aren't counted"
+      "formula": "if(person.ageDayBefore >= 65, 1, 0) + if(answer.isBlind, 1, 0)",
+      "source": "Form 1040, line 12d, and the Standard Deduction Worksheet for Dependents (Instructions, p.33 and p.35): born before January 2, 1961. \"If you were born on January 1, 1961, you are considered to be age 65 at the end of 2025\" (p.9): an age reached on the day before the birthday. On a separate return the spouse's boxes, which count only when the spouse had no income and files no return, aren't counted"
     },
     "US.ownExcessSocialSecurity": {
       "label": "Social security tax withheld on this person's wages over the 2025 maximum",
@@ -3473,10 +3475,20 @@
       "formula": "max(0, param.seniorAmount - round(max(0, line.S1A.3 - line.S1A.32) * param.seniorPhaseOutRate, 2))",
       "source": "Schedule 1-A, lines 31 to 35"
     },
+    "S1A.36a": {
+      "label": "Enhanced deduction for seniors, for you",
+      "formula": "if(person.ageDayBefore >= 65, if(answer.hasValidSSN, if(line.US.separate == 1, 0, line.S1A.35), 0), 0)",
+      "source": "Schedule 1-A, line 36a: you have a valid social security number and were born before January 2, 1961 (\"a person is considered to reach age 65 on the day before the person's 65th birthday\", Instructions, Schedule 1-A Part V, p.110). Married filing separately, no deduction: \"you must file a joint return with your spouse to claim this deduction\""
+    },
+    "S1A.36b": {
+      "label": "Enhanced deduction for seniors, for your spouse",
+      "formula": "if(line.US.joint == 1, if(spouse.person.ageDayBefore >= 65, if(spouse.answer.hasValidSSN, line.S1A.35, 0), 0), 0)",
+      "source": "Schedule 1-A, line 36b: married filing jointly, your spouse has a valid social security number and was born before January 2, 1961. Each spouse needs their own: \"the spouse who is claiming the enhanced deduction for seniors must have a valid SSN\" (Instructions, p.110)"
+    },
     "S1A.37": {
       "label": "Enhanced deduction for seniors",
-      "formula": "if(line.US.separate == 1, 0, if(person.age >= 65, if(answer.hasValidSSN, line.S1A.35, 0), 0) + if(line.US.joint == 1, if(spouse.person.age >= 65, if(spouse.answer.hasValidSSN, line.S1A.35, 0), 0), 0))",
-      "source": "Schedule 1-A, lines 36a and 36b: you, and your spouse on a joint return, born before January 2, 1961, with a valid social security number"
+      "formula": "line.S1A.36a + line.S1A.36b",
+      "source": "Schedule 1-A, line 37: lines 36a and 36b"
     },
     "F1040.13b": {
       "label": "Additional deductions from Schedule 1-A",
@@ -3667,8 +3679,8 @@
     },
     "SCOPE.kiddie": {
       "label": "A child's investment income taxed at the parent's rate",
-      "formula": "if(line.US.joint == 1, 0, if(person.age < 24 and line.US.unearnedIncome > param.kiddieThreshold, unsupported(\"Unearned income (interest, dividends, capital gains, pensions, taxable benefits) over $2,700 for someone under 24 may be taxed on Form 8615 (the kiddie tax), which this app doesn't prepare\"), 0))",
-      "source": "Instructions, line 16, Form 8615: unearned income over $2,700; not for someone filing a joint return"
+      "formula": "if(line.US.joint == 1, 0, if(person.ageDayBefore < 24 and line.US.unearnedIncome > param.kiddieThreshold, unsupported(\"Unearned income (interest, dividends, capital gains, pensions, taxable benefits) over $2,700 for someone under 24 may be taxed on Form 8615 (the kiddie tax), which this app doesn't prepare\"), 0))",
+      "source": "Instructions, line 16, Form 8615: unearned income over $2,700; not for someone filing a joint return. Its ages are reached on the day before the birthday: born on January 1, 2002, you are 24 at the end of 2025 (\"Certain January 1 birthdays\", Form 8615 instructions, p.1)"
     },
     "US.unearnedIncome": {
       "label": "Unearned income",
@@ -5488,7 +5500,7 @@
       "type": "boolean",
       "ask": "You have a social security number valid for employment",
       "module": "about",
-      "help": "Issued by the due date of the return. The child tax credit needs one (filing jointly, one spouse's is enough); the earned income credit needs one for you and, filing jointly, for your spouse; the deductions for tips and overtime need one for the person who received them, and the deduction for seniors one for each person 65 or older."
+      "help": "Issued by the Social Security Administration by the due date of your {year} return, including extensions. An ITIN isn't a social security number, and a card marked \"Not Valid for Employment\" doesn't count. The child tax credit needs one (filing jointly, one spouse's is enough); the earned income credit needs one for you and, filing jointly, for your spouse; the deductions for tips and overtime need one for the person who received them, and the deduction for seniors one for each person 65 or older."
     },
     "paidHalfOfHome": {
       "type": "boolean",
@@ -7096,7 +7108,7 @@
           "y": 738,
           "value": "line.US.joint == 1 and spouse.answer.canBeClaimed"
         },
-        {"key":"youSenior","kind":"tick","page":2,"x":157.2,"y":714,"value":"person.age >= 65"},
+        {"key":"youSenior","kind":"tick","page":2,"x":157.2,"y":714,"value":"person.ageDayBefore >= 65"},
         {"key":"youBlind","kind":"tick","page":2,"x":315.6,"y":714,"value":"answer.isBlind"},
         {
           "key": "spouseSenior",
@@ -7104,7 +7116,7 @@
           "page": 2,
           "x": 157.2,
           "y": 702,
-          "value": "line.US.joint == 1 and spouse.person.age >= 65"
+          "value": "line.US.joint == 1 and spouse.person.ageDayBefore >= 65"
         },
         {
           "key": "spouseBlind",
@@ -7636,24 +7648,8 @@
           "value": "if(line.US.joint == 1, spouse.line.US.ownCarLoan, 0)",
           "plain": true
         },
-        {
-          "key": "36a",
-          "kind": "amount",
-          "page": 2,
-          "x": 575.5,
-          "y": 362.7,
-          "value": "if(person.age >= 65, line.S1A.35, 0)",
-          "plain": true
-        },
-        {
-          "key": "36b",
-          "kind": "amount",
-          "page": 2,
-          "x": 575.5,
-          "y": 338.8,
-          "value": "if(line.US.joint == 1, if(spouse.person.age >= 65, line.S1A.35, 0), 0)",
-          "plain": true
-        }
+        {"key":"36a","kind":"amount","page":2,"x":575.5,"y":362.7,"value":"line.S1A.36a","plain":true},
+        {"key":"36b","kind":"amount","page":2,"x":575.5,"y":338.8,"value":"line.S1A.36b","plain":true}
       ],
       "tables": []
     },
@@ -11244,5 +11240,5 @@
       "A corrected form (marked CORRECTED) replaces the first one: read it like any other."
     ]
   },
-  "version": "2ab7090d51565a5f"
+  "version": "d3ab7219d12553e7"
 }

@@ -320,13 +320,15 @@ lines:
   US.aotcNoRefund:
     label: None of the American opportunity credit is refundable (1 for yes)
     formula: >-
-      if(line.US.joint == 1, 0, if(person.age >= 24, 0, if(line.F8863.7 == 0, 0, if(answer.parentAlive,
-      if(person.age < 18, 1, if(person.age == 18, if(answer.earnedUnderHalfSupport, 1, 0),
+      if(line.US.joint == 1, 0, if(person.ageDayBefore >= 24, 0, if(line.F8863.7 == 0, 0, if(answer.parentAlive,
+      if(person.ageDayBefore < 18, 1, if(person.ageDayBefore == 18, if(answer.earnedUnderHalfSupport, 1, 0),
       if(answer.fullTimeStudentSelf, if(answer.earnedUnderHalfSupport, 1, 0), 0))), 0))))
     source: >-
       8863 instructions, line 7: you were under 18; or 18, or a full-time student under 24, with earned income less
       than half of your support; at least one of your parents was alive at the end of 2025; and you aren't filing
-      jointly. The age is the year less the birth year
+      jointly. That is IRC §25A(i), a child to whom the kiddie tax (§1(g)) applies, so the ages are Form 8615's,
+      reached on the day before the birthday: born on January 1, 2008, you are 18; on January 1, 2002, 24 (Form 8615
+      instructions, "Certain January 1 birthdays")
   F8863.8:
     label: Refundable American opportunity credit
     formula: "if(line.US.aotcNoRefund == 1, 0, round(line.F8863.7 * param.aotcRefundableRate, 2))"

@@ -116,6 +116,18 @@ export const usTaxBasics: DocTopic = {
             married couple filing jointly, and $23,625 for a head of household. It is larger at 65 or older and for a blind person.
           </p>
           <p>
+            For 65 or older, the IRS counts an age as reached on the day before the birthday: 65 or older for 2025 means born before January 2,
+            1961, so someone born on January 1, 1961 counts as 65. The same day-before rule sets the earned income credit's lowest age (25), and
+            the ages of Form 8615, the tax on a young person's investment income, which also decide whether the American opportunity credit can be
+            refunded. A child's age, and the earned income credit's upper age (under 65), count from the birthday itself. 65 or older
+            also gives the deduction for seniors (Schedule 1-A), up to $6,000 for each person with a social security number valid for work, but
+            none when married filing separately.
+          </p>
+          <InApp>
+            Taxi used to count every age from the birthday. If you printed a 2025 US return before this changed and you or your spouse was born
+            on January 1, or someone 65 or older on it has no valid social security number, print it again and compare.
+          </InApp>
+          <p>
             You itemize instead (Schedule A) when your mortgage interest, state and local taxes (up to $40,000 for 2025), gifts to charity and
             medical expenses over 7.5% of your income add up to more. If one spouse filing separately itemizes, the other must too.
           </p>
@@ -158,6 +170,10 @@ export const usTaxBasics: DocTopic = {
             12.3%. Instead of personal exemptions, it gives exemption credits, such as $153 for each person and $475 for each dependent. Low-income
             workers can get the California earned income tax credit, and a parent of a child under 6 the Young Child Tax Credit; both are paid
             even with no tax to pay. A renter with a modest income gets a small renter's credit.
+          </p>
+          <p>
+            California counts 65 or older for the senior exemption, 18 or older for its earned income tax credit, and under 24 for the AMT's
+            limit on a dependent's exemption from the day before the birthday too: born on January 1, you count a year older.
           </p>
           <p>
             Married couples in California, a community property state, usually file jointly: filing separately splits the income you earned
@@ -227,8 +243,9 @@ export const usTaxBasics: DocTopic = {
       title: "The social security number",
       body: (
         <p>
-          Each person on the return, and each dependant, needs a social security number or another taxpayer identification number. Some credits need
-          a social security number valid for work. Taxi never asks for the number: you write it on the paper return. See also{" "}
+          Each person on the return, and each dependant, needs a social security number or another taxpayer identification number. Some credits and
+          deductions need a social security number valid for work, issued by the due date of the return (including extensions): an ITIN isn't
+          one, and neither is a card marked "Not Valid for Employment". Taxi never asks for the number: you write it on the paper return. See also{" "}
           <DocLink to="glossary">the glossary</DocLink>.
         </p>
       ),

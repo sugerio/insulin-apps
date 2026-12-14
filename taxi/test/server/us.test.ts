@@ -2,9 +2,11 @@ import { PDFArray, PDFDocument, PDFName, type PDFPage } from "pdf-lib";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { ApiCatalog, Estimate, Person, SlipList, TaxYear, YearList } from "#shared";
+import { amountStyleOf } from "../../src/app/server/lib/forms-pdf.ts";
 import { userAgentFor, type FormSource } from "../../src/app/server/lib/forms.ts";
 import type { ReadSlip } from "../../src/app/server/lib/reader.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { inkOf } from "../support/pdf.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 
 // A United States year on the real server: started for the US, federal only (no state), with its own marital
@@ -133,12 +135,14 @@ describe("printing a US return", () => {
       },
     };
   }
-  /** Each page's text, with where it is. */
+  /** Each page's text, with where it is and its size. */
   async function pagesOf(bytes: ArrayBuffer) {
     const doc = await getDocument({ data: new Uint8Array(bytes) }).promise;
     const pages = [];
     for (let page = 1; page <= doc.numPages; page += 1) {
-      const items = (await (await doc.getPage(page)).getTextContent()).items.flatMap((item) => ("str" in item && item.str.trim() ? [{ text: item.str, x: item.transform[4] as number, y: item.transform[5] as number }] : []));
+      const items = (await (await doc.getPage(page)).getTextContent()).items.flatMap((item) =>
+        "str" in item && item.str.trim() ? [{ text: item.str, x: item.transform[4] as number, y: item.transform[5] as number, size: item.transform[3] as number, width: item.width }] : [],
+      );
       pages.push(items);
     }
     return pages;
@@ -146,9 +150,21 @@ describe("printing a US return", () => {
   const W2 = (personId: string, issuer: string, wages: string) => ({ personId, type: "W2", issuer, boxes: { 1: wages, 2: "3500", 4: "0", 5: wages, 6: (Number(wages) * 0.0145).toFixed(2) } });
   const ANSWERS = { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, hasHsa: false, hasIraContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0" };
 
-  /** A finished US year: Alex alone, or Alex and Sam filing jointly; each with a W-2 and every answer given. */
-  async function finished(joint: boolean, state = "FL") {
-    const alex = await addPerson("Alex Rivera", "self", "1984-02-02");
+  /**
+   * A finished US year: Alex alone, or Alex and Sam filing jointly; each with a W-2 and every answer given. Alex's name,
+   * employer, other answers and other slips can be given.
+   */
+  async function finished(
+    joint: boolean,
+    state = "FL",
+    {
+      name = "Alex Rivera",
+      employer = "Acme Tools",
+      answers = {} as Record<string, string | boolean>,
+      slips = [] as { type: string; issuer: string; boxes: Record<string, string> }[],
+    } = {},
+  ) {
+    const alex = await addPerson(name, "self", "1984-02-02");
     const sam = joint ? await addPerson("Sam Rivera", "spouse", "1986-06-06") : undefined;
     const adults = [alex, ...(sam ? [sam] : [])];
     let year = await json<TaxYear>(server.call("POST", "/api/years", { body: { year: 2025, country: "us", people: adults.map((each) => each.id) } }), 201);
@@ -163,7 +179,7 @@ describe("printing a US return", () => {
       }),
     );
     for (const [index, each] of adults.entries()) {
-      const w2 = W2(each.id, index ? "Initech" : "Acme Tools", index ? "30000" : "40000");
+      const w2 = W2(each.id, index ? "Initech" : employer, index ? "30000" : "40000");
       const boxes =
         state === "CA"
           ? { ...w2.boxes, 15: "CA", 16: w2.boxes[1], 17: "1500" }
@@ -171,6 +187,9 @@ describe("printing a US return", () => {
             ? { ...w2.boxes, 15: "NY", 16: w2.boxes[1], 17: "1500", 18: w2.boxes[1], 19: "600", 20: "NYC" }
             : w2.boxes;
       year = await json<TaxYear>(server.call("POST", "/api/years/2025/slips", { body: { revision: year.revision, ...w2, boxes } }), 201);
+      for (const slip of index ? [] : slips) {
+        year = await json<TaxYear>(server.call("POST", "/api/years/2025/slips", { body: { revision: year.revision, personId: each.id, ...slip } }), 201);
+      }
       const california = state === "CA" ? { livedInCaliforniaAllYear: true, ...(index === 0 ? { caFullYearCoverage: true, caUseTax: "0", caPaidRent: false } : {}), caEstimatedPayments: "0" } : {};
       const newYork =
         state === "NY"
@@ -185,7 +204,8 @@ describe("printing a US return", () => {
               ...(index === 0 ? { nySalesTax: "0" } : {}),
             }
           : {};
-      year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: each.id, answers: { ...ANSWERS, ...california, ...newYork } } }));
+      const own = index ? {} : answers;
+      year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: each.id, answers: { ...ANSWERS, ...california, ...newYork, ...own } } }));
     }
     year = await json<TaxYear>(server.call("POST", "/api/years/2025/slips/confirm", { body: { revision: year.revision } }));
     expect(year.returns[0]!.steps.finish).toBe("done");
@@ -321,29 +341,153 @@ describe("printing a US return", () => {
       "https://www.tax.ny.gov/pdf/2025/inc/it201_2025_fill_in.pdf",
       "https://www.tax.ny.gov/pdf/2025/inc/it2_2025_fill_in.pdf",
     ]);
-    const pages = await pagesOf(await response.arrayBuffer());
+    const bytes = await response.arrayBuffer();
+    const ink = await inkOf(bytes);
+    const pages = await pagesOf(bytes);
     const it201 = rules.forms.get("IT201")!;
     const it2 = rules.forms.get("IT2")!;
     const start = rules.forms.get("F1040")!.pages;
     const near = (pageOffset: number, place: { page: number; y: number }) =>
       pages[pageOffset + place.page - 1]!.filter((item) => Math.abs(item.y - place.y) < 4).map((item) => item.text);
     const field = (key: string) => it201.fields.find((each) => each.key === key)!;
-    // Whole dollars: New York prints the cents. New York City's resident tax, and its withholding from box 19.
-    expect(near(start, field("33"))).toContain("40,000");
-    expect(near(start, field("33"))).not.toContain("40,000.00");
-    expect(near(start, field("72"))).toContain("1,500");
+    // Whole dollars: New York prints the cents, and asks for no commas (IT-201-I, "How to fill in the forms"). New York
+    // City's resident tax, and its withholding from box 19.
+    expect(near(start, field("33"))).toContain("40000");
+    expect(near(start, field("33"))).not.toContain("40000.00");
+    expect(near(start, field("72"))).toContain("1500");
     expect(near(start, field("73"))).toContain("600");
     expect(near(start, field("nycMonths"))).toContain("12");
     // Form IT-2: the W-2 record, from the slip's own boxes.
     const record = (key: string) => it2.slips!.fields.find((each) => each.key === key)!;
     expect(near(start + it201.pages, record("employer@1"))).toContain("Acme Tools");
-    expect(near(start + it201.pages, record("16a@1"))).toContain("40,000");
+    expect(near(start + it201.pages, record("16a@1"))).toContain("40000");
     expect(near(start + it201.pages, record("20a@1"))).toContain("NYC");
+    // No amount on a New York page has a comma or a bracket; Form 1040 keeps the IRS's.
+    const newYork = pages.slice(start, start + it201.pages + it2.pages).flat().filter((item) => /\d/.test(item.text));
+    expect(newYork.length).toBeGreaterThan(10);
+    expect(newYork.filter((item) => /[,()]/.test(item.text))).toEqual([]);
+    expect(pages[0]!.map((item) => item.text)).toContain("40,000.00");
+    // Everything Taxi writes on a form is in black ink (IT-201-I: "Use black ink only"; Pub 1167 §3.2.3).
+    const forms = ink.slice(0, start + it201.pages + it2.pages);
+    expect(forms.reduce((sum, page) => sum + page.texts, 0)).toBeGreaterThan(20);
+    expect([...new Set(forms.flatMap((page) => page.colours))]).toEqual(["#000000"]);
     const worksheet = pages.slice(start + it201.pages + it2.pages).flat().map((item) => item.text).join(" ");
     // $1,500 and $600 withheld don't cover New York State's and New York City's tax on $40,000: an amount owed.
     expect(worksheet).toContain("New York: Amount you owe (Form IT-201, line 80)");
     expect(worksheet).toContain("PO Box 15555");
     expect(userAgentFor(it201.url)).toContain("+https://");
+  });
+
+  /** A capital loss carried over from 2024, larger than the $3,000 a year can deduct: Form 1040, line 7a is -3,000. */
+  const CARRYOVER = { hasLossCarryover: true, shortLossCarryover: "0", longLossCarryover: "5000" };
+
+  it("prints a New York loss with a minus sign, and California's in brackets", async () => {
+    server.close();
+    let source = standIn();
+    server = await startServer({ now: () => 1_767_225_600_000, forms: source });
+    const { alex } = await finished(false, "NY", { answers: CARRYOVER });
+    let response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);
+    expect(response.status, await response.clone().text()).toBe(200);
+    let pages = await pagesOf(await response.arrayBuffer());
+    /** What is written on a row of a form, from the forms printed (in the order they were downloaded). */
+    const at = (form: string, key: string) => {
+      const printed = source.fetched.map((url) => [...rules.forms.values()].find((each) => each.url === url)!);
+      const start = printed.slice(0, printed.findIndex((each) => each.id === form)).reduce((sum, each) => sum + each.pages, 0);
+      const field = rules.forms.get(form)!.fields.find((each) => each.key === key)!;
+      return pages[start + field.page - 1]!.filter((item) => Math.abs(item.y - field.y) < 4).map((item) => item.text);
+    };
+    // IT-201-I: "place a minus sign immediately to the left of the loss amount. Do not use brackets or parentheses."
+    expect(at("IT201", "7")).toContain("-3000");
+    expect(at("IT201", "19")).toContain("37000");
+    // Form 1040 keeps the IRS's brackets, around the dollars and the cents of its plain box.
+    expect(at("F1040", "7a")).toContain("(3,000.00)");
+
+    // California's forms print their own cents, and a negative amount goes in parentheses (Form 540, line 15: "If less
+    // than zero, enter the result in parentheses"): both of them. Lines 13 and 15 are the AGI, which a printed return
+    // can't have negative yet, so Schedule CA's federal capital loss (line 7, column A), printed with the Treasury
+    // interest California doesn't tax.
+    server.close();
+    source = standIn();
+    server = await startServer({ now: () => 1_767_225_600_000, forms: source });
+    const second = await finished(false, "CA", {
+      answers: { ...CARRYOVER, hasInterest: true },
+      slips: [{ type: "INT", issuer: "Harbor Savings Bank", boxes: { 1: "0", 3: "200" } }],
+    });
+    response = await server.call("GET", `/api/years/2025/returns/${second.alex.id}/forms`);
+    expect(response.status, await response.clone().text()).toBe(200);
+    pages = await pagesOf(await response.arrayBuffer());
+    expect(at("SCA540", "7aA")).toContain("(3,000)");
+    expect(at("SCA540", "2bB")).toContain("200");
+    // No bracket is left open on California's pages.
+    const printed = source.fetched.map((url) => [...rules.forms.values()].find((each) => each.url === url)!);
+    const first = printed.findIndex((each) => each.id === "F540");
+    const california = pages.slice(printed.slice(0, first).reduce((sum, each) => sum + each.pages, 0), printed.reduce((sum, each) => sum + each.pages, 0)).flat();
+    expect(california.some((item) => item.text === "(3,000)")).toBe(true);
+    expect(california.filter((item) => item.text.includes("(") !== item.text.includes(")"))).toEqual([]);
+  });
+
+  it("writes no text below 8 points: one too long for its box is left for the worksheet's \"Still to do by hand\"", async () => {
+    server.close();
+    server = await startServer({ now: () => 1_767_225_600_000, forms: standIn() });
+    // Synthetic, within the 100 characters the app accepts: a first name wider than Form 1040's box at 8 points, and
+    // employers wider than Form IT-2's, the second in one word longer than a line of the worksheet.
+    const first = "Maximiliana Alexandria Konstantina Evangelina Bartholomea Wilhelmina";
+    const employer = "NORTHWIND MEMORIAL HOSPITAL AND MEDICAL CENTER OF GREATER WESTCHESTER COUNTY EMPLOYEES TRUST";
+    const word = "HARBORVIEWREGIONALMEDICALCENTERANDTEACHINGHOSPITALEMPLOYEESBENEFITTRUSTOFNORTHERNWESTCHESTER";
+    const second = { type: "W2", issuer: word, boxes: { 1: "1000", 2: "100", 4: "0", 5: "1000", 6: "14.50", 15: "NY", 16: "1000", 17: "40", 18: "1000", 19: "10", 20: "NYC" } };
+    const { alex } = await finished(false, "NY", { name: `${first} Rivera`, employer, answers: {}, slips: [second] });
+    const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);
+    expect(response.status, await response.clone().text()).toBe(200);
+    const bytes = await response.arrayBuffer();
+    const ink = await inkOf(bytes);
+    const pages = await pagesOf(bytes);
+    const f1040 = rules.forms.get("F1040")!;
+    const it201 = rules.forms.get("IT201")!;
+    const it2 = rules.forms.get("IT2")!;
+    const forms = f1040.pages + it201.pages + it2.pages;
+    const written = pages.slice(0, forms).flat();
+    expect(written.length).toBeGreaterThan(20);
+    expect(written.filter((item) => item.size < 8 - 1e-6)).toEqual([]);
+    // Neither is drawn smaller, cut or past its box: the boxes are empty, and the last name, which fits, is written.
+    expect(written.filter((item) => /Maximiliana|NORTHWIND/.test(item.text))).toEqual([]);
+    expect(written.map((item) => item.text)).toContain("Rivera");
+    // The worksheet lists each with its form, page and box, and the whole text.
+    const worksheet = pages.slice(forms).flat().map((item) => item.text);
+    const text = worksheet.join(" ");
+    expect(worksheet).toContain("Still to do by hand");
+    expect(text).toContain(`Form 1040, page 1, first name ${first}`);
+    expect(text).toContain(`Form IT-201, page 1, first name ${first}`);
+    // Two W-2s of the same day, in either order: one employer in each of Form IT-2's records.
+    expect(text).toMatch(new RegExp(`Form IT-2, page 1, employer [12] ${employer}`));
+    // The word is broken where a line ends: every piece within the page's margin, and every character kept.
+    const items = pages.slice(forms).flat();
+    const section = items.slice(items.findIndex((item) => item.text === "Still to do by hand"), items.findIndex((item) => item.text === "Slips, receipts and notices"));
+    const pieces = section.filter((item) => word.includes(item.text));
+    expect(pieces.length).toBeGreaterThan(1);
+    expect(pieces.map((item) => item.text).join("")).toBe(word);
+    expect(pieces.filter((item) => item.x + item.width > 612 - 54 + 0.5)).toEqual([]);
+    expect(text).toContain("Form IT-2, page 1, employer 1");
+    expect(text).toContain("Form IT-2, page 1, employer 2");
+    expect(text).toContain('each entry under "Still to do by hand", below');
+    // Everything Taxi writes on a form is in black ink.
+    expect([...new Set(ink.slice(0, forms).flatMap((page) => page.colours))]).toEqual(["#000000"]);
+  });
+
+  it("writes each agency's amounts its way, by the form's host", () => {
+    const NEW_YORK = { negative: "minus", separators: false };
+    const QUEBEC = { negative: "minus", separators: true };
+    const BRACKETS = { negative: "brackets", separators: true };
+    const forms = [rulesFor("us", 2025)!, rulesFor("ca", 2025)!].flatMap((each) => [...each.forms.values()].flatMap((form) => [form.url, ...(form.french ? [form.french.url] : [])]));
+    // Every agency Taxi prints for: a new one's forms fail here until its way of writing amounts is chosen.
+    const hosts = new Set(forms.map((url) => new URL(url).hostname));
+    expect([...hosts].sort()).toEqual(["www.canada.ca", "www.ftb.ca.gov", "www.irs.gov", "www.revenuquebec.ca", "www.tax.ny.gov"]);
+    for (const url of forms) {
+      const host = new URL(url).hostname;
+      expect(amountStyleOf(url), url).toEqual(host === "www.tax.ny.gov" ? NEW_YORK : host === "www.revenuquebec.ca" ? QUEBEC : BRACKETS);
+    }
+    // The host itself, not a part of the address.
+    expect(amountStyleOf("https://www.tax.ny.gov.example.test/pdf/it201.pdf")).toEqual(BRACKETS);
+    expect(amountStyleOf("https://forms.example.test/www.revenuquebec.ca/tp1.pdf")).toEqual(BRACKETS);
   });
 
   it("says a state other than California and New York is filed elsewhere", async () => {

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { compileRules } from "../../src/app/shared/engine/compile.ts";
 import { Dec } from "../../src/app/shared/engine/decimal.ts";
 import { Evaluation } from "../../src/app/shared/engine/evaluate.ts";
-import { fillForms, formAmount, personalFacts, splitName } from "../../src/app/shared/engine/forms.ts";
+import { fillForms, formAmount, formNumber, personalFacts, splitName, type AmountStyle } from "../../src/app/shared/engine/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { PROVINCE_NAMES, type Province } from "../../src/app/shared/people.ts";
 
@@ -14,6 +14,11 @@ import { PROVINCE_NAMES, type Province } from "../../src/app/shared/people.ts";
 
 const rules = rulesFor("ca", 2025)!;
 const GOLDEN = resolve(import.meta.dirname, "../golden/ca-2025");
+// How the agencies ask for amounts: the CRA's, the IRS's and California's brackets, Revenu Québec's minus sign, and New
+// York's minus sign with no commas.
+const BRACKETS: AmountStyle = { negative: "brackets", separators: true };
+const MINUS: AmountStyle = { negative: "minus", separators: true };
+const NEW_YORK: AmountStyle = { negative: "minus", separators: false };
 
 interface Golden {
   input: { people: { id: string }[] };
@@ -268,8 +273,32 @@ describe("2025 forms", () => {
     expect(formAmount(Dec.from("12"))).toEqual({ dollars: "12", cents: "00" });
     expect(formAmount(Dec.from("-3472.91"))).toEqual({ dollars: "(3,472", cents: "91)" });
     // Revenu Québec's forms ask for a minus sign; their French versions separate the thousands with a space.
-    expect(formAmount(Dec.from("-3572.36"), "minus")).toEqual({ dollars: "-3,572", cents: "36" });
-    expect(formAmount(Dec.from("-1234567.5"), "minus", "fr")).toEqual({ dollars: "-1 234 567", cents: "50" });
+    expect(formAmount(Dec.from("-3572.36"), MINUS)).toEqual({ dollars: "-3,572", cents: "36" });
+    expect(formAmount(Dec.from("-1234567.5"), MINUS, "fr")).toEqual({ dollars: "-1 234 567", cents: "50" });
+  });
+
+  it("writes New York's amounts with a minus sign and no commas", () => {
+    // IT-201-I: "place a minus sign immediately to the left of the loss amount", "Do not write in dollar signs or commas".
+    expect(formAmount(Dec.from("-3000"), NEW_YORK)).toEqual({ dollars: "-3000", cents: "00" });
+    expect(formAmount(Dec.from("41250"), NEW_YORK)).toEqual({ dollars: "41250", cents: "00" });
+    expect(formAmount(Dec.from("-1234567.5"), NEW_YORK)).toEqual({ dollars: "-1234567", cents: "50" });
+    expect(formNumber(Dec.from("-3000"), NEW_YORK)).toBe("-3000");
+    expect(formNumber(Dec.from("41250"), NEW_YORK)).toBe("41250");
+  });
+
+  it("closes the brackets of an amount written in one piece, and writes no sign on one that rounds to zero", () => {
+    // A whole amount on a whole-dollar form (California's 540, line 15: "enter the result in parentheses").
+    expect(formNumber(Dec.from("-3000"))).toBe("(3,000)");
+    expect(formNumber(Dec.from("41250"))).toBe("41,250");
+    expect(formNumber(Dec.from("-3000"), MINUS)).toBe("-3,000");
+    // A ratio keeps the decimals it was worked out to.
+    expect(formNumber(Dec.from("0.4286"))).toBe("0.4286");
+    expect(formNumber(Dec.from("-0.4286"))).toBe("(0.4286)");
+    expect(formNumber(Dec.from("-1234.5"), MINUS, "fr")).toBe("-1 234,5");
+    for (const style of [BRACKETS, MINUS, NEW_YORK]) {
+      expect(formAmount(Dec.from("-0.004"), style)).toEqual({ dollars: "0", cents: "00" });
+      expect(formNumber(Dec.ZERO, style)).toBe("0");
+    }
   });
 
   it("prints Revenu Québec's forms on their French versions in French, with the same rows, and the CRA's in English", () => {

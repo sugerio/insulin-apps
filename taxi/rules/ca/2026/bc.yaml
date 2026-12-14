@@ -1,0 +1,124 @@
+# British Columbia for 2026: what changes from rules/ca/2025/bc.yaml, which this year extends.
+# Each value names its source. The short names in a source are these documents:
+#   T4127-122: CRA T4127 Payroll Deductions Formulas, 122nd ed., eff. Jan 1, 2026.
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pub/t4127-jan/t4127-01-26e.pdf. Used: What's new pp. 6–7, Ch.
+#     4 provincial formulas p. 21, Table 8.1 p. 32, Table 8.2 p. 33.
+#   T4127-123: CRA T4127, 123rd ed., eff. Jul 1, 2026. Page:
+#     https://www.canada.ca/en/revenue-agency/services/forms-publications/payroll/payroll-deductions-t4127-payroll-deductions-formulas/t4127-jul-123rd-edition-effective-july-1-2026.html.
+#     PDF: https://www.canada.ca/content/dam/cra-arc/formspubs/pub/t4127-jul/t4127-jul-26e.pdf. CSVs:
+#     .../t4127-jul/rates-income-thresholds-constants-26e.csv and .../t4127-jul/other-rates-amounts-26e.csv. Used:
+#     What's new p. 4 and BC factor S.
+#   T4127-124: CRA T4127, 124th ed., eff. Jan 1, 2027.
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pub/t4127-jan/t4127-01-27e.pdf. Used: Table 8.22 and 8.23,
+#     which hold the final 2026 figures, and the BC factor S formula p. 20.
+#   TD1BC: 2026 TD1BC and worksheet. https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/td1bc/td1bc-26e.pdf and
+#     .../td1bc-ws/td1bc-ws-26e.pdf
+#   TD1BC-WS: 2026 TD1BC and worksheet. https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/td1bc/td1bc-26e.pdf and
+#     .../td1bc-ws/td1bc-ws-26e.pdf
+#   BC-rates: gov.bc.ca "Personal income tax rates" (last updated Apr 17, 2026).
+#     https://www2.gov.bc.ca/gov/content/taxes/income-taxes/personal/tax-rates
+#   BC-basic: gov.bc.ca "Basic tax credits" (last updated Apr 20, 2026). Tables "2026 and 2025 Basic personal income tax
+#     credits", "B.C. tax reduction credit" and "Dividend tax credit".
+#     https://www2.gov.bc.ca/gov/content/taxes/income-taxes/personal/credits/basic
+#   BC-renter: gov.bc.ca "B.C. renter's tax credit" (Jan 12, 2026), section "How much is the credit".
+#     https://www2.gov.bc.ca/gov/content/taxes/income-taxes/personal/credits/renters-tax-credit
+#   BC-B26: BC Budget and Fiscal Plan 2026/27–2028/29 (Feb 17, 2026), Part 2 Tax Measures, Table 2.1 p. 79 and
+#     Supplementary Information pp. 81–83. https://www.bcbudget.gov.bc.ca/2026/pdf/2026_Budget_and_Fiscal_Plan.pdf
+#   BC-Bill2: Bill 2–2026, Budget Measures Implementation Act, 2026 (third reading text, Apr 1, 2026), ss. 37–41 and s.
+#     107 commencement table item 9 (ss. 37–40 in force Jan 1, 2026).
+#     https://www.bclaws.gov.bc.ca/civix/document/id/bills/billscurrent/2nd43rd:gov02-3
+#   BC-ITA: Income Tax Act, RSBC 1996 c 215, consolidation "current to November 24, 2026": ss. 4.1(1)(a), 4.301,
+#     4.37(1), 4.52, 8, 8.3(5)–(6). https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/96215_01
+
+params:
+  bcTaxBrackets:
+    label: British Columbia tax brackets
+    source: "2026: BC-rates (2026 table); T4127-124 Table 8.22; T4127-122 Table 8.1 (thresholds); BC-ITA s. 4.1(1)(a) (\"5.6%\"); BC-B26 p. 81; BC-Bill2 s. 37. Index check ×1.022 on each threshold. Bases: exact running total, rounded to the cent, as the 2025 BC428 prints (6,288.15, not 6,288.16)"
+    value:
+      - { upTo: 50363, rate: 5.6%, base: 0 }
+      - { upTo: 100728, rate: 7.7%, base: 2820.33 }
+      - { upTo: 115648, rate: 10.5%, base: 6698.43 }
+      - { upTo: 140430, rate: 12.29%, base: 8265.03 }
+      - { upTo: 190405, rate: 14.7%, base: 11310.74 }
+      - { upTo: 265545, rate: 16.8%, base: 18657.07 }
+      - { rate: 20.5%, base: 31280.59 }
+  bcCreditRate:
+    label: British Columbia credit rate
+    source: "2026: BC-B26 p. 81; BC-Bill2 s. 37; BC-ITA s. 4.1(1)(a) (appropriate percentage = lowest rate); BC-basic (\"equal to the lowest personal income tax rate\") Budget 2026: \"applicable percentage for the basic personal income tax credits is also increased from 5.06 per cent to 5.60 per cent\""
+    value: 5.60%
+  bcBasicPersonalAmount:
+    label: British Columbia basic personal amount
+    source: "2026: TD1BC line 1; BC-basic table; T4127-122 Table 8.2 (BC 13,216). Index check 12,932 × 1.022 = 13,216.5 ✓"
+    value: 13216
+  bcAgeAmountMax:
+    label: British Columbia age amount, full
+    source: "2026: TD1BC line 2; TD1BC-WS line 1; BC-basic. Index check 5,926.6 ✓"
+    value: 5927
+  bcAgeAmountThreshold:
+    label: Net income where the British Columbia age amount starts to go down
+    source: "2026: TD1BC line 2; TD1BC-WS line 3; BC-basic. Index check 44,118.7 ✓"
+    value: 44119
+  bcSpouseBase:
+    label: British Columbia spouse and eligible dependant amount, base
+    source: "2026: TD1BC-WS line 6/7 \"Base amount 12,449.00\"; BC-basic (reduced above $1,132) 11,317 + 1,132; idx check 12,449.0 ✓"
+    value: 12449
+  bcSpouseMax:
+    label: British Columbia spouse and eligible dependant amount, most
+    source: "2026: TD1BC lines 6–7; BC-basic. Index check 11,316.6 ✓"
+    value: 11317
+  bcMedicalThresholdMax:
+    label: British Columbia medical expense threshold, most
+    source: "2026: BC-basic, Medical expense row \"lesser of 3% of net income or $2,748 (2026)\" (only official source; 2026 BC428 not out). Index check 2,748.2 ✓"
+    value: 2748
+  bcDonationLowRate:
+    label: British Columbia donation credit rate on the first $200
+    source: "2026: BC-basic, Charitable gifts row \"Lowest tax rate on first $200\"; BC-B26 p. 81 (= lowest rate)"
+    value: 5.60%
+  bcDonationTopThreshold:
+    label: Taxable income where the top British Columbia donation rate starts
+    source: "2026: BC-basic, Charitable gifts row; BC-rates (= top bracket threshold)"
+    value: 265545
+  bcTaxReductionBasic:
+    label: British Columbia tax reduction, basic amount
+    source: "2026: BC-B26 p. 81 \"increased by $115 to $690\"; BC-Bill2 s. 38 (s. 4.301 \"A is $690\") and s. 40 (s. 4.52(4.24): 2026 indexing \"except the amount of $690\"); BC-basic tax reduction table 2026; T4127-124 Table 8.23 (2026 S2 = 690) (beyond indexation). Was indexed to $575 (T4127-122), then raised by Budget 2026 to $690, which is not indexed for 2026"
+    value: 690
+  bcTaxReductionBase:
+    label: Net income where the British Columbia tax reduction starts to go down
+    source: "2026: BC-basic table (\"net income threshold has increased to $25,570\"); BC-B26 p. 81; T4127-122/-123 factor S. Index check 25,570.4 ✓"
+    value: 25570
+  bcTaxReductionLimit:
+    label: Net income from which there is no British Columbia tax reduction
+    source: "2026: BC-basic table \"Maximum net income $44,952\"; T4127-123 and T4127-124 factor S (\"Where A > $44,952\") Check: 25,570 + 690/0.0356 = 25,570 + 19,382.02 = 44,952.02 ✓"
+    value: 44952
+  bcFirstBracketTop:
+    label: Top of the lowest British Columbia tax bracket
+    source: "2026: BC-rates; T4127-122 Table 8.1; BC-B26 p. 81 (\"first $50,363 of taxable income for 2026\"). Index check 50,363.1 ✓"
+    value: 50363
+  bcCaregiverBase:
+    label: British Columbia caregiver amount, base
+    source: "2026: TD1BC line 8 and TD1BC-WS line 8 \"Base amount 25,356.00\"; BC-basic (reduced above $19,572) 19,572 + 5,784; idx check 25,355.8 ✓"
+    value: 25356
+  bcCaregiverMax:
+    label: Most British Columbia caregiver amount for one dependant
+    source: "2026: TD1BC-WS line 8 \"maximum $5,784\"; BC-basic BC caregiver row. Index check 5,783.5 ✓"
+    value: 5784
+  bcVolunteerAmount:
+    label: British Columbia volunteer firefighters' or search and rescue volunteers' amount
+    source: "2026: BC-B26 p. 82; BC-Bill2 s. 39 (s. 4.37(1) \"$6 000\"), in force Jan 1, 2026; BC-ITA s. 4.37(1); BC-basic row \"$6,000 / $3,000\" (beyond indexation) (Budget 2026: \"increased from $3,000 to $6,000\", max credit $336)"
+    value: 6000
+  bcDisabilityAmount:
+    label: British Columbia disability amount
+    source: "2026: TD1BC line 5; BC-basic. Index check 9,912.4 (±1)"
+    value: 9913
+  bcDisabilitySupplementMax:
+    label: British Columbia disability supplement for a person under 18
+    source: "2026: BC-basic, \"Disability amount for child under 18 $5,783\" (single official source). Index check 5,783.5 (±1). Note: $1 less than the caregiver amount (5,784); the two are indexed from different unrounded statutory bases (s. 4.51(3) base $3,574)"
+    value: 5783
+  bcDisabilityCareThreshold:
+    label: Child care and attendant care that the British Columbia disability supplement allows
+    source: "2026: BC-basic, same row: \"reduced by ... expenses in excess of $3,358 (2026)\" (single official source). Index check 3,357.3 (±1)"
+    value: 3358
+  bcRenterThreshold:
+    label: Family income where the renter's tax credit starts to go down
+    source: "2026: BC-renter \"For the 2026 tax year, the adjusted income threshold will be increased to $66,189 ... reduced to zero at $86,189\"; BC-ITA s. 4.52(1)(e.1), (4.24), (4.25). Index check 66,188.8 ✓. Indexed for 2026 and will continue to be indexed in 2027–2030 (the only BC amount exempt from the freeze)"
+    value: 66189

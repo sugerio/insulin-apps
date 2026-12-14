@@ -1,0 +1,142 @@
+# Newfoundland and Labrador for 2026: what changes from rules/ca/2025/nl.yaml, which this year extends.
+# Each value names its source. The short names in a source are these documents:
+#   T4127-122: CRA T4127 Payroll Deductions Formulas, 122nd Edition, effective January 1, 2026 (PDF as revised: Table
+#     8.1 carries "*Updated May 2026" on the PE 5th threshold).
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pub/t4127-jan/t4127-01-26e.pdf (CSV:
+#     .../t4127-jan/rtsncmtrshldcnstnt-01-26e.csv, .../thrrtsmnts-01-26e.csv). p.6 "What's new for January 1, 2026" (NS,
+#     PE); Table 8.1 (A, V, KP for 2026); Table 8.2 (basic amount, index rate); Table 8.22 (2025, used to check the 2025
+#     params)
+#   T4127-123: CRA T4127, 123rd Edition, effective July 1, 2026 (T4127(E) Rev. 26/06).
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pub/t4127-jul/t4127-jul-26e.pdf (HTML landing page now 404).
+#     p.4 "What's new for July 1, 2026" (NL BPA, PE new bracket; "no change for ... New Brunswick ... Nova Scotia"); p.9
+#     Option 2 table for PE
+#   T4127-124: CRA T4127, 124th Edition, effective January 1, 2027.
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pub/t4127-jan/t4127-01-27e.pdf. "What's new for January 1,
+#     2027" (NL); Table 8.22 "Rates ... for 2026" (final 2026 rows)
+#   CRA-RATES: CRA "Tax rates and income brackets ... 2026 tax return (to be filed in 2027)", page dated 2026-06-25.
+#     https://www.canada.ca/en/revenue-agency/services/tax/individuals/tax-rates-brackets/current-year.html. NB, NS, PE,
+#     NL bracket tables
+#   TD1NL: CRA 2026 Newfoundland and Labrador Personal Tax Credits Return TD1NL E (26) and worksheet (current version
+#     shows BPA 13,094, i.e. revised after April 2026).
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/td1nl/td1nl-26e.pdf ;
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/td1nl-ws/td1nl-ws-26e.pdf. lines 1–9
+#   TD1NL-WS: CRA 2026 Newfoundland and Labrador Personal Tax Credits Return TD1NL E (26) and worksheet (current version
+#     shows BPA 13,094, i.e. revised after April 2026).
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/td1nl/td1nl-26e.pdf ;
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/td1nl-ws/td1nl-ws-26e.pdf. lines 1–9
+#   NL-C14: SNL 2026, c.14, An Act to Amend the Income Tax Act, 2000, assented June 2, 2026.
+#     https://www.assembly.nl.ca/legislation/sr/annualstatutes/2026/2614.chp.htm. s.1 (9(1)(a)(i), 9(1)(b)(iii),
+#     9(1)(c): "$7,410" → "$13,094"; 9(5) not indexed before 2027; 9(6) 2027 = $15,000 + CPI), ss.2–3 (17.3, 17.4:
+#     $3,000 → $6,000), s.5 (in force Jan 1, 2026)
+#   NL-ITA: Income Tax Act, 2000, SNL 2000 c.I-1.1, consolidated (includes 2026 c.14).
+#     https://www.assembly.nl.ca/legislation/sr/statutes/i01-1.htm. s.6.1 (indexing; "relevant section" = ss.7, 11, 12,
+#     17.1, 32, 9(1), 9(2), 21.1(2)(b),(c)), s.9(1)(e) infirm ($7,410 − greater of $5,057 and income, not amended),
+#     s.9(3) pension $1,000, s.10 gifts, s.11 medical, s.12 disability, s.17.5 physical activity (17.4%, $2,000), s.21.1
+#     LITR, s.47 political
+#   NL-R18: NLR 18/26, Low Income Tax Reduction Regulations for the 2025 and 2026 Taxation Years (O.C. 2026-093, filed
+#     May 14, 2026). https://www.assembly.nl.ca/legislation/sr/annualregs/2026/nr260018.htm. s.3(b): 2026 A = $842, B =
+#     $563
+#   NL-FIN: NL Department of Finance, Personal Income Tax page (2025 and 2026 tables).
+#     https://www.gov.nl.ca/fin/tax-programs-incentives/personal/personalincometax/. rate table; "Provincial
+#     Non-Refundable Credits" 2025/2026 table; donation and dividend rates
+#   NL-BUD: NL Budget 2026 (April 29, 2026), "A Plan for Lower Taxes".
+#     https://www.gov.nl.ca/budget/2026/what-you-need-to-know/a-plan-for-lower-taxes/. BPA to $15,000; volunteer credits
+#     doubled to $6,000
+
+params:
+  nlTaxBrackets:
+    label: Newfoundland and Labrador tax brackets
+    source: "2026: NL-FIN rate table (2026); T4127-122 Table 8.1 NL; CRA-RATES; T4127-124 Table 8.22"
+    value:
+      - { upTo: 44678, rate: 8.7%, base: 0 }
+      - { upTo: 89354, rate: 14.5%, base: 3886.99 }
+      - { upTo: 159528, rate: 15.8%, base: 10365.01 }
+      - { upTo: 223340, rate: 17.8%, base: 21452.5 }
+      - { upTo: 285319, rate: 19.8%, base: 32811.03 }
+      - { upTo: 570638, rate: 20.8%, base: 45082.88 }
+      - { upTo: 1141275, rate: 21.3%, base: 104429.23 }
+      - { rate: 21.8%, base: 225974.91 }
+  nlFirstBracketTop:
+    label: Top of the first Newfoundland and Labrador bracket
+    source: "2026: as above"
+    value: 44678
+  nlBasicPersonalAmount:
+    label: Newfoundland and Labrador basic personal amount
+    source: "2026: NL-C14 s.1(1),(3): s.9(1)(a)(i) and 9(1)(c) \"$13,094\"; NL-FIN (2026: $13,094); TD1NL line 1 (13,094); T4127-123 p.4; T4127-124 What's new. Not 15,000 (that is the July–December payroll proration and the 2027 base) (indexation gave 11,188; Budget 2026 raised it)"
+    value: 13094
+  nlAgeAmountMax:
+    label: Newfoundland and Labrador age amount, full
+    source: "2026: NL-FIN (Age Amount 2026 $7,142); TD1NL line 2 \"enter $7,142\"; TD1NL-WS. Check 7,064×1.011 = 7,141.7"
+    value: 7142
+  nlAgeAmountThreshold:
+    label: Net income where the Newfoundland and Labrador age amount starts to go down
+    source: "2026: TD1NL line 2 \"$39,138 or less\"; TD1NL-WS line 3 (39,138). Check 38,712×1.011 = 39,137.8"
+    value: 39138
+  nlSpouseBase:
+    label: Newfoundland and Labrador spouse and eligible dependant amount, base
+    source: "2026: TD1NL-WS lines 6 and 7, line 1 (10,057); TD1NL \"net income of $915 or less\" (10,057 − 9,142 = 915). Check 9,948×1.011 = 10,057.4. Not affected by the BPA increase (NL-ITA s.9(1)(a)(ii): indexed $6,055 − (C − $606))"
+    value: 10057
+  nlSpouseMax:
+    label: Newfoundland and Labrador spouse and eligible dependant amount, most
+    source: "2026: NL-FIN (Spouse and Eligible Dependant 2026 $9,142); TD1NL line 7 \"Enter $9,142\"; TD1NL-WS \"maximum $9,142\""
+    value: 9142
+  nlInfirmBase:
+    label: Newfoundland and Labrador amount for an infirm dependant, base
+    source: "Provisional (not published for 2026 yet; confirm on the 2026 Worksheet NL428, line 58200): NL ITA s. 9(1)(e) \"$7,410\", not amended by S.N.L. 2026, c. 14, so the indexed amount (= the 2026 basic personal amount before the budget, T4127 122nd ed. Table 8.2). TD1NL 2026 line 9's own maximum, 3,552 = 11,188 − 7,636, contradicts its worksheet's 13,094"
+    value: 11188
+  nlInfirmMax:
+    label: Most Newfoundland and Labrador amount for an infirm dependant
+    source: "2026: TD1NL line 9 \"Enter $3,552\"; TD1NL-WS line 9 \"maximum $3,552\" (= 11,188 − 7,636). NL-FIN lists $3,553"
+    value: 3552
+  nlCaregiverBase:
+    label: Newfoundland and Labrador caregiver amount, base
+    source: "2026: TD1NL-WS line 8 line 1 (20,917); TD1NL line 8 threshold $17,364 (20,917 − 3,553). Check 20,689×1.011 = 20,916.6"
+    value: 20917
+  nlCaregiverMax:
+    label: Most Newfoundland and Labrador caregiver amount
+    source: "2026: TD1NL line 8 \"Enter $3,553\"; TD1NL-WS \"maximum $3,553\"; NL-FIN Caregiver 2026 $3,553"
+    value: 3553
+  nlVolunteerAmount:
+    label: Newfoundland and Labrador volunteer firefighters' or search and rescue volunteers' amount
+    source: "2026: NL-C14 ss.2–3 (s.17.3 and s.17.4 \"$3,000\" → \"$6,000\"), in force Jan 1, 2026 (s.5(1)); NL-FIN (2026 $6,000); NL-BUD"
+    value: 6000
+  nlAdoptionMax:
+    label: Most Newfoundland and Labrador adoption expenses for each child
+    source: "2026: NL-FIN (Adoption Expenses 2026 $15,099). Check 14,935×1.011 = 15,099.3"
+    value: 15099
+  nlDisabilityAmount:
+    label: Newfoundland and Labrador disability amount
+    source: "2026: NL-FIN (2026 $7,549); TD1NL line 5 \"enter $7,549\". Check 7,467×1.011 = 7,549.1"
+    value: 7549
+  nlDisabilitySupplementMax:
+    label: Newfoundland and Labrador disability supplement for a person under 18, most
+    source: "2026: NL-FIN (Disability Supplement Amount 2026 $3,553). Check 3,514×1.011 = 3,552.7"
+    value: 3553
+  nlMedicalThresholdMax:
+    label: Newfoundland and Labrador medical expense threshold, most
+    source: "2026: NL-FIN (Medical Expense Amount Threshold 2026 $2,437). Check 2,410×1.011 = 2,436.5"
+    value: 2437
+  nlLowIncomeBasic:
+    label: Newfoundland and Labrador low-income tax reduction, basic
+    source: "2026: NL-R18 s.3(b)(i): 2026 amount for s.21.1(2.1)(a) = $842"
+    value: 842
+  nlLowIncomeFamily:
+    label: Newfoundland and Labrador low-income tax reduction for a spouse or an eligible dependant
+    source: "2026: NL-R18 s.3(b)(ii): 2026 amount for s.21.1(2.1)(b) = $563"
+    value: 563
+  nlLowIncomeReductionMax:
+    label: Newfoundland and Labrador low-income tax reduction, most
+    source: "2026: 842 + 563 (NL-R18), same construction as 2025 (997 + 557 = 1,554)"
+    value: 1405
+  nlDisabilityCareThreshold:
+    label: Child care and attendant care that the Newfoundland and Labrador disability supplement allows
+    source: "Provisional (not published for 2026 yet; confirm on the 2026 Worksheet NL428): s. 12(1) C \"$2,000\" shares its section, index and chain with the disability amount B \"$5,000\" and the supplement C \"$2,353\": in 2025 the three are 7,467, 3,514 and 2,987, one ratio (1.49335 to 1.49347). NL Finance publishes the 2026 disability amount $7,549 and supplement $3,553. These fix the 2026 ratio between 1.509775 and 1.509900, so 2,000 × ratio is between 3,019.55 and 3,019.80 → 3,020. A direct CPI chain from the Act doesn't reproduce these amounts (their history before 2015 isn't recoverable from the CPI alone), so this rests on the published companions: the inference is stated in `source`"
+    value: 3020
+  nlLowIncomeBaseFamily:
+    label: Adjusted family income where the reduction starts to go down, with a spouse or an eligible dependant
+    source: "Provisional (not published for 2026 yet; confirm on the 2026 NL428): s. 21.1(2)(c) \"$31,362\", the same chain: 2025 40,460.462 (prints 40,460 ✓), 2026 40,905.527 → 40,906. 40,460 × 1.011 would give 40,905: the unrounded carry is what the Act says"
+    value: 40906
+  nlLowIncomeBaseSingle:
+    label: Adjusted family income where the reduction starts to go down, otherwise
+    source: "Provisional (not published for 2026 yet; confirm on the 2026 NL428, low-income reduction): NL ITA s. 21.1(2)(b) \"$18,547\", substituted by S.N.L. 2014, c. 12, s. 2, in force January 1, 2014 (s. 4(2)). Indexed from 2015 by NL CPI (s. 6.1(2), (3)(a)): 2025 23,927.689 (prints 23,928 ✓), 2026 × 1.011 = 24,190.894 → 24,191"
+    value: 24191

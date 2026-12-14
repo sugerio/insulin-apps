@@ -1,0 +1,48 @@
+# Yukon for 2026: what changes from rules/ca/2025/yt.yaml, which this year extends.
+# Each value names its source. The short names in a source are these documents:
+#   IDX: CRA, "Adjustment of personal income tax and benefit amounts" (page details 2026-11-26),
+#     https://www.canada.ca/en/revenue-agency/services/tax/individuals/frequently-asked-questions-individuals/adjustment-personal-income-tax-benefit-amounts.html.
+#     federal 2026 column: indexation 2.0%; medical expense 3% ceiling $2,890; supplement for children with disabilities
+#     $6,032; child/attendant care threshold $3,533; BPA $16,452 / $14,829 / enhanced $1,623; age $9,208, threshold
+#     $46,432; disability $10,341; adoption $19,972
+#   T122: CRA, T4127 Payroll Deductions Formulas, 122nd edition, effective January 1, 2026 (T4127(E) Rev. 26 (26/05)),
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pub/t4127-jan/t4127-01-26e.pdf. p.6-7 "What's new for January
+#     1, 2026" (no YT/NT/NU item); p.10 BPAF / BPAYT formula; p.32 Table 8.1 (2026 A, V, KP); p.33 Table 8.2 (2026 basic
+#     amount, index rate); p.37 Tables 8.16 (NT) and 8.17 (NU) claim codes; p.39 Table 8.21 (YT); p.40 Table 8.22 (2025
+#     rows, used to confirm the 2025 values)
+#   T123: CRA, T4127 123rd edition, effective July 1, 2026 (Rev. 26 (26/06)),
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pub/t4127-jul/t4127-jul-26e.pdf and HTML
+#     https://www.canada.ca/en/revenue-agency/services/forms-publications/payroll/payroll-deductions-t4127-payroll-deductions-formulas/t4127-jul-123rd-edition-effective-july-1-2026/t4127-jul-payroll-deductions-formulas.html.
+#     "Provincial and Territorial Changes": "Please note that there is no change for Alberta, Manitoba, New Brunswick,
+#     Northwest Territories, Nova Scotia, Nunavut, Ontario, Saskatchewan, Yukon or Outside Canada." Tables 8.1/8.2
+#     repeat the T122 NT/NU/YT rows
+#   T124: CRA, T4127 124th edition, effective January 1, 2027 (Rev. 27 (26/11)),
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pub/t4127-jan/t4127-01-27e.pdf. Table 8.22 / 8.23 (2026 rows):
+#     same NT/NU/YT figures as T122 (third confirmation). "What's new for 2027": no territorial change. 2027 index rate
+#     0.026 for all three
+#   YKWEB: Government of Yukon, "Find Yukon-specific income tax measures" https://yukon.ca/en/yukon-income-tax (last
+#     updated 2026-02-19) and "Yukon historical tax rates" PDF, last updated 2/18/2026,
+#     https://yukon.ca/sites/default/files/2026-02/fin-historical-tax-rates.pdf. yukon.ca and laws.yukon.ca return HTTP
+#     403 (Cloudflare); only search-engine excerpts were readable. Excerpts: 2026 brackets $58,523 / $117,045 / $181,440
+#     / $500,000 at 6.4 / 9 / 10.9 / 12.8 / 15%; BPA base $14,829, max $16,452; DTC 12.02% (eligible) and 0.67% (other);
+#     political credit max $650 since 2016 (75% of first $400, 50% of next $350, 33.33% of next $525); fertility and
+#     surrogacy credit 40% up to $10,000 a year
+
+params:
+  ytTaxBrackets:
+    label: Yukon tax brackets
+    source: "2026: T122 Table 8.1 YT row: A 0 / 58,523 / 117,045 / 181,440 / 500,000; V .0640 / .0900 / .1090 / .1280 / .1500; KP 0 / 1,522 / 3,745 / 7,193 / 18,193. Same in T123 Table 8.1 and T124 Table 8.22. YKWEB (2026 rates) agrees. Index check: 57,375 × 1.02 = 58,522.50 → 58,523 ✓; 114,750 × 1.02 = 117,045.00 ✓; 177,882 × 1.02 = 181,439.64 → 181,440 ✓; $500,000 is fixed (same in T122 Table 8.22 for 2025). KP check: 0.026 × 58,523 = 1,521.60 → 1,522 ✓"
+    value:
+      - { upTo: 58523, rate: 6.4%, base: 0 }
+      - { upTo: 117045, rate: 9%, base: 3745.47 }
+      - { upTo: 181440, rate: 10.9%, base: 9012.45 }
+      - { upTo: 500000, rate: 12.8%, base: 16031.51 }
+      - { rate: 15%, base: 56807.19 }
+  ytFirstBracketTop:
+    label: Top of the first Yukon bracket
+    source: "2026: T122 Table 8.1 (YT A2); YKWEB"
+    value: 58523
+  ytMedicalThresholdMax:
+    label: Yukon medical expense threshold, most
+    source: "Provisional (not published for 2026 yet; confirm on the 2026 YT428): Yukon ITA, R.S.Y. 2002, c. 118, s. 6(29): the credit is \"the Yukon/federal conversion rate times the total of all amounts each of which is, in computing the individual's tax under Part I of the federal Act … (b) deducted under subsection 118.2(1) of the federal Act\". Yukon has no threshold of its own and no indexing section, so its threshold is the federal one: $2,890 for 2026 (CRA indexation page, 2026 column). This is the statute, not an assumption"
+    value: 2890

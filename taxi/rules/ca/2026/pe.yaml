@@ -1,0 +1,88 @@
+# Prince Edward Island for 2026: what changes from rules/ca/2025/pe.yaml, which this year extends.
+# Each value names its source. The short names in a source are these documents:
+#   T4127-122: CRA T4127 Payroll Deductions Formulas, 122nd Edition, effective January 1, 2026 (PDF as revised: Table
+#     8.1 carries "*Updated May 2026" on the PE 5th threshold).
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pub/t4127-jan/t4127-01-26e.pdf (CSV:
+#     .../t4127-jan/rtsncmtrshldcnstnt-01-26e.csv, .../thrrtsmnts-01-26e.csv). p.6 "What's new for January 1, 2026" (NS,
+#     PE); Table 8.1 (A, V, KP for 2026); Table 8.2 (basic amount, index rate); Table 8.22 (2025, used to check the 2025
+#     params)
+#   T4127-123: CRA T4127, 123rd Edition, effective July 1, 2026 (T4127(E) Rev. 26/06).
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pub/t4127-jul/t4127-jul-26e.pdf (HTML landing page now 404).
+#     p.4 "What's new for July 1, 2026" (NL BPA, PE new bracket; "no change for ... New Brunswick ... Nova Scotia"); p.9
+#     Option 2 table for PE
+#   T4127-124: CRA T4127, 124th Edition, effective January 1, 2027.
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pub/t4127-jan/t4127-01-27e.pdf. "What's new for January 1,
+#     2027" (NL); Table 8.22 "Rates ... for 2026" (final 2026 rows)
+#   CRA-RATES: CRA "Tax rates and income brackets ... 2026 tax return (to be filed in 2027)", page dated 2026-06-25.
+#     https://www.canada.ca/en/revenue-agency/services/tax/individuals/tax-rates-brackets/current-year.html. NB, NS, PE,
+#     NL bracket tables
+#   TD1PE: CRA 2026 Prince Edward Island Personal Tax Credits Return TD1PE E (26) and worksheet.
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/td1pe/td1pe-26e.pdf ;
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/td1pe-ws/td1pe-ws-26e.pdf. lines 1–9
+#   TD1PE-WS: CRA 2026 Prince Edward Island Personal Tax Credits Return TD1PE E (26) and worksheet.
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/td1pe/td1pe-26e.pdf ;
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/td1pe-ws/td1pe-ws-26e.pdf. lines 1–9
+#   PE-B21: PEI Bill No. 21 (2025), An Act to Amend the Income Tax Act (enacted as SPEI 2025, c.6 per the
+#     consolidation's history notes).
+#     https://docs.assembly.pe.ca/download/dms?objectId=ed26af7a-6988-43c3-a5c8-fe7f719a2fa6&fileName=bill-21.pdf. s.1
+#     (new s.7 brackets "for 2026 and subsequent years"), s.2(2) (s.9(1) BPA/spouse for 2026), s.3(2) (s.32(2)(g)
+#     $22,650 → $23,000), s.12 (s.1, 2(2), 3(2) in force Jan 1, 2026)
+#   PE-B23: PEI Bill No. 23 (2026), An Act to Amend the Income Tax Act, first reading April 17, 2026.
+#     https://docs.assembly.pe.ca/download/dms?objectId=4978726e-8527-4271-ba3b-758c54d67693&fileName=Bill%2023%20Income%20Tax%20Act_INTRODUCED.pdf.
+#     s.1 (new s.7(f): 20% over $200,000), s.2 (repeals s.9(5), young child tax credit), ss.7–9 (Island Essentials
+#     Benefit, child benefit), s.10 (ss.1–6 deemed in force Jan 1, 2026; ss.7–9 July 1, 2026)
+#   PE-ITA: PEI Income Tax Act, RSPEI 1988, c. I-1, consolidation current to July 1, 2025.
+#     https://www.princeedwardisland.ca/sites/default/files/legislation/i-01-income_tax_act.pdf. s.6(b) "highest
+#     percentage", s.9(5) young child credit, s.10 gifts (C = highest percentage), s.11 medical ($1,678), s.20
+#     dividends, s.31 surtax (only years ending before 2024), s.32 LITR, s.36.2 volunteer ($1,000), children's activity
+#     credit ($1,000 per child)
+
+params:
+  # The amount for young children (line 58230) is repealed from 2026: PE-B23 s. 2 repeals PE-ITA s. 9(5), deemed in
+  # force January 1, 2026 (s. 10(1)); Royal Assent May 29, 2026.
+  peYoungChildAmount: null
+  peTaxBrackets:
+    label: Prince Edward Island tax brackets
+    source: "2026: PE-B21 s.1 (new s.7, \"2026 and subsequent\"); PE-B23 s.1 (s.7(f) 20% over $200,000, deemed Jan 1, 2026); T4127-123 p.4; T4127-124 Table 8.22; CRA-RATES"
+    value:
+      - { upTo: 33928, rate: 9.5%, base: 0 }
+      - { upTo: 65820, rate: 13.47%, base: 3223.16 }
+      - { upTo: 106890, rate: 16.6%, base: 7519.01 }
+      - { upTo: 142520, rate: 17.62%, base: 14336.63 }
+      - { upTo: 200000, rate: 19%, base: 20614.64 }
+      - { rate: 20%, base: 31535.84 }
+  peFirstBracketTop:
+    label: Top of the first Prince Edward Island bracket
+    source: "2026: as above"
+    value: 33928
+  peBasicPersonalAmount:
+    label: Prince Edward Island basic personal amount
+    source: "2026: PE-B21 s.2(2) (s.9(1)(c) \"$15,000\", in force Jan 1, 2026); TD1PE line 1; T4127-122 p.6 and Table 8.2 PE 15,000"
+    value: 15000
+  peSpouseBase:
+    label: Prince Edward Island spouse and eligible dependant amount, base
+    source: "2026: PE-B21 s.2(2): \"$12,740 − (C − $1,274)\" → 12,740 + 1,274 = 14,014; TD1PE line 6 (between $1,274 and $14,014); TD1PE-WS line 6 line 1"
+    value: 14014
+  peSpouseMax:
+    label: Prince Edward Island spouse and eligible dependant amount, most
+    source: "2026: PE-B21 s.2(2); TD1PE lines 6, 7 \"Enter $12,740\""
+    value: 12740
+  peDonationHighRate:
+    label: Prince Edward Island donation credit rate above $200
+    source: "2026: PE-ITA s.10: C = \"the highest percentage\"; s.6(b): highest of the s.7 rates for the year. PE-B23 adds the 20% rate for 2026, so C = 20% for 2026. No 2026 PE428 yet to confirm"
+    value: 20%
+  peTaxReductionBase:
+    label: Adjusted family income where the Prince Edward Island low-income tax reduction starts to go down
+    source: "2026: PE-B21 s.3(2): s.32(2)(g) \"$22,650\" → \"$23,000\", in force Jan 1, 2026 (s.12(1))"
+    value: 23000
+
+lines:
+  # PE428 line 58230 (lines 58229 and 18) is gone with the amount for young children (PE-B23 s. 2).
+  PE428.58229: null
+  PE428.18: null
+  PE428.34:
+    label: Prince Edward Island credit amounts before tuition and transfers
+    formula: >-
+      line.PE428.9 + line.PE428.10 + line.PE428.13 + line.PE428.16 + line.PE428.17 + line.PE428.24
+      + line.PE428.27 + line.PE428.28 + line.PE428.31 + line.PE428.32 + line.PE428.33
+    source: "PE428 lines 19 to 34, without the amount for young children (line 58230), repealed from 2026 (PE-B23 s. 2)"

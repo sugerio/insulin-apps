@@ -1,0 +1,89 @@
+# Alberta for 2026: what changes from rules/ca/2025/ab.yaml, which this year extends.
+# Each value names its source. The short names in a source are these documents:
+#   T4127-122: CRA T4127 Payroll Deductions Formulas, 122nd ed., eff. Jan 1, 2026.
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pub/t4127-jan/t4127-01-26e.pdf. Used: What's new pp. 6–7, Ch.
+#     4 provincial formulas p. 21, Table 8.1 p. 32, Table 8.2 p. 33.
+#   T4127-124: CRA T4127, 124th ed., eff. Jan 1, 2027.
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pub/t4127-jan/t4127-01-27e.pdf. Used: Table 8.22 and 8.23,
+#     which hold the final 2026 figures, and the BC factor S formula p. 20.
+#   TD1AB: 2026 TD1AB and worksheet. .../pbg/td1ab/td1ab-26e.pdf and .../td1ab-ws/td1ab-ws-26e.pdf
+#   TD1AB-WS: 2026 TD1AB and worksheet. .../pbg/td1ab/td1ab-26e.pdf and .../td1ab-ws/td1ab-ws-26e.pdf
+#   AB-PIT: alberta.ca "Personal income tax", Table 1 "2025 and 2026 tax brackets".
+#     https://www.alberta.ca/personal-income-tax
+#   AB-B26: Alberta Budget 2026 Fiscal Plan 2026–29 (Feb 26, 2026), Tax Plan: "New Alberta Caregiver Credit" p. 123 and
+#     tables "Non-Refundable Tax Credits" / "Personal Income Tax Brackets" p. 130.
+#     https://open.alberta.ca/dataset/3393a7b5-07bf-4b9f-8aaf-a6d89273297b/resource/58a8d024-398f-482e-b1c2-81a754a97253/download/budget-2026-fiscal-plan-2026-29.pdf
+#   AB-PITA: Alberta Personal Income Tax Act, RSA 2000 c A-30, consolidation current as of Dec 11, 2025: ss. 4, 6.1, 8,
+#     9, 10, 11, 12, 13(2), 13.1(2), 20.2, 21, 44.2. https://kings-printer.alberta.ca/documents/Acts/A30.pdf
+
+params:
+  abTaxBrackets:
+    label: Alberta tax brackets
+    source: "2026: AB-PIT Table 1; AB-B26 p. 130 (\"Personal Income Tax Brackets\"); T4127-122 Table 8.1; T4127-124 Table 8.22; AB-PITA s. 44.2 (2% escalator, rounding s. 44.2(4))"
+    value:
+      - { upTo: 61200, rate: 8%, base: 0 }
+      - { upTo: 154259, rate: 10%, base: 4896 }
+      - { upTo: 185111, rate: 12%, base: 14201.9 }
+      - { upTo: 246813, rate: 13%, base: 17904.14 }
+      - { upTo: 370220, rate: 14%, base: 25925.4 }
+      - { rate: 15%, base: 43202.38 }
+  abBasicPersonalAmount:
+    label: Alberta basic personal amount
+    source: "2026: TD1AB line 1; AB-B26 p. 130; T4127-122 Table 8.2 (AB 22,769). Index check 22,769.46 ✓"
+    value: 22769
+  abAgeAmountMax:
+    label: Alberta age amount, full
+    source: "2026: TD1AB line 2; TD1AB-WS line 1; AB-B26 p. 130. Index check 6,345.42 ✓"
+    value: 6345
+  abAgeAmountThreshold:
+    label: Net income where the Alberta age amount starts to go down
+    source: "2026: TD1AB line 2; TD1AB-WS line 3. Index check 47,234.16 ✓"
+    value: 47234
+  abSpouseBase:
+    label: Alberta spouse and eligible dependant amount, base
+    source: "2026: AB-B26 p. 130 \"Spousal amount 22,769\"; TD1AB line 5 (= BPA; spouse amount = 22,769 − spouse's net income)"
+    value: 22769
+  abMedicalThresholdMax:
+    label: Alberta medical expense threshold, most
+    source: "Provisional (not published for 2026 yet; confirm on the 2026 AB428, line 48): AB PITA s. 44.2(1) indexes \"for taxation years ending after 2025\" the amount used for the year before; s. 12(1) states 2025's \"$2884\". The 2026 Alberta escalator is 2% (Alberta Budget 2026 Fiscal Plan: \"Credit amounts have increased by 2% from 2025 due to the Alberta escalator\"; T4127 122nd ed. Table 8.2 AB 0.020): 2,884 × 1.02 = 2,941.68 → 2,942 (s. 44.2(4)). The same method gives Budget 2026's published supplement 13,180 and adoption amount 19,741"
+    value: 2942
+  abSupplementalBase:
+    label: Alberta supplemental tax credit, base amount
+    source: "2026: AB-PITA ss. 20.2, 44.2(1); T4127-122 AB formula \"K5P = ((K1P + K2P) – $4,896.00) × 0.25\" (indexed: s. 20.2 is on the s. 44.2(1) list). 4,800 × 1.02 = 4,896 ✓ (= 61,200 × 8%)"
+    value: 4896
+  abFirstBracketTop:
+    label: Top of the lowest Alberta tax bracket
+    source: "2026: AB-PIT; AB-B26 p. 130; T4127-122 Table 8.1"
+    value: 61200
+  abPensionAmountMax:
+    label: Most Alberta pension income amount
+    source: "2026: TD1AB line 3; AB-B26 p. 130. Index check 1,753.38 ✓"
+    value: 1753
+  abInfirmDependantBase:
+    label: Alberta amount for infirm dependants age 18 or older, base
+    source: "2026: TD1AB line 8; TD1AB-WS line 8 \"Base amount 21,887.00\" 8,707 + 13,180; idx check 21,887.16 ✓"
+    value: 21887
+  abCaregiverBase:
+    label: Alberta caregiver amount, base
+    source: "2026: TD1AB line 7; TD1AB-WS line 7 \"34,136.00\"; AB-B26 p. 123 (\"between $20,956 and $34,136\") 20,956 + 13,180; idx check 34,136.34 ✓"
+    value: 34136
+  abCaregiverMax:
+    label: Most Alberta infirm dependant or caregiver amount for one dependant
+    source: "2026: TD1AB lines 7–8; AB-B26 p. 130 (caregiver and infirm dependant 13,180) and p. 123. Index check 13,180.44 ✓"
+    value: 13180
+  abAdoptionMax:
+    label: Most Alberta adoption expenses for each child
+    source: "2026: AB-B26 p. 130 \"Adoption expenses 19,741\"; AB-PITA ss. 13.1(2), 44.2(1). Index check 19,741.08 ✓ (s. 13.1(2) is indexed)"
+    value: 19741
+  abDisabilityAmount:
+    label: Alberta disability amount
+    source: "2026: TD1AB line 4; AB-B26 p. 130. Index check 17,563.38 ✓"
+    value: 17563
+  abDisabilitySupplementMax:
+    label: Alberta disability supplement for a person under 18
+    source: "2026: AB-B26 p. 130 \"Disability supplement 13,180\"; AB-PITA s. 13(2). Index check 13,180.44 ✓"
+    value: 13180
+  abDisabilityCareThreshold:
+    label: Child care and attendant care that the Alberta disability supplement allows
+    source: "Provisional (not published for 2026 yet; confirm on the 2026 Worksheet AB428): s. 13(2) \"$3524\" × 1.02 = 3,594.48 → 3,594"
+    value: 3594

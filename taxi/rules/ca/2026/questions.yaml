@@ -1,0 +1,38 @@
+# The 2026 questions: only those whose wording changes from rules/ca/2025/questions.yaml.
+
+questions:
+  # The class 10.1 ceiling is $39,000 for a passenger vehicle bought in 2026 ($38,000 before): Finance Canada,
+  # "Government Announces the 2026 Automobile Deduction Limits and Expense Benefit Rates for Businesses", January 14,
+  # 2026.
+  businessCcaClass:
+    type: choice
+    module: income
+    parent: hasSelfEmployment
+    ask: Capital cost allowance
+    help: "Depreciation of property you use in the business: equipment, a vehicle, computers or a building. This app works out one class."
+    options: [none, class1, class8, class10, class10_1, class50, several]
+    optionLabels:
+      none: None
+      class1: Class 1 (4%), a building
+      class8: Class 8 (20%), furniture, tools, equipment
+      class10: Class 10 (30%), a vehicle, other than class 10.1
+      class10_1: Class 10.1 (30%), a car that cost more than the limit for its year ($39,000 for one bought in {year})
+      class50: Class 50 (55%), computers and software
+      several: More than one class
+    default: none
+  businessCcaAdditions:
+    type: money
+    module: income
+    parent: hasSelfEmployment
+    askedWhen: { question: businessCcaClass, options: [class1, class8, class10, class10_1, class50] }
+    ask: Property bought and put in use in {year}
+    help: Its cost. For a class 10.1 car, at most $39,000 plus GST/HST and PST.
+  # From 2026, an expense claimed as a medical expense (anyone's, in any year) isn't a qualifying expenditure for the home
+  # accessibility tax credit: Income Tax Act 118.041(1) "qualifying expenditure" (k), and 118.041(4) repealed, by
+  # Bill C-15, S.C. 2026, c. 3, s. 42, in force January 1, 2026.
+  homeAccessibility:
+    type: money
+    module: credits
+    ask: Home accessibility renovations not claimed as medical expenses
+    help: Up to $20,000 to make a home safer or easier to use for someone 65 or older or with the disability tax credit. From {year}, leave out what you or anyone else claims as a medical expense, in any year; it can't be claimed here too.
+    default: 0

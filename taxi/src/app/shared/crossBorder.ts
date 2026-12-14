@@ -6,8 +6,10 @@ import { rulesFor } from "./rules/index.ts";
 // Each return's foreign income answers, filled from the other country's return of the same year: a U.S. citizen living
 // in Canada files both, and each credits the other's tax. The amounts are worked out from the other return's estimate
 // (its engine input, as the server gave it), converted at the rate the receiving country's rules give: the IRS's 2025
-// yearly average for the US return (irsCadPerUsd), the Bank of Canada's for the Canadian one (bocCadPerUsd). Nothing is
-// saved here: the page shows the amounts, with where each comes from, and saves them when the person says so.
+// yearly average for the US return (irsCadPerUsd), the Bank of Canada's for the Canadian one (bocCadPerUsd). A year's rules
+// hold the Bank of Canada's rate only once it is published (on the last business day of the year): until then nothing is
+// brought, and the page says why. Nothing is saved here: the page shows the amounts, with where each comes from, and saves
+// them when the person says so.
 
 /** One answer filled from the other return. */
 export interface FilledAmount {
@@ -22,8 +24,8 @@ export interface FilledAmount {
 }
 
 export interface FromOtherReturn {
-  /** The rate, as currency per US dollar, and its source. */
-  rate: { value: string; source: string };
+  /** The rate, as currency per US dollar, and its source; null when it isn't published yet (`unsupported`). */
+  rate: { value: string; source: string } | null;
   /** What to save on the receiving return: the yes and the amounts. */
   answers: Record<string, string | boolean>;
   amounts: FilledAmount[];
@@ -31,6 +33,8 @@ export interface FromOtherReturn {
   notes: string[];
   /** Whether every line used is worked out on the other return (false: the amounts are what it shows so far). */
   complete: boolean;
+  /** Why nothing can be brought yet (the year's exchange rate isn't published): no amounts, nothing to save. */
+  unsupported?: string;
 }
 
 const cents = (value: Dec) => value.roundTo(2, "HALF_UP");
@@ -140,7 +144,18 @@ export function fromUsReturn(input: EngineInput, personId: string): FromOtherRet
   const rates = rules.params.get(input.family.maritalStatus === "married" ? "bracketsSeparate" : "bracketsSingle")?.value as BracketRow[];
   const wageTax = Dec.min(share(wages), cents(bracket(rates, wages))).add(socialSecurity);
   const dividendTax = Dec.min(share(dividends), cents(dividends.mul("0.15")));
-  const rate = rateOf("ca", input.year, "bocCadPerUsd");
+  const published = rulesFor("ca", input.year)?.params.get("bocCadPerUsd");
+  if (!(published?.value instanceof Dec)) {
+    return {
+      rate: null,
+      answers: {},
+      amounts: [],
+      notes: [],
+      complete,
+      unsupported: `The Bank of Canada's ${input.year} average exchange rate isn't out yet (it is published on the last business day of the year), so your US return's amounts can't be brought here in Canadian dollars until it is.`,
+    };
+  }
+  const rate = { value: published.value, source: published.source };
   const cad = (value: Dec) => cents(value.mul(rate.value));
   const investment = interest.add(dividends);
   const filled: FilledAmount[] = [

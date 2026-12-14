@@ -1,0 +1,35 @@
+# Manitoba for 2026: what changes from rules/ca/2025/mb.yaml, which this year extends.
+# Each value names its source. The short names in a source are these documents:
+#   MB-BUL125: Manitoba Finance, Information Bulletin 125, "Taxation Changes – Budget 2025" (Budget Address March 20,
+#     2025), https://www.gov.mb.ca/finance/taxation/pubs/bulletins/2025budget.pdf
+#   MB-BUL126: Manitoba Finance, Information Bulletin 126, "Taxation Changes – Budget 2026" (Budget Address March 24,
+#     2026), https://www.gov.mb.ca/finance/taxation/pubs/bulletins/2026budget.pdf
+#   MB-ITA: The Income Tax Act (Manitoba), C.C.S.M. c. I10. Current consolidation ("current as of December 10, 2026"):
+#     https://web2.gov.mb.ca/laws/statutes/ccsm/i010.php?lang=en. Archived version "current from January 1, 2026 to May
+#     31, 2026": https://web2.gov.mb.ca/laws/statutes/archive/i010(2026-05-31).php?df=2026-01-01. Sections used:
+#     4.1(2)–(3), 4.6(3)–(19), 4.7, 4.11(1.2), 5.4, 5.5.1, 5.6.1, 5.7, 5.11, 5.13, 5.15.
+#   SM2025c48: The Budget Implementation and Tax Statutes Amendment Act, 2025, S.M. 2025, c. 48 (assented to November 6,
+#     2025), https://web2.gov.mb.ca/laws/statutes/2025/c04825.php?lang=en. Sections 14, 15, 18, 20 and 21; coming into
+#     force s. 52(4)–(7).
+
+params:
+  mbHomeownersCreditMax:
+    label: Homeowners affordability tax credit, base amount
+    source: "2026: MB-ITA s. 5.4(2) \"$1,600 × De/Dy\", already in force in the January 1, 2026 archived version; SM2025c48 s. 18 (\"$1,500\" → \"$1,600\"), in force January 1, 2026 (s. 52(5)); MB-BUL125 (\"For the 2026 property tax year … increased … from $1,500 to $1,600\"); MB-BUL126 (\"Effective for the 2026 tax year, the maximum … is $1,600\") (enacted increase, not indexation)"
+    value: 1600
+  mbRentersSeniorBase:
+    label: Renters affordability tax credit for seniors, base amount
+    source: "2026: MB-ITA s. 5.6.1(4) \"($982.14 − A) × M/12\" (January 1, 2026 archived version and current version); SM2025c48 s. 21(2)(a) (\"$903.57\" → \"$982.14\"), in force January 1, 2026 (s. 52(7)). 982.14 = 625 + 357.14. (enacted)"
+    value: 982.14
+  mbRentersSeniorRate:
+    label: Renters affordability tax credit for seniors, reduction rate
+    source: "2026: MB-ITA s. 5.6.1(4) \"A is the lesser of $357.14 and 0.8929% of the individual's family income\"; SM2025c48 s. 21(2)(b) (enacted)"
+    value: 0.8929%
+  mbRentersSeniorReductionMax:
+    label: Renters affordability tax credit for seniors, most reduction
+    source: "2026: Same sources; MB-BUL125/126: \"seniors' top-up … increased to $357\" (enacted)"
+    value: 357.14
+  mbRentersMonthly:
+    label: Renters affordability tax credit for each month
+    source: "Provisional (not published for 2026 yet; confirm on the 2026 MB479, line 36: bring the rule and the cases into line with what it prints): MB ITA s. 5.6.1(3)(b), $625 × months ÷ 12 (S.M. 2025, c. 48, s. 21). The 2025 form printed 575 ÷ 12 = 47.9167 as 47.91, so 625 ÷ 12 = 52.0833 → 52.08 a month (624.96 for 12 months)"
+    value: 52.08

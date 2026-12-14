@@ -148,6 +148,49 @@ test('Turnstile: outside SITE_ENV=test the token must be for the auth host', asy
   production.outbound.turnstile = siteverify
 })
 
+test('Turnstile: siteverify\'s error code is logged whatever its status, and a wrong secret is a configuration error', async () => {
+  const since = (from) => production.logs.slice(from)
+  const textSince = (from) => since(from).map((entry) => entry.message).join('\n')
+  try {
+    // What siteverify answers when TURNSTILE_SECRET_KEY isn't the widget's secret: 400, with the code. Every form fails.
+    let from = production.logs.length
+    production.outbound.turnstile = () => Response.json({ success: false, 'error-codes': ['invalid-input-secret'], messages: [] }, { status: 400 })
+    const page = await production.signUp(production.client(), { email: uniqueEmail('bad-secret') })
+    assert.equal(page.status, 400)
+    assert.match(page.text, /Please complete the security check/)
+    const misconfigured = since(from).find((entry) => entry.message.includes('"event":"turnstile_misconfigured"'))
+    assert.ok(misconfigured, textSince(from))
+    assert.deepEqual(JSON.parse(misconfigured.message), { event: 'turnstile_misconfigured', status: 400, codes: 'invalid-input-secret' })
+    assert.equal(misconfigured.level, 'error', 'a problem someone has to fix')
+    assert.doesNotMatch(textSince(from), /turnstile_unavailable/, 'not an outage')
+
+    from = production.logs.length
+    production.outbound.turnstile = () => Response.json({ success: false, 'error-codes': ['missing-input-secret'] }, { status: 400 })
+    assert.equal((await production.signIn(production.client(), { email: uniqueEmail('no-secret') })).status, 400)
+    assert.match(textSince(from), /"event":"turnstile_misconfigured","status":400,"codes":"missing-input-secret"/)
+
+    from = production.logs.length
+    production.outbound.turnstile = () => Response.json({ success: false, 'error-codes': ['bad-request'] }, { status: 400 })
+    assert.equal((await production.signUp(production.client(), { email: uniqueEmail('bad-request') })).status, 400)
+    assert.match(textSince(from), /"event":"turnstile_unavailable","status":400,"codes":"bad-request"/, 'any other failure keeps its code')
+
+    from = production.logs.length
+    production.outbound.turnstile = () => new Response('unavailable', { status: 503 })
+    assert.equal((await production.signUp(production.client(), { email: uniqueEmail('down-logged') })).status, 400)
+    assert.match(textSince(from), /"event":"turnstile_unavailable","status":503\}/)
+
+    from = production.logs.length
+    production.outbound.turnstile = () => ({ success: false, 'error-codes': ['invalid-input-response', '<b>not a code</b>'] })
+    assert.equal((await production.signUp(production.client(), { email: uniqueEmail('bad-token') })).status, 400)
+    const rejected = since(from).find((entry) => entry.message.includes('"event":"turnstile_rejected"'))
+    assert.deepEqual(JSON.parse(rejected.message), { event: 'turnstile_rejected', codes: 'invalid-input-response' }, 'only code-shaped values')
+    assert.notEqual(rejected.level, 'error', "a visitor's bad token is no one's problem to fix")
+  } finally {
+    production.outbound.turnstile = siteverify
+  }
+  assert.equal((await production.signUp(production.client(), { email: uniqueEmail('secret-ok') })).status, 200)
+})
+
 test('Cloudflare\'s dummy Turnstile secret is answered locally only when SITE_ENV=test', async () => {
   const dummy = '1x0000000000000000000000000000000AA'
   const [local, deployed] = await Promise.all([

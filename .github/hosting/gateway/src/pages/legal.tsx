@@ -220,6 +220,7 @@ export function privacyPage(ctx: Context): Html {
       <p>
         Expired sessions, used or expired links, expired sign-in steps and agent tokens, and email records older than two days
         are deleted automatically, a small batch at a time, as the service handles account activity. On a quiet day they can stay a little longer before they are removed.
+        Our application logs are kept by Cloudflare (Workers Logs) for up to 7 days.
       </p>
 
       <h2>Deleting your data</h2>

@@ -18,11 +18,22 @@ const DUMMY_SECRETS: Record<string, boolean> = {
   '3x0000000000000000000000000000000AA': false,
 }
 
+// siteverify's codes for a TURNSTILE_SECRET_KEY that is missing or isn't a widget's secret (an invalid one is answered
+// with 400). The visitor did nothing wrong: every form fails until the setting is fixed.
+const SECRET_ERRORS = new Set(['missing-input-secret', 'invalid-input-secret'])
+
 interface SiteverifyResult {
   success?: unknown
   hostname?: unknown
   action?: unknown
   'error-codes'?: unknown
+}
+
+/** siteverify's error codes, only those shaped like its codes, so a log line can't carry anything else. */
+function errorCodes(result: SiteverifyResult | null): string {
+  const codes = result?.['error-codes']
+  if (!Array.isArray(codes)) return ''
+  return codes.filter((code): code is string => typeof code === 'string' && /^[a-z0-9-]{1,40}$/.test(code)).join(',').slice(0, 200)
 }
 
 /**
@@ -36,23 +47,28 @@ export async function verifyTurnstile(ctx: Context, token: string, action: Turns
 
   const body = new URLSearchParams({ secret: secretKey, response: token })
   if (ctx.clientIp) body.set('remoteip', ctx.clientIp)
-  let result: SiteverifyResult
+  let response: Response
   try {
-    const response = await fetch(SITEVERIFY, { method: 'POST', body, signal: AbortSignal.timeout(10_000) })
-    if (!response.ok) {
-      log('turnstile_unavailable', { status: response.status })
-      return false
-    }
-    result = await response.json<SiteverifyResult>()
+    response = await fetch(SITEVERIFY, { method: 'POST', body, signal: AbortSignal.timeout(10_000) })
   } catch {
     log('turnstile_unavailable', { status: null })
     return false
   }
+  // The answer is read whatever its status: an invalid secret comes back as 400 with its error code, and logging that
+  // as an outage hid a wrong secret that failed every form.
+  const parsed: unknown = await response.json().catch(() => null)
+  const result = parsed && typeof parsed === 'object' ? parsed as SiteverifyResult : null
+  const codes = errorCodes(result)
+  if (codes.split(',').some((code) => SECRET_ERRORS.has(code))) {
+    log('turnstile_misconfigured', { status: response.status, codes }, 'error')
+    return false
+  }
+  if (!response.ok || !result) {
+    log('turnstile_unavailable', { status: response.status, ...(codes ? { codes } : {}) })
+    return false
+  }
   if (result.success !== true) {
-    const codes = Array.isArray(result['error-codes'])
-      ? result['error-codes'].filter((code): code is string => typeof code === 'string' && /^[a-z0-9-]{1,40}$/.test(code))
-      : []
-    log('turnstile_rejected', { codes: codes.join(',').slice(0, 200) })
+    log('turnstile_rejected', { codes })
     return false
   }
   if (result.action !== action) {

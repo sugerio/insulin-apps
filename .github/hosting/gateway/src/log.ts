@@ -3,8 +3,11 @@
 
 type Field = string | number | boolean | null | undefined
 
-export function log(event: string, fields: Record<string, Field> = {}): void {
-  console.log(JSON.stringify({ event, ...fields }))
+/** One structured line; `error` marks a problem someone has to fix (it is written with console.error). */
+export function log(event: string, fields: Record<string, Field> = {}, level: 'info' | 'error' = 'info'): void {
+  const line = JSON.stringify({ event, ...fields })
+  if (level === 'error') console.error(line)
+  else console.log(line)
 }
 
 // Error names that say what failed without saying anything about the data involved.

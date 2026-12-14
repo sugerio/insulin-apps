@@ -84,7 +84,8 @@ test('the privacy notice covers what is collected, why, processors, retention, d
     'IP address', 'invited email|email addresses people invite', 'No ads', 'not reset', 'under 16', 'Delete my account', 'never issued again',
     '__Host-insulin_mfa', '__Host-insulin_sso', 'recovery codes as hashes only', 'identity provider', 'AI agents', 'Service accounts',
     'encrypted and never shown again', 'lasts 30 days', 'DNS-over-HTTPS', 'records its owner domain', 'Requests for more organizations',
-    'your name, your email\\s+address, your owner domain', 'the reason you give', 'Insulin Apps support</strong>, only if you ask for more organizations']) {
+    'your name, your email\\s+address, your owner domain', 'the reason you give', 'Insulin Apps support</strong>, only if you ask for more organizations',
+    'application logs are kept by Cloudflare \\(Workers Logs\\) for up to 7 days']) {
     assert.match(page.text, new RegExp(fact), fact)
   }
   assert.ok(page.text.includes('href="http://insulinapps.localhost/account"'))

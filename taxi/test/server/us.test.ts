@@ -501,6 +501,24 @@ describe("printing a US return", () => {
     expect(pieces.filter((item) => item.x + item.width > 612 - 54 - 110 + 0.5)).toEqual([]);
   });
 
+  it("ends the worksheet's right-hand column at the page's margin, measured as it is drawn: a \"Yes\" answer too", async () => {
+    server.close();
+    server = await startServer({ now: () => 1_767_225_600_000, forms: standIn() });
+    const { alex } = await finished(false, "NY");
+    const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);
+    expect(response.status, await response.clone().text()).toBe(200);
+    const pages = await pagesOf(await response.arrayBuffer());
+    const forms = rules.forms.get("F1040")!.pages + rules.forms.get("IT201")!.pages + rules.forms.get("IT2")!.pages;
+    const items = pages.slice(forms).flat();
+    // "Ye" is one of Helvetica's kerning pairs: kerned, "Yes" measures 14.25 points at 9, but it is drawn 15.51 wide.
+    const answers = items.slice(items.findIndex((item) => item.text === "Answers"), items.findIndex((item) => item.text === "How each line is worked out"));
+    const yes = answers.filter((item) => item.text === "Yes");
+    expect(yes.length).toBeGreaterThan(0);
+    for (const item of yes) expect(item.x + item.width).toBeCloseTo(612 - 54, 2);
+    // Nothing on the worksheet, answers and amounts included, runs past the right margin.
+    expect(items.filter((item) => item.x + item.width > 612 - 54 + 0.01)).toEqual([]);
+  });
+
   it("writes each agency's amounts its way, by the form's host", () => {
     const NEW_YORK = { negative: "minus", separators: false };
     const QUEBEC = { negative: "minus", separators: true };

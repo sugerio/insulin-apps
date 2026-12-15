@@ -182,7 +182,7 @@ function writeWorksheet(out: PDFDocument, font: PDFFont, bold: PDFFont, workshee
       const top = y;
       if (row.amount !== undefined) {
         const amount = clean(row.amount);
-        page.drawText(amount, { x: MARGIN + width - font.widthOfTextAtSize(amount, SIZE), y: y - SIZE, size: SIZE, font });
+        page.drawText(amount, { x: MARGIN + width - widthOf(font, amount, SIZE), y: y - SIZE, size: SIZE, font });
       }
       paragraph(row.text, { maxWidth: width - amountColumn });
       if (y === top) y -= SIZE + 3;

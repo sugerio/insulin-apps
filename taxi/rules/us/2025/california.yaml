@@ -374,7 +374,10 @@ lines:
     formula: "if(answer.isBlind, if(answer.canBeClaimed, 0, 1), 0)"
   CAL.ownSenior:
     label: 65 or older and not a dependent (1 for yes)
-    formula: "if(person.age >= 65, if(answer.canBeClaimed, 0, 1), 0)"
+    formula: "if(person.ageDayBefore >= 65, if(answer.canBeClaimed, 0, 1), 0)"
+    source: >-
+      Form 540 Booklet, line 9: "If your 65th birthday is on January 1, 2026, you are considered to be age 65 on
+      December 31, 2025", an age reached on the day before the birthday
   F540.8box:
     label: Blind exemptions
     formula: "line.CAL.ownBlind + if(line.US.joint == 1, spouse.line.CAL.ownBlind, 0)"
@@ -628,12 +631,13 @@ lines:
   SP.22:
     label: Exemption amount
     formula: >-
-      if(line.US.joint == 0 and line.US.claimable == 1 and person.age < 24,
+      if(line.US.joint == 0 and line.US.claimable == 1 and person.ageDayBefore < 24,
       min(max(0, line.CAL.amtExemptionFull - round(max(0, line.SP.21 - line.CAL.amtPhaseOut) * param.caAmtPhaseOutRate, 0)), param.caAmtChildAmount + round(line.US.earnedIncome, 0)),
       max(0, line.CAL.amtExemptionFull - round(max(0, line.SP.21 - line.CAL.amtPhaseOut) * param.caAmtPhaseOutRate, 0)))
     source: >-
       Schedule P instructions, line 22 and the Exemption Worksheet: 25% of AMTI over the threshold off the exemption; for
-      someone under 24 whom another can claim (not on a joint return), at most earned income plus $9,750
+      someone under 24 whom another can claim (not on a joint return), at most earned income plus $9,750. "If you were
+      born on January 1, 2002, you are considered to be age 24 at the end of 2025" (Certain January 1 Birthdays)
   SP.23:
     label: AMTI over the exemption
     formula: "max(0, line.SP.21 - line.SP.22)"
@@ -785,7 +789,8 @@ lines:
     formula: "if(line.US.claimable == 1, 0, min(3, sum(dependants.DEP.calEitcChild)))"
   CAL.eitcAge:
     label: You, or your spouse filing jointly, are 18 or older (1 for yes)
-    formula: "if(person.age >= param.calEitcAge, 1, if(line.US.joint == 1, if(spouse.person.age >= param.calEitcAge, 1, 0), 0))"
+    formula: "if(person.ageDayBefore >= param.calEitcAge, 1, if(line.US.joint == 1, if(spouse.person.ageDayBefore >= param.calEitcAge, 1, 0), 0))"
+    source: "3514 Booklet, Step 4: 18 or older means \"born on or before January 1, 2008\", an age reached on the day before the birthday"
   CAL.eitcEligible:
     label: Can take the California EITC (1 for yes)
     formula: >-

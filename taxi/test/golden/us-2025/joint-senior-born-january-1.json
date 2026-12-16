@@ -1,0 +1,110 @@
+{
+  "about": "Married filing jointly, you born 1961-01-01, your spouse 1961-01-02, $100,000 of wages",
+  "input": {
+    "country": "us",
+    "year": 2025,
+    "people": [
+      {
+        "id": "p1",
+        "name": "Lee Marsh",
+        "role": "self",
+        "birthDate": "1961-01-01",
+        "province": "FL",
+        "residentAllYear": true
+      },
+      {
+        "id": "p2",
+        "name": "Kim Marsh",
+        "role": "spouse",
+        "birthDate": "1961-01-02",
+        "province": "FL",
+        "residentAllYear": true
+      }
+    ],
+    "family": {
+      "maritalStatus": "married",
+      "dependants": [],
+      "filingStatus": "joint"
+    },
+    "answers": {
+      "p1": {
+        "hasValidSSN": true,
+        "hasWages": true,
+        "hasInterest": false,
+        "hasTipsOrOvertime": false,
+        "canBeClaimed": false,
+        "isBlind": false,
+        "estimatedPayments": "0",
+        "hasCarLoan": false,
+        "hasSelfEmployment": false,
+        "hasStudentLoan": false,
+        "paidForEducation": false,
+        "hasDividends": false,
+        "hasBrokerSales": false,
+        "hasIraDistribution": false,
+        "hasPension": false,
+        "hasSocialSecurity": false,
+        "hasLossCarryover": false,
+        "hasHsa": false,
+        "hasIraContribution": false,
+        "hasItemized": false,
+        "hasOtherIncome": false,
+        "paidForCare": false
+      },
+      "p2": {
+        "hasValidSSN": true,
+        "hasWages": false,
+        "hasInterest": false,
+        "hasTipsOrOvertime": false,
+        "canBeClaimed": false,
+        "isBlind": false,
+        "estimatedPayments": "0",
+        "hasCarLoan": false,
+        "hasSelfEmployment": false,
+        "hasStudentLoan": false,
+        "paidForEducation": false,
+        "hasDividends": false,
+        "hasBrokerSales": false,
+        "hasIraDistribution": false,
+        "hasPension": false,
+        "hasSocialSecurity": false,
+        "hasLossCarryover": false,
+        "hasHsa": false,
+        "hasIraContribution": false,
+        "hasItemized": false,
+        "hasOtherIncome": false,
+        "paidForCare": false
+      }
+    },
+    "slips": [
+      {
+        "id": "p1-w2-0",
+        "person": "p1",
+        "type": "W2",
+        "issuer": "Delta Works",
+        "boxes": {
+          "1": "100000",
+          "2": "8000",
+          "4": "6200",
+          "5": "100000",
+          "6": "1450"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "p1": {
+      "US.boxes": "1",
+      "F1040.12e": "33100",
+      "S1A.35": "6000",
+      "S1A.37": "6000",
+      "F1040.13b": "6000",
+      "F1040.15": "60900",
+      "F1040.16": "6834",
+      "F1040.24": "6834",
+      "F1040.33": "8000",
+      "F1040.34": "1166",
+      "F1040.37": "0"
+    }
+  }
+}

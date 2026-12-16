@@ -1,0 +1,95 @@
+{
+  "about": "California, single, born 1961-01-02, $40,000 of wages",
+  "input": {
+    "country": "us",
+    "year": 2025,
+    "people": [
+      {
+        "id": "p1",
+        "name": "Robin Vale",
+        "role": "self",
+        "birthDate": "1961-01-02",
+        "province": "CA",
+        "residentAllYear": true
+      }
+    ],
+    "family": {
+      "maritalStatus": "single",
+      "dependants": []
+    },
+    "answers": {
+      "p1": {
+        "hasValidSSN": true,
+        "hasWages": true,
+        "hasInterest": false,
+        "hasTipsOrOvertime": false,
+        "canBeClaimed": false,
+        "isBlind": false,
+        "estimatedPayments": "0",
+        "hasCarLoan": false,
+        "hasSelfEmployment": false,
+        "hasStudentLoan": false,
+        "paidForEducation": false,
+        "hasDividends": false,
+        "hasBrokerSales": false,
+        "hasIraDistribution": false,
+        "hasPension": false,
+        "hasSocialSecurity": false,
+        "hasLossCarryover": false,
+        "hasHsa": false,
+        "hasIraContribution": false,
+        "hasItemized": false,
+        "hasOtherIncome": false,
+        "paidForCare": false,
+        "livedInCaliforniaAllYear": true,
+        "caFullYearCoverage": true,
+        "caUseTax": "0",
+        "caPaidRent": false,
+        "caEstimatedPayments": "0"
+      }
+    },
+    "slips": [
+      {
+        "id": "p1-w2-0",
+        "person": "p1",
+        "type": "W2",
+        "issuer": "Bay Cafe",
+        "boxes": {
+          "1": "40000",
+          "2": "1500",
+          "4": "2480",
+          "5": "40000",
+          "6": "580",
+          "15": "CA",
+          "16": "40000",
+          "17": "800"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "p1": {
+      "US.boxes": "0",
+      "F1040.12e": "15750",
+      "S1A.37": "0",
+      "F1040.15": "24250",
+      "F1040.16": "2675",
+      "F1040.24": "2675",
+      "F1040.33": "1500",
+      "F1040.37": "1175",
+      "CAL.ownSenior": "0",
+      "F540.7": "153",
+      "F540.9": "0",
+      "F540.19": "34294",
+      "F540.31": "736",
+      "F540.32": "153",
+      "F540.33": "583",
+      "F540.48": "583",
+      "F540.64": "583",
+      "F540.71": "800",
+      "F540.78": "800",
+      "F540.111": "0",
+      "F540.115": "217"
+    }
+  }
+}

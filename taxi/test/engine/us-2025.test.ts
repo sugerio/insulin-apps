@@ -11,6 +11,8 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 
 const rules = rulesFor("us", 2025)!;
 const table = JSON.parse(readFileSync(resolve(import.meta.dirname, "us-2025-tax-table.json"), "utf8")) as { rows: number[][] };
+/** A golden case's input (test/golden/us-2025/), to change one fact of it. */
+const goldenInput = (name: string) => (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2025", `${name}.json`), "utf8")) as { input: EngineInput }).input;
 
 /** One adult with one W-2; `taxable` is reached through wages less the $15,750 standard deduction. */
 function oneW2(options: {
@@ -451,6 +453,42 @@ describe("the deduction for seniors (Schedule 1-A, lines 36 to 38)", () => {
     const senior = (hasValidSSN: boolean) => new Evaluation(rules, oneW2({ wages: "30000", birthDate: "1955-05-05", answers: { hasValidSSN } })).line("p1", "S1A.37").value?.toString();
     expect([senior(true), senior(false)]).toEqual(["6000", "0"]);
   });
+
+  it("asks a senior filing separately about their social security number, so the joint return can be worked out too", () => {
+    // Case 9 of the figures without the answer: no deduction filing separately, but the question is asked, not assumed.
+    const input = goldenInput("separate-senior-born-january-1");
+    delete input.answers.p1!.hasValidSSN;
+    const evaluation = new Evaluation(rules, input);
+    expect(evaluation.line("p1", "S1A.37").status).toBe("missing");
+    expect(evaluation.result().people[0]!.missing.map((item) => item.question)).toContain("hasValidSSN");
+    expect(["US.boxes", "F1040.12e"].map((id) => evaluation.line("p1", id).value?.toString())).toEqual(["1", "17350"]);
+    // Both spouses' returns here, filing separately: each one 65 or older is asked.
+    const couple = goldenInput("joint-seniors-one-ssn");
+    couple.family.filingStatus = "separate";
+    for (const each of ["p1", "p2"]) delete couple.answers[each]!.hasValidSSN;
+    const result = new Evaluation(rules, couple).result();
+    expect(result.people.map((person) => person.missing.map((item) => item.question).includes("hasValidSSN"))).toEqual([true, true]);
+  });
+});
+
+describe("ages reached on the day before the birthday", () => {
+  const born = (input: EngineInput, birthDate: string): EngineInput => ({ ...input, people: input.people.map((person) => (person.role === "self" ? { ...person, birthDate } : person)) });
+
+  it("still refuses the kiddie tax for someone born on January 2, 2002: they are 23 (Form 8615's chart)", () => {
+    const evaluation = new Evaluation(rules, born(goldenInput("kiddie-born-january-1"), "2002-01-02"));
+    expect(evaluation.line("p1", "SCOPE.kiddie").status).toBe("missing");
+    expect(evaluation.line("p1", "F1040.24").status).not.toBe("complete");
+    expect(evaluation.result().people[0]!.unhandled.join(" ")).toMatch(/under 24 may be taxed on Form 8615/);
+  });
+
+  it("limits a claimable student's California AMT exemption at 23, with the federal return refused for Form 8615", () => {
+    // Case 6d of the figures, born a day later: Schedule P line 22 is limited to earned income plus $9,750.
+    const evaluation = new Evaluation(rules, born(goldenInput("ca-claimable-interest-born-january-1-2002"), "2002-01-02"));
+    expect(evaluation.line("p1", "F1040.24").status).not.toBe("complete");
+    const california = { "SP.21": "30000", "SP.22": "14750", "SP.23": "15250", "SP.24": "1068", "SP.26": "689", "F540.61": "689", "F540.64": "1068", "F540.111": "1068" };
+    expect(Object.fromEntries(Object.keys(california).map((id) => [id, evaluation.line("p1", id).value?.toString()]))).toEqual(california);
+    for (const id of Object.keys(california)) expect(evaluation.line("p1", id).status, id).toBe("complete");
+  });
 });
 
 describe("Schedule 1-A: tips, overtime and car loan interest", () => {
@@ -649,9 +687,10 @@ describe("education: Form 8863 and the student loan interest deduction", () => {
     expect(line(young("2005-01-01", { parentAlive: true, fullTimeStudentSelf: true, earnedUnderHalfSupport: false }), "F8863.8")).toBe("900");
     expect(line(young("2005-01-01", { parentAlive: true, fullTimeStudentSelf: false }), "F8863.8")).toBe("900");
     expect(line(young("2005-01-01", { parentAlive: false }), "F8863.8")).toBe("900");
-    // Under 18, a parent alive is enough; at 18, the support test too; from 24, none of it is asked.
-    expect(line(young("2008-01-01", { parentAlive: true }), "F8863.8")).toBe("0");
-    expect(line(young("2007-01-01", { parentAlive: true, earnedUnderHalfSupport: true }), "F8863.8")).toBe("0");
+    // Under 18, a parent alive is enough; at 18, the support test too; from 24, none of it is asked. Born on January 2:
+    // these ages are reached on the day before the birthday (the golden cases aotc-born-january-1-*.json).
+    expect(line(young("2008-01-02", { parentAlive: true }), "F8863.8")).toBe("0");
+    expect(line(young("2007-01-02", { parentAlive: true, earnedUnderHalfSupport: true }), "F8863.8")).toBe("0");
     const questions = (birthDate: string, extra: Record<string, boolean> = {}) => evaluation(young(birthDate, extra)).result().people[0]!.questions;
     expect(questions("2005-01-01")).toContain("parentAlive");
     expect(questions("2005-01-01", { parentAlive: true })).toContain("fullTimeStudentSelf");

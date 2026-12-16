@@ -118,8 +118,9 @@ A public path is never a way around sign-in for members.
 ### Mail
 
 Apps send e-mail through the platform's mail relay, one message per request, to `POST https://insulinapps.com/__insulin/mail`
-with the app's platform token and the organization it is serving. Messages come from Insulin Apps' address, named
-"*app name* via Insulin Apps", with the app's reply-to address if it gives one. Limits keep apps from flooding anyone:
+with the app's platform token and the organization it is serving, with up to three PDF attachments (10 MiB in all).
+Messages come from Insulin Apps' address, named after your organization and the app, such as "Acme via Esign", with the
+app's reply-to address if it gives one. Limits keep apps from flooding anyone:
 ten messages an hour per recipient across all apps, 500 a day per organization and app, and 5,000 a day per app.
 
 ### Scheduled work

@@ -172,9 +172,8 @@ export const usTaxBasics: DocTopic = {
             even with no tax to pay. A renter with a modest income gets a small renter's credit.
           </p>
           <InApp>
-            Taxi used to print the decimal amounts of form FTB 3506 (Part III, lines 7 and 9) on its Side 2, on lines 7 and 9 of the worksheet
-            for 2024 expenses, and leave Part III's lines 7 and 9 blank. If you printed a 2025 California return with the child and dependent
-            care credit before this changed, print it again: the credit itself (lines 8, 10 and 12) was right.
+            If Part III's lines 7 and 9 on Side 1 of your printed form FTB 3506 are blank, print it again: Taxi used to put those two decimals
+            on Side 2, on lines 7 and 9 of the worksheet for 2024 expenses. The credit itself (lines 8, 10 and 12) was right.
           </InApp>
           <p>
             California counts 65 or older for the senior exemption, 18 or older for its earned income tax credit, and under 24 for the AMT's

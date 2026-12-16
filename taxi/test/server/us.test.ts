@@ -152,7 +152,7 @@ describe("printing a US return", () => {
 
   /**
    * A finished US year: Alex alone, or Alex and Sam filing jointly; each with a W-2 and every answer given. Alex's name,
-   * employer, other answers and other slips, and children with their answers, can be given.
+   * employer, wages, other answers and other slips, and children with their answers, can be given.
    */
   async function finished(
     joint: boolean,
@@ -160,6 +160,7 @@ describe("printing a US return", () => {
     {
       name = "Alex Rivera",
       employer = "Acme Tools",
+      wages = "40000",
       answers = {} as Record<string, string | boolean>,
       slips = [] as { type: string; issuer: string; boxes: Record<string, string> }[],
       children = [] as { name: string; birthDate: string; answers: Record<string, string | boolean> }[],
@@ -183,7 +184,7 @@ describe("printing a US return", () => {
       }),
     );
     for (const [index, each] of adults.entries()) {
-      const w2 = W2(each.id, index ? "Initech" : employer, index ? "30000" : "40000");
+      const w2 = W2(each.id, index ? "Initech" : employer, index ? "30000" : wages);
       const boxes =
         state === "CA"
           ? { ...w2.boxes, 15: "CA", 16: w2.boxes[1], 17: "1500" }
@@ -377,10 +378,13 @@ describe("printing a US return", () => {
 
   // FTB 3506's Part III: lines 7 and 9 are a printed decimal point and two one-digit boxes (". ___ ___"); the federal
   // and California decimals from the charts of the 3506 instructions go in those boxes, never on Side 2's worksheet for
-  // 2024 expenses, whose lines are numbered from 1 too.
+  // 2024 expenses, whose lines are numbered from 1 too. The cases take each chart's highest and lowest value: line 7's .35
+  // (federal AGI up to $15,000) and .20 (over $43,000), line 9's .50 (up to $40,000) and .34 (over $70,000 up to $100,000).
   for (const [wages, line7, line9, amounts] of [
+    ["14000", "35", "50", ["3,000", "1,050", "525", "525"]],
     ["40000", "22", "50", ["3,000", "660", "330", "330"]],
     ["70000", "20", "43", ["3,000", "600", "258", "258"]],
+    ["85000", "20", "34", ["3,000", "600", "204", "204"]],
   ] as const) {
     it(`prints FTB 3506's decimals .${line7} and .${line9} on Side 1, a digit in each box after the printed point, and nothing on Side 2 ($${wages} of wages)`, async () => {
       server.close();
@@ -388,12 +392,7 @@ describe("printing a US return", () => {
       server = await startServer({ now: () => 1_767_225_600_000, forms: source });
       const care = { paidForCare: true, householdEmployer: false, priorYearCare: false, paidHalfOfHome: true, hasValidSSN: true, caCareInCalifornia: true };
       const child = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, careExpenses: "3000" };
-      const more = Number(wages) - 40000;
-      const { alex } = await finished(false, "CA", {
-        answers: care,
-        children: [{ name: "Leo Rivera", birthDate: "2020-02-02", answers: child }],
-        slips: more ? [{ type: "W2", issuer: "Bayside Clinic", boxes: { 1: String(more), 2: "0", 4: "0", 5: String(more), 6: (more * 0.0145).toFixed(2), 15: "CA", 16: String(more), 17: "900" } }] : [],
-      });
+      const { alex } = await finished(false, "CA", { wages, answers: care, children: [{ name: "Leo Rivera", birthDate: "2020-02-02", answers: child }] });
       const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);
       expect(response.status, await response.clone().text()).toBe(200);
       const pages = await pagesOf(await response.arrayBuffer());

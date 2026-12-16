@@ -28,6 +28,7 @@
     },
     "answers": {
       "p1": {
+        "hasValidSSN": true,
         "hasWages": false,
         "hasInterest": false,
         "hasTipsOrOvertime": false,
@@ -54,6 +55,7 @@
         "spouseItemizes": false
       },
       "p2": {
+        "hasValidSSN": true,
         "hasWages": true,
         "hasInterest": false,
         "hasTipsOrOvertime": false,

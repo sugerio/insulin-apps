@@ -207,11 +207,12 @@ lines:
     formula: "answer.estimatedPayments"
   US.ownBoxes:
     label: This person's boxes on line 12d (born before January 2, 1961; blind)
-    formula: "if(person.age >= 65, 1, 0) + if(answer.isBlind, 1, 0)"
+    formula: "if(person.ageDayBefore >= 65, 1, 0) + if(answer.isBlind, 1, 0)"
     source: >-
-      Form 1040, line 12d. Someone born on January 1, 1961 counts as 65 for 2025; the app knows the birth year only and
-      counts them as 64. On a separate return the spouse's boxes, which count only when the spouse had no income and
-      files no return, aren't counted
+      Form 1040, line 12d, and the Standard Deduction Worksheet for Dependents (Instructions, p.33 and p.35): born before
+      January 2, 1961. "If you were born on January 1, 1961, you are considered to be age 65 at the end of 2025" (p.9):
+      an age reached on the day before the birthday. On a separate return the spouse's boxes, which count only when the
+      spouse had no income and files no return, aren't counted
   US.ownExcessSocialSecurity:
     label: Social security tax withheld on this person's wages over the 2025 maximum
     formula: >-
@@ -298,12 +299,27 @@ lines:
     label: Enhanced deduction for seniors, after the reduction
     formula: "max(0, param.seniorAmount - round(max(0, line.S1A.3 - line.S1A.32) * param.seniorPhaseOutRate, 2))"
     source: "Schedule 1-A, lines 31 to 35"
+  # The age and the social security number come before the filing status, so a separate return of someone 65 or older
+  # asks hasValidSSN too (it has no default): the year filed jointly (hints.yaml) then has both spouses' answers.
+  S1A.36a:
+    label: Enhanced deduction for seniors, for you
+    formula: "if(person.ageDayBefore >= 65, if(answer.hasValidSSN, if(line.US.separate == 1, 0, line.S1A.35), 0), 0)"
+    source: >-
+      Schedule 1-A, line 36a: you have a valid social security number and were born before January 2, 1961 ("a person
+      is considered to reach age 65 on the day before the person's 65th birthday", Instructions, Schedule 1-A Part V,
+      p.110). Married filing separately, no deduction: "you must file a joint return with your spouse to claim this
+      deduction"
+  S1A.36b:
+    label: Enhanced deduction for seniors, for your spouse
+    formula: "if(line.US.joint == 1, if(spouse.person.ageDayBefore >= 65, if(spouse.answer.hasValidSSN, line.S1A.35, 0), 0), 0)"
+    source: >-
+      Schedule 1-A, line 36b: married filing jointly, your spouse has a valid social security number and was born
+      before January 2, 1961. Each spouse needs their own: "the spouse who is claiming the enhanced deduction for
+      seniors must have a valid SSN" (Instructions, p.110)
   S1A.37:
     label: Enhanced deduction for seniors
-    formula: >-
-      if(line.US.separate == 1, 0, if(person.age >= 65, if(answer.hasValidSSN, line.S1A.35, 0), 0)
-      + if(line.US.joint == 1, if(spouse.person.age >= 65, if(spouse.answer.hasValidSSN, line.S1A.35, 0), 0), 0))
-    source: "Schedule 1-A, lines 36a and 36b: you, and your spouse on a joint return, born before January 2, 1961, with a valid social security number"
+    formula: "line.S1A.36a + line.S1A.36b"
+    source: "Schedule 1-A, line 37: lines 36a and 36b"
   F1040.13b:
     label: Additional deductions from Schedule 1-A
     formula: "line.S1A.38"
@@ -517,9 +533,12 @@ lines:
   SCOPE.kiddie:
     label: A child's investment income taxed at the parent's rate
     formula: >-
-      if(line.US.joint == 1, 0, if(person.age < 24 and line.US.unearnedIncome > param.kiddieThreshold,
+      if(line.US.joint == 1, 0, if(person.ageDayBefore < 24 and line.US.unearnedIncome > param.kiddieThreshold,
       unsupported("Unearned income (interest, dividends, capital gains, pensions, taxable benefits) over $2,700 for someone under 24 may be taxed on Form 8615 (the kiddie tax), which this app doesn't prepare"), 0))
-    source: "Instructions, line 16, Form 8615: unearned income over $2,700; not for someone filing a joint return"
+    source: >-
+      Instructions, line 16, Form 8615: unearned income over $2,700; not for someone filing a joint return. Its ages are
+      reached on the day before the birthday: born on January 1, 2002, you are 24 at the end of 2025 ("Certain January 1
+      birthdays", Form 8615 instructions, p.1)
   US.unearnedIncome:
     label: Unearned income
     formula: "line.F1040.2b + line.F1040.3b + line.F1040.4b + line.F1040.5b + line.F1040.6b + max(0, line.F1040.7a)"

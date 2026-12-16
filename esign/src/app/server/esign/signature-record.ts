@@ -145,8 +145,9 @@ async function fieldsRender(bucket: BlobStore, signer: Signer, pdf: PDFDocument,
   // Every signer signs against the same placed fields.
   if (prior && (prior.render.kind !== 'fields' || canonicalJson(prior.render.template) !== canonicalJson(draft.templateFields))) throw new Error('Template snapshot changed');
   validateFieldPlacement(pdf, draft.templateFields);
-  for (const [previews, type] of [[cmd.signaturePreviews, 'Signature'], [cmd.textPreviews, 'Title'], [cmd.datePreviews, 'Date signed']] as const) {
-    if (isObject(previews) && Object.keys(previews).some(id => !draft.fields.some(f => f.id === id && f.type === type))) throw new InvalidFieldInput('Unexpected preview');
+  // Receipts for Signature fields; for Title and Text fields (both typed text); dates for Date signed fields.
+  for (const [previews, types] of [[cmd.signaturePreviews, ['Signature']], [cmd.textPreviews, ['Title', 'Text']], [cmd.datePreviews, ['Date signed']]] as const) {
+    if (isObject(previews) && Object.keys(previews).some(id => !draft.fields.some(f => f.id === id && (types as readonly string[]).includes(f.type)))) throw new InvalidFieldInput('Unexpected preview');
   }
   const fields: RenderedField[] = [], images: { key: string; image: Uint8Array }[] = [];
   for (const field of draft.fields) {
@@ -159,8 +160,8 @@ async function fieldsRender(bucket: BlobStore, signer: Signer, pdf: PDFDocument,
     }
     const image = await renderer.render(field.text), geometry = renderer.geometry(page, placed, image), imageSha256 = await digestHex(image);
     renderer.check(page, placed, image, geometry, draft.templateFields);
-    // Signature and Title: the page showed exactly this image at this place, on this document.
-    const receipts = field.type === 'Signature' ? cmd.signaturePreviews : field.type === 'Title' ? cmd.textPreviews : null;
+    // Signature, Title and Text: the page showed exactly this image at this place, on this document.
+    const receipts = field.type === 'Signature' ? cmd.signaturePreviews : field.type === 'Title' || field.type === 'Text' ? cmd.textPreviews : null;
     if (receipts !== null && (!isObject(receipts) || receipts[field.id] !== await signaturePreviewHash(cmd.artifactHash, signer.roles_json, signer.fields_json, field.id, field.text, imageSha256, geometry))) throw new PreviewChanged(`${field.type} preview changed`);
     fields.push({ id: field.id, type: field.type, role: placed.role, page: field.page, rect: placed.rect, value: field.text, renderer: { name: renderer.name, sha256: renderer.sha256 }, imageSha256, geometry });
     images.push({ key: fieldImageKey(signer.envelope_id, signatureId, field.id), image });

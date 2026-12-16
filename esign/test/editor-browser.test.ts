@@ -14,7 +14,7 @@ import {Miniflare} from 'miniflare';
 import {PDFDocument} from 'pdf-lib';
 import {signatureGeometry} from '../src/app/server/esign/field-render.ts';
 import {renderTypedSignature} from '../src/app/server/esign/field-render.ts';
-import {SIGNATURE_REACH} from '../src/app/ui/FieldEditor.ts';
+import {SIGNATURE_FIT} from '../src/app/ui/FieldEditor.ts';
 import app from './helpers/gateway.ts';
 import {withLocalTestOtp} from './helpers/local-otp-display.ts';
 import {signedPdf} from './helpers/signed-pdf.ts';
@@ -288,29 +288,61 @@ test('cross-origin browser embeds, saves and reopens; hostile parent and spoofed
   await wait(()=>evaluate("document.querySelectorAll('[data-page=\"1\"] [data-editor-field]').length===2",overlapContext),'two fields side by side');
   await evaluate(`(()=>{const [signature,date]=document.querySelectorAll('[data-page="1"] [data-editor-field]'),r=signature.getBoundingClientRect(),data=new DataTransfer();data.setData('text/plain','field:'+date.dataset.editorField);document.querySelector('[data-page="1"] > div').dispatchEvent(new DragEvent('drop',{bubbles:true,dataTransfer:data,clientX:r.left+r.width/2,clientY:r.top+r.height/2}));document.body.focus();})()`,overlapContext);
   await wait(()=>evaluate("!document.querySelector('#continue').disabled"),'overlap host ready');await evaluate("document.querySelector('#continue').click()");
-  await wait(()=>evaluate("document.querySelector('#status').textContent.startsWith('Partner — Signature and Partner — Date signed overlap on page 1: move them apart and save again.')"),'host names the overlapping fields');
-  assert.deepEqual(await evaluate(`(()=>{const signature=document.querySelector('[data-page="1"] [data-editor-field] button');return {alert:document.querySelector('[role=alert]').textContent,selected:signature.hasAttribute('data-selected'),focused:document.activeElement===signature};})()`,overlapContext),{alert:'Partner — Signature and Partner — Date signed overlap on page 1: move them apart and save again.',selected:true,focused:true});
+  await wait(()=>evaluate("document.querySelector('#status').textContent.startsWith('Partner — Signature and Partner — Date signed overlap on page 1 (outlined in red): move them apart, or make one smaller, and save again.')"),'host names the overlapping fields');
+  assert.deepEqual(await evaluate(`(()=>{const signature=document.querySelector('[data-page="1"] [data-editor-field] button');return {alert:document.querySelector('[role=alert]').textContent,selected:signature.hasAttribute('data-selected'),focused:document.activeElement===signature};})()`,overlapContext),{alert:'Partner — Signature and Partner — Date signed overlap on page 1 (outlined in red): move them apart, or make one smaller, and save again.',selected:true,focused:true});
   assert.equal(await evaluate("window.__saveErrors.at(-1).shown"),true,'the answer says the editor showed it');
   assert.equal(await evaluate("window.__saveErrors.at(-1).refused"),true,'an overlap refused saved nothing');
-  // A Date signed field on the signature's line, to its right, where a long signature would run into it: refused, naming
-  // both, what to move and why. (This host keeps a refused session closed: the editor is opened again.)
+  // Two fields on one line: a Date signed field on the signature's line, to its right, saves, since a signature is drawn
+  // inside its own box. Before it is placed there, the signature's box is resized: by Shift with an arrow key, by its width
+  // in points (never below a Signature's 72 by 30), and by its corner handle, dragged with a real pointer.
   await evaluate(`(()=>{document.querySelector('#source').value='';document.querySelector('#roles').value='Partner';const input=document.querySelector('#file'),bytes=Uint8Array.from(atob(${JSON.stringify(base64)}),c=>c.charCodeAt(0)),d=new DataTransfer();d.items.add(new File([bytes],'reach.pdf',{type:'application/pdf'}));input.files=d.files;input.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#open').click();})()`);
   const reachContext=await wait(async()=>{const c=await frameContext();return c&&c!==overlapContext?c:0;},'reach frame');
   await wait(()=>evaluate("document.querySelectorAll('[data-page]').length===2",reachContext),'reach PDF');
   await evaluate("document.querySelector('[aria-label=\"Add Signature field\"]').click()",reachContext);await evaluate("document.querySelector('[aria-label=\"Add Date signed field\"]').click()",reachContext);
   await wait(()=>evaluate("document.querySelectorAll('[data-page=\"1\"] [data-editor-field]').length===2",reachContext),'a signature and a date');
+  await evaluate("document.querySelector('[data-page=\"1\"] [data-editor-field] > button').click()",reachContext);
+  await wait(()=>evaluate("!!document.querySelector('[data-page=\"1\"] [data-editor-field] [data-resize-handle]')&&!!document.querySelector('#selected-field-width')",reachContext),'the selected box has its corner handle and size inputs');
+  assert.match(await evaluate("document.querySelector('[aria-label=\"Selected field\"]').textContent",reachContext),new RegExp(SIGNATURE_FIT.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')),'it says where a signature is drawn');
+  const width=()=>evaluate("Number(document.querySelector('#selected-field-width').value)",reachContext);
+  assert.equal(await width(),150,'a new box is 150 points wide');
+  await evaluate("document.querySelector('[data-page=\"1\"] [data-editor-field] > button').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',shiftKey:true,bubbles:true}))",reachContext);
+  await wait(async()=>(await width())<150,'Shift with the left arrow narrows it');
+  await evaluate(`(()=>{const input=document.querySelector('#selected-field-width'),set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(input,'10');input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));})()`,reachContext);
+  await wait(async()=>(await width())===72,'a width typed below the minimum is kept at 72 points');
+  {const handle=await evaluate("(()=>{const r=document.querySelector('[data-resize-handle]').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()",reachContext);
+   const outer=await evaluate("(()=>{const f=document.querySelector('iframe'),r=f.getBoundingClientRect();return {x:r.left+f.clientLeft,y:r.top+f.clientTop}})()");
+   const x=outer.x+handle.x,y=outer.y+handle.y;
+   await call('Input.dispatchMouseEvent',{type:'mouseMoved',x,y});await call('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',buttons:1,clickCount:1});
+   await call('Input.dispatchMouseEvent',{type:'mouseMoved',x:x+30,y,button:'left',buttons:1});await call('Input.dispatchMouseEvent',{type:'mouseMoved',x:x+60,y:y+4,button:'left',buttons:1});
+   await call('Input.dispatchMouseEvent',{type:'mouseReleased',x:x+60,y:y+4,button:'left',buttons:0,clickCount:1});}
+  await wait(async()=>(await width())>72,'dragging the corner handle widens the box');
+  assert.ok(Number(await evaluate("document.querySelector('#selected-field-height').value",reachContext))>=34,'and keeps it at least as high');
   await evaluate(`(()=>{const [signature,date]=document.querySelectorAll('[data-page="1"] [data-editor-field]'),r=signature.getBoundingClientRect(),data=new DataTransfer();data.setData('text/plain','field:'+date.dataset.editorField);document.querySelector('[data-page="1"] > div').dispatchEvent(new DragEvent('drop',{bubbles:true,dataTransfer:data,clientX:r.right+40,clientY:r.top}));document.body.focus();})()`,reachContext);
+  // A pre-filled field: a person's name typed as its name for the API, which can't hold spaces, is
+  // refused beside the button, in the panel, saying what goes where; nothing is held to place. With a label and a value it
+  // is added (from the keyboard, on the page in view), its name for the API made from the label, its value its default.
+  const typeInto=(selector:string,value:string)=>evaluate(`(()=>{const x=document.querySelector(${JSON.stringify(selector)});Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(x,${JSON.stringify(value)});x.dispatchEvent(new Event('input',{bubbles:true}));})()`,reachContext);
+  const addPrefill="[...document.querySelectorAll('[aria-label=\"Pre-filled fields\"] button')].find(b=>b.textContent==='Add pre-filled field')";
+  await typeInto('#prefill-label','LegalName');await typeInto('#prefill-name','Jane Example');
+  await evaluate(`${addPrefill}.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}))`,reachContext);
+  assert.deepEqual(await evaluate(`(()=>{const section=document.querySelector('[aria-label="Pre-filled fields"]'),alert=section.querySelector('[role=alert]');return {said:alert?.textContent,held:${addPrefill}.getAttribute('aria-pressed'),fields:document.querySelectorAll('[data-prefill][data-selected],[data-editor-field] [data-prefill]').length};})()`,reachContext),
+    {said:'The name for the API can\'t have spaces: use letters and digits, such as legalName. What the field shows goes in Value.',held:'false',fields:0});
+  await typeInto('#prefill-label','Company legal name');
+  assert.equal(await evaluate("document.querySelector('[aria-label=\"Pre-filled fields\"] [role=alert]')",reachContext),null,'typing again clears the reason');
+  await evaluate("(()=>{const x=document.querySelector('#prefill-name');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(x,'');x.dispatchEvent(new Event('input',{bubbles:true}));})()",reachContext);
+  await typeInto('#prefill-label','Company legal name');await typeInto('#prefill-value','Acme Inc.');
+  await evaluate(`${addPrefill}.click()`,reachContext);
+  await wait(()=>evaluate("document.querySelectorAll('[data-editor-field] [data-prefill]').length===1",reachContext),'the pre-filled field is added');
+  assert.equal(await evaluate("document.querySelector('#selected-prefill-default').value",reachContext),'Acme Inc.','its value shows when selected');
+  assert.deepEqual(await evaluate("[document.querySelectorAll('[data-conflict]').length,!!document.querySelector('.esign-conflict-note')]",reachContext),[0,false],'nothing is outlined: the date sits beside the signature, not over it');
   await wait(()=>evaluate("!document.querySelector('#continue').disabled"),'reach host ready');await evaluate("document.querySelector('#continue').click()");
-  const reachMessage='Partner — Date signed is to the right of Partner — Signature on page 1, where a long signature would run into it: move one of them up or down, off that line, and save again.';
-  await wait(()=>evaluate(`document.querySelector('#status').textContent.startsWith(${JSON.stringify(reachMessage)})`),'host names the field in the signature\'s way');
-  assert.equal(await evaluate("document.querySelector('[role=alert]').textContent",reachContext),reachMessage);
-  assert.equal(await evaluate("window.__saveErrors.at(-1).refused"),true,'a signature\'s room refused saved nothing');
-  // The arrow at the signature's top right says why when hovered (the pointer reaches it), describes the field to screen
-  // readers, and selects and focuses the field when chosen, as the field does.
-  await evaluate("document.querySelectorAll('[data-page=\"1\"] [data-editor-field] > button:first-child')[1].click()",reachContext);
-  assert.deepEqual(await evaluate(`(()=>{const field=document.querySelector('[data-page="1"] [data-editor-field]'),arrow=field.querySelector('[data-signature-reach]'),r=arrow.getBoundingClientRect(),button=field.querySelector('button');return {hit:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===arrow,title:arrow.title,described:document.getElementById(button.getAttribute('aria-describedby'))?.textContent,selected:button.hasAttribute('data-selected')};})()`,reachContext),{hit:true,title:SIGNATURE_REACH,described:SIGNATURE_REACH,selected:false});
-  await evaluate("document.querySelector('[data-page=\"1\"] [data-signature-reach]').click()",reachContext);
-  assert.deepEqual(await wait(()=>evaluate(`(()=>{const button=document.querySelector('[data-page="1"] [data-editor-field] button');return button.hasAttribute('data-selected')&&document.activeElement===button?{selected:true,focused:true}:null;})()`,reachContext),'the arrow selects its field'),{selected:true,focused:true});
+  const reachVersion=await wait(async()=>{const v=await evaluate("document.querySelector('#status').textContent.match(/Saved template: ([a-f0-9-]+)/)?.[1]");return v&&v!==legacyVersion?v:null;},'a signature with a date beside it on its line saves');
+  const reachFields=JSON.parse((await db.prepare('SELECT fields_json FROM templates WHERE id=?').bind(reachVersion).first<{fields_json:string}>())!.fields_json) as {type:string;rect:{x:number;y:number;width:number;height:number}}[];
+  const [reachSignature,reachDate]=['Signature','Date signed'].map(type=>reachFields.find(f=>f.type===type)!);
+  assert.ok(reachSignature.rect.width<150/600&&reachSignature.rect.width>72/600,'saved at the width it was resized to');
+  assert.ok(reachDate.rect.x>=reachSignature.rect.x+reachSignature.rect.width&&reachDate.rect.y<reachSignature.rect.y+reachSignature.rect.height,'the date beside it, on its line');
+  const reachPrefill=reachFields.find(f=>f.type==='Prefill') as unknown as {name:string;label:string;default:string;required:boolean};
+  assert.deepEqual([reachPrefill.name,reachPrefill.label,reachPrefill.default,reachPrefill.required],['companyLegalName','Company legal name','Acme Inc.',false],'its name made from its label, its value saved as its default');
 
   // pages visible so CDP moves a genuine pointer through the iframe, not a
   // synthesized DragEvent. The temporary viewport belongs only to this browser.
@@ -348,7 +380,7 @@ test('cross-origin browser embeds, saves and reopens; hostile parent and spoofed
   }
   const boxes=await evaluate("[...document.querySelectorAll('[data-editor-field]')].map(e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom}})",variedContext);assert.equal(boxes.length,4);for(let a=0;a<boxes.length;a++)for(let b=a+1;b<boxes.length;b++)assert.ok(!(boxes[a].left<boxes[b].right&&boxes[b].left<boxes[a].right&&boxes[a].top<boxes[b].bottom&&boxes[b].top<boxes[a].bottom),`fields must not overlap: ${JSON.stringify(boxes)}`);
   await wait(()=>evaluate("!document.querySelector('#continue').disabled"),'varied host ready');await evaluate("document.querySelector('#continue').click()");
-  const variedId=await wait(async()=>{const v=await evaluate("document.querySelector('#status').textContent.match(/Saved template: ([a-f0-9-]+)/)?.[1]");return v&&v!==legacyVersion?v:null;},'varied template saved');
+  const variedId=await wait(async()=>{const v=await evaluate("document.querySelector('#status').textContent.match(/Saved template: ([a-f0-9-]+)/)?.[1]");return v&&v!==legacyVersion&&v!==reachVersion?v:null;},'varied template saved');
   const savedVaried=await db.prepare('SELECT fields_json FROM templates WHERE id=?').bind(variedId).first<{fields_json:string}>();assert.ok(savedVaried);const placed=JSON.parse(savedVaried.fields_json)[0];assert.equal(placed.page,1);
   const pdfGeometry=signatureGeometry(varied.getPage(placed.page-1),placed,await renderTypedSignature('H'));assert.ok(lastAnchor);assert.ok(Math.abs(pdfGeometry.x-lastAnchor.x)<.2&&Math.abs(pdfGeometry.y-lastAnchor.y)<.2,'persisted PDF drawing anchor matches real dropped field');assert.ok(Math.abs(placed.rect.width*600.37-150)<.01&&Math.abs(placed.rect.height*800.63-34)<.01,'persisted PDF box retains physical point dimensions');
   await evaluate(`document.querySelector('#file').value='';document.querySelector('#source').value=${JSON.stringify(variedId)};document.querySelector('#open').click()`);
@@ -406,7 +438,7 @@ test('cross-origin browser embeds, saves and reopens; hostile parent and spoofed
      assert.ok(ink.count>8,`${role} ${field.type} must show real screenshot ink: ${JSON.stringify(ink)}`);assert.ok(ink.top>visualEvidence.bottom,`${role} ${field.type} must not cover original ink: ${JSON.stringify(ink)}`);(observed[field.id]??=[]).push(ink);
     }
    }
-   await evaluate("document.documentElement.style.zoom='';document.querySelector('input[type=checkbox]').click()");await wait(()=>evaluate("[...document.querySelectorAll('button')].some(b=>b.textContent==='Sign document'&&!b.disabled)"),'sign ready');await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Sign document').click()");await wait(()=>evaluate("document.body.innerText.includes('Signature recorded.')"),'signature recorded');assert.equal(await processEnvelopeStep(env.DB,env.ARTIFACTS,'tenant',envelope.id,true),'processed');
+   await evaluate("document.documentElement.style.zoom='';document.querySelector('input[type=checkbox]').click()");await wait(()=>evaluate("[...document.querySelectorAll('button')].some(b=>b.textContent==='Sign document'&&!b.disabled)"),'sign ready');await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Sign document').click()");await wait(()=>evaluate("document.body.innerText.includes('Your signature has been recorded')"),'signature recorded');assert.equal(await processEnvelopeStep(env.DB,env.ARTIFACTS,'tenant',envelope.id,true),'processed');
   }
   assert.equal(await finalizeEnvelopeStep(env,'tenant',envelope.id),'finalized');const finalBytes=new Uint8Array(await signedPdf(env.DB,env.ARTIFACTS,envelope.id));
   // Render both PDFs with the page's own renderer, loaded from the UI source on the Vite origin, from a blank page of

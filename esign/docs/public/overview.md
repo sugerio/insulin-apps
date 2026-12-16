@@ -15,8 +15,8 @@ template as an **envelope**, naming one signer for each role. Each signer, in tu
 1. emails the signer a 6-digit code to confirm it is them;
 2. shows them the document, with its fingerprint (a SHA-256 hash that identifies exactly this file);
 3. records their consent to sign electronically and their signature;
-4. once everyone has signed, seals the signed PDF and emails each signer a link to download their copy, followed by a
-   certificate of completion.
+4. once everyone has signed, seals the signed PDF and emails each signer their copy, followed by a certificate of
+   completion, attached, with a link to download it.
 
 Every step is written to the envelope's **audit trail**, which nobody can change. Each signature is linked to the one
 before it and to the PDF it was made on, so a later change to any step shows.

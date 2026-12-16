@@ -4,6 +4,7 @@ import { finalizeLocalTestEvidence } from './seal/local.ts';
 import { finalizeManagedEvidence } from './seal/managed.ts';
 import type { BlobStore } from './blob-store.ts';
 import { envelopesOwingCopies, sendSignedCopies } from './signed-copies.ts';
+import { signedCopyFile } from './signed-copy-file.ts';
 import { mailerFor, type MailEnv } from './mail.ts';
 import { signingEnabled, testSealKey, type EnvironmentEnv } from './environment.ts';
 import { envelopesOwingInvitations, sendInvitations } from './invitations.ts';
@@ -91,13 +92,13 @@ export async function finalizeEnvelopeStep(env: CompletionEnv, tenantId: string,
   catch { return 'finalization_failed'; }
 }
 
-/** Emails each signer a link to the signed copy, when mail is configured; process-due retries failures. */
+/** Emails each signer the signed copy, attached, with a link to it, when mail is configured; process-due retries failures. */
 async function sendCopies(env: CompletionEnv, tenantId: string, envelopeId: string): Promise<void> {
   const mailer = mailerFor(env, tenantId);
   if (!mailer) return;
   const managed = await managedEvidenceFromEnv(env);
   try {
-    if (env.APP_ORIGIN && (managed || testSealKey(env))) await sendSignedCopies(env.DB,tenantId,envelopeId,mailer,env.APP_ORIGIN);
+    if (env.APP_ORIGIN && (managed || testSealKey(env))) await sendSignedCopies(env.DB,tenantId,envelopeId,mailer,env.APP_ORIGIN,Date.now(),()=>signedCopyFile(env,tenantId,envelopeId));
   } catch { console.error(`Esign: sending the signed-copy notices of envelope ${envelopeId} failed; process-due retries it`); }
 }
 

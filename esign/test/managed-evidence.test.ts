@@ -217,6 +217,50 @@ test('once completed, each signer is emailed one link to their copy: the signed 
   } finally { await e.mf.dispose(); await tsa.dispose(); }
 });
 
+test('a copy too large to attach, or one the relay refuses with it, goes as the link alone; a limit is tried again later', async () => {
+  const { tsa, config } = await sealing();
+  const e = await finishedEnvelope();
+  try {
+    const { sendSignedCopies, ATTACHMENT_MAX_BYTES } = await import('../src/app/server/esign/signed-copies.ts');
+    const { mailerFor } = await import('../src/app/server/esign/mail.ts');
+    await finalizeManagedEvidence(e.db, e.bucket, 'tenant', e.id, config);
+    await e.db.prepare('UPDATE envelopes SET details_json=? WHERE id=?').bind(JSON.stringify({ documentName: 'Acme Reseller\r\nBcc: x@example.test' }), e.id).run();
+    const reset = () => e.db.prepare('DELETE FROM copy_deliveries WHERE envelope_id=?').bind(e.id).run();
+    const pdf = new Uint8Array([...new TextEncoder().encode('%PDF-1.7\n'), 0x25, 0x25]);
+    let answers: number[] = [];
+    const mail = mailRelay(() => answers.shift() ?? 202);
+    const mailer = mailerFor({ ESIGN_ENV: 'prod', ...mail.env }, 'tenant')!;
+    const attached = (i: number) => mail.sent[i]!.body.attachments?.length ?? 0;
+
+    // Too large: the link alone, saying why; the subject names the document on one line.
+    assert.deepEqual(await sendSignedCopies(e.db, 'tenant', e.id, mailer, ORIGIN, Date.now(), async () => ({ filename: 'Big.pdf', bytes: new Uint8Array(ATTACHMENT_MAX_BYTES + 1) })), { sent: 2, skipped: 0 });
+    assert.deepEqual(mail.sent.map((_, i) => attached(i)), [0, 0]);
+    assert.equal(mail.sent[0]!.body.subject, 'Completed: Acme Reseller Bcc: x@example.test');
+    assert.match(mail.sent[0]!.body.text, /too large to attach to this email, so download your copy/);
+    assert.match(mail.sent[0]!.body.text, /\/copy#token=[a-f0-9]{64}/);
+
+    // Refused with the attachment (400, or 502 send_failed): asked again at once for the link alone, and sent.
+    for (const refused of [400, 502]) {
+      await reset(); mail.sent.length = 0; answers = [refused, 202, refused, 202];
+      assert.deepEqual(await sendSignedCopies(e.db, 'tenant', e.id, mailer, ORIGIN, Date.now(), async () => ({ filename: 'Agreement.pdf', bytes: pdf })), { sent: 2, skipped: 0 }, String(refused));
+      assert.deepEqual(mail.sent.map((_, i) => attached(i)), [1, 0, 1, 0], `${refused}: with it, then without`);
+      assert.doesNotMatch(mail.sent[1]!.body.text, /attached|too large/);
+    }
+
+    // A limit (429) is not the attachment's fault: nothing more is sent now, and the next run attaches it again.
+    await reset(); mail.sent.length = 0; answers = [429, 429];
+    assert.deepEqual(await sendSignedCopies(e.db, 'tenant', e.id, mailer, ORIGIN, Date.now(), async () => ({ filename: 'Agreement.pdf', bytes: pdf })), { sent: 0, skipped: 0 });
+    assert.deepEqual(mail.sent.map((_, i) => attached(i)), [1, 1]);
+
+    // A copy that can't be built: the link alone, built no more than once a run.
+    await reset(); mail.sent.length = 0; let tries = 0;
+    assert.deepEqual(await sendSignedCopies(e.db, 'tenant', e.id, mailer, ORIGIN, Date.now(), async () => { tries++; throw new Error('storage unavailable'); }), { sent: 2, skipped: 0 });
+    assert.equal(tries, 1);
+    assert.deepEqual(mail.sent.map((_, i) => attached(i)), [0, 0]);
+    assert.match(mail.sent[0]!.body.text, /^Hello .+,\n\nEveryone has signed "Acme Reseller Bcc: x@example\.test"\. Download your copy/);
+  } finally { await e.mf.dispose(); await tsa.dispose(); }
+});
+
 test('a notice the relay could not send (502 send_failed, 503, 429) is tried again later, never marked sent', async () => {
   const { tsa, config } = await sealing();
   const e = await finishedEnvelope();

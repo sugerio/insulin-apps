@@ -14,7 +14,13 @@ import { TEXT_ATLAS_V3_BASE64 } from './fonts/text-atlas-v3.ts';
 // Each renderer's name and atlas hash are recorded with every signed field (render_json), so the
 // fixed bitmaps, their dimensions and the PNG encoder below are part of the renderer version.
 
-export const TYPED_SIGNATURE_FONT='caveat-bitmap-v2';
+/**
+ * Typed signatures in Caveat. v3 draws one inside its own box (fittedSignatureGeometry), so a field may sit beside it on
+ * its line; v2 drew it from its box's left edge as wide as the name, up to the page's edge (signatureGeometry). The two
+ * share the atlas: a signature recorded with v2 is still verified and drawn with v2's geometry, and nothing new uses it.
+ */
+export const TYPED_SIGNATURE_FONT='caveat-bitmap-v3';
+export const TYPED_SIGNATURE_FONT_V2='caveat-bitmap-v2';
 export const TYPED_SIGNATURE_FONT_HASH='8939915eee4471c416b9d5e718c9e78db58511aa38f67c803bfafeda0d549d61';
 /**
  * Title and Date signed text: anti-aliased Liberation Sans, 96 pixels high (renderText), drawn 18
@@ -67,7 +73,7 @@ export async function renderTypedSignature(text:string):Promise<Uint8Array>{
  return typedSignatureImage(text);
 }
 
-/** Text a Title or Date signed field may show: printable ASCII, 1–128 characters, no outer spaces. */
+/** Text a Title, Text or Date signed field may show: printable ASCII, 1–128 characters, no outer spaces. */
 function assertFieldText(text:string):void{
  if(typeof text!=='string'||text.length<1||text.length>128||text.trim()!==text||!/^[\x20-\x7e]+$/.test(text))throw new Error('Invalid text');
 }
@@ -128,48 +134,50 @@ type PageSize=Pick<PDFPage,'getWidth'|'getHeight'>;
 const fieldBox=(page:PageSize,field:Pick<TemplateField,'rect'>):Box=>({x:field.rect.x*page.getWidth(),y:field.rect.y*page.getHeight(),width:field.rect.width*page.getWidth(),height:field.rect.height*page.getHeight()});
 /** Whether two boxes share some area: touching edges don't. */
 const overlap=(a:Box,b:Box)=>a.x<b.x+b.width&&b.x<a.x+a.width&&a.y<b.y+b.height&&b.y<a.y+a.height;
-/** PDF-point geometry, with a top-left origin. */
+/** Where v2 drew a signature (TYPED_SIGNATURE_FONT_V2), in PDF points with a top-left origin: SIGNATURE_HEIGHT high from
+ * its box's top-left corner, as wide as the name, whatever the box's width. */
 export function signatureGeometry(page:PageSize,field:Pick<TemplateField,'rect'>,image:Uint8Array):SignatureGeometry {
  const view=new DataView(image.buffer,image.byteOffset,image.byteLength),width=view.getUint32(16),height=view.getUint32(20);
  if(!width||height!==128)throw new Error('Invalid signature image');
  return {x:field.rect.x*page.getWidth(),y:field.rect.y*page.getHeight(),width:width*SIGNATURE_HEIGHT/height,height:SIGNATURE_HEIGHT};
 }
-/** Whether a signature drawn at `geometry` may be: within its box's height, on the page, and over no other field. */
+/**
+ * Where a signature is drawn (v3, TYPED_SIGNATURE_FONT), in PDF points with a top-left origin: inside its own box, on the
+ * box's bottom edge, where the document's signature line goes. It is SIGNATURE_HEIGHT high (or the box's height, when
+ * that is less); a name wider than the box is made smaller, keeping its proportions, to the box's width. So nothing a
+ * signer types can reach another field: two Signature fields, or any others, may sit side by side on one line.
+ */
+export function fittedSignatureGeometry(page:PageSize,field:Pick<TemplateField,'rect'>,image:Uint8Array):SignatureGeometry {
+ const view=new DataView(image.buffer,image.byteOffset,image.byteLength),width=view.getUint32(16),height=view.getUint32(20);
+ if(!width||height!==128)throw new Error('Invalid signature image');
+ const box=fieldBox(page,field),full=Math.min(SIGNATURE_HEIGHT,box.height),natural=width*full/height,scale=natural>box.width?box.width/natural:1;
+ const drawn={width:natural*scale,height:full*scale};
+ return {x:box.x,y:box.y+box.height-drawn.height,...drawn};
+}
+/** A v3 signature stays inside its box, and so on its page and over no other field (no two boxes overlap: fields.ts
+ * assertNoOverlappingFields). Normalized coordinates can lose fractions of a point to rounding, hence the epsilon. */
+export function assertSignatureInBox(page:PageSize,field:Pick<TemplateField,'rect'>,geometry:SignatureGeometry):void {
+ const box=fieldBox(page,field),epsilon=1e-9,{x,y,width,height}=geometry;
+ if(![x,y,width,height].every(Number.isFinite)||width<=0||height<=0||x<box.x-epsilon||y<box.y-epsilon||x+width>box.x+box.width+epsilon||y+height>box.y+box.height+epsilon||x+width>page.getWidth()+epsilon||y+height>page.getHeight()+epsilon)throw new SignatureGeometryConflict('Signature does not fit its box');
+}
+/** Whether a v2 signature drawn at `geometry` may be: within its box's height, on the page, and over no other field. */
 export function assertSignatureGeometrySafe(page:PDFPage,field:TemplateField,geometry:SignatureGeometry,fields:TemplateField[]):void {
  const {x,y,width,height}=geometry;
  if(height>field.rect.height*page.getHeight() || x+width>page.getWidth() || y+height>page.getHeight())throw new SignatureGeometryConflict('Signature does not fit safely on the page');
  for(const other of fields){if(other.id===field.id||other.page!==field.page)continue;if(overlap(geometry,fieldBox(page,other)))throw new SignatureGeometryConflict('Signature overlaps another field');}
 }
-let widestSignature:number|undefined;
-/** The widest a typed signature is drawn, in PDF points: its longest name in its widest letter. */
-function maxSignatureWidth():number {
- widestSignature??=Math.max(...Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz ',c=>new DataView(typedSignatureImage(c).buffer).getUint32(16)))*MAX_SIGNATURE_LENGTH*SIGNATURE_HEIGHT/128;
- return widestSignature;
-}
 /**
- * Where a signature in `field` may be drawn, whatever name is typed: SIGNATURE_HEIGHT high from its box's top, from its
- * box's left edge to the page's right edge, or as far as the widest signature reaches when that is nearer.
- */
-export function signatureReach(page:PageSize,field:Pick<TemplateField,'rect'>):Box {
- const x=field.rect.x*page.getWidth();
- return {x,y:field.rect.y*page.getHeight(),width:Math.min(page.getWidth()-x,maxSignatureWidth()),height:SIGNATURE_HEIGHT};
-}
-/**
- * Saving a template (editor-routes.ts): its fields refused exactly where signing could refuse a signature
- * (assertSignatureGeometrySafe), so that every template saved can be signed by any name that fits on its page. A
- * Signature box shorter than a signature (`signature_too_short`), and another field a signer signs where a signature in
- * it may be drawn (`signature_runs_into_field`: the Signature, then the other). Pre-filled fields are drawn when the
- * envelope is sent, and signing doesn't check them. Never applied to templates already saved.
+ * Saving a template (editor-routes.ts): every Signature box at least as high as a signature (`signature_too_short`), so
+ * a name that fits the box's width is drawn full size. A signature is drawn inside its own box (fittedSignatureGeometry),
+ * so fields beside it on its line are allowed. Pre-filled fields are drawn when the envelope is sent. Never applied to
+ * templates already saved.
  */
 export function assertSignatureRoom(pages:PageSize[],fields:TemplateField[]):void {
- const signed=signingFieldsOf(fields);
- for(const field of signed){
+ for(const field of signingFieldsOf(fields)){
   if(field.type!=='Signature')continue;
   const page=pages[field.page-1];if(!page)throw new Error('Invalid page');
-  if(SIGNATURE_HEIGHT>field.rect.height*page.getHeight())throw new FieldPlacementError('Signature field too short','signature_too_short',[field.id]);
-  const reach=signatureReach(page,field);
-  const other=signed.find(f=>f.id!==field.id&&f.page===field.page&&overlap(reach,fieldBox(page,f)));
-  if(other)throw new FieldPlacementError('Field where the signature extends','signature_runs_into_field',[field.id,other.id]);
+  // A box resized to exactly 30 points can lose a fraction of a point to rounding.
+  if(SIGNATURE_HEIGHT>field.rect.height*page.getHeight()+1e-9)throw new FieldPlacementError('Signature field too short','signature_too_short',[field.id]);
  }
 }
 
@@ -215,14 +223,14 @@ export function assertTextFits(page:PDFPage,field:Pick<TemplateField,'rect'>,ima
 /** The widest date a Date signed field shows: the atlas's digits share one advance, and 4's ink is the widest. */
 const WIDEST_DATE='4444-44-44';
 /**
- * Every Date signed box holds any date, and every Title box a one-letter title, as assertTextFits draws
- * them: else nobody could ever sign it, since every Date signed field is drawn, optional ones too. For a host's fields
- * (POST /api/templates with `fields`); the field editor's boxes are 150 by 34 points, which always do.
+ * Every Date signed box holds any date, and every Title or Text box one letter, as assertTextFits draws them: else
+ * nobody could ever sign it, since every Date signed field is drawn, optional ones too. Checked on every save: a host's
+ * fields (POST /api/templates with `fields`) and the field editor's, whose boxes can be resized.
  */
 export async function assertTextRoom(pages:PDFPage[],fields:TemplateField[]):Promise<void>{
  const images=new Map<string,Promise<Uint8Array>>(),image=(text:string)=>{let drawn=images.get(text);if(!drawn)images.set(text,drawn=renderText(text));return drawn;};
  for(const field of fields){
-  if(field.type!=='Date signed'&&field.type!=='Title')continue;
+  if(field.type!=='Date signed'&&field.type!=='Title'&&field.type!=='Text')continue;
   const page=pages[field.page-1];if(!page)throw new Error('Invalid page');
   try{assertTextFits(page,field,await image(field.type==='Date signed'?WIDEST_DATE:'W'));}
   catch(error){if(error instanceof TextDoesNotFitError)throw new FieldPlacementError('Text field too small','field_too_small',[field.id]);throw error;}
@@ -270,13 +278,20 @@ const textV2: Omit<FieldRenderer, 'check'> = {
 export const FIELD_RENDERERS: Readonly<Record<string, FieldRenderer>> = {
   'Signature': {
     name: TYPED_SIGNATURE_FONT, sha256: TYPED_SIGNATURE_FONT_HASH,
-    render: renderTypedSignature, geometry: signatureGeometry,
-    // A signature may run to the right of its box, but not off the page or over another field.
-    check: (page, field, _image, geometry, template) => assertSignatureGeometrySafe(page, field, geometry, template),
+    render: renderTypedSignature, geometry: fittedSignatureGeometry,
+    // Drawn inside its own box, made smaller to fit when the name is wider than the box.
+    check: (page, field, _image, geometry) => assertSignatureInBox(page, field, geometry),
   },
   // Text must fit inside its box.
   'Title': { ...text, check: (page, field, image) => assertTextFits(page, field, image) },
   'Date signed': { ...text, check: (page, field, image) => assertTextFits(page, field, image) },
+  'Text': { ...text, check: (page, field, image) => assertTextFits(page, field, image) },
+};
+
+/** v2's typed signature: drawn from its box's left edge as wide as the name; only verifies and draws what it recorded. */
+const signatureV2: Omit<FieldRenderer, 'check'> = {
+  name: TYPED_SIGNATURE_FONT_V2, sha256: TYPED_SIGNATURE_FONT_HASH,
+  render: renderTypedSignature, geometry: signatureGeometry,
 };
 
 export function fieldRenderer(type: string): FieldRenderer {
@@ -290,6 +305,7 @@ const earlier = (renderer: Omit<FieldRenderer, 'check'>): FieldRenderer => ({ ..
 
 /** Renderers a field type was drawn with before its current one, so signatures recorded with them stay valid. */
 const EARLIER_RENDERERS: Readonly<Record<string, readonly FieldRenderer[]>> = {
+  'Signature': [earlier(signatureV2)],
   'Title': [earlier(textV3), earlier(textV2)],
   'Date signed': [earlier(textV3), earlier(textV2)],
 };

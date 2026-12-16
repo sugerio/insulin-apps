@@ -50,7 +50,7 @@ export const gettingStarted: DocTopic = {
           [b('Upload a template. '), 'On Templates, choose a PDF and name the roles that sign it, in signing order (for example ', code('partner'), ' and ', code('seller'), '), and place their fields on its pages. See ', h(DocLink, { to: 'templates' }, 'Templates and fields'), '.'],
           [b('Send an envelope. '), 'On Envelopes, choose New envelope › From a template, pick the template and name one signer for each role. See ', h(DocLink, { to: 'sending' }, 'Sending an envelope'), '.'],
           [b('Have each signer sign. '), 'The signer opens the signing page from the invitation Esign emails them when their turn comes (Resend invitation on the envelope\'s page sends it again), or in your host product, the system your organization uses Esign from. See ', h(DocLink, { to: 'signers' }, 'What signers see and do'), '.'],
-          [b('Keep the result. '), 'When the envelope is completed, download the signed PDF with its certificate from the envelope\'s page. Each signer also gets a link to their copy by email.'],
+          [b('Keep the result. '), 'When the envelope is completed, download the signed PDF with its certificate from the envelope\'s page. Each signer also gets their copy by email, attached, with a link to it.'],
         ),
         p('Esign emails a signer their invitation (unless a host product opens the page for them), their verification code and, at the end, the link to their signed copy.'),
       ],

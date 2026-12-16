@@ -2,11 +2,12 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {PDFDocument} from 'pdf-lib';
 import {renderTypedSignature} from '../src/app/server/esign/field-render.ts';
-import {signatureGeometry,assertSignatureGeometrySafe,assertSignatureRoom,SignatureGeometryConflict} from '../src/app/server/esign/field-render.ts';
+import {signatureGeometry,assertSignatureGeometrySafe,assertSignatureRoom,SignatureGeometryConflict,fittedSignatureGeometry,assertSignatureInBox,fieldRenderer,storedFieldRenderer,TYPED_SIGNATURE_FONT,TYPED_SIGNATURE_FONT_V2,TYPED_SIGNATURE_FONT_HASH,SIGNATURE_HEIGHT} from '../src/app/server/esign/field-render.ts';
 import {FieldPlacementError,type TemplateField} from '../src/app/server/esign/fields.ts';
 
 const field=(id:string,x:number,role='A'):TemplateField=>({id,type:'Signature',role,page:1,required:true,rect:{x,y:0.1,width:0.05,height:0.1}});
-test('fixed-size signatures extend right, avoiding page edges and every role field',async()=>{
+// v2 (TYPED_SIGNATURE_FONT_V2): still how a signature recorded with it is checked and drawn.
+test('v2 signatures extend right, avoiding page edges and every role field',async()=>{
  const pdf=await PDFDocument.create(),page=pdf.addPage([600,800]),a=field('a',0.1),b=field('b',0.5,'B');
  const short=signatureGeometry(page,a,await renderTypedSignature('Al'));
  const long=signatureGeometry(page,a,await renderTypedSignature('Alexander'));
@@ -19,36 +20,48 @@ test('signature bitmap spacing is tighter than fixed 96-pixel cells',async()=>{
  const image=await renderTypedSignature('Alexander');assert.ok(new DataView(image.buffer,image.byteOffset).getUint32(16)<9*70);
 });
 
-// Saving a template (editor-routes.ts) refuses exactly what signing could: a field where some signature would be drawn
-// (to the right of a Signature box, up to the page's edge, as high as a signature), and a box shorter than a signature.
-test('a save refuses a field where a signature can run, and a box too short for one, as signing would refuse them',async()=>{
+// v3 (TYPED_SIGNATURE_FONT): a signature is drawn inside its own box, on its bottom edge, and made smaller to the box's width
+// when the name is wider. So a save no longer refuses a field beside a Signature on its line (two signatures side
+// by side, as contracts put them), and only a box shorter than a signature is refused.
+test('a signature is drawn inside its box, smaller when the name is wider, so fields may sit beside it on its line',async()=>{
  const pdf=await PDFDocument.create(),page=pdf.addPage([600,800]),pages=[page,pdf.addPage([600,800])];
  const box=(id:string,type:string,x:number,y:number,width=.25):TemplateField=>({id,type,role:'A',page:1,required:true,rect:{x,y,width,height:34/800}});
- const refused=(fields:TemplateField[],reason:string,ids:string[])=>assert.throws(()=>assertSignatureRoom(pages,fields),(e:unknown)=>e instanceof FieldPlacementError&&e.reason===reason&&e.fields.join()===ids.join());
- const sig=box('sig','Signature',.1,.1),date=box('date','Date signed',.6,.1);
- // A Date signed field on the signature's line, to its right: refused, naming both, because a long enough name runs into it.
- refused([sig,date],'signature_runs_into_field',['sig','date']);
- let name='M';while(signatureGeometry(page,sig,await renderTypedSignature(name)).width<=(.6-.1)*600)name+='M';
- const long=signatureGeometry(page,sig,await renderTypedSignature(name));
- assert.throws(()=>assertSignatureGeometrySafe(page,sig,long,[sig,date]),SignatureGeometryConflict);
- // Below the signature's height (30 points from the box's top), it saves, and the same name signs; a point higher, it doesn't.
- const below={...date,rect:{...date.rect,y:.1+30/800}};
- assert.doesNotThrow(()=>assertSignatureRoom(pages,[sig,below]));
- assert.doesNotThrow(()=>assertSignatureGeometrySafe(page,sig,long,[sig,below]));
- refused([sig,{...date,rect:{...date.rect,y:.1+29/800}}],'signature_runs_into_field',['sig','date']);
- // Another signature to its right is refused too; one to its left, one on another page and a pre-filled field (drawn when
- // the envelope is sent, never checked at signing) are not.
- refused([sig,{...date,type:'Signature'}],'signature_runs_into_field',['sig','date']);
- assert.doesNotThrow(()=>assertSignatureRoom(pages,[box('right','Signature',.6,.1),box('left','Date signed',.1,.1)]));
- assert.doesNotThrow(()=>assertSignatureRoom(pages,[sig,{...date,page:2}]));
- assert.doesNotThrow(()=>assertSignatureRoom(pages,[sig,{...date,type:'Prefill',role:'',name:'partner.name',label:'Partner name'}]));
- // A Signature box shorter than a signature can never be signed.
+ const sig=box('sig','Signature',.1,.1),beside=box('beside','Signature',.36,.1),date=box('date','Date signed',.62,.1);
+ // Two signatures and a date on one line save: nothing a signer types can reach the next box.
+ assert.doesNotThrow(()=>assertSignatureRoom(pages,[sig,{...beside,role:'B'},date]));
+ // A short name: full height, its natural width, on the box's bottom edge.
+ const short=fittedSignatureGeometry(page,sig,await renderTypedSignature('Al'));
+ assert.equal(short.height,SIGNATURE_HEIGHT);assert.ok(short.width<sig.rect.width*600);
+ assert.equal(short.x,.1*600);assert.ok(Math.abs(short.y+short.height-(.1+34/800)*800)<1e-9,'on the box\'s bottom edge');
+ // A name wider than the box: exactly the box's width, smaller in proportion, still on its bottom edge, inside the box.
+ let name='M';while(signatureGeometry(page,sig,await renderTypedSignature(name)).width<=sig.rect.width*600*2)name+='M';
+ const image=await renderTypedSignature(name),natural=signatureGeometry(page,sig,image),fitted=fittedSignatureGeometry(page,sig,image);
+ assert.ok(Math.abs(fitted.width-sig.rect.width*600)<1e-9);assert.ok(fitted.height<SIGNATURE_HEIGHT);
+ assert.ok(Math.abs(fitted.width/fitted.height-natural.width/natural.height)<1e-9,'keeps its proportions');
+ assert.ok(Math.abs(fitted.y+fitted.height-(.1+34/800)*800)<1e-9);
+ assert.doesNotThrow(()=>assertSignatureInBox(page,sig,fitted));
+ // v2 would have run into the signature beside it; v3 never leaves its box.
+ assert.throws(()=>assertSignatureGeometrySafe(page,sig,natural,[sig,beside]),SignatureGeometryConflict);
+ assert.throws(()=>assertSignatureInBox(page,sig,{...fitted,width:fitted.width+1}),SignatureGeometryConflict);
+ assert.throws(()=>assertSignatureInBox(page,sig,{...fitted,y:fitted.y+1}),SignatureGeometryConflict);
+ // A box at the page's right edge: inside it, whatever rounding does to x + width.
+ const edge=box('edge','Signature',.75,.1),edgeImage=await renderTypedSignature('Alexandra Montgomery');
+ assert.doesNotThrow(()=>assertSignatureInBox(page,edge,fittedSignatureGeometry(page,edge,edgeImage)));
+ // The registry signs with v3 and still verifies and draws what v2 recorded, each with its own geometry.
+ assert.equal(fieldRenderer('Signature').name,TYPED_SIGNATURE_FONT);
+ const v2=storedFieldRenderer('Signature',{name:TYPED_SIGNATURE_FONT_V2,sha256:TYPED_SIGNATURE_FONT_HASH});
+ assert.deepEqual(v2.geometry(page,sig,image),natural);assert.throws(()=>v2.check(page,sig,image,natural,[sig]),/Earlier renderer/);
+ assert.deepEqual(storedFieldRenderer('Signature',{name:TYPED_SIGNATURE_FONT,sha256:TYPED_SIGNATURE_FONT_HASH}).geometry(page,sig,image),fitted);
+ assert.throws(()=>storedFieldRenderer('Signature',{name:'caveat-bitmap-v9',sha256:TYPED_SIGNATURE_FONT_HASH}),/Renderer changed/);
+});
+
+test('a save refuses a Signature box shorter than a signature, and takes one exactly as high',async()=>{
+ const pdf=await PDFDocument.create(),page=pdf.addPage([600,800]),pages=[page];
+ const sig:TemplateField={id:'sig',type:'Signature',role:'A',page:1,required:true,rect:{x:.1,y:.1,width:.25,height:34/800}};
  const short={...sig,rect:{...sig.rect,height:29/800}};
- const al=signatureGeometry(page,short,await renderTypedSignature('Al'));assert.throws(()=>assertSignatureGeometrySafe(page,short,al,[short]),SignatureGeometryConflict);
- refused([short],'signature_too_short',['sig']);
- // On a page wider than the longest signature (64 letters), a field past its reach saves; one within it doesn't.
- const wide=[pdf.addPage([2000,800])],at=(x:number)=>({...date,rect:{...date.rect,x,width:.05}});
- const longest=signatureGeometry(wide[0]!,sig,await renderTypedSignature('M'.repeat(64)));
- assert.doesNotThrow(()=>assertSignatureRoom(wide,[sig,at((longest.x+longest.width)/2000+.001)]));
- assert.throws(()=>assertSignatureRoom(wide,[sig,at((longest.x+longest.width)/2000-.001)]),FieldPlacementError);
+ assert.throws(()=>assertSignatureRoom(pages,[short]),(e:unknown)=>e instanceof FieldPlacementError&&e.reason==='signature_too_short'&&e.fields.join()==='sig');
+ // Resized in the editor to exactly 30 points: normalized, it can come back a fraction of a point under, and still saves.
+ assert.doesNotThrow(()=>assertSignatureRoom(pages,[{...sig,rect:{...sig.rect,height:30/800}}]));
+ // A pre-filled field is never a signature, whatever its height.
+ assert.doesNotThrow(()=>assertSignatureRoom(pages,[{...short,type:'Prefill',role:'',name:'partner.name',label:'Partner name'}]));
 });

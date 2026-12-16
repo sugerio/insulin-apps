@@ -7,11 +7,11 @@ import { bodyLimit } from 'hono/body-limit';
 import { issueRecipientCode, exchangeRecipientCode, recipientCodeParent, authorizeRecipientSession, sendRecipientOtp, verifyRecipientOtp, otpEntryRefusal, OtpSendRefused } from './otp.ts';
 import { DateChanged, recordSignature, retrySignature } from './signature-record.ts';
 import { assertNoOverlappingFields, validateFields, validateFieldPlacement, validateFieldsPdf, type TemplateField } from './fields.ts';
-import { assertSignatureGeometrySafe, assertTextFits, renderText, renderTypedSignature, signatureGeometry, signaturePreviewHash, textGeometry, TextDoesNotFitError } from './field-render.ts';
+import { assertTextFits, fieldRenderer, renderText, signaturePreviewHash, textGeometry, TextDoesNotFitError } from './field-render.ts';
 import { canonicalJson } from './canonical-json.ts';
 import { artifactObjectKey } from './signatures.ts';
 import { completeEnvelopeOfSession } from './envelope-completion.ts';
-import { MailRelayError, mailerFor, otpMailer } from './mail.ts';
+import { MailRelayError, mailerFor, otpMailer, relayConfig } from './mail.ts';
 import { isProd, otpKey, signingEnabled, testSealKey } from './environment.ts';
 import { sealTrustFromEnv } from './seal/config.ts';
 import { AUDIT, auditTrail, recordAuditQuietly, requestFacts, sessionContext } from './audit.ts';
@@ -27,6 +27,7 @@ import { validParentOrigin } from './access.ts';
 import { releaseCopyLink, useCopyLink } from './signed-copies.ts';
 import type { Env } from './app.ts';
 import { deliveryPdf } from './delivery-pdf.ts';
+import { signedCopyFile } from './signed-copy-file.ts';
 import { ENVELOPE_FIELDS, ENVELOPE_ROLES } from './envelope-fields.ts';
 import { contentDisposition, signedFileNameOf } from './signed-file-name.ts';
 import { finalizeLocalTestEvidence } from './seal/local.ts';
@@ -263,8 +264,8 @@ export function mountSigningRoutes(app: Hono<Env>): void {
     const task=await authorizeRecipientSession(c.env.DB,pageToken(c),requestOrigin(c),Date.now());
     const row=await c.env.DB.prepare(`SELECT t.role,t.recipient_name,t.recipient_email,${ENVELOPE_ROLES} AS roles_json,${ENVELOPE_FIELDS} AS fields_json FROM tasks t JOIN envelopes e ON e.id=t.envelope_id WHERE t.id=?`).bind(task).first<{role:string;recipient_name:string;recipient_email:string;roles_json:string;fields_json:string}>();
     if(!row)throw new Error('Missing template');const raw:unknown=JSON.parse(row.fields_json);if(!Array.isArray(raw))throw new Error('Invalid fields');
-    // The page shows Date signed and Title fields only when the template has any.
-    const hasTextFields=raw.some((f:any)=>f.type==='Date signed'||f.type==='Title');
+    // The page shows Date signed, Title and Text fields only when the template has any.
+    const hasTextFields=raw.some((f:any)=>f.type==='Date signed'||f.type==='Title'||f.type==='Text');
     const all=raw.length?validateFields(raw,JSON.parse(row.roles_json),100):[];assertNoOverlappingFields(all);
     return {task,all,fields:all.filter(f=>f.role===row.role),role:row.role,recipientName:row.recipient_name,recipientEmail:row.recipient_email,hasTextFields,fieldsJson:row.fields_json,rolesJson:row.roles_json};
   }
@@ -315,10 +316,11 @@ export function mountSigningRoutes(app: Hono<Env>): void {
     const after=await c.env.DB.prepare('SELECT status FROM envelopes WHERE id=?').bind(session.envelopeId).first<{status:string}>();
     return after?.status==='DECLINED'?c.json({status:'DECLINED'}):c.json({error:'unavailable'},409);
   });
-  // A preview of one of the signer's fields as it will be drawn: a Signature (the typed name), a
-  // Title (the title given on Review) or a Date signed (the server's date, no text sent). A failure
-  // is 422: signature_does_not_fit for a Signature field, title_does_not_fit for a Title that does
-  // not fit, otherwise invalid_preview.
+  // A preview of one of the signer's fields as it will be drawn: a Signature (the typed name, drawn inside its box and
+  // made smaller when it is wider: X-Signature-Top says how far down the box it starts), a Title (the title given on
+  // Review), a Text (what the signer typed into it) or a Date signed (the server's date, no text sent). A failure is 422:
+  // signature_does_not_fit for a Signature field, title_does_not_fit or text_does_not_fit for a Title or a Text that does
+  // not fit its box, otherwise invalid_preview.
   app.post('/api/public/signing/preview',async c=>{let type='';try{
     const artifact=await current(c),{task,fields,all,hasTextFields,fieldsJson,rolesJson}=await fieldsFor(c),body=await c.req.json() as {fieldId?:unknown;text?:unknown};
     const field=fields.find(f=>f.id===body.fieldId);if(!field)throw new Error('Unauthorized field');type=field.type;
@@ -327,23 +329,26 @@ export function mountSigningRoutes(app: Hono<Env>): void {
       await assertSameTemplate(c.env.DB,task,all);
       const source=await c.env.ARTIFACTS.get(artifact.object_key);if(!source)throw new Error('Missing input');const bytes=await source.arrayBuffer();if(await sha256(bytes)!==artifact.sha256)throw new Error('Input mismatch');
       const pdf=await PDFDocument.load(bytes,{updateMetadata:false,throwOnInvalidObject:true});validateFieldsPdf(pdf);if(field.page>pdf.getPageCount())throw new Error('Invalid page');validateFieldPlacement(pdf,all);
-      const image=await renderTypedSignature(body.text),page=pdf.getPage(field.page-1),g=signatureGeometry(page,field,image);assertSignatureGeometrySafe(page,field,g,all);
-      return c.body(Uint8Array.from(image).buffer,200,{'Content-Type':'image/png','X-Content-Type-Options':'nosniff','X-Signature-Width':String(g.width/(field.rect.width*page.getWidth())),'X-Signature-Height':String(g.height/(field.rect.height*page.getHeight())),'X-Signature-Preview':await signaturePreviewHash(artifact.sha256,rolesJson,fieldsJson,field.id,body.text,await sha256(Uint8Array.from(image).buffer),g),'Access-Control-Expose-Headers':'X-Signature-Width, X-Signature-Height, X-Signature-Preview'});
+      // Drawn as signing draws it (signature-record.ts): the current renderer's image, place and check.
+      const renderer=fieldRenderer('Signature'),page=pdf.getPage(field.page-1),image=await renderer.render(body.text),g=renderer.geometry(page,field,image);renderer.check(page,field,image,g,all);
+      const box={y:field.rect.y*page.getHeight(),height:field.rect.height*page.getHeight()};
+      return c.body(Uint8Array.from(image).buffer,200,{'Content-Type':'image/png','X-Content-Type-Options':'nosniff','X-Signature-Width':String(g.width/(field.rect.width*page.getWidth())),'X-Signature-Height':String(g.height/box.height),'X-Signature-Top':String(Math.max(0,(g.y-box.y)/box.height)),'X-Signature-Preview':await signaturePreviewHash(artifact.sha256,rolesJson,fieldsJson,field.id,body.text,await sha256(Uint8Array.from(image).buffer),g),'Access-Control-Expose-Headers':'X-Signature-Width, X-Signature-Height, X-Signature-Top, X-Signature-Preview'});
     }
-    if(!hasTextFields||!['Title','Date signed'].includes(field.type))throw new Error('Unauthorized field');
+    if(!hasTextFields||!['Title','Text','Date signed'].includes(field.type))throw new Error('Unauthorized field');
     await assertSameTemplate(c.env.DB,task,all);
     const now=Date.now(),text=field.type==='Date signed'?new Date(now).toISOString().slice(0,10):body.text;
-    if(field.type==='Date signed'&&body.text!==undefined)throw new Error('Unexpected date');if(typeof text!=='string'||(field.type==='Title'&&(!text||text.length>128||text.trim()!==text||!/^[\x20-\x7e]+$/.test(text))))throw new Error('Invalid text');
+    if(field.type==='Date signed'&&body.text!==undefined)throw new Error('Unexpected date');if(typeof text!=='string'||(field.type!=='Date signed'&&(!text||text.length>128||text.trim()!==text||!/^[\x20-\x7e]+$/.test(text))))throw new Error('Invalid text');
     const headers:Record<string,string>={'Content-Type':'image/png','X-Content-Type-Options':'nosniff','X-Preview-Text':text};
     const image=Uint8Array.from(await renderText(text));
     const source=await c.env.ARTIFACTS.get(artifact.object_key);if(!source)throw new Error('Missing input');const bytes=await source.arrayBuffer();if(await sha256(bytes)!==artifact.sha256)throw new Error('Input mismatch');const pdf=await PDFDocument.load(bytes,{updateMetadata:false,throwOnInvalidObject:true});if(field.page<1||field.page>pdf.getPageCount())throw new Error('Invalid page');validateFieldsPdf(pdf);validateFieldPlacement(pdf,all);const page=pdf.getPage(field.page-1);assertTextFits(page,field,image);const geometry=textGeometry(page,field,image);
     headers['X-Text-Width']=String(geometry.width/(field.rect.width*page.getWidth()));headers['X-Text-Height']=String(geometry.height/(field.rect.height*page.getHeight()));headers['X-Text-Top']=String((geometry.y-field.rect.y*page.getHeight())/(field.rect.height*page.getHeight()));
-    // Title: a receipt binding the image and its place, checked when signing. Date signed: the
+    // Title and Text: a receipt binding the image and its place, checked when signing. Date signed: the
     // date shown, which the sign request repeats; another date by then is refused (date_changed).
-    if(field.type==='Title')headers['X-Text-Preview']=await signaturePreviewHash(artifact.sha256,rolesJson,fieldsJson,field.id,text,await sha256(image.buffer),geometry);
-    headers['Access-Control-Expose-Headers']=field.type==='Title'?'X-Text-Preview, X-Preview-Text, X-Text-Width, X-Text-Height, X-Text-Top':'X-Preview-Text, X-Text-Width, X-Text-Height, X-Text-Top';
+    const receipted=field.type!=='Date signed';
+    if(receipted)headers['X-Text-Preview']=await signaturePreviewHash(artifact.sha256,rolesJson,fieldsJson,field.id,text,await sha256(image.buffer),geometry);
+    headers['Access-Control-Expose-Headers']=receipted?'X-Text-Preview, X-Preview-Text, X-Text-Width, X-Text-Height, X-Text-Top':'X-Preview-Text, X-Text-Width, X-Text-Height, X-Text-Top';
     return c.body(image.buffer,200,headers);
-  }catch(error){return c.json({error:type==='Signature'?'signature_does_not_fit':error instanceof TextDoesNotFitError?'title_does_not_fit':'invalid_preview'},422);}});
+  }catch(error){return c.json({error:type==='Signature'?'signature_does_not_fit':error instanceof TextDoesNotFitError?(type==='Text'?'text_does_not_fit':'title_does_not_fit'):'invalid_preview'},422);}});
   app.get('/api/public/signing/pdf', async c => {try {const a=await current(c,{verified:false}), file=await c.env.ARTIFACTS.get(a.object_key);if (!file) throw new Error('Missing');const bytes=await file.arrayBuffer();if (await sha256(bytes)!==a.sha256) throw new Error('Mismatch');
     const session=await sessionContext(c.env.DB,pageToken(c));if(session)await recordAuditQuietly(c.env.DB,{envelopeId:session.envelopeId,taskId:session.taskId,type:AUDIT.documentViewed,...requestFacts(c.req.raw),detail:{artifactId:a.id,artifactSha256:a.sha256}});
     return c.body(bytes,200,{'Content-Type':'application/pdf','X-Content-Type-Options':'nosniff'});} catch {return c.json({error:'unavailable'},401);}});
@@ -398,7 +403,14 @@ export function mountSigningRoutes(app: Hono<Env>): void {
       const id=await retrySignature(c.env.DB,c.env.ARTIFACTS,{token,origin:requestOrigin(c),now:Date.now(),artifactId:body.artifactId as string,artifactHash:body.artifactHash as string,values:body.signatures,datePreviews:body.datePreviews});
       return id?{id}:null;
     };
-    const existing=await replay();if (existing) return c.json(existing,202);
+    // What the page tells the signer once they have signed (RecipientPage.ts): whether nobody else is left to sign, and
+    // whether Esign emails them the completed copy (signed-copies.ts: every signer, wherever the mail relay is set up).
+    const finished=async (id:string) => {
+      const session=await sessionContext(c.env.DB,token);
+      const left=session?await c.env.DB.prepare("SELECT COUNT(*) AS n FROM tasks WHERE envelope_id=? AND id<>? AND status<>'SIGNED'").bind(session.envelopeId,session.taskId).first<{n:number}>():null;
+      return {id,everyoneSigned:left?.n===0,copyByEmail:relayConfig(c.env)!==null};
+    };
+    const existing=await replay();if (existing) return c.json(await finished(existing.id),202);
     try {const a=await current(c);if (a.id!==body.artifactId || a.sha256!==body.artifactHash) throw new Error('Stale artifact');const file=await c.env.ARTIFACTS.get(a.object_key);if (!file || await sha256(await file.arrayBuffer())!==a.sha256) throw new Error('Input mismatch');
       const {fields,hasTextFields}=await fieldsFor(c);const command={token,origin:requestOrigin(c),now:Date.now(),artifactId:a.id,artifactHash:a.sha256};
       // Every required field signed (or filled in); an optional one may be left empty. Date signed is the server's.
@@ -411,8 +423,8 @@ export function mountSigningRoutes(app: Hono<Env>): void {
       const id=await recordSignature(c.env.DB,c.env.ARTIFACTS,{...command,consent:true,values:body.signatures,signaturePreviews:body.signaturePreviews,textPreviews:body.textPreviews,datePreviews:body.datePreviews,disclosure:{version:disclosure.version,sha256:disclosure.sha256},authority});
       const session=await sessionContext(c.env.DB,token);
       if(session)await recordAuditQuietly(c.env.DB,{envelopeId:session.envelopeId,taskId:session.taskId,type:AUDIT.signed,...requestFacts(c.req.raw),detail:{signatureId:id,artifactId:a.id,artifactSha256:a.sha256,consentDisclosureVersion:disclosure.version,consentDisclosureSha256:disclosure.sha256,...authority}});
-      return c.json({id},202);
-    } catch (error) {const raced=await replay();return raced ? c.json(raced,202) : c.json({error:error instanceof DateChanged?'date_changed':'signature_rejected'},409);}
+      return c.json(await finished(id),202);
+    } catch (error) {const raced=await replay();return raced ? c.json(await finished(raced.id),202) : c.json({error:error instanceof DateChanged?'date_changed':'signature_rejected'},409);}
   });
   app.get('/api/envelopes/:id/delivery-pdf', noStore, async c => {
     const refused=await requireRole(c,'envelope',c.req.param('id') ?? '','viewer');if(refused)return refused;
@@ -439,12 +451,10 @@ export function mountSigningRoutes(app: Hono<Env>): void {
     const link=typeof body?.token==='string'?await useCopyLink(c.env.DB,body.token):null;
     if(!link)return c.json({error:'link_unavailable'},410);
     try {
-      const managed=await hasManagedEvidence(c.env.DB,link.envelopeId);
-      const testKey=managed?null:testSealKey(c.env);
-      if(!managed&&!testKey)throw new Error('Seal unavailable');
-      const result=await deliveryPdf(c.env.DB,c.env.ARTIFACTS,link.tenantId,link.envelopeId,managed?managedDelivery(c.env.DB,c.env.ARTIFACTS,link.tenantId,link.envelopeId,sealTrustFromEnv(c.env)):testKey!);
+      // The same file the completion email attaches (signed-copy-file.ts).
+      const copy=await signedCopyFile(c.env,link.tenantId,link.envelopeId);
       await recordAuditQuietly(c.env.DB,{envelopeId:link.envelopeId,taskId:link.taskId,type:AUDIT.copyDownloaded,...requestFacts(c.req.raw)});
-      return c.body(Uint8Array.from(result.bytes).buffer,200,{'Content-Type':'application/pdf','Content-Disposition':contentDisposition('attachment',await signedFileNameOf(c.env.DB,link.envelopeId,result.metadata.format.startsWith('esign-local-delivery'))),'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+      return c.body(Uint8Array.from(copy.bytes).buffer,200,{'Content-Type':'application/pdf','Content-Disposition':contentDisposition('attachment',copy.filename),'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
     } catch {
       // The copy could not be built this time: the link works again, rather than being spent on a failure.
       await releaseCopyLink(c.env.DB,body.token as string);

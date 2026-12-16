@@ -18,7 +18,7 @@ export const statuses: DocTopic = {
         rows: [
           ['Out for signature', 'Signers are signing in turn. It is the only status in which anyone can sign, decline or void.'],
           ['Finishing', 'Everyone has signed, and Esign is sealing the signed PDF. This usually takes seconds.'],
-          ['Completed', 'Sealed. The signed PDF and the certificate of completion can be downloaded, and each signer has been sent a link to their copy.'],
+          ['Completed', 'Sealed. The signed PDF and the certificate of completion can be downloaded, and each signer has been emailed their copy.'],
           ['Voided', 'Someone who manages envelopes withdrew it before everyone had signed.'],
           ['Declined', 'The signer whose turn it was declined to sign, with a reason.'],
           ['Expired', 'A signer\'s sign-by deadline passed before they signed.'],

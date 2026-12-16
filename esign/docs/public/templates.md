@@ -1,6 +1,6 @@
 ---
 title: Templates and fields
-description: Upload a PDF with the roles that sign it, signed on an added page or in signature, title and date fields you place in the editor.
+description: Upload a PDF with the roles that sign it, signed on an added page or in signature, title, text and date fields you place and size in the editor.
 order: 3
 ---
 
@@ -26,7 +26,7 @@ The PDF must be a valid PDF; a file Esign can't read is refused.
 
 A template is signed in one of two ways:
 
-- **In placed fields.** You put each role's **Signature**, and optionally **Title** and **Date signed**, exactly where
+- **In placed fields.** You put each role's **Signature**, and optionally **Title**, **Text** and **Date signed**, exactly where
   they belong on the document's pages. This is how the **Templates** page makes templates. A host product that keeps the
   fields placed once can also send them with each new PDF of the same form, through the API (`POST /api/templates` with
   `fields`; see [Placed fields sent with a template](/docs/esign/api#placed-fields-sent-with-a-template)).
@@ -57,19 +57,25 @@ of placed fields) and when it was uploaded.
 The editor shows the PDF's pages on the left and the tools on the right.
 
 1. Under **Placing fields for**, choose a role.
-2. Under **Fields**, choose **Signature**, **Date signed** or **Title**, then click where it goes on a page. Until you
+2. Under **Fields**, choose **Signature**, **Date signed**, **Title** or **Text**, then click where it goes on a page. Until you
    click, the field's box follows the pointer over the pages, and the button stays pressed; one click places one field,
    selected and ready for the arrow keys. Press Esc, choose the same button again or click outside the PDF to stop
    without placing it. You can also drag a field from **Fields** onto a page. From the keyboard, a field's button adds
    it on the page most in view, below the fields already there. A new box marks a starting area of 150 by 34 points.
 3. Move a placed field by dragging it, or select it and use the arrow keys. Page Up and Page Down move it to another
    page. Remove it with the × in the field.
-4. Fields are required. To let the signer leave a Signature or Title field empty, select it and clear **Required**
+4. Resize a box to fit a line of the document: select it and drag its bottom-right corner, hold Shift with the arrow
+   keys, or type its **Width** and **Height** in points under **Selected field**. A box can't be made smaller than what
+   is drawn in it: a Signature at least 72 by 30 points, a Date signed 66 by 26, a Title or Text 40 by 26, a pre-filled
+   field 40 by 12.
+5. Fields are required. To let the signer leave a Signature, Title or Text field empty, select it and clear **Required**
    under **Selected field**; the field then reads "(optional)". On the signing page the signer signs each field by
-   selecting it, and can't finish until every required one is signed.
-5. Repeat for every role. Each role needs at least one required **Signature** field. Place more where the same signer signs
+   selecting it, types into each Text field, and can't finish until every required one is done.
+   A Text field can have a **Label** under **Selected field**, such as "Printed name": what the signer is asked to type,
+   shown on the signing page beside its box.
+6. Repeat for every role. Each role needs at least one required **Signature** field. Place more where the same signer signs
    again (on several pages, say): the name they type goes in each one they sign.
-6. Choose **Save**. The page says "Saved: the template is ready to use." and the template has **Use** in the list.
+7. Choose **Save**. The page says "Saved: the template is ready to use." and the template has **Use** in the list.
 
 Not finished? Choose **Save draft** instead: the template is saved as it is, even without a Signature field for every
 role, and the editor stays open. A draft shows **Draft** in the list and can't be used to send envelopes: its **Edit
@@ -83,27 +89,28 @@ Choose **Close the editor** to leave without saving.
 
 | Field | What the signer gives | How it is drawn |
 | --- | --- | --- |
-| **Signature** | Their full name, typed | A handwriting-style image of the typed name, 30 points high. It may extend to the right of its box, up to the page's edge, but not off the page or over another field: the arrow at the box's top right marks it (point at it to read why). |
+| **Signature** | Their full name, typed | A handwriting-style image of the typed name, 30 points high, inside its box on the box's bottom edge, where the signature line goes. A name wider than the box is made smaller, keeping its shape, to the box's width. So two signatures, or a signature and any other field, can sit side by side on one line. |
 | **Title** | Their title, typed | Text that must fit inside the box. |
+| **Text** | What its label asks for, typed (a printed name, a company, an address) | One line of text that must fit inside the box: plain English letters, digits and punctuation, at most 128 characters. |
 | **Date signed** | Nothing | The date they sign (UTC), filled in by Esign. It must fit inside the box. |
 
 Rules the editor and the server check:
 
-- every role has at least one required Signature field, and only these three field types are used;
-- at most 20 fields per template can be signed, and fields don't overlap;
-- each field is at least 20 by 10 points and stays on its page;
-- no field is to the right of a Signature box on its line (within the 30 points a signature is high, up to the page's
-  edge), where a long name would run into it, and a Signature box is at least 30 points high, so any name that fits on
-  the page can be signed;
-- a save refused for an overlap, a field off its page or a field in a signature's way names the fields and their page,
-  and the editor selects the first;
+- every role has at least one required Signature field, and only these four field types are used;
+- at most 20 fields per template can be signed, and fields don't overlap: fields that overlap are outlined in red as you
+  place them;
+- each field is at least 20 by 10 points, holds what is drawn in it (any date, one letter of a title or text, a
+  pre-filled value's line) and stays on its page;
+- a Signature box is at least 30 points high, so a name that fits its width is drawn full size;
+- a save refused for an overlap, a field off its page or a box too small names the fields and their page, outlines
+  them in red, and the editor selects the first;
 - the PDF has no form fields or annotations, and its pages are upright and uncropped. Esign makes it so when the PDF is
   uploaded (below). A template uploaded before Esign did, or one uploaded through the API without fields that Esign
   couldn't prepare (it is kept as uploaded), can break these rules: it can still be signed on a signature page, but an
   envelope sent from it with placed fields is refused.
 
-Fields a host sends with a PDF through the API are checked by the same rules, each box must also be big enough for what
-is written in it (a date, a title, a pre-filled value), and the PDF is refused when Esign can't prepare it.
+Fields a host sends with a PDF through the API are checked by the same rules, and the PDF is refused when Esign can't
+prepare it.
 
 ## What Esign does to a PDF
 
@@ -134,13 +141,15 @@ agreement type. Nobody signs it. Whoever sends the envelope gives its value by i
 it; a host product sends `prefill` with the API), or its default is used. The value is drawn on the document itself, so
 signers see it, sign it and the seal covers it, and can't change it.
 
-In the editor, under **Pre-filled fields**, give it a **Label** (what people read, such as "Partner legal name") and a
-**Name** (what a host product gives the value by, such as `partner.legalName`, made from the label until you type one),
-then **Add pre-filled field** and click where it goes on the page. To show the same value in another place, choose its
-entry in the list and click there too. Select one and **Selected field** says what it changes: its label (shown to the sender), its name (by which
-the sender or the API gives its value), its **Default value** (used when no value is given) and whether it is
+In the editor, under **Pre-filled fields**, give it a **Label** that says what it is (such as "Company legal name") and,
+when it is always the same, its **Value** (such as "Acme Inc."), which whoever sends can change. Its **Name for the API**
+is made from the label (`companyLegalName`): a host product or the API gives the value by it, so it has letters and
+digits, in parts joined by dots, and no spaces. Then choose **Add pre-filled field** and click where it goes on the
+page. If it can't be added (no label, a value it can't show, a name with spaces or one already used), the panel says
+why beside the button. To show the same value in another place, choose its entry in the list and click there too.
+Select one and **Selected field** changes its label, its **Value**, its name for the API and whether it is
 **Required**, wherever it is placed. In a host product that names the pre-filled fields, the label and name are the
-host's, and only the default and **Required** change. Values are plain English letters, digits and punctuation, at most 128 characters; a value too
+host's, and only the value and **Required** change. Values are plain English letters, digits and punctuation, at most 128 characters; a value too
 wide for its box is refused rather than cut, so make the box as wide as the longest value. A template has at most 30
 pre-filled fields, placed at most 60 times. A document uploaded with its envelope (**Upload and send**) has none.
 

@@ -1,4 +1,4 @@
-import { COUNTRY_ADJECTIVES, NO_INCOME_TAX_STATES, OUTSIDE_US, PROVINCE_NAMES, SUPPORTED_STATES, US_STATE_NAMES, abroadDeadline, filesJointly, filingDeadline, formatDate, formsToAdd, isAdult, printBlockers, returnsOf, type Province, type Slip, type TaxYear, type UsState } from "#shared";
+import { COUNTRY_ADJECTIVES, NO_INCOME_TAX_STATES, OUTSIDE_US, PROVINCE_NAMES, SUPPORTED_STATES, US_STATE_NAMES, abroadDeadline, filesJointly, filingDeadline, formatDate, formsNotOut, formsToAdd, isAdult, printBlockers, returnsOf, type Province, type Slip, type TaxYear, type UsState } from "#shared";
 import { Dec } from "../../shared/engine/decimal.ts";
 import { decide } from "../../shared/engine/decide.ts";
 import type { Evaluation } from "../../shared/engine/evaluate.ts";
@@ -17,7 +17,8 @@ import { engineInputOf, loadWorkspace, printYear, spouseResult } from "./workspa
 // once the return is finished (shared/print.ts). The PDFs are downloaded from canada.ca, revenuquebec.ca or irs.gov the
 // first time anyone prints on them and kept in D1 (form_files) once for everyone, as they are the same public forms for
 // all; a file whose SHA-256 isn't the one the layout was measured on is refused, so a form its publisher changed is
-// never filled in the wrong places.
+// never filled in the wrong places. A year prints only on its own forms (compile.ts): while some of a later year's
+// forms aren't out, its return prints the forms that are, and a worksheet that names the others first.
 
 type Db = D1Database;
 
@@ -112,7 +113,7 @@ export async function printReturn(
   if (!members) throw notFound("This person is on a joint return: print it from the return of the person preparing");
   const rules = rulesFor(view.country, year.year);
   if (!rules) throw notFound(`No tax rules for ${year.year}`);
-  if (rules.forms.size === 0) throw notFound("Printing this return on the official forms isn't available yet");
+  if (rules.forms.size === 0 && rules.formsNotOut.length === 0) throw notFound("Printing this return on the official forms isn't available yet");
   const workspace = await loadWorkspace(db, owner, row.id);
   const evaluation = decide(rules, engineInputOf(view, workspace));
   const evaluated = evaluation.result();
@@ -155,6 +156,7 @@ export async function printReturn(
     answers: workspace.answers[personId] ?? {},
     hints: applied.map(({ hint, effect }) => ({ hint, effect })),
     forms: filled.map((each) => each.form),
+    notOut: formsNotOut(rules, evaluation, personId),
     left: filled.flatMap((each) => (each.left.length > 0 ? [{ form: each.form, names: each.left }] : [])),
     slipsLeft: filled.flatMap((each) => (each.slipsLeft.length > 0 ? [{ form: each.form, names: each.slipsLeft }] : [])),
     now,
@@ -200,6 +202,8 @@ interface WorksheetInput {
   answers: Record<string, string | boolean>;
   hints: { hint: string; effect: string | null }[];
   forms: FormSpec[];
+  /** The forms the return needs that aren't out yet for its year, by agency: they aren't printed. */
+  notOut: { agency: string; forms: string[] }[];
   /** The dependants a form's table had no room for, by form. */
   left: { form: FormSpec; names: string[] }[];
   /** A table of slips with no room for some (Form IT-2 has two W-2 records): they go on another copy of the form. */
@@ -233,6 +237,16 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, view: TaxYear, inpu
           state: evaluation.input.people.find((each) => each.id === input.personId)?.province ?? null,
         })
       : canadaWorksheet(rules, evaluation, line, input.personId, { prepared, formNames, otherForms });
+  // Some forms not out yet: the worksheet says so first, instead of naming the forms before it as the whole return, and
+  // keeps only its last paragraph (every line below): the others tell how to file, and name forms the PDF doesn't hold.
+  if (input.notOut.length > 0) {
+    intro.splice(0, intro.length - 1, [
+      `Prepared with Taxi on ${prepared}. Taxi doesn't file returns. Not ready to file yet: these ${view.year} forms aren't out yet, so Taxi doesn't print them: they are listed under "Forms not out yet", below.`,
+      formNames ? `Before this worksheet are the forms that are out, filled in with what Taxi knows: ${formNames}.` : "None of this return's forms is out yet, so none comes before this worksheet.",
+      `Don't file until every form is out: Taxi adds each one once its agency puts out its ${view.year} version, and this worksheet shows every amount until then.`,
+    ].join(" "));
+  }
+  const notOut: WorksheetRow[] = input.notOut.flatMap(({ agency, forms }) => forms.map((form) => ({ text: `${agency}: ${form}` })));
   const slips: WorksheetRow[] = input.slips.map((slip) => {
     const type = rules.slips.get(slip.type);
     return {
@@ -279,6 +293,7 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, view: TaxYear, inpu
     title: `${input.name}: ${view.year} ${COUNTRY_ADJECTIVES[view.country]} return worksheet`,
     intro,
     sections: [
+      ...(notOut.length > 0 ? [{ heading: "Forms not out yet", rows: notOut }] : []),
       { heading: "Result", rows: result },
       ...(toAdd.length > 0 ? [{ heading: "Forms to fill in yourself", rows: toAdd }] : []),
       { heading: "Slips, receipts and notices", rows: slips.length > 0 ? slips : [{ text: "None." }] },

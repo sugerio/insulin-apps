@@ -1,7 +1,7 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { COUNTRIES, FORM_LANGUAGES, PROFILE_QUERY, ROUTE_TABLE, fileRoutes, routes, yearKeySchema, type AnyRoute, type ApiCatalog, type Me, type YearKey } from "#shared";
-import { yearsFor } from "../shared/rules/index.ts";
+import { openYears } from "../shared/rules/index.ts";
 import { platformReader } from "./lib/ai.ts";
 import * as documents from "./lib/documents.ts";
 import { getEstimate } from "./lib/estimate.ts";
@@ -36,14 +36,21 @@ export interface AppOptions {
   forms?: FormSource;
 }
 
-/** What a route's handler gets: the caller on the profile they opened, its parsed params and body, the database and the time. */
+type Params<R extends AnyRoute> = R["params"] extends z.ZodType ? z.infer<R["params"]> : Record<string, never>;
+
+/**
+ * What a route's handler gets: the caller on the profile they opened, its parsed params, the year they name and its
+ * body, the database and the time.
+ */
 interface Call<R extends AnyRoute> {
   caller: Caller;
   /** Where the app is served from, for links in what it sends (a share's e-mail). */
   origin: string;
   /** The Worker's environment, for what it sends through the platform (a share's e-mail). */
   env: AppEnv["Bindings"];
-  params: R["params"] extends z.ZodType ? z.infer<R["params"]> : Record<string, never>;
+  params: Params<R>;
+  /** The year the path names, on a route with one: resolved once for the request, before the body is read. */
+  year: Params<R> extends { year: YearKey } ? people.YearRef : undefined;
   body: R["body"] extends z.ZodType ? z.infer<R["body"]> : undefined;
   db: D1Database;
   now: number;
@@ -85,6 +92,12 @@ export function createApp(options: AppOptions = {}) {
     return openProfile(c.env.DB, c.get("person"), profile ? profileParam(c.req.raw) : null);
   }
 
+  /**
+   * The year a path names, resolved once for the request (people.resolveYear): 404 when not started or not open for its
+   * country, 409 when ambiguous.
+   */
+  const resolve = (db: D1Database, caller: Caller, key: YearKey) => people.resolveYear(db, caller.owner, key);
+
   /** Mounts a route of the table: its permission, its params and body checked, its answer checked against the contract. */
   function mount<R extends AnyRoute>(route: R, handle: (call: Call<R>) => Promise<Answer<R>>) {
     app.on(route.method, route.path, async (c: Context<AppEnv>) => {
@@ -95,19 +108,19 @@ export function createApp(options: AppOptions = {}) {
         throw forbidden(forbiddenMessage(route.permission));
       }
       // A path param that fails its schema names nothing that exists.
-      const params = route.params ? (route.params as z.ZodType).safeParse(c.req.param()) : null;
-      if (params && !params.success) throw notFound();
+      const params = route.params ? (route.params as z.ZodType<Record<string, unknown>>).safeParse(c.req.param()) : null;
+      if (params && !params.success) throw notFoundParam(params.error.issues);
+      // A year that isn't started, or isn't open for its country, is refused before anything else is read.
+      const key = params?.data.year as YearKey | undefined;
+      const year = key ? await resolve(c.env.DB, caller, key) : undefined;
       const body = route.body ? parseOr400(route.body as z.ZodType, await readJson(c.req.raw), "request body") : undefined;
-      const answer = await handle({ caller, params: params?.data ?? {}, body, db: c.env.DB, now: now(), request: c.req.raw, origin: c.get("origin"), env: c.env } as Call<R>);
+      const answer = await handle({ caller, params: params?.data ?? {}, year, body, db: c.env.DB, now: now(), request: c.req.raw, origin: c.get("origin"), env: c.env } as Call<R>);
       if (route.response === null) return c.body(null, 204);
       const created = typeof answer === "object" && answer !== null && "status" in answer && answer.status === 201;
       const payload = (route.response as z.ZodType).parse(created ? (answer as { body: unknown }).body : answer);
       return c.json(payload, created ? 201 : 200);
     });
   }
-
-  /** The year a path names, resolved once for the request (people.resolveYear): 404 when not started, 409 when ambiguous. */
-  const resolve = (db: D1Database, caller: Caller, key: YearKey) => people.resolveYear(db, caller.owner, key);
 
   mount(routes.getMe, async ({ caller }) => meOf(caller));
   mount(routes.getCatalog, async ({ caller }) => catalogFor(caller));
@@ -119,29 +132,27 @@ export function createApp(options: AppOptions = {}) {
   }));
   mount(routes.updateShare, async ({ caller, params, body, db, now }) => sharing.updateShare(db, caller, params.id, body, now));
   mount(routes.removeShare, async ({ caller, params, db, now }) => sharing.removeShare(db, caller, params.id, now));
-  mount(routes.listYears, async ({ caller, db }) => people.listYears(db, caller.owner, COUNTRIES.map((country) => ({ country, years: yearsFor(country) }))));
+  mount(routes.listYears, async ({ caller, db }) => people.listYears(db, caller.owner, COUNTRIES.map((country) => ({ country, years: openYears(country) }))));
   mount(routes.startYear, async ({ caller, body, db, now }) => {
     const { view, created } = await people.startYear(db, caller, body.year, body.country, body.people, now);
     return created ? { status: 201, body: view } : view;
   });
-  mount(routes.getYear, async ({ caller, params, db }) => people.getYear(db, caller.owner, await resolve(db, caller, params.year)));
-  mount(routes.getEstimate, async ({ caller, params, db }) => getEstimate(db, caller.owner, await resolve(db, caller, params.year)));
-  mount(routes.listHints, async ({ caller, params, db }) => hints.listHints(db, caller.owner, await resolve(db, caller, params.year)));
-  mount(routes.decideHint, async ({ caller, params, body, db, now }) => hints.decideHint(db, caller, await resolve(db, caller, params.year), params.hint, body, now));
-  mount(routes.setYearPeople, async ({ caller, params, body, db, now }) => people.setYearPeople(db, caller, await resolve(db, caller, params.year), body, now));
-  mount(routes.savePersonalInfo, async ({ caller, params, body, db, now }) => people.savePersonalInfo(db, caller, await resolve(db, caller, params.year), body, now));
-  mount(routes.listDocuments, async ({ caller, params, db }) => documents.listDocuments(db, caller.owner, await resolve(db, caller, params.year)));
-  mount(routes.uploadDocument, async ({ caller, params, db, now, request }) =>
-    documents.uploadDocument(db, caller, await resolve(db, caller, params.year), request, readerFor(caller, db, now), now),
-  );
-  mount(routes.readDocumentAgain, async ({ caller, params, db, now }) => documents.readDocumentAgain(db, caller, await resolve(db, caller, params.year), params.id, readerFor(caller, db, now), now));
-  mount(routes.deleteDocument, async ({ caller, params, body, db, now }) => documents.deleteDocument(db, caller, await resolve(db, caller, params.year), params.id, body.revision, now));
+  mount(routes.getYear, async ({ caller, year, db }) => people.getYear(db, caller.owner, year));
+  mount(routes.getEstimate, async ({ caller, year, db }) => getEstimate(db, caller.owner, year));
+  mount(routes.listHints, async ({ caller, year, db }) => hints.listHints(db, caller.owner, year));
+  mount(routes.decideHint, async ({ caller, params, year, body, db, now }) => hints.decideHint(db, caller, year, params.hint, body, now));
+  mount(routes.setYearPeople, async ({ caller, year, body, db, now }) => people.setYearPeople(db, caller, year, body, now));
+  mount(routes.savePersonalInfo, async ({ caller, year, body, db, now }) => people.savePersonalInfo(db, caller, year, body, now));
+  mount(routes.listDocuments, async ({ caller, year, db }) => documents.listDocuments(db, caller.owner, year));
+  mount(routes.uploadDocument, async ({ caller, year, db, now, request }) => documents.uploadDocument(db, caller, year, request, readerFor(caller, db, now), now));
+  mount(routes.readDocumentAgain, async ({ caller, params, year, db, now }) => documents.readDocumentAgain(db, caller, year, params.id, readerFor(caller, db, now), now));
+  mount(routes.deleteDocument, async ({ caller, params, year, body, db, now }) => documents.deleteDocument(db, caller, year, params.id, body.revision, now));
   // A stored file's bytes, to show it beside the numbers read from it: not JSON, so outside the route table.
   app.get(fileRoutes.documentFile.path, async (c) => {
     const caller = await callerOf(c, true);
     if (!caller.permissions.has(fileRoutes.documentFile.permission)) throw forbidden();
     const key = yearKeySchema.safeParse(c.req.param("year"));
-    if (!key.success) throw notFound();
+    if (!key.success) throw notFoundParam(key.error.issues);
     const file = await documents.documentFile(c.env.DB, caller.owner, await resolve(c.env.DB, caller, key.data), c.req.param("id"));
     return new Response(file.bytes, {
       headers: {
@@ -158,7 +169,7 @@ export function createApp(options: AppOptions = {}) {
     const caller = await callerOf(c, true);
     if (!caller.permissions.has(fileRoutes.returnForms.permission)) throw forbidden();
     const key = yearKeySchema.safeParse(c.req.param("year"));
-    if (!key.success) throw notFound();
+    if (!key.success) throw notFoundParam(key.error.issues);
     const language = parseOr400(z.enum(FORM_LANGUAGES).default("en"), c.req.query("language"), "language");
     const year = await resolve(c.env.DB, caller, key.data);
     const pdf = await printReturn(c.env.DB, caller.owner, year, c.req.param("personId"), options.forms ?? craForms, now(), language);
@@ -172,12 +183,12 @@ export function createApp(options: AppOptions = {}) {
       },
     });
   });
-  mount(routes.saveAnswers, async ({ caller, params, body, db, now }) => returns.saveAnswers(db, caller, await resolve(db, caller, params.year), body, now));
-  mount(routes.listSlips, async ({ caller, params, db }) => returns.listSlips(db, caller.owner, await resolve(db, caller, params.year)));
-  mount(routes.addSlip, async ({ caller, params, body, db, now }) => ({ status: 201, body: await returns.addSlip(db, caller, await resolve(db, caller, params.year), body, now) }));
-  mount(routes.updateSlip, async ({ caller, params, body, db, now }) => returns.updateSlip(db, caller, await resolve(db, caller, params.year), params.id, body, now));
-  mount(routes.removeSlip, async ({ caller, params, body, db, now }) => returns.removeSlip(db, caller, await resolve(db, caller, params.year), params.id, body.revision, now));
-  mount(routes.confirmSlips, async ({ caller, params, body, db, now }) => returns.confirmSlips(db, caller, await resolve(db, caller, params.year), body, now));
+  mount(routes.saveAnswers, async ({ caller, year, body, db, now }) => returns.saveAnswers(db, caller, year, body, now));
+  mount(routes.listSlips, async ({ caller, year, db }) => returns.listSlips(db, caller.owner, year));
+  mount(routes.addSlip, async ({ caller, year, body, db, now }) => ({ status: 201, body: await returns.addSlip(db, caller, year, body, now) }));
+  mount(routes.updateSlip, async ({ caller, params, year, body, db, now }) => returns.updateSlip(db, caller, year, params.id, body, now));
+  mount(routes.removeSlip, async ({ caller, params, year, body, db, now }) => returns.removeSlip(db, caller, year, params.id, body.revision, now));
+  mount(routes.confirmSlips, async ({ caller, year, body, db, now }) => returns.confirmSlips(db, caller, year, body, now));
   mount(routes.listPeople, async ({ caller, db }) => ({ people: await people.listPeople(db, caller.owner) }));
   mount(routes.addPerson, async ({ caller, body, db, now }) => ({ status: 201, body: await people.addPerson(db, caller, body, now) }));
   mount(routes.updatePerson, async ({ caller, params, body, db, now }) => people.updatePerson(db, caller, params.id, body, now));
@@ -192,6 +203,14 @@ export function createApp(options: AppOptions = {}) {
     return new ApiError("internal", "Something went wrong").toResponse();
   });
   return app;
+}
+
+/**
+ * A path param that fails its schema names nothing that exists. A year not open for its country (or for any) says so
+ * (yearKeySchema's own issue); anything else is simply not found.
+ */
+function notFoundParam(issues: readonly z.core.$ZodIssue[]): ApiError {
+  return notFound(issues.find((issue) => issue.code === "custom" && (issue.path.length === 0 || issue.path[0] === "year"))?.message);
 }
 
 function forbiddenMessage(permission: string): string {

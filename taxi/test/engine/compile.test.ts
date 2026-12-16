@@ -169,4 +169,54 @@ describe("compiling rule files", () => {
     expect(compileError([year(2025, 2024, { "a.yaml": base })])).toContain("The first year extends nothing (extends: null)");
     expect(compileError([year(2025, null, { "a.yaml": base }), year(2026, 2024, {})])).toContain("extends must be 2025");
   });
+
+  describe("a later year's forms", () => {
+    /** A one-page form with box 1, at its year's address, and its layout measured on a PDF with that SHA-256. */
+    const form = (title: string, url: string, applies: string, line: string) => ({ title, url, applies, fields: { 1: line } });
+    const layout = (sha: string) => ({ sha256: sha.repeat(64), pages: 1, rows: { 1: [1, 500, 700] } });
+    const F = (url = "https://www.irs.gov/pub/irs-prior/f--2025.pdf") => form("Form F, Income", url, "true", "line.A.1");
+    const G = form("Form G, Tax", "https://www.ftb.ca.gov/forms/2025/g.pdf", "line.A.2 > 0", "line.A.2");
+    const first = year(2025, null, { "a.yaml": base, "forms.yaml": { forms: { F: F(), G }, formLayout: { F: layout("a"), G: layout("b") } } });
+    const F2026 = { forms: { F: F("https://www.irs.gov/pub/irs-prior/f--2026.pdf") }, formLayout: { F: layout("c") } };
+
+    it("inherits no form and no layout: it prints the forms it lists, and names the others as not out", () => {
+      expect("formsNotOut" in compileRules([first], hash)).toBe(false);
+      const later = compileRules([first, year(2026, 2025, { "forms.yaml": F2026 })], hash);
+      expect(Object.keys(later.forms)).toEqual(["F"]);
+      expect([later.forms.F!.url, later.forms.F!.sha256]).toEqual(["https://www.irs.gov/pub/irs-prior/f--2026.pdf", "c".repeat(64)]);
+      expect(later.formsNotOut).toEqual([{ id: "G", title: "Form G, Tax", site: "www.ftb.ca.gov", applies: "line.A.2 > 0" }]);
+      expect(loadRuleSet(later).formsNotOut.map((each) => [each.id, each.appliesText])).toEqual([["G", "line.A.2 > 0"]]);
+      // A later year that lists no form prints none.
+      const none = compileRules([first, year(2026, 2025, {})], hash);
+      expect(none.forms).toEqual({});
+      expect(none.formsNotOut!.map((each) => each.id)).toEqual(["F", "G"]);
+      // Two years on, a form the year between lists is still expected, on that year's own PDF: not out till listed.
+      const twoOn = compileRules([first, year(2026, 2025, { "forms.yaml": F2026 }), year(2027, 2026, {})], hash);
+      expect(twoOn.forms).toEqual({});
+      expect(twoOn.formsNotOut!.map((each) => each.id)).toEqual(["F", "G"]);
+    });
+
+    it("refuses a form on an earlier year's PDF: its address, or a layout measured on it", () => {
+      expect(compileError([first, year(2026, 2025, { "forms.yaml": { ...F2026, forms: { F: F() } } })])).toBe(
+        "rules/xx/2026/forms.yaml, forms.F: https://www.irs.gov/pub/irs-prior/f--2025.pdf is the 2025 form's address: a year prints only on its own year's PDF",
+      );
+      expect(compileError([first, year(2026, 2025, { "forms.yaml": { ...F2026, formLayout: { F: layout("a") } } })])).toBe(
+        "rules/xx/2026/forms.yaml, formLayout.F: Measured on the 2025 PDF (the same SHA-256): measure this year's form with npm run form-layout",
+      );
+      expect(compileError([first, year(2026, 2025, { "forms.yaml": { forms: F2026.forms } })])).toBe(
+        "rules/xx/2026/forms.yaml, forms.F: form-layout.yaml has no layout for this form: run npm run form-layout on its PDF",
+      );
+      expect(compileError([first, year(2026, 2025, { "forms.yaml": F2026 }), year(2027, 2026, { "forms.yaml": { forms: { F: F("https://www.irs.gov/pub/irs-prior/f--2026.pdf") }, formLayout: { F: layout("d") } } })])).toContain(
+        "is the 2026 form's address",
+      );
+    });
+
+    it("drops a form its publisher no longer has with null, and has no layout to remove", () => {
+      expect(compileRules([first, year(2026, 2025, { "forms.yaml": { ...F2026, forms: { ...F2026.forms, G: null } } })], hash).formsNotOut).toBeUndefined();
+      expect(compileError([first, year(2026, 2025, { "forms.yaml": { forms: { H: null } } })])).toBe("rules/xx/2026/forms.yaml, forms.H: Removes an entry that no earlier year has");
+      expect(compileError([first, year(2026, 2025, { "forms.yaml": { formLayout: { G: null } } })])).toBe(
+        "rules/xx/2026/forms.yaml, formLayout.G: A year inherits no form layout, so it has none to remove",
+      );
+    });
+  });
 });

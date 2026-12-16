@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { FileDown } from "lucide-react";
-import { OUTSIDE_US, abroadDeadline, balancesOf, filesJointly, filingDeadline, formatDate, formsToAdd, printBlockers, spouseOf, yearName, type Estimate, type FormLanguage, type SlipList, type Step } from "#shared";
+import { OUTSIDE_US, abroadDeadline, balancesOf, filesJointly, filingDeadline, formatDate, formsNotOut, formsToAdd, printBlockers, spouseOf, yearName, type Estimate, type FormLanguage, type SlipList, type Step } from "#shared";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
 import { Label } from "@/components/ui/label.tsx";
@@ -116,7 +116,7 @@ function Results({ estimate, slips }: { estimate: Estimate; slips: SlipList }) {
             </ul>
           </section>
         ) : null}
-        {rules.forms.size === 0 ? (
+        {rules.forms.size === 0 && rules.formsNotOut.length === 0 ? (
           <section aria-label="Your forms" className="flex flex-col gap-1.5">
             <h2 className="text-sm font-medium">Your forms</h2>
             <p className="text-sm text-muted-foreground">
@@ -133,6 +133,9 @@ function Results({ estimate, slips }: { estimate: Estimate; slips: SlipList }) {
           quebec={balances.some((balance) => balance.name === "Quebec")}
           states={balances.map((balance) => balance.name).filter((name) => name in STATE_RETURNS)}
           toAdd={formsToAdd(rules, evaluation, owner.id)}
+          notOut={formsNotOut(rules, evaluation, owner.id)}
+          printed={[...rules.forms.values()].some((form) => evaluation.evaluate(owner.id, form.applies).value === true)}
+          french={[...rules.forms.values()].some((form) => form.french !== undefined && evaluation.evaluate(owner.id, form.applies).value === true)}
           href={`/api/years/${year.key}/returns/${owner.id}/forms`}
           fileName={`Taxi ${yearName(year)} return - ${owner.name}.pdf`}
         />
@@ -164,8 +167,10 @@ function Headline({ title, refund, owing }: { title?: string; refund: string | n
 /**
  * The return on the CRA's forms (and, for a resident of Quebec, on Revenu Québec's TP-1 after them), or on the IRS's (and
  * for a resident of a state Taxi prepares a return for, the state's forms after them), with its worksheet: only a finished return can be printed. Revenu Québec's forms print in English or in French. `toAdd` are
- * the forms the return needs that aren't printed. The PDF is fetched here and saved, so the page can say it is being
- * prepared (a first print downloads each official form) and why it couldn't be.
+ * the forms the return needs that aren't printed. `notOut` are the forms of its year that aren't out yet (a year
+ * prints only on its own forms): the PDF then holds the forms that are out, if any, and the worksheet. The PDF is fetched
+ * here and saved, so the page can say it is being prepared (a first print downloads each official form) and why it
+ * couldn't be.
  */
 function Download({
   ready,
@@ -175,6 +180,9 @@ function Download({
   quebec,
   states,
   toAdd,
+  notOut,
+  printed,
+  french,
   href,
   fileName,
 }: {
@@ -187,6 +195,12 @@ function Download({
   /** The state returns printed after the federal forms (STATE_RETURNS), by their balance's name. */
   states: string[];
   toAdd: { form: string; why: string }[];
+  /** The forms the return needs that aren't out yet for its year, by agency. */
+  notOut: { agency: string; forms: string[] }[];
+  /** Whether any of the return's forms is out: without one, the PDF is the worksheet alone. */
+  printed: boolean;
+  /** Whether a form that prints has a French version (Revenu Québec's): only then is there a language to choose. */
+  french: boolean;
   href: string;
   fileName: string;
 }) {
@@ -195,7 +209,7 @@ function Download({
   const languageLabel = useId();
 
   async function download() {
-    const query = new URLSearchParams({ ...(quebec && language === "fr" ? { language } : {}), download: "1" });
+    const query = new URLSearchParams({ ...(french && language === "fr" ? { language } : {}), download: "1" });
     setState({ status: "preparing" });
     try {
       await saveFile(`${href}?${query}`, fileName);
@@ -207,7 +221,25 @@ function Download({
   return (
     <section aria-label="Your forms" className="flex flex-col gap-2 rounded-lg border p-4">
       <h2 className="text-sm font-medium">Your forms</h2>
-      {country === "us" ? (
+      {notOut.length > 0 ? (
+        <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+          <p>
+            <span className="font-medium text-foreground">Not ready to file yet.</span> Some of your return's {year} forms aren't out yet: agencies put out
+            the forms for a year from December to February, and Taxi prints a return only on its own year's forms, never on an earlier year's.{" "}
+            {printed
+              ? "The download has the forms that are out, filled in, and a worksheet that shows every amount and how it was worked out."
+              : "The download is a worksheet that shows every amount and how it was worked out."}{" "}
+            Don't file until every form is out: Taxi adds each one once its agency puts it out.
+          </p>
+          <ul aria-label="Forms not out yet" className="list-disc pl-5">
+            {notOut.map(({ agency, forms }) => (
+              <li key={agency}>
+                {agency}: {forms.join("; ")}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : country === "us" ? (
         <p className="text-xs text-muted-foreground">
           Form 1040 and the schedules and forms your return uses, filled in with what Taxi knows, and a worksheet that shows how each amount was worked
           out. Add the social security numbers, your address and the other answers Taxi doesn't ask by hand. Attach Copy B of each W-2, sign Form 1040
@@ -247,7 +279,7 @@ function Download({
           </ul>
         </div>
       ) : null}
-      {quebec && ready ? (
+      {french && ready ? (
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <span id={languageLabel}>Revenu Québec's forms in</span>
           <RadioGroup aria-labelledby={languageLabel} value={language} onValueChange={(value) => setLanguage(value as FormLanguage)} className="flex gap-3">
@@ -265,7 +297,7 @@ function Download({
           <div className="flex flex-wrap items-center gap-3">
             <Button size="sm" onClick={() => void download()} disabled={state.status === "preparing"}>
               <FileDown aria-hidden="true" />
-              Download the forms (PDF)
+              {!printed ? "Download the worksheet (PDF)" : notOut.length > 0 ? "Download the forms that are out (PDF)" : "Download the forms (PDF)"}
             </Button>
             <p role="status" className="text-xs text-muted-foreground">
               {state.status === "preparing" ? "Preparing your forms… The first time, Taxi downloads each official form, which can take a little while." : null}

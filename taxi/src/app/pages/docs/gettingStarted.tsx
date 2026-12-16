@@ -54,6 +54,14 @@ export const gettingStarted: DocTopic = {
             treats on lines of its own (such as scholarships, RDSP income, taxable FHSA withdrawals or workers' compensation): it says so on the
             return.
           </p>
+          <p>
+            <b>Tax years:</b> Taxi prepares 2025 returns, for Canada and for the United States. A new tax year opens one country at a time, once
+            all of its rules for that country are in: until then <b>Returns</b> doesn't offer it there. Each year prints only on its own year's
+            forms, never on an earlier year's. The agencies put out a year's forms from December to February, so while some of the forms your
+            return needs aren't out yet, <b>Finish</b> says it isn't ready to file and names each one by agency (the IRS, California's Franchise
+            Tax Board, New York's Department of Taxation and Finance, the CRA, Revenu Québec), and the download holds the forms that are out and
+            the worksheet. Don't file until every form is out.
+          </p>
         </>
       ),
     },
@@ -134,7 +142,9 @@ export const gettingStarted: DocTopic = {
               say), it says why, and you can try again. Add
               your social insurance number, address and the other Step 1 answers by hand, sign the T1 and mail it, or copy the amounts into
               NETFILE-certified software. <b>Forms to fill in yourself</b> names any form your return needs that Taxi doesn't print, such as
-              Revenu Québec's Schedule D for the solidarity tax credit, or Manitoba's Schedule MB428-A; the worksheet names them too.
+              Revenu Québec's Schedule D for the solidarity tax credit, or Manitoba's Schedule MB428-A; the worksheet names them too. When some
+              of the year's forms aren't out yet, <b>Not ready to file yet</b> names them by agency, and <b>Download the forms that are out</b>{" "}
+              saves those that are with the worksheet (or <b>Download the worksheet</b>, the worksheet alone, while none is).
             </li>
           </ol>
         </>

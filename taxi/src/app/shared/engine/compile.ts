@@ -9,8 +9,12 @@ import { DEPENDANT_FACTS, HINT_KINDS, MODULES, PERSONAL_FACTS, loadRuleSet, type
 // slips, result) in any split. A year that extends another lists only what changed: an entry replaces the one with
 // the same id, and `null` removes it. `hints` are checks on a return (hints.yaml). `forms` are the official forms a
 // return is printed on, row by row (forms.yaml), placed by `formLayout` (form-layout.yaml, measured from the forms'
-// PDFs); `formsToAdd` are the forms a return can need that aren't printed. The compiler checks everything the engine
-// relies on, so a broken rule file fails the build instead of a return.
+// PDFs); `formsToAdd` are the forms a return can need that aren't printed. Forms and layouts don't extend: a year
+// prints only the forms it lists itself, each placed by a layout of its own year, measured on that year's PDF (never an
+// earlier year's address or SHA-256). The forms of the year it extends that it doesn't list are `formsNotOut`: this
+// year's version isn't out, or isn't measured yet, and a return they apply to names them; `null` drops one its
+// publisher no longer has. The compiler checks everything the engine relies on, so a broken rule file fails the build
+// instead of a return.
 //
 // This module reads parsed YAML, not files: scripts/compile-rules.ts does the reading, and the tests call it directly.
 
@@ -233,6 +237,11 @@ export function compileRules(chain: SourceYear[], hash: (text: string) => string
   let balances: z.infer<typeof manifestSchema>["balances"];
   let residency: string | undefined;
   let reading: z.infer<typeof manifestSchema>["reading"];
+  // The forms the year being read lists itself, and the addresses and PDFs (SHA-256) of the years before it, with the
+  // year of each.
+  let own = new Set<string>();
+  const earlierUrls = new Map<string, number>();
+  const earlierPdfs = new Map<string, number>();
 
   chain.forEach((year, index) => {
     const manifestFile = year.files.find((file) => file.path.endsWith(`/${MANIFEST}`));
@@ -243,6 +252,16 @@ export function compileRules(chain: SourceYear[], hash: (text: string) => string
       throw new RuleError({ file: manifestFile.path }, previous ? `extends must be ${manifest!.year}` : "The first year extends nothing (extends: null)");
     }
     if (manifest && parsedManifest.country !== manifest.country) throw new RuleError({ file: manifestFile.path }, "A year can only extend the same country");
+    if (manifest) {
+      // The year before's forms and layouts were its own: this year inherits no layout, and lists its forms again.
+      for (const id of own) {
+        const form = merged.forms[id] as z.infer<typeof sourceForm>;
+        for (const url of [form.url, ...(form.french ? [form.french.url] : [])]) earlierUrls.set(url, manifest.year);
+      }
+      for (const layout of Object.values(merged.formLayout) as z.infer<typeof sourceLayout>[]) earlierPdfs.set(layout.sha256, manifest.year);
+      merged.formLayout = {};
+      own = new Set();
+    }
     manifest = parsedManifest;
     result = parsedManifest.result ?? result;
     resultWhen = parsedManifest.resultWhen ?? resultWhen;
@@ -262,12 +281,14 @@ export function compileRules(chain: SourceYear[], hash: (text: string) => string
           if (other) throw new RuleError({ file: file.path, entry: key }, `Also in ${other}; a year defines each entry once`);
           seen.set(key, file.path);
           if (entry === null) {
+            if (section === "formLayout") throw new RuleError({ file: file.path, entry: key }, "A year inherits no form layout, so it has none to remove");
             if (!(id in merged[section])) throw new RuleError({ file: file.path, entry: key }, "Removes an entry that no earlier year has");
             delete merged[section][id];
             origin.delete(key);
           } else {
             merged[section][id] = entry;
             origin.set(key, file.path);
+            if (section === "forms") own.add(id);
           }
         }
       }
@@ -278,6 +299,24 @@ export function compileRules(chain: SourceYear[], hash: (text: string) => string
   const decimal = (entry: string, value: string | number) => toDecimalText(value, (message) => {
     throw new RuleError({ file: where(entry), entry }, message);
   });
+
+  // The forms this year prints, each on its own year's PDF; the others the year before printed aren't out yet.
+  const allForms = Object.entries(merged.forms as Record<string, z.infer<typeof sourceForm>>);
+  const printed = allForms.filter(([id]) => own.has(id));
+  const notOut = allForms.filter(([id]) => !own.has(id));
+  for (const [id, form] of printed) {
+    for (const url of [form.url, ...(form.french ? [form.french.url] : [])]) {
+      const earlier = earlierUrls.get(url);
+      if (earlier !== undefined) throw new RuleError({ file: where(`forms.${id}`), entry: `forms.${id}` }, `${url} is the ${earlier} form's address: a year prints only on its own year's PDF`);
+    }
+  }
+  for (const [id, layout] of Object.entries(merged.formLayout as Record<string, z.infer<typeof sourceLayout>>)) {
+    const earlier = earlierPdfs.get(layout.sha256);
+    if (earlier !== undefined) {
+      throw new RuleError({ file: where(`formLayout.${id}`), entry: `formLayout.${id}` }, `Measured on the ${earlier} PDF (the same SHA-256): measure this year's form with npm run form-layout`);
+    }
+  }
+  for (const [id] of notOut) origin.set(`formsNotOut.${id}`, origin.get(`forms.${id}`)!);
 
   const content: Omit<CompiledRules, "version"> = {
     country: manifest!.country,
@@ -311,7 +350,7 @@ export function compileRules(chain: SourceYear[], hash: (text: string) => string
       printedYears: slip.printedYears ?? [0],
     })),
     hints: merged.hints as CompiledRules["hints"],
-    forms: mapValues(merged.forms as Record<string, z.infer<typeof sourceForm>>, (form, id) => {
+    forms: mapValues(Object.fromEntries(printed), (form, id) => {
       const layouts = merged.formLayout as Record<string, z.infer<typeof sourceLayout>>;
       const fail = (message: string): never => {
         throw new RuleError({ file: where(`forms.${id}`), entry: `forms.${id}` }, message);
@@ -333,6 +372,7 @@ export function compileRules(chain: SourceYear[], hash: (text: string) => string
       };
     }),
     formsToAdd: Object.entries(merged.formsToAdd as Record<string, z.infer<typeof sourceFormToAdd>>).map(([id, each]) => ({ id, ...each })),
+    ...(notOut.length === 0 ? {} : { formsNotOut: notOut.map(([id, form]) => ({ id, title: form.title, site: new URL(form.url).hostname, applies: form.applies })) }),
     ...(outcome === undefined ? {} : { outcome }),
     balances: balances ?? [],
     ...(residency === undefined ? {} : { residency }),

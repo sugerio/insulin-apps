@@ -116,3 +116,26 @@ export function formsToAdd(rules: RuleSet, evaluation: Evaluation, personId: str
 export function spouseOf<T extends { personId: string }>(people: T[], personId: string): T | undefined {
   return people.find((each) => each.personId !== personId);
 }
+
+/** Who publishes a form, by its site, as Finish and the worksheet name them. */
+export function agencyOf(site: string): string {
+  if (site.endsWith("irs.gov")) return "IRS";
+  if (site.endsWith("ftb.ca.gov")) return "California's Franchise Tax Board (FTB)";
+  if (site.endsWith("tax.ny.gov")) return "New York's Department of Taxation and Finance (DTF)";
+  if (site.endsWith("revenuquebec.ca")) return "Revenu Québec";
+  return "CRA";
+}
+
+/**
+ * The forms a person's return needs that aren't out yet for its year (`formsNotOut`: a later year prints only its own
+ * forms, never the year before's), by the agency that publishes them, in the rules' order, each title once.
+ */
+export function formsNotOut(rules: RuleSet, evaluation: Evaluation, personId: string): { agency: string; forms: string[] }[] {
+  const byAgency = new Map<string, Set<string>>();
+  for (const each of rules.formsNotOut) {
+    if (evaluation.evaluate(personId, each.applies).value !== true) continue;
+    const agency = agencyOf(each.site);
+    byAgency.set(agency, (byAgency.get(agency) ?? new Set()).add(each.title));
+  }
+  return [...byAgency].map(([agency, forms]) => ({ agency, forms: [...forms] }));
+}

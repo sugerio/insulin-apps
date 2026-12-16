@@ -1,9 +1,12 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { formsToAdd, printBlockers, type Issue, type PrintYear, type Slip } from "#shared";
+import { formsNotOut, formsToAdd, printBlockers, type Issue, type PrintYear, type Slip } from "#shared";
 import { Evaluation, type EngineInput, type PersonResult } from "../../src/app/shared/engine/evaluate.ts";
+import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
+import { loadRuleSet } from "../../src/app/shared/engine/rules.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { LATER, compileLaterYear } from "../support/later-year.ts";
 
 // What keeps a return from its forms, its own and, for a couple, what is left on the other return it reads.
 
@@ -140,5 +143,41 @@ describe("formsToAdd", () => {
     expect(named(advanced("AB"))).toEqual(["Schedule 6 (5009-S6)"]);
     expect(named(advanced("NU"))).toEqual(["Schedule 6 (5014-S6)"]);
     expect(named(input)).toEqual([]);
+  });
+});
+
+describe("formsNotOut", () => {
+  const later = { ca: loadRuleSet(compileLaterYear("ca")), us: loadRuleSet(compileLaterYear("us")) };
+  const golden = (country: "ca" | "us", name: string): EngineInput =>
+    JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/${country}-2025/${name}.json`), "utf8")).input;
+  /** The titles of the forms the 2025 return prints, in order, once each. */
+  const printed2025 = (country: "ca" | "us", input: EngineInput, personId: string) => {
+    const rules2025 = rulesFor(country, 2025)!;
+    return [...new Set(fillForms(rules2025, new Evaluation(rules2025, input), personId, personalFacts(input, personId)).map((each) => each.form.title))];
+  };
+
+  it("names a later year's forms that aren't out, by agency: the CRA's and Revenu Québec's for a resident of Quebec", () => {
+    const input = golden("ca", "single-employee-qc");
+    const missing = formsNotOut(later.ca, new Evaluation(later.ca, { ...input, year: LATER }), "p1");
+    expect(missing.map((each) => each.agency)).toEqual(["CRA", "Revenu Québec"]);
+    expect(missing[0]!.forms).toContain("T1 Income Tax and Benefit Return for residents of Quebec");
+    expect(missing[1]!.forms[0]).toMatch(/^TP-1/);
+    // Every form the 2025 return prints, and only those.
+    expect(missing.flatMap((each) => each.forms)).toEqual(printed2025("ca", input, "p1"));
+  });
+
+  it("names the IRS's and New York's, but not a form the later year lists", () => {
+    const input = golden("us", "ny-nyc-freelancer-mctmt");
+    const personId = input.people[0]!.id;
+    const missing = formsNotOut(later.us, new Evaluation(later.us, { ...input, year: LATER }), personId);
+    expect(missing.map((each) => each.agency)).toEqual(["IRS", "New York's Department of Taxation and Finance (DTF)"]);
+    expect(missing.flatMap((each) => each.forms)).toContain("Form IT-201, Resident Income Tax Return (New York State)");
+    // Form 1040 is the later year's own, so it isn't missing.
+    expect(missing.flatMap((each) => each.forms)).toEqual(printed2025("us", input, personId).filter((title) => !title.startsWith("Form 1040,")));
+  });
+
+  it("names nothing for a year that prints all its forms", () => {
+    const input = golden("ca", "single-employee-qc");
+    expect(formsNotOut(rules, new Evaluation(rules, input), "p1")).toEqual([]);
   });
 });

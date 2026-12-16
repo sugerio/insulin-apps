@@ -303,6 +303,7 @@ test('cross-origin browser embeds, saves and reopens; hostile parent and spoofed
   await evaluate("document.querySelector('[data-page=\"1\"] [data-editor-field] > button').click()",reachContext);
   await wait(()=>evaluate("!!document.querySelector('[data-page=\"1\"] [data-editor-field] [data-resize-handle]')&&!!document.querySelector('#selected-field-width')",reachContext),'the selected box has its corner handle and size inputs');
   assert.match(await evaluate("document.querySelector('[aria-label=\"Selected field\"]').textContent",reachContext),new RegExp(SIGNATURE_FIT.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')),'it says where a signature is drawn');
+  assert.ok(await evaluate("!!document.querySelector('[aria-label=\"Selected field\"] #selected-field-width')&&!!document.querySelector('[aria-label=\"Selected field\"] #selected-field-height')&&document.querySelector('[aria-label=\"Selected field\"]').textContent.includes('At least 72 × 30 points.')",reachContext),'its size and minimum are part of the Selected field section');
   const width=()=>evaluate("Number(document.querySelector('#selected-field-width').value)",reachContext);
   assert.equal(await width(),150,'a new box is 150 points wide');
   await evaluate("document.querySelector('[data-page=\"1\"] [data-editor-field] > button').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',shiftKey:true,bubbles:true}))",reachContext);

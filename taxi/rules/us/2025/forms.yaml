@@ -68,9 +68,9 @@ forms:
       11b: line.F1040.11a
       claimYou: { tick: answer.canBeClaimed }
       claimSpouse: { tick: "line.US.joint == 1 and spouse.answer.canBeClaimed" }
-      youSenior: { tick: "person.age >= 65" }
+      youSenior: { tick: "person.ageDayBefore >= 65" }
       youBlind: { tick: answer.isBlind }
-      spouseSenior: { tick: "line.US.joint == 1 and spouse.person.age >= 65" }
+      spouseSenior: { tick: "line.US.joint == 1 and spouse.person.ageDayBefore >= 65" }
       spouseBlind: { tick: "line.US.joint == 1 and spouse.answer.isBlind" }
       spouseItemizes: { tick: "line.US.separate == 1 and if(family.partnerInYear, line.US.itemizes == 1, line.US.considerUnmarried == 0 and answer.spouseItemizes)" }
       12e: line.F1040.12e
@@ -191,8 +191,8 @@ forms:
       "33": { value: "max(0, line.S1A.3 - line.S1A.32)", when: *senior }
       "34": { value: "round(max(0, line.S1A.3 - line.S1A.32) * param.seniorPhaseOutRate, 2)", when: *senior }
       "35": { value: line.S1A.35, when: *senior }
-      36a: "if(person.age >= 65, line.S1A.35, 0)"
-      36b: "if(line.US.joint == 1, if(spouse.person.age >= 65, line.S1A.35, 0), 0)"
+      36a: line.S1A.36a
+      36b: line.S1A.36b
       "37": line.S1A.37
       "38": line.S1A.38
 

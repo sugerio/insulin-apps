@@ -16,7 +16,11 @@ import { parseFormula, references, type Formula } from "./formula.ts";
 //   <SLIP>.slips                  how many slips of that type the person has, whatever boxes they show
 //   person.age, person.province, person.role   the person's age and province (or state) on December 31, and "self"
 //                                 for the person preparing or "spouse"; person.residentAllYear whether they were a
-//                                 resident all year (the rule set's `residency` says of which country)
+//                                 resident all year (the rule set's `residency` says of which country). person.age
+//                                 is the year less the birth year: an age reached on the birthday
+//   person.ageDayBefore           the age on December 31 when an age is reached on the day before the birthday, as
+//                                 some tests count it (the US 65-or-older tests, for one): person.age plus 1 for
+//                                 someone born on January 1, who reaches it on December 31 of the year before
 //   person.birthMonth             the month the person was born, 1 to 12 (with person.age, the month they turned an
 //                                 age this year, which prorates CPP in the year they turn 18 or 70)
 //   family.filingStatus           a married couple's filing status where the country has one (US: joint or separate)
@@ -1342,10 +1346,10 @@ function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => ne
       if (rest.length === 1 && rest[0] === "childMonthsUnder6") return "list";
       return fail(`${name}: family has maritalStatus, filingStatus, partnerInYear, dependants, childrenUnder6, childrenUnder7, childrenUnder17, childrenUnder18, childrenUnder19 and childMonthsUnder6`);
     case "person":
-      if (rest.length === 1 && (rest[0] === "age" || rest[0] === "birthMonth")) return "number";
+      if (rest.length === 1 && (rest[0] === "age" || rest[0] === "ageDayBefore" || rest[0] === "birthMonth")) return "number";
       if (rest.length === 1 && (rest[0] === "province" || rest[0] === "role")) return "string";
       if (rest.length === 1 && rest[0] === "residentAllYear") return "boolean";
-      return fail(`${name}: a person has age, birthMonth, province, role and residentAllYear`);
+      return fail(`${name}: a person has age, ageDayBefore, birthMonth, province, role and residentAllYear`);
     default: {
       const slip = ruleSet.slips.get(head ?? "");
       if (!slip) return fail(`Unknown name ${name}`);

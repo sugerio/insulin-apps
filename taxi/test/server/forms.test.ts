@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import { officialForms, type FormSource } from "../../src/app/server/lib/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { inkOf } from "../support/pdf.ts";
 import { VIEWER, startServer, type TestServer } from "../support/server.ts";
 
 // Printing a return on the CRA's forms (and Revenu Québec's, for a resident of Quebec). The PDFs aren't in the
@@ -252,7 +253,9 @@ describe("printing a return", () => {
     server = await startServer({ forms: source });
     const camille = await camilleInQuebec();
 
-    const pages = await pagesOf(await (await download(camille.id)).arrayBuffer());
+    const bytes = await (await download(camille.id)).arrayBuffer();
+    const ink = await inkOf(bytes);
+    const pages = await pagesOf(bytes);
     // The federal forms first, then the TP-1 and its schedules (no group drug plan was said, so Schedule K's premium).
     const printed = source.fetched.map((url) => [...rules.forms.values()].find((form) => form.url === url)!);
     expect(printed.map((form) => form.id)).toEqual(["T1QC", "TP1", "QCK", "QCU"]);
@@ -275,6 +278,14 @@ describe("printing a return", () => {
     expect(worksheet).toContain("Camille Roy: 2025 Canadian return worksheet");
     expect(worksheet.some((text) => text.startsWith("Quebec refund (TP-1 line 478)") || text.startsWith("Quebec balance due (TP-1 line 479)"))).toBe(true);
     expect(worksheet.join(" ")).toMatch(/Mail the two returns in two parts, each signed/);
+
+    // Everything Taxi writes on the CRA's forms and on Revenu Québec's is in black ink, the forms' own pages being blank
+    // here: the IRS and New York ask for black, and one ink serves every agency.
+    const forms = printed.reduce((sum, form) => sum + form.pages, 0);
+    const drawn = ink.slice(0, forms);
+    expect(drawn.slice(0, offset).reduce((sum, page) => sum + page.texts, 0)).toBeGreaterThan(10);
+    expect(drawn.slice(offset).reduce((sum, page) => sum + page.texts, 0)).toBeGreaterThan(10);
+    expect([...new Set(drawn.flatMap((page) => page.colours))]).toEqual(["#000000"]);
   });
 
   it("prints Revenu Québec's forms in French when asked, the CRA's in English, and refuses another language", async () => {

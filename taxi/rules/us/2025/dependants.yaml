@@ -133,9 +133,11 @@ questions:
     module: about
     ask: You have a social security number valid for employment
     help: >-
-      Issued by the due date of the return. The child tax credit needs one (filing jointly, one spouse's is enough); the
-      earned income credit needs one for you and, filing jointly, for your spouse; the deductions for tips and overtime
-      need one for the person who received them, and the deduction for seniors one for each person 65 or older.
+      Issued by the Social Security Administration by the due date of your {year} return, including extensions. An ITIN
+      isn't a social security number, and a card marked "Not Valid for Employment" doesn't count. The child tax credit
+      needs one (filing jointly, one spouse's is enough); the earned income credit needs one for you and, filing
+      jointly, for your spouse; the deductions for tips and overtime need one for the person who received them, and the
+      deduction for seniors one for each person 65 or older.
   paidHalfOfHome:
     type: boolean
     module: about

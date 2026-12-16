@@ -452,6 +452,12 @@ export class Evaluation {
           // Age on December 31 of the year: the birthday has always passed by then.
           return { value: Dec.of(this.input.year - Number(person.birthDate.slice(0, 4))), status: "complete", label: "Age on December 31", reads: [] };
         }
+        if (rest[0] === "ageDayBefore") {
+          // Reaching an age on the day before the birthday: someone born on January 1 has their birthday's age on
+          // December 31 of the year before, so they count a year older than person.age; everyone else counts the same.
+          const january1 = person.birthDate.slice(5, 10) === "01-01" ? 1 : 0;
+          return { value: Dec.of(this.input.year - Number(person.birthDate.slice(0, 4)) + january1), status: "complete", label: "Age on December 31, reached on the day before the birthday", reads: [] };
+        }
         if (rest[0] === "birthMonth") {
           return { value: Dec.of(Number(person.birthDate.slice(5, 7))), status: "complete", label: "Month of birth", reads: [] };
         }

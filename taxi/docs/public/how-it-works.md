@@ -176,9 +176,13 @@ left under Before you file, and the download is refused.
   doesn't send a form within 15 seconds, the print is refused with a message to try again later. Finish says the forms
   are being prepared while they are, and shows that message if they can't be. The PDF is saved as a file, not opened in
   a new tab: the app can run in a frame inside Insulin Apps, which opens none.
-- Each amount is written in its box, by row number, from the same lines as the estimate. A box that is zero is left
-  blank. The tax bracket tables are filled in the column of your bracket. A number of children or months is written as
-  a whole number.
+- Each amount is written in its box, by row number, from the same lines as the estimate, in black ink. A box that is
+  zero is left blank. A negative amount is in brackets on the CRA's, the IRS's and California's forms, and has a minus
+  sign on Revenu Québec's and New York's; New York's amounts have no commas either, as its instructions ask. The tax
+  bracket tables are filled in the column of your bracket. A number of children or months is written as a whole number.
+- A name or employer too long for its box is written smaller, but never below 8 points, the smallest the IRS allows on
+  a form. One that still doesn't fit is left blank, and the worksheet lists it under "Still to do by hand", with its
+  form, page and box, for you to write in.
 - Step 1 of the T1 gets the name (split at its last space into first and last name), date of birth, marital status,
   province of residence, the spouse's or partner's first name and net income, and the foreign property answer. Taxi
   never asks for a social insurance number, an address or bank details, so those boxes stay blank.

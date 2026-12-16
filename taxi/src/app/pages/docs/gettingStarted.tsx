@@ -40,7 +40,8 @@ export const gettingStarted: DocTopic = {
             minimum tax are worked out too. AI reads the W-2, 1099, 1098 and SSA-1099 forms you upload. Finish shows hints, such as what filing jointly or separately would save a married couple.
             Personal info asks each person's state. For a California resident, Taxi also prepares California's Form 540 (with Schedule CA, the
             California earned income tax credit and the renter's credit), and for a New York resident New York's Form IT-201 (with the New York
-            City tax, the Empire State child credit and Form IT-2), each printed after the federal forms on the state's own forms and mailed apart.
+            City tax, the Empire State child credit and Form IT-2), each printed after the federal forms on the state's own forms and mailed apart
+            (New York's amounts with a minus sign for a loss and no commas, as New York asks).
             For another state, it prepares the federal return only. It says on the return when something it doesn't handle yet applies. See{" "}
             <DocLink to="us-tax-basics">US tax basics</DocLink>.
           </p>
@@ -137,7 +138,9 @@ export const gettingStarted: DocTopic = {
               province on December 31), a slip not confirmed, a kind of income added without its slip, a question not answered, and for a couple,
               what is left on the other person's Personal info or slips, as each return reads the other. When nothing is left before filing,{" "}
               <b>Download the forms</b> saves one PDF: the CRA's T1, the schedules and forms your return uses and the provincial forms, filled in
-              with your name, date of birth, marital status, province and amounts, and a worksheet that shows how each amount was worked out. The
+              with your name, date of birth, marital status, province and amounts, and a worksheet that shows how each amount was worked out. A
+              name too long for its box, even written smaller (never below 8 points), is left blank and listed on the worksheet under{" "}
+              <b>Still to do by hand</b>, for you to write in. The
               first time, Taxi downloads each official form, so it says it is preparing them; if they can't be printed (canada.ca doesn't answer,
               say), it says why, and you can try again. Add
               your social insurance number, address and the other Step 1 answers by hand, sign the T1 and mail it, or copy the amounts into

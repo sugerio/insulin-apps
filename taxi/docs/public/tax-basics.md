@@ -95,6 +95,13 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   head of household. It is larger at 65 or older and for a blind person. You itemize instead (Schedule A) when your
   mortgage interest, state and local taxes, gifts to charity and large medical expenses add up to more. If one spouse
   filing separately itemizes, the other must too.
+- **Ages.** For 65 or older, the IRS counts an age as reached on the day before the birthday: 65 or older for 2025 means
+  born before January 2, 1961, so someone born on January 1, 1961 counts as 65. The same rule sets the earned income
+  credit's lowest age (25), the ages of Form 8615 (the tax on a young person's investment income, which also decide
+  whether the American opportunity credit can be refunded), and California's senior exemption, its earned income tax
+  credit's age of 18 and its AMT limit for a dependent under 24. A child's age, and the earned income credit's upper age
+  (under 65), count from the birthday itself. 65 or older also gives the deduction for seniors (Schedule 1-A), up to
+  $6,000 for each person with a social security number valid for work, but none when married filing separately.
 - **Capital gains.** A gain on something you held more than a year, and qualified dividends, are taxed at 0%, 15% or
   20%, less than other income. A capital loss lowers your income by $3,000 at most in a year; the rest carries over.
 - **The alternative minimum tax.** A second way of working out the tax, with fewer deductions. You pay the larger of
@@ -102,7 +109,9 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
 - **Credits.** A credit lowers the tax itself. Some are refundable: you get them even when they are more than your
   tax, such as the earned income credit and part of the child tax credit.
 - **The social security number.** Each person on the return, and each dependant, needs one (or a taxpayer
-  identification number). Taxi never asks for it: you write it on the paper return.
+  identification number). Some credits and deductions need one valid for work, issued by the due date of the return
+  (including extensions): an ITIN isn't one, and neither is a card marked "Not Valid for Employment". Taxi never asks for
+  it: you write it on the paper return.
 
 ## Living in Canada: both returns
 

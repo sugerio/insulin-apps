@@ -299,6 +299,24 @@ describe("2025 US forms", () => {
     ]);
   });
 
+  it("ticks 65 or older for someone born on January 1, 1961, and prints lines 36a and 36b only for a spouse with a valid SSN", () => {
+    // The printed forms of the figures for the January 1 birthdays and the seniors' lines: Form 1040's two boxes for
+    // age, then Schedule 1-A's lines 36a, 36b and 37 (or no Schedule 1-A).
+    const printed = (name: string) => {
+      const filled = print(golden(name).input);
+      const s1a = filled.find((each) => each.form.id === "S1A");
+      return [at(formOf(filled, "F1040"), "youSenior"), at(formOf(filled, "F1040"), "spouseSenior"), ...(s1a ? ["36a", "36b", "37"].map((key) => at(s1a, key)) : ["no S1A"])];
+    };
+    expect(printed("senior-born-january-1")).toEqual(["X", undefined, "6000", undefined, "6000"]);
+    expect(printed("senior-born-january-2")).toEqual([undefined, undefined, "no S1A"]);
+    expect(printed("joint-senior-born-january-1")).toEqual(["X", undefined, "6000", undefined, "6000"]);
+    expect(printed("joint-both-born-january-1-eic")).toEqual(["X", "X", "6000", "6000", "12000"]);
+    // Both 65 or older, only you with a valid SSN: your spouse's box for age, but nothing on 36b.
+    expect(printed("joint-seniors-one-ssn")).toEqual(["X", "X", "6000", undefined, "6000"]);
+    // Filing separately: 65 or older, and no deduction for seniors.
+    expect(printed("separate-senior-born-january-1")).toEqual(["X", undefined, "no S1A"]);
+  });
+
   it("fills Schedule 1-A's tips, overtime and car loan parts, each only when it has something", () => {
     const s1a = formOf(print(golden("tips-overtime-joint-phase-out").input), "S1A");
     // $320,500 of modified AGI: $20,500 over $300,000, so 20 whole thousands and $2,000 off each deduction.

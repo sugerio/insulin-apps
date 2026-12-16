@@ -1,0 +1,80 @@
+{
+  "about": "Single, born 2008-01-02, a full-time student whose earned income is more than half of their support, a parent alive, $12,000 of wages and $4,000 of tuition",
+  "input": {
+    "country": "us",
+    "year": 2025,
+    "people": [
+      {
+        "id": "p1",
+        "name": "Robin Vale",
+        "role": "self",
+        "birthDate": "2008-01-02",
+        "province": "FL",
+        "residentAllYear": true
+      }
+    ],
+    "family": {
+      "maritalStatus": "single",
+      "dependants": []
+    },
+    "answers": {
+      "p1": {
+        "hasValidSSN": true,
+        "hasWages": true,
+        "hasInterest": false,
+        "hasTipsOrOvertime": false,
+        "canBeClaimed": false,
+        "isBlind": false,
+        "estimatedPayments": "0",
+        "hasCarLoan": false,
+        "hasSelfEmployment": false,
+        "hasStudentLoan": false,
+        "paidForEducation": true,
+        "hasDividends": false,
+        "hasBrokerSales": false,
+        "hasIraDistribution": false,
+        "hasPension": false,
+        "hasSocialSecurity": false,
+        "hasLossCarryover": false,
+        "hasHsa": false,
+        "hasIraContribution": false,
+        "hasItemized": false,
+        "hasOtherIncome": false,
+        "paidForCare": false,
+        "educationExpenses": "4000",
+        "educationCredit": "aotc",
+        "parentAlive": true,
+        "fullTimeStudentSelf": true,
+        "earnedUnderHalfSupport": false
+      }
+    },
+    "slips": [
+      {
+        "id": "p1-w2-0",
+        "person": "p1",
+        "type": "W2",
+        "issuer": "Cafe Nine",
+        "boxes": {
+          "1": "12000",
+          "2": "300",
+          "4": "744",
+          "5": "12000",
+          "6": "174"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "p1": {
+      "F8863.7": "2500",
+      "US.aotcNoRefund": "1",
+      "F8863.8": "0",
+      "F8863.9": "2500",
+      "S3.3": "0",
+      "F1040.24": "0",
+      "F1040.29": "0",
+      "F1040.33": "300",
+      "F1040.34": "300"
+    }
+  }
+}

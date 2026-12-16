@@ -1,0 +1,63 @@
+# Nova Scotia for 2026: what changes from rules/ca/2025/ns.yaml, which this year extends.
+# Each value names its source. The short names in a source are these documents:
+#   T4127-122: CRA T4127 Payroll Deductions Formulas, 122nd Edition, effective January 1, 2026 (PDF as revised: Table
+#     8.1 carries "*Updated May 2026" on the PE 5th threshold).
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pub/t4127-jan/t4127-01-26e.pdf (CSV:
+#     .../t4127-jan/rtsncmtrshldcnstnt-01-26e.csv, .../thrrtsmnts-01-26e.csv). p.6 "What's new for January 1, 2026" (NS,
+#     PE); Table 8.1 (A, V, KP for 2026); Table 8.2 (basic amount, index rate); Table 8.22 (2025, used to check the 2025
+#     params)
+#   CRA-RATES: CRA "Tax rates and income brackets ... 2026 tax return (to be filed in 2027)", page dated 2026-06-25.
+#     https://www.canada.ca/en/revenue-agency/services/tax/individuals/tax-rates-brackets/current-year.html. NB, NS, PE,
+#     NL bracket tables
+#   TD1NS: CRA 2026 Nova Scotia Personal Tax Credits Return TD1NS E (26) and worksheet.
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/td1ns/td1ns-26e.pdf ;
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/td1ns-ws/td1ns-ws-26e.pdf. lines 1–9
+#   TD1NS-WS: CRA 2026 Nova Scotia Personal Tax Credits Return TD1NS E (26) and worksheet.
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/td1ns/td1ns-26e.pdf ;
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/td1ns-ws/td1ns-ws-26e.pdf. lines 1–9
+#   NS-PIT: Government of Nova Scotia, "Personal income tax rates and indexation" (2026 indexed at 1.6%, OIC 2025-274).
+#     https://www.novascotia.ca/personal-income-tax-rates-and-indexation. bracket table; "Non-refundable tax credits
+#     indexed" table
+
+params:
+  nsTaxBrackets:
+    label: Nova Scotia tax brackets
+    source: "2026: NS-PIT bracket table (2026 column); T4127-122 Table 8.1 NS; CRA-RATES"
+    value:
+      - { upTo: 30995, rate: 8.79%, base: 0 }
+      - { upTo: 61991, rate: 14.95%, base: 2724.46 }
+      - { upTo: 97417, rate: 16.67%, base: 7358.36 }
+      - { upTo: 157124, rate: 17.5%, base: 13263.88 }
+      - { rate: 21%, base: 23712.6 }
+  nsFirstBracketTop:
+    label: Top of the first Nova Scotia bracket
+    source: "2026: as above"
+    value: 30995
+  nsBasicPersonalAmount:
+    label: Nova Scotia basic personal amount
+    source: "2026: NS-PIT indexed-credits table (2026: $11,932); TD1NS line 1; T4127-122 Table 8.2 NS 11,932. Check 11,744×1.016 = 11,931.9"
+    value: 11932
+  nsAgeAmountMax:
+    label: Nova Scotia age amount, full
+    source: "2026: NS-PIT (Age Amount 2026: $5,826); TD1NS line 2 \"enter $5,826\"; TD1NS-WS. Check 5,734×1.016 = 5,825.7"
+    value: 5826
+  nsSpouseBase:
+    label: Nova Scotia spouse and eligible dependant amount, base
+    source: "2026: TD1NS line 6 (partial between $888 and $12,820); TD1NS-WS line 6 line 1 (12,820). Check 12,618×1.016 = 12,819.9"
+    value: 12820
+  nsSpouseIncomeFloor:
+    label: Least net income taken off the Nova Scotia spouse and eligible dependant amounts
+    source: "2026: TD1NS lines 6 and 7 \"net income ... $888 or less\". 12,820 − 11,932 = 888; check 874×1.016 = 888.0"
+    value: 888
+  nsSpouseMax:
+    label: Nova Scotia spouse and eligible dependant amount, most
+    source: "2026: NS-PIT (Spouse 2026 $11,932; Eligible Dependent $11,932); TD1NS lines 6, 7; TD1NS-WS \"maximum $11,932\""
+    value: 11932
+  nsInfirmBase:
+    label: Nova Scotia amount for infirm dependants age 18 or older, base
+    source: "2026: TD1NS line 9 (partial between $5,953 and $8,884); TD1NS-WS line 9 line 1 (8,884). Check 8,744×1.016 = 8,883.9"
+    value: 8884
+  nsInfirmMax:
+    label: Most Nova Scotia amount for an infirm dependant age 18 or older
+    source: "2026: NS-PIT (Infirm Dependents 2026 $2,931); TD1NS line 9 \"Enter $2,931\""
+    value: 2931

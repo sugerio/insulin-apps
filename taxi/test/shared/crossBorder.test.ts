@@ -13,7 +13,7 @@ describe("the US return's income from Canada, from the Canadian return", () => {
   it("brings the wages and their share of the Canadian income tax, in US dollars at the IRS's 1.398", () => {
     // Ontario: 8,512.44 federal and 4,476.04 provincial tax; wages are 72,000 of 74,607.50 of total income.
     const filled = fromCanadianReturn(golden("ca-2025/capital-gains-on").input, "p1")!;
-    expect(filled.rate.value).toBe("1.398");
+    expect(filled.rate?.value).toBe("1.398");
     expect(answersOf(filled)).toMatchObject({ hasCanadianIncome: true, canadianWages: "51502.15", canadianWagesTax: "8966.05", canadianInterest: "0", canadianDividends: "0" });
     expect(filled.amounts.find((each) => each.question === "canadianWagesTax")?.original).toBe("12534.54");
     expect(filled.complete).toBe(true);
@@ -44,7 +44,7 @@ describe("the US return's income from Canada, from the Canadian return", () => {
 describe("the Canadian return's foreign income, from the US return", () => {
   it("brings W-2 wages with their share of US tax and the social security and Medicare withheld, in Canadian dollars at 1.3978", () => {
     const filled = fromUsReturn(golden("us-2025/dividends-qualified-single").input, "p1")!;
-    expect(filled.rate.value).toBe("1.3978");
+    expect(filled.rate?.value).toBe("1.3978");
     expect(answersOf(filled)).toEqual({
       hasForeignIncome: true,
       foreignEmploymentIncome: "83868",

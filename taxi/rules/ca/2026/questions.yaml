@@ -1,0 +1,105 @@
+# The 2026 questions: only those whose wording changes from rules/ca/2025/questions.yaml.
+
+questions:
+  # The class 10.1 ceiling is $39,000 for a passenger vehicle bought in 2026 ($38,000 before): Finance Canada,
+  # "Government Announces the 2026 Automobile Deduction Limits and Expense Benefit Rates for Businesses", January 14,
+  # 2026.
+  businessCcaClass:
+    type: choice
+    module: income
+    parent: hasSelfEmployment
+    ask: Capital cost allowance
+    help: "Depreciation of property you use in the business: equipment, a vehicle, computers or a building. This app works out one class."
+    options: [none, class1, class8, class10, class10_1, class50, several]
+    optionLabels:
+      none: None
+      class1: Class 1 (4%), a building
+      class8: Class 8 (20%), furniture, tools, equipment
+      class10: Class 10 (30%), a vehicle, other than class 10.1
+      class10_1: Class 10.1 (30%), a car that cost more than the limit for its year ($39,000 for one bought in {year})
+      class50: Class 50 (55%), computers and software
+      several: More than one class
+    default: none
+  businessCcaAdditions:
+    type: money
+    module: income
+    parent: hasSelfEmployment
+    askedWhen: { question: businessCcaClass, options: [class1, class8, class10, class10_1, class50] }
+    ask: Property bought and put in use in {year}
+    help: Its cost. For a class 10.1 car, at most $39,000 plus GST/HST and PST.
+  # From 2026, an expense claimed as a medical expense (anyone's, in any year) isn't a qualifying expenditure for the home
+  # accessibility tax credit: Income Tax Act 118.041(1) "qualifying expenditure" (k), and 118.041(4) repealed, by
+  # Bill C-15, S.C. 2026, c. 3, s. 42, in force January 1, 2026.
+  homeAccessibility:
+    type: money
+    module: credits
+    ask: Home accessibility renovations not claimed as medical expenses
+    help: Up to $20,000 to make a home safer or easier to use for someone 65 or older or with the disability tax credit. From {year}, leave out what you or anyone else claims as a medical expense, in any year; it can't be claimed here too.
+    default: 0
+  # The Bank of Canada's 2026 average isn't published until the last business day of 2026 (federal.yaml, bocCadPerUsd):
+  # no 2025 rate here.
+  hasForeignIncome:
+    type: boolean
+    module: income
+    ask: Income from outside Canada
+    help: >-
+      Interest, dividends or employment income earned abroad, such as wages for work in the United States, in Canadian
+      dollars (for US dollars received through the year, multiply by the Bank of Canada's {year} average, which it
+      publishes on the last business day of the year). Foreign tax paid on it gives a foreign tax credit (Form T2209).
+      With your US return here too, Income offers its amounts once that average is out.
+    default: false
+  # The 2026 contribution year runs from March 3, 2026 to March 1, 2027 (slips.yaml, RRSP): these dates move every year.
+  rrspDeduction:
+    type: money
+    module: deductions
+    receipts: RRSP
+    suggest: SUGGEST.rrspDeduction
+    ask: RRSP contributions to deduct for {year}
+    help: Contributions from March 3, {year} to March 1, {nextYear}, up to your limit on last year's notice of assessment.
+    default: 0
+  # The Canada caregiver amount's 2026 income limit (federal.yaml, caregiverBase).
+  hasInfirmDependant:
+    type: boolean
+    module: credits
+    ask: An adult relative with an impairment depends on you
+    help: A parent, grandparent, adult child, brother, sister, aunt, uncle, niece or nephew, 18 or older, with a net income under $29,374.
+    default: false
+  # Form T778's child care limits go by birth year, which moves every year: for 2026, born in 2020 or later (under 7),
+  # from 2010 to 2019 (7 to 16), in 2009 or earlier (figures: childCareUnder7, childCare7to16). The bands themselves come
+  # from the dependants' ages at the end of the year (federal.yaml, T778.1 and T778.3).
+  childCareDisabledUnder7:
+    type: count
+    module: deductions
+    parent: hasChildCare
+    ask: Children born in 2020 or later with the disability tax credit
+    default: "0"
+  childCareDisabled7to16:
+    type: count
+    module: deductions
+    parent: hasChildCare
+    ask: Children born from 2010 to 2019 with the disability tax credit
+    default: "0"
+  childCareDisabledOlder:
+    type: count
+    module: deductions
+    parent: hasChildCare
+    ask: Children born in 2009 or earlier with the disability tax credit
+    help: An infirm child who depends on you, of any age.
+    default: "0"
+  childCareInfirmOlder:
+    type: count
+    module: deductions
+    parent: hasChildCare
+    ask: Children born in 2009 or earlier with an infirmity, without the disability tax credit
+    help: An infirm child who depends on you.
+    default: "0"
+  # Saskatchewan's home renovation tax credit took the expenses incurred from October 1, 2024 to December 31, 2025 on the
+  # 2025 return; in later years, those incurred during the year: saskatchewan.ca, "Saskatchewan Home Renovation Tax
+  # Credit" ("In subsequent taxation years, total qualified expenses incurred, during that taxation year"); The Income
+  # Tax Act, 2000 (Saskatchewan), s. 19.12.
+  homeRenovationExpenses:
+    type: money
+    module: credits
+    ask: Home renovation expenses
+    help: Renovations to the home you own and live in, in Saskatchewan, with the expenses incurred in {year} (Schedule SK(S12)), such as a kitchen, bathroom, roof, floors, deck or furnace. Not repairs, maintenance, furniture or appliances. Enter the family's expenses on one return.
+    default: 0

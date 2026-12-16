@@ -1,0 +1,43 @@
+# The 2026 slips: only what changes from rules/ca/2025/slips.yaml. Sources: the CRA's "What's new" XML specifications
+# for the 2026 slips (page dated 2026-10-22; T4 specification 2027V2, 2026-10-29) and the 2025 and 2026 fillable slips
+# compared (t4-fill-26e.pdf, t4-fill-25e.pdf); for the RRSP periods, the CRA's "Contribution year" (RRSP contribution
+# receipt return, 2026-11-17) and line 20800 (2026-11-18).
+
+slips:
+  # New for 2026: code 96, "Eligible PSW (Personal support worker) income", already included in box 14 (T4 (26):
+  # "Go to canada.ca/line-46910"). Line 46910 reads it (federal.yaml).
+  T4:
+    title: T4 Statement of Remuneration Paid
+    about: Employment income an employer paid, and the tax, CPP or QPP, EI, PPIP and dues it withheld
+    boxes:
+      14: Employment income
+      16: Employee's CPP contributions
+      16A: Employee's second CPP contributions
+      17: Employee's QPP contributions
+      17A: Employee's second QPP contributions
+      18: Employee's EI premiums
+      20: RPP contributions
+      22: Income tax deducted
+      24: EI insurable earnings
+      26: CPP pensionable earnings
+      39: Security options deduction under 110(1)(d)
+      41: Security options deduction under 110(1)(d.1)
+      42: Employment commissions
+      43: Canadian Armed Forces personnel and police deduction
+      44: Union dues
+      46: Charitable donations
+      52: Pension adjustment
+      55: Employee's PPIP premiums
+      56: PPIP insurable earnings
+      96: Eligible personal support worker income (already in box 14)
+    informational: [52]   # for next year's RRSP limit
+
+  # The 2026 contribution year runs from March 3, 2026 to March 1, 2027 (the 62nd day of 2026 to the 60th of 2027).
+  RRSP:
+    title: RRSP contribution receipt
+    about: Contributions to a registered retirement savings plan, from the plan's issuer, for March 3, {year} to March 1, {nextYear} (contributions from January 1 to March 2, {year} belong to the {lastYear} return)
+    receipt: true
+    printedYears: [0, 1]
+    boxes:
+      1: Contributions from March 3 to December 31, {year}
+      2: Contributions from January 1 to March 1, {nextYear}

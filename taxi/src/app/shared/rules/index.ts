@@ -1,12 +1,13 @@
 import { loadRuleSet, type RuleSet } from "../engine/rules.ts";
 import ca2025 from "./ca-2025.json" with { type: "json" };
+import ca2026 from "./ca-2026.json" with { type: "json" };
 import us2025 from "./us-2025.json" with { type: "json" };
 import type { Country } from "../people.ts";
 
 // The compiled rule sets the app ships, by country and year. They are generated from rules/<country>/<year>/ by
 // `npm run rules`; never edit the JSON by hand.
 
-const COMPILED: Record<Country, Record<number, unknown>> = { ca: { 2025: ca2025 }, us: { 2025: us2025 } };
+const COMPILED: Record<Country, Record<number, unknown>> = { ca: { 2025: ca2025, 2026: ca2026 }, us: { 2025: us2025 } };
 
 // The years open for each country: offered on Returns (`GET /api/years`), started and reached by the year routes. A
 // year's rules land over several builds, and each merge is a release, so compiling a year doesn't open it: it opens

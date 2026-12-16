@@ -1,0 +1,101 @@
+# New Brunswick for 2026: what changes from rules/ca/2025/nb.yaml, which this year extends.
+# Each value names its source. The short names in a source are these documents:
+#   T4127-122: CRA T4127 Payroll Deductions Formulas, 122nd Edition, effective January 1, 2026 (PDF as revised: Table
+#     8.1 carries "*Updated May 2026" on the PE 5th threshold).
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pub/t4127-jan/t4127-01-26e.pdf (CSV:
+#     .../t4127-jan/rtsncmtrshldcnstnt-01-26e.csv, .../thrrtsmnts-01-26e.csv). p.6 "What's new for January 1, 2026" (NS,
+#     PE); Table 8.1 (A, V, KP for 2026); Table 8.2 (basic amount, index rate); Table 8.22 (2025, used to check the 2025
+#     params)
+#   T4127-124: CRA T4127, 124th Edition, effective January 1, 2027.
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pub/t4127-jan/t4127-01-27e.pdf. "What's new for January 1,
+#     2027" (NL); Table 8.22 "Rates ... for 2026" (final 2026 rows)
+#   CRA-RATES: CRA "Tax rates and income brackets ... 2026 tax return (to be filed in 2027)", page dated 2026-06-25.
+#     https://www.canada.ca/en/revenue-agency/services/tax/individuals/tax-rates-brackets/current-year.html. NB, NS, PE,
+#     NL bracket tables
+#   TD1NB: CRA 2026 New Brunswick Personal Tax Credits Return, TD1NB E (26), and Worksheet TD1NB-WS E (26).
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/td1nb/td1nb-26e.pdf ;
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/td1nb-ws/td1nb-ws-26e.pdf. lines 1–9
+#   TD1NB-WS: CRA 2026 New Brunswick Personal Tax Credits Return, TD1NB E (26), and Worksheet TD1NB-WS E (26).
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/td1nb/td1nb-26e.pdf ;
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/td1nb-ws/td1nb-ws-26e.pdf. lines 1–9
+#   NB-ITA: New Brunswick Income Tax Act, SNB 2000, c. N-6.001 (laws.gnb.ca).
+#     https://laws.gnb.ca/en/document/cs/N-6.001. s.16.1 (indexing; "relevant provision" = ss.14, 17, 18, 19, 20, 21,
+#     23, 26, 27, 49.1), s.49.1 (low-income tax reduction)
+
+params:
+  nbTaxBrackets:
+    label: New Brunswick tax brackets
+    source: "2026: T4127-122 Table 8.1 NB; CRA-RATES NB; T4127-124 Table 8.22"
+    value:
+      - { upTo: 52333, rate: 9.4%, base: 0 }
+      - { upTo: 104666, rate: 14%, base: 4919.3 }
+      - { upTo: 193861, rate: 16%, base: 12245.92 }
+      - { rate: 19.5%, base: 26517.12 }
+  nbFirstBracketTop:
+    label: Top of the first New Brunswick bracket
+    source: "2026: as above"
+    value: 52333
+  nbBasicPersonalAmount:
+    label: New Brunswick basic personal amount
+    source: "2026: TD1NB line 1 (13,664); T4127-122 Table 8.2 NB basic amount 13,664. Check 13,396×1.02 = 13,663.9"
+    value: 13664
+  nbAgeAmountMax:
+    label: New Brunswick age amount, full
+    source: "2026: TD1NB line 2 \"enter $6,158\"; TD1NB-WS line 2 line 1 (6,158). Check 6,037×1.02 = 6,157.7"
+    value: 6158
+  nbAgeAmountThreshold:
+    label: Net income where the New Brunswick age amount starts to go down
+    source: "2026: TD1NB line 2 \"$45,844 or less\"; TD1NB-WS line 2 line 3. Check 44,945×1.02 = 45,843.9"
+    value: 45844
+  nbSpouseBase:
+    label: New Brunswick spouse and eligible dependant amount, base
+    source: "2026: TD1NB line 6 (partial between $1,072 and $11,781); TD1NB-WS line 6 line 1 (11,781). Check 11,550×1.02 = 11,781.0"
+    value: 11781
+  nbSpouseMax:
+    label: New Brunswick spouse and eligible dependant amount, most
+    source: "2026: TD1NB lines 6 and 7 \"Enter $10,709\"; TD1NB-WS line 6/7 line 3 \"maximum $10,709\". Check 10,499×1.02 = 10,709.0"
+    value: 10709
+  nbInfirmBase:
+    label: New Brunswick amount for an infirm dependant, base
+    source: "2026: TD1NB line 9 (partial between $8,451 and $14,407); TD1NB-WS line 9 line 1. Check 14,124×1.02 = 14,406.5"
+    value: 14407
+  nbInfirmMax:
+    label: Most New Brunswick amount for an infirm dependant
+    source: "2026: TD1NB line 9 \"Enter $5,956\"; TD1NB-WS line 9 line 3 \"maximum $5,956\". Check 5,839×1.02 = 5,955.8"
+    value: 5956
+  nbCaregiverBase:
+    label: New Brunswick caregiver amount, base
+    source: "2026: TD1NB line 8 (between $20,340 and $26,297); TD1NB-WS line 8 line 1. Check 25,781×1.02 = 26,296.6"
+    value: 26297
+  nbCaregiverMax:
+    label: Most New Brunswick caregiver amount
+    source: "2026: TD1NB line 8 \"Enter $5,957\"; TD1NB-WS line 8 line 3. Note: caregiver 5,957 vs infirm 5,956 (separately indexed bases)"
+    value: 5957
+  nbDisabilityAmount:
+    label: New Brunswick disability amount
+    source: "2026: TD1NB line 5 \"enter $10,210\". Check 10,010×1.02 = 10,210.2"
+    value: 10210
+  nbDisabilitySupplementMax:
+    label: New Brunswick disability supplement for a person under 18, most
+    source: "Provisional (not published for 2026 yet; confirm on the 2026 Worksheet NB428): s. 27(1) C(a) \"$3,663\". Section 27 was last amended by S.N.B. 2004, c. 29, s. 11, for 2004, the year s. 16.1(1.1) suspends indexing; so its amounts are 2004's, indexed from 2005 with the 2010–2012 floor. That chain reproduces all four published values of s. 27: the disability amount \"$6,279\" gives 10,010 for 2025 and 10,210 for 2026 (TD1NB 2026 line 5), the supplement 5,839 and the care threshold 3,420 for 2025. 2026: 5,956.263 → 5,956"
+    value: 5956
+  nbDisabilityCareThreshold:
+    label: Child care and attendant care that the New Brunswick disability supplement allows
+    source: "Provisional (not published for 2026 yet; confirm on the 2026 Worksheet NB428): s. 27(1) C(a) \"$2,145\", the same chain: 2025 3,419.512 (prints 3,420 ✓), 2026 3,487.902 → 3,488"
+    value: 3488
+  nbMedicalThresholdMax:
+    label: New Brunswick medical expense threshold, most
+    source: "Provisional (not published for 2026 yet; confirm on the 2026 NB428, medical expenses): s. 26(1) C \"$1,947\": the 2009 amount (s. 16.1(1.3) suspends indexing of s. 26 for 2009; S.N.B. 2009, c. 16, s. 3). Indexed from 2010, with the 2% floor for 2010–2012 (s. 16.1(2.1)): 2025 2,797.576 (prints 2,798 ✓), 2026 2,853.528 → 2,854"
+    value: 2854
+  nbLowIncomeReduction:
+    label: New Brunswick low-income tax reduction, each amount
+    source: "Provisional (not published for 2026 yet; confirm on the 2026 NB428): s. 49.1(2)(a): 9.4% × (22,358 − 13,664) = 817.236, \"rounded up to the next dollar\" → 818. The 2026 basic personal amount, 13,664, is published (TD1NB 2026 line 1). The unrounded threshold also gives 818. 2025 check: 9.4% × (21,920 − 13,396) = 801.256 → 802 ✓"
+    value: 818
+  nbLowIncomeReductionMax:
+    label: New Brunswick low-income tax reduction, most
+    source: "Provisional (not published for 2026 yet; confirm on the 2026 NB428): s. 49.1(2)(a) + (b) or (c): 2 × 818"
+    value: 1636
+  nbLowIncomeBase:
+    label: Adjusted family income where the New Brunswick low-income tax reduction starts to go down
+    source: "Provisional (not published for 2026 yet; confirm on the 2026 NB428, low-income tax reduction): NB ITA s. 49.1(2)(d)(ii) \"$19,177\": the 2022 amount (s. 16.1(1.8)(b) suspends indexing of s. 49.1 for 2022; S.N.B. 2022, c. 24, s. 5). Indexed by s. 16.1(2): 2023 20,385.151, 2024 21,343.253, 2025 21,919.521 (prints 21,920 ✓), 2026 × 1.020 = 22,357.911 → 22,358 (s. 16.1(4))"
+    value: 22358

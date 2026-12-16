@@ -1076,6 +1076,20 @@ function FromOtherReturn({ otherKey, requests }: { otherKey: string; requests: R
   const filled = year.country === "us" ? fromCanadianReturn(other.data.input, person.id) : fromUsReturn(other.data.input, person.id);
   if (!filled) return null;
   const otherYear = { year: year.year, country: other.data.input.country === "ca" ? ("ca" as const) : ("us" as const) };
+  const rate = filled.rate;
+  // The year's exchange rate isn't published yet: nothing to bring, only why.
+  if (filled.unsupported || !rate) {
+    return (
+      <Card role="region" aria-label={`From your ${yearName(otherYear)} return`}>
+        <CardHeader>
+          <CardTitle>
+            <h2 className="text-base font-semibold">From your {yearName(otherYear)} return</h2>
+          </CardTitle>
+          <CardDescription>{filled.unsupported}</CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
   const given = estimate.data.input.answers[person.id] ?? {};
   const same = (a: string | boolean | undefined, b: string | boolean) =>
     typeof a === "string" && typeof b === "string" ? Dec.from(a).eq(Dec.from(b)) : a === b;
@@ -1091,8 +1105,8 @@ function FromOtherReturn({ otherKey, requests }: { otherKey: string; requests: R
         </CardTitle>
         <CardDescription>
           {year.country === "us"
-            ? `Your income from Canada below, filled from your Canadian return, in US dollars at ${filled.rate.value} Canadian dollars to the US dollar (the IRS's ${year.year} average).`
-            : `Your income from outside Canada below, filled from your US return, in Canadian dollars at ${filled.rate.value} to the US dollar (the Bank of Canada's ${year.year} average).`}
+            ? `Your income from Canada below, filled from your Canadian return, in US dollars at ${rate.value} Canadian dollars to the US dollar (the IRS's ${year.year} average).`
+            : `Your income from outside Canada below, filled from your US return, in Canadian dollars at ${rate.value} to the US dollar (the Bank of Canada's ${year.year} average).`}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
@@ -1131,7 +1145,7 @@ function FromOtherReturn({ otherKey, requests }: { otherKey: string; requests: R
                   // The other return may have changed since this page loaded it (in another tab): save what it shows now.
                   const now = await apiRequest(routes.getEstimate, { params: { year: otherKey } });
                   const fresh = year.country === "us" ? fromCanadianReturn(now.input, person.id) : fromUsReturn(now.input, person.id);
-                  if (fresh) answered(await saveAnswersFor(year, { [person.id]: fresh.answers }));
+                  if (fresh && !fresh.unsupported) answered(await saveAnswersFor(year, { [person.id]: fresh.answers }));
                 })
               }
             >

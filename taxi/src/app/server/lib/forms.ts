@@ -3,9 +3,9 @@ import { Dec } from "../../shared/engine/decimal.ts";
 import { decide } from "../../shared/engine/decide.ts";
 import type { Evaluation } from "../../shared/engine/evaluate.ts";
 import { fillForms, personalFacts } from "../../shared/engine/forms.ts";
-import { documentName, type FormLanguage, type FormSpec, type RuleSet } from "../../shared/engine/rules.ts";
+import { documentName, type FormLanguage, type FormSpec, type PersonalFact, type RuleSet } from "../../shared/engine/rules.ts";
 import { rulesFor } from "../../shared/rules/index.ts";
-import { buildReturnPdf, type Worksheet, type WorksheetRow } from "./forms-pdf.ts";
+import { buildReturnPdf, type TooLong, type Worksheet, type WorksheetRow } from "./forms-pdf.ts";
 import { hintsOf, stillApplied } from "./hints.ts";
 import { ApiError, conflict, logError, notFound } from "./http.ts";
 import type { YearRef } from "./people.ts";
@@ -149,18 +149,20 @@ export async function printReturn(
     .all<{ person_id: string; hint: string; decision: "accepted"; effect: string | null; previous: string }>();
   // Only the savings that still hold: one whose answers were changed since isn't applied any more.
   const applied = accepted.results.length > 0 ? stillApplied(accepted.results, hintsOf(view, workspace), workspace.answers) : [];
-  const worksheet = worksheetOf(rules, evaluation, view, {
-    personId,
-    name: person.name,
-    slips: workspace.slips.filter((slip) => slip.personId === personId),
-    answers: workspace.answers[personId] ?? {},
-    hints: applied.map(({ hint, effect }) => ({ hint, effect })),
-    forms: filled.map((each) => each.form),
-    notOut: formsNotOut(rules, evaluation, personId),
-    left: filled.flatMap((each) => (each.left.length > 0 ? [{ form: each.form, names: each.left }] : [])),
-    slipsLeft: filled.flatMap((each) => (each.slipsLeft.length > 0 ? [{ form: each.form, names: each.slipsLeft }] : [])),
-    now,
-  });
+  const worksheet = (tooLong: TooLong[]) =>
+    worksheetOf(rules, evaluation, view, {
+      personId,
+      name: person.name,
+      slips: workspace.slips.filter((slip) => slip.personId === personId),
+      answers: workspace.answers[personId] ?? {},
+      hints: applied.map(({ hint, effect }) => ({ hint, effect })),
+      forms: filled.map((each) => each.form),
+      notOut: formsNotOut(rules, evaluation, personId),
+      left: filled.flatMap((each) => (each.left.length > 0 ? [{ form: each.form, names: each.left }] : [])),
+      slipsLeft: filled.flatMap((each) => (each.slipsLeft.length > 0 ? [{ form: each.form, names: each.slipsLeft }] : [])),
+      tooLong,
+      now,
+    });
   return { bytes: new Uint8Array(await buildReturnPdf(forms, worksheet)), name: `Taxi ${year.year} ${COUNTRY_ADJECTIVES[view.country]} return - ${person.name}.pdf` };
 }
 
@@ -208,6 +210,8 @@ interface WorksheetInput {
   left: { form: FormSpec; names: string[] }[];
   /** A table of slips with no room for some (Form IT-2 has two W-2 records): they go on another copy of the form. */
   slipsLeft: { form: FormSpec; names: string[] }[];
+  /** The texts too long for their boxes even at 8 points, left off the forms: to write in by hand. */
+  tooLong: TooLong[];
   now: number;
 }
 
@@ -227,16 +231,19 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, view: TaxYear, inpu
   }));
   const toAdd: WorksheetRow[] = [...statements, ...copies, ...formsToAdd(rules, evaluation, input.personId).map(({ form, why }) => ({ text: form, notes: [why] }))];
   const otherForms = toAdd.length > 0 ? 'the forms under "Forms to fill in yourself", below, and any other form not listed above' : "any form not listed above";
+  const byHand = byHandRows(input.tooLong);
+  const tooLong = byHand.length > 0 ? 'each entry under "Still to do by hand", below, too long for its box on the form; ' : "";
   const { intro, result } =
     rules.country === "us"
       ? usWorksheet(rules, line, {
           prepared,
           formNames,
           otherForms,
+          tooLong,
           joint: filesJointly(view),
           state: evaluation.input.people.find((each) => each.id === input.personId)?.province ?? null,
         })
-      : canadaWorksheet(rules, evaluation, line, input.personId, { prepared, formNames, otherForms });
+      : canadaWorksheet(rules, evaluation, line, input.personId, { prepared, formNames, otherForms, tooLong });
   // Some forms not out yet: the worksheet says so first, instead of naming the forms before it as the whole return, and
   // keeps only its last paragraph (every line below): the others tell how to file, and name forms the PDF doesn't hold.
   if (input.notOut.length > 0) {
@@ -295,6 +302,7 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, view: TaxYear, inpu
     sections: [
       ...(notOut.length > 0 ? [{ heading: "Forms not out yet", rows: notOut }] : []),
       { heading: "Result", rows: result },
+      ...(byHand.length > 0 ? [{ heading: "Still to do by hand", rows: byHand }] : []),
       ...(toAdd.length > 0 ? [{ heading: "Forms to fill in yourself", rows: toAdd }] : []),
       { heading: "Slips, receipts and notices", rows: slips.length > 0 ? slips : [{ text: "None." }] },
       { heading: "Answers", rows: answers },
@@ -308,6 +316,45 @@ interface WorksheetText {
   prepared: string;
   formNames: string;
   otherForms: string;
+  /** The start of what is still to do by hand when some texts were too long for their boxes: they come first. */
+  tooLong: string;
+}
+
+/** What a box with a personal fact holds, as the worksheet names it. */
+const FACT_BOXES: Record<PersonalFact, string> = {
+  firstName: "first name",
+  lastName: "last name",
+  birthDate: "date of birth",
+  province: "province",
+  spouseFirstName: "spouse's first name",
+  spouseLastName: "spouse's last name",
+  spouseBirthDate: "spouse's date of birth",
+  spouseName: "spouse's name",
+  returnNames: "names on the return",
+  name: "name",
+};
+
+/**
+ * The texts too long for their boxes, as the worksheet lists them: the form, its page and the box (what it holds, and
+ * its column in a table: "employer 2"), then the whole text, to write in by hand. The same text in the same box on
+ * several pages (Form 540's names on each page) is one row.
+ */
+function byHandRows(tooLong: TooLong[]): WorksheetRow[] {
+  const rows = new Map<string, { form: string; box: string; text: string; pages: number[] }>();
+  for (const { form, page, key, text } of tooLong) {
+    const [name, column] = key.split("@");
+    const field = form.fields.find((each) => each.key === key);
+    const what = field?.kind === "text" ? FACT_BOXES[field.fact] : name!.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
+    const box = column ? `${what} ${column}` : what;
+    const title = form.title.split(",")[0]!;
+    const row = rows.get(`${title}\n${box}\n${text}`) ?? { form: title, box, text, pages: [] };
+    if (!row.pages.includes(page)) row.pages.push(page);
+    rows.set(`${title}\n${box}\n${text}`, row);
+  }
+  return [...rows.values()].map(({ form, box, text, pages }) => ({
+    text: `${form}, ${pages.length > 1 ? `pages ${pages.slice(0, -1).join(", ")} and ${pages.at(-1)}` : `page ${pages[0]}`}, ${box}`,
+    notes: [text],
+  }));
 }
 
 /** A Canadian return's worksheet text: how to file (a resident of Quebec files two returns), and the result. */
@@ -316,7 +363,7 @@ function canadaWorksheet(
   evaluation: Evaluation,
   line: (id: string) => Dec | null,
   personId: string,
-  { prepared, formNames, otherForms }: WorksheetText,
+  { prepared, formNames, otherForms, tooLong }: WorksheetText,
 ): { intro: string[]; result: WorksheetRow[] } {
   const refund = line("T1.48400");
   const owing = line("T1.48500");
@@ -348,7 +395,7 @@ function canadaWorksheet(
       ? [
           `Prepared with Taxi on ${prepared}. Taxi doesn't file returns. As a resident of Quebec you file two returns, and both are here, filled in with what Taxi knows: first the federal return on the CRA's forms, then your Quebec return on Revenu Québec's TP-1 and its schedules: ${formNames}.`,
           "Filled in for you: in Step 1 of the T1, your name, date of birth, marital status and province, and your spouse's or partner's first name and net income; on pages 1 and 2 of the TP-1, your name and date of birth, whether you had a spouse, and your spouse's name, date of birth and net income; on both returns and on each schedule and form above, every row Taxi works out. A row left blank is one Taxi doesn't know or that doesn't apply to you.",
-          `Still to do by hand before you file on paper: on both returns, your social insurance number, mailing address and your spouse's or partner's social insurance number; on the T1, your email address, language and the other Step 1 questions; on the TP-1, your sex, language of communication and the other questions on page 1; any blank row of a schedule that applies to you (such as each child's details on Schedule C); and ${otherForms}. Keep your slips and receipts; the CRA and Revenu Québec may ask for them.`,
+          `Still to do by hand before you file on paper: ${tooLong}on both returns, your social insurance number, mailing address and your spouse's or partner's social insurance number; on the T1, your email address, language and the other Step 1 questions; on the TP-1, your sex, language of communication and the other questions on page 1; any blank row of a schedule that applies to you (such as each child's details on Schedule C); and ${otherForms}. Keep your slips and receipts; the CRA and Revenu Québec may ask for them.`,
           "Mail the two returns in two parts, each signed: the federal return (the T1 for residents of Quebec, with its schedules and forms) to the CRA, at your tax centre; the TP-1, with its schedules, to Revenu Québec.",
           "To file online: copy the amounts into tax software certified for NETFILE and for Revenu Québec's NetFile Québec, and file both returns there.",
           "Every line Taxi works out is listed below with how it was worked out.",
@@ -356,7 +403,7 @@ function canadaWorksheet(
       : [
           `Prepared with Taxi on ${prepared}. Taxi doesn't file returns. Before this worksheet are the CRA's own forms, filled in with what Taxi knows: ${formNames}.`,
           "Filled in for you: in Step 1 of the T1, your name, date of birth, marital status and province of residence, and your spouse's or partner's first name and net income; on the T1 and on each schedule and form above, every row Taxi works out. A row left blank is one Taxi doesn't know or that doesn't apply to you.",
-          `Still to do by hand before you file on paper: in Step 1 of the T1, your social insurance number, mailing address, email address and language, your spouse's or partner's social insurance number, and the other questions (Elections Canada, income exempt under the Indian Act, the organ donor registry); any blank row of a schedule that applies to you (such as each dependant's details, or each property's address); and ${otherForms} (such as Schedule 7 for RRSP contributions, Form T1135, or a provincial form such as ON428-A). Then sign the T1 and mail it with the other forms to your tax centre. Keep your slips and receipts; the CRA may ask for them.`,
+          `Still to do by hand before you file on paper: ${tooLong}in Step 1 of the T1, your social insurance number, mailing address, email address and language, your spouse's or partner's social insurance number, and the other questions (Elections Canada, income exempt under the Indian Act, the organ donor registry); any blank row of a schedule that applies to you (such as each dependant's details, or each property's address); and ${otherForms} (such as Schedule 7 for RRSP contributions, Form T1135, or a provincial form such as ON428-A). Then sign the T1 and mail it with the other forms to your tax centre. Keep your slips and receipts; the CRA may ask for them.`,
           "To file online: copy the amounts into NETFILE-certified tax software and file there.",
           "Every line Taxi works out is listed below with how it was worked out.",
         ],
@@ -413,7 +460,7 @@ const STATE_WORKSHEETS: StateWorksheet[] = [
 function usWorksheet(
   rules: RuleSet,
   line: (id: string) => Dec | null,
-  { prepared, formNames, otherForms, joint, state }: WorksheetText & { joint: boolean; state: string | null },
+  { prepared, formNames, otherForms, tooLong, joint, state }: WorksheetText & { joint: boolean; state: string | null },
 ): { intro: string[]; result: WorksheetRow[] } {
   const named = (id: string) => `${rules.lines.get(id)!.label} (line ${id.split(".")[1]})`;
   const carLoan = line("S1A.30")?.gt(Dec.ZERO) ?? false;
@@ -454,7 +501,7 @@ function usWorksheet(
     intro: [
       `Prepared with Taxi on ${prepared}. Taxi doesn't file returns. Before this worksheet are the IRS's own forms, filled in with what Taxi knows: ${formNames}.`,
       `Filled in for you: on Form 1040, ${joint ? "your names" : "your name"}, your filing status, each dependent's name and relationship with the boxes that apply, and every line Taxi works out; on each schedule and form above, the names on the return and every row Taxi works out. A row left blank is one Taxi doesn't know or that doesn't apply to you.`,
-      `Still to do by hand before you file on paper: the social security numbers (${joint ? "yours, your spouse's" : "yours"} and each dependent's or child's) on Form 1040 and at the top of each schedule and form; your address; the questions Taxi doesn't ask (the presidential election campaign fund, digital assets, whether your main home was in the U.S., and "And in the U.S." for each dependent); your bank details if you want the refund deposited; on Form 2441, each care provider's name, address and identifying number (Part I);${carLoan ? " on Schedule 1-A, line 22, the vehicle identification number (VIN) of each car whose loan interest you deduct;" : ""}${business ? " on Schedule C, the business's description, code, name, address and accounting method, the questions at the top, Part IV about your vehicle if you deduct car expenses, and what your other expenses are in Part V; on Form 8995, each business's name;" : ""}${education ? " on page 2 of Form 8863, the student's social security number, each school's name, address and EIN with the Form 1098-T questions (line 22), and lines 23 to 26 for a student with the lifetime learning credit;" : ""}${foreignCredit ? " on each Form 1116, the Canadian tax in Canadian dollars (Part II, column p);" : ""}${exclusion ? " on Form 2555, Parts I to III: your foreign address and occupation, your employer, your tax home, and the dates of your bona fide residence in Canada (or of your days abroad);" : ""} and ${otherForms}. Then sign and date Form 1040${joint ? " (both of you)" : ""}, and attach Copy B of each Form W-2. Keep your forms and records; the IRS may ask for them.`,
+      `Still to do by hand before you file on paper: ${tooLong}the social security numbers (${joint ? "yours, your spouse's" : "yours"} and each dependent's or child's) on Form 1040 and at the top of each schedule and form; your address; the questions Taxi doesn't ask (the presidential election campaign fund, digital assets, whether your main home was in the U.S., and "And in the U.S." for each dependent); your bank details if you want the refund deposited; on Form 2441, each care provider's name, address and identifying number (Part I);${carLoan ? " on Schedule 1-A, line 22, the vehicle identification number (VIN) of each car whose loan interest you deduct;" : ""}${business ? " on Schedule C, the business's description, code, name, address and accounting method, the questions at the top, Part IV about your vehicle if you deduct car expenses, and what your other expenses are in Part V; on Form 8995, each business's name;" : ""}${education ? " on page 2 of Form 8863, the student's social security number, each school's name, address and EIN with the Form 1098-T questions (line 22), and lines 23 to 26 for a student with the lifetime learning credit;" : ""}${foreignCredit ? " on each Form 1116, the Canadian tax in Canadian dollars (Part II, column p);" : ""}${exclusion ? " on Form 2555, Parts I to III: your foreign address and occupation, your employer, your tax home, and the dates of your bona fide residence in Canada (or of your days abroad);" : ""} and ${otherForms}. Then sign and date Form 1040${joint ? " (both of you)" : ""}, and attach Copy B of each Form W-2. Keep your forms and records; the IRS may ask for them.`,
       abroad
         ? "Mail the return to the IRS address for someone living in a foreign country on irs.gov/WhereToFile: it is different when you send a payment with it."
         : "Mail the return to the IRS address for your state on irs.gov/WhereToFile: it is different when you send a payment with it.",

@@ -243,15 +243,43 @@ function fillSlips(rules: RuleSet, table: SlipTable, evaluation: Evaluation, per
 }
 
 /**
- * An amount as written in a form's box: dollars with thousands separators, and cents. A negative one is in brackets on
- * the CRA's forms ("if negative, show in brackets") and has a minus sign on Revenu Québec's. A French form separates
- * the thousands with a space.
+ * How an agency asks for the amounts on its forms: a negative one in brackets (the CRA's "if negative, show in
+ * brackets", the IRS's, California's) or with a minus sign (Revenu Québec's, New York's), and the thousands separated
+ * or not (New York's "Do not write in dollar signs or commas").
  */
-export function formAmount(value: Dec, negativeStyle: "brackets" | "minus" = "brackets", language: FormLanguage = "en"): { dollars: string; cents: string } {
-  const negative = value.isNegative();
-  const [whole, fraction = ""] = value.abs().roundTo(2, "HALF_UP").toString().split(".");
-  const dollars = whole!.replace(/\B(?=(\d{3})+(?!\d))/g, language === "fr" ? " " : ",");
+export interface AmountStyle {
+  negative: "brackets" | "minus";
+  separators: boolean;
+}
+
+const BRACKETS: AmountStyle = { negative: "brackets", separators: true };
+
+/** A whole number's digits, with thousands separators when the style has them: a space on a French form. */
+function grouped(digits: string, style: AmountStyle, language: FormLanguage): string {
+  return style.separators ? digits.replace(/\B(?=(\d{3})+(?!\d))/g, language === "fr" ? " " : ",") : digits;
+}
+
+/**
+ * An amount as written in a form's box with a line between dollars and cents: the dollars and the cents, rounded to
+ * the cent. A negative one opens its brackets before the dollars and closes them after the cents, or has a minus sign;
+ * one that rounds to zero has neither.
+ */
+export function formAmount(value: Dec, style: AmountStyle = BRACKETS, language: FormLanguage = "en"): { dollars: string; cents: string } {
+  const rounded = value.roundTo(2, "HALF_UP");
+  const [whole, fraction = ""] = rounded.abs().toString().split(".");
+  const dollars = grouped(whole!, style, language);
   const cents = fraction.padEnd(2, "0");
-  if (!negative) return { dollars, cents };
-  return negativeStyle === "minus" ? { dollars: `-${dollars}`, cents } : { dollars: `(${dollars}`, cents: `${cents})` };
+  if (!rounded.isNegative()) return { dollars, cents };
+  return style.negative === "minus" ? { dollars: `-${dollars}`, cents } : { dollars: `(${dollars}`, cents: `${cents})` };
+}
+
+/**
+ * A number written as one piece, as worked out: a whole amount on a form that prints its own cents, or a ratio with its
+ * decimals (a French form's after a comma). A negative one is in brackets, both of them, or has a minus sign.
+ */
+export function formNumber(value: Dec, style: AmountStyle = BRACKETS, language: FormLanguage = "en"): string {
+  const [whole, fraction] = value.abs().toString().split(".");
+  const text = `${grouped(whole!, style, language)}${fraction === undefined ? "" : `${language === "fr" ? "," : "."}${fraction}`}`;
+  if (!value.isNegative()) return text;
+  return style.negative === "minus" ? `-${text}` : `(${text})`;
 }

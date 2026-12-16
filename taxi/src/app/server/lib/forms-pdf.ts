@@ -1,16 +1,22 @@
 import { PDFArray, PDFDict, PDFDocument, PDFName, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
-import { formAmount, type FilledForm, type PlacedMark } from "../../shared/engine/forms.ts";
+import { formAmount, formNumber, type AmountStyle, type FilledForm, type PlacedMark } from "../../shared/engine/forms.ts";
+import type { FormSpec } from "../../shared/engine/rules.ts";
 import { decryptPdf } from "./pdf-decrypt.ts";
 
 // Builds one return's PDF: each form (the CRA's, then for a resident of Quebec Revenu Québec's; or the IRS's) with its
 // amounts written in, then a worksheet that says how every number was worked out. Each amount is drawn at its place on
 // the form's own page (the IRS's fill-in forms lose their empty fields first, so a reader shows only what is drawn): dollars ending just left of the line between dollars and
-// cents, cents just right of it (in a box with no such line, the amount with its decimal point ends at the box's end).
-// A whole number ends where its dollars would; text starts at its box (smaller when it doesn't fit), a date has one
-// digit per cell, and a tick is an X.
+// cents, cents just right of it (in a box with no such line, the amount with its decimal point ends at the box's end),
+// in its agency's style (amountStyleOf). A whole number ends where its dollars would; text starts at its box (smaller
+// when it doesn't fit, but never below 8 points: one that still doesn't fit is left for the worksheet), a date has one
+// digit per cell, and a tick is an X. Everything is in black ink: New York asks for black only (IT-201-I, "How to fill
+// in the forms") and the IRS for black on a substitute form (Pub 1167 §3.2.3); the CRA, Revenu Québec and California
+// take it.
 
 const SIZE = 9;
-const INK = rgb(0, 0, 0.55);
+/** The smallest text drawn on a form: "Entries of taxpayer data may be no smaller than 8 points" (Pub 1167 §3.3.2). */
+const MIN_SIZE = 8;
+const INK = rgb(0, 0, 0);
 const PAGE: [number, number] = [612, 792];
 const MARGIN = 54;
 
@@ -27,32 +33,57 @@ export interface WorksheetRow {
   notes?: string[];
 }
 
-export async function buildReturnPdf(forms: { filled: FilledForm; template: Uint8Array }[], worksheet: Worksheet): Promise<Uint8Array> {
+/** A text too long for its box even at 8 points: its box is left empty, and the worksheet lists it. */
+export interface TooLong {
+  form: FormSpec;
+  page: number;
+  key: string;
+  text: string;
+}
+
+/**
+ * How an agency asks for amounts, by the host its forms are published on: New York with a minus sign and no commas
+ * (IT-201-I: "place a minus sign immediately to the left of the loss amount. Do not use brackets or parentheses", "Do
+ * not write in dollar signs or commas"), Revenu Québec with a minus sign, and the CRA, the IRS and California in
+ * brackets.
+ */
+export function amountStyleOf(url: string): AmountStyle {
+  switch (new URL(url).hostname) {
+    case "www.tax.ny.gov":
+      return { negative: "minus", separators: false };
+    case "www.revenuquebec.ca":
+      return { negative: "minus", separators: true };
+    default:
+      return { negative: "brackets", separators: true };
+  }
+}
+
+/** The forms, then the worksheet, which is told the texts left off the forms. */
+export async function buildReturnPdf(forms: { filled: FilledForm; template: Uint8Array }[], worksheet: (tooLong: TooLong[]) => Worksheet): Promise<Uint8Array> {
   const out = await PDFDocument.create();
   const font = await out.embedFont(StandardFonts.Helvetica);
   const bold = await out.embedFont(StandardFonts.HelveticaBold);
   const clean = textCleaner(font);
+  const tooLong: TooLong[] = [];
   for (const { filled, template } of forms) {
     // Revenu Québec's forms are encrypted (with an empty password), which pdf-lib can't read.
     const source = await PDFDocument.load(await decryptPdf(template));
     dropFields(source);
     const pages = await out.copyPages(source, source.getPageIndices());
     for (const page of pages) out.addPage(page);
+    const style = amountStyleOf(filled.form.url);
     for (const amount of filled.amounts) {
       const page = pages[amount.page - 1];
       if (!page) continue;
-      const { dollars, cents } = formAmount(amount.value, filled.form.url.includes("revenuquebec.ca") ? "minus" : "brackets", filled.language);
-      // A whole-dollar form (California's) prints its own cents: a whole amount is written as dollars only, and a
-      // decimal (FTB 3506's line 7, FTB 3514's line 26) with its decimal point.
-      if (filled.form.wholeDollars && amount.value.isInteger()) {
-        page.drawText(dollars, { x: amount.x - 2.5 - font.widthOfTextAtSize(dollars, SIZE), y: amount.y, size: SIZE, font, color: INK });
-        continue;
-      }
-      if (amount.decimals !== undefined) {
-        const text = amount.value.toString();
+      // A whole-dollar form (California's, New York's) prints its own cents: a whole amount is written as dollars only,
+      // and a decimal (FTB 3506's line 7, FTB 3514's line 26) with its decimal point. A ratio (Form 1116's line 19) is
+      // written with the decimals it was worked out to.
+      if ((filled.form.wholeDollars && amount.value.isInteger()) || amount.decimals !== undefined) {
+        const text = formNumber(amount.value, style, filled.language);
         page.drawText(text, { x: amount.x - 2.5 - font.widthOfTextAtSize(text, SIZE), y: amount.y, size: SIZE, font, color: INK });
         continue;
       }
+      const { dollars, cents } = formAmount(amount.value, style, filled.language);
       if (amount.plain) {
         const text = `${dollars}${filled.language === "fr" ? "," : "."}${cents}`;
         page.drawText(text, { x: amount.x - 2.5 - font.widthOfTextAtSize(text, SIZE), y: amount.y, size: SIZE, font, color: INK });
@@ -63,11 +94,12 @@ export async function buildReturnPdf(forms: { filled: FilledForm; template: Uint
     }
     for (const mark of filled.marks) {
       const page = pages[mark.page - 1];
-      if (page) drawMark(page, font, clean, mark);
+      if (page && !drawMark(page, font, clean, mark) && mark.kind === "text") tooLong.push({ form: filled.form, page: mark.page, key: mark.key, text: mark.text });
     }
   }
-  writeWorksheet(out, font, bold, worksheet);
-  out.setTitle(worksheet.title);
+  const sheet = worksheet(tooLong);
+  writeWorksheet(out, font, bold, sheet);
+  out.setTitle(sheet.title);
   out.setProducer("Taxi");
   out.setCreator("Taxi");
   return out.save();
@@ -90,12 +122,12 @@ function dropFields(doc: PDFDocument): void {
   doc.catalog.delete(PDFName.of("AcroForm"));
 }
 
-/** Writes a name, a date, a whole number or a tick at its place. */
-function drawMark(page: PDFPage, font: PDFFont, clean: (text: string) => string, mark: PlacedMark): void {
+/** Writes a name, a date, a whole number or a tick at its place; false for a text too long for its box, left empty. */
+function drawMark(page: PDFPage, font: PDFFont, clean: (text: string) => string, mark: PlacedMark): boolean {
   if (mark.kind === "tick") {
     // An X centred in the box: Helvetica's capitals are about 0.72 of the size high.
     page.drawText("X", { x: mark.x - font.widthOfTextAtSize("X", SIZE) / 2, y: mark.y - SIZE * 0.36, size: SIZE, font, color: INK });
-    return;
+    return true;
   }
   const text = clean(mark.text);
   if (mark.kind === "count") {
@@ -105,11 +137,14 @@ function drawMark(page: PDFPage, font: PDFFont, clean: (text: string) => string,
       page.drawText(char, { x: mark.x + mark.cell! * (index + 0.5) - font.widthOfTextAtSize(char, SIZE) / 2, y: mark.y, size: SIZE, font, color: INK });
     });
   } else {
-    // A long name gets smaller to stay in its box, down to a size that can still be read.
-    const width = font.widthOfTextAtSize(text, SIZE);
-    const size = mark.width !== undefined && width > mark.width ? Math.max(6, (SIZE * mark.width) / width) : SIZE;
+    // A long name gets smaller to stay in its box, down to 8 points; one that still doesn't fit isn't written at all,
+    // rather than smaller, cut or past its box.
+    const width = widthOf(font, text, SIZE);
+    if (mark.width !== undefined && width > mark.width && widthOf(font, text, MIN_SIZE) > mark.width) return false;
+    const size = mark.width !== undefined && width > mark.width ? Math.max(MIN_SIZE, (SIZE * mark.width) / width) : SIZE;
     page.drawText(text, { x: mark.x, y: mark.y, size, font, color: INK });
   }
+  return true;
 }
 
 /** The worksheet's pages: text wrapped to the page, amounts in a column on the right. */
@@ -147,7 +182,7 @@ function writeWorksheet(out: PDFDocument, font: PDFFont, bold: PDFFont, workshee
       const top = y;
       if (row.amount !== undefined) {
         const amount = clean(row.amount);
-        page.drawText(amount, { x: MARGIN + width - font.widthOfTextAtSize(amount, SIZE), y: y - SIZE, size: SIZE, font });
+        page.drawText(amount, { x: MARGIN + width - widthOf(font, amount, SIZE), y: y - SIZE, size: SIZE, font });
       }
       paragraph(row.text, { maxWidth: width - amountColumn });
       if (y === top) y -= SIZE + 3;
@@ -157,21 +192,47 @@ function writeWorksheet(out: PDFDocument, font: PDFFont, bold: PDFFont, workshee
   }
 }
 
-/** Splits text into lines that fit the width, breaking at spaces (a word longer than a line is cut). */
+/** Splits text into lines that fit the width, breaking at spaces, and a word longer than a line where the line ends. */
 function wrap(text: string, font: PDFFont, size: number, width: number): string[] {
   const lines: string[] = [];
   let line = "";
   for (const word of text.split(/\s+/).filter(Boolean)) {
-    const next = line ? `${line} ${word}` : word;
-    if (font.widthOfTextAtSize(next, size) <= width || !line) {
-      line = next;
-      continue;
+    for (const piece of widthOf(font, word, size) <= width ? [word] : pieces(word, font, size, width)) {
+      const next = line ? `${line} ${piece}` : piece;
+      if (widthOf(font, next, size) <= width || !line) {
+        line = next;
+        continue;
+      }
+      lines.push(line);
+      line = piece;
     }
-    lines.push(line);
-    line = word;
   }
   if (line) lines.push(line);
   return lines.length > 0 ? lines : [""];
+}
+
+/** A word longer than a line, in pieces that each fit it. */
+function pieces(word: string, font: PDFFont, size: number, width: number): string[] {
+  const out: string[] = [];
+  let piece = "";
+  for (const char of word) {
+    if (piece && widthOf(font, piece + char, size) > width) {
+      out.push(piece);
+      piece = "";
+    }
+    piece += char;
+  }
+  return [...out, piece];
+}
+
+/**
+ * A text's width as drawText draws it, which is without the font's kerning: pdf-lib's widthOfTextAtSize subtracts
+ * Helvetica's kerning pairs (AV, TA, Yo…), so a name in capitals can measure about a tenth narrower than it is drawn.
+ */
+function widthOf(font: PDFFont, text: string, size: number): number {
+  let width = 0;
+  for (const char of text) width += font.widthOfTextAtSize(char, size);
+  return width;
 }
 
 /** The standard fonts write only Windows-1252 text: other characters become their nearest plain form, or "?". */

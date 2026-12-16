@@ -1,0 +1,95 @@
+# Saskatchewan for 2026: what changes from rules/ca/2025/sk.yaml, which this year extends.
+# Each value names its source. The short names in a source are these documents:
+#   T4127-122: CRA T4127 Payroll Deductions Formulas, 122nd ed., eff. Jan 1, 2026.
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pub/t4127-jan/t4127-01-26e.pdf. Used: What's new pp. 6–7, Ch.
+#     4 provincial formulas p. 21, Table 8.1 p. 32, Table 8.2 p. 33.
+#   T4127-124: CRA T4127, 124th ed., eff. Jan 1, 2027.
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pub/t4127-jan/t4127-01-27e.pdf. Used: Table 8.22 and 8.23,
+#     which hold the final 2026 figures, and the BC factor S formula p. 20.
+#   TD1SK: 2026 TD1SK and worksheet. .../pbg/td1sk/td1sk-26e.pdf and .../td1sk-ws/td1sk-ws-26e.pdf
+#   TD1SK-WS: 2026 TD1SK and worksheet. .../pbg/td1sk/td1sk-26e.pdf and .../td1sk-ws/td1sk-ws-26e.pdf
+#   SK-PIT: saskatchewan.ca "2026 Personal Income Tax Structure".
+#     https://www.saskatchewan.ca/residents/taxes-and-investments/personal-income-tax/personal-income-tax-structure
+#   SK-B26: Saskatchewan 2026-27 Budget "Protecting Saskatchewan" (Mar 18, 2026), Revenue Initiatives pp. 40–41 and p.
+#     5. https://pubsaskdev.blob.core.windows.net/pubsask-prod/153853/2026-27-Budget-Document.pdf
+#   SK-Bill49: The Income Tax Amendment Act, 2026, SS 2026 c 20 (Bill 49), assented May 14, 2026, in force retroactive
+#     to Jan 1, 2026 (s. 16). https://publications.saskatchewan.ca/api/v1/products/129808/formats/156898/download
+#   SK-ITA: The Income Tax Act, 2000, SS 2000 c I-2.01, consolidation including "2026, c 20" (and The Saskatchewan
+#     Affordability Act, SS 2024 c 22): ss. 19.11–19.12, first-time homebuyers, volunteer credits ("VFTC = AP x
+#     $6,000"), s. 32, s. 39.5. https://pubsaskdev.blob.core.windows.net/pubsask-prod/806/I2-01.pdf
+#   SK-news-0323: saskatchewan.ca news release, Mar 23, 2026: "Amendments to the Income Tax Act will double First
+#     Responders Tax Credit...".
+#     https://www.saskatchewan.ca/government/news-and-media/2026/march/23/amendments-to-the-income-tax-act-will-double-first-responders-tax-credit-and-extend-chemical-fertili
+
+params:
+  skTaxBrackets:
+    label: Saskatchewan tax brackets
+    source: "2026: SK-PIT (\"10.5% on first $54,532; 12.5% on next $101,273; 14.5% on any remainder\"); T4127-122 Table 8.1; T4127-124 Table 8.22. Top base 18,384.985 → 18,384.99 (half up, as the 2025 SK428 printed 5,613.615 as 5,613.62)"
+    value:
+      - { upTo: 54532, rate: 10.5%, base: 0 }
+      - { upTo: 155805, rate: 12.5%, base: 5725.86 }
+      - { rate: 14.5%, base: 18384.99 }
+  skFirstBracketTop:
+    label: Top of the first Saskatchewan bracket
+    source: "2026: SK-PIT; T4127-122 Table 8.1"
+    value: 54532
+  skBasicPersonalAmount:
+    label: Saskatchewan basic personal amount
+    source: "2026: SK-Bill49 s. 3 (s. 11(3)(b) \"TCA is $20,381\"); TD1SK line 1; SK-PIT; SK-B26 p. 40; T4127-122 p. 7 and Table 8.2 (indexation + $500). 19,491 × 1.02 + 500 = 20,380.8 ✓"
+    value: 20381
+  skAgeAmountMax:
+    label: Saskatchewan age amount, full
+    source: "2026: TD1SK line 2; TD1SK-WS line 1; SK-PIT. Index check 5,900.7 ✓"
+    value: 5901
+  skAgeAmountThreshold:
+    label: Net income where the Saskatchewan age amount starts to go down
+    source: "2026: TD1SK line 2; TD1SK-WS line 3; SK-PIT. Index check 43,927.3 ✓"
+    value: 43927
+  skSpouseBase:
+    label: Saskatchewan spouse and eligible dependant amount, base
+    source: "2026: SK-Bill49 s. 4 (s. 12(3)(b) \"TCA = $20,381 − (SI − $2,038)\") and s. 5 (s. 13(3)(b), equivalent-to-spouse); TD1SK-WS lines 6–7 \"22,419.00\"; SK-PIT \"subtract ... from $22,419\" (= 20,381 + 2,038; the statute sets the threshold at 10% of the amount)"
+    value: 22419
+  skSpouseMax:
+    label: Saskatchewan spouse and eligible dependant amount, most
+    source: "2026: SK-Bill49 ss. 4–5; TD1SK lines 6–7; SK-PIT (indexation + $500)"
+    value: 20381
+  skChildAmount:
+    label: Saskatchewan amount for each dependent child born in 2008 or later
+    source: "2026: SK-Bill49 s. 6 (s. 19(4)(b) \"Y is $8,358\"); TD1SK line 8; SK-PIT; SK-B26 p. 41 (indexation + $500). 7,704 × 1.02 + 500 = 8,358.1 ✓. For 2026 the eligible child is born in 2008 or later (under 18 at any time in 2026, per TD1SK line 8)"
+    value: 8358
+  skSeniorSupplementaryAmount:
+    label: Saskatchewan senior supplementary amount
+    source: "2026: SK-Bill49 s. 11 (s. 20(1.2)(b) \"J = AP × $2,569\"); TD1SK line 3; SK-PIT; SK-B26 p. 41 (indexation + $500). 2,028 × 1.02 + 500 = 2,568.6 ✓"
+    value: 2569
+  skMedicalThresholdMax:
+    label: Saskatchewan medical expense threshold, most
+    source: "2026: SK-PIT \"Medical expense tax credit 3 per cent of net income ceiling $2,735\". Index check 2,734.6 ✓"
+    value: 2735
+  skInfirmDependantBase:
+    label: Saskatchewan amount for infirm dependants, base
+    source: "2026: TD1SK line 10; TD1SK-WS line 10 \"22,363.00\"; SK-PIT 8,097 + 14,266; idx check 22,362.5 ✓"
+    value: 22363
+  skCaregiverBase:
+    label: Saskatchewan caregiver amount, base
+    source: "2026: TD1SK line 9; TD1SK-WS line 9 \"33,756.00\"; SK-PIT 19,490 + 14,266; idx check 33,755.9 ✓"
+    value: 33756
+  skDependantAmountMax:
+    label: Most Saskatchewan infirm dependant or caregiver amount for each dependant
+    source: "2026: TD1SK lines 9–10; TD1SK-WS; SK-PIT. Index check 14,265.7 ✓"
+    value: 14266
+  skDisabilityAmount:
+    label: Saskatchewan disability amount
+    source: "2026: TD1SK line 5; SK-PIT. Index check 14,265.7 ✓ (no $500 top-up)"
+    value: 14266
+  skDisabilitySupplementMax:
+    label: Most Saskatchewan disability supplement for a child under 18
+    source: "2026: SK-Bill49 s. 12 (s. 23(2.5) \"TCA = $14,266 − (C − $3,343)\"); SK-PIT \"Disability supplement $14,266\""
+    value: 14266
+  skDisabilityCareThreshold:
+    label: Child care and attendant care that the Saskatchewan disability supplement allows
+    source: "2026: SK-Bill49 s. 12 (s. 23(2.5), \"C is the greater of (a) $3,343 ...\"). Index check 3,342.5 ✓"
+    value: 3343
+  skVolunteerAmount:
+    label: Saskatchewan volunteer firefighters' or search and rescue volunteers' amount
+    source: "2026: SK-Bill49 ss. 8–10 (ss. 19.3(2), 19.4(2), 19.5(2) \"$6,000\"), retroactive to Jan 1, 2026; SK-ITA (\"VFTC = AP x $6,000\"); SK-news-0323; SK-B26 p. 41 (beyond indexation) (\"doubling ... from $3,000 to $6,000, effective January 1, 2026\")"
+    value: 6000

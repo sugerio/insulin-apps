@@ -65,7 +65,8 @@ With your US return in the same profile, Taxi's Income step offers its amounts, 
 the United States, with the US tax on them up to a non-citizen's and the social security and Medicare tax on them, and
 the US interest and dividends. W-2 wages for work done in Canada aren't brought over, and the Canadian return has no
 place yet for wages without a T4: the panel says so. Quebec's return doesn't take foreign income in Taxi yet: it says
-so.
+so. The Bank of Canada publishes a year's average on the last business day of the year: until it is out, the panel
+brings nothing over and says why.
 
 ## The US federal return
 

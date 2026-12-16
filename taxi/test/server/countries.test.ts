@@ -151,3 +151,14 @@ describe("both countries' returns for one year", () => {
     expect(list.years.map((year) => year.members)).toEqual([[jordan.id], [jordan.id]]);
   });
 });
+
+describe("a year whose rules are compiled but not open", () => {
+  it("doesn't offer Canada's 2026, or start it", async () => {
+    expect((await json<YearList>(server.call("GET", "/api/years"))).supported).toEqual([
+      { country: "ca", years: [2025] },
+      { country: "us", years: [2025] },
+    ]);
+    const jordan = await addPerson("Jordan Lee", "self");
+    expect((await server.call("POST", "/api/years", { body: { year: 2026, country: "ca", people: [jordan.id] } })).status).toBe(400);
+  });
+});

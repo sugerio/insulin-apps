@@ -1,0 +1,17 @@
+# The 2026 hints: only those whose text changes from rules/ca/2025/hints.yaml.
+
+hints:
+  # The federal medical expense threshold for 2026 (federal.yaml, medicalThresholdMax).
+  medicalOnOneReturn:
+    kind: saving
+    title: Claim the family's medical expenses on this return
+    text: >-
+      Medical expenses count only above 3% of the claimant's net income (or $2,890, if less), so they usually save
+      more on the return with the lower income. Your spouse's or partner's medical expenses are then claimed on this
+      return and left off theirs.
+    when: "line.SPOUSES.together == 1 and spouse.line.OWN.medical > 0 and not answer.claimSpouseMedical"
+    change:
+      answer.claimSpouseMedical: "true"
+      spouse.answer.claimSpouseMedical: "false"
+    amount: "spouse.line.OWN.medical"
+    amountLabel: Your spouse's or partner's medical expenses

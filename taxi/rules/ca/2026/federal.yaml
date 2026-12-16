@@ -1,0 +1,601 @@
+# Federal for 2026: what changes from rules/ca/2025/federal.yaml, which this year extends.
+# Each value names its source. The short names in a source are these documents:
+#   IDX: CRA, "Adjustment of personal income tax and benefit amounts" (indexation page; columns 2027/2026/2025/2024;
+#     2026 indexation 2.0%), page dated 2026-11-26.
+#     https://www.canada.ca/en/revenue-agency/services/tax/individuals/frequently-asked-questions-individuals/adjustment-personal-income-tax-benefit-amounts.html
+#   T4127: CRA, T4127 Payroll Deductions Formulas, 122nd edition, effective January 1, 2026, T4127(E) Rev. 26 (26/05).
+#     PDF: https://www.canada.ca/content/dam/cra-arc/formspubs/pub/t4127-jan/t4127-01-26e.pdf ("What's new – Federal
+#     changes" p. 6; BPAF formula p. 10; Table 8.1 p. 32; Table 8.2 p. 33; Table 8.7 p. 34). The T4127 landing page now
+#     shows only the 124th edition (Jan 1, 2027).
+#   TD1: CRA, TD1 2026 Personal Tax Credits Return (created 2025-12-03).
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/td1/td1-26e.pdf
+#   TD1WS: CRA, TD1-WS Worksheet for the 2026 Personal Tax Credits Return (created 2025-12-03).
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/td1-ws/td1-ws-26e.pdf
+#   C4: Bill C-4 (45-1), *Making Life More Affordable for Canadians Act*, S.C. 2026, c. 2, Royal Assent March 12, 2026,
+#     s. 2 (ITA 117(2)). Text: https://www.parl.ca/DocumentViewer/en/45-1/bill/C-4/royal-assent ; status:
+#     https://www.parl.ca/legisinfo/en/bill/45-1/c-4
+#   C15: Bill C-15 (45-1), *Budget 2025 Implementation Act, No. 1*, S.C. 2026, c. 3, Royal Assent March 26, 2026. Text:
+#     https://www.parl.ca/DocumentViewer/en/45-1/bill/C-15/royal-assent (s. 42 ITA 118.041; s. 45 ITA 122.93; s. 103 and
+#     104 Regs 1100 and 1104; s. 125 ITA 118(11); METC in ITA 127(9))
+#   SEU26: Finance Canada, Spring Economic Update 2026, Tax Measures: Supplementary Information.
+#     https://budget.canada.ca/update-miseajour/2026/report-rapport/tm-mf-en.html
+#   B26: Finance Canada, Budget 2026, Tax Measures: Supplementary Information (page modified 2026-11-05).
+#     https://budget.canada.ca/2026/report-rapport/tm-mf-en.html
+#   EIREP: Service Canada, "EI and repayment of benefits at income tax time" (page dated 2025-12-31).
+#     https://www.canada.ca/en/employment-social-development/programs/ei/ei-list/reports/repayment.html
+#   OAS: ESDC, "Old Age Security pension recovery tax" (page dated 2026-09-29).
+#     https://www.canada.ca/en/services/benefits/publicpensions/old-age-security/recovery-tax.html
+#   G25: CRA, 5000-G Federal Income Tax and Benefit Information 2025 (the 2025 guide).
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pub/5000-g/5000-g-25e.pdf
+#   S1: CRA, "CPP contribution rates, maximums and exemptions", 2026 row: YMPE $74,600, basic exemption $3,500, maximum
+#     contributory earnings $71,100, employee and employer rate 5.95%, maximum $4,230.45, self-employed maximum
+#     $8,460.90 (2025 row: $71,300 / $3,500 / $67,800 / 5.95 / $4,034.10 / $8,068.20).
+#     https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/payroll-deductions-contributions/canada-pension-plan-cpp/cpp-contribution-rates-maximums-exemptions.html
+#   S2: CRA, "Second additional CPP (CPP2) contribution rates and maximums", 2026 row: YAMPE $85,000, rate 4%, employee
+#     and employer maximum $416, self-employed maximum $832 (2025: $81,200 / 4% / $396 / $792).
+#     https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/calculating-deductions/making-deductions/second-additional-cpp-contribution-rates-maximums.html
+#   S3: CRA, T4127 Payroll Deductions Formulas, 122nd edition, effective January 1, 2026, chapters 4, 6 and 7
+#     (formulas). CPP: "0.0495 × (I1 – $3,500.00), maximum $3,519.45", "0.0100 × (I1 – $3,500.00), maximum $711.00",
+#     total 0.0595 and maximum $4,230.45, CPP2 "0.04 × (I1 – $74,600.00 …), maximum $416.00". QPP: rate 0.0630, maximum
+#     $4,479.30, base "0.0530 × (I1 – $3,500.00), maximum $3,768.30", QPP2 maximum $416.00. EI: 0.0163 and $1,123.07
+#     outside Quebec, 0.0130 and $895.70 in Quebec, "the first $68,900 of insurable earnings". QPIP: "IE × 0.0043,
+#     maximum $442.90". (The fetch was cut off partway through chapter 8, so I couldn't read the chapter 8 tables
+#     themselves.)
+#     https://www.canada.ca/en/revenue-agency/services/forms-publications/payroll/payroll-deductions-t4127-payroll-deductions-formulas/t4127-jan-122nd-edition-effective-january-1-2026/t4127-jan-payroll-deductions-formulas-computer-programs.html
+#   S4: CRA, "EI premium rates and maximums": 2026: maximum insurable earnings $68,900; employee rate 1.63, maximum
+#     $1,123.07 (outside Quebec); 1.30, maximum $895.70 (Quebec). 2025: $65,700; 1.64, $1,077.48; 1.31, $860.67.
+#     https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/payroll-deductions-contributions/employment-insurance-ei/ei-premium-rates-maximums.html
+#   S5: ESDC, "Employment Insurance – Important notice about maximum insurable earnings for 2026" (page dated
+#     2025-10-31): "The maximum insurable earnings is $68,900 ($65,700 in 2025)"; "$1.63 per $100 ($1.64 in 2025)",
+#     "maximum annual EI premium of $1,123.07 ($1,077.48 in 2025)"; Quebec "$1.30 per $100 ($1.31 in 2025)", "$895.70
+#     ($860.67 in 2025)".
+#     https://www.canada.ca/en/employment-social-development/programs/ei/ei-list/ei-employers/premium-reduction-program/2026-maximum-insurable-earnings.html
+#   S9: Retraite Québec, "Québec Pension Plan Figures", 2026: MPE $74,600, additional MPE $85,000, basic exemption
+#     $3,500. Total rates: base plan 10.6%, additional plan first part 2%, second part 8%. Worker and employer maximums:
+#     "Base plan (5.3%)" $3768, "Additional plan (1%)" $711, second part "(4%)" $416. Self-employed: "Base plan (10.6%)"
+#     $7536, "(2%)" $1422, "(8%)" $832.
+#     https://www.retraitequebec.gouv.qc.ca/en/programs/quebec-pension-plan/quebec-pension-plan-figures
+#   S10: Retraite Québec, "Work and contributions": workers "contribute to the basic plan under the QPP at a rate of
+#     5.3% and to the additional plan at a rate of 1%"; self-employed "12.6%"; "maximum pensionable earnings (MPE),
+#     which is $74 600 in 2026"; 4% between $74,600 and $85,000 (8% self-employed).
+#     https://www.retraitequebec.gouv.qc.ca/en/programs/quebec-pension-plan/work-contributions
+#   S11: Québec.ca, "Taux de cotisations au Régime québécois d'assurance parentale (RQAP)". 2026: salariés 0,430 %,
+#     maximum 442,90 $; employeurs 0,602 %, maximum 620,06 $; travailleurs autonomes 0,764 %, maximum 786,92 $. 2025:
+#     0,494 % / 484,12 $; 0,692 % / 678,16 $; 0,878 % / 860,44 $. The 2026 rates "diminueront de 13 % par rapport aux
+#     taux précédents".
+#     https://www.quebec.ca/entreprises-et-travailleurs-autonomes/administrer-gerer/embauche-gestion-personnel/assurance-parentale/taux-cotisations
+#   S12: Québec.ca, "Revenu maximal assurable aux fins du RQAP": "s'établit à 98 000 $ pour 2025 et à 103 000 $ pour
+#     2026".
+#     https://www.quebec.ca/entreprises-et-travailleurs-autonomes/administrer-gerer/embauche-gestion-personnel/assurance-parentale/revenu-maximal-assurable
+#   S14: CRA, "Adjustment of personal income tax and benefit amounts" (indexation page, dated 2026-11-26), 2026 column:
+#     indexation 2.0%. CWB: minimum working income threshold $3,000; maximum benefit $1,665 (single individuals with no
+#     children) and $2,869 (families); phase-out starts at $27,392 (singles) and $31,251 (families); secondary earner
+#     exemption $16,714. Disability supplement: minimum working income threshold $1,150; maximum supplement $860;
+#     phase-out starts at $38,495 (singles) and $50,377 (families). Footnote 8: amounts may differ under reconfiguration
+#     agreements with Alberta, Quebec and Nunavut. I fetched the page twice with different prompts and got the same
+#     values.
+#     https://www.canada.ca/en/revenue-agency/services/tax/individuals/frequently-asked-questions-individuals/adjustment-personal-income-tax-benefit-amounts.html
+
+params:
+  # Not inherited from 2025: the Bank of Canada publishes its 2026 annual average "by 12:30 ET on the last business day
+  # of the year" (Bank of Canada, Annual Exchange Rates; its table runs 2021 to 2025). Until it is here, what the
+  # Canadian return fills in from the US one says the rate isn't out (src/app/shared/crossBorder.ts).
+  bocCadPerUsd: null
+  # The class 10.1 rate is unchanged; its cost ceiling is $39,000 for a vehicle bought in 2026.
+  ccaRateClass10_1:
+    label: Capital cost allowance rate, class 10.1
+    source: "Guide T4002, \"Class 10.1 (30%)\": a passenger vehicle that cost more than the year's ceiling before tax: $39,000 for one bought in 2026, $38,000 in 2025 (Finance Canada, \"Government Announces the 2026 Automobile Deduction Limits and Expense Benefit Rates for Businesses\", January 14, 2026). The rate is unchanged (Income Tax Regulations, Schedule II)"
+    value: 30%
+
+  # The Canada workers benefit for residents of Quebec (5005-S6), Alberta (5009-S6) and Nunavut (5014-S6) uses amounts
+  # and rates of its own, which the CRA hasn't published for 2026 (the 2026 PDFs of the three schedules answer 404;
+  # their form pages list 2025 only). They aren't inherited from 2025: a return there is refused wherever a benefit
+  # could be payable (CWB.basic, CWB.disability, T1.41500), and the benefit is 0 otherwise.
+  cwbQcWorkingIncomeBase: null
+  cwbQcWorkingIncomeBaseSpouse: null
+  cwbQcRate: null
+  cwbQcRateDependant: null
+  cwbQcRateSpouseDependant: null
+  cwbQcMaxSingle: null
+  cwbQcMaxSpouse: null
+  cwbQcMaxDependant: null
+  cwbQcMaxSpouseDependant: null
+  cwbQcIncomeBaseSingle: null
+  cwbQcIncomeBaseSpouse: null
+  cwbQcIncomeBaseDependant: null
+  cwbQcIncomeBaseSpouseDependant: null
+  cwbQcReductionRate: null
+  cwbQcReductionRateBothDisabled: null
+  cwbQcDisabilityWorkingBase: null
+  cwbQcDisabilityRate: null
+  cwbQcDisabilityRateSpouse: null
+  cwbQcDisabilityMax: null
+  cwbQcDisabilityIncomeBaseSingle: null
+  cwbQcDisabilityIncomeBaseSpouse: null
+  cwbQcDisabilityIncomeBaseDependant: null
+  cwbQcDisabilityIncomeBaseSpouseDependant: null
+  cwbQcFamilyLimit: null
+  cwbQcFamilyLimitBasic: null
+  cwbAbWorkingIncomeBase: null
+  cwbAbRate: null
+  cwbAbMaxSingle: null
+  cwbAbMaxFamily: null
+  cwbAbIncomeBaseSingle: null
+  cwbAbIncomeBaseFamily: null
+  cwbAbDisabilityWorkingBase: null
+  cwbAbDisabilityRate: null
+  cwbAbDisabilityIncomeBaseSingle: null
+  cwbAbDisabilityIncomeBaseFamily: null
+  cwbAbFamilyLimit: null
+  cwbAbFamilyLimitBasic: null
+  cwbNuWorkingIncomeBase: null
+  cwbNuRate: null
+  cwbNuMaxSingle: null
+  cwbNuMaxFamily: null
+  cwbNuIncomeBaseSingle: null
+  cwbNuIncomeBaseFamily: null
+  cwbNuReductionRateSingle: null
+  cwbNuReductionRateFamily: null
+  cwbNuDisabilityWorkingBase: null
+  cwbNuDisabilityRate: null
+  cwbNuDisabilityMax: null
+  cwbNuDisabilityIncomeBaseSingle: null
+  cwbNuDisabilityIncomeBaseFamily: null
+  cwbNuDisabilityReductionRate: null
+  cwbNuReductionRateBothDisabled: null
+  cwbNuFamilyLimit: null
+  cwbNuFamilyLimitBasic: null
+
+  # The guard's incomes, by province or territory and family type (eligible spouse, eligible dependant): below one, a
+  # benefit could be payable. Not official figures: each is where the 2025 benefit reaches 0 on that province's 2025
+  # schedule (its base plus its maximum divided by its reduction rate: the 2025 params of rules/ca/2025/federal.yaml),
+  # times 1.10, rounded up to the next $1,000. The three configurations rose with the federal indexation factor in
+  # every edition from 2022 to 2025 (about 11.3% from 2022 to 2024, 2.7% to 2025), and the 2026 factor is 2.0% (CRA,
+  # "Adjustment of personal income tax and benefit amounts", 2026 column; no reconfiguration announced): 10% is five
+  # times it. The basic benefit's, then the disability supplement's (for a couple, with both spouses eligible for the
+  # disability tax credit). They go when the CRA publishes the 2026 5005-S6, 5009-S6 and 5014-S6.
+  cwbGuardQcSingle:
+    label: Quebec, no eligible spouse or dependant, income below which a basic benefit could be payable
+    source: "5005-S6 (2025): the basic benefit reaches 0 at 33,230.35; × 1.10, rounded up to the next $1,000"
+    value: 37000
+  cwbGuardQcSingleDisability:
+    label: Quebec, no eligible spouse or dependant, income below which a disability supplement could be payable
+    source: "5005-S6 (2025): the disability supplement reaches 0 at 37,486.90; × 1.10, rounded up to the next $1,000"
+    value: 42000
+  cwbGuardQcDependant:
+    label: Quebec, an eligible dependant and no eligible spouse, income below which a basic benefit could be payable
+    source: "5005-S6 (2025): the basic benefit reaches 0 at 24,561.56; × 1.10, rounded up to the next $1,000"
+    value: 28000
+  cwbGuardQcDependantDisability:
+    label: Quebec, an eligible dependant and no eligible spouse, income below which a disability supplement could be payable
+    source: "5005-S6 (2025): the disability supplement reaches 0 at 28,818.11; × 1.10, rounded up to the next $1,000"
+    value: 32000
+  cwbGuardQcSpouse:
+    label: Quebec, an eligible spouse and no eligible dependant, income below which a basic benefit could be payable
+    source: "5005-S6 (2025): the basic benefit reaches 0 at 51,504.09; × 1.10, rounded up to the next $1,000"
+    value: 57000
+  cwbGuardQcSpouseDisability:
+    label: Quebec, an eligible spouse and no eligible dependant, income below which a disability supplement could be payable
+    source: "5005-S6 (2025): with both spouses eligible for the disability tax credit, the supplement reaches 0 at 60,017.19; × 1.10, rounded up to the next $1,000"
+    value: 67000
+  cwbGuardQcSpouseDependant:
+    label: Quebec, an eligible spouse and dependant, income below which a basic benefit could be payable
+    source: "5005-S6 (2025): the basic benefit reaches 0 at 41,048.90; × 1.10, rounded up to the next $1,000"
+    value: 46000
+  cwbGuardQcSpouseDependantDisability:
+    label: Quebec, an eligible spouse and dependant, income below which a disability supplement could be payable
+    source: "5005-S6 (2025): with both spouses eligible for the disability tax credit, the supplement reaches 0 at 49,562.00; × 1.10, rounded up to the next $1,000"
+    value: 55000
+  cwbGuardAbSingle:
+    label: Alberta, no eligible spouse or dependant, income below which a basic benefit could be payable
+    source: "5009-S6 (2025): the basic benefit reaches 0 at 37,825.67; × 1.10, rounded up to the next $1,000"
+    value: 42000
+  cwbGuardAbSingleDisability:
+    label: Alberta, no eligible spouse or dependant, income below which a disability supplement could be payable
+    source: "5009-S6 (2025): the disability supplement reaches 0 at 43,446.00; × 1.10, rounded up to the next $1,000"
+    value: 48000
+  cwbGuardAbDependant:
+    label: Alberta, an eligible dependant and no eligible spouse, income below which a basic benefit could be payable
+    source: "5009-S6 (2025): the basic benefit reaches 0 at 50,232.00; × 1.10, rounded up to the next $1,000"
+    value: 56000
+  cwbGuardAbDependantDisability:
+    label: Alberta, an eligible dependant and no eligible spouse, income below which a disability supplement could be payable
+    source: "5009-S6 (2025): the disability supplement reaches 0 at 55,852.00; × 1.10, rounded up to the next $1,000"
+    value: 62000
+  cwbGuardAbSpouse:
+    label: Alberta, an eligible spouse, income below which a basic benefit could be payable
+    source: "5009-S6 (2025): the basic benefit reaches 0 at 50,232.00 with or without a dependant; × 1.10, rounded up to the next $1,000"
+    value: 56000
+  cwbGuardAbSpouseDisability:
+    label: Alberta, an eligible spouse, income below which a disability supplement could be payable
+    source: "5009-S6 (2025): with both spouses eligible for the disability tax credit, the supplement reaches 0 at 61,472.00; × 1.10, rounded up to the next $1,000"
+    value: 68000
+  cwbGuardNuSingle:
+    label: Nunavut, no eligible spouse or dependant, income below which a basic benefit could be payable
+    source: "5014-S6 (2025): the basic benefit reaches 0 at 67,357.00; × 1.10, rounded up to the next $1,000"
+    value: 75000
+  cwbGuardNuSingleDisability:
+    label: Nunavut, no eligible spouse or dependant, income below which a disability supplement could be payable
+    source: "5014-S6 (2025): the disability supplement reaches 0 at 75,157.00; × 1.10, rounded up to the next $1,000"
+    value: 83000
+  cwbGuardNuDependant:
+    label: Nunavut, an eligible dependant and no eligible spouse, income below which a basic benefit could be payable
+    source: "5014-S6 (2025): the basic benefit reaches 0 at 67,364.50; × 1.10, rounded up to the next $1,000"
+    value: 75000
+  cwbGuardNuDependantDisability:
+    label: Nunavut, an eligible dependant and no eligible spouse, income below which a disability supplement could be payable
+    source: "5014-S6 (2025): the disability supplement reaches 0 at 75,165.00; × 1.10, rounded up to the next $1,000"
+    value: 83000
+  cwbGuardNuSpouse:
+    label: Nunavut, an eligible spouse, income below which a basic benefit could be payable
+    source: "5014-S6 (2025): the basic benefit reaches 0 at 67,364.50 with or without a dependant; × 1.10, rounded up to the next $1,000"
+    value: 75000
+  cwbGuardNuSpouseDisability:
+    label: Nunavut, an eligible spouse, income below which a disability supplement could be payable
+    source: "5014-S6 (2025): with both spouses eligible for the disability tax credit, the supplement reaches 0 at 82,965.00; × 1.10, rounded up to the next $1,000"
+    value: 92000
+
+  taxBrackets:
+    label: Federal tax brackets
+    source: "2026: C4 s. 2 (ITA 117(2): the lowest rate is 14% for all of 2026); IDX; T4127 p. 6 and Table 8.1 (58,523 / 117,045 / 181,440 / 258,482). Each base is the tax on the brackets below it, rounded to the cent as the forms print them"
+    value:
+      - { upTo: 58523, rate: 14%, base: 0 }
+      - { upTo: 117045, rate: 20.5%, base: 8193.22 }
+      - { upTo: 181440, rate: 26%, base: 20190.23 }
+      - { upTo: 258482, rate: 29%, base: 36932.93 }
+      - { rate: 33%, base: 59275.11 }
+  creditRate:
+    label: Federal credit rate
+    source: "2026: C4 s. 2(2), (4) (appropriate percentage = 117(2)(a) rate); T4127 Table 8.1 R = 0.1400; B26 (\"14-per-cent non-refundable tax credits\")"
+    value: 14%
+  basicPersonalAmountMax:
+    label: Basic personal amount, full
+    source: "2026: IDX (BPA maximum); T4127 p. 10 BPAF \"= $16,452\"; TD1 line 1. Check: 16,129 × 1.02 = 16,451.58"
+    value: 16452
+  basicPersonalAmountMin:
+    label: Basic personal amount, minimum
+    source: "2026: IDX; T4127 p. 10 (NI ≥ $258,482: BPAF = $14,829); TD1WS line 1 \"14,829.00\". Check: 14,828.76"
+    value: 14829
+  basicPersonalAmountPhaseStart:
+    label: Net income where the basic personal amount starts to go down
+    source: "2026: T4127 p. 10 (NI ≤ $181,440); TD1 line 1; TD1WS line 3"
+    value: 181440
+  basicPersonalAmountPhaseEnd:
+    label: Net income where the basic personal amount reaches its minimum
+    source: "2026: T4127 p. 10; TD1WS ($77,042 range: 181,440 + 77,042 = 258,482; enhancement 1,623)"
+    value: 258482
+  ageAmountMax:
+    label: Age amount, full
+    source: "2026: IDX; TD1 line 3 \"enter $9,208\"; TD1WS. Check: 9,028 × 1.02 = 9,208.56 (±1)"
+    value: 9208
+  ageAmountThreshold:
+    label: Net income where the age amount starts to go down
+    source: "2026: IDX; TD1 line 3; TD1WS line 3 \"46,432.00\". Check: 46,432.44"
+    value: 46432
+  canadaEmploymentAmount:
+    label: Canada employment amount
+    source: "2026: IDX; T4127 Table 8.2 (Federal CEA 1,501); B26 (\"Canada Employment Credit ($1,501 in 2026)\"). Check: 1,500.42 (±1)"
+    value: 1501
+  eiPremiumRate:
+    label: EI premium rate for employees
+    source: "2026: S4 \"1.63\"; S5 \"$1.63 per $100 ($1.64 in 2025)\"; S3 \"0.0163\""
+    value: 1.63%
+  eiPremiumMax:
+    label: Most EI premiums
+    source: "2026: S4, S5, S3 (check: 68,900 × 1.63% = 1,123.07)"
+    value: 1123.07
+  eiMaxInsurableEarnings:
+    label: Most EI insurable earnings
+    source: "2026: S4, S5 \"$68,900 ($65,700 in 2025)\", S3"
+    value: 68900
+  eiPremiumRateQc:
+    label: EI premium rate for employees resident in Quebec
+    source: "2026: S4 \"1.30\"; S5 \"$1.30 per $100 ($1.31 in 2025)\"; S3 \"0.0130\""
+    value: 1.30%
+  eiPremiumMaxQc:
+    label: Most EI premiums for a resident of Quebec
+    source: "2026: S4, S5, S3 (check: 68,900 × 1.30% = 895.70)"
+    value: 895.7
+  ppipPremiumMax:
+    label: Most PPIP premiums claimed
+    source: "2026: S11 \"Salariés … 0,430 % … 442,90 $\"; S3 \"IE × 0.0043, maximum $442.90\" (check: 103,000 × 0.430% = 442.90)"
+    value: 442.9
+  ppipMaxInsurableEarnings:
+    label: Maximum PPIP insurable earnings
+    source: "2026: S12 \"98 000 $ pour 2025 et à 103 000 $ pour 2026\"; S11 maximums ÷ rates give the same"
+    value: 103000
+  ppipSelfEmployedRate:
+    label: PPIP rate on self-employment income
+    source: "2026: S11 \"Travailleurs autonomes … 0,764 % … 786,92 $\" (maximum $786.92 on 5005-S10 line 7 = 103,000 × 0.764%)"
+    value: 0.764%
+  ppipSelfEmployedDeductionShare:
+    label: Share of the PPIP premium on self-employment income that is deducted
+    source: "2026: S11 rates, computed as 2025's 43.736% is ((0.878% − 0.494%) ÷ 0.878%): (0.764% − 0.430%) ÷ 0.764% = 43.717%. The 2026 5005-S10 isn't published"
+    value: 43.717%
+  medicalThresholdMax:
+    label: Medical expense threshold, most
+    source: "2026: IDX; B26 (same quote). Check: 2,890.68 (±1)"
+    value: 2890
+  donationLowRate:
+    label: Donation credit rate on the first $200
+    source: "2026: ITA 118.1(3) uses the appropriate percentage (the 2025 Schedule 9 printed 14.5%, the 2025 rate) → 14% under C4. ITA 118(11) F (C15 s. 125) also uses \"$200 multiplied by the appropriate percentage\". The 2026 Schedule 9 is not published."
+    value: 14%
+  donationTopThreshold:
+    label: Taxable income where the top donation rate starts
+    source: "2026: = the start of the 33% bracket. IDX; T4127 Table 8.1"
+    value: 258482
+  topUpThreshold:
+    label: Credits that the 14% rate fully covers
+    source: "2026: ITA 118(11) B × C (C15 s. 125): 14% × 58,523 = 8,193.22. The 2026 Federal Worksheet is not published."
+    value: 8193.22
+  topUpRate:
+    label: Top-up tax credit rate
+    source: "2026: ITA 118(11) D(b) (C15 s. 125): \"in any other case, 7.14 %\". Statutory, so not 7.142857%."
+    value: 7.14%
+  tuitionIncomeThreshold:
+    label: Taxable income up to which tuition is limited by taxable income
+    source: "2026: = top of the first bracket (IDX; T4127 Table 8.1). The 2026 Schedule 11 is not published."
+    value: 58523
+  lowestBracketTop:
+    label: Top of the lowest federal tax bracket
+    source: "2026: IDX; T4127 p. 6 and Table 8.1"
+    value: 58523
+  oasRecoveryThreshold:
+    label: Net income where OAS starts to be repaid
+    source: "2026: IDX (OAS repayment threshold); OAS page, income year 2026: \"$95,323\" (marked an estimate until Sept). Check: 95,323.08"
+    value: 95323
+  eiRepaymentThreshold:
+    label: Net income where EI benefits may be repaid
+    source: "2026: EIREP: \"If your 2026 income from all sources exceeds $86,125 …\". Check: 1.25 × 2026 maximum insurable earnings $68,900 (T4127 Table 8.7) = 86,125"
+    value: 86125
+  cppMaxPensionableEarnings:
+    label: Maximum pensionable earnings (YMPE)
+    source: "2026: S1 2026 row \"$74,600\"; S3 \"$74,600.00\"; S9 MPE $74,600"
+    value: 74600
+  cppAdditionalMaxPensionableEarnings:
+    label: Additional maximum pensionable earnings (YAMPE)
+    source: "2026: S2 2026 row \"$85,000\"; S9, S10 \"$85 000\""
+    value: 85000
+  cpp2MaxEarnings:
+    label: Most earnings subject to second additional contributions
+    source: "2026: S1, S2, S3 (computed: 85,000 − 74,600 = 10,400; check: 10,400 × 4% = $416, the S2 maximum)"
+    value: 10400
+  qppBaseRate:
+    label: QPP base rate for employees
+    source: "2026: S10 \"basic plan … at a rate of 5.3%\"; S9 \"Base plan (5.3%)\" $3768; S3 \"0.0530 × (I1 – $3,500.00), maximum $3,768.30\" (Quebec cut the base rate from 10.8% to 10.6% total on January 1, 2026; see Changes beyond indexation). 5005-S8 line 11 maximum would be 71,100 × 5.3% = $3,768.30"
+    value: 5.3%
+  qppBaseShare:
+    label: Base part of the QPP contributions on a T4 slip (box 17)
+    source: "2026: S3 QPP total rate 0.0630, base 0.0530; S9, S10 (computed: 5.3 ÷ 6.3 = 84.126984%; the 2025 value is 5.4 ÷ 6.4 = 84.375%. Rounded to 4 decimals as the CRA prints 83.1933% for CPP. The 2026 5005-S8 isn't published yet, so its printed rounding is unconfirmed)"
+    value: 84.1270%
+  qppEarningsPerContribution:
+    label: Earnings that a dollar of employee base and first additional QPP contributions covers
+    source: "2026: S3 \"QPP contribution rate of 0.0630\", maximum $4,479.30 = 71,100 × 6.3% (computed: 1 ÷ 6.3% = 15.873016; 2025 was 1 ÷ 6.4% = 15.625). The 2026 5005-S8 isn't published"
+    value: 15.87302
+  qppSelfEmployedBaseRate:
+    label: Base QPP rate on self-employment earnings
+    source: "2026: S9 self-employed \"Base plan (10.6%)\" $7536; S10 self-employed 12.6% = 10.6% + 2% 5005-S8 maximum would be 71,100 × 10.6% = $7,536.60"
+    value: 10.6%
+  caregiverChildAmount:
+    label: Canada caregiver amount for an infirm child, and the infirmity addition
+    source: "2026: IDX ($2,740); TD1 2026 line 2 \"$2,740\". Check: 2,740.74 (±1, unrounded base)"
+    value: 2740
+  caregiverBase:
+    label: Canada caregiver amount, base
+    source: "2026: TD1 2026 lines 7 to 9 and TD1WS line 1 \"29,374.00\" (= the IDX threshold 20,601 + max 8,773). Check: 29,373.96"
+    value: 29374
+  caregiverMax:
+    label: Most Canada caregiver amount for one person
+    source: "2026: IDX; TD1 line 9 \"enter $8,773\"; TD1WS \"(maximum $8,773)\". Check: 8,773.02"
+    value: 8773
+  adoptionMax:
+    label: Most adoption expenses for each child
+    source: "2026: IDX; B26: \"up to $19,972 in eligible adoption expenses in 2026\". Check: 19,971.60"
+    value: 19972
+  disabilityAmount:
+    label: Disability amount
+    source: "2026: IDX; TD1 2026 line 6 \"enter $10,341\"; SEU26 \"For 2026, the amount of the credit is $10,341\". Check: 10,340.76"
+    value: 10341
+  disabilitySupplementMax:
+    label: Disability supplement for a person under 18
+    source: "2026: IDX (\"Supplement for children with disabilities (maximum)\" 2026 = $6,032, fetched twice). Check: 6,032.28. Second source: not found (the TD1/TD1-WS 2026 extracts don't show it)."
+    value: 6032
+  disabilityCareThreshold:
+    label: Child care and attendant care that the disability supplement allows
+    source: "2026: IDX (child care and attendant care threshold 2026 = $3,533, fetched twice). Check: 3,533.28"
+    value: 3533
+  medicalSupplementThreshold:
+    label: Family net income where the refundable medical expense supplement starts to go down
+    source: "2026: IDX (RMES family net income threshold 2026 = $33,960). Check: 33,959.88"
+    value: 33960
+  medicalSupplementMax:
+    label: Most refundable medical expense supplement
+    source: "2026: IDX. Check: 1,534.08"
+    value: 1534
+  medicalSupplementMinEarnings:
+    label: Earnings needed for the refundable medical expense supplement
+    source: "2026: IDX. Check: 4,477.80"
+    value: 4478
+  cwbMaxSingle:
+    label: Most basic Canada workers benefit, single
+    source: "2026: S14 (check: 1,633 × 1.02 = 1,665.66 ✓)"
+    value: 1665
+  cwbMaxFamily:
+    label: Most basic Canada workers benefit, with an eligible spouse or dependant
+    source: "2026: S14 (2,869.26 ✓)"
+    value: 2869
+  cwbIncomeBaseSingle:
+    label: Adjusted family net income where the basic benefit starts to go down, single
+    source: "2026: S14 (27,392.10 ✓)"
+    value: 27392
+  cwbIncomeBaseFamily:
+    label: Adjusted family net income where the basic benefit starts to go down, with an eligible spouse or dependant
+    source: "2026: S14 (31,251.78; within ±1, normal for indexing from an unrounded base)"
+    value: 31251
+  cwbSecondaryEarnerMax:
+    label: Most secondary earner exemption
+    source: "2026: S14 \"Secondary earner exemption\" (16,713.72 ✓)"
+    value: 16714
+  cwbDisabilityMax:
+    label: Most Canada workers benefit disability supplement
+    source: "2026: S14 \"Maximum supplement\" (859.86 ✓)"
+    value: 860
+  cwbDisabilityIncomeBaseSingle:
+    label: Adjusted family net income where the disability supplement starts to go down, single
+    source: "2026: S14 (38,494.80 ✓)"
+    value: 38495
+  cwbDisabilityIncomeBaseFamily:
+    label: Adjusted family net income where the disability supplement starts to go down, with an eligible spouse or dependant
+    source: "2026: S14 (50,376.78 ✓)"
+    value: 50377
+  cwbFamilyLimit:
+    label: Adjusted family net income from which a family gets no Canada workers benefit
+    source: "2026: S14 amounts, computed as 2025's 60,629 is: the family disability base 50,377 plus the most supplement 860 ÷ 7.5% (both spouses with the disability tax credit) = 61,843.67, rounded up to 61,844. The 2026 Schedule 6 isn't published"
+    value: 61844
+  cwbFamilyLimitBasic:
+    label: Adjusted family net income from which a family gets no basic Canada workers benefit
+    source: "2026: S14 amounts, computed as 2025's 49,393 is: the family base 31,251 plus the most basic benefit 2,869 ÷ 15% = 50,377.67, rounded up to 50,378. The 2026 Schedule 6 isn't published"
+    value: 50378
+  renovationRate:
+    label: Multigenerational home renovation tax credit rate
+    source: "2026: The MHRTC uses the appropriate percentage. G25 line 45355 gives a \"maximum credit of $7,250\", which is 14.5% × $50,000, so the 2025 rate followed the lowest rate and the 2026 rate is 14% (maximum credit $7,000). The 2026 Schedule 12 is not published"
+    value: 14%
+
+lines:
+  # Schedule 6 – Canada workers benefit, for residents of Quebec, Alberta and Nunavut, whose 2026 schedules (5005-S6,
+  # 5009-S6, 5014-S6) aren't published: refused wherever a benefit could be payable, 0 otherwise. Elsewhere, the federal
+  # Schedule 6 with its 2026 amounts. A person eligible for the benefit (CWB.eligible: Income Tax Act 122.7(1), which a
+  # province's configuration doesn't change) could get one when:
+  # - the basic benefit: family working income is more than 0 and adjusted family net income is below the guard's income
+  #   for the family type (no configuration pays a benefit without working income);
+  # - the disability supplement: the person has the disability tax credit and working income, and adjusted family net
+  #   income is below the guard's income for the supplement;
+  # - advance payments (RC210): line 41500 is capped at the benefit, so it needs the province's amounts too.
+  # Each return is checked with its own province, so the other spouse of a couple is refused too where theirs is.
+  CWB.unpublished:
+    label: The Canada workers benefit of the province or territory isn't published for the year (1 for yes)
+    formula: 'if(person.province == "QC" or person.province == "AB" or person.province == "NU", 1, 0)'
+    source: "The 2026 Schedule 6 for residents of Quebec (5005-S6), Alberta (5009-S6) and Nunavut (5014-S6) isn't published: the CRA's form pages list 2025 only"
+  CWB.guardBasic:
+    label: Adjusted family net income below which the basic benefit could be payable, until the province's amounts are published
+    formula: >-
+      if(person.province == "QC", if(line.CWB.spouse == 1, if(line.CWB.dependant == 1, param.cwbGuardQcSpouseDependant, param.cwbGuardQcSpouse),
+      if(line.CWB.dependant == 1, param.cwbGuardQcDependant, param.cwbGuardQcSingle)),
+      if(person.province == "AB", if(line.CWB.spouse == 1, param.cwbGuardAbSpouse, if(line.CWB.dependant == 1, param.cwbGuardAbDependant, param.cwbGuardAbSingle)),
+      if(person.province == "NU", if(line.CWB.spouse == 1, param.cwbGuardNuSpouse, if(line.CWB.dependant == 1, param.cwbGuardNuDependant, param.cwbGuardNuSingle)),
+      0)))
+    source: "Where the 2025 basic benefit of 5005-S6, 5009-S6 or 5014-S6 reaches 0 for the family type, with a margin (the cwbGuard params)"
+  CWB.guardDisability:
+    label: Adjusted family net income below which the disability supplement could be payable, until the province's amounts are published
+    formula: >-
+      if(person.province == "QC", if(line.CWB.spouse == 1, if(line.CWB.dependant == 1, param.cwbGuardQcSpouseDependantDisability, param.cwbGuardQcSpouseDisability),
+      if(line.CWB.dependant == 1, param.cwbGuardQcDependantDisability, param.cwbGuardQcSingleDisability)),
+      if(person.province == "AB", if(line.CWB.spouse == 1, param.cwbGuardAbSpouseDisability, if(line.CWB.dependant == 1, param.cwbGuardAbDependantDisability, param.cwbGuardAbSingleDisability)),
+      if(person.province == "NU", if(line.CWB.spouse == 1, param.cwbGuardNuSpouseDisability, if(line.CWB.dependant == 1, param.cwbGuardNuDependantDisability, param.cwbGuardNuSingleDisability)),
+      0)))
+    source: "Where the 2025 disability supplement of 5005-S6, 5009-S6 or 5014-S6 reaches 0 for the family type (a couple: both spouses with the disability tax credit), with a margin (the cwbGuard params)"
+  CWB.familyLimit:
+    label: Adjusted family net income from which a family gets no Canada workers benefit
+    formula: >-
+      if(line.CWB.unpublished == 1,
+      if(person.province == "QC", param.cwbGuardQcSpouseDisability, if(person.province == "AB", param.cwbGuardAbSpouseDisability, param.cwbGuardNuSpouseDisability)),
+      if(answer.hasDisability, param.cwbFamilyLimit, param.cwbFamilyLimitBasic))
+    source: "Schedule 6, the chart of limits with an eligible spouse: the basic CWB's, or for a person eligible for the disability tax credit the highest, both spouses eligible for it (the spouse's isn't known without their return). In Quebec, Alberta and Nunavut, whose 2026 schedules aren't published, the guard's highest income for a couple, so that every family that might get a benefit is asked to prepare the spouse's return here too"
+  CWB.workingBase:
+    label: Working income where the basic benefit starts
+    formula: "if(line.CWB.unpublished == 1, 0, param.cwbWorkingIncomeBase)"
+    source: "Schedule 6, line 17: $3,000 (Quebec, Alberta and Nunavut: not published for 2026)"
+  CWB.rate:
+    label: Basic benefit rate on working income
+    formula: "if(line.CWB.unpublished == 1, 0, param.cwbRate)"
+    source: "Schedule 6, line 19: 27% (Quebec, Alberta and Nunavut: not published for 2026)"
+  CWB.max:
+    label: Most basic Canada workers benefit
+    formula: "if(line.CWB.unpublished == 1, 0, if(line.CWB.spouse == 1 or line.CWB.dependant == 1, param.cwbMaxFamily, param.cwbMaxSingle))"
+    source: "Schedule 6, line 21 (Quebec, Alberta and Nunavut: not published for 2026)"
+  CWB.incomeBase:
+    label: Adjusted family net income where the basic benefit starts to go down
+    formula: "if(line.CWB.unpublished == 1, 0, if(line.CWB.spouse == 1 or line.CWB.dependant == 1, param.cwbIncomeBaseFamily, param.cwbIncomeBaseSingle))"
+    source: "Schedule 6, line 24 (Quebec, Alberta and Nunavut: not published for 2026)"
+  CWB.reductionRate:
+    label: Basic benefit reduction rate
+    formula: "if(line.CWB.unpublished == 1, 0, param.cwbReductionRate)"
+    source: "Schedule 6, line 26: 15% (Quebec, Alberta and Nunavut: not published for 2026)"
+  CWB.disabilityWorkingBase:
+    label: Working income where the disability supplement starts
+    formula: "if(line.CWB.unpublished == 1, 0, param.cwbDisabilityWorkingBase)"
+    source: "Schedule 6, line 30: $1,150 (Quebec, Alberta and Nunavut: not published for 2026)"
+  CWB.disabilityRate:
+    label: Disability supplement rate on working income
+    formula: "if(line.CWB.unpublished == 1, 0, param.cwbRate)"
+    source: "Schedule 6, line 32: 27% (Quebec, Alberta and Nunavut: not published for 2026)"
+  CWB.disabilityMax:
+    label: Most Canada workers benefit disability supplement
+    formula: "if(line.CWB.unpublished == 1, 0, param.cwbDisabilityMax)"
+    source: "Schedule 6, line 34 (Quebec, Alberta and Nunavut: not published for 2026)"
+  CWB.disabilityIncomeBase:
+    label: Adjusted family net income where the disability supplement starts to go down
+    formula: >-
+      if(line.CWB.unpublished == 1, 0, if(line.CWB.spouse == 1 or line.CWB.dependant == 1, param.cwbDisabilityIncomeBaseFamily,
+      param.cwbDisabilityIncomeBaseSingle))
+    source: "Schedule 6, line 36 (Quebec, Alberta and Nunavut: not published for 2026)"
+  CWB.disabilityReductionRate:
+    label: Disability supplement reduction rate
+    formula: >-
+      if(line.CWB.unpublished == 1, 0, if(line.CWB.spouse == 1 and family.partnerInYear and spouse.answer.hasDisability,
+      param.cwbReductionRateBothDisabled, param.cwbReductionRate))
+    source: "Schedule 6, line 38: 15% (7.5% when both spouses have the disability tax credit) (Quebec, Alberta and Nunavut: not published for 2026)"
+  CWB.basic:
+    label: Basic Canada workers benefit
+    formula: >-
+      if(line.CWB.unpublished == 1,
+      if(line.CWB.eligible == 1 and line.CWB.familyWorking > 0 and line.CWB.familyIncome < line.CWB.guardBasic,
+      if(person.province == "QC", unsupported("The Canada workers benefit for residents of Quebec uses amounts the CRA hasn't published for {year} yet (Schedule 5005-S6), so this return can't be finished until they are"),
+      if(person.province == "AB", unsupported("The Canada workers benefit for residents of Alberta uses amounts the CRA hasn't published for {year} yet (Schedule 5009-S6), so this return can't be finished until they are"),
+      unsupported("The Canada workers benefit for residents of Nunavut uses amounts the CRA hasn't published for {year} yet (Schedule 5014-S6), so this return can't be finished until they are"))), 0),
+      if(line.CWB.claimsBasic == 1, max(0, min(round(max(0, line.CWB.familyWorking - line.CWB.workingBase) * line.CWB.rate, 2), line.CWB.max)
+      - round(max(0, line.CWB.familyIncome - line.CWB.incomeBase) * line.CWB.reductionRate, 2)), 0))
+    source: "Schedule 6, Step 2, lines 16 to 28: 27% of family working income over $3,000, up to the maximum, less 15% of adjusted family net income over the base. In Quebec, Alberta and Nunavut, refused below the guard's income while their 2026 schedules aren't published, else 0"
+  CWB.disability:
+    label: Canada workers benefit disability supplement
+    formula: >-
+      if(line.CWB.unpublished == 1,
+      if(line.CWB.eligible == 1 and answer.hasDisability and line.CWB.working > 0 and line.CWB.familyIncome < line.CWB.guardDisability,
+      if(person.province == "QC", unsupported("The Canada workers benefit for residents of Quebec uses amounts the CRA hasn't published for {year} yet (Schedule 5005-S6), so this return can't be finished until they are"),
+      if(person.province == "AB", unsupported("The Canada workers benefit for residents of Alberta uses amounts the CRA hasn't published for {year} yet (Schedule 5009-S6), so this return can't be finished until they are"),
+      unsupported("The Canada workers benefit for residents of Nunavut uses amounts the CRA hasn't published for {year} yet (Schedule 5014-S6), so this return can't be finished until they are"))), 0),
+      if(line.CWB.eligible == 1 and answer.hasDisability, max(0, min(round(max(0, line.CWB.working - line.CWB.disabilityWorkingBase) * line.CWB.disabilityRate, 2),
+      line.CWB.disabilityMax) - round(max(0, line.CWB.familyIncome - line.CWB.disabilityIncomeBase) * line.CWB.disabilityReductionRate, 2)), 0))
+    source: "Schedule 6, Step 3, lines 29 to 40: 27% of working income over $1,150, up to the maximum, less 15% (7.5% when both spouses have the disability tax credit) of adjusted family net income over the base. In Quebec, Alberta and Nunavut, refused below the guard's income while their 2026 schedules aren't published, else 0"
+  T1.41500:
+    label: Advanced Canada workers benefit
+    formula: >-
+      if(line.CWB.unpublished == 1 and (sum(RC210.box10) + sum(RC210.box11) > 0
+      or (line.CWB.reportsAdvance == 1 and line.HH.partner == 1 and family.partnerInYear and sum(spouse.RC210.box10) > 0)),
+      if(person.province == "QC", unsupported("The Canada workers benefit for residents of Quebec uses amounts the CRA hasn't published for {year} yet (Schedule 5005-S6), so this return can't be finished until they are"),
+      if(person.province == "AB", unsupported("The Canada workers benefit for residents of Alberta uses amounts the CRA hasn't published for {year} yet (Schedule 5009-S6), so this return can't be finished until they are"),
+      unsupported("The Canada workers benefit for residents of Nunavut uses amounts the CRA hasn't published for {year} yet (Schedule 5014-S6), so this return can't be finished until they are"))),
+      if(line.CWB.advances > 0, min(max(line.CWB.basic, line.T1.45300), line.CWB.advances), 0))
+    source: "Schedule 6, Step 4: the advance payments, up to the benefit (none without them). In Quebec, Alberta and Nunavut, whose 2026 schedules aren't published, refused when there are any: on your RC210 (box 10 or 11), or on your spouse's box 10 that this return reports"
+  CWB.advances:
+    label: Advance payments of the Canada workers benefit this return reports
+    formula: >-
+      if(line.CWB.reportsAdvance == 1, sum(RC210.box10) + if(family.partnerInYear and line.HH.partner == 1, sum(spouse.RC210.box10), 0), 0)
+      + sum(RC210.box11)
+    source: "Schedule 6, Step 4: RC210 box 10 of both spouses, on the return that reports them, and box 11"
+
+  # The personal support workers tax credit (new, refundable, 2026 to 2030): Income Tax Act 122.93, added by Bill C-15,
+  # S.C. 2026, c. 3, s. 45. 5% of eligible remuneration, which the employer certifies in code 96 of the T4, up to $1,100;
+  # not for duties performed in British Columbia, Newfoundland and Labrador or the Northwest Territories. Refused for a
+  # T4 with code 96 until the 2026 T1 and its line 46910 instructions are published.
+  T1.46910:
+    label: Personal support workers tax credit
+    formula: >-
+      if(sum(T4.box96) > 0, unsupported("The personal support workers tax credit (line 46910) isn't handled by this app yet"), 0)
+    source: "T4 (2026) code 96, \"Go to canada.ca/line-46910\"; Income Tax Act 122.93"
+  T1.48200:
+    label: Total credits
+    formula: >-
+      line.T1.43700 + line.T1.45200 + line.T1.45300 + line.T1.45350 + line.T1.45355 + line.T1.45600 + line.T1.46900 + line.T1.46910 + line.T1.47600
+      + if(person.province == "QC", line.T1.44000 + line.T1.45100, line.T1.44800 + line.T1.45000 + line.T1.47900)
+    source: "T1 line 48200 (row 166), with the personal support workers tax credit (line 46910) from 2026. In Quebec, 5005-R row 171: lines 155 (43850, which is line 43700: the tax transfer on line 43800 isn't handled), 156 (44000) and 159 to 170, with no line 44800 or 47900"

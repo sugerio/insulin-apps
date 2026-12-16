@@ -1,0 +1,77 @@
+# Northwest Territories for 2026: what changes from rules/ca/2025/nt.yaml, which this year extends.
+# Each value names its source. The short names in a source are these documents:
+#   T122: CRA, T4127 Payroll Deductions Formulas, 122nd edition, effective January 1, 2026 (T4127(E) Rev. 26 (26/05)),
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pub/t4127-jan/t4127-01-26e.pdf. p.6-7 "What's new for January
+#     1, 2026" (no YT/NT/NU item); p.10 BPAF / BPAYT formula; p.32 Table 8.1 (2026 A, V, KP); p.33 Table 8.2 (2026 basic
+#     amount, index rate); p.37 Tables 8.16 (NT) and 8.17 (NU) claim codes; p.39 Table 8.21 (YT); p.40 Table 8.22 (2025
+#     rows, used to confirm the 2025 values)
+#   T123: CRA, T4127 123rd edition, effective July 1, 2026 (Rev. 26 (26/06)),
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pub/t4127-jul/t4127-jul-26e.pdf and HTML
+#     https://www.canada.ca/en/revenue-agency/services/forms-publications/payroll/payroll-deductions-t4127-payroll-deductions-formulas/t4127-jul-123rd-edition-effective-july-1-2026/t4127-jul-payroll-deductions-formulas.html.
+#     "Provincial and Territorial Changes": "Please note that there is no change for Alberta, Manitoba, New Brunswick,
+#     Northwest Territories, Nova Scotia, Nunavut, Ontario, Saskatchewan, Yukon or Outside Canada." Tables 8.1/8.2
+#     repeat the T122 NT/NU/YT rows
+#   T124: CRA, T4127 124th edition, effective January 1, 2027 (Rev. 27 (26/11)),
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pub/t4127-jan/t4127-01-27e.pdf. Table 8.22 / 8.23 (2026 rows):
+#     same NT/NU/YT figures as T122 (third confirmation). "What's new for 2027": no territorial change. 2027 index rate
+#     0.026 for all three
+#   TD1NT: CRA, TD1NT 2026 https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/td1nt/td1nt-26e.pdf ; TD1NT-WS 2026
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/td1nt-ws/td1nt-ws-26e.pdf. lines 1-9; worksheet lines 2,
+#     8, 9
+#   TD1NT-WS: CRA, TD1NT 2026 https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/td1nt/td1nt-26e.pdf ; TD1NT-WS
+#     2026 https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/td1nt-ws/td1nt-ws-26e.pdf. lines 1-9; worksheet lines
+#     2, 8, 9
+
+params:
+  ntTaxBrackets:
+    label: Northwest Territories tax brackets
+    source: "2026: T122 Table 8.1 NT row: A 0 / 53,003 / 106,009 / 172,346; V .0590 / .0860 / .1220 / .1405; KP 0 / 1,431 / 5,247 / 8,436. Same in T123 Table 8.1 and T124 Table 8.22. Index check: 51,964 × 1.02 = 53,003.28 → 53,003 ✓; 103,930 × 1.02 = 106,008.60 → 106,009 ✓; 168,967 × 1.02 = 172,346.34 → 172,346 ✓. KP check: 0.027 × 53,003 = 1,431.08 ✓; + 0.036 × 106,009 = 5,247.41 ✓; + 0.0185 × 172,346 = 8,435.81 ✓"
+    value:
+      - { upTo: 53003, rate: 5.9%, base: 0 }
+      - { upTo: 106009, rate: 8.6%, base: 3127.18 }
+      - { upTo: 172346, rate: 12.2%, base: 7685.69 }
+      - { rate: 14.05%, base: 15778.81 }
+  ntFirstBracketTop:
+    label: Top of the first Northwest Territories bracket
+    source: "2026: T122 Table 8.1 (NT A2)"
+    value: 53003
+  ntBasicPersonalAmount:
+    label: Northwest Territories basic personal amount
+    source: "2026: TD1NT line 1: \"18,198\"; T122 Table 8.2 NT basic amount 18,198 and Table 8.16 code 1 \"0.00 – 18,198.00\"; T124 Table 8.23 18,198. Index check: 17,842 × 1.02 = 18,198.84 → 18,198 (unrounded base, within $1) ✓"
+    value: 18198
+  ntAgeAmountMax:
+    label: Northwest Territories age amount, full
+    source: "2026: TD1NT line 2: \"enter $8,902\"; TD1NT-WS line 2, line 1 \"Maximum amount 8,902.00\". 8,727 × 1.02 = 8,901.54 → 8,902 ✓"
+    value: 8902
+  ntAgeAmountThreshold:
+    label: Net income where the Northwest Territories age amount starts to go down
+    source: "2026: TD1NT line 2 \"$46,432 or less\"; TD1NT-WS \"Base amount 46,432.00\". 45,522 × 1.02 = 46,432.44 → 46,432 ✓. Upper end printed $105,779 = 46,432 + 8,902 / 0.15 = 105,778.67 ✓"
+    value: 46432
+  ntSpouseBase:
+    label: Northwest Territories spouse and eligible dependant amount, base
+    source: "2026: TD1NT line 6: \"difference between the amount at line 1 [18,198] and the estimated net income of your spouse\"; line 7 the same for an eligible dependant"
+    value: 18198
+  ntInfirmDependantBase:
+    label: Northwest Territories amount for infirm dependants age 18 or older, base
+    source: "2026: TD1NT-WS line 9, line 1 \"Base amount 14,591.00\"; TD1NT line 9 \"between $8,559 and $14,591\". 14,305 × 1.02 = 14,591.10 → 14,591 ✓"
+    value: 14591
+  ntInfirmDependantMax:
+    label: Most Northwest Territories amount for an infirm dependant
+    source: "2026: TD1NT line 9 \"Enter $6,032\"; TD1NT-WS line 9 \"maximum $6,032\". 5,914 × 1.02 = 6,032.28 → 6,032 ✓ (14,591 − 6,032 = 8,559 ✓)"
+    value: 6032
+  ntDisabilityAmount:
+    label: Northwest Territories disability amount
+    source: "2026: TD1NT line 5: \"enter $14,758\". 14,469 × 1.02 = 14,758.38 → 14,758 ✓"
+    value: 14758
+  ntMedicalThresholdMax:
+    label: Northwest Territories medical expense threshold, most
+    source: "Provisional (not published for 2026 yet; confirm on the 2026 NT428): NWT ITA, R.S.N.W.T. 1988, c. I-1, s. 2.23(c) \"$1,813\" (replaced by S.N.W.T. 2008, c. 16, s. 3, deemed in force January 1, 2004: the 2004 amount), indexed by s. 2.13(2) by the NWT Act's own CPI rule (s. 1(1): Statistics Canada's CPI, 12-month averages to 0.001; the same method as the federal one), rounded by s. 2.13(5): 2025 2,833.806 (prints 2,834 ✓), 2026 2,890.483 → 2,890. Equal to the federal amount because the base and the index are, not by reference"
+    value: 2890
+  ntDisabilitySupplementMax:
+    label: Northwest Territories disability supplement for a person under 18
+    source: "Provisional (not published for 2026 yet; confirm on the 2026 Worksheet NT428): NWT ITA s. 2.24(1)(c)(i)(A) \"$3,500\" (2001; indexed \"for a taxation year after 2001\"; S.N.W.T. 2023, c. 5, s. 2 changed only the list of deductions): 2025 5,913.869 (prints 5,914 ✓), 2026 6,032.146 → 6,032"
+    value: 6032
+  ntDisabilityCareThreshold:
+    label: Child care and attendant care that the Northwest Territories disability supplement allows
+    source: "Provisional (not published for 2026 yet; confirm on the 2026 Worksheet NT428): NWT ITA s. 2.24(1)(c)(i)(B)(II) \"$2,050\" (2001): 2025 3,463.837 (prints 3,464 ✓), 2026 3,533.114 → 3,533"
+    value: 3533

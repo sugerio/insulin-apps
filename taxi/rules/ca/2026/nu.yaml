@@ -1,0 +1,103 @@
+# Nunavut for 2026: what changes from rules/ca/2025/nu.yaml, which this year extends.
+# Each value names its source. The short names in a source are these documents:
+#   IDX: CRA, "Adjustment of personal income tax and benefit amounts" (page details 2026-11-26),
+#     https://www.canada.ca/en/revenue-agency/services/tax/individuals/frequently-asked-questions-individuals/adjustment-personal-income-tax-benefit-amounts.html.
+#     federal 2026 column: indexation 2.0%; medical expense 3% ceiling $2,890; supplement for children with disabilities
+#     $6,032; child/attendant care threshold $3,533; BPA $16,452 / $14,829 / enhanced $1,623; age $9,208, threshold
+#     $46,432; disability $10,341; adoption $19,972
+#   T122: CRA, T4127 Payroll Deductions Formulas, 122nd edition, effective January 1, 2026 (T4127(E) Rev. 26 (26/05)),
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pub/t4127-jan/t4127-01-26e.pdf. p.6-7 "What's new for January
+#     1, 2026" (no YT/NT/NU item); p.10 BPAF / BPAYT formula; p.32 Table 8.1 (2026 A, V, KP); p.33 Table 8.2 (2026 basic
+#     amount, index rate); p.37 Tables 8.16 (NT) and 8.17 (NU) claim codes; p.39 Table 8.21 (YT); p.40 Table 8.22 (2025
+#     rows, used to confirm the 2025 values)
+#   T123: CRA, T4127 123rd edition, effective July 1, 2026 (Rev. 26 (26/06)),
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pub/t4127-jul/t4127-jul-26e.pdf and HTML
+#     https://www.canada.ca/en/revenue-agency/services/forms-publications/payroll/payroll-deductions-t4127-payroll-deductions-formulas/t4127-jul-123rd-edition-effective-july-1-2026/t4127-jul-payroll-deductions-formulas.html.
+#     "Provincial and Territorial Changes": "Please note that there is no change for Alberta, Manitoba, New Brunswick,
+#     Northwest Territories, Nova Scotia, Nunavut, Ontario, Saskatchewan, Yukon or Outside Canada." Tables 8.1/8.2
+#     repeat the T122 NT/NU/YT rows
+#   T124: CRA, T4127 124th edition, effective January 1, 2027 (Rev. 27 (26/11)),
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pub/t4127-jan/t4127-01-27e.pdf. Table 8.22 / 8.23 (2026 rows):
+#     same NT/NU/YT figures as T122 (third confirmation). "What's new for 2027": no territorial change. 2027 index rate
+#     0.026 for all three
+#   TD1NU: CRA, TD1NU 2026 https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/td1nu/td1nu-26e.pdf ; TD1NU-WS 2026
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/td1nu-ws/td1nu-ws-26e.pdf. lines 1-9; worksheet lines 2,
+#     8, 9
+#   TD1NU-WS: CRA, TD1NU 2026 https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/td1nu/td1nu-26e.pdf ; TD1NU-WS
+#     2026 https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/td1nu-ws/td1nu-ws-26e.pdf. lines 1-9; worksheet lines
+#     2, 8, 9
+#   NUITA: Nunavut, *Income Tax Act*, Official Consolidation C.S.Nu., c. I-20, consolidation date September 18, 2025,
+#     https://www.nunavutlegislation.ca/en/file-download/download/public/9014 ; listing page
+#     https://www.nunavutlegislation.ca/en/consolidated-law/income-tax-act-official-consolidation ("This consolidation
+#     is not up to date. See subsequent amendments: S.Nu. 2026,c.8"). s.2.13 (annual indexing; "relevant provision" =
+#     s.2.11, ss.2.14 to 2.2, s.2.24, s.6.2(2)); s.2.211 young children $1,200; s.2.22 donations; s.2.23 medical; s.2.24
+#     disability; s.2.26 education/textbook; s.2.32 dividends; s.4.1 cost of living; political contribution deduction;
+#     s.6.2 volunteers $722
+#   NUWEB: Government of Nunavut: January 2026 Nunavut Tax Rate Sheet
+#     https://www.gov.nu.ca/sites/default/files/documents/2026-01/January_2026_Nunavut_Tax_Rate_Sheet_-_EN.pdf and
+#     Income Tax page https://www.gov.nu.ca/en/taxation-and-insurance/income-tax. gov.nu.ca is behind a Cloudflare
+#     challenge (HTTP 403 to WebFetch and curl); only search-engine excerpts of these two pages were readable. Rate
+#     sheet excerpt: "NUNAVUT TAX RATES 2026 – As of January 1, 2026", 4.0% up to $55,801; 7.0% $55,801-$111,602; 9.0%
+#     $111,602-$181,439; 11.5% above $181,439. Income Tax page excerpt: volunteer credit "$722 ... in 2025. This credit
+#     is indexed to inflation annually"; COLTC "up to $1,500"; single parents "up to $300"
+#   PKG: CRA, General income tax and benefit package page (dated 2026-08-04),
+#     https://www.canada.ca/en/revenue-agency/services/forms-publications/tax-packages-years/general-income-tax-benefit-package.html.
+#     lists only the 2025 package: 2026 YT428/YT479, NT428/NT479, NU428/NU479 are not published yet
+
+params:
+  nuTaxBrackets:
+    label: Nunavut tax brackets
+    source: "2026: T122 Table 8.1 NU row: A 0 / 55,801 / 111,602 / 181,439; V .0400 / .0700 / .0900 / .1150; KP 0 / 1,674 / 3,906 / 8,442. Same in T123 and T124 Table 8.22. NUWEB 2026 rate sheet excerpt agrees (4.0% up to $55,801; 7.0% $55,801-$111,602; 9.0% $111,602-$181,439; 11.5% above). Index check: 54,707 × 1.02 = 55,801.14 → 55,801 ✓; 109,413 × 1.02 = 111,601.26 → 111,602 (unrounded base, within $1) ✓; 177,881 × 1.02 = 181,438.62 → 181,439 ✓"
+    value:
+      - { upTo: 55801, rate: 4%, base: 0 }
+      - { upTo: 111602, rate: 7%, base: 2232.04 }
+      - { upTo: 181439, rate: 9%, base: 6138.11 }
+      - { rate: 11.5%, base: 12423.44 }
+  nuFirstBracketTop:
+    label: Top of the first Nunavut bracket
+    source: "2026: T122 Table 8.1; NUWEB"
+    value: 55801
+  nuBasicPersonalAmount:
+    label: Nunavut basic personal amount
+    source: "2026: TD1NU line 1 \"19,659\"; T122 Table 8.2 NU 19,659; Table 8.17 code 1 \"0.00 – 19,659.00\"; T124 Table 8.23. 19,274 × 1.02 = 19,659.48 → 19,659 ✓"
+    value: 19659
+  nuAgeAmountMax:
+    label: Nunavut age amount, full
+    source: "2026: TD1NU line 2 \"enter $12,550\"; TD1NU-WS \"Maximum amount 12,550.00\". 12,303 × 1.02 = 12,549.06 → 12,550 (unrounded base, within $1) ✓"
+    value: 12550
+  nuAgeAmountThreshold:
+    label: Net income where the Nunavut age amount starts to go down
+    source: "2026: TD1NU line 2; TD1NU-WS \"Base amount 46,432.00\". Upper end $130,099 = 46,432 + 12,550 / 0.15 = 130,098.67 ✓"
+    value: 46432
+  nuSpouseBase:
+    label: Nunavut spouse and eligible dependant amount, base
+    source: "2026: TD1NU line 6 (difference between line 1 and spouse's income); line 7 \"Enter $19,659 ... net income of $19,659 or less\""
+    value: 19659
+  nuMedicalThresholdMax:
+    label: Nunavut medical expense threshold, most
+    source: "2026: NUITA s.2.23(1)-(2): \"Section 118.2 of the federal Act applies ... with any adjustments under section 117.1 of the federal Act\", so the NU threshold is the federal one; federal 2026 = $2,890 (IDX). 2,834 × 1.02 = 2,890.68 → 2,890 ✓. (2026 NU428 itself not published, PKG)"
+    value: 2890
+  nuInfirmDependantBase:
+    label: Nunavut amount for infirm dependants age 18 or older, base
+    source: "2026: TD1NU-WS line 9, \"Base amount 14,591.00\"; TD1NU line 9 \"between $8,559 and $14,591\""
+    value: 14591
+  nuInfirmDependantMax:
+    label: Most Nunavut amount for an infirm dependant
+    source: "2026: TD1NU line 9 \"Enter $6,032\"; TD1NU-WS \"maximum $6,032\""
+    value: 6032
+  nuDisabilityAmount:
+    label: Nunavut disability amount
+    source: "2026: TD1NU line 5 \"enter $16,733\". 16,405 × 1.02 = 16,733.10 → 16,733 ✓"
+    value: 16733
+  nuDisabilitySupplementMax:
+    label: Nunavut disability supplement for a person under 18
+    source: "Provisional (not published for 2026 yet; confirm on the 2026 Worksheet NU428): Nunavut ITA, C.S.Nu., c. I-20 (consolidated to September 18, 2025), s. 2.24(2) \"$3,605\", for 2002 and later years, indexed by s. 2.13(2) by Nunavut's own CPI rule (s. 2.13(4)), rounded by s. 2.13(3): 2025 5,913.869 (prints 5,914 ✓), 2026 6,032.146 → 6,032"
+    value: 6032
+  nuDisabilityCareThreshold:
+    label: Child care and attendant care that the Nunavut disability supplement allows
+    source: "Provisional (not published for 2026 yet; confirm on the 2026 Worksheet NU428): s. 2.24(2) \"$2,112\", deemed $2,111.50 for 2002 by s. 2.13(6)(b): 2025 3,463.837 (prints 3,464 ✓), 2026 3,533.114 → 3,533"
+    value: 3533
+  nuVolunteerCredit:
+    label: Nunavut tax credit for volunteer firefighters and search and rescue volunteers
+    source: "Provisional (not published for 2026 yet; confirm on the 2026 NU428): s. 6.2(2) \"$722\", a relevant provision of s. 2.13(1) since S.Nu. 2024, c. 22, whose s. 4 deems 2025's amount to be $722.0137256: × 1.020 = 736.454 → 736 (s. 2.13(3)). S.Nu. 2026, c. 8 changes only the Nunavut child benefit"
+    value: 736

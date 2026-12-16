@@ -122,7 +122,8 @@ export const taxBasics: DocTopic = {
             Income asks about income from outside Canada. With your US return for the same year in the profile too, Income offers its amounts, converted, to use:
             the W-2 wages for work in the United States, with the US tax on them up to a non-citizen's and the social security and Medicare tax
             on them, and the US interest and dividends. W-2 wages for work done in Canada aren't brought over, and this return has no place yet
-            for wages without a T4: the panel says so. Quebec's return doesn't take foreign income yet: it says so.
+            for wages without a T4: the panel says so. Quebec's return doesn't take foreign income yet: it says so. The Bank of Canada publishes
+            a year's average on the last business day of that year: until it is out, the panel brings nothing over and says why.
           </InApp>
         </>
       ),

@@ -1,0 +1,140 @@
+# Ontario for 2026: what changes from rules/ca/2025/on.yaml, which this year extends.
+# Each value names its source. The short names in a source are these documents:
+#   T4127-122: CRA, T4127 Payroll Deductions Formulas, 122nd edition, effective January 1, 2026. HTML:
+#     https://www.canada.ca/en/revenue-agency/services/forms-publications/payroll/payroll-deductions-t4127-payroll-deductions-formulas/t4127-jan-122nd-edition-effective-january-1-2026/t4127-jan-payroll-deductions-formulas-computer-programs.html.
+#     CSV of Tables 8.1/8.2:
+#     https://www.canada.ca/content/dam/cra-arc/formspubs/pub/t4127-jan/rtsncmtrshldcnstnt-01-26e.csv. Used: "What's new
+#     for January 1, 2026", Manitoba; Ch. 2 "Manitoba Basic Personal Amount (BPAMB) Formula"; Ch. 4 Ontario factors V1,
+#     V2, S; Table 8.1 (ON, MB rows); Table 8.2 (ON, MB rows).
+#   TD1ON: CRA, Form TD1ON 2026, https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/td1on/td1on-26e.pdf
+#   TD1ON-WS: CRA, Form TD1ON-WS 2026, https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/td1on-ws/td1on-ws-26e.pdf
+#   ON-DATA: Ontario Ministry of Finance, Ontario Data Catalogue, "Personal income tax rates and credits – 2026" (XLSX,
+#     created December 12, 2025),
+#     https://data.ontario.ca/dataset/personal-income-tax-rates-and-credits/resource/77bc9ec1-068a-4bb1-9a5c-05a508eb92a0
+#     (file: …/download/personal-income-tax-rates-en.xlsx)
+#   ON-FES26: Ontario, 2026 Ontario Economic Outlook and Fiscal Review (Fall Statement), "Descriptions of the Tax
+#     Provisions Listed in the Taxation Transparency Report, 2026" (published October 29, 2026),
+#     https://budget.ontario.ca/2026/fallstatement/provisions.html. Its PIT section includes a table, "Summary of 2026
+#     Indexed Amounts for Ontario Non-Refundable Tax Credits". The annex in the full PDF
+#     (https://budget.ontario.ca/2026/fallstatement/pdf/2026-fall-statement-en.pdf) has no PIT measure for individuals.
+#   ON-TA: Taxation Act, 2007, S.O. 2007, c. 11, Sched. A, e-Laws consolidation "From July 1, 2026 to the e-Laws
+#     currency date", https://www.ontario.ca/laws/statute/07t11. Sections used: 16 (surtax), 19.1 (dividend tax credit),
+#     20 (tax reduction), 21.1 (LIFT), 23 (indexing), 24 (health premium), 102 (political contribution credit), 103.0.1
+#     (seniors' transit), 103.0.2 (CARE), 103.0.6 (seniors care at home), 103.0.7 (fertility).
+#   ON-PCTC: Ontario Ministry of Finance, "Political contribution tax credit for individuals" (updated March 17, 2026),
+#     https://www.ontario.ca/page/political-contribution-tax-credit-individuals
+
+params:
+  onTaxBrackets:
+    label: Ontario tax brackets
+    source: "2026: T4127-122 Table 8.1 ON row: A = 53,891 / 107,785 / 150,000 / 220,000, V = 0.0505 / 0.0915 / 0.1116 / 0.1216 / 0.1316. ON-DATA \"Taxable Income Brackets for 2026\" and \"Tax Rates for 2026\" give the same figures. (indexed; $150,000 and $220,000 are fixed)"
+    value:
+      - { upTo: 53891, rate: 5.05%, base: 0 }
+      - { upTo: 107785, rate: 9.15%, base: 2721.5 }
+      - { upTo: 150000, rate: 11.16%, base: 7652.8 }
+      - { upTo: 220000, rate: 12.16%, base: 12363.99 }
+      - { rate: 13.16%, base: 20875.99 }
+  onFirstBracketTop:
+    label: Top of the first Ontario bracket
+    source: "2026: T4127-122 Table 8.1; ON-DATA 1st income bracket \"Up to $53,891\". 52,886 × 1.019 = 53,890.83."
+    value: 53891
+  onBasicPersonalAmount:
+    label: Ontario basic personal amount
+    source: "2026: T4127-122 Table 8.2 ON basic amount 12,989; TD1ON line 1; ON-DATA; ON-FES26 summary table. 12,747 × 1.019 = 12,989.19."
+    value: 12989
+  onAgeAmountMax:
+    label: Ontario age amount, full
+    source: "2026: TD1ON line 2; TD1ON-WS line 1 \"6,342.00\"; ON-DATA; ON-FES26. 6,223 × 1.019 = 6,341.24 (official figure is indexed from the unrounded base)."
+    value: 6342
+  onAgeAmountThreshold:
+    label: Net income where the Ontario age amount starts to go down
+    source: "2026: TD1ON line 2; TD1ON-WS line 3 \"47,210.00\"; ON-FES26 (\"above $47,210\", fully phased out above $89,490). 46,330 × 1.019 = 47,210.27."
+    value: 47210
+  onSpouseBase:
+    label: Ontario spouse and eligible dependant amount, base
+    source: "2026: TD1ON-WS line 5/6 sections, line 1 \"Base amount 12,132.00\"; ON-FES26 (\"fully phased out when … net income reaches $12,132\"). 11,905 × 1.019 = 12,131.19."
+    value: 12132
+  onSpouseMax:
+    label: Ontario spouse and eligible dependant amount, most
+    source: "2026: TD1ON lines 5 and 6 (\"Enter $11,029\"); ON-DATA; ON-FES26 (reduced by income over $1,103). 10,823 × 1.019 = 11,028.64."
+    value: 11029
+  onMedicalThresholdMax:
+    label: Ontario medical expense threshold, most
+    source: "2026: ON-DATA \"Lesser of $2,940 and 3% of net income\"; ON-FES26 medical expense credit. 2,885 × 1.019 = 2,939.81."
+    value: 2940
+  onSurtaxThreshold1:
+    label: Ontario surtax, first threshold
+    source: "2026: T4127-122 Table 8.2 ON \"T4 to V1 5,818, V1 rate 0.2\"; Ch. 4 Ontario V1 (\"Where T4 ≤ $5,818\"); ON-DATA \"Greater than $5,818 up to $7,446 (20%)\". 5,710 × 1.019 = 5,818.49."
+    value: 5818
+  onSurtaxThreshold2:
+    label: Ontario surtax, second threshold
+    source: "2026: T4127-122 Table 8.2 \"7,446, 0.36\"; Ch. 4 V1; ON-DATA. 7,307 × 1.019 = 7,445.83."
+    value: 7446
+  onTaxReductionBasic:
+    label: Ontario tax reduction, basic amount
+    source: "2026: T4127-122 Table 8.2 ON S2 = 300 and Ch. 4 factor S \"2 × ($300 + Y)\"; ON-DATA \"Basic reduction 300\"; ON-FES26 (\"basic exemption of $300\"). 294 × 1.019 = 299.59."
+    value: 300
+  onTaxReductionChild:
+    label: Ontario tax reduction per dependent child
+    source: "2026: T4127-122 Ch. 4 factor S: \"$554 multiplied by the number of dependants under age 19\"; ON-DATA 554; ON-FES26 (\"$554 for each dependent child aged 18 or under\"). 544 × 1.019 = 554.34."
+    value: 554
+  onPensionAmountMax:
+    label: Most Ontario pension income amount
+    source: "2026: TD1ON line 3 (\"$1,796\"); ON-DATA; ON-FES26. 1,762 × 1.019 = 1,795.48."
+    value: 1796
+  onCaregiverBase:
+    label: Ontario caregiver amount, base
+    source: "2026: TD1ON-WS line 7 section, line 1 \"Base amount 27,066.00\"; ON-FES26 (reduced by income above $20,944, \"fully phased out when dependant's net income reaches $27,066\"). 26,562 × 1.019 = 27,066.68; the official figure is 0.68 lower, which is within ±1."
+    value: 27066
+  onCaregiverMax:
+    label: Most Ontario caregiver amount for one dependant
+    source: "2026: TD1ON-WS (\"maximum $6,122\"); ON-DATA; ON-FES26. 6,008 × 1.019 = 6,122.15."
+    value: 6122
+  onAdoptionMax:
+    label: Most Ontario adoption expenses for each child
+    source: "2026: ON-DATA \"Adoption Expenses, maximum 15846\"; ON-FES26 (\"up to $15,846 for each child\"). 15,551 × 1.019 = 15,846.47."
+    value: 15846
+  onDisabilityAmount:
+    label: Ontario disability amount
+    source: "2026: TD1ON line 4; ON-DATA; ON-FES26. 10,298 × 1.019 = 10,493.66."
+    value: 10494
+  onDisabilitySupplementMax:
+    label: Ontario disability supplement for a person under 18
+    source: "2026: ON-DATA \"Disability Supplement, maximum 6121\"; ON-FES26. 6,007 × 1.019 = 6,121.13."
+    value: 6121
+  onDisabilityCareThreshold:
+    label: Child care and attendant care that the Ontario disability supplement allows
+    source: "2026: ON-FES26 (\"reduced by total child and attendant care expenses in excess of $3,585\"; summary table \"over $3,585\"). Only this source states it; 3,518 × 1.019 = 3,584.84 agrees."
+    value: 3585
+  onOtherDependantMedicalMax:
+    label: Most Ontario medical expenses for each other dependant
+    source: "2026: ON-DATA \"Medical expense of dependant, maximum 15846\"; ON-FES26 (\"up to $15,846 … other dependent relatives\")"
+    value: 15846
+  onTaxReductionImpairment:
+    label: Ontario tax reduction per dependant with an impairment
+    source: "2026: Same $554 amount as onTaxReductionChild: T4127-122 factor S (\"$554 multiplied by the number of disabled dependants\"); ON-DATA \"each child or dependant with mental or physical impairment 554\"; ON-FES26"
+    value: 554
+  onPoliticalTier1:
+    label: Ontario political contributions at the 75% rate
+    source: "2026: ON-DATA \"1st contribution level Up to $509.42\"; ON-PCTC (\"75% on the first $509.42 of donations in 2026\"); ON-TA s. 102(6): $399 × EFA s. 40.1 factor (Election Finances Act indexation)"
+    value: 509.42
+  onPoliticalTier2:
+    label: Ontario political contributions up to which the 50% rate applies
+    source: "2026: ON-DATA \"Greater than $509.42 up to $1,698.08\"; ON-PCTC; ON-TA s. 102(6): $1,330 × factor"
+    value: 1698.08
+  onPoliticalBase2:
+    label: Ontario political contribution credit on the first tier
+    source: "2026: Computed from ON-DATA/ON-PCTC tier 1. The 2026 Worksheet ON479 is not published. 509.42 × 75% = 382.065. The 2025 worksheet printed the truncated value (500.05 × 0.75 = 375.0375 → 375.03), so 382.06; rounding would give 382.07."
+    value: 382.06
+  onPoliticalBase3:
+    label: Ontario political contribution credit on the first two tiers
+    source: "2026: Computed. The 2026 Worksheet ON479 is not published. 382.065 + (1,698.08 − 509.42) × 50% = 382.065 + 594.33 = 976.395. Truncated as in 2025 (958.415 → 958.41): 976.39; rounded: 976.40."
+    value: 976.39
+  onPoliticalCreditMax:
+    label: Most Ontario political contribution tax credit
+    source: "2026: ON-DATA \"Maximum credit 1698.08\"; ON-PCTC (\"The maximum credit is $1,698.08\"); ON-TA s. 102(6) \"tax credit limit\" $1,330 × factor"
+    value: 1698.08
+  onPoliticalMaxContributions:
+    label: Ontario political contributions that give the most credit
+    source: "2026: ON-PCTC: \"33.33% on the portion between $1,698.08 and $3,863.33 in 2026\". My calculation gives 1,698.08 + (1,698.08 − 976.395) / 0.3333 = 3,863.35. Either way the first whole dollar at or above the maximum is 3,864. The 2025 analog: 3,792.25 → printed 3,793. (ON479 line 16 prints whole dollars, rounded up)"
+    value: 3864

@@ -920,3 +920,95 @@ describe("part 6: investments, retirement income, adjustments, itemized deductio
     expect(notes(child)).toMatch(/Form 8615/);
   });
 });
+
+describe("spouses' HSAs: the family limit shared (Form 8889, lines 1 to 8)", () => {
+  /** The couple of the golden cases: Ari (57) with family coverage, Bea (53) self-only, each with an employer's part. */
+  const couple = (filingStatus: "joint" | "separate", p1: Record<string, string | boolean> = {}, p2: Record<string, string | boolean> = {}) => {
+    const input = goldenInput("hsa-joint-family-and-self-only");
+    input.family.filingStatus = filingStatus;
+    Object.assign(input.answers.p1!, p1);
+    Object.assign(input.answers.p2!, p2);
+    return input;
+  };
+  const lines = (input: EngineInput, ids: string[]) => {
+    const evaluation = new Evaluation(rules, input);
+    return ["p1", "p2"].map((person) => ids.map((id) => evaluation.line(person, id).value?.toString() ?? null));
+  };
+  const notes = (input: EngineInput, person = 0) => new Evaluation(rules, input).result().people[person]!.unhandled.join(" ");
+
+  it("shares the family limit on a joint return or separate ones, each with their own catch-up", () => {
+    for (const status of ["joint", "separate"] as const) {
+      expect(lines(couple(status), ["US.hsaShared", "F8889.3", "F8889.6", "F8889.7", "F8889.8"])).toEqual([
+        ["1", "8550", "4275", "1000", "5275"],
+        ["1", "8550", "4275", "0", "4275"],
+      ]);
+    }
+    // Both with family coverage share it too (refused before as "not split yet").
+    expect(lines(couple("joint", {}, { hsaCoverage: "family" }), ["F8889.6", "F8889.13"])).toEqual([["4275", "3500"], ["4275", "3000"]]);
+  });
+
+  it("refuses a contribution over the spouse's share as an excess contribution", () => {
+    // $4,000 + $1,500 from the employer is more than Ari's $5,275: deducted in full before, with a limit of $9,550.
+    const input = couple("joint", { hsaContributions: "4000" });
+    expect(new Evaluation(rules, input).line("p1", "F8889.13").status).toBe("missing");
+    expect(notes(input)).toMatch(/excess contribution \(Form 5329\)/);
+  });
+
+  it("takes an agreed split, the other spouse having the rest, and refuses shares that don't add up", () => {
+    expect(lines(couple("joint", { hsaAgreedSplit: true, hsaFamilyShare: "8550" }), ["F8889.6"])).toEqual([["8550"], ["0"]]);
+    expect(lines(couple("separate", { hsaAgreedSplit: true, hsaFamilyShare: "6000" }), ["F8889.6"])).toEqual([["6000"], ["2550"]]);
+    const over = couple("joint", { hsaAgreedSplit: true, hsaFamilyShare: "6000" }, { hsaAgreedSplit: true, hsaFamilyShare: "3000" });
+    expect(new Evaluation(rules, over).line("p1", "F8889.8").status).toBe("missing");
+    expect(notes(over)).toMatch(/must add up to the whole limit/);
+    expect(notes(couple("joint", { hsaAgreedSplit: true, hsaFamilyShare: "9000" }))).toMatch(/can't be more than the whole limit/);
+  });
+
+  it("shares nothing when only one spouse is eligible, or both have self-only coverage", () => {
+    // Bea has no HSA: Ari keeps the whole family limit.
+    expect(lines(couple("joint", {}, { hasHsa: false }), ["US.hsaShared", "F8889.8"])).toEqual([["0", "9550"], ["0", "0"]]);
+    expect(lines(couple("joint", { hsaCoverage: "self" }), ["US.hsaShared", "F8889.8"])).toEqual([["0", "5300"], ["0", "4300"]]);
+    // A spouse who can be claimed as a dependent isn't eligible: the other keeps their own limit.
+    expect(lines(couple("separate", {}, { canBeClaimed: true }), ["US.hsaShared", "F8889.8"])).toEqual([["0", "9550"], ["0", "0"]]);
+    // Not asked of anyone single.
+    const single = oneW2({ wages: "50000", answers: { hasHsa: true, hsaContributions: "3000", hsaCoverage: "family", hsaAllYear: "yes", hsaNonMedical: "no" } });
+    expect(new Evaluation(rules, single).result().people[0]!.questions).not.toContain("spouseHsaFamily");
+    expect(new Evaluation(rules, single).line("p1", "F8889.8").value?.toString()).toBe("8550");
+  });
+
+  it("refuses sharing with a spouse covered for only part of 2025", () => {
+    const input = couple("joint", {}, { hsaAllYear: "no" });
+    expect(new Evaluation(rules, input).line("p1", "F8889.8").status).toBe("missing");
+    expect(notes(input)).toMatch(/covered for only part of 2025/);
+  });
+
+  it("filing separately with only one return here, asks whether the spouse was eligible too", () => {
+    const separate = (answers: Record<string, string | boolean>) =>
+      oneW2({ wages: "50000", married: true, answers: { hasHsa: true, hsaContributions: "3000", hsaCoverage: "self", hsaAllYear: "yes", hsaNonMedical: "no", ...answers } });
+    expect(new Evaluation(rules, separate({})).result().people[0]!.missing.map((each) => each.question)).toContain("spouseHsaFamily");
+    expect(new Evaluation(rules, separate({ spouseHsaFamily: false })).line("p1", "F8889.8").value?.toString()).toBe("4300");
+    // Self-only coverage, the spouse's family coverage: half the family limit, $4,275, or the share agreed.
+    expect(new Evaluation(rules, separate({ spouseHsaFamily: true, spouseHsaAllYear: "yes", hsaAgreedSplit: false })).line("p1", "F8889.8").value?.toString()).toBe("4275");
+    expect(new Evaluation(rules, separate({ spouseHsaFamily: true, spouseHsaAllYear: "yes", hsaAgreedSplit: true, hsaFamilyShare: "1000" })).line("p1", "F8889.8").value?.toString()).toBe("1000");
+    // A spouse who could contribute for only part of 2025: refused, not the whole family limit.
+    const partYear = separate({ hsaCoverage: "family", spouseHsaFamily: true, spouseHsaAllYear: "no", hsaAgreedSplit: false });
+    expect(new Evaluation(rules, partYear).line("p1", "F8889.8").status).toBe("missing");
+    expect(new Evaluation(rules, partYear).result().people[0]!.unhandled.join(" ")).toMatch(/covered for only part of 2025/);
+  });
+
+  it("gives someone who can be claimed as a dependent no deduction", () => {
+    // The Figures' scope test: single, 20, claimable, $1,000 into an HSA with self-only coverage.
+    const dependent = oneW2({ wages: "15000", birthDate: "2005-02-02", answers: { canBeClaimed: true, hasHsa: true, hsaContributions: "1000", hsaCoverage: "self", hsaAllYear: "yes", hsaNonMedical: "no" } });
+    const evaluation = new Evaluation(rules, dependent);
+    expect(evaluation.line("p1", "F8889.8").value?.toString()).toBe("0");
+    expect(evaluation.line("p1", "F8889.13").status).toBe("missing");
+    expect(evaluation.result().people[0]!.unhandled.join(" ")).toMatch(/can be claimed as a dependent can't deduct HSA contributions/);
+    // Covered for only part of the year, the limit is 0 all the same.
+    const partYear = oneW2({ wages: "15000", birthDate: "2005-02-02", answers: { canBeClaimed: true, hasHsa: true, hsaContributions: "1000", hsaCoverage: "self", hsaAllYear: "no", hsaNonMedical: "no" } });
+    expect(new Evaluation(rules, partYear).line("p1", "F8889.8").value?.toString()).toBe("0");
+    // On a joint return, a spouse who can be claimed gets no deduction and shares nothing: the other keeps their own limit.
+    const joint = couple("joint", {}, { canBeClaimed: true });
+    expect(lines(joint, ["US.hsaShared", "F8889.8"])).toEqual([["0", "9550"], ["0", "0"]]);
+    expect(new Evaluation(rules, joint).line("p2", "F8889.13").status).toBe("missing");
+    expect(new Evaluation(rules, joint).line("p1", "F8889.13").value?.toString()).toBe("3500");
+  });
+});

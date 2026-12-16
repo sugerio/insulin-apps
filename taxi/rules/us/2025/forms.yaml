@@ -723,13 +723,14 @@ forms:
     applies: "line.F8889.13 > 0 or line.F8889.9 > 0"
     fields: &form8889
       names: { text: name }
-      selfOnly: { tick: 'answer.hsaCoverage == "self"' }
-      family: { tick: 'answer.hsaCoverage == "family"' }
+      # Line 1: both spouses eligible, either with family coverage, both tick Family (8889 instructions, line 1).
+      selfOnly: { tick: 'answer.hsaCoverage == "self" and line.US.hsaShared == 0' }
+      family: { tick: 'answer.hsaCoverage == "family" or line.US.hsaShared == 1' }
       "2": line.F8889.2
-      "3": { value: 'if(answer.hsaCoverage == "family", param.hsaFamily, param.hsaSelfOnly)', when: "answer.hasHsa" }
-      "5": { value: 'if(answer.hsaCoverage == "family", param.hsaFamily, param.hsaSelfOnly)', when: "answer.hasHsa" }
-      "6": { value: 'if(answer.hsaCoverage == "family", param.hsaFamily, param.hsaSelfOnly)', when: "answer.hasHsa" }
-      "7": { value: param.hsaCatchUp, when: "answer.hasHsa and person.age >= 55" }
+      "3": { value: line.F8889.3, when: "answer.hasHsa" }
+      "5": { value: line.F8889.3, when: "answer.hasHsa" }
+      "6": { value: line.F8889.6, when: "answer.hasHsa" }
+      "7": { value: line.F8889.7, when: "line.F8889.7 > 0" }
       "8": line.F8889.8
       "9": line.F8889.9
       "11": line.F8889.9

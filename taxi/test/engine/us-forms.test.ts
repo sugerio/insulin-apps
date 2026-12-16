@@ -96,6 +96,7 @@ describe("2025 US forms", () => {
     ["ira-spouse-covered-joint", "F1040,S1,F8889"],
     ["itemized-joint", "F1040,SA"],
     ["itemized-separate-salt", "F1040,S2,SA,F8959"],
+    ["itemized-1099r-state-tax", "F1040,SA"],
     ["amt-private-activity-bonds", "F1040,S2,S3,F6251,F8959,F8960"],
     ["eic-dividends-over-limit", "F1040,S8812"],
     ["dividends-mostly-single", "F1040,S1A"],
@@ -566,6 +567,20 @@ describe("2025 US forms", () => {
     expect(["family", "selfOnly", "2", "7", "8", "9", "12", "13"].map((key) => at(f8889, key))).toEqual([
       "X", undefined, "6000", "1000", "9550", "2000", "7550", "6000",
     ]);
+  });
+
+  it("fills both spouses' Forms 8889 with the family limit shared: Family ticked for both, half each on line 6 or the split agreed", () => {
+    // Ari has family coverage and Bea self-only: both tick Family, the $8,550 is on lines 3 and 5 for each, line 6 is
+    // each one's share, and line 7 only Ari's, at 57 (8889 instructions, lines 1, 3, 6 and 7).
+    const rows = ["family", "selfOnly", "2", "3", "5", "6", "7", "8", "9", "11", "12", "13"];
+    const equal = print(golden("hsa-joint-family-and-self-only").input);
+    expect(rows.map((key) => at(formOf(equal, "F8889"), key))).toEqual(["X", undefined, "3500", "8550", "8550", "4275", "1000", "5275", "1500", "1500", "3775", "3500"]);
+    expect(rows.map((key) => at(formOf(equal, "F8889S"), key))).toEqual(["X", undefined, "3000", "8550", "8550", "4275", undefined, "4275", "500", "500", "3775", "3000"]);
+    const agreed = print(golden("hsa-joint-agreed-split").input);
+    expect(rows.map((key) => at(formOf(agreed, "F8889"), key))).toEqual(["X", undefined, "5500", "8550", "8550", "6000", "1000", "7000", "1500", "1500", "5500", "5500"]);
+    expect(rows.map((key) => at(formOf(agreed, "F8889S"), key))).toEqual(["X", undefined, "2000", "8550", "8550", "2550", undefined, "2550", "500", "500", "2050", "2000"]);
+    // Filing separately, Ari's own Form 8889 is the same.
+    expect(rows.map((key) => at(formOf(print(golden("hsa-separate-family-and-self-only").input), "F8889"), key))).toEqual(rows.map((key) => at(formOf(equal, "F8889"), key)));
   });
 
   it("fills Schedule A when the return itemizes, and ticks line 12b for a spouse filing separately who itemizes", () => {

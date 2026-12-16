@@ -354,6 +354,32 @@ questions:
       Placed through the California foster care system while 13 or older. From 18 to 25 you may get the Foster Youth Tax
       Credit (FTB 3514, Part IX).
     default: false
+  caSpouseItemizes:
+    type: boolean
+    module: about
+    ask: Your spouse itemizes deductions on their separate California return
+    help: >-
+      When a married couple files separate California returns, both itemize or both take the California standard
+      deduction, even if one of them itemizes less than their standard deduction (Form 540, line 18). This is apart from
+      what you do on your federal returns. Answer no if they take the California standard deduction or file no
+      California return. Asked only when your spouse's return isn't prepared here; when it is, the app has both of you
+      itemize or both take the standard deduction on your California returns, whichever costs the two of you less (until
+      both returns can be worked out, whichever deducts more together).
+  caItemizeTogether:
+    type: choice
+    ask: Filing separately, both of you itemize on your California returns or both take the California standard deduction
+    help: >-
+      The app's choice when both spouses' separate California returns are prepared here: it works out your returns both
+      ways and keeps the one where the two of you pay less, whatever your federal returns do. Until both returns can be
+      worked out, whichever deducts more together.
+    options: [deductsMore, itemize, standard]
+    optionLabels:
+      deductsMore: Whichever deducts more together
+      itemize: Both itemize
+      standard: Both take the standard deduction
+    default: deductsMore
+    decision: true
+    best: true
 
 lines:
   # Whether this return has a California return: the person preparing is a resident on December 31, or, filing
@@ -546,8 +572,21 @@ lines:
     formula: "line.SCA.28 - line.SCA.limitation"
   CAL.itemizes:
     label: The California return itemizes (1 for yes)
-    formula: "if(line.SCA.29 > line.CAL.standard, 1, 0)"
-    source: "Form 540, line 18: the larger of the itemized deductions and the standard deduction, whatever the federal return does"
+    formula: >-
+      if(line.US.separate == 0, if(line.SCA.29 > line.CAL.standard, 1, 0),
+      if(family.partnerInYear, if(spouse.person.province == "CA",
+      if(answer.caItemizeTogether == "itemize", 1, if(answer.caItemizeTogether == "standard", 0,
+      if(line.SCA.29 + spouse.line.SCA.29 > line.CAL.standard + spouse.line.CAL.standard, 1, 0))),
+      if(line.SCA.29 > line.CAL.standard, 1, 0)),
+      if(answer.caSpouseItemizes, 1, if(line.SCA.29 > line.CAL.standard, 1, 0))))
+    source: >-
+      Booklet, line 18: the larger of the itemized deductions and the standard deduction, whatever the federal return
+      does. Married filing separately, "you and your spouse/RDP must either both itemize your deductions (even if the
+      itemized deductions of one spouse/RDP are less than the standard deduction) or both take the standard deduction":
+      with both returns here, both itemize or neither does, whichever costs the two of you less (caItemizeTogether, the
+      app's choice, apart from the federal one; until that can be worked out, whichever deducts more together); a spouse
+      with no California return doesn't count; with only yours here, itemize if your spouse itemizes on their California
+      return (caSpouseItemizes)
   F540.18:
     label: Itemized deductions or standard deduction
     formula: "if(line.CAL.itemizes == 1, line.SCA.29, line.CAL.standard)"

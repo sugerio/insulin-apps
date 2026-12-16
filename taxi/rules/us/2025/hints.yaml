@@ -116,3 +116,16 @@ hints:
     amountLabel: Amount you owe
     # Instructions, line 38: line 37 is at least $1,000 and more than 10% of the tax shown on the return (line 24 less
     # lines 27a, 28, 29 and 30; line 30 and Schedule 3 lines 9 and 12 aren't on a return this app prepares).
+
+  # Form 540, line 18: filing separately, both spouses itemize on their California returns or neither does. With only
+  # this return here and the spouse not itemizing, this return takes the larger; when that is itemizing, the spouse
+  # must itemize on theirs too (Booklet, line 18).
+  caSpouseMustItemize:
+    kind: warning
+    title: If your spouse files a California return, they must itemize on it too
+    text: >-
+      Your California return itemizes its deductions, which are more than the California standard deduction. When a
+      married couple files separate California returns, both itemize or both take the standard deduction (Form 540,
+      line 18). So if your spouse files a California return, they must itemize on it too, even if their itemized
+      deductions are less than their standard deduction. A spouse who files no California return isn't bound.
+    when: 'line.CAL.files == 1 and line.US.separate == 1 and not family.partnerInYear and line.CAL.itemizes == 1 and not answer.caSpouseItemizes'

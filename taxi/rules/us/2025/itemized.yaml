@@ -80,8 +80,8 @@ questions:
     ask: Expenses you can itemize
     help: >-
       Mortgage interest on your home, state and local taxes (income or property), gifts to charity and medical expenses
-      (Schedule A). The app takes them instead of the standard deduction when they are larger. Your W-2s' state income
-      tax (box 17) is counted for you.
+      (Schedule A). The app takes them instead of the standard deduction when they are larger. The state and local income
+      tax withheld on the forms you enter (W-2, 1099-INT, 1099-DIV, 1099-NEC and 1099-R) is counted for you.
     default: false
   itemMedical:
     type: money
@@ -95,8 +95,14 @@ questions:
     type: money
     module: deductions
     parent: hasItemized
-    ask: State and local income tax paid in 2025, not on a W-2
-    help: Estimated state tax payments for 2025, and a balance you paid in 2025 for 2024. Boxes 17 and 19 of your W-2s are already counted.
+    ask: State and local income tax paid in 2025, not on a form you entered
+    help: >-
+      What the forms you entered don't show: estimated state and local tax payments for 2025, a balance you paid in 2025
+      for 2024, and tax withheld on a form you haven't entered: Form 1099-G (box 11), 1099-MISC (box 16), 1099-K (box 8),
+      1099-B (box 16), 1099-OID (box 14) or W-2G (boxes 15 and 17). Also what you had to pay into a state disability or
+      family leave fund, such as California's SDI (often in box 14 of your W-2). The tax withheld on your W-2s (boxes 17
+      and 19), 1099-INT (box 17), 1099-DIV (box 16), 1099-NEC (box 5) and 1099-R (boxes 14 and 17) is counted already:
+      don't add it again. Don't count a refund you expect, or a tax you deducted as a business expense.
   itemRealEstateTax:
     type: money
     module: deductions
@@ -149,8 +155,14 @@ lines:
     formula: "if(answer.hasItemized, answer.itemMedical, 0)"
   US.ownIncomeTaxes:
     label: State and local income taxes this person paid
-    formula: "sum(W2.box17) + sum(W2.box19) + if(answer.hasItemized, answer.itemStateTax, 0)"
-    source: "Schedule A instructions, line 5a: state and local income taxes withheld (Form W-2, boxes 17 and 19) and paid in 2025"
+    formula: >-
+      sum(W2.box17) + sum(W2.box19) + sum(INT.box17) + sum(DIV.box16) + sum(NEC.box5) + sum(RIRA.box14) + sum(RIRA.box17)
+      + sum(R.box14) + sum(R.box17) + if(answer.hasItemized, answer.itemStateTax, 0)
+    source: >-
+      Schedule A instructions, line 5a: state and local income taxes withheld and paid in 2025. Withheld on the forms
+      this app reads: Form W-2, boxes 17 and 19; Form 1099-INT, box 17; Form 1099-DIV, box 16; Form 1099-NEC, box 5;
+      Form 1099-R, boxes 14 and 17 (line 5a: "Forms W-2G, 1099-G, 1099-R, 1099-MISC, and 1099-NEC may also show state
+      and local income taxes withheld"; Pub. 17, Withheld taxes, adds Forms 1099-B, 1099-DIV, 1099-K and 1099-OID)
   US.ownRealEstateTax:
     label: Real estate taxes this person paid
     formula: "if(answer.hasItemized, answer.itemRealEstateTax, 0)"

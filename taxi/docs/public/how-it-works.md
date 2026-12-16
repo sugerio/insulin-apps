@@ -106,7 +106,8 @@ computes is stored: each time a year is read, it computes again from what was en
 - **Missing:** a question it needs has no answer and no usual answer.
 
 Some choices are the app's, not questions: on a US return filed separately with both spouses' returns here, whether
-both of you itemize or both take the standard deduction (federally, and on New York's returns). The engine works the
+both of you itemize or both take the standard deduction (federally, and on California's and New York's returns, each
+apart from the others). The engine works the
 year out each way and keeps the one where the two of you pay less in all (refunds less amounts owed, state returns
 included). Until both returns can be worked out, it takes whichever deducts more together.
 

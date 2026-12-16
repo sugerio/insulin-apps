@@ -27,7 +27,7 @@ const TERMS: readonly (readonly [term: string, definition: React.ReactNode])[] =
   ['Service account', 'Another system that calls Esign\'s API with a role of its own, such as a host product.'],
   ['Sign-by day', 'An optional deadline. If a signer hasn\'t signed by the end of it, the envelope expires.'],
   ['Signature page', 'The page Esign adds after a document\'s last page, where signers sign when the template has no placed fields.'],
-  ['Signed copy link', 'The link in the email each signer gets when everyone has signed, beside their copy attached to it, to download the signed PDF with its certificate. It works once, within 30 days.'],
+  ['Signed copy link', 'The link in the email each signer gets when everyone has signed, beside their copy (attached when it can be), to download the signed PDF with its certificate. It works once, within 30 days.'],
   ['Signer', 'Someone named in an envelope to sign for one role. Signers need no account.'],
   ['Signing order', 'The order of a template\'s roles. Each signer is asked when the one before has signed.'],
   ['Signing page', 'Where a signer reviews the document, confirms it\'s them and signs. It opens from the invitation Esign emails, or with a one-time link from a host product.'],

@@ -14,7 +14,7 @@ import { mountRecipientChangeRoutes } from './recipient-change.ts';
 import { eventRecipients } from '../../lib/recipient-history.ts';
 import { signingEnabled, type EnvironmentEnv } from './environment.ts';
 import { checkPlacedFields, fieldsRefusal, mountEditorRoutes, signingFieldsRefusal } from './editor-routes.ts';
-import { sendDueInvitations, sweepEnvelopes } from './envelope-completion.ts';
+import { COPY_SWEEP_DEADLINE_MS, sendDueInvitations, sweepEnvelopes } from './envelope-completion.ts';
 import { parseDelivery, parseMessage, type Delivery, type Message } from './invitations.ts';
 import type { BlobStore } from './blob-store.ts';
 import { can, isScheduleTick, PERMISSIONS, readCaller, type Caller } from './identity.ts';
@@ -108,11 +108,12 @@ app.get('/api/health', (context) => context.json({ status: 'ok', service: 'esign
 // `x-suger-access-via: schedule`, is refused. Never public and never in the catalog.
 app.post('/api/scheduled', async (context) => {
   if (!isScheduleTick(context.req.raw)) return context.json({ error: 'forbidden' }, 403);
+  const started = Date.now();
   try {
     if (!signingEnabled(context.env)) return context.json({ error: 'signing_disabled' }, 404);
     const scheduled = await sendScheduled(context.env, null);
     const expired = await expireDueEnvelopes(context.env.DB, Date.now(), null);
-    const counts = await sweepEnvelopes(context.env, null);
+    const counts = await sweepEnvelopes(context.env, null, started + COPY_SWEEP_DEADLINE_MS);
     return context.json({ expired, ...counts, ...scheduled });
   } finally {
     // After the due work, whatever its outcome: this hour's usage report, unless a tick sent it already

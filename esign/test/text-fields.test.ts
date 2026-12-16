@@ -11,6 +11,8 @@ import {PDFDocument} from 'pdf-lib';
 import app from './helpers/gateway.ts';
 import {assertEditorSigningFields,captureFields,FieldPlacementError,InvalidFieldInput,validateFields,validateTemplateFields,type TemplateField} from '../src/app/server/esign/fields.ts';
 import {assertTextRoom,fieldRenderer,TEXT_RENDERER} from '../src/app/server/esign/field-render.ts';
+import {finalizeEnvelopeStep,processEnvelopeStep} from '../src/app/server/esign/envelope-completion.ts';
+import {signedPdf} from './helpers/signed-pdf.ts';
 
 const rect=(x:number,y:number,width=.4,height=.06)=>({x,y,width,height});
 const sig:TemplateField={id:'sig',type:'Signature',role:'ana',page:1,required:true,rect:rect(.05,.1,.3,.08)};
@@ -83,5 +85,33 @@ test('a signer fills in a Text field over HTTP: previewed with a receipt, signed
   assert.deepEqual([text.type,text.value,text.renderer.name],['Text','Ana Example',TEXT_RENDERER]);
   assert.equal(render.fields.some((f:{id:string})=>f.id==='notes'),false);
   assert.deepEqual(render.template,[sig,printed,notes],'the label is part of the fields every signer signs against');
+  // Processed into the signed PDF (each field's image redrawn and checked against what was recorded), then sealed: the
+  // completed document carries the signature and the typed text, each where it was placed.
+  assert.equal(await processEnvelopeStep(db,env.ARTIFACTS,'a',envelope.id),'processed');
+  assert.equal(await finalizeEnvelopeStep(env,'a',envelope.id),'finalized');
+  const pdfjs=await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const sealed=await pdfjs.getDocument({data:new Uint8Array(await signedPdf(db,env.ARTIFACTS,envelope.id))}).promise;
+  const ops=await (await sealed.getPage(1)).getOperatorList(),transforms=ops.argsArray.filter((_:unknown,i:number)=>ops.fnArray[i]===pdfjs.OPS.transform);
+  assert.equal(ops.fnArray.filter((fn:number)=>fn===pdfjs.OPS.paintImageXObject).length,2,'the signature and the text');
+  const drawn=[0,1].map(i=>({x:transforms[i*4][4],top:800-transforms[i*4][5]-transforms[i*4+2][3]}));
+  assert.ok(drawn.some(d=>Math.abs(d.x-printed.rect.x*600)<1e-6&&d.top>=printed.rect.y*800-1e-6&&d.top<(printed.rect.y+printed.rect.height)*800),'the text is drawn in its box');
+  await sealed.destroy();
+ }finally{await mf.dispose();}
+});
+
+test('a sign request with a value and a receipt for every field fits its body limit; other signing requests keep theirs',async()=>{
+ const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("ok")}}',d1Databases:['DB']});
+ try{
+  const db=await mf.getD1Database('DB');
+  for(const name of (await readdir(MIGRATIONS_DIR)).filter(n=>n.endsWith('.sql')).sort())await db.batch(splitSql(await readFile(new URL(name,MIGRATIONS_DIR),'utf8')).map(s=>db.prepare(s)));
+  const env={DB:db,ARTIFACTS:await blobStore(mf,'artifacts'),TEST_MAIL:await blobStore(mf,'test-mail'),SIGNING_PAGE_ORIGINS:'https://host.example.com',OTP_KEY:'local-test-pepper-at-least-32-bytes',TEST_SEAL_KEY:'local-test-seal-key-at-least-32-bytes'};
+  const send=(path:string,body:string)=>app.fetch(new Request('http://localhost'+path,{method:'POST',headers:{origin:'https://host.example.com','content-type':'application/json','x-esign-session':'0'.repeat(64)},body}),env);
+  // Twenty fields, each with a 64-character id, a 128-character value and a 64-character receipt: about 7 KiB.
+  const ids=Array.from({length:20},(_,i)=>`field-${String(i).padStart(2,'0')}-`.padEnd(64,'x'));
+  const full=JSON.stringify({artifactId:'a'.repeat(36),artifactHash:'b'.repeat(64),consent:true,title:'T'.repeat(128),signatures:Object.fromEntries(ids.map(id=>[id,'v'.repeat(128)])),textPreviews:Object.fromEntries(ids.map(id=>[id,'c'.repeat(64)]))});
+  assert.ok(full.length>4096&&full.length<16384,String(full.length));
+  assert.notEqual((await send('/api/public/signing/sign',full)).status,413,'every field\'s value and receipt fit');
+  assert.equal((await send('/api/public/signing/sign',JSON.stringify({pad:'x'.repeat(17000)}))).status,413,'a sign request still has a limit');
+  assert.equal((await send('/api/public/signing/preview',full)).status,413,'the other signing requests keep theirs');
  }finally{await mf.dispose();}
 });

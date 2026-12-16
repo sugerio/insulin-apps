@@ -4,7 +4,7 @@ Esign is an Insulin app: one npm package (Vite, React and Nitro, with Drizzle on
 the hosting gateway at `esign.<domain>`. Members of an organization send PDFs for signature from the
 app or through its API; recipients sign on a public page that a host product can embed; the app
 verifies each signer by an emailed one-time code, records the signature, renders the signed PDF,
-seals the finished envelope and emails each signer a link to their copy.
+seals the finished envelope and emails each signer their copy, attached when it can be, and always with a link to it.
 
 ## The app on the platform
 
@@ -233,7 +233,8 @@ finished envelope then waits, `FINALIZING`, until it is fixed.
    becomes `ACTIVE`, so each signer signs the previous signer's rendered PDF.
 6. **Sealing.** After the last signature is rendered the envelope becomes `FINALIZING`, is sealed
    and becomes `COMPLETED`; each signer is then emailed the delivery PDF (the signed PDF followed by
-   its certificate of completion), attached, with a link to it. The sign request's answer tells the
+   its certificate of completion), attached when it can be (not over 7 MiB, nor when the relay refuses it), and always
+   with a link to it. The sign request's answer tells the
    signing page whether nobody else was left to sign and whether Esign emails copies (the mail relay
    is set up), so the page promises an email only where one is sent.
 
@@ -612,7 +613,9 @@ emailed this PDF once (`src/app/server/esign/signed-copies.ts`), with the subjec
 <document name>": attached when it is at most 7 MiB (`signed-copy-file.ts` builds it, once per
 run), and as a link the public `/copy` page downloads once, within 30 days (`POST
 /api/public/copies/open`), which serves the same file. A failed send is retried by due work for
-envelopes created in the last seven days.
+envelopes created or sealed (the managed seal's timestamp) in the last seven days. On the platform's tick, no new notice starts later than 15
+seconds into it (`COPY_SWEEP_DEADLINE_MS`), leaving the rest of its 25 seconds to the one under way; a later run sends
+the rest, an envelope the tick sealed past that point included.
 
 ## API
 
@@ -720,7 +723,8 @@ is prepared as Uploaded PDFs says before its fields are checked. A save allows a
 roles and 200 fields, refuses rotated pages and overlapping fields (`422 invalid_pdf_or_fields`, with
 `reason: "fields_overlap"` or `"field_off_page"` and `fields`, the ids of the two that overlap or of the one off its
 page, for the editor to name, outline and select). It also refuses a Signature box under 30 points high
-(`field-render.ts` `assertSignatureRoom`, `"signature_too_short"`), and, on every save since boxes can be resized, a box
+(`field-render.ts` `assertSignatureRoom`, `"signature_too_short"`) or under 72 points wide (`"field_too_small"`: a
+signature is made smaller to its box's width), and, on every save since boxes can be resized, a box
 under 20 by 10 points or too small for what is drawn in it (`validateFieldPlacement`, `assertTextRoom`,
 `assertPrefillRoom`: `"field_too_small"`). A signature is drawn inside its own box (v3), so a field beside it on its line
 is no longer refused; until 2026-12 it was (`"signature_runs_into_field"`). Templates saved before are not checked

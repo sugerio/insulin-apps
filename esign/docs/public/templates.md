@@ -101,7 +101,8 @@ Rules the editor and the server check:
   place them;
 - each field is at least 20 by 10 points, holds what is drawn in it (any date, one letter of a title or text, a
   pre-filled value's line) and stays on its page;
-- a Signature box is at least 30 points high, so a name that fits its width is drawn full size;
+- a Signature box is at least 72 by 30 points, so a name that fits its width is drawn full size and a longer one is
+  still readable;
 - a save refused for an overlap, a field off its page or a box too small names the fields and their page, outlines
   them in red, and the editor selects the first;
 - the PDF has no form fields or annotations, and its pages are upright and uncropped. Esign makes it so when the PDF is

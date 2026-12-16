@@ -46,8 +46,8 @@ arrow seal.r -> done.l
 5. **Rendering.** Esign saves the signature, then draws it into the PDF from exactly what it saved. Then the next
    signer's task becomes active, and they sign the PDF the previous signer produced.
 6. **Sealing.** After the last signature is drawn, the envelope is **Finishing** (`FINALIZING`). Esign checks the whole
-   chain, seals it and marks the envelope **Completed**. Each signer is then emailed their copy, attached, with a link to
-   it.
+   chain, seals it and marks the envelope **Completed**. Each signer is then emailed their copy, attached when it can be,
+   and always with a link to it.
 
 Rendering and sealing run after the signer gets their answer, so a signer never waits for the seal. If that work is cut
 short (a time limit or an outage), the signature waits to be drawn, or the envelope stays **Finishing**, until due work

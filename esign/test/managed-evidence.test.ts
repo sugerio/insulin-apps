@@ -180,7 +180,7 @@ test('once completed, each signer is emailed one link to their copy: the signed 
   const { tsa, config } = await sealing();
   const e = await finishedEnvelope();
   try {
-    const { sendSignedCopies, useCopyLink, COPY_LINK_TTL_MS } = await import('../src/app/server/esign/signed-copies.ts');
+    const { sendSignedCopies, useCopyLink, COPY_LINK_TTL_MS, envelopesOwingCopies } = await import('../src/app/server/esign/signed-copies.ts');
     const { mailerFor } = await import('../src/app/server/esign/mail.ts');
     const { auditTrail, AUDIT } = await import('../src/app/server/esign/audit.ts');
     const mail = mailRelay();
@@ -189,6 +189,14 @@ test('once completed, each signer is emailed one link to their copy: the signed 
     await finalizeManagedEvidence(e.db, e.bucket, 'tenant', e.id, config);
     await assert.rejects(sendSignedCopies(e.db, 'other-tenant', e.id, mailer, ORIGIN), /not completed/, 'another organization\'s envelope');
     const now = Date.now();
+    // Sent a month before it completed, it still owes its copies: due work retries them for a week from its seal's
+    // timestamp too, not only from when it was sent.
+    await e.db.prepare('UPDATE envelopes SET created_at=? WHERE id=?').bind(now - 30 * 24 * 60 * 60 * 1000, e.id).run();
+    assert.deepEqual((await envelopesOwingCopies(e.db, now)).map((row) => row.id), [e.id]);
+    // Past the tick's deadline (envelope-completion.ts sweepEnvelopes), no notice starts and none is reserved: the next
+    // run sends them all.
+    assert.deepEqual(await sendSignedCopies(e.db, 'tenant', e.id, mailer, ORIGIN, now, undefined, now - 1), { sent: 0, skipped: 0 });
+    assert.equal(mail.sent.length, 0);
     assert.deepEqual(await sendSignedCopies(e.db, 'tenant', e.id, mailer, ORIGIN, now), { sent: 2, skipped: 0 });
     assert.deepEqual(mail.sent.map(r => r.body.to), ['ana@partner.test', 'marcus@seller.test']);
     assert.deepEqual(mail.sent.map(r => [r.url, r.headers.get('authorization'), r.headers.get('x-suger-organization-id')]), Array(2).fill([RELAY_URL, 'Bearer synthetic-app-token', 'tenant']));

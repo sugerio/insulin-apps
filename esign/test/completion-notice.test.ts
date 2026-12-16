@@ -19,7 +19,9 @@ test('the text says what is attached, and keeps the link as a backup', () => {
   assert.equal(attached, [
     'Hello Ana Diaz,', '',
     'Everyone has signed "Reseller Agreement". Your copy is attached (Reseller Agreement - Signed 2026-12-15.pdf): the signed document followed by its certificate of completion. Keep it for your records.', '',
-    'If you can\'t open the attachment, download the same copy from this link. It works once, within 30 days:', '', link, '', 'Envelope: env-1',
+    // A relay from before attachments (in the minutes a release deploys Esign before the gateway) accepts the message
+    // and drops the file: the text still holds, and says where the copy is then.
+    'If it isn\'t attached, or you can\'t open it, download the same copy from this link. It works once, within 30 days:', '', link, '', 'Envelope: env-1',
   ].join('\n'));
   assert.match(completionText('Ana Diaz', undefined, link, 'env-1', { tooLarge: true }), /^Hello Ana Diaz,\n\nEveryone has signed the document\. Your copy is too large to attach to this email, so download your copy, the signed document followed by its certificate of completion, from this link/);
   const linkOnly = completionText('Ana Diaz', 'NDA', link, 'env-1', null);

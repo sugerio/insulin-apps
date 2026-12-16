@@ -166,11 +166,14 @@ export function assertSignatureGeometrySafe(page:PDFPage,field:TemplateField,geo
  if(height>field.rect.height*page.getHeight() || x+width>page.getWidth() || y+height>page.getHeight())throw new SignatureGeometryConflict('Signature does not fit safely on the page');
  for(const other of fields){if(other.id===field.id||other.page!==field.page)continue;if(overlap(geometry,fieldBox(page,other)))throw new SignatureGeometryConflict('Signature overlaps another field');}
 }
+/** The narrowest a Signature box can be saved, in points, as in the field editor: a signature is made smaller to its
+ * box's width (fittedSignatureGeometry), so a name in a narrower box would be drawn too small to read. */
+export const SIGNATURE_MIN_WIDTH=72;
 /**
  * Saving a template (editor-routes.ts): every Signature box at least as high as a signature (`signature_too_short`), so
- * a name that fits the box's width is drawn full size. A signature is drawn inside its own box (fittedSignatureGeometry),
- * so fields beside it on its line are allowed. Pre-filled fields are drawn when the envelope is sent. Never applied to
- * templates already saved.
+ * a name that fits the box's width is drawn full size, and at least SIGNATURE_MIN_WIDTH wide (`field_too_small`). A
+ * signature is drawn inside its own box (fittedSignatureGeometry), so fields beside it on its line are allowed.
+ * Pre-filled fields are drawn when the envelope is sent. Never applied to templates already saved.
  */
 export function assertSignatureRoom(pages:PageSize[],fields:TemplateField[]):void {
  for(const field of signingFieldsOf(fields)){
@@ -178,6 +181,7 @@ export function assertSignatureRoom(pages:PageSize[],fields:TemplateField[]):voi
   const page=pages[field.page-1];if(!page)throw new Error('Invalid page');
   // A box resized to exactly 30 points can lose a fraction of a point to rounding.
   if(SIGNATURE_HEIGHT>field.rect.height*page.getHeight()+1e-9)throw new FieldPlacementError('Signature field too short','signature_too_short',[field.id]);
+  if(SIGNATURE_MIN_WIDTH>field.rect.width*page.getWidth()+1e-9)throw new FieldPlacementError('Signature field too narrow','field_too_small',[field.id]);
  }
 }
 

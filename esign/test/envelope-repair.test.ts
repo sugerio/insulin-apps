@@ -7,6 +7,7 @@ import { PDFDocument } from 'pdf-lib';
 import { MIGRATIONS_DIR, splitSql as unstable_splitSqlQuery } from './helpers/platform.ts';
 import { canonicalJson } from '../src/app/server/esign/canonical-json.ts';
 import { sweepEnvelopes } from '../src/app/server/esign/envelope-completion.ts';
+import { mailRelay } from './helpers/mail-relay.ts';
 import { expireDueEnvelopes } from '../src/app/server/esign/task-expiry.ts';
 import { APPENDED_PAGE_RENDERER, signatureEventHash } from '../src/app/server/esign/signatures.ts';
 
@@ -86,10 +87,18 @@ INSERT INTO tasks (id,envelope_id,role,recipient_name,recipient_email,routing_or
     assert.deepEqual(await sweepEnvelopes(env), { ...none, waiting: 1 });
     assert.equal(await status(), 'FINALIZING');
 
-    // With the local test seal key, the sweep seals and completes it.
-    const sealing = { ...env, TEST_SEAL_KEY: SEAL_KEY };
-    assert.deepEqual(await sweepEnvelopes(sealing), { ...none, completed: 1 });
+    // With the local test seal key, the sweep seals and completes it. Past the tick's deadline for signed copies
+    // (sweepEnvelopes' third argument), it still seals, but emails no copy: the next run sends them.
+    const mail = mailRelay();
+    const sealing = { ...env, TEST_SEAL_KEY: SEAL_KEY, APP_ORIGIN: 'https://esign.example.test', ...mail.env };
+    assert.deepEqual(await sweepEnvelopes(sealing, null, Date.now() - 1), { ...none, completed: 1 });
     assert.equal(await status(), 'COMPLETED');
+    assert.equal(mail.sent.length, 0, 'no copy is sent past the deadline');
+    // The local test seal has no timestamp, so due work counts its week from the envelope's creation (the managed
+    // seal's timestamp is counted: managed-evidence.test.ts).
+    await db.prepare("UPDATE envelopes SET created_at=? WHERE id='env'").bind(Date.now()).run();
+    assert.deepEqual(await sweepEnvelopes(sealing), none);
+    assert.deepEqual(mail.sent.map((m) => m.body.to).sort(), ['ana@example.com', 'marcus@example.com'], 'the next run sends each signer their copy');
     const seal = await db.prepare("SELECT mode,object_key,sha256 FROM seals WHERE envelope_id='env'").first<{ mode: string; object_key: string; sha256: string }>();
     assert.equal(seal?.mode, 'LOCAL_TEST');
     const object = (await bucket.head(seal!.object_key))!;

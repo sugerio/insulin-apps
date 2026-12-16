@@ -92,8 +92,8 @@ Apps it is an OAuth client, which the organization's owners and admins create on
 **Signature page.** The page Esign adds after a document's last page, where signers sign when the template has no placed
 fields.
 
-**Signed copy link.** The link in the email each signer gets when everyone has signed, beside their copy attached to
-it, to download the signed PDF with its certificate. It works once, within 30 days.
+**Signed copy link.** The link in the email each signer gets when everyone has signed, beside their copy (attached when
+it can be), to download the signed PDF with its certificate. It works once, within 30 days.
 
 **Signer.** Someone named in an envelope to sign for one role. Signers need no account.
 

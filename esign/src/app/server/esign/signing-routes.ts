@@ -86,7 +86,10 @@ export function mountSigningRoutes(app: Hono<Env>): void {
     await next();
   });
   app.use('/api/public/page-sessions/*', bodyLimit({maxSize:4096}));
-  app.use('/api/public/signing/*', bodyLimit({maxSize:4096}));
+  // A sign request carries a value and a preview's receipt for each of up to 20 fields, by ids of up to 64 characters:
+  // about 7 KiB at most, so it has a limit of its own. Every other signing request stays under 4 KiB.
+  const signingBody=bodyLimit({maxSize:4096}),signBody=bodyLimit({maxSize:16384});
+  app.use('/api/public/signing/*', (c,next)=>(c.req.path==='/api/public/signing/sign'?signBody:signingBody)(c,next));
   const cors = async (c: import('hono').Context<Env>, next: import('hono').Next) => {
     const origin=requestOrigin(c);
     if (!pageOrigins(c).has(origin)) return c.json({error:'forbidden'},403);

@@ -46,7 +46,7 @@ test('editor sessions enforce scope and persist immutable template versions with
   const missing=await req('/api/public/editor/save',{method:'POST',headers:editorHeaders,body:invalidForm(fields.filter(f=>f.role!=='Partner'))});
   assert.equal(missing.status,422);assert.deepEqual(await missing.json(),{error:'invalid_signing_fields',message:'Role Partner: missing Signature field'});
   // More than can be signed: 21 fields.
-  const many=Array.from({length:21},(_,i)=>({...field,id:`many-${i}`,role:['Partner','Seller','Legal'][i%3],rect:{x:(i%7)*.14,y:i*.045,width:.12,height:.04}}));
+  const many=Array.from({length:21},(_,i)=>({...field,id:`many-${i}`,role:['Partner','Seller','Legal'][i%3],rect:{x:(i%7)*.14,y:i*.045,width:.13,height:.04}}));// 77 points wide: a Signature box is at least 72
   const tooMany=await req('/api/public/editor/save',{method:'POST',headers:editorHeaders,body:invalidForm(many)});
   assert.equal(tooMany.status,422);assert.deepEqual(await tooMany.json(),{error:'invalid_signing_fields',message:'At most 20 fields'});
   const form=()=>{const f=new FormData();f.set('file',new File([bytes],'test.pdf',{type:'application/pdf'}));f.set('roles',JSON.stringify(['Partner','Seller','Legal']));f.set('fields',JSON.stringify(fields));return f;};

@@ -97,7 +97,7 @@ The electronic records disclosure says that the signer signs electronically, wit
 signature, and consents to receive the document and the records of the signing electronically. It explains that they may
 ask the sender for a paper copy, or withdraw consent, by contacting the sender before they sign (withdrawing ends the
 electronic signing, at no charge), that they receive the signed document and its certificate after everyone has signed
-(Esign emails a link to download it), and that they need a current web browser, a PDF reader and access to their email.
+(Esign emails it, attached when it can be, with a link to download it), and that they need a current web browser, a PDF reader and access to their email.
 
 Signing records which version of the disclosure the signer agreed to.
 

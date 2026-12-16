@@ -55,7 +55,7 @@ test('a signature is drawn inside its box, smaller when the name is wider, so fi
  assert.throws(()=>storedFieldRenderer('Signature',{name:'caveat-bitmap-v9',sha256:TYPED_SIGNATURE_FONT_HASH}),/Renderer changed/);
 });
 
-test('a save refuses a Signature box shorter than a signature, and takes one exactly as high',async()=>{
+test('a save refuses a Signature box shorter or narrower than the editor allows, and takes one exactly at the minimum',async()=>{
  const pdf=await PDFDocument.create(),page=pdf.addPage([600,800]),pages=[page];
  const sig:TemplateField={id:'sig',type:'Signature',role:'A',page:1,required:true,rect:{x:.1,y:.1,width:.25,height:34/800}};
  const short={...sig,rect:{...sig.rect,height:29/800}};
@@ -64,4 +64,9 @@ test('a save refuses a Signature box shorter than a signature, and takes one exa
  assert.doesNotThrow(()=>assertSignatureRoom(pages,[{...sig,rect:{...sig.rect,height:30/800}}]));
  // A pre-filled field is never a signature, whatever its height.
  assert.doesNotThrow(()=>assertSignatureRoom(pages,[{...short,type:'Prefill',role:'',name:'partner.name',label:'Partner name'}]));
+ // A signature is made smaller to its box's width, so a box narrower than the editor's 72 points is refused too: in a
+ // 20-point box, a name would be drawn a few points high.
+ const narrow={...sig,rect:{...sig.rect,width:71/600}};
+ assert.throws(()=>assertSignatureRoom(pages,[narrow]),(e:unknown)=>e instanceof FieldPlacementError&&e.reason==='field_too_small'&&e.fields.join()==='sig');
+ assert.doesNotThrow(()=>assertSignatureRoom(pages,[{...sig,rect:{...sig.rect,width:72/600}}]));
 });

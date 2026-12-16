@@ -32,10 +32,11 @@ test('Chrome: a signer types into a labelled Text field, beside two signatures o
  const env={DB:db,ARTIFACTS:await blobStore(mf,'artifacts'),TEST_MAIL:await blobStore(mf,'test-mail'),SIGNING_PAGE_ORIGINS:'http://127.0.0.1:5173',OTP_KEY:'local-test-pepper-at-least-32-bytes',TEST_SEAL_KEY:'local-test-seal-key-at-least-32-bytes'};
  const req=(path:string,init:RequestInit={})=>app.fetch(new Request('http://127.0.0.1:8787'+path,init),env),mgmt={authorization:`Bearer ${secret}`};
  const post=(body:unknown,headers:Record<string,string>)=>({method:'POST',headers:{...headers,'content-type':'application/json'},body:JSON.stringify(body)});
- // On one line: Ana's Signature, narrow (60 points), then Marcus's; below, Ana's Text field labelled Printed name.
+ // On one line: Ana's Signature, narrow (78 points, just over the 72 a Signature box may be), then Marcus's; below, Ana's
+ // Text field labelled Printed name.
  const fields=[
-  {id:'ana-sig',type:'Signature',role:'ana',page:1,required:true,rect:{x:.1,y:.7,width:.1,height:.06}},
-  {id:'marcus-sig',type:'Signature',role:'marcus',page:1,required:true,rect:{x:.2,y:.7,width:.3,height:.06}},
+  {id:'ana-sig',type:'Signature',role:'ana',page:1,required:true,rect:{x:.1,y:.7,width:.13,height:.06}},
+  {id:'marcus-sig',type:'Signature',role:'marcus',page:1,required:true,rect:{x:.23,y:.7,width:.3,height:.06}},
   {id:'printed',type:'Text',role:'ana',page:1,required:true,rect:{x:.1,y:.8,width:.5,height:.05},label:'Printed name'},
  ];
  const pdf=await PDFDocument.create();pdf.addPage([600,800]);const form=new FormData();form.set('file',new File([await pdf.save()],'synthetic.pdf'));form.set('roles','["ana","marcus"]');form.set('fields',JSON.stringify(fields));
@@ -83,6 +84,6 @@ test('Chrome: a signer types into a labelled Text field, beside two signatures o
   const render=JSON.parse((await db.prepare('SELECT render_json FROM signatures').first<{render_json:string}>())!.render_json) as {fields:{id:string;type:string;value:string;renderer:{name:string};geometry:{x:number;width:number}}[]};
   const printed=render.fields.find(f=>f.id==='printed')!,signature=render.fields.find(f=>f.id==='ana-sig')!;
   assert.deepEqual([printed.type,printed.value,printed.renderer.name],['Text','Alexandra Montgomery',TEXT_RENDERER]);
-  assert.equal(signature.renderer.name,TYPED_SIGNATURE_FONT);assert.ok(signature.geometry.x+signature.geometry.width<=.2*600+1e-9,'recorded inside its box, clear of the signature beside it');
+  assert.equal(signature.renderer.name,TYPED_SIGNATURE_FONT);assert.ok(signature.geometry.x+signature.geometry.width<=.23*600+1e-9,'recorded inside its box, clear of the signature beside it');
  }finally{ws?.close();browser.kill('SIGTERM');await Promise.race([once(browser,'exit'),sleep(3000)]).catch(()=>{});await new Promise<void>(done=>proxy.close(()=>done()));await vite.close();await mf.dispose();}
 });

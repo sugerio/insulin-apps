@@ -50,7 +50,7 @@ const MAX_STEPS = 25;
  * that seal. Safe to repeat and to run concurrently with itself: each step and the seal are
  * idempotent. Throws if sealing fails.
  */
-export async function completeEnvelope(env: CompletionEnv, tenantId: string, envelopeId: string): Promise<Completion> {
+export async function completeEnvelope(env: CompletionEnv, tenantId: string, envelopeId: string, deadline = Infinity): Promise<Completion> {
   // First repairs an envelope that a lost or interrupted write left half-advanced: a signature whose
   // task is still ACTIVE, a rendered signature whose next task is still PENDING, every task signed
   // and rendered but the envelope still IN_PROGRESS. The updates are idempotent
@@ -69,12 +69,13 @@ export async function completeEnvelope(env: CompletionEnv, tenantId: string, env
   if (envelope?.status !== 'FINALIZING') return 'waiting';
   // The managed seal when configured; otherwise the local test seal, if there is a key for it.
   const managed = await managedEvidenceFromEnv(env);
-  if (managed) { await finalizeManagedEvidence(env.DB,env.ARTIFACTS,tenantId,envelopeId,managed); await sendCopies(env,tenantId,envelopeId); return 'completed'; }
+  // Its signed copies until `deadline` (the tick's, sweepEnvelopes); what is left is sent by a later run.
+  if (managed) { await finalizeManagedEvidence(env.DB,env.ARTIFACTS,tenantId,envelopeId,managed); await sendCopies(env,tenantId,envelopeId,deadline); return 'completed'; }
   // The HMAC test seal: dev only (testSealKey is null in prod, which seals with its seal key and TSA only).
   const testKey = testSealKey(env);
   if (!testKey) return 'waiting';
   await finalizeLocalTestEvidence(env.DB,env.ARTIFACTS,tenantId,envelopeId,testKey);
-  await sendCopies(env,tenantId,envelopeId);
+  await sendCopies(env,tenantId,envelopeId,deadline);
   return 'completed';
 }
 
@@ -93,12 +94,12 @@ export async function finalizeEnvelopeStep(env: CompletionEnv, tenantId: string,
 }
 
 /** Emails each signer the signed copy, attached, with a link to it, when mail is configured; process-due retries failures. */
-async function sendCopies(env: CompletionEnv, tenantId: string, envelopeId: string): Promise<void> {
+async function sendCopies(env: CompletionEnv, tenantId: string, envelopeId: string, deadline = Infinity): Promise<void> {
   const mailer = mailerFor(env, tenantId);
   if (!mailer) return;
   const managed = await managedEvidenceFromEnv(env);
   try {
-    if (env.APP_ORIGIN && (managed || testSealKey(env))) await sendSignedCopies(env.DB,tenantId,envelopeId,mailer,env.APP_ORIGIN,Date.now(),()=>signedCopyFile(env,tenantId,envelopeId));
+    if (env.APP_ORIGIN && (managed || testSealKey(env))) await sendSignedCopies(env.DB,tenantId,envelopeId,mailer,env.APP_ORIGIN,Date.now(),()=>signedCopyFile(env,tenantId,envelopeId),deadline);
   } catch { console.error(`Esign: sending the signed-copy notices of envelope ${envelopeId} failed; process-due retries it`); }
 }
 
@@ -124,12 +125,18 @@ export async function completeEnvelopeOfSession(env: CompletionEnv, token: strin
 
 /** Envelopes one run of due work looks at; picked at random so that a stuck one cannot starve the rest. */
 export const SWEEP_LIMIT = 25;
+/**
+ * How long into the platform's tick (which has 25 seconds) signed-copy notices may still start: each builds the
+ * delivery PDF and sends it, attached, to every signer, so they stop in time for the notice under way and the hour's
+ * usage report. What is left is picked up by the next tick.
+ */
+export const COPY_SWEEP_DEADLINE_MS = 15_000;
 
 /**
  * Due work: finishes the organization's envelopes (every organization's, without a tenant, as the
  * platform's tick does) whose signing request did not finish them, and sends signed-copy notices still owed.
  */
-export async function sweepEnvelopes(env: CompletionEnv, tenantId: string | null = null): Promise<Record<Completion, number>> {
+export async function sweepEnvelopes(env: CompletionEnv, tenantId: string | null = null, deadline = Infinity): Promise<Record<Completion, number>> {
   // FINALIZING (to seal, or sealed but not yet COMPLETED), or IN_PROGRESS with work left: a pending
   // signature, or no task ACTIVE and still unsigned (a signature whose task was not marked, a
   // next task not activated, every task signed but the envelope not FINALIZING). The status test is
@@ -141,12 +148,15 @@ export async function sweepEnvelopes(env: CompletionEnv, tenantId: string | null
     ORDER BY RANDOM() LIMIT ?1`).bind(SWEEP_LIMIT,tenantId).all<{id:string;tenant_id:string}>()).results;
   const counts: Record<Completion, number> = { completed: 0, waiting: 0, failed: 0 };
   for (const row of rows) {
-    try { counts[await completeEnvelope(env,row.tenant_id,row.id)]++; }
+    try { counts[await completeEnvelope(env,row.tenant_id,row.id,deadline)]++; }
     catch { counts.failed++; }
   }
   // Envelopes in progress whose active signer Esign invites has not been invited.
   for (const row of await envelopesOwingInvitations(env.DB, 25, tenantId)) await sendDueInvitations(env,row.tenant_id,row.id);
-  // Completed envelopes whose signed copies were not all sent.
-  for (const row of await envelopesOwingCopies(env.DB, Date.now(), 25, tenantId)) if (mailerFor(env, row.tenant_id)) await sendCopies(env,row.tenant_id,row.id);
+  // Completed envelopes whose signed copies were not all sent, until `deadline` (the tick's: COPY_SWEEP_DEADLINE_MS).
+  for (const row of await envelopesOwingCopies(env.DB, Date.now(), 25, tenantId)) {
+    if (Date.now() >= deadline) break;
+    if (mailerFor(env, row.tenant_id)) await sendCopies(env,row.tenant_id,row.id,deadline);
+  }
   return counts;
 }

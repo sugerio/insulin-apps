@@ -569,7 +569,7 @@ async function main() {
         await signing.locator('input[type="checkbox"]').first().check()
         await shot(signing, 'esign-signing-review')
         await signing.click('button:has-text("Sign document")')
-        await signing.getByText('Signature recorded.').waitFor()
+        await signing.getByText('Your signature has been recorded.').waitFor()
         await signer.close()
       }
       await page.goto(envelopeUrl)

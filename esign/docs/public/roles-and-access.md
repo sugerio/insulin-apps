@@ -111,8 +111,8 @@ Signers don't need an account and don't need to be in your organization. They re
 - the page session it starts lasts 15 minutes;
 - the 6-digit code emailed to them confirms they control the signer's email address, and is needed to see previews,
   decline or sign;
-- after everyone has signed, they are emailed their copy, attached, with a link that downloads it once, within 30
-  days.
+- after everyone has signed, they are emailed their copy, attached when it can be, and always with a link that
+  downloads it once, within 30 days.
 
 None of these reach any other envelope, the members' pages or the management API. Once it is no longer their turn in an
 envelope that is out for signature (they signed, or the envelope was voided, declined or expired), their session stops

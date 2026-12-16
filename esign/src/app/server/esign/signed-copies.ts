@@ -43,7 +43,7 @@ export function completionText(recipientName: string, documentName: string | und
   const signed = `Everyone has signed ${name ? `"${name}"` : 'the document'}.`;
   const copy = 'the signed document followed by its certificate of completion';
   const body = delivery && 'attached' in delivery
-    ? [`${signed} Your copy is attached (${delivery.attached.filename}): ${copy}. Keep it for your records.`, '', 'If you can\'t open the attachment, download the same copy from this link. It works once, within 30 days:', '', link]
+    ? [`${signed} Your copy is attached (${delivery.attached.filename}): ${copy}. Keep it for your records.`, '', 'If it isn\'t attached, or you can\'t open it, download the same copy from this link. It works once, within 30 days:', '', link]
     : [`${signed} ${delivery ? 'Your copy is too large to attach to this email, so download' : 'Download'} your copy, ${copy}, from this link and keep it for your records:`, '', link, '', 'The link works once, within 30 days.'];
   return [`Hello ${recipientName},`, '', ...body, '', `Envelope: ${envelopeId}`].join('\n');
 }
@@ -59,7 +59,7 @@ export const linkHash = async (token: string) => hex(new Uint8Array(await crypto
  * row commits with the reservation's success only: a send that failed leaves a link nobody received, which simply
  * expires.
  */
-export async function sendSignedCopies(db: D1Database, tenantId: string, envelopeId: string, mailer: Mailer, origin: string, now = Date.now(), copy?: () => Promise<SignedCopy>): Promise<{ sent: number; skipped: number }> {
+export async function sendSignedCopies(db: D1Database, tenantId: string, envelopeId: string, mailer: Mailer, origin: string, now = Date.now(), copy?: () => Promise<SignedCopy>, deadline = Infinity): Promise<{ sent: number; skipped: number }> {
   const envelope = await db.prepare('SELECT status,details_json FROM envelopes WHERE id=? AND tenant_id=?').bind(envelopeId, tenantId).first<{ status: string; details_json: string | null }>();
   if (envelope?.status !== 'COMPLETED') throw new Error('Envelope not completed');
   const documentName = envelopeDetails(envelope.details_json).documentName;
@@ -73,6 +73,9 @@ export async function sendSignedCopies(db: D1Database, tenantId: string, envelop
   const tasks = (await db.prepare("SELECT id,recipient_name,recipient_email FROM tasks WHERE envelope_id=? AND status='SIGNED' ORDER BY routing_order").bind(envelopeId).all<{ id: string; recipient_name: string; recipient_email: string }>()).results;
   let sent = 0, skipped = 0;
   for (const task of tasks) {
+    // Past `deadline` (the platform's tick, envelope-completion.ts), no notice starts: none is reserved, so the next run
+    // sends it.
+    if (Date.now() >= deadline) break;
     const reserved = await db.prepare('INSERT INTO copy_deliveries (envelope_id,task_id,reserved_at) VALUES (?,?,?) ON CONFLICT(envelope_id,task_id) DO UPDATE SET reserved_at=excluded.reserved_at WHERE copy_deliveries.sent_at IS NULL AND copy_deliveries.reserved_at<?')
       .bind(envelopeId, task.id, now, now - RETRY_AFTER_MS).run();
     if (reserved.meta.changes !== 1) { skipped++; continue; }
@@ -121,9 +124,14 @@ export async function releaseCopyLink(db: D1Database, token: string): Promise<vo
   await db.prepare('UPDATE signed_copy_links SET used_at=NULL WHERE token_hash=?').bind(await linkHash(token)).run();
 }
 
-/** Completed envelopes (in the last week) with a signer whose notice has not been sent; of one organization, when given. */
+/**
+ * Completed envelopes with a signer whose notice has not been sent, created or sealed in the last week (its managed
+ * seal's timestamp, written in the same batch that completes it: seal/evidence.ts commitSeal; one lookup by its key):
+ * an envelope sent long before it was sealed is retried too, as one the tick sealed past its deadline
+ * (envelope-completion.ts) must be. Of one organization, when given.
+ */
 export async function envelopesOwingCopies(db: D1Database, now = Date.now(), limit = 25, tenantId: string | null = null): Promise<{ id: string; tenant_id: string }[]> {
-  return (await db.prepare(`SELECT e.id,e.tenant_id FROM envelopes e WHERE e.status='COMPLETED' AND e.created_at>?1 AND (?3 IS NULL OR e.tenant_id=?3) AND EXISTS (
+  return (await db.prepare(`SELECT e.id,e.tenant_id FROM envelopes e WHERE e.status='COMPLETED' AND (e.created_at>?1 OR EXISTS (SELECT 1 FROM seals s WHERE s.envelope_id=e.id AND s.timestamp_time>?1)) AND (?3 IS NULL OR e.tenant_id=?3) AND EXISTS (
       SELECT 1 FROM tasks t WHERE t.envelope_id=e.id AND t.status='SIGNED' AND NOT EXISTS (SELECT 1 FROM copy_deliveries d WHERE d.envelope_id=e.id AND d.task_id=t.id AND d.sent_at IS NOT NULL))
     ORDER BY RANDOM() LIMIT ?2`).bind(now - 7 * 24 * 60 * 60 * 1000, limit, tenantId).all<{ id: string; tenant_id: string }>()).results;
 }

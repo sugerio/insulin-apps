@@ -27,21 +27,25 @@ export interface IrsField {
   height: number;
   /** A text field whose text is set to the right of its box: an amount. */
   right: boolean;
-  /** A box of one character per cell (a social security number): never filled by the app. */
+  /** A box of one character per cell (a social security number): never filled by the app, unless a place names it. */
   comb: boolean;
+  /** A comb's number of cells (its MaxLen). */
+  maxLength?: number;
   label: string;
 }
 
 /**
  * A place named in the layout script: the field, and a piece of its label. A text field can hold a whole number
- * (`count`, ending at the box's right end), and a field with `cells` is the first of a row of one-character boxes (a
- * year of birth), written one character per box.
+ * (`count`, ending at the box's right end), a field with `cells` is the first of a row of one-character boxes (a
+ * year of birth), and a `comb` is one field of one-character cells (the two digits after FTB 3506's printed decimal
+ * point): both are written one character per box.
  */
 export interface IrsPlace {
   field: string;
   label: string;
   count?: true;
   cells?: string[];
+  comb?: true;
 }
 
 /** Each field of an IRS fill-in PDF, with its label from the form's XFA part. */
@@ -84,6 +88,7 @@ export async function readIrsFields(bytes: Uint8Array): Promise<IrsField[]> {
       height: rect.height,
       right: label.right,
       comb: text && field.isCombed(),
+      ...(text && field.isCombed() ? { maxLength: field.getMaxLength() } : {}),
       label: label.text,
     });
   }
@@ -122,6 +127,7 @@ export async function readFtbFields(bytes: Uint8Array): Promise<IrsField[]> {
         height: rect.height,
         right: (quadding(widget.dict) ?? fieldQ) === 2,
         comb: text && field.isCombed(),
+        ...(text && field.isCombed() ? { maxLength: field.getMaxLength() } : {}),
         label,
       });
     });
@@ -275,6 +281,9 @@ export function measureIrsForm(
       for (const box of boxes) named.add(box.name);
       const cell = (boxes.at(-1)!.x - field.x) / (boxes.length - 1);
       combs[key] = [field.page, round(field.x + field.width / 2 - cell / 2), BASELINE(field), round(cell)];
+    } else if (place.comb) {
+      if (!field.comb || !field.maxLength) fail(`${key}: ${place.field} isn't a row of one-character boxes`);
+      combs[key] = [field.page, round(field.x), BASELINE(field), round(field.width / field.maxLength!)];
     } else if (field.kind === "tick") {
       ticks[key] = [field.page, round(field.x + field.width / 2), round(field.y + field.height / 2)];
     } else if (field.right || place.count) {
@@ -291,17 +300,24 @@ export function measureIrsForm(
     if (line !== null) numbered.set(line, [...(numbered.get(line) ?? []), field]);
   }
   for (const [line, found] of [...numbered]) {
-    if (line in rows) continue;
-    // An FTB form numbers each part from 1 (Schedule P's Part III, Schedule CA's Part II): the same line on a later
-    // page is that page's, `p<page>:<line>`.
-    if (options.pagePrefix && found.length > 1 && new Set(found.map((each) => each.page)).size === found.length) {
+    // A line a place names is that place, not a row too. An FTB form numbers each part from 1 (Schedule P's Part III,
+    // Schedule CA's Part II, FTB 3506's worksheet for 2024 expenses): the same line on a later page is that page's,
+    // `p<page>:<line>`, after the place named for it or after the first page that has it.
+    const named = byName.get(places[line]?.field ?? "");
+    if (named) {
+      numbered.delete(line);
+      if (!options.pagePrefix) continue;
+      for (const field of found.filter((each) => each.page > named.page)) {
+        const key = `p${field.page}:${line}`;
+        numbered.set(key, [...(numbered.get(key) ?? []), field]);
+      }
+    } else if (options.pagePrefix && found.length > 1 && new Set(found.map((each) => each.page)).size === found.length) {
       const [first, ...later] = [...found].sort((a, b) => a.page - b.page);
       numbered.set(line, [first!]);
       for (const field of later) numbered.set(`p${field.page}:${line}`, [field]);
     }
   }
   for (const [line, found] of numbered) {
-    if (line in rows) continue;
     if (found.length > 1) {
       // An FTB form's table repeats a line for each provider or child: such a line isn't a row unless a place names it.
       if (options.skipAmbiguous) continue;

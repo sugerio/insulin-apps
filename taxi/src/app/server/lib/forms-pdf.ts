@@ -8,10 +8,10 @@ import { decryptPdf } from "./pdf-decrypt.ts";
 // the form's own page (the IRS's fill-in forms lose their empty fields first, so a reader shows only what is drawn): dollars ending just left of the line between dollars and
 // cents, cents just right of it (in a box with no such line, the amount with its decimal point ends at the box's end),
 // in its agency's style (amountStyleOf). A whole number ends where its dollars would; text starts at its box (smaller
-// when it doesn't fit, but never below 8 points: one that still doesn't fit is left for the worksheet), a date has one
-// digit per cell, and a tick is an X. Everything is in black ink: New York asks for black only (IT-201-I, "How to fill
-// in the forms") and the IRS for black on a substitute form (Pub 1167 §3.2.3); the CRA, Revenu Québec and California
-// take it.
+// when it doesn't fit, but never below 8 points: one that still doesn't fit is left for the worksheet), a date and the
+// digits after FTB 3506's printed decimal point have one digit per cell, and a tick is an X. Everything is in black
+// ink: New York asks for black only (IT-201-I, "How to fill in the forms") and the IRS for black on a substitute form
+// (Pub 1167 §3.2.3); the CRA, Revenu Québec and California take it.
 
 const SIZE = 9;
 /** The smallest text drawn on a form: "Entries of taxpayer data may be no smaller than 8 points" (Pub 1167 §3.3.2). */
@@ -76,8 +76,8 @@ export async function buildReturnPdf(forms: { filled: FilledForm; template: Uint
       const page = pages[amount.page - 1];
       if (!page) continue;
       // A whole-dollar form (California's, New York's) prints its own cents: a whole amount is written as dollars only,
-      // and a decimal (FTB 3506's line 7, FTB 3514's line 26) with its decimal point. A ratio (Form 1116's line 19) is
-      // written with the decimals it was worked out to.
+      // and a decimal (FTB 3514's line 26) with its decimal point. A ratio (Form 1116's line 19) is written with the
+      // decimals it was worked out to.
       if ((filled.form.wholeDollars && amount.value.isInteger()) || amount.decimals !== undefined) {
         const text = formNumber(amount.value, style, filled.language);
         page.drawText(text, { x: amount.x - 2.5 - font.widthOfTextAtSize(text, SIZE), y: amount.y, size: SIZE, font, color: INK });
@@ -130,12 +130,12 @@ function drawMark(page: PDFPage, font: PDFFont, clean: (text: string) => string,
     return true;
   }
   const text = clean(mark.text);
-  if (mark.kind === "count") {
-    page.drawText(text, { x: mark.x - 2.5 - font.widthOfTextAtSize(text, SIZE), y: mark.y, size: SIZE, font, color: INK });
-  } else if (mark.cell !== undefined) {
+  if (mark.cell !== undefined) {
     [...text].forEach((char, index) => {
       page.drawText(char, { x: mark.x + mark.cell! * (index + 0.5) - font.widthOfTextAtSize(char, SIZE) / 2, y: mark.y, size: SIZE, font, color: INK });
     });
+  } else if (mark.kind === "count") {
+    page.drawText(text, { x: mark.x - 2.5 - font.widthOfTextAtSize(text, SIZE), y: mark.y, size: SIZE, font, color: INK });
   } else {
     // A long name gets smaller to stay in its box, down to 8 points; one that still doesn't fit isn't written at all,
     // rather than smaller, cut or past its box.

@@ -179,6 +179,11 @@ export const usTaxBasics: DocTopic = {
             Married couples in California, a community property state, usually file jointly: filing separately splits the income you earned
             together between you (Form 8958).
           </p>
+          <InApp>
+            Taxi used to print the decimal amounts of form FTB 3506 (Part III, lines 7 and 9) on its Side 2, on lines 7 and 9 of the worksheet
+            for 2024 expenses, and leave Part III's lines 7 and 9 blank. If you printed a 2025 California return with the child and dependent
+            care credit before this changed, print it again: the credit itself (lines 8, 10 and 12) was right.
+          </InApp>
         </>
       ),
     },

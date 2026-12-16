@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lineOf, measureIrsForm, nyLineOf, xfaLabels, type IrsField } from "../../scripts/form-irs.ts";
+import { ftbLineOf, lineOf, measureIrsForm, nyLineOf, xfaLabels, type IrsField } from "../../scripts/form-irs.ts";
 
 // The layout script's IRS mode (scripts/form-irs.ts): an IRS fill-in form is placed by its fields' boxes and the labels
 // its XFA part gives them, not measured from the drawing. The real forms are placed by npm run form-layout; these pin
@@ -75,6 +75,29 @@ describe("an IRS form's layout", () => {
       combs: { "birthYear@1": [1, 96, 332.8, 18] },
       ticks: { hoh: [1, 354, 582] },
     });
+  });
+
+  it("places a named row of one-digit boxes by its cells, and a later page's line of the same number as that page's", () => {
+    // FTB 3506: Side 1's line 7 is a printed decimal point and two one-digit boxes (a comb of 2), line 8 an amount; the
+    // worksheet on Side 2 numbers its own lines from 1, with a line 7 and a line 8 of its own.
+    const fields = [
+      field("3506 - 1053", "Line 7 . Enter the decimal amount shown in the chart of the instructions for line 7 .", { right: false, comb: true, maxLength: 2, x: 544.6, y: 127.4, width: 31.4, height: 11 }),
+      field("3506 - 1054", "Line 8 . Multiply line 6 by the decimal amount on line 7 .", { x: 481.5, y: 114.6, width: 80.8, height: 11.5 }),
+      field("3506 - 2028", "Line 7 . Compare your and your spouse’s earned income for 2024 and enter the smaller amount.", { page: 2, x: 488.6, y: 209.75, width: 84 }),
+      field("3506 - 2029", "Line 8 . If filing a joint tax return, compare the amounts on line 3, line 6, and line 7.", { page: 2, x: 488.6, y: 186.7, width: 84 }),
+    ];
+    const ftb = { lineOf: ftbLineOf, pagePrefix: true, skipAmbiguous: true };
+    expect(measureIrsForm(fields, { "7": { field: "3506 - 1053", label: "Enter the decimal amount", comb: true } }, ftb)).toEqual({
+      rows: { "8": [1, 561.8, 117.1], "p2:7": [2, 572.1, 212.5], "p2:8": [2, 572.1, 189.5] },
+      plain: ["8", "p2:7", "p2:8"],
+      combs: { "7": [1, 544.6, 129.7, 15.7] },
+    });
+    // Unnamed, the worksheet's line 7 is the only amount field of that number: it took line 7's place.
+    expect(measureIrsForm(fields, {}, ftb).rows["7"]).toEqual([2, 572.1, 212.5]);
+    // Two of them on the later page are ambiguous, as any repeated line is: neither is a row.
+    const twice = [...fields, field("3506 - 2099", "Line 7 . Another amount.", { page: 2, x: 300, y: 209.75, width: 84 })];
+    expect(Object.keys(measureIrsForm(twice, { "7": { field: "3506 - 1053", label: "Enter the decimal amount", comb: true } }, ftb).rows)).toEqual(["8", "p2:8"]);
+    expect(() => measureIrsForm(fields, { "8": { field: "3506 - 1054", label: "Multiply line 6", comb: true } }, ftb)).toThrow("8: 3506 - 1054 isn't a row of one-character boxes");
   });
 
   it("refuses two amount fields with one line number unless one is named, and a named field that isn't the one meant", () => {

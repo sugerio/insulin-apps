@@ -224,12 +224,13 @@ interface FieldPlace {
 /**
  * What a form gets, by kind: an amount in dollars and cents (x is the line between them, or the right end of a `plain`
  * box with no such line; `zero` writes 0.00 where the CRA asks for an amount even when it is zero), a whole number (x is
- * where its box ends; with `digits`, written with that many digits, zeros included, even when it is zero), a tick (x
- * and y are the box's centre) and a personal fact as text (x is where it starts; a date's boxes have a cell width).
+ * where its box ends; with `digits`, written with that many digits, zeros included, even when it is zero; in a row of
+ * one-character boxes of `cell` width, x is where they start), a tick (x and y are the box's centre) and a personal
+ * fact as text (x is where it starts; a date's boxes have a cell width).
  */
 export type FormField =
   | (FieldPlace & { kind: "amount"; formula: Formula; text: string; zero: boolean; plain: boolean; decimals?: number })
-  | (FieldPlace & { kind: "count"; formula: Formula; text: string; digits?: number })
+  | (FieldPlace & { kind: "count"; formula: Formula; text: string; digits?: number; cell?: number })
   | (FieldPlace & { kind: "tick"; formula: Formula; text: string })
   | (FieldPlace & { kind: "text"; fact: PersonalFact; width?: number; cell?: number })
   | (FieldPlace & { kind: "write"; text: string; width?: number });
@@ -814,7 +815,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
             if (field.kind === "amount") {
               return { ...place, kind: "amount", ...formula, zero: field.zero ?? false, plain: field.plain ?? false, ...(field.decimals === undefined ? {} : { decimals: field.decimals }) };
             }
-            if (field.kind === "count") return { ...place, kind: "count", ...formula, ...(field.digits === undefined ? {} : { digits: field.digits }) };
+            if (field.kind === "count") return { ...place, kind: "count", ...formula, ...(field.digits === undefined ? {} : { digits: field.digits }), ...(field.cell === undefined ? {} : { cell: field.cell }) };
             return { ...place, kind: field.kind, ...formula };
           }),
           ...(form.dependants === undefined
@@ -882,6 +883,10 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
               const { page, x, y, plain, width, cell } = french.places[index]!;
               const placed = { ...field, page, x, y };
               if (placed.kind === "amount") return { ...placed, plain: plain ?? false };
+              if (placed.kind === "count") {
+                const { cell: _cell, ...count } = placed;
+                return { ...count, ...(cell === undefined ? {} : { cell }) };
+              }
               if (placed.kind !== "text") return placed;
               const { width: _width, cell: _cell, ...text } = placed;
               return { ...text, ...(width === undefined ? {} : { width }), ...(cell === undefined ? {} : { cell }) };

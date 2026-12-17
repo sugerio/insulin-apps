@@ -96,6 +96,11 @@
       "value": "1000",
       "source": "8889 instructions, line 7: $1,000 if 55 or older at the end of 2025"
     },
+    "hsaSpouseShare": {
+      "label": "Each spouse's share of the family HSA limit, unless they agree otherwise",
+      "value": "0.5",
+      "source": "8889 instructions, line 6: divide the amount on line 5 equally between you and your spouse, unless you both agree on a different allocation (such as allocating nothing to one spouse)"
+    },
     "iraLimit": {
       "label": "Most traditional IRA contributions deducted",
       "value": "7000",
@@ -1511,9 +1516,14 @@
       "source": "Instructions, line 29: not more than $20,000"
     },
     "nys529Limit": {
-      "label": "Most New York 529 college savings program contributions subtracted for each account owner",
+      "label": "Most New York 529 college savings program contributions subtracted, not filing jointly",
       "value": "5000",
-      "source": "Instructions, line 30: up to $5,000 for each account owner ($10,000 filing jointly when both are owners)"
+      "source": "Instructions, line 30 worksheet, line 1: cannot exceed $5,000 for an individual, head of household, married taxpayers filing separately, or qualifying surviving spouse"
+    },
+    "nys529LimitJoint": {
+      "label": "Most New York 529 college savings program contributions subtracted on a joint return",
+      "value": "10000",
+      "source": "Instructions, line 30 worksheet, line 1: or $10,000 for married taxpayers filing a joint return"
     },
     "nysMedicalFloor": {
       "label": "Share of federal AGI New York medical expenses must be over",
@@ -2030,11 +2040,36 @@
     }
   },
   "lines": {
+    "US.hsaEligible": {
+      "label": "Eligible to deduct HSA contributions (1 for yes)",
+      "formula": "if(answer.hasHsa, if(answer.canBeClaimed, 0, 1), 0)",
+      "source": "8889 instructions, Part I: you cannot deduct contributions if you are someone else's dependent for 2025 (Pub. 969: an eligible individual can't be claimed as a dependent on someone else's return)"
+    },
+    "US.hsaShared": {
+      "label": "Both spouses eligible for an HSA, either with family coverage, sharing the family limit (1 for yes)",
+      "formula": "if(line.US.hsaEligible == 0, 0, if(line.US.joint == 0 and line.US.separate == 0, 0, if(family.partnerInYear, if(spouse.line.US.hsaEligible == 1 and (answer.hsaCoverage == \"family\" or spouse.answer.hsaCoverage == \"family\"), 1, 0), if(answer.spouseHsaFamily, 1, 0))))",
+      "source": "8889 instructions, How To Complete Part I: if you and your spouse are both eligible individuals and either of you has an HDHP with family coverage, you both are treated as having only the family coverage plan; line 1: whether you file jointly or separately; line 6: when you and your spouse each have separate HSAs. Pub. 969: the rules for married people apply only if both spouses are eligible. A spouse eligible without an HSA of their own isn't asked about: this return keeps its own coverage's limit"
+    },
     "F8889.2": {"label":"HSA contributions you made","formula":"if(answer.hasHsa, answer.hsaContributions, 0)"},
+    "F8889.3": {
+      "label": "HSA limit for your coverage",
+      "formula": "if(answer.hasHsa, if(line.US.hsaShared == 1 or answer.hsaCoverage == \"family\", param.hsaFamily, param.hsaSelfOnly), 0)",
+      "source": "Form 8889, line 3: $4,300 for self-only coverage, $8,550 for family coverage, all of 2025 (no Archer MSA, line 4)"
+    },
+    "F8889.6": {
+      "label": "Your share of the HSA limit",
+      "formula": "if(line.US.hsaShared == 0, line.F8889.3, if(answer.hsaAgreedSplit, if(answer.hsaFamilyShare > param.hsaFamily, unsupported(\"Your share of the family HSA limit can't be more than the whole limit: check it on Deductions\"), if(family.partnerInYear and spouse.answer.hsaAgreedSplit and answer.hsaFamilyShare + spouse.answer.hsaFamilyShare != param.hsaFamily, unsupported(\"Your shares of the family HSA limit must add up to the whole limit: check them on both returns' Deductions\"), answer.hsaFamilyShare)), if(family.partnerInYear and spouse.answer.hsaAgreedSplit, max(0, param.hsaFamily - spouse.answer.hsaFamilyShare), round(param.hsaFamily * param.hsaSpouseShare, 2))))",
+      "source": "Form 8889, line 6: sharing the family limit, line 5 divided equally between you and your spouse unless you both agree on a different allocation (8889 instructions, line 6); otherwise line 5"
+    },
+    "F8889.7": {
+      "label": "Additional contribution at 55 or older",
+      "formula": "if(answer.hasHsa and person.age >= 55, param.hsaCatchUp, 0)",
+      "source": "8889 instructions, line 7: $1,000 if 55 or older at the end of 2025; not allocable among spouses (line 3)"
+    },
     "F8889.8": {
       "label": "HSA contribution limit",
-      "formula": "if(answer.hasHsa, if(answer.hsaAllYear == \"yes\", if(answer.hsaCoverage == \"family\", param.hsaFamily, param.hsaSelfOnly) + if(person.age >= 55, param.hsaCatchUp, 0), unsupported(\"HSA coverage for only part of 2025 is figured with the Line 3 Limitation Chart and the last-month rule, which this app doesn't work out\")), 0)",
-      "source": "Form 8889, lines 3 to 8: the limit for coverage all year, plus $1,000 at 55 or older; no Archer MSA"
+      "formula": "if(answer.hasHsa, if(line.US.hsaEligible == 0, 0, if(answer.hsaAllYear == \"yes\", if(line.US.hsaShared == 1 and if(family.partnerInYear, spouse.answer.hsaAllYear != \"yes\", answer.spouseHsaAllYear != \"yes\"), unsupported(\"Sharing the family HSA limit with a spouse covered for only part of 2025 is figured month by month, which this app doesn't work out\"), line.F8889.6 + line.F8889.7), unsupported(\"HSA coverage for only part of 2025 is figured with the Line 3 Limitation Chart and the last-month rule, which this app doesn't work out\"))), 0)",
+      "source": "Form 8889, lines 3 to 8: line 6 plus line 7; 0 for someone else's dependent (8889 instructions, Part I)"
     },
     "F8889.9": {
       "label": "Employer contributions to your HSA",
@@ -2043,7 +2078,7 @@
     },
     "F8889.13": {
       "label": "HSA deduction",
-      "formula": "if(line.F8889.2 + line.F8889.9 == 0, 0, if(line.F8889.2 + line.F8889.9 > line.F8889.8, unsupported(\"HSA contributions over the limit are an excess contribution (Form 5329), which this app doesn't work out\"), if(answer.hsaNonMedical == \"yes\", unsupported(\"HSA distributions not for medical expenses are taxed on Form 8889, Part II, which this app doesn't prepare yet\"), if(line.US.joint == 1 and answer.hsaCoverage == \"family\" and spouse.answer.hasHsa and spouse.answer.hsaCoverage == \"family\", unsupported(\"Both spouses with family HSA coverage share one limit, which this app doesn't split yet\"), min(line.F8889.2, max(0, line.F8889.8 - line.F8889.9))))))",
+      "formula": "if(line.F8889.2 + line.F8889.9 == 0, 0, if(answer.hasHsa and line.US.hsaEligible == 0, unsupported(\"Someone who can be claimed as a dependent can't deduct HSA contributions: what was put in is an excess contribution (Form 5329), which this app doesn't work out\"), if(line.F8889.2 + line.F8889.9 > line.F8889.8, unsupported(\"HSA contributions over the limit are an excess contribution (Form 5329), which this app doesn't work out\"), if(answer.hsaNonMedical == \"yes\", unsupported(\"HSA distributions not for medical expenses are taxed on Form 8889, Part II, which this app doesn't prepare yet\"), min(line.F8889.2, max(0, line.F8889.8 - line.F8889.9))))))",
       "source": "Form 8889, lines 10 to 13: the smaller of your contributions and the limit less employer contributions"
     },
     "S1.13": {
@@ -2363,8 +2398,8 @@
     "SCA.29": {"label":"California itemized deductions","formula":"line.SCA.28 - line.SCA.limitation"},
     "CAL.itemizes": {
       "label": "The California return itemizes (1 for yes)",
-      "formula": "if(line.SCA.29 > line.CAL.standard, 1, 0)",
-      "source": "Form 540, line 18: the larger of the itemized deductions and the standard deduction, whatever the federal return does"
+      "formula": "if(line.US.separate == 0, if(line.SCA.29 > line.CAL.standard, 1, 0), if(family.partnerInYear, if(spouse.person.province == \"CA\", if(answer.caItemizeTogether == \"itemize\", 1, if(answer.caItemizeTogether == \"standard\", 0, if(line.SCA.29 + spouse.line.SCA.29 > line.CAL.standard + spouse.line.CAL.standard, 1, 0))), if(line.SCA.29 > line.CAL.standard, 1, 0)), if(answer.caSpouseItemizes, 1, if(line.SCA.29 > line.CAL.standard, 1, 0))))",
+      "source": "Booklet, line 18: the larger of the itemized deductions and the standard deduction, whatever the federal return does. Married filing separately, \"you and your spouse/RDP must either both itemize your deductions (even if the itemized deductions of one spouse/RDP are less than the standard deduction) or both take the standard deduction\": with both returns here, both itemize or neither does, whichever costs the two of you less (caItemizeTogether, the app's choice, apart from the federal one; until that can be worked out, whichever deducts more together); a spouse with no California return doesn't count; with only yours here, itemize if your spouse itemizes on their California return (caSpouseItemizes)"
     },
     "F540.18": {
       "label": "Itemized deductions or standard deduction",
@@ -4190,8 +4225,12 @@
     "US.ownMedical": {"label":"This person's medical and dental expenses","formula":"if(answer.hasItemized, answer.itemMedical, 0)"},
     "US.ownIncomeTaxes": {
       "label": "State and local income taxes this person paid",
-      "formula": "sum(W2.box17) + sum(W2.box19) + if(answer.hasItemized, answer.itemStateTax, 0)",
-      "source": "Schedule A instructions, line 5a: state and local income taxes withheld (Form W-2, boxes 17 and 19) and paid in 2025"
+      "formula": "sum(W2.box17) + sum(W2.box19) + line.US.own1099IncomeTax + if(answer.hasItemized, answer.itemStateTax, 0)",
+      "source": "Schedule A instructions, line 5a: state and local income taxes withheld and paid in 2025. Withheld on the forms this app reads: Form W-2, boxes 17 and 19; Form 1099-INT, box 17; Form 1099-DIV, box 16; Form 1099-NEC, box 5; Form 1099-R, boxes 14 and 17 (line 5a: \"Forms W-2G, 1099-G, 1099-R, 1099-MISC, and 1099-NEC may also show state and local income taxes withheld\"; Pub. 17, Withheld taxes, adds Forms 1099-B, 1099-DIV, 1099-K and 1099-OID)"
+    },
+    "US.own1099IncomeTax": {
+      "label": "State and local income taxes withheld on this person's 1099s",
+      "formula": "sum(INT.box17) + sum(DIV.box16) + sum(NEC.box5) + sum(RIRA.box14) + sum(RIRA.box17) + sum(R.box14) + sum(R.box17)"
     },
     "US.ownRealEstateTax": {"label":"Real estate taxes this person paid","formula":"if(answer.hasItemized, answer.itemRealEstateTax, 0)"},
     "US.ownPersonalPropertyTax": {
@@ -4383,13 +4422,11 @@
       "label": "Pension and annuity income exclusion",
       "formula": "round(line.NYS.ownPensionExclusion + if(line.US.joint == 1, spouse.line.NYS.ownPensionExclusion, 0), 0)"
     },
-    "NYS.own529": {
-      "label": "This person's New York 529 college savings program deduction",
-      "formula": "min(answer.ny529, param.nys529Limit)"
-    },
+    "NYS.own529": {"label":"This person's New York 529 college savings program contributions","formula":"answer.ny529"},
     "IT201.30": {
       "label": "New York's 529 college savings program deduction",
-      "formula": "round(line.NYS.own529 + if(line.US.joint == 1, spouse.line.NYS.own529, 0), 0)"
+      "formula": "round(if(line.US.joint == 1, min(line.NYS.own529 + spouse.line.NYS.own529, param.nys529LimitJoint), min(line.NYS.own529, param.nys529Limit)), 0)",
+      "source": "Instructions, line 30 worksheet, line 1: the contributions you made as an account owner, up to $5,000, or $10,000 on a joint return on the two spouses' contributions together, whichever of them made them"
     },
     "IT201.32": {
       "label": "New York subtractions",
@@ -5277,6 +5314,34 @@
       "optionLabels": {"no":"No","yes":"Yes"},
       "options": ["no","yes"]
     },
+    "hsaAgreedSplit": {
+      "type": "boolean",
+      "ask": "You and your spouse agreed on another split of your family HSA limit",
+      "module": "deductions",
+      "help": "You are both eligible for an HSA and one of you has family coverage, so you both count as having family coverage and share one limit of $8,550: half each ($4,275) unless you both agree on another split, even nothing to one of you (Form 8889, line 6). Each of you adds your own $1,000 at 55 or older, and your employer's contributions count against your own share.",
+      "default": false
+    },
+    "hsaFamilyShare": {
+      "type": "money",
+      "ask": "Your share of the $8,550 family limit",
+      "module": "deductions",
+      "help": "The part of the family limit the two of you agreed is yours (Form 8889, line 6). Your spouse's share is the rest.",
+      "parent": "hsaAgreedSplit"
+    },
+    "spouseHsaFamily": {
+      "type": "boolean",
+      "ask": "Your spouse has an HSA of their own too, and one of you had family coverage",
+      "module": "deductions",
+      "help": "Your spouse could contribute to an HSA in 2025 (covered by a high-deductible health plan, and not anyone's dependent) and has an HSA of their own, and your plan or theirs covered more than one person. You then both count as having family coverage and share one family limit, even filing separately (Form 8889, lines 1 and 6). If your spouse has no HSA, answer no."
+    },
+    "spouseHsaAllYear": {
+      "type": "choice",
+      "ask": "Could your spouse contribute in every month of 2025?",
+      "module": "deductions",
+      "parent": "spouseHsaFamily",
+      "optionLabels": {"yes":"Yes, all 12 months","no":"No, only part of the year"},
+      "options": ["yes","no"]
+    },
     "hasIraContribution": {
       "type": "boolean",
       "ask": "Contributions to a traditional IRA",
@@ -5358,6 +5423,26 @@
       "module": "about",
       "help": "Placed through the California foster care system while 13 or older. From 18 to 25 you may get the Foster Youth Tax Credit (FTB 3514, Part IX).",
       "default": false
+    },
+    "caSpouseItemizes": {
+      "type": "boolean",
+      "ask": "Your spouse itemizes deductions on their separate California return",
+      "module": "about",
+      "help": "When a married couple files separate California returns, both itemize or both take the California standard deduction, even if one of them itemizes less than their standard deduction (Form 540, line 18). This is apart from what you do on your federal returns. Answer no if they take the California standard deduction or file no California return. Asked only when your spouse's return isn't prepared here; when it is, the app has both of you itemize or both take the standard deduction on your California returns, whichever costs the two of you less (until both returns can be worked out, whichever deducts more together)."
+    },
+    "caItemizeTogether": {
+      "type": "choice",
+      "ask": "Filing separately, both of you itemize on your California returns or both take the California standard deduction",
+      "help": "The app's choice when both spouses' separate California returns are prepared here: it works out your returns both ways and keeps the one where the two of you pay less, whatever your federal returns do. Until both returns can be worked out, whichever deducts more together.",
+      "decision": true,
+      "best": true,
+      "optionLabels": {
+        "deductsMore": "Whichever deducts more together",
+        "itemize": "Both itemize",
+        "standard": "Both take the standard deduction"
+      },
+      "options": ["deductsMore","itemize","standard"],
+      "default": "deductsMore"
     },
     "paidForCare": {
       "type": "boolean",
@@ -5744,7 +5829,7 @@
       "type": "boolean",
       "ask": "Expenses you can itemize",
       "module": "deductions",
-      "help": "Mortgage interest on your home, state and local taxes (income or property), gifts to charity and medical expenses (Schedule A). The app takes them instead of the standard deduction when they are larger. Your W-2s' state income tax (box 17) is counted for you.",
+      "help": "Mortgage interest on your home, state and local taxes (income or property), gifts to charity and medical expenses (Schedule A). The app takes them instead of the standard deduction when they are larger. The state and local income tax withheld on the forms you enter (W-2, 1099-INT, 1099-DIV, 1099-NEC and 1099-R) is counted for you.",
       "default": false
     },
     "itemMedical": {
@@ -5756,9 +5841,9 @@
     },
     "itemStateTax": {
       "type": "money",
-      "ask": "State and local income tax paid in 2025, not on a W-2",
+      "ask": "State and local income tax paid in 2025, not on a form you entered",
       "module": "deductions",
-      "help": "Estimated state tax payments for 2025, and a balance you paid in 2025 for 2024. Boxes 17 and 19 of your W-2s are already counted.",
+      "help": "What the forms you entered don't show: estimated state and local tax payments for 2025, a balance you paid in 2025 for 2024, and tax withheld on a form you haven't entered: Form 1099-G (box 11), 1099-MISC (box 16), 1099-K (box 8), 1099-B (box 16), 1099-OID (box 14) or W-2G (boxes 15 and 17). Also what you had to pay into a state disability or family leave fund, such as California's SDI (often in box 14 of your W-2). The tax withheld on your W-2s (boxes 17 and 19), 1099-INT (box 17), 1099-DIV (box 16), 1099-NEC (box 5) and 1099-R (boxes 14 and 17) is counted already: don't add it again. Don't count a refund you expect, or a tax you deducted as a business expense.",
       "parent": "hasItemized"
     },
     "itemRealEstateTax": {
@@ -5895,7 +5980,7 @@
       "type": "money",
       "ask": "Contributions to a New York 529 college savings account you own",
       "module": "deductions",
-      "help": "What you put in 2025 into a New York's 529 College Savings Program account you are the owner of. New York subtracts up to $5,000 for each owner (Form IT-201, line 30). Enter 0 if none.",
+      "help": "What you put in 2025 into a New York's 529 College Savings Program account you are the owner of. New York subtracts up to $5,000, or $10,000 on a joint return whichever of you put it in (Form IT-201, line 30). Enter 0 if none.",
       "default": "0"
     },
     "nyBusinessZone": {
@@ -6960,6 +7045,18 @@
       "when": "(person.role == \"self\" or line.US.joint == 0) and line.F1040.37 >= 1000 and line.F1040.37 > max(0, line.F1040.24 - line.F1040.27a - line.F1040.28 - line.F1040.29) / 10",
       "amount": "line.F1040.37",
       "amountLabel": "Amount you owe"
+    },
+    "caSpouseMustItemize": {
+      "kind": "warning",
+      "title": "If your spouse files a California return, they must itemize on it too",
+      "text": "Your California return itemizes its deductions, which are more than the California standard deduction. When a married couple files separate California returns, both itemize or both take the standard deduction (Form 540, line 18). So if your spouse files a California return, they must itemize on it too, even if their itemized deductions are less than their standard deduction. A spouse who files no California return isn't bound.",
+      "when": "line.CAL.files == 1 and line.US.separate == 1 and not family.partnerInYear and line.CAL.itemizes == 1 and not answer.caSpouseItemizes"
+    },
+    "stateTaxWithheldOn1099": {
+      "kind": "warning",
+      "title": "The tax withheld on your 1099s is counted for you",
+      "text": "State or local income tax withheld on a 1099-INT, 1099-DIV, 1099-NEC or 1099-R you entered is counted in your itemized deductions (Schedule A, line 5a). If what you entered as state and local income tax paid in 2025, on Deductions, includes it, take it out, or it counts twice: that question used to ask for the tax not on a W-2.",
+      "when": "(person.role == \"self\" or line.US.joint == 0) and ((answer.hasItemized and answer.itemStateTax > 0 and line.US.own1099IncomeTax > 0) or (line.US.joint == 1 and spouse.answer.hasItemized and spouse.answer.itemStateTax > 0 and spouse.line.US.own1099IncomeTax > 0))"
     }
   },
   "forms": {
@@ -9369,7 +9466,7 @@
           "page": 1,
           "x": 575.5,
           "y": 542.7,
-          "value": "if(answer.hsaCoverage == \"family\", param.hsaFamily, param.hsaSelfOnly)",
+          "value": "line.F8889.3",
           "when": "answer.hasHsa",
           "plain": true
         },
@@ -9379,7 +9476,7 @@
           "page": 1,
           "x": 575.5,
           "y": 494.7,
-          "value": "if(answer.hsaCoverage == \"family\", param.hsaFamily, param.hsaSelfOnly)",
+          "value": "line.F8889.3",
           "when": "answer.hasHsa",
           "plain": true
         },
@@ -9389,7 +9486,7 @@
           "page": 1,
           "x": 575.5,
           "y": 470.7,
-          "value": "if(answer.hsaCoverage == \"family\", param.hsaFamily, param.hsaSelfOnly)",
+          "value": "line.F8889.6",
           "when": "answer.hasHsa",
           "plain": true
         },
@@ -9399,8 +9496,8 @@
           "page": 1,
           "x": 575.5,
           "y": 446.7,
-          "value": "param.hsaCatchUp",
-          "when": "answer.hasHsa and person.age >= 55",
+          "value": "line.F8889.7",
+          "when": "line.F8889.7 > 0",
           "plain": true
         },
         {"key":"8","kind":"amount","page":1,"x":575.5,"y":434.7,"value":"line.F8889.8","plain":true},
@@ -9417,8 +9514,22 @@
         },
         {"key":"13","kind":"amount","page":1,"x":575.5,"y":374.7,"value":"line.F8889.13","plain":true},
         {"key":"names","kind":"text","page":1,"x":38,"y":680.7,"value":"name","width":384.1},
-        {"key":"selfOnly","kind":"tick","page":1,"x":486.4,"y":618.5,"value":"answer.hsaCoverage == \"self\""},
-        {"key":"family","kind":"tick","page":1,"x":540.8,"y":618.5,"value":"answer.hsaCoverage == \"family\""}
+        {
+          "key": "selfOnly",
+          "kind": "tick",
+          "page": 1,
+          "x": 486.4,
+          "y": 618.5,
+          "value": "answer.hsaCoverage == \"self\" and line.US.hsaShared == 0"
+        },
+        {
+          "key": "family",
+          "kind": "tick",
+          "page": 1,
+          "x": 540.8,
+          "y": 618.5,
+          "value": "answer.hsaCoverage == \"family\" or line.US.hsaShared == 1"
+        }
       ],
       "tables": []
     },
@@ -9437,7 +9548,7 @@
           "page": 1,
           "x": 575.5,
           "y": 542.7,
-          "value": "if(answer.hsaCoverage == \"family\", param.hsaFamily, param.hsaSelfOnly)",
+          "value": "line.F8889.3",
           "when": "answer.hasHsa",
           "plain": true
         },
@@ -9447,7 +9558,7 @@
           "page": 1,
           "x": 575.5,
           "y": 494.7,
-          "value": "if(answer.hsaCoverage == \"family\", param.hsaFamily, param.hsaSelfOnly)",
+          "value": "line.F8889.3",
           "when": "answer.hasHsa",
           "plain": true
         },
@@ -9457,7 +9568,7 @@
           "page": 1,
           "x": 575.5,
           "y": 470.7,
-          "value": "if(answer.hsaCoverage == \"family\", param.hsaFamily, param.hsaSelfOnly)",
+          "value": "line.F8889.6",
           "when": "answer.hasHsa",
           "plain": true
         },
@@ -9467,8 +9578,8 @@
           "page": 1,
           "x": 575.5,
           "y": 446.7,
-          "value": "param.hsaCatchUp",
-          "when": "answer.hasHsa and person.age >= 55",
+          "value": "line.F8889.7",
+          "when": "line.F8889.7 > 0",
           "plain": true
         },
         {"key":"8","kind":"amount","page":1,"x":575.5,"y":434.7,"value":"line.F8889.8","plain":true},
@@ -9485,8 +9596,22 @@
         },
         {"key":"13","kind":"amount","page":1,"x":575.5,"y":374.7,"value":"line.F8889.13","plain":true},
         {"key":"names","kind":"text","page":1,"x":38,"y":680.7,"value":"name","width":384.1},
-        {"key":"selfOnly","kind":"tick","page":1,"x":486.4,"y":618.5,"value":"answer.hsaCoverage == \"self\""},
-        {"key":"family","kind":"tick","page":1,"x":540.8,"y":618.5,"value":"answer.hsaCoverage == \"family\""}
+        {
+          "key": "selfOnly",
+          "kind": "tick",
+          "page": 1,
+          "x": 486.4,
+          "y": 618.5,
+          "value": "answer.hsaCoverage == \"self\" and line.US.hsaShared == 0"
+        },
+        {
+          "key": "family",
+          "kind": "tick",
+          "page": 1,
+          "x": 540.8,
+          "y": 618.5,
+          "value": "answer.hsaCoverage == \"family\" or line.US.hsaShared == 1"
+        }
       ],
       "tables": []
     },
@@ -11240,5 +11365,5 @@
       "A corrected form (marked CORRECTED) replaces the first one: read it like any other."
     ]
   },
-  "version": "d3ab7219d12553e7"
+  "version": "1054dd82718efb98"
 }

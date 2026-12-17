@@ -134,8 +134,9 @@ The US return covers:
 - Deductions: the standard deduction, with the additional amounts at 65 or older (born before January 2, 1961: the
   IRS counts 65 as reached on the day before the birthday) and for blindness, the smaller
   deduction of someone who can be claimed as a dependent, or itemized deductions (Schedule A) when they are larger:
-  medical expenses over 7.5% of AGI, state and local taxes up to the 2025 limit of $40,000 (less at a higher income),
-  mortgage interest and points on Form 1098, and gifts to charity. Filing separately, you itemize when your spouse
+  medical expenses over 7.5% of AGI, state and local taxes up to the 2025 limit of $40,000 (less at a higher income:
+  the income tax withheld on each W-2, 1099-INT, 1099-DIV, 1099-NEC and 1099-R is counted, and you add what you paid and
+  what other forms show), mortgage interest and points on Form 1098, and gifts to charity. Filing separately, you itemize when your spouse
   does: with both returns prepared here, Taxi works out your two returns both ways (both of you itemizing, or both
   taking the standard deduction) and keeps whichever costs the two of you less in tax, state returns included; with
   only yours, Personal info asks whether your spouse itemizes. Also the deductions on Schedule 1-A: for seniors (each 65 or older with their own valid social security number, none when married filing separately), for
@@ -147,7 +148,10 @@ The US return covers:
 - Adjustments: contributions to a traditional IRA (up to $7,000, $8,000 at 50 or older), smaller in the phase-out
   when you or your spouse are covered by a retirement plan at work (filing separately while you lived together, it is
   gone at $10,000 of modified AGI); and contributions to a health savings account
-  (Form 8889), up to the year's limit less what your employer put in (box 12 of the W-2, code W).
+  (Form 8889), up to the year's limit less what your employer put in (box 12 of the W-2, code W). When both spouses can
+  contribute and either has family coverage, they share the family limit, half each unless they agree on another
+  split, filing jointly or separately (with only your return here, Deductions asks about your spouse's). Someone who
+  can be claimed as a dependent gets no HSA deduction.
 - Tax: the IRS Tax Table under $100,000 and the Tax Computation Worksheet from $100,000, the capital gain rates, the
   alternative minimum tax (Form 6251, with private activity bond interest), the Additional Medicare Tax, the net
   investment income tax on interest, dividends and gains, and a credit for excess social security tax withheld by two
@@ -171,7 +175,11 @@ dividends) is named on the worksheet for you to fill in.
 January 1 a year too young for the tests that count from the day before ("Ages" in
 [The US federal return](/docs/taxi/tax-basics#the-us-federal-return)). If you printed a 2025 US return before this
 changed and you or your spouse was born on January 1, or someone 65 or older on it has no valid social security number,
-print it again and compare.
+print it again and compare. Print it again too if you itemized and a 1099 showed state or local tax withheld, if you
+and your spouse both had an HSA and either had family coverage, or if you filed a joint New York return with more than
+$5,000 of 529 contributions from one of you: Taxi now works these out as described here. If you had added a 1099's
+state or local tax withheld yourself to the state and local income tax you paid (Deductions), take it out there first,
+or it counts twice: the return warns you.
 
 ### California
 
@@ -183,6 +191,11 @@ For a person who lived in California all year, Taxi also prepares Form 540, from
   the HSA earned. Itemized deductions leave out the state income tax and have no $40,000 limit.
 - The California standard deduction ($5,706, or $11,412 jointly or as head of household), or itemized deductions when
   they are larger, whatever the federal return does. Both are limited over $252,203 of federal AGI ($504,411 jointly).
+  Filing separately, both spouses itemize on their California returns or both take the standard deduction: with both
+  returns here, Taxi works them out both ways and keeps whichever costs the two of you less (until both returns can be
+  worked out, whichever deducts more together); with only yours, Personal info asks whether your spouse itemizes on
+  their California return. Taxi doesn't finish a separate return in California yet, though: it needs Form 8958
+  (below).
 - The tax from the California Tax Table or Tax Rate Schedules, the exemption credits ($153 each, $475 for each
   dependent, smaller at a high income), the Behavioral Health Services Tax over $1,000,000, the 2.5% tax on an early
   retirement distribution, and the California alternative minimum tax (Schedule P).
@@ -207,7 +220,8 @@ where in New York you lived.
 
 - Additions and subtractions: interest from other states' bonds is added (you say how much is from New York bonds), and
   414(h) retirement contributions of a public employee. Social security benefits, interest on U.S. obligations, a New
-  York State, local or federal government pension, and New York 529 contributions (up to $5,000 for each owner) are
+  York State, local or federal government pension, and New York 529 contributions (up to $5,000, or $10,000 on a joint
+  return whichever of you contributed) are
   subtracted. Someone who was 59½ or older can exclude up to $20,000 of other pension and IRA income.
 - The New York standard deduction ($8,000, $16,050 jointly, $11,200 as head of household, $3,100 for someone another
   person can claim), or Form IT-196 itemized deductions when they are larger, whatever the federal return does (filing

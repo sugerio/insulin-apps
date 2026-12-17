@@ -129,12 +129,40 @@ export const usTaxBasics: DocTopic = {
           </InApp>
           <p>
             You itemize instead (Schedule A) when your mortgage interest, state and local taxes (up to $40,000 for 2025), gifts to charity and
-            medical expenses over 7.5% of your income add up to more. If one spouse filing separately itemizes, the other must too.
+            medical expenses over 7.5% of your income add up to more. The state and local income tax is what was withheld during 2025, on your
+            W-2s and on any 1099 that shows it, and what you paid yourself in 2025. If one spouse filing separately itemizes, the other must too.
           </p>
           <InApp>
-            enter the expenses under "Expenses you can itemize" on Deductions: the app takes the larger of the two. Filing separately with both
-            returns here, it works out both ways (both of you itemizing, or both taking the standard deduction) and keeps whichever costs the two
-            of you less in tax.
+            enter the expenses under "Expenses you can itemize" on Deductions: the app takes the larger of the two. The state and local tax
+            withheld on the W-2s and 1099s you enter (1099-INT, 1099-DIV, 1099-NEC and 1099-R) is counted for you; add what other forms show,
+            such as a 1099-G, with what you paid yourself. Filing separately with both returns here, it works out both ways (both of you
+            itemizing, or both taking the standard deduction) and keeps whichever costs the two of you less in tax. Taxi used to leave the tax
+            withheld on 1099s out: if you itemized on a 2025 US return printed before this changed and a 1099 showed state or local tax
+            withheld, print it again and compare. If you had added that tax yourself to the state and local income tax you paid, take it out
+            there first, or it counts twice: the return warns you.
+          </InApp>
+        </>
+      ),
+    },
+    {
+      id: "hsa",
+      title: "Health savings accounts",
+      body: (
+        <>
+          <p>
+            Contributions to a health savings account (HSA), for someone covered by a high-deductible health plan, are deducted on Form 8889, up
+            to a limit for 2025 of $4,300 for self-only coverage or $8,550 for family coverage, plus $1,000 at 55 or older. What your employer put
+            in (box 12 of your W-2, code W) counts against the same limit. Someone who can be claimed as a dependent can't deduct any.
+          </p>
+          <p>
+            When both spouses can contribute and either has family coverage, both count as having family coverage and share one limit of $8,550,
+            half each unless they agree on another split, filing jointly or separately. Each spouse's $1,000 at 55 or older, and their employer's
+            contributions, stay their own.
+          </p>
+          <InApp>
+            with both your returns here, Deductions asks each of you about your HSA and works out the split; with only yours, filing separately,
+            it asks whether your spouse has an HSA of their own too. Taxi used to give a spouse with self-only coverage their own limit in that case: if
+            you printed a 2025 US return before this changed, print it again and compare.
           </InApp>
         </>
       ),
@@ -177,8 +205,15 @@ export const usTaxBasics: DocTopic = {
           </p>
           <p>
             Married couples in California, a community property state, usually file jointly: filing separately splits the income you earned
-            together between you (Form 8958).
+            together between you (Form 8958). Filing separate California returns, both spouses itemize or both take the California standard
+            deduction, even if one of them itemizes less than their standard deduction, whatever they do on their federal returns.
           </p>
+          <InApp>
+            a separate return in California isn't finished yet, as the app doesn't prepare Form 8958: the return says so. Its California
+            deduction already follows this rule: with both separate returns here, the app works out your California returns both ways and keeps
+            whichever costs the two of you less (until both returns can be worked out, whichever deducts more together); with only yours,
+            Personal info asks whether your spouse itemizes on their California return.
+          </InApp>
         </>
       ),
     },
@@ -191,7 +226,8 @@ export const usTaxBasics: DocTopic = {
             A full-year resident of New York State files Form IT-201 with the Department of Taxation and Finance, by the same April 15 deadline. It
             starts from the federal AGI. New York adds interest on other states' bonds, and subtracts what it doesn't tax, such as social security
             benefits, interest on U.S. bonds and government pensions. Someone 59½ or older can exclude up to $20,000 of other pension and IRA
-            income.
+            income. Contributions to New York's 529 college savings program are subtracted too: up to $5,000, or $10,000 on a joint return
+            whichever spouse put the money in.
           </p>
           <p>
             New York has its own standard deduction ($8,000, or $16,050 jointly) and its own tax rates, from 4% to 10.9%. A resident of New York

@@ -100,6 +100,18 @@ describe("an IRS form's layout", () => {
     expect(() => measureIrsForm(fields, { "8": { field: "3506 - 1054", label: "Multiply line 6", comb: true } }, ftb)).toThrow("8: 3506 - 1054 isn't a row of one-character boxes");
   });
 
+  it("keeps a later page's line where a place names it, `p<page>:<line>`, over another field of that number there", () => {
+    // An FTB form with a line 7 on page 1 and two on page 2: naming one of page 2's settles it, as naming settles any
+    // repeated line.
+    const fields = [
+      field("a", "Line 7 . Page 1's amount."),
+      field("b", "Line 7 . Page 2's first amount.", { page: 2, y: 100 }),
+      field("c", "Line 7 . Page 2's second amount.", { page: 2, y: 200 }),
+    ];
+    const ftb = { lineOf: ftbLineOf, pagePrefix: true, skipAmbiguous: true };
+    expect(measureIrsForm(fields, { "p2:7": { field: "c", label: "second amount" } }, ftb).rows).toEqual({ "7": [1, 575.5, 332.8], "p2:7": [2, 575.5, 202.8] });
+  });
+
   it("refuses two amount fields with one line number unless one is named, and a named field that isn't the one meant", () => {
     const twice = [field("f2_17[0]", "26. Estimated tax payments."), field("f2_18[0]", "26. Amount.")];
     expect(() => measureIrsForm(twice)).toThrow("Line 26 has 2 amount fields (f2_17[0], f2_18[0]): name the one meant");

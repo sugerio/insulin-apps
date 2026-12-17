@@ -318,6 +318,8 @@ export function measureIrsForm(
     }
   }
   for (const [line, found] of numbered) {
+    // A later page's line a place names (`p2:7`) is that place, as above.
+    if (line in places) continue;
     if (found.length > 1) {
       // An FTB form's table repeats a line for each provider or child: such a line isn't a row unless a place names it.
       if (options.skipAmbiguous) continue;

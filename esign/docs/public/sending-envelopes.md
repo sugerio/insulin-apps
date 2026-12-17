@@ -90,7 +90,7 @@ the envelope is not changed.
 | Field | What it does |
 | --- | --- |
 | **Name** | The signer's name, shown on their signing page and recorded with the signature. It must use characters the signature page's font (Helvetica) can draw, and fit at its size; otherwise sending is refused. |
-| **Email** | Where their verification code and, at the end, the link to their signed copy are sent. Only someone who can read this mailbox can sign. After sending, it changes only when you change who signs, before they sign (`POST /api/envelopes/{id}/tasks/{taskId}/recipient`). |
+| **Email** | Where their verification code and, at the end, their signed copy (attached when it can be, and always with a link to it) are sent. Only someone who can read this mailbox can sign. After sending, it changes only when you change who signs, before they sign (`POST /api/envelopes/{id}/tasks/{taskId}/recipient`). |
 | **Title (optional)** | Shown on the signing page and recorded with the signature. |
 | **Signs for company (optional)** | The company they sign for. The signer must then give their title and confirm "I'm authorized to sign for" that company. |
 | **Email subject** and **Message to** *the signer* (optional) | Their own message, shown when **Write a different message to each signer** is chosen (below). |
@@ -173,7 +173,7 @@ Each filter in use shows as a chip under them, which removes it; **Clear all** r
 | **Draft** | `DRAFT` | Saved, not sent: it has no signers' tasks yet, scheduled to be sent later or not. Listed on **Envelopes** with the others; the API lists drafts only when `status` asks for `DRAFT`. |
 | **Out for signature** | `IN_PROGRESS` | Signers are signing in turn. The only status in which anyone can sign, decline or void. |
 | **Finishing** | `FINALIZING` | Everyone has signed, and Esign is sealing the signed PDF. This usually takes seconds. |
-| **Completed** | `COMPLETED` | Sealed. The signed PDF and the certificate can be downloaded, and each signer is sent a link to their copy. |
+| **Completed** | `COMPLETED` | Sealed. The signed PDF and the certificate can be downloaded, and each signer is emailed their copy, attached when it can be, and always with a link to it. |
 | **Voided** | `VOIDED` | Someone who manages envelopes withdrew it before everyone had signed. |
 | **Declined** | `DECLINED` | The signer whose turn it was declined to sign, with a reason. |
 | **Expired** | `EXPIRED` | A signer's sign-by deadline passed before they signed. |
@@ -223,7 +223,8 @@ Due work:
 - sends the drafts scheduled with **Send later** whose time has come (up to 25 a run);
 - expires envelopes past a deadline;
 - finishes envelopes left half done (a signature not yet drawn, or an envelope not yet sealed);
-- retries the signed-copy emails and the signers' invitations that didn't go out.
+- retries the signed-copy emails (for a week after the envelope was sent or completed) and the signers' invitations
+  that didn't go out.
 
 **The platform runs it every five minutes for every organization**, so there is nothing to schedule. To run it at once
 for your organization, call `POST /api/process-due` with an OAuth client or an AI agent whose role can send and manage

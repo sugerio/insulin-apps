@@ -85,6 +85,7 @@ it.
 
 Signed records are usually only as good as your ability to produce them later, unchanged.
 
-**In Esign:** each signer's copy link works once, within 30 days. Your organization can download the signed PDF and the
+**In Esign:** each signer is emailed their copy, attached when it can be, and the link in that email works once, within
+30 days. Your organization can download the signed PDF and the
 certificate from the envelope's page for as long as the envelope exists. Esign has no retention policy yet, so keep your
 own copies of what you must retain.

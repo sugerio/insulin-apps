@@ -185,3 +185,13 @@
 /* The sender's message on Review: its line breaks kept, long text scrolled. */
 .esign-message-subject { font-weight: 600; margin: 0 0 4px; }
 .esign-message-body { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 12rem; overflow-y: auto; margin: 0; font-size: .875rem; }
+/* A field that overlaps another, or that a refused save named: outlined in red until it is moved (FieldEditor.ts). */
+.esign-placed-field[data-conflict] { border: 2px solid oklch(0.577 0.245 27.325); box-shadow: 0 0 0 2px oklch(0.577 0.245 27.325 / 0.35); }
+/* On the sidebar's card: the theme's destructive colour, readable in light and dark. */
+.esign-conflict-note { margin-top: 8px; font-size: .875rem; color: var(--destructive); }
+/* The selected field's corner: drag it to resize the box. Stays light in dark mode, on the white page. */
+.esign-resize-handle { position: absolute; right: -5px; bottom: -5px; z-index: 1; width: 10px; height: 10px; box-sizing: border-box; background: oklch(1 0 0); border: 2px solid oklch(0.145 0 0); border-radius: 2px; cursor: nwse-resize; touch-action: none; }
+/* A Text field in the signing panel: its label, then the box the signer types into, on a line of its own. */
+.esign-field-list li[data-field-type="Text"] { flex-wrap: wrap; }
+.esign-field-list .esign-text-input { flex-basis: 100%; }
+.esign-field-list li[data-field-type="Text"] .esign-field-error { flex-basis: 100%; margin: 0; }

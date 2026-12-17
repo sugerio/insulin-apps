@@ -72,7 +72,8 @@ When the last signer has signed, the envelope shows **Finishing** for a few seco
 - choose **Signed PDF with certificate** to download the signed document followed by its certificate of completion;
 - choose **Certificate of completion** to see, in a dialog, the seal, checked against the stored files, with the signers and the audit
   trail;
-- each signer gets an email with a link to download their own copy, once, within 30 days.
+- each signer gets an email with their own copy, attached when it can be, and a link to download it, once, within 30
+  days.
 
 ![A completed envelope with its download buttons](/docs/assets/screenshots/esign-completed.png "A completed envelope: the signed PDF with its certificate, and the certificate of completion")
 

@@ -28,16 +28,17 @@ function rolesValid(value:unknown,caseSensitive=false):value is string[]{return 
 export function fieldsRefusal(error:unknown){return error instanceof FieldPlacementError?{error:'invalid_pdf_or_fields',reason:error.reason,fields:error.fields}:{error:'invalid_pdf_or_fields'};}
 /**
  * The fields a save places on the PDF `bytes`, as they are stored: on 1 to 100 unrotated pages, each field on a page of
- * the document, for one of `roles`, over no other, and with room for every signature (field-render.ts
- * assertSignatureRoom). Throws what `fieldsRefusal` answers. A host's template with fields is checked the same way, and
- * with `minimumSize` each field is also at least 20 by 10 points (validateFieldPlacement), as sending from it requires,
- * and holds what is drawn in it (assertTextRoom, assertPrefillRoom): the editor's own boxes always do, a host's needn't.
+ * the document, for one of `roles`, over no other, every Signature box tall enough for a signature (field-render.ts
+ * assertSignatureRoom), each field at least 20 by 10 points (validateFieldPlacement), as sending from it requires, and
+ * holding what is drawn in it (assertTextRoom, assertPrefillRoom). Throws what `fieldsRefusal` answers. The editor's
+ * saves and a host's template with fields are checked alike: since the editor's boxes can be resized, every size is
+ * checked on every save.
  */
-export async function checkPlacedFields(bytes:Uint8Array,fields:unknown,roles:string[],{minimumSize=false}:{minimumSize?:boolean}={}):Promise<TemplateField[]>{
+export async function checkPlacedFields(bytes:Uint8Array,fields:unknown,roles:string[]):Promise<TemplateField[]>{
  const pdf=await PDFDocument.load(bytes,{throwOnInvalidObject:true});const pages=pdf.getPages();
  if(!pages.length||pages.length>100||pages.some(p=>((p.getRotation().angle%360)+360)%360!==0))throw new Error('Unsupported rotation');
  const placed=validateTemplateFields(fields,roles,pages.length);assertNoOverlappingFields(placed);assertSignatureRoom(pages,placed);
- if(minimumSize){validateFieldPlacement(pdf,placed);await assertTextRoom(pages,placed);assertPrefillRoom(pages,placed);}
+ validateFieldPlacement(pdf,placed);await assertTextRoom(pages,placed);assertPrefillRoom(pages,placed);
  return placed;
 }
 /** What a ready (not draft) save needs of its signers' fields (fields.ts assertEditorSigningFields): null when they have

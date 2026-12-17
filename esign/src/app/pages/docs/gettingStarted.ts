@@ -14,7 +14,7 @@ export const gettingStarted: DocTopic = {
       title: 'What Esign does',
       body: [
         p('Esign sends PDFs for electronic signature. Someone in your organization uploads a document as a ', b('template'), ', names who signs it and in which order, and sends it as an ', b('envelope'), '.'),
-        p('Each signer, in turn, opens the signing page. Esign emails them a 6-digit code to confirm it\'s them, shows them the document, and records their agreement and their signature. When everyone has signed, Esign seals the signed PDF and emails each signer a link to download their copy with a certificate of completion.'),
+        p('Each signer, in turn, opens the signing page. Esign emails them a 6-digit code to confirm it\'s them, shows them the document, and records their agreement and their signature. When everyone has signed, Esign seals the signed PDF and emails each signer their copy with a certificate of completion, attached when it can be, and always with a link to download it.'),
       ],
     },
     {
@@ -50,9 +50,9 @@ export const gettingStarted: DocTopic = {
           [b('Upload a template. '), 'On Templates, choose a PDF and name the roles that sign it, in signing order (for example ', code('partner'), ' and ', code('seller'), '), and place their fields on its pages. See ', h(DocLink, { to: 'templates' }, 'Templates and fields'), '.'],
           [b('Send an envelope. '), 'On Envelopes, choose New envelope › From a template, pick the template and name one signer for each role. See ', h(DocLink, { to: 'sending' }, 'Sending an envelope'), '.'],
           [b('Have each signer sign. '), 'The signer opens the signing page from the invitation Esign emails them when their turn comes (Resend invitation on the envelope\'s page sends it again), or in your host product, the system your organization uses Esign from. See ', h(DocLink, { to: 'signers' }, 'What signers see and do'), '.'],
-          [b('Keep the result. '), 'When the envelope is completed, download the signed PDF with its certificate from the envelope\'s page. Each signer also gets a link to their copy by email.'],
+          [b('Keep the result. '), 'When the envelope is completed, download the signed PDF with its certificate from the envelope\'s page. Each signer also gets their copy by email, attached when it can be, and always with a link to it.'],
         ),
-        p('Esign emails a signer their invitation (unless a host product opens the page for them), their verification code and, at the end, the link to their signed copy.'),
+        p('Esign emails a signer their invitation (unless a host product opens the page for them), their verification code and, at the end, their signed copy, attached when it can be, and always with a link to it.'),
       ],
     },
     {
@@ -70,7 +70,7 @@ export const gettingStarted: DocTopic = {
         p('This is for whoever runs Esign for your organization.'),
         ul(
           [b('Signing settings. '), 'A published Esign signs nothing until its code pepper, mail relay and seal key are configured. Until then, the Envelopes page says that signing isn\'t set up.'],
-          [b('Due work every five minutes. '), 'The platform runs Esign\'s due work for every organization every five minutes; there is nothing to set up. It sends the drafts scheduled with Send later whose time has come, expires envelopes past their sign-by deadline, finishes any envelope a signing request couldn\'t finish (for example after a time limit or an outage), and retries the signed-copy emails and invitations that didn\'t go out. To finish due work at once, a host can call ', code('POST /api/process-due'), ' with a service account, for its own organization.'],
+          [b('Due work every five minutes. '), 'The platform runs Esign\'s due work for every organization every five minutes; there is nothing to set up. It sends the drafts scheduled with Send later whose time has come, expires envelopes past their sign-by deadline, finishes any envelope a signing request couldn\'t finish (for example after a time limit or an outage), and retries the signed-copy emails (for a week after the envelope was sent or completed) and invitations that didn\'t go out. To finish due work at once, a host can call ', code('POST /api/process-due'), ' with a service account, for its own organization.'],
           [b('Usage reports every hour. '), 'Once an hour, Esign sends Insulin Apps a few numbers for each organization, so that Insulin Apps can watch usage and plan capacity: how many envelopes it has, in all and in each status (out for signature, finishing, completed, declined, expired and voided), how many templates and signatures, and how much storage its documents take. For the whole deployment it adds the size of its database and how many organizations have data in it. These are counts and sizes only: Esign never sends names, email addresses, document titles or contents. There is nothing to set up.'],
           [b('Embedding. '), 'A host product can show the signing page and the field editor inside its own pages: each link it asks for works only inside the page it names.'],
         ),

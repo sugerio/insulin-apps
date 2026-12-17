@@ -38,8 +38,9 @@ it. See [Electronic signatures in general](/docs/esign/e-signatures).
 
 **Envelope.** A template sent to named signers, one for each role, who sign in order. It has a status and an audit trail.
 
-**Field.** A place on a template's page where a role signs (**Signature**) or gives their title (**Title**), or where the
-date they sign goes (**Date signed**).
+**Field.** A place on a template's page where a role signs (**Signature**), gives their title (**Title**) or types what
+it asks for (**Text**), where the date they sign goes (**Date signed**), or where a value filled in before anyone signs
+is drawn (**Pre-filled field**).
 
 **Field editor.** Where fields are placed on a template's pages. It opens from **Templates**, or inside a host product.
 
@@ -91,8 +92,8 @@ Apps it is an OAuth client, which the organization's owners and admins create on
 **Signature page.** The page Esign adds after a document's last page, where signers sign when the template has no placed
 fields.
 
-**Signed copy link.** The link each signer gets by email when everyone has signed, to download the signed PDF with its
-certificate. It works once, within 30 days.
+**Signed copy link.** The link in the email each signer gets when everyone has signed, beside their copy (attached when
+it can be), to download the signed PDF with its certificate. It works once, within 30 days.
 
 **Signer.** Someone named in an envelope to sign for one role. Signers need no account.
 

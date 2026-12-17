@@ -57,7 +57,7 @@ inline SVG), `xml-crypto` with `@xmldom/xmldom` (SAML signatures, which need the
 | `src/limits/endpoint.ts`, `src/db/limits.ts`, `scripts/limits-catalog.mjs` | app limits (DESIGN.md §8.8): `GET /__insulin/limits`; the catalog, the admins' defaults and each organization's overrides with their change numbers, and the watch list's query; the SQL the deploy and the local run use to write each app's catalog to D1 |
 | `src/members/` | what apps learn about their organizations' people (DESIGN.md §8.9): the signed `x-suger-member-lookup` header (`lookup-token.ts`), where each app is used (`app-use.ts`, one D1 write per app, organization and isolate), member events in one app's terms (`events.ts`), and the lookup, member status and member events endpoints (`endpoints.ts`); their queries are in `src/db/members.ts`, and the events are written by the triggers of migration 0012 |
 | `src/navigation.ts` | the two-level navigation of the signed-in pages as data (DESIGN.md §3.2): level 1 and 2 for the organization's pages, the account pages and an app's settings pages (its manifest, by the person's role), the breadcrumb, the `insulin_nav` cookie and `/__insulin/nav`; `src/nav-icons.ts` the icon names an app's manifest may use (list-apps.mjs's) and each app's own icon (also the docs') |
-| `src/mail/` | the transport (Email Service binding, or the `mail_capture` table in test mode), the messages, and the apps' mail relay (`relay.ts`) |
+| `src/mail/` | the transport (Email Service binding, or the `mail_capture` table in test mode), the messages, and the apps' mail relay (`relay.ts`) and the sender's name and attachment names it gives (`sender.ts`) |
 | `src/turnstile.ts`, `src/ratelimit.ts` | bot checks and rate limits |
 | `src/pages/` | the pages, as React components; `pages/document.tsx` is the shared document (the top bar or, signed in, the navigation; footer, favicon links); `settings.tsx` the organization's settings; `app-settings.tsx` an app's settings frame and People page, with `integrations.tsx`, `api-access.tsx` and `connect-ai.tsx` its other pages |
 | `src/pages/html.ts` | the `html` tag, which escapes the HTML of the e-mails (React escapes the pages) |
@@ -305,7 +305,8 @@ attributes there anyway (it treats `*.localhost` as secure), but curl's cookie e
   daily cron runs the cleanup instead. Since every incoming `x-suger-*` header is removed and app Workers have no
   public route, nothing from outside can pass for the tick.
 - **The mail relay** (DESIGN.md §8.2) takes one message per request from an app with its `SUGER_APP_TOKEN`, for an
-  existing organization, and sends it from `EMAIL_FROM` named after the app. Its slot in `mail_log` (`kind` `app:<name>`)
+  existing organization, with at most three PDF attachments (10 MiB in all, each checked to start `%PDF-`), and sends it
+  from `EMAIL_FROM` named after the organization and the app ("Acme via Esign", `mail/sender.ts`). Its slot in `mail_log` (`kind` `app:<name>`)
   is taken by one statement that checks the per-recipient cap and the app's 500 a day for the organization.
 - **The integration proxy** only forwards to the stored base URL's host or an allowed host, over https, never to the
   site's own hosts, without following redirects, with every `x-suger-*`, cookie and authorization header removed and

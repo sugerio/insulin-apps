@@ -3,8 +3,8 @@
 Esign sends PDFs for electronic signature. A member of an organization uploads a document, names
 who signs it and in which order, and Esign takes each signer through a signing page: it confirms
 who they are with a code emailed to them, shows the document, records their consent and signature,
-and, once everyone has signed, seals the result and emails each signer a link to their copy with a
-certificate of completion.
+and, once everyone has signed, seals the result and emails each signer their copy with a certificate
+of completion, attached when it can be, and always with a link to it.
 
 It is an Insulin app: it runs at `esign.<domain>` behind the Insulin hosting gateway, which signs
 members in and decides what their role allows. A host product can also drive it through the API

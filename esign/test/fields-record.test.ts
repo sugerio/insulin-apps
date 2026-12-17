@@ -4,7 +4,8 @@ import {blobStore} from './helpers/platform.ts';
 import {MIGRATIONS_DIR,splitSql as unstable_splitSqlQuery} from './helpers/platform.ts';
 import {textGeometry} from '../src/app/server/esign/field-render.ts';
 import {signaturePreviewHash} from '../src/app/server/esign/field-render.ts';
-import {signatureGeometry} from '../src/app/server/esign/field-render.ts';
+// Signatures are drawn as v3 draws them: inside their box (field-render.ts fittedSignatureGeometry).
+import {fittedSignatureGeometry as signatureGeometry} from '../src/app/server/esign/field-render.ts';
 import {renderTypedSignature} from '../src/app/server/esign/field-render.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -148,7 +149,9 @@ test('a fields signature captures only the verified current role, time and image
   const pdfjs=await import('pdfjs-dist/legacy/build/pdf.mjs');const doc=await pdfjs.getDocument({data:new Uint8Array(finalBytes)}).promise;const ops=await (await doc.getPage(1)).getOperatorList();assert.equal(ops.fnArray.filter((fn:number)=>fn===pdfjs.OPS.paintImageXObject).length,4);
   const transforms=ops.argsArray.filter((_:unknown,i:number)=>ops.fnArray[i]===pdfjs.OPS.transform),placed=[updated[0],updated[2],updated[3],updated[1]];assert.equal(transforms.length,16);
   for(let i=0;i<4;i++){const translate=transforms[i*4],scale=transforms[i*4+2],r=placed[i].rect;assert.equal(translate[4],r.x*600);// Title and Date signed text sits 9 × 78/96 points below the box's top, on v3's baseline.
-    const drop=placed[i].type==='Signature'?0:9*78/96;assert.ok(Math.abs(translate[5]+scale[3]-((1-r.y)*800-drop))<1e-5);assert.ok(scale[0]<=r.width*600&&drop+scale[3]<=r.height*800);}
+    // A signature (v3) sits on its box's bottom edge, inside the box.
+    if(placed[i].type==='Signature'){assert.ok(Math.abs(translate[5]-(1-r.y-r.height)*800)<1e-5,'a signature sits on its box\'s bottom edge');assert.ok(scale[0]<=r.width*600+1e-9&&scale[3]<=r.height*800);continue;}
+    const drop=9*78/96;assert.ok(Math.abs(translate[5]+scale[3]-((1-r.y)*800-drop))<1e-5);assert.ok(scale[0]<=r.width*600&&drop+scale[3]<=r.height*800);}
   await doc.destroy();
   // A second signature claiming other placed fields than the first fails closed, even with a matching hash.
   const altered=JSON.parse(secondRow.render_json);altered.template.find((f:any)=>f.id==='title-a').rect.x=.1;

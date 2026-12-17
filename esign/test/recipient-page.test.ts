@@ -285,14 +285,16 @@ test('the address keeps the link\'s host and drops the code, so a reload in the 
  } finally {globalThis.fetch=oldFetch;(globalThis as any).window=oldWindow;delete (globalThis as any).IS_REACT_ACT_ENVIRONMENT;}
 });
 
-test('after signing, the page says the signature is recorded: the app processes it itself',async()=>{
+test('after signing, the page says the signature is recorded and what happens next, promising an email only where one is sent',async()=>{
  const {default:Renderer,act}=await import('react-test-renderer');
  (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
  const oldFetch=globalThis.fetch,oldWindow=(globalThis as any).window;
  try {
-  for(const [origin,expected] of [
-   ['https://esign.example.test','Signature recorded.'],
-   ['http://127.0.0.1:5173','Signature recorded.'],
+  for(const [origin,answer,expected] of [
+   ['https://esign.example.test',{id:'s1',everyoneSigned:false,copyByEmail:true},'Your signature has been recorded. You can close this window. We\'ll email you the completed document once everyone has signed.'],
+   ['https://esign.example.test',{id:'s1',everyoneSigned:true,copyByEmail:true},'Your signature has been recorded, and everyone has signed. You can close this window. We\'ll email you the completed document shortly.'],
+   ['http://127.0.0.1:5173',{id:'s1',everyoneSigned:true,copyByEmail:false},'Your signature has been recorded. You can close this window.'],
+   ['http://127.0.0.1:5173',null,'Your signature has been recorded. You can close this window.'],
   ] as const) {
    (globalThis as any).window={location:{origin,hash:'#code=test',pathname:'/sign'},history:{replaceState(){}}};
    globalThis.fetch=async (input:any)=>{const path=new URL(String(input)).pathname;
@@ -302,7 +304,7 @@ test('after signing, the page says the signature is recorded: the app processes 
     if(path==='/api/public/signing/otp/verify') return new Response(null,{status:204});
     if(path==='/api/public/signing/current') return Response.json({id:'artifact',sha256:'hash'});
     if(path==='/api/public/signing/pdf') return new Response(new Blob(['pdf']));
-    if(path==='/api/public/signing/sign') return new Response(null,{status:202});
+    if(path==='/api/public/signing/sign') return answer?Response.json(answer,{status:202}):new Response(null,{status:202});
     throw new Error(path);};
    let renderer:any;await act(async()=>{renderer=Renderer.create(React.createElement(page.RecipientPage,{renderDocument:async()=>{}}),{createNodeMock:()=>({ownerDocument:{createElement:()=>({})},replaceChildren(){}})});}); await settle(act);
    const button=(text:string)=>renderer.root.findAllByType('button').find((b:any)=>b.children.includes(text));
@@ -310,7 +312,7 @@ test('after signing, the page says the signature is recorded: the app processes 
    await act(async()=>{consentBox(renderer).props.onChange({target:{checked:true}});});
    await act(async()=>{await button('Sign document').props.onClick();});
    const text=JSON.stringify(renderer.toJSON());
-   assert.ok(text.includes(`"${expected}"`),`${origin}: ${text}`);
+   assert.ok(text.includes(JSON.stringify(expected)),`${origin} ${JSON.stringify(answer)}: ${text}`);
    await act(async()=>{renderer.unmount();});
   }
  } finally {globalThis.fetch=oldFetch;(globalThis as any).window=oldWindow;delete (globalThis as any).IS_REACT_ACT_ENVIRONMENT;}
@@ -709,4 +711,13 @@ test('signing several pages: each required field signed moves on to the next one
   assert.equal(buttons('Sign document')[0].props.disabled,false);
   await act(async()=>{r.unmount();});
  } finally {URL.createObjectURL=oldCreate;URL.revokeObjectURL=oldRevoke;globalThis.fetch=oldFetch;(globalThis as any).window=oldWindow;delete (globalThis as any).IS_REACT_ACT_ENVIRONMENT;}
+});
+
+test('the finished message never promises an email the sign answer does not confirm',()=>{
+ const signedMessage=(page as any).signedMessage as (facts:Record<string,unknown>)=>string;
+ const recorded='Your signature has been recorded. You can close this window.';
+ assert.equal(signedMessage({}),recorded);
+ assert.equal(signedMessage({copyByEmail:'yes',everyoneSigned:true}),recorded,'only a true copyByEmail promises mail');
+ assert.equal(signedMessage({copyByEmail:true}),`${recorded} We'll email you the completed document once everyone has signed.`);
+ assert.match(signedMessage({copyByEmail:true,everyoneSigned:true}),/everyone has signed\. You can close this window\. We'll email you the completed document shortly\.$/);
 });

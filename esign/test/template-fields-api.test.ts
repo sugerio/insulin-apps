@@ -105,6 +105,34 @@ test('a template uploaded with its fields is stored and read back with them, as 
   } finally { await h.mf.dispose(); }
 });
 
+// Layouts documents use: two signatures side by side on one line, as contracts, invoices and equity documents put them,
+// with a field beside them; and a Text field its signer fills in, labelled to say what to type. A signature is drawn inside
+// its own box (field-render.ts fittedSignatureGeometry), so nothing on its line is refused.
+test('signatures side by side on one line, and a labelled Text field, are stored and read back', async () => {
+  const h = await setup();
+  try {
+    const line = { y: 0.85, height: 0.06 };
+    const partnerSig: Field = { id: 'partner-sig', type: 'Signature', role: 'partner', page: 1, required: true, rect: { x: 0.08, width: 0.28, ...line } };
+    const sellerSig: Field = { id: 'seller-sig', type: 'Signature', role: 'seller', page: 1, required: true, rect: { x: 0.36, width: 0.28, ...line } };
+    const sellerDate: Field = { id: 'seller-date', type: 'Date signed', role: 'seller', page: 1, required: true, rect: { x: 0.66, width: 0.25, y: 0.86, height: 0.045 } };
+    const printed: Field = { id: 'printed', type: 'Text', role: 'partner', page: 1, required: true, rect: { x: 0.08, y: 0.78, width: 0.4, height: 0.045 }, label: 'Printed name' };
+    const notes: Field = { id: 'notes', type: 'Text', role: 'seller', page: 1, required: false, rect: { x: 0.5, y: 0.78, width: 0.4, height: 0.045 } };
+    const fields = [partnerSig, sellerSig, sellerDate, printed, notes];
+    const created = await h.upload(await letter(), fields, { name: 'Side by side' });
+    assert.equal(created.status, 201, await created.clone().text());
+    const template = await created.json() as { id: string; fields: Field[] };
+    assert.deepEqual(template.fields, fields, 'stored as given: the Text field\'s label kept, an unlabelled one without one');
+    const read = await h.get(`/api/templates/${template.id}`);
+    assert.equal(read.positionedFieldsSupported, true, 'every role can sign');
+    assert.deepEqual(read.fields, fields.map(({ id: _id, ...f }) => f));
+    // A label is what the signer reads: plain, trimmed, at most 80 characters.
+    for (const label of ['', ' Printed name', 'x'.repeat(81), 'Line\nbreak']) {
+      const refused = await h.upload(await letter(), [partnerSig, sellerSig, { ...printed, label }]);
+      assert.deepEqual([refused.status, await refused.json()], [422, { error: 'invalid_pdf_or_fields' }], JSON.stringify(label));
+    }
+  } finally { await h.mf.dispose(); }
+});
+
 test('an envelope sent from a template uploaded with its fields is signed in them, with its pre-filled value drawn', async () => {
   const h = await setup();
   try {
@@ -165,7 +193,6 @@ test('fields the field editor would refuse are refused with its answers, and not
     await refuse([partnerSignature, partnerDate, moved(sellerSignature, { x: 0.2, y: 0.7 })], { error: 'invalid_pdf_or_fields', reason: 'fields_overlap', fields: ['partner-sig', 'seller-sig'] }, 'overlapping fields');
     await refuse([partnerSignature, moved(partnerDate, { x: 0.9 }), sellerSignature], { error: 'invalid_pdf_or_fields', reason: 'field_off_page', fields: ['partner-date'] }, 'a field past its page\'s edge');
     await refuse([partnerSignature, { ...partnerDate, page: 2 }, sellerSignature], { error: 'invalid_pdf_or_fields' }, 'a field on a page the PDF hasn\'t');
-    await refuse([partnerSignature, moved(partnerDate, { x: 0.5, y: 0.7 }), sellerSignature], { error: 'invalid_pdf_or_fields', reason: 'signature_runs_into_field', fields: ['partner-sig', 'partner-date'] }, 'a field to the right of a signature, on its line');
     await refuse([moved(partnerSignature, { height: 0.03 }), partnerDate, sellerSignature], { error: 'invalid_pdf_or_fields', reason: 'signature_too_short', fields: ['partner-sig'] }, 'a Signature box shorter than a signature');
     await refuse([partnerSignature, moved(partnerDate, { width: 0.02 }), sellerSignature], { error: 'invalid_pdf_or_fields', reason: 'field_too_small', fields: ['partner-date'] }, 'a field under 20 points wide, which sending refuses');
     // Boxes too small for the text drawn in them, which no signer could ever sign or no sender ever fill: a date is about

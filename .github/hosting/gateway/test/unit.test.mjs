@@ -18,6 +18,7 @@ import { NAV_ICON_NAMES, isNavIconName } from '../src/nav-icons.ts'
 import { NAVIGATION_ICONS, gatewayNavigation, listApps, navigationPathProblem as listAppsNavigationPathProblem, readNavigation } from '../../../scripts/list-apps.mjs'
 import { gatewayConfig } from '../scripts/app-config.mjs'
 import { safeReturnTo } from '../src/http/return-to.ts'
+import { attachmentFilename, senderName } from '../src/mail/sender.ts'
 import { createContext } from '../src/context.ts'
 import { escapeHtml, html } from '../src/pages/html.ts'
 import { checkIdToken, decodeJwtPayload } from '../src/auth/id-token.ts'
@@ -614,4 +615,23 @@ test("the tick: POST to the app's own host with the app id and schedule only, a 
   } finally {
     console.log = original
   }
+})
+
+test("an app's mail is sent under its organization's name, made safe to show, or under the app's own", () => {
+  assert.equal(senderName('Esign', 'Acme'), 'Acme via Esign')
+  assert.equal(senderName('Esign', '  Acme   Corp \n'), 'Acme Corp via Esign')
+  assert.equal(senderName('Esign', 'Acme "Inc" <billing@acme.example>'), 'Acme Inc billing acme.example via Esign', 'no quotes, brackets or @')
+  assert.equal(senderName('Esign', 'Acme\u202Egnp.exe'), 'Acme gnp.exe via Esign', 'no bidirectional overrides')
+  assert.equal(senderName('Esign', 'Ac\u200Bme'), 'Ac me via Esign', 'no zero-width characters')
+  assert.equal(senderName('Esign', 'x'.repeat(80)), `${'x'.repeat(60)} via Esign`, 'at most 60 characters of it')
+  for (const none of [null, undefined, '', '   ', '"<>@\\', '\u200B\u202E']) assert.equal(senderName('Esign', none), 'Esign via Insulin Apps', JSON.stringify(none))
+})
+
+test("an attachment's file name keeps its .pdf and loses what mail clients and file systems refuse", () => {
+  assert.equal(attachmentFilename('Reseller Agreement - Signed 2026-12-15.pdf'), 'Reseller Agreement - Signed 2026-12-15.pdf')
+  assert.equal(attachmentFilename('a/b\\c:d*e?f"g<h>i|j.PDF'), 'a b c d e f g h i j.PDF')
+  assert.equal(attachmentFilename('..\n\u202Ehidden.pdf'), 'hidden.pdf')
+  const long = attachmentFilename(`${'y'.repeat(200)}.pdf`)
+  assert.equal(long, `${'y'.repeat(146)}.pdf`)
+  for (const refused of ['notes.txt', 'report.pdf.exe', '.pdf', '   .pdf', '...pdf', '', 7, null]) assert.equal(attachmentFilename(refused), null, String(refused))
 })

@@ -8,6 +8,12 @@ import type { MailContent } from './templates.ts'
 
 export type MailKind = 'verify_email' | 'signup_exists' | 'reset_password' | 'invitation' | 'mfa_changed' | 'mfa_locked' | 'sso_linked' | 'org_request' | 'org_created_for_you'
 export type SendOutcome = 'sent' | 'capped' | 'failed'
+/** A file sent with an app's message (relay.ts checks it is a PDF). */
+export interface MailAttachment {
+  filename: string
+  type: 'application/pdf'
+  content: Uint8Array
+}
 
 export async function sendMail(ctx: Context, kind: MailKind, to: string, content: MailContent, orgId: string | null = null): Promise<SendOutcome> {
   const db = ctx.config.db
@@ -37,8 +43,8 @@ export async function sendOrgRequest(ctx: Context, to: string, requester: { id: 
 
 /**
  * Sends one message that already holds a slot in `mail_log`: through the Email Service binding, or into
- * `mail_capture` in test mode. A failed send gives its slot back. Logs carry the kind and organization, never the
- * address or the text.
+ * `mail_capture` in test mode (which keeps the text, not the attachments). A failed send gives its slot back. Logs
+ * carry the kind and organization, never the address, the text or a file name.
  */
 export async function deliver(ctx: Context, slot: number, message: {
   kind: string
@@ -47,9 +53,10 @@ export async function deliver(ctx: Context, slot: number, message: {
   from: { email: string; name: string }
   replyTo?: string | null
   content: MailContent
+  attachments?: MailAttachment[]
 }): Promise<SendOutcome> {
   const db = ctx.config.db
-  const { kind, orgId, to, from, replyTo, content } = message
+  const { kind, orgId, to, from, replyTo, content, attachments = [] } = message
   try {
     if (ctx.config.email) {
       await ctx.config.email.send({
@@ -59,6 +66,9 @@ export async function deliver(ctx: Context, slot: number, message: {
         subject: content.subject,
         text: content.text,
         ...(content.html ? { html: content.html } : {}),
+        ...(attachments.length
+          ? { attachments: attachments.map((file) => ({ disposition: 'attachment' as const, filename: file.filename, type: file.type, content: file.content })) }
+          : {}),
       })
     } else {
       await captureMail(db, { to, subject: content.subject, text: content.text, html: content.html, now: ctx.now })

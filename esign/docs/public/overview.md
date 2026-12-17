@@ -15,8 +15,8 @@ template as an **envelope**, naming one signer for each role. Each signer, in tu
 1. emails the signer a 6-digit code to confirm it is them;
 2. shows them the document, with its fingerprint (a SHA-256 hash that identifies exactly this file);
 3. records their consent to sign electronically and their signature;
-4. once everyone has signed, seals the signed PDF and emails each signer a link to download their copy, followed by a
-   certificate of completion.
+4. once everyone has signed, seals the signed PDF and emails each signer their copy, followed by a certificate of
+   completion, attached when it can be, and always with a link to download it.
 
 Every step is written to the envelope's **audit trail**, which nobody can change. Each signature is linked to the one
 before it and to the PDF it was made on, so a later change to any step shows.
@@ -88,7 +88,8 @@ Esign is an open-source Insulin app. On insulinapps.com it runs at `https://esig
   signatures and the storage its documents take, never names, email addresses or documents. See
   [What Esign reports to Insulin Apps](/docs/esign/how-it-works#what-esign-reports-to-insulin-apps-every-hour).
 - **Mail goes through the platform.** Esign has no mail service of its own. It emails a signer their invitation, when the sender
-  chose that Esign invites them, their verification code and, at the end, the link to their signed copy.
+  chose that Esign invites them, their verification code and, at the end, their signed copy, attached when it can
+  be, and always with a link to it.
 - **Signing must be set up.** A published Esign signs nothing until its code pepper, the mail relay and its seal key
   are configured. Until then, the **Envelopes** page says that signing isn't set up on the deployment.
 

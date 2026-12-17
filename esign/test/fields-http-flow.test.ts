@@ -46,11 +46,16 @@ test('isolated HTTP flow with Title and Date signed fields binds role input, ser
     assert.equal((await req('/api/public/signing/sign',post({artifactId:current.id,artifactHash:current.sha256,consent:true,title:'Director',signatures:{a:'ANA',title:'Director'},datePreviews},h))).status,409,'date must fit before signing');
     assert.equal(await count(),0);await setFields(fields);
     await setFields(fields.map(f=>f.id==='a'?{...f,rect:{...f.rect,width:.04}}:f.id==='date'?{...f,rect:{...f.rect,x:.12}}:f));
-    assert.equal((await req('/api/public/signing/preview',post({fieldId:'a',text:'Alexander'},h))).status,422,'signature cannot cover date field');
+    // A long name in a narrow box beside another field: drawn inside its box, made smaller, never over the date.
+    const narrow=await req('/api/public/signing/preview',post({fieldId:'a',text:'Alexander'},h));assert.equal(narrow.status,200,'a long name is drawn smaller in a narrow box');
+    assert.ok(Math.abs(Number(narrow.headers.get('X-Signature-Width'))-1)<1e-9,'exactly its box\'s width');assert.ok(Number(narrow.headers.get('X-Signature-Height'))<1);
+    assert.ok(Math.abs(Number(narrow.headers.get('X-Signature-Top'))+Number(narrow.headers.get('X-Signature-Height'))-1)<1e-9,'on the box\'s bottom edge');
     assert.equal((await req('/api/public/signing/sign',post({artifactId:current.id,artifactHash:current.sha256,consent:true,title:'Director',signatures:{a:'Alexander',title:'Director'},signaturePreviews:{a:'0'.repeat(64)},datePreviews},h))).status,409);
     assert.equal(await count(),0);
     await setFields(fields.map(f=>f.id==='a'?{...f,rect:{...f.rect,x:.95,width:.05}}:f));
-    assert.equal((await req('/api/public/signing/preview',post({fieldId:'a',text:'Alexander'},h))).status,422,'signature cannot cross page boundary');
+    // At the page's right edge: drawn inside the box, so never off the page.
+    const edge=await req('/api/public/signing/preview',post({fieldId:'a',text:'Alexander'},h));assert.equal(edge.status,200,'a signature at the page\'s edge stays in its box');
+    assert.ok(Number(edge.headers.get('X-Signature-Width'))<=1+1e-9);
     await setFields(fields);
    }else assert.equal((await req('/api/public/signing/preview',post({fieldId:'title',text:'Director'},h))).status,422,'another role\'s field gets no preview');
    const signatureId=i?'b':'a',signaturePreview=await req('/api/public/signing/preview',post({fieldId:signatureId,text:i?'MARCUS':'ANA'},h));assert.equal(signaturePreview.status,200);const titleId=i?'title-b':'title',titlePreview=await req('/api/public/signing/preview',post({fieldId:titleId,text:i?'Manager':'Director'},h));assert.equal(titlePreview.status,200);const base={artifactId:current.id,artifactHash:current.sha256,consent:true,title:i?'Manager':'Director',signaturePreviews:{[signatureId]:signaturePreview.headers.get('X-Signature-Preview')},textPreviews:{[titleId]:titlePreview.headers.get('X-Text-Preview')}},values=i?{b:'MARCUS','title-b':'Manager'}:{a:'ANA',title:'Director'};

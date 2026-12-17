@@ -165,7 +165,8 @@ Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian mutual funds
 income from a country other than Canada, itemized deductions with Form 1116, a qualifying period of part of the year for
 Form 2555, a 1099-R code other than those above or a taxable amount the payer
 didn't figure, nondeductible IRA contributions (Form 8606), an exception to the 10% tax (Form 5329), HSA coverage for
-part of the year, mortgage interest on more than $750,000 of debt, and noncash gifts over $500 (Form 8283). The app
+part of the year, HSA contributions over the limit or by someone who can be claimed as a dependent (an excess
+contribution, Form 5329), mortgage interest on more than $750,000 of debt, and noncash gifts over $500 (Form 8283). The app
 says so when one of them applies, instead of giving a wrong amount. A finished US return downloads as one PDF: the
 IRS's Form 1040 and the schedules and forms it uses (Schedules 1, 1-A, 2, 3, A, C, D, SE, 8812 and EIC, and Forms 1116,
 2441, 6251, 2555, 8863, 8889, 8995, 8959 and 8960), filled in, then a worksheet. Schedule B (more than $1,500 of interest or
@@ -192,9 +193,9 @@ For a person who lived in California all year, Taxi also prepares Form 540, from
 - The California standard deduction ($5,706, or $11,412 jointly or as head of household), or itemized deductions when
   they are larger, whatever the federal return does. Both are limited over $252,203 of federal AGI ($504,411 jointly).
   Filing separately, both spouses itemize on their California returns or both take the standard deduction: with both
-  returns here, Taxi works them out both ways and keeps whichever costs the two of you less (until both returns can be
-  worked out, whichever deducts more together); with only yours, Personal info asks whether your spouse itemizes on
-  their California return. Taxi doesn't finish a separate return in California yet, though: it needs Form 8958
+  returns here, Taxi takes whichever deducts more for the two of you together (once both returns can be worked out, it
+  works them out both ways and keeps whichever costs the two of you less); with only yours, Personal info asks whether
+  your spouse itemizes on their California return. Taxi doesn't finish a separate return in California yet, though: it needs Form 8958
   (below).
 - The tax from the California Tax Table or Tax Rate Schedules, the exemption credits ($153 each, $475 for each
   dependent, smaller at a high income), the Behavioral Health Services Tax over $1,000,000, the 2.5% tax on an early

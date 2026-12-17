@@ -877,6 +877,21 @@ describe("part 6: investments, retirement income, adjustments, itemized deductio
     expect(warned(joint)).toEqual(["p1"]);
   });
 
+  it("puts the state and local tax withheld on each 1099 the app reads on Schedule A", () => {
+    // The W-2 withholds none, and no tax paid is entered: line 5a is the one 1099 box.
+    const items = { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "9000", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0" };
+    const withheld = (type: string, has: string, boxes: Record<string, string>) =>
+      line(withSlips(oneW2({ wages: "120000", answers: { ...items, [has]: true } }), { type, issuer: "Payer", boxes }), "SA.5a");
+    const distribution = { 1: "4000", "2A": "4000", 7: "7", 15: "OH" };
+    expect(withheld("INT", "hasInterest", { 1: "4000", 17: "110" })).toBe("110");
+    expect(withheld("DIV", "hasDividends", { "1A": "4000", 14: "OH", 16: "120" })).toBe("120");
+    expect(withheld("NEC", "hasSelfEmployment", { 1: "4000", 5: "130", 6: "OH" })).toBe("130");
+    expect(withheld("R", "hasPension", { ...distribution, 14: "140" })).toBe("140");
+    expect(withheld("R", "hasPension", { ...distribution, 17: "150" })).toBe("150");
+    expect(withheld("RIRA", "hasIraDistribution", { ...distribution, 14: "160" })).toBe("160");
+    expect(withheld("RIRA", "hasIraDistribution", { ...distribution, 17: "170" })).toBe("170");
+  });
+
   it("itemizes when it is more than the standard deduction, or when a spouse filing separately itemizes", () => {
     const itemized = (married: boolean, answers: Record<string, string | boolean>) =>
       oneW2({
@@ -1007,6 +1022,9 @@ describe("spouses' HSAs: the family limit shared (Form 8889, lines 1 to 8)", () 
     const separate = (answers: Record<string, string | boolean>) =>
       oneW2({ wages: "50000", married: true, answers: { hasHsa: true, hsaContributions: "3000", hsaCoverage: "self", hsaAllYear: "yes", hsaNonMedical: "no", ...answers } });
     expect(new Evaluation(rules, separate({})).result().people[0]!.missing.map((each) => each.question)).toContain("spouseHsaFamily");
+    // The spouse's months are asked only once the spouse's HSA is answered.
+    expect(new Evaluation(rules, separate({})).result().people[0]!.missing.map((each) => each.question)).not.toContain("spouseHsaAllYear");
+    expect(new Evaluation(rules, separate({ spouseHsaFamily: true })).result().people[0]!.missing.map((each) => each.question)).toContain("spouseHsaAllYear");
     expect(new Evaluation(rules, separate({ spouseHsaFamily: false })).line("p1", "F8889.8").value?.toString()).toBe("4300");
     // Self-only coverage, the spouse's family coverage: half the family limit, $4,275, or the share agreed.
     expect(new Evaluation(rules, separate({ spouseHsaFamily: true, spouseHsaAllYear: "yes", hsaAgreedSplit: false })).line("p1", "F8889.8").value?.toString()).toBe("4275");

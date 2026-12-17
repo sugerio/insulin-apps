@@ -2068,7 +2068,7 @@
     },
     "F8889.8": {
       "label": "HSA contribution limit",
-      "formula": "if(answer.hasHsa, if(line.US.hsaEligible == 0, 0, if(answer.hsaAllYear == \"yes\", if(line.US.hsaShared == 1 and if(family.partnerInYear, spouse.answer.hsaAllYear != \"yes\", answer.spouseHsaAllYear != \"yes\"), unsupported(\"Sharing the family HSA limit with a spouse covered for only part of 2025 is figured month by month, which this app doesn't work out\"), line.F8889.6 + line.F8889.7), unsupported(\"HSA coverage for only part of 2025 is figured with the Line 3 Limitation Chart and the last-month rule, which this app doesn't work out\"))), 0)",
+      "formula": "if(answer.hasHsa, if(line.US.hsaEligible == 0, 0, if(answer.hsaAllYear == \"yes\", if(line.US.hsaShared == 1, if(if(family.partnerInYear, spouse.answer.hsaAllYear != \"yes\", answer.spouseHsaAllYear != \"yes\"), unsupported(\"Sharing the family HSA limit with a spouse covered for only part of 2025 is figured month by month, which this app doesn't work out\"), line.F8889.6 + line.F8889.7), line.F8889.6 + line.F8889.7), unsupported(\"HSA coverage for only part of 2025 is figured with the Line 3 Limitation Chart and the last-month rule, which this app doesn't work out\"))), 0)",
       "source": "Form 8889, lines 3 to 8: line 6 plus line 7; 0 for someone else's dependent (8889 instructions, Part I)"
     },
     "F8889.9": {
@@ -11409,5 +11409,5 @@
       "A corrected form (marked CORRECTED) replaces the first one: read it like any other."
     ]
   },
-  "version": "17c19aee89ba6687"
+  "version": "50c85815d137cd57"
 }

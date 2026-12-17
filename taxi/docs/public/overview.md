@@ -176,9 +176,10 @@ January 1 a year too young for the tests that count from the day before ("Ages" 
 [The US federal return](/docs/taxi/tax-basics#the-us-federal-return)). If you printed a 2025 US return before this
 changed and you or your spouse was born on January 1, or someone 65 or older on it has no valid social security number,
 print it again and compare. Print it again too if you itemized and a 1099 showed state or local tax withheld, if you
-and your spouse both had an HSA and either had family coverage, if you filed separate California returns, or if you
-filed a joint New York return with more than $5,000 of 529 contributions from one of you: Taxi now works these out as
-described here.
+and your spouse both had an HSA and either had family coverage, or if you filed a joint New York return with more than
+$5,000 of 529 contributions from one of you: Taxi now works these out as described here. If you had added a 1099's
+state or local tax withheld yourself to the state and local income tax you paid (Deductions), take it out there first,
+or it counts twice: the return warns you.
 
 ### California
 
@@ -193,7 +194,8 @@ For a person who lived in California all year, Taxi also prepares Form 540, from
   Filing separately, both spouses itemize on their California returns or both take the standard deduction: with both
   returns here, Taxi works them out both ways and keeps whichever costs the two of you less (until both returns can be
   worked out, whichever deducts more together); with only yours, Personal info asks whether your spouse itemizes on
-  their California return.
+  their California return. Taxi doesn't finish a separate return in California yet, though: it needs Form 8958
+  (below).
 - The tax from the California Tax Table or Tax Rate Schedules, the exemption credits ($153 each, $475 for each
   dependent, smaller at a high income), the Behavioral Health Services Tax over $1,000,000, the 2.5% tax on an early
   retirement distribution, and the California alternative minimum tax (Schedule P).

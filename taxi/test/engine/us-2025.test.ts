@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { Dec } from "../../src/app/shared/engine/decimal.ts";
 import { combinedOutcome, decide } from "../../src/app/shared/engine/decide.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { findHints } from "../../src/app/shared/engine/hints.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 
 // The 2025 US federal rules against the IRS's own numbers: every row of the 2025 Tax Table, and what the return says
@@ -853,6 +854,27 @@ describe("part 6: investments, retirement income, adjustments, itemized deductio
     const input = oneW2({ wages: "120000", answers: { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "9000", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0" } });
     input.slips[0]!.boxes = { ...input.slips[0]!.boxes, 15: "NY", 16: "120000", 17: "6000", 18: "120000", 19: "4000", 20: "NYC" };
     expect(line(input, "SA.5a")).toBe("10000");
+  });
+
+  it("warns that the tax withheld on 1099s is counted, so a state tax answer that holds it too isn't counted twice", () => {
+    // The 1099-R's $900 of state tax is on Schedule A line 5a with the $300 paid. The question once asked for the tax
+    // "not on a W-2": an answer of $1,200 saved then would count the $900 twice.
+    const warned = (input: EngineInput) => findHints(rules, input).filter((hint) => hint.id === "stateTaxWithheldOn1099").map((hint) => hint.personId);
+    const input = goldenInput("itemized-1099r-state-tax");
+    input.answers.p1!.itemStateTax = "1200";
+    expect(line(input, "SA.5a")).toBe("5750");
+    expect(warned(input)).toEqual(["p1"]);
+    // Nothing to check: no tax paid entered, or no tax withheld on a 1099.
+    input.answers.p1!.itemStateTax = "0";
+    expect(warned(input)).toEqual([]);
+    const w2Only = goldenInput("itemized-1099r-state-tax");
+    w2Only.slips = w2Only.slips.filter((slip) => slip.type === "W2");
+    expect(warned(w2Only)).toEqual([]);
+    // On a joint return the hints are the person preparing's, and they check the spouse's 1099s and answer too.
+    const items = { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0" };
+    const joint = oneW2({ wages: "90000", joint: true, answers: items, spouseAnswers: { ...items, hasInterest: true, itemStateTax: "250" } });
+    joint.slips.push({ id: "i2", person: "p2", type: "INT", issuer: "Bank", boxes: { 1: "4000", 17: "250" } });
+    expect(warned(joint)).toEqual(["p1"]);
   });
 
   it("itemizes when it is more than the standard deduction, or when a spouse filing separately itemizes", () => {

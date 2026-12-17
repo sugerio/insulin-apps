@@ -144,6 +144,9 @@ The US hints are something to know, on the return of the person preparing when i
 - **A penalty for paying too little during the year** (Form 2210), when the amount owed is $1,000 or more and more
   than a tenth of the tax on the return. The app doesn't work out the penalty.
 - **Interest without a 1099-INT**, which is taxable even when no form was sent.
+- **Tax withheld on 1099s, counted for you.** When a 1099-INT, 1099-DIV, 1099-NEC or 1099-R shows state or local tax
+  withheld and you also entered state and local income tax you paid, a reminder not to include that withholding in it:
+  the question used to ask for the tax not on a W-2.
 
 ## Tax years and their forms
 

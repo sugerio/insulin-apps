@@ -155,14 +155,15 @@ lines:
     formula: "if(answer.hasItemized, answer.itemMedical, 0)"
   US.ownIncomeTaxes:
     label: State and local income taxes this person paid
-    formula: >-
-      sum(W2.box17) + sum(W2.box19) + sum(INT.box17) + sum(DIV.box16) + sum(NEC.box5) + sum(RIRA.box14) + sum(RIRA.box17)
-      + sum(R.box14) + sum(R.box17) + if(answer.hasItemized, answer.itemStateTax, 0)
+    formula: "sum(W2.box17) + sum(W2.box19) + line.US.own1099IncomeTax + if(answer.hasItemized, answer.itemStateTax, 0)"
     source: >-
       Schedule A instructions, line 5a: state and local income taxes withheld and paid in 2025. Withheld on the forms
       this app reads: Form W-2, boxes 17 and 19; Form 1099-INT, box 17; Form 1099-DIV, box 16; Form 1099-NEC, box 5;
       Form 1099-R, boxes 14 and 17 (line 5a: "Forms W-2G, 1099-G, 1099-R, 1099-MISC, and 1099-NEC may also show state
       and local income taxes withheld"; Pub. 17, Withheld taxes, adds Forms 1099-B, 1099-DIV, 1099-K and 1099-OID)
+  US.own1099IncomeTax:
+    label: State and local income taxes withheld on this person's 1099s
+    formula: "sum(INT.box17) + sum(DIV.box16) + sum(NEC.box5) + sum(RIRA.box14) + sum(RIRA.box17) + sum(R.box14) + sum(R.box17)"
   US.ownRealEstateTax:
     label: Real estate taxes this person paid
     formula: "if(answer.hasItemized, answer.itemRealEstateTax, 0)"

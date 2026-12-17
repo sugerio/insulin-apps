@@ -129,3 +129,16 @@ hints:
       line 18). So if your spouse files a California return, they must itemize on it too, even if their itemized
       deductions are less than their standard deduction. A spouse who files no California return isn't bound.
     when: 'line.CAL.files == 1 and line.US.separate == 1 and not family.partnerInYear and line.CAL.itemizes == 1 and not answer.caSpouseItemizes'
+
+  # Schedule A line 5a counts the tax withheld on 1099s (itemized.yaml, US.own1099IncomeTax). itemStateTax once asked for
+  # the state and local tax "not on a W-2", so an answer saved then may hold it too, and would count it twice.
+  stateTaxWithheldOn1099:
+    kind: warning
+    title: The tax withheld on your 1099s is counted for you
+    text: >-
+      State or local income tax withheld on a 1099-INT, 1099-DIV, 1099-NEC or 1099-R you entered is counted in your
+      itemized deductions (Schedule A, line 5a). If what you entered as state and local income tax paid in 2025, on
+      Deductions, includes it, take it out, or it counts twice: that question used to ask for the tax not on a W-2.
+    when: >-
+      (person.role == "self" or line.US.joint == 0) and ((answer.hasItemized and answer.itemStateTax > 0 and line.US.own1099IncomeTax > 0)
+      or (line.US.joint == 1 and spouse.answer.hasItemized and spouse.answer.itemStateTax > 0 and spouse.line.US.own1099IncomeTax > 0))

@@ -138,7 +138,8 @@ export const usTaxBasics: DocTopic = {
             such as a 1099-G, with what you paid yourself. Filing separately with both returns here, it works out both ways (both of you
             itemizing, or both taking the standard deduction) and keeps whichever costs the two of you less in tax. Taxi used to leave the tax
             withheld on 1099s out: if you itemized on a 2025 US return printed before this changed and a 1099 showed state or local tax
-            withheld, print it again and compare.
+            withheld, print it again and compare. If you had added that tax yourself to the state and local income tax you paid, take it out
+            there first, or it counts twice: the return warns you.
           </InApp>
         </>
       ),
@@ -208,9 +209,10 @@ export const usTaxBasics: DocTopic = {
             deduction, even if one of them itemizes less than their standard deduction, whatever they do on their federal returns.
           </p>
           <InApp>
-            with both separate returns here, the app works out your California returns both ways and keeps whichever costs the two of you less
-            (until both returns can be worked out, whichever deducts more together); with only yours, Personal info asks whether your spouse
-            itemizes on their California return.
+            a separate return in California isn't finished yet, as the app doesn't prepare Form 8958: the return says so. Its California
+            deduction already follows this rule: with both separate returns here, the app works out your California returns both ways and keeps
+            whichever costs the two of you less (until both returns can be worked out, whichever deducts more together); with only yours,
+            Personal info asks whether your spouse itemizes on their California return.
           </InApp>
         </>
       ),

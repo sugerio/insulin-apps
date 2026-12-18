@@ -190,7 +190,7 @@ async function tellShared(mail: MailConfig | null, caller: Caller, share: Share,
     `${actor} shared ${whose} with you on Taxi, as ${role}: ${SHARE_ROLE_DESCRIPTIONS[share.role]}`,
     "",
     `To open it, sign in to Insulin Apps with this address (${share.email}) and open Taxi: ${origin}/sharing`,
-    "It is listed under Shared with you. Taxi prepares Canadian personal income tax returns.",
+    "It is listed under Shared with you. Taxi prepares Canadian and US personal income tax returns.",
     "",
     "If you weren't expecting this, you can ignore this e-mail. You can leave a profile shared with you at any time, from Taxi's Sharing page.",
   ].join("\n");

@@ -44,6 +44,20 @@ describe("the in-app Docs", () => {
     expect(article.textContent).toMatch(/Married filing separately/);
   });
 
+  it("open Getting started with both countries' returns, then say what each agency gets", async () => {
+    await renderApp("/docs/getting-started");
+    const section = (await screen.findByRole("heading", { level: 2, name: "What Taxi does" })).closest("section")!;
+    const paragraphs = Array.from(section.querySelectorAll("p"), (paragraph) => paragraph.textContent ?? "");
+    const opening = paragraphs[0]!;
+    expect(opening).toMatch(/^Taxi prepares your Canadian and US personal income tax returns/);
+    for (const form of ["T1", "TP-1", "Form 1040", "Form 540", "Form IT-201"]) expect(opening).toContain(form);
+    expect(opening).not.toMatch(/e-?fil/i);
+    const filing = paragraphs.find((text) => text.startsWith("The app doesn't file anything"))!;
+    expect(filing).toMatch(/doesn't file anything with the CRA, Revenu Québec, the IRS or a state/);
+    expect(filing).toMatch(/When a Canadian return is done, you get the CRA's own forms, filled in, to sign and mail[^.]*\. You can also copy the numbers into certified tax software\./);
+    expect(filing).toMatch(/A US return downloads on the IRS's own forms, to sign and mail to the IRS/);
+  });
+
   it("answers an unknown topic with page not found", async () => {
     await renderApp("/docs/nothing-here");
     expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();

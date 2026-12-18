@@ -370,6 +370,7 @@ describe("sharing", () => {
       expect(sent[0]!.body).toMatchObject({ to: "pat@example.test", replyTo: OWNER.email, subject: `${OWNER.name} shared a tax profile with you on Taxi` });
       expect(String(sent[0]!.body.text)).toContain("as Editor");
       expect(String(sent[0]!.body.text)).toContain("http://app.test/sharing");
+      expect(String(sent[0]!.body.text)).toContain("Taxi prepares Canadian and US personal income tax returns.");
     } finally {
       mailed.close();
     }

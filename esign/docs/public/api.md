@@ -59,7 +59,7 @@ that are shared with them (see [Owners, sharing and tags](#owners-sharing-and-ta
 | `GET /api/templates` | View | The templates you own or that are shared with you, newest first: `{templates: [{id, name?, metadata, defaultSigners, roles, fields, createdAt, owner, myRole, tags}], next?}`. Filters: `q` (the name contains it, or it is the template's id), `since` (uploaded at or after, epoch ms), `status` (`active`, the default: ready to use; `draft`; or `all`), `scope` and `tag`; `next` is the `cursor` of the following page. Each has its `status`. |
 | `POST /api/templates` (JSON) | Manage | Save as template: `{fromEnvelope, name?, roles?, defaultSigners?, tags?, share?}` makes a template of an envelope you see that was sent with a document uploaded with it (not a draft, no template): its PDF and fields, `roles` renaming its roles in their order (its own by default), its document name unless `name`, and with `defaultSigners: true` its signers as default signers. You own it; it is ready. Answers `201 {id, name?, roles, defaultSigners, tags}`; an envelope of another kind answers `409 not_an_uploaded_envelope`. |
 | `POST /api/templates` | Manage | Upload a PDF (at most 5 MiB and 100 pages; prepared for signing as [Uploaded PDFs](#uploaded-pdfs) says) as multipart form fields `file` and `roles` (a JSON array of 1 to 20 distinct role names, in signing order), and optionally `name`, `metadata` (a JSON object; see [Names and metadata](#names-and-metadata)), `defaultSigners` (a JSON object; see [Default signers](#default-signers)), `tags` and `share` (JSON arrays; see [Owners, sharing and tags](#owners-sharing-and-tags)) and `fields` (a JSON array: the fields placed on it; see [Placed fields sent with a template](#placed-fields-sent-with-a-template)). You own it. Answers `201 {id, name?, metadata, roles, defaultSigners, tags, changes}`, and `fields` as stored when you sent them. Without `fields` it is signed on an added signature page: a PDF Esign can't prepare for placed fields is kept as uploaded (`changes` null), as it is signed on that page; one it can't read is `422 invalid_pdf` with its `reason`. With `fields` it is signed in them, ready to send, and every PDF Esign can't prepare is refused. |
-| `GET /api/templates/{id}` | Viewer | A template's name, metadata and default signers, its roles and placed fields (type, role, page, box, `required`; a pre-filled field's type is `Prefill`, its role empty, with its `name` and `label`), its pre-filled fields once per name (`prefill: [{name, label, required, default?}]`), whether they can be signed, `createdAt`, `status` (`active`, or `draft`: saved from the field editor before it is ready, and not usable to send), its owner, your role and your tags, and `archivedAt` when it was deleted or replaced by a new version. Lists show the templates that aren't archived only. |
+| `GET /api/templates/{id}` | Viewer | A template's name, metadata and default signers, its roles and placed fields (type, role, page, box, `required`; a pre-filled field's type is `Prefill`, its role empty, with its `name` and `label`; a `Text` field has its `label` when it was given one), its pre-filled fields once per name (`prefill: [{name, label, required, default?}]`), whether they can be signed, `createdAt`, `status` (`active`, or `draft`: saved from the field editor before it is ready, and not usable to send), its owner, your role and your tags, and `archivedAt` when it was deleted or replaced by a new version. Lists show the templates that aren't archived only. |
 | `GET /api/templates/{id}/pdf` | Viewer | Its PDF as stored, prepared for signing when it was uploaded (`application/pdf`), to show it. |
 | `POST /api/templates/{id}` | Editor | Rename it: `{name}` (`null` clears it). Answers `{id, name?}`. Envelopes already sent keep their document name. |
 | `POST /api/templates/{id}/delete` | Admin | Delete it: it is archived, which takes it off every list, Esign's pages included. Everything by its id works as before (`GET` says `archivedAt`), so a host that keeps the id is unaffected, and envelopes sent from it are signed as before. Answers `{id, deleted: true}`. |
@@ -216,31 +216,35 @@ and envelopes sent from it are signed in its fields.
 | Key | What it is |
 | --- | --- |
 | `id` | Your name for the field, unique in the template: letters, digits, `-` and `_`, up to 64 characters. Refusals name fields by it. `GET /api/templates/{id}` lists fields without their ids, so give each one again. |
-| `type` | `Signature`, `Date signed` or `Title`, signed by `role`; or `Prefill`, a [pre-filled field](/docs/esign/templates#pre-filled-fields) nobody signs. |
+| `type` | `Signature`, `Date signed`, `Title` or `Text`, signed or filled in by `role`; or `Prefill`, a [pre-filled field](/docs/esign/templates#pre-filled-fields) nobody signs. |
 | `role` | One of the template's `roles`; `""` for `Prefill`. |
 | `page` | The page it is on, from 1. In a PDF that joins several documents, count the pages before yours. |
 | `required` | Whether the signer must sign it (for `Prefill`, whether the sender must give its value). |
 | `rect` | `{x, y, width, height}`: fractions (0 to 1) of the page as shown, from its top-left corner. A box keeps its size in points only on a page of the same size: on another, scale it. |
-| `name`, `label`, `default` | `Prefill` only: the name a sender gives its value by (such as `partner.legalName`), what people read, and the value used when none is given. `GET /api/templates/{id}` lists the default in `prefill`. |
+| `name`, `label`, `default` | `Prefill`: the name a sender gives its value by (such as `partner.legalName`), what people read, and the value used when none is given. `GET /api/templates/{id}` lists the default in `prefill`. |
+| `label` | `Text`, optional: what the signer is asked to type, such as `Printed name`, shown beside its box on the signing page. 1 to 80 characters, no outer spaces or control characters. |
 
 The rules are the editor's, checked on the PDF as Esign stores it (prepared as [Uploaded PDFs](#uploaded-pdfs) says):
 
 - every role has at least one required `Signature`; at most 20 fields that signers sign, and at most 60 pre-filled ones,
   of 30 names;
 - each field stays on its page, overlaps no other and is at least 20 by 10 points;
-- a `Signature` box is at least 30 points high, and no other field but a pre-filled one is to its right on its line
-  (within the 30 points a signature is high, up to the page's edge), so any name can be signed;
-- a `Date signed` box fits any date (about 65.3 by 25.3 points), and a `Title` box is at least 25.3 points high: their
-  text is 18 points high, drawn 7.3 points below the box's top. A pre-filled box is at least 12 points high. Whether the
-  title a signer types fits is checked when they sign. The editor's boxes are 150 by 34 points.
+- a `Signature` box is at least 72 by 30 points. A signature is drawn inside its box, on the box's bottom edge, 30
+  points high, and a name wider than the box is drawn smaller to its width; so any field may sit beside it on its line.
+  (Until 2026-12 a signature ran to the right of its box, and a field to its right on its line was refused with
+  `signature_runs_into_field`, which is no longer answered.);
+- a `Date signed` box fits any date (about 65.3 by 25.3 points), and a `Title` or `Text` box is at least 25.3 points
+  high: their text is 18 points high, drawn 7.3 points below the box's top. A pre-filled box is at least 12 points high.
+  Whether the title or text a signer types fits is checked when they sign. The editor's boxes start at 150 by 34 points
+  and can be resized, down to these sizes and no smaller than 72 by 30 points for a Signature.
 
 Refusals, each `422`, with nothing stored:
 
 | `error` | Why |
 | --- | --- |
 | `invalid_pdf` | The PDF can't be prepared for placed fields; `reason` and maybe `page` say why (see [Uploaded PDFs](#uploaded-pdfs)). |
-| `invalid_pdf_or_fields` with `reason` and `fields` | A field placed where it can't be, named by its `id`: `fields_overlap` (the two), `field_off_page`, `signature_runs_into_field` (the Signature, then the field in its way), `signature_too_short` or `field_too_small` (under 20 by 10 points, or too small for its text). |
-| `invalid_pdf_or_fields` alone | `fields` isn't a JSON array of fields as above: malformed JSON, a field without an `id` or with one already used, a type Esign doesn't know, a role the template hasn't, a page the PDF hasn't, a pre-filled field without a valid `name` and `label` or placed twice unlike itself. |
+| `invalid_pdf_or_fields` with `reason` and `fields` | A field placed where it can't be, named by its `id`: `fields_overlap` (the two), `field_off_page`, `signature_too_short` or `field_too_small` (under 20 by 10 points, a Signature box under 72 points wide, or too small for its text). |
+| `invalid_pdf_or_fields` alone | `fields` isn't a JSON array of fields as above: malformed JSON, a field without an `id` or with one already used, a type Esign doesn't know, a role the template hasn't, a page the PDF hasn't, a pre-filled field without a valid `name` and `label` or placed twice unlike itself, a `Text` field's `label` that isn't valid. |
 | `invalid_signing_fields` with `message` | A role without a required Signature (`Role seller: missing Signature field`, `Role seller: no required Signature field`), a field type signers can't sign (`Role seller: unsupported field type`), or too many fields (`At most 20 fields`, `At most 30 pre-filled fields, placed 60 times`). |
 
 ## Names and metadata
@@ -491,7 +495,7 @@ calls them directly.
 | `POST /api/public/signing/otp/verify` | Signing page | Checks the code. |
 | `POST /api/public/signing/preview` | Signing page | Renders a field's preview image on the server. |
 | `POST /api/public/signing/decline` | Signing page | Declines, with a reason. |
-| `POST /api/public/signing/sign` | Signing page | Records the signature. |
+| `POST /api/public/signing/sign` | Signing page | Records the signature. Answers 202 `{id, everyoneSigned, copyByEmail}`: whether nobody else is left to sign, and whether Esign emails the signer the completed copy. |
 | `POST /api/public/copies/open` | Copy page | Downloads a signer's copy, once, within 30 days. |
 | `POST /api/public/editor/exchange`, `GET /api/public/editor/current`, `GET /api/public/editor/pdf`, `POST /api/public/editor/save` | Field editor | The editor's session, its source PDF, and its save: drafts (`draft=true`) as often as needed, then one save as ready. |
 | `GET /api/health` | Anyone | `{"status": "ok", "service": "esign"}`. |

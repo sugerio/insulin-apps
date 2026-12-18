@@ -5,16 +5,17 @@ and the repository's root `AGENTS.md`, before changing code.
 
 ## The app in brief
 
-Taxi prepares Canadian T1 returns for one tax profile per person: its owner and, together, their spouse or common-law
-partner, in any province or territory; a resident of Quebec also gets Revenu Québec's TP-1. A tax year is of one country
+Taxi prepares Canadian and US personal income tax returns for one tax profile per person: its owner and, together,
+their spouse or common-law partner. A Canadian year is the T1, in any province or territory; a resident of Quebec also
+gets Revenu Québec's TP-1. A tax year is of one country
 (`tax_years.country`), and a profile can hold the same year for each (unique on household, year and country): a US year
 uses the federal Form 1040 rules in `rules/us/2025/`, and `rulesFor(country, year)` picks the rule set. Paths name a
 year by its key, `2025-ca` or `2025-us` (`yearKeySchema`; a bare `2025` while the profile has one), which `app.ts`
 resolves once per request (`people.resolveYear`) to the row every function below reads by id. A US year records each adult's state (`returns.state`, as the API's `province`; `ABROAD` for outside the United States,
 `foreign.yaml`, with Form 1116 in `ftc.yaml` and Form 2555 in `feie.yaml`), and a California
 resident's return adds Form 540 (`california.yaml`) and a New York resident's Form IT-201 (`new-york.yaml`), each
-selected by `person.province`, like a province's rules in Canada. It never files with the CRA: it fills in the CRA's
-(and Revenu Québec's) own forms for the person to sign and mail. It runs on the Insulin app template: one npm package,
+selected by `person.province`, like a province's rules in Canada. It never files with an agency: it fills in the CRA's
+(and Revenu Québec's), the IRS's and the state's own forms for the person to sign and mail. It runs on the Insulin app template: one npm package,
 Vite + React + Nitro, deployed as a Cloudflare Worker with one D1 database.
 
 Taxi is a **personal app** (`insulin.personal` in `package.json`, DESIGN.md §2.6 at the repository's root): the
@@ -144,7 +145,7 @@ Every Insulin app ships a **Docs** entry in its navigation:
 
 - every role can open it, people with no permission left included;
 - it covers getting started, the main tasks, what each kind of user sees, and the background a person needs for
-  Canadian personal tax, plus a glossary;
+  Canadian and US personal tax, plus a glossary;
 - the pages are static content inside the app, in plain words, and describe only what the app actually does. Tax
   background is labelled general information, not advice;
 - a change that alters behaviour updates the Docs topic that describes it in the same change;

@@ -162,17 +162,63 @@ test('without GATEWAY_SECRET_KEY the relay says it is not set up', async () => {
   }
 })
 
-test("in production the relay sends from the site's address, named after the app, with the app's reply-to", async () => {
+test("in production the relay sends from the site's address, named after the organization and the app, with the app's reply-to", async () => {
   const production = await startGateway({ mode: 'production', apps: PUBLIC_APPS })
   try {
     const orgId = await newOrg(production)
     const sent = message({ replyTo: 'sender@example.test' })
     assert.equal((await relay(production, { orgId, body: sent })).status, 202)
     const [mail] = (await production.sentMail()).filter((entry) => entry.to === sent.to)
-    assert.deepEqual(mail.from, { email: 'no-reply@example.test', name: 'Cap Table via Insulin Apps' })
+    assert.deepEqual(mail.from, { email: 'no-reply@example.test', name: 'Relay Org via Cap Table' }, "named after the organization and the app")
     assert.equal(mail.replyTo, 'sender@example.test')
     assert.equal(mail.text, sent.text)
     assert.equal('html' in mail, false, 'no HTML part when the app sent none')
+  } finally {
+    await production.close()
+  }
+})
+
+/** A small PDF, as its bytes and as base64 for the relay. */
+const PDF = Buffer.from('%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\n%%EOF\n')
+const pdf = (overrides = {}) => ({ filename: 'Reseller Agreement - Signed 2026-12-15.pdf', type: 'application/pdf', content: PDF.toString('base64'), ...overrides })
+
+test('the relay takes up to three PDF attachments, and refuses anything else as an attachment', async () => {
+  const orgId = await newOrg(h)
+  const tooBig = Buffer.concat([PDF, Buffer.alloc(10 * 1024 * 1024)]).toString('base64')
+  for (const attachments of [
+    'not a list', [pdf(), pdf(), pdf(), pdf()], [pdf({ type: 'text/plain' })], [pdf({ type: undefined })], [pdf({ filename: 'notes.txt' })],
+    [pdf({ filename: '' })], [pdf({ content: 'not base64!' })], [pdf({ content: Buffer.from('MZ not a pdf').toString('base64') })],
+    [pdf({ content: '' })], [{ ...pdf(), disposition: 'inline' }], [pdf({ content: tooBig })], ['a string'],
+  ]) {
+    const refused = await relay(h, { orgId, body: message({ attachments }) })
+    assert.equal(refused.status, 400, `${JSON.stringify(attachments).length} ${JSON.stringify(attachments).slice(0, 60)} ${JSON.stringify(attachments).slice(-60)}`)
+    assert.deepEqual(JSON.parse(refused.text), { error: 'invalid_request' })
+  }
+  const sent = message({ attachments: [pdf(), pdf({ filename: 'Certificate.pdf' })] })
+  assert.equal((await relay(h, { orgId, body: sent })).status, 202)
+  const [captured] = await h.mails(sent.to)
+  assert.equal(captured.text, sent.text, 'test mode keeps the text')
+  assert.equal((await relay(h, { orgId, body: message({ attachments: [] }) })).status, 202, 'an empty list is none')
+  const large = message({ attachments: [pdf({ content: Buffer.concat([PDF, Buffer.alloc(6 * 1024 * 1024)]).toString('base64') })] })
+  assert.equal((await relay(h, { orgId, body: large })).status, 202, 'a PDF of several MiB, inside the cap')
+})
+
+test('in production the attachments go with the message, as PDFs under clean file names', async () => {
+  const production = await startGateway({ mode: 'production', apps: PUBLIC_APPS })
+  try {
+    const orgId = await newOrg(production)
+    const sent = message({ attachments: [pdf({ filename: 'Acme / Reseller "Agreement".pdf' })] })
+    assert.equal((await relay(production, { orgId, body: sent })).status, 202)
+    const [mail] = (await production.sentMail()).filter((entry) => entry.to === sent.to)
+    assert.equal(mail.attachments.length, 1)
+    const [file] = mail.attachments
+    assert.deepEqual({ disposition: file.disposition, filename: file.filename, type: file.type }, { disposition: 'attachment', filename: 'Acme Reseller Agreement .pdf', type: 'application/pdf' })
+    assert.deepEqual(Buffer.from(Object.values(file.content)), PDF, 'the bytes as the app sent them')
+    const plain = message()
+    assert.equal((await relay(production, { orgId, body: plain })).status, 202)
+    const [without] = (await production.sentMail()).filter((entry) => entry.to === plain.to)
+    assert.equal('attachments' in without, false, 'no attachments when the app sent none')
+    assert.doesNotMatch(production.logText(), /Reseller/, 'logs never name a file')
   } finally {
     await production.close()
   }

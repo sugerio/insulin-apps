@@ -2,7 +2,7 @@
   "name": "insulin-taxi",
   "displayName": "Taxi",
   "version": "0.1.0",
-  "description": "Prepare Canadian personal T1 returns: your profile, AI-read tax slips, deductions, and the CRA's own forms filled in to sign and mail",
+  "description": "Prepare Canadian and US personal income tax returns: your profile, AI-read tax slips, deductions and credits, and each agency's own forms filled in to sign and mail",
   "license": "MIT",
   "private": true,
   "type": "module",

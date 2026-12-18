@@ -5,12 +5,16 @@
  */
 import {PDFDocument,PDFName,PDFArray} from 'pdf-lib';
 
-export const FIELD_TYPES=['Signature','Initials','Date signed','Full name','Title','Company','Text box','Checkbox','Prefill'] as const;
+export const FIELD_TYPES=['Signature','Initials','Date signed','Full name','Title','Company','Text box','Checkbox','Prefill','Text'] as const;
+/** The field types a signer signs or fills in. A Text field holds what its signer types into it (one line), and may have a
+ * `label` that says what to type, such as "Printed name". */
+export const SIGNER_FIELD_TYPES=['Signature','Date signed','Title','Text'] as const;
+export const TEXT='Text';
 /**
  * A placed field. A Pre-filled field (type `Prefill`) is nobody's to sign (`role` ''): it is named (`name`, what a
  * sender gives its value by), labelled (`label`), and may be required or have a `default`; the same name may be placed
  * several times, alike each time. Its value is drawn on the envelope's initial document when it is sent (prefill.ts),
- * and the envelope keeps only its signers' fields.
+ * and the envelope keeps only its signers' fields. A Text field may have a `label` too: what its signer is asked to type.
  */
 export type TemplateField={id:string;type:string;role:string;page:number;required:boolean;rect:{x:number;y:number;width:number;height:number};name?:string;label?:string;default?:string};
 export const PREFILL='Prefill';
@@ -37,10 +41,12 @@ export function parsePrefillCatalog(value:unknown):PrefillCatalogEntry[]|null|'i
   }
   return out;
 }
-/** A field placed where it can't be: two that overlap, one past its page's edge, one where a signature may be drawn
- * or too short for one (field-render.ts assertSignatureRoom), or one smaller than 20 by 10 points (validateFieldPlacement).
- * `fields` are their ids, as the editor or the host gave them, so that it can say which (editor-routes.ts, app.ts). */
-export type FieldPlacementReason='fields_overlap'|'field_off_page'|'signature_runs_into_field'|'signature_too_short'|'field_too_small';
+/** A field placed where it can't be: two that overlap, one past its page's edge, a Signature box too short for a
+ * signature (field-render.ts assertSignatureRoom), or one smaller than 20 by 10 points or than its text
+ * (validateFieldPlacement, assertTextRoom). `fields` are their ids, as the editor or the host gave them, so that it can
+ * say which (editor-routes.ts, app.ts). A signature is drawn inside its own box (field-render.ts), so a field beside it
+ * on its line is no longer refused: `signature_runs_into_field` was answered until 2026-12. */
+export type FieldPlacementReason='fields_overlap'|'field_off_page'|'signature_too_short'|'field_too_small';
 export class FieldPlacementError extends Error {
   readonly reason:FieldPlacementReason;readonly fields:string[];
   constructor(message:string,reason:FieldPlacementReason,fields:string[]){super(message);this.reason=reason;this.fields=fields;}
@@ -55,10 +61,12 @@ export function validateTemplateFields(value:unknown,roles:string[],pageCount:nu
     const prefill=f.type===PREFILL;
     if(typeof f.id!=='string'||!/^[A-Za-z0-9_-]{1,64}$/.test(f.id)||ids.has(f.id)||typeof f.type!=='string'||!FIELD_TYPES.includes(f.type as typeof FIELD_TYPES[number])||typeof f.role!=='string'||(prefill?f.role!=='':!roles.includes(f.role))||!Number.isSafeInteger(f.page)||f.page!<1||f.page!>pageCount||typeof f.required!=='boolean'||!r||typeof r!=='object')throw new Error('Invalid field');
     if(prefill&&(typeof f.name!=='string'||f.name.length>64||!PREFILL_NAME.test(f.name)||!validLabel(f.label)||(f.default!==undefined&&(!validPrefillValue(f.default)||f.default===''))))throw new Error('Invalid pre-filled field');
+    const text=f.type===TEXT;if(text&&f.label!==undefined&&!validLabel(f.label))throw new Error('Invalid text field');
     const {x,y,width,height}=r;
     if(![x,y,width,height].every(v=>typeof v==='number'&&Number.isFinite(v))||x<0||y<0||width<=0||height<=0||x+width>1||y+height>1)throw new FieldPlacementError('Invalid field geometry','field_off_page',[f.id]);
     ids.add(f.id);
-    return {id:f.id,type:f.type,role:f.role,page:f.page!,required:f.required,rect:{x,y,width,height},...(prefill?{name:f.name,label:f.label,...(f.default===undefined?{}:{default:f.default})}:{})};
+    // Only a Text field's label is kept beside a pre-filled field's own keys: every other field is saved as it always was.
+    return {id:f.id,type:f.type,role:f.role,page:f.page!,required:f.required,rect:{x,y,width,height},...(prefill?{name:f.name,label:f.label,...(f.default===undefined?{}:{default:f.default})}:text&&f.label!==undefined?{label:f.label}:{})};
   });
   // A name is the same field wherever it is placed: one label, one required, one default.
   const seen=new Map<string,TemplateField>();
@@ -104,7 +112,7 @@ export function assertEditorSigningFields(all:TemplateField[],roles:string[]):vo
   if(fields.length>MAX_SIGNED_FIELDS)throw new Error(`At most ${MAX_SIGNED_FIELDS} fields`);
   for(const role of roles){
     const owned=fields.filter(f=>f.role===role);
-    if(owned.some(f=>!['Signature','Date signed','Title'].includes(f.type)))throw new Error(`Role ${role}: unsupported field type`);
+    if(owned.some(f=>!(SIGNER_FIELD_TYPES as readonly string[]).includes(f.type)))throw new Error(`Role ${role}: unsupported field type`);
     if(!owned.some(f=>f.type==='Signature'))throw new Error(`Role ${role}: missing Signature field`);
     if(!owned.some(f=>f.type==='Signature'&&f.required))throw new Error(`Role ${role}: no required Signature field`);
   }
@@ -125,11 +133,11 @@ export function validateFieldPlacement(pdf:PDFDocument,fields:TemplateField[]):v
 export type CapturedField={id:string;type:string;page:number;rect:TemplateField['rect'];text:string};
 export type CapturedFields={role:string;templateFields:TemplateField[];fields:CapturedField[]};
 
-/** The placed fields a document can be signed with: Signature, Date signed and Title, at least one Signature for every role. */
+/** The placed fields a document can be signed with: Signature, Date signed, Title and Text, at least one Signature for every role. */
 export function validateFields(value:unknown,roles:string[],pageCount:number):TemplateField[]{
  if(!roles.length||roles.some(r=>typeof r!=='string'||!r)||new Set(roles).size!==roles.length)throw new Error('Invalid roles');
  const fields=validateTemplateFields(value,roles,pageCount);
- if(fields.length>MAX_SIGNED_FIELDS||fields.some(f=>!['Signature','Date signed','Title'].includes(f.type))||roles.some(role=>!fields.some(f=>f.role===role&&f.type==='Signature')))throw new Error('Unsupported fields');
+ if(fields.length>MAX_SIGNED_FIELDS||fields.some(f=>!(SIGNER_FIELD_TYPES as readonly string[]).includes(f.type))||roles.some(role=>!fields.some(f=>f.role===role&&f.type==='Signature')))throw new Error('Unsupported fields');
  assertNoOverlappingFields(fields);return fields;
 }
 function dateText(now:number):string{
@@ -141,7 +149,7 @@ export class InvalidFieldInput extends Error {}
 function inputText(type:string,value:unknown):string{
  if(typeof value!=='string')throw new InvalidFieldInput('Invalid input');
  if(type==='Signature'){if(value.length>64||!/^[A-Za-z]+(?: [A-Za-z]+)*$/.test(value))throw new InvalidFieldInput('Invalid signature');}
- else if(type==='Title'){if(value.length<1||value.length>128||value.trim()!==value||!/^[\x20-\x7e]+$/.test(value))throw new InvalidFieldInput('Invalid title');}
+ else if(type==='Title'||type===TEXT){if(value.length<1||value.length>128||value.trim()!==value||!/^[\x20-\x7e]+$/.test(value))throw new InvalidFieldInput(type===TEXT?'Invalid text':'Invalid title');}
  else throw new Error('Invalid input type');
  return value;
 }

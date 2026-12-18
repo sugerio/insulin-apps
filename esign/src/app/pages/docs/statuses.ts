@@ -18,7 +18,7 @@ export const statuses: DocTopic = {
         rows: [
           ['Out for signature', 'Signers are signing in turn. It is the only status in which anyone can sign, decline or void.'],
           ['Finishing', 'Everyone has signed, and Esign is sealing the signed PDF. This usually takes seconds.'],
-          ['Completed', 'Sealed. The signed PDF and the certificate of completion can be downloaded, and each signer has been sent a link to their copy.'],
+          ['Completed', 'Sealed. The signed PDF and the certificate of completion can be downloaded, and each signer has been emailed their copy.'],
           ['Voided', 'Someone who manages envelopes withdrew it before everyone had signed.'],
           ['Declined', 'The signer whose turn it was declined to sign, with a reason.'],
           ['Expired', 'A signer\'s sign-by deadline passed before they signed.'],
@@ -63,7 +63,7 @@ export const statuses: DocTopic = {
       title: 'Due work',
       body: [
         p('Esign usually finishes an envelope right after its last signature, without making the signer wait. If that can\'t happen, for example after a time limit or an outage, the envelope stays Finishing until due work runs.'),
-        p('Due work sends the drafts scheduled with Send later whose time has come, expires envelopes past their deadline, finishes those left Finishing, and retries the signed-copy emails and invitations that didn\'t go out. The platform runs it for every organization every five minutes, so an envelope left Finishing usually completes within a few minutes. To run it at once for your organization, a host can call ', code('POST /api/process-due'), '.'),
+        p('Due work sends the drafts scheduled with Send later whose time has come, expires envelopes past their deadline, finishes those left Finishing, and retries the signed-copy emails (for a week after the envelope was sent or completed) and invitations that didn\'t go out. The platform runs it for every organization every five minutes, so an envelope left Finishing usually completes within a few minutes. To run it at once for your organization, a host can call ', code('POST /api/process-due'), '.'),
       ],
     },
   ],

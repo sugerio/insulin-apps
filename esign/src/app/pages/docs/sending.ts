@@ -38,7 +38,7 @@ export const sending: DocTopic = {
           columns: ['Field', 'What it does'],
           rows: [
             ['Name', 'The signer\'s name, shown on their signing page and on the certificate. A role\'s default signer, if the template has one, is filled in.'],
-            ['Email', 'Where their verification code and, at the end, the link to their signed copy are sent. Only someone who can read this mailbox can sign.'],
+            ['Email', 'Where their verification code and, at the end, their signed copy (attached when it can be, and always with a link to it) are sent. Only someone who can read this mailbox can sign.'],
             ['Title', 'Optional. Shown on the signing page and recorded with the signature.'],
             ['Signs for company', 'Optional. When given, the signer must give their title and confirm they are authorized to sign for that company.'],
             ['Email subject and message', 'Optional, when you write each signer a message of their own: shown on their signing page and in their invitation.'],

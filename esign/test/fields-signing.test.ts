@@ -60,7 +60,9 @@ test('positioned signatures bind each role and preserve a sequential PDF chain',
    if(i===0){
     const narrow=[{...fields[0],rect:{...fields[0].rect,width:.05}},{...fields[1],rect:{x:.17,y:.2,width:.2,height:.1}}];
     await db.batch([db.prepare('UPDATE templates SET fields_json=? WHERE id=?').bind(JSON.stringify(narrow),template.id),db.prepare('UPDATE envelopes SET fields_json=? WHERE template_id=? AND fields_json IS NOT NULL').bind(JSON.stringify(narrow),template.id)]);
-    const blocked=await req('/api/public/signing/preview',post({fieldId:'a',text:'Alexander'},headers));assert.equal(blocked.status,422,'other recipient field blocks expanded signature');
+    // Another recipient's field just to the right of a narrow box: the signature is drawn smaller, inside its box.
+    const fitted=await req('/api/public/signing/preview',post({fieldId:'a',text:'Alexander'},headers));assert.equal(fitted.status,200,'a long name is drawn smaller rather than over the next field');
+    assert.ok(Number(fitted.headers.get('X-Signature-Width'))<=1+1e-9&&Number(fitted.headers.get('X-Signature-Height'))<1);
     assert.equal((await req('/api/public/signing/sign',post({...base,signatures:{a:'Alexander'},signaturePreviews:{a:'0'.repeat(64)}},headers))).status,409);
     assert.equal((await db.prepare('SELECT count(*) AS n FROM signatures').first())!.n,0);
     await db.batch([db.prepare('UPDATE templates SET fields_json=? WHERE id=?').bind(JSON.stringify(fields),template.id),db.prepare('UPDATE envelopes SET fields_json=? WHERE template_id=? AND fields_json IS NOT NULL').bind(JSON.stringify(fields),template.id)]);
@@ -79,7 +81,7 @@ test('positioned signatures bind each role and preserve a sequential PDF chain',
   const finalBytes=await signedPdf(db,bucket,envelope.id);assert.equal((await PDFDocument.load(finalBytes.slice(0))).getPageCount(),1);
   const pdfjs=await import('pdfjs-dist/legacy/build/pdf.mjs');const doc=await pdfjs.getDocument({data:new Uint8Array(finalBytes)}).promise;const ops=await (await doc.getPage(1)).getOperatorList();
   const transforms=ops.argsArray.filter((_:unknown,i:number)=>ops.fnArray[i]===pdfjs.OPS.transform);assert.equal(ops.fnArray.filter((fn:number)=>fn===pdfjs.OPS.paintImageXObject).length,2);assert.equal(transforms.length,8);
-  for(let i=0;i<2;i++){const translate=transforms[i*4],scale=transforms[i*4+2],r=fields[i].rect;assert.equal(translate[4],r.x*400);assert.ok(Math.abs(translate[5]+scale[3]-(1-r.y)*500)<1e-6);assert.ok(scale[0]<=r.width*400&&scale[3]<=r.height*500);}
+  for(let i=0;i<2;i++){const translate=transforms[i*4],scale=transforms[i*4+2],r=fields[i].rect;assert.equal(translate[4],r.x*400);assert.ok(Math.abs(translate[5]-(1-r.y-r.height)*500)<1e-6,'on its box\'s bottom edge (v3)');assert.ok(scale[0]<=r.width*400+1e-9&&scale[3]<=r.height*500);}
   const image=(await db.prepare('SELECT id AS signature_id,render_json FROM signatures ORDER BY sequence LIMIT 1').first()) as any;const payload=JSON.parse(image.render_json),imageKey=`envelopes/${envelope.id}/signature-images/${image.signature_id}/${payload.fields[0].id}.png`;const saved=await (await bucket.get(imageKey))!.arrayBuffer();
   assert.equal((await req(`/api/envelopes/${envelope.id}/certificate`,{headers:mgmt})).status,200);await bucket.put(imageKey,'tampered');assert.equal((await req(`/api/envelopes/${envelope.id}/certificate`,{headers:mgmt})).status,503);assert.equal(await processEnvelopeStep(env.DB,env.ARTIFACTS,'a',envelope.id),'processing_failed');await bucket.put(imageKey,saved);
   // Even a privileged edit that bypasses the immutability trigger is caught by the event hash.

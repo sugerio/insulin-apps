@@ -11,6 +11,12 @@ describe("the package.json manifest", () => {
     expect(insulin.secrets).toEqual(["TAXI_ANTHROPIC_API_KEY"]);
   });
 
+  it("describes the app for both countries, as the home page's card and the docs index show it", () => {
+    expect(packageJson.description).toMatch(/^Prepare Canadian and US personal income tax returns: /);
+    expect(packageJson.description).not.toMatch(/T1 returns|e-?fil/i);
+    expect(packageJson.description.length).toBeLessThanOrEqual(300);
+  });
+
   it("gives each role on a profile what it says", () => {
     expect(rolePermissions("OWNER")).toEqual(["taxi.prepare", "taxi.view", "taxi.share"]);
     expect(rolePermissions("ADMIN")).toEqual(["taxi.prepare", "taxi.view", "taxi.share"]);

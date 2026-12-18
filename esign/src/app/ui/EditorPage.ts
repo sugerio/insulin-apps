@@ -1,6 +1,6 @@
 import React from 'react';
 import {describePdfRefusal} from '../lib/upload-changes.ts';
-import {FieldEditor,type Field,type EditorHandle,type PrefillCatalogEntry} from './FieldEditor.ts';
+import {FieldEditor,placedFieldName,type Field,type EditorHandle,type PrefillCatalogEntry} from './FieldEditor.ts';
 import {readSaveCall,saveErrorAnswer} from './editor-save-protocol.ts';
 import {consumeEditorFragment} from './editor-client.ts';
 import {embedding} from './RecipientPage.ts';
@@ -27,21 +27,21 @@ async function openSession(pageId:string,code:string):Promise<Session>{
 }
 
 /** A placed field as the editor labels it on the page. */
-const fieldName=(f:Field)=>f.type==='Prefill'?`${f.label} (pre-filled)`:`${f.role} — ${f.type}`;
+const fieldName=(f:Field)=>placedFieldName(f);
 /** Why the server refused a save, as the editor shows it: nothing was saved, and the fields can be fixed (or, for a
  * document replaced meanwhile, placed again in an editor opened on it). A field placed where it can't be is named,
  * from the fields saved, and `fields` carries the ids of those named (none when they can't be). */
 export function refusal(body:{error?:unknown;message?:unknown;reason?:unknown;page?:unknown;fields?:unknown},saved:Field[]=[]):Error&{refused:true;fields:string[]}{
   // A PDF chosen in the editor that Esign can't prepare for signing (server/esign/pdf-upload.ts) says why.
   const pdf=typeof body.reason==='string'?describePdfRefusal(body.reason,typeof body.page==='number'?body.page:undefined):null;
-  // Two fields that overlap, one past its page's edge, a field where a signature extends (to its right, on its line) or
-  // a Signature box too short for one (server/esign/fields.ts FieldPlacementError).
+  // Two fields that overlap, one past its page's edge, a Signature box too short for a signature, or a box too small for
+  // what is drawn in it (server/esign/fields.ts FieldPlacementError). The editor outlines the fields named in red.
   const ids=Array.isArray(body.fields)?body.fields:[],named=ids.map(id=>saved.find(f=>f.id===id));
   const placed=body.error==='invalid_pdf_or_fields'&&named.length&&named.every(f=>f)?named as Field[]:[];
-  const placement=body.reason==='fields_overlap'&&placed.length===2?`${fieldName(placed[0]!)} and ${fieldName(placed[1]!)} overlap on page ${placed[0]!.page}: move them apart and save again.`
+  const placement=body.reason==='fields_overlap'&&placed.length===2?`${fieldName(placed[0]!)} and ${fieldName(placed[1]!)} overlap on page ${placed[0]!.page} (outlined in red): move them apart, or make one smaller, and save again.`
     :body.reason==='field_off_page'&&placed.length===1?`${fieldName(placed[0]!)} doesn't fit on page ${placed[0]!.page}: move it onto the page and save again.`
-    :body.reason==='signature_runs_into_field'&&placed.length===2?`${fieldName(placed[1]!)} is to the right of ${fieldName(placed[0]!)} on page ${placed[0]!.page}, where a long signature would run into it: move one of them up or down, off that line, and save again.`
-    :body.reason==='signature_too_short'&&placed.length===1?`${fieldName(placed[0]!)} on page ${placed[0]!.page} is too short for a signature: remove it, add a Signature field again, and save again.`:null;
+    :body.reason==='signature_too_short'&&placed.length===1?`${fieldName(placed[0]!)} on page ${placed[0]!.page} is too short for a signature: make it at least 30 points high and save again.`
+    :body.reason==='field_too_small'&&placed.length===1?`${fieldName(placed[0]!)} on page ${placed[0]!.page} is too small for what is drawn in it: make it larger and save again.`:null;
   const text=pdf?pdf:placement?placement:body.error==='invalid_signing_fields'&&typeof body.message==='string'?`${body.message.replace(/^Role (\S+): missing Signature field$/,'Role $1: add a Signature field').replace(/^Role (\S+): no required Signature field$/,'Role $1: make at least one Signature field required')}.`
     :body.error==='invalid_pdf_or_fields'?'Some fields overlap, or one doesn\'t fit on its page: move them apart and save again.'
     :body.error==='invalid_roles'?'The roles changed since the editor opened: close it and open it again.'

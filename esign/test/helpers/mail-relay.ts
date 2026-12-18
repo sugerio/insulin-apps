@@ -2,7 +2,7 @@
 // that point Esign at it, and every message it was asked to send. It answers `status()`: 202 once
 // sent, or the relay's refusals (502 `send_failed`, 503 while unavailable, 429 over a limit).
 
-export type RelayedMail = { url: string; headers: Headers; body: { to: string; subject: string; text: string } };
+export type RelayedMail = { url: string; headers: Headers; body: { to: string; subject: string; text: string; attachments?: { filename: string; type: string; content: string }[] } };
 
 export const RELAY_URL = 'https://mail.example.test/v1/send';
 

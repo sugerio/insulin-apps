@@ -46,7 +46,7 @@ test('editor sessions enforce scope and persist immutable template versions with
   const missing=await req('/api/public/editor/save',{method:'POST',headers:editorHeaders,body:invalidForm(fields.filter(f=>f.role!=='Partner'))});
   assert.equal(missing.status,422);assert.deepEqual(await missing.json(),{error:'invalid_signing_fields',message:'Role Partner: missing Signature field'});
   // More than can be signed: 21 fields.
-  const many=Array.from({length:21},(_,i)=>({...field,id:`many-${i}`,role:['Partner','Seller','Legal'][i%3],rect:{x:(i%7)*.14,y:i*.045,width:.12,height:.04}}));
+  const many=Array.from({length:21},(_,i)=>({...field,id:`many-${i}`,role:['Partner','Seller','Legal'][i%3],rect:{x:(i%7)*.14,y:i*.045,width:.13,height:.04}}));// 77 points wide: a Signature box is at least 72
   const tooMany=await req('/api/public/editor/save',{method:'POST',headers:editorHeaders,body:invalidForm(many)});
   assert.equal(tooMany.status,422);assert.deepEqual(await tooMany.json(),{error:'invalid_signing_fields',message:'At most 20 fields'});
   const form=()=>{const f=new FormData();f.set('file',new File([bytes],'test.pdf',{type:'application/pdf'}));f.set('roles',JSON.stringify(['Partner','Seller','Legal']));f.set('fields',JSON.stringify(fields));return f;};
@@ -90,10 +90,11 @@ test('editor sessions enforce scope and persist immutable template versions with
   const offPageForm=new FormData();offPageForm.set('file',new File([bytes],'synthetic.pdf'));offPageForm.set('roles','["Partner","Seller"]');offPageForm.set('fields',JSON.stringify([field,{...field,id:'field-2',role:'Seller',rect:{...field.rect,x:.9}}]));
   const offPage=await req('/api/public/editor/save',{method:'POST',headers:{'x-esign-session':rotateToken,origin:'https://esign.example.com'},body:offPageForm});
   assert.deepEqual([offPage.status,await offPage.json()],[422,{error:'invalid_pdf_or_fields',reason:'field_off_page',fields:['field-2']}],'a field past its page\'s edge cannot be saved');
-  // A field where the signature can extend (to its right, on its line) is refused, as signing a long name in it would be.
-  const reachForm=new FormData();reachForm.set('file',new File([bytes],'synthetic.pdf'));reachForm.set('roles','["Partner","Seller"]');reachForm.set('fields',JSON.stringify([field,{...field,id:'field-2',type:'Date signed',role:'Seller',rect:{...field.rect,x:.5}}]));
-  const reach=await req('/api/public/editor/save',{method:'POST',headers:{'x-esign-session':rotateToken,origin:'https://esign.example.com'},body:reachForm});
-  assert.deepEqual([reach.status,await reach.json()],[422,{error:'invalid_pdf_or_fields',reason:'signature_runs_into_field',fields:['field-1','field-2']}],'a field to the right of a signature, on its line, cannot be saved');
+  // Every editor save checks each box holds what is drawn in it, now that boxes can be resized: a Date signed box narrower
+  // than a date (about 65 points; this one is 30) is refused, naming it. A field beside the signature, on its line, isn't.
+  const smallForm=new FormData();smallForm.set('file',new File([bytes],'synthetic.pdf'));smallForm.set('roles','["Partner","Seller"]');smallForm.set('fields',JSON.stringify([field,{...field,id:'field-2',type:'Date signed',role:'Seller',rect:{...field.rect,x:.5,width:.05}}]));
+  const small=await req('/api/public/editor/save',{method:'POST',headers:{'x-esign-session':rotateToken,origin:'https://esign.example.com'},body:smallForm});
+  assert.deepEqual([small.status,await small.json()],[422,{error:'invalid_pdf_or_fields',reason:'field_too_small',fields:['field-2']}],'a Date signed box too narrow for a date cannot be saved');
   // Refused for the page's rotation, with the role's Signature placed: the save is otherwise valid.
   const rotateForm=new FormData();rotateForm.set('file',new File([await rotated.save()],'rotated.pdf'));rotateForm.set('roles','["Partner"]');rotateForm.set('fields',JSON.stringify([field]));
   const warn=console.warn;console.warn=()=>{};let rotatedSave:Response;try{rotatedSave=await req('/api/public/editor/save',{method:'POST',headers:{'x-esign-session':rotateToken,origin:'https://esign.example.com'},body:rotateForm});}finally{console.warn=warn;}

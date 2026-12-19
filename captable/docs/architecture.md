@@ -68,8 +68,8 @@ src/app/server/app.ts      createApp()                     middleware, then the 
    - `/api/orgs`: `POST` is the first-run setup; `GET` returns the one company;
    - `/api/orgs/:orgId/...`: the admin workspace: reads, ledger commands, stakeholders, valuations, documents, payment
      instructions, reports and `POST /api/orgs/:orgId/process-due`. Reads need any admin access; writes need `admin_rw`.
-     The System page's `GET /api/orgs/:orgId/system` and the freeze's `POST /api/orgs/:orgId/kill-switches` are an app
-     admin's only;
+     The System page's `GET /api/orgs/:orgId/system`, the freeze's `POST /api/orgs/:orgId/kill-switches` and the
+     approved staff list's `GET` and `POST /api/orgs/:orgId/approved-staff` are an app admin's only;
    - `/api/portal/...`: the holder view, answering only for the caller's own stakeholders;
    - `/api/admin/...`: tools for those who record changes; today `POST /api/admin/orgs/:orgId/verify-ledger`;
    - the import's routes (see [The import](#the-import)).
@@ -129,6 +129,25 @@ hash they were reviewed against (see [Commands](#commands)).
   e-mails and outside counsel on a new stakeholder, portal access and outside counsel on an edit, a leaver's future
   sign-in e-mail and a disability attestation, an ISO's attestations and an executed agreement on a grant), each with
   its reason. The guard reads a copy of the body, so the handler still reads it. The catalog never lists those routes.
+- **Organization roles.** `x-suger-org-role` (`OWNER`, `ADMIN`, `EDITOR`, `VIEWER`, or `APPS` for access to specific
+  apps only) is read only when the deploy sets `SUGER_TRUST_ORG_ROLE` to `true`, and never for an API client. It gives
+  no powers here: an organization Owner or Admin already arrives as app `ADMIN`, an Editor as `EDITOR` and a Viewer as
+  `VIEWER`. Cap Table records it for the approved-staff check, because everyone with an organization role sees the
+  organization's people page, which lists the holders. A missing or unknown value keeps the role already recorded.
+- **People seen, and the approved staff list** (`lib/access/members.ts`, `lib/access/approved-staff.ts`). Each request
+  by a person with staff access (app `ADMIN` or `EDITOR`, or an organization role) upserts their `seen_members` row in
+  their company, at most hourly unless their roles, address or name changed; a request by anyone else keeps an existing
+  row's roles current. The platform's member events and member status keep the rows current between visits (see
+  [The tick](#the-tick)); a row an event made has no address until the person's first request. Each company may keep
+  an approved staff list, an app admin's, saved in a browser (allowed while frozen), keyed by e-mail: the most each
+  person may hold, as a Cap Table role and an organization role or none. The check is off until the list is first
+  saved (`approved_staff_lists`, whose version guards two admins saving at once). A person's id is bound to their entry
+  on their first request that carries both, after which the entry matches that id only. Someone seen with staff access
+  who isn't on the list, or holds more than their entry allows, is listed under *Needs attention*
+  (`UNAPPROVED_ACCESS`), and each app admin seen gets one "access changed" notice per change of that person's access
+  (`seen_members.access_changed_at`): checked after each request or event that changed their roles or entry, never for
+  the save itself. Someone seen only through an event is checked from their first request. The check detects an
+  unapproved grant; it can't prevent one, because the platform owns roles.
 - **Holder matching.** The console e-mail is compared, case-insensitively, with the active stakeholder e-mails of kind
   `self` on stakeholders whose portal access isn't closed. One address can match several stakeholders; the holder view
   shows each of them.
@@ -410,7 +429,7 @@ A new company is set up by importing Pulley's standard reports or the app's own 
 
 | Missing on the platform | What Cap Table does instead |
 |---|---|
-| Cron triggers | The platform's five-minute tick (`POST /api/scheduled`) runs a bounded slice of each job: the outbox, due work for the companies that turned it on, the daily checks, housekeeping and the hourly usage report (see [The tick](#the-tick)). Due work also runs on demand: when someone with write access loads the dashboard (a check against the engine's own expiry candidates first, and at most 10 automatic expiries per load), and with `POST /api/orgs/:orgId/process-due`, which has no cap. Deterministic idempotency keys (`system:terminate:<id>`, `system:expire:<company>:<date>:<security>`) make repeated runs harmless. While expiry is report-only, processing records an `expiry_runs` row for an admin to confirm instead of expiring. |
+| Cron triggers | The platform's five-minute tick (`POST /api/scheduled`) runs a bounded slice of each job: the outbox, due work for the companies that turned it on, member events, the daily checks, housekeeping and the hourly usage report (see [The tick](#the-tick)). Due work also runs on demand: when someone with write access loads the dashboard (a check against the engine's own expiry candidates first, and at most 10 automatic expiries per load), and with `POST /api/orgs/:orgId/process-due`, which has no cap. Deterministic idempotency keys (`system:terminate:<id>`, `system:expire:<company>:<date>:<security>`) make repeated runs harmless. While expiry is report-only, processing records an `expiry_runs` row for an admin to confirm instead of expiring. |
 | Object storage (R2) | Document bytes in D1, in chunks. |
 | E-mail | The platform's mail relay (`POST <SUGER_MAIL_URL>`), from Cap Table's own address: see [Mail](#mail). |
 | Durable Objects | Per-company write serialization from the ledger's triggers in D1. |
@@ -498,13 +517,24 @@ once an hour, a request.
    active companies whose `settings.dueWork.onTick` is on (Company › Due items; off by default) and that aren't frozen.
    It starts after 00:15 company time, at most 3 companies a tick and 10 automatic expiries per company; a company with
    expiries left over runs again on the next tick.
-3. **Daily checks** (`daily-checks`): the day's checkpoint and a verification (see [Verification](#verification)) for
+3. **Member events** (`member-events`): the platform's changes to who has access (`GET SUGER_MEMBER_EVENTS_URL`, up to
+   20 pages a tick), with one cursor for the app in `job_cursors` (job `member-events`, no company). Each event is
+   applied in the batch that saves the cursor past it, so none is applied twice: an audit row (`member.left`,
+   `member.returned`, `member.role_changed`, `member.owners_changed`, `member.client_revoked`, `member.org_deleted`) for
+   every active or archived company of its organization, frozen ones included, and the `seen_members` row of a person
+   whose access changed; then the approved-staff check of a person given staff access. A company being imported is
+   skipped. The first run, and a run after a 410 (a cursor older than the platform's 90 days of events), resyncs: a
+   fresh cursor, saved with a mark; then everyone a company has an id for (people seen, and bound entries of the
+   approved staff list) checked with member status (`POST SUGER_MEMBER_STATUS_URL`, 100 ids a request), saving its
+   progress with each batch's changes; then events again from the saved cursor. Without both URLs and
+   `SUGER_APP_TOKEN` nothing syncs.
+4. **Daily checks** (`daily-checks`): the day's checkpoint and a verification (see [Verification](#verification)) for
    every active company, frozen ones included, at most 3 a tick. A failure also queues a system alert to the app admins
    seen, once a company-local day, in the same batch.
-4. **Housekeeping** (`housekeeping`): staging rows of uploads that never finished, 500 a tick, a day after they were
+5. **Housekeeping** (`housekeeping`): staging rows of uploads that never finished, 500 a tick, a day after they were
    written; the content (`params`) of messages sent or discarded more than a year ago, 500 a tick (the row stays); and
    company mail pauses that ended more than a day ago.
-5. **The usage report** (`usage-report`): see below.
+6. **The usage report** (`usage-report`): see below.
 
 Each company's day is claimed in `job_cursors` (one row per job and company) with one statement that succeeds only
 while its two-minute lease is free and its last finished day is earlier, so two ticks at once never run the same company.
@@ -539,7 +569,8 @@ strict parameter schema checked when the message is queued and again when it is 
   scheduled termination when it is applied, unless `exitSummary` is false), an exercise recorded (`exercise-option`),
   a correction notice (`reverse-command` of either, to the addresses the original went to, unless `notifyHolder` is
   false), and a changed sign-in e-mail (the e-mail routes: the addresses before the change and the one added). To app
-  admins: the daily delivery digest and the system alert. A command's builder puts its messages in
+  admins: the daily delivery digest, the system alert, and "access changed" (see
+  [Identity and roles](#identity-and-roles)). A command's builder puts its messages in
   `CommandPlan.notifications`; `commandBatch` writes them in the command's batch (an exit summary or an exercise notice
   with `stillAddressOf`, so it goes only to an address the holder still has), and the result counts them
   (`notifications`). The command route
@@ -564,9 +595,11 @@ strict parameter schema checked when the message is queued and again when it is 
   /api/orgs/:orgId/kill-switches` with `holderMailHold`); turning it on holds, in the same batch, the holder mail not
   yet sent. Held mail goes only when an app admin releases it, after the hold is off, or never, when they discard it
   with a reason. Admin notices and sign-in e-mail changes are never held.
-- **Admin notices.** An app can't list its admins' addresses, so Cap Table keeps the people it has seen with app role
-  `ADMIN` or `EDITOR` in `seen_members` (each browser or AI-app request refreshes the row at most hourly). Admin notices
-  go to those seen as `ADMIN` who haven't left. *Needs attention* warns when no app admin has been seen for 30 days.
+- **Admin notices.** An app can't list its admins' addresses, so Cap Table keeps the people it has seen with staff
+  access in `seen_members`, kept current by their requests and by member events (see
+  [Identity and roles](#identity-and-roles)). Admin notices go to those seen as `ADMIN`, with an address, who haven't
+  left: someone who lost Admin, or left, stops getting them. *Needs attention* warns when no app admin has been seen
+  for 30 days.
 - **Failed mail.** Each company-local day after 00:15, the app admins seen get one digest of the messages that failed
   for good. On **Company › System** an app admin sends one again: a new message with the same content.
 - **The mail routes** (`GET /api/orgs/:orgId/notifications`, and `release`, `discard` and `:id/resend`) are an app
@@ -616,7 +649,8 @@ src/
       routes/, middleware/     the HTTP layer
       lib/ledger/              command handlers, the batch writer, reversal, due work, verification
       lib/read/                the replay cache and read models
-      lib/access/              roles, holder matching, the self-dealing guard, the incident freeze
+      lib/access/              roles, holder matching, the self-dealing guard, the incident freeze, people seen and
+                               member events, the approved staff list
       lib/jobs/                the tick, its jobs and their leases in job_cursors
       lib/notifications/       the outbox, its templates, the mail relay, admin notices and the holder-mail hold
       lib/documents/           uploads, storage in D1, visibility

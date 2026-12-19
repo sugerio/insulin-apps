@@ -93,9 +93,28 @@ anyone else:
 - confirming an expiry run, and turning on automatic expiry (anyone who records changes can switch it back to
   report-only);
 - **Company › System**: freezing the company's records for an incident and lifting the freeze, the holder-mail hold,
-  releasing, discarding and resending mail, the daily ledger checks, verifying the ledger now, and the scheduled jobs.
+  releasing, discarding and resending mail, the approved staff list, the daily ledger checks, verifying the ledger now,
+  and the scheduled jobs.
 
 Every other change, the first-run setup and the import included, needs **Record changes**.
+
+## Approved staff
+
+Everyone with an organization role, a Viewer included, sees the organization's people page, which lists the company's
+holders. Roles are set on Insulin Apps, so Cap Table can't stop someone being given more than they should have, but it
+can notice.
+
+- **The list.** On **Company › System**, an Admin lists who may hold staff access, by the address they sign in with,
+  with the most each may hold: a Cap Table role, and an organization role or none. Saving it is done in the browser,
+  and works while the records are frozen. **Approve…** beside someone seen adds them as they are.
+- **The check is off until you first save the list.** Then anyone seen with Admin or Editor access in Cap Table, or
+  with any organization role, who isn't on the list, or holds more than their entry allows, is listed under Needs
+  attention, and each Admin Cap Table has seen gets one e-mail about them. Saving the list itself sends nothing.
+- **Who is seen.** Cap Table sees people when they use it, and learns of role changes, arrivals and departures from
+  the platform within minutes. Someone it has only heard about is checked from their first visit, which carries their
+  address. Once someone has visited, their entry stays with them, even if the address later passes to someone else.
+- **What to do about someone flagged.** If the access wasn't meant, ask an organization Owner or Admin to change the
+  role on Insulin Apps. If it was, approve them on the list.
 
 ## The holder view
 

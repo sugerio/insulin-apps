@@ -1,3 +1,30 @@
+CREATE TABLE `approved_staff` (
+	`org_id` text NOT NULL,
+	`email` text NOT NULL,
+	`app_role` text NOT NULL,
+	`org_role` text,
+	`user_id` text,
+	`created_at` integer NOT NULL,
+	`updated_at` integer NOT NULL,
+	PRIMARY KEY(`org_id`, `email`),
+	FOREIGN KEY (`org_id`) REFERENCES `orgs`(`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "approved_staff_email_check" CHECK(email = lower(email) AND length(email) <= 254 AND email LIKE '%_@_%._%'),
+	CONSTRAINT "approved_staff_app_role_check" CHECK(app_role IN ('ADMIN', 'EDITOR', 'VIEWER')),
+	CONSTRAINT "approved_staff_org_role_check" CHECK(org_role IS NULL OR org_role IN ('OWNER', 'ADMIN', 'EDITOR', 'VIEWER')),
+	CONSTRAINT "approved_staff_user_id_check" CHECK(user_id IS NULL OR length(user_id) BETWEEN 3 AND 80)
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `approved_staff_user` ON `approved_staff` (`org_id`,`user_id`);--> statement-breakpoint
+CREATE TABLE `approved_staff_lists` (
+	`org_id` text PRIMARY KEY NOT NULL,
+	`version` integer NOT NULL,
+	`updated_by` text,
+	`updated_at` integer NOT NULL,
+	FOREIGN KEY (`org_id`) REFERENCES `orgs`(`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "approved_staff_lists_version_check" CHECK(version >= 1),
+	CONSTRAINT "approved_staff_lists_updated_by_check" CHECK(updated_by IS NULL OR length(updated_by) BETWEEN 3 AND 80)
+);
+--> statement-breakpoint
 CREATE TABLE `job_cursors` (
 	`job` text NOT NULL,
 	`org_id` text DEFAULT '' NOT NULL,
@@ -124,15 +151,18 @@ CREATE TABLE `seen_members` (
 	`email` text,
 	`display_name` text,
 	`app_role` text NOT NULL,
+	`org_role` text,
 	`first_seen_at` integer NOT NULL,
 	`last_seen_at` integer NOT NULL,
+	`access_changed_at` integer NOT NULL,
 	`left_at` integer,
 	PRIMARY KEY(`org_id`, `user_id`),
 	FOREIGN KEY (`org_id`) REFERENCES `orgs`(`id`) ON UPDATE no action ON DELETE no action,
 	CONSTRAINT "seen_members_user_id_check" CHECK(length(user_id) BETWEEN 3 AND 80),
 	CONSTRAINT "seen_members_email_check" CHECK(email IS NULL OR (email = lower(email) AND length(email) <= 254 AND email LIKE '%_@_%._%')),
 	CONSTRAINT "seen_members_display_name_check" CHECK(display_name IS NULL OR length(display_name) <= 200),
-	CONSTRAINT "seen_members_app_role_check" CHECK(length(app_role) BETWEEN 1 AND 40)
+	CONSTRAINT "seen_members_app_role_check" CHECK(app_role IN ('ADMIN', 'EDITOR', 'VIEWER')),
+	CONSTRAINT "seen_members_org_role_check" CHECK(org_role IS NULL OR org_role IN ('OWNER', 'ADMIN', 'EDITOR', 'VIEWER', 'APPS'))
 );
 --> statement-breakpoint
 CREATE INDEX `seen_members_role` ON `seen_members` (`org_id`,`app_role`);

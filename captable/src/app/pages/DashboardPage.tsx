@@ -52,14 +52,15 @@ const DEFAULT_HREFS: Record<NeedsKind, string> = {
   LEDGER_CHECK_FAILED: api.SYSTEM_HREF,
   HELD_EMAILS: api.SYSTEM_HREF,
   NO_ADMIN_SEEN: api.SYSTEM_HREF,
+  UNAPPROVED_ACCESS: api.SYSTEM_HREF,
 };
 
 /**
- * The lines always shown; a failed ledger check, held mail, no admin seen, a lapsed or unrecorded repurchase window and an
- * expiry run to confirm follow when the server reports them.
+ * The lines always shown; a failed ledger check, unapproved access, held mail, no admin seen, a lapsed or unrecorded
+ * repurchase window and an expiry run to confirm follow when the server reports them.
  */
 const ALWAYS: readonly NeedsKind[] = ["EXECUTION_PENDING", "SCHEDULED_TERMINATION", "ISO_DEADLINE_SOON", "REPURCHASE_WINDOW_CLOSING", "VALUATION_STATUS"];
-const OPTIONAL: readonly NeedsKind[] = ["LEDGER_CHECK_FAILED", "NO_ADMIN_SEEN", "HELD_EMAILS", "REPURCHASE_UNRESOLVED", "EXPIRY_RUN_TO_CONFIRM"];
+const OPTIONAL: readonly NeedsKind[] = ["LEDGER_CHECK_FAILED", "UNAPPROVED_ACCESS", "NO_ADMIN_SEEN", "HELD_EMAILS", "REPURCHASE_UNRESOLVED", "EXPIRY_RUN_TO_CONFIRM"];
 
 /** How the execution-pending line names each family it counts (singular, plural). */
 const FAMILY_NOUNS: Record<api.SecurityFamily, readonly [string, string]> = {
@@ -175,6 +176,9 @@ function attentionLines(workspace: Workspace, dashboard: api.DashboardResponse, 
         };
       case "NO_ADMIN_SEEN":
         return { kind, to, count: null, label: "Admin notices", text: "No app admin has used Cap Table in 30 days, so admin notices reach nobody", tone: "warn" };
+      case "UNAPPROVED_ACCESS":
+        // Present while someone holds staff access the approved staff list doesn't allow; an app admin sees who under System.
+        return { kind, to, count, label: "Unapproved access", text: `${plural(count, "person", "people")} with staff access the approved staff list doesn't allow`, tone: "bad" };
     }
   });
 }
@@ -190,6 +194,7 @@ const ATTENTION_LABELS: Record<NeedsKind, string> = {
   LEDGER_CHECK_FAILED: "Ledger check",
   HELD_EMAILS: "Held e-mail",
   NO_ADMIN_SEEN: "Admin notices",
+  UNAPPROVED_ACCESS: "Unapproved access",
 };
 
 const IN_PROGRESS = [

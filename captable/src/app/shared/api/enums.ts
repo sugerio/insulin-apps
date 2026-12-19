@@ -501,6 +501,7 @@ export const NEEDS_ATTENTION_KINDS = [
   "LEDGER_CHECK_FAILED",
   "HELD_EMAILS",
   "NO_ADMIN_SEEN",
+  "UNAPPROVED_ACCESS",
 ] as const;
 /** Where a failed ledger check, held mail and the outbox are read: the System page. */
 export const SYSTEM_HREF = "/system";

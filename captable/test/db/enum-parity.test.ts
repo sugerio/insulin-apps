@@ -89,6 +89,8 @@ const MIRRORED: [string, readonly string[]][] = [
   ['audit_events.result', api.AUDIT_RESULTS],
   ['ledger_verifications.kind', api.VERIFICATION_KINDS],
   ['notifications.status', api.NOTIFICATION_STATUSES],
+  ['seen_members.app_role', api.STAFF_APP_ROLES],
+  ['approved_staff.app_role', api.STAFF_APP_ROLES],
 ]
 
 /** Enum CHECKs no contract mirrors: bookkeeping the API never exposes. */

@@ -210,8 +210,9 @@ each organization, so that Insulin Apps can watch usage and plan capacity.
   vesting date, their exercise deadlines, and any option still waiting for their signature), a notice when an exercise
   is recorded, a short correction notice when either of those is reversed, and a notice when a sign-in e-mail is added
   or removed, to the old addresses and the new one.
-- **What Cap Table sends to Admins:** a system alert when a daily check finds a problem, and once a day a list of the
-  mail that couldn't be delivered. Anything else, tell people yourself.
+- **What Cap Table sends to Admins:** a system alert when a daily check finds a problem, once a day a list of the
+  mail that couldn't be delivered, and a notice when someone holds staff access the approved staff list doesn't allow
+  (see [Roles and access](/docs/captable/roles-and-access)). Anything else, tell people yourself.
 - **You choose before it goes.** The review before **Terminate** or **Record exercise** lists the mail the change will
   send and to how many addresses. Untick **E-mail the exit summary** when recording a termination, or the correction
   notice when reversing, to send none. **Resend exit summary** on a terminated stakeholder's page sends a failed one
@@ -221,8 +222,8 @@ each organization, so that Insulin Apps can watch usage and plan capacity.
 - **What a message never holds.** Amounts, share numbers, prices, bank details or tax ids: only dates, ids, names and
   links into Cap Table.
 - **Who gets the Admin notices.** Cap Table can't read the organization's member list, so it sends them to the people
-  it has seen using Cap Table as an Admin. The dashboard's Needs attention card warns when no Admin has used it for 30
-  days.
+  it has seen using Cap Table as an Admin, and stops when the platform says someone left or is no longer an Admin. The
+  dashboard's Needs attention card warns when no Admin has used it for 30 days.
 - **The holder-mail hold.** On for a new company: mail to holders about their equity waits on **Company › System**
   until an Admin turns the hold off and releases it, or discards it with a reason. Turn it off once the records are
   right. Admin notices and the notice of a changed sign-in e-mail are never held.

@@ -1737,8 +1737,11 @@ export const notificationAttempts = sqliteTable(
   ],
 )
 
-// The people Cap Table has seen in a company with an app role that records changes, kept current by their requests:
-// who the admin notices go to, since an app can't list its admins' addresses.
+// The people Cap Table has seen in a company with staff access (an app role that records changes, or an organization
+// role), kept current by their requests and by the platform's member events (server/lib/access/members.ts): who the
+// admin notices go to, since an app can't list its admins' addresses, and whom the approved-staff check reads. A row a
+// member event made has no e-mail until the person's first request. `access_changed_at` is when the roles last changed
+// or the person came back: one "access changed" notice per change.
 export const seenMembers = sqliteTable(
   'seen_members',
   {
@@ -1749,8 +1752,10 @@ export const seenMembers = sqliteTable(
     email: text('email'),
     displayName: text('display_name'),
     appRole: text('app_role').notNull(),
+    orgRole: text('org_role'),
     firstSeenAt: integer('first_seen_at').notNull(),
     lastSeenAt: integer('last_seen_at').notNull(),
+    accessChangedAt: integer('access_changed_at').notNull(),
     leftAt: integer('left_at'),
   },
   (t) => [
@@ -1758,7 +1763,52 @@ export const seenMembers = sqliteTable(
     check('seen_members_user_id_check', sql`length(user_id) BETWEEN 3 AND 80`),
     check('seen_members_email_check', sql`email IS NULL OR (${email('email')})`),
     check('seen_members_display_name_check', sql`display_name IS NULL OR length(display_name) <= 200`),
-    check('seen_members_app_role_check', sql`length(app_role) BETWEEN 1 AND 40`),
+    check('seen_members_app_role_check', sql`app_role IN ('ADMIN', 'EDITOR', 'VIEWER')`),
+    check('seen_members_org_role_check', sql`org_role IS NULL OR org_role IN ('OWNER', 'ADMIN', 'EDITOR', 'VIEWER', 'APPS')`),
     index('seen_members_role').on(t.orgId, t.appRole),
+  ],
+)
+
+// A company's approved staff (server/lib/access/approved-staff.ts), keyed by e-mail: the most each person may hold, as a
+// Cap Table role and an organization role (none: no organization role). A person's platform id is bound to their entry
+// on their first request, which carries both; from then on the entry matches that id only.
+export const approvedStaff = sqliteTable(
+  'approved_staff',
+  {
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    email: text('email').notNull(),
+    appRole: text('app_role').notNull(),
+    orgRole: text('org_role'),
+    userId: text('user_id'),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.orgId, t.email] }),
+    check('approved_staff_email_check', email('email')),
+    check('approved_staff_app_role_check', sql`app_role IN ('ADMIN', 'EDITOR', 'VIEWER')`),
+    check('approved_staff_org_role_check', sql`org_role IS NULL OR org_role IN ('OWNER', 'ADMIN', 'EDITOR', 'VIEWER')`),
+    check('approved_staff_user_id_check', sql`user_id IS NULL OR length(user_id) BETWEEN 3 AND 80`),
+    uniqueIndex('approved_staff_user').on(t.orgId, t.userId),
+  ],
+)
+
+// Whether a company's approved-staff check is on: a row once an app admin first saves the list (or the move seeds it),
+// with the list's version, so two admins editing at once don't overwrite each other.
+export const approvedStaffLists = sqliteTable(
+  'approved_staff_lists',
+  {
+    orgId: text('org_id')
+      .primaryKey()
+      .references(() => orgs.id),
+    version: integer('version').notNull(),
+    updatedBy: text('updated_by'),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (t) => [
+    check('approved_staff_lists_version_check', sql`version >= 1`),
+    check('approved_staff_lists_updated_by_check', sql`updated_by IS NULL OR length(updated_by) BETWEEN 3 AND 80`),
   ],
 )

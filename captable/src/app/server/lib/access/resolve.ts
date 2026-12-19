@@ -20,6 +20,8 @@ export interface PortalMatch {
 export interface AccessResolution {
   orgAccess: Map<string, ResolvedOrg>
   portalMatches: PortalMatch[]
+  /** The active company of the caller's organization, whatever their access to it: where they are seen. */
+  companyId: string | null
 }
 
 interface OrgRow {
@@ -81,7 +83,7 @@ export async function resolveAccess(
     }))
   }
 
-  return { orgAccess, portalMatches }
+  return { orgAccess, portalMatches, companyId: org?.id ?? null }
 }
 
 export function accessMeetsMinimum(access: OrgAccess, minimum: OrgAccess): boolean {

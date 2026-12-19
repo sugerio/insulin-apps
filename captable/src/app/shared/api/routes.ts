@@ -1,6 +1,6 @@
 import "./zod-config.ts";
 import { z } from "zod";
-import { killSwitchesRequestSchema, ledgerVerificationSchema, systemStatusSchema } from "./admin.ts";
+import { approvedStaffSchema, killSwitchesRequestSchema, ledgerVerificationSchema, saveApprovedStaffRequestSchema, systemStatusSchema } from "./admin.ts";
 import {
   discardNotificationsRequestSchema,
   notificationItemsSchema,
@@ -1477,6 +1477,29 @@ export const routes = {
     permission: "While frozen, nobody records changes, due items wait and no mail is sent",
     body: jsonBody(killSwitchesRequestSchema),
     response: json(orgSchema),
+    version: true,
+  }),
+  getApprovedStaff: defineRoute({
+    id: "getApprovedStaff",
+    method: "GET",
+    path: "/api/orgs/:orgId/approved-staff",
+    section: "Audit and system",
+    summary: "The approved staff list, and the people seen with staff access with how each compares with it",
+    auth: "admin",
+    adminOnly: true,
+    response: json(approvedStaffSchema),
+  }),
+  saveApprovedStaff: defineRoute({
+    id: "saveApprovedStaff",
+    method: "POST",
+    path: "/api/orgs/:orgId/approved-staff",
+    section: "Audit and system",
+    summary: "Replace the approved staff list; the first save turns the check on",
+    auth: "admin",
+    adminOnly: true,
+    whileFrozen: true,
+    body: jsonBody(saveApprovedStaffRequestSchema),
+    response: json(approvedStaffSchema),
     version: true,
   }),
 

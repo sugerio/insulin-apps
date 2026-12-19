@@ -18,6 +18,9 @@ export const BROWSER_ONLY_ROUTES: Readonly<Record<string, readonly string[]>> = 
   "The bank details holders pay to are changed in a browser.": [
     "setPaymentInstructions",
   ],
+  "Who is approved to hold staff access is changed in a browser.": [
+    "saveApprovedStaff",
+  ],
 };
 
 const REASON_BY_ROUTE = new Map(Object.entries(BROWSER_ONLY_ROUTES).flatMap(([reason, ids]) => ids.map((id) => [id, reason] as const)));

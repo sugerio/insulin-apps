@@ -65,6 +65,14 @@ export const notificationParamSchemas = {
     kind: z.enum(["ledger_verification_failed"]),
     date: isoDate,
   }),
+  "ops.access_changed": z.strictObject({
+    organization,
+    person: z.email().max(254),
+    appRole: z.enum(api.STAFF_APP_ROLES),
+    orgRole: z.enum(api.STAFF_ORG_ROLES).nullable(),
+    /** Not on the approved staff list, or on it with less than they hold. */
+    reason: z.enum(["not_listed", "above_level"]),
+  }),
 } as const satisfies Record<api.NotificationType, z.ZodType>;
 
 export type NotificationParams<T extends api.NotificationType> = z.infer<(typeof notificationParamSchemas)[T]>;
@@ -174,6 +182,23 @@ function contentFor(type: api.NotificationType, raw: unknown): Content {
         paragraphs: [
           `The daily ledger check of ${p.date} found a problem in ${p.organization}'s records.`,
           "Look at the details on Company › System. Don't repair the ledger or its checkpoints by hand.",
+        ],
+        action: { label: "Open Company › System", path: "/system" },
+      };
+    }
+    case "ops.access_changed": {
+      const p = checkParams(type, raw);
+      const access = `${api.STAFF_APP_ROLE_LABELS[p.appRole]} access to Cap Table${p.orgRole ? ` and the organization role ${api.ORG_ROLE_LABELS[p.orgRole]}` : ""}`;
+      return {
+        subject: p.reason === "not_listed"
+          ? `${p.organization}: someone not on the approved staff list has access`
+          : `${p.organization}: someone has more access than the approved staff list allows`,
+        paragraphs: [
+          p.reason === "not_listed"
+            ? `${p.person} has ${access} in ${p.organization}, and isn't on the company's approved staff list.`
+            : `${p.person} has ${access} in ${p.organization}, more than their entry on the approved staff list allows.`,
+          ...(p.orgRole ? ["An organization role shows the organization's people page, which lists the company's holders."] : []),
+          "Cap Table can't change roles. If this wasn't meant, ask an organization admin to change the role in Insulin; if it was, update the list on Company › System.",
         ],
         action: { label: "Open Company › System", path: "/system" },
       };

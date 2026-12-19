@@ -4,6 +4,7 @@ import type { AppConfig } from './lib/config.ts'
 import type { PortalMatch, ResolvedOrg } from './lib/access/resolve.ts'
 import type { MetricsEnv } from './lib/usage-metrics.ts'
 import type { MailEnv } from './lib/notifications/relay.ts'
+import type { MembersEnv } from './lib/access/members.ts'
 import type { TickBudget } from './lib/jobs/tick.ts'
 
 export interface AuthContext {
@@ -34,8 +35,8 @@ export interface AppDeps {
 
 export type AppEnv = {
   /**
-   * The D1 database, and the platform's addresses for the hourly usage report and the mail relay (router.ts): absent in
-   * the local preview and in tests.
+   * The D1 database, and the platform's addresses for the hourly usage report, the mail relay and the member endpoints
+   * (router.ts): absent in the local preview and in tests.
    */
   Bindings: {
     DB: D1Database
@@ -46,7 +47,7 @@ export type AppEnv = {
     CAPTABLE_SEAL_KEY?: string
     /** The request's waitUntil, when the runtime gives one: mail a change queued is sent after the response. */
     WAIT_UNTIL?: (work: Promise<unknown>) => void
-  } & MetricsEnv & MailEnv
+  } & MetricsEnv & MailEnv & MembersEnv
   Variables: {
     config: AppConfig
     auth: AuthContext

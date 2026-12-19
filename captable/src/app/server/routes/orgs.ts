@@ -5,6 +5,7 @@ import { ApiError, clientIp, notFound, readJson, userAgent } from '../lib/http.t
 import { commitIdempotent, prepareIdempotency } from '../lib/idempotency.ts'
 import { companyResourceAssertion, isCompanyResource } from '../lib/documents/visibility.ts'
 import { freezeReasonOf } from '../lib/access/freeze.ts'
+import { staffCheck, staffReview, staffReviewView } from '../lib/access/approved-staff.ts'
 import { holdStatements } from '../lib/notifications/hold.ts'
 import { relayConfig } from '../lib/notifications/relay.ts'
 import { orgSettings, type OrgRow as ReadOrgRow } from '../lib/read/org.ts'
@@ -338,6 +339,80 @@ export function orgRoutes(deps: AppDeps) {
         : null,
     }
     return c.json(api.systemStatusSchema.parse(status))
+  })
+
+  // The approved staff list (lib/access/approved-staff.ts), an app admin's: the list, and the people seen with staff
+  // access with how each compares with it.
+  routes.get('/:orgId/approved-staff', async (c) => {
+    const orgId = c.req.param('orgId')!
+    return c.json(api.approvedStaffSchema.parse(staffReviewView(orgId, await staffReview(c.env.DB, orgId))))
+  })
+
+  // Replaces the list, in a browser, also while the company is frozen. The first save turns the check on. An entry kept
+  // keeps the platform id bound to it; nobody is sent a notice for the save itself: the people it leaves unapproved are
+  // listed under Needs attention at once, and the notice follows the next time each is seen.
+  routes.post('/:orgId/approved-staff', async (c) => {
+    const input = await readJson(c, api.saveApprovedStaffRequestSchema)
+    const orgId = c.req.param('orgId')!
+    const mutation = await prepareIdempotency(c, orgId, 'POST /api/orgs/:orgId/approved-staff', input)
+    if (mutation.replay) return mutation.replay
+    const db = c.env.DB
+    const before = await staffReview(db, orgId)
+    if (before.version !== input.version) {
+      throw new ApiError('conflict', 'The approved staff list changed; refresh and try again', undefined, { reason: 'stale_version' })
+    }
+    const now = deps.now()
+    const previous = new Map(before.entries.map((entry) => [entry.email, entry]))
+    const entries = input.entries
+      .map((entry) => ({ email: entry.email, app_role: entry.appRole, org_role: entry.orgRole, user_id: previous.get(entry.email)?.user_id ?? null }))
+      .sort((a, b) => a.email.localeCompare(b.email))
+    const listed = new Set(entries.map((entry) => entry.email))
+    const added = entries.filter((entry) => !previous.has(entry.email)).length
+    const removed = before.entries.filter((entry) => !listed.has(entry.email)).length
+    const changed = entries.filter((entry) => {
+      const old = previous.get(entry.email)
+      return old !== undefined && (old.app_role !== entry.app_role || old.org_role !== entry.org_role)
+    }).length
+    const body = staffReviewView(orgId, {
+      enabled: true,
+      version: before.version + 1,
+      updatedAt: now,
+      entries,
+      people: before.people.map((row) => ({ ...row, check: staffCheck(true, entries, row) })),
+    })
+    const auth = c.get('auth')
+    const replay = await commitIdempotent(db, mutation, [
+      db.prepare(
+        `INSERT INTO approved_staff_lists (org_id, version, updated_by, updated_at) VALUES (?1, 1, ?3, ?4)
+         ON CONFLICT (org_id) DO UPDATE SET version = approved_staff_lists.version + 1, updated_by = excluded.updated_by,
+           updated_at = excluded.updated_at
+         WHERE approved_staff_lists.version = ?2`,
+      ).bind(orgId, input.version, auth.user.id, now),
+      // Two admins saving at once: the second finds the version moved, and nothing of it is written.
+      db.prepare('INSERT INTO batch_assertions (ok) VALUES (changes() = 1)'),
+      db.prepare(
+        "DELETE FROM approved_staff WHERE org_id = ?1 AND email NOT IN (SELECT json_extract(value, '$.email') FROM json_each(?2))",
+      ).bind(orgId, JSON.stringify(entries)),
+      db.prepare(
+        `INSERT INTO approved_staff (org_id, email, app_role, org_role, user_id, created_at, updated_at)
+         SELECT ?1, json_extract(value, '$.email'), json_extract(value, '$.app_role'), json_extract(value, '$.org_role'), NULL, ?3, ?3
+         FROM json_each(?2) WHERE true
+         ON CONFLICT (org_id, email) DO UPDATE SET app_role = excluded.app_role, org_role = excluded.org_role, updated_at = excluded.updated_at
+         WHERE approved_staff.app_role IS NOT excluded.app_role OR approved_staff.org_role IS NOT excluded.org_role`,
+      ).bind(orgId, JSON.stringify(entries), now),
+      audit(c, now, 'approved_staff.saved', orgId, {
+        summary: before.enabled
+          ? `Approved staff list saved: ${added} added, ${removed} removed, ${changed} changed`
+          : `Approved staff list saved, and the check turned on: ${entries.length} listed`,
+        entries: entries.length, added, removed, changed, ...(before.enabled ? {} : { checkTurnedOn: true }),
+      }),
+    ], 200, body, now).catch((error: unknown) => {
+      if (error instanceof Error && error.message.toLowerCase().includes('batch assertion failed')) {
+        throw new ApiError('conflict', 'The approved staff list changed; refresh and try again', undefined, { reason: 'stale_version' })
+      }
+      throw error
+    })
+    return replay ?? c.json(body)
   })
 
   return routes

@@ -7,8 +7,8 @@ import { realCalls } from "./support/flows.ts";
 import { mock, type MockHandler, type MockRequest } from "./support/mockApi.ts";
 import { renderPage } from "./support/render.tsx";
 
-// Company › System, for an app admin: the freeze, mail (the holder-mail hold, held and failed messages), the ledger
-// checks with "Verify now", and the platform's scheduled jobs. A frozen company shows why in a banner, offers no write
+// Company › System, for an app admin: the freeze, mail (the holder-mail hold, held and failed messages), the approved
+// staff list and the people seen with staff access, the ledger checks with "Verify now", and the platform's scheduled jobs. A frozen company shows why in a banner, offers no write
 // buttons, and keeps this page open.
 
 function status(overrides: Partial<api.SystemStatus> = {}): api.SystemStatus {
@@ -19,6 +19,7 @@ function status(overrides: Partial<api.SystemStatus> = {}): api.SystemStatus {
     jobs: [
       { job: "outbox", lastStartedAt: Date.UTC(2026, 9, 21, 8, 20), lastFinishedAt: Date.UTC(2026, 9, 21, 8, 20), lastStatus: "ok" },
       { job: "due-work", lastStartedAt: Date.UTC(2026, 9, 21, 8, 20), lastFinishedAt: Date.UTC(2026, 9, 21, 8, 20), lastStatus: "ok" },
+      { job: "member-events", lastStartedAt: Date.UTC(2026, 9, 21, 8, 20), lastFinishedAt: Date.UTC(2026, 9, 21, 8, 20), lastStatus: "ok" },
       { job: "daily-checks", lastStartedAt: Date.UTC(2026, 9, 21, 8, 20), lastFinishedAt: Date.UTC(2026, 9, 21, 8, 20), lastStatus: "cut_off" },
       { job: "housekeeping", lastStartedAt: null, lastFinishedAt: null, lastStatus: null },
       { job: "usage-report", lastStartedAt: Date.UTC(2026, 9, 21, 8, 20), lastFinishedAt: Date.UTC(2026, 9, 21, 8, 20), lastStatus: "error" },
@@ -52,6 +53,31 @@ function mailLists(held: readonly api.NotificationView[] = HELD, failed: readonl
   return mock(api.routes.listNotifications, (request: MockRequest) => ({ items: request.query.get("status") === "held" ? held : failed, nextCursor: null }));
 }
 
+/** The approved staff list and the people seen, as `GET …/approved-staff` answers. */
+function staffView(overrides: Partial<api.ApprovedStaff> = {}): api.ApprovedStaff {
+  const seen = (name: string, appRole: api.StaffAppRole, orgRole: api.OrgRole | null, check: api.StaffCheck, email: string | null = `${name.toLowerCase()}@example.test`) => ({
+    userId: `user-${name.toLowerCase()}`, email, displayName: email ? `${name} Example` : null, appRole, orgRole,
+    firstSeenAt: Date.UTC(2026, 9, 1), lastSeenAt: Date.UTC(2026, 9, 21, 8), accessChangedAt: Date.UTC(2026, 9, 1), leftAt: null, check,
+  });
+  return api.approvedStaffSchema.parse({
+    orgId: ORG_ID,
+    enabled: true,
+    version: 2,
+    updatedAt: Date.UTC(2026, 9, 20, 18),
+    entries: [{ email: "avery@example.test", appRole: "ADMIN", orgRole: "OWNER", bound: true }],
+    people: [
+      seen("Avery", "ADMIN", "OWNER", "approved"),
+      seen("Casey", "VIEWER", "VIEWER", "not_listed"),
+      seen("Drew", "EDITOR", "APPS", "not_identified", null),
+    ],
+    ...overrides,
+  });
+}
+
+function staffList(view: api.ApprovedStaff = staffView()): MockHandler {
+  return mock(api.routes.getApprovedStaff, view);
+}
+
 const REPORT: api.LedgerVerification = {
   orgId: ORG_ID, checkedAt: Date.UTC(2026, 9, 21, 20), ledgerSeq: 412, ledgerHeadHash: "a".repeat(64), ok: true,
   checks: (["payload_hashes", "chain", "seals", "replay", "dependencies", "checkpoints", "documents"] as const).map((name) => ({ name, ok: true, problems: [] })),
@@ -59,7 +85,7 @@ const REPORT: api.LedgerVerification = {
 
 describe("the System page", () => {
   it("shows an app admin the last check's problems, the checkpoint and each job's last run", async () => {
-    renderPage("system", [mock(api.routes.getSystemStatus, status()), mailLists()]);
+    renderPage("system", [mock(api.routes.getSystemStatus, status()), mailLists(), staffList()]);
     expect(await screen.findByText("Found a problem")).toBeTruthy();
     expect(screen.getByText(/Failed:/).parentElement!.textContent).toContain("Checkpoints");
     expect(screen.getByText("The audit rows covered by the checkpoint of 2026-10-19 have changed")).toBeTruthy();
@@ -67,7 +93,7 @@ describe("the System page", () => {
     const jobs = screen.getByRole("table", { name: "Scheduled jobs" });
     const rows = within(jobs).getAllByRole("row").slice(1).map((row) => [...row.querySelectorAll("td")].map((cell) => cell.textContent));
     expect(rows.map((row) => [row[0], row[2]])).toEqual([
-      ["Mail", "Finished"], ["Due items", "Finished"], ["Daily ledger checks", "Out of time, resumes next tick"], ["Housekeeping", "—"], ["Usage report", "Failed"],
+      ["Mail", "Finished"], ["Due items", "Finished"], ["Member changes", "Finished"], ["Daily ledger checks", "Out of time, resumes next tick"], ["Housekeeping", "—"], ["Usage report", "Failed"],
     ]);
     expect(screen.getByText("Last daily-check problem")).toBeTruthy();
   });
@@ -81,6 +107,7 @@ describe("the System page", () => {
       }),
       mock(api.routes.verifyLedger, REPORT),
       mailLists(),
+      staffList(),
     ]);
     fireEvent.click(await screen.findByRole("button", { name: "Verify now" }));
     expect(await screen.findByText("The ledger checks passed")).toBeTruthy();
@@ -98,6 +125,7 @@ describe("the System page", () => {
         return org({ version: 4 }, { incident: { readOnly: true } });
       }),
       mailLists(),
+      staffList(),
     ]);
     fireEvent.click(await screen.findByRole("button", { name: "Freeze the records" }));
     const dialog = await screen.findByRole("dialog", { name: "Freeze the records" });
@@ -109,14 +137,14 @@ describe("the System page", () => {
   });
 
   it("while frozen, says why at the top, and keeps the way to lift the freeze and to verify", async () => {
-    renderPage("system", [mock(api.routes.getSystemStatus, status({ frozen: "incident" })), mailLists()], { orgOverrides: [{}, { incident: { readOnly: true } }] });
+    renderPage("system", [mock(api.routes.getSystemStatus, status({ frozen: "incident" })), mailLists(), staffList()], { orgOverrides: [{}, { incident: { readOnly: true } }] });
     expect((await screen.findAllByText(`${api.FREEZE_TEXT.incident}.`)).length).toBeGreaterThanOrEqual(1);
     expect(await screen.findByRole("button", { name: "Lift the freeze" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Verify now" })).toBeTruthy();
   });
 
   it("shows the outbox and the hold, and keeps held mail from being released while the hold is on", async () => {
-    renderPage("system", [mock(api.routes.getSystemStatus, status()), mailLists()]);
+    renderPage("system", [mock(api.routes.getSystemStatus, status()), mailLists(), staffList()]);
     const held = await screen.findByRole("table", { name: "Held mail" });
     expect(within(held).getAllByRole("row")).toHaveLength(3);
     expect(screen.getByText(/1 message to send · 2 held · 1 failed · 6 sent in the last 24 hours/)).toBeTruthy();
@@ -131,6 +159,7 @@ describe("the System page", () => {
     const { callsTo } = renderPage("system", [
       mock(api.routes.getSystemStatus, status()),
       mailLists(),
+      staffList(),
       mock(api.routes.setKillSwitches, org({ version: 4 }, { notifications: { hold: false } })),
     ]);
     fireEvent.click(await screen.findByRole("button", { name: "Turn off the hold" }));
@@ -146,6 +175,7 @@ describe("the System page", () => {
     const { callsTo } = renderPage("system", [
       mock(api.routes.getSystemStatus, status({ outbox: { held: 2, queued: 0, failed: 0, sentLastDay: 0, hold: false, relay: true } })),
       mailLists(HELD, []),
+      staffList(),
       mock(api.routes.releaseNotifications, { items: [{ ...HELD[1]!, status: "queued", nextAttemptAt: Date.UTC(2026, 9, 21, 20) }] }),
     ], { orgOverrides: [{}, { notifications: { hold: false } }] });
     const held = await screen.findByRole("table", { name: "Held mail" });
@@ -165,6 +195,7 @@ describe("the System page", () => {
     const { callsTo } = renderPage("system", [
       mock(api.routes.getSystemStatus, status()),
       mailLists(),
+      staffList(),
       mock(api.routes.discardNotifications, { items: HELD.map((item) => ({ ...item, status: "cancelled" as const })) }),
     ]);
     const held = await screen.findByRole("table", { name: "Held mail" });
@@ -186,6 +217,7 @@ describe("the System page", () => {
     const { callsTo } = renderPage("system", [
       mock(api.routes.getSystemStatus, status()),
       mailLists(),
+      staffList(),
       mock(api.routes.resendNotification, { ...FAILED[0]!, id: "00000009-0000-4000-8000-000000000009", status: "queued", attempts: 0, lastError: null, nextAttemptAt: Date.UTC(2026, 9, 21, 20) }),
     ]);
     const failed = await screen.findByRole("table", { name: "Failed mail" });
@@ -204,11 +236,76 @@ describe("the System page", () => {
     expect(screen.queryByRole("button", { name: "Edit when due items are processed" })).toBeNull();
   });
 
+  it("shows the people seen with staff access, and how each compares with the approved staff list", async () => {
+    renderPage("system", [mock(api.routes.getSystemStatus, status()), mailLists(), staffList()]);
+    const people = await screen.findByRole("table", { name: "People seen with staff access" });
+    const rows = within(people).getAllByRole("row").slice(1).map((row) => [...row.querySelectorAll("td")].slice(0, 4).map((cell) => cell.textContent));
+    expect(rows.map((row) => [row[0], row[1], row[3]])).toEqual([
+      ["Avery Example · avery@example.test", "Admin · organization Owner", "Approved"],
+      ["Casey Example · casey@example.test", "Viewer · organization Viewer", "Not on the list"],
+      ["Not identified yet: seen through a member change", "Editor", "Checked at their first visit"],
+    ]);
+    expect(within(people).getAllByRole("button", { name: "Approve…" })).toHaveLength(1);
+    expect(screen.getByText(/avery@example.test \(Admin, organization Owner\)/)).toBeTruthy();
+  });
+
+  it("sets the list up, which turns the check on", async () => {
+    const off = staffView({ enabled: false, version: 0, updatedAt: null, entries: [], people: staffView().people.map((person) => ({ ...person, check: "not_checked" as const })) });
+    const { callsTo } = renderPage("system", [
+      mock(api.routes.getSystemStatus, status()),
+      mailLists(),
+      staffList(off),
+      mock(api.routes.saveApprovedStaff, staffView({ version: 1 })),
+    ]);
+    expect(await screen.findByText("Off until you first save the list")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Set up the list" }));
+    const dialog = await screen.findByRole("dialog", { name: "Approved staff" });
+    fireEvent.change(within(dialog).getByLabelText(/E-mail 1/), { target: { value: "not an address" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect(await within(dialog).findByText("Enter an e-mail address.")).toBeTruthy();
+    fireEvent.change(within(dialog).getByLabelText(/E-mail 1/), { target: { value: "Avery@Example.test" } });
+    fireEvent.change(within(dialog).getByLabelText(/Organization role/), { target: { value: "OWNER" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    const review = (await within(dialog).findByLabelText("Review")).textContent;
+    expect(review).toContain("The check turns on");
+    expect(review).toContain("1 person on the list · 1 added · 0 removed · 0 changed");
+    expect(review).toContain("Casey Example · casey@example.test");
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Save, and turn the check on" }));
+    expect(await screen.findByText("Approved staff list saved; the check is on")).toBeTruthy();
+    const call = realCalls(callsTo(api.routes.saveApprovedStaff))[0]!;
+    expect(call.body).toEqual({ version: 0, entries: [{ email: "avery@example.test", appRole: "ADMIN", orgRole: "OWNER" }] });
+    expect(call.headers.get("Idempotency-Key")).toBeTruthy();
+  });
+
+  it("approves someone seen who isn't on the list", async () => {
+    const { callsTo } = renderPage("system", [
+      mock(api.routes.getSystemStatus, status()),
+      mailLists(),
+      staffList(),
+      mock(api.routes.saveApprovedStaff, staffView({ version: 3 })),
+    ]);
+    const people = await screen.findByRole("table", { name: "People seen with staff access" });
+    fireEvent.click(within(people).getByRole("button", { name: "Approve…" }));
+    const dialog = await screen.findByRole("dialog", { name: "Approved staff" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect((await within(dialog).findByLabelText("Review")).textContent).toContain("2 people on the list · 1 added · 0 removed · 0 changed");
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Save the list" }));
+    expect(await screen.findByText("Approved staff list saved")).toBeTruthy();
+    expect(realCalls(callsTo(api.routes.saveApprovedStaff)).map((call) => call.body)).toEqual([{
+      version: 2,
+      entries: [
+        { email: "avery@example.test", appRole: "ADMIN", orgRole: "OWNER" },
+        { email: "casey@example.test", appRole: "VIEWER", orgRole: "VIEWER" },
+      ],
+    }]);
+  });
+
   it("is an app admin's alone", async () => {
-    const handlers: MockHandler[] = [mock(api.routes.getSystemStatus, status()), mailLists()];
+    const handlers: MockHandler[] = [mock(api.routes.getSystemStatus, status()), mailLists(), staffList()];
     const { callsTo } = renderPage("system", handlers, { role: "editor" });
     expect(await screen.findByText(/Only an app admin/)).toBeTruthy();
     expect(callsTo(api.routes.getSystemStatus)).toHaveLength(0);
     expect(callsTo(api.routes.listNotifications)).toHaveLength(0);
+    expect(callsTo(api.routes.getApprovedStaff)).toHaveLength(0);
   });
 });

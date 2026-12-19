@@ -85,6 +85,14 @@ describe("dashboard", () => {
     expect(within(attention).getByRole("link", { name: /Admin notices/ }).textContent).toContain("No app admin has used Cap Table in 30 days");
   });
 
+  it("says how many people hold staff access the approved staff list doesn't allow", async () => {
+    renderPage("dashboard", handlers({ needsAttention: [...dashboard().needsAttention, { kind: "UNAPPROVED_ACCESS", count: 2, dueDate: null, href: "/system" }] }));
+    const attention = await screen.findByRole("list", { name: "Needs attention" });
+    const line = within(attention).getByRole("link", { name: /Unapproved access/ });
+    expect(line.textContent).toContain("2 people with staff access the approved staff list doesn't allow");
+    expect(line.getAttribute("href")).toBe(`${base}/system`);
+  });
+
   it("says the holder-mail hold is on when nothing is held yet", async () => {
     renderPage("dashboard", handlers({ needsAttention: [...dashboard().needsAttention, { kind: "HELD_EMAILS", count: 0, dueDate: null, href: "/system" }] }));
     const attention = await screen.findByRole("list", { name: "Needs attention" });

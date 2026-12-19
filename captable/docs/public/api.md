@@ -249,6 +249,8 @@ holder-mail hold keeps it back.
 | POST | `/api/admin/orgs/{orgId}/verify-ledger` | Verify the company's ledger now: the chain, the checkpoints and a sample of documents; works while frozen | Record changes |
 | GET | `/api/orgs/{orgId}/system` | The scheduled work, the freeze, the outbox, the last checkpoint and the last verification | Admin |
 | POST | `/api/orgs/{orgId}/kill-switches` | Freeze the company's records for an incident (`incidentReadOnly`) or lift the freeze; turn the holder-mail hold on or off (`holderMailHold`) | Admin |
+| GET | `/api/orgs/{orgId}/approved-staff` | The approved staff list, and the people seen with staff access with how each compares with it | Admin |
+| POST | `/api/orgs/{orgId}/approved-staff` | Replace the approved staff list (`version`, `entries` of `email`, `appRole`, `orgRole`); the first save turns the check on; works while frozen; in a browser only | Admin |
 
 ### Mail
 

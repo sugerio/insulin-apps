@@ -1,5 +1,6 @@
--- What keeps the tables 0006 adds honest: checkpoints and verifications are never changed or removed, and the outbox
--- moves only along its lifecycle, with a message's content and identity fixed once it is written.
+-- What keeps the tables 0006 adds honest: checkpoints and verifications are never changed or removed, the outbox
+-- moves only along its lifecycle, with a message's content and identity fixed once it is written, and the approved
+-- staff list's version moves by one with each save.
 CREATE TRIGGER IF NOT EXISTS ledger_checkpoints_immutable BEFORE UPDATE ON ledger_checkpoints
 BEGIN SELECT RAISE(ABORT, 'ledger checkpoints are immutable'); END;
 --> statement-breakpoint
@@ -58,3 +59,6 @@ END;
 --> statement-breakpoint
 CREATE TRIGGER IF NOT EXISTS notification_attempts_no_delete BEFORE DELETE ON notification_attempts
 BEGIN SELECT RAISE(ABORT, 'notification attempts are never deleted'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS approved_staff_lists_version BEFORE UPDATE ON approved_staff_lists WHEN NEW.version IS NOT OLD.version + 1
+BEGIN SELECT RAISE(ABORT, 'stale version'); END;

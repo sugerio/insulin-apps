@@ -8,6 +8,7 @@ import { DescriptionList } from "../components/DescriptionList.tsx";
 import { Badge, EmptyState, ResourceView } from "../components/Feedback.tsx";
 import { DiscardMailDialog, HolderMailHoldDialog, ReleaseMailDialog, ResendMailDialog } from "../components/flows/MailDialogs.tsx";
 import { IncidentFreezeDialog } from "../components/flows/OrgDialogs.tsx";
+import { allowedAccess, ApprovedStaffDialog } from "../components/flows/StaffDialogs.tsx";
 import { useWorkspace } from "../components/OrgWorkspace.tsx";
 import { Card, Page, PageHead } from "../components/Page.tsx";
 import { useToast } from "../components/Toast.tsx";
@@ -16,8 +17,9 @@ import { describeError } from "../lib/errors.ts";
 import { useResource } from "../lib/useResource.ts";
 
 // Company › System, for an app admin: the incident freeze, mail (the outbox, the holder-mail hold, held and failed
-// messages), the ledger checks (the last checkpoint and verification, and "Verify now") and the platform's scheduled jobs
-// (`GET …/system`). It stays open while the company is frozen, so the freeze can be lifted here.
+// messages), the approved staff list and the people seen with staff access, the ledger checks (the last checkpoint and
+// verification, and "Verify now") and the platform's scheduled jobs (`GET …/system`). It stays open while the company is
+// frozen, so the freeze can be lifted, and the list edited, here.
 
 /** How many held or failed messages the page lists at once; the rest follow once these are dealt with. */
 const MAIL_PAGE = 100;
@@ -25,6 +27,7 @@ const MAIL_PAGE = 100;
 const JOB_LABELS: Record<api.SystemJob, string> = {
   outbox: "Mail",
   "due-work": "Due items",
+  "member-events": "Member changes",
   "daily-checks": "Daily ledger checks",
   housekeeping: "Housekeeping",
   "usage-report": "Usage report",
@@ -56,7 +59,7 @@ export function SystemPage() {
   const { href, appAdminRole } = useWorkspace();
   return (
     <Page title="System" crumbs={[["Company", href("company")], ["System"]]}>
-      <PageHead title="System" sub="The freeze, mail, the ledger checks and the scheduled work. For app admins." />
+      <PageHead title="System" sub="The freeze, mail, approved staff, the ledger checks and the scheduled work. For app admins." />
       {appAdminRole ? <SystemBody /> : <EmptyState>Only an app admin (an owner or admin of the organization, or someone given Cap Table's Admin role) sees this page.</EmptyState>}
     </Page>
   );
@@ -97,6 +100,7 @@ function SystemBody() {
             </p>
           </Card>
           <MailCard outbox={data.outbox} digest={data.deliveryDigest} onHold={() => setHoldOpen(true)} onChanged={status.reload} />
+          <StaffCard />
           <Card
             id="checks"
             title="Ledger checks"
@@ -279,6 +283,92 @@ function MailCard({ outbox, digest, onHold, onChanged }: { outbox: api.OutboxCou
       {action?.kind === "release" ? <ReleaseMailDialog items={action.items} onClose={() => setAction(null)} onDone={done} /> : null}
       {action?.kind === "discard" ? <DiscardMailDialog items={action.items} onClose={() => setAction(null)} onDone={done} /> : null}
       {action?.kind === "resend" ? <ResendMailDialog item={action.item} onClose={() => setAction(null)} onDone={done} /> : null}
+    </Card>
+  );
+}
+
+const CHECK_BADGES: Record<api.StaffCheck, [string, "green" | "red" | "amber"] | null> = {
+  approved: ["Approved", "green"],
+  not_listed: ["Not on the list", "red"],
+  above_level: ["More than approved", "red"],
+  not_identified: ["Checked at their first visit", "amber"],
+  not_checked: null,
+};
+
+/** What someone holds, in words: "Editor · organization Viewer". */
+function heldAccess(person: api.SeenPerson): string {
+  return `${api.STAFF_APP_ROLE_LABELS[person.appRole]}${person.orgRole && person.orgRole !== "APPS" ? ` · organization ${api.ORG_ROLE_LABELS[person.orgRole]}` : ""}`;
+}
+
+/**
+ * The approved staff list (`GET …/approved-staff`): whether the check is on, the people seen with staff access with how
+ * each compares with the list, and the list itself, edited in a dialog.
+ */
+function StaffCard() {
+  const { orgId, format } = useWorkspace();
+  const list = useResource((signal) => apiRequest(api.routes.getApprovedStaff, { params: { orgId }, signal }), [orgId]);
+  const [editing, setEditing] = useState<{ adding: api.ApprovedStaffEntry | null } | null>(null);
+  return (
+    <Card
+      id="staff"
+      title="Approved staff"
+      right={<Button type="button" size="sm" variant="outline" disabled={!list.data} onClick={() => setEditing({ adding: null })}>{list.data?.enabled ? "Edit the list" : "Set up the list"}</Button>}
+    >
+      <ResourceView resource={list}>
+        {(data) => (
+          <>
+            <DescriptionList
+              rows={[
+                ["Check", data.enabled
+                  ? <><Badge tone="green">On</Badge> Anyone not on the list who holds Admin or Editor here, or any organization role, is listed under Needs attention, and the app admins seen get an e-mail.</>
+                  : "Off until you first save the list"],
+                ["On the list", data.entries.length === 0 ? "Nobody yet" : data.entries.map((entry) => `${entry.email} (${allowedAccess(entry)})`).join(", ")],
+                ...(data.updatedAt ? [["Last saved", format.dateTime(data.updatedAt)] as const] : []),
+              ]}
+            />
+            {data.people.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">Nobody with staff access seen yet.</p> : (
+              <Table aria-label="People seen with staff access" className="mt-3">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead scope="col">Person</TableHead>
+                    <TableHead scope="col">Holds</TableHead>
+                    <TableHead scope="col">Last seen</TableHead>
+                    <TableHead scope="col">Check</TableHead>
+                    <TableHead scope="col"><span className="sr-only">Actions</span></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data.people.map((person) => {
+                    const badge = person.leftAt !== null ? (["Left", "grey"] as const) : CHECK_BADGES[person.check];
+                    return (
+                      <TableRow key={person.userId}>
+                        <TableCell className="break-all">
+                          {person.email
+                            ? person.displayName ? `${person.displayName} · ${person.email}` : person.email
+                            : <span className="text-muted-foreground">Not identified yet: seen through a member change</span>}
+                        </TableCell>
+                        <TableCell>{heldAccess(person)}</TableCell>
+                        <TableCell>{format.dateTime(person.lastSeenAt)}</TableCell>
+                        <TableCell>{badge ? <Badge tone={badge[1]}>{badge[0]}</Badge> : DASH}</TableCell>
+                        <TableCell className="text-right">
+                          {person.email !== null && (person.check === "not_listed" || person.check === "above_level") ? (
+                            <Button type="button" size="sm" variant="outline" onClick={() => setEditing({
+                              adding: { email: person.email!, appRole: person.appRole, orgRole: person.orgRole === "APPS" ? null : person.orgRole },
+                            })}>Approve…</Button>
+                          ) : null}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            )}
+            {editing ? (
+              <ApprovedStaffDialog list={data} adding={editing.adding} onClose={() => setEditing(null)} onDone={() => { setEditing(null); list.reload(); }} />
+            ) : null}
+          </>
+        )}
+      </ResourceView>
     </Card>
   );
 }

@@ -1,7 +1,7 @@
 import "./zod-config.ts";
 import { z } from "zod";
 import { outboxCountsSchema } from "./notifications.ts";
-import { epochMsSchema, isoDateSchema, ledgerSeqSchema, sha256HexSchema, uuidSchema, versionSchema } from "./primitives.ts";
+import { emailSchema, epochMsSchema, isoDateSchema, ledgerSeqSchema, sha256HexSchema, uuidSchema, versionSchema } from "./primitives.ts";
 
 /** Result of an on-demand ledger verification. */
 export const ledgerVerificationSchema = z.object({
@@ -41,7 +41,7 @@ export const killSwitchesRequestSchema = z
 export type KillSwitchesRequest = z.output<typeof killSwitchesRequestSchema>;
 
 /** The platform's scheduled jobs, in the order a tick runs them. */
-export const SYSTEM_JOBS = ["outbox", "due-work", "daily-checks", "housekeeping", "usage-report"] as const;
+export const SYSTEM_JOBS = ["outbox", "due-work", "member-events", "daily-checks", "housekeeping", "usage-report"] as const;
 export const systemJobSchema = z.enum(SYSTEM_JOBS);
 export type SystemJob = z.infer<typeof systemJobSchema>;
 export const JOB_STATUSES = ["ok", "error", "cut_off"] as const;
@@ -92,3 +92,82 @@ export const systemStatusSchema = z.object({
   }).nullable(),
 });
 export type SystemStatus = z.infer<typeof systemStatusSchema>;
+
+// ---------------------------------------------------------------------------
+// Approved staff
+
+/** The Cap Table roles, most access first: an organization Owner or Admin is Admin here, an Editor Editor, a Viewer Viewer. */
+export const STAFF_APP_ROLES = ["ADMIN", "EDITOR", "VIEWER"] as const;
+export type StaffAppRole = (typeof STAFF_APP_ROLES)[number];
+/** The organization roles, most access first. Everyone with one sees the organization's people page, holders included. */
+export const STAFF_ORG_ROLES = ["OWNER", "ADMIN", "EDITOR", "VIEWER"] as const;
+export type StaffOrgRole = (typeof STAFF_ORG_ROLES)[number];
+/** The organization roles the platform sends: `APPS` is access to specific apps only, which is no organization role. */
+export const ORG_ROLES = [...STAFF_ORG_ROLES, "APPS"] as const;
+export type OrgRole = (typeof ORG_ROLES)[number];
+
+export const STAFF_APP_ROLE_LABELS: Record<StaffAppRole, string> = { ADMIN: "Admin", EDITOR: "Editor", VIEWER: "Viewer" };
+export const ORG_ROLE_LABELS: Record<OrgRole, string> = { OWNER: "Owner", ADMIN: "Admin", EDITOR: "Editor", VIEWER: "Viewer", APPS: "Specific apps" };
+
+/** The most one person may hold: a Cap Table role, and an organization role or none. Keyed by e-mail. */
+export const approvedStaffEntrySchema = z.strictObject({
+  email: emailSchema,
+  appRole: z.enum(STAFF_APP_ROLES),
+  orgRole: z.enum(STAFF_ORG_ROLES).nullable(),
+});
+export type ApprovedStaffEntry = z.output<typeof approvedStaffEntrySchema>;
+
+/**
+ * How someone seen compares with the list: `approved` (an entry allows what they hold), `not_listed`, `above_level`
+ * (their entry allows less), `not_identified` (seen only through a member event: checked from their first visit, which
+ * carries their e-mail) or `not_checked` (the check is off, they left, or they hold no staff access).
+ */
+export const STAFF_CHECKS = ["approved", "not_listed", "above_level", "not_identified", "not_checked"] as const;
+export type StaffCheck = (typeof STAFF_CHECKS)[number];
+
+/**
+ * Someone Cap Table has seen with staff access (Admin or Editor here, or an organization role), from their requests and
+ * the platform's member events. Their roles are the latest Cap Table heard of.
+ */
+export const seenPersonSchema = z.object({
+  userId: z.string().min(3).max(80),
+  email: z.string().nullable(),
+  displayName: z.string().nullable(),
+  appRole: z.enum(STAFF_APP_ROLES),
+  orgRole: z.enum(ORG_ROLES).nullable(),
+  firstSeenAt: epochMsSchema,
+  lastSeenAt: epochMsSchema,
+  accessChangedAt: epochMsSchema,
+  leftAt: epochMsSchema.nullable(),
+  check: z.enum(STAFF_CHECKS),
+});
+export type SeenPerson = z.infer<typeof seenPersonSchema>;
+
+/**
+ * `GET /api/orgs/:orgId/approved-staff`: the approved staff list and the people seen with staff access. The check is off
+ * (`enabled` false, `version` 0) until an app admin first saves the list.
+ */
+export const approvedStaffSchema = z.object({
+  orgId: uuidSchema,
+  enabled: z.boolean(),
+  version: z.number().int().nonnegative(),
+  updatedAt: epochMsSchema.nullable(),
+  /** `bound`: the person's platform id is known from their first request, and the entry matches that id only. */
+  entries: z.array(approvedStaffEntrySchema.extend({ bound: z.boolean() })),
+  people: z.array(seenPersonSchema),
+});
+export type ApprovedStaff = z.infer<typeof approvedStaffSchema>;
+
+/** Most entries a list holds: the platform's member limit per organization. */
+export const APPROVED_STAFF_LIMIT = 300;
+
+/**
+ * `POST /api/orgs/:orgId/approved-staff`: replaces the list. `version` is the list's version as read (0 before the first
+ * save, which turns the check on). App admins only, in a browser; allowed while the company is frozen.
+ */
+export const saveApprovedStaffRequestSchema = z.strictObject({
+  version: z.number().int().nonnegative(),
+  entries: z.array(approvedStaffEntrySchema).max(APPROVED_STAFF_LIMIT)
+    .refine((entries) => new Set(entries.map((entry) => entry.email)).size === entries.length, "Each e-mail address may be listed once"),
+});
+export type SaveApprovedStaffRequest = z.output<typeof saveApprovedStaffRequestSchema>;

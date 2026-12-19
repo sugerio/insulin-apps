@@ -27,6 +27,9 @@ organizations and sign-in, see the [platform glossary](/docs/platform/glossary).
   that person's role and permissions, and no more.
 - **API client:** another system that reads or changes Cap Table's records with an OAuth client (once called a service
   account), with a role of its own. Its changes appear in the history under its name.
+- **Approved staff list:** each company's list, on **Company › System**, of who may hold staff access (Admin or Editor
+  in Cap Table, or any organization role) and how much. Cap Table flags anyone with more than the list allows. See
+  [Roles and access](/docs/captable/roles-and-access).
 - **As-of date:** the date a figure describes. Cap Table can show the cap table as of any date; an import's as-of date
   is the date its files describe.
 - **Assumption:** in an import preview, a choice Cap Table made where the files leave something open, such as a default

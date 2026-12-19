@@ -74,6 +74,26 @@ export interface EndpointExample {
 }
 
 const orgParams = { orgId: ORG_ID };
+const approvedStaff = {
+  orgId: ORG_ID,
+  enabled: true,
+  version: 2,
+  updatedAt: 1765300000000,
+  entries: [
+    { email: "avery@example.test", appRole: "ADMIN", orgRole: "OWNER", bound: true },
+    { email: "blake@example.test", appRole: "EDITOR", orgRole: null, bound: false },
+  ],
+  people: [
+    {
+      userId: "user-avery", email: "avery@example.test", displayName: "Avery Example", appRole: "ADMIN", orgRole: "OWNER",
+      firstSeenAt: 1765000000000, lastSeenAt: 1765300000000, accessChangedAt: 1765000000000, leftAt: null, check: "approved",
+    },
+    {
+      userId: "user-casey", email: "casey@example.test", displayName: null, appRole: "VIEWER", orgRole: "VIEWER",
+      firstSeenAt: 1765200000000, lastSeenAt: 1765200000000, accessChangedAt: 1765200000000, leftAt: null, check: "not_listed",
+    },
+  ],
+};
 const MAIL_ID = uid(198);
 const OTHER_MAIL_ID = uid(199);
 /** An exercise notice the holder-mail hold keeps back. */
@@ -1024,6 +1044,7 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
       jobs: [
         { job: "outbox", lastStartedAt: 1765300000000, lastFinishedAt: 1765300000500, lastStatus: "ok" },
         { job: "due-work", lastStartedAt: 1765300000000, lastFinishedAt: 1765300001000, lastStatus: "ok" },
+        { job: "member-events", lastStartedAt: 1765300001000, lastFinishedAt: 1765300001000, lastStatus: "ok" },
         { job: "daily-checks", lastStartedAt: 1765300001000, lastFinishedAt: 1765300002000, lastStatus: "cut_off" },
         { job: "housekeeping", lastStartedAt: null, lastFinishedAt: null, lastStatus: null },
         { job: "usage-report", lastStartedAt: 1765300002000, lastFinishedAt: 1765300002500, lastStatus: "ok" },
@@ -1042,6 +1063,22 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
     body: { version: 3, incidentReadOnly: true },
     response: { ...org, version: 4, settings: { ...org.settings, incident: { readOnly: true } } },
     invalid: [{ body: { version: 3 } }, { body: { version: 3, incidentReadOnly: "yes" } }, { body: { version: 3, notificationsKillSwitch: true } }],
+  },
+  getApprovedStaff: {
+    params: orgParams,
+    response: approvedStaff,
+    invalid: [{ response: { ...approvedStaff, people: [{ ...approvedStaff.people[0], check: "maybe" }] } }],
+  },
+  saveApprovedStaff: {
+    params: orgParams,
+    body: { version: 2, entries: [{ email: "avery@example.test", appRole: "ADMIN", orgRole: "OWNER" }, { email: "blake@example.test", appRole: "EDITOR", orgRole: null }] },
+    response: { ...approvedStaff, version: 3 },
+    invalid: [
+      { body: { version: 2, entries: [{ email: "avery@example.test", appRole: "OWNER", orgRole: null }] } },
+      { body: { version: 2, entries: [{ email: "avery@example.test", appRole: "ADMIN", orgRole: "APPS" }] } },
+      { body: { version: 2, entries: [{ email: "avery@example.test", appRole: "ADMIN", orgRole: null }, { email: "Avery@example.test", appRole: "EDITOR", orgRole: null }] } },
+      { body: { entries: [] } },
+    ],
   },
   processDue: {
     params: orgParams,

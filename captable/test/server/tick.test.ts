@@ -100,6 +100,7 @@ describe('due work on the tick', () => {
     expect(first.jobs).toEqual({
       outbox: { status: 'ok' },
       'due-work': { status: 'cut_off', companies: 1 },
+      'member-events': { status: 'cut_off' },
       'daily-checks': { status: 'cut_off' },
       housekeeping: { status: 'cut_off' },
       'usage-report': { status: 'ok' },
@@ -247,7 +248,7 @@ describe('the System page', () => {
       lastVerification: { kind: 'daily', ok: true, failedChecks: [], problems: [] },
     })
     expect(status.jobs.map((job) => [job.job, job.lastStatus])).toEqual([
-      ['outbox', 'ok'], ['due-work', 'ok'], ['daily-checks', 'ok'], ['housekeeping', 'ok'], ['usage-report', 'ok'],
+      ['outbox', 'ok'], ['due-work', 'ok'], ['member-events', 'ok'], ['daily-checks', 'ok'], ['housekeeping', 'ok'], ['usage-report', 'ok'],
     ])
     // An editor isn't an app admin.
     await getJson(l, EDITOR, '/system', 403)

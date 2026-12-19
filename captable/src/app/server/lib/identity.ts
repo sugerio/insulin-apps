@@ -3,7 +3,7 @@ import { api } from '#shared'
 import { readAppEnv } from '#platform'
 import { resolveAccess } from './access/resolve.ts'
 import type { AuthContext } from '../types.ts'
-import { recordSeen } from './notifications/admins.ts'
+import { appRoleOf, orgRoleOf, recordSeen } from './access/members.ts'
 
 const PREVIEW = {
   userId: 'preview-user',
@@ -46,10 +46,19 @@ export function readPlatformGrant(request: Request, role: AppRole): PlatformGran
   return { permissions, accessVia: raw === null ? 'browser' : via.success ? via.data : 'api' }
 }
 
+/**
+ * `x-suger-org-role`: the person's organization role, or null. Honoured only when the deploy sets SUGER_TRUST_ORG_ROLE
+ * to `true` (DESIGN.md §2.4 of the hosting platform): the console doesn't send it. Cap Table gives it no powers; it
+ * records it for the approved-staff check, and a missing or unknown value keeps the role already recorded.
+ */
+function readOrgRole(request: Request): ReturnType<typeof orgRoleOf> {
+  return readAppEnv('SUGER_TRUST_ORG_ROLE') === 'true' ? orgRoleOf(request.headers.get('x-suger-org-role')) : null
+}
+
 /** The headers that carry a person, an organization, a role or permissions: the platform's tick carries none of them. */
 const IDENTITY_HEADERS = [
   'x-suger-user-id', 'x-suger-organization-id', 'x-suger-app-role', 'x-suger-app-permissions', 'x-suger-user-email',
-  'x-suger-user-name',
+  'x-suger-user-name', 'x-suger-org-role',
 ]
 
 const markedSchedule = (request: Request) => request.headers.get('x-suger-access-via')?.trim().toLowerCase() === 'schedule'
@@ -99,11 +108,12 @@ export async function resolveCurrentIdentity(
     email: current.email,
     organizationId: current.organizationId,
   })
-  // The people who record changes, as the admin notices need them (lib/notifications/admins.ts). Not the preview's
-  // stand-in, and not an API client, which isn't a person.
-  if (!preview && grant.accessVia !== 'api' && access.orgAccess.size > 0) {
-    const seen = recordSeen(db, { userId: current.userId, email: storedEmail, displayName, role: current.role }, [...access.orgAccess.keys()], now)
-    if (seen.length > 0) await db.batch(seen)
+  // The people seen with staff access, for the admin notices and the approved-staff check (lib/access/members.ts). Not
+  // the preview's stand-in, and not an API client, which isn't a person and has no organization role.
+  if (!preview && grant.accessVia !== 'api' && access.companyId !== null) {
+    await recordSeen(db, {
+      userId: current.userId, email: storedEmail, displayName, appRole: appRoleOf(current.role), orgRole: readOrgRole(request),
+    }, access.companyId, now)
   }
   return {
     user: { id: current.userId, email: current.email, displayName: current.name },

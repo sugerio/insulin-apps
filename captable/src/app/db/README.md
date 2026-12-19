@@ -21,7 +21,10 @@ The mail Cap Table sends (`src/app/server/lib/notifications/`): `notifications` 
 in the batch of the change it tells someone about; a trigger allows only the outbox's own status changes, and rows are
 never deleted (housekeeping blanks a message's `params` a year after it was sent or discarded). `notification_attempts`
 has one row per call to the mail relay, which is also what Cap Table counts its sends by. `seen_members` lists the
-people seen with an app role that records changes, per company, for the admin notices.
+people seen with staff access (an app role that records changes, or an organization role), per company, kept current by
+requests and the platform's member events, for the admin notices and the approved-staff check; `approved_staff` is
+each company's approved staff list, keyed by e-mail, and `approved_staff_lists` turns the check on, with the list's
+version (`src/app/server/lib/access/`).
 
 Documents are capped at 10 MiB and uploaded in 256 KiB chunks. Measure near-cap uploads and streamed downloads on a
 real Cloudflare D1 database before raising that cap; the local SQLite adapter cannot reproduce D1's BLOB transport or

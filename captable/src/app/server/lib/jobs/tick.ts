@@ -1,5 +1,6 @@
 import { api } from "#shared";
 import { notFrozenSql } from "../access/freeze.ts";
+import { syncMembers, type MembersEnv } from "../access/members.ts";
 import type { AppConfig } from "../config.ts";
 import { insertAudit } from "../audit.ts";
 import { log } from "../http.ts";
@@ -46,7 +47,7 @@ export function wallClockBudget(ms = TICK_BUDGET_MS): TickBudget {
 
 export interface TickContext {
   db: D1Database;
-  env: MetricsEnv & MailEnv;
+  env: MetricsEnv & MailEnv & MembersEnv;
   config: AppConfig | null;
   /** The clock: the time each step starts and finishes. */
   now: () => number;
@@ -156,6 +157,15 @@ async function dueWork(ctx: TickContext) {
 }
 
 /**
+ * Member events (lib/access/members.ts): the platform's changes to who has access, with an audit row each, for every
+ * active or archived company, frozen ones included. Keeps the admins seen current, and runs the approved-staff check.
+ */
+async function memberEvents(ctx: TickContext) {
+  const outcome = await syncMembers({ db: ctx.db, env: ctx.env, now: ctx.now, left: () => ctx.budget.left() });
+  return { ran: 0, cutOff: outcome.cutOff, failed: outcome.failed };
+}
+
+/**
  * The daily checks: a checkpoint and a verification for every active company, frozen ones included. A
  * failed verification is a system alert in the audit log and a Needs attention item until a later one passes.
  */
@@ -220,6 +230,7 @@ export async function runTick(ctx: TickContext): Promise<TickResult> {
   const jobs: [api.SystemJob, () => Promise<{ ran: number; cutOff: boolean; failed: boolean }>][] = [
     ["outbox", () => outbox(ctx)],
     ["due-work", () => dueWork(ctx)],
+    ["member-events", () => memberEvents(ctx)],
     ["daily-checks", () => dailyChecks(ctx)],
     ["housekeeping", () => housekeeping(ctx)],
     ["usage-report", async () => {
@@ -244,7 +255,7 @@ export async function runTick(ctx: TickContext): Promise<TickResult> {
       log("tick_job_failed", { job, code: errorCode(error) });
       status = "error";
     }
-    result.jobs[job] = companies === undefined || job === "outbox" || job === "housekeeping" || job === "usage-report" ? { status } : { status, companies };
+    result.jobs[job] = companies === undefined || job === "outbox" || job === "member-events" || job === "housekeeping" || job === "usage-report" ? { status } : { status, companies };
     await recordJobRun(ctx.db, job, startedAt, ctx.now(), status).catch((error: unknown) => log("tick_record_failed", { job, code: errorCode(error) }));
   }
   return result;

@@ -7,7 +7,7 @@ import { uuidv7 } from "../lib/ledger/ids.ts";
 import { findReceipt, requestSha256 } from "../lib/ledger/run.ts";
 import { prepare, receiptInsert } from "../lib/ledger/statements.ts";
 import { clearValuationReview, flagMaterialEvent, recordValuation, reverseValuationEvent, voidValuation } from "../lib/ledger/valuations.ts";
-import { verifyOrgLedger } from "../lib/ledger/verify.ts";
+import { recordVerification, verifyCompany } from "../lib/ledger/checks.ts";
 import { confirmVestingTerms } from "../lib/ledger/vesting-terms.ts";
 import { getOrgRow } from "../lib/read/org.ts";
 import type { AppDeps, AppEnv } from "../types.ts";
@@ -69,7 +69,10 @@ export function ledgerWriteRoutes(deps: AppDeps) {
   return routes;
 }
 
-/** Mounted at `/api/admin`: owners/admins can run shared ledger verification on demand. */
+/**
+ * Mounted at `/api/admin`: an app admin verifies a company's ledger now, its checkpoints and a sample of its
+ * documents included, as the daily checks do; the outcome is recorded for the System page.
+ */
 export function ledgerAdminRoutes(deps: AppDeps) {
   const routes = new Hono<AppEnv>();
   routes.post("/orgs/:orgId/verify-ledger", async (c) => {
@@ -91,9 +94,11 @@ export function ledgerAdminRoutes(deps: AppDeps) {
     if (prior) return prior;
     if (!await getOrgRow(db, orgId)) throw notFound("Organization not found");
     const now = deps.now();
-    const { report } = await verifyOrgLedger(db, orgId, now);
+    const verification = await verifyCompany(db, orgId, now);
+    const { report } = verification;
     try {
       await db.batch([
+        recordVerification(db, "on_demand", verification, now),
         prepare(db, receiptInsert({
           id: uuidv7(now), consoleOrganizationId: auth.consoleOrganizationId,
           scope: orgId, actor: auth.user.id, route: template, key,

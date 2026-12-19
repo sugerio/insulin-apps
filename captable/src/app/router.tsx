@@ -24,6 +24,7 @@ import { SecurityPage } from "./pages/SecurityPage.tsx";
 import { ShareClassesPage, ShareClassPage } from "./pages/ShareClassesPage.tsx";
 import { StakeholderPage } from "./pages/StakeholderPage.tsx";
 import { StakeholdersPage } from "./pages/StakeholdersPage.tsx";
+import { SystemPage } from "./pages/SystemPage.tsx";
 import { ValuationPage, ValuationsPage } from "./pages/ValuationsPage.tsx";
 import { VestingPage, VestingSchedulePage } from "./pages/VestingPage.tsx";
 import { NoAccessPage, NotFoundPage, RouteErrorPage } from "./pages/Pages.tsx";
@@ -108,6 +109,7 @@ const companyPages: [path: string, element: ReactNode][] = [
   ["stakeholder-portal", <PortalSettingsPage />],
   ["reports", <ReportsPage />],
   ["activity", <ActivityPage />],
+  ["system", <SystemPage />],
   ["docs/:topic?", <WorkspaceDocsPage />],
 ];
 // The portal pages a holder sees, and the same tree as the admin's "Preview as stakeholder" (the

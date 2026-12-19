@@ -370,7 +370,8 @@ export const EXPIRY_RUNS_HREF = "/expiry-runs";
 /**
  * A Needs-attention line (the API contract). `EXPIRY_RUN_TO_CONFIRM` is present only while a report-only expiry run awaits
  * confirmation: its count is the number of runs pending confirmation (`GET …/expiry-runs`), its dueDate null and its
- * href `EXPIRY_RUNS_HREF`. The other kinds the Worker reports are always present, with a count of 0 when nothing needs
+ * href `EXPIRY_RUNS_HREF`. `LEDGER_CHECK_FAILED` is present only while the company's newest ledger verification
+ * failed: count 1, dueDate null, href `SYSTEM_HREF`. The other kinds the Worker reports are always present, with a count of 0 when nothing needs
  * attention.
  */
 export const needsAttentionSchema = z.object({

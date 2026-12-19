@@ -35,7 +35,8 @@
           { "key": "profile", "label": "Profile & Settings", "icon": "building", "path": "/company" },
           { "key": "documents", "label": "Documents", "icon": "folder", "path": "/documents" },
           { "key": "reports", "label": "Reports", "icon": "file-text", "path": "/reports" },
-          { "key": "activity", "label": "Recent Activity", "icon": "clock", "path": "/activity" }
+          { "key": "activity", "label": "Recent Activity", "icon": "clock", "path": "/activity" },
+          { "key": "system", "label": "System", "icon": "settings", "path": "/system", "role": "ADMIN" }
         ] },
       { "key": "certificates", "label": "Certificates", "icon": "award", "path": "/certificates", "group": "Essentials", "role": "EDITOR",
         "children": [

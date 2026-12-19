@@ -498,7 +498,10 @@ export const NEEDS_ATTENTION_KINDS = [
   "REPURCHASE_UNRESOLVED",
   "VALUATION_STATUS",
   "EXPIRY_RUN_TO_CONFIRM",
+  "LEDGER_CHECK_FAILED",
 ] as const;
+/** Where a failed ledger check is read: the System page. */
+export const SYSTEM_HREF = "/system";
 /** Cap table tabs (the API contract). */
 export const CAP_TABLE_TABS = ["ownership", "shares", "options", "safes", "warrants"] as const;
 export const capTableTabSchema = z.enum(CAP_TABLE_TABS);

@@ -187,6 +187,26 @@ describe("holder contact and display", () => {
   });
 });
 
+describe("due items", () => {
+  it("turns on processing due items every day, and has nothing to save when unchanged", async () => {
+    const patch = mock(api.routes.patchOrg, () => org({ version: 4 }, { dueWork: { onTick: true } }));
+    const { callsTo } = renderPage("company", companyHandlers({}, patch));
+    const card = await screen.findByRole("button", { name: "Edit when due items are processed" });
+    expect(screen.getByText("Off: when someone who records changes opens the dashboard")).toBeTruthy();
+    fireEvent.click(card);
+    const dialog = await screen.findByRole("dialog", { name: "Due items" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect((await within(dialog).findByLabelText("Review")).textContent).toContain("Nothing to save");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Back" }));
+    choose("Process due items every day", "on");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect((await within(dialog).findByLabelText("Review")).textContent).toContain("every day after 00:15 company time");
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Save due items" }));
+    expect(await screen.findByText("Due items saved")).toBeTruthy();
+    expect(callsTo(api.routes.patchOrg)[0]!.body).toEqual({ version: 3, settings: { dueWork: { onTick: true } } });
+  });
+});
+
 describe("payment instructions", () => {
   /**
    * The instructions as the server holds them: GET answers them; a save must name the `updatedAt` it replaces (409
@@ -338,7 +358,7 @@ describe("who edits, and the read-only sections", () => {
     renderPage("company", companyHandlers());
     expect(await screen.findByText("Owners, admins and editors edit; read-only roles view.")).toBeTruthy();
     const sections = await screen.findByRole("navigation", { name: "Settings sections" });
-    expect(within(sections).getAllByRole("link").map((link) => link.textContent)).toEqual(["Company profile", "Signatories", "Holder contact", "Payment instructions", "Display"]);
+    expect(within(sections).getAllByRole("link").map((link) => link.textContent)).toEqual(["Company profile", "Signatories", "Holder contact", "Payment instructions", "Display", "Due items"]);
   });
 
   it("shows an editor the payment instructions read-only", async () => {

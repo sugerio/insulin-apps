@@ -292,6 +292,7 @@ export async function dashboard(ctx: ReadContext, state: engine.LedgerState): Pr
   const inEffect = engine.valuationInEffect(valuations, ctx.today);
   const valuationStatus = inEffect ? engine.valuationStatus(inEffect, valuations, ctx.today) : null;
   const expiryRunsPending = await pendingExpiryRuns(ctx);
+  const lastCheck = await ctx.db.prepare("SELECT ok FROM ledger_verifications WHERE org_id = ? ORDER BY id DESC LIMIT 1").bind(ctx.org.id).first<number>("ok");
   const isoSoon = status.optionsFromTerminated.filter((row) => row.isoDaysLeft !== null && row.isoDaysLeft >= 0 && row.isoDaysLeft <= 30);
   const repurchaseSoon = status.unvestedSharesFromTerminated.filter((row) => row.status === "closing_soon");
   // A window that lapsed or was never recorded needs counsel's answer, not a countdown: its own line, while there is one.
@@ -318,6 +319,8 @@ export async function dashboard(ctx: ReadContext, state: engine.LedgerState): Pr
     },
     // Only while a report-only run awaits an administrator: the runs pending confirmation, on their page.
     ...(expiryRunsPending > 0 ? [{ kind: "EXPIRY_RUN_TO_CONFIRM" as const, count: expiryRunsPending, dueDate: null, href: api.EXPIRY_RUNS_HREF }] : []),
+    // Only while the newest verification, daily or on demand, failed: a later one that passes clears it.
+    ...(lastCheck === 0 ? [{ kind: "LEDGER_CHECK_FAILED" as const, count: 1, dueDate: null, href: api.SYSTEM_HREF }] : []),
   ];
   const labels = new ActorLabels(ctx);
   const { results: audit } = await ctx.db.prepare(

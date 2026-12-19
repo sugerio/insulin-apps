@@ -10,12 +10,15 @@ The app has one SQLite database: Cloudflare D1 when published, a local file in t
   checks, state transitions, the ledger head).
 
 `metrics_reports` isn't company data: it records which UTC hours' usage reports to the platform were claimed and sent
-(`src/app/server/lib/usage-metrics.ts`), and keeps three days of them.
+(`src/app/server/lib/usage-metrics.ts`), and keeps three days of them. `job_cursors` holds the tick's leases and progress:
+one row per job and company, and one per job with an empty `org_id` for the job's last run
+(`src/app/server/lib/jobs/`). `ledger_checkpoints` keeps one row per company and local day (the ledger head and a
+digest of the day's audit rows), and `ledger_verifications` each verification's outcome (`src/app/server/lib/ledger/checks.ts`).
 
 Documents are capped at 10 MiB and uploaded in 256 KiB chunks. Measure near-cap uploads and streamed downloads on a
 real Cloudflare D1 database before raising that cap; the local SQLite adapter cannot reproduce D1's BLOB transport or
 Worker memory costs. Failed uploads can leave rows in `document_upload_chunks`, which are invisible without document
-metadata. Each due-processing pass deletes at most 100 staging rows older than a day. The AppBuilder data panel shows
+metadata. Each scheduled tick deletes at most 500 staging rows older than a day. The AppBuilder data panel shows
 the `document_blobs` rows directly, including their BLOB values; keep the 256 KiB chunk size so each row and a page of
 rows remain modest.
 

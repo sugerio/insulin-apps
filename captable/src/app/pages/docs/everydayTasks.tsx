@@ -164,13 +164,14 @@ export const everydayTasks: DocTopic = {
       body: (
         <>
           <p>
-            Nothing is recorded on a timer. Two kinds of work fall due on a date: <b>scheduled terminations</b> whose date has
-            arrived, and <b>expiries</b> (options past their last exercise day and warrants past their expiration date).
+            Two kinds of work fall due on a date: <b>scheduled terminations</b> whose date has arrived, and <b>expiries</b>
+            (options past their last exercise day and warrants past their expiration date).
           </p>
           <ul>
             <li><b>Opening the dashboard</b> as an owner, admin or editor processes what has fallen due. The dashboard is where Cap Table opens for everyone in the company workspace.</li>
             <li><b>Process due items</b>, on the dashboard's <b>Needs attention</b> card, handles everything due at any time and says what it did, or "Nothing was due." It's always safe to run: it never does the same thing twice.</li>
-            <li><b>If nobody opens the app for a while,</b> due items simply wait. Open it on or soon after important dates, such as a scheduled termination.</li>
+            <li><b>Every day, on schedule:</b> under <b>Profile &amp; Settings › Due items</b>, someone who records changes can have Cap Table process due items every day after 00:15 company time, even when nobody opens it. It is off until turned on; without it, due items wait until someone opens the dashboard.</li>
+            <li><b>While the records are frozen</b> for an incident, nothing is processed until an admin lifts the freeze.</li>
             <li><b>Expiries are proposed first.</b> A new company starts by recording what it would expire as an <b>expiry run</b> to confirm. Review what would be cancelled and confirm; an owner or admin confirms, and can switch expiry to automatic then. Anyone who records changes can switch back with <b>Switch to report-only</b> on Expiry runs.</li>
           </ul>
         </>

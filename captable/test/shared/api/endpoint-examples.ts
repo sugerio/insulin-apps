@@ -981,6 +981,31 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
 
   // §11 --------------------------------------------------------------------------------------------------------
   verifyLedger: { params: orgParams, response: ledgerVerification },
+  getSystemStatus: {
+    params: orgParams,
+    response: {
+      orgId: ORG_ID,
+      frozen: null,
+      dueWorkOnTick: true,
+      jobs: [
+        { job: "due-work", lastStartedAt: 1765300000000, lastFinishedAt: 1765300001000, lastStatus: "ok" },
+        { job: "daily-checks", lastStartedAt: 1765300001000, lastFinishedAt: 1765300002000, lastStatus: "cut_off" },
+        { job: "housekeeping", lastStartedAt: null, lastFinishedAt: null, lastStatus: null },
+        { job: "usage-report", lastStartedAt: 1765300002000, lastFinishedAt: 1765300002500, lastStatus: "ok" },
+      ],
+      dueWork: { lastLocalDate: "2026-12-10", lastFinishedAt: 1765300001000, lastStatus: "ok", lastError: null },
+      dailyChecks: { lastLocalDate: "2026-12-09", lastFinishedAt: 1765200000000, lastStatus: "error", lastError: "checkpoints" },
+      lastCheckpoint: { localDate: "2026-12-09", ledgerSeq: 412, ledgerHeadHash: "a".repeat(64), createdAt: 1765200000000 },
+      lastVerification: { kind: "daily", checkedAt: 1765200000000, ok: false, ledgerSeq: 412, failedChecks: ["checkpoints"], problems: ["The audit rows covered by the checkpoint of 2026-12-08 have changed"] },
+    },
+    invalid: [{ response: { orgId: ORG_ID, frozen: "maintenance" } }],
+  },
+  setKillSwitches: {
+    params: orgParams,
+    body: { version: 3, incidentReadOnly: true },
+    response: { ...org, version: 4, settings: { ...org.settings, incident: { readOnly: true } } },
+    invalid: [{ body: { version: 3 } }, { body: { version: 3, incidentReadOnly: "yes" } }, { body: { version: 3, notificationsKillSwitch: true } }],
+  },
   processDue: {
     params: orgParams,
     response: { localDate: "2026-12-10", appliedTerminations: 0, expiredSecurities: 0, proposedExpirations: 0, remainingExpirations: 0, failures: 0 },

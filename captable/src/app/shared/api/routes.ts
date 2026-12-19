@@ -1,6 +1,6 @@
 import "./zod-config.ts";
 import { z } from "zod";
-import { ledgerVerificationSchema } from "./admin.ts";
+import { killSwitchesRequestSchema, ledgerVerificationSchema, systemStatusSchema } from "./admin.ts";
 import { meResponseSchema } from "./auth.ts";
 import { apiCatalogSchema } from "./catalog.ts";
 import {
@@ -207,6 +207,11 @@ export interface Route<
    * super-admin's. The server refuses anyone else with 403 forbidden, and the catalog lists it only for app admins.
    */
   readonly adminOnly: boolean;
+  /**
+   * Still allowed while the company is frozen (an incident, an export lease, an arrival not yet released): lifting the
+   * freeze, verification, and previews that change nothing. Every other write answers 403 `org_read_only` then.
+   */
+  readonly whileFrozen: boolean;
   /** Permission notes beyond the role: masking, two-person rules, scope. */
   readonly permission: string | null;
   /** Path parameters; a value that fails is 404, not 400. */
@@ -292,6 +297,7 @@ interface RouteInput<P extends string, O, Q, B, R> {
   readonly auth: AuthClass;
   readonly access?: readonly OrgAccess[];
   readonly adminOnly?: boolean;
+  readonly whileFrozen?: boolean;
   readonly permission?: string;
   /** Path parameters that aren't UUIDs (for example `:reportKey` and `:runId`). */
   readonly params?: O;
@@ -361,6 +367,7 @@ export function defineRoute<
     auth: input.auth,
     access: input.access ?? defaultAccess(input.auth, input.method, input.id),
     adminOnly: input.adminOnly ?? false,
+    whileFrozen: input.whileFrozen ?? false,
     permission: input.permission ?? null,
     params: paramsSchemaFor(input.path, (input.params ?? {}) as Record<string, z.ZodType>) as ParamsSchema<P, O>,
     query: (input.query ?? null) as Q,
@@ -780,6 +787,7 @@ export const routes = {
     summary: "Expand a definition for a quantity and start date (pure: no write, no Idempotency-Key)",
     auth: "admin",
     access: READ_ROLES,
+    whileFrozen: true,
     body: jsonBody(vestingPreviewRequestSchema),
     response: json(vestingPreviewResponseSchema),
     idempotency: "none",
@@ -1386,9 +1394,34 @@ export const routes = {
     method: "POST",
     path: "/api/admin/orgs/:orgId/verify-ledger",
     section: "Audit and system",
-    summary: "Verify an org's ledger now",
+    summary: "Verify an org's ledger now: the chain, the checkpoints and a sample of documents",
     auth: "admin",
+    whileFrozen: true,
     response: json(ledgerVerificationSchema),
+  }),
+  getSystemStatus: defineRoute({
+    id: "getSystemStatus",
+    method: "GET",
+    path: "/api/orgs/:orgId/system",
+    section: "Audit and system",
+    summary: "The scheduled work, the freeze, the last checkpoint and the last verification",
+    auth: "admin",
+    adminOnly: true,
+    response: json(systemStatusSchema),
+  }),
+  setKillSwitches: defineRoute({
+    id: "setKillSwitches",
+    method: "POST",
+    path: "/api/orgs/:orgId/kill-switches",
+    section: "Audit and system",
+    summary: "Freeze the company's records for an incident, or lift the freeze",
+    auth: "admin",
+    adminOnly: true,
+    whileFrozen: true,
+    permission: "While frozen, nobody records changes, due items wait and no mail is sent",
+    body: jsonBody(killSwitchesRequestSchema),
+    response: json(orgSchema),
+    version: true,
   }),
 
 } as const;

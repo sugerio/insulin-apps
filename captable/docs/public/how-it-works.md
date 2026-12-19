@@ -134,9 +134,10 @@ Vesting, exercise deadlines and expiries are worked out during the replay, not s
 - **The ISO/NSO split** applies the $100,000-a-year limit to a holder's ISO grants in the order they were granted.
 - **409A status** (presumptively valid, expiring soon, review required, superseded, expired) is worked out from each
   valuation's dates and any material event flagged.
-- **Due items.** Nothing is recorded on a timer. Scheduled terminations and expiries are recorded when someone who
-  records changes opens the dashboard or chooses **Process due items**. Each due item has a fixed key, so running it
-  twice never records it twice.
+- **Due items.** Scheduled terminations and expiries are recorded when someone who records changes opens the
+  dashboard or chooses **Process due items**, and, once a company turns it on, every day after 00:15 company time on
+  the platform's five-minute tick. Each due item has a fixed key, so running it twice never records it twice. Nothing
+  is processed while the company is frozen.
 
 ## The import
 
@@ -190,8 +191,18 @@ each organization, so that Insulin Apps can watch usage and plan capacity.
   OAuth client names the client (`Insulin Apps MCP: <client>` or `Insulin Apps API: <account>`). Nothing in it can
   be edited or removed. The **Audit log** report downloads it as CSV.
 - **Ledger verification** re-checks a company's whole ledger from the raw records: every fingerprint, the unbroken
-  chain, every command's completeness, every reversal, and a full replay with every rule. Anyone who records changes
-  can run it through the API with `POST /api/admin/orgs/{orgId}/verify-ledger`. See [the API](/docs/captable/api).
+  chain, every command's completeness, every reversal, and a full replay with every rule. It also checks the daily
+  checkpoints and re-hashes a few stored documents.
+- **Daily checks.** Every day, Cap Table records a checkpoint of each company's ledger (its last entry and a
+  fingerprint of the audit rows written since the day before) and verifies the ledger, the checkpoints and a rotating
+  sample of documents. A check that finds a problem is written to the audit log and shows on the dashboard's Needs
+  attention card until a later check passes. An Admin reads the details on **Company › System**, and can verify the
+  ledger there at any time; anyone who records changes can through the API (`POST /api/admin/orgs/{orgId}/verify-ledger`;
+  see [the API](/docs/captable/api)).
+- **The incident freeze.** An Admin can freeze a company's records from **Company › System** while looking into an
+  incident. While frozen, nobody records changes, through the app, AI apps or the API (each attempt is refused and
+  recorded); due items wait and no mail is sent. Reading, verification and lifting the freeze still work, and the
+  daily checks go on. A banner at the top of every page says the records are frozen.
 
 ## Documents
 

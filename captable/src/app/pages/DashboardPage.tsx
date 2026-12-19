@@ -49,11 +49,12 @@ const DEFAULT_HREFS: Record<NeedsKind, string> = {
   REPURCHASE_UNRESOLVED: "securities-status#rep",
   VALUATION_STATUS: "compliance/409a",
   EXPIRY_RUN_TO_CONFIRM: api.EXPIRY_RUNS_HREF,
+  LEDGER_CHECK_FAILED: api.SYSTEM_HREF,
 };
 
-/** The lines always shown; a lapsed or unrecorded repurchase window and an expiry run to confirm follow when the server reports them. */
+/** The lines always shown; a failed ledger check, a lapsed or unrecorded repurchase window and an expiry run to confirm follow when the server reports them. */
 const ALWAYS: readonly NeedsKind[] = ["EXECUTION_PENDING", "SCHEDULED_TERMINATION", "ISO_DEADLINE_SOON", "REPURCHASE_WINDOW_CLOSING", "VALUATION_STATUS"];
-const OPTIONAL: readonly NeedsKind[] = ["REPURCHASE_UNRESOLVED", "EXPIRY_RUN_TO_CONFIRM"];
+const OPTIONAL: readonly NeedsKind[] = ["LEDGER_CHECK_FAILED", "REPURCHASE_UNRESOLVED", "EXPIRY_RUN_TO_CONFIRM"];
 
 /** How the execution-pending line names each family it counts (singular, plural). */
 const FAMILY_NOUNS: Record<api.SecurityFamily, readonly [string, string]> = {
@@ -156,6 +157,9 @@ function attentionLines(workspace: Workspace, dashboard: api.DashboardResponse, 
         // Present only while a report-only run awaits confirmation; the count is those runs, and the link
         // (EXPIRY_RUNS_HREF) leads every admin to them.
         return { kind, to, count, label: "Expiry run to confirm", text: `${plural(count, "expiry run")} waiting for an admin${due ? ` · ${due}` : ""}`, tone: count ? "warn" : "ok" };
+      case "LEDGER_CHECK_FAILED":
+        // Present only while the newest verification failed; an app admin reads it on the System page.
+        return { kind, to, count: null, label: "Ledger check", text: "The last check found a problem: an app admin can see it under System", tone: "bad" };
     }
   });
 }
@@ -168,6 +172,7 @@ const ATTENTION_LABELS: Record<NeedsKind, string> = {
   REPURCHASE_UNRESOLVED: "Repurchase windows lapsed or not recorded",
   VALUATION_STATUS: "409A",
   EXPIRY_RUN_TO_CONFIRM: "Expiry run to confirm",
+  LEDGER_CHECK_FAILED: "Ledger check",
 };
 
 const IN_PROGRESS = [

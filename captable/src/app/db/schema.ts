@@ -1564,3 +1564,83 @@ export const metricsReports = sqliteTable('metrics_reports', {
   startedAt: integer('started_at').notNull(),
   sentAt: integer('sent_at'),
 })
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The platform's tick (server/lib/jobs/tick.ts)
+
+// Where each scheduled job stands: one row per job and company, and one per job with org_id '' for the job's latest
+// run across the app. A company row holds the company-local date its daily work last completed, a position to resume
+// from (`cursor`, JSON), and a short lease, so two ticks at once never run the same company's work.
+export const jobCursors = sqliteTable(
+  'job_cursors',
+  {
+    job: text('job').notNull(),
+    orgId: text('org_id').notNull().default(''),
+    lastLocalDate: text('last_local_date'),
+    cursor: text('cursor'),
+    leaseUntil: integer('lease_until'),
+    lastStartedAt: integer('last_started_at'),
+    lastFinishedAt: integer('last_finished_at'),
+    lastStatus: text('last_status'),
+    // An error code or class only, never a message that could carry a company's data.
+    lastError: text('last_error'),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.job, t.orgId] }),
+    check('job_cursors_status_check', sql`last_status IS NULL OR last_status IN ('ok', 'error', 'cut_off')`),
+    check('job_cursors_cursor_check', sql`cursor IS NULL OR json_valid(cursor)`),
+    check('job_cursors_last_local_date_check', isoDate('last_local_date')),
+  ],
+)
+
+// A company's ledger head and audit trail as of each company-local day: the chain's seq and hash, and a SHA-256 over
+// the audit rows written since the previous checkpoint (ids up to `audit_max_id`). Verification checks them again.
+export const ledgerCheckpoints = sqliteTable(
+  'ledger_checkpoints',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    localDate: text('local_date').notNull(),
+    seq: integer('seq').notNull(),
+    headHash: text('head_hash'),
+    auditMaxId: integer('audit_max_id').notNull(),
+    auditDigest: text('audit_digest').notNull(),
+    createdAt: integer('created_at').notNull(),
+  },
+  (t) => [
+    check('ledger_checkpoints_seq_check', sql`seq >= 0`),
+    check('ledger_checkpoints_local_date_check', isoDate('local_date')),
+    check('ledger_checkpoints_head_check', sql`(seq = 0) = (head_hash IS NULL) AND (head_hash IS NULL OR length(head_hash) = 64)`),
+    check('ledger_checkpoints_audit_digest_check', sha256('audit_digest')),
+    uniqueIndex('ledger_checkpoints_org_date').on(t.orgId, t.localDate),
+  ],
+)
+
+// Each verification of a company's ledger, daily or on demand: the outcome and every check's problems (JSON, the
+// `ledgerVerificationSchema` checks). The newest failed one is a Needs attention item until a later one passes.
+export const ledgerVerifications = sqliteTable(
+  'ledger_verifications',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    kind: text('kind').notNull(),
+    localDate: text('local_date').notNull(),
+    ok: integer('ok').notNull(),
+    ledgerSeq: integer('ledger_seq').notNull(),
+    ledgerHeadHash: text('ledger_head_hash'),
+    checks: text('checks').notNull(),
+    createdAt: integer('created_at').notNull(),
+  },
+  (t) => [
+    check('ledger_verifications_kind_check', sql`kind IN ('daily', 'on_demand')`),
+    check('ledger_verifications_ok_check', sql`ok IN (0, 1)`),
+    check('ledger_verifications_local_date_check', isoDate('local_date')),
+    check('ledger_verifications_checks_check', sql`json_valid(checks)`),
+    index('ledger_verifications_org').on(t.orgId, t.id),
+  ],
+)

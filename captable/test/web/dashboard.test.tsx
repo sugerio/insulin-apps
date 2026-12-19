@@ -62,6 +62,14 @@ describe("dashboard", () => {
     expect(screen.queryByText(/repurchase window.* closing/)).toBeNull();
   });
 
+  it("says when the last ledger check found a problem, and leads to the System page", async () => {
+    renderPage("dashboard", handlers({ needsAttention: [...dashboard().needsAttention, { kind: "LEDGER_CHECK_FAILED", count: 1, dueDate: null, href: "/system" }] }));
+    const attention = await screen.findByRole("list", { name: "Needs attention" });
+    const line = within(attention).getByRole("link", { name: /Ledger check/ });
+    expect(line.textContent).toContain("The last check found a problem: an app admin can see it under System");
+    expect(line.getAttribute("href")).toBe(`${base}/system`);
+  });
+
   it("shows a review-required 409A", async () => {
     const flagged = valuation({
       status: "review_required",

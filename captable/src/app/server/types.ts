@@ -3,6 +3,7 @@ import type { api } from '#shared'
 import type { AppConfig } from './lib/config.ts'
 import type { PortalMatch, ResolvedOrg } from './lib/access/resolve.ts'
 import type { MetricsEnv } from './lib/usage-metrics.ts'
+import type { TickBudget } from './lib/jobs/tick.ts'
 
 export interface AuthContext {
   user: { id: string; email: string | null; displayName: string | null }
@@ -26,6 +27,8 @@ export interface AuthContext {
 export interface AppDeps {
   now: () => number
   runImportBatch: (db: D1Database, statements: D1PreparedStatement[], batchIndex: number) => Promise<unknown[]>
+  /** The scheduled tick's time budget (`lib/jobs/tick.ts`): 20 seconds of wall clock. */
+  tickBudget: () => TickBudget
 }
 
 export type AppEnv = {

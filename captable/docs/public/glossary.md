@@ -52,6 +52,9 @@ organizations and sign-in, see the [platform glossary](/docs/platform/glossary).
   holder, class, quantity, issue date and status.
 - **Change of control:** a sale or merger of the company in which control passes to new owners. It is the usual
   trigger for acceleration.
+- **Checkpoint:** a daily record of a company's ledger: its last entry and a fingerprint of the audit rows written since
+  the day before. The daily checks compare the ledger and the audit log with the checkpoints to show that nothing
+  recorded has changed. See [The audit log and verification](/docs/captable/how-it-works#the-audit-log-and-verification).
 - **Cliff:** the first part of a vesting schedule, during which nothing vests. When it ends, everything that would have
   vested until then vests at once.
 - **Command:** one change to holdings, such as recording a grant or a termination, saved as a group of ledger entries
@@ -124,6 +127,8 @@ organizations and sign-in, see the [platform glossary](/docs/platform/glossary).
 
 - **Idempotency key:** a random value sent with a change through the API, so that repeating the request after a lost
   connection never records the change twice.
+- **Incident freeze:** an Admin's way to stop every change to a company's records while looking into an incident:
+  nobody records changes, due items wait and no mail is sent until an Admin lifts it, on **Company › System**.
 - **Import:** setting up a company in Cap Table from Pulley's reports or the Cap Table spreadsheet template. See
   [Setting up](/docs/captable/setting-up).
 - **ISO (incentive stock option):** a US stock option that can be granted only to employees and can get favorable tax

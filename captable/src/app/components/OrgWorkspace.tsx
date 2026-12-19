@@ -29,6 +29,11 @@ export interface Workspace {
   canWrite: boolean;
   /** An app admin who may record changes here: what only an app admin may do (the routes marked `adminOnly`). */
   appAdmin: boolean;
+  /**
+   * An app admin, whether or not the company accepts changes now: the System page, and lifting a freeze, which stay
+   * open to them while the company is frozen.
+   */
+  appAdminRole: boolean;
   /** Read-only access (a custom role that only views the cap table): no write buttons and a "Read-only" badge. */
   readOnly: boolean;
   canSeePii: boolean;
@@ -83,7 +88,7 @@ export function OrgWorkspace({ children }: { children?: ReactNode }) {
   const org = orgResource.data;
   const value = useMemo<Workspace | null>(() => {
     if (!company || !org) return null;
-    const writeRestriction = orgWriteRestriction(org.status);
+    const writeRestriction = orgWriteRestriction(org);
     const own = new Set(me.portal.matches.filter((match) => match.orgId === orgId).map((match) => match.stakeholderId));
     // The company's local date, from its time zone at the server's clock (/api/me's serverTime).
     const today = engine.orgToday(org.timezone, me.serverTime);
@@ -95,6 +100,7 @@ export function OrgWorkspace({ children }: { children?: ReactNode }) {
       access: me.access,
       canWrite: me.access === "admin_rw" && writeRestriction === null,
       appAdmin: me.appAdmin && me.access === "admin_rw" && writeRestriction === null,
+      appAdminRole: me.appAdmin && me.access === "admin_rw",
       readOnly: me.access === "admin_ro",
       canSeePii: me.pii,
       writeRestriction,

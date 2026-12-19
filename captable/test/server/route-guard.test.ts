@@ -36,9 +36,10 @@ describe('app-admin-only routes', () => {
     ]))
     for (const route of adminOnly) {
       const path = route.path.replace(':orgId', harness.orgId).replace(/:([A-Za-z]+)/g, (_m, name: string) => name === 'runId' ? '1' : '00000000-0000-4000-8000-000000000009')
-      const refused = await refusal(await harness.api(route.method, path, harness.editor, {}))
+      const body = route.method === 'GET' ? undefined : {}
+      const refused = await refusal(await harness.api(route.method, path, harness.editor, body))
       expect.soft(refused, route.id).toMatchObject({ status: 403, code: 'forbidden', message: 'Only an app admin can do this' })
-      const allowed = await harness.api(route.method, path, harness.admin, {})
+      const allowed = await harness.api(route.method, path, harness.admin, body)
       expect.soft(allowed.status, route.id).not.toBe(403)
     }
   }, 30_000)

@@ -14,8 +14,8 @@ import { formatDate } from "../lib/format.ts";
 import { useResource } from "../lib/useResource.ts";
 
 // Expiry runs. The dashboard's Needs attention
-// line "Expiry run to confirm" leads here. There is no scheduler: due items are processed when an admin opens the app
-// or uses "Process due items". While expiry is report-only, a run that finds options or warrants past their last
+// line "Expiry run to confirm" leads here. Due items are processed when an admin opens the app or uses "Process due
+// items", and every day on the platform's tick once the company turns that on. While expiry is report-only, a run that finds options or warrants past their last
 // exercise day is recorded instead of expiring them. Admins and editors read the runs pending confirmation
 // (`GET …/expiry-runs`) and each run's proposals (`GET …/expiry-runs/:runId`); owners and admins check and confirm a
 // pending run (ExpiryRunReview), and may switch the company to automatic expiry.

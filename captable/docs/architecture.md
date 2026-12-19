@@ -51,12 +51,13 @@ src/app/server/app.ts      createApp()                     middleware, then the 
 3. `handleAppRequest` opens the database with `openAppD1()` from `#platform` (the Worker's `DB` binding, or the local
    file) and hands the request to the Hono app.
 4. The middleware, in order: security headers; `GET /api/health`, which needs no identity, and `POST /api/scheduled`, the
-   platform's tick, which must carry none (see [The hourly usage report](#the-hourly-usage-report)); outside the dev
+   platform's tick, which must carry none (see [The tick](#the-tick)); outside the dev
    server, a same-origin check on state-changing requests (the AppBuilder preview relays requests from another origin,
    so the dev server skips it); the identity (below), which answers 401 without one and refuses changes from someone
    who records changes but whose profile has no e-mail address; then the access each route family needs; then the
    route guard (`middleware/route-guard.ts`), which finds the request's route in the route table and refuses an
-   app-admin-only route to anyone else, and what stays in a browser to every other channel (below).
+   app-admin-only route to anyone else, and what stays in a browser to every other channel (below). While an app admin
+   has frozen the company it also refuses every change but a few (see [The incident freeze](#the-incident-freeze)).
 5. Route families:
    - `/api/me`: who the caller is, their console role, effective permissions, access and how the request arrived
      (browser, MCP or API), whether this is the preview identity, the company (or `null` before the first-run setup) and
@@ -66,7 +67,9 @@ src/app/server/app.ts      createApp()                     middleware, then the 
      `endpoints` tool shows it);
    - `/api/orgs`: `POST` is the first-run setup; `GET` returns the one company;
    - `/api/orgs/:orgId/...`: the admin workspace: reads, ledger commands, stakeholders, valuations, documents, payment
-     instructions, reports and `POST /api/orgs/:orgId/process-due`. Reads need any admin access; writes need `admin_rw`;
+     instructions, reports and `POST /api/orgs/:orgId/process-due`. Reads need any admin access; writes need `admin_rw`.
+     The System page's `GET /api/orgs/:orgId/system` and the freeze's `POST /api/orgs/:orgId/kill-switches` are an app
+     admin's only;
    - `/api/portal/...`: the holder view, answering only for the caller's own stakeholders;
    - `/api/admin/...`: tools for those who record changes; today `POST /api/admin/orgs/:orgId/verify-ledger`;
    - the import's routes (see [The import](#the-import)).
@@ -282,8 +285,23 @@ transactions; as-known views from before the reversal still show them. Display I
 `engine.verifyLedgerRows` checks a company's ledger from raw rows: every payload hashes to its stored SHA-256, the sequence
 has no gaps, every chain link recomputes from the genesis and the head agrees with the last link, every command's seal and
 every reversal's completeness hold, the replay keeps every invariant, and the recorded dependency edges match the ones
-replay derives. Problems are reported by id and code only. There is no nightly job and no button for it in the web app:
-anyone with `captable.manage` runs it on demand with `POST /api/admin/orgs/:orgId/verify-ledger`.
+replay derives. Problems are reported by id and code only.
+
+A company's verification (`lib/ledger/checks.ts`) adds two checks to the ledger's:
+
+- **Checkpoints.** Each company-local day the tick writes a `ledger_checkpoints` row: the ledger's sequence and head hash,
+  the last audit row id, and a SHA-256 over the audit rows written since the previous checkpoint (each row as canonical
+  JSON, one per line). A verification checks the newest checkpoint and the next 30 after its cursor, wrapping around:
+  the chain must still have that head at that sequence, and the audit rows must still hash to the digest. So a changed
+  or deleted audit row, or a rewritten chain, is found within days.
+- **Documents.** The next 5 stored documents after the cursor are read back from `document_blobs` and hashed: the bytes
+  must match the document's SHA-256 and size.
+
+Each verification is kept in `ledger_verifications` (`daily` from the tick, `on_demand` from the route), and the
+cursor in `job_cursors`. A daily one that fails writes a `ledger.verification_failed` audit row (actor `system`) and
+puts a "Ledger check" item in Needs attention until a later verification passes. Anyone who records changes runs it
+on demand with `POST /api/admin/orgs/:orgId/verify-ledger`, and an app admin with **Verify now** on
+**Company › System**, frozen or not.
 
 ### OCF alignment
 
@@ -323,7 +341,7 @@ There is no object storage, so document bytes live in D1 (`src/app/server/lib/do
   writes no audit row; a document with missing bytes is a 404. A `GET` writes a download audit row.
 - **Records:** the bytes are append-only; documents are never deleted, only archived or superseded by a new version.
   Holder visibility is enforced in the database: a document linked to two or more holders can't be visible to holders.
-- **Housekeeping:** each due-processing pass deletes at most 100 staging rows older than a day.
+- **Housekeeping:** each tick deletes at most 500 staging rows older than a day (see [The tick](#the-tick)).
 - **Limits:** raise the 10 MiB cap only after measuring near-cap uploads and downloads on a real D1 database; the local
   adapter can't reproduce D1's BLOB transport or the Worker's memory cost. The AppBuilder's data panel shows
   `document_blobs` rows with their bytes, another reason to keep chunks at 256 KiB.
@@ -392,7 +410,7 @@ A new company is set up by importing Pulley's standard reports or the app's own 
 
 | Missing on the platform | What Cap Table does instead |
 |---|---|
-| Cron triggers | The platform's five-minute tick (`POST /api/scheduled`) sends only the hourly usage report. Due work runs on demand: when someone with write access loads the dashboard (a check against the engine's own expiry candidates first, and at most 10 automatic expiries per load), and with `POST /api/orgs/:orgId/process-due`, which has no cap. Deterministic idempotency keys (`system:terminate:<id>`, `system:expire:<company>:<date>:<security>`) make repeated runs harmless. While expiry is report-only, processing records an `expiry_runs` row for an admin to confirm instead of expiring. |
+| Cron triggers | The platform's five-minute tick (`POST /api/scheduled`) runs a bounded slice of each job: due work for the companies that turned it on, the daily checks, housekeeping and the hourly usage report (see [The tick](#the-tick)). Due work also runs on demand: when someone with write access loads the dashboard (a check against the engine's own expiry candidates first, and at most 10 automatic expiries per load), and with `POST /api/orgs/:orgId/process-due`, which has no cap. Deterministic idempotency keys (`system:terminate:<id>`, `system:expire:<company>:<date>:<security>`) make repeated runs harmless. While expiry is report-only, processing records an `expiry_runs` row for an admin to confirm instead of expiring. |
 | Object storage (R2) | Document bytes in D1, in chunks. |
 | E-mail | No notifications; the UI reminds admins to tell people. |
 | Durable Objects | Per-company write serialization from the ledger's triggers in D1. |
@@ -466,6 +484,44 @@ A new company is set up by importing Pulley's standard reports or the app's own 
   SQLite can't, such as D1's limits on compound queries. CI runs it after the app job: `node smoke.mjs` there
   (`--skip-build` reuses the last build).
 
+## The tick
+
+The platform POSTs `/api/scheduled` every five minutes (see the trigger under
+[The hourly usage report](#the-hourly-usage-report)). `lib/jobs/tick.ts` runs each job in order while 20 seconds last;
+a job reached after that is `cut_off` and runs on the next tick. The usage report runs even then: it is one claim and,
+once an hour, a request.
+
+1. **Due work** (`due-work`): scheduled terminations, then expiries, as `processDue` does for the dashboard, for the
+   active companies whose `settings.dueWork.onTick` is on (Company › Due items; off by default) and that aren't frozen.
+   It starts after 00:15 company time, at most 3 companies a tick and 10 automatic expiries per company; a company with
+   expiries left over runs again on the next tick.
+2. **Daily checks** (`daily-checks`): the day's checkpoint and a verification (see [Verification](#verification)) for
+   every active company, frozen ones included, at most 3 a tick.
+3. **Housekeeping** (`housekeeping`): staging rows of uploads that never finished, 500 a tick, a day after they were
+   written.
+4. **The usage report** (`usage-report`): see below.
+
+Each company's day is claimed in `job_cursors` (one row per job and company) with one statement that succeeds only
+while its two-minute lease is free and its last finished day is earlier, so two ticks at once never run the same company.
+The day is marked done only when the work finished, so a company cut off by the budget or a failure resumes on the
+next tick, and its idempotency keys keep anything from happening twice. Each job's last run (start, finish, outcome)
+is kept in a row with no company. A failure is logged with an error code, and the company's row keeps it for the
+System page; no text from the records goes into either.
+
+## The incident freeze
+
+An app admin can freeze a company's records for an incident, on **Company › System** (`POST
+/api/orgs/:orgId/kill-switches` with `incidentReadOnly`; `PATCH /api/orgs/:orgId` refuses `settings.incident`). The
+freeze is `settings.incident.readOnly`, written with the company's version and audited as
+`system.kill_switch_changed`.
+
+- **Writes:** the route guard refuses every non-`GET` route of a frozen company with 403 `org_read_only`, and writes an
+  `access.denied` audit row. Only the routes marked `whileFrozen` in the route table go through: lifting the freeze,
+  verifying the ledger and previewing vesting, which change no records.
+- **Scheduled work:** due work skips a frozen company, on the dashboard and on the tick, and resumes after the freeze is
+  lifted; the daily checks still run.
+- **Reads** are unchanged, and the web app shows the freeze in place of the edit buttons.
+
 ## The hourly usage report
 
 The platform can't read the app's database, so Cap Table reports its usage itself (`src/app/server/lib/usage-metrics.ts`):
@@ -508,7 +564,8 @@ src/
       routes/, middleware/     the HTTP layer
       lib/ledger/              command handlers, the batch writer, reversal, due work, verification
       lib/read/                the replay cache and read models
-      lib/access/              roles, holder matching, the self-dealing guard
+      lib/access/              roles, holder matching, the self-dealing guard, the incident freeze
+      lib/jobs/                the tick, its jobs and their leases in job_cursors
       lib/documents/           uploads, storage in D1, visibility
       lib/import/              the import's form parsing, preview, database checks and writer
       lib/reports/             CSV and XLSX exports

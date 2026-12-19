@@ -249,7 +249,7 @@ rules say so. Cap Table doesn't tell the holder. If it was recorded wrongly, rev
 
 ## Process due items
 
-Nothing is recorded on a timer. Two kinds of work fall due on a date:
+Two kinds of work fall due on a date:
 
 - **scheduled terminations** whose date has arrived;
 - **expiries:** options past their last exercise day, and warrants past their expiration date.
@@ -260,7 +260,11 @@ time. It handles everything due and says what it did, for example "Due items pro
 recorded, 2 expiries waiting for review." or "Nothing was due." It is always safe to run: it never does the same thing
 twice.
 
-If nobody opens the app for a while, due items simply wait, so open it on or soon after important dates.
+**Every day, on schedule.** Under **Profile & Settings › Due items**, someone who records changes can have Cap Table
+process due items every day after 00:15 company time, even when nobody opens it. It is off until turned on. Without it,
+due items wait until someone opens the dashboard, so open it on or soon after important dates.
+
+While an app admin has frozen the company's records, nothing is processed: due items wait until the freeze is lifted.
 
 **Expiries are proposed first.** A new company starts in report-only mode: processing records what it would expire as an
 **expiry run**, and the dashboard shows "Expiry run to confirm". Open it, review what would be cancelled, and confirm:

@@ -1,4 +1,5 @@
 import { api, engine } from "#shared";
+import { companyFreeze } from "../access/freeze.ts";
 import type { AppConfig } from "../config.ts";
 import { ApiError, log } from "../http.ts";
 import { orgLocalDate } from "../read/org.ts";
@@ -32,8 +33,6 @@ export interface ProcessDueOptions {
 }
 
 export const DASHBOARD_AUTOMATIC_EXPIRY_LIMIT = 10;
-const STAGING_CLEANUP_LIMIT = 100;
-const ONE_DAY_MS = 86_400_000;
 
 /** Upserts one company's report-only proposal with a public sequence that no other company can advance. */
 export async function upsertExpiryRun(
@@ -89,19 +88,8 @@ export async function processDue(
     failures: 0,
   };
   const failures: { kind: string; id: string; code: string }[] = [];
-  try {
-    const consoleOrganizationId = await db.prepare(
-      "SELECT console_organization_id FROM orgs WHERE id = ? AND status = 'active'",
-    ).bind(orgId).first<string>("console_organization_id");
-    await db.prepare(
-      `DELETE FROM document_upload_chunks WHERE rowid IN (
-         SELECT rowid FROM document_upload_chunks
-         WHERE console_organization_id IS ? AND org_id = ? AND created_at < ? ORDER BY created_at, rowid LIMIT ?
-       )`,
-    ).bind(consoleOrganizationId, orgId, now - ONE_DAY_MS, STAGING_CLEANUP_LIMIT).run();
-  } catch (error) {
-    log("document_staging_cleanup_failed", { orgId, code: error instanceof Error ? error.name : "unknown" });
-  }
+  // Nothing falls due while the company is frozen: not on the tick, the dashboard or `process-due`.
+  if (await companyFreeze(db, orgId)) return result;
   const { results: due } = await db.prepare(
     `SELECT id, request, version, created_by FROM scheduled_terminations
      WHERE org_id = ? AND status = 'SCHEDULED' AND termination_date <= ?

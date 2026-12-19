@@ -51,6 +51,8 @@ export const settings = {
   display: { shareDecimals: 0, priceDecimals: 2 },
   portal: { howToExerciseText: "Sign the notice of exercise and send payment.", noticeFormDocumentId: DOCUMENT_ID, privacyNoticeDocumentId: OTHER_DOCUMENT_ID },
   expiry: { mode: "report_only" },
+  dueWork: { onTick: false },
+  incident: { readOnly: false },
 };
 
 export const org = {

@@ -43,6 +43,13 @@
       "when": 1794591517615,
       "tag": "0005_metrics_reports",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797657500387,
+      "tag": "0006_parity",
+      "breakpoints": true
     }
   ]
 }

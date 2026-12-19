@@ -4,6 +4,7 @@ import { insertAudit } from '../lib/audit.ts'
 import { ApiError, clientIp, notFound, readJson, userAgent } from '../lib/http.ts'
 import { commitIdempotent, prepareIdempotency } from '../lib/idempotency.ts'
 import { companyResourceAssertion, isCompanyResource } from '../lib/documents/visibility.ts'
+import { freezeReasonOf } from '../lib/access/freeze.ts'
 import { orgSettings, type OrgRow as ReadOrgRow } from '../lib/read/org.ts'
 import { orgJson as readOrgJson } from '../lib/read/orgs.ts'
 import type { AppDeps, AppEnv } from '../types.ts'
@@ -39,7 +40,7 @@ function orgAuditDetails(current: OrgRow, updated: OrgRow, input: api.PatchOrgRe
     fiscalYearEnd: [current.fiscal_year_end, updated.fiscal_year_end],
     shareUnit: [current.share_unit, updated.share_unit],
   }
-  for (const section of ['display', 'portal', 'expiry'] as const) {
+  for (const section of ['display', 'portal', 'expiry', 'dueWork'] as const) {
     if (input.settings?.[section] !== undefined) candidates[`settings.${section}`] = [before[section], after[section]]
   }
   const sent = new Set(Object.keys(input))
@@ -229,6 +230,86 @@ export function orgRoutes(deps: AppDeps) {
       }
       throw error
     }
+  })
+
+  // The incident freeze, an app admin's: nobody records changes, due items wait and no mail is sent until it is
+  // lifted. The route guard lets this route through while the company is frozen.
+  routes.post('/:orgId/kill-switches', async (c) => {
+    const input = await readJson(c, api.killSwitchesRequestSchema)
+    const orgId = c.req.param('orgId')!
+    const mutation = await prepareIdempotency(c, orgId, 'POST /api/orgs/:orgId/kill-switches', input)
+    if (mutation.replay) return mutation.replay
+    const current = await getOrg(c.env.DB, orgId)
+    if (!current) throw notFound('Company not found')
+    if (current.version !== input.version) {
+      throw new ApiError('conflict', 'The company changed; refresh and try again', undefined, { reason: 'stale_version' })
+    }
+    const before = orgSettings(current.settings)
+    const settings = { ...before, incident: { readOnly: input.incidentReadOnly ?? before.incident.readOnly } }
+    const updated: OrgRow = { ...current, settings: JSON.stringify(settings), version: current.version + 1 }
+    const now = deps.now()
+    const body = output(updated)
+    const changed = settings.incident.readOnly !== before.incident.readOnly
+    const replay = await commitIdempotent(c.env.DB, mutation, [
+      c.env.DB.prepare('UPDATE orgs SET settings = ?, version = ?, updated_at = ? WHERE id = ?')
+        .bind(updated.settings, updated.version, now, orgId),
+      audit(c, now, 'system.kill_switch_changed', orgId, {
+        summary: !changed ? 'No change' : settings.incident.readOnly ? 'Records frozen for an incident' : 'Incident freeze lifted',
+        incidentReadOnly: { from: before.incident.readOnly, to: settings.incident.readOnly },
+      }),
+    ], 200, body, now)
+    return replay ?? c.json(body)
+  })
+
+  // The System page: the scheduled work, the freeze and the checks, for an app admin.
+  routes.get('/:orgId/system', async (c) => {
+    const orgId = c.req.param('orgId')!
+    const db = c.env.DB
+    const current = await getOrg(db, orgId)
+    if (!current) throw notFound('Company not found')
+    const settings = orgSettings(current.settings)
+    const [jobs, companyJobs, checkpoint, verification] = await db.batch([
+      db.prepare("SELECT job, last_started_at, last_finished_at, last_status FROM job_cursors WHERE org_id = ''"),
+      db.prepare('SELECT job, last_local_date, last_finished_at, last_status, last_error FROM job_cursors WHERE org_id = ?').bind(orgId),
+      db.prepare('SELECT local_date, seq, head_hash, created_at FROM ledger_checkpoints WHERE org_id = ? ORDER BY id DESC LIMIT 1').bind(orgId),
+      db.prepare('SELECT kind, ok, ledger_seq, checks, created_at FROM ledger_verifications WHERE org_id = ? ORDER BY id DESC LIMIT 1').bind(orgId),
+    ])
+    type JobRow = { job: string; last_started_at: number | null; last_finished_at: number | null; last_status: api.JobStatus | null }
+    type CompanyJobRow = { job: string; last_local_date: string | null; last_finished_at: number | null; last_status: api.JobStatus | null; last_error: string | null }
+    const appRuns = new Map((jobs!.results as JobRow[]).map((row) => [row.job, row]))
+    const companyRuns = new Map((companyJobs!.results as CompanyJobRow[]).map((row) => [row.job, row]))
+    const companyJob = (job: api.SystemJob) => {
+      const row = companyRuns.get(job)
+      return { lastLocalDate: row?.last_local_date ?? null, lastFinishedAt: row?.last_finished_at ?? null, lastStatus: row?.last_status ?? null, lastError: row?.last_error ?? null }
+    }
+    const lastCheckpoint = (checkpoint!.results as { local_date: string; seq: number; head_hash: string | null; created_at: number }[])[0]
+    const lastVerification = (verification!.results as { kind: 'daily' | 'on_demand'; ok: number; ledger_seq: number; checks: string; created_at: number }[])[0]
+    const checks = lastVerification ? JSON.parse(lastVerification.checks) as api.LedgerVerification['checks'] : []
+    const status: api.SystemStatus = {
+      orgId,
+      frozen: freezeReasonOf(settings),
+      dueWorkOnTick: settings.dueWork.onTick,
+      jobs: api.SYSTEM_JOBS.map((job) => {
+        const row = appRuns.get(job)
+        return { job, lastStartedAt: row?.last_started_at ?? null, lastFinishedAt: row?.last_finished_at ?? null, lastStatus: row?.last_status ?? null }
+      }),
+      dueWork: companyJob('due-work'),
+      dailyChecks: companyJob('daily-checks'),
+      lastCheckpoint: lastCheckpoint
+        ? { localDate: lastCheckpoint.local_date, ledgerSeq: lastCheckpoint.seq, ledgerHeadHash: lastCheckpoint.head_hash, createdAt: lastCheckpoint.created_at }
+        : null,
+      lastVerification: lastVerification
+        ? {
+          kind: lastVerification.kind,
+          checkedAt: lastVerification.created_at,
+          ok: lastVerification.ok === 1,
+          ledgerSeq: lastVerification.ledger_seq,
+          failedChecks: checks.filter((check) => !check.ok).map((check) => check.name),
+          problems: checks.flatMap((check) => check.problems),
+        }
+        : null,
+    }
+    return c.json(api.systemStatusSchema.parse(status))
   })
 
   return routes

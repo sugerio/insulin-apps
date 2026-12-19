@@ -19,6 +19,8 @@ const MIN_SIZE = 8;
 const INK = rgb(0, 0, 0);
 const PAGE: [number, number] = [612, 792];
 const MARGIN = 54;
+/** The least room on the worksheet between a row's text and the answer beside it. */
+const ANSWER_GAP = 6;
 
 export interface Worksheet {
   title: string;
@@ -147,11 +149,17 @@ function drawMark(page: PDFPage, font: PDFFont, clean: (text: string) => string,
   return true;
 }
 
-/** The worksheet's pages: text wrapped to the page, amounts in a column on the right. */
+/**
+ * The worksheet's pages: text wrapped to the page, a row's answer or amount at the right. The answer goes beside the
+ * first line of its row's text when it leaves ANSWER_GAP points between them; one too wide for that goes under the
+ * whole text, on lines of its own wrapped to the page, so it is never drawn over the text. A row's text and answer stay
+ * on one page when they fit on one.
+ */
 function writeWorksheet(out: PDFDocument, font: PDFFont, bold: PDFFont, worksheet: Worksheet): void {
   const clean = textCleaner(font);
   const width = PAGE[0] - 2 * MARGIN;
   const amountColumn = 110;
+  const line = SIZE + 3;
   let page: PDFPage = out.addPage(PAGE);
   let y = PAGE[1] - MARGIN;
   const room = (height: number) => {
@@ -178,14 +186,26 @@ function writeWorksheet(out: PDFDocument, font: PDFFont, bold: PDFFont, workshee
     room(40);
     paragraph(section.heading, { font: bold, size: 11, gap: 3 });
     for (const row of section.rows) {
-      room(SIZE + 3);
-      const top = y;
-      if (row.amount !== undefined) {
-        const amount = clean(row.amount);
-        page.drawText(amount, { x: MARGIN + width - widthOf(font, amount, SIZE), y: y - SIZE, size: SIZE, font });
+      const text = wrap(clean(row.text), font, SIZE, width - amountColumn);
+      const answer = row.amount === undefined ? undefined : clean(row.amount);
+      const beside = answer !== undefined && widthOf(font, text[0]!, SIZE) + ANSWER_GAP + widthOf(font, answer, SIZE) <= width;
+      const under = answer === undefined || beside ? [] : wrap(answer, font, SIZE, width);
+      // The text and its answer move to the next page together when they don't fit on this one; a row longer than a
+      // page starts where it is and goes on over as many as it needs.
+      const block = (text.length + under.length) * line;
+      room(block <= PAGE[1] - 2 * MARGIN ? block : line);
+      const right = (words: string) => page.drawText(words, { x: MARGIN + width - widthOf(font, words, SIZE), y: y - SIZE, size: SIZE, font });
+      if (beside) right(answer);
+      for (const words of text) {
+        room(line);
+        page.drawText(words, { x: MARGIN, y: y - SIZE, size: SIZE, font });
+        y -= line;
       }
-      paragraph(row.text, { maxWidth: width - amountColumn });
-      if (y === top) y -= SIZE + 3;
+      for (const words of under) {
+        room(line);
+        right(words);
+        y -= line;
+      }
       for (const note of row.notes ?? []) paragraph(note, { indent: 12, size: 8, maxWidth: width - amountColumn });
       y -= 2;
     }

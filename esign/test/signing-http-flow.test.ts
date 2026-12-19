@@ -1,5 +1,6 @@
 import {mailRelay} from './helpers/mail-relay.ts';
 import {sendSignedCopies} from '../src/app/server/esign/signed-copies.ts';
+import {signedCopyFile} from '../src/app/server/esign/signed-copy-file.ts';
 import {mailerFor} from '../src/app/server/esign/mail.ts';
 import {blobStore} from './helpers/platform.ts';
 import {MIGRATIONS_DIR,splitSql as unstable_splitSqlQuery} from './helpers/platform.ts';
@@ -62,8 +63,14 @@ test('local HTTP Ana then Marcus authenticate, inspect and sign consecutive PDFs
       const current=await req('/api/public/signing/current',{headers});assert.equal(current.status,200);const artifact=await current.json();
       const content=await req('/api/public/signing/pdf',{headers});assert.equal(content.status,200);assert.equal((await PDFDocument.load(await content.arrayBuffer())).getPageCount(),index===0?1:2);
       const signed=await req('/api/public/signing/sign',json({artifactId:artifact.id,artifactHash:artifact.sha256,consent:true},headers));assert.equal(signed.status,202,await signed.clone().text());
-      const signedId=(await signed.json()).id;
-      const replay=await req('/api/public/signing/sign',json({artifactId:artifact.id,artifactHash:artifact.sha256,consent:true},headers));assert.equal(replay.status,202);assert.equal((await replay.json()).id,signedId);
+      const answer=await signed.json(),signedId=answer.id;
+      // The page is told whether anyone is left to sign, and that no copy is emailed where there is no mail relay.
+      assert.deepEqual({everyoneSigned:answer.everyoneSigned,copyByEmail:answer.copyByEmail},{everyoneSigned:index===1,copyByEmail:false});
+      const replay=await req('/api/public/signing/sign',json({artifactId:artifact.id,artifactHash:artifact.sha256,consent:true},headers));assert.equal(replay.status,202);
+      assert.deepEqual(await replay.json(),{id:signedId,everyoneSigned:index===1,copyByEmail:false},'a retried request gets the same answer');
+      // With the platform's mail relay, every signer is emailed the completed copy (signed-copies.ts), and the page says so.
+      const relayed=await app.fetch(new Request('http://localhost/api/public/signing/sign',json({artifactId:artifact.id,artifactHash:artifact.sha256,consent:true},headers)),{...env,...mailRelay().env});
+      assert.deepEqual(await relayed.json(),{id:signedId,everyoneSigned:index===1,copyByEmail:true});
       assert.equal(await processEnvelopeStep(env.DB,env.ARTIFACTS,'a',envelope.id),'processed');
       assert.equal(await processEnvelopeStep(env.DB,env.ARTIFACTS,'a',envelope.id),'processed');
       return artifact;
@@ -100,9 +107,19 @@ test('local HTTP Ana then Marcus authenticate, inspect and sign consecutive PDFs
     const deliveryKey=`envelopes/${envelope.id}/local-delivery-v4.pdf`;await bucket.put(deliveryKey,'tampered');
     assert.equal((await req(`/api/envelopes/${envelope.id}/delivery-pdf`,{headers:management})).status,503);
     await bucket.put(deliveryKey,deliveryBytes);
-    // Each signer's notice links to their copy: the same delivery PDF, downloaded once from the app's own page.
+    // Each signer's notice carries their copy, attached, and links to it: the same delivery PDF, under the same name as
+    // the sender's download, which the link downloads once from the app's own page.
     const relay=mailRelay();
-    assert.deepEqual(await sendSignedCopies(db,'a',envelope.id,mailerFor(relay.env,'a')!,'http://localhost'),{sent:2,skipped:0});
+    let built=0;
+    const buildCopy=async()=>{built++;return signedCopyFile(env,'a',envelope.id);};
+    assert.deepEqual(await sendSignedCopies(db,'a',envelope.id,mailerFor(relay.env,'a')!,'http://localhost',Date.now(),buildCopy),{sent:2,skipped:0});
+    assert.equal(built,1,'built once for every notice');
+    for(const notice of relay.sent){
+      assert.match(notice.body.subject,/^Completed: /);
+      assert.deepEqual(notice.body.attachments?.map(a=>({filename:a.filename,type:a.type})),[{filename:savedAs(delivery),type:'application/pdf'}]);
+      assert.deepEqual(new Uint8Array(Buffer.from(notice.body.attachments![0]!.content,'base64')),new Uint8Array(deliveryBytes));
+      assert.match(notice.body.text,/Your copy is attached \(.+\.pdf\): the signed document followed by its certificate of completion\./);
+    }
     const copyToken=/\/copy#token=([a-f0-9]{64})/.exec(relay.sent[0]!.body.text)![1]!;
     const openCopy=(origin:string)=>req('/api/public/copies/open',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({token:copyToken})});
     assert.equal((await openCopy('https://elsewhere.example.test')).status,403,'only the app\'s /copy page opens it');

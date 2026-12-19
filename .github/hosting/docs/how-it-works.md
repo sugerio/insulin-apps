@@ -214,10 +214,12 @@ Apps have no e-mail of their own. An app sends one message per request to `POST 
 with its platform token and the organization it serves:
 
 ```json
-{ "to": "ana@example.com", "subject": "Your signing code", "text": "…", "html": "optional", "replyTo": "optional" }
+{ "to": "ana@example.com", "subject": "Your signing code", "text": "…", "html": "optional", "replyTo": "optional",
+  "attachments": "optional: up to 3 PDFs, [{ filename, type: application/pdf, content: base64 }], 10 MiB in all" }
 ```
 
-It is sent from the platform's address, named "*app title* via Insulin Apps". Apps' mail has its own allowance, separate
+It is sent from the platform's address, named after the organization and the app, "*organization* via *app title*" (such
+as "Acme via Esign"), or "*app title* via Insulin Apps" for a personal app. Apps' mail has its own allowance, separate
 from sign-in mail so it can never crowd that out: ten messages an hour per recipient across all apps, 500 a day per
 organization and app, and 5,000 a day per app. The relay answers `202 { "status": "sent" }`, or an error such as
 `429 rate_limited`. Logs carry the app, the organization and the kind of message, never an address or the text.

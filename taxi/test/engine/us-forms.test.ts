@@ -545,13 +545,6 @@ describe("2025 US forms", () => {
     expect(fytc.map((key) => at(formOf(print(withWages("ca-foster-youth", "29000")), "F3514"), key))).toEqual([
       "29000", "1189", "1575", "15", "75", "341", "93", "847",
     ]);
-    // Both spouses claiming it: twice the credit and twice the reduction (15.75 × $43.42 = 683.865, so 683.86).
-    const couple = withWages("ca-foster-youth", "29000");
-    couple.people.push({ id: "p2", name: "Kai Diaz", role: "spouse", birthDate: "2002-08-08", province: "CA", residentAllYear: true });
-    couple.family = { maritalStatus: "married", dependants: [], filingStatus: "joint" };
-    const { caFullYearCoverage: _coverage, caUseTax: _useTax, caPaidRent: _rent, ...theirs } = couple.answers.p1!;
-    couple.answers.p2 = { ...theirs, hasWages: false };
-    expect(fytc.map((key) => at(formOf(print(couple), "F3514"), key))).toEqual(["29000", "2378", "1575", "15", "75", "683", "86", "1694"]);
     // At $27,425 or less nothing is reduced: lines 25 to 27 and 36 to 38 stay blank.
     for (const [name, keys] of [
       ["ca-joint-young-children", ["25", "26", "26digits", "27", "27digits", "28"]],
@@ -562,6 +555,21 @@ describe("2025 US forms", () => {
         expect(keys.map((key) => at(f3514, key)), name).toEqual([undefined, undefined, undefined, undefined, undefined, "1189"]);
       }
     }
+  });
+
+  it("writes a two-claimant Foster Youth reduction on FTB 3514's line 38 the same way (how it is written, not the figure)", () => {
+    // Both spouses claiming the Foster Youth Tax Credit: line 38 is 683.86 here. This checks only that it is written as 683
+    // before FTB's printed point and 86 after it; whether line 38 with two claimants is right (the form says line 37 times
+    // $43.42, Taxi doubles one claimant's) is checked apart, and doesn't change at $29,000 (15.75 × $43.42 = 683.865).
+    const couple = withWages("ca-foster-youth", "29000");
+    couple.people.push({ id: "p2", name: "Kai Diaz", role: "spouse", birthDate: "2002-08-08", province: "CA", residentAllYear: true });
+    couple.family = { maritalStatus: "married", dependants: [], filingStatus: "joint" };
+    const { caFullYearCoverage: _coverage, caUseTax: _useTax, caPaidRent: _rent, ...theirs } = couple.answers.p1!;
+    couple.answers.p2 = { ...theirs, hasWages: false };
+    const f3514 = formOf(print(couple), "F3514");
+    expect(["37", "37digits", "38", "38digits"].map((key) => at(f3514, key))).toEqual(["15", "75", "683", "86"]);
+    expect(f3514.amounts.find((amount) => amount.key === "38")?.value.isInteger()).toBe(true);
+    expect(f3514.marks.find((mark) => mark.key === "38digits")?.kind).toBe("count");
   });
 
   it("names Schedule B to fill in yourself when the taxable interest is more than $1,500", () => {

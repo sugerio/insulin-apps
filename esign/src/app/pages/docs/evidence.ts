@@ -52,7 +52,7 @@ export const evidence: DocTopic = {
     {
       id: 'keeping-records',
       title: 'Keeping records',
-      body: p('Each signer\'s copy link works once, within 30 days. Your organization can download the signed PDF and the certificate from the envelope\'s page for as long as the envelope exists. For what this evidence means in general, see ', h(DocLink, { to: 'e-signatures' }, 'Electronic signatures in general'), '.'),
+      body: p('Each signer is emailed their copy, attached when it can be, when everyone has signed; the link in that email works once, within 30 days. Your organization can download the signed PDF and the certificate from the envelope\'s page for as long as the envelope exists. For what this evidence means in general, see ', h(DocLink, { to: 'e-signatures' }, 'Electronic signatures in general'), '.'),
     },
   ],
 }

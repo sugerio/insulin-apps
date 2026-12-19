@@ -33,7 +33,22 @@ export function addressWithoutCode(location: { pathname: string; search?: string
 }
 class RequestFailed extends Error {readonly status:number;readonly code:string;readonly detail:Record<string,unknown>;constructor(status:number,code='',detail:Record<string,unknown>={}){super('Request failed');this.status=status;this.code=code;this.detail=detail;}}
 
-type SignatureField = {id:string;type:'Signature'|'Title'|'Date signed';page:number;required:boolean;rect:{x:number;y:number;width:number;height:number}};
+/** What the sign route answers besides the signature's id: whether nobody else is left to sign, and whether Esign
+ * emails this signer the completed copy (every signer, wherever the platform's mail relay is set up). */
+type SignedFacts = {everyoneSigned?:unknown;copyByEmail?:unknown};
+/** What the page says once the signer has signed: never an email that isn't sent. */
+export function signedMessage(facts:SignedFacts):string{
+  const recorded='Your signature has been recorded. You can close this window.';
+  if(facts.copyByEmail!==true)return recorded;
+  return facts.everyoneSigned===true
+    ?'Your signature has been recorded, and everyone has signed. You can close this window. We\'ll email you the completed document shortly.'
+    :`${recorded} We'll email you the completed document once everyone has signed.`;
+}
+/** A field the signer signs (Signature), fills in with their title (Title) or with what they type into it (Text, which may
+ * have a label saying what to type), or that fills itself (Date signed). */
+type SignatureField = {id:string;type:'Signature'|'Title'|'Text'|'Date signed';page:number;required:boolean;rect:{x:number;y:number;width:number;height:number};label?:string};
+/** Whether a typed value can be drawn in a Title or Text field: printable ASCII, 1 to 128 characters, no outer spaces. */
+const drawableText=(value:string)=>value.length>0&&value.length<=128&&value.trim()===value&&/^[\x20-\x7e]+$/.test(value);
 /** The consent to sign electronically, as the server words it (src/disclosure.ts). */
 type Disclosure = {version:string;text:string};
 /** The host's statement of how it signed the recipient in (src/signer-facts.ts). */
@@ -189,7 +204,10 @@ export function RecipientPage({renderDocument=defaultRender}:{renderDocument?:Re
   // The host refused the document before the code (it requires the code first), or loading failed.
   const [docNeedsCode,setDocNeedsCode]=useState(false),[docFailed,setDocFailed]=useState(false);
   useEffect(()=>{if(!pdf){setPdfUrl('');return;}const url=URL.createObjectURL(pdf);setPdfUrl(url);return ()=>URL.revokeObjectURL(url);},[pdf]);
-  useEffect(()=>{setSignerTitle(artifact?.signer?.title??'');setAuthority(false);setFullName(artifact?.signerName??artifact?.recipientName??'');setApplied({});},[artifact?.id]);
+  // What the signer typed into each Text field, by its id: a field is filled once something is typed, and empty again
+  // when it is cleared.
+  const [texts,setTexts]=useState<Record<string,string>>({});
+  useEffect(()=>{setSignerTitle(artifact?.signer?.title??'');setAuthority(false);setFullName(artifact?.signerName??artifact?.recipientName??'');setApplied({});setTexts({});},[artifact?.id]);
   const forCompany=artifact?.signer?.onBehalfOf;
   // Title fields show the signer's title, so a template with a required one needs a title.
   const titleFieldIds=(artifact?.fields??[]).filter(f=>f.type==='Title').map(f=>f.id),needsTitle=(artifact?.fields??[]).some(f=>f.type==='Title'&&f.required);
@@ -200,6 +218,11 @@ export function RecipientPage({renderDocument=defaultRender}:{renderDocument?:Re
   // biome-ignore lint/correctness/useExhaustiveDependencies: keyed on the field ids
   useEffect(()=>{if(!titleFieldIds.length)return;const title=signerTitle.trim(),want=(id:string)=>applied[id]?title:'';
     setSignatures(old=>titleFieldIds.every(id=>(old[id]??'')===want(id))?old:{...old,...Object.fromEntries(titleFieldIds.map(id=>[id,want(id)]))});},[signerTitle,titleFieldIds.join(),appliedKey]);
+  // Every Text field carries what was typed into it (trimmed), once filled; a change asks for a new preview.
+  const textFieldIds=(artifact?.fields??[]).filter(f=>f.type==='Text').map(f=>f.id),textsKey=JSON.stringify(texts);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed on the field ids and the typed values
+  useEffect(()=>{if(!textFieldIds.length)return;const want=(id:string)=>applied[id]?(texts[id]??'').trim():'';
+    setSignatures(old=>textFieldIds.every(id=>(old[id]??'')===want(id))?old:{...old,...Object.fromEntries(textFieldIds.map(id=>[id,want(id)]))});},[textsKey,textFieldIds.join(),appliedKey]);
   // Every Signature field the signer has signed carries the adopted name; a change drops the old previews.
   const signatureFieldIds=(artifact?.fields??[]).filter(f=>f.type==='Signature').map(f=>f.id);
   // biome-ignore lint/correctness/useExhaustiveDependencies: keyed on the field ids
@@ -342,16 +365,24 @@ export function RecipientPage({renderDocument=defaultRender}:{renderDocument?:Re
    * field still to sign after it (in the panel's order, from the first again after the last), so a signer whose fields
    * are on several pages is taken to each. An optional field, or the last required one, stays in view (`show`).
    */
-  function signField(id:string,show:boolean){if(signingLock.current)return;applyField(id,true);
+  function signField(id:string,show:boolean){if(signingLock.current)return;
+    // A Text field is filled by typing into it: selecting it goes to its box in the panel.
+    if(fields.find(f=>f.id===id)?.type==='Text'){focusText(id);return;}
+    applyField(id,true);
     const index=fillable.findIndex(f=>f.id===id),others=requiredLeft.filter(f=>f.id!==id);
     const next=fillable[index]?.required?others.find(f=>fillable.indexOf(f)>index)??others[0]:undefined;
     if(next)showField(next.id);else if(show)showField(id);}
+  /** Types into a Text field: filled while it holds something, empty (and its preview dropped) when cleared. */
+  function typeText(id:string,value:string){if(signingLock.current)return;setTexts(old=>({...old,[id]:value}));if(value.trim())setApplied(old=>old[id]?old:{...old,[id]:true});else applyField(id,false);}
+  /** Focuses a Text field's box in the panel. */
+  function focusText(id:string){const input=container.current?.ownerDocument.getElementById(`esign-text-${id}`) as HTMLInputElement|null;input?.scrollIntoView?.({block:'center',behavior:'smooth'});input?.focus?.({preventScroll:true});}
   /** Brings a field into view, its Sign button focused. */
   function showField(id:string){const box=container.current?.ownerDocument.querySelector(`[data-signature-field="${id}"]`);box?.scrollIntoView?.({block:'center',behavior:'smooth'});(box?.querySelector('button') as HTMLButtonElement|null)?.focus?.({preventScroll:true});}
-  const signaturesReady=fields.every(field=>{const value=signatures[field.id]??'';if(field.type==='Date signed')return /^\d{4}-\d{2}-\d{2}$/.test(previews[field.id]??'');if(!applied[field.id])return !field.required;return (field.type==='Title'?value.length<=128&&value.length>0&&value.trim()===value&&/^[\x20-\x7e]+$/.test(value):SIGNATURE_NAME.test(value)&&value.length<=64)&&previews[field.id]===value;});
+  const signaturesReady=fields.every(field=>{const value=signatures[field.id]??'';if(field.type==='Date signed')return /^\d{4}-\d{2}-\d{2}$/.test(previews[field.id]??'');if(!applied[field.id])return !field.required;return (field.type==='Title'||field.type==='Text'?drawableText(value):SIGNATURE_NAME.test(value)&&value.length<=64)&&previews[field.id]===value;});
   async function sign() {if(signingLock.current || !artifact || !consent || !rendered || !signaturesReady || !authorityReady)return;signingLock.current=true;setSigning(true);try {
-    await request('/api/public/signing/sign',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({artifactId:artifact.id,artifactHash:artifact.sha256,consent:true,...(forCompany||signerTitle.trim()?{title:signerTitle.trim()}:{}),...(forCompany?{authorityConfirmed:true}:{}),...(artifact.disclosure?{disclosureVersion:artifact.disclosure.version}:{}),signaturePreviews:Object.fromEntries(Object.entries(signatureReceipts).filter(([id])=>applied[id])),textPreviews:Object.fromEntries(Object.entries(textReceipts).filter(([id])=>applied[id])),...(fields.length?{signatures:Object.fromEntries(fields.filter(f=>f.type!=='Date signed'&&applied[f.id]&&signatures[f.id]).map(f=>[f.id,signatures[f.id]]))}:{}),...(fields.some(f=>f.type==='Date signed')?{datePreviews:Object.fromEntries(fields.filter(f=>f.type==='Date signed').map(f=>[f.id,previews[f.id]]))}:{})})});
-    setArtifact(null);setPdf(null);setRendered(false);setFinished(true);setMessage('Signature recorded.');
+    const signedResponse=await request('/api/public/signing/sign',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({artifactId:artifact.id,artifactHash:artifact.sha256,consent:true,...(forCompany||signerTitle.trim()?{title:signerTitle.trim()}:{}),...(forCompany?{authorityConfirmed:true}:{}),...(artifact.disclosure?{disclosureVersion:artifact.disclosure.version}:{}),signaturePreviews:Object.fromEntries(Object.entries(signatureReceipts).filter(([id])=>applied[id])),textPreviews:Object.fromEntries(Object.entries(textReceipts).filter(([id])=>applied[id])),...(fields.length?{signatures:Object.fromEntries(fields.filter(f=>f.type!=='Date signed'&&applied[f.id]&&signatures[f.id]).map(f=>[f.id,signatures[f.id]]))}:{}),...(fields.some(f=>f.type==='Date signed')?{datePreviews:Object.fromEntries(fields.filter(f=>f.type==='Date signed').map(f=>[f.id,previews[f.id]]))}:{})})});
+    const facts=await signedResponse.json().catch(()=>({})) as SignedFacts;
+    setArtifact(null);setPdf(null);setRendered(false);setFinished(true);setMessage(signedMessage(facts));
     notifyHost({type:'esign.signing.finished',outcome:'signed'});
   } catch (error) {if(error instanceof RequestFailed&&error.status===409&&fields.some(f=>f.type==='Date signed')){const dates=fields.filter(f=>f.type==='Date signed');setPreviews(old=>{const next={...old};for(const f of dates)delete next[f.id];return next;});setImageUrls(old=>{const next={...old};for(const f of dates)delete next[f.id];return next;});setConsent(false);setDatePreviewVersion(v=>v+1);setMessage(error.code==='date_changed'?'The date changed (UTC). Review and sign again.':'Signature was rejected. Review the document and sign again.');}else setMessage('Signature rejected or unavailable. Check that it fits without overlapping another field, then retry.');}finally{signingLock.current=false;setSigning(false);}}
   async function decline() {if(declineBusy||!declineReason.trim())return;setDeclineBusy(true);try {
@@ -414,20 +445,23 @@ export function RecipientPage({renderDocument=defaultRender}:{renderDocument?:Re
   const intent=artifact?.intent??'';const named=documentLabel?intent.indexOf(documentLabel):-1;
   const consentText=named>=0?h(React.Fragment,null,intent.slice(0,named),h('strong',null,documentLabel),intent.slice(named+documentLabel.length)):intent;
   const previewProps=(field:SignatureField)=>({key:field.id,field,token,
-    onReady:(value:string,url:string,receipt?:string)=>{setPreviews(old=>({...old,[field.id]:value}));setImageUrls(old=>({...old,[field.id]:url}));if(receipt&&field.type==='Title')setTextReceipts(old=>({...old,[field.id]:receipt}));},
+    onReady:(value:string,url:string,receipt?:string)=>{setPreviews(old=>({...old,[field.id]:value}));setImageUrls(old=>({...old,[field.id]:url}));if(receipt&&(field.type==='Title'||field.type==='Text'))setTextReceipts(old=>({...old,[field.id]:receipt}));},
     onError:(error:string)=>setFieldErrors(old=>old[field.id]===error?old:{...old,[field.id]:error})});
-  const signaturePreview=(field:SignatureField)=>async(text:string,signal:AbortSignal)=>{const response=await request('/api/public/signing/preview',{method:'POST',signal,headers:{'content-type':'application/json'},body:JSON.stringify({fieldId:field.id,text})});const receipt=response.headers.get('X-Signature-Preview')??'',width=Number(response.headers.get('X-Signature-Width')),height=Number(response.headers.get('X-Signature-Height'));if(!/^[a-f0-9]{64}$/.test(receipt))throw new Error('Invalid preview receipt');if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)throw new Error('Invalid preview geometry');return {blob:await response.blob(),width,height,receipt};};
+  const signaturePreview=(field:SignatureField)=>async(text:string,signal:AbortSignal)=>{const response=await request('/api/public/signing/preview',{method:'POST',signal,headers:{'content-type':'application/json'},body:JSON.stringify({fieldId:field.id,text})});const receipt=response.headers.get('X-Signature-Preview')??'',width=Number(response.headers.get('X-Signature-Width')),height=Number(response.headers.get('X-Signature-Height')),top=Number(response.headers.get('X-Signature-Top')??0);if(!/^[a-f0-9]{64}$/.test(receipt))throw new Error('Invalid preview receipt');if(!Number.isFinite(width)||!Number.isFinite(height)||!Number.isFinite(top)||width<=0||height<=0||top<0)throw new Error('Invalid preview geometry');return {blob:await response.blob(),width,height,top,receipt};};
   const fieldPreviews=[
    firstSignature&&h(SignaturePreview,{key:'adopt',field:firstSignature,token,value:fullName,preview:signaturePreview(firstSignature),onSize:()=>{},onReady:(_value:string,url:string)=>setAdoptUrl(url),onError:setAdoptError}),
    ...fields.map(field=>field.type==='Signature'
     ?h(SignaturePreview,{...previewProps(field),value:signatures[field.id]??'',preview:signaturePreview(field),
-      onSize:(size:{width:number;height:number;receipt:string})=>{setSignatureSizes(old=>({...old,[field.id]:size}));setSignatureReceipts(old=>({...old,[field.id]:size.receipt}));}})
-    :h(TextPreview,{...previewProps(field),value:field.type==='Title'?signatures[field.id]??'':'',version:datePreviewVersion,
+      // Where the signature sits in its box: on its bottom edge, smaller when the name is wider than the box.
+      onSize:(size:{width:number;height:number;top:number;receipt:string})=>{setSignatureSizes(old=>({...old,[field.id]:{width:size.width,height:size.height,top:size.top}}));setSignatureReceipts(old=>({...old,[field.id]:size.receipt}));}})
+    :h(TextPreview,{...previewProps(field),value:field.type==='Title'||field.type==='Text'?signatures[field.id]??'':'',version:datePreviewVersion,
       onSize:(size:{width:number;height:number;top:number})=>setSignatureSizes(old=>({...old,[field.id]:size})),
-      preview:async(text:string,signal:AbortSignal)=>{const response=await request('/api/public/signing/preview',{method:'POST',signal,headers:{'content-type':'application/json'},body:JSON.stringify({fieldId:field.id,...(field.type==='Title'?{text}:{})})});const width=Number(response.headers.get('X-Text-Width')),height=Number(response.headers.get('X-Text-Height')),top=Number(response.headers.get('X-Text-Top')??0);if(!Number.isFinite(width)||!Number.isFinite(height)||!Number.isFinite(top)||width<=0||height<=0||top<0||top+height>1+1e-9)throw new Error('Invalid preview geometry');return {blob:await response.blob(),previewId:response.headers.get(field.type==='Title'?'X-Text-Preview':'X-Preview-Text'),width,height,top};}}))];
+      preview:async(text:string,signal:AbortSignal)=>{const response=await request('/api/public/signing/preview',{method:'POST',signal,headers:{'content-type':'application/json'},body:JSON.stringify({fieldId:field.id,...(field.type==='Date signed'?{}:{text})})});const width=Number(response.headers.get('X-Text-Width')),height=Number(response.headers.get('X-Text-Height')),top=Number(response.headers.get('X-Text-Top')??0);if(!Number.isFinite(width)||!Number.isFinite(height)||!Number.isFinite(top)||width<=0||height<=0||top<0||top+height>1+1e-9)throw new Error('Invalid preview geometry');return {blob:await response.blob(),previewId:response.headers.get(field.type==='Date signed'?'X-Preview-Text':'X-Text-Preview'),width,height,top};}}))];
 
   const ready=!!artifact&&rendered;
-  const fieldKind=(field:SignatureField)=>field.type==='Title'?'title':field.type==='Date signed'?'date signed':'signature';
+  const fieldKind=(field:SignatureField)=>field.type==='Title'?'title':field.type==='Text'?'text':field.type==='Date signed'?'date signed':'signature';
+  /** What a field is called in the panel: its label for a Text field that has one. */
+  const fieldTitle=(field:SignatureField)=>field.type==='Title'?'Title':field.type==='Text'?field.label||'Text':'Signature';
   /** "signature 2 on page 1": the field's kind, its number among the signer's fields when there are several, and its page. */
   const fieldName=(field:SignatureField)=>{const index=fields.indexOf(field);return `${artifact?.role?`${artifact.role} ${fieldKind(field)}${fields.length>1?` ${index+1}`:''}`:`${field.type||'Signature'} field ${index+1}`} on page ${field.page}`;};
   const actions=h('div',{className:'esign-actions'},
@@ -499,11 +533,15 @@ export function RecipientPage({renderDocument=defaultRender}:{renderDocument?:Re
             h('span',null,consentText,' ',artifact.disclosure&&linkButton('Read the electronic records disclosure',(event:React.MouseEvent)=>{event.preventDefault();setShowDisclosure(true);})))),
           fillable.length>0&&section('Fields to sign',
             h('p',{className:'esign-sub',role:'status'},requiredLeft.length?`${requiredLeft.length} required ${requiredLeft.length===1?'field':'fields'} left to sign. Select each one on the document, or here.`:'Every required field is signed.'),
-            h('ul',{className:'esign-field-list','aria-label':'Your fields'},...fillable.map(field=>h('li',{key:field.id,'data-field-state':applied[field.id]?'signed':field.required?'required':'optional'},
-              h('span',null,`${field.type==='Title'?'Title':'Signature'} · page ${field.page}`,field.required?h('span',{className:'esign-required',title:'Required'},' *'):h('span',{className:'esign-optional'},' (optional)')),
-              applied[field.id]
+            h('ul',{className:'esign-field-list','aria-label':'Your fields'},...fillable.map(field=>h('li',{key:field.id,'data-field-state':applied[field.id]?'signed':field.required?'required':'optional','data-field-type':field.type},
+              field.type==='Text'?h('label',{htmlFor:`esign-text-${field.id}`},`${fieldTitle(field)} · page ${field.page}`,field.required?h('span',{className:'esign-required',title:'Required'},' *'):h('span',{className:'esign-optional'},' (optional)'))
+                :h('span',null,`${fieldTitle(field)} · page ${field.page}`,field.required?h('span',{className:'esign-required',title:'Required'},' *'):h('span',{className:'esign-optional'},' (optional)')),
+              // A Text field is filled by typing into it here; the others are signed or filled by selecting them.
+              field.type==='Text'?h(Input,{id:`esign-text-${field.id}`,className:'esign-text-input',value:texts[field.id]??'',maxLength:128,placeholder:field.label??'',disabled:signing,'aria-invalid':fieldErrors[field.id]?true:undefined,'aria-describedby':fieldErrors[field.id]?`esign-text-${field.id}-error`:undefined,onChange:(event:React.ChangeEvent<HTMLInputElement>)=>typeText(field.id,event.target.value)})
+              :applied[field.id]
                 ?linkButton('Remove',()=>applyField(field.id,false),signing)
-                :linkButton(field.type==='Title'?'Fill in':'Sign',()=>signField(field.id,true),signing)))),
+                :linkButton(field.type==='Title'?'Fill in':'Sign',()=>signField(field.id,true),signing),
+              field.type==='Text'&&fieldErrors[field.id]&&h('p',{id:`esign-text-${field.id}-error`,role:'alert',className:'esign-field-error'},fieldErrors[field.id])))),
             requiredLeft.length>0&&button('Next required field',()=>showField(requiredLeft[0]!.id),{disabled:signing})),
           section('Document',documentFacts(false)),
           section('After you sign',h('ul',{className:'esign-after'},...afterSigningLines(artifact).map((line,i)=>h('li',{key:i},line)))))),
@@ -524,8 +562,8 @@ export function RecipientPage({renderDocument=defaultRender}:{renderDocument?:Re
       h(SigningHelp,{sender:sender||'The sender',documentName:artifact?.documentName}),
       h('div',{className:'esign-modal-actions'},button('Close',()=>setShowHelp(false),{primary:true}))),
     rendered&&fields.map(field=>pageHosts[field.page-1]&&createPortal(h('div',{'data-signature-field':field.id,'aria-label':`${fieldName(field)}, ${field.required?'required':'optional'}`,role:'region',style:{position:'absolute',boxSizing:'border-box',left:`${field.rect.x*100}%`,top:`${field.rect.y*100}%`,width:`${field.rect.width*100}%`,height:`${field.rect.height*100}%`,outline:`2px dashed ${step===3&&field.required&&field.type!=='Date signed'&&!applied[field.id]?'#b42318':'#135c9b'}`,outlineOffset:'0px',lineHeight:'normal',overflow:'visible'}},
-      step===3&&verified&&field.type!=='Date signed'&&!applied[field.id]&&h('button',{type:'button','data-apply-field':field.id,className:'esign-apply-field','aria-label':`${field.type==='Title'?'Fill in':'Sign'} ${fieldName(field)}`,disabled:signing,onClick:()=>signField(field.id,false)},
-        field.type==='Title'?'Title':'Sign',field.required?h('span',{className:'esign-required','aria-hidden':true},'*'):h('span',{className:'esign-optional'},'Optional')),
+      step===3&&verified&&field.type!=='Date signed'&&!applied[field.id]&&h('button',{type:'button','data-apply-field':field.id,className:'esign-apply-field','aria-label':`${field.type==='Title'||field.type==='Text'?'Fill in':'Sign'} ${fieldName(field)}`,disabled:signing,onClick:()=>signField(field.id,false)},
+        field.type==='Title'?'Title':field.type==='Text'?fieldTitle(field):'Sign',field.required?h('span',{className:'esign-required','aria-hidden':true},'*'):h('span',{className:'esign-optional'},'Optional')),
       imageUrls[field.id]&&(field.type==='Date signed'||applied[field.id])&&h('img',{src:imageUrls[field.id],alt:'',style:{position:'absolute',inset:0,top:`${(signatureSizes[field.id]?.top??0)*100}%`,width:`${(signatureSizes[field.id]?.width??0)*100}%`,height:`${(signatureSizes[field.id]?.height??0)*100}%`,maxWidth:'none',objectFit:'contain',objectPosition:'left top'}})),pageHosts[field.page-1],field.id)),
     // The previews' fetchers stay mounted once the code is verified, not only on Sign: each revokes its image's URL when it
     // unmounts, and Back then Continue would otherwise show the Sign step's preview from a URL already revoked. Not while
@@ -538,21 +576,23 @@ type PreviewProps = {field:SignatureField;value:string;token:string;onReady:(val
 
 /** Asks the server for one Signature field's image of the adopted name; renders nothing itself. A request still on its way
  * when the name changes or the preview unmounts (the signer declines) is cancelled. */
-function SignaturePreview({field,value,token,preview,onReady,onSize,onError}:PreviewProps&{preview:(text:string,signal:AbortSignal)=>Promise<{blob:Blob;width:number;height:number;receipt:string}>;onSize:(size:{width:number;height:number;receipt:string})=>void}) {
+function SignaturePreview({field,value,token,preview,onReady,onSize,onError}:PreviewProps&{preview:(text:string,signal:AbortSignal)=>Promise<{blob:Blob;width:number;height:number;top:number;receipt:string}>;onSize:(size:{width:number;height:number;top:number;receipt:string})=>void}) {
  useEffect(()=>{let active=true,objectUrl='';const controller=new AbortController();onError('');
-  if(SIGNATURE_NAME.test(value)&&value.length<=64)preview(value,controller.signal).then(({blob,width,height,receipt})=>{if(!active)return;objectUrl=URL.createObjectURL(blob);onSize({width,height,receipt});onReady(value,objectUrl);}).catch(()=>{if(active)onError('Your name does not fit the signature field. Shorten it, or ask the sender to move the field.');});
+  if(SIGNATURE_NAME.test(value)&&value.length<=64)preview(value,controller.signal).then(({blob,width,height,top,receipt})=>{if(!active)return;objectUrl=URL.createObjectURL(blob);onSize({width,height,top,receipt});onReady(value,objectUrl);}).catch(()=>{if(active)onError('Your name does not fit the signature field. Shorten it, or ask the sender to move the field.');});
   return ()=>{active=false;controller.abort();if(objectUrl)URL.revokeObjectURL(objectUrl);};
  },[value,token,field.id]);
  return null;
 }
 
-/** Asks the server for a Title field's image of the signer's title, or a Date signed field's date; renders nothing itself.
+/** Asks the server for a Title field's image of the signer's title, a Text field's of what they typed, or a Date signed
+ * field's date; renders nothing itself.
  * A request still on its way when the title changes or the preview unmounts is cancelled, as SignaturePreview's. */
 function TextPreview({field,value,token,version,preview,onReady,onSize,onError}:PreviewProps&{version:number;preview:(text:string,signal:AbortSignal)=>Promise<{blob:Blob;previewId:string|null;width:number;height:number;top:number}>;onSize:(size:{width:number;height:number;top:number})=>void}) {
  const date=field.type==='Date signed';
  useEffect(()=>{let active=true,objectUrl='';const controller=new AbortController();onError('');
-  if(date||(value.length>0&&value.length<=128&&value.trim()===value&&/^[\x20-\x7e]+$/.test(value)))preview(value,controller.signal).then(async({blob,previewId,width,height,top})=>{if(!active||!previewId||(date?!/^\d{4}-\d{2}-\d{2}$/.test(previewId):!/^[a-f0-9]{64}$/.test(previewId)))return;objectUrl=URL.createObjectURL(blob);const image=new Image();image.src=objectUrl;await image.decode();if(!active)return;onSize({width,height,top});onReady(date?previewId!:value,objectUrl,previewId!);}).catch(error=>{if(active)onError(error instanceof RequestFailed&&error.code==='title_does_not_fit'?'Your title does not fit the title field. Shorten it.':error instanceof RequestFailed&&error.code==='title_field_too_small'?'The title field is too small. Ask the sender to resize it.':date?'The date could not be shown. Go back and try again.':'Your title could not be shown. Change it or try again.');});
-  else if(!date&&value)onError('Use English letters, digits and common punctuation in your title.');
+  const text=field.type==='Text';
+  if(date||drawableText(value))preview(value,controller.signal).then(async({blob,previewId,width,height,top})=>{if(!active||!previewId||(date?!/^\d{4}-\d{2}-\d{2}$/.test(previewId):!/^[a-f0-9]{64}$/.test(previewId)))return;objectUrl=URL.createObjectURL(blob);const image=new Image();image.src=objectUrl;await image.decode();if(!active)return;onSize({width,height,top});onReady(date?previewId!:value,objectUrl,previewId!);}).catch(error=>{if(active)onError(error instanceof RequestFailed&&error.code==='title_does_not_fit'?'Your title does not fit the title field. Shorten it.':error instanceof RequestFailed&&error.code==='text_does_not_fit'?'This does not fit its box. Shorten it.':error instanceof RequestFailed&&error.code==='title_field_too_small'?'The title field is too small. Ask the sender to resize it.':date?'The date could not be shown. Go back and try again.':text?'This could not be shown. Change it or try again.':'Your title could not be shown. Change it or try again.');});
+  else if(!date&&value)onError(text?'Use English letters, digits and common punctuation.':'Use English letters, digits and common punctuation in your title.');
   return ()=>{active=false;controller.abort();if(objectUrl)URL.revokeObjectURL(objectUrl);};
  },[value,token,field.id,version]);
  return null;

@@ -203,7 +203,7 @@ printed after the federal ones, from ftb.ca.gov: Form 540, Schedule CA (540), Sc
 the reduction of the Young Child and Foster Youth tax credits) with a decimal point of its own, in the box before the
 point printed on the form, and leave the box after it empty. If you printed a 2025 California return with the Young Child
 Tax Credit or the Foster Youth Tax Credit and more than $27,425 of California earned income before this changed, print
-it again: only how those lines are written changed, not the credits (lines 28 and 39).
+it again. This change is to how those lines are written; it doesn't change lines 28 and 39.
 
 ### New York
 

@@ -191,7 +191,10 @@ left under Before you file, and the download is refused.
   this return's forms too, as does a question left on their return that a line of this one waits on. Finish names each
   under the other person, with a link to it.
 - A row Taxi doesn't know (a dependant's details, each expense category, a property's address) is left blank. The
-  worksheet lists the slips, the answers, the hints applied and every line with its formula.
+  worksheet lists the slips, the answers, the hints applied and every line with its formula. Each answer or amount is
+  on the right, beside its question; one too long to fit there goes on a line of its own under the question (on more
+  than one line if it needs them), never over it. A question and its answer go on the same page, unless together they
+  are longer than a page.
 - A US return prints on the IRS's own forms: Form 1040, then each schedule and form the return uses, in the order the
   IRS asks them attached (Schedules 1, 1-A, 2, 3, A, C, D and SE, Form 1116 for each category, Forms 2441, 6251 and
   2555, Schedule EIC, Schedule 8812, and Forms 8863, 8889, 8995, 8959 and 8960). On a joint return each spouse with a business gets their own Schedule C

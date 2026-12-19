@@ -10,7 +10,7 @@ import type { ReadSlip } from "../../src/app/server/lib/reader.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
-import { inkOf } from "../support/pdf.ts";
+import { inkOf, overlap, overlapsOf, textsOf } from "../support/pdf.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 
 // A United States year on the real server: started for the US, federal only (no state), with its own marital
@@ -247,6 +247,35 @@ describe("printing a US return", () => {
     expect(worksheet).toContain("Refund (line 34)");
     expect(worksheet).toContain("irs.gov/WhereToFile");
     expect(worksheet).toContain("W-2 from Acme Tools");
+  });
+
+  it("prints an answer too wide to go beside its question under it on the worksheet: an HSA's family coverage", async () => {
+    server.close();
+    server = await startServer({ now: () => 1_767_225_600_000, forms: standIn() });
+    const hsa = { hasHsa: true, hsaContributions: "2000", hsaCoverage: "family", hsaAllYear: "yes", hsaNonMedical: "no" };
+    const { alex } = await finished(false, "FL", { answers: hsa });
+    const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);
+    expect(response.status, await response.clone().text()).toBe(200);
+    const pages = await textsOf(await response.arrayBuffer());
+    const label = "You and at least one other person (family coverage)";
+    const worksheet = pages.findIndex((page) => page.some((text) => text.text === "Alex Rivera: 2025 US return worksheet"));
+    const at = pages.findIndex((page) => page.some((text) => text.text === label));
+    expect(worksheet).toBeGreaterThan(0);
+    expect(at, "the worksheet page with the answer").toBeGreaterThanOrEqual(worksheet);
+    const page = pages[at]!;
+    const answer = page.find((text) => text.text === label)!;
+    // The question's lines: from its first, down the left margin, as long as they are its words.
+    const asked = "Contributions to a health savings account (HSA): Your high-deductible health plan covered";
+    const first = page.find((text) => text.text.startsWith("Contributions to a health savings account (HSA): Your high-deductible"))!;
+    const question = [first];
+    for (const text of page.filter((each) => each.x === first.x && each.y < first.y).sort((a, b) => b.y - a.y)) {
+      if (!asked.startsWith([...question, text].map((each) => each.text).join(" "))) break;
+      question.push(text);
+    }
+    expect(question.map((text) => text.text).join(" ")).toBe(asked);
+    for (const line of question) expect(overlap(line, answer), line.text).toBe(false);
+    expect(answer.x + answer.width).toBeCloseTo(558, 1);
+    expect(overlapsOf(page)).toEqual([]);
   });
 
   it("ticks both spouses' boxes for age, and prints Schedule 1-A's line 36b only for a spouse with a valid social security number", async () => {

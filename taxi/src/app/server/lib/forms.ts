@@ -3,7 +3,7 @@ import { Dec } from "../../shared/engine/decimal.ts";
 import { decide } from "../../shared/engine/decide.ts";
 import type { Evaluation } from "../../shared/engine/evaluate.ts";
 import { fillForms, personalFacts } from "../../shared/engine/forms.ts";
-import { documentName, type FormLanguage, type FormSpec, type PersonalFact, type RuleSet } from "../../shared/engine/rules.ts";
+import { documentName, type FormLanguage, type FormSpec, type PersonalFact, type Question, type RuleSet } from "../../shared/engine/rules.ts";
 import { rulesFor } from "../../shared/rules/index.ts";
 import { buildReturnPdf, type TooLong, type Worksheet, type WorksheetRow } from "./forms-pdf.ts";
 import { hintsOf, stillApplied } from "./hints.ts";
@@ -215,6 +215,23 @@ interface WorksheetInput {
   now: number;
 }
 
+/** An answer as the worksheet lists it: its question, and the answer in words (an option's label, an amount). */
+export function answerRow(rules: RuleSet, question: Question, value: string | boolean): WorksheetRow {
+  const shown =
+    typeof value === "boolean"
+      ? value
+        ? "Yes"
+        : "No"
+      : question.type === "money"
+        ? money(Dec.from(value))
+        : question.type === "percent"
+          ? `${value}%`
+          : (question.optionLabels?.[value] ?? value);
+  // A group's part is named with its group: "Self-employment or business income: Gross income".
+  const parent = question.parent ? rules.questions.get(question.parent) : undefined;
+  return { text: parent ? `${parent.ask}: ${question.ask}` : question.ask, amount: shown };
+}
+
 /** The worksheet: how to file, the result, what went in (slips, answers, applied hints), and every line worked out. */
 function worksheetOf(rules: RuleSet, evaluation: Evaluation, view: TaxYear, input: WorksheetInput): Worksheet {
   const line = (id: string) => evaluation.line(input.personId, id).value;
@@ -264,22 +281,7 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, view: TaxYear, inpu
 
   const answers: WorksheetRow[] = [...rules.questions.values()]
     .filter((question) => question.id in input.answers)
-    .map((question) => {
-      const value = input.answers[question.id]!;
-      const shown =
-        typeof value === "boolean"
-          ? value
-            ? "Yes"
-            : "No"
-          : question.type === "money"
-            ? money(Dec.from(value))
-            : question.type === "percent"
-              ? `${value}%`
-              : (question.optionLabels?.[value] ?? value);
-      // A group's part is named with its group: "Self-employment or business income: Gross income".
-      const parent = question.parent ? rules.questions.get(question.parent) : undefined;
-      return { text: parent ? `${parent.ask}: ${question.ask}` : question.ask, amount: shown };
-    });
+    .map((question) => answerRow(rules, question, input.answers[question.id]!));
 
   const hints: WorksheetRow[] = input.hints.flatMap(({ hint, effect }) => {
     const spec = rules.hints.get(hint);

@@ -612,17 +612,26 @@ for the app's members.
 
 ### 8.2 Mail relay
 
-Apps have no e-mail binding. An app Worker that must write to someone (a one-time code, a link to a signed copy)
-sends one message per request to `POST https://insulinapps.com/__insulin/mail`, with its `SUGER_APP_TOKEN` as a bearer
-token and the organization it serves in `x-suger-organization-id` (a personal app, §2.6: the person it serves, the id
-it was sent in that header):
+Apps have no e-mail binding. An app Worker that must write to someone (a one-time code, a signed copy) sends one
+message per request to `POST https://insulinapps.com/__insulin/mail`, with its `SUGER_APP_TOKEN` as a bearer token and
+the organization it serves in `x-suger-organization-id` (a personal app, §2.6: the person it serves, the id it was sent
+in that header):
 
 ```json
-{ "to": "one address", "subject": "≤ 200 characters", "text": "≤ 20,000 characters", "html": "optional, ≤ 100,000", "replyTo": "optional address" }
+{ "to": "one address", "subject": "≤ 200 characters", "text": "≤ 20,000 characters", "html": "optional, ≤ 100,000", "replyTo": "optional address",
+  "attachments": [{ "filename": "Agreement - Signed 2026-12-15.pdf", "type": "application/pdf", "content": "base64" }] }
 ```
 
-- **Sender.** It goes from the gateway's `EMAIL_FROM` address, named "`<App title>` via Insulin Apps", with the app's
-  `replyTo` if it gave one.
+- **Sender.** It goes from the gateway's `EMAIL_FROM` address, named after the organization and the app,
+  "`<organization name>` via `<App title>`" (an Esign envelope from Acme: "Acme via Esign"), so that a recipient
+  recognizes who wrote to them; with the app's `replyTo` if it gave one. The organization's name loses control, format
+  and bidirectional characters, quotes, angle brackets, backslashes and `@`, and shows at most 60 characters
+  (`mail/sender.ts`). A personal app's mail, or an organization's whose name has nothing left to show, is named
+  "`<App title>` via Insulin Apps". The address is always the gateway's: no organization sends from its own domain.
+- **Attachments.** Optional: at most three, each `application/pdf` with standard base64 `content` that decodes to a
+  file starting `%PDF-`, 10 MiB decoded in all. A file name loses control and bidirectional characters and what a file
+  system refuses (`\ / : * ? " < > |`), keeps its `.pdf`, and is cut to 150 characters. Anything else is a 400. Test
+  mode's `mail_capture` keeps the text, not the files.
 - **Limits.** Apps' mail has its own per-recipient allowance (ten an hour, all apps together), counted apart from the
   gateway's own sign-in and security mail so an app can never crowd those out; 500 messages a day for each organization
   and app (50 for each person and personal app), 5,000 a day for each app across organizations, and `RL_AUTH`

@@ -4,7 +4,7 @@ Esign is an Insulin app: one npm package (Vite, React and Nitro, with Drizzle on
 the hosting gateway at `esign.<domain>`. Members of an organization send PDFs for signature from the
 app or through its API; recipients sign on a public page that a host product can embed; the app
 verifies each signer by an emailed one-time code, records the signature, renders the signed PDF,
-seals the finished envelope and emails each signer a link to their copy.
+seals the finished envelope and emails each signer their copy, attached when it can be, and always with a link to it.
 
 ## The app on the platform
 
@@ -93,8 +93,11 @@ seals the finished envelope and emails each signer a link to their copy.
   relay (`mail.ts`), `POST $SUGER_MAIL_URL` with `SUGER_APP_TOKEN` and the organization, over the
   `SUGER_GATEWAY` service binding when the deploy gave one (`gateway-fetch.ts`). Only a 202
   counts as sent; a refusal (502 `send_failed`, 503, 429, anything else) is retried later and never
-  marked sent. Notices carry a link, not an attachment: the signer's copy downloads once, within 30
-  days, from the public `/copy` page (`signed-copies.ts`).
+  marked sent. The relay sends from the platform's address, named after the organization and the app
+  ("Acme via Esign"). A completion notice attaches the signer's copy (at most 7 MiB; the relay takes
+  three PDFs, 10 MiB in all) and links to the same copy, which downloads once, within 30 days, from
+  the public `/copy` page (`signed-copies.ts`, `signed-copy-file.ts`). A notice the relay refuses with
+  its attachment (400, or 502 `send_failed`) is sent again at once with the link alone.
 - **Usage reports.** The platform can't read the app's database, so once an hour Esign sends it
   aggregate numbers (`usage-metrics.ts`): `POST $SUGER_METRICS_URL` with `SUGER_APP_TOKEN`, over the
   `SUGER_GATEWAY` binding, `{hour, app, organizations: [{id, metrics}]}`. Per organization (by tenant
@@ -230,7 +233,10 @@ finished envelope then waits, `FINALIZING`, until it is fixed.
    becomes `ACTIVE`, so each signer signs the previous signer's rendered PDF.
 6. **Sealing.** After the last signature is rendered the envelope becomes `FINALIZING`, is sealed
    and becomes `COMPLETED`; each signer is then emailed the delivery PDF (the signed PDF followed by
-   its certificate of completion).
+   its certificate of completion), attached when it can be (not over 7 MiB, nor when the relay refuses it), and always
+   with a link to it. The sign request's answer tells the
+   signing page whether nobody else was left to sign and whether Esign emails copies (the mail relay
+   is set up), so the page promises an email only where one is sent.
 
 Envelope statuses: `IN_PROGRESS`, `FINALIZING`, `COMPLETED`, and the three ends before completion:
 `VOIDED` (the host voided it), `DECLINED` (the active signer declined, with a reason) and `EXPIRED`
@@ -304,8 +310,9 @@ as unsealed database values; the sealed source is the stored PDF.
 
 | Field | What is drawn |
 | --- | --- |
-| Signature | The typed text (Latin letters and single spaces, 1–64 characters) rendered on the server from a bundled Caveat bitmap atlas (`caveat-bitmap-v2`), 30 points high. It may extend to the right of its box but not off the page or over another field; saving a template refuses a field where it may extend (above). Typed text is not the authenticated recipient name |
+| Signature | The typed text (Latin letters and single spaces, 1–64 characters) rendered on the server from a bundled Caveat bitmap atlas (`caveat-bitmap-v3`), 30 points high (or the box's height, if less), inside its box on the box's bottom edge; a name wider than the box is scaled down, keeping its proportions, to the box's width (`fittedSignatureGeometry`, checked by `assertSignatureInBox`). So any field may sit beside it on its line. Typed text is not the authenticated recipient name |
 | Title | The title the signer gave on Review (printable ASCII, at most 128 characters), 18-point text that must fit its box |
+| Text | What the signer typed into it (printable ASCII, 1–128 characters, no outer spaces), 18-point text that must fit its box. The field may carry a `label` (1–80 characters) saying what to type, shown on the signing page and kept with the template's fields, so every signer signs against it |
 | Date signed | The server's UTC date when the signature is accepted, 18-point text that must fit its box |
 
 Title and Date signed text is drawn from a bundled, anti-aliased Liberation Sans atlas 96 pixels high,
@@ -314,16 +321,21 @@ signature's), on the baseline earlier versions used: 7.3 points below the box's 
 (`liberation-sans-aa-v4`); the preview says so in `X-Text-Top`. Signatures recorded with an earlier
 renderer name it in `render_json` and are still verified and drawn with it: the same atlas 27 points
 high from the box's top (`liberation-sans-aa-v3`), or a 1-bit, 32-pixel one 27 points high
-(`liberation-sans-bitmap-v2`). New signatures always use v4.
+(`liberation-sans-bitmap-v2`). New signatures always use v4. Text fields use v4 too.
+
+A typed signature recorded before 2026-12 names `caveat-bitmap-v2`, the same atlas drawn 30 points high from its box's
+top-left corner, as wide as the name, up to the page's edge (`signatureGeometry`, checked by
+`assertSignatureGeometrySafe` against every other field). It is still verified and drawn that way; new signatures always
+use v3.
 
 Every field is previewed through `POST /api/public/signing/preview` with `{fieldId, text}` (no `text` for
 Date signed). It returns the PNG that will be drawn, with its size relative to the box
-(`X-Signature-Width`/`-Height`, or `X-Text-Width`/`-Height`/`-Top`) and, for Signature and Title, a receipt
+(`X-Signature-Width`/`-Height`/`-Top`, or `X-Text-Width`/`-Height`/`-Top`) and, for Signature, Title and Text, a receipt
 (`X-Signature-Preview`, `X-Text-Preview`) that binds the input, the template, the field, the text,
 the image and its geometry. The sign request sends back the receipts and the dates the page showed
 (`datePreviews`); a date that changed in between (after midnight UTC) is refused with
 `409 date_changed` and the page shows the new date. A refused preview is `422`
-(`signature_does_not_fit`, `title_does_not_fit` or `invalid_preview`). Clients never send images.
+(`signature_does_not_fit`, `title_does_not_fit`, `text_does_not_fit` or `invalid_preview`). Clients never send images.
 The receipts show what the server rendered, not that a person looked at it.
 
 A signature records each field's renderer name and atlas hash (`src/app/server/esign/field-render.ts`);
@@ -597,9 +609,13 @@ is created on the first request (`envelopes/<id>/delivery-v2.pdf` for the manage
 `local-delivery-v4.pdf` for the local one) with a conditional create; later
 requests rebuild it and check the stored bytes match. The seal covers the signed PDF, not the
 delivery PDF. There is no endpoint for the signed PDF alone. After completion each signer is
-emailed a link to this PDF once (`src/app/server/esign/signed-copies.ts`), which the public `/copy`
-page downloads once, within 30 days (`POST /api/public/copies/open`); a failed send is retried by
-due work for envelopes created in the last seven days.
+emailed this PDF once (`src/app/server/esign/signed-copies.ts`), with the subject "Completed:
+<document name>": attached when it is at most 7 MiB (`signed-copy-file.ts` builds it, once per
+run), and as a link the public `/copy` page downloads once, within 30 days (`POST
+/api/public/copies/open`), which serves the same file. A failed send is retried by due work for
+envelopes created or sealed (the managed seal's timestamp) in the last seven days. On the platform's tick, no new notice starts later than 15
+seconds into it (`COPY_SWEEP_DEADLINE_MS`), leaving the rest of its 25 seconds to the one under way; a later run sends
+the rest, an envelope the tick sealed past that point included.
 
 ## API
 
@@ -706,13 +722,14 @@ Saved fields use coordinates normalized to the displayed page's top-left. A file
 is prepared as Uploaded PDFs says before its fields are checked. A save allows at most 20
 roles and 200 fields, refuses rotated pages and overlapping fields (`422 invalid_pdf_or_fields`, with
 `reason: "fields_overlap"` or `"field_off_page"` and `fields`, the ids of the two that overlap or of the one off its
-page, for the editor to name and select). It also refuses what signing could refuse a signature for
-(`field-render.ts` `assertSignatureRoom`, the same geometry as `assertSignatureGeometrySafe`): another signing field
-where a signature may be drawn, from its box's left edge to the page's right edge (or as far as the widest 64-letter
-signature reaches), 30 points high from its top (`"signature_runs_into_field"`, the Signature's id then the other's),
-and a Signature box under 30 points high (`"signature_too_short"`). Pre-filled fields are not checked: signing doesn't
-check them. Templates saved before are not checked again. It requires a required
-Signature field for every role and no field types other than Signature, Date signed and Title.
+page, for the editor to name, outline and select). It also refuses a Signature box under 30 points high
+(`field-render.ts` `assertSignatureRoom`, `"signature_too_short"`) or under 72 points wide (`"field_too_small"`: a
+signature is made smaller to its box's width), and, on every save since boxes can be resized, a box
+under 20 by 10 points or too small for what is drawn in it (`validateFieldPlacement`, `assertTextRoom`,
+`assertPrefillRoom`: `"field_too_small"`). A signature is drawn inside its own box (v3), so a field beside it on its line
+is no longer refused; until 2026-12 it was (`"signature_runs_into_field"`). Templates saved before are not checked
+again. It requires a required Signature field for every role and no field types other than Signature, Date signed,
+Title and Text.
 
 A code is a bearer credential and can be redeemed outside a browser; CSP constrains browsers only.
 Never log codes or tokens or put them in query strings.

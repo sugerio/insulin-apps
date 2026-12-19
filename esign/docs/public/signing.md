@@ -70,7 +70,9 @@ The document is shown again, with the signer's fields on it. Beside it, under **
 4. signs each field by selecting it, on the document (**Sign**, or **Title** for a title field) or under
    **Fields to sign**. A required field is marked with \*; an optional one may be left empty. Signing a required field
    moves on to the next one still to sign, on whichever page it is; **Remove** clears a field again, and **Next
-   required field** shows the next one still to sign. **Date signed** fields fill in by themselves;
+   required field** shows the next one still to sign. **Date signed** fields fill in by themselves. A **Text** field is
+   filled by typing into its box under **Fields to sign**, labelled with what to type (such as "Printed name");
+   selecting it on the document goes to that box, and clearing the box empties the field again;
 5. reads the electronic records disclosure (**Read the electronic records disclosure**);
 6. ticks the consent box, which says: "I agree to use electronic records and signatures, and I intend this to be my
    signature on" the document (and "on behalf of" the company, when there is one);
@@ -81,8 +83,11 @@ The document is shown again, with the signer's fields on it. Beside it, under **
 The panel also repeats the document's details and shows **After you sign**: what happens next, including any lines the
 sender added.
 
-The page says "Signature recorded." and the next signer's turn starts. A host product that embeds the page is told the
-signer signed.
+The page says "Your signature has been recorded. You can close this window. We'll email you the completed document once
+everyone has signed." When they were the last to sign, it says that everyone has signed and that the completed document
+is on its way. Where Esign emails no copies (a local preview without the platform's mail relay), it says only that the
+signature has been recorded and the window can be closed. The next signer's turn starts. A host product that embeds the
+page is told the signer signed.
 
 ![The signing page with the signature preview and the consent box](/docs/assets/screenshots/esign-signing-review.png "Sign: adopt the signature, check the preview, agree and sign")
 
@@ -92,7 +97,7 @@ The electronic records disclosure says that the signer signs electronically, wit
 signature, and consents to receive the document and the records of the signing electronically. It explains that they may
 ask the sender for a paper copy, or withdraw consent, by contacting the sender before they sign (withdrawing ends the
 electronic signing, at no charge), that they receive the signed document and its certificate after everyone has signed
-(Esign emails a link to download it), and that they need a current web browser, a PDF reader and access to their email.
+(Esign emails it, attached when it can be, with a link to download it), and that they need a current web browser, a PDF reader and access to their email.
 
 Signing records which version of the disclosure the signer agreed to.
 
@@ -100,9 +105,11 @@ Signing records which version of the disclosure the signer agreed to.
 
 When the template has placed fields, the preview shows each of the signer's fields:
 
-- **Signature**: their typed name, drawn in a handwriting style. If it doesn't fit without overlapping another field, the
-  page says so; shorten the name or ask the sender to move the field.
+- **Signature**: their typed name, drawn in a handwriting style inside the field, on its bottom edge. A name wider than
+  the field is drawn smaller to fit it, so it never runs over another field.
 - **Title**: their typed title, which must fit its box.
+- **Text**: what they typed into it, which must fit its box: plain English letters, digits and punctuation. If it doesn't
+  fit, or holds a character the field can't show, the page says so beside the box.
 - **Date signed**: today's date in UTC, filled in by Esign. If the date changes between the preview and signing (after
   midnight UTC), the page asks the signer to review and sign again.
 
@@ -122,10 +129,16 @@ receives a message saying the signer declined).
 
 ## After everyone has signed
 
-Esign seals the signed PDF and emails every signer a link to their copy. The link opens the **Your signed document**
-page, where **Download my copy** prepares the signed document followed by its certificate of completion, and **Save the
-PDF** saves it.
+Esign seals the signed PDF and emails every signer their copy: the signed document followed by its certificate of
+completion, attached as one PDF named after the document and the day it was completed ("Reseller Agreement - Signed
+2026-12-15.pdf"). The subject names the document too: "Completed: Reseller Agreement". The email comes from Insulin Apps'
+address, named after the sending organization and Esign, such as "Acme via Esign".
 
+The email also has a link to the same copy, for a signer who can't open the attachment. The link opens the **Your signed
+document** page, where **Download my copy** prepares it and **Save the PDF** saves it.
+
+- A copy larger than 7 MiB isn't attached: the email says it is too large to attach, and the link downloads it. If the
+  mail service refuses the attachment, the email is sent with the link alone.
 - The link works once, within 30 days. After that the page says "This link has already been used or has expired. Ask the
   sender for a copy."
 - Your organization can download the signed PDF and certificate from the envelope's page for as long as the envelope

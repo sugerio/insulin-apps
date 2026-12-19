@@ -1,11 +1,12 @@
 # Taxi
 
-Taxi prepares Canadian personal income tax returns (the T1): yours, and your spouse's or common-law
-partner's if you prepare them together. It never files with the CRA. When a return is done, you get the CRA's own
-forms, filled in, to sign and mail, or numbers to copy into certified software. It also prepares the United States
-federal return (Form 1040), with California's Form 540 for a California resident and New York's Form IT-201 for a New
-York resident. A year is started for a country, and a profile can hold the same year for both: a U.S. citizen living in
-Canada files both returns, and each can be filled from the other.
+Taxi prepares Canadian and US personal income tax returns: yours, and your spouse's or common-law partner's if you
+prepare them together. For Canada, that is the T1 with every province's and territory's forms, and Revenu Québec's TP-1
+for a Quebec resident; for the United States, the federal return (Form 1040), with California's Form 540 for a
+California resident and New York's Form IT-201 for a New York resident. It never files with the CRA, Revenu Québec, the
+IRS or a state. When a return is done, you get each agency's own forms, filled in, to sign and mail, or, for a Canadian
+return, numbers to copy into certified software. A year is started for a country, and a profile can hold the same year
+for both: a U.S. citizen living in Canada files both returns, and each can be filled from the other.
 
 It is an Insulin app, and a personal one: everyone signed in to Insulin Apps uses it for themselves, with or without an
 organization, and no organization's owners or admins can see or manage it. Each person's tax profile is theirs, by
@@ -13,7 +14,7 @@ their sign-in address, and they share it by address with their spouse or a tax p
 database.
 
 **Status: early.** It is being built in parts. Today a year can be prepared from start to finish: the profile,
-uploaded slips read by AI (or typed in), income, deductions, credits, the results, and the filled-in CRA forms.
+uploaded slips read by AI (or typed in), income, deductions, credits, the results, and the filled-in forms.
 
 ## What it does today
 

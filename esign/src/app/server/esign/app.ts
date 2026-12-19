@@ -6,7 +6,7 @@ import { parseAfterSigning, parseDocumentName, parseDocumentVersion, parseNamedB
 import { envelopeDetails, taskDetails, type EnvelopeDetails, type TaskDetails } from './details.ts';
 import { parseMetadata, parseTemplateName, storedMetadata, unknownKeys, type Metadata } from './metadata.ts';
 import { PDFDocument } from 'pdf-lib';
-import { assertEditorSigningFields, assertNoOverlappingFields, PREFILL, prefillDefinitions, signingFieldsOf, validateFieldPlacement, validateFields, validateFieldsPdf, validateTemplateFields, type PrefillDefinition, type TemplateField } from './fields.ts';
+import { assertEditorSigningFields, assertNoOverlappingFields, PREFILL, TEXT, prefillDefinitions, signingFieldsOf, validateFieldPlacement, validateFields, validateFieldsPdf, validateTemplateFields, type PrefillDefinition, type TemplateField } from './fields.ts';
 import { assertRenderableRecipientNames } from './field-render.ts';
 import { envelopeIdFor, InitialDocumentConflict, storeInitialDocument } from './prepare.ts';
 import { mountSigningRoutes } from './signing-routes.ts';
@@ -14,7 +14,7 @@ import { mountRecipientChangeRoutes } from './recipient-change.ts';
 import { eventRecipients } from '../../lib/recipient-history.ts';
 import { signingEnabled, type EnvironmentEnv } from './environment.ts';
 import { checkPlacedFields, fieldsRefusal, mountEditorRoutes, signingFieldsRefusal } from './editor-routes.ts';
-import { sendDueInvitations, sweepEnvelopes } from './envelope-completion.ts';
+import { COPY_SWEEP_DEADLINE_MS, sendDueInvitations, sweepEnvelopes } from './envelope-completion.ts';
 import { parseDelivery, parseMessage, type Delivery, type Message } from './invitations.ts';
 import type { BlobStore } from './blob-store.ts';
 import { can, isScheduleTick, PERMISSIONS, readCaller, type Caller } from './identity.ts';
@@ -108,11 +108,12 @@ app.get('/api/health', (context) => context.json({ status: 'ok', service: 'esign
 // `x-suger-access-via: schedule`, is refused. Never public and never in the catalog.
 app.post('/api/scheduled', async (context) => {
   if (!isScheduleTick(context.req.raw)) return context.json({ error: 'forbidden' }, 403);
+  const started = Date.now();
   try {
     if (!signingEnabled(context.env)) return context.json({ error: 'signing_disabled' }, 404);
     const scheduled = await sendScheduled(context.env, null);
     const expired = await expireDueEnvelopes(context.env.DB, Date.now(), null);
-    const counts = await sweepEnvelopes(context.env, null);
+    const counts = await sweepEnvelopes(context.env, null, started + COPY_SWEEP_DEADLINE_MS);
     return context.json({ expired, ...counts, ...scheduled });
   } finally {
     // After the due work, whatever its outcome: this hour's usage report, unless a tick sent it already
@@ -364,7 +365,7 @@ app.post('/api/templates', bodyLimit({ maxSize: MAX_PDF_BYTES + 65536 }), async 
   // answers, and each at least 20 by 10 points, as sending requires: it is signed in them as the editor's would be.
   let placed: TemplateField[] = [];
   if (withFields) {
-    try { placed = await checkPlacedFields(prepared.bytes, fields, roles as string[], { minimumSize: true }); }
+    try { placed = await checkPlacedFields(prepared.bytes, fields, roles as string[]); }
     catch (error) { return context.json(fieldsRefusal(error), 422); }
     const refused = signingFieldsRefusal(placed, roles as string[]);
     if (refused) return context.json(refused, 422);
@@ -485,7 +486,7 @@ type PlacedField = { type: string; role: string; page: number; rect: { x: number
 /**
  * The placed fields as a host previews them: type, role, page (1-based) and the box in
  * normalized coordinates of the displayed page (top-left origin); with `withRequired` (one template), whether the
- * signer must fill each. Ids stay inside.
+ * signer must fill each; a pre-filled field's name and label, and a Text field's label. Ids stay inside.
  */
 /** A template's pre-filled fields, once per name (fields.ts): what a sender gives values for. */
 function templatePrefill(raw: string | undefined): PrefillDefinition[] {
@@ -508,7 +509,7 @@ function placedFields(raw: string | undefined, withRequired = false): PlacedFiel
     if (typeof f.type !== 'string' || typeof f.role !== 'string' || !Number.isSafeInteger(f.page) || !r || typeof r !== 'object') continue;
     const { x, y, width, height } = r;
     if (![x, y, width, height].every((v) => typeof v === 'number' && Number.isFinite(v))) continue;
-    out.push({ type: f.type, role: f.role, page: f.page as number, rect: { x: x as number, y: y as number, width: width as number, height: height as number }, ...(withRequired ? { required: f.required !== false } : {}), ...(f.type === PREFILL && typeof f.name === 'string' && typeof f.label === 'string' ? { name: f.name, label: f.label } : {}) });
+    out.push({ type: f.type, role: f.role, page: f.page as number, rect: { x: x as number, y: y as number, width: width as number, height: height as number }, ...(withRequired ? { required: f.required !== false } : {}), ...(f.type === PREFILL && typeof f.name === 'string' && typeof f.label === 'string' ? { name: f.name, label: f.label } : {}), ...(f.type === TEXT && typeof f.label === 'string' ? { label: f.label } : {}) });
   }
   return out;
 }

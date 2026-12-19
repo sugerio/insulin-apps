@@ -20,6 +20,7 @@ export const signers: DocTopic = {
         ),
         p('The invitation\'s link opens the page each time it is used, for as long as it is the signer\'s turn, until the sender sends it again; a host product\'s link is a one-time link that works once, within two minutes, and only for that signer. Either way, the page then stays usable for 15 minutes; after that, the signer opens it again the same way. The code that confirms who they are still goes to the signer\'s own email address.'),
         p('A signer whose turn hasn\'t come yet, or whose envelope has ended, can\'t open it.'),
+        p('Esign\'s emails (the invitation, the code and the completed copy) come from Insulin Apps\' address, named after your organization and Esign, such as "Acme via Esign", so that signers recognize who they are from.'),
       ],
     },
     {
@@ -29,9 +30,9 @@ export const signers: DocTopic = {
         ol(
           [b('Review. '), 'The signer reads the document. Its fingerprint (SHA-256) identifies exactly this file, and they can download a copy. Esign records which pages they looked at.'],
           [b('Confirm it\'s you. '), 'Esign emails a 6-digit code to the signer\'s address. It works for 10 minutes. They can ask for a new one after a minute, up to 3 codes and 5 tries in 15 minutes.'],
-          [b('Sign. '), 'The signer types their full name to adopt their signature, sees how it will look, gives their title if asked, signs each field by selecting it on the document (every required one, marked *; an optional one may stay empty; each required one signed moves on to the next, on whichever page it is, and beside Sign document the page says how many are left and on which pages), reads the electronic records disclosure, agrees to sign electronically, and chooses ', b('Sign document'), '.'],
+          [b('Sign. '), 'The signer types their full name to adopt their signature, sees how it will look, gives their title if asked, signs each field by selecting it on the document (every required one, marked *; an optional one may stay empty; each required one signed moves on to the next, on whichever page it is, and beside Sign document the page says how many are left and on which pages), types into each Text field in the panel what its label asks for, such as a printed name (selecting one on the document goes to its box), reads the electronic records disclosure, agrees to sign electronically, and chooses ', b('Sign document'), '.'],
         ),
-        p('The name is typed in English letters with single spaces, up to 64 characters. If the envelope says they sign for a company, they also give their title and confirm they are authorized to sign for it.'),
+        p('The name is typed in English letters with single spaces, up to 64 characters. It is drawn inside each Signature field, made smaller when it is wider than the field. Text typed into a Text field is plain English letters, digits and punctuation, and must fit its field: the page says so when it doesn\'t. If the envelope says they sign for a company, they also give their title and confirm they are authorized to sign for it.'),
         p('The signing page has an ', b('About signing'), ' panel that explains these steps to the signer.'),
       ],
     },
@@ -46,8 +47,8 @@ export const signers: DocTopic = {
       id: 'after-signing',
       title: 'After signing',
       body: [
-        p('The signer sees that their signature is recorded, and any lines the sender added for after signing. The next signer\'s turn starts.'),
-        p('When everyone has signed, Esign seals the signed PDF and emails every signer a link to download it, followed by its certificate of completion. The link works once, within 30 days. See ', h(DocLink, { to: 'evidence' }, 'Certificates, seals and the audit trail'), '.'),
+        p('The signer sees that their signature is recorded and that they can close the window, with any lines the sender added for after signing. Esign also tells them it will email them the completed document once everyone has signed, or, when they were the last to sign, that everyone has. The next signer\'s turn starts.'),
+        p('When everyone has signed, Esign seals the signed PDF and emails every signer their copy: the signed document followed by its certificate of completion, attached as a PDF, with the document\'s name in the subject ("Completed: Reseller Agreement"). The email also has a link to the same copy, which works once, within 30 days, for anyone who can\'t open the attachment. A copy larger than 7 MiB isn\'t attached: the email says so, and the link downloads it. See ', h(DocLink, { to: 'evidence' }, 'Certificates, seals and the audit trail'), '.'),
       ],
     },
     {

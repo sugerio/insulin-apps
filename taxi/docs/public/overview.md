@@ -189,9 +189,10 @@ For a person who lived in California all year, Taxi also prepares Form 540, from
 - Credits: the renter's credit ($60, or $120 jointly or as head of household, under an income limit); the child and
   dependent care credit (form FTB 3506, up to $100,000 of federal AGI, for care in California); and the refundable
   California earned income tax credit, Young Child Tax Credit and Foster Youth Tax Credit (form FTB 3514). The Foster
-  Youth Tax Credit is $1,189 for each spouse who claims it, less $21.71 for every $100 of California earned income over
-  $27,425. When both spouses claim it, FTB 3514 works the reduction out once for the couple: line 37 times $43.42, cut
-  (not rounded) to the cent on line 38. Line 39 is what is left, rounded to the dollar ($1 if it is under $1).
+  Youth Tax Credit, for a return that gets the California earned income tax credit, is $1,189 for each person on the
+  return who claims it, less $21.71 for every $100 of California earned income over $27,425. When both spouses claim
+  it, FTB 3514 works the reduction out once for the couple: line 37 times $43.42, cut (not rounded) to the cent on
+  line 38. Line 39 is what is left, rounded to the dollar ($1 if it is under $1).
 - Payments: California tax withheld on each W-2 and 1099 whose state box says CA, and California estimated payments.
   The use tax is asked, as Form 540 can't leave it blank.
 

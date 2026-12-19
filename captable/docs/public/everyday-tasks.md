@@ -262,10 +262,11 @@ twice.
 
 If nobody opens the app for a while, due items simply wait, so open it on or soon after important dates.
 
-**Expiries are proposed first.** A new company starts in report-only mode: processing records what it would expire as
-an **expiry run**, and the dashboard shows "Expiry run to confirm". Open it, review what would be cancelled, and
-confirm. When you confirm, you can switch expiry to automatic; from then on, processing due items cancels expired options
-and warrants itself.
+**Expiries are proposed first.** A new company starts in report-only mode: processing records what it would expire as an
+**expiry run**, and the dashboard shows "Expiry run to confirm". Open it, review what would be cancelled, and confirm:
+an owner or admin confirms a run. When they confirm, they can switch expiry to automatic; from then on, processing due
+items cancels expired options and warrants itself. Anyone who records changes can switch back with **Switch to
+report-only** on Expiry runs; only an owner or admin turns automatic expiry on again.
 
 ## Record a 409A valuation
 

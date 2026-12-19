@@ -242,3 +242,45 @@ export function DisplayDialog({ org, onClose, onDone }: OrgDialogProps) {
     </FlowDialog>
   );
 }
+
+/**
+ * "Switch to report-only" on Expiry runs: due items stop expiring options and warrants without review, and record a run
+ * for an app admin to confirm instead. Turning automatic expiry back on is an app admin's (by confirming a run).
+ */
+export function ReportOnlyExpiryDialog({ org, onClose, onDone }: OrgDialogProps) {
+  const { orgId } = useWorkspace();
+  const toast = useToast();
+  const [base, setBase] = useState(org);
+  const flow = useWriteFlow({
+    request: () => ({ version: base.version, settings: { expiry: { mode: "report_only" as const } } }),
+    preview: null,
+    body: ({ request }) => request,
+    send: (body, key) => apiRequest(api.routes.patchOrg, { params: { orgId }, body, idempotencyKey: key }),
+    refresh: async () => setBase(await apiRequest(api.routes.getOrg, { params: { orgId } })),
+    reconcile: ({ request }) => orgUnchanged(orgId, request.version),
+    onCommitted: (updated) => {
+      toast({ message: "Expiry is report-only" });
+      onDone(updated);
+    },
+  });
+  const already = base.settings.expiry.mode === "report_only";
+  return (
+    <FlowDialog
+      title="Switch expiry to report-only"
+      flow={flow as never}
+      onClose={onClose}
+      onReview={() => void flow.review()}
+      confirmLabel="Switch to report-only"
+      confirmReady={!already}
+      review={
+        <ReviewPanel>
+          {already ? <p>Nothing to save: expiry is already report-only.</p> : (
+            <p>From now on, processing due items records what it would expire as a run for an app admin to confirm, instead of expiring it. Nothing that has already expired changes.</p>
+          )}
+        </ReviewPanel>
+      }
+    >
+      <p className="text-sm">Expiry is automatic: options and warrants past their last exercise day expire without review. Report-only holds them for an app admin to confirm. Only an app admin turns automatic expiry back on.</p>
+    </FlowDialog>
+  );
+}

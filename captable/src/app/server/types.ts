@@ -30,7 +30,14 @@ export interface AppDeps {
 
 export type AppEnv = {
   /** The D1 database, and where the hourly usage report goes (router.ts): absent in the local preview and in tests. */
-  Bindings: { DB: D1Database } & MetricsEnv
+  Bindings: {
+    DB: D1Database
+    /**
+     * The key ring that seals the credentials and tax ids Cap Table keeps (`lib/seal.ts`): `v<n>:<base64 32-byte key>`
+     * entries, comma-separated. A platform secret (`insulin.credentialKey`); absent in the local preview and most tests.
+     */
+    CAPTABLE_SEAL_KEY?: string
+  } & MetricsEnv
   Variables: {
     config: AppConfig
     auth: AuthContext

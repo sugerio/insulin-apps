@@ -171,7 +171,7 @@ export const everydayTasks: DocTopic = {
             <li><b>Opening the dashboard</b> as an owner, admin or editor processes what has fallen due. The dashboard is where Cap Table opens for everyone in the company workspace.</li>
             <li><b>Process due items</b>, on the dashboard's <b>Needs attention</b> card, handles everything due at any time and says what it did, or "Nothing was due." It's always safe to run: it never does the same thing twice.</li>
             <li><b>If nobody opens the app for a while,</b> due items simply wait. Open it on or soon after important dates, such as a scheduled termination.</li>
-            <li><b>Expiries are proposed first.</b> A new company starts by recording what it would expire as an <b>expiry run</b> to confirm. Review what would be cancelled and confirm; when you confirm, you can switch expiry to automatic.</li>
+            <li><b>Expiries are proposed first.</b> A new company starts by recording what it would expire as an <b>expiry run</b> to confirm. Review what would be cancelled and confirm; an owner or admin confirms, and can switch expiry to automatic then. Anyone who records changes can switch back with <b>Switch to report-only</b> on Expiry runs.</li>
           </ul>
         </>
       ),

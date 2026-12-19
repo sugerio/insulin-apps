@@ -17,6 +17,37 @@ import type { AppDeps, AppEnv } from '../types.ts'
 interface StakeholderRow extends ReadStakeholderRow { org_id: string }
 interface EmailRow extends ReadEmailRow { org_id: string }
 
+/**
+ * What an edit of a stakeholder changed, for its audit event: each field that moved, with its before and after values
+ * when they aren't personal. Personal fields and free text keep only whether they are set.
+ */
+function stakeholderAuditFields(current: StakeholderRow, updated: StakeholderRow, input: api.PatchStakeholderRequest) {
+  const publicCandidates = {
+    kind: [current.kind, updated.kind],
+    relationship: [current.relationship, updated.relationship],
+    taxStatus: [current.tax_status, updated.tax_status],
+    outsideCounsel: [current.outside_counsel === 1, updated.outside_counsel === 1],
+    portalAccess: [current.portal_access, updated.portal_access],
+  } as const
+  const privateCandidates = {
+    displayName: [current.display_name, updated.display_name],
+    legalName: [current.legal_name, updated.legal_name],
+    issuerAssignedId: [current.issuer_assigned_id, updated.issuer_assigned_id],
+    address: [current.address, updated.address],
+    phone: [current.phone, updated.phone],
+    countryOfResidence: [current.country_of_residence, updated.country_of_residence],
+    hireDate: [current.hire_date, updated.hire_date],
+    comments: [current.comments, updated.comments],
+  } as const
+  const moved = ([field, [from, to]]: [string, readonly [unknown, unknown]]) =>
+    input[field as keyof typeof input] !== undefined && JSON.stringify(from) !== JSON.stringify(to)
+  return Object.fromEntries([
+    ...Object.entries(publicCandidates).filter(moved).map(([field, [from, to]]) => [field, { from, to }]),
+    ...Object.entries(privateCandidates).filter(moved)
+      .map(([field, [from, to]]) => [field, { from: from === null ? null : 'set', to: to === null ? null : 'set' }]),
+  ])
+}
+
 function databaseMessage(error: unknown): string {
   return error instanceof Error ? error.message.toLowerCase() : ''
 }
@@ -278,9 +309,7 @@ export function stakeholderRoutes(deps: AppDeps) {
           updated.address, updated.phone, updated.country_of_residence, updated.tax_status, updated.hire_date,
           updated.comments, updated.portal_access, updated.outside_counsel, updated.version, now, orgId, id),
         c.env.DB.prepare('INSERT INTO batch_assertions (ok) VALUES (changes() = 1)'),
-        audit(c, now, 'stakeholder.updated', orgId, 'stakeholder', id, {
-          fields: Object.keys(input).filter((key) => key !== 'version'),
-        }),
+        audit(c, now, 'stakeholder.updated', orgId, 'stakeholder', id, { fields: stakeholderAuditFields(current, updated, input) }),
       ], 200, body, now)
       return replay ?? c.json(body)
     } catch (error) {

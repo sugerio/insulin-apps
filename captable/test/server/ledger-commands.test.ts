@@ -261,7 +261,7 @@ describe("correcting an ex-employee's relationship", () => {
     expect(corrected.status, await corrected.clone().text()).toBe(200)
     expect(await corrected.json()).toMatchObject({ relationship: 'employee', version: version + 1 })
     const audit = await l.db.prepare("SELECT details FROM audit_events WHERE action = 'stakeholder.updated' AND target_id = ?").bind(l.id('S10')).first<string>('details')
-    expect(JSON.parse(audit!)).toMatchObject({ fields: ['relationship'] })
+    expect(JSON.parse(audit!)).toEqual({ fields: { relationship: { from: 'ex_employee', to: 'employee' } } })
     // Still never set to ex_employee here: a termination does that.
     expect((await l.api('PATCH', l.path(`/stakeholders/${l.id('S10')}`), l.rw, { version: version + 1, relationship: 'ex_employee' })).status).toBe(400)
 

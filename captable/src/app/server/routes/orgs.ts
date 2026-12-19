@@ -23,6 +23,38 @@ async function getOrg(db: D1Database, id: string): Promise<OrgRow | null> {
   ).bind(id).first<OrgRow>()
 }
 
+/**
+ * What an edit of the company changed, for its audit event: each field and settings section that moved, with its
+ * before and after values. The EIN, the address and the company contact are personal, so only their names are kept.
+ */
+function orgAuditDetails(current: OrgRow, updated: OrgRow, input: api.PatchOrgRequest): Record<string, unknown> {
+  const before = orgSettings(current.settings)
+  const after = orgSettings(updated.settings)
+  const candidates: Record<string, [unknown, unknown]> = {
+    legalName: [current.legal_name, updated.legal_name],
+    displayName: [current.display_name, updated.display_name],
+    jurisdiction: [current.jurisdiction, updated.jurisdiction],
+    incorporationDate: [current.incorporation_date, updated.incorporation_date],
+    timezone: [current.timezone, updated.timezone],
+    fiscalYearEnd: [current.fiscal_year_end, updated.fiscal_year_end],
+    shareUnit: [current.share_unit, updated.share_unit],
+  }
+  for (const section of ['display', 'portal', 'expiry'] as const) {
+    if (input.settings?.[section] !== undefined) candidates[`settings.${section}`] = [before[section], after[section]]
+  }
+  const sent = new Set(Object.keys(input))
+  const fields = Object.fromEntries(Object.entries(candidates).filter(([field, [from, to]]) => {
+    const top = field.startsWith('settings.') ? 'settings' : field
+    return sent.has(top) && JSON.stringify(from) !== JSON.stringify(to)
+  }).map(([field, [from, to]]) => [field, { from, to }]))
+  const redactedFields = [
+    ...(input.ein !== undefined ? ['ein'] : []),
+    ...(input.address !== undefined ? ['address'] : []),
+    ...(input.settings?.companyContact !== undefined ? ['settings.companyContact'] : []),
+  ]
+  return { fields, ...(redactedFields.length > 0 ? { redactedFields } : {}) }
+}
+
 function audit(c: Context<AppEnv>, now: number, action: string, orgId: string, details: Record<string, unknown>) {
   const auth = c.get('auth')
   return insertAudit(c.env.DB, {
@@ -144,6 +176,11 @@ export function orgRoutes(deps: AppDeps) {
       throw new ApiError('invariant_violation', 'The share unit cannot change after the ledger is populated')
     }
     const settings = api.orgSettingsSchema.parse({ ...orgSettings(current.settings), ...input.settings })
+    // Automatic expiry cancels options and warrants without review: only an app admin turns it on (here, or by confirming
+    // an expiry run). Anyone who records changes may turn it back to report-only.
+    if (settings.expiry.mode === 'automatic' && orgSettings(current.settings).expiry.mode !== 'automatic' && !c.get('auth').appAdmin) {
+      throw new ApiError('forbidden', 'Only an app admin turns on automatic expiry')
+    }
     const resourceIds = [...new Set([
       settings.portal.noticeFormDocumentId,
       settings.portal.privacyNoticeDocumentId,
@@ -181,9 +218,7 @@ export function orgRoutes(deps: AppDeps) {
           updated.timezone, updated.fiscal_year_end, updated.ein, updated.address, updated.share_unit,
           updated.settings, updated.version, now, orgId),
         ...resourceIds.map((documentId) => companyResourceAssertion(c.env.DB, orgId, documentId)),
-        audit(c, now, 'organization.updated', orgId, {
-          fields: Object.keys(input).filter((key) => key !== 'version'),
-        }),
+        audit(c, now, 'organization.updated', orgId, orgAuditDetails(current, updated, input)),
       ], 200, body, now)
       return replay ?? c.json(body)
     } catch (error) {

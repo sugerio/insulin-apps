@@ -117,7 +117,9 @@ hash they were reviewed against (see [Commands](#commands)).
   table (reversals, merges, deadline extensions, plan terms, cancelling a scheduled termination, admin links, payment
   instructions, confirming an expiry run) answer 403 to anyone else, and the catalog lists them only for app admins.
   Pricing a grant on counsel's memo without a presumptively valid 409A, and a repurchase past its deadline, are an app
-  admin's too (`override.role` `app_admin`).
+  admin's too (`override.role` `app_admin`), and so is turning on automatic expiry: a `PATCH` of the company that moves
+  `settings.expiry.mode` to `automatic` answers 403 to anyone else, while anyone who records changes may move it back to
+  `report_only` (Expiry runs → **Switch to report-only**).
 - **What stays in a browser.** A request whose `x-suger-access-via` isn't `browser` (an AI agent, an API client, or a
   channel added later) is refused the routes in `api.BROWSER_ONLY_ROUTES` (admin links, stakeholder e-mail addresses,
   marking an agreement executed, payment instructions) and the body fields in `api.BROWSER_ONLY_FIELDS` (sign-in
@@ -135,6 +137,19 @@ hash they were reviewed against (see [Commands](#commands)).
   Each refusal (403 `self_dealing`) is audited as `access.denied`.
 - **Migration-only document kinds.** `IMPORT_ARCHIVE` and `RECONCILIATION_REPORT` documents come only from an import:
   an upload of either kind, and a `PATCH` to or from one, answers 403 and is audited (`migration_only_kind`).
+- **Audit details.** An edit of the company or of a stakeholder records each field that moved with its before and after
+  values (`details.fields`, `{field: {from, to}}`). Personal values aren't copied into the audit log: a stakeholder's
+  names, address, phone, country, ids, hire date and comments record only whether they are set (`"set"` or null), and
+  the company's EIN, address and contact are named in `details.redactedFields`. An event with no `details.summary` reads
+  as its action's label (`api.AUDIT_ACTION_LABELS`, which covers every action an imported company's history carries),
+  else as the action's name in words.
+- **Sealed values.** Credentials and tax ids that Cap Table keeps are sealed with `lib/seal.ts`: AES-256-GCM under a key
+  derived (HKDF-SHA256) from the platform secret `CAPTABLE_SEAL_KEY` for each use (`esign-client`, `esign-token`,
+  `tax-id`), with the use and the company id as additional data, so a value opens only for the use and company it was
+  sealed for. The secret is a key ring, `v<n>:<base64 32-byte key>` entries separated by commas; new values use the
+  highest version, and each sealed value stores its version and the key's fingerprint. A value that can't be opened (its
+  version missing from the ring, a different key under that version, or a failed decryption) is an error, never an
+  empty value. To rotate, add a higher version and keep the old one until every value has been sealed again.
 - **One company per Insulin organization.** `orgs.console_organization_id` stores the opaque organization id from the
   console identity. A company is `active`, `importing` or `archived`. Separate partial unique indexes allow at most one
   active company and at most one in-flight importing company for each console organization, while the final import

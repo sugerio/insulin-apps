@@ -515,6 +515,7 @@ export const routes = {
     section: "Company and administrator links",
     summary: "Profile and company settings",
     auth: "admin",
+    permission: "Only an app admin turns on automatic expiry; anyone who records changes may turn it back to report-only",
     body: jsonBody(patchOrgRequestSchema),
     response: json(orgSchema),
     version: true,

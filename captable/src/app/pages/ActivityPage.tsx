@@ -74,7 +74,7 @@ function ActivityLog() {
             </div>
             {changes.length ? (
               <div className="text-xs text-muted-foreground">
-                {changes.slice(0, 3).map((change, index) => <div key={index}>{change.field}: {change.old} → {change.new}</div>)}
+                {changes.slice(0, 3).map((change, index) => <div key={index}>{change.old === null ? change.field : `${change.field}: ${change.old} → ${change.new}`}</div>)}
                 {changes.length > 3 ? <div>+{changes.length - 3} more</div> : null}
               </div>
             ) : null}
@@ -165,7 +165,7 @@ function AuditDrawer({ event, actorLabel, onClose }: { event: api.AuditEvent; ac
           <h4 className="text-sm font-semibold">Changes</h4>
           <Table aria-label="Changes">
             <TableHeader><TableRow><TableHead scope="col">Field</TableHead><TableHead scope="col">Before</TableHead><TableHead scope="col">After</TableHead></TableRow></TableHeader>
-            <TableBody>{changes.map((change, index) => <TableRow key={index}><TableCell>{change.field}</TableCell><TableCell>{change.old}</TableCell><TableCell>{change.new}</TableCell></TableRow>)}</TableBody>
+            <TableBody>{changes.map((change, index) => <TableRow key={index}><TableCell>{change.field}</TableCell><TableCell>{change.old ?? "Not recorded"}</TableCell><TableCell>{change.new ?? "Not recorded"}</TableCell></TableRow>)}</TableBody>
           </Table>
         </>
       ) : (

@@ -23,4 +23,5 @@ export * from "./admin.ts";
 export * from "./imports.ts";
 export * from "./routes.ts";
 export * from "./browser-only.ts";
+export * from "./audit-labels.ts";
 export type * from "./client.ts";

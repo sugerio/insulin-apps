@@ -90,7 +90,8 @@ anyone else:
   deadline;
 - linking an admin's address to a stakeholder, and removing that link;
 - setting the payment instructions;
-- confirming an expiry run.
+- confirming an expiry run, and turning on automatic expiry (anyone who records changes can switch it back to
+  report-only).
 
 Every other change, the first-run setup and the import included, needs **Record changes**.
 

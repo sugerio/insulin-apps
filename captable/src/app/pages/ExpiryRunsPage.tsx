@@ -4,7 +4,9 @@ import { Button } from "@/components/ui/button.tsx";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table.tsx";
 import { apiRequest } from "../api/request.ts";
 import { Badge, EmptyState, InlineError, ResourceView } from "../components/Feedback.tsx";
+import { WriteButton } from "../components/Actions.tsx";
 import { ExpiryRunReview, ExpiryRunView } from "../components/flows/ExpiryRunReview.tsx";
+import { ReportOnlyExpiryDialog } from "../components/flows/OrgDialogs.tsx";
 import { useWorkspace } from "../components/OrgWorkspace.tsx";
 import { Card, Page, PageHead } from "../components/Page.tsx";
 import { EXPIRY_RUN_STATE_LABELS } from "../lib/expiry.ts";
@@ -27,7 +29,8 @@ export function ExpiryRunsPage() {
 }
 
 function ExpiryRunsBody() {
-  const { orgId, org, format, appAdmin } = useWorkspace();
+  const { orgId, org, format, appAdmin, reloadOrg } = useWorkspace();
+  const [switching, setSwitching] = useState(false);
   const runs = useResource((signal) => apiRequest(api.routes.listExpiryRuns, { params: { orgId }, signal }), [orgId]);
   // The run open below the list. A reload of the list never replaces it mid-confirmation: the panel reads it once.
   const [open, setOpen] = useState<number | null>(null);
@@ -38,7 +41,9 @@ function ExpiryRunsBody() {
         <PageHead
           title="Expiry runs"
           sub="While expiry is report-only, processing due items records what it would expire as a run for an admin to confirm, instead of expiring it."
+          actions={automatic ? <WriteButton label="Switch to report-only" kind="secondary" size="sm" onClick={() => setSwitching(true)} /> : undefined}
         />
+        {switching ? <ReportOnlyExpiryDialog org={org} onClose={() => setSwitching(false)} onDone={() => { setSwitching(false); reloadOrg(); }} /> : null}
         <p className="text-sm">
           Expiry mode: <b>{automatic ? "Automatic" : "Report-only"}</b>
           {automatic ? " — processing due items expires options and warrants past their last exercise day without review." : " — until an admin confirms a run and switches to automatic."}

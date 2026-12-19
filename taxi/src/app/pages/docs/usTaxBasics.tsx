@@ -200,14 +200,24 @@ export const usTaxBasics: DocTopic = {
             even with no tax to pay.
           </p>
           <p>
-            Each W-2 goes on Form IT-2 with the return, instead of the W-2 itself. A self-employed person with more than $50,000 of earnings in
-            New York City or the counties near it also pays the MCTMT, a tax for the region's public transit.
+            Each W-2 goes on Form IT-2 with the return, instead of the W-2 itself, and each 1099-R with New York tax withheld on Form IT-1099-R,
+            every amount in whole dollars: cents under 50 left out, 50 cents or more rounded up. The New York State, New York City and Yonkers tax
+            withheld (lines 72 to 74) are the totals of those entries. No New York form takes New York tax withheld on a 1099-INT, 1099-DIV or
+            1099-NEC. A self-employed person with more than $50,000 of earnings in New York City or the counties near it also pays the MCTMT, a tax
+            for the region's public transit.
           </p>
           <InApp>
+            When a 1099-INT, 1099-DIV or 1099-NEC shows New York tax withheld, Taxi says so on the New York return instead of claiming it: check
+            with the payer whether it was paid to New York.
+          </InApp>
+          <InApp>
             Taxi used to write the amounts of a W-2 or 1099-R on Forms IT-2 and IT-1099-R with their cents and a decimal point of its own, before
-            the ".00" printed on the form. New York asks for whole dollars on both forms. If you printed a 2025 New York return with a W-2 or 1099-R
-            that has cents before this changed, print it again: each of those amounts is now in whole dollars, with cents under 50 left out and 50
-            cents or more rounded up. Form IT-201 hasn't changed.
+            the ".00" printed on the form, and to round the total of the tax withheld with its cents on lines 72 to 74. If you printed a 2025 New
+            York return with a W-2 or 1099-R that has cents before this changed, print it again: each of those amounts is now in whole dollars,
+            and lines 72 to 74 can be a few dollars different when a line takes two or more amounts with cents, and the refund or amount you owe
+            (lines 76 to 80) with them. Taxi also no longer adds New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC to line 72. If you
+            already mailed it and lines 72 to 80 differ, New York corrects a return already filed with Form IT-201-X, the amended resident
+            return, which Taxi doesn't prepare.
           </InApp>
         </>
       ),

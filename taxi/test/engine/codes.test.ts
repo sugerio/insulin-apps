@@ -5,7 +5,7 @@ import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evalua
 import { loadRuleSet } from "../../src/app/shared/engine/rules.ts";
 
 // Code boxes: a slip box holding a code from a list (a 1099-R's distribution code, a 1099-B summary's part of Form
-// 8949), read only through sumWhere and countWhere.
+// 8949), read only through sumWhere, sumRoundedWhere and countWhere.
 
 const year = (lines: Record<string, unknown>, slip: Record<string, unknown> = {}) => [
   {
@@ -46,15 +46,34 @@ describe("code boxes", () => {
     expect(evaluation.line("a", "X.rolled").value?.toString()).toBe("1");
   });
 
+  it("adds each slip's amount rounded to the dollar with sumRoundedWhere: under 50 cents dropped, 50 to 99 cents up", () => {
+    const rounded = compile({
+      "X.entries": { label: "Entries", formula: 'sumRoundedWhere(R.box2, R.box7, "1", "7")' },
+      "X.exact": { label: "Exact", formula: 'sumWhere(R.box2, R.box7, "1", "7")' },
+    });
+    const slips: { boxes: Record<string, string> }[] = [{ boxes: { 2: "100.50", 7: "7" } }, { boxes: { 2: "200.50", 7: "1" } }, { boxes: { 2: "0.49", 7: "7" } }, { boxes: { 2: "50.50", 7: "G" } }, { boxes: { 2: "30" } }];
+    const evaluation = new Evaluation(rounded, input(slips));
+    // 101 + 201 + 0, where rounding the total of 301.49 would give 301.
+    expect(evaluation.line("a", "X.entries").value?.toString()).toBe("302");
+    expect(evaluation.line("a", "X.exact").value?.toString()).toBe("301.49");
+    const down = new Evaluation(rounded, input([{ boxes: { 2: "100.49", 7: "7" } }, { boxes: { 2: "200.49", 7: "1" } }]));
+    expect(down.line("a", "X.entries").value?.toString()).toBe("300");
+    expect(new Evaluation(rounded, input([])).line("a", "X.entries").value?.toString()).toBe("0");
+  });
+
   it("refuses a code the box can't hold, in the rules and in the input", () => {
     expect(() => compile({ "X.bad": { label: "Bad", formula: 'sumWhere(R.box2, R.box7, "Q")' } })).toThrow(/R box 7 holds 1, 7, G, not Q/);
     expect(() => new Evaluation(rules, input([{ boxes: { 1: "1", 7: "Q" } }]))).toThrow(EngineError);
   });
 
-  it("reads a code box only through sumWhere and countWhere, with an amount box of the same slip", () => {
+  it("reads a code box only through sumWhere, sumRoundedWhere and countWhere, with an amount box of the same slip", () => {
     expect(() => compile({ "X.bad": { label: "Bad", formula: "sum(R.box7)" } })).toThrow(/takes numbers or slip boxes/);
     expect(() => compile({ "X.bad": { label: "Bad", formula: 'sumWhere(R.box7, R.box7, "G")' } })).toThrow(/takes a slip box of amounts/);
     expect(() => compile({ "X.bad": { label: "Bad", formula: 'sumWhere(R.box2, R.box1, "G")' } })).toThrow(/takes a slip box of amounts/);
+    expect(() => compile({ "X.bad": { label: "Bad", formula: 'sumRoundedWhere(R.box7, R.box7, "G")' } })).toThrow(/takes a slip box of amounts/);
+    expect(() => compile({ "X.bad": { label: "Bad", formula: 'sumRoundedWhere(R.box2, R.box1, "G")' } })).toThrow(/takes a slip box of amounts/);
+    expect(() => compile({ "X.bad": { label: "Bad", formula: "sumRoundedWhere(R.box2, R.box7)" } })).toThrow(/sumRoundedWhere takes 3 to 40 values/);
+    expect(() => compile({ "X.bad": { label: "Bad", formula: 'sumRoundedWhere(R.box2, R.box7, "Q")' } })).toThrow(/sumRoundedWhere: R box 7 holds 1, 7, G, not Q/);
   });
 
   it("checks the code list: a box of the slip, codes of 1 to 12 capitals or digits, not also a count", () => {

@@ -223,7 +223,8 @@ left under Before you file, and the download is refused.
   record for each W-2, two to a form: the employer, boxes 1, 8, 10 and 11, and the state and local boxes. Form IT-1099-R
   gets a record for each 1099-R with New York tax withheld, three to a form: the payer, boxes 1, 2a and 7, and the state
   and local boxes (14 and 16 to 19). On both, each amount of a W-2 or 1099-R is written in whole dollars, as New York
-  asks: cents under 50 are left out, and 50 cents or more round up to the next dollar. The worksheet asks for another
+  asks: cents under 50 are left out, and 50 cents or more round up to the next dollar. Lines 72 to 74 of Form IT-201
+  are the totals of those entries. The worksheet asks for another
   copy when there are more (filled in the same way, in whole dollars), says where to mail Form IT-201 (apart from the
   federal return), and what is left to fill in.
 - A form the return needs that Taxi doesn't print is named under "Forms to fill in yourself", on Finish and on the

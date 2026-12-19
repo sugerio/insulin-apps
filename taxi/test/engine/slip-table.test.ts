@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { compileRules } from "../../src/app/shared/engine/compile.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
@@ -168,9 +170,68 @@ describe("New York's 2025 Forms IT-2 and IT-1099-R", () => {
     }
   });
 
-  it("leaves Form IT-201 as it was: its withholding lines round the slips' total", () => {
+  it("totals those whole-dollar entries on Form IT-201, lines 72 and 73, not the slips' amounts with their cents", () => {
     const at = (key: string) => form("IT201").amounts.find((each) => each.key === key)?.value.toString();
-    // 2400.50 + 1200.67 + 480 + 320.50 = 4401.67; New York City's 600.49 + 300.40 = 900.89.
-    expect([at("72"), at("73")]).toEqual(["4402", "901"]);
+    // 2401 + 1201 + 480 + 321, where the slips' 4401.67 would round to 4402; New York City's 600 + 300, not 900.89's 901.
+    expect([at("72"), at("73")]).toEqual(["4403", "900"]);
+  });
+});
+
+describe("New York's IT-201, lines 72 to 74, and the IT-2 and IT-1099-R records sent with it", () => {
+  const rules = rulesFor("us", 2025)!;
+  const golden = (name: string) => (JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/us-2025/${name}.json`), "utf8")) as { input: EngineInput }).input;
+  // Each form's boxes for the state's tax, and the local tax with the box naming its place.
+  const BOXES = { IT2: { state: "17a", local: "19a", place: "20a" }, IT1099R: { state: "12a", local: "15a", place: "locality" } } as const;
+
+  /**
+   * Lines 72 to 74 on the IT-201 printed, and the entries each takes from every record of IT-2 and IT-1099-R: on the
+   * forms printed, and on each other copy the worksheet asks for, filled in the same way with the slips left.
+   */
+  function records(input: EngineInput) {
+    const fill = (each: EngineInput) => {
+      const evaluation = new Evaluation(rules, each);
+      return fillForms(rules, evaluation, "p1", personalFacts(evaluation.input, "p1", { joint: each.family.filingStatus === "joint" }));
+    };
+    const filled = fill(input);
+    const at = (key: string) => filled.find((each) => each.form.id === "IT201")!.amounts.find((each) => each.key === key)?.value.toString() ?? "0";
+    const entries: Record<"72" | "73" | "74", string[]> = { 72: [], 73: [], 74: [] };
+    for (const id of ["IT2", "IT1099R"] as const) {
+      let copy = filled.find((each) => each.form.id === id);
+      for (let copies = 0; copy && copies < 5; copies++) {
+        const printed = copy;
+        const text = (key: string) => printed.marks.flatMap((mark) => (mark.kind === "text" && mark.key === key ? [mark.text] : []))[0];
+        for (const amount of printed.amounts) {
+          const [box, column] = amount.key.split("@") as [string, string];
+          const place = text(`${BOXES[id].place}@${column}`);
+          if (box === BOXES[id].state) entries[72].push(amount.value.toString());
+          if (box === BOXES[id].local && place === "NYC") entries[73].push(amount.value.toString());
+          if (box === BOXES[id].local && place === "YONKERS") entries[74].push(amount.value.toString());
+        }
+        const left = input.slips.filter((slip) => printed.slipsLeft.includes(`${rules.slips.get(slip.type)!.name} from ${slip.issuer}`));
+        copy = left.length === 0 ? undefined : fill({ ...input, slips: left }).find((each) => each.form.id === id);
+      }
+    }
+    const total = (amounts: string[]) => String(amounts.reduce((sum, amount) => sum + Number(amount), 0));
+    return { lines: [at("72"), at("73"), at("74")], entries, totals: [total(entries[72]), total(entries[73]), total(entries[74])] };
+  }
+
+  it("adds up, on a joint New York City return: the third W-2's record on another copy of IT-2, the spouse's 1099-R on IT-1099-R", () => {
+    const joint = records(golden("ny-withholding-joint-nyc-records"));
+    expect(joint.entries).toEqual({ 72: ["2401", "301", "1201", "401"], 73: ["1501", "201", "801", "251"], 74: [] });
+    expect(joint.lines).toEqual(["4304", "2754", "0"]);
+    expect(joint.totals).toEqual(joint.lines);
+  });
+
+  it("adds up on a Yonkers return, with a W-2 and an IRA's 1099-R", () => {
+    const yonkers = records(golden("ny-withholding-yonkers-retiree"));
+    expect(yonkers.entries).toEqual({ 72: ["2200", "1500"], 73: [], 74: ["361", "241"] });
+    expect(yonkers.lines).toEqual(["3700", "0", "602"]);
+    expect(yonkers.totals).toEqual(yonkers.lines);
+  });
+
+  it("adds up on the joint return whose slips have cents in every place", () => {
+    const rivera = records(nySlipsReturn());
+    expect(rivera.totals).toEqual(rivera.lines);
+    expect(rivera.lines).toEqual(["4403", "900", "0"]);
   });
 });

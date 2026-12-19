@@ -136,7 +136,7 @@ export interface SlipType {
   counts: string[];
   /**
    * Boxes that hold a code from a list, not an amount: a 1099-R's distribution code (box 7), which part of Form 8949 a
-   * 1099-B summary is for. A formula reads them only through sumWhere and countWhere.
+   * 1099-B summary is for. A formula reads them only through sumWhere, sumRoundedWhere and countWhere.
    */
   codes: Record<string, string[]>;
   /** A receipt or notice rather than a numbered slip: its "boxes" are amounts with no number printed beside them. */
@@ -936,7 +936,7 @@ function checkBrackets(rows: BracketRow[], fail: (message: string) => never) {
 // ---------------------------------------------------------------------------
 // Checks: every name exists, types agree, and no line depends on itself
 
-// "codes": a slip box holding a code, which only sumWhere and countWhere read.
+// "codes": a slip box holding a code, which only sumWhere, sumRoundedWhere and countWhere read.
 type Type = "number" | "string" | "boolean" | "list" | "table" | "codes";
 
 const FUNCTIONS: Record<string, { args: [number, number]; check: (types: Type[], args: Formula[]) => Type | string }> = {
@@ -988,6 +988,9 @@ const FUNCTIONS: Record<string, { args: [number, number]; check: (types: Type[],
   // countWhere(...) the number of those slips. The amount and the code are boxes of one slip type, on one side.
   sumWhere: { args: [3, 40], check: whereCheck },
   countWhere: { args: [3, 40], check: whereCheck },
+  // The same amounts, each rounded to the dollar (half up) before they are added: the total of the whole-dollar
+  // entries of a summary form that takes one record a slip (New York's IT-2 and IT-1099-R), not the slips' total rounded.
+  sumRoundedWhere: { args: [3, 40], check: whereCheck },
   // A case the rules know about but the app can't compute yet: the value is missing, and the text says why.
   unsupported: {
     args: [1, 1],
@@ -996,6 +999,9 @@ const FUNCTIONS: Record<string, { args: [number, number]; check: (types: Type[],
 };
 
 export const FUNCTION_NAMES = Object.keys(FUNCTIONS);
+
+/** The functions that read a code box: an amount box's slips, kept by the code their code box holds. */
+const WHERE = new Set(["sumWhere", "countWhere", "sumRoundedWhere"]);
 
 function whereCheck(types: Type[], args: Formula[]): Type | string {
   const [amount, code] = args;
@@ -1244,7 +1250,7 @@ function formulaType(ruleSet: RuleSet, formula: Formula, fail: (message: string,
       }
       const type = fn.check(formula.args.map(typeOf), formula.args);
       if (!["number", "string", "boolean", "list", "table"].includes(type)) fail(`${formula.name} ${type}`, formula.column);
-      if (formula.name === "sumWhere" || formula.name === "countWhere") {
+      if (WHERE.has(formula.name)) {
         // Each code must be one the code box can hold.
         const path = (formula.args[1] as Extract<Formula, { kind: "ref" }>).path;
         const [slipId, boxRef] = path[0] === "spouse" ? path.slice(1) : path;

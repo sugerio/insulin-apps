@@ -203,6 +203,12 @@ export const usTaxBasics: DocTopic = {
             Each W-2 goes on Form IT-2 with the return, instead of the W-2 itself. A self-employed person with more than $50,000 of earnings in
             New York City or the counties near it also pays the MCTMT, a tax for the region's public transit.
           </p>
+          <InApp>
+            Taxi used to write the amounts of a W-2 or 1099-R on Forms IT-2 and IT-1099-R with their cents and a decimal point of its own, before
+            the ".00" printed on the form. New York asks for whole dollars on both forms. If you printed a 2025 New York return with a W-2 or 1099-R
+            that has cents before this changed, print it again: each of those amounts is now in whole dollars, with cents under 50 left out and 50
+            cents or more rounded up. Form IT-201 hasn't changed.
+          </InApp>
         </>
       ),
     },

@@ -446,6 +446,31 @@ describe("printing a US return", () => {
     expect(userAgentFor(it201.url)).toContain("+https://");
   });
 
+  it("prints Form IT-2's W-2 records in whole dollars, and asks for another copy for a third W-2, in whole dollars too", async () => {
+    server.close();
+    server = await startServer({ now: () => 1_767_225_600_000, forms: standIn() });
+    const { alex } = await finished(false, "NY", {
+      slips: [
+        { type: "W2", issuer: "Globex", boxes: { 1: "1200.50", 2: "0", 5: "1200.50", 6: "17.41", 15: "NY", 16: "1200.50", 17: "48.49" } },
+        { type: "W2", issuer: "Initrode", boxes: { 1: "800.49", 2: "0", 5: "800.49", 6: "11.61", 15: "NY", 16: "800.49", 17: "32.50" } },
+      ],
+    });
+    const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);
+    expect(response.status, await response.clone().text()).toBe(200);
+    const pages = await pagesOf(await response.arrayBuffer());
+    const it2 = rules.forms.get("IT2")!;
+    const start = rules.forms.get("F1040")!.pages + rules.forms.get("IT201")!.pages;
+    // Two of the three W-2s, whichever comes first: each amount in whole dollars, before the ".00" New York prints.
+    const record = pages.slice(start, start + it2.pages).flat();
+    const wages = it2.slips!.fields.filter((field) => field.key.startsWith("1@")).map((field) => record.find((item) => Math.abs(item.y - field.y) < 0.5 && item.x < field.x)?.text);
+    expect(wages).toHaveLength(2);
+    expect(wages.filter((text) => !["40000", "1201", "800"].includes(text!))).toEqual([]);
+    expect(record.filter((item) => item.text.includes("."))).toEqual([]);
+    const worksheet = pages.slice(start + it2.pages).flat().map((item) => item.text).join(" ");
+    expect(worksheet).toContain("Another Form IT-2 for your other forms");
+    expect(worksheet).toMatch(/Form IT-2 has room for 2: fill in another copy, the same way, for W-2 from (Acme Tools|Globex|Initrode), in whole dollars \(the form prints the cents\): leave out cents under 50, and round 50 cents or more up to the next dollar/);
+  });
+
   /** A capital loss carried over from 2024, larger than the $3,000 a year can deduct: Form 1040, line 7a is -3,000. */
   const CARRYOVER = { hasLossCarryover: true, shortLossCarryover: "0", longLossCarryover: "5000" };
 

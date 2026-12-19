@@ -249,12 +249,15 @@ York return with a W-2 or 1099-R that has cents before this changed, print it ag
 - each of those amounts on Forms IT-2 and IT-1099-R is now in whole dollars, with cents under 50 left out and 50 cents
   or more rounded up;
 - lines 72 to 74 can be a few dollars different when a line takes two or more amounts with cents, and the refund or the
-  amount you owe (lines 76 to 80) with them;
-- New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC, which Taxi used to add to line 72, is no longer added:
-  Taxi says so instead.
+  amount you owe (lines 76 to 80) with them.
 
 If you already mailed it and lines 72 to 80 of the new print differ from the return you mailed, New York corrects a
 return already filed with Form IT-201-X, the amended resident return, which Taxi doesn't prepare.
+
+Taxi also used to add New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC to line 72, whether or not any amount
+had cents. It no longer does, and such a return isn't printed: Taxi says so instead. If a 2025 New York return you
+printed earlier had that tax, check with the payer whether it was paid to New York; if you already mailed it, its line
+72 included that amount.
 
 AI reads the US forms you upload: Forms W-2, 1099-INT, 1099-DIV, 1099-B (a broker's summary, one for each part of Form
 8949), 1099-R, 1099-NEC, SSA-1099, 1098, 1098-T and 1098-E, with their state boxes. Each one goes to the return of the person named on it. A 1098-E is added to the student loan interest. A 1098-T is not added to the

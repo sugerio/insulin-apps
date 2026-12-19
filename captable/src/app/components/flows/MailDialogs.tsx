@@ -1,8 +1,13 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { api } from "#shared";
+import { Button } from "@/components/ui/button.tsx";
 import { apiRequest } from "../../api/request.ts";
 import { fieldProblem, useWriteFlow } from "../../lib/flow.ts";
 import { plural } from "../../lib/format.ts";
+import { useResource } from "../../lib/useResource.ts";
+import { DismissButton, Modal } from "../Dialog.tsx";
+import { InlineError } from "../Feedback.tsx";
 import { TextAreaField } from "../Form.tsx";
 import { useWorkspace } from "../OrgWorkspace.tsx";
 import { useToast } from "../Toast.tsx";
@@ -186,5 +191,52 @@ export function ResendMailDialog({ item, onClose, onDone }: { item: api.Notifica
     >
       <p className="text-sm">{item.label} to {item.toEmail} failed{item.lastError ? ` (${item.lastError})` : ""}. Check the address first: a refused address fails again.</p>
     </FlowDialog>
+  );
+}
+
+/**
+ * "Resend exit summary" on a terminated stakeholder, for an app admin: the termination's exit summaries that failed for
+ * good, each to send again, and how many the holder-mail hold keeps back (released from Company › System › Mail). A
+ * delivered message isn't sent again from here.
+ */
+export function ExitSummaryDialog({ commandId, stakeholderName, onClose, onResend }: { commandId: string; stakeholderName: string; onClose: () => void; onResend: (item: api.NotificationView) => void }) {
+  const { orgId, href } = useWorkspace();
+  const mine = (item: api.NotificationView) => item.type === "stakeholder.exit_summary" && item.relatedType === "command";
+  const lists = useResource(async (signal) => {
+    const [failed, held] = await Promise.all((["failed", "held"] as const).map((status) => apiRequest(api.routes.listNotifications, {
+      params: { orgId }, query: { status, relatedId: commandId, limit: api.MAX_PAGE_LIMIT }, signal,
+    })));
+    return { failed: failed!.items.filter(mine), held: held!.items.filter(mine) };
+  }, [orgId, commandId]);
+  return (
+    <Modal title={`Exit summary for ${stakeholderName}`} onClose={onClose} footer={<DismissButton onClick={onClose}>Close</DismissButton>}>
+      {lists.error !== undefined ? <InlineError what="the exit summaries" error={lists.error} onRetry={lists.reload} />
+        : !lists.data ? <p className="text-sm text-muted-foreground" role="status">Looking for the exit summaries…</p> : (
+          <div className="flex flex-col gap-3 text-sm">
+            {lists.data.failed.length ? (
+              <>
+                <p>These exit summaries failed to send. Send one again to queue a new copy:</p>
+                <ul className="flex flex-col gap-1" aria-label="Failed exit summaries">
+                  {lists.data.failed.map((item) => (
+                    <li key={item.id} className="flex items-center justify-between gap-2">
+                      <span>{item.toEmail}{item.lastError ? <span className="text-xs text-muted-foreground"> · {item.lastError}</span> : null}</span>
+                      <Button type="button" variant="ghost" size="sm" onClick={() => onResend(item)}>Send again <span className="sr-only">to {item.toEmail}</span></Button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+            {lists.data.held.length ? (
+              <p>
+                {lists.data.held.length === 1 ? "One exit summary is" : `${lists.data.held.length} exit summaries are`} held while holder mail is on hold: release {lists.data.held.length === 1 ? "it" : "them"} from Mail in{" "}
+                <Link className="underline underline-offset-4" to={`${href("system")}#mail`} onClick={onClose}>Company › System</Link>.
+              </p>
+            ) : null}
+            {!lists.data.failed.length && !lists.data.held.length ? (
+              <p>Nothing to resend: no exit summary of this termination failed or is held. A delivered message isn't sent again from the app.</p>
+            ) : null}
+          </div>
+        )}
+    </Modal>
   );
 }

@@ -21,8 +21,9 @@ everything described here but can't change anything. Holders see only their own 
   approves their own transactions.
 - **Exact numbers.** Quantities and amounts are never rounded behind your back. Percentages and money are rounded only
   for display. Dates are calendar dates in the company's time zone.
-- **Tell people yourself.** Cap Table e-mails only its Admins, about its own problems; it collects no signatures and
-  takes no payments. Use your usual tools, and record the outcome here.
+- **Tell people yourself.** Cap Table e-mails holders only about their exit, a recorded exercise, a correction of
+  either and a changed sign-in e-mail, and its Admins about its own problems; it collects no signatures and takes no
+  payments. Use your usual tools, and record the outcome here.
 - **Everything is logged.** **Recent Activity** lists every change with what changed, who made it and when.
 
 ## Finding your way around
@@ -189,7 +190,7 @@ paying. Once both the notice and the full payment have arrived, open the option 
 8. **Resulting shares:** their ID. Cap Table creates them as book entries.
 
 Then choose **Record exercise**. The option goes down, the new shares appear, and the company's capital contribution
-goes up. Cap Table doesn't e-mail the holder, so let them know.
+goes up. Cap Table e-mails the holder that the exercise was recorded, with the ID of their new shares.
 
 ### Exercise requests
 
@@ -211,7 +212,9 @@ From the stakeholder's page, choose **Terminate stakeholder**:
    past the option's expiration) and the **ISO deadline** (normally three months after the termination, twelve for a
    permanent and total disability, none after death, never later than the exercise deadline). Record an extension
    agreed in a separation agreement here, with that agreement.
-4. **Review**, then **Terminate** or **Schedule termination**.
+4. **Review**, then **Terminate** or **Schedule termination**. The review lists the exit summary Cap Table e-mails the
+   person, with their last vesting date and exercise deadlines; untick **E-mail the exit summary** to send none. A
+   scheduled termination sends it on the date.
 
 A **scheduled** termination shows the person as terminating until the date, and their vesting continues until then. It
 is applied when due items are processed on or after the date. Until then you can cancel it, from the stakeholder's page
@@ -355,6 +358,8 @@ it, giving a reason, and then records it again correctly if needed.
 - If something later depends on it (an exercise from a grant, say), reverse that first. The reversal preview shows what
   depends on what.
 - The original stays visible in the history, marked as reversed, with who reversed it, when and why.
+- Reversing a termination or an exercise that e-mailed the holder sends a short correction notice to the same
+  addresses, unless you untick it.
 - A 409A valuation isn't reversed: record a corrected one, or void it.
 - Imported history can't be reversed in the app.
 

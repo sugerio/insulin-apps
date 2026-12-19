@@ -11,6 +11,16 @@ const timestamp = z.number().int().nonnegative();
 const noFigures = (value: string) => !/[\p{Sc}]|\p{Nd}{1,3}([,.\s]\p{Nd}{3})+/u.test(value);
 const label = (maximum: number) => z.string().trim().min(1).max(maximum).refine(noFigures, "Names must not hold amounts");
 const organization = label(200);
+/**
+ * The company's name as a message gives it. A display name may hold what reads as a figure ("Example 1,000 Holdings",
+ * a currency sign), which a message never does: the sign and the separators inside digit groups are dropped, so the
+ * change the message tells of is never refused for the company's name.
+ */
+export function mailOrganization(displayName: string): string {
+  const name = displayName.replace(/\p{Sc}/gu, "").replace(/(\p{Nd})[,.\s](?=\p{Nd}{3})/gu, "$1").replace(/\s+/g, " ").trim();
+  return organization.safeParse(name).success ? name : "the company";
+}
+
 /** A security's display ID ("CS-7", "OPT-40"): never a quantity or an amount. */
 export const securityDisplayId = z.string().regex(/^[A-Za-z][A-Za-z0-9._-]{0,63}$/);
 
@@ -29,7 +39,7 @@ export const notificationParamSchemas = {
   "exercise.recorded": z.strictObject({
     organization,
     exerciseDate: isoDate,
-    resultingShareId: securityDisplayId,
+    resultingShareId: securityDisplayId.optional(),
     iso: z.boolean(),
     form3921Deadline: isoDate.optional(),
   }),
@@ -116,7 +126,7 @@ function contentFor(type: api.NotificationType, raw: unknown): Content {
         subject: `Your ${p.organization} exercise was recorded`,
         paragraphs: [
           `Your exercise dated ${p.exerciseDate} has been recorded.`,
-          `Resulting share ID: ${p.resultingShareId}.`,
+          ...(p.resultingShareId ? [`Resulting share ID: ${p.resultingShareId}.`] : []),
           ...(p.iso ? [`If applicable, Form 3921 will be provided by ${p.form3921Deadline ?? "February 1"}.`] : []),
           NO_BANK_DETAILS,
         ],

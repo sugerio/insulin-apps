@@ -22,6 +22,7 @@ import {
   transactionTypeSchema,
 } from "./enums.ts";
 import { acknowledgeSchema, violationSchema, warningSchema } from "./errors.ts";
+import { NOTIFICATION_TYPES } from "./notifications.ts";
 import {
   confirmationSchema,
   decimalSchema,
@@ -113,6 +114,13 @@ export const commandResultSchema = z.object({
   /** Populated by a merge dry run when it is safely previewed but cannot be committed. */
   violations: z.array(violationSchema),
   warnings: z.array(warningSchema),
+  // The mail the command writes (a dry run: would write), by message type: how many addresses, and whether the
+  // holder-mail hold keeps it back. Absent from answers recorded before Cap Table sent mail.
+  notifications: z.array(z.object({
+    type: z.enum(NOTIFICATION_TYPES),
+    recipients: z.number().int().nonnegative(),
+    held: z.boolean(),
+  })).default([]),
   // exercise-option only: the lots and portions the server derived for the exercise date, ISO first unless the request
   // chose its lots (with a reason). A dry run shows them; the real call sends `lots` and `resultingShares` exactly as
   // shown, and anything else is refused (LOTS_MISMATCH, RESULTING_SHARES_PORTIONS, or 409 state_changed on the diff).
@@ -168,6 +176,8 @@ const terminateStakeholderShape = {
   vestingStopDate: isoDateSchema.optional(), // default: the termination date; may be earlier, never later
   disabilityAttestation: z.boolean().optional(), // §22(e)(3) permanent and total disability; changes only the ISO deadline
   relationshipAfter: relationshipSchema.default("ex_employee"),
+  // The exit summary to the holder's addresses: dates and deadlines, never a figure. Held while the holder-mail hold is on.
+  exitSummary: z.boolean().default(true),
   accelerations: z
     .array(z.strictObject({ securityId: uuidSchema, quantity: positiveDecimalSchema, reason: noteSchema, documentId: uuidSchema }))
     .default([]),
@@ -543,6 +553,8 @@ export const reverseCommandSchema = z.strictObject({
   expectedLedgerSeq: ledgerSeqSchema,
   expectedDiffSha256: sha256HexSchema, // from GET …/reversal-preview
   confirmation: confirmationSchema, // the typed ID of the main object, e.g. "OPT-33"
+  // A correction notice to the addresses the original command's holder mail went to (`holderNotice` in the preview).
+  notifyHolder: z.boolean().default(true),
 });
 export type ReverseCommand = z.output<typeof reverseCommandSchema>;
 export type ReverseCommandInput = z.input<typeof reverseCommandSchema>;
@@ -560,6 +572,12 @@ export const reversalPreviewSchema = z.object({
   ),
   violations: z.array(violationSchema),
   blocked: z.boolean(),
+  // The holder mail the original command wrote (an exit summary or an exercise notice), and to how many addresses: where
+  // the correction notice goes unless `notifyHolder` is false. `original` is null when it wrote none.
+  holderNotice: z.object({
+    original: z.enum(["stakeholder.exit_summary", "exercise.recorded"]).nullable(),
+    recipients: z.number().int().nonnegative(),
+  }),
   diffSha256: sha256HexSchema,
   ledgerSeq: ledgerSeqSchema,
 });

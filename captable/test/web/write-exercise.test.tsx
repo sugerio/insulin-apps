@@ -27,6 +27,7 @@ const preview = (overrides: Partial<api.CommandResult> = {}) => result({
   ],
   // The server's split for the exercise date: ISO lots first, with the share ID the lot will have.
   exercise: { date: "2026-10-20", isoAvailable: "231250", lots: { iso: "30000", nso: "0" }, portions: [{ portion: "ISO", quantity: "30000", reason: null, displayId: "CS-9" }] },
+  notifications: [{ type: "exercise.recorded", recipients: 1, held: true }],
   ...overrides,
 });
 const recorded = result({ ...preview(), commandId: uuid(30, 2), dryRun: false, ledgerSeq: 413 }, true);
@@ -132,8 +133,8 @@ describe("record exercise", () => {
     expect(rows.slice(1)).toEqual(["ExerciseOct 20, 2026OPT-130,000", "Share issuance (book entry)Oct 20, 2026CS-930,000"]);
     expect(within(panel).getByRole("region", { name: "Company" }).textContent).toContain("Capital contribution$16,147,718.60→$16,150,718.60");
     expect(within(panel).getByRole("region", { name: "OPT-1" }).textContent).toContain("Outstanding250,000→220,000");
-    // The app sends no e-mail: the server's notice list isn't shown.
-    expect(within(panel).queryByText(/recipient/)).toBeNull();
+    // The holder hears of it once the hold is off; the preview says so.
+    expect(within(panel).getByRole("region", { name: "E-mails" }).textContent).toContain("Exercise recorded to 1 address · held while holder mail is on hold");
   }, 60_000);
 
   it("records the reviewed exercise with its seq, diff and key, then returns to the option", async () => {

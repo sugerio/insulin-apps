@@ -196,6 +196,7 @@ const terminateBody = {
   terminationDate: "2026-12-04",
   terminationType: "voluntary",
   accelerations: [{ securityId: OPTION_ID, quantity: "3000", reason: "Separation agreement", documentId: OTHER_DOCUMENT_ID }],
+  exitSummary: true,
 };
 
 const exerciseBody = {
@@ -255,6 +256,7 @@ const reversalPreview = {
   blocked: false,
   diffSha256: sha(13),
   ledgerSeq: 412,
+  holderNotice: { original: "exercise.recorded", recipients: 1 },
 };
 
 const capTable = {
@@ -649,9 +651,10 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
     query: { dryRun: "true" },
     body: terminateBody,
     dryRunBody: { stakeholderId: STAKEHOLDER_ID, terminationDate: "2026-12-04", terminationType: "voluntary" },
-    response: { ...commandResult, commandId: COMMAND_ID, dryRun: false },
+    response: { ...commandResult, commandId: COMMAND_ID, dryRun: false, notifications: [{ type: "stakeholder.exit_summary", recipients: 2, held: true }] },
     invalid: [
       { body: { ...terminateBody, terminationType: "layoff" } },
+      { body: { ...terminateBody, exitSummary: "yes" } },
       { body: { ...terminateBody, accelerations: [{ securityId: OPTION_ID, quantity: "-3", reason: "x", documentId: DOCUMENT_ID }] } },
       { body: { ...terminateBody, expectedDiffSha256: undefined } },
       { query: { dryRun: "1" } },
@@ -771,8 +774,8 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
   },
   reverseCommand: {
     params: orgParams,
-    body: { commandId: OTHER_COMMAND_ID, note: "Recorded against the wrong grant", expectedLedgerSeq: 412, expectedDiffSha256: sha(13), confirmation: "OPT-7" },
-    response: { ...commandResult, commandId: COMMAND_ID, dryRun: false },
+    body: { commandId: OTHER_COMMAND_ID, note: "Recorded against the wrong grant", notifyHolder: true, expectedLedgerSeq: 412, expectedDiffSha256: sha(13), confirmation: "OPT-7" },
+    response: { ...commandResult, commandId: COMMAND_ID, dryRun: false, notifications: [{ type: "ledger.correction_notice", recipients: 1, held: false }] },
     invalid: [{ body: { commandId: OTHER_COMMAND_ID, expectedLedgerSeq: 412, expectedDiffSha256: sha(13), confirmation: "OPT-7" } }],
   },
   getReversalPreview: { params: { orgId: ORG_ID, id: COMMAND_ID }, response: reversalPreview },
@@ -988,9 +991,9 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
 
   listNotifications: {
     params: orgParams,
-    query: { status: "held", limit: "50" },
+    query: { status: "held", relatedId: COMMAND_ID, limit: "50" },
     response: { items: [heldMail], nextCursor: null },
-    invalid: [{ query: { status: "sent" } }, { query: { status: "held", type: "exercise.recorded" } }, { response: { items: [{ ...heldMail, lastError: 5 }], nextCursor: null } }],
+    invalid: [{ query: { status: "sent" } }, { query: { status: "held", type: "exercise.recorded" } }, { query: { status: "held", relatedId: "OPT-7" } }, { response: { items: [{ ...heldMail, lastError: 5 }], nextCursor: null } }],
   },
   releaseNotifications: {
     params: orgParams,

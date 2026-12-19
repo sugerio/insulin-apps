@@ -198,9 +198,9 @@ counsel-memo override.
 | Command | What it records |
 |---|---|
 | `grant-equity-compensation` | An approved option grant: executed (`executedAgreement`, signed by both parties) or recorded at board approval awaiting signatures (`awaitingSignatures`: whose signature is missing) |
-| `exercise-option` | An exercise the holder reported (vested options only) |
-| `terminate-stakeholder` | A termination: unvested awards cancelled at the vesting stop, accelerations and extensions |
-| `schedule-termination` | A future termination, applied when due items are processed on the date |
+| `exercise-option` | An exercise the holder reported (vested options only); the holder is e-mailed that it was recorded |
+| `terminate-stakeholder` | A termination: unvested awards cancelled at the vesting stop, accelerations and extensions; the exit summary to the holder unless `exitSummary` is false |
+| `schedule-termination` | A future termination, applied when due items are processed on the date (the exit summary goes then, as `exitSummary` says) |
 | `cancel-scheduled-termination` | Cancels a scheduled termination |
 | `cancel-security` | Cancels an option or warrant (holder waiver, not executed, mutual agreement, forfeiture) |
 | `record-repurchase` | A completed repurchase, paid outside the app, of every unvested share of a terminated holder's restricted lot, with the notice to the holder; the vested rest becomes a new lot. After the repurchase deadline, or with none recorded, it needs counsel's authority |
@@ -209,12 +209,15 @@ counsel-memo override.
 | `extend-exercise-deadline` | Extends an exercise deadline, with a counsel-approved document |
 | `set-plan-terms` | A plan's return-to-pool rules, exit-window defaults and status (no screen in the app) |
 | `merge-stakeholders` | Merges a duplicate stakeholder into the surviving record |
-| `reverse-command` | Reverses every transaction of one earlier command |
+| `reverse-command` | Reverses every transaction of one earlier command; a correction notice goes where its holder mail went, unless `notifyHolder` is false |
+
+A command's result lists the mail it writes (`notifications`): each message type, how many addresses, and whether the
+holder-mail hold keeps it back.
 
 | Method | Path | Summary | Access |
 |---|---|---|---|
 | GET | `/api/orgs/{orgId}/commands/{id}` | A command, its transactions, dependencies, dependents and reversal | Read |
-| GET | `/api/orgs/{orgId}/commands/{id}/reversal-preview` | What reversing a command would do, and what depends on it | Read |
+| GET | `/api/orgs/{orgId}/commands/{id}/reversal-preview` | What reversing a command would do, what depends on it, and where a correction notice would go (`holderNotice`) | Read |
 | POST | `/api/orgs/{orgId}/process-due` | Process due scheduled terminations and expiries; safe to repeat, no idempotency key | Record changes |
 | GET | `/api/orgs/{orgId}/expiry-runs` | Expiry runs waiting for confirmation | Read |
 | GET | `/api/orgs/{orgId}/expiry-runs/{runId}` | One expiry run and the securities it proposes to expire | Read |
@@ -251,7 +254,7 @@ counsel-memo override.
 
 | Method | Path | Summary | Access |
 |---|---|---|---|
-| GET | `/api/orgs/{orgId}/notifications?status=held` | Mail the holder-mail hold keeps back, newest first (paged); `status=failed` lists mail that failed for good | Admin |
+| GET | `/api/orgs/{orgId}/notifications?status=held` | Mail the holder-mail hold keeps back, newest first (paged); `status=failed` lists mail that failed for good; `relatedId` keeps the messages about one command or stakeholder | Admin |
 | POST | `/api/orgs/{orgId}/notifications/release` | Send held mail (`ids`); refused while the hold is on | Admin |
 | POST | `/api/orgs/{orgId}/notifications/discard` | Never send held mail (`ids`, `reason`) | Admin |
 | POST | `/api/orgs/{orgId}/notifications/{id}/resend` | Send a message that failed for good again, as a new message | Admin |

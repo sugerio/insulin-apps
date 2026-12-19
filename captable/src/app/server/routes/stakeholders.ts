@@ -4,6 +4,10 @@ import { assertNotOwnEmail, assertNotSelfDealing } from '../lib/access/self-deal
 import { insertAudit } from '../lib/audit.ts'
 import { ApiError, clientIp, notFound, readJson, userAgent } from '../lib/http.ts'
 import { commitIdempotent, prepareIdempotency } from '../lib/idempotency.ts'
+import { deliverSoon } from '../lib/notifications/outbox.ts'
+import { prepareNotification } from '../lib/notifications/queue.ts'
+import { mailOrganization } from '../lib/notifications/templates.ts'
+import { getOrgRow } from '../lib/read/org.ts'
 import { loadReadContext, replayed, type Viewer } from '../lib/read/context.ts'
 import {
   stakeholderJson as readStakeholderJson,
@@ -62,6 +66,29 @@ async function getEmails(db: D1Database, orgId: string, stakeholderId: string): 
     `SELECT * FROM stakeholder_emails WHERE org_id = ? AND stakeholder_id = ? ORDER BY created_at, id`,
   ).bind(orgId, stakeholderId).all<EmailRow>()
   return results
+}
+
+/**
+ * The notice of a changed sign-in e-mail, to every address the stakeholder had and the one added: an added address is
+ * told, and so is a removed one, so a holder hears of a change they didn't make. Never held.
+ */
+async function emailChangeNotices(
+  c: Context<AppEnv>,
+  now: number,
+  input: { orgId: string; stakeholderId: string; recipients: string[]; change: 'added' | 'removed'; changedEmail: string; operationId: string },
+): Promise<{ ids: string[]; statements: D1PreparedStatement[] }> {
+  const org = await getOrgRow(c.env.DB, input.orgId)
+  if (!org) throw notFound('Organization not found')
+  const prepared = [...new Set(input.recipients.map((email) => email.toLowerCase()))].map((recipient) => prepareNotification(c.env.DB, now, {
+    orgId: input.orgId,
+    type: 'holder.email_changed',
+    toEmail: recipient,
+    params: { organization: mailOrganization(org.display_name), change: input.change, changedEmail: input.changedEmail },
+    dedupeKey: `stakeholder-email:${input.change}:${input.operationId}:${recipient}`,
+    relatedType: 'stakeholder',
+    relatedId: input.stakeholderId,
+  }))
+  return { ids: prepared.map((item) => item.id), statements: prepared.map((item) => item.statement) }
 }
 
 function viewerOf(c: Context<AppEnv>): Viewer {
@@ -350,6 +377,11 @@ export function stakeholderRoutes(deps: AppDeps) {
       added_by: c.get('auth').user.id, created_at: now, removed_at: null,
     }
     const body = emailJson(row, c.get('auth').user.displayName ?? c.get('auth').user.email)
+    const live = (await getEmails(c.env.DB, orgId, stakeholderId)).filter((email) => email.removed_at === null)
+    const notices = await emailChangeNotices(c, now, {
+      orgId, stakeholderId, recipients: [...live.map((email) => email.email), row.email],
+      change: 'added', changedEmail: row.email, operationId: row.id,
+    })
     try {
       const replay = await commitIdempotent(c.env.DB, mutation, [
         c.env.DB.prepare(
@@ -359,11 +391,14 @@ export function stakeholderRoutes(deps: AppDeps) {
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         ).bind(row.id, orgId, stakeholderId, row.email, row.kind, row.contact_name,
           row.contact_role, row.authorizing_document_id, row.added_by, now),
+        ...notices.statements,
         audit(c, now, 'stakeholder_email.added', orgId, 'stakeholder_email', row.id, {
           stakeholderId, kind: row.kind,
         }),
       ], 201, body, now)
-      return replay ?? c.json(body, 201)
+      if (replay) return replay
+      await deliverSoon({ db: c.env.DB, env: c.env, now: deps.now }, notices.ids, c.env.WAIT_UNTIL)
+      return c.json(body, 201)
     } catch (error) {
       if (databaseMessage(error).includes('unique constraint failed')) {
         throw new ApiError('conflict', 'That e-mail is already active on this stakeholder', undefined, { reason: 'state_changed' })
@@ -381,10 +416,14 @@ export function stakeholderRoutes(deps: AppDeps) {
     if (mutation.replay) return mutation.replay
     if (!await getStakeholder(c.env.DB, orgId, stakeholderId)) throw notFound('Stakeholder not found')
     await assertNotSelfDealing(c.env.DB, orgId, c.get('auth').user.email ?? '', [stakeholderId])
-    const row = (await getEmails(c.env.DB, orgId, stakeholderId))
-      .find((item) => item.id === emailId && item.removed_at === null)
+    const live = (await getEmails(c.env.DB, orgId, stakeholderId)).filter((item) => item.removed_at === null)
+    const row = live.find((item) => item.id === emailId)
     if (!row) throw notFound('Stakeholder e-mail not found')
     const now = deps.now()
+    const notices = await emailChangeNotices(c, now, {
+      orgId, stakeholderId, recipients: live.map((email) => email.email),
+      change: 'removed', changedEmail: row.email, operationId: row.id,
+    })
     const removed = { ...row, removed_at: now }
     const body = emailJson(removed, c.get('auth').user.displayName ?? c.get('auth').user.email)
     const replay = await commitIdempotent(c.env.DB, mutation, [
@@ -392,11 +431,14 @@ export function stakeholderRoutes(deps: AppDeps) {
         `UPDATE stakeholder_emails SET removed_at = ?, removed_by = ?
          WHERE org_id = ? AND stakeholder_id = ? AND id = ? AND removed_at IS NULL`,
       ).bind(now, c.get('auth').user.id, orgId, stakeholderId, emailId),
+      ...notices.statements,
       audit(c, now, 'stakeholder_email.removed', orgId, 'stakeholder_email', emailId, {
         stakeholderId, kind: row.kind,
       }, input.reason),
     ], 200, body, now)
-    return replay ?? c.json(body)
+    if (replay) return replay
+    await deliverSoon({ db: c.env.DB, env: c.env, now: deps.now }, notices.ids, c.env.WAIT_UNTIL)
+    return c.json(body)
   }))
 
   return routes

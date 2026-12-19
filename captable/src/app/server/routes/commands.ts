@@ -18,6 +18,7 @@ import { processDue } from "../lib/ledger/daily.ts";
 import { loadCommandContext, runCommand, type CommandOutcome } from "../lib/ledger/run.ts";
 import type { Actor, CommandContext, CommandPlan } from "../lib/ledger/types.ts";
 import { cancelScheduledTermination, confirmExpiryRun, previewExpiryRun, scheduleTermination, type StoredResponse } from "../lib/ledger/workflow.ts";
+import { deliverSoon } from "../lib/notifications/outbox.ts";
 import { auditingSelfDealing } from "../middleware/audit-self-dealing.ts";
 import type { AppDeps, AppEnv } from "../types.ts";
 
@@ -88,11 +89,12 @@ function isDryRun(c: Context<AppEnv>): boolean {
   return query.data.dryRun === true;
 }
 
-function commandResponse(c: Context<AppEnv>, deps: AppDeps, outcome: CommandOutcome): Response {
+async function commandResponse(c: Context<AppEnv>, deps: AppDeps, outcome: CommandOutcome): Promise<Response> {
   if (outcome.replay) {
     return new Response(outcome.replay.body, { status: outcome.replay.status, headers: { "Content-Type": "application/json", "Idempotent-Replay": "true" } });
   }
-  void deps;
+  // The mail the command wrote goes now, after the answer when the runtime allows; the tick sends anything left.
+  await deliverSoon({ db: c.env.DB, env: c.env, now: deps.now }, outcome.notificationIds, c.env.WAIT_UNTIL);
   return c.json(outcome.result, 200);
 }
 

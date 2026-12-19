@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { api } from "#shared";
 import { auditEvent, document, IDS, SECURITIES, STAKEHOLDERS, stakeholder, stakeholderList, TODAY, uuid, VESTING_TERMS } from "./support/acme.ts";
 import { apiError, mock, type MockRequest } from "./support/mockApi.ts";
+import { realCalls } from "./support/flows.ts";
 import { base, renderPage } from "./support/render.tsx";
 
 function rowOf(table: HTMLElement, text: string) {
@@ -180,13 +181,13 @@ describe("stakeholder detail", () => {
     expect(screen.queryByRole("button", { name: "Actions" })).toBeNull();
   });
 
-  it("gives every owner and admin the Actions menu, Reverse and Merge included, and no e-mail resends", async () => {
+  it("gives every owner and admin the Actions menu, Reverse, Merge and Resend exit summary included", async () => {
     renderPage(`stakeholders/${IDS.nadia}`, handlers({ ...STAKEHOLDERS.nadia, exercises: [] }, [SECURITIES.opt21]), { role: "admin_rw" });
     await screen.findByRole("heading", { name: /Nadia Pereira-Stone/, level: 1 });
     expect(screen.getByText("Terminated on Aug 31, 2026 (Involuntary)")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Actions" }));
     const labels = within(screen.getByRole("menu")).getAllByRole("menuitem").map((item) => item.textContent ?? "");
-    expect(labels.some((label) => label.startsWith("Resend exit summary"))).toBe(false);
+    expect(labels.some((label) => label.startsWith("Resend exit summary"))).toBe(true);
     expect(labels.some((label) => label.startsWith("Upload document"))).toBe(true);
     expect(labels.some((label) => label.startsWith("Terminate stakeholder"))).toBe(false);
     expect(labels.some((label) => label.startsWith("Reverse termination"))).toBe(true);
@@ -201,6 +202,36 @@ describe("stakeholder detail", () => {
     expect(labels.some((label) => label.startsWith("Upload document"))).toBe(true);
     expect(labels.some((label) => label.startsWith("Reverse termination"))).toBe(false);
     expect(labels.some((label) => label.startsWith("Merge into another stakeholder"))).toBe(false);
+    expect(labels.some((label) => label.startsWith("Resend exit summary"))).toBe(false);
+  });
+
+  it("resends the termination's failed exit summary and says how many the hold keeps back", async () => {
+    const summary = (n: number, status: "held" | "failed") => api.notificationViewSchema.parse({
+      id: uuid(40, n), type: "stakeholder.exit_summary", label: "Exit summary", toEmail: `nadia${n}@example.test`, toName: "Nadia Pereira-Stone",
+      status, attempts: status === "failed" ? 5 : 0, relatedType: "command", relatedId: IDS.command, createdAt: Date.UTC(2026, 7, 31, 18, n),
+      sentAt: null, nextAttemptAt: null, lastError: status === "failed" ? "permanent:400" : null,
+    });
+    const list = mock(api.routes.listNotifications, (request: MockRequest) => ({
+      items: request.query.get("status") === "failed" ? [summary(1, "failed")] : [summary(2, "held"), summary(3, "held")],
+      nextCursor: null,
+    }));
+    const resend = mock(api.routes.resendNotification, { ...summary(1, "failed"), id: uuid(40, 9), status: "queued", attempts: 0, lastError: null });
+    const { callsTo } = renderPage(`stakeholders/${IDS.nadia}`, [...handlers({ ...STAKEHOLDERS.nadia, exercises: [] }, [SECURITIES.opt21]), list, resend], { role: "admin_rw" });
+    await screen.findByRole("heading", { name: /Nadia Pereira-Stone/, level: 1 });
+    fireEvent.click(screen.getByRole("button", { name: "Actions" }));
+    fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: /Resend exit summary/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Exit summary for Nadia Pereira-Stone" });
+    const failed = await within(dialog).findByRole("list", { name: "Failed exit summaries" });
+    expect(failed.textContent).toContain("nadia1@example.test · permanent:400");
+    expect(dialog.textContent).toContain("2 exit summaries are held while holder mail is on hold");
+    // Only this termination's messages are asked for.
+    expect(callsTo(api.routes.listNotifications).map((call) => call.query.get("relatedId"))).toEqual([IDS.command, IDS.command]);
+    fireEvent.click(within(failed).getByRole("button", { name: "Send again to nadia1@example.test" }));
+    const confirm = await screen.findByRole("dialog", { name: "Send again" });
+    fireEvent.click(within(confirm).getByRole("button", { name: "Review" }));
+    fireEvent.click(await within(confirm).findByRole("button", { name: "Send again" }));
+    expect(await screen.findByText("Message queued to send again")).toBeTruthy();
+    expect(realCalls(callsTo(api.routes.resendNotification)).map((call) => call.params.id)).toEqual([uuid(40, 1)]);
   });
 
   it("shows a scheduled termination's effects from the termination preview", async () => {

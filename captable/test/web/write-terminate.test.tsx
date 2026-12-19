@@ -27,6 +27,7 @@ const preview = (overrides: Partial<api.CommandResult> = {}) => result({
     { entity: "stakeholder", id: IDS.daniel, before: { relationship: "employee", termination: null, leaves: [] }, after: { relationship: "ex_employee", termination: { date: "2026-10-21", type: "voluntary", vestingStopDate: "2026-10-21" }, leaves: [] } },
     { entity: "pool", id: IDS.plan, before: { poolSize: "4500000", equityOutstanding: "4039250", equityRetired: "0", availableToGrant: "460750" }, after: { poolSize: "4500000", equityOutstanding: "3958000", equityRetired: "0", availableToGrant: "542000" } },
   ],
+  notifications: [{ type: "stakeholder.exit_summary", recipients: 2, held: true }],
   ...overrides,
 });
 const recorded = result({ ...preview(), commandId: uuid(30, 3), dryRun: false, ledgerSeq: 413 }, true);
@@ -89,7 +90,7 @@ describe("terminate stakeholder", () => {
     await waitForCalls(() => dryRuns(callsTo(api.routes.terminateStakeholder)), 1);
     expect(dryRuns(callsTo(api.routes.terminateStakeholder))[0]!.body).toEqual({
       stakeholderId: IDS.daniel, terminationDate: "2026-10-21", terminationType: "voluntary", vestingStopDate: "2026-10-21", relationshipAfter: "ex_employee",
-      accelerations: [], deadlineExtensions: [], repurchaseDeadlines: [],
+      exitSummary: true, accelerations: [], deadlineExtensions: [], repurchaseDeadlines: [],
     });
     const panel = await screen.findByRole("region", { name: "Server preview" });
     const rows = within(within(panel).getByRole("table", { name: "Transactions" })).getAllByRole("row").map((row) => row.textContent);
@@ -97,9 +98,38 @@ describe("terminate stakeholder", () => {
     expect(within(panel).getByRole("region", { name: "2023 Equity Incentive Plan — pool" }).textContent).toContain("Available to grant460,750→542,000");
     expect(within(panel).getByRole("region", { name: "Daniel Achterberg" }).textContent).toContain("RelationshipEmployee→Ex Employee");
     expect(within(panel).getByRole("region", { name: "OPT-1 — exercise deadlines" }).textContent).toContain("Contractual deadline—→Jan 21, 2027");
-    // The app sends no e-mail: whatever the server's preview says about notices isn't shown.
-    expect(within(panel).queryByRole("region", { name: "E-mails" })).toBeNull();
-    expect(screen.queryByLabelText(/exit summary/i)).toBeNull();
+    // The mail the server would write, held while the company's holder-mail hold is on (a new company's default).
+    expect(within(panel).getByRole("region", { name: "E-mails" }).textContent).toContain("Exit summary to 2 addresses · held while holder mail is on hold");
+    const summary = screen.getByRole("checkbox", { name: /E-mail the exit summary/ });
+    expect(summary.getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByText(/E-mail the exit summary to daniel\.achterberg@mailbox\.example, daniel@acmerobotics\.example · held while holder mail is on hold/)).toBeTruthy();
+  }, 60_000);
+
+  it("previews again without the exit summary when it is unticked, and records it so", async () => {
+    const terminate = commandRoute(api.routes.terminateStakeholder, {
+      preview: (request: MockRequest) => preview((request.body as { exitSummary: boolean }).exitSummary ? {} : { notifications: [], diffSha256: DIFF_B }),
+      commit: recorded,
+    });
+    const { callsTo } = renderPage(`stakeholders/${IDS.daniel}/terminate`, handlers(terminate), { role: "admin_rw" });
+    await toStep4();
+    await screen.findByRole("region", { name: "E-mails" });
+    fireEvent.click(screen.getByRole("checkbox", { name: /E-mail the exit summary/ }));
+    await waitForCalls(() => dryRuns(callsTo(api.routes.terminateStakeholder)), 2);
+    expect(dryRuns(callsTo(api.routes.terminateStakeholder))[1]!.body).toMatchObject({ exitSummary: false });
+    await waitFor(() => expect(screen.queryByRole("region", { name: "E-mails" })).toBeNull());
+    click("Terminate");
+    await waitForCalls(() => realCalls(callsTo(api.routes.terminateStakeholder)), 1);
+    expect(realCalls(callsTo(api.routes.terminateStakeholder))[0]!.body).toMatchObject({ exitSummary: false, expectedDiffSha256: DIFF_B });
+  }, 60_000);
+
+  it("says no exit summary goes to a stakeholder with no e-mail address", async () => {
+    const terminate = commandRoute(api.routes.terminateStakeholder, { preview: preview({ notifications: [] }) });
+    // The first matching mock answers: this one comes before the page's usual stakeholder.
+    renderPage(`stakeholders/${IDS.daniel}/terminate`, [mock(api.routes.getStakeholder, { ...STAKEHOLDER_DETAILS[IDS.daniel]!, emails: [] }), ...handlers(terminate)], { role: "admin_rw" });
+    await toStep4();
+    await screen.findByRole("region", { name: "Server preview" });
+    expect(screen.getByText("Daniel Achterberg has no e-mail address on record, so no exit summary is sent.")).toBeTruthy();
+    expect(screen.queryByRole("checkbox", { name: /exit summary/ })).toBeNull();
   }, 60_000);
 
   it("terminates with the reviewed seq, diff and key", async () => {
@@ -111,7 +141,7 @@ describe("terminate stakeholder", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe(`${base}/stakeholders/${IDS.daniel}`));
     const real = realCalls(callsTo(api.routes.terminateStakeholder))[0]!;
     expect(real.body).toMatchObject({ expectedLedgerSeq: 412, expectedDiffSha256: DIFF_A, acknowledge: [] });
-    expect("exitSummary" in (real.body as object)).toBe(false);
+    expect(real.body).toMatchObject({ exitSummary: true });
     expect(real.headers.get("Idempotency-Key")).toBeTruthy();
     expect(await screen.findByText("Daniel Achterberg terminated — 81,250 options cancelled")).toBeTruthy();
   }, 60_000);

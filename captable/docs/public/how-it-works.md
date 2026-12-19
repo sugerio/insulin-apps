@@ -206,8 +206,16 @@ each organization, so that Insulin Apps can watch usage and plan capacity.
 
 ## Mail
 
-- **What Cap Table sends.** Notices to the company's Admins: a system alert when a daily check finds a problem, and once
-  a day a list of the mail that couldn't be delivered. Everything else, tell people yourself.
+- **What Cap Table sends to holders,** at each address they sign in with: an exit summary when they leave (their last
+  vesting date, their exercise deadlines, and any option still waiting for their signature), a notice when an exercise
+  is recorded, a short correction notice when either of those is reversed, and a notice when a sign-in e-mail is added
+  or removed, to the old addresses and the new one.
+- **What Cap Table sends to Admins:** a system alert when a daily check finds a problem, and once a day a list of the
+  mail that couldn't be delivered. Anything else, tell people yourself.
+- **You choose before it goes.** The review before **Terminate** or **Record exercise** lists the mail the change will
+  send and to how many addresses. Untick **E-mail the exit summary** when recording a termination, or the correction
+  notice when reversing, to send none. **Resend exit summary** on a terminated stakeholder's page sends a failed one
+  again.
 - **Who it comes from.** Cap Table's own address, named after the organization ("Example Inc. via Cap Table").
   Replies go to the company contact set in **Company › Profile & Settings**.
 - **What a message never holds.** Amounts, share numbers, prices, bank details or tax ids: only dates, ids, names and
@@ -217,7 +225,7 @@ each organization, so that Insulin Apps can watch usage and plan capacity.
   days.
 - **The holder-mail hold.** On for a new company: mail to holders about their equity waits on **Company › System**
   until an Admin turns the hold off and releases it, or discards it with a reason. Turn it off once the records are
-  right. Admin notices are never held.
+  right. Admin notices and the notice of a changed sign-in e-mail are never held.
 - **Limits and failures.** Cap Table sends at most 10 messages a minute for an organization, and stays under the
   platform's daily limits. A message that fails is tried again after 10, 20, 40 and 80 minutes; one that still fails,
   or that the platform refuses, is listed on **Company › System**, where an Admin can send it again.

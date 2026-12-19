@@ -19,7 +19,7 @@ export const everydayTasks: DocTopic = {
           <li><b>Start from the record.</b> <b>+ New</b> records an approved option grant. Most other changes start on the page of the thing they concern: record an exercise from the option, terminate someone from their stakeholder page, and so on.</li>
           <li><b>Not your own holdings.</b> If you hold equity, someone else who manages the cap table records changes to it, so nobody approves their own transactions.</li>
           <li><b>Exact numbers.</b> Quantities and amounts are never rounded behind your back; percentages and money are rounded only for display. Dates are calendar dates in the company's time zone.</li>
-          <li><b>Tell people yourself.</b> Cap Table e-mails only its Admins, about its own problems; it collects no signatures and takes no payments: use your usual tools, and record the outcome here.</li>
+          <li><b>Tell people yourself.</b> Cap Table e-mails holders only about their exit, a recorded exercise, a correction of either and a changed sign-in e-mail, and its Admins about its own problems; it collects no signatures and takes no payments: use your usual tools, and record the outcome here.</li>
           <li><b>Everything is logged.</b> <b>Recent Activity</b> lists every change with what changed, who made it and when.</li>
         </ul>
       ),
@@ -93,7 +93,7 @@ export const everydayTasks: DocTopic = {
           </ol>
           <p>
             The option goes down, the new shares appear as book entries, and the company's capital contribution goes up. Cap
-            Table doesn't e-mail the holder, so let them know.
+            Table e-mails the holder that the exercise was recorded, with the ID of their new shares.
           </p>
         </>
       ),
@@ -108,7 +108,7 @@ export const everydayTasks: DocTopic = {
             <li><b>Termination details:</b> the termination date (today, a past date, or a future date to schedule it), the type (voluntary, involuntary, with cause, death, disability, retirement), the date vesting stops (never later than the termination date), and the new relationship.</li>
             <li><b>Vesting outcome:</b> for each security, what has vested by the stop date and what will be cancelled. Add an acceleration here if the person is entitled to one, with the document that grants it.</li>
             <li><b>Exercise and repurchase windows:</b> for each option, the <b>exercise deadline</b> (from the grant or the plan, for this type of termination, never past the option's expiration) and the <b>ISO deadline</b> (normally three months after the termination, twelve for a permanent and total disability, none after death, and never later than the exercise deadline). An extension agreed in a separation agreement is recorded here, with that agreement.</li>
-            <li><b>Review</b>, then <b>Terminate</b> or <b>Schedule termination</b>.</li>
+            <li><b>Review</b>, then <b>Terminate</b> or <b>Schedule termination</b>. The review lists the exit summary Cap Table e-mails the person, with their last vesting date and exercise deadlines; untick <b>E-mail the exit summary</b> to send none. A scheduled termination sends it on the date.</li>
           </ol>
           <p>
             A <b>scheduled</b> termination shows the person as terminating until the date, and their vesting continues until then.
@@ -259,6 +259,7 @@ export const everydayTasks: DocTopic = {
             <li>You can reverse a grant, an exercise, a termination, a cancellation, a recorded repurchase, a Mark executed or a merge: look for <b>Reverse last transaction</b> on a security's page, and <b>Reverse termination</b> or <b>Undo stakeholder merge</b> on a stakeholder's page. Reversing a cancellation or a repurchase takes back the pool capacity it returned, so it is refused once a later grant has used that capacity.</li>
             <li>If something later depends on it (an exercise from a grant, say), reverse that first. The preview shows what depends on what.</li>
             <li>The original stays visible in the history, marked as reversed, with who reversed it, when and why.</li>
+            <li>Reversing a termination or an exercise that e-mailed the holder sends a short correction notice to the same addresses, unless you untick it.</li>
             <li>A 409A valuation isn't reversed: record a corrected one, or void it. Imported history can't be reversed in the app.</li>
           </ul>
         </>

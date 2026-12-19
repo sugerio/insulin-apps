@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { api, engine } from "#shared";
 import { Badge } from "@/components/ui/badge.tsx";
@@ -40,6 +40,7 @@ interface Details {
   stopTouched: boolean;
   attest: boolean;
   relationshipAfter: api.Relationship;
+  exitSummary: boolean;
 }
 
 interface Acceleration {
@@ -98,7 +99,7 @@ function TerminateWizard({ stakeholder, back }: { stakeholder: api.StakeholderDe
   const navigate = useNavigate();
   const toast = useToast();
   const [step, setStep] = useState(1);
-  const [details, setDetails] = useState<Details>({ date: today, type: "voluntary", stop: today, stopTouched: false, attest: false, relationshipAfter: "ex_employee" });
+  const [details, setDetails] = useState<Details>({ date: today, type: "voluntary", stop: today, stopTouched: false, attest: false, relationshipAfter: "ex_employee", exitSummary: true });
   const [accelerations, setAccelerations] = useState<Record<string, Acceleration>>({});
   const [extensions, setExtensions] = useState<Record<string, Extension>>({});
   const [repurchases, setRepurchases] = useState<Record<string, Extension>>({});
@@ -133,6 +134,7 @@ function TerminateWizard({ stakeholder, back }: { stakeholder: api.StakeholderDe
       vestingStopDate: stop,
       ...(details.type === "disability" ? { disabilityAttestation: details.attest } : {}),
       relationshipAfter: details.relationshipAfter,
+      exitSummary: details.exitSummary,
       accelerations: Object.entries(accelerations).filter(([, item]) => item.manual).map(([securityId, item]) => ({
         securityId, quantity: amountOf(item.quantity, { positive: true }) ?? "0", reason: item.reason.trim(), documentId: item.document?.id ?? "",
       })),
@@ -278,6 +280,16 @@ function TerminateWizard({ stakeholder, back }: { stakeholder: api.StakeholderDe
   useEffect(() => {
     if (problemStep !== null && step === 4 && flow.phase === "edit") setStep(problemStep);
   }, [problemStep, step, flow.phase]);
+
+  // Unticking the exit summary changes what the command e-mails: preview it again once the state has the new value.
+  const reviewedSummary = useRef(details.exitSummary);
+  const rerun = flow.review;
+  useEffect(() => {
+    if (reviewedSummary.current === details.exitSummary) return;
+    reviewedSummary.current = details.exitSummary;
+    if (step === 4) void rerun();
+  }, [details.exitSummary, step, rerun]);
+  const recipients = stakeholder.emails.filter((email) => email.removedAt === null).map((email) => email.email);
 
   const errorOf = (key: string) => errors[key] ?? fieldProblem(flow.problem, key);
   const setDetail = <K extends keyof Details>(key: K, value: Details[K]) => {
@@ -435,10 +447,19 @@ function TerminateWizard({ stakeholder, back }: { stakeholder: api.StakeholderDe
           <CommandPreview
             transactions={result.transactions}
             changes={result.changes}
+            notifications={result.notifications}
             names={new Map<string, string>([[stakeholder.id, stakeholder.displayName], ...affected.map((security) => [security.id, security.displayId] as [string, string]), ...(plans.data ?? []).map((plan) => [plan.id, plan.name] as [string, string])])}
             title={scheduled ? `What happens on ${formatDate(details.date)}` : "What the ledger will record"}
           />
         ) : null}
+        {recipients.length ? (
+          <div className="flex flex-col gap-1">
+            <CheckLine checked={details.exitSummary} disabled={flow.busy || flow.locked} onChange={(checked) => setDetail("exitSummary", checked)}>
+              E-mail the exit summary to {recipients.join(", ")}{scheduled ? ` on ${formatDate(details.date)}` : ""}{org.settings.notifications.hold ? " · held while holder mail is on hold" : ""}
+            </CheckLine>
+            <p className="text-xs text-muted-foreground">Dates only: the last vesting date and the exercise deadlines, with no figures. Changing this previews the termination again.</p>
+          </div>
+        ) : <p className="text-sm text-muted-foreground">{stakeholder.displayName} has no e-mail address on record, so no exit summary is sent.</p>}
         <WarningsToAcknowledge flow={flow as never} />
       </Card>
     );

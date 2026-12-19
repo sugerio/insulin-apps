@@ -1,5 +1,6 @@
 import { engine } from "#shared";
 import { ApiError } from "../../http.ts";
+import { mailOrganization, securityDisplayId } from "../../notifications/templates.ts";
 import { CommandDocuments } from "../documents.ts";
 import { stmt } from "../statements.ts";
 import type { CommandContext, CommandPlan } from "../types.ts";
@@ -10,7 +11,9 @@ import {
   isOptionOrWarrant,
   newPlan,
   securityOr404,
+  stakeholderAddresses,
   stakeholderOr404,
+  type StakeholderRow,
   violation,
 } from "./common.ts";
 
@@ -27,6 +30,8 @@ export interface TerminationInput {
   repurchaseDeadlines: { securityId: string; lastRepurchaseDate: string; documentId: string }[];
   documentIds: string[];
   note?: string | undefined;
+  /** Send the holder the exit summary when the termination takes effect; left out, it is sent. */
+  exitSummary?: boolean | undefined;
 }
 
 export type TerminationMode =
@@ -50,12 +55,65 @@ export function terminationRequest(input: TerminationInput): Record<string, unkn
     repurchaseDeadlines: input.repurchaseDeadlines,
     documentIds: input.documentIds,
     ...(input.note !== undefined ? { note: input.note } : {}),
+    ...(input.exitSummary !== undefined ? { exitSummary: input.exitSummary } : {}),
   };
 }
 
 function earliest(dates: (string | null)[]): string | undefined {
   const present = dates.filter((date): date is string => date !== null).sort();
   return present[0];
+}
+
+/**
+ * The exit summary, to each address the holder signs in with: the last vesting date, the earliest exercise deadlines of
+ * the options they keep, and the kept option grants still waiting for their own signature, which can't be exercised
+ * until they sign while the window runs. Each such grant is named with its deadline (no quantities or prices), at most
+ * the template's 50; a display ID the template refuses (one that could read as a figure) isn't named, and one line
+ * says another grant, with the earliest of those deadlines.
+ */
+async function planExitSummary(
+  ctx: CommandContext,
+  plan: CommandPlan,
+  stakeholder: StakeholderRow,
+  state: engine.LedgerState,
+  effects: engine.TerminationEffect[],
+  effectiveDate: string,
+  lastVestingDate: string,
+): Promise<void> {
+  const kept = effects.filter((effect) => effect.family === "EQUITY_COMPENSATION" && effect.keep.isPositive());
+  const contractual = earliest(kept.map((effect) => effect.contractualDeadline));
+  const iso = earliest(kept.map((effect) => effect.isoDeadline));
+  const pending = kept.flatMap((effect) => {
+    const grant = state.securities.get(effect.securityId);
+    const option = grant?.identity.subtype === "OPTION_ISO" || grant?.identity.subtype === "OPTION_NSO";
+    return grant && option && engine.blocksExercise(grant.executionStatus) ? [{ grant: grant.identity.displayId, deadline: effect.contractualDeadline }] : [];
+  });
+  const named = pending.filter((entry) => securityDisplayId.safeParse(entry.grant).success);
+  const unnamed = pending.filter((entry) => !named.includes(entry));
+  const otherDeadline = earliest(unnamed.map((entry) => entry.deadline));
+  const signatureNeeded = [
+    ...named.map(({ grant, deadline }) => ({ grant, ...(deadline ? { deadline } : {}) })),
+    ...(unnamed.length > 0 ? [otherDeadline ? { deadline: otherDeadline } : {}] : []),
+  ].slice(0, 50);
+  for (const email of await stakeholderAddresses(ctx, stakeholder.id)) {
+    plan.notifications.push({
+      type: "stakeholder.exit_summary",
+      toEmail: email,
+      toName: stakeholder.display_name,
+      params: {
+        organization: mailOrganization(ctx.org.display_name),
+        effectiveDate,
+        lastVestingDate,
+        ...(contractual ? { contractualDeadline: contractual } : {}),
+        ...(iso ? { isoDeadline: iso } : {}),
+        ...(signatureNeeded.length > 0 ? { signatureNeeded } : {}),
+      },
+      dedupeKey: `exit-summary:${plan.commandId}:${email}`,
+      relatedType: "command",
+      relatedId: plan.commandId,
+      stillAddressOf: stakeholder.id,
+    });
+  }
 }
 
 /**
@@ -235,6 +293,7 @@ export async function planTermination(
         plan.commandId, mode.version + 1, ctx.now, ctx.org.id, mode.scheduledTerminationId,
       ));
     }
+    if (input.exitSummary !== false) await planExitSummary(ctx, plan, stakeholder, state, effects, input.terminationDate, stop);
   }
   const cancelled = plan.transactions.filter((tx) => tx.type === "TX_EQUITY_COMPENSATION_CANCELLATION").length;
   plan.audit = {

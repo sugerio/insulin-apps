@@ -78,9 +78,13 @@ export type NotificationView = z.infer<typeof notificationViewSchema>;
 export const notificationListSchema = pageSchema(notificationViewSchema);
 export type NotificationList = z.infer<typeof notificationListSchema>;
 
-/** `held`: what the holder-mail hold keeps back; `failed`: what failed for good, with no try left. */
+/**
+ * `held`: what the holder-mail hold keeps back; `failed`: what failed for good, with no try left. `relatedId` keeps only
+ * the messages about one record (a command's exit summaries, say).
+ */
 export const notificationListQuerySchema = z.strictObject({
   status: z.enum(["held", "failed"]),
+  relatedId: uuidSchema.optional(),
   ...pageQueryShape,
 });
 

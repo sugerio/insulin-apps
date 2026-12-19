@@ -1,5 +1,6 @@
 import { api, engine } from "#shared";
 import { notFound } from "../../http.ts";
+import { mailOrganization } from "../../notifications/templates.ts";
 import { conflict, invariantViolation, type Dependent } from "../errors.ts";
 import { evaluatePlan } from "../evaluate.ts";
 import { stmt } from "../statements.ts";
@@ -77,7 +78,7 @@ function confirmationLabels(ctx: CommandContext, target: engine.LedgerCommand, t
  */
 export async function planReversal(
   ctx: CommandContext,
-  body: { commandId: string; note: string; confirmation: string },
+  body: { commandId: string; note: string; confirmation: string; notifyHolder?: boolean },
   options: { confirm: boolean; enforceRefusal: boolean },
 ): Promise<{ plan: CommandPlan; analysis: ReversalAnalysis }> {
   const target = ctx.ledger.commands.get(body.commandId);
@@ -247,6 +248,20 @@ export async function planReversal(
       request.version + 1, ctx.now, ctx.org.id, request.id,
     ));
   }
+  // The correction notice goes where the original command's holder mail (an exit summary, an exercise recorded) went,
+  // unless the admin unticks it.
+  if (body.notifyHolder !== false) {
+    for (const email of new Set((await holderMailOf(ctx, target.id)).map((row) => row.to_email))) {
+      plan.notifications.push({
+        type: "ledger.correction_notice",
+        toEmail: email,
+        params: { organization: mailOrganization(ctx.org.display_name) },
+        dedupeKey: `correction:${plan.commandId}:${email}`,
+        relatedType: "command",
+        relatedId: plan.commandId,
+      });
+    }
+  }
   plan.audit = {
     summary: `${target.type} reversed`,
     targetType: "command",
@@ -256,9 +271,23 @@ export async function planReversal(
   return { plan, analysis: { target, refusal, closure, workflowEffects } };
 }
 
+type HolderMailType = "stakeholder.exit_summary" | "exercise.recorded";
+
+/** A command's holder mail (an exit summary, an exercise recorded), whatever became of it: where its correction notice goes. */
+async function holderMailOf(ctx: CommandContext, commandId: string): Promise<{ type: HolderMailType; to_email: string }[]> {
+  const { results } = await ctx.db.prepare(
+    `SELECT DISTINCT type, to_email FROM notifications
+     WHERE org_id = ? AND related_type = 'command' AND related_id = ? AND type IN ('stakeholder.exit_summary', 'exercise.recorded')
+     ORDER BY to_email`,
+  ).bind(ctx.org.id, commandId).all<{ type: HolderMailType; to_email: string }>();
+  return results;
+}
+
 /** The reversal preview (the API contract): what reversing the command would append, block and change, with its diff hash. */
 export async function reversalPreview(ctx: CommandContext, commandId: string): Promise<api.ReversalPreview> {
-  const { plan, analysis } = await planReversal(ctx, { commandId, note: "Preview", confirmation: "" }, { confirm: false, enforceRefusal: false });
+  const { plan, analysis } = await planReversal(ctx, { commandId, note: "Preview", confirmation: "", notifyHolder: false }, { confirm: false, enforceRefusal: false });
+  const sent = await holderMailOf(ctx, analysis.target.id);
+  const original = sent.find((row) => row.type === "stakeholder.exit_summary")?.type ?? sent[0]?.type ?? null;
   const evaluation = evaluatePlan(ctx, plan);
   const reversed = new Map(ctx.ledger.transactions.map((tx) => [tx.id, tx]));
   return api.reversalPreviewSchema.parse({
@@ -276,5 +305,6 @@ export async function reversalPreview(ctx: CommandContext, commandId: string): P
     blocked: analysis.refusal !== null || evaluation.violations.length > 0,
     diffSha256: evaluation.diffSha256,
     ledgerSeq: ctx.ledger.seq,
+    holderNotice: { original, recipients: new Set(sent.map((row) => row.to_email)).size },
   });
 }

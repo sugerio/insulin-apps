@@ -11,6 +11,7 @@ import { adminNotices } from "../notifications/admins.ts";
 import { deliveryDigest } from "../notifications/digest.ts";
 import { sweepOutbox } from "../notifications/outbox.ts";
 import type { MailEnv } from "../notifications/relay.ts";
+import { mailOrganization } from "../notifications/templates.ts";
 import { claimDay, errorCode, finishDay, recordJobRun, type DayJob } from "./cursors.ts";
 
 // The platform's tick (`POST /api/scheduled`, every five minutes): a bounded slice of each job, in order, stopping
@@ -173,7 +174,7 @@ async function dailyChecks(ctx: TickContext) {
     // A failure is a system alert to the app admins seen, once a company-local day.
     const alert = failed.length > 0
       ? await adminNotices(ctx.db, now, company.id, "ops.system_alert", {
-        organization: company.display_name, kind: "ledger_verification_failed", date: localDate,
+        organization: mailOrganization(company.display_name), kind: "ledger_verification_failed", date: localDate,
       }, `system-alert:ledger_verification_failed:${localDate}`, { type: "org", id: company.id })
       : { ids: [], statements: [] };
     await ctx.db.batch([

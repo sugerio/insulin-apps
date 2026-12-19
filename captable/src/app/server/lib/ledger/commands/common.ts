@@ -21,6 +21,7 @@ export function newPlan(ctx: CommandContext, name: string): CommandPlan {
     warnings: [],
     documents: [],
     workflow: [],
+    notifications: [],
     audit: { summary: name, targetType: "command", targetId: commandId },
     created: { securityIds: [], scheduledTerminationIds: [], vestingTermsIds: [] },
     extraChanges: [],
@@ -62,6 +63,14 @@ export async function stakeholderOr404(ctx: CommandContext, stakeholderId: strin
   ).bind(ctx.org.id, stakeholderId).first<StakeholderRow>();
   if (!row || row.archived_at !== null || row.merged_into_id !== null) throw notFound("Stakeholder not found");
   return row;
+}
+
+/** The addresses a stakeholder signs in with, oldest first: where mail about their equity goes. */
+export async function stakeholderAddresses(ctx: CommandContext, stakeholderId: string): Promise<string[]> {
+  const rows = await ctx.db.prepare(
+    "SELECT email FROM stakeholder_emails WHERE org_id = ? AND stakeholder_id = ? AND removed_at IS NULL ORDER BY created_at, id",
+  ).bind(ctx.org.id, stakeholderId).all<{ email: string }>();
+  return [...new Set(rows.results.map((row) => row.email.toLowerCase()))];
 }
 
 /**

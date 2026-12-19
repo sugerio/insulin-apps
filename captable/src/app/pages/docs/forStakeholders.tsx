@@ -106,7 +106,7 @@ export const forStakeholders: DocTopic = {
         <>
           <p>
             The company contact is at the bottom of every page, after "Questions about your equity?". Contact them to exercise,
-            to correct your details, or if something looks wrong. Cap Table doesn't send e-mail, so check back here after a change.
+            to correct your details, or if something looks wrong. Cap Table e-mails you when you leave, when an exercise is recorded, when either is corrected and when a sign-in e-mail changes; for anything else, check back here.
           </p>
           <p>
             For advice about your own taxes, talk to a tax advisor: Cap Table and its docs give general information only.

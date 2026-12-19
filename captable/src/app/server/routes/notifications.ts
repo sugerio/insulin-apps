@@ -85,16 +85,16 @@ export function notificationRoutes(deps: AppDeps) {
   routes.get('/:orgId/notifications', async (c) => {
     const orgId = c.req.param('orgId')
     const query = api.notificationListQuerySchema.safeParse(c.req.query())
-    if (!query.success) throw new ApiError('validation_failed', 'status must be held or failed, and limit 1–200')
+    if (!query.success) throw new ApiError('validation_failed', 'status must be held or failed, relatedId a UUID, and limit 1–200')
     const limit = query.data.limit
     const cursor = readCursor(query.data.cursor)
     // Failed for good: no retry left. A failed message that will be tried again isn't listed.
     const status = query.data.status === 'held' ? "status = 'held'" : "status = 'failed' AND next_attempt_at IS NULL"
     const { results } = await c.env.DB.prepare(
-      `SELECT ${COLUMNS} FROM notifications WHERE org_id = ?1 AND ${status}
+      `SELECT ${COLUMNS} FROM notifications WHERE org_id = ?1 AND ${status} AND (?5 IS NULL OR related_id = ?5)
          AND (?2 IS NULL OR created_at < ?2 OR (created_at = ?2 AND id < ?3))
        ORDER BY created_at DESC, id DESC LIMIT ?4`,
-    ).bind(orgId, cursor?.[0] ?? null, cursor?.[1] ?? null, limit + 1).all<NotificationRow>()
+    ).bind(orgId, cursor?.[0] ?? null, cursor?.[1] ?? null, limit + 1, query.data.relatedId ?? null).all<NotificationRow>()
     const page = results.slice(0, limit)
     return c.json({ items: page.map(notificationView), nextCursor: results.length > limit ? cursorOf(page.at(-1)!) : null })
   })

@@ -1,4 +1,5 @@
 import { adminNotices } from "./admins.ts";
+import { mailOrganization } from "./templates.ts";
 
 /** Failed messages one digest lists; the rest are counted. */
 const DIGEST_ROWS = 30;
@@ -23,7 +24,7 @@ export async function deliveryDigest(
      FROM notifications WHERE ${failed} ORDER BY created_at DESC, id DESC LIMIT ${DIGEST_ROWS}`,
   ).bind(org.id).all<{ id: string; type: string; created_at: number; outcome: string | null }>();
   return adminNotices(db, now, org.id, "ops.delivery_failures", {
-    organization: org.displayName,
+    organization: mailOrganization(org.displayName),
     localDate,
     total,
     failures: results.map((row) => ({

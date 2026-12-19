@@ -517,7 +517,7 @@ function ExerciseForm({ security, back }: { security: api.SecurityDetail; back: 
                   <p className="text-xs text-muted-foreground">Recorded exactly as shown: these lots and share IDs are what the confirmation sends.</p>
                 </section>
               ) : null}
-              {flow.preview ? <CommandPreview transactions={flow.preview.transactions} changes={flow.preview.changes} names={new Map([[security.id, security.displayId]])} /> : null}
+              {flow.preview ? <CommandPreview transactions={flow.preview.transactions} changes={flow.preview.changes} notifications={flow.preview.notifications} names={new Map([[security.id, security.displayId]])} /> : null}
               <WarningsToAcknowledge flow={flow as never} />
               <div className="flex flex-wrap justify-end gap-2">
                 <Button type="button" variant="ghost" onClick={flow.edit} disabled={flow.busy || flow.locked}>Change answers</Button>

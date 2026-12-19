@@ -31,7 +31,7 @@ export const gettingStarted: DocTopic = {
           <h3>Good to know</h3>
           <ul>
             <li><b>Holdings come in when the company is set up.</b> Share classes, equity plans, issued shares, option grants, warrants and SAFEs are imported. After that, Cap Table records new option grants, exercises, terminations, repurchases and cancellations; it has no forms to add share classes or plans, or to issue shares.</li>
-            <li><b>Little e-mail.</b> Cap Table e-mails its Admins about its own problems. Tell people yourself when something changes for them.</li>
+            <li><b>Little e-mail.</b> Cap Table e-mails holders about their exit, a recorded exercise, a correction of either, and a changed sign-in e-mail, and its Admins about its own problems. Tell people yourself about anything else.</li>
             <li><b>No signatures or payments.</b> Agreements are signed elsewhere and uploaded. Payments happen outside the app and are recorded in it.</li>
             <li><b>Not a valuation, tax or legal service.</b> Cap Table records 409A valuations but doesn't perform them, and it doesn't file tax forms or give advice.</li>
             <li><b>Instruments it doesn't handle:</b> RSUs, SARs, phantom stock, convertible notes and profits interests.</li>

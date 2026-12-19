@@ -535,6 +535,15 @@ Table", with Reply-To the company contact. Messages carry ids, dates, names and 
 quantity, bank details or a tax id. Templates are plain text that the HTML follows (`templates.ts`), each with a
 strict parameter schema checked when the message is queued and again when it is sent.
 
+- **What it sends.** To holders, at each live address of theirs: the exit summary (`terminate-stakeholder`, and a
+  scheduled termination when it is applied, unless `exitSummary` is false), an exercise recorded (`exercise-option`),
+  a correction notice (`reverse-command` of either, to the addresses the original went to, unless `notifyHolder` is
+  false), and a changed sign-in e-mail (the e-mail routes: the addresses before the change and the one added). To app
+  admins: the daily delivery digest and the system alert. A command's builder puts its messages in
+  `CommandPlan.notifications`; `commandBatch` writes them in the command's batch (an exit summary or an exercise notice
+  with `stillAddressOf`, so it goes only to an address the holder still has), and the result counts them
+  (`notifications`). The command route
+  delivers them after the commit; mail from due work goes on the next tick.
 - **The outbox.** A message is a `notifications` row written in the batch of the change it tells someone about
   (`prepareNotification`), so it exists if and only if the change committed. Each has a dedupe key, one per business
   event and recipient, so a retried change queues nothing more, and a stable Message-ID. Statuses: `held`, `queued`,

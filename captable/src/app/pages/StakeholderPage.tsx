@@ -15,6 +15,7 @@ import { SecurityLink, TerminationBadge, holderState } from "../components/Links
 import { useWorkspace } from "../components/OrgWorkspace.tsx";
 import { Card, Page, PageHead, SectionTitle } from "../components/Page.tsx";
 import { CancelScheduledTerminationDialog } from "../components/flows/CancelScheduledTerminationDialog.tsx";
+import { ExitSummaryDialog, ResendMailDialog } from "../components/flows/MailDialogs.tsx";
 import { ReverseDialog } from "../components/flows/ReverseDialog.tsx";
 import { AddEmailDialog, MergeStakeholderDialog, RemoveEmailDialog } from "../components/flows/StakeholderDialogs.tsx";
 import { stakeholderLinkIntent, UploadDocumentDialog } from "../components/flows/DocumentDialogs.tsx";
@@ -45,7 +46,9 @@ type StakeholderDialog =
   | { kind: "upload" }
   | { kind: "merge" }
   | { kind: "addEmail" }
-  | { kind: "removeEmail"; email: api.StakeholderEmail };
+  | { kind: "removeEmail"; email: api.StakeholderEmail }
+  | { kind: "exitSummary" }
+  | { kind: "resendMail"; item: api.NotificationView };
 
 export function StakeholderPage() {
   const { orgId } = useWorkspace();
@@ -108,6 +111,7 @@ function StakeholderBody({ stakeholder, holdings, vesting, onChanged }: BodyProp
         termination || scheduled
           ? { label: scheduled ? "Reverse scheduled termination" : "Reverse termination", icon: "refresh", adminOnly: true, onSelect: () => setDialog({ kind: scheduled ? "cancelScheduled" : "reverse" }) }
           : null,
+        termination ? { label: "Resend exit summary", icon: "mail", adminOnly: true, onSelect: () => setDialog({ kind: "exitSummary" }) } : null,
       ]}
     />
   );
@@ -212,6 +216,10 @@ function StakeholderBody({ stakeholder, holdings, vesting, onChanged }: BodyProp
       {dialog?.kind === "reverse" && termination ? (
         <ReverseDialog target={{ commandId: termination.commandId, securityLabel: stakeholder.displayName, stakeholderName: stakeholder.displayName, title: "Reverse termination" }} onClose={closeDialog} onDone={dialogDone} />
       ) : null}
+      {dialog?.kind === "exitSummary" && termination ? (
+        <ExitSummaryDialog commandId={termination.commandId} stakeholderName={stakeholder.displayName} onClose={closeDialog} onResend={(item) => setDialog({ kind: "resendMail", item })} />
+      ) : null}
+      {dialog?.kind === "resendMail" ? <ResendMailDialog item={dialog.item} onClose={closeDialog} onDone={dialogDone} /> : null}
       {dialog?.kind === "reverseMerge" && stakeholder.mergedInto ? (
         <ReverseDialog target={{ commandId: stakeholder.mergedInto.commandId, securityLabel: stakeholder.displayName, stakeholderName: stakeholder.displayName, title: "Undo stakeholder merge" }} onClose={closeDialog} onDone={dialogDone} />
       ) : null}

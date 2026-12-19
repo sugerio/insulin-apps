@@ -1,6 +1,6 @@
 import { api, engine } from '#shared'
 import { Hono, type Context } from 'hono'
-import { assertNotSelfDealing } from '../lib/access/self-dealing.ts'
+import { assertNotOwnEmail, assertNotSelfDealing } from '../lib/access/self-dealing.ts'
 import { insertAudit } from '../lib/audit.ts'
 import { ApiError, clientIp, notFound, readJson, userAgent } from '../lib/http.ts'
 import { commitIdempotent, prepareIdempotency } from '../lib/idempotency.ts'
@@ -11,6 +11,7 @@ import {
   type EmailRow as ReadEmailRow,
   type StakeholderRow as ReadStakeholderRow,
 } from '../lib/read/stakeholders.ts'
+import { auditingSelfDealing } from '../middleware/audit-self-dealing.ts'
 import type { AppDeps, AppEnv } from '../types.ts'
 
 interface StakeholderRow extends ReadStakeholderRow { org_id: string }
@@ -151,11 +152,12 @@ async function assertDuplicateEmailAcknowledged(
 export function stakeholderRoutes(deps: AppDeps) {
   const routes = new Hono<AppEnv>()
 
-  routes.post('/', async (c) => {
+  routes.post('/', auditingSelfDealing(deps, async (c) => {
     const input = await readJson(c, api.createStakeholderRequestSchema)
     const orgId = c.req.param('orgId')!
     const mutation = await prepareIdempotency(c, orgId, 'POST /api/orgs/:orgId/stakeholders', input)
     if (mutation.replay) return mutation.replay
+    assertNotOwnEmail(c.get('auth').user.email ?? '', input.emails.map((item) => item.email))
     for (const item of input.emails) await validateAuthorizingDocument(c.env.DB, orgId, item.authorizingDocumentId)
     if (new Set(input.emails.map((item) => item.email)).size !== input.emails.length) {
       throw new ApiError('validation_failed', 'Remove duplicate e-mail addresses')
@@ -218,9 +220,9 @@ export function stakeholderRoutes(deps: AppDeps) {
       }
       throw error
     }
-  })
+  }))
 
-  routes.patch('/:id', async (c) => {
+  routes.patch('/:id', auditingSelfDealing(deps, async (c) => {
     const input = await readJson(c, api.patchStakeholderRequestSchema)
     const orgId = c.req.param('orgId')!
     const id = c.req.param('id')!
@@ -228,6 +230,8 @@ export function stakeholderRoutes(deps: AppDeps) {
     if (mutation.replay) return mutation.replay
     const current = await getStakeholder(c.env.DB, orgId, id)
     if (!current) throw notFound('Stakeholder not found')
+    // Portal access and the outside-counsel flag included: nobody changes their own record.
+    await assertNotSelfDealing(c.env.DB, orgId, c.get('auth').user.email ?? '', [id])
     if (current.version !== input.version) throw new ApiError('conflict', 'The stakeholder changed; refresh and try again', undefined, { reason: 'stale_version' })
     // ex_employee is set by a termination, and locked while one is recorded or scheduled: reversing or cancelling it
     // changes the relationship. A record that is an ex-employee without one (imported so) is corrected here, in a batch
@@ -295,9 +299,9 @@ export function stakeholderRoutes(deps: AppDeps) {
       }
       throw error
     }
-  })
+  }))
 
-  routes.post('/:id/emails', async (c) => {
+  routes.post('/:id/emails', auditingSelfDealing(deps, async (c) => {
     const input = await readJson(c, api.addStakeholderEmailRequestSchema)
     const orgId = c.req.param('orgId')!
     const stakeholderId = c.req.param('id')!
@@ -306,6 +310,7 @@ export function stakeholderRoutes(deps: AppDeps) {
     const stakeholder = await getStakeholder(c.env.DB, orgId, stakeholderId)
     if (!stakeholder) throw notFound('Stakeholder not found')
     await assertNotSelfDealing(c.env.DB, orgId, c.get('auth').user.email ?? '', [stakeholderId])
+    assertNotOwnEmail(c.get('auth').user.email ?? '', [input.email])
     await assertDuplicateEmailAcknowledged(c.env.DB, orgId, [input.email], input.acknowledge, stakeholderId)
     await validateAuthorizingDocument(c.env.DB, orgId, input.authorizingDocumentId)
     const now = deps.now()
@@ -336,9 +341,9 @@ export function stakeholderRoutes(deps: AppDeps) {
       }
       throw error
     }
-  })
+  }))
 
-  routes.post('/:id/emails/:emailId/remove', async (c) => {
+  routes.post('/:id/emails/:emailId/remove', auditingSelfDealing(deps, async (c) => {
     const input = await readJson(c, api.removeStakeholderEmailRequestSchema)
     const orgId = c.req.param('orgId')!
     const stakeholderId = c.req.param('id')!
@@ -363,7 +368,7 @@ export function stakeholderRoutes(deps: AppDeps) {
       }, input.reason),
     ], 200, body, now)
     return replay ?? c.json(body)
-  })
+  }))
 
   return routes
 }

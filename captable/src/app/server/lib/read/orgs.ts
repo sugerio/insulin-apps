@@ -70,7 +70,7 @@ export async function orgList(db: D1Database, orgAccess: ReadonlyMap<string, Res
     items: ((orgs?.results ?? []) as OrgRow[]).map((row) => orgJson(
       row,
       headOf.get(row.id) ?? null,
-      orgAccess.get(row.id)?.pii ?? false,
+      orgAccess.get(row.id)?.access === 'admin_rw',
     )),
   });
 }

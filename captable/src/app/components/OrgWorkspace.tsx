@@ -27,6 +27,8 @@ export interface Workspace {
   access: api.MeResponse["access"];
   /** Someone who records changes (an owner, admin or editor), in a company that accepts changes. */
   canWrite: boolean;
+  /** An app admin who may record changes here: what only an app admin may do (the routes marked `adminOnly`). */
+  appAdmin: boolean;
   /** Read-only access (a custom role that only views the cap table): no write buttons and a "Read-only" badge. */
   readOnly: boolean;
   canSeePii: boolean;
@@ -92,6 +94,7 @@ export function OrgWorkspace({ children }: { children?: ReactNode }) {
       today,
       access: me.access,
       canWrite: me.access === "admin_rw" && writeRestriction === null,
+      appAdmin: me.appAdmin && me.access === "admin_rw" && writeRestriction === null,
       readOnly: me.access === "admin_ro",
       canSeePii: me.pii,
       writeRestriction,

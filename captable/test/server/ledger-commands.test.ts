@@ -775,7 +775,7 @@ describe('record-repurchase', () => {
     const refused = await dryRun(l, l.rw, 'record-repurchase', late)
     expect(refused.status).toBe(422)
     expect(errorOf(refused.body).violations).toEqual(expect.arrayContaining([
-      expect.objectContaining({ code: 'REPURCHASE_AUTHORITY_REQUIRED', securityId: l.id('RS-1'), override: { role: 'admin_rw', requires: ['authorityDocumentId'] } }),
+      expect.objectContaining({ code: 'REPURCHASE_AUTHORITY_REQUIRED', securityId: l.id('RS-1'), override: { role: 'app_admin', requires: ['authorityDocumentId'] } }),
     ]))
     expect(await violations(l, l.sa, 'record-repurchase', late)).toEqual(expect.arrayContaining(['REPURCHASE_AUTHORITY_REQUIRED', 'REPURCHASE_AFTER_DEADLINE']))
     // The notice doesn't stand for counsel's authority: that is a document of its own.

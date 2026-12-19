@@ -107,6 +107,7 @@ export async function resolveCurrentIdentity(
     preview,
     authMethod: 'console',
     fullAccess: grant.permissions.has('captable.manage'),
+    appAdmin: api.isAppAdmin(current.role, grant.permissions),
     orgAccess: access.orgAccess,
     portalMatches: access.portalMatches,
   }

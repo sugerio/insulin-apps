@@ -36,7 +36,7 @@ export const everydayTasks: DocTopic = {
             <li><b>Edit stakeholder</b> changes the details; a new name shows everywhere at once. A change of owner isn't an edit but a transfer, which Cap Table doesn't record. "Ex-employee" is set by a termination: it can be changed here only when no termination is recorded or scheduled, for example on an imported record.</li>
             <li><b>Shared sign-in address:</b> a badge, and a filter on <b>Stakeholders</b>, mark an address that is on more than one record. Related funds and rehires rightly share one.</li>
             <li><b>Leave of absence</b> is recorded from <b>Edit stakeholder</b>. A long leave without a guaranteed return can move an ISO deadline.</li>
-            <li><b>Duplicates:</b> if the same person or institution appears twice, combine the records with <b>Merge into another stakeholder…</b> on one of them. A merge never changes a number, and <b>Undo stakeholder merge</b> reverses it. A rehire keeps two records: the merge is refused when one record was terminated and the other was hired, or received equity, after that termination.</li>
+            <li><b>Duplicates:</b> if the same person or institution appears twice, an admin combines the records with <b>Merge into another stakeholder…</b> on one of them. A merge never changes a number, and <b>Undo stakeholder merge</b> reverses it. A rehire keeps two records: the merge is refused when one record was terminated and the other was hired, or received equity, after that termination.</li>
           </ul>
         </>
       ),
@@ -250,7 +250,7 @@ export const everydayTasks: DocTopic = {
       body: (
         <>
           <p>
-            Cap Table never edits history. To correct something, an owner, admin or editor <b>reverses</b> the change that recorded it,
+            Cap Table never edits history. To correct something, an owner or admin <b>reverses</b> the change that recorded it,
             giving a reason, and then records it again correctly if needed.
           </p>
           <ul>

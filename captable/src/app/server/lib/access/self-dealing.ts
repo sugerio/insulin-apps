@@ -30,3 +30,11 @@ export async function assertNotSelfDealing(
     throw new ApiError("self_dealing", "An administrator cannot change their own stakeholder record or holdings");
   }
 }
+
+/** Nobody gives a stakeholder record their own e-mail address: the record would be theirs (a new one, or one they edit). */
+export function assertNotOwnEmail(actorEmail: string, emails: readonly string[]): void {
+  const own = actorEmail.trim().toLowerCase();
+  if (own !== "" && emails.some((email) => email.trim().toLowerCase() === own)) {
+    throw new ApiError("self_dealing", "An administrator cannot add their own e-mail address to a stakeholder record");
+  }
+}

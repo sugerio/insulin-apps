@@ -54,7 +54,9 @@ src/app/server/app.ts      createApp()                     middleware, then the 
    platform's tick, which must carry none (see [The hourly usage report](#the-hourly-usage-report)); outside the dev
    server, a same-origin check on state-changing requests (the AppBuilder preview relays requests from another origin,
    so the dev server skips it); the identity (below), which answers 401 without one and refuses changes from someone
-   who records changes but whose profile has no e-mail address; then the access each route family needs.
+   who records changes but whose profile has no e-mail address; then the access each route family needs; then the
+   route guard (`middleware/route-guard.ts`), which finds the request's route in the route table and refuses an
+   app-admin-only route to anyone else, and what stays in a browser to every other channel (below).
 5. Route families:
    - `/api/me`: who the caller is, their console role, effective permissions, access and how the request arrived
      (browser, MCP or API), whether this is the preview identity, the company (or `null` before the first-run setup) and
@@ -108,14 +110,31 @@ hash they were reviewed against (see [Commands](#commands)).
 
   `OWNER`, `ADMIN` and `EDITOR` have all three; `USER` and `VIEWER` have `portfolio.view`. A custom role is a role
   narrowed by the platform's permissions header. The levels don't stack: someone with admin access isn't matched as a
-  holder. There is no owner-only tier: every write, including the first-run setup, the import, reversals, merges,
-  deadline extensions, plan terms and expiry confirmations, needs `captable.manage` (`auth.fullAccess`).
+  holder. Every write needs `captable.manage` (`auth.fullAccess`), and the EIN is shown whole only to `admin_rw`.
+- **App admins.** `ADMIN` (or `OWNER`) with `captable.manage` is an app admin (`api.isAppAdmin`, `auth.appAdmin`,
+  `/api/me`'s `appAdmin`): organization owners and admins, and people given Cap Table's Admin role. No permission is
+  declared at `ADMIN` level, so a custom role never arrives as one. Routes and commands marked `adminOnly` in the route
+  table (reversals, merges, deadline extensions, plan terms, cancelling a scheduled termination, admin links, payment
+  instructions, confirming an expiry run) answer 403 to anyone else, and the catalog lists them only for app admins.
+  Pricing a grant on counsel's memo without a presumptively valid 409A, and a repurchase past its deadline, are an app
+  admin's too (`override.role` `app_admin`).
+- **What stays in a browser.** A request whose `x-suger-access-via` isn't `browser` (an AI agent, an API client, or a
+  channel added later) is refused the routes in `api.BROWSER_ONLY_ROUTES` (admin links, stakeholder e-mail addresses,
+  marking an agreement executed, payment instructions) and the body fields in `api.BROWSER_ONLY_FIELDS` (sign-in
+  e-mails and outside counsel on a new stakeholder, portal access and outside counsel on an edit, a leaver's future
+  sign-in e-mail and a disability attestation, an ISO's attestations and an executed agreement on a grant), each with
+  its reason. The guard reads a copy of the body, so the handler still reads it. The catalog never lists those routes.
 - **Holder matching.** The console e-mail is compared, case-insensitively, with the active stakeholder e-mails of kind
   `self` on stakeholders whose portal access isn't closed. One address can match several stakeholders; the holder view
   shows each of them.
-- **Self-dealing guard.** Someone who records changes can't run a ledger command that touches a stakeholder linked to them: through
-  an admin link (`admin_stakeholder_links`), or because their console e-mail is on that stakeholder. They also can't
-  remove their own admin link.
+- **Self-dealing guard.** Someone who records changes can't change a stakeholder linked to them, through an admin link
+  (`admin_stakeholder_links`) or because their console e-mail is on that stakeholder (or on another record of its merge
+  group): no ledger command touching it, no edit of the record (portal access included), no e-mail address added or
+  removed, and no document uploaded, linked, edited, shown or hidden when it is, or would be, linked to it. Nobody adds a
+  stakeholder, or an address on one, that carries their own e-mail address, and nobody removes their own admin link.
+  Each refusal (403 `self_dealing`) is audited as `access.denied`.
+- **Migration-only document kinds.** `IMPORT_ARCHIVE` and `RECONCILIATION_REPORT` documents come only from an import:
+  an upload of either kind, and a `PATCH` to or from one, answers 403 and is audited (`migration_only_kind`).
 - **One company per Insulin organization.** `orgs.console_organization_id` stores the opaque organization id from the
   console identity. A company is `active`, `importing` or `archived`. Separate partial unique indexes allow at most one
   active company and at most one in-flight importing company for each console organization, while the final import

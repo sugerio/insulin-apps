@@ -37,8 +37,8 @@ the server, whatever a page shows.
 
 | Role in Cap Table | What they see | What they can do |
 |---|---|---|
-| **Admin** (and organization Owners and Admins) | The whole company workspace | Everything: set up and import, stakeholders, grants, exercises, terminations, cancellations, valuations, documents, settings, reports, reversals and due items. On Insulin Apps, also Cap Table's people and integrations; organization Owners and Admins also manage its OAuth clients for API access. |
-| **Editor** | The whole company workspace | The same changes as an Admin inside Cap Table. Not Cap Table's people or integrations, which belong to the platform. |
+| **Admin** (and organization Owners and Admins) | The whole company workspace | Everything: set up and import, stakeholders, grants, exercises, terminations, cancellations, valuations, documents, settings, reports and due items, and what only an Admin may do (below). On Insulin Apps, also Cap Table's people and integrations; organization Owners and Admins also manage its OAuth clients for API access. |
+| **Editor** | The whole company workspace | The same changes as an Admin inside Cap Table, except what only an Admin may do. Not Cap Table's people or integrations, which belong to the platform. |
 | **Viewer** | The holder view | See only their own holdings: the stakeholder records that carry the e-mail address of their account. |
 
 > [!WARNING]
@@ -50,8 +50,10 @@ Some rules apply to everyone who records changes:
 - **Making changes needs an e-mail address** on the person's profile, so that every change in the history names who made
   it.
 - **Nobody records changes to their own holdings.** Cap Table refuses a change to a stakeholder, or to their holdings,
-  when the record carries the e-mail address of the person making it. Someone else who manages the cap table has to
-  record it.
+  when the record carries the e-mail address of the person making it. That includes editing the record (its portal
+  access too), adding a stakeholder or an e-mail address with their own address, and uploading, linking or editing a
+  document about that stakeholder. Someone else who manages the cap table has to record it, and the refusal is kept in
+  the history.
 - **People who manage the cap table see their own holdings in the cap table itself.** The holder view is for Viewers.
 
 ## Custom roles
@@ -75,8 +77,22 @@ Admins and Editors have all three permissions; Viewers have **See own holdings**
 - **Permissions only narrow.** A custom role can never give more than the built-in role it is based on.
 - Cap Table shows "Custom role" under the person's name for anyone whose role was narrowed this way.
 
-There is no owner-only tier inside Cap Table: every change, including the first-run setup, the import, reversals,
-merges, deadline extensions and expiry confirmations, needs **Record changes**.
+## What only an Admin may do
+
+Some changes are for Cap Table Admins only: organization Owners and Admins, and people given Cap Table's Admin role. A
+custom role never counts, whatever its permissions. Editors don't see these actions, and Cap Table refuses them to
+anyone else:
+
+- reversing a transaction, undoing a merge, and merging stakeholders;
+- extending an exercise deadline, and setting a plan's terms;
+- reversing a scheduled termination;
+- pricing a grant on counsel's memo when no 409A valuation covers its date, and recording a repurchase after its
+  deadline;
+- linking an admin's address to a stakeholder, and removing that link;
+- setting the payment instructions;
+- confirming an expiry run.
+
+Every other change, the first-run setup and the import included, needs **Record changes**.
 
 ## The holder view
 
@@ -137,6 +153,12 @@ admins can create OAuth clients for other systems on Cap Table's **API access** 
   table** for read-only access, or **Record changes** to make changes.
 - **The same rules apply as in the browser.** Neither can do anything its role can't, and an agent can't record
   changes to its person's own holdings any more than the person can.
+- **Some things stay in the browser,** even for an Admin's agent: they change who can sign in, or what a person
+  attests. An agent or OAuth client can't link an admin's address to a stakeholder, add or remove a stakeholder's
+  e-mail address (or give a new stakeholder one), mark an agreement executed, or set the payment instructions. Nor can
+  it set portal access or outside counsel, add a leaver's future sign-in address, attest a disability, or make an ISO's
+  attestations or record a grant as already executed. Cap Table answers with the reason, and doesn't list these in what
+  the connection can call.
 - **Their changes are in the history** under the person's or the OAuth client's name, like any other change.
 
 See [AI agents](/docs/platform/ai-agents), [API access with OAuth clients](/docs/platform/api-and-service-accounts) and

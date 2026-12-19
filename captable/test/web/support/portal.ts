@@ -176,11 +176,13 @@ export function holderMe(matches: readonly api.PortalHolding[], options: { email
   // The permissions that give this access: everything to write, "View the cap table" alone to read, else own holdings.
   const permissions: api.Permission[] = options.permissions
     ?? (access === "admin_rw" ? ["captable.manage", "captable.view", "portfolio.view"] : access === "admin_ro" ? ["captable.view"] : ["portfolio.view"]);
+  const consoleRole = options.consoleRole ?? (access === "admin_rw" ? "ADMIN" : access === "admin_ro" ? "EDITOR" : "USER");
   return api.meResponseSchema.parse({
     user: { id: USER_ID, email: options.email ?? "nadia.ps@mailbox.example", displayName: options.name === undefined ? matches[0]?.stakeholderName ?? null : options.name },
-    consoleRole: options.consoleRole ?? (access === "admin_rw" ? "ADMIN" : access === "admin_ro" ? "EDITOR" : "USER"),
+    consoleRole,
     permissions,
     accessVia: "browser",
+    appAdmin: api.isAppAdmin(consoleRole, new Set(permissions)),
     preview: false,
     company: COMPANY,
     access,

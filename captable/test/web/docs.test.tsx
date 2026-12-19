@@ -210,7 +210,8 @@ describe("the topics", () => {
     expect(gettingStarted).not.toContain("per app");
     // Roles: Editor records changes, Viewer is the holder view, custom roles from the three permissions, AI agents.
     expect(gettingStarted).toContain("Owner, Admin, EditorManage the cap table");
-    expect(gettingStarted).toContain("An editor changes the cap table just as an admin does.");
+    expect(gettingStarted).toContain("Apart from those, an editor changes the cap table just as an admin does.");
+    expect(gettingStarted).toContain("Some changes are for admins only: reversals and merges");
     for (const permission of ["Record changes", "View the cap table", "See own holdings"]) expect(gettingStarted).toContain(permission);
     expect(gettingStarted).toContain("Cap Table shows \"Custom role\" under the person's name");
     expect(gettingStarted).toContain("An AI agent acts with the role and permissions of the person who connected it");

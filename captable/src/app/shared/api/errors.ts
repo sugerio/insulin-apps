@@ -59,8 +59,8 @@ export const violationSchema = z.object({
   message: z.string(),
   securityId: uuidSchema.optional(),
   effectiveDate: isoDateSchema.optional(),
-  // Present when a read-write administrator may override the block with the listed evidence.
-  override: z.object({ role: z.literal("admin_rw"), requires: z.array(z.string()).min(1) }).optional(),
+  // Present when an app admin may override the block with the listed evidence.
+  override: z.object({ role: z.literal("app_admin"), requires: z.array(z.string()).min(1) }).optional(),
 });
 export type Violation = z.infer<typeof violationSchema>;
 

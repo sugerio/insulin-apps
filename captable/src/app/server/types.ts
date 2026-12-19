@@ -17,6 +17,8 @@ export interface AuthContext {
   authMethod: 'console'
   /** Holds `captable.manage`: records changes, and sees what only those who manage the cap table see (unmasked EIN, Pulley ids). */
   fullAccess: boolean
+  /** An app admin (`api.isAppAdmin`): may use the `adminOnly` routes and commands. */
+  appAdmin: boolean
   orgAccess: Map<string, ResolvedOrg>
   portalMatches: PortalMatch[]
 }

@@ -8,7 +8,7 @@ import { loadCommandContext, runCommand } from "./run.ts";
 import type { Actor } from "./types.ts";
 
 function systemActor(purpose: string): Actor {
-  return { kind: "system", userId: null, email: null, authMethod: null, receiptActor: `system:${purpose}`, fullAccess: false };
+  return { kind: "system", userId: null, email: null, authMethod: null, receiptActor: `system:${purpose}`, fullAccess: false, appAdmin: false };
 }
 
 const storedTermination = api.terminateStakeholderSchema.omit({

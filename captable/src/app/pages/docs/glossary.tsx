@@ -60,7 +60,7 @@ const TERMS: readonly (readonly [term: string, definition: ReactNode])[] = [
   ["Option pool", "The shares an equity plan reserves for awards. Each grant uses part of it."],
   ["Outstanding", "For shares: issued and still held by stockholders. For options and warrants: granted or issued, and not yet exercised, cancelled or expired."],
   ["Par value", "A nominal value per share stated in the charter, often a tiny fraction of a cent. It says little about what a share is worth."],
-  ["Payment instructions", "The bank details and reference holders use to pay for an exercise. Someone who records changes sets them, and holders see them only on the How to exercise page."],
+  ["Payment instructions", "The bank details and reference holders use to pay for an exercise. An owner or admin sets them, and holders see them only on the How to exercise page."],
   ["Permission", "One thing a custom role allows in Cap Table: Record changes (which includes viewing everything), View the cap table (read only) or See own holdings (the holder view)."],
   ["Post-money and pre-money","For a SAFE, whether its valuation cap includes the SAFE money (post-money) or is measured before it (pre-money). For a financing round, the company's valuation after or before the new investment."],
   ["Preferred stock", <>Shares, usually sold to investors, with rights common stock doesn't have, such as a liquidation preference. See <DocLink to="equity-basics" section="common-and-preferred">Common and preferred stock</DocLink>.</>],

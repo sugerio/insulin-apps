@@ -27,7 +27,7 @@ export function ExpiryRunsPage() {
 }
 
 function ExpiryRunsBody() {
-  const { orgId, org, format, canWrite } = useWorkspace();
+  const { orgId, org, format, appAdmin } = useWorkspace();
   const runs = useResource((signal) => apiRequest(api.routes.listExpiryRuns, { params: { orgId }, signal }), [orgId]);
   // The run open below the list. A reload of the list never replaces it mid-confirmation: the panel reads it once.
   const [open, setOpen] = useState<number | null>(null);
@@ -42,7 +42,7 @@ function ExpiryRunsBody() {
         <p className="text-sm">
           Expiry mode: <b>{automatic ? "Automatic" : "Report-only"}</b>
           {automatic ? " — processing due items expires options and warrants past their last exercise day without review." : " — until an admin confirms a run and switches to automatic."}
-          {canWrite ? null : " Only someone who records changes confirms a run."}
+          {appAdmin ? null : " Only an app admin confirms a run."}
         </p>
         <ResourceView resource={runs}>
           {(data) => data.items.length === 0 ? (
@@ -64,7 +64,7 @@ function ExpiryRunsBody() {
                 <TableBody>
                   {data.items.map((run) => {
                     const label = `run of ${formatDate(run.localDate)}`;
-                    const action = canWrite && run.state === "pending" ? "Review" : "View";
+                    const action = appAdmin && run.state === "pending" ? "Review" : "View";
                     return (
                       <TableRow key={run.runId}>
                         <TableCell>Run of {formatDate(run.localDate)}</TableCell>
@@ -89,7 +89,7 @@ function ExpiryRunsBody() {
 
 /** One run, read once when opened: an admin's review of a pending run, or a read-only view for everyone else. */
 function ExpiryRunPanel({ runId, onClose, onChanged }: { runId: number; onClose: () => void; onChanged: () => void }) {
-  const { orgId, canWrite, readOnly, writeRestriction } = useWorkspace();
+  const { orgId, appAdmin, writeRestriction } = useWorkspace();
   const detail = useResource((signal) => apiRequest(api.routes.getExpiryRun, { params: { orgId, runId }, signal }), [orgId, runId]);
   if (detail.error !== undefined) {
     return (
@@ -101,11 +101,11 @@ function ExpiryRunPanel({ runId, onClose, onChanged }: { runId: number; onClose:
   }
   if (!detail.data) return <Card><p className="text-sm text-muted-foreground" role="status">Loading the run…</p></Card>;
   const run = detail.data;
-  if (canWrite && run.state === "pending") return <ExpiryRunReview run={run} onClose={onClose} onChanged={onChanged} />;
-  const note = readOnly
-    ? "Only someone who records changes can confirm an expiry run. This is what it proposes, and what confirming would cancel today."
-    : writeRestriction
-      ? `${writeRestriction.text} This run can't be confirmed now.`
+  if (appAdmin && run.state === "pending") return <ExpiryRunReview run={run} onClose={onClose} onChanged={onChanged} />;
+  const note = writeRestriction
+    ? `${writeRestriction.text} This run can't be confirmed now.`
+    : !appAdmin
+      ? "Only an app admin can confirm an expiry run. This is what it proposes, and what confirming would cancel today."
       : run.state === "confirming"
         ? "A confirmation of this run is under way or stopped. Only that confirmation can finish it: resending it with the same request resumes it."
         : `This run is ${EXPIRY_RUN_STATE_LABELS[run.state].toLowerCase()}: there is nothing to confirm.`;

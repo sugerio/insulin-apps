@@ -22,4 +22,5 @@ export * from "./portal/allowlist.ts";
 export * from "./admin.ts";
 export * from "./imports.ts";
 export * from "./routes.ts";
+export * from "./browser-only.ts";
 export type * from "./client.ts";

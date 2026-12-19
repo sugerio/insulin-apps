@@ -98,15 +98,15 @@ function StakeholderBody({ stakeholder, holdings, vesting, onChanged }: BodyProp
   const actions = own ? null : (
     <ActionsMenu
       items={stakeholder.mergedInto ? [
-        { label: "Undo stakeholder merge", icon: "refresh", onSelect: () => setDialog({ kind: "reverseMerge" }) },
+        { label: "Undo stakeholder merge", icon: "refresh", adminOnly: true, onSelect: () => setDialog({ kind: "reverseMerge" }) },
       ] : [
         { label: "Edit stakeholder", icon: "edit", to: href(`stakeholders/${stakeholder.id}/edit`) },
         !termination && !scheduled ? { label: "Terminate stakeholder", icon: "x", to: href(`stakeholders/${stakeholder.id}/terminate`) } : null,
-        { label: "Merge into another stakeholder…", icon: "refresh", onSelect: () => setDialog({ kind: "merge" }) },
+        { label: "Merge into another stakeholder…", icon: "refresh", adminOnly: true, onSelect: () => setDialog({ kind: "merge" }) },
         { label: "Upload document", icon: "upload", onSelect: () => setDialog({ kind: "upload" }) },
         termination || scheduled ? "separator" : null,
         termination || scheduled
-          ? { label: scheduled ? "Reverse scheduled termination" : "Reverse termination", icon: "refresh", onSelect: () => setDialog({ kind: scheduled ? "cancelScheduled" : "reverse" }) }
+          ? { label: scheduled ? "Reverse scheduled termination" : "Reverse termination", icon: "refresh", adminOnly: true, onSelect: () => setDialog({ kind: scheduled ? "cancelScheduled" : "reverse" }) }
           : null,
       ]}
     />

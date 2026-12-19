@@ -173,7 +173,7 @@ function PaymentSection({ instructions }: { instructions: Resource<api.PaymentIn
   const [editing, setEditing] = useState(false);
   const current = instructions.data ?? null;
   return (
-    <Card id="payment" title="Payment instructions" right={instructions.data !== undefined ? <WriteButton label={current ? "Edit" : "Set up"} size="sm" ariaLabel={current ? "Edit the payment instructions" : "Set up the payment instructions"} onClick={() => setEditing(true)} /> : null}>
+    <Card id="payment" title="Payment instructions" right={instructions.data !== undefined ? <WriteButton label={current ? "Edit" : "Set up"} size="sm" adminOnly ariaLabel={current ? "Edit the payment instructions" : "Set up the payment instructions"} onClick={() => setEditing(true)} /> : null}>
       <p className="text-xs text-muted-foreground">Shown to holders <b>only inside the portal</b> (How to exercise).</p>
       <ResourceView resource={instructions}>
         {(data) => data ? (

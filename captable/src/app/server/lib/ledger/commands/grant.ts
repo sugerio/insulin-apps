@@ -101,13 +101,13 @@ export async function planGrant(ctx: CommandContext, body: GrantFields): Promise
   const chosenPrice = reported === null ? null
     : engine.splitAdjustedPrice(engine.Dec.parse(reported), chosen.effectiveDate, grantDate, state.classes.get(stockPlan.stock_class_id)?.splits ?? []).price.toString();
   const validChoice = lookup.valid && lookup.valuation.id === chosen.id;
-  const override = ctx.actor.fullAccess && body.counselMemoDocumentId !== undefined;
+  const override = ctx.actor.appAdmin && body.counselMemoDocumentId !== undefined;
   if (!engine.isFinal409A(chosen)) {
     // Only a final 409A report prices a grant, with or without counsel's memo: never a draft or another type.
     plan.violations.push(violation("NO_PRESUMPTIVELY_VALID_409A", `${chosen.name} isn't a final 409A report, so it can't price a grant`));
   } else if (!validChoice && !override) {
     plan.violations.push(violation("NO_PRESUMPTIVELY_VALID_409A", `No presumptively valid 409A covers ${grantDate}`, {
-      override: { role: "admin_rw", requires: ["counselMemoDocumentId"] },
+      override: { role: "app_admin", requires: ["counselMemoDocumentId"] },
     }));
   }
   if (chosenPrice === null) {
@@ -134,7 +134,7 @@ export async function planGrant(ctx: CommandContext, body: GrantFields): Promise
   } else if (strike.lt(fmv)) {
     plan.warnings.push({ code: "NSO_PRICE_BELOW_FMV", message: `The strike is below the FMV of ${fmv} (409A risk)`, details: { fmv: fmv.toString() } });
     if (body.counselMemoDocumentId === undefined) {
-      plan.violations.push(violation("NSO_PRICE_BELOW_FMV", "An NSO priced below FMV needs counsel's memo", { override: { role: "admin_rw", requires: ["counselMemoDocumentId"] } }));
+      plan.violations.push(violation("NSO_PRICE_BELOW_FMV", "An NSO priced below FMV needs counsel's memo", { override: { role: "app_admin", requires: ["counselMemoDocumentId"] } }));
     }
   }
   // A grant dated before the company existed is for the admin to check against the charter, not a block.

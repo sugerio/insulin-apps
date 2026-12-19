@@ -357,6 +357,7 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
       consoleRole: "ADMIN",
       permissions: ["captable.manage", "captable.view", "portfolio.view"],
       accessVia: "browser",
+      appAdmin: true,
       preview: false,
       company: { id: ORG_ID, displayName: "Acme Robotics", legalName: "Acme Robotics, Inc.", timezone: "America/Los_Angeles", currency: "USD", importSource: "pulley" },
       access: "admin_rw",
@@ -365,8 +366,8 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
       serverTime: T,
     },
     invalid: [
-      { response: { user: { id: USER_ID, email: null, displayName: null }, consoleRole: "STAFF", permissions: [], accessVia: "browser", preview: false, company: null, access: "none", pii: false, portal: { matches: [] }, serverTime: T } },
-      { response: { user: { id: USER_ID, email: null, displayName: null }, consoleRole: "VIEWER", permissions: ["captable.delete"], accessVia: "browser", preview: false, company: null, access: "none", pii: false, portal: { matches: [] }, serverTime: T } },
+      { response: { user: { id: USER_ID, email: null, displayName: null }, consoleRole: "STAFF", permissions: [], accessVia: "browser", appAdmin: false, preview: false, company: null, access: "none", pii: false, portal: { matches: [] }, serverTime: T } },
+      { response: { user: { id: USER_ID, email: null, displayName: null }, consoleRole: "VIEWER", permissions: ["captable.delete"], accessVia: "browser", appAdmin: false, preview: false, company: null, access: "none", pii: false, portal: { matches: [] }, serverTime: T } },
     ],
   },
   getCatalog: {

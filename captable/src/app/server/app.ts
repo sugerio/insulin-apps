@@ -4,6 +4,7 @@ import { isScheduleTick, resolveCurrentIdentity } from './lib/identity.ts'
 import { ApiError, forbidden, logError, notFound } from './lib/http.ts'
 import { reportUsage } from './lib/usage-metrics.ts'
 import { accessMeetsMinimum } from './lib/access/resolve.ts'
+import { routeGuard } from './middleware/route-guard.ts'
 import { requireSameOrigin } from './middleware/same-origin.ts'
 import { securityHeaders } from './middleware/security-headers.ts'
 import { commandRoutes } from './routes/commands.ts'
@@ -97,6 +98,8 @@ export function createApp(options: Partial<AppDeps> & { enforceSameOrigin?: bool
     if (c.get('auth').portalMatches.length === 0) throw notFound()
     await next()
   })
+  // App-admin-only routes, and what stays in a browser (shared/api/browser-only.ts), after the company check.
+  app.use('/api/*', routeGuard())
 
   app.route('/api/me', meRoutes(deps))
   app.route('/api/catalog', catalogRoutes())

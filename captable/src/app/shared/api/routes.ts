@@ -202,6 +202,11 @@ export interface Route<
   readonly auth: AuthClass;
   /** The effective org roles allowed for admin routes; empty otherwise. */
   readonly access: readonly OrgAccess[];
+  /**
+   * Only an app admin may call it (`x-suger-app-role` ADMIN, with `captable.manage`): the powers that were a
+   * super-admin's. The server refuses anyone else with 403 forbidden, and the catalog lists it only for app admins.
+   */
+  readonly adminOnly: boolean;
   /** Permission notes beyond the role: masking, two-person rules, scope. */
   readonly permission: string | null;
   /** Path parameters; a value that fails is 404, not 400. */
@@ -286,6 +291,7 @@ interface RouteInput<P extends string, O, Q, B, R> {
   readonly summary: string;
   readonly auth: AuthClass;
   readonly access?: readonly OrgAccess[];
+  readonly adminOnly?: boolean;
   readonly permission?: string;
   /** Path parameters that aren't UUIDs (for example `:reportKey` and `:runId`). */
   readonly params?: O;
@@ -354,6 +360,7 @@ export function defineRoute<
     summary: input.summary,
     auth: input.auth,
     access: input.access ?? defaultAccess(input.auth, input.method, input.id),
+    adminOnly: input.adminOnly ?? false,
     permission: input.permission ?? null,
     params: paramsSchemaFor(input.path, (input.params ?? {}) as Record<string, z.ZodType>) as ParamsSchema<P, O>,
     query: (input.query ?? null) as Q,
@@ -385,6 +392,7 @@ function commandRoute<
     summary: spec.summary,
     auth: "admin",
     access: WRITE_ROLES,
+    adminOnly: spec.adminOnly,
     permission: "Never on the administrator's own holdings (403 self_dealing)",
     query: spec.dryRunSchema === null ? null : commandQuerySchema,
     body: jsonBody(spec.schema, (spec.dryRunSchema ?? undefined) as D extends z.ZodType ? D : undefined),
@@ -497,7 +505,7 @@ export const routes = {
     section: "Company",
     summary: "Profile, settings and ledger head",
     auth: "admin",
-    permission: "The EIN is masked for RW and RO",
+    permission: "The EIN is masked for View-only",
     response: json(orgSchema),
   }),
   patchOrg: defineRoute({
@@ -537,6 +545,7 @@ export const routes = {
     section: "Signatories",
     summary: "Link an admin's address to a stakeholder",
     auth: "admin",
+    adminOnly: true,
     body: jsonBody(createAdminLinkRequestSchema),
     response: created(adminStakeholderLinkSchema),
   }),
@@ -547,6 +556,7 @@ export const routes = {
     section: "Signatories",
     summary: "Remove an admin link",
     auth: "admin",
+    adminOnly: true,
     permission: "The linked administrator cannot remove their own link (403 self_dealing); a different administrators must remove it",
     body: jsonBody(reasonRequestSchema),
     response: json(adminStakeholderLinkSchema),
@@ -570,6 +580,7 @@ export const routes = {
     section: "Payment instructions",
     summary: "Set payment instructions",
     auth: "admin",
+    adminOnly: true,
     body: jsonBody(setPaymentInstructionsRequestSchema),
     response: json(paymentInstructionSchema),
     violations: ["ORG_NOT_ACTIVE"],
@@ -593,8 +604,10 @@ export const routes = {
     summary: "Create a stakeholder with e-mail addresses",
     auth: "admin",
     access: WRITE_ROLES,
+    permission: "Never with the administrator's own e-mail address (403 self_dealing)",
     body: jsonBody(createStakeholderRequestSchema),
     response: created(stakeholderSchema),
+    errors: ["self_dealing"],
     warnings: ["DUPLICATE_EMAIL"],
   }),
   getStakeholder: defineRoute({
@@ -615,7 +628,7 @@ export const routes = {
     summary: "Edit stakeholder profile fields",
     auth: "admin",
     access: WRITE_ROLES,
-    permission: "Administrators can close or reopen portal access",
+    permission: "Administrators can close or reopen portal access; never on a stakeholder the admin is linked to (403 self_dealing)",
     body: jsonBody(patchStakeholderRequestSchema),
     response: json(stakeholderSchema),
     version: true,
@@ -630,7 +643,7 @@ export const routes = {
     summary: "Add a stakeholder e-mail",
     auth: "admin",
     access: WRITE_ROLES,
-    permission: "Never on a stakeholder the admin is linked to (403 self_dealing)",
+    permission: "Never on a stakeholder the admin is linked to, nor the admin's own address (403 self_dealing)",
     body: jsonBody(addStakeholderEmailRequestSchema),
     response: created(stakeholderEmailSchema),
     errors: ["self_dealing"],
@@ -937,6 +950,7 @@ export const routes = {
     section: "Expiry processing",
     summary: "Confirm a report-only expiry run: append its cancellations, optionally switch to automatic",
     auth: "admin",
+    adminOnly: true,
     params: { runId: z.coerce.number().int().positive() },
     query: commandQuerySchema,
     body: jsonBody(confirmExpiryRunSchema, confirmExpiryRunDryRunSchema),
@@ -1159,8 +1173,10 @@ export const routes = {
     summary: "Upload a document: a raw body up to 10 MiB with X-Filename, X-Document-Kind and X-Content-SHA256",
     auth: "admin",
     access: WRITE_ROLES,
+    permission: "Never on a document linked to the admin's own stakeholder record (403 self_dealing)",
     body: rawBody(uploadHeadersSchema, LIMITS.uploadBytes),
     response: created(documentSchema),
+    errors: ["self_dealing"],
   }),
   listDocuments: defineRoute({
     id: "listDocuments",
@@ -1190,9 +1206,11 @@ export const routes = {
     summary: "Edit metadata, folder and archived state",
     auth: "admin",
     access: WRITE_ROLES,
+    permission: "Never on a document linked to the admin's own stakeholder record (403 self_dealing)",
     body: jsonBody(patchDocumentRequestSchema),
     response: json(documentSchema),
     version: true,
+    errors: ["self_dealing"],
   }),
   addDocumentLink: defineRoute({
     id: "addDocumentLink",
@@ -1202,9 +1220,11 @@ export const routes = {
     summary: "Link a document to a target (append-only)",
     auth: "admin",
     access: WRITE_ROLES,
+    permission: "Never on a document linked to the admin's own stakeholder record (403 self_dealing)",
     body: jsonBody(addDocumentLinkRequestSchema),
     response: json(documentSchema),
     violations: ["MULTIPLE_HOLDERS", "DOCUMENT_IS_COMPANY_RESOURCE"],
+    errors: ["self_dealing"],
   }),
   revokeDocumentLink: defineRoute({
     id: "revokeDocumentLink",
@@ -1214,9 +1234,11 @@ export const routes = {
     summary: "Revoke a live link once",
     auth: "admin",
     access: WRITE_ROLES,
+    permission: "Never on a document linked to the admin's own stakeholder record (403 self_dealing)",
     body: jsonBody(revokeLinkRequestSchema),
     response: json(documentSchema),
     violations: ["LINK_PERMANENT"],
+    errors: ["self_dealing"],
   }),
   setHolderVisibility: defineRoute({
     id: "setHolderVisibility",
@@ -1226,11 +1248,12 @@ export const routes = {
     summary: "Show or hide a document in the portal",
     auth: "admin",
     access: WRITE_ROLES,
-    permission: "Company resources (no holder link): administrators only, from the portal settings page",
+    permission: "Company resources (no holder link): administrators only, from the portal settings page; never on a document linked to the admin's own stakeholder record (403 self_dealing)",
     body: jsonBody(holderVisibilityRequestSchema),
     response: json(documentSchema),
     version: true,
     violations: ["MULTIPLE_HOLDERS"],
+    errors: ["self_dealing"],
   }),
   uploadDocumentVersion: defineRoute({
     id: "uploadDocumentVersion",
@@ -1240,8 +1263,10 @@ export const routes = {
     summary: "Upload a new version: a new document superseding this one, which stays",
     auth: "admin",
     access: WRITE_ROLES,
+    permission: "Never on a document linked to the admin's own stakeholder record (403 self_dealing)",
     body: rawBody(uploadHeadersSchema, LIMITS.uploadBytes),
     response: created(documentSchema),
+    errors: ["self_dealing"],
   }),
   downloadDocument: defineRoute({
     id: "downloadDocument",
@@ -1376,4 +1401,15 @@ export const ROUTE_TABLE: readonly AnyRoute[] = Object.values(routes as Record<s
 const BY_ID = new Map(ROUTE_TABLE.map((route) => [route.id, route]));
 export function routeById(id: string): AnyRoute | undefined {
   return BY_ID.get(id);
+}
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const pathPattern = (path: string) =>
+  new RegExp(`^${path.split("/").map((segment) => (segment.startsWith(":") ? "[^/]+" : escapeRegExp(segment))).join("/")}$`);
+const PATTERNS = ROUTE_TABLE.map((route) => ({ route, pattern: pathPattern(route.path) }));
+
+/** The route a request is for: the first in the table's order whose method and path match (HEAD is a GET). */
+export function routeFor(method: string, pathname: string): AnyRoute | undefined {
+  const wanted = method === "HEAD" ? "GET" : method;
+  return PATTERNS.find(({ route, pattern }) => route.method === wanted && pattern.test(pathname))?.route;
 }

@@ -7,8 +7,8 @@ export interface ApiViolation {
   message: string;
   securityId?: string;
   effectiveDate?: string;
-  /** Present when a read-write administrator may override the block with the listed evidence. */
-  override?: { role: "admin_rw"; requires: string[] };
+  /** Present when an app admin may override the block with the listed evidence. */
+  override?: { role: "app_admin"; requires: string[] };
 }
 
 export interface ApiWarning {

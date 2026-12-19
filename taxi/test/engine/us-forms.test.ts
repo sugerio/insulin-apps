@@ -411,6 +411,19 @@ describe("2025 US forms", () => {
     expect(at(formOf(print(golden("care-separate-living-apart").input), "F2441"), "livedApart")).toBe("X");
   });
 
+  it("fills FTB 3506's decimals (lines 7 and 9) on Side 1, one digit per box after the printed point, and nothing on Side 2", () => {
+    const f3506 = formOf(print(golden("ca-hoh-care").input), "F3506");
+    const place = (key: string) => f3506.form.fields.find((field) => field.key === key)!;
+    // $70,000 of federal and California AGI: .20 on line 7 (its zero kept) and .43 on line 9 (3506 instructions, lines 7 and 9).
+    for (const [key, digits] of [["7", "20"], ["9", "43"]] as const) {
+      expect(f3506.marks.find((mark) => mark.key === key)).toEqual({ kind: "count", key, page: 1, x: place(key).x, y: place(key).y, cell: expect.any(Number), text: digits });
+      expect(f3506.amounts.find((amount) => amount.key === key)).toBeUndefined();
+    }
+    expect(["6", "8", "10", "12"].map((key) => at(f3506, key))).toEqual(["3000", "600", "258", "258"]);
+    // Side 2's Part IV and its worksheet for 2024 expenses don't apply: nothing is written there.
+    expect([...f3506.amounts, ...f3506.marks].filter((each) => each.page !== 1)).toEqual([]);
+  });
+
   it("fills Part III of Form 2441 only with benefits, with lines 22 and 24 at zero", () => {
     const f2441 = formOf(print(golden("care-benefits-taxable").input), "F2441");
     expect(["line22No", "22", "24", "13", "14"].map((key) => at(f2441, key))).toEqual(["X", "0", "0", "200", "500"]);

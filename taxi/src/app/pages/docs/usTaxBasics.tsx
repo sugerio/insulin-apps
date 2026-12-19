@@ -172,10 +172,12 @@ export const usTaxBasics: DocTopic = {
             even with no tax to pay. A renter with a modest income gets a small renter's credit.
           </p>
           <InApp>
-            Taxi used to write the decimals of form FTB 3514 (lines 26, 27, 37 and 38) with a decimal point of its own, before the point printed
-            on the form, and leave the box after it empty. If you printed a 2025 California return with the Young Child Tax Credit or the Foster
-            Youth Tax Credit and more than $27,425 of California earned income before this changed, print it again. This change is to how those
-            lines are written; it doesn't change lines 28 and 39.
+            If Part III's lines 7 and 9 on Side 1 of your printed form FTB 3506 are blank, print it again: Taxi used to put those two decimals
+            on Side 2, on lines 7 and 9 of the worksheet for 2024 expenses. The credit itself (lines 8, 10 and 12) was right. Taxi also used to
+            write the decimals of form FTB 3514 (lines 26, 27, 37 and 38) with a decimal point of its own, before the point printed on the form,
+            and leave the box after it empty. If you printed a 2025 California return with the Young Child Tax Credit or the Foster Youth Tax
+            Credit and more than $27,425 of California earned income before this changed, print it again. This change is to how those lines are
+            written; it doesn't change lines 28 and 39.
           </InApp>
           <p>
             California counts 65 or older for the senior exemption, 18 or older for its earned income tax credit, and under 24 for the AMT's

@@ -219,7 +219,9 @@ left under Before you file, and the download is refused.
   then Form IT-196 when the New York return itemizes, Forms IT-213, IT-215, IT-216, IT-270 and IT-272 when their credit
   applies, and Form IT-2 (and Form IT-1099-R for a 1099-R with New York tax withheld) last. Taxi downloads them from
   tax.ny.gov and checks each file the same way. New York's fill-in fields are named for their line (`Line33`, `6
-  dollars15`), which places each row; the forms are in whole dollars, with the cents printed. Form IT-201 gets the names,
+  dollars15`), which places each row; the forms are in whole dollars, with the cents printed. Line 5 of Form IT-270, the
+  share of the New York City income tax elimination credit, is a decimal written to the fourth place, as the form asks:
+  0.6686, or 1.0000 when the whole credit applies. Form IT-201 gets the names,
   the filing status, items B and C, the months in New York City or Yonkers, and up to seven dependents. Form IT-2 gets a
   record for each W-2, two to a form: the employer, boxes 1, 8, 10 and 11, and the state and local boxes. The worksheet
   asks for another copy when there are more, says where to mail Form IT-201 (apart from the federal return), and what is

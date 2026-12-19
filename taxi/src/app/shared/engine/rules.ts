@@ -223,13 +223,14 @@ interface FieldPlace {
 }
 /**
  * What a form gets, by kind: an amount in dollars and cents (x is the line between them, or the right end of a `plain`
- * box with no such line; `zero` writes 0.00 where the CRA asks for an amount even when it is zero), a whole number (x is
+ * box with no such line; `zero` writes 0.00 where the CRA asks for an amount even when it is zero; a ratio in a plain box
+ * is rounded to `decimals`, and written with all of them, zeros included, when `fixed`), a whole number (x is
  * where its box ends; with `digits`, written with that many digits, zeros included, even when it is zero; in a row of
  * one-character boxes of `cell` width, x is where they start), a tick (x and y are the box's centre) and a personal
  * fact as text (x is where it starts; a date's boxes have a cell width).
  */
 export type FormField =
-  | (FieldPlace & { kind: "amount"; formula: Formula; text: string; zero: boolean; plain: boolean; decimals?: number })
+  | (FieldPlace & { kind: "amount"; formula: Formula; text: string; zero: boolean; plain: boolean; decimals?: number; fixed?: true })
   | (FieldPlace & { kind: "count"; formula: Formula; text: string; digits?: number; cell?: number })
   | (FieldPlace & { kind: "tick"; formula: Formula; text: string })
   | (FieldPlace & { kind: "text"; fact: PersonalFact; width?: number; cell?: number })
@@ -482,6 +483,8 @@ const compiledFieldSchema = z.strictObject({
   digits: z.number().int().min(1).optional(),
   /** An amount that is a ratio, written with this many decimals. */
   decimals: z.number().int().min(1).optional(),
+  /** A ratio written with all its decimals, zeros included. */
+  fixed: z.literal(true).optional(),
   /** In a table of dependants: the column. */
   column: z.number().int().min(1).optional(),
   /** A choice's answers in the form's words. */
@@ -813,7 +816,15 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
             if (field.kind === "write") return { ...place, kind: "write", text: text(where, field.value), ...(field.width === undefined ? {} : { width: field.width }) };
             const formula = { formula: parse(where, field.value), text: field.value };
             if (field.kind === "amount") {
-              return { ...place, kind: "amount", ...formula, zero: field.zero ?? false, plain: field.plain ?? false, ...(field.decimals === undefined ? {} : { decimals: field.decimals }) };
+              return {
+                ...place,
+                kind: "amount",
+                ...formula,
+                zero: field.zero ?? false,
+                plain: field.plain ?? false,
+                ...(field.decimals === undefined ? {} : { decimals: field.decimals }),
+                ...(field.fixed ? { fixed: true as const } : {}),
+              };
             }
             if (field.kind === "count") return { ...place, kind: "count", ...formula, ...(field.digits === undefined ? {} : { digits: field.digits }), ...(field.cell === undefined ? {} : { cell: field.cell }) };
             return { ...place, kind: field.kind, ...formula };

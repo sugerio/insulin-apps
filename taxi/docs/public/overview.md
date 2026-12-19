@@ -237,6 +237,10 @@ inside and outside the MCTMT zones, other additions and subtractions (Form IT-22
 IT-215, IT-216, IT-270 and IT-272 when they apply, and Form IT-2 with a record for each W-2 (and Form IT-1099-R for each
 1099-R with New York tax withheld).
 
+**A 2025 New York return printed earlier.** If you printed a 2025 US return with New York's Form IT-270 before this
+changed, its line 5, the share of the New York City income tax elimination credit, is rounded to two decimals (0.67
+for 0.6686, or 1 for 0.9986) where the form asks for four: print it again. The credit on line 11 doesn't change.
+
 AI reads the US forms you upload: Forms W-2, 1099-INT, 1099-DIV, 1099-B (a broker's summary, one for each part of Form
 8949), 1099-R, 1099-NEC, SSA-1099, 1098, 1098-T and 1098-E, with their state boxes. Each one goes to the return of the person named on it. A 1098-E is added to the student loan interest. A 1098-T is not added to the
 credit as it is: its box 1, less boxes 5 and 10, is offered as the start of that person's education expenses on

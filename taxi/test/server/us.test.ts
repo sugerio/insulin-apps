@@ -636,6 +636,44 @@ describe("printing a US return", () => {
     expect(items.filter((item) => item.x + item.width > 612 - 54 + 0.01)).toEqual([]);
   });
 
+  // Form IT-270's line 5: "Divide line 4 by 5,000 and enter the percentage (as a decimal rounded to the fourth decimal
+  // place)", in a box with no printed point. On tax.ny.gov's PDF (the layout's SHA-256), that box (its fill-in field
+  // Line5) is x 480 to 576 and y 252 to 262, and the line's number, printed before it, ends at x 476. A head of household
+  // in New York City with one child has a threshold of $31,503 (IT-270-I, line 2): $33,160 of wages is $1,657 over it,
+  // a share of 3,343 / 5,000; $30,000 is under it, the whole credit.
+  for (const [wages, share] of [
+    ["33160", "0.6686"],
+    ["30000", "1.0000"],
+  ] as const) {
+    it(`prints Form IT-270's line 5 as ${share}, to the fourth decimal place, within its box ($${wages} of wages)`, async () => {
+      server.close();
+      const source = standIn();
+      server = await startServer({ now: () => 1_767_225_600_000, forms: source });
+      const household = { paidHalfOfHome: true, paidForCare: false, hasValidSSN: true };
+      const child = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true };
+      const { alex } = await finished(false, "NY", { wages, answers: household, children: [{ name: "Leo Rivera", birthDate: "2020-02-02", answers: child }] });
+      const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);
+      expect(response.status, await response.clone().text()).toBe(200);
+      const pages = await textsOf(await response.arrayBuffer());
+      const it270 = rules.forms.get("IT270")!;
+      expect(source.fetched).toContain(it270.url);
+      const start = source.fetched.slice(0, source.fetched.indexOf(it270.url)).reduce((sum, url) => sum + [...rules.forms.values()].find((each) => each.url === url)!.pages, 0);
+      const place = it270.fields.find((field) => field.key === "5")!;
+      const written = pages[start + place.page - 1]!.filter((item) => Math.abs(item.y - place.y) < 4);
+      // The share alone, in one piece, with all four decimals.
+      expect(written.map((item) => item.text)).toEqual([share]);
+      const [text] = written;
+      // At 9 points, ending 2.5 points inside the box's right end, as the layout places it: right of the printed line
+      // number and inside the box's edges, its digits between the box's bottom and top.
+      expect(text!.size).toBe(9);
+      expect(text!.x + text!.width).toBeCloseTo(place.x - 2.5, 1);
+      expect(text!.x).toBeGreaterThan(480);
+      expect(text!.x + text!.width).toBeLessThan(576);
+      expect(text!.y).toBeGreaterThanOrEqual(252);
+      expect(text!.y + 0.718 * text!.size).toBeLessThanOrEqual(262);
+    });
+  }
+
   it("writes each agency's amounts its way, by the form's host", () => {
     const NEW_YORK = { negative: "minus", separators: false };
     const QUEBEC = { negative: "minus", separators: true };

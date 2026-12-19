@@ -157,6 +157,23 @@ describe("compiling rule files", () => {
     expect(compileError(withBrackets(11))).toBe("rules/xx/2025/a.yaml, params.brackets: The base of bracket 2 is 11; the brackets below it give 10");
   });
 
+  it("writes a ratio with its decimals only in a box with no cents line, and with all of them only when it has decimals", () => {
+    const withField = (field: object, plain = ["1"]) => [
+      year(2025, null, {
+        "a.yaml": base,
+        "forms.yaml": {
+          forms: { F: { title: "Form F, Income", url: "https://www.irs.gov/pub/irs-prior/f--2025.pdf", applies: "true", fields: { 1: field } } },
+          formLayout: { F: { sha256: "a".repeat(64), pages: 1, rows: { 1: [1, 500, 700] }, plain } },
+        },
+      }),
+    ];
+    const fieldOf = (field: object) => loadRuleSet(compileRules(withField(field), hash)).forms.get("F")!.fields[0];
+    expect(fieldOf({ value: "line.A.2", decimals: 4, fixed: true })).toMatchObject({ kind: "amount", plain: true, decimals: 4, fixed: true });
+    expect(fieldOf({ value: "line.A.2", decimals: 4 })).not.toHaveProperty("fixed");
+    expect(compileError(withField({ value: "line.A.2", fixed: true }))).toContain("Row 1 is written with all its decimals (fixed), but has no decimals");
+    expect(compileError(withField({ value: "line.A.2", decimals: 4, fixed: true }, []))).toContain("Row 1 has a cents line: a ratio with 4 decimals goes in a plain box");
+  });
+
   it("refuses an entry defined twice in a year, a removal of nothing, and a param without its source", () => {
     expect(compileError([year(2025, null, { "a.yaml": base, "b.yaml": { params: { rate: { label: "Rate", value: 1, source: "s" } } } })])).toBe(
       "rules/xx/2025/b.yaml, params.rate: Also in rules/xx/2025/a.yaml; a year defines each entry once",

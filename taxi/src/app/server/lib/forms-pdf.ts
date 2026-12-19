@@ -81,7 +81,8 @@ export async function buildReturnPdf(forms: { filled: FilledForm; template: Uint
       // and a decimal (FTB 3514's line 26) with its decimal point. A ratio (Form 1116's line 19) is written with the
       // decimals it was worked out to.
       if ((filled.form.wholeDollars && amount.value.isInteger()) || amount.decimals !== undefined) {
-        const text = formNumber(amount.value, style, filled.language);
+        // A ratio its form asks to a number of places is written with all of them (IT-270's line 5: 0.6700, 1.0000).
+        const text = formNumber(amount.value, style, filled.language, amount.fixed ? amount.decimals : 0);
         page.drawText(text, { x: amount.x - 2.5 - font.widthOfTextAtSize(text, SIZE), y: amount.y, size: SIZE, font, color: INK });
         continue;
       }

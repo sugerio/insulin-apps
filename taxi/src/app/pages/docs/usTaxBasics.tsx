@@ -207,6 +207,18 @@ export const usTaxBasics: DocTopic = {
             Each W-2 goes on Form IT-2 with the return, instead of the W-2 itself. A self-employed person with more than $50,000 of earnings in
             New York City or the counties near it also pays the MCTMT, a tax for the region's public transit.
           </p>
+          <p>
+            A New York City resident who claims a dependent can get the New York City income tax elimination credit (Form IT-270): it takes away
+            the New York City tax left after the other credits, for a federal AGI no more than $5,000 over a threshold set by the filing status and
+            the number of dependents, investment income of $10,000 or less, and no New York City or New York State pass-through entity tax credit
+            claimed. Over the threshold, the credit is a share of that tax: line 5 of the form, $5,000 less the amount over, divided by 5,000, as a
+            decimal rounded to the fourth place.
+          </p>
+          <InApp>
+            Form IT-270's line 5 is printed with all four decimals, as the form asks: 0.6686, or 1.0000 when the whole credit applies. If you
+            printed a 2025 US return with Form IT-270 before this changed, its line 5 is rounded to two decimals (0.67 for 0.6686, or 1 for
+            0.9986): print it again. The credit on line 11 doesn't change.
+          </InApp>
         </>
       ),
     },

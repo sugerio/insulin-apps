@@ -10926,7 +10926,17 @@
           "value": "param.nycEliminationRange - line.IT270.3",
           "plain": true
         },
-        {"key":"5","kind":"amount","page":1,"x":575.5,"y":253.8,"value":"line.IT270.5","plain":true},
+        {
+          "key": "5",
+          "kind": "amount",
+          "page": 1,
+          "x": 575.5,
+          "y": 253.8,
+          "value": "line.IT270.5",
+          "plain": true,
+          "decimals": 4,
+          "fixed": true
+        },
         {"key":"6","kind":"amount","page":1,"x":562.5,"y":241.8,"value":"line.IT201.54","plain":true},
         {"key":"7","kind":"amount","page":1,"x":562.5,"y":229.8,"value":"line.IT216.24","plain":true},
         {"key":"8","kind":"amount","page":1,"x":562.5,"y":217.8,"value":"line.IT201.70","plain":true},
@@ -11240,5 +11250,5 @@
       "A corrected form (marked CORRECTED) replaces the first one: read it like any other."
     ]
   },
-  "version": "8596f5aa5da55e36"
+  "version": "4bba224e34dcd591"
 }

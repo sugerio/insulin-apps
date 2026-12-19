@@ -36,7 +36,8 @@ the header above each page shows where you are (section › page). The company w
 - **Dashboard:** company totals, how much of each equity plan is granted, ownership by group, the largest
   stakeholders, recent activity, and **Needs attention**: securities awaiting signatures (by kind: option grants, share
   issuances), scheduled terminations, ISO deadlines within 30 days, repurchase windows closing within 30 days,
-  repurchase windows lapsed or not recorded, the state of your 409A valuation, and expiry runs to confirm. While nothing is recorded yet, it offers **Import the cap table** instead.
+  repurchase windows lapsed or not recorded, the state of your 409A valuation, expiry runs to confirm, and former
+  holders whose holder view closes within 30 days. While nothing is recorded yet, it offers **Import the cap table** instead.
 - **Cap Table:** ownership by stakeholder, and a tab for each kind of security (shares, options, SAFEs, warrants). Pick
   any date under **As of** to see the cap table as it stood that day, and **Download** it as a spreadsheet. Beside it:
   **Share Classes**, **Equity Plans**, **Securities Status** (lists that need attention) and **Vesting** (the vesting
@@ -110,6 +111,10 @@ A stakeholder is anyone who holds, or held, equity: a person or an institution.
   waives the wait. With company e-mail domains set (an Admin's, in **Company › Profile & Settings**), a company address
   signs in only as an individual's own, and each individual has one company and one personal address. If the address is
   already on another stakeholder, Cap Table warns you and asks you to confirm.
+- **Portal access and outside counsel.** The stakeholder page's **Portal access** row says whether the holder sees
+  their holdings. Anyone who records changes can mark a stakeholder as outside counsel (never on their own record): they
+  then see their holdings only while they hold vested shares or vested options. An Admin can keep a holder's view open
+  after their holder window ends, or close it, except that outside counsel can't be kept open.
 - **Edit stakeholder** changes the details; a name change shows everywhere at once. A change of owner is not an edit,
   it's a transfer, which the app doesn't record. "Ex-employee" is set by a termination: it can be changed here only when
   no termination is recorded or scheduled (an imported record, say); otherwise reverse or cancel the termination.
@@ -367,6 +372,12 @@ cost of a number of options; their documents (searchable, with the grant each be
 written for holders. They never see the cap table, other holders or ownership percentages. One person can be matched to
 more than one stakeholder (for example someone who also manages an investing entity); they see all of them.
 
+With the **holder window** on (an Admin's choice on **Company › Profile & Settings**; off unless turned on), a holder
+sees their holdings while they hold a security and until April 30 of the year after their last one ended; Needs
+attention lists **Holder access closing** for former holders whose window closes within 30 days. An Admin can turn the
+whole **holder view** off on **Company › System**, for example while the records are checked before the company
+announces its move: holders then see No access, and admins still preview.
+
 **Stakeholder Portal** (under Hire and Retain) decides what holders see:
 
 - the **company contact** shown on every page;
@@ -390,6 +401,7 @@ change.
 incorporation date, time zone, fiscal year end, EIN, share unit, address), the **Company contact for holders**, the
 **Display** settings (how many decimals to show for share quantities and prices), the **Signatories** (view only) and the
 **Payment instructions**. Owners, admins and editors edit them; a custom role that only views the cap table sees them.
+The **Company e-mail domains** and the **Holder window** are an Admin's to change.
 
 The time zone decides when "today" starts for vesting and deadlines. The share unit (the smallest fraction of a share)
 can't change once the first record is in.

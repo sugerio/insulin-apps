@@ -623,3 +623,45 @@ describe("leave of absence", () => {
     expect(screen.queryByLabelText("Record a leave of absence")).toBeNull();
   }, 60_000);
 });
+
+describe("portal access and outside counsel", () => {
+  const saved = (request: MockRequest) => ({ ...STAKEHOLDERS.nadia, ...(request.body as object), version: 2 });
+
+  it("lets an app admin keep a holder's portal access open", async () => {
+    const patch = mock(api.routes.patchStakeholder, saved);
+    const { callsTo } = renderPage(`stakeholders/${IDS.nadia}`, pageHandlers(patch), { role: "admin_rw" });
+    fireEvent.click(await screen.findByRole("button", { name: "Change Nadia Pereira-Stone's portal access" }));
+    const dialog = await screen.findByRole("dialog", { name: "Portal access — Nadia Pereira-Stone" });
+    choose("Portal access", "open");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect((await within(dialog).findByLabelText("Review")).textContent).toContain("Nadia Pereira-Stone keeps seeing their holdings, even after the holder window ends.");
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Save portal access" }));
+    expect(await screen.findByText("Nadia Pereira-Stone's portal access saved")).toBeTruthy();
+    expect(realCalls(callsTo(api.routes.patchStakeholder)).map((call) => call.body)).toEqual([{ version: 1, portalAccess: "open" }]);
+  }, 60_000);
+
+  it("won't keep outside counsel open, and offers portal access to app admins only", async () => {
+    const counsel = { ...STAKEHOLDER_DETAILS[IDS.nadia]!, outsideCounsel: true };
+    renderPage(`stakeholders/${IDS.nadia}`, pageHandlers(mock(api.routes.getStakeholder, counsel)), { role: "admin_rw" });
+    fireEvent.click(await screen.findByRole("button", { name: "Change Nadia Pereira-Stone's portal access" }));
+    await screen.findByRole("dialog", { name: "Portal access — Nadia Pereira-Stone" });
+    choose("Portal access", "open");
+    expect(errorOf("Portal access")).toBe("Outside counsel see their holdings only while they hold vested equity: they can't be kept open.");
+    cleanup();
+    renderPage(`stakeholders/${IDS.nadia}`, pageHandlers(), { role: "editor" });
+    await screen.findByRole("button", { name: "Change whether Nadia Pereira-Stone is outside counsel" });
+    expect(screen.queryByRole("button", { name: "Change Nadia Pereira-Stone's portal access" })).toBeNull();
+  }, 60_000);
+
+  it("lets an editor mark a holder as outside counsel", async () => {
+    const patch = mock(api.routes.patchStakeholder, saved);
+    const { callsTo } = renderPage(`stakeholders/${IDS.nadia}`, pageHandlers(patch), { role: "editor" });
+    fireEvent.click(await screen.findByRole("button", { name: "Change whether Nadia Pereira-Stone is outside counsel" }));
+    const dialog = await screen.findByRole("dialog", { name: "Mark as outside counsel" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect((await within(dialog).findByLabelText("Review")).textContent).toContain("only while they hold vested shares or vested options");
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Mark as outside counsel" }));
+    expect(await screen.findByText("Nadia Pereira-Stone marked as outside counsel")).toBeTruthy();
+    expect(realCalls(callsTo(api.routes.patchStakeholder)).map((call) => call.body)).toEqual([{ version: 1, outsideCounsel: true }]);
+  }, 60_000);
+});

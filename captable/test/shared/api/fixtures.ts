@@ -51,11 +51,12 @@ export const settings = {
   companyContact: { name: "Acme Equity Desk", email: "equity@acme.example" },
   display: { shareDecimals: 0, priceDecimals: 2 },
   portal: { howToExerciseText: "Sign the notice of exercise and send payment.", noticeFormDocumentId: DOCUMENT_ID, privacyNoticeDocumentId: OTHER_DOCUMENT_ID },
-  access: { companyEmailDomains: ["acme.example"] },
+  access: { companyEmailDomains: ["acme.example"], holderWindow: false },
   expiry: { mode: "report_only" },
   dueWork: { onTick: false },
   incident: { readOnly: false },
   notifications: { hold: true },
+  holderView: { off: false },
 };
 
 export const org = {
@@ -113,6 +114,7 @@ export const stakeholder = {
   hireDate: "2021-06-01",
   comments: null,
   portalAccess: "auto",
+  outsideCounsel: false,
   mergedInto: null,
   mergedRecords: [],
   portalState: "open",

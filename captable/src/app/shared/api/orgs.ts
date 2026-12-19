@@ -61,9 +61,12 @@ export const orgSettingsSchema = z.strictObject({
   // The company's own e-mail domains. An address in one of them signs a member in only as an individual's own
   // address, never as an institution's contact or a representative: a colleague's work address on an investor's record
   // only gets the investor's mail. With domains set, an individual has at most one company and one personal address.
-  // Only an app admin changes them, in a browser.
+  // The holder window: while on, a holder whose portal access is `auto` keeps it while they hold a security and until
+  // April 30 of the year after their last one ended (their tax documents); off, `auto` is open. Off for every company
+  // until turned on. Only an app admin changes this section, in a browser, and a PATCH sends it whole.
   access: z.strictObject({
     companyEmailDomains: z.array(emailDomainSchema).max(20).refine((domains) => new Set(domains).size === domains.length, "List each domain once"),
+    holderWindow: z.boolean(),
   }),
   // Report-only until an administrator confirms the first expiry run.
   expiry: z.strictObject({ mode: expiryModeSchema }),
@@ -78,10 +81,13 @@ export const orgSettingsSchema = z.strictObject({
   // existed reads it as on, so it sends no holder mail until an app admin turns it off. Changed only with the
   // kill-switch route (`setKillSwitches`), never with PATCH.
   notifications: z.strictObject({ hold: z.boolean() }),
+  // The company's holder view, on unless an app admin turns it off with the kill-switch route: while off, no holder is
+  // matched, so nobody sees their holdings, and admins still preview them.
+  holderView: z.strictObject({ off: z.boolean() }),
 });
 export type OrgSettings = z.output<typeof orgSettingsSchema>;
-/** The settings a company's PATCH or setup may send: all but the incident freeze and the holder-mail hold. */
-export const editableOrgSettingsSchema = orgSettingsSchema.omit({ incident: true, notifications: true });
+/** The settings a company's PATCH or setup may send: all but the kill switches (freeze, holder-mail hold, holder view). */
+export const editableOrgSettingsSchema = orgSettingsSchema.omit({ incident: true, notifications: true, holderView: true });
 
 /**
  * The read side: decodes settings as stored in `orgs.settings` and as an org answer carries them. A row saved before
@@ -91,10 +97,11 @@ export const editableOrgSettingsSchema = orgSettingsSchema.omit({ incident: true
 export const storedOrgSettingsSchema = orgSettingsSchema.extend({
   portal: orgSettingsSchema.shape.portal.extend({ privacyNoticeDocumentId: uuidSchema.nullable().default(null) }),
   // Sections added later read as their defaults in a row saved before them.
-  access: orgSettingsSchema.shape.access.default({ companyEmailDomains: [] }),
+  access: orgSettingsSchema.shape.access.extend({ holderWindow: z.boolean().default(false) }).default({ companyEmailDomains: [], holderWindow: false }),
   dueWork: orgSettingsSchema.shape.dueWork.default({ onTick: false }),
   incident: orgSettingsSchema.shape.incident.default({ readOnly: false }),
   notifications: orgSettingsSchema.shape.notifications.default({ hold: true }),
+  holderView: orgSettingsSchema.shape.holderView.default({ off: false }),
 });
 
 /**
@@ -104,11 +111,12 @@ export const DEFAULT_ORG_SETTINGS: OrgSettings = {
   companyContact: null,
   display: { shareDecimals: 0, priceDecimals: 2 },
   portal: { howToExerciseText: null, noticeFormDocumentId: null, privacyNoticeDocumentId: null },
-  access: { companyEmailDomains: [] },
+  access: { companyEmailDomains: [], holderWindow: false },
   expiry: { mode: "report_only" },
   dueWork: { onTick: false },
   incident: { readOnly: false },
   notifications: { hold: true },
+  holderView: { off: false },
 };
 
 export const orgSchema = z.object({

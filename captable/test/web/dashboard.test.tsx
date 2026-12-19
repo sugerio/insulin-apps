@@ -93,6 +93,14 @@ describe("dashboard", () => {
     expect(line.getAttribute("href")).toBe(`${base}/system`);
   });
 
+  it("counts former holders whose holder view closes within 30 days, leading to Stakeholders", async () => {
+    renderPage("dashboard", handlers({ needsAttention: [...dashboard().needsAttention, { kind: "ACCESS_EXPIRING", count: 2, dueDate: "2027-04-30", href: "/stakeholders" }] }));
+    const attention = await screen.findByRole("list", { name: "Needs attention" });
+    const line = within(attention).getByRole("link", { name: /Holder access closing/ });
+    expect(line.textContent).toContain("2 former holders whose holder view closes within 30 days · first Apr 30, 2027");
+    expect(line.getAttribute("href")).toBe(`${base}/stakeholders`);
+  });
+
   it("says the holder-mail hold is on when nothing is held yet", async () => {
     renderPage("dashboard", handlers({ needsAttention: [...dashboard().needsAttention, { kind: "HELD_EMAILS", count: 0, dueDate: null, href: "/system" }] }));
     const attention = await screen.findByRole("list", { name: "Needs attention" });

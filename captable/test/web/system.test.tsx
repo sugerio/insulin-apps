@@ -171,6 +171,24 @@ describe("the System page", () => {
     expect(realCalls(callsTo(api.routes.setKillSwitches)).map((call) => call.body)).toEqual([{ version: 3, holderMailHold: false }]);
   });
 
+  it("turns the holder view off once the app admin has reviewed it", async () => {
+    const { callsTo } = renderPage("system", [
+      mock(api.routes.getSystemStatus, status()),
+      mailLists(),
+      staffList(),
+      mock(api.routes.setKillSwitches, org({ version: 4 }, { holderView: { off: true } })),
+    ]);
+    const card = await screen.findByRole("button", { name: "Turn off the holder view" });
+    expect(screen.getByText(/^On: holders see their holdings as the company's rules allow/)).toBeTruthy();
+    fireEvent.click(card);
+    const dialog = await screen.findByRole("dialog", { name: "Turn off the holder view" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect((await within(dialog).findByLabelText("Review")).textContent).toContain("no holder sees their holdings: each sees No access");
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Turn off" }));
+    expect(await screen.findByText("Holder view turned off")).toBeTruthy();
+    expect(realCalls(callsTo(api.routes.setKillSwitches)).map((call) => call.body)).toEqual([{ version: 3, holderViewOff: true }]);
+  });
+
   it("releases the held mail chosen once the hold is off", async () => {
     const { callsTo } = renderPage("system", [
       mock(api.routes.getSystemStatus, status({ outbox: { held: 2, queued: 0, failed: 0, sentLastDay: 0, hold: false, relay: true } })),

@@ -122,13 +122,15 @@ hash they were reviewed against (see [Commands](#commands)).
   Pricing a grant on counsel's memo without a presumptively valid 409A, and a repurchase past its deadline, are an app
   admin's too (`override.role` `app_admin`), and so is turning on automatic expiry: a `PATCH` of the company that moves
   `settings.expiry.mode` to `automatic` answers 403 to anyone else, while anyone who records changes may move it back to
-  `report_only` (Expiry runs → **Switch to report-only**). Changing the company's e-mail domains
-  (`settings.access.companyEmailDomains`) is an app admin's too; the first-run setup doesn't take them.
+  `report_only` (Expiry runs → **Switch to report-only**). Changing the company's e-mail domains or holder window
+  (`settings.access`) is an app admin's too; the first-run setup doesn't take them. So is a change of a stakeholder's
+  `portalAccess` (403 to anyone else; sending the current value is allowed), while anyone who records changes may set
+  `outsideCounsel`.
 - **What stays in a browser.** A request whose `x-suger-access-via` isn't `browser` (an AI agent, an API client, or a
   channel added later) is refused the routes in `api.BROWSER_ONLY_ROUTES` (admin links, stakeholder e-mail addresses,
   marking an agreement executed, payment instructions) and the body fields in `api.BROWSER_ONLY_FIELDS` (sign-in
   e-mails and outside counsel on a new stakeholder, portal access and outside counsel on an edit, the company's e-mail
-  domains (`settings.access`) on a company edit, a leaver's future
+  domains and holder window (`settings.access`) on a company edit, a leaver's future
   sign-in e-mail and a disability attestation, an ISO's attestations and an executed agreement on a grant), each with
   its reason. The guard reads a copy of the body, so the handler still reads it. The catalog never lists those routes.
 - **Organization roles.** `x-suger-org-role` (`OWNER`, `ADMIN`, `EDITOR`, `VIEWER`, or `APPS` for access to specific
@@ -160,6 +162,18 @@ hash they were reviewed against (see [Commands](#commands)).
   refuse a second (with a batch assertion against a concurrent add), a change keeps the type, and a merge that would
   leave two is blocked (`duplicate_email_type`). Outside counsel never have a company address as their own
   (`OUTSIDE_COUNSEL_COMPANY_ADDRESS`).
+- **Holder access** (`lib/access/holder-window.ts`, one rule for matching, the stakeholder reads' `portalState` and the
+  dashboard). A matched record opens the holder view only while the company's rules allow, checked in this order:
+  `portal_access` `closed` never; the company's holder view switch (`settings.holderView.off`, set only through
+  `kill-switches` with `holderViewOff`) off for everyone; outside counsel (`outside_counsel`) only while they hold
+  vested shares or vested ISO or NSO options, whatever else is set, and never `open` (`OUTSIDE_COUNSEL_CANNOT_FORCE_OPEN`);
+  `portal_access` `open`, or the holder window off (`settings.access.holderWindow`, false unless turned on, and false
+  for a company saved before it existed), always; otherwise while a security is outstanding and until April 30 of the
+  year after the last one ended. Matching replays the ledger as of the company's today only when a matched record needs
+  it (counsel, or `auto` with the window on); a replay that fails denies those records. The dashboard's
+  `ACCESS_EXPIRING` counts `auto`, non-counsel, live holders with an address that signs in now whose window ends within
+  30 days, while the window and the holder view are on. Admins aren't matched (the levels don't stack); Preview as
+  stakeholder ignores these rules.
 - **Self-dealing guard.** Someone who records changes can't change a stakeholder linked to them, through an admin link
   (`admin_stakeholder_links`) or because their console e-mail is on that stakeholder (or on another record of its merge
   group): no ledger command touching it, no edit of the record (portal access included), no e-mail address added or

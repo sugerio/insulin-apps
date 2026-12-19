@@ -90,11 +90,12 @@ anyone else:
   deadline;
 - linking an admin's address to a stakeholder, and removing that link;
 - waiving a recovery address's 24-hour wait, and setting the company's e-mail domains;
+- keeping a holder's view open or closing it (**Portal access**), and turning the holder window on or off;
 - setting the payment instructions;
 - confirming an expiry run, and turning on automatic expiry (anyone who records changes can switch it back to
   report-only);
-- **Company › System**: freezing the company's records for an incident and lifting the freeze, the holder-mail hold,
-  releasing, discarding and resending mail, the approved staff list, the daily ledger checks, verifying the ledger now,
+- **Company › System**: freezing the company's records for an incident and lifting the freeze, turning the holder view
+  off and on, the holder-mail hold, releasing, discarding and resending mail, the approved staff list, the daily ledger checks, verifying the ledger now,
   and the scheduled jobs.
 
 Every other change, the first-run setup and the import included, needs **Record changes**.
@@ -162,6 +163,25 @@ many vested options they can still exercise and until when.
   all of them and can switch between them.
 - Someone who matches no record sees **No access**, with a note to ask the company to add their e-mail address to
   their stakeholder record.
+
+### When a holder sees their holdings
+
+A matched holder sees their holdings unless one of these rules closes their view. Their stakeholder page says which
+applies, under **Portal access**.
+
+- **The holder window**, an Admin's choice on **Company › Profile & Settings**, is off unless turned on: holders keep
+  access. With it on, a holder sees their holdings while they hold a security (an open exercise or repurchase window
+  counts), and until April 30 of the year after their last one ended, so they can still fetch their tax documents.
+  Someone who has never held a security sees nothing until they do. Needs attention lists **Holder access closing**
+  for former holders whose window closes within 30 days.
+- **Outside counsel** see their holdings only while they hold vested shares or vested options, whatever the window,
+  and never sign in with a company address. Anyone who records changes marks a stakeholder as outside counsel on their
+  page, in the browser, but never on their own record.
+- **Portal access.** An Admin can keep a holder's view open after their window ends, or close it whatever the rules
+  allow, on the holder's page. Outside counsel can't be kept open.
+- **The holder view switch** on **Company › System** turns every holder's view off at once, for example while the
+  records are checked before the company announces its move. Holders then see **No access**; admins still use **Preview
+  as stakeholder**.
 
 ### Give a holder access
 

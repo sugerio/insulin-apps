@@ -1,4 +1,5 @@
 import { api, engine } from "#shared";
+import { holderAccess } from "../access/holder-window.ts";
 import { canSignIn, effectivePurpose } from "../access/stakeholder-email.ts";
 import { notFound } from "../http.ts";
 import { dec, echo, email, exactDecimal, ratio, type ReadContext } from "./context.ts";
@@ -98,11 +99,16 @@ function parseAddress(text: string | null): api.Address | null {
   }
 }
 
-export function portalState(ctx: ReadContext, row: StakeholderRow, emails: readonly EmailRow[]): api.Stakeholder["portalState"] {
-  if (row.portal_access === "closed") return "closed_by_admin";
+/**
+ * Whether the stakeholder sees their holdings now: the company's rules (holder-window.ts) from the replay as of the
+ * company's today, then an address that can sign in. A recovery address still waiting counts: it opens on its own.
+ */
+export function portalState(ctx: ReadContext, row: StakeholderRow, emails: readonly EmailRow[], todayState: engine.LedgerState): api.Stakeholder["portalState"] {
+  const access = holderAccess(ctx.settings, row, todayState, ctx.today);
+  if (access !== "open" && access !== "counsel_nothing_vested" && access !== "outside_window") return access;
   const domains = ctx.settings.access.companyEmailDomains;
   const signsIn = emails.some((e) => e.removed_at === null && canSignIn(domains, row.kind, e));
-  return signsIn ? "open" : "no_sign_in_email";
+  return signsIn ? access : "no_sign_in_email";
 }
 
 export function emailJson(ctx: ReadContext, stakeholder: Pick<StakeholderRow, "kind">, row: EmailRow, addedBy: Map<string, string>): api.StakeholderEmail {
@@ -149,13 +155,14 @@ export function stakeholderJson(
     hireDate: row.hire_date,
     comments: row.comments,
     portalAccess: row.portal_access,
+    outsideCounsel: row.outside_counsel === 1,
     mergedInto: row.merged_into_id === null || row.merged_by_command_id === null ? null : {
       id: row.merged_into_id,
       displayName: rows.names.get(row.merged_into_id) ?? row.merged_into_id,
       commandId: row.merged_by_command_id,
     },
     mergedRecords: rows.mergedRecords.get(row.id) ?? [],
-    portalState: portalState(ctx, row, emails),
+    portalState: portalState(ctx, row, emails, todayState),
     termination: termination === null ? null : { date: termination.date, type: termination.type, vestingStopDate: termination.vestingStopDate, commandId: termination.commandId },
     scheduledTermination: rows.scheduled.get(row.id) ?? null,
     leaveOfAbsence: (engineHolder?.leaves ?? []).map((leave) => ({ startDate: leave.startDate, endDate: leave.endDate, returnGuaranteed: leave.returnGuaranteed })),

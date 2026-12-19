@@ -391,3 +391,117 @@ export function MergeStakeholderDialog({ stakeholder, onClose, onDone }: MergePr
     </FlowDialog>
   );
 }
+
+/** After a lost answer: whether the stakeholder's version moved since the edit was read. */
+async function stakeholderUnchanged(orgId: string, id: string, version: number): Promise<"not_recorded" | "unknown"> {
+  return (await apiRequest(api.routes.getStakeholder, { params: { orgId, id } })).version === version ? "not_recorded" : "unknown";
+}
+
+const PORTAL_ACCESS_OPTIONS = [
+  ["auto", "By the company's rules"],
+  ["open", "Keep open"],
+  ["closed", "Close"],
+] as const;
+
+/**
+ * "Portal access" (an app admin's): the company's rules (the holder window, outside counsel), or an override that keeps
+ * the holder's view open or closes it. Outside counsel are never kept open.
+ */
+export function PortalAccessDialog({ stakeholder, onClose, onDone }: { stakeholder: api.Stakeholder; onClose: () => void; onDone: () => void }) {
+  const { orgId } = useWorkspace();
+  const toast = useToast();
+  const [base, setBase] = useState(stakeholder);
+  const [access, setAccess] = useState<api.Stakeholder["portalAccess"]>(stakeholder.portalAccess);
+  const flow = useWriteFlow({
+    request: () => ({ version: base.version, portalAccess: access }),
+    preview: null,
+    body: ({ request }) => request,
+    send: (body, key) => apiRequest(api.routes.patchStakeholder, { params: { orgId, id: stakeholder.id }, body, idempotencyKey: key }),
+    refresh: async () => setBase(await apiRequest(api.routes.getStakeholder, { params: { orgId, id: stakeholder.id } })),
+    reconcile: ({ request }) => stakeholderUnchanged(orgId, stakeholder.id, request.version),
+    fields: { issue: (path) => (path === "portalAccess" ? "portalAccess" : null) },
+    onCommitted: () => {
+      toast({ message: `${stakeholder.displayName}'s portal access saved` });
+      onDone();
+    },
+  });
+  const unchanged = base.portalAccess === access;
+  const counselOpen = base.outsideCounsel && access === "open";
+  return (
+    <FlowDialog
+      title={`Portal access — ${stakeholder.displayName}`}
+      flow={flow as never}
+      onClose={onClose}
+      onReview={() => void flow.review()}
+      confirmLabel="Save portal access"
+      confirmReady={!unchanged && !counselOpen}
+      review={
+        <ReviewPanel>
+          {unchanged ? <p>Nothing to save: this is the current setting.</p> : access === "auto" ? (
+            <p>{stakeholder.displayName} sees their holdings as the company's rules allow: the holder window if it's on, and for outside counsel only while they hold vested equity.</p>
+          ) : access === "open" ? (
+            <p>{stakeholder.displayName} keeps seeing their holdings, even after the holder window ends.</p>
+          ) : (
+            <p>{stakeholder.displayName} stops seeing their holdings at once, whatever the company's rules allow.</p>
+          )}
+        </ReviewPanel>
+      }
+    >
+      <SelectField label="Portal access" value={access} onChange={(value) => setAccess(value as api.Stakeholder["portalAccess"])} options={PORTAL_ACCESS_OPTIONS}
+        error={counselOpen ? "Outside counsel see their holdings only while they hold vested equity: they can't be kept open." : fieldProblem(flow.problem, "portalAccess")} />
+    </FlowDialog>
+  );
+}
+
+/**
+ * "Outside counsel": the record is the company's outside counsel, who see their holdings only while they hold vested
+ * shares or vested options, and sign in with their own address, never a company one.
+ */
+export function OutsideCounselDialog({ stakeholder, onClose, onDone }: { stakeholder: api.Stakeholder; onClose: () => void; onDone: () => void }) {
+  const { orgId } = useWorkspace();
+  const toast = useToast();
+  const [base, setBase] = useState(stakeholder);
+  const marking = !stakeholder.outsideCounsel;
+  const flow = useWriteFlow({
+    request: () => ({ version: base.version, outsideCounsel: marking }),
+    preview: null,
+    body: ({ request }) => request,
+    send: (body, key) => apiRequest(api.routes.patchStakeholder, { params: { orgId, id: stakeholder.id }, body, idempotencyKey: key }),
+    refresh: async () => setBase(await apiRequest(api.routes.getStakeholder, { params: { orgId, id: stakeholder.id } })),
+    reconcile: ({ request }) => stakeholderUnchanged(orgId, stakeholder.id, request.version),
+    onCommitted: () => {
+      toast({ message: marking ? `${stakeholder.displayName} marked as outside counsel` : `${stakeholder.displayName} is no longer outside counsel` });
+      onDone();
+    },
+  });
+  const already = base.outsideCounsel === marking;
+  return (
+    <FlowDialog
+      title={marking ? "Mark as outside counsel" : "Not outside counsel"}
+      flow={flow as never}
+      onClose={onClose}
+      onReview={() => void flow.review()}
+      confirmLabel={marking ? "Mark as outside counsel" : "Remove the mark"}
+      confirmReady={!already && !(marking && base.portalAccess === "open")}
+      review={
+        <ReviewPanel>
+          {already ? <p>Nothing to change.</p> : marking ? (
+            <p>{stakeholder.displayName} sees their holdings only while they hold vested shares or vested options, and signs in with their own address, never a company one.</p>
+          ) : (
+            <p>{stakeholder.displayName} sees their holdings as other holders do.</p>
+          )}
+        </ReviewPanel>
+      }
+    >
+      {marking && base.portalAccess === "open" ? (
+        <Banner kind="warn" title="Portal access is kept open">An app admin keeps this holder's view open. Set portal access back to the company's rules first.</Banner>
+      ) : (
+        <p className="text-sm">
+          {marking
+            ? "Mark the company's outside counsel who hold equity: their access follows their vested equity, not the holder window."
+            : "Remove the outside-counsel mark from this record."}
+        </p>
+      )}
+    </FlowDialog>
+  );
+}

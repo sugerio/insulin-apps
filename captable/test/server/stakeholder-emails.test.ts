@@ -11,7 +11,7 @@ import {
 // individual's own address is changed in one step; and, while the company has e-mail domains, an individual keeps one
 // company and one personal address.
 
-const DOMAINS = { access: { companyEmailDomains: ['acme.example'] } }
+const DOMAINS = { access: { companyEmailDomains: ['acme.example'], holderWindow: false } }
 const DAY = 24 * 60 * 60 * 1000
 const EDITOR: Identity = consoleHeaders({ userId: 'editor-user', role: 'EDITOR', email: 'editor@example.test', name: 'Editor Example' })
 
@@ -263,7 +263,7 @@ describe('the company e-mail domains', () => {
   it('are changed only by an app admin, in a browser, with the change audited', async () => {
     const l = await ledgerHarness()
     const version = async () => (await getJson<{ version: number }>(l, l.sa, '')).version
-    const settings = { access: { companyEmailDomains: ['Acme.Example'] } }
+    const settings = { access: { companyEmailDomains: ['Acme.Example'], holderWindow: false } }
     const editor = await l.api('PATCH', l.path(''), EDITOR, { version: await version(), settings })
     expect(editor.status).toBe(403)
     expect(errorOf(await editor.json())).toMatchObject({ code: 'forbidden' })
@@ -271,9 +271,9 @@ describe('the company e-mail domains', () => {
 
     const saved = await l.api('PATCH', l.path(''), l.rw, { version: await version(), settings })
     expect(saved.status, await saved.clone().text()).toBe(200)
-    expect(await saved.json()).toMatchObject({ settings: { access: { companyEmailDomains: ['acme.example'] } } })
+    expect(await saved.json()).toMatchObject({ settings: { access: { companyEmailDomains: ['acme.example'], holderWindow: false } } })
     expect((await lastAudit(l, 'organization.updated')).details).toMatchObject({
-      fields: { 'settings.access': { from: { companyEmailDomains: [] }, to: { companyEmailDomains: ['acme.example'] } } },
+      fields: { 'settings.access': { from: { companyEmailDomains: [], holderWindow: false }, to: { companyEmailDomains: ['acme.example'], holderWindow: false } } },
     })
     // Saving the domains unchanged, with the other settings, is open to anyone who records changes.
     expect((await l.api('PATCH', l.path(''), EDITOR, { version: await version(), settings })).status).toBe(200)

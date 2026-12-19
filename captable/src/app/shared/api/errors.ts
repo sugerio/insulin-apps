@@ -221,6 +221,7 @@ export const VIOLATION_CODES = [
   "REQUIRED_STAKEHOLDER_FIELD",
   // stakeholder e-mails: outside counsel sign in with their own address
   "OUTSIDE_COUNSEL_COMPANY_ADDRESS",
+  "OUTSIDE_COUNSEL_CANNOT_FORCE_OPEN",
   // ledger verification
   "LEDGER_HEAD_MISMATCH",
   "LEDGER_SEQUENCE_GAP",

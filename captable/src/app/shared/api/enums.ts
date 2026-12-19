@@ -58,7 +58,10 @@ export const TAX_STATUSES = ["us", "non_us", "unknown"] as const;
 export const taxStatusSchema = z.enum(TAX_STATUSES);
 export type TaxStatus = z.infer<typeof taxStatusSchema>;
 
-/** `stakeholders.portal_access`: closed denies portal access; auto and open still need an address that can sign in. */
+/**
+ * `stakeholders.portal_access`: closed denies portal access; open is an app admin's override of the holder window;
+ * auto follows the window while the company has it on. Each still needs an address that can sign in.
+ */
 export const PORTAL_ACCESS_MODES = ["auto", "open", "closed"] as const;
 export const portalAccessSchema = z.enum(PORTAL_ACCESS_MODES);
 
@@ -67,6 +70,12 @@ export const PORTAL_STATES = [
   "open",
   "no_sign_in_email",
   "closed_by_admin",
+  // Outside counsel see their holdings only while they hold vested shares or vested options.
+  "counsel_nothing_vested",
+  // The company's holder window is on, and this holder's has closed (no holding since last April 30's cut-off).
+  "outside_window",
+  // An app admin turned the company's holder view off.
+  "holder_view_off",
 ] as const;
 export const portalStateSchema = z.enum(PORTAL_STATES);
 export type PortalState = z.infer<typeof portalStateSchema>;
@@ -519,6 +528,7 @@ export const NEEDS_ATTENTION_KINDS = [
   "HELD_EMAILS",
   "NO_ADMIN_SEEN",
   "UNAPPROVED_ACCESS",
+  "ACCESS_EXPIRING",
 ] as const;
 /** Where a failed ledger check, held mail and the outbox are read: the System page. */
 export const SYSTEM_HREF = "/system";

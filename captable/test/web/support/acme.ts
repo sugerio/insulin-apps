@@ -137,7 +137,7 @@ export function stakeholder(overrides: Partial<api.Stakeholder> & { id: string; 
     kind: "individual", legalName: overrides.displayName, relationship: "employee", issuerAssignedId: null,
     address: { line1: "120 Larkspur Ln", city: "Oakland", region: "CA", postalCode: "94610", country: "US" },
     phone: "+1 510 555 0100", countryOfResidence: "US", taxStatus: "us", hireDate: "2023-03-01", comments: null,
-    portalAccess: "auto", mergedInto: null, mergedRecords: [], portalState: "open", termination: null, scheduledTermination: null,
+    portalAccess: "auto", outsideCounsel: false, mergedInto: null, mergedRecords: [], portalState: "open", termination: null, scheduledTermination: null,
     leaveOfAbsence: [], emails: [email(`${overrides.displayName.split(" ")[0]!.toLowerCase()}@mailbox.example`)],
     totals: { issuedAndOutstanding: "0", fullyDiluted: "0", fullyDilutedPct: "0", capitalContribution: "0" },
     provenance: { importedFromPulley: true, pulleyId: null }, version: 1,

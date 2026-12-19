@@ -393,6 +393,26 @@ export function stakeholderRoutes(deps: AppDeps) {
       relationshipGuards.push(...facts.guards)
     }
     await assertIssuerAssignedIdAvailable(c.env.DB, orgId, input.issuerAssignedId, id)
+    // Opening or closing a holder's view outside the company's rules is an app admin's override.
+    if (input.portalAccess !== undefined && input.portalAccess !== current.portal_access && !c.get('auth').appAdmin) {
+      throw new ApiError('forbidden', 'Only an app admin changes portal access')
+    }
+    const outsideCounsel = input.outsideCounsel === undefined ? current.outside_counsel === 1 : input.outsideCounsel
+    const portalAccess = input.portalAccess ?? current.portal_access
+    if (outsideCounsel && portalAccess === 'open') {
+      throw new ApiError('invariant_violation', "Outside counsel's access can't be forced open", undefined, {
+        violations: [{ code: 'OUTSIDE_COUNSEL_CANNOT_FORCE_OPEN', message: 'Outside counsel see their holdings only while they hold vested shares or vested options' }],
+      })
+    }
+    if (outsideCounsel && input.outsideCounsel !== undefined) {
+      const domains = await companyDomains(c.env.DB, orgId)
+      const live = (await getEmails(c.env.DB, orgId, id)).filter((email) => email.removed_at === null)
+      if (live.some((email) => email.kind === 'self' && isCompanyAddress(domains, email.email))) {
+        throw new ApiError('invariant_violation', 'Outside counsel sign in with their own address, not a company one', undefined, {
+          violations: [{ code: 'OUTSIDE_COUNSEL_COMPANY_ADDRESS', message: "Remove the company address from the counsel's record first" }],
+        })
+      }
+    }
     const now = deps.now()
     const updated: StakeholderRow = {
       ...current,
@@ -407,8 +427,8 @@ export function stakeholderRoutes(deps: AppDeps) {
       tax_status: input.taxStatus ?? current.tax_status,
       hire_date: input.hireDate === undefined ? current.hire_date : input.hireDate,
       comments: input.comments === undefined ? current.comments : input.comments,
-      portal_access: input.portalAccess ?? current.portal_access,
-      outside_counsel: current.outside_counsel,
+      portal_access: portalAccess,
+      outside_counsel: outsideCounsel ? 1 : 0,
       version: current.version + 1,
     }
     const body = await stakeholderWriteJson(c, deps, updated)

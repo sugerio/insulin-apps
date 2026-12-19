@@ -3,7 +3,7 @@ import { useLocation } from "react-router";
 import { api } from "#shared";
 import { apiRequest } from "../api/request.ts";
 import { WriteButton } from "../components/Actions.tsx";
-import { CompanyContactDialog, DisplayDialog, DueWorkDialog, EmailDomainsDialog, OrgProfileDialog } from "../components/flows/OrgDialogs.tsx";
+import { CompanyContactDialog, DisplayDialog, DueWorkDialog, EmailDomainsDialog, HolderWindowDialog, OrgProfileDialog } from "../components/flows/OrgDialogs.tsx";
 import { PAYMENT_LABELS, PaymentInstructionsDialog } from "../components/flows/PaymentDialogs.tsx";
 import { DataTable } from "../components/DataTable.tsx";
 import { DescriptionList, KeyValueGrid } from "../components/DescriptionList.tsx";
@@ -19,7 +19,7 @@ import { useResource, type Resource } from "../lib/useResource.ts";
 // use the app, and in which role, is managed in the Insulin console, not here. The writes: the profile, the holder
 // contact, the payment instructions, display and when due items are processed.
 
-type Dialog = { kind: "profile" } | { kind: "contact" } | { kind: "display" } | { kind: "dueWork" } | { kind: "emailDomains" };
+type Dialog = { kind: "profile" } | { kind: "contact" } | { kind: "display" } | { kind: "dueWork" } | { kind: "emailDomains" } | { kind: "holderWindow" };
 
 const SECTIONS = [
   ["profile", "Company profile"],
@@ -29,6 +29,7 @@ const SECTIONS = [
   ["display", "Display"],
   ["due-items", "Due items"],
   ["email-domains", "Company e-mail domains"],
+  ["holder-window", "Holder window"],
 ] as const;
 
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -101,6 +102,12 @@ export function CompanyPage() {
                   An address in one of these domains signs in only as an individual's own address, never as an institution's contact or a representative. With domains set, an individual has one company and one personal address. An app admin changes them.
                 </p>
               </Card>
+              <Card id="holder-window" title="Holder window" right={<WriteButton label="Edit" size="sm" adminOnly ariaLabel="Edit the holder window" onClick={() => setDialog({ kind: "holderWindow" })} />}>
+                <DescriptionList rows={[["Holder window", data.settings.access.holderWindow ? "On: until April 30 after their last holding" : "Off: holders keep access"]]} />
+                <p className="text-xs text-muted-foreground">
+                  With the window on, a holder sees their holdings while they hold a security and until April 30 of the year after their last one ended, unless an app admin keeps their access open. Outside counsel see theirs only while they hold vested equity. An app admin changes it.
+                </p>
+              </Card>
             </div>
             <nav className="sticky top-6 hidden flex-col gap-0.5 text-sm lg:flex" aria-label="Settings sections">
               {SECTIONS.map(([id, label]) => <a key={id} className="rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground" href={`#${id}`} onClick={(event) => { event.preventDefault(); document.getElementById(id)?.scrollIntoView?.({ behavior: "smooth", block: "start" }); }}>{label}</a>)}
@@ -110,6 +117,7 @@ export function CompanyPage() {
             {dialog?.kind === "display" ? <DisplayDialog org={data} onClose={close} onDone={() => { close(); orgSaved(); }} /> : null}
             {dialog?.kind === "dueWork" ? <DueWorkDialog org={data} onClose={close} onDone={() => { close(); orgSaved(); }} /> : null}
             {dialog?.kind === "emailDomains" ? <EmailDomainsDialog org={data} onClose={close} onDone={() => { close(); orgSaved(); }} /> : null}
+            {dialog?.kind === "holderWindow" ? <HolderWindowDialog org={data} onClose={close} onDone={() => { close(); orgSaved(); }} /> : null}
           </div>
         )}
       </ResourceView>

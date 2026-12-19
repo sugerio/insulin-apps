@@ -52,7 +52,8 @@ describe('stakeholder edits', () => {
     harness = await readHarness()
     const id = harness.id('S05')
     const current = await getJson<{ version: number }>(harness, harness.editor, `/stakeholders/${id}`)
-    const response = await harness.api('PATCH', harness.path(`/stakeholders/${id}`), harness.editor, {
+    // Portal access is an app admin's override.
+    const response = await harness.api('PATCH', harness.path(`/stakeholders/${id}`), harness.admin, {
       version: current.version, taxStatus: 'non_us', phone: '+1 555 0100', portalAccess: 'closed',
     })
     expect(response.status, await response.clone().text()).toBe(200)

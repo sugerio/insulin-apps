@@ -152,7 +152,7 @@ The **Access** column uses these names:
 | GET | `/api/orgs/{orgId}/stakeholders` | Every stakeholder, with totals, portal state and e-mail addresses | Read |
 | POST | `/api/orgs/{orgId}/stakeholders` | Create a stakeholder with e-mail addresses | Record changes |
 | GET | `/api/orgs/{orgId}/stakeholders/{id}` | Profile, e-mail addresses, holdings summary, termination, leave and exercises | Read |
-| PATCH | `/api/orgs/{orgId}/stakeholders/{id}` | Edit profile fields | Record changes |
+| PATCH | `/api/orgs/{orgId}/stakeholders/{id}` | Edit profile fields; mark outside counsel; change portal access (Admin only); both in a browser only | Record changes |
 | POST | `/api/orgs/{orgId}/stakeholders/{id}/emails` | Add an e-mail address | Record changes |
 | POST | `/api/orgs/{orgId}/stakeholders/{id}/emails/{emailId}/change` | Replace an individual's own address with another | Record changes |
 | POST | `/api/orgs/{orgId}/stakeholders/{id}/emails/{emailId}/waive-delay` | Let a recovery address sign in before its 24-hour wait ends | Admin |
@@ -250,7 +250,7 @@ holder-mail hold keeps it back.
 | GET | `/api/orgs/{orgId}/audit` | The audit log, newest first (paged) | Read |
 | POST | `/api/admin/orgs/{orgId}/verify-ledger` | Verify the company's ledger now: the chain, the checkpoints and a sample of documents; works while frozen | Record changes |
 | GET | `/api/orgs/{orgId}/system` | The scheduled work, the freeze, the outbox, the last checkpoint and the last verification | Admin |
-| POST | `/api/orgs/{orgId}/kill-switches` | Freeze the company's records for an incident (`incidentReadOnly`) or lift the freeze; turn the holder-mail hold on or off (`holderMailHold`) | Admin |
+| POST | `/api/orgs/{orgId}/kill-switches` | Freeze the company's records for an incident (`incidentReadOnly`) or lift the freeze; turn the holder-mail hold on or off (`holderMailHold`); turn the holder view off or on (`holderViewOff`) | Admin |
 | GET | `/api/orgs/{orgId}/approved-staff` | The approved staff list, and the people seen with staff access with how each compares with it | Admin |
 | POST | `/api/orgs/{orgId}/approved-staff` | Replace the approved staff list (`version`, `entries` of `email`, `appRole`, `orgRole`); the first save turns the check on; works while frozen; in a browser only | Admin |
 

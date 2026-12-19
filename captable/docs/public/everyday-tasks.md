@@ -116,6 +116,17 @@ If the address is already on another stakeholder, Cap Table warns you and asks y
 When the company lists its e-mail domains (**Company › Profile & Settings**, set by an Admin), an address at one of
 them signs in only as an individual's own address, and each individual has one company and one personal address.
 
+### Portal access and outside counsel
+
+The stakeholder page's **Portal access** row says whether the holder sees their holdings, and why not if they don't.
+
+- **Outside counsel:** choose **Edit** beside it to mark a stakeholder as outside counsel. They then see their holdings
+  only while they hold vested shares or vested options. Nobody marks their own record.
+- **Portal access:** an Admin chooses **Change** to keep a holder's view open after their holder window ends, or to
+  close it. **By the company's rules** undoes either. Outside counsel can't be kept open.
+- **The holder window** (**Company › Profile & Settings**, an Admin's) closes a former holder's view on April 30 of
+  the year after their last holding ended. Needs attention lists **Holder access closing** 30 days ahead.
+
 ### Edit, leave of absence and duplicates
 
 - **Edit stakeholder** changes the details; a new name shows everywhere at once. A change of owner isn't an edit but a
@@ -331,6 +342,9 @@ Each valuation shows a status: **presumptively valid**, **expiring soon** (60 da
 the **holder documents** (company resources), the **notice of exercise form** and **privacy notice**, and the text of
 the **How to exercise** page. The **payment instructions** for exercises (bank details, check payee and the reference
 to quote) are set on **Company › Profile & Settings**. Holders see them only inside the app.
+
+To keep every holder out for a while, for example while the records are checked before the company announces its
+move, an Admin turns the holder view off on **Company › System**, and on again when it's ready.
 
 ### Preview as stakeholder
 

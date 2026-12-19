@@ -209,7 +209,7 @@ describe("due items", () => {
 
 describe("company e-mail domains", () => {
   it("lets an app admin save them, checked and lower-cased, and says what they change", async () => {
-    const patch = mock(api.routes.patchOrg, () => org({ version: 4 }, { access: { companyEmailDomains: ["acmerobotics.example"] } }));
+    const patch = mock(api.routes.patchOrg, () => org({ version: 4 }, { access: { companyEmailDomains: ["acmerobotics.example"], holderWindow: false } }));
     const { callsTo } = renderPage("company", companyHandlers({}, patch), { role: "admin_rw" });
     fireEvent.click(await screen.findByRole("button", { name: "Edit the company e-mail domains" }));
     const dialog = await screen.findByRole("dialog", { name: "Company e-mail domains" });
@@ -221,13 +221,28 @@ describe("company e-mail domains", () => {
     expect((await within(dialog).findByLabelText("Review")).textContent).toContain("Addresses at acmerobotics.example sign in only as an individual's own address.");
     fireEvent.click(await within(dialog).findByRole("button", { name: "Save domains" }));
     expect(await screen.findByText("Company e-mail domains saved")).toBeTruthy();
-    expect(callsTo(api.routes.patchOrg)[0]!.body).toEqual({ version: 3, settings: { access: { companyEmailDomains: ["acmerobotics.example"] } } });
+    expect(callsTo(api.routes.patchOrg)[0]!.body).toEqual({ version: 3, settings: { access: { companyEmailDomains: ["acmerobotics.example"], holderWindow: false } } });
+  });
+
+  it("turns the holder window on, sending the access section whole", async () => {
+    const patch = mock(api.routes.patchOrg, () => org({ version: 4 }, { access: { companyEmailDomains: [], holderWindow: true } }));
+    const { callsTo } = renderPage("company", companyHandlers({}, patch), { role: "admin_rw" });
+    expect(await screen.findByText("Off: holders keep access")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Edit the holder window" }));
+    const dialog = await screen.findByRole("dialog", { name: "Holder window" });
+    choose("Window", "on");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect((await within(dialog).findByLabelText("Review")).textContent).toContain("until April 30 of the year after their last one ended");
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Save holder window" }));
+    expect(await screen.findByText("Holder window saved")).toBeTruthy();
+    expect(callsTo(api.routes.patchOrg)[0]!.body).toEqual({ version: 3, settings: { access: { companyEmailDomains: [], holderWindow: true } } });
   });
 
   it("are shown to an editor, who can't change them", async () => {
     renderPage("company", companyHandlers(), { role: "editor" });
     expect(await screen.findByRole("button", { name: "Edit the display decimals" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Edit the company e-mail domains" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit the holder window" })).toBeNull();
   });
 });
 
@@ -382,7 +397,7 @@ describe("who edits, and the read-only sections", () => {
     renderPage("company", companyHandlers());
     expect(await screen.findByText("Owners, admins and editors edit; read-only roles view.")).toBeTruthy();
     const sections = await screen.findByRole("navigation", { name: "Settings sections" });
-    expect(within(sections).getAllByRole("link").map((link) => link.textContent)).toEqual(["Company profile", "Signatories", "Holder contact", "Payment instructions", "Display", "Due items", "Company e-mail domains"]);
+    expect(within(sections).getAllByRole("link").map((link) => link.textContent)).toEqual(["Company profile", "Signatories", "Holder contact", "Payment instructions", "Display", "Due items", "Company e-mail domains", "Holder window"]);
   });
 
   it("shows an editor the payment instructions read-only", async () => {

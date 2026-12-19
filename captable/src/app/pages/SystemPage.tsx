@@ -7,7 +7,7 @@ import { apiRequest } from "../api/request.ts";
 import { DescriptionList } from "../components/DescriptionList.tsx";
 import { Badge, EmptyState, ResourceView } from "../components/Feedback.tsx";
 import { DiscardMailDialog, HolderMailHoldDialog, ReleaseMailDialog, ResendMailDialog } from "../components/flows/MailDialogs.tsx";
-import { IncidentFreezeDialog } from "../components/flows/OrgDialogs.tsx";
+import { HolderViewDialog, IncidentFreezeDialog } from "../components/flows/OrgDialogs.tsx";
 import { allowedAccess, ApprovedStaffDialog } from "../components/flows/StaffDialogs.tsx";
 import { useWorkspace } from "../components/OrgWorkspace.tsx";
 import { Card, Page, PageHead } from "../components/Page.tsx";
@@ -59,7 +59,7 @@ export function SystemPage() {
   const { href, appAdminRole } = useWorkspace();
   return (
     <Page title="System" crumbs={[["Company", href("company")], ["System"]]}>
-      <PageHead title="System" sub="The freeze, mail, approved staff, the ledger checks and the scheduled work. For app admins." />
+      <PageHead title="System" sub="The freeze, the holder view, mail, approved staff, the ledger checks and the scheduled work. For app admins." />
       {appAdminRole ? <SystemBody /> : <EmptyState>Only an app admin (an owner or admin of the organization, or someone given Cap Table's Admin role) sees this page.</EmptyState>}
     </Page>
   );
@@ -71,6 +71,7 @@ function SystemBody() {
   const status = useResource((signal) => apiRequest(api.routes.getSystemStatus, { params: { orgId }, signal }), [orgId]);
   const [freezeOpen, setFreezeOpen] = useState(false);
   const [holdOpen, setHoldOpen] = useState(false);
+  const [holderViewOpen, setHolderViewOpen] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const verify = async () => {
     setVerifying(true);
@@ -97,6 +98,17 @@ function SystemBody() {
               {data.frozen
                 ? `${api.FREEZE_TEXT[data.frozen]}.`
                 : "Not frozen. Freezing stops every change to the company's records, due items and mail until an app admin lifts it."}
+            </p>
+          </Card>
+          <Card
+            id="holder-view"
+            title="Holder view"
+            right={<Button type="button" size="sm" variant={org.settings.holderView.off ? "default" : "outline"} aria-label={org.settings.holderView.off ? "Turn on the holder view" : "Turn off the holder view"} onClick={() => setHolderViewOpen(true)}>{org.settings.holderView.off ? "Turn on" : "Turn off"}</Button>}
+          >
+            <p className="text-sm">
+              {org.settings.holderView.off
+                ? "Off: no holder sees their holdings. Admins still preview them."
+                : "On: holders see their holdings as the company's rules allow. Turning it off shows every holder No access until it's turned on."}
             </p>
           </Card>
           <MailCard outbox={data.outbox} digest={data.deliveryDigest} onHold={() => setHoldOpen(true)} onChanged={status.reload} />
@@ -155,6 +167,9 @@ function SystemBody() {
           </Card>
           {holdOpen ? (
             <HolderMailHoldDialog org={org} onClose={() => setHoldOpen(false)} onDone={() => { setHoldOpen(false); reloadOrg(); status.reload(); }} />
+          ) : null}
+          {holderViewOpen ? (
+            <HolderViewDialog org={org} onClose={() => setHolderViewOpen(false)} onDone={() => { setHolderViewOpen(false); reloadOrg(); }} />
           ) : null}
           {freezeOpen ? (
             <IncidentFreezeDialog org={org} onClose={() => setFreezeOpen(false)} onDone={() => { setFreezeOpen(false); reloadOrg(); status.reload(); }} />

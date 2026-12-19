@@ -163,6 +163,10 @@ One copy of Cap Table serves every organization on Insulin Apps, and each organi
 - **Holders see only themselves.** The holder view answers only from the caller's own matched stakeholder records,
   through separate endpoints that return only allowed fields: no cap table, no other holders, no fully diluted
   percentages.
+- **And only while the company's rules allow.** Each request checks the holder window, outside counsel's vested
+  equity, an Admin's override and the holder view switch against the records as of the company's today, so a window
+  that ends closes the view that day, with nobody acting. See
+  [When a holder sees their holdings](/docs/captable/roles-and-access#when-a-holder-sees-their-holdings).
 - **Identity comes from the platform.** Cap Table has no passwords or sessions of its own. Insulin Apps signs people
   in and tells Cap Table who is calling, in which organization and with which permissions. Those permissions can only
   narrow a role, never widen it.
@@ -203,6 +207,8 @@ each organization, so that Insulin Apps can watch usage and plan capacity.
   incident. While frozen, nobody records changes, through the app, AI apps or the API (each attempt is refused and
   recorded); due items wait and no mail is sent. Reading, verification and lifting the freeze still work, and the
   daily checks go on. A banner at the top of every page says the records are frozen.
+- **The holder view switch.** An Admin can turn every holder's view off from **Company › System**, and on again.
+  While it's off, holders see No access; admins still preview, and nothing else changes.
 
 ## Mail
 

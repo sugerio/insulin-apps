@@ -53,14 +53,15 @@ const DEFAULT_HREFS: Record<NeedsKind, string> = {
   HELD_EMAILS: api.SYSTEM_HREF,
   NO_ADMIN_SEEN: api.SYSTEM_HREF,
   UNAPPROVED_ACCESS: api.SYSTEM_HREF,
+  ACCESS_EXPIRING: "stakeholders",
 };
 
 /**
  * The lines always shown; a failed ledger check, unapproved access, held mail, no admin seen, a lapsed or unrecorded
- * repurchase window and an expiry run to confirm follow when the server reports them.
+ * repurchase window, an expiry run to confirm and holder windows closing follow when the server reports them.
  */
 const ALWAYS: readonly NeedsKind[] = ["EXECUTION_PENDING", "SCHEDULED_TERMINATION", "ISO_DEADLINE_SOON", "REPURCHASE_WINDOW_CLOSING", "VALUATION_STATUS"];
-const OPTIONAL: readonly NeedsKind[] = ["LEDGER_CHECK_FAILED", "UNAPPROVED_ACCESS", "NO_ADMIN_SEEN", "HELD_EMAILS", "REPURCHASE_UNRESOLVED", "EXPIRY_RUN_TO_CONFIRM"];
+const OPTIONAL: readonly NeedsKind[] = ["LEDGER_CHECK_FAILED", "UNAPPROVED_ACCESS", "NO_ADMIN_SEEN", "HELD_EMAILS", "REPURCHASE_UNRESOLVED", "EXPIRY_RUN_TO_CONFIRM", "ACCESS_EXPIRING"];
 
 /** How the execution-pending line names each family it counts (singular, plural). */
 const FAMILY_NOUNS: Record<api.SecurityFamily, readonly [string, string]> = {
@@ -179,6 +180,9 @@ function attentionLines(workspace: Workspace, dashboard: api.DashboardResponse, 
       case "UNAPPROVED_ACCESS":
         // Present while someone holds staff access the approved staff list doesn't allow; an app admin sees who under System.
         return { kind, to, count, label: "Unapproved access", text: `${plural(count, "person", "people")} with staff access the approved staff list doesn't allow`, tone: "bad" };
+      case "ACCESS_EXPIRING":
+        // Present while the holder window is on and some holder's closes within 30 days: their holdings are gone.
+        return { kind, to, count, label: "Holder access closing", text: `${plural(count, "former holder")} whose holder view closes within 30 days${due ? ` · first ${due}` : ""}`, tone: "info" };
     }
   });
 }
@@ -195,6 +199,7 @@ const ATTENTION_LABELS: Record<NeedsKind, string> = {
   HELD_EMAILS: "Held e-mail",
   NO_ADMIN_SEEN: "Admin notices",
   UNAPPROVED_ACCESS: "Unapproved access",
+  ACCESS_EXPIRING: "Holder access closing",
 };
 
 const IN_PROGRESS = [

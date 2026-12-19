@@ -124,7 +124,10 @@ organizations and sign-in, see the [platform glossary](/docs/platform/glossary).
 - **Holder:** someone who holds equity in the company. Holders with the Viewer role see their own holdings in Cap
   Table's holder view.
 - **Holder view:** what a Viewer sees in Cap Table: their own shares, options, warrants and SAFEs, vesting, deadlines,
-  How to exercise and documents, and nothing about anyone else.
+  How to exercise and documents, and nothing about anyone else. An Admin can turn it off for every holder at once, on
+  **Company › System**.
+- **Holder window:** with it on, a holder sees their holdings while they hold a security and until April 30 of the
+  year after their last one ended. An Admin turns it on in **Company › Profile & Settings**; it's off unless turned on.
 - **How to exercise:** the holder view's page about the company's exercise process: what can be exercised, the notice
   of exercise, who to send it to and how to pay.
 
@@ -176,6 +179,8 @@ organizations and sign-in, see the [platform glossary](/docs/platform/glossary).
 - **Opening balance:** a holding imported as a starting balance on a date, when the source files don't show every step
   of how it came about. See [Setting up](/docs/captable/setting-up#opening-balances).
 - **Option pool:** the shares an equity plan reserves for awards. Each grant uses part of it.
+- **Outside counsel:** a stakeholder marked as the company's outside lawyer. They see their holdings only while they
+  hold vested shares or vested options, and never sign in with a company address.
 - **Outstanding:** for shares, issued and still held by stockholders. For options and warrants, granted or issued, and
   not yet exercised, cancelled or expired.
 
@@ -187,6 +192,8 @@ organizations and sign-in, see the [platform glossary](/docs/platform/glossary).
   the How to exercise page.
 - **Permission:** one thing a custom role allows in Cap Table: Record changes (`captable.manage`, which includes viewing
   everything), View the cap table (`captable.view`, read only) or See own holdings (`portfolio.view`, the holder view).
+- **Portal access:** an Admin's override of whether a holder sees their holdings: by the company's rules (the
+  default), kept open after their holder window ends, or closed.
 - **Post-money and pre-money:** for a SAFE, whether its valuation cap includes the SAFE money (post-money) or is measured
   before it (pre-money).
 - **Preferred stock:** shares, usually sold to investors, with rights common stock doesn't have, such as a liquidation

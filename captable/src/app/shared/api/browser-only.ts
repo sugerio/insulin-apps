@@ -52,7 +52,7 @@ export const BROWSER_ONLY_FIELDS: Readonly<Record<string, (body: unknown) => str
   },
   patchOrg: (body) => {
     const settings = fields(fields(body).settings);
-    return "access" in settings ? "The company's e-mail domains decide who may sign in, and are changed in a browser." : null;
+    return "access" in settings ? "The company's e-mail domains and holder window decide who may sign in and see their holdings, and are changed in a browser." : null;
   },
   patchStakeholder: (body) => {
     const sent = fields(body);

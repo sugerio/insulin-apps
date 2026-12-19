@@ -17,12 +17,15 @@ import { Card, Page, PageHead, SectionTitle } from "../components/Page.tsx";
 import { CancelScheduledTerminationDialog } from "../components/flows/CancelScheduledTerminationDialog.tsx";
 import { ExitSummaryDialog, ResendMailDialog } from "../components/flows/MailDialogs.tsx";
 import { ReverseDialog } from "../components/flows/ReverseDialog.tsx";
-import { AddEmailDialog, ChangeEmailDialog, MergeStakeholderDialog, RemoveEmailDialog, WaiveDelayDialog } from "../components/flows/StakeholderDialogs.tsx";
+import {
+  AddEmailDialog, ChangeEmailDialog, MergeStakeholderDialog, OutsideCounselDialog, PortalAccessDialog, RemoveEmailDialog, WaiveDelayDialog,
+} from "../components/flows/StakeholderDialogs.tsx";
 import { stakeholderLinkIntent, UploadDocumentDialog } from "../components/flows/DocumentDialogs.tsx";
 import { usePii } from "../components/Pii.tsx";
 import { isPositive, sumDecimals } from "../lib/decimal.ts";
 import { DASH, formatDate } from "../lib/format.ts";
 import {
+  PORTAL_ACCESS_LABELS,
   PORTAL_STATE_LABELS,
   RELATIONSHIP_LABELS,
   SECURITY_STATUS_LABELS,
@@ -49,6 +52,8 @@ type StakeholderDialog =
   | { kind: "removeEmail"; email: api.StakeholderEmail }
   | { kind: "changeEmail"; email: api.StakeholderEmail }
   | { kind: "waiveDelay"; email: api.StakeholderEmail }
+  | { kind: "portalAccess" }
+  | { kind: "counsel" }
   | { kind: "exitSummary" }
   | { kind: "resendMail"; item: api.NotificationView };
 
@@ -154,7 +159,19 @@ function StakeholderBody({ stakeholder, holdings, vesting, onChanged }: BodyProp
             ["Fully diluted shares", stakeholder.totals ? `${format.shares(stakeholder.totals.fullyDiluted)} (${format.percent(stakeholder.totals.fullyDilutedPct)})` : DASH],
             ["Capital contributed", stakeholder.totals ? format.money(stakeholder.totals.capitalContribution) : DASH],
             ["Status", status],
-            ["Portal access", portal],
+            ["Portal access", (
+              <span className="inline-flex flex-wrap items-center gap-2">
+                {portal}
+                {stakeholder.portalAccess !== "auto" ? <span className="text-xs text-muted-foreground">({PORTAL_ACCESS_LABELS[stakeholder.portalAccess].toLowerCase()})</span> : null}
+                {stakeholder.mergedInto ? null : <WriteButton label="Change" size="xs" adminOnly ariaLabel={`Change ${stakeholder.displayName}'s portal access`} onClick={() => setDialog({ kind: "portalAccess" })} />}
+              </span>
+            )],
+            ["Outside counsel", (
+              <span className="inline-flex flex-wrap items-center gap-2">
+                {stakeholder.outsideCounsel ? "Yes: sees their holdings only while they hold vested equity" : "No"}
+                {stakeholder.mergedInto ? null : <WriteButton label="Edit" size="xs" ariaLabel={`Change whether ${stakeholder.displayName} is outside counsel`} onClick={() => setDialog({ kind: "counsel" })} />}
+              </span>
+            )],
           ]}
         />
         <SectionTitle>Stakeholder Details</SectionTitle>
@@ -236,6 +253,8 @@ function StakeholderBody({ stakeholder, holdings, vesting, onChanged }: BodyProp
       {dialog?.kind === "changeEmail" ? (
         <ChangeEmailDialog stakeholder={stakeholder} email={dialog.email} onClose={closeDialog} onDone={dialogDone} />
       ) : null}
+      {dialog?.kind === "portalAccess" ? <PortalAccessDialog stakeholder={stakeholder} onClose={closeDialog} onDone={dialogDone} /> : null}
+      {dialog?.kind === "counsel" ? <OutsideCounselDialog stakeholder={stakeholder} onClose={closeDialog} onDone={dialogDone} /> : null}
       {dialog?.kind === "waiveDelay" ? (
         <WaiveDelayDialog stakeholder={stakeholder} email={dialog.email} onClose={closeDialog} onDone={dialogDone} />
       ) : null}

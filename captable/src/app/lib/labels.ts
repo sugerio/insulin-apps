@@ -192,6 +192,15 @@ export const PORTAL_STATE_LABELS: Record<api.PortalState, string> = {
   open: "Open",
   no_sign_in_email: "Not open (no address on the record can sign in)",
   closed_by_admin: "Closed by an admin",
+  counsel_nothing_vested: "Not open (outside counsel with nothing vested)",
+  outside_window: "Closed (their holder window ended)",
+  holder_view_off: "Off (the company's holder view is off)",
+};
+
+export const PORTAL_ACCESS_LABELS: Record<api.Stakeholder["portalAccess"], string> = {
+  auto: "By the company's rules",
+  open: "Kept open by an app admin",
+  closed: "Closed by an app admin",
 };
 
 export const EXERCISE_REQUEST_STATUS_LABELS: Record<string, string> = {

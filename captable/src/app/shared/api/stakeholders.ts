@@ -68,6 +68,7 @@ export const stakeholderSchema = z.object({
   hireDate: isoDateSchema.nullable(),
   comments: z.string().nullable(),
   portalAccess: portalAccessSchema,
+  outsideCounsel: z.boolean(),
   mergedInto: z.object({ id: uuidSchema, displayName: z.string(), commandId: uuidSchema }).nullable(),
   mergedRecords: z.array(z.object({ id: uuidSchema, displayName: z.string(), commandId: uuidSchema })),
   portalState: portalStateSchema, // computed on every read
@@ -218,7 +219,10 @@ export const patchStakeholderRequestSchema = z
     // ex_employee is set by a termination, never here. An ex-employee's relationship changes here only when no
     // termination is recorded or scheduled (a record imported so); otherwise 409 state_changed: reverse it instead.
     relationship: relationshipSchema.exclude(["ex_employee"]).optional(),
+    // An app admin's override of the holder window; outside counsel are never `open`.
     portalAccess: portalAccessSchema.optional(),
+    // Outside counsel see their holdings only while they hold vested shares or vested options.
+    outsideCounsel: z.boolean().optional(),
   })
   .refine(({ version: _version, ...fields }) => Object.values(fields).some((value) => value !== undefined), "Nothing to update");
 export type PatchStakeholderRequest = z.output<typeof patchStakeholderRequestSchema>;

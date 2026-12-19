@@ -36,6 +36,8 @@ export const killSwitchesRequestSchema = z
     incidentReadOnly: z.boolean().optional(),
     /** The holder-mail hold. Turning it on holds every holder message not yet sent. */
     holderMailHold: z.boolean().optional(),
+    /** The company's holder view: off, no holder sees their holdings. */
+    holderViewOff: z.boolean().optional(),
   })
   .refine(({ version: _version, ...fields }) => Object.values(fields).some((value) => value !== undefined), "Nothing to change");
 export type KillSwitchesRequest = z.output<typeof killSwitchesRequestSchema>;

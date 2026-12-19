@@ -241,7 +241,8 @@ export function orgRoutes(deps: AppDeps) {
 
   // The kill switches, an app admin's. The incident freeze: nobody records changes, due items wait and no mail is sent
   // until it is lifted; the route guard lets this route through while the company is frozen. The holder-mail hold:
-  // mail to holders waits for an app admin to release it; turning it on holds every holder message not yet sent.
+  // mail to holders waits for an app admin to release it; turning it on holds every holder message not yet sent. The
+  // holder view: while off, no holder is matched, so nobody sees their holdings (admins still preview them).
   routes.post('/:orgId/kill-switches', async (c) => {
     const input = await readJson(c, api.killSwitchesRequestSchema)
     const orgId = c.req.param('orgId')!
@@ -257,6 +258,7 @@ export function orgRoutes(deps: AppDeps) {
       ...before,
       incident: { readOnly: input.incidentReadOnly ?? before.incident.readOnly },
       notifications: { hold: input.holderMailHold ?? before.notifications.hold },
+      holderView: { off: input.holderViewOff ?? before.holderView.off },
     }
     const updated: OrgRow = { ...current, settings: JSON.stringify(settings), version: current.version + 1 }
     const now = deps.now()
@@ -264,6 +266,7 @@ export function orgRoutes(deps: AppDeps) {
     const summary = [
       settings.incident.readOnly === before.incident.readOnly ? null : settings.incident.readOnly ? 'Records frozen for an incident' : 'Incident freeze lifted',
       settings.notifications.hold === before.notifications.hold ? null : settings.notifications.hold ? 'Holder mail held' : 'Holder-mail hold turned off',
+      settings.holderView.off === before.holderView.off ? null : settings.holderView.off ? 'Holder view turned off' : 'Holder view turned on',
     ].filter((part): part is string => part !== null).join('; ') || 'No change'
     const replay = await commitIdempotent(c.env.DB, mutation, [
       c.env.DB.prepare('UPDATE orgs SET settings = ?, version = ?, updated_at = ? WHERE id = ?')
@@ -273,6 +276,7 @@ export function orgRoutes(deps: AppDeps) {
         summary,
         ...(input.incidentReadOnly === undefined ? {} : { incidentReadOnly: { from: before.incident.readOnly, to: settings.incident.readOnly } }),
         ...(input.holderMailHold === undefined ? {} : { holderMailHold: { from: before.notifications.hold, to: settings.notifications.hold } }),
+        ...(input.holderViewOff === undefined ? {} : { holderViewOff: { from: before.holderView.off, to: settings.holderView.off } }),
       }),
     ], 200, body, now)
     return replay ?? c.json(body)

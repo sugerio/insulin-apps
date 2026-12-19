@@ -1,6 +1,8 @@
 import { api, engine } from "#shared";
 import { ADMIN_SEEN_WITHIN_MS } from "../notifications/admins.ts";
 import { unapprovedCount } from "../access/approved-staff.ts";
+import { holderWindow } from "../access/holder-window.ts";
+import { signInNowSql } from "../access/stakeholder-email.ts";
 import { dec, decOrNull, echo, ratio, type ReadContext } from "./context.ts";
 import { pendingExpiryRuns } from "./expiry-runs.ts";
 import { describeAudit, ActorLabels } from "./records.ts";
@@ -17,6 +19,25 @@ async function namesAndRows(ctx: ReadContext) {
   const { results } = await ctx.db.prepare("SELECT id, display_name, relationship, issuer_assigned_id FROM stakeholders WHERE org_id = ?")
     .bind(ctx.org.id).all<{ id: string; display_name: string; relationship: api.Stakeholder["relationship"]; issuer_assigned_id: string | null }>();
   return new Map(results.map((row) => [row.id, row]));
+}
+
+/**
+ * While the company's holder window is on: the last days of the windows that close within 30 days, of holders whose
+ * access follows it (`auto`, not outside counsel) and who have an address. Their holdings are gone; this is the notice
+ * to send them their tax documents, or to open their access.
+ */
+async function holderWindowsEnding(ctx: ReadContext, state: engine.LedgerState): Promise<string[]> {
+  if (!ctx.settings.access.holderWindow || ctx.settings.holderView.off) return [];
+  const { results } = await ctx.db.prepare(
+    `SELECT s.id FROM stakeholders s JOIN orgs o ON o.id = s.org_id
+     WHERE s.org_id = ?1 AND s.portal_access = 'auto' AND s.outside_counsel = 0 AND s.archived_at IS NULL AND s.merged_into_id IS NULL
+       AND EXISTS (SELECT 1 FROM stakeholder_emails se WHERE se.org_id = s.org_id AND se.stakeholder_id = s.id AND se.removed_at IS NULL AND ${signInNowSql("?2")})`,
+  ).bind(ctx.org.id, ctx.now).all<{ id: string }>();
+  const horizon = engine.addDays(ctx.today, 30);
+  return results.flatMap((row) => {
+    const window = holderWindow(state, row.id);
+    return !window.holding && window.lastDay !== null && window.lastDay >= ctx.today && window.lastDay <= horizon ? [window.lastDay] : [];
+  });
 }
 
 async function scheduledStakeholders(ctx: ReadContext): Promise<Set<string>> {
@@ -300,6 +321,7 @@ export async function dashboard(ctx: ReadContext, state: engine.LedgerState): Pr
        EXISTS (SELECT 1 FROM seen_members WHERE org_id = ?1 AND app_role = 'ADMIN' AND left_at IS NULL AND email IS NOT NULL AND last_seen_at > ?2) AS admin_seen`,
   ).bind(ctx.org.id, ctx.now - ADMIN_SEEN_WITHIN_MS).first<{ held: number; admin_seen: number }>();
   const unapprovedStaff = await unapprovedCount(ctx.db, ctx.org.id);
+  const accessEnding = await holderWindowsEnding(ctx, state);
   const isoSoon = status.optionsFromTerminated.filter((row) => row.isoDaysLeft !== null && row.isoDaysLeft >= 0 && row.isoDaysLeft <= 30);
   const repurchaseSoon = status.unvestedSharesFromTerminated.filter((row) => row.status === "closing_soon");
   // A window that lapsed or was never recorded needs counsel's answer, not a countdown: its own line, while there is one.
@@ -335,6 +357,7 @@ export async function dashboard(ctx: ReadContext, state: engine.LedgerState): Pr
     // While someone not on the approved staff list, or above their entry, holds staff access: the check detects, and an
     // organization admin changes the role in Insulin, or an app admin the list.
     ...(unapprovedStaff > 0 ? [{ kind: "UNAPPROVED_ACCESS" as const, count: unapprovedStaff, dueDate: null, href: api.SYSTEM_HREF }] : []),
+    ...(accessEnding.length > 0 ? [{ kind: "ACCESS_EXPIRING" as const, count: accessEnding.length, dueDate: earliest(accessEnding), href: "/stakeholders" }] : []),
   ];
   const labels = new ActorLabels(ctx);
   const { results: audit } = await ctx.db.prepare(

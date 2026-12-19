@@ -410,9 +410,9 @@ A new company is set up by importing Pulley's standard reports or the app's own 
 
 | Missing on the platform | What Cap Table does instead |
 |---|---|
-| Cron triggers | The platform's five-minute tick (`POST /api/scheduled`) runs a bounded slice of each job: due work for the companies that turned it on, the daily checks, housekeeping and the hourly usage report (see [The tick](#the-tick)). Due work also runs on demand: when someone with write access loads the dashboard (a check against the engine's own expiry candidates first, and at most 10 automatic expiries per load), and with `POST /api/orgs/:orgId/process-due`, which has no cap. Deterministic idempotency keys (`system:terminate:<id>`, `system:expire:<company>:<date>:<security>`) make repeated runs harmless. While expiry is report-only, processing records an `expiry_runs` row for an admin to confirm instead of expiring. |
+| Cron triggers | The platform's five-minute tick (`POST /api/scheduled`) runs a bounded slice of each job: the outbox, due work for the companies that turned it on, the daily checks, housekeeping and the hourly usage report (see [The tick](#the-tick)). Due work also runs on demand: when someone with write access loads the dashboard (a check against the engine's own expiry candidates first, and at most 10 automatic expiries per load), and with `POST /api/orgs/:orgId/process-due`, which has no cap. Deterministic idempotency keys (`system:terminate:<id>`, `system:expire:<company>:<date>:<security>`) make repeated runs harmless. While expiry is report-only, processing records an `expiry_runs` row for an admin to confirm instead of expiring. |
 | Object storage (R2) | Document bytes in D1, in chunks. |
-| E-mail | No notifications; the UI reminds admins to tell people. |
+| E-mail | The platform's mail relay (`POST <SUGER_MAIL_URL>`), from Cap Table's own address: see [Mail](#mail). |
 | Durable Objects | Per-company write serialization from the ledger's triggers in D1. |
 | KV, Queues | Not needed: the replay cache lives in the Worker's memory, and work runs inside the request. |
 | SQL transactions | One D1 batch per write, with triggers and guarded statements. |
@@ -491,15 +491,20 @@ The platform POSTs `/api/scheduled` every five minutes (see the trigger under
 a job reached after that is `cut_off` and runs on the next tick. The usage report runs even then: it is one claim and,
 once an hour, a request.
 
-1. **Due work** (`due-work`): scheduled terminations, then expiries, as `processDue` does for the dashboard, for the
+1. **The outbox** (`outbox`): the oldest messages due, up to 50, while the tick has time (see [Mail](#mail)); then,
+   after 00:15 company time, each company's daily digest of mail that failed for good, at most 3 companies a tick.
+   What a tick queues goes out on the next tick.
+2. **Due work** (`due-work`): scheduled terminations, then expiries, as `processDue` does for the dashboard, for the
    active companies whose `settings.dueWork.onTick` is on (Company › Due items; off by default) and that aren't frozen.
    It starts after 00:15 company time, at most 3 companies a tick and 10 automatic expiries per company; a company with
    expiries left over runs again on the next tick.
-2. **Daily checks** (`daily-checks`): the day's checkpoint and a verification (see [Verification](#verification)) for
-   every active company, frozen ones included, at most 3 a tick.
-3. **Housekeeping** (`housekeeping`): staging rows of uploads that never finished, 500 a tick, a day after they were
-   written.
-4. **The usage report** (`usage-report`): see below.
+3. **Daily checks** (`daily-checks`): the day's checkpoint and a verification (see [Verification](#verification)) for
+   every active company, frozen ones included, at most 3 a tick. A failure also queues a system alert to the app admins
+   seen, once a company-local day, in the same batch.
+4. **Housekeeping** (`housekeeping`): staging rows of uploads that never finished, 500 a tick, a day after they were
+   written; the content (`params`) of messages sent or discarded more than a year ago, 500 a tick (the row stays); and
+   company mail pauses that ended more than a day ago.
+5. **The usage report** (`usage-report`): see below.
 
 Each company's day is claimed in `job_cursors` (one row per job and company) with one statement that succeeds only
 while its two-minute lease is free and its last finished day is earlier, so two ticks at once never run the same company.
@@ -519,8 +524,46 @@ freeze is `settings.incident.readOnly`, written with the company's version and a
   `access.denied` audit row. Only the routes marked `whileFrozen` in the route table go through: lifting the freeze,
   verifying the ledger and previewing vesting, which change no records.
 - **Scheduled work:** due work skips a frozen company, on the dashboard and on the tick, and resumes after the freeze is
-  lifted; the daily checks still run.
+  lifted; the daily checks still run. Its mail waits in the outbox until the freeze is lifted.
 - **Reads** are unchanged, and the web app shows the freeze in place of the edit buttons.
+
+## Mail
+
+Cap Table sends its own mail through the platform's mail relay (`src/app/server/lib/notifications/`), from
+`captable@<the platform's mail domain>` (`insulin.mailSender` in `package.json`), named "<organization> via Cap
+Table", with Reply-To the company contact. Messages carry ids, dates, names and links only: never an amount, a
+quantity, bank details or a tax id. Templates are plain text that the HTML follows (`templates.ts`), each with a
+strict parameter schema checked when the message is queued and again when it is sent.
+
+- **The outbox.** A message is a `notifications` row written in the batch of the change it tells someone about
+  (`prepareNotification`), so it exists if and only if the change committed. Each has a dedupe key, one per business
+  event and recipient, so a retried change queues nothing more, and a stable Message-ID. Statuses: `held`, `queued`,
+  `sending`, `sent`, `failed` and `cancelled`; a trigger allows only the outbox's own transitions, and rows are never
+  deleted.
+- **Delivery,** after the commit (with the request's `waitUntil`) and on each tick. Only the winner of a conditional
+  claim sends, under a 60-second lease; the outcome is written only while that lease holds. Every call to the relay
+  has a `notification_attempts` row. A lease that ran out is tried again, its attempt recorded as `unknown`. A lost
+  answer (a network error or the 30-second timeout) fails the message for good, as the relay may have sent it.
+- **Limits.** Cap Table counts its own sends from `notification_attempts`: at most 10 a minute per organization, and
+  under the relay's daily limits (490 per company, 4,900 for the app, over a rolling day), so it stops without calling
+  the relay. A 429 never uses up a try. With `Retry-After` of 10 minutes or more it is the relay's per-recipient cap, so
+  only that recipient's mail waits; a shorter one pauses the company's mail for that long (an `outbox-pause` row in
+  `job_cursors`). Other failures back off 10, 20, 40 and 80 minutes, then fail for good; a 400 or 404 fails at once.
+- **The holder-mail hold** (`settings.notifications.hold`): while it is on, mail to holders about their equity (exit
+  summaries, exercise notices, correction notices) is written `held`. It is on for a new company, and a company saved
+  before the hold existed reads as on. An app admin turns it on or off on **Company › System** (`POST
+  /api/orgs/:orgId/kill-switches` with `holderMailHold`); turning it on holds, in the same batch, the holder mail not
+  yet sent. Held mail goes only when an app admin releases it, after the hold is off, or never, when they discard it
+  with a reason. Admin notices and sign-in e-mail changes are never held.
+- **Admin notices.** An app can't list its admins' addresses, so Cap Table keeps the people it has seen with app role
+  `ADMIN` or `EDITOR` in `seen_members` (each browser or AI-app request refreshes the row at most hourly). Admin notices
+  go to those seen as `ADMIN` who haven't left. *Needs attention* warns when no app admin has been seen for 30 days.
+- **Failed mail.** Each company-local day after 00:15, the app admins seen get one digest of the messages that failed
+  for good. On **Company › System** an app admin sends one again: a new message with the same content.
+- **The mail routes** (`GET /api/orgs/:orgId/notifications`, and `release`, `discard` and `:id/resend`) are an app
+  admin's, and refused while the company is frozen.
+- Without `SUGER_MAIL_URL` and `SUGER_APP_TOKEN` (the local preview, most tests) nothing is sent, and messages wait in
+  the outbox. The request goes over the gateway's binding, as the usage report's does.
 
 ## The hourly usage report
 
@@ -566,6 +609,7 @@ src/
       lib/read/                the replay cache and read models
       lib/access/              roles, holder matching, the self-dealing guard, the incident freeze
       lib/jobs/                the tick, its jobs and their leases in job_cursors
+      lib/notifications/       the outbox, its templates, the mail relay, admin notices and the holder-mail hold
       lib/documents/           uploads, storage in D1, visibility
       lib/import/              the import's form parsing, preview, database checks and writer
       lib/reports/             CSV and XLSX exports

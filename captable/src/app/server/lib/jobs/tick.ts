@@ -7,7 +7,11 @@ import { processDue } from "../ledger/daily.ts";
 import { parseCheckCursor, recordVerification, verifyCompany, writeCheckpoint } from "../ledger/checks.ts";
 import { orgLocalDate } from "../read/org.ts";
 import { reportUsage, type MetricsEnv, type UsageReportOutcome } from "../usage-metrics.ts";
-import { claimDay, errorCode, finishDay, recordJobRun } from "./cursors.ts";
+import { adminNotices } from "../notifications/admins.ts";
+import { deliveryDigest } from "../notifications/digest.ts";
+import { sweepOutbox } from "../notifications/outbox.ts";
+import type { MailEnv } from "../notifications/relay.ts";
+import { claimDay, errorCode, finishDay, recordJobRun, type DayJob } from "./cursors.ts";
 
 // The platform's tick (`POST /api/scheduled`, every five minutes): a bounded slice of each job, in order, stopping
 // once 20 seconds have gone. A job cut off resumes where it stopped on the next tick: its companies' cursors only move
@@ -25,7 +29,12 @@ export const TICK_AUTOMATIC_EXPIRY_LIMIT = 10;
 const DUE_WORK_START_MINUTES = 15;
 /** Staging rows housekeeping deletes per tick. */
 const STAGING_ROWS_PER_TICK = 500;
+/** Ended messages whose params housekeeping blanks per tick, a year after they ended. */
+const BLANKED_PER_TICK = 500;
+/** Companies whose delivery digest one tick writes. */
+const DIGEST_COMPANIES_PER_TICK = 3;
 const ONE_DAY_MS = 86_400_000;
+const ONE_YEAR_MS = 365 * ONE_DAY_MS;
 
 /** Whether the tick still has time: a wall clock, injectable for tests. */
 export interface TickBudget { left(): boolean }
@@ -36,7 +45,7 @@ export function wallClockBudget(ms = TICK_BUDGET_MS): TickBudget {
 
 export interface TickContext {
   db: D1Database;
-  env: MetricsEnv;
+  env: MetricsEnv & MailEnv;
   config: AppConfig | null;
   /** The clock: the time each step starts and finishes. */
   now: () => number;
@@ -67,13 +76,13 @@ interface CompanyRow { id: string; timezone: string }
  * Runs `work` for each company whose day is behind, at most `limit` a tick, claiming each first so two ticks never run
  * the same company. Returns how many ran, and whether the budget ran out first.
  */
-async function eachCompanyDay(
+async function eachCompanyDay<C extends CompanyRow>(
   ctx: TickContext,
-  job: api.SystemJob,
-  companies: readonly CompanyRow[],
+  job: DayJob,
+  companies: readonly C[],
   limit: number,
-  ready: (company: CompanyRow, now: number) => boolean,
-  work: (company: CompanyRow, localDate: string, cursor: string | null) => Promise<{ done: boolean; status: api.JobStatus; error: string | null; cursor?: string | null }>,
+  ready: (company: C, now: number) => boolean,
+  work: (company: C, localDate: string, cursor: string | null) => Promise<{ done: boolean; status: api.JobStatus; error: string | null; cursor?: string | null }>,
 ): Promise<{ ran: number; cutOff: boolean; failed: boolean }> {
   let ran = 0;
   let failed = false;
@@ -97,6 +106,31 @@ async function eachCompanyDay(
     await finishDay(ctx.db, job, company.id, localDate, ctx.now(), outcome);
   }
   return { ran, cutOff: false, failed };
+}
+
+/**
+ * The outbox: the oldest due messages while the tick has time, then, after 00:15 company time, each company's daily
+ * digest of messages that failed for good. A frozen company's messages wait; its digest is written, and waits too.
+ * What a tick queues goes out on the next one, so a tick never waits on the relay beyond its sweep.
+ */
+async function outbox(ctx: TickContext) {
+  const mail = { db: ctx.db, env: ctx.env, now: ctx.now };
+  const sweep = await sweepOutbox(mail, () => ctx.budget.left());
+  if (sweep.cutOff) return { ran: 0, cutOff: true, failed: false };
+  const { results } = await ctx.db.prepare(
+    `SELECT o.id, o.timezone, o.display_name FROM orgs o
+     LEFT JOIN job_cursors c ON c.job = 'delivery-digest' AND c.org_id = o.id
+     WHERE o.status = 'active'
+     ORDER BY COALESCE(c.last_finished_at, 0), o.id`,
+  ).all<CompanyRow & { display_name: string }>();
+  const digests = await eachCompanyDay(ctx, "delivery-digest", results, DIGEST_COMPANIES_PER_TICK,
+    (company, now) => localMinutes(company.timezone, now) >= DUE_WORK_START_MINUTES,
+    async (company, localDate) => {
+      const digest = await deliveryDigest(ctx.db, { id: company.id, displayName: company.display_name }, localDate, ctx.now());
+      if (digest.statements.length > 0) await ctx.db.batch(digest.statements);
+      return { done: true, status: "ok", error: null };
+    });
+  return { ran: 0, cutOff: digests.cutOff, failed: digests.failed };
 }
 
 /** Due work: scheduled terminations, then expiries, for companies that turned it on and aren't frozen. */
@@ -126,16 +160,22 @@ async function dueWork(ctx: TickContext) {
  */
 async function dailyChecks(ctx: TickContext) {
   const { results } = await ctx.db.prepare(
-    `SELECT o.id, o.timezone FROM orgs o
+    `SELECT o.id, o.timezone, o.display_name FROM orgs o
      LEFT JOIN job_cursors c ON c.job = 'daily-checks' AND c.org_id = o.id
      WHERE o.status = 'active'
      ORDER BY COALESCE(c.last_finished_at, 0), o.id`,
-  ).all<CompanyRow>();
+  ).all<CompanyRow & { display_name: string }>();
   return eachCompanyDay(ctx, "daily-checks", results, DAILY_CHECK_COMPANIES_PER_TICK, () => true, async (company, localDate, cursor) => {
     const now = ctx.now();
     await writeCheckpoint(ctx.db, company.id, localDate, now);
     const verification = await verifyCompany(ctx.db, company.id, now, parseCheckCursor(cursor));
     const failed = verification.report.checks.filter((check) => !check.ok).map((check) => check.name);
+    // A failure is a system alert to the app admins seen, once a company-local day.
+    const alert = failed.length > 0
+      ? await adminNotices(ctx.db, now, company.id, "ops.system_alert", {
+        organization: company.display_name, kind: "ledger_verification_failed", date: localDate,
+      }, `system-alert:ledger_verification_failed:${localDate}`, { type: "org", id: company.id })
+      : { ids: [], statements: [] };
     await ctx.db.batch([
       recordVerification(ctx.db, "daily", verification, now),
       ...(failed.length > 0 ? [insertAudit(ctx.db, {
@@ -143,19 +183,33 @@ async function dailyChecks(ctx: TickContext) {
         targetId: company.id, result: "error",
         details: { summary: "The daily ledger check found a problem", ledgerSeq: verification.report.ledgerSeq, failed },
       })] : []),
+      ...alert.statements,
     ]);
     if (failed.length > 0) log("ledger_verification_failed", { orgId: company.id, failed });
     return { done: true, status: failed.length > 0 ? "error" : "ok", error: failed.length > 0 ? failed.join(",") : null, cursor: JSON.stringify(verification.next) };
   });
 }
 
-/** Housekeeping: staging rows of uploads that never finished, a day after they were written. */
+/**
+ * Housekeeping: staging rows of uploads that never finished, a day after they were written; the params of messages
+ * that ended a year ago (a moved company's own history keeps them); and the outbox's lapsed pauses.
+ */
 async function housekeeping(ctx: TickContext) {
-  await ctx.db.prepare(
-    `DELETE FROM document_upload_chunks WHERE rowid IN (
-       SELECT rowid FROM document_upload_chunks WHERE created_at < ? ORDER BY created_at, rowid LIMIT ?
-     )`,
-  ).bind(ctx.now() - ONE_DAY_MS, STAGING_ROWS_PER_TICK).run();
+  const now = ctx.now();
+  await ctx.db.batch([
+    ctx.db.prepare(
+      `DELETE FROM document_upload_chunks WHERE rowid IN (
+         SELECT rowid FROM document_upload_chunks WHERE created_at < ? ORDER BY created_at, rowid LIMIT ?
+       )`,
+    ).bind(now - ONE_DAY_MS, STAGING_ROWS_PER_TICK),
+    ctx.db.prepare(
+      `UPDATE notifications SET params = '{}' WHERE id IN (
+         SELECT id FROM notifications WHERE status IN ('sent', 'cancelled') AND imported_at IS NULL AND params <> '{}'
+           AND updated_at < ? ORDER BY updated_at, id LIMIT ?
+       )`,
+    ).bind(now - ONE_YEAR_MS, BLANKED_PER_TICK),
+    ctx.db.prepare("DELETE FROM job_cursors WHERE job = 'outbox-pause' AND lease_until < ?").bind(now - ONE_DAY_MS),
+  ]);
   return { ran: 0, cutOff: false, failed: false };
 }
 
@@ -163,6 +217,7 @@ async function housekeeping(ctx: TickContext) {
 export async function runTick(ctx: TickContext): Promise<TickResult> {
   const result: TickResult = { jobs: {}, metrics: null };
   const jobs: [api.SystemJob, () => Promise<{ ran: number; cutOff: boolean; failed: boolean }>][] = [
+    ["outbox", () => outbox(ctx)],
     ["due-work", () => dueWork(ctx)],
     ["daily-checks", () => dailyChecks(ctx)],
     ["housekeeping", () => housekeeping(ctx)],
@@ -188,7 +243,7 @@ export async function runTick(ctx: TickContext): Promise<TickResult> {
       log("tick_job_failed", { job, code: errorCode(error) });
       status = "error";
     }
-    result.jobs[job] = companies === undefined || job === "housekeeping" || job === "usage-report" ? { status } : { status, companies };
+    result.jobs[job] = companies === undefined || job === "outbox" || job === "housekeeping" || job === "usage-report" ? { status } : { status, companies };
     await recordJobRun(ctx.db, job, startedAt, ctx.now(), status).catch((error: unknown) => log("tick_record_failed", { job, code: errorCode(error) }));
   }
   return result;

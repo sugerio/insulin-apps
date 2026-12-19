@@ -129,6 +129,8 @@ organizations and sign-in, see the [platform glossary](/docs/platform/glossary).
   connection never records the change twice.
 - **Incident freeze:** an Admin's way to stop every change to a company's records while looking into an incident:
   nobody records changes, due items wait and no mail is sent until an Admin lifts it, on **Company › System**.
+- **Holder-mail hold:** keeps mail to holders about their equity from going out until an Admin releases it, or
+  discards it, on **Company › System**. On for a new company; an Admin turns it off once the records are right.
 - **Import:** setting up a company in Cap Table from Pulley's reports or the Cap Table spreadsheet template. See
   [Setting up](/docs/captable/setting-up).
 - **ISO (incentive stock option):** a US stock option that can be granted only to employees and can get favorable tax

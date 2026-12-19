@@ -12,11 +12,14 @@ export interface CompanyCursor {
   cursor: string | null;
 }
 
+/** The jobs that keep a day per company: the system jobs, and the outbox's daily failure digest. */
+export type DayJob = api.SystemJob | "delivery-digest";
+
 /**
  * Claims a company's work for `localDate`: only when its date is behind and no other tick holds a live lease. Returns
  * the row as it was, or null when another tick has it or the day is done.
  */
-export async function claimDay(db: D1Database, job: api.SystemJob, orgId: string, localDate: string, now: number): Promise<CompanyCursor | null> {
+export async function claimDay(db: D1Database, job: DayJob, orgId: string, localDate: string, now: number): Promise<CompanyCursor | null> {
   const row = await db.prepare(
     `INSERT INTO job_cursors (job, org_id, lease_until, last_started_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?4)
      ON CONFLICT (job, org_id) DO UPDATE SET lease_until = excluded.lease_until, last_started_at = excluded.last_started_at,
@@ -37,7 +40,7 @@ export interface DayOutcome {
 }
 
 /** Ends a claim: records the outcome, moves the date when the day is done, and releases the lease. */
-export async function finishDay(db: D1Database, job: api.SystemJob, orgId: string, localDate: string, now: number, outcome: DayOutcome): Promise<void> {
+export async function finishDay(db: D1Database, job: DayJob, orgId: string, localDate: string, now: number, outcome: DayOutcome): Promise<void> {
   await db.prepare(
     `UPDATE job_cursors SET
        last_local_date = CASE WHEN ?3 THEN ?4 ELSE last_local_date END,

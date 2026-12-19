@@ -59,7 +59,8 @@ Cap Table is a record, not a full equity platform. Knowing its limits up front s
   warrants and SAFEs are set up by importing Pulley's reports or the spreadsheet template into a new company. After
   that, Cap Table records new option grants, exercises, terminations, repurchases and cancellations. It has no forms to add share
   classes or plans, or to issue shares.
-- **No e-mail.** Cap Table doesn't send messages. Tell people yourself when something changes for them.
+- **Little e-mail.** Cap Table e-mails its Admins about its own problems (see [Mail](/docs/captable/how-it-works#mail)).
+  Tell people yourself when something changes for them.
 - **No signatures or payments.** Agreements are signed elsewhere and uploaded. Payments happen outside the app and are
   recorded in it.
 - **Little background work.** Scheduled terminations and option expiries take effect when an owner, admin or editor

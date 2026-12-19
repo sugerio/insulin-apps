@@ -1,6 +1,14 @@
 import "./zod-config.ts";
 import { z } from "zod";
 import { killSwitchesRequestSchema, ledgerVerificationSchema, systemStatusSchema } from "./admin.ts";
+import {
+  discardNotificationsRequestSchema,
+  notificationItemsSchema,
+  notificationListQuerySchema,
+  notificationListSchema,
+  notificationViewSchema,
+  releaseNotificationsRequestSchema,
+} from "./notifications.ts";
 import { meResponseSchema } from "./auth.ts";
 import { apiCatalogSchema } from "./catalog.ts";
 import {
@@ -1173,6 +1181,54 @@ export const routes = {
     pagination: true,
   }),
 
+  // Mail ------------------------------------------------------------------------------------------------------
+  listNotifications: defineRoute({
+    id: "listNotifications",
+    method: "GET",
+    path: "/api/orgs/:orgId/notifications",
+    section: "Mail",
+    summary: "Messages the holder-mail hold keeps back, or that failed for good, newest first",
+    auth: "admin",
+    adminOnly: true,
+    query: notificationListQuerySchema,
+    response: json(notificationListSchema),
+    pagination: true,
+  }),
+  releaseNotifications: defineRoute({
+    id: "releaseNotifications",
+    method: "POST",
+    path: "/api/orgs/:orgId/notifications/release",
+    section: "Mail",
+    summary: "Send held messages (the holder-mail hold must be off)",
+    auth: "admin",
+    adminOnly: true,
+    body: jsonBody(releaseNotificationsRequestSchema),
+    response: json(notificationItemsSchema),
+    violations: ["HOLD_ON"],
+  }),
+  discardNotifications: defineRoute({
+    id: "discardNotifications",
+    method: "POST",
+    path: "/api/orgs/:orgId/notifications/discard",
+    section: "Mail",
+    summary: "Discard held messages, with a reason; they are never sent",
+    auth: "admin",
+    adminOnly: true,
+    body: jsonBody(discardNotificationsRequestSchema),
+    response: json(notificationItemsSchema),
+  }),
+  resendNotification: defineRoute({
+    id: "resendNotification",
+    method: "POST",
+    path: "/api/orgs/:orgId/notifications/:id/resend",
+    section: "Mail",
+    summary: "Send a message that failed for good again, as a new message",
+    auth: "admin",
+    adminOnly: true,
+    response: json(notificationViewSchema),
+    violations: ["NOT_RESENDABLE"],
+  }),
+
   // Documents -------------------------------------------------------------------------------------------------
   uploadDocument: defineRoute({
     id: "uploadDocument",
@@ -1414,7 +1470,7 @@ export const routes = {
     method: "POST",
     path: "/api/orgs/:orgId/kill-switches",
     section: "Audit and system",
-    summary: "Freeze the company's records for an incident, or lift the freeze",
+    summary: "Freeze the company's records for an incident, or lift the freeze; turn the holder-mail hold on or off",
     auth: "admin",
     adminOnly: true,
     whileFrozen: true,

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "3e932118-458a-4e16-8d9f-6d16e27dc866",
+  "id": "d29545d2-0381-4526-aa9a-549d0da186c1",
   "prevId": "e7993961-f548-465a-aec8-d26c61ba6ee4",
   "tables": {
     "admin_stakeholder_links": {
@@ -3637,6 +3637,449 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "notification_attempts": {
+      "name": "notification_attempts",
+      "columns": {
+        "notification_id": {
+          "name": "notification_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "attempt_no": {
+          "name": "attempt_no",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "lease_token": {
+          "name": "lease_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "started_at": {
+          "name": "started_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "finished_at": {
+          "name": "finished_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "outcome": {
+          "name": "outcome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "error": {
+          "name": "error",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "provider_message_id": {
+          "name": "provider_message_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "notification_attempts_org_started": {
+          "name": "notification_attempts_org_started",
+          "columns": [
+            "org_id",
+            "started_at"
+          ],
+          "isUnique": false
+        },
+        "notification_attempts_started": {
+          "name": "notification_attempts_started",
+          "columns": [
+            "started_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "notification_attempts_notification_id_notifications_id_fk": {
+          "name": "notification_attempts_notification_id_notifications_id_fk",
+          "tableFrom": "notification_attempts",
+          "tableTo": "notifications",
+          "columnsFrom": [
+            "notification_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "notification_attempts_org_id_orgs_id_fk": {
+          "name": "notification_attempts_org_id_orgs_id_fk",
+          "tableFrom": "notification_attempts",
+          "tableTo": "orgs",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "notification_attempts_notification_id_attempt_no_pk": {
+          "columns": [
+            "notification_id",
+            "attempt_no"
+          ],
+          "name": "notification_attempts_notification_id_attempt_no_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "notification_attempts_attempt_no_check": {
+          "name": "notification_attempts_attempt_no_check",
+          "value": "attempt_no >= 1"
+        },
+        "notification_attempts_outcome_check": {
+          "name": "notification_attempts_outcome_check",
+          "value": "outcome IS NULL OR outcome IN ('sent', 'failed', 'unknown', 'deferred')"
+        },
+        "notification_attempts_error_check": {
+          "name": "notification_attempts_error_check",
+          "value": "error IS NULL OR length(error) <= 500"
+        },
+        "notification_attempts_provider_message_id_check": {
+          "name": "notification_attempts_provider_message_id_check",
+          "value": "provider_message_id IS NULL OR length(provider_message_id) <= 300"
+        }
+      }
+    },
+    "notifications": {
+      "name": "notifications",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "to_email": {
+          "name": "to_email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "to_name": {
+          "name": "to_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "template_version": {
+          "name": "template_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "params": {
+          "name": "params",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dedupe_key": {
+          "name": "dedupe_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "message_id": {
+          "name": "message_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "related_type": {
+          "name": "related_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "related_id": {
+          "name": "related_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "held_reason": {
+          "name": "held_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "attempts": {
+          "name": "attempts",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "next_attempt_at": {
+          "name": "next_attempt_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "lease_token": {
+          "name": "lease_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "lease_until": {
+          "name": "lease_until",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "last_error": {
+          "name": "last_error",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sent_at": {
+          "name": "sent_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "released_by": {
+          "name": "released_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "released_at": {
+          "name": "released_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "imported_at": {
+          "name": "imported_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "notifications_org_dedupe": {
+          "name": "notifications_org_dedupe",
+          "columns": [
+            "org_id",
+            "dedupe_key"
+          ],
+          "isUnique": true
+        },
+        "notifications_org_message": {
+          "name": "notifications_org_message",
+          "columns": [
+            "org_id",
+            "message_id"
+          ],
+          "isUnique": true
+        },
+        "notifications_due": {
+          "name": "notifications_due",
+          "columns": [
+            "status",
+            "next_attempt_at"
+          ],
+          "isUnique": false
+        },
+        "notifications_org_status": {
+          "name": "notifications_org_status",
+          "columns": [
+            "org_id",
+            "status",
+            "created_at"
+          ],
+          "isUnique": false
+        },
+        "notifications_recipient": {
+          "name": "notifications_recipient",
+          "columns": [
+            "to_email",
+            "status"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "notifications_org_id_orgs_id_fk": {
+          "name": "notifications_org_id_orgs_id_fk",
+          "tableFrom": "notifications",
+          "tableTo": "orgs",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "notifications_released_by_users_id_fk": {
+          "name": "notifications_released_by_users_id_fk",
+          "tableFrom": "notifications",
+          "tableTo": "users",
+          "columnsFrom": [
+            "released_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "notifications_type_check": {
+          "name": "notifications_type_check",
+          "value": "length(type) BETWEEN 3 AND 64"
+        },
+        "notifications_to_email_check": {
+          "name": "notifications_to_email_check",
+          "value": "to_email = lower(to_email) AND length(to_email) <= 254 AND to_email LIKE '%_@_%._%'"
+        },
+        "notifications_to_name_check": {
+          "name": "notifications_to_name_check",
+          "value": "to_name IS NULL OR length(to_name) <= 200"
+        },
+        "notifications_params_check": {
+          "name": "notifications_params_check",
+          "value": "json_valid(params) AND length(params) <= 16384"
+        },
+        "notifications_dedupe_key_check": {
+          "name": "notifications_dedupe_key_check",
+          "value": "length(dedupe_key) BETWEEN 3 AND 300"
+        },
+        "notifications_message_id_check": {
+          "name": "notifications_message_id_check",
+          "value": "length(message_id) BETWEEN 3 AND 300"
+        },
+        "notifications_status_check": {
+          "name": "notifications_status_check",
+          "value": "status IN ('held', 'queued', 'sending', 'sent', 'failed', 'cancelled')"
+        },
+        "notifications_held_reason_check": {
+          "name": "notifications_held_reason_check",
+          "value": "held_reason IS NULL OR held_reason IN ('hold')"
+        },
+        "notifications_attempts_check": {
+          "name": "notifications_attempts_check",
+          "value": "attempts BETWEEN 0 AND 5"
+        },
+        "notifications_last_error_check": {
+          "name": "notifications_last_error_check",
+          "value": "last_error IS NULL OR length(last_error) <= 500"
+        },
+        "notifications_sent_check": {
+          "name": "notifications_sent_check",
+          "value": "(status = 'sent') = (sent_at IS NOT NULL)"
+        },
+        "notifications_lease_check": {
+          "name": "notifications_lease_check",
+          "value": "(status = 'sending') = (lease_token IS NOT NULL AND lease_until IS NOT NULL)"
+        },
+        "notifications_held_check": {
+          "name": "notifications_held_check",
+          "value": "(status = 'held') = (held_reason IS NOT NULL)"
+        }
+      }
+    },
     "org_signatories": {
       "name": "org_signatories",
       "columns": {
@@ -4584,6 +5027,120 @@
         "securities_parent_not_self_check": {
           "name": "securities_parent_not_self_check",
           "value": "parent_security_id IS NULL OR parent_security_id <> id"
+        }
+      }
+    },
+    "seen_members": {
+      "name": "seen_members",
+      "columns": {
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "display_name": {
+          "name": "display_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "app_role": {
+          "name": "app_role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "first_seen_at": {
+          "name": "first_seen_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "last_seen_at": {
+          "name": "last_seen_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "left_at": {
+          "name": "left_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "seen_members_role": {
+          "name": "seen_members_role",
+          "columns": [
+            "org_id",
+            "app_role"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "seen_members_org_id_orgs_id_fk": {
+          "name": "seen_members_org_id_orgs_id_fk",
+          "tableFrom": "seen_members",
+          "tableTo": "orgs",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "seen_members_org_id_user_id_pk": {
+          "columns": [
+            "org_id",
+            "user_id"
+          ],
+          "name": "seen_members_org_id_user_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "seen_members_user_id_check": {
+          "name": "seen_members_user_id_check",
+          "value": "length(user_id) BETWEEN 3 AND 80"
+        },
+        "seen_members_email_check": {
+          "name": "seen_members_email_check",
+          "value": "email IS NULL OR (email = lower(email) AND length(email) <= 254 AND email LIKE '%_@_%._%')"
+        },
+        "seen_members_display_name_check": {
+          "name": "seen_members_display_name_check",
+          "value": "display_name IS NULL OR length(display_name) <= 200"
+        },
+        "seen_members_app_role_check": {
+          "name": "seen_members_app_role_check",
+          "value": "length(app_role) BETWEEN 1 AND 40"
         }
       }
     },

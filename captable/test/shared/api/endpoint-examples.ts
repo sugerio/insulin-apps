@@ -74,6 +74,13 @@ export interface EndpointExample {
 }
 
 const orgParams = { orgId: ORG_ID };
+const MAIL_ID = uid(198);
+const OTHER_MAIL_ID = uid(199);
+/** An exercise notice the holder-mail hold keeps back. */
+const heldMail = {
+  id: MAIL_ID, type: "exercise.recorded", label: "Exercise recorded", toEmail: "dana@example.test", toName: "Dana Example",
+  status: "held", attempts: 0, relatedType: "exercise", relatedId: OPTION_ID, createdAt: T, sentAt: null, nextAttemptAt: null, lastError: null,
+};
 const stakeholderParams = { orgId: ORG_ID, id: STAKEHOLDER_ID };
 const securityParams = { orgId: ORG_ID, id: OPTION_ID };
 const documentParams = { orgId: ORG_ID, id: DOCUMENT_ID };
@@ -979,6 +986,30 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
   },
   downloadPortalDocument: { params: { id: DOCUMENT_ID }, responseHeaders: downloadHeaders },
 
+  listNotifications: {
+    params: orgParams,
+    query: { status: "held", limit: "50" },
+    response: { items: [heldMail], nextCursor: null },
+    invalid: [{ query: { status: "sent" } }, { query: { status: "held", type: "exercise.recorded" } }, { response: { items: [{ ...heldMail, lastError: 5 }], nextCursor: null } }],
+  },
+  releaseNotifications: {
+    params: orgParams,
+    body: { ids: [MAIL_ID] },
+    response: { items: [{ ...heldMail, status: "queued", nextAttemptAt: T }] },
+    invalid: [{ body: { ids: [] } }, { body: { ids: ["not-an-id"] } }],
+  },
+  discardNotifications: {
+    params: orgParams,
+    body: { ids: [MAIL_ID], reason: "Written before the correction" },
+    response: { items: [{ ...heldMail, status: "cancelled" }] },
+    invalid: [{ body: { ids: [MAIL_ID] } }, { body: { ids: [MAIL_ID], reason: "  " } }],
+  },
+  resendNotification: {
+    params: { orgId: ORG_ID, id: MAIL_ID },
+    response: { ...heldMail, id: OTHER_MAIL_ID, type: "holder.email_changed", label: "Sign-in e-mail changed", status: "queued", nextAttemptAt: T },
+    invalid: [{ response: { ...heldMail, status: "bounced" } }],
+  },
+
   // §11 --------------------------------------------------------------------------------------------------------
   verifyLedger: { params: orgParams, response: ledgerVerification },
   getSystemStatus: {
@@ -988,6 +1019,7 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
       frozen: null,
       dueWorkOnTick: true,
       jobs: [
+        { job: "outbox", lastStartedAt: 1765300000000, lastFinishedAt: 1765300000500, lastStatus: "ok" },
         { job: "due-work", lastStartedAt: 1765300000000, lastFinishedAt: 1765300001000, lastStatus: "ok" },
         { job: "daily-checks", lastStartedAt: 1765300001000, lastFinishedAt: 1765300002000, lastStatus: "cut_off" },
         { job: "housekeeping", lastStartedAt: null, lastFinishedAt: null, lastStatus: null },
@@ -995,6 +1027,8 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
       ],
       dueWork: { lastLocalDate: "2026-12-10", lastFinishedAt: 1765300001000, lastStatus: "ok", lastError: null },
       dailyChecks: { lastLocalDate: "2026-12-09", lastFinishedAt: 1765200000000, lastStatus: "error", lastError: "checkpoints" },
+      deliveryDigest: { lastLocalDate: "2026-12-09", lastFinishedAt: 1765200000000, lastStatus: "ok", lastError: null },
+      outbox: { held: 2, queued: 1, failed: 1, sentLastDay: 14, hold: true, relay: true },
       lastCheckpoint: { localDate: "2026-12-09", ledgerSeq: 412, ledgerHeadHash: "a".repeat(64), createdAt: 1765200000000 },
       lastVerification: { kind: "daily", checkedAt: 1765200000000, ok: false, ledgerSeq: 412, failedChecks: ["checkpoints"], problems: ["The audit rows covered by the checkpoint of 2026-12-08 have changed"] },
     },

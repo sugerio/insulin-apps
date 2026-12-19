@@ -53,6 +53,7 @@ export const settings = {
   expiry: { mode: "report_only" },
   dueWork: { onTick: false },
   incident: { readOnly: false },
+  notifications: { hold: true },
 };
 
 export const org = {

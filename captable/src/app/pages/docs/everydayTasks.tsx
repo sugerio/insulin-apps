@@ -19,7 +19,7 @@ export const everydayTasks: DocTopic = {
           <li><b>Start from the record.</b> <b>+ New</b> records an approved option grant. Most other changes start on the page of the thing they concern: record an exercise from the option, terminate someone from their stakeholder page, and so on.</li>
           <li><b>Not your own holdings.</b> If you hold equity, someone else who manages the cap table records changes to it, so nobody approves their own transactions.</li>
           <li><b>Exact numbers.</b> Quantities and amounts are never rounded behind your back; percentages and money are rounded only for display. Dates are calendar dates in the company's time zone.</li>
-          <li><b>Tell people yourself.</b> Cap Table sends no e-mail, collects no signatures and takes no payments: use your usual tools, and record the outcome here.</li>
+          <li><b>Tell people yourself.</b> Cap Table e-mails only its Admins, about its own problems; it collects no signatures and takes no payments: use your usual tools, and record the outcome here.</li>
           <li><b>Everything is logged.</b> <b>Recent Activity</b> lists every change with what changed, who made it and when.</li>
         </ul>
       ),

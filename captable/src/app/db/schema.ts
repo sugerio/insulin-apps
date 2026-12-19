@@ -1644,3 +1644,121 @@ export const ledgerVerifications = sqliteTable(
     index('ledger_verifications_org').on(t.orgId, t.id),
   ],
 )
+
+// The outbox: each message Cap Table sends, written in the batch of the change it tells someone about, then sent through
+// the platform's mail relay after the commit and on each tick (`src/app/server/lib/notifications/`). Params hold ids,
+// dates, names and links only, never an amount, bank details or a tax id; a year after a message ends they are blanked
+// (`{}`), except on rows a moved company brought (`imported_at`), which keep them as the source did.
+export const notifications = sqliteTable(
+  'notifications',
+  {
+    id: text('id').primaryKey(),
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    type: text('type').notNull(),
+    toEmail: text('to_email').notNull(),
+    toName: text('to_name'),
+    templateVersion: integer('template_version').notNull().default(1),
+    params: text('params').notNull(),
+    // One message per business event and recipient ('exit-summary:<command id>:<address>'): a retried change or job
+    // never queues a second.
+    dedupeKey: text('dedupe_key').notNull(),
+    // The message's own id, the same on every attempt.
+    messageId: text('message_id').notNull(),
+    relatedType: text('related_type'),
+    relatedId: text('related_id'),
+    status: text('status').notNull(),
+    heldReason: text('held_reason'),
+    // Attempts that reached the relay (or may have); a 429 gives its attempt back.
+    attempts: integer('attempts').notNull().default(0),
+    nextAttemptAt: integer('next_attempt_at'),
+    leaseToken: text('lease_token'),
+    leaseUntil: integer('lease_until'),
+    // An error class ('permanent:http_400', 'transient:expired_lease'), never a message.
+    lastError: text('last_error'),
+    sentAt: integer('sent_at'),
+    releasedBy: text('released_by').references(() => users.id),
+    releasedAt: integer('released_at'),
+    importedAt: integer('imported_at'),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (t) => [
+    check('notifications_type_check', sql`length(type) BETWEEN 3 AND 64`),
+    check('notifications_to_email_check', email('to_email')),
+    check('notifications_to_name_check', sql`to_name IS NULL OR length(to_name) <= 200`),
+    check('notifications_params_check', sql`json_valid(params) AND length(params) <= 16384`),
+    check('notifications_dedupe_key_check', sql`length(dedupe_key) BETWEEN 3 AND 300`),
+    check('notifications_message_id_check', sql`length(message_id) BETWEEN 3 AND 300`),
+    check('notifications_status_check', sql`status IN ('held', 'queued', 'sending', 'sent', 'failed', 'cancelled')`),
+    check('notifications_held_reason_check', sql`held_reason IS NULL OR held_reason IN ('hold')`),
+    check('notifications_attempts_check', sql`attempts BETWEEN 0 AND 5`),
+    check('notifications_last_error_check', sql`last_error IS NULL OR length(last_error) <= 500`),
+    check('notifications_sent_check', sql`(status = 'sent') = (sent_at IS NOT NULL)`),
+    check('notifications_lease_check', sql`(status = 'sending') = (lease_token IS NOT NULL AND lease_until IS NOT NULL)`),
+    check('notifications_held_check', sql`(status = 'held') = (held_reason IS NOT NULL)`),
+    uniqueIndex('notifications_org_dedupe').on(t.orgId, t.dedupeKey),
+    uniqueIndex('notifications_org_message').on(t.orgId, t.messageId),
+    index('notifications_due').on(t.status, t.nextAttemptAt),
+    index('notifications_org_status').on(t.orgId, t.status, t.createdAt),
+    index('notifications_recipient').on(t.toEmail, t.status),
+  ],
+)
+
+// Every call to the relay for a message, and what came of it: what Cap Table counts its sends by. `deferred` is a 429,
+// which isn't a send; `unknown`, no answer (the relay may have sent it).
+export const notificationAttempts = sqliteTable(
+  'notification_attempts',
+  {
+    notificationId: text('notification_id')
+      .notNull()
+      .references(() => notifications.id),
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    attemptNo: integer('attempt_no').notNull(),
+    leaseToken: text('lease_token').notNull(),
+    startedAt: integer('started_at').notNull(),
+    finishedAt: integer('finished_at'),
+    outcome: text('outcome'),
+    error: text('error'),
+    // The provider's id for the message, on rows a moved company brought; the relay returns none.
+    providerMessageId: text('provider_message_id'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.notificationId, t.attemptNo] }),
+    check('notification_attempts_attempt_no_check', sql`attempt_no >= 1`),
+    check('notification_attempts_outcome_check', sql`outcome IS NULL OR outcome IN ('sent', 'failed', 'unknown', 'deferred')`),
+    check('notification_attempts_error_check', sql`error IS NULL OR length(error) <= 500`),
+    check('notification_attempts_provider_message_id_check', sql`provider_message_id IS NULL OR length(provider_message_id) <= 300`),
+    index('notification_attempts_org_started').on(t.orgId, t.startedAt),
+    index('notification_attempts_started').on(t.startedAt),
+  ],
+)
+
+// The people Cap Table has seen in a company with an app role that records changes, kept current by their requests:
+// who the admin notices go to, since an app can't list its admins' addresses.
+export const seenMembers = sqliteTable(
+  'seen_members',
+  {
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    userId: text('user_id').notNull(),
+    email: text('email'),
+    displayName: text('display_name'),
+    appRole: text('app_role').notNull(),
+    firstSeenAt: integer('first_seen_at').notNull(),
+    lastSeenAt: integer('last_seen_at').notNull(),
+    leftAt: integer('left_at'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.orgId, t.userId] }),
+    check('seen_members_user_id_check', sql`length(user_id) BETWEEN 3 AND 80`),
+    check('seen_members_email_check', sql`email IS NULL OR (${email('email')})`),
+    check('seen_members_display_name_check', sql`display_name IS NULL OR length(display_name) <= 200`),
+    check('seen_members_app_role_check', sql`length(app_role) BETWEEN 1 AND 40`),
+    index('seen_members_role').on(t.orgId, t.appRole),
+  ],
+)

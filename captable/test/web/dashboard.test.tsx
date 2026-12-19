@@ -70,6 +70,27 @@ describe("dashboard", () => {
     expect(line.getAttribute("href")).toBe(`${base}/system`);
   });
 
+  it("says how much holder mail is held, or that the hold is on, and that no admin has been seen", async () => {
+    renderPage("dashboard", handlers({
+      needsAttention: [
+        ...dashboard().needsAttention,
+        { kind: "HELD_EMAILS", count: 3, dueDate: null, href: "/system" },
+        { kind: "NO_ADMIN_SEEN", count: 1, dueDate: null, href: "/system" },
+      ],
+    }));
+    const attention = await screen.findByRole("list", { name: "Needs attention" });
+    const held = within(attention).getByRole("link", { name: /Held e-mail/ });
+    expect(held.textContent).toContain("3 e-mails to holders held for an app admin to release or discard");
+    expect(held.getAttribute("href")).toBe(`${base}/system`);
+    expect(within(attention).getByRole("link", { name: /Admin notices/ }).textContent).toContain("No app admin has used Cap Table in 30 days");
+  });
+
+  it("says the holder-mail hold is on when nothing is held yet", async () => {
+    renderPage("dashboard", handlers({ needsAttention: [...dashboard().needsAttention, { kind: "HELD_EMAILS", count: 0, dueDate: null, href: "/system" }] }));
+    const attention = await screen.findByRole("list", { name: "Needs attention" });
+    expect(within(attention).getByRole("link", { name: /Held e-mail/ }).textContent).toContain("Holder mail is on hold: an app admin turns it off under System");
+  });
+
   it("shows a review-required 409A", async () => {
     const flagged = valuation({
       status: "review_required",

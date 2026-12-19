@@ -35,6 +35,8 @@ describe('read endpoints on the synthetic Acme ledger', () => {
     expect(dashboard.needsAttention.map(({ kind, count }) => [kind, count])).toEqual([
       ['EXECUTION_PENDING', 6], ['SCHEDULED_TERMINATION', 0], ['ISO_DEADLINE_SOON', 0],
       ['REPURCHASE_WINDOW_CLOSING', 0], ['VALUATION_STATUS', 1],
+      // A company saved before the holder-mail hold existed reads it as on, with nothing held yet.
+      ['HELD_EMAILS', 0],
     ])
     expect(dashboard.needsAttention[0]!.byFamily).toEqual([{ family: 'EQUITY_COMPENSATION', count: 6 }])
 

@@ -21,8 +21,8 @@ everything described here but can't change anything. Holders see only their own 
   approves their own transactions.
 - **Exact numbers.** Quantities and amounts are never rounded behind your back. Percentages and money are rounded only
   for display. Dates are calendar dates in the company's time zone.
-- **Tell people yourself.** Cap Table sends no e-mail, collects no signatures and takes no payments. Use your usual
-  tools, and record the outcome here.
+- **Tell people yourself.** Cap Table e-mails only its Admins, about its own problems; it collects no signatures and
+  takes no payments. Use your usual tools, and record the outcome here.
 - **Everything is logged.** **Recent Activity** lists every change with what changed, who made it and when.
 
 ## Finding your way around

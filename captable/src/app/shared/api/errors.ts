@@ -229,6 +229,9 @@ export const VIOLATION_CODES = [
   "VESTING_TERMS_HASH_MISMATCH",
   // payment instructions are live portal data
   "ORG_NOT_ACTIVE",
+  // mail: held messages wait for the hold to be off; only the kinds Cap Table sends are resent
+  "HOLD_ON",
+  "NOT_RESENDABLE",
 ] as const;
 
 /** Warning codes named by the API contract. */

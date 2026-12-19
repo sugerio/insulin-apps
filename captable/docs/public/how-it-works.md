@@ -204,6 +204,25 @@ each organization, so that Insulin Apps can watch usage and plan capacity.
   recorded); due items wait and no mail is sent. Reading, verification and lifting the freeze still work, and the
   daily checks go on. A banner at the top of every page says the records are frozen.
 
+## Mail
+
+- **What Cap Table sends.** Notices to the company's Admins: a system alert when a daily check finds a problem, and once
+  a day a list of the mail that couldn't be delivered. Everything else, tell people yourself.
+- **Who it comes from.** Cap Table's own address, named after the organization ("Example Inc. via Cap Table").
+  Replies go to the company contact set in **Company › Profile & Settings**.
+- **What a message never holds.** Amounts, share numbers, prices, bank details or tax ids: only dates, ids, names and
+  links into Cap Table.
+- **Who gets the Admin notices.** Cap Table can't read the organization's member list, so it sends them to the people
+  it has seen using Cap Table as an Admin. The dashboard's Needs attention card warns when no Admin has used it for 30
+  days.
+- **The holder-mail hold.** On for a new company: mail to holders about their equity waits on **Company › System**
+  until an Admin turns the hold off and releases it, or discards it with a reason. Turn it off once the records are
+  right. Admin notices are never held.
+- **Limits and failures.** Cap Table sends at most 10 messages a minute for an organization, and stays under the
+  platform's daily limits. A message that fails is tried again after 10, 20, 40 and 80 minutes; one that still fails,
+  or that the platform refuses, is listed on **Company › System**, where an Admin can send it again.
+- **While the records are frozen,** mail waits, and goes once the freeze is lifted.
+
 ## Documents
 
 Documents are stored in Cap Table's own database, split into chunks, each file with a SHA-256 checksum checked against

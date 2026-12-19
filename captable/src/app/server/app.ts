@@ -13,6 +13,7 @@ import { ledgerAdminRoutes, ledgerWriteRoutes } from './routes/ledger-admin.ts'
 import { catalogRoutes } from './routes/catalog.ts'
 import { meRoutes } from './routes/me.ts'
 import { orgRoutes as orgWriteRoutes } from './routes/orgs.ts'
+import { notificationRoutes } from './routes/notifications.ts'
 import { paymentInstructionRoutes } from './routes/payment-instructions.ts'
 import { orgRoutes as orgReadRoutes, portalRoutes, readRoutes } from './routes/reads.ts'
 import { reportRoutes } from './routes/reports.ts'
@@ -108,6 +109,7 @@ export function createApp(options: Partial<AppDeps> & { enforceSameOrigin?: bool
   app.route('/api/catalog', catalogRoutes())
   app.route('/api/import', importRoutes(deps))
   app.route('/api/orgs', orgWriteRoutes(deps))
+  app.route('/api/orgs', notificationRoutes(deps))
   app.route('/api/orgs', orgReadRoutes())
   app.route('/api/orgs/:orgId', orgAdminLinkRoutes(deps))
   app.route('/api/orgs/:orgId/stakeholders', stakeholderRoutes(deps))

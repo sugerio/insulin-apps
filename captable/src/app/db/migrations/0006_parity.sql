@@ -49,4 +49,90 @@ CREATE TABLE `ledger_verifications` (
 	CONSTRAINT "ledger_verifications_checks_check" CHECK(json_valid(checks))
 );
 --> statement-breakpoint
-CREATE INDEX `ledger_verifications_org` ON `ledger_verifications` (`org_id`,`id`);
+CREATE INDEX `ledger_verifications_org` ON `ledger_verifications` (`org_id`,`id`);--> statement-breakpoint
+CREATE TABLE `notification_attempts` (
+	`notification_id` text NOT NULL,
+	`org_id` text NOT NULL,
+	`attempt_no` integer NOT NULL,
+	`lease_token` text NOT NULL,
+	`started_at` integer NOT NULL,
+	`finished_at` integer,
+	`outcome` text,
+	`error` text,
+	`provider_message_id` text,
+	PRIMARY KEY(`notification_id`, `attempt_no`),
+	FOREIGN KEY (`notification_id`) REFERENCES `notifications`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`org_id`) REFERENCES `orgs`(`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "notification_attempts_attempt_no_check" CHECK(attempt_no >= 1),
+	CONSTRAINT "notification_attempts_outcome_check" CHECK(outcome IS NULL OR outcome IN ('sent', 'failed', 'unknown', 'deferred')),
+	CONSTRAINT "notification_attempts_error_check" CHECK(error IS NULL OR length(error) <= 500),
+	CONSTRAINT "notification_attempts_provider_message_id_check" CHECK(provider_message_id IS NULL OR length(provider_message_id) <= 300)
+);
+--> statement-breakpoint
+CREATE INDEX `notification_attempts_org_started` ON `notification_attempts` (`org_id`,`started_at`);--> statement-breakpoint
+CREATE INDEX `notification_attempts_started` ON `notification_attempts` (`started_at`);--> statement-breakpoint
+CREATE TABLE `notifications` (
+	`id` text PRIMARY KEY NOT NULL,
+	`org_id` text NOT NULL,
+	`type` text NOT NULL,
+	`to_email` text NOT NULL,
+	`to_name` text,
+	`template_version` integer DEFAULT 1 NOT NULL,
+	`params` text NOT NULL,
+	`dedupe_key` text NOT NULL,
+	`message_id` text NOT NULL,
+	`related_type` text,
+	`related_id` text,
+	`status` text NOT NULL,
+	`held_reason` text,
+	`attempts` integer DEFAULT 0 NOT NULL,
+	`next_attempt_at` integer,
+	`lease_token` text,
+	`lease_until` integer,
+	`last_error` text,
+	`sent_at` integer,
+	`released_by` text,
+	`released_at` integer,
+	`imported_at` integer,
+	`created_at` integer NOT NULL,
+	`updated_at` integer NOT NULL,
+	FOREIGN KEY (`org_id`) REFERENCES `orgs`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`released_by`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "notifications_type_check" CHECK(length(type) BETWEEN 3 AND 64),
+	CONSTRAINT "notifications_to_email_check" CHECK(to_email = lower(to_email) AND length(to_email) <= 254 AND to_email LIKE '%_@_%._%'),
+	CONSTRAINT "notifications_to_name_check" CHECK(to_name IS NULL OR length(to_name) <= 200),
+	CONSTRAINT "notifications_params_check" CHECK(json_valid(params) AND length(params) <= 16384),
+	CONSTRAINT "notifications_dedupe_key_check" CHECK(length(dedupe_key) BETWEEN 3 AND 300),
+	CONSTRAINT "notifications_message_id_check" CHECK(length(message_id) BETWEEN 3 AND 300),
+	CONSTRAINT "notifications_status_check" CHECK(status IN ('held', 'queued', 'sending', 'sent', 'failed', 'cancelled')),
+	CONSTRAINT "notifications_held_reason_check" CHECK(held_reason IS NULL OR held_reason IN ('hold')),
+	CONSTRAINT "notifications_attempts_check" CHECK(attempts BETWEEN 0 AND 5),
+	CONSTRAINT "notifications_last_error_check" CHECK(last_error IS NULL OR length(last_error) <= 500),
+	CONSTRAINT "notifications_sent_check" CHECK((status = 'sent') = (sent_at IS NOT NULL)),
+	CONSTRAINT "notifications_lease_check" CHECK((status = 'sending') = (lease_token IS NOT NULL AND lease_until IS NOT NULL)),
+	CONSTRAINT "notifications_held_check" CHECK((status = 'held') = (held_reason IS NOT NULL))
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `notifications_org_dedupe` ON `notifications` (`org_id`,`dedupe_key`);--> statement-breakpoint
+CREATE UNIQUE INDEX `notifications_org_message` ON `notifications` (`org_id`,`message_id`);--> statement-breakpoint
+CREATE INDEX `notifications_due` ON `notifications` (`status`,`next_attempt_at`);--> statement-breakpoint
+CREATE INDEX `notifications_org_status` ON `notifications` (`org_id`,`status`,`created_at`);--> statement-breakpoint
+CREATE INDEX `notifications_recipient` ON `notifications` (`to_email`,`status`);--> statement-breakpoint
+CREATE TABLE `seen_members` (
+	`org_id` text NOT NULL,
+	`user_id` text NOT NULL,
+	`email` text,
+	`display_name` text,
+	`app_role` text NOT NULL,
+	`first_seen_at` integer NOT NULL,
+	`last_seen_at` integer NOT NULL,
+	`left_at` integer,
+	PRIMARY KEY(`org_id`, `user_id`),
+	FOREIGN KEY (`org_id`) REFERENCES `orgs`(`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "seen_members_user_id_check" CHECK(length(user_id) BETWEEN 3 AND 80),
+	CONSTRAINT "seen_members_email_check" CHECK(email IS NULL OR (email = lower(email) AND length(email) <= 254 AND email LIKE '%_@_%._%')),
+	CONSTRAINT "seen_members_display_name_check" CHECK(display_name IS NULL OR length(display_name) <= 200),
+	CONSTRAINT "seen_members_app_role_check" CHECK(length(app_role) BETWEEN 1 AND 40)
+);
+--> statement-breakpoint
+CREATE INDEX `seen_members_role` ON `seen_members` (`org_id`,`app_role`);

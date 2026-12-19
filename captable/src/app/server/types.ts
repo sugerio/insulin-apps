@@ -3,6 +3,7 @@ import type { api } from '#shared'
 import type { AppConfig } from './lib/config.ts'
 import type { PortalMatch, ResolvedOrg } from './lib/access/resolve.ts'
 import type { MetricsEnv } from './lib/usage-metrics.ts'
+import type { MailEnv } from './lib/notifications/relay.ts'
 import type { TickBudget } from './lib/jobs/tick.ts'
 
 export interface AuthContext {
@@ -32,7 +33,10 @@ export interface AppDeps {
 }
 
 export type AppEnv = {
-  /** The D1 database, and where the hourly usage report goes (router.ts): absent in the local preview and in tests. */
+  /**
+   * The D1 database, and the platform's addresses for the hourly usage report and the mail relay (router.ts): absent in
+   * the local preview and in tests.
+   */
   Bindings: {
     DB: D1Database
     /**
@@ -40,7 +44,9 @@ export type AppEnv = {
      * entries, comma-separated. A platform secret (`insulin.credentialKey`); absent in the local preview and most tests.
      */
     CAPTABLE_SEAL_KEY?: string
-  } & MetricsEnv
+    /** The request's waitUntil, when the runtime gives one: mail a change queued is sent after the response. */
+    WAIT_UNTIL?: (work: Promise<unknown>) => void
+  } & MetricsEnv & MailEnv
   Variables: {
     config: AppConfig
     auth: AuthContext

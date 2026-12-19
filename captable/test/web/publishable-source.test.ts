@@ -7,9 +7,10 @@ import { describe, expect, it } from "vitest";
 
 // The web app's sources ship as they are, so they keep to a few plain rules: no unfinished-work markers, no copy that
 // promises a later version (a page says what the app does now), nothing loaded from or linked to another site (the
-// console shows the app in a sandboxed frame), and no promise of an e-mail (the app sends none). Every file of the web
-// app (src/app without the shared contracts, the server, the database and the importer) and of these tests is read as
-// raw text, so comments, copy, fixtures and styles are all covered, and plain regular expressions keep it quick.
+// console shows the app in a sandboxed frame), and no promise of an e-mail (the server decides what is sent; a page
+// never promises it). Every file of the web app (src/app without the shared contracts, the server, the database and the
+// importer) and of these tests is read as raw text, so comments, copy, fixtures and styles are all covered, and plain
+// regular expressions keep it quick.
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const ELSEWHERE = new Set(["src/app/shared", "src/app/server", "src/app/db", "src/app/import"]);

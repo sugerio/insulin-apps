@@ -244,8 +244,17 @@ counsel-memo override.
 | GET | `/api/orgs/{orgId}/elections-83b` | Imported 83(b) records, view only | Read |
 | GET | `/api/orgs/{orgId}/audit` | The audit log, newest first (paged) | Read |
 | POST | `/api/admin/orgs/{orgId}/verify-ledger` | Verify the company's ledger now: the chain, the checkpoints and a sample of documents; works while frozen | Record changes |
-| GET | `/api/orgs/{orgId}/system` | The scheduled work, the freeze, the last checkpoint and the last verification | Admin |
-| POST | `/api/orgs/{orgId}/kill-switches` | Freeze the company's records for an incident (`incidentReadOnly`), or lift the freeze | Admin |
+| GET | `/api/orgs/{orgId}/system` | The scheduled work, the freeze, the outbox, the last checkpoint and the last verification | Admin |
+| POST | `/api/orgs/{orgId}/kill-switches` | Freeze the company's records for an incident (`incidentReadOnly`) or lift the freeze; turn the holder-mail hold on or off (`holderMailHold`) | Admin |
+
+### Mail
+
+| Method | Path | Summary | Access |
+|---|---|---|---|
+| GET | `/api/orgs/{orgId}/notifications?status=held` | Mail the holder-mail hold keeps back, newest first (paged); `status=failed` lists mail that failed for good | Admin |
+| POST | `/api/orgs/{orgId}/notifications/release` | Send held mail (`ids`); refused while the hold is on | Admin |
+| POST | `/api/orgs/{orgId}/notifications/discard` | Never send held mail (`ids`, `reason`) | Admin |
+| POST | `/api/orgs/{orgId}/notifications/{id}/resend` | Send a message that failed for good again, as a new message | Admin |
 
 ### Documents
 

@@ -93,10 +93,12 @@ describe('due work on the tick', () => {
   it('stops when the budget runs out, and resumes on the next tick', async () => {
     const l = await ledgerHarness({ settings: { dueWork: { onTick: true } } })
     await otherCompany(l, 1)
-    // Two looks at the clock (before the job, before its first company): the first company runs, then the tick is out of
-    // time for everything after it but the usage report.
-    const first = await tick(l, budgetOf(2))
+    // Three looks at the clock for the outbox (before the job, before each company's digest), then two for due work
+    // (before the job, before its first company): the first company runs, then the tick is out of time for everything
+    // after it but the usage report.
+    const first = await tick(l, budgetOf(5))
     expect(first.jobs).toEqual({
+      outbox: { status: 'ok' },
       'due-work': { status: 'cut_off', companies: 1 },
       'daily-checks': { status: 'cut_off' },
       housekeeping: { status: 'cut_off' },
@@ -245,7 +247,7 @@ describe('the System page', () => {
       lastVerification: { kind: 'daily', ok: true, failedChecks: [], problems: [] },
     })
     expect(status.jobs.map((job) => [job.job, job.lastStatus])).toEqual([
-      ['due-work', 'ok'], ['daily-checks', 'ok'], ['housekeeping', 'ok'], ['usage-report', 'ok'],
+      ['outbox', 'ok'], ['due-work', 'ok'], ['daily-checks', 'ok'], ['housekeeping', 'ok'], ['usage-report', 'ok'],
     ])
     // An editor isn't an app admin.
     await getJson(l, EDITOR, '/system', 403)

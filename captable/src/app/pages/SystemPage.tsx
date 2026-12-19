@@ -1,23 +1,29 @@
 import { useState } from "react";
 import { api } from "#shared";
 import { Button } from "@/components/ui/button.tsx";
+import { Checkbox } from "@/components/ui/checkbox.tsx";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table.tsx";
 import { apiRequest } from "../api/request.ts";
 import { DescriptionList } from "../components/DescriptionList.tsx";
 import { Badge, EmptyState, ResourceView } from "../components/Feedback.tsx";
+import { DiscardMailDialog, HolderMailHoldDialog, ReleaseMailDialog, ResendMailDialog } from "../components/flows/MailDialogs.tsx";
 import { IncidentFreezeDialog } from "../components/flows/OrgDialogs.tsx";
 import { useWorkspace } from "../components/OrgWorkspace.tsx";
 import { Card, Page, PageHead } from "../components/Page.tsx";
 import { useToast } from "../components/Toast.tsx";
-import { DASH, formatDate } from "../lib/format.ts";
+import { DASH, formatDate, plural } from "../lib/format.ts";
 import { describeError } from "../lib/errors.ts";
 import { useResource } from "../lib/useResource.ts";
 
-// Company › System, for an app admin: the incident freeze, the ledger checks (the last checkpoint and
-// verification, and "Verify now") and the platform's scheduled jobs (`GET …/system`). It stays open while the company is
-// frozen, so the freeze can be lifted here.
+// Company › System, for an app admin: the incident freeze, mail (the outbox, the holder-mail hold, held and failed
+// messages), the ledger checks (the last checkpoint and verification, and "Verify now") and the platform's scheduled jobs
+// (`GET …/system`). It stays open while the company is frozen, so the freeze can be lifted here.
+
+/** How many held or failed messages the page lists at once; the rest follow once these are dealt with. */
+const MAIL_PAGE = 100;
 
 const JOB_LABELS: Record<api.SystemJob, string> = {
+  outbox: "Mail",
   "due-work": "Due items",
   "daily-checks": "Daily ledger checks",
   housekeeping: "Housekeeping",
@@ -50,7 +56,7 @@ export function SystemPage() {
   const { href, appAdminRole } = useWorkspace();
   return (
     <Page title="System" crumbs={[["Company", href("company")], ["System"]]}>
-      <PageHead title="System" sub="The freeze, the ledger checks and the scheduled work. For app admins." />
+      <PageHead title="System" sub="The freeze, mail, the ledger checks and the scheduled work. For app admins." />
       {appAdminRole ? <SystemBody /> : <EmptyState>Only an app admin (an owner or admin of the organization, or someone given Cap Table's Admin role) sees this page.</EmptyState>}
     </Page>
   );
@@ -61,6 +67,7 @@ function SystemBody() {
   const toast = useToast();
   const status = useResource((signal) => apiRequest(api.routes.getSystemStatus, { params: { orgId }, signal }), [orgId]);
   const [freezeOpen, setFreezeOpen] = useState(false);
+  const [holdOpen, setHoldOpen] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const verify = async () => {
     setVerifying(true);
@@ -89,6 +96,7 @@ function SystemBody() {
                 : "Not frozen. Freezing stops every change to the company's records, due items and mail until an app admin lifts it."}
             </p>
           </Card>
+          <MailCard outbox={data.outbox} digest={data.deliveryDigest} onHold={() => setHoldOpen(true)} onChanged={status.reload} />
           <Card
             id="checks"
             title="Ledger checks"
@@ -141,11 +149,136 @@ function SystemBody() {
               </TableBody>
             </Table>
           </Card>
+          {holdOpen ? (
+            <HolderMailHoldDialog org={org} onClose={() => setHoldOpen(false)} onDone={() => { setHoldOpen(false); reloadOrg(); status.reload(); }} />
+          ) : null}
           {freezeOpen ? (
             <IncidentFreezeDialog org={org} onClose={() => setFreezeOpen(false)} onDone={() => { setFreezeOpen(false); reloadOrg(); status.reload(); }} />
           ) : null}
         </div>
       )}
     </ResourceView>
+  );
+}
+
+type MailAction = { kind: "release" | "discard"; items: api.NotificationView[] } | { kind: "resend"; item: api.NotificationView };
+
+/** The outbox counts, the holder-mail hold, and the held and failed messages with what an admin can do with them. */
+function MailCard({ outbox, digest, onHold, onChanged }: { outbox: api.OutboxCounts; digest: api.SystemStatus["deliveryDigest"]; onHold: () => void; onChanged: () => void }) {
+  const { orgId, format } = useWorkspace();
+  const held = useResource((signal) => apiRequest(api.routes.listNotifications, { params: { orgId }, query: { status: "held", limit: MAIL_PAGE }, signal }), [orgId]);
+  const failed = useResource((signal) => apiRequest(api.routes.listNotifications, { params: { orgId }, query: { status: "failed", limit: MAIL_PAGE }, signal }), [orgId]);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [action, setAction] = useState<MailAction | null>(null);
+  const heldItems = held.data?.items ?? [];
+  const chosen = heldItems.filter((item) => selected.has(item.id));
+  const toggle = (id: string, on: boolean) => setSelected((current) => {
+    const next = new Set(current);
+    if (on) next.add(id);
+    else next.delete(id);
+    return next;
+  });
+  const done = () => {
+    setAction(null);
+    setSelected(new Set());
+    held.reload();
+    failed.reload();
+    onChanged();
+  };
+  return (
+    <Card
+      id="mail"
+      title="Mail"
+      right={<Button type="button" size="sm" variant={outbox.hold ? "default" : "outline"} onClick={onHold}>{outbox.hold ? "Turn off the hold" : "Hold holder mail"}</Button>}
+    >
+      <DescriptionList
+        rows={[
+          ["Holder-mail hold", outbox.hold
+            ? <><Badge tone="amber">On</Badge> Exit summaries, exercise notices and correction notices wait here for you to release or discard them.</>
+            : "Off: mail to holders goes out as it is written"],
+          ["Mail relay", outbox.relay ? "Connected" : <><Badge tone="amber">Not set up</Badge> Messages wait until the platform's mail relay is configured.</>],
+          ["Outbox", `${plural(outbox.queued, "message")} to send · ${outbox.held} held · ${outbox.failed} failed · ${outbox.sentLastDay} sent in the last 24 hours`],
+          ["Failure digest", digest.lastLocalDate ? `Last sent for ${formatDate(digest.lastLocalDate)}` : "Not sent yet"],
+          ...(digest.lastError ? [["Last digest problem", digest.lastError] as const] : []),
+        ]}
+      />
+      <section aria-labelledby="mail-held" className="mt-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 id="mail-held" className="text-sm font-medium">Held</h3>
+          <div className="flex gap-2">
+            <Button type="button" size="sm" variant="outline" disabled={chosen.length === 0 || outbox.hold} title={outbox.hold ? "Turn off the hold to release mail" : undefined} onClick={() => setAction({ kind: "release", items: chosen })}>Release{chosen.length ? ` ${chosen.length}` : ""}</Button>
+            <Button type="button" size="sm" variant="outline" disabled={chosen.length === 0} onClick={() => setAction({ kind: "discard", items: chosen })}>Discard{chosen.length ? ` ${chosen.length}` : ""}</Button>
+          </div>
+        </div>
+        <ResourceView resource={held}>
+          {(page) => page.items.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">Nothing held.</p> : (
+            <>
+              <Table aria-label="Held mail" className="mt-2">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead scope="col" className="w-8">
+                      <Checkbox
+                        aria-label="Select all held mail"
+                        checked={chosen.length === page.items.length ? true : chosen.length ? "indeterminate" : false}
+                        onCheckedChange={(checked) => setSelected(checked === true ? new Set(page.items.map((item) => item.id)) : new Set())}
+                      />
+                    </TableHead>
+                    <TableHead scope="col">Message</TableHead>
+                    <TableHead scope="col">To</TableHead>
+                    <TableHead scope="col">Written</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {page.items.map((item) => (
+                    <TableRow key={item.id}>
+                      <TableCell><Checkbox aria-label={`Select ${item.label} to ${item.toEmail}`} checked={selected.has(item.id)} onCheckedChange={(checked) => toggle(item.id, checked === true)} /></TableCell>
+                      <TableCell>{item.label}</TableCell>
+                      <TableCell className="break-all">{item.toName ? `${item.toName} · ${item.toEmail}` : item.toEmail}</TableCell>
+                      <TableCell>{format.dateTime(item.createdAt)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              {page.nextCursor !== null ? <p className="mt-2 text-xs text-muted-foreground">The newest {page.items.length} are shown; the rest follow once these are released or discarded.</p> : null}
+            </>
+          )}
+        </ResourceView>
+      </section>
+      <section aria-labelledby="mail-failed" className="mt-4">
+        <h3 id="mail-failed" className="text-sm font-medium">Failed</h3>
+        <ResourceView resource={failed}>
+          {(page) => page.items.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">No failed mail.</p> : (
+            <>
+              <Table aria-label="Failed mail" className="mt-2">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead scope="col">Message</TableHead>
+                    <TableHead scope="col">To</TableHead>
+                    <TableHead scope="col">Why</TableHead>
+                    <TableHead scope="col"><span className="sr-only">Actions</span></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {page.items.map((item) => (
+                    <TableRow key={item.id}>
+                      <TableCell>{item.label}</TableCell>
+                      <TableCell className="break-all">{item.toEmail}</TableCell>
+                      <TableCell>{item.lastError ?? DASH} · {plural(item.attempts, "attempt")}</TableCell>
+                      <TableCell className="text-right">
+                        <Button type="button" size="sm" variant="outline" onClick={() => setAction({ kind: "resend", item })}>Send again</Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              {page.nextCursor !== null ? <p className="mt-2 text-xs text-muted-foreground">The newest {page.items.length} are shown.</p> : null}
+            </>
+          )}
+        </ResourceView>
+      </section>
+      {action?.kind === "release" ? <ReleaseMailDialog items={action.items} onClose={() => setAction(null)} onDone={done} /> : null}
+      {action?.kind === "discard" ? <DiscardMailDialog items={action.items} onClose={() => setAction(null)} onDone={done} /> : null}
+      {action?.kind === "resend" ? <ResendMailDialog item={action.item} onClose={() => setAction(null)} onDone={done} /> : null}
+    </Card>
   );
 }

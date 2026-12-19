@@ -48,7 +48,8 @@
       { "key": "how-to-exercise", "label": "How to exercise", "icon": "check-circle", "path": "/portfolio/how-to-exercise", "group": "My equity", "role": "VIEWER", "maxRole": "VIEWER" },
       { "key": "my-documents", "label": "Documents", "icon": "folder", "path": "/portfolio/documents", "group": "My equity", "role": "VIEWER", "maxRole": "VIEWER" }
     ],
-    "scheduled": "/api/scheduled"
+    "scheduled": "/api/scheduled",
+    "mailSender": "captable"
   },
   "imports": {
     "#shared": "./src/app/shared/index.ts",

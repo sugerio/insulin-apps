@@ -59,10 +59,15 @@ export const orgSettingsSchema = z.strictObject({
   // The incident freeze: no user writes, no due work, no mail. Only an app admin turns it on or off, with the
   // kill-switch route (`setKillSwitches`), never with PATCH.
   incident: z.strictObject({ readOnly: z.boolean() }),
+  // The holder-mail hold: while on, mail to holders about their equity (the exit summary, an exercise recorded, a
+  // correction) waits for an app admin to release or discard it. On for a new company; a company set up before it
+  // existed reads it as on, so it sends no holder mail until an app admin turns it off. Changed only with the
+  // kill-switch route (`setKillSwitches`), never with PATCH.
+  notifications: z.strictObject({ hold: z.boolean() }),
 });
 export type OrgSettings = z.output<typeof orgSettingsSchema>;
-/** The settings a company's PATCH or setup may send: all but the incident freeze. */
-export const editableOrgSettingsSchema = orgSettingsSchema.omit({ incident: true });
+/** The settings a company's PATCH or setup may send: all but the incident freeze and the holder-mail hold. */
+export const editableOrgSettingsSchema = orgSettingsSchema.omit({ incident: true, notifications: true });
 
 /**
  * The read side: decodes settings as stored in `orgs.settings` and as an org answer carries them. A row saved before
@@ -74,6 +79,7 @@ export const storedOrgSettingsSchema = orgSettingsSchema.extend({
   // Sections added later read as their defaults in a row saved before them.
   dueWork: orgSettingsSchema.shape.dueWork.default({ onTick: false }),
   incident: orgSettingsSchema.shape.incident.default({ readOnly: false }),
+  notifications: orgSettingsSchema.shape.notifications.default({ hold: true }),
 });
 
 /**
@@ -86,6 +92,7 @@ export const DEFAULT_ORG_SETTINGS: OrgSettings = {
   expiry: { mode: "report_only" },
   dueWork: { onTick: false },
   incident: { readOnly: false },
+  notifications: { hold: true },
 };
 
 export const orgSchema = z.object({

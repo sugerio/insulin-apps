@@ -92,8 +92,8 @@ anyone else:
 - setting the payment instructions;
 - confirming an expiry run, and turning on automatic expiry (anyone who records changes can switch it back to
   report-only);
-- **Company › System**: freezing the company's records for an incident and lifting the freeze, the daily ledger checks,
-  verifying the ledger now, and the scheduled jobs.
+- **Company › System**: freezing the company's records for an incident and lifting the freeze, the holder-mail hold,
+  releasing, discarding and resending mail, the daily ledger checks, verifying the ledger now, and the scheduled jobs.
 
 Every other change, the first-run setup and the import included, needs **Record changes**.
 

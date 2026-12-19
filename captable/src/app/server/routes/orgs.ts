@@ -5,6 +5,8 @@ import { ApiError, clientIp, notFound, readJson, userAgent } from '../lib/http.t
 import { commitIdempotent, prepareIdempotency } from '../lib/idempotency.ts'
 import { companyResourceAssertion, isCompanyResource } from '../lib/documents/visibility.ts'
 import { freezeReasonOf } from '../lib/access/freeze.ts'
+import { holdStatements } from '../lib/notifications/hold.ts'
+import { relayConfig } from '../lib/notifications/relay.ts'
 import { orgSettings, type OrgRow as ReadOrgRow } from '../lib/read/org.ts'
 import { orgJson as readOrgJson } from '../lib/read/orgs.ts'
 import type { AppDeps, AppEnv } from '../types.ts'
@@ -232,8 +234,9 @@ export function orgRoutes(deps: AppDeps) {
     }
   })
 
-  // The incident freeze, an app admin's: nobody records changes, due items wait and no mail is sent until it is
-  // lifted. The route guard lets this route through while the company is frozen.
+  // The kill switches, an app admin's. The incident freeze: nobody records changes, due items wait and no mail is sent
+  // until it is lifted; the route guard lets this route through while the company is frozen. The holder-mail hold:
+  // mail to holders waits for an app admin to release it; turning it on holds every holder message not yet sent.
   routes.post('/:orgId/kill-switches', async (c) => {
     const input = await readJson(c, api.killSwitchesRequestSchema)
     const orgId = c.req.param('orgId')!
@@ -245,17 +248,26 @@ export function orgRoutes(deps: AppDeps) {
       throw new ApiError('conflict', 'The company changed; refresh and try again', undefined, { reason: 'stale_version' })
     }
     const before = orgSettings(current.settings)
-    const settings = { ...before, incident: { readOnly: input.incidentReadOnly ?? before.incident.readOnly } }
+    const settings = {
+      ...before,
+      incident: { readOnly: input.incidentReadOnly ?? before.incident.readOnly },
+      notifications: { hold: input.holderMailHold ?? before.notifications.hold },
+    }
     const updated: OrgRow = { ...current, settings: JSON.stringify(settings), version: current.version + 1 }
     const now = deps.now()
     const body = output(updated)
-    const changed = settings.incident.readOnly !== before.incident.readOnly
+    const summary = [
+      settings.incident.readOnly === before.incident.readOnly ? null : settings.incident.readOnly ? 'Records frozen for an incident' : 'Incident freeze lifted',
+      settings.notifications.hold === before.notifications.hold ? null : settings.notifications.hold ? 'Holder mail held' : 'Holder-mail hold turned off',
+    ].filter((part): part is string => part !== null).join('; ') || 'No change'
     const replay = await commitIdempotent(c.env.DB, mutation, [
       c.env.DB.prepare('UPDATE orgs SET settings = ?, version = ?, updated_at = ? WHERE id = ?')
         .bind(updated.settings, updated.version, now, orgId),
+      ...(settings.notifications.hold && !before.notifications.hold ? holdStatements(c.env.DB, orgId, now) : []),
       audit(c, now, 'system.kill_switch_changed', orgId, {
-        summary: !changed ? 'No change' : settings.incident.readOnly ? 'Records frozen for an incident' : 'Incident freeze lifted',
-        incidentReadOnly: { from: before.incident.readOnly, to: settings.incident.readOnly },
+        summary,
+        ...(input.incidentReadOnly === undefined ? {} : { incidentReadOnly: { from: before.incident.readOnly, to: settings.incident.readOnly } }),
+        ...(input.holderMailHold === undefined ? {} : { holderMailHold: { from: before.notifications.hold, to: settings.notifications.hold } }),
       }),
     ], 200, body, now)
     return replay ?? c.json(body)
@@ -268,17 +280,25 @@ export function orgRoutes(deps: AppDeps) {
     const current = await getOrg(db, orgId)
     if (!current) throw notFound('Company not found')
     const settings = orgSettings(current.settings)
-    const [jobs, companyJobs, checkpoint, verification] = await db.batch([
+    const now = deps.now()
+    const [jobs, companyJobs, checkpoint, verification, mail] = await db.batch([
       db.prepare("SELECT job, last_started_at, last_finished_at, last_status FROM job_cursors WHERE org_id = ''"),
       db.prepare('SELECT job, last_local_date, last_finished_at, last_status, last_error FROM job_cursors WHERE org_id = ?').bind(orgId),
       db.prepare('SELECT local_date, seq, head_hash, created_at FROM ledger_checkpoints WHERE org_id = ? ORDER BY id DESC LIMIT 1').bind(orgId),
       db.prepare('SELECT kind, ok, ledger_seq, checks, created_at FROM ledger_verifications WHERE org_id = ? ORDER BY id DESC LIMIT 1').bind(orgId),
+      db.prepare(
+        `SELECT COALESCE(SUM(status = 'held'), 0) AS held,
+           COALESCE(SUM(status IN ('queued', 'sending') OR (status = 'failed' AND next_attempt_at IS NOT NULL)), 0) AS queued,
+           COALESCE(SUM(status = 'failed' AND next_attempt_at IS NULL), 0) AS failed,
+           COALESCE(SUM(status = 'sent' AND sent_at > ?2), 0) AS sent
+         FROM notifications WHERE org_id = ?1`,
+      ).bind(orgId, now - 86_400_000),
     ])
     type JobRow = { job: string; last_started_at: number | null; last_finished_at: number | null; last_status: api.JobStatus | null }
     type CompanyJobRow = { job: string; last_local_date: string | null; last_finished_at: number | null; last_status: api.JobStatus | null; last_error: string | null }
     const appRuns = new Map((jobs!.results as JobRow[]).map((row) => [row.job, row]))
     const companyRuns = new Map((companyJobs!.results as CompanyJobRow[]).map((row) => [row.job, row]))
-    const companyJob = (job: api.SystemJob) => {
+    const companyJob = (job: api.SystemJob | 'delivery-digest') => {
       const row = companyRuns.get(job)
       return { lastLocalDate: row?.last_local_date ?? null, lastFinishedAt: row?.last_finished_at ?? null, lastStatus: row?.last_status ?? null, lastError: row?.last_error ?? null }
     }
@@ -295,6 +315,14 @@ export function orgRoutes(deps: AppDeps) {
       }),
       dueWork: companyJob('due-work'),
       dailyChecks: companyJob('daily-checks'),
+      deliveryDigest: companyJob('delivery-digest'),
+      outbox: (() => {
+        const counts = (mail!.results as { held: number; queued: number; failed: number; sent: number }[])[0]!
+        return {
+          held: counts.held, queued: counts.queued, failed: counts.failed, sentLastDay: counts.sent,
+          hold: settings.notifications.hold, relay: relayConfig(c.env) !== null,
+        }
+      })(),
       lastCheckpoint: lastCheckpoint
         ? { localDate: lastCheckpoint.local_date, ledgerSeq: lastCheckpoint.seq, ledgerHeadHash: lastCheckpoint.head_hash, createdAt: lastCheckpoint.created_at }
         : null,

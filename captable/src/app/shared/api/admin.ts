@@ -1,5 +1,6 @@
 import "./zod-config.ts";
 import { z } from "zod";
+import { outboxCountsSchema } from "./notifications.ts";
 import { epochMsSchema, isoDateSchema, ledgerSeqSchema, sha256HexSchema, uuidSchema, versionSchema } from "./primitives.ts";
 
 /** Result of an on-demand ledger verification. */
@@ -33,12 +34,14 @@ export const killSwitchesRequestSchema = z
   .strictObject({
     version: versionSchema,
     incidentReadOnly: z.boolean().optional(),
+    /** The holder-mail hold. Turning it on holds every holder message not yet sent. */
+    holderMailHold: z.boolean().optional(),
   })
   .refine(({ version: _version, ...fields }) => Object.values(fields).some((value) => value !== undefined), "Nothing to change");
 export type KillSwitchesRequest = z.output<typeof killSwitchesRequestSchema>;
 
 /** The platform's scheduled jobs, in the order a tick runs them. */
-export const SYSTEM_JOBS = ["due-work", "daily-checks", "housekeeping", "usage-report"] as const;
+export const SYSTEM_JOBS = ["outbox", "due-work", "daily-checks", "housekeeping", "usage-report"] as const;
 export const systemJobSchema = z.enum(SYSTEM_JOBS);
 export type SystemJob = z.infer<typeof systemJobSchema>;
 export const JOB_STATUSES = ["ok", "error", "cut_off"] as const;
@@ -70,6 +73,9 @@ export const systemStatusSchema = z.object({
   jobs: z.array(systemJobRunSchema),
   dueWork: companyJobSchema,
   dailyChecks: companyJobSchema,
+  /** The daily digest of messages that failed for good, sent to the app admins seen. */
+  deliveryDigest: companyJobSchema,
+  outbox: outboxCountsSchema,
   lastCheckpoint: z.object({
     localDate: isoDateSchema,
     ledgerSeq: ledgerSeqSchema,

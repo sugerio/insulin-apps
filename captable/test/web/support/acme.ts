@@ -91,6 +91,7 @@ export function me(role: Role, options: { ownStakeholderId?: string; preview?: b
     consoleRole: person.consoleRole,
     permissions: person.permissions,
     accessVia: "browser",
+    appAdmin: api.isAppAdmin(person.consoleRole, new Set(person.permissions)),
     preview: options.preview ?? false,
     company: options.company === undefined ? COMPANY : options.company,
     access: person.access,

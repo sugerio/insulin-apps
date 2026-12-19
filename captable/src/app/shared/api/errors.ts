@@ -59,8 +59,8 @@ export const violationSchema = z.object({
   message: z.string(),
   securityId: uuidSchema.optional(),
   effectiveDate: isoDateSchema.optional(),
-  // Present when a read-write administrator may override the block with the listed evidence.
-  override: z.object({ role: z.literal("admin_rw"), requires: z.array(z.string()).min(1) }).optional(),
+  // Present when an app admin may override the block with the listed evidence.
+  override: z.object({ role: z.literal("app_admin"), requires: z.array(z.string()).min(1) }).optional(),
 });
 export type Violation = z.infer<typeof violationSchema>;
 
@@ -229,6 +229,9 @@ export const VIOLATION_CODES = [
   "VESTING_TERMS_HASH_MISMATCH",
   // payment instructions are live portal data
   "ORG_NOT_ACTIVE",
+  // mail: held messages wait for the hold to be off; only the kinds Cap Table sends are resent
+  "HOLD_ON",
+  "NOT_RESENDABLE",
 ] as const;
 
 /** Warning codes named by the API contract. */

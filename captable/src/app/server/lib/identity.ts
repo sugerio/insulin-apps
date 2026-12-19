@@ -3,6 +3,7 @@ import { api } from '#shared'
 import { readAppEnv } from '#platform'
 import { resolveAccess } from './access/resolve.ts'
 import type { AuthContext } from '../types.ts'
+import { recordSeen } from './notifications/admins.ts'
 
 const PREVIEW = {
   userId: 'preview-user',
@@ -98,6 +99,12 @@ export async function resolveCurrentIdentity(
     email: current.email,
     organizationId: current.organizationId,
   })
+  // The people who record changes, as the admin notices need them (lib/notifications/admins.ts). Not the preview's
+  // stand-in, and not an API client, which isn't a person.
+  if (!preview && grant.accessVia !== 'api' && access.orgAccess.size > 0) {
+    const seen = recordSeen(db, { userId: current.userId, email: storedEmail, displayName, role: current.role }, [...access.orgAccess.keys()], now)
+    if (seen.length > 0) await db.batch(seen)
+  }
   return {
     user: { id: current.userId, email: current.email, displayName: current.name },
     consoleOrganizationId: current.organizationId,
@@ -107,6 +114,7 @@ export async function resolveCurrentIdentity(
     preview,
     authMethod: 'console',
     fullAccess: grant.permissions.has('captable.manage'),
+    appAdmin: api.isAppAdmin(current.role, grant.permissions),
     orgAccess: access.orgAccess,
     portalMatches: access.portalMatches,
   }

@@ -666,6 +666,11 @@ export interface CommandSpec {
   readonly section: string;
   /** Who may run it. */
   readonly access: readonly OrgAccess[];
+  /**
+   * Only an app admin (`x-suger-app-role` ADMIN, with `captable.manage`) may run it: the powers that were a
+   * super-admin's (reversals, merges, deadline extensions, plan terms, cancelling a scheduled termination).
+   */
+  readonly adminOnly: boolean;
   /** The body of a real call. */
   readonly schema: z.ZodType;
   /** The body of `?dryRun=true`, or null when the command has no dry run. */
@@ -682,7 +687,6 @@ export interface CommandSpec {
 }
 
 const RW_PLUS = ["admin_rw"] as const satisfies readonly OrgAccess[];
-const SA_ONLY = RW_PLUS;
 export const DOCUMENT_USE_VIOLATIONS = [
   "DOCUMENT_ARCHIVED",
   "DOCUMENT_IS_COMPANY_RESOURCE",
@@ -708,6 +712,7 @@ export const COMMANDS = {
     summary: "Terminate a stakeholder: cancel unvested awards at the vesting stop, record accelerations and extensions",
     section: "Ledger commands",
     access: RW_PLUS,
+    adminOnly: false,
     schema: terminateStakeholderSchema,
     dryRunSchema: terminateStakeholderDryRunSchema,
     response: commandResultSchema,
@@ -722,6 +727,7 @@ export const COMMANDS = {
     summary: "Schedule a future termination; on-demand due processing applies it on the date",
     section: "Ledger commands",
     access: RW_PLUS,
+    adminOnly: false,
     schema: scheduleTerminationSchema,
     dryRunSchema: scheduleTerminationDryRunSchema,
     response: scheduleTerminationResponseSchema,
@@ -735,7 +741,8 @@ export const COMMANDS = {
     name: "cancel-scheduled-termination",
     summary: "Cancel a scheduled termination (SCHEDULED → CANCELLED)",
     section: "Ledger commands",
-    access: SA_ONLY,
+    access: RW_PLUS,
+    adminOnly: true,
     schema: cancelScheduledTerminationSchema,
     dryRunSchema: null,
     response: scheduledTerminationSchema,
@@ -750,6 +757,7 @@ export const COMMANDS = {
     summary: "Record an exercise the holder reported (vested options only)",
     section: "Ledger commands",
     access: RW_PLUS,
+    adminOnly: false,
     schema: exerciseOptionSchema,
     dryRunSchema: exerciseOptionDryRunSchema,
     response: commandResultSchema,
@@ -786,6 +794,7 @@ export const COMMANDS = {
     summary: "Record an approved option grant, executed or awaiting signatures",
     section: "Ledger commands",
     access: RW_PLUS,
+    adminOnly: false,
     schema: grantEquityCompensationSchema,
     dryRunSchema: grantEquityCompensationDryRunSchema,
     response: commandResultSchema,
@@ -816,6 +825,7 @@ export const COMMANDS = {
     summary: "Cancel an option or warrant (holder waiver, not executed, mutual agreement, forfeiture)",
     section: "Ledger commands",
     access: RW_PLUS,
+    adminOnly: false,
     schema: cancelSecuritySchema,
     dryRunSchema: cancelSecurityDryRunSchema,
     response: commandResultSchema,
@@ -833,6 +843,7 @@ export const COMMANDS = {
     summary: "Record a completed repurchase of a terminated holder's unvested shares, paid off-platform",
     section: "Ledger commands",
     access: RW_PLUS,
+    adminOnly: false,
     schema: recordRepurchaseSchema,
     dryRunSchema: recordRepurchaseDryRunSchema,
     response: commandResultSchema,
@@ -852,6 +863,7 @@ export const COMMANDS = {
     summary: "Mark a grant executed, or record one party's signature: freeze and link the agreement as signed",
     section: "Ledger commands",
     access: RW_PLUS,
+    adminOnly: false,
     schema: markExecutedSchema,
     dryRunSchema: markExecutedDryRunSchema,
     response: commandResultSchema,
@@ -869,6 +881,7 @@ export const COMMANDS = {
     summary: "Record a leave of absence (it moves the ISO deadline)",
     section: "Ledger commands",
     access: RW_PLUS,
+    adminOnly: false,
     schema: recordLeaveOfAbsenceSchema,
     dryRunSchema: recordLeaveOfAbsenceDryRunSchema,
     response: commandResultSchema,
@@ -882,7 +895,8 @@ export const COMMANDS = {
     name: "extend-exercise-deadline",
     summary: "Extend a contractual exercise deadline with a counsel-approved document",
     section: "Ledger commands",
-    access: SA_ONLY,
+    access: RW_PLUS,
+    adminOnly: true,
     schema: extendExerciseDeadlineSchema,
     dryRunSchema: extendExerciseDeadlineDryRunSchema,
     response: commandResultSchema,
@@ -899,7 +913,8 @@ export const COMMANDS = {
     name: "set-plan-terms",
     summary: "Set a plan's return-to-pool rules, exit-window defaults, status and pour-over, effective-dated",
     section: "Ledger commands",
-    access: SA_ONLY,
+    access: RW_PLUS,
+    adminOnly: true,
     schema: setPlanTermsSchema,
     dryRunSchema: setPlanTermsDryRunSchema,
     response: commandResultSchema,
@@ -915,7 +930,8 @@ export const COMMANDS = {
     name: "merge-stakeholders",
     summary: "Merge one duplicate stakeholder identity into the surviving record",
     section: "Ledger commands",
-    access: SA_ONLY,
+    access: RW_PLUS,
+    adminOnly: true,
     schema: mergeStakeholdersSchema,
     dryRunSchema: mergeStakeholdersDryRunSchema,
     response: commandResultSchema,
@@ -933,7 +949,8 @@ export const COMMANDS = {
     name: "reverse-command",
     summary: "Reverse every transaction of one command (refused while dependents stand or for migrated history)",
     section: "Reversals",
-    access: SA_ONLY,
+    access: RW_PLUS,
+    adminOnly: true,
     schema: reverseCommandSchema,
     dryRunSchema: null,
     response: commandResultSchema,

@@ -585,8 +585,9 @@ declared in the app's `package.json` under `insulin`:
 ```
 
 The deploy reads these with `list-apps.mjs` and refuses a malformed list; the gateway checks `publicPaths`,
-`scheduled` and `clientSettings` again and fails closed. An app may also declare an engine (`engine` and `engineApi`,
-§8.7) and limits (`limits`, §8.8), and read its organizations' members (§8.9).
+`scheduled` and `clientSettings` again and fails closed. An app may also declare its own mail sender (`mailSender`,
+§8.2), the key it seals a credential with (`credentialKey`, §8.3, §8.4), an engine (`engine` and `engineApi`, §8.7)
+and limits (`limits`, §8.8), and read its organizations' members (§8.9).
 
 ### 8.1 Public paths
 
@@ -608,7 +609,11 @@ still limits what its codes allow. The gateway's own paths always win over a pub
 
 The app authenticates these requests itself, with its own short-lived codes (an e-mailed one-time code, a code in the
 link a member generated), and they reach only what those codes are for. A public path is never a way around sign-in
-for the app's members.
+for the app's members, with one narrow exception: a one-time link for one file, which a signed-in member's AI app
+asked for through Connect AI (§5.2), because the AI app's tools can't carry a file. Cap Table's `/transfers/` is one.
+The app issues it only on that member's own request, it works once and for at most 15 minutes, and when it is used the
+app checks again that the member is still active with the role it needs (§8.9) and applies the same rules as its own
+routes. Nothing else on a public path stands in for a member's sign-in.
 
 ### 8.2 Mail relay
 
@@ -622,12 +627,18 @@ in that header):
   "attachments": [{ "filename": "Agreement - Signed 2026-12-15.pdf", "type": "application/pdf", "content": "base64" }] }
 ```
 
-- **Sender.** It goes from the gateway's `EMAIL_FROM` address, named after the organization and the app,
-  "`<organization name>` via `<App title>`" (an Esign envelope from Acme: "Acme via Esign"), so that a recipient
-  recognizes who wrote to them; with the app's `replyTo` if it gave one. The organization's name loses control, format
-  and bidirectional characters, quotes, angle brackets, backslashes and `@`, and shows at most 60 characters
-  (`mail/sender.ts`). A personal app's mail, or an organization's whose name has nothing left to show, is named
-  "`<App title>` via Insulin Apps". The address is always the gateway's: no organization sends from its own domain.
+- **Sender.** It goes from the gateway's `EMAIL_FROM` address, or from the app's own when its `package.json` sets
+  `insulin.mailSender`: a local part at `EMAIL_FROM`'s domain, so Cap Table's `"mailSender": "captable"` sends from
+  `captable@<domain>`. A mail sender is 1 to 64 lowercase letters, digits or hyphens, one app's alone, and never
+  `EMAIL_FROM`'s own local part; the deploy refuses anything else, adds each address to the `EMAIL` binding's allowed
+  senders, and gives the gateway the local part in the app's entry. The address only sends: replies go to the app's
+  `replyTo`. The message is named after the organization and the app, "`<organization name>` via `<App title>`" (an
+  Esign envelope from Acme: "Acme via Esign"), so that a recipient recognizes who wrote to them; with the app's
+  `replyTo` if it gave one. The organization's name loses control, format and bidirectional characters, quotes, angle
+  brackets, backslashes and `@`, and shows at most 60 characters (`mail/sender.ts`). A personal app's mail, or an
+  organization's whose name has nothing left to show, is named "`<App title>` via Insulin Apps". The domain is always
+  the gateway's: no organization sends from its own. The gateway's own sign-in and security mail always comes from
+  `EMAIL_FROM`.
 - **Attachments.** Optional: at most three, each `application/pdf` with standard base64 `content` that decodes to a
   file starting `%PDF-`, 10 MiB decoded in all. A file name loses control and bidirectional characters and what a file
   system refuses (`\ / : * ? " < > |`), keeps its `.pdf`, and is cut to 150 characters. Anything else is a 400. Test
@@ -662,10 +673,29 @@ longer app's prefix, `ESIGN_PRO_…` next to an app `esign-pro`, is refused), ne
 outright), never logged, and never visible to the build, which runs in a job without them. The app reads them with
 `readAppEnv(name)`. The gateway never learns an app's secret names.
 
+An app that seals a credential it keeps (§8.4) names the key in `insulin.credentialKey`: one name under the same rules,
+in the app's own namespace, and not also in `insulin.secrets`. The deploy takes it from the environment's secrets only,
+never a variable, which anyone who can read the environment can read: it fails, before anything is built, migrated or
+deployed, when the secret is missing or when a variable of that name exists at all, even beside the secret, naming the
+variable and never its value. The value is hidden in the deploy's logs like every other secret, and the gateway never
+learns the name. It is a text secret: a Cloudflare `secret_key` binding (Esign's `ESIGN_SEAL_KEY`) is never declared
+there.
+
 ### 8.4 Integrations
 
-Credentials for outside services are stored by the platform and used through the integration proxy (§6), not kept in
-the app.
+Credentials for outside services are stored by the platform and used through the integration proxy (§6). That is the
+default. An app may keep a credential for an outside service itself only when the proxy can't serve it (it can't
+exchange an OAuth client's credentials for a token, say), and then only like this:
+
+- sealed with AES-256-GCM under the app's credential key (`insulin.credentialKey`, §8.3), with the organization's id
+  as associated data (or the app's own company id, for an app with companies inside an organization), and the key's
+  version stored with it;
+- set by one of the app's admins, in the browser only;
+- never returned, logged, exported, put in a backup or shown to an AI app or an API client: reads say only whether it
+  is set and when it was last tested;
+- each change notifies the app's admins and is audited, without the value.
+
+The app's docs name each credential it keeps this way. Cap Table's Esign connection is one.
 
 ### 8.5 Scheduled work
 

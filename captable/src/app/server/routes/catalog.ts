@@ -9,7 +9,7 @@ export function catalogRoutes() {
     const exists = auth.orgAccess.size > 0 || (await c.env.DB.prepare(
       `SELECT 1 AS found FROM orgs WHERE console_organization_id = ? AND status = 'active' LIMIT 1`,
     ).bind(auth.consoleOrganizationId).first<{ found: number }>()) !== null
-    return c.json(apiCatalog(catalogLevel(auth, exists)))
+    return c.json(apiCatalog(catalogLevel(auth, exists), auth.appAdmin))
   })
   return routes
 }

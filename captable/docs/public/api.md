@@ -114,6 +114,8 @@ The **Access** column uses these names:
 - **Anyone**: any signed-in caller of the app.
 - **Read**: **View the cap table** or **Record changes** (Admins and Editors have both).
 - **Record changes**: the **Record changes** permission (`captable.manage`).
+- **Admin**: Cap Table's Admin role: organization Owners and Admins, and people given Cap Table's Admin role (see
+  [Roles and access](/docs/captable/roles-and-access)). Editors and custom roles get 403.
 - **Holder**: **See own holdings**, for a caller whose e-mail address matches a stakeholder. A caller without a match
   gets 404 on every holder endpoint.
 
@@ -138,10 +140,10 @@ The **Access** column uses these names:
 | PATCH | `/api/orgs/{orgId}` | Change the profile and company settings | Record changes |
 | GET | `/api/orgs/{orgId}/signatories` | The imported signatory records (view only) | Read |
 | GET | `/api/orgs/{orgId}/admin-links` | Links between admins and stakeholders, which block self-dealing | Read |
-| POST | `/api/orgs/{orgId}/admin-links` | Link an admin's address to a stakeholder | Record changes |
-| POST | `/api/orgs/{orgId}/admin-links/{id}/remove` | Remove an admin link | Record changes |
+| POST | `/api/orgs/{orgId}/admin-links` | Link an admin's address to a stakeholder | Admin |
+| POST | `/api/orgs/{orgId}/admin-links/{id}/remove` | Remove an admin link | Admin |
 | GET | `/api/orgs/{orgId}/payment-instructions` | Current payment instructions (masked for read-only access) | Read |
-| POST | `/api/orgs/{orgId}/payment-instructions` | Set payment instructions | Record changes |
+| POST | `/api/orgs/{orgId}/payment-instructions` | Set payment instructions | Admin |
 
 ### Stakeholders
 
@@ -189,7 +191,9 @@ The **Access** column uses these names:
 ### Ledger commands
 
 Every change to holdings is a command: `POST /api/orgs/{orgId}/commands/<name>`. All need **Record changes**, and none
-may touch the caller's own holdings (403 `self_dealing`).
+may touch the caller's own holdings (403 `self_dealing`). `cancel-scheduled-termination`, `extend-exercise-deadline`,
+`set-plan-terms`, `merge-stakeholders` and `reverse-command` need **Admin**, as do a late repurchase and the 409A
+counsel-memo override.
 
 | Command | What it records |
 |---|---|
@@ -214,7 +218,7 @@ may touch the caller's own holdings (403 `self_dealing`).
 | POST | `/api/orgs/{orgId}/process-due` | Process due scheduled terminations and expiries; safe to repeat, no idempotency key | Record changes |
 | GET | `/api/orgs/{orgId}/expiry-runs` | Expiry runs waiting for confirmation | Read |
 | GET | `/api/orgs/{orgId}/expiry-runs/{runId}` | One expiry run and the securities it proposes to expire | Read |
-| POST | `/api/orgs/{orgId}/expiry-runs/{runId}/confirm` | Confirm an expiry run, and optionally switch expiry to automatic | Record changes |
+| POST | `/api/orgs/{orgId}/expiry-runs/{runId}/confirm` | Confirm an expiry run, and optionally switch expiry to automatic | Admin |
 
 ### Cap table and holdings
 
@@ -239,7 +243,18 @@ may touch the caller's own holdings (403 `self_dealing`).
 | GET | `/api/orgs/{orgId}/certificate-terms` | Certificate terms, view only | Read |
 | GET | `/api/orgs/{orgId}/elections-83b` | Imported 83(b) records, view only | Read |
 | GET | `/api/orgs/{orgId}/audit` | The audit log, newest first (paged) | Read |
-| POST | `/api/admin/orgs/{orgId}/verify-ledger` | Verify the company's ledger now | Record changes |
+| POST | `/api/admin/orgs/{orgId}/verify-ledger` | Verify the company's ledger now: the chain, the checkpoints and a sample of documents; works while frozen | Record changes |
+| GET | `/api/orgs/{orgId}/system` | The scheduled work, the freeze, the outbox, the last checkpoint and the last verification | Admin |
+| POST | `/api/orgs/{orgId}/kill-switches` | Freeze the company's records for an incident (`incidentReadOnly`) or lift the freeze; turn the holder-mail hold on or off (`holderMailHold`) | Admin |
+
+### Mail
+
+| Method | Path | Summary | Access |
+|---|---|---|---|
+| GET | `/api/orgs/{orgId}/notifications?status=held` | Mail the holder-mail hold keeps back, newest first (paged); `status=failed` lists mail that failed for good | Admin |
+| POST | `/api/orgs/{orgId}/notifications/release` | Send held mail (`ids`); refused while the hold is on | Admin |
+| POST | `/api/orgs/{orgId}/notifications/discard` | Never send held mail (`ids`, `reason`) | Admin |
+| POST | `/api/orgs/{orgId}/notifications/{id}/resend` | Send a message that failed for good again, as a new message | Admin |
 
 ### Documents
 

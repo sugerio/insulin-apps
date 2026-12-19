@@ -92,7 +92,7 @@ export function orgRoutes() {
   });
   routes.get("/:orgId", async (c) => {
     const org = c.get("org");
-    return c.json(checked("getOrg", await orgDetail(c.env.DB, org.id, org.pii)));
+    return c.json(checked("getOrg", await orgDetail(c.env.DB, org.id, org.access === "admin_rw")));
   });
   return routes;
 }

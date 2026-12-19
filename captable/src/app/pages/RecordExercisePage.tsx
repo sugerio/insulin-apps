@@ -146,7 +146,7 @@ function defaultTreatment(security: api.SecurityDetail, relationship: api.Relati
 }
 
 function ExerciseForm({ security, back }: { security: api.SecurityDetail; back: string }) {
-  const { orgId, format, href, today, org } = useWorkspace();
+  const { orgId, format, href, today, org, appAdmin } = useWorkspace();
   const navigate = useNavigate();
   const toast = useToast();
   const iso = optionType(security.subtype) === "ISO";
@@ -368,7 +368,7 @@ function ExerciseForm({ security, back }: { security: api.SecurityDetail; back: 
         ) : null}
         {editing ? <FlowProblemBanner problem={flow.problem} onRetry={review} busy={flow.busy} /> : null}
         {deadlineViolation ? (
-          <Banner kind="info" title="An admin can extend the contractual deadline" action={<Button type="button" variant="outline" size="sm" onClick={() => setExtending(true)}>Extend exercise deadline</Button>}>
+          <Banner kind="info" title="An app admin can extend the contractual deadline" action={appAdmin ? <Button type="button" variant="outline" size="sm" onClick={() => setExtending(true)}>Extend exercise deadline</Button> : undefined}>
             Record the counsel-approved extension with its document, then review this exercise again.
           </Banner>
         ) : null}

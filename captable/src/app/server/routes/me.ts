@@ -35,6 +35,7 @@ export function meRoutes(deps: AppDeps) {
       consoleRole: auth.consoleRole,
       permissions: api.PERMISSIONS.filter((permission) => auth.permissions.has(permission)),
       accessVia: auth.accessVia,
+      appAdmin: auth.appAdmin,
       preview: auth.preview,
       company: company && {
         id: company.id,

@@ -178,6 +178,30 @@ test("in production the relay sends from the site's address, named after the org
   }
 })
 
+test("an app with its own mail sender sends from it, at EMAIL_FROM's domain; other apps and the gateway's own mail keep EMAIL_FROM", async () => {
+  const apps = PUBLIC_APPS.map((app) => (app.name === 'captable' ? { ...app, mailSender: 'captable' } : app))
+  const production = await startGateway({ mode: 'production', apps })
+  try {
+    const orgId = await newOrg(production)
+    const fromApp = message({ replyTo: 'contact@example.test' })
+    assert.equal((await relay(production, { orgId, body: fromApp })).status, 202)
+    const fromOther = message()
+    assert.equal((await relay(production, { token: appToken(SECRET_KEY, 'ledger'), orgId, body: fromOther })).status, 202)
+    const signUp = uniqueEmail('gateway')
+    assert.equal((await production.signUp(production.client(), { name: 'Mail Person', email: signUp })).status, 200)
+
+    const [app] = await production.waitForMail(fromApp.to)
+    assert.deepEqual(app.from, { email: 'captable@example.test', name: 'Relay Org via Cap Table' })
+    assert.equal(app.replyTo, 'contact@example.test', 'replies go to the app\'s Reply-To: the sender address only sends')
+    const [other] = await production.waitForMail(fromOther.to)
+    assert.deepEqual(other.from, { email: 'no-reply@example.test', name: 'Relay Org via Ledger' })
+    const [own] = await production.waitForMail(signUp)
+    assert.deepEqual(own.from, { email: 'no-reply@example.test', name: 'Insulin Apps' }, 'the gateway\'s sign-in mail keeps EMAIL_FROM')
+  } finally {
+    await production.close()
+  }
+})
+
 /** A small PDF, as its bytes and as base64 for the relay. */
 const PDF = Buffer.from('%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\n%%EOF\n')
 const pdf = (overrides = {}) => ({ filename: 'Reseller Agreement - Signed 2026-12-15.pdf', type: 'application/pdf', content: PDF.toString('base64'), ...overrides })

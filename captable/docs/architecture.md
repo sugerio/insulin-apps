@@ -51,10 +51,13 @@ src/app/server/app.ts      createApp()                     middleware, then the 
 3. `handleAppRequest` opens the database with `openAppD1()` from `#platform` (the Worker's `DB` binding, or the local
    file) and hands the request to the Hono app.
 4. The middleware, in order: security headers; `GET /api/health`, which needs no identity, and `POST /api/scheduled`, the
-   platform's tick, which must carry none (see [The hourly usage report](#the-hourly-usage-report)); outside the dev
+   platform's tick, which must carry none (see [The tick](#the-tick)); outside the dev
    server, a same-origin check on state-changing requests (the AppBuilder preview relays requests from another origin,
    so the dev server skips it); the identity (below), which answers 401 without one and refuses changes from someone
-   who records changes but whose profile has no e-mail address; then the access each route family needs.
+   who records changes but whose profile has no e-mail address; then the access each route family needs; then the
+   route guard (`middleware/route-guard.ts`), which finds the request's route in the route table and refuses an
+   app-admin-only route to anyone else, and what stays in a browser to every other channel (below). While an app admin
+   has frozen the company it also refuses every change but a few (see [The incident freeze](#the-incident-freeze)).
 5. Route families:
    - `/api/me`: who the caller is, their console role, effective permissions, access and how the request arrived
      (browser, MCP or API), whether this is the preview identity, the company (or `null` before the first-run setup) and
@@ -64,7 +67,9 @@ src/app/server/app.ts      createApp()                     middleware, then the 
      `endpoints` tool shows it);
    - `/api/orgs`: `POST` is the first-run setup; `GET` returns the one company;
    - `/api/orgs/:orgId/...`: the admin workspace: reads, ledger commands, stakeholders, valuations, documents, payment
-     instructions, reports and `POST /api/orgs/:orgId/process-due`. Reads need any admin access; writes need `admin_rw`;
+     instructions, reports and `POST /api/orgs/:orgId/process-due`. Reads need any admin access; writes need `admin_rw`.
+     The System page's `GET /api/orgs/:orgId/system` and the freeze's `POST /api/orgs/:orgId/kill-switches` are an app
+     admin's only;
    - `/api/portal/...`: the holder view, answering only for the caller's own stakeholders;
    - `/api/admin/...`: tools for those who record changes; today `POST /api/admin/orgs/:orgId/verify-ledger`;
    - the import's routes (see [The import](#the-import)).
@@ -108,14 +113,46 @@ hash they were reviewed against (see [Commands](#commands)).
 
   `OWNER`, `ADMIN` and `EDITOR` have all three; `USER` and `VIEWER` have `portfolio.view`. A custom role is a role
   narrowed by the platform's permissions header. The levels don't stack: someone with admin access isn't matched as a
-  holder. There is no owner-only tier: every write, including the first-run setup, the import, reversals, merges,
-  deadline extensions, plan terms and expiry confirmations, needs `captable.manage` (`auth.fullAccess`).
+  holder. Every write needs `captable.manage` (`auth.fullAccess`), and the EIN is shown whole only to `admin_rw`.
+- **App admins.** `ADMIN` (or `OWNER`) with `captable.manage` is an app admin (`api.isAppAdmin`, `auth.appAdmin`,
+  `/api/me`'s `appAdmin`): organization owners and admins, and people given Cap Table's Admin role. No permission is
+  declared at `ADMIN` level, so a custom role never arrives as one. Routes and commands marked `adminOnly` in the route
+  table (reversals, merges, deadline extensions, plan terms, cancelling a scheduled termination, admin links, payment
+  instructions, confirming an expiry run) answer 403 to anyone else, and the catalog lists them only for app admins.
+  Pricing a grant on counsel's memo without a presumptively valid 409A, and a repurchase past its deadline, are an app
+  admin's too (`override.role` `app_admin`), and so is turning on automatic expiry: a `PATCH` of the company that moves
+  `settings.expiry.mode` to `automatic` answers 403 to anyone else, while anyone who records changes may move it back to
+  `report_only` (Expiry runs → **Switch to report-only**).
+- **What stays in a browser.** A request whose `x-suger-access-via` isn't `browser` (an AI agent, an API client, or a
+  channel added later) is refused the routes in `api.BROWSER_ONLY_ROUTES` (admin links, stakeholder e-mail addresses,
+  marking an agreement executed, payment instructions) and the body fields in `api.BROWSER_ONLY_FIELDS` (sign-in
+  e-mails and outside counsel on a new stakeholder, portal access and outside counsel on an edit, a leaver's future
+  sign-in e-mail and a disability attestation, an ISO's attestations and an executed agreement on a grant), each with
+  its reason. The guard reads a copy of the body, so the handler still reads it. The catalog never lists those routes.
 - **Holder matching.** The console e-mail is compared, case-insensitively, with the active stakeholder e-mails of kind
   `self` on stakeholders whose portal access isn't closed. One address can match several stakeholders; the holder view
   shows each of them.
-- **Self-dealing guard.** Someone who records changes can't run a ledger command that touches a stakeholder linked to them: through
-  an admin link (`admin_stakeholder_links`), or because their console e-mail is on that stakeholder. They also can't
-  remove their own admin link.
+- **Self-dealing guard.** Someone who records changes can't change a stakeholder linked to them, through an admin link
+  (`admin_stakeholder_links`) or because their console e-mail is on that stakeholder (or on another record of its merge
+  group): no ledger command touching it, no edit of the record (portal access included), no e-mail address added or
+  removed, and no document uploaded, linked, edited, shown or hidden when it is, or would be, linked to it. Nobody adds a
+  stakeholder, or an address on one, that carries their own e-mail address, and nobody removes their own admin link.
+  Each refusal (403 `self_dealing`) is audited as `access.denied`.
+- **Migration-only document kinds.** `IMPORT_ARCHIVE` and `RECONCILIATION_REPORT` documents come only from an import:
+  an upload of either kind, and a `PATCH` to or from one, answers 403 and is audited (`migration_only_kind`).
+- **Audit details.** An edit of the company or of a stakeholder records each field that moved with its before and after
+  values (`details.fields`, `{field: {from, to}}`). Personal values aren't copied into the audit log: a stakeholder's
+  names, address, phone, country, ids, hire date and comments record only whether they are set (`"set"` or null), and
+  the company's EIN, address and contact are named in `details.redactedFields`. An event with no `details.summary` reads
+  as its action's label (`api.AUDIT_ACTION_LABELS`, which covers every action an imported company's history carries),
+  else as the action's name in words.
+- **Sealed values.** Credentials and tax ids that Cap Table keeps are sealed with `lib/seal.ts`: AES-256-GCM under a key
+  derived (HKDF-SHA256) from the platform secret `CAPTABLE_SEAL_KEY` for each use (`esign-client`, `esign-token`,
+  `tax-id`), with the use and the company id as additional data, so a value opens only for the use and company it was
+  sealed for. The secret is a key ring, `v<n>:<base64 32-byte key>` entries separated by commas; new values use the
+  highest version, and each sealed value stores its version and the key's fingerprint. A value that can't be opened (its
+  version missing from the ring, a different key under that version, or a failed decryption) is an error, never an
+  empty value. To rotate, add a higher version and keep the old one until every value has been sealed again.
 - **One company per Insulin organization.** `orgs.console_organization_id` stores the opaque organization id from the
   console identity. A company is `active`, `importing` or `archived`. Separate partial unique indexes allow at most one
   active company and at most one in-flight importing company for each console organization, while the final import
@@ -248,8 +285,23 @@ transactions; as-known views from before the reversal still show them. Display I
 `engine.verifyLedgerRows` checks a company's ledger from raw rows: every payload hashes to its stored SHA-256, the sequence
 has no gaps, every chain link recomputes from the genesis and the head agrees with the last link, every command's seal and
 every reversal's completeness hold, the replay keeps every invariant, and the recorded dependency edges match the ones
-replay derives. Problems are reported by id and code only. There is no nightly job and no button for it in the web app:
-anyone with `captable.manage` runs it on demand with `POST /api/admin/orgs/:orgId/verify-ledger`.
+replay derives. Problems are reported by id and code only.
+
+A company's verification (`lib/ledger/checks.ts`) adds two checks to the ledger's:
+
+- **Checkpoints.** Each company-local day the tick writes a `ledger_checkpoints` row: the ledger's sequence and head hash,
+  the last audit row id, and a SHA-256 over the audit rows written since the previous checkpoint (each row as canonical
+  JSON, one per line). A verification checks the newest checkpoint and the next 30 after its cursor, wrapping around:
+  the chain must still have that head at that sequence, and the audit rows must still hash to the digest. So a changed
+  or deleted audit row, or a rewritten chain, is found within days.
+- **Documents.** The next 5 stored documents after the cursor are read back from `document_blobs` and hashed: the bytes
+  must match the document's SHA-256 and size.
+
+Each verification is kept in `ledger_verifications` (`daily` from the tick, `on_demand` from the route), and the
+cursor in `job_cursors`. A daily one that fails writes a `ledger.verification_failed` audit row (actor `system`) and
+puts a "Ledger check" item in Needs attention until a later verification passes. Anyone who records changes runs it
+on demand with `POST /api/admin/orgs/:orgId/verify-ledger`, and an app admin with **Verify now** on
+**Company › System**, frozen or not.
 
 ### OCF alignment
 
@@ -289,7 +341,7 @@ There is no object storage, so document bytes live in D1 (`src/app/server/lib/do
   writes no audit row; a document with missing bytes is a 404. A `GET` writes a download audit row.
 - **Records:** the bytes are append-only; documents are never deleted, only archived or superseded by a new version.
   Holder visibility is enforced in the database: a document linked to two or more holders can't be visible to holders.
-- **Housekeeping:** each due-processing pass deletes at most 100 staging rows older than a day.
+- **Housekeeping:** each tick deletes at most 500 staging rows older than a day (see [The tick](#the-tick)).
 - **Limits:** raise the 10 MiB cap only after measuring near-cap uploads and downloads on a real D1 database; the local
   adapter can't reproduce D1's BLOB transport or the Worker's memory cost. The AppBuilder's data panel shows
   `document_blobs` rows with their bytes, another reason to keep chunks at 256 KiB.
@@ -358,9 +410,9 @@ A new company is set up by importing Pulley's standard reports or the app's own 
 
 | Missing on the platform | What Cap Table does instead |
 |---|---|
-| Cron triggers | The platform's five-minute tick (`POST /api/scheduled`) sends only the hourly usage report. Due work runs on demand: when someone with write access loads the dashboard (a check against the engine's own expiry candidates first, and at most 10 automatic expiries per load), and with `POST /api/orgs/:orgId/process-due`, which has no cap. Deterministic idempotency keys (`system:terminate:<id>`, `system:expire:<company>:<date>:<security>`) make repeated runs harmless. While expiry is report-only, processing records an `expiry_runs` row for an admin to confirm instead of expiring. |
+| Cron triggers | The platform's five-minute tick (`POST /api/scheduled`) runs a bounded slice of each job: the outbox, due work for the companies that turned it on, the daily checks, housekeeping and the hourly usage report (see [The tick](#the-tick)). Due work also runs on demand: when someone with write access loads the dashboard (a check against the engine's own expiry candidates first, and at most 10 automatic expiries per load), and with `POST /api/orgs/:orgId/process-due`, which has no cap. Deterministic idempotency keys (`system:terminate:<id>`, `system:expire:<company>:<date>:<security>`) make repeated runs harmless. While expiry is report-only, processing records an `expiry_runs` row for an admin to confirm instead of expiring. |
 | Object storage (R2) | Document bytes in D1, in chunks. |
-| E-mail | No notifications; the UI reminds admins to tell people. |
+| E-mail | The platform's mail relay (`POST <SUGER_MAIL_URL>`), from Cap Table's own address: see [Mail](#mail). |
 | Durable Objects | Per-company write serialization from the ledger's triggers in D1. |
 | KV, Queues | Not needed: the replay cache lives in the Worker's memory, and work runs inside the request. |
 | SQL transactions | One D1 batch per write, with triggers and guarded statements. |
@@ -432,6 +484,87 @@ A new company is set up by importing Pulley's standard reports or the app's own 
   SQLite can't, such as D1's limits on compound queries. CI runs it after the app job: `node smoke.mjs` there
   (`--skip-build` reuses the last build).
 
+## The tick
+
+The platform POSTs `/api/scheduled` every five minutes (see the trigger under
+[The hourly usage report](#the-hourly-usage-report)). `lib/jobs/tick.ts` runs each job in order while 20 seconds last;
+a job reached after that is `cut_off` and runs on the next tick. The usage report runs even then: it is one claim and,
+once an hour, a request.
+
+1. **The outbox** (`outbox`): the oldest messages due, up to 50, while the tick has time (see [Mail](#mail)); then,
+   after 00:15 company time, each company's daily digest of mail that failed for good, at most 3 companies a tick.
+   What a tick queues goes out on the next tick.
+2. **Due work** (`due-work`): scheduled terminations, then expiries, as `processDue` does for the dashboard, for the
+   active companies whose `settings.dueWork.onTick` is on (Company › Due items; off by default) and that aren't frozen.
+   It starts after 00:15 company time, at most 3 companies a tick and 10 automatic expiries per company; a company with
+   expiries left over runs again on the next tick.
+3. **Daily checks** (`daily-checks`): the day's checkpoint and a verification (see [Verification](#verification)) for
+   every active company, frozen ones included, at most 3 a tick. A failure also queues a system alert to the app admins
+   seen, once a company-local day, in the same batch.
+4. **Housekeeping** (`housekeeping`): staging rows of uploads that never finished, 500 a tick, a day after they were
+   written; the content (`params`) of messages sent or discarded more than a year ago, 500 a tick (the row stays); and
+   company mail pauses that ended more than a day ago.
+5. **The usage report** (`usage-report`): see below.
+
+Each company's day is claimed in `job_cursors` (one row per job and company) with one statement that succeeds only
+while its two-minute lease is free and its last finished day is earlier, so two ticks at once never run the same company.
+The day is marked done only when the work finished, so a company cut off by the budget or a failure resumes on the
+next tick, and its idempotency keys keep anything from happening twice. Each job's last run (start, finish, outcome)
+is kept in a row with no company. A failure is logged with an error code, and the company's row keeps it for the
+System page; no text from the records goes into either.
+
+## The incident freeze
+
+An app admin can freeze a company's records for an incident, on **Company › System** (`POST
+/api/orgs/:orgId/kill-switches` with `incidentReadOnly`; `PATCH /api/orgs/:orgId` refuses `settings.incident`). The
+freeze is `settings.incident.readOnly`, written with the company's version and audited as
+`system.kill_switch_changed`.
+
+- **Writes:** the route guard refuses every non-`GET` route of a frozen company with 403 `org_read_only`, and writes an
+  `access.denied` audit row. Only the routes marked `whileFrozen` in the route table go through: lifting the freeze,
+  verifying the ledger and previewing vesting, which change no records.
+- **Scheduled work:** due work skips a frozen company, on the dashboard and on the tick, and resumes after the freeze is
+  lifted; the daily checks still run. Its mail waits in the outbox until the freeze is lifted.
+- **Reads** are unchanged, and the web app shows the freeze in place of the edit buttons.
+
+## Mail
+
+Cap Table sends its own mail through the platform's mail relay (`src/app/server/lib/notifications/`), from
+`captable@<the platform's mail domain>` (`insulin.mailSender` in `package.json`), named "<organization> via Cap
+Table", with Reply-To the company contact. Messages carry ids, dates, names and links only: never an amount, a
+quantity, bank details or a tax id. Templates are plain text that the HTML follows (`templates.ts`), each with a
+strict parameter schema checked when the message is queued and again when it is sent.
+
+- **The outbox.** A message is a `notifications` row written in the batch of the change it tells someone about
+  (`prepareNotification`), so it exists if and only if the change committed. Each has a dedupe key, one per business
+  event and recipient, so a retried change queues nothing more, and a stable Message-ID. Statuses: `held`, `queued`,
+  `sending`, `sent`, `failed` and `cancelled`; a trigger allows only the outbox's own transitions, and rows are never
+  deleted.
+- **Delivery,** after the commit (with the request's `waitUntil`) and on each tick. Only the winner of a conditional
+  claim sends, under a 60-second lease; the outcome is written only while that lease holds. Every call to the relay
+  has a `notification_attempts` row. A lease that ran out is tried again, its attempt recorded as `unknown`. A lost
+  answer (a network error or the 30-second timeout) fails the message for good, as the relay may have sent it.
+- **Limits.** Cap Table counts its own sends from `notification_attempts`: at most 10 a minute per organization, and
+  under the relay's daily limits (490 per company, 4,900 for the app, over a rolling day), so it stops without calling
+  the relay. A 429 never uses up a try. With `Retry-After` of 10 minutes or more it is the relay's per-recipient cap, so
+  only that recipient's mail waits; a shorter one pauses the company's mail for that long (an `outbox-pause` row in
+  `job_cursors`). Other failures back off 10, 20, 40 and 80 minutes, then fail for good; a 400 or 404 fails at once.
+- **The holder-mail hold** (`settings.notifications.hold`): while it is on, mail to holders about their equity (exit
+  summaries, exercise notices, correction notices) is written `held`. It is on for a new company, and a company saved
+  before the hold existed reads as on. An app admin turns it on or off on **Company › System** (`POST
+  /api/orgs/:orgId/kill-switches` with `holderMailHold`); turning it on holds, in the same batch, the holder mail not
+  yet sent. Held mail goes only when an app admin releases it, after the hold is off, or never, when they discard it
+  with a reason. Admin notices and sign-in e-mail changes are never held.
+- **Admin notices.** An app can't list its admins' addresses, so Cap Table keeps the people it has seen with app role
+  `ADMIN` or `EDITOR` in `seen_members` (each browser or AI-app request refreshes the row at most hourly). Admin notices
+  go to those seen as `ADMIN` who haven't left. *Needs attention* warns when no app admin has been seen for 30 days.
+- **Failed mail.** Each company-local day after 00:15, the app admins seen get one digest of the messages that failed
+  for good. On **Company › System** an app admin sends one again: a new message with the same content.
+- **The mail routes** (`GET /api/orgs/:orgId/notifications`, and `release`, `discard` and `:id/resend`) are an app
+  admin's, and refused while the company is frozen.
+- Without `SUGER_MAIL_URL` and `SUGER_APP_TOKEN` (the local preview, most tests) nothing is sent, and messages wait in
+  the outbox. The request goes over the gateway's binding, as the usage report's does.
+
 ## The hourly usage report
 
 The platform can't read the app's database, so Cap Table reports its usage itself (`src/app/server/lib/usage-metrics.ts`):
@@ -474,7 +607,9 @@ src/
       routes/, middleware/     the HTTP layer
       lib/ledger/              command handlers, the batch writer, reversal, due work, verification
       lib/read/                the replay cache and read models
-      lib/access/              roles, holder matching, the self-dealing guard
+      lib/access/              roles, holder matching, the self-dealing guard, the incident freeze
+      lib/jobs/                the tick, its jobs and their leases in job_cursors
+      lib/notifications/       the outbox, its templates, the mail relay, admin notices and the holder-mail hold
       lib/documents/           uploads, storage in D1, visibility
       lib/import/              the import's form parsing, preview, database checks and writer
       lib/reports/             CSV and XLSX exports

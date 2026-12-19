@@ -82,7 +82,7 @@ The deploy pipeline generates the production wrangler config from this list; kee
 | Name | Kind | Notes |
 |---|---|---|
 | `DB` | D1 | migrations in `migrations/` |
-| `EMAIL` | `send_email` | Cloudflare Email Service; restrict it to the `EMAIL_FROM` address |
+| `EMAIL` | `send_email` | Cloudflare Email Service; restrict it to the `EMAIL_FROM` address and each app's own sender at its domain (`insulin.mailSender`, DESIGN.md §8.2) |
 | `RL_AUTH` | ratelimit | suggested `limit: 10, period: 60`; keys per action and IP, and per action and email (hashed) |
 | `RL_APP` | ratelimit | suggested `limit: 600, period: 60`; keyed per user (and per IP on public paths) |
 | `RL_PUBLIC` | ratelimit | suggested `limit: 60, period: 60`; requests to an app's public paths that aren't GET or HEAD, keyed per app and IP (`public-post:<app>:<ip>`), on top of `RL_APP` |
@@ -90,7 +90,7 @@ The deploy pipeline generates the production wrangler config from this list; kee
 | crons | trigger | `*/5 * * * *` (the apps' tick, `src/scheduled.ts`) and `17 3 * * *` (the daily cleanup) |
 | `APP_<APP>` | service | one per app, e.g. `APP_CAPTABLE` → `insulin-apps-captable` |
 | `SITE_DOMAIN` | var | e.g. `insulinapps.com` |
-| `SITE_APP_<APP>` | var | one per app, named like its binding (`SITE_APP_CAPTABLE`): JSON (a string, or an already-parsed object) `{ "name", "title", "summary", "binding", "source", "permissions", "publicPaths", "scheduled", "navigation", "clientSettings", "personal" }`; `permissions` is the app's catalog from its `package.json` (`insulin.permissions`), `publicPaths` its paths for people without an account (`insulin.publicPaths`), `scheduled` the path its tick goes to, or null (`insulin.scheduled`), `navigation` its level 1, which the app's settings pages show (`insulin.navigation`, DESIGN.md §3.2; missing in an older list, it is empty), and `clientSettings` its page for each OAuth client, `{path, description?}` or null (`insulin.clientSettings`, DESIGN.md §5.3.1), which the API access page links for owners and admins, and `personal` true for a personal app (`insulin.personal`, DESIGN.md §2.6), which may then have no `permissions` or `clientSettings`; a malformed list fails closed. The deploy leaves out `binding` (the gateway takes `APP_<APP>` from the name; one given must match) and every field that is null or empty, so the list fits Cloudflare's 5 KB a variable |
+| `SITE_APP_<APP>` | var | one per app, named like its binding (`SITE_APP_CAPTABLE`): JSON (a string, or an already-parsed object) `{ "name", "title", "summary", "binding", "source", "permissions", "publicPaths", "scheduled", "navigation", "clientSettings", "personal", "mailSender" }`; `permissions` is the app's catalog from its `package.json` (`insulin.permissions`), `publicPaths` its paths for people without an account (`insulin.publicPaths`), `scheduled` the path its tick goes to, or null (`insulin.scheduled`), `navigation` its level 1, which the app's settings pages show (`insulin.navigation`, DESIGN.md §3.2; missing in an older list, it is empty), and `clientSettings` its page for each OAuth client, `{path, description?}` or null (`insulin.clientSettings`, DESIGN.md §5.3.1), which the API access page links for owners and admins, and `personal` true for a personal app (`insulin.personal`, DESIGN.md §2.6), which may then have no `permissions` or `clientSettings`, and `mailSender` the local part its mail goes from at `EMAIL_FROM`'s domain (`insulin.mailSender`, DESIGN.md §8.2), 1 to 64 lowercase letters, digits or hyphens; a malformed list fails closed. The deploy leaves out `binding` (the gateway takes `APP_<APP>` from the name; one given must match) and every field that is null or empty, so the list fits Cloudflare's 5 KB a variable |
 | `GOOGLE_CLIENT_ID` | var | optional; empty hides Google sign-in |
 | `GOOGLE_CLIENT_SECRET` | secret | required when `GOOGLE_CLIENT_ID` is set |
 | `TURNSTILE_SITE_KEY` | var | required |
@@ -306,7 +306,7 @@ attributes there anyway (it treats `*.localhost` as secure), but curl's cookie e
   public route, nothing from outside can pass for the tick.
 - **The mail relay** (DESIGN.md §8.2) takes one message per request from an app with its `SUGER_APP_TOKEN`, for an
   existing organization, with at most three PDF attachments (10 MiB in all, each checked to start `%PDF-`), and sends it
-  from `EMAIL_FROM` named after the organization and the app ("Acme via Esign", `mail/sender.ts`). Its slot in `mail_log` (`kind` `app:<name>`)
+  from `EMAIL_FROM`, or from the app's `mailSender` at `EMAIL_FROM`'s domain, named after the organization and the app ("Acme via Esign", `mail/sender.ts`). The gateway's own mail always goes from `EMAIL_FROM`. Its slot in `mail_log` (`kind` `app:<name>`)
   is taken by one statement that checks the per-recipient cap and the app's 500 a day for the organization.
 - **The integration proxy** only forwards to the stored base URL's host or an allowed host, over https, never to the
   site's own hosts, without following redirects, with every `x-suger-*`, cookie and authorization header removed and

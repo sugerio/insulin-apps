@@ -1,8 +1,7 @@
 import { api } from "#shared";
-import { Hono, type Context, type Handler } from "hono";
+import { Hono, type Context } from "hono";
 import type { ZodType } from "zod";
-import { insertAudit } from "../lib/audit.ts";
-import { ApiError, clientIp, log, notFound, readJson, userAgent } from "../lib/http.ts";
+import { ApiError, clientIp, notFound, readJson, userAgent } from "../lib/http.ts";
 import { planCancel, type CancelFields } from "../lib/ledger/commands/cancel.ts";
 import { planExercise, type ExerciseFields } from "../lib/ledger/commands/exercise.ts";
 import { planExtension, type ExtendFields } from "../lib/ledger/commands/extend.ts";
@@ -19,6 +18,7 @@ import { processDue } from "../lib/ledger/daily.ts";
 import { loadCommandContext, runCommand, type CommandOutcome } from "../lib/ledger/run.ts";
 import type { Actor, CommandContext, CommandPlan } from "../lib/ledger/types.ts";
 import { cancelScheduledTermination, confirmExpiryRun, previewExpiryRun, scheduleTermination, type StoredResponse } from "../lib/ledger/workflow.ts";
+import { auditingSelfDealing } from "../middleware/audit-self-dealing.ts";
 import type { AppDeps, AppEnv } from "../types.ts";
 
 /**
@@ -61,6 +61,7 @@ export function actorOf(c: Context<AppEnv>): Actor {
     authMethod: auth.authMethod,
     receiptActor: auth.user.id,
     fullAccess: auth.fullAccess,
+    appAdmin: auth.appAdmin,
     ip: clientIp(c),
     userAgent: userAgent(c),
     requestId: c.req.header("CF-Ray") ?? null,
@@ -97,28 +98,6 @@ function commandResponse(c: Context<AppEnv>, deps: AppDeps, outcome: CommandOutc
 
 export function storedResponse(stored: StoredResponse): Response {
   return Response.json(stored.body, { status: stored.status, headers: stored.replay ? { "Idempotent-Replay": "true" } : undefined });
-}
-
-/**
- * A refused attempt on the admin's own holdings (the ledger rules) is audited like the registration point's denials, dry
- * run or not; the 403 itself is unchanged.
- */
-function auditingSelfDealing(deps: AppDeps, handler: Handler<AppEnv>): Handler<AppEnv> {
-  return async (c, next) => {
-    try {
-      return await handler(c, next);
-    } catch (error) {
-      if (error instanceof ApiError && error.code === "self_dealing") {
-        const auth = c.get("auth");
-        await insertAudit(c.env.DB, {
-          occurredAt: deps.now(), orgId: c.get("org").id, actorUserId: auth.user.id, actorEmail: auth.user.email,
-          authMethod: auth.authMethod, action: "access.denied", result: "denied", reason: "self_dealing",
-          ip: clientIp(c), userAgent: userAgent(c), details: { method: c.req.method, path: c.req.path },
-        }).run().catch((failure: unknown) => log("audit_write_failed", { action: "access.denied", errorClass: (failure as Error).name }));
-      }
-      throw error;
-    }
-  };
 }
 
 export function commandRoutes(deps: AppDeps) {

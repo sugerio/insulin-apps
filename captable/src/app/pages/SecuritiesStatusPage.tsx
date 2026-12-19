@@ -174,7 +174,7 @@ function StatusSections({ data, lookups, onAction }: { data: api.SecuritiesStatu
               <div className="flex items-center gap-2">
                 <Button asChild variant="ghost" size="xs"><Link to={href(`stakeholders/${row.stakeholderId}`)}>Open</Link></Button>
                 <OwnRecordScope own={workspace.isOwn(row.stakeholderId)}>
-                  <WriteButton label="Reverse" size="xs" ariaLabel={`Reverse the scheduled termination of ${holderName(row.stakeholderId)}`} onClick={() => onAction({ kind: "cancelScheduled", id: row.id, stakeholderName: holderName(row.stakeholderId) })} />
+                  <WriteButton label="Reverse" size="xs" adminOnly ariaLabel={`Reverse the scheduled termination of ${holderName(row.stakeholderId)}`} onClick={() => onAction({ kind: "cancelScheduled", id: row.id, stakeholderName: holderName(row.stakeholderId) })} />
                 </OwnRecordScope>
               </div>
             ),

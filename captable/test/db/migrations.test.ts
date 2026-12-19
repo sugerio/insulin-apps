@@ -34,7 +34,7 @@ describe('the migrations', () => {
     expect(applied).toHaveLength(readMigrations().length)
     expect(readMigrations().map((migration) => migration.tag)).toEqual([
       '0000_init', '0001_ledger_triggers', '0002_tenant_per_organization', '0003_freeze_owner',
-      '0004_require_company_sequences', '0005_metrics_reports',
+      '0004_require_company_sequences', '0005_metrics_reports', '0006_parity', '0007_parity_triggers',
     ])
   })
 
@@ -60,14 +60,14 @@ describe('the migrations', () => {
       .map((object) => `${object.type} ${object.name}`)
       .sort()
     expect(created).toEqual(declared)
-    expect(declared.filter((object) => object.startsWith('table '))).toHaveLength(37)
-    expect(declared.filter((object) => object.startsWith('trigger '))).toHaveLength(81)
+    expect(declared.filter((object) => object.startsWith('table '))).toHaveLength(43)
+    expect(declared.filter((object) => object.startsWith('trigger '))).toHaveLength(89)
   })
 
   it('can replay the company-sequence triggers after a partial migration attempt', async () => {
     const migration = readMigrations().find(({ tag }) => tag === '0004_require_company_sequences')!
     for (const statement of migration.sql.split('--> statement-breakpoint')) await db.prepare(statement).run()
-    expect((await rows<MasterRow>("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE type = 'trigger'"))).toHaveLength(81)
+    expect((await rows<MasterRow>("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE type = 'trigger'"))).toHaveLength(89)
   })
 
   it('seed the transaction types', async () => {

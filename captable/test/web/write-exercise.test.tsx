@@ -176,9 +176,20 @@ describe("record exercise", () => {
     // After the ISO deadline every share is NSO, so the W-2 spread needs its withholding or a reason.
     type("Reason if $0", "Collected by payroll later");
     click("Review");
-    expect(await screen.findByText("An admin can extend the contractual deadline")).toBeTruthy();
+    expect(await screen.findByText("An app admin can extend the contractual deadline")).toBeTruthy();
     click("Extend exercise deadline");
     expect(await screen.findByRole("dialog", { name: "Extend the exercise deadline — OPT-1" })).toBeTruthy();
+  }, 60_000);
+
+  it("doesn't offer an editor the deadline extension, which only an app admin records", async () => {
+    const late = detailOf(security({ ...SECURITIES.opt1, deadlines: { contractual: "2026-10-01", iso: "2026-10-01", reason: "3 months after voluntary termination" } }));
+    const exercise = commandRoute(api.routes.exerciseOption, { preview: refused([{ code: "AFTER_CONTRACTUAL_DEADLINE", message: "The exercise date is after the contractual deadline" }]) });
+    renderPage(`securities/${IDS.opt1}/exercise`, handlers(exercise, { [IDS.opt1]: late }), { role: "editor" });
+    await fillExercise();
+    type("Reason if $0", "Collected by payroll later");
+    click("Review");
+    expect(await screen.findByText("An app admin can extend the contractual deadline")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Extend exercise deadline" })).toBeNull();
   }, 60_000);
 
   it("retries a lost answer with the same Idempotency-Key", async () => {

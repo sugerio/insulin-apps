@@ -16,6 +16,8 @@ export interface Actor {
   /** The receipt's actor: the user id, `system:<purpose>` or an importer-specific identity. */
   receiptActor: string;
   fullAccess: boolean;
+  /** An app admin (`api.isAppAdmin`): the only one who may override a block that needs counsel's evidence. */
+  appAdmin: boolean;
   ip?: string | null;
   userAgent?: string | null;
   requestId?: string | null;

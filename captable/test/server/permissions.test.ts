@@ -97,7 +97,10 @@ describe('the API catalog for AI agents and API clients', () => {
   it('lists every endpoint for those who record changes, with placeholders, schemas and idempotency', async () => {
     harness = await readHarness()
     const { endpoints } = await catalog(harness.editor)
-    expect(endpoints.length).toBe(api.ROUTE_TABLE.filter((route) => route.auth !== 'holder').length - 1)
+    // All but the holder view, setting up a company, what stays in a browser, and what only an app admin may do.
+    const listed = api.ROUTE_TABLE.filter((route) => route.auth !== 'holder' && !route.adminOnly && api.browserOnlyReason(route.id) === null)
+    expect(endpoints.length).toBe(listed.length - 1)
+    expect((await catalog(harness.admin)).endpoints.length).toBe(listed.length - 1 + api.ROUTE_TABLE.filter((route) => route.adminOnly && api.browserOnlyReason(route.id) === null).length)
     expect(has(endpoints, 'POST', '/api/orgs'), 'the company exists, so setting one up is no longer offered').toBe(false)
     expect(endpoints.every((endpoint) => endpoint.path.startsWith('/api/') && !endpoint.path.includes(':'))).toBe(true)
     const create = endpoints.find((endpoint) => endpoint.method === 'POST' && endpoint.path === '/api/orgs/{orgId}/stakeholders')!

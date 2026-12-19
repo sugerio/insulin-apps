@@ -74,7 +74,7 @@ describe("recent activity", () => {
     expect(within(updated).getByText("Vesting stopped: — → Oct 1, 2026")).toBeTruthy();
     expect(within(updated).getByText("morgan@acmerobotics.example")).toBeTruthy();
     expect(within(rowOf(table, "Nadia Pereira-Stone updated")).getByText("nadia.ps@mailbox.example")).toBeTruthy();
-    expect(within(rowOf(table, "Expiry run confirmed (system)")).getByText("System")).toBeTruthy();
+    expect(within(rowOf(table, "Expiry run confirmed")).getByText("System")).toBeTruthy();
     expect(within(rowOf(table, "Pulley import recorded")).getByText("Imported from Pulley")).toBeTruthy();
   });
 

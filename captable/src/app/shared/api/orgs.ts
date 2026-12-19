@@ -53,8 +53,21 @@ export const orgSettingsSchema = z.strictObject({
   }),
   // Report-only until an administrator confirms the first expiry run.
   expiry: z.strictObject({ mode: expiryModeSchema }),
+  // Due items (scheduled terminations, then expiries) are processed by the platform's tick once a company-local day,
+  // as well as when someone who records changes opens the dashboard. Off until turned on.
+  dueWork: z.strictObject({ onTick: z.boolean() }),
+  // The incident freeze: no user writes, no due work, no mail. Only an app admin turns it on or off, with the
+  // kill-switch route (`setKillSwitches`), never with PATCH.
+  incident: z.strictObject({ readOnly: z.boolean() }),
+  // The holder-mail hold: while on, mail to holders about their equity (the exit summary, an exercise recorded, a
+  // correction) waits for an app admin to release or discard it. On for a new company; a company set up before it
+  // existed reads it as on, so it sends no holder mail until an app admin turns it off. Changed only with the
+  // kill-switch route (`setKillSwitches`), never with PATCH.
+  notifications: z.strictObject({ hold: z.boolean() }),
 });
 export type OrgSettings = z.output<typeof orgSettingsSchema>;
+/** The settings a company's PATCH or setup may send: all but the incident freeze and the holder-mail hold. */
+export const editableOrgSettingsSchema = orgSettingsSchema.omit({ incident: true, notifications: true });
 
 /**
  * The read side: decodes settings as stored in `orgs.settings` and as an org answer carries them. A row saved before
@@ -63,6 +76,10 @@ export type OrgSettings = z.output<typeof orgSettingsSchema>;
  */
 export const storedOrgSettingsSchema = orgSettingsSchema.extend({
   portal: orgSettingsSchema.shape.portal.extend({ privacyNoticeDocumentId: uuidSchema.nullable().default(null) }),
+  // Sections added later read as their defaults in a row saved before them.
+  dueWork: orgSettingsSchema.shape.dueWork.default({ onTick: false }),
+  incident: orgSettingsSchema.shape.incident.default({ readOnly: false }),
+  notifications: orgSettingsSchema.shape.notifications.default({ hold: true }),
 });
 
 /**
@@ -73,6 +90,9 @@ export const DEFAULT_ORG_SETTINGS: OrgSettings = {
   display: { shareDecimals: 0, priceDecimals: 2 },
   portal: { howToExerciseText: null, noticeFormDocumentId: null, privacyNoticeDocumentId: null },
   expiry: { mode: "report_only" },
+  dueWork: { onTick: false },
+  incident: { readOnly: false },
+  notifications: { hold: true },
 };
 
 export const orgSchema = z.object({
@@ -131,7 +151,7 @@ export const createOrgRequestSchema = z.strictObject({
   ein: einSchema.optional(),
   address: addressSchema.optional(),
   shareUnit: orgProfileShape.shareUnit.optional(),
-  settings: orgSettingsSchema.partial().optional(),
+  settings: editableOrgSettingsSchema.partial().optional(),
 });
 export type CreateOrgRequest = z.output<typeof createOrgRequestSchema>;
 export type CreateOrgRequestInput = z.input<typeof createOrgRequestSchema>;
@@ -149,7 +169,7 @@ export const patchOrgRequestSchema = z
     ein: orgProfileShape.ein.optional(),
     address: orgProfileShape.address.optional(),
     shareUnit: orgProfileShape.shareUnit.optional(),
-    settings: orgSettingsSchema.partial().optional(), // each section replaces that section whole
+    settings: editableOrgSettingsSchema.partial().optional(), // each section replaces that section whole
   })
   .refine(({ version: _version, ...fields }) => Object.values(fields).some((value) => value !== undefined), "Nothing to update");
 export type PatchOrgRequest = z.output<typeof patchOrgRequestSchema>;

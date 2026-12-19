@@ -31,7 +31,7 @@ export const gettingStarted: DocTopic = {
           <h3>Good to know</h3>
           <ul>
             <li><b>Holdings come in when the company is set up.</b> Share classes, equity plans, issued shares, option grants, warrants and SAFEs are imported. After that, Cap Table records new option grants, exercises, terminations, repurchases and cancellations; it has no forms to add share classes or plans, or to issue shares.</li>
-            <li><b>No e-mail.</b> Cap Table doesn't send messages. Tell people yourself when something changes for them.</li>
+            <li><b>Little e-mail.</b> Cap Table e-mails its Admins about its own problems. Tell people yourself when something changes for them.</li>
             <li><b>No signatures or payments.</b> Agreements are signed elsewhere and uploaded. Payments happen outside the app and are recorded in it.</li>
             <li><b>Not a valuation, tax or legal service.</b> Cap Table records 409A valuations but doesn't perform them, and it doesn't file tax forms or give advice.</li>
             <li><b>Instruments it doesn't handle:</b> RSUs, SARs, phantom stock, convertible notes and profits interests.</li>
@@ -72,8 +72,9 @@ export const gettingStarted: DocTopic = {
             <li><b>Holders are matched by e-mail.</b> A Viewer sees a stakeholder record when it lists the e-mail address of their account as the person's own address (not as a contact for an institution). Capital letters don't matter. If someone sees no holdings, someone who manages the cap table adds their e-mail address to their stakeholder record.</li>
             <li><b>One person, several records.</b> Someone who holds equity personally and through, say, a trust sees every record that lists their address as its own.</li>
             <li><b>Making changes needs an e-mail address</b> on your profile, so that every change in the history names who made it.</li>
-            <li><b>Nobody records changes to their own holdings.</b> Cap Table refuses a change to a stakeholder, or to their holdings, when the record carries the e-mail address of the person making it. Someone else who manages the cap table has to record it.</li>
-            <li><b>Choose editors with care.</b> An editor changes the cap table just as an admin does. Give the role only to people you would trust with the whole cap table.</li>
+            <li><b>Nobody records changes to their own holdings.</b> Cap Table refuses a change to a stakeholder, or to their holdings, when the record carries the e-mail address of the person making it: editing the record, adding their own address to one, or a document about it too. Someone else who manages the cap table has to record it.</li>
+            <li><b>Some changes are for admins only:</b> reversals and merges, extending an exercise deadline, plan terms, reversing a scheduled termination, pricing a grant on counsel's memo without a 409A, a late repurchase, admin links, the payment instructions, confirming an expiry run, turning on automatic expiry, and the System page (the incident freeze, the holder-mail hold and held or failed mail, and the ledger checks). Owners and admins of the organization, and people given Cap Table's Admin role, make them; editors and custom roles don't see them.</li>
+            <li><b>Choose editors with care.</b> Apart from those, an editor changes the cap table just as an admin does. Give the role only to people you would trust with the whole cap table.</li>
           </ul>
           <h3 id="custom-roles" tabIndex={-1}>Access to Cap Table only, and custom roles</h3>
           <p>

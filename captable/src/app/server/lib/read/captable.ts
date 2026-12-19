@@ -1,4 +1,5 @@
 import { api, engine } from "#shared";
+import { ADMIN_SEEN_WITHIN_MS } from "../notifications/admins.ts";
 import { dec, decOrNull, echo, ratio, type ReadContext } from "./context.ts";
 import { pendingExpiryRuns } from "./expiry-runs.ts";
 import { describeAudit, ActorLabels } from "./records.ts";
@@ -292,6 +293,11 @@ export async function dashboard(ctx: ReadContext, state: engine.LedgerState): Pr
   const inEffect = engine.valuationInEffect(valuations, ctx.today);
   const valuationStatus = inEffect ? engine.valuationStatus(inEffect, valuations, ctx.today) : null;
   const expiryRunsPending = await pendingExpiryRuns(ctx);
+  const lastCheck = await ctx.db.prepare("SELECT ok FROM ledger_verifications WHERE org_id = ? ORDER BY id DESC LIMIT 1").bind(ctx.org.id).first<number>("ok");
+  const mail = await ctx.db.prepare(
+    `SELECT (SELECT COUNT(*) FROM notifications WHERE org_id = ?1 AND status = 'held') AS held,
+       EXISTS (SELECT 1 FROM seen_members WHERE org_id = ?1 AND app_role = 'ADMIN' AND left_at IS NULL AND last_seen_at > ?2) AS admin_seen`,
+  ).bind(ctx.org.id, ctx.now - ADMIN_SEEN_WITHIN_MS).first<{ held: number; admin_seen: number }>();
   const isoSoon = status.optionsFromTerminated.filter((row) => row.isoDaysLeft !== null && row.isoDaysLeft >= 0 && row.isoDaysLeft <= 30);
   const repurchaseSoon = status.unvestedSharesFromTerminated.filter((row) => row.status === "closing_soon");
   // A window that lapsed or was never recorded needs counsel's answer, not a countdown: its own line, while there is one.
@@ -318,6 +324,12 @@ export async function dashboard(ctx: ReadContext, state: engine.LedgerState): Pr
     },
     // Only while a report-only run awaits an administrator: the runs pending confirmation, on their page.
     ...(expiryRunsPending > 0 ? [{ kind: "EXPIRY_RUN_TO_CONFIRM" as const, count: expiryRunsPending, dueDate: null, href: api.EXPIRY_RUNS_HREF }] : []),
+    // Only while the newest verification, daily or on demand, failed: a later one that passes clears it.
+    ...(lastCheck === 0 ? [{ kind: "LEDGER_CHECK_FAILED" as const, count: 1, dueDate: null, href: api.SYSTEM_HREF }] : []),
+    // While the hold is on, and while anything stays held after it is lifted, until an app admin releases or discards it.
+    ...(ctx.settings.notifications.hold || (mail?.held ?? 0) > 0 ? [{ kind: "HELD_EMAILS" as const, count: mail?.held ?? 0, dueDate: null, href: api.SYSTEM_HREF }] : []),
+    // Admin notices go only to the app admins Cap Table has seen: with none lately, they reach nobody.
+    ...(mail && !mail.admin_seen ? [{ kind: "NO_ADMIN_SEEN" as const, count: 1, dueDate: null, href: api.SYSTEM_HREF }] : []),
   ];
   const labels = new ActorLabels(ctx);
   const { results: audit } = await ctx.db.prepare(

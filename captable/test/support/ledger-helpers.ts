@@ -64,7 +64,7 @@ export function holderIdentity(email: string, overrides: Partial<ConsoleIdentity
 
 /** The ledger actor of a console administrator, for tests that call the ledger's functions directly. */
 export function consoleActor(userId: string, email: string): Actor {
-  return { kind: 'user', userId, email, authMethod: 'console', receiptActor: userId, fullAccess: true }
+  return { kind: 'user', userId, email, authMethod: 'console', receiptActor: userId, fullAccess: true, appAdmin: true }
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

@@ -299,9 +299,15 @@ describe('simplified stakeholder and payment administration', () => {
     expect(created.status).toBe(201)
     const stakeholder = await created.json() as { id: string }
 
-    const added = await jsonRequest(`/api/orgs/${company.id}/stakeholders/${stakeholder.id}/emails`, 'POST', {
+    // Nobody adds their own address to a record; another admin does.
+    const own = await jsonRequest(`/api/orgs/${company.id}/stakeholders/${stakeholder.id}/emails`, 'POST', {
       email: 'OWNER@EXAMPLE.TEST', kind: 'self',
     })
+    expect(own.status).toBe(403)
+    expect(await own.json()).toMatchObject({ error: { code: 'self_dealing' } })
+    const added = await jsonRequest(`/api/orgs/${company.id}/stakeholders/${stakeholder.id}/emails`, 'POST', {
+      email: 'OWNER@EXAMPLE.TEST', kind: 'self',
+    }, consoleHeaders({ role: 'ADMIN', userId: 'second-admin', email: 'second.admin@example.test', name: 'Second Admin' }))
     expect(added.status).toBe(201)
     expect(await added.json()).toMatchObject({ email: 'owner@example.test', kind: 'self', removedAt: null })
 

@@ -35,6 +35,8 @@ describe('read endpoints on the synthetic Acme ledger', () => {
     expect(dashboard.needsAttention.map(({ kind, count }) => [kind, count])).toEqual([
       ['EXECUTION_PENDING', 6], ['SCHEDULED_TERMINATION', 0], ['ISO_DEADLINE_SOON', 0],
       ['REPURCHASE_WINDOW_CLOSING', 0], ['VALUATION_STATUS', 1],
+      // A company saved before the holder-mail hold existed reads it as on, with nothing held yet.
+      ['HELD_EMAILS', 0],
     ])
     expect(dashboard.needsAttention[0]!.byFamily).toEqual([{ family: 'EQUITY_COMPENSATION', count: 6 }])
 
@@ -179,14 +181,14 @@ describe('read endpoints on the synthetic Acme ledger', () => {
     expect(dashboard.recentActivity[0]?.actor).toBe('Imported from the spreadsheet')
   })
 
-  it('returns one active company and preserves full PII for console administrators', async () => {
+  it('returns one active company, with the whole EIN for those who record changes and masked for View-only', async () => {
     harness = await readHarness()
     await harness.db.prepare("UPDATE orgs SET ein = '12-3456789', version = version + 1 WHERE id = ?")
       .bind(harness.orgId).run()
-    for (const identity of [harness.owner, harness.admin, harness.reader]) {
+    for (const [identity, ein] of [[harness.owner, '12-3456789'], [harness.admin, '12-3456789'], [harness.reader, '••-•••6789']] as const) {
       const companies = await getJson<api.OrgList>(harness, identity, '/api/orgs')
       expect(companies.items).toHaveLength(1)
-      expect(companies.items[0]).toMatchObject({ id: harness.orgId, ein: '12-3456789' })
+      expect(companies.items[0]).toMatchObject({ id: harness.orgId, ein })
     }
   })
 

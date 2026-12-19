@@ -490,7 +490,7 @@ function GrantWizard({ back, plans, templates, valuations, stakeholders }: Wizar
   const available = plan ? engine.Dec.parse(plan.availableToGrant) : null;
   if (quantity && available && engine.Dec.parse(quantity).gt(available)) blocks.push(`Exceeds the plan's availability (${format.shares(plan!.availableToGrant)}).`);
   if (!values.consent) blocks.push("A new grant needs the signed board consent.");
-  if (noValid409a) blocks.push(`No presumptively valid 409A on ${formatDate(grantDate)}${fallbackValuation ? ` (${fallbackValuation.name}: ${VALUATION_STATUS_LABELS[fallbackValuation.status].toLowerCase()})` : ""}. An admin can override with counsel's memo.`);
+  if (noValid409a) blocks.push(`No presumptively valid 409A on ${formatDate(grantDate)}${fallbackValuation ? ` (${fallbackValuation.name}: ${VALUATION_STATUS_LABELS[fallbackValuation.status].toLowerCase()})` : ""}. An app admin can override with counsel's memo.`);
   const strike = amountOf(values.strike, { positive: true });
   if (fmvPrice && strike) {
     const fmvDec = engine.Dec.parse(fmvPrice);

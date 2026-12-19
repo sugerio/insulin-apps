@@ -19,7 +19,7 @@ export const everydayTasks: DocTopic = {
           <li><b>Start from the record.</b> <b>+ New</b> records an approved option grant. Most other changes start on the page of the thing they concern: record an exercise from the option, terminate someone from their stakeholder page, and so on.</li>
           <li><b>Not your own holdings.</b> If you hold equity, someone else who manages the cap table records changes to it, so nobody approves their own transactions.</li>
           <li><b>Exact numbers.</b> Quantities and amounts are never rounded behind your back; percentages and money are rounded only for display. Dates are calendar dates in the company's time zone.</li>
-          <li><b>Tell people yourself.</b> Cap Table sends no e-mail, collects no signatures and takes no payments: use your usual tools, and record the outcome here.</li>
+          <li><b>Tell people yourself.</b> Cap Table e-mails only its Admins, about its own problems; it collects no signatures and takes no payments: use your usual tools, and record the outcome here.</li>
           <li><b>Everything is logged.</b> <b>Recent Activity</b> lists every change with what changed, who made it and when.</li>
         </ul>
       ),
@@ -36,7 +36,7 @@ export const everydayTasks: DocTopic = {
             <li><b>Edit stakeholder</b> changes the details; a new name shows everywhere at once. A change of owner isn't an edit but a transfer, which Cap Table doesn't record. "Ex-employee" is set by a termination: it can be changed here only when no termination is recorded or scheduled, for example on an imported record.</li>
             <li><b>Shared sign-in address:</b> a badge, and a filter on <b>Stakeholders</b>, mark an address that is on more than one record. Related funds and rehires rightly share one.</li>
             <li><b>Leave of absence</b> is recorded from <b>Edit stakeholder</b>. A long leave without a guaranteed return can move an ISO deadline.</li>
-            <li><b>Duplicates:</b> if the same person or institution appears twice, combine the records with <b>Merge into another stakeholder…</b> on one of them. A merge never changes a number, and <b>Undo stakeholder merge</b> reverses it. A rehire keeps two records: the merge is refused when one record was terminated and the other was hired, or received equity, after that termination.</li>
+            <li><b>Duplicates:</b> if the same person or institution appears twice, an admin combines the records with <b>Merge into another stakeholder…</b> on one of them. A merge never changes a number, and <b>Undo stakeholder merge</b> reverses it. A rehire keeps two records: the merge is refused when one record was terminated and the other was hired, or received equity, after that termination.</li>
           </ul>
         </>
       ),
@@ -164,14 +164,15 @@ export const everydayTasks: DocTopic = {
       body: (
         <>
           <p>
-            Nothing is recorded on a timer. Two kinds of work fall due on a date: <b>scheduled terminations</b> whose date has
-            arrived, and <b>expiries</b> (options past their last exercise day and warrants past their expiration date).
+            Two kinds of work fall due on a date: <b>scheduled terminations</b> whose date has arrived, and <b>expiries</b>
+            (options past their last exercise day and warrants past their expiration date).
           </p>
           <ul>
             <li><b>Opening the dashboard</b> as an owner, admin or editor processes what has fallen due. The dashboard is where Cap Table opens for everyone in the company workspace.</li>
             <li><b>Process due items</b>, on the dashboard's <b>Needs attention</b> card, handles everything due at any time and says what it did, or "Nothing was due." It's always safe to run: it never does the same thing twice.</li>
-            <li><b>If nobody opens the app for a while,</b> due items simply wait. Open it on or soon after important dates, such as a scheduled termination.</li>
-            <li><b>Expiries are proposed first.</b> A new company starts by recording what it would expire as an <b>expiry run</b> to confirm. Review what would be cancelled and confirm; when you confirm, you can switch expiry to automatic.</li>
+            <li><b>Every day, on schedule:</b> under <b>Profile &amp; Settings › Due items</b>, someone who records changes can have Cap Table process due items every day after 00:15 company time, even when nobody opens it. It is off until turned on; without it, due items wait until someone opens the dashboard.</li>
+            <li><b>While the records are frozen</b> for an incident, nothing is processed until an admin lifts the freeze.</li>
+            <li><b>Expiries are proposed first.</b> A new company starts by recording what it would expire as an <b>expiry run</b> to confirm. Review what would be cancelled and confirm; an owner or admin confirms, and can switch expiry to automatic then. Anyone who records changes can switch back with <b>Switch to report-only</b> on Expiry runs.</li>
           </ul>
         </>
       ),
@@ -250,7 +251,7 @@ export const everydayTasks: DocTopic = {
       body: (
         <>
           <p>
-            Cap Table never edits history. To correct something, an owner, admin or editor <b>reverses</b> the change that recorded it,
+            Cap Table never edits history. To correct something, an owner or admin <b>reverses</b> the change that recorded it,
             giving a reason, and then records it again correctly if needed.
           </p>
           <ul>

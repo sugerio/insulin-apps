@@ -1,6 +1,7 @@
 import { openAppD1, readAppEnv } from '#platform'
 import { createApp } from './app.ts'
 import { gatewayFetchOf } from './gateway-fetch.ts'
+import { waitUntilOf } from './wait-until.ts'
 
 const app = createApp()
 
@@ -13,6 +14,10 @@ export async function handleAppRequest(request: Request): Promise<Response> {
     // report goes over the gateway's service binding when the deploy gave the app one (gateway-fetch.ts).
     SUGER_METRICS_URL: readAppEnv('SUGER_METRICS_URL'),
     SUGER_APP_TOKEN: readAppEnv('SUGER_APP_TOKEN'),
-    ...(gatewayFetch ? { METRICS_FETCH: gatewayFetch } : {}),
+    // The mail relay (lib/notifications/relay.ts), over the same binding: the deploy sets its address beside the token.
+    SUGER_MAIL_URL: readAppEnv('SUGER_MAIL_URL'),
+    ...(gatewayFetch ? { METRICS_FETCH: gatewayFetch, MAIL_FETCH: gatewayFetch } : {}),
+    // Nitro on Workers puts the invocation's waitUntil on the request.
+    WAIT_UNTIL: waitUntilOf(request),
   })
 }

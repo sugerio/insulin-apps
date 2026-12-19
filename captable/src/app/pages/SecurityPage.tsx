@@ -145,14 +145,14 @@ function SecurityBody({ security, initialDialog, onChanged, onDialogClosed }: { 
     : null;
   const extendable = Boolean(security.deadlines?.contractual) && isPositive(outstanding);
   const repurchaseable = security.family === "STOCK" && terms.vestingTermsId(security.terms) !== null && isPositive(security.numbers?.unvested) && Boolean(stakeholder.data?.termination);
-  const reverseLast = { label: "Reverse last transaction", icon: "refresh" as const, onSelect: () => setDialog("reverse") };
+  const reverseLast = { label: "Reverse last transaction", icon: "refresh" as const, adminOnly: true, onSelect: () => setDialog("reverse") };
   const actions: ActionEntry[] = option
     ? [
         // A grant awaiting only the company signatory's signature can be exercised.
         isPositive(security.numbers?.exercisable) && !blocksExercise(security.executionStatus) ? { label: "Record exercise", icon: "check", to: href(`securities/${security.id}/exercise`) } : null,
         isPositive(outstanding) ? { label: "Cancel", icon: "x", onSelect: () => setDialog("cancel") } : null,
         pending ? { label: "Mark executed", icon: "checkCircle", onSelect: () => setDialog("markExecuted") } : null,
-        extendable ? { label: "Extend exercise deadline", icon: "clock", onSelect: () => setDialog("extend") } : null,
+        extendable ? { label: "Extend exercise deadline", icon: "clock", adminOnly: true, onSelect: () => setDialog("extend") } : null,
         { label: "Upload document", icon: "upload", onSelect: () => setDialog("upload") },
         "separator",
         reverseLast,
@@ -160,7 +160,7 @@ function SecurityBody({ security, initialDialog, onChanged, onDialogClosed }: { 
     : security.family === "WARRANT"
       ? [
           isPositive(outstanding) ? { label: "Cancel", icon: "x", onSelect: () => setDialog("cancel") } : null,
-          extendable ? { label: "Extend exercise deadline", icon: "clock", onSelect: () => setDialog("extend") } : null,
+          extendable ? { label: "Extend exercise deadline", icon: "clock", adminOnly: true, onSelect: () => setDialog("extend") } : null,
           { label: "Upload document", icon: "upload", onSelect: () => setDialog("upload") },
           "separator",
           reverseLast,

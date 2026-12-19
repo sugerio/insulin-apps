@@ -3,7 +3,7 @@ import { useLocation } from "react-router";
 import { api } from "#shared";
 import { apiRequest } from "../api/request.ts";
 import { WriteButton } from "../components/Actions.tsx";
-import { CompanyContactDialog, DisplayDialog, OrgProfileDialog } from "../components/flows/OrgDialogs.tsx";
+import { CompanyContactDialog, DisplayDialog, DueWorkDialog, OrgProfileDialog } from "../components/flows/OrgDialogs.tsx";
 import { PAYMENT_LABELS, PaymentInstructionsDialog } from "../components/flows/PaymentDialogs.tsx";
 import { DataTable } from "../components/DataTable.tsx";
 import { DescriptionList, KeyValueGrid } from "../components/DescriptionList.tsx";
@@ -17,9 +17,9 @@ import { useResource, type Resource } from "../lib/useResource.ts";
 
 // Company › Profile & Settings: one page with an anchored section menu. Owners, admins and editors edit; read-only roles view. Who may
 // use the app, and in which role, is managed in the Insulin console, not here. The writes: the profile, the holder
-// contact, the payment instructions and display.
+// contact, the payment instructions, display and when due items are processed.
 
-type Dialog = { kind: "profile" } | { kind: "contact" } | { kind: "display" };
+type Dialog = { kind: "profile" } | { kind: "contact" } | { kind: "display" } | { kind: "dueWork" };
 
 const SECTIONS = [
   ["profile", "Company profile"],
@@ -27,6 +27,7 @@ const SECTIONS = [
   ["contact", "Holder contact"],
   ["payment", "Payment instructions"],
   ["display", "Display"],
+  ["due-items", "Due items"],
 ] as const;
 
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -82,6 +83,13 @@ export function CompanyPage() {
                   ]}
                 />
               </Card>
+              <Card id="due-items" title="Due items" right={<WriteButton label="Edit" size="sm" ariaLabel="Edit when due items are processed" onClick={() => setDialog({ kind: "dueWork" })} />}>
+                <DescriptionList
+                  rows={[
+                    ["Processed every day, on schedule", data.settings.dueWork.onTick ? "On: after 00:15 company time" : "Off: when someone who records changes opens the dashboard"],
+                  ]}
+                />
+              </Card>
             </div>
             <nav className="sticky top-6 hidden flex-col gap-0.5 text-sm lg:flex" aria-label="Settings sections">
               {SECTIONS.map(([id, label]) => <a key={id} className="rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground" href={`#${id}`} onClick={(event) => { event.preventDefault(); document.getElementById(id)?.scrollIntoView?.({ behavior: "smooth", block: "start" }); }}>{label}</a>)}
@@ -89,6 +97,7 @@ export function CompanyPage() {
             {dialog?.kind === "profile" ? <OrgProfileDialog org={data} onClose={close} onDone={() => { close(); orgSaved(); }} /> : null}
             {dialog?.kind === "contact" ? <CompanyContactDialog org={data} onClose={close} onDone={() => { close(); orgSaved(); }} /> : null}
             {dialog?.kind === "display" ? <DisplayDialog org={data} onClose={close} onDone={() => { close(); orgSaved(); }} /> : null}
+            {dialog?.kind === "dueWork" ? <DueWorkDialog org={data} onClose={close} onDone={() => { close(); orgSaved(); }} /> : null}
           </div>
         )}
       </ResourceView>
@@ -173,7 +182,7 @@ function PaymentSection({ instructions }: { instructions: Resource<api.PaymentIn
   const [editing, setEditing] = useState(false);
   const current = instructions.data ?? null;
   return (
-    <Card id="payment" title="Payment instructions" right={instructions.data !== undefined ? <WriteButton label={current ? "Edit" : "Set up"} size="sm" ariaLabel={current ? "Edit the payment instructions" : "Set up the payment instructions"} onClick={() => setEditing(true)} /> : null}>
+    <Card id="payment" title="Payment instructions" right={instructions.data !== undefined ? <WriteButton label={current ? "Edit" : "Set up"} size="sm" adminOnly ariaLabel={current ? "Edit the payment instructions" : "Set up the payment instructions"} onClick={() => setEditing(true)} /> : null}>
       <p className="text-xs text-muted-foreground">Shown to holders <b>only inside the portal</b> (How to exercise).</p>
       <ResourceView resource={instructions}>
         {(data) => data ? (

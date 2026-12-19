@@ -193,6 +193,16 @@ describe("stakeholder detail", () => {
     expect(labels.some((label) => label.startsWith("Merge into another stakeholder"))).toBe(true);
   });
 
+  it("doesn't offer an editor Reverse termination or Merge, which only an app admin records", async () => {
+    renderPage(`stakeholders/${IDS.nadia}`, handlers({ ...STAKEHOLDERS.nadia, exercises: [] }, [SECURITIES.opt21]), { role: "editor" });
+    await screen.findByRole("heading", { name: /Nadia Pereira-Stone/, level: 1 });
+    fireEvent.click(screen.getByRole("button", { name: "Actions" }));
+    const labels = within(screen.getByRole("menu")).getAllByRole("menuitem").map((item) => item.textContent ?? "");
+    expect(labels.some((label) => label.startsWith("Upload document"))).toBe(true);
+    expect(labels.some((label) => label.startsWith("Reverse termination"))).toBe(false);
+    expect(labels.some((label) => label.startsWith("Merge into another stakeholder"))).toBe(false);
+  });
+
   it("shows a scheduled termination's effects from the termination preview", async () => {
     const preview = (request: MockRequest) => ({
       securityId: request.params.id!, terminationDate: "2026-12-04", terminationType: "voluntary", vestingStopDate: "2026-12-04",

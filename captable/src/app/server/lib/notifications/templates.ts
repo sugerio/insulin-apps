@@ -1,0 +1,195 @@
+import { z } from "zod";
+import { api } from "#shared";
+
+// What each message says. Parameters are typed and checked when the row is written and again when it is sent: ids,
+// dates, names and display IDs only, never an amount, a quantity, bank details or a tax id. Links are built when the
+// message is sent, from the app's address, so no host is stored.
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const timestamp = z.number().int().nonnegative();
+/** A name in a message: never a figure (a currency sign, or digits grouped like an amount). */
+const noFigures = (value: string) => !/[\p{Sc}]|\p{Nd}{1,3}([,.\s]\p{Nd}{3})+/u.test(value);
+const label = (maximum: number) => z.string().trim().min(1).max(maximum).refine(noFigures, "Names must not hold amounts");
+const organization = label(200);
+/** A security's display ID ("CS-7", "OPT-40"): never a quantity or an amount. */
+export const securityDisplayId = z.string().regex(/^[A-Za-z][A-Za-z0-9._-]{0,63}$/);
+
+export const notificationParamSchemas = {
+  "stakeholder.exit_summary": z.strictObject({
+    organization,
+    effectiveDate: isoDate,
+    lastVestingDate: isoDate,
+    contractualDeadline: isoDate.optional(),
+    isoDeadline: isoDate.optional(),
+    // Option grants still waiting for the holder's own signature, which blocks exercising them: the grant's display ID
+    // and its exercise deadline only.
+    signatureNeeded: z.array(z.strictObject({ grant: securityDisplayId.optional(), deadline: isoDate.optional() })).min(1).max(50).optional(),
+    personalSignInEmail: z.email().max(254).optional(),
+  }),
+  "exercise.recorded": z.strictObject({
+    organization,
+    exerciseDate: isoDate,
+    resultingShareId: securityDisplayId,
+    iso: z.boolean(),
+    form3921Deadline: isoDate.optional(),
+  }),
+  "ledger.correction_notice": z.strictObject({ organization }),
+  "holder.email_changed": z.strictObject({
+    organization,
+    change: z.enum(["added", "removed", "replaced"]),
+    changedEmail: z.email().max(254),
+  }),
+  "ops.delivery_failures": z.strictObject({
+    organization,
+    localDate: isoDate,
+    total: z.number().int().positive(),
+    failures: z.array(z.strictObject({
+      notificationId: z.uuid(),
+      type: z.string().min(3).max(64),
+      createdAt: timestamp,
+      outcome: z.enum(["failed", "unknown"]),
+    })).min(1).max(30),
+  }),
+  "ops.system_alert": z.strictObject({
+    organization,
+    kind: z.enum(["ledger_verification_failed"]),
+    date: isoDate,
+  }),
+} as const satisfies Record<api.NotificationType, z.ZodType>;
+
+export type NotificationParams<T extends api.NotificationType> = z.infer<(typeof notificationParamSchemas)[T]>;
+
+/** Checks a message's parameters, refusing anything a template doesn't take. */
+export function checkParams<T extends api.NotificationType>(type: T, params: unknown): NotificationParams<T> {
+  return notificationParamSchemas[type].parse(params) as NotificationParams<T>;
+}
+
+export interface RenderContext {
+  /** The app's address for a path (`/portfolio`), or null when it isn't known (no relay: nothing is sent then). */
+  link: (path: string) => string | null;
+  /** The company contact, when one is set: replies go there, and holder mail names it. */
+  contact: { name: string; email: string } | null;
+}
+
+export interface RenderedMessage {
+  subject: string;
+  text: string;
+  html: string;
+  replyTo: string | null;
+}
+
+interface Content {
+  subject: string;
+  paragraphs: string[];
+  action?: { label: string; path: string };
+  /** Holder mail names the company contact for questions. */
+  contactLine?: boolean;
+}
+
+const NO_BANK_DETAILS = "We never send bank details by e-mail.";
+
+function contentFor(type: api.NotificationType, raw: unknown): Content {
+  switch (type) {
+    case "stakeholder.exit_summary": {
+      const p = checkParams(type, raw);
+      const deadlines = [
+        `Your last vesting date is ${p.lastVestingDate}.`,
+        p.contractualDeadline ? `Your contractual exercise deadline is ${p.contractualDeadline}.` : null,
+        p.isoDeadline ? `Your ISO exercise deadline is ${p.isoDeadline}.` : null,
+        ...(p.signatureNeeded ?? []).map((grant) => grant.deadline
+          ? `Your signature is still needed on ${grant.grant ?? "another grant"}: you can exercise it only after you sign its agreement, and its exercise deadline is ${grant.deadline}.`
+          : `Your signature is still needed on ${grant.grant ?? "another grant"}: you can exercise it only after you sign its agreement.`),
+      ].filter((line): line is string => line !== null);
+      const access = p.personalSignInEmail
+        ? `After ${p.effectiveDate}, you keep seeing your equity in Cap Table by signing in with ${p.personalSignInEmail}.`
+        : `No personal e-mail address is on record. Ask the company to keep your access to Cap Table after ${p.effectiveDate}.`;
+      return {
+        subject: `Your ${p.organization} equity exit summary`,
+        paragraphs: [...deadlines, "Sign in to see your vested options and how to exercise them.", access, NO_BANK_DETAILS],
+        action: { label: "How to exercise", path: "/portfolio/how-to-exercise" },
+        contactLine: true,
+      };
+    }
+    case "exercise.recorded": {
+      const p = checkParams(type, raw);
+      return {
+        subject: `Your ${p.organization} exercise was recorded`,
+        paragraphs: [
+          `Your exercise dated ${p.exerciseDate} has been recorded.`,
+          `Resulting share ID: ${p.resultingShareId}.`,
+          ...(p.iso ? [`If applicable, Form 3921 will be provided by ${p.form3921Deadline ?? "February 1"}.`] : []),
+          NO_BANK_DETAILS,
+        ],
+        action: { label: "View your record", path: "/portfolio" },
+        contactLine: true,
+      };
+    }
+    case "ledger.correction_notice": {
+      const p = checkParams(type, raw);
+      return {
+        subject: `A record for ${p.organization} was corrected`,
+        paragraphs: ["A record was corrected. Sign in to see the current details.", NO_BANK_DETAILS],
+        action: { label: "Review the correction", path: "/portfolio" },
+        contactLine: true,
+      };
+    }
+    case "holder.email_changed": {
+      const p = checkParams(type, raw);
+      return {
+        subject: `Your ${p.organization} sign-in e-mail changed`,
+        paragraphs: [`A sign-in e-mail was ${p.change}: ${p.changedEmail}.`, "Contact the company immediately if this wasn't you."],
+        action: { label: "Review your record", path: "/portfolio" },
+        contactLine: true,
+      };
+    }
+    case "ops.delivery_failures": {
+      const p = checkParams(type, raw);
+      const omitted = p.total - p.failures.length;
+      return {
+        subject: `${p.organization}: e-mail delivery failures on ${p.localDate}`,
+        paragraphs: [
+          `${p.total} e-mail${p.total === 1 ? " needs" : "s need"} a look: Cap Table couldn't deliver ${p.total === 1 ? "it" : "them"}.`,
+          ...p.failures.map((failure) =>
+            `${api.notificationLabel(failure.type)}, written ${new Date(failure.createdAt).toISOString().slice(0, 16).replace("T", " ")} UTC${failure.outcome === "unknown" ? " (delivery unknown)" : ""}`),
+          ...(omitted > 0 ? [`And ${omitted} more.`] : []),
+          "Resend them from Company › System.",
+        ],
+        action: { label: "Open Company › System", path: "/system" },
+      };
+    }
+    case "ops.system_alert": {
+      const p = checkParams(type, raw);
+      return {
+        subject: `${p.organization}: the daily ledger check found a problem`,
+        paragraphs: [
+          `The daily ledger check of ${p.date} found a problem in ${p.organization}'s records.`,
+          "Look at the details on Company › System. Don't repair the ledger or its checkpoints by hand.",
+        ],
+        action: { label: "Open Company › System", path: "/system" },
+      };
+    }
+  }
+}
+
+const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+
+/** Renders a message as plain text and the HTML that follows it. Throws on parameters its template doesn't take. */
+export function renderNotification(type: string, rawParams: string, context: RenderContext): RenderedMessage {
+  if (!(api.NOTIFICATION_TYPES as readonly string[]).includes(type)) throw new Error(`Cap Table doesn't send ${type}`);
+  const content = contentFor(type as api.NotificationType, JSON.parse(rawParams) as unknown);
+  const contact = content.contactLine && context.contact
+    ? `Questions? Contact ${context.contact.name} at ${context.contact.email}.`
+    : null;
+  const url = content.action ? context.link(content.action.path) : null;
+  const lines = [...content.paragraphs, ...(contact ? [contact] : [])];
+  const text = [...lines, ...(url && content.action ? ["", `${content.action.label}: ${url}`] : [])].join("\n");
+  const button = url && content.action
+    ? `<p style="margin:24px 0"><a href="${escapeHtml(url)}" style="background:#1f2937;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;font-weight:600">${escapeHtml(content.action.label)}</a></p>`
+    : "";
+  const html = "<!doctype html><html><body style=\"margin:0;background:#f6f7f9;color:#111827;font-family:Arial,sans-serif\">"
+    + "<div style=\"max-width:600px;margin:0 auto;padding:28px 20px\"><div style=\"background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:24px\">"
+    + lines.map((line) => `<p style="margin:0 0 14px">${escapeHtml(line)}</p>`).join("")
+    + button
+    + "</div><p style=\"color:#6b7280;font-size:12px;margin:16px 4px\">An automated message from Cap Table.</p></div></body></html>";
+  return { subject: content.subject.slice(0, 200), text: text.slice(0, 20_000), html, replyTo: context.contact?.email ?? null };
+}

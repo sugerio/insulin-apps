@@ -132,22 +132,29 @@ client registration per agent, and API clients (OAuth clients, stored as service
   (the gateway redirects them to the apex), `/mcp`, `/.well-known/oauth-*`.
 
 **Outside services.** Credentials for outside APIs are stored by the platform on the app's integrations page. Call the
-service with `integrationFetch(key)` from `@fours/app/server`, passing the request's `x-suger-organization-id`; never
-keep such secrets in the app's database or source.
+service with `integrationFetch(key)` from `@fours/app/server`, passing the request's `x-suger-organization-id`, and
+never put a credential in source. Only when the proxy can't serve a credential (it can't exchange an OAuth client's
+credentials for a token) may an app keep it in its database, and then only sealed under its credential key
+(`insulin.credentialKey`), set by an app admin in the browser, never returned, logged, exported or shown to an AI app
+or API client, with each change notified and audited (`.github/hosting/DESIGN.md` §8.4).
 
 **Beyond D1** (`.github/hosting/DESIGN.md` §8). An app gets one D1 database and static assets, nothing else, unless it
 owns an engine (below), which only it reaches. It asks the platform for the rest in `package.json` under `insulin`:
 
 - **Public paths** (`insulin.publicPaths`) are only for people who have no account, such as an Esign recipient. The
   gateway forwards them with no identity (`x-suger-access-via: public`), so the app authenticates them with its own
-  short-lived codes and lets them reach only what those codes are for. Never use one to skip sign-in for members.
+  short-lived codes and lets them reach only what those codes are for. Never use one to skip sign-in for members. The
+  one exception is a one-time link for one file that a signed-in member's AI app asked for through Connect AI: used
+  once within 15 minutes, and checked at use against the member's status and the app's own rules (§8.1).
 - **Mail** goes through the gateway's relay: `POST` to `SUGER_MAIL_URL` with `SUGER_APP_TOKEN` and the request's
   `x-suger-organization-id`, one message at a time, sent over the `SUGER_GATEWAY` service binding the deploy adds (a
   Worker can't fetch another Worker of its zone through the public URL; Nitro puts the binding on
-  `request.runtime.cloudflare.env`). There is no e-mail binding.
+  `request.runtime.cloudflare.env`). There is no e-mail binding. Mail comes from the gateway's address, or from the
+  app's own local part at its domain when `insulin.mailSender` names one (§8.2).
 - **Runtime secrets** are names in `insulin.secrets`, each starting with the app's name in upper case (`ESIGN_…`). The
   deploy copies them from the GitHub environment, and the app reads them with `readAppEnv(name)`; never put a value in
-  source.
+  source. The key an app seals a credential with is `insulin.credentialKey` instead: the deploy takes it from the
+  environment's secrets only, and fails if it is missing or also a variable (§8.3).
 - **Scheduled work** gets a five-minute tick instead of a cron: declare one path in `insulin.scheduled` (under `/api/`,
   never one of the public paths), and the gateway POSTs to it every five minutes with only `x-suger-app-id` and
   `x-suger-access-via: schedule`, an empty body and a 25-second timeout. Refuse the route unless `x-suger-access-via` is

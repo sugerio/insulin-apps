@@ -2,8 +2,9 @@ import { Hono, type MiddlewareHandler } from 'hono'
 import { requestConfig } from './lib/config.ts'
 import { isScheduleTick, resolveCurrentIdentity } from './lib/identity.ts'
 import { ApiError, forbidden, logError, notFound } from './lib/http.ts'
-import { reportUsage } from './lib/usage-metrics.ts'
+import { runTick, wallClockBudget } from './lib/jobs/tick.ts'
 import { accessMeetsMinimum } from './lib/access/resolve.ts'
+import { routeGuard } from './middleware/route-guard.ts'
 import { requireSameOrigin } from './middleware/same-origin.ts'
 import { securityHeaders } from './middleware/security-headers.ts'
 import { commandRoutes } from './routes/commands.ts'
@@ -12,6 +13,7 @@ import { ledgerAdminRoutes, ledgerWriteRoutes } from './routes/ledger-admin.ts'
 import { catalogRoutes } from './routes/catalog.ts'
 import { meRoutes } from './routes/me.ts'
 import { orgRoutes as orgWriteRoutes } from './routes/orgs.ts'
+import { notificationRoutes } from './routes/notifications.ts'
 import { paymentInstructionRoutes } from './routes/payment-instructions.ts'
 import { orgRoutes as orgReadRoutes, portalRoutes, readRoutes } from './routes/reads.ts'
 import { reportRoutes } from './routes/reports.ts'
@@ -24,6 +26,7 @@ export function createDeps(options: Partial<AppDeps> = {}): AppDeps {
   return {
     now: options.now ?? Date.now,
     runImportBatch: options.runImportBatch ?? ((db, statements) => db.batch(statements)),
+    tickBudget: options.tickBudget ?? (() => wallClockBudget()),
   }
 }
 
@@ -43,13 +46,15 @@ export function createApp(options: Partial<AppDeps> & { enforceSameOrigin?: bool
 
   app.get('/api/health', (c) => c.json({ ok: true, service: 'cap-table' }))
 
-  // The platform's tick, every five minutes (package.json `insulin.scheduled`): the hourly usage report
-  // (lib/usage-metrics.ts), sent by the first tick of each hour. Only the tick passes: a request with a member's, an API
-  // client's or an agent's identity, or without `x-suger-access-via: schedule`, is refused. It carries no identity and
-  // no Origin, so it comes before both checks; it is never in the catalog (which lists the route table).
+  // The platform's tick, every five minutes (package.json `insulin.scheduled`): due work, the daily checks,
+  // housekeeping and the hourly usage report (lib/jobs/tick.ts), within 20 seconds. Only the tick passes: a request
+  // with a member's, an API client's or an agent's identity, or without `x-suger-access-via: schedule`, is refused. It
+  // carries no identity and no Origin, so it comes before both checks; it is never in the catalog (which lists the
+  // route table).
   app.post('/api/scheduled', async (c) => {
     if (!isScheduleTick(c.req.raw)) throw forbidden('Only the platform can call this')
-    return c.json({ metrics: await reportUsage(c.env.DB, c.env, deps.now()) })
+    const result = await runTick({ db: c.env.DB, env: c.env, config: c.get('config'), now: deps.now, budget: deps.tickBudget() })
+    return c.json(result)
   })
 
   if (options.enforceSameOrigin ?? !import.meta.env.DEV) {
@@ -97,11 +102,14 @@ export function createApp(options: Partial<AppDeps> & { enforceSameOrigin?: bool
     if (c.get('auth').portalMatches.length === 0) throw notFound()
     await next()
   })
+  // App-admin-only routes, what stays in a browser (shared/api/browser-only.ts) and the freeze, after the company check.
+  app.use('/api/*', routeGuard(deps))
 
   app.route('/api/me', meRoutes(deps))
   app.route('/api/catalog', catalogRoutes())
   app.route('/api/import', importRoutes(deps))
   app.route('/api/orgs', orgWriteRoutes(deps))
+  app.route('/api/orgs', notificationRoutes(deps))
   app.route('/api/orgs', orgReadRoutes())
   app.route('/api/orgs/:orgId', orgAdminLinkRoutes(deps))
   app.route('/api/orgs/:orgId/stakeholders', stakeholderRoutes(deps))

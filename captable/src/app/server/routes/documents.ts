@@ -1,6 +1,7 @@
 import { api } from "#shared";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
+import { isSelfDealing } from "../lib/access/self-dealing.ts";
 import { insertAudit } from "../lib/audit.ts";
 import {
   auditStatement, digestHeader, documentActorLabels, documentJson, findIdempotency, getDocument, getLinks,
@@ -31,6 +32,8 @@ const collectionPatchBody = z.strictObject({
   version: z.number().int().positive(), name: z.string().trim().min(1).max(200).optional(),
   parentId: uuid.nullable().optional(), archived: z.boolean().optional(),
 });
+/** Kinds only the importer records (an import's archive and its reconciliation report): nobody uploads or sets one. */
+const MIGRATION_ONLY_KINDS = new Set<DocumentKind>(["IMPORT_ARCHIVE", "RECONCILIATION_REPORT"]);
 const DEFAULT_VISIBLE_KINDS = new Set<DocumentKind>([
   "GRANT_AGREEMENT", "STOCK_PURCHASE_AGREEMENT", "NOTICE_OF_EXERCISE", "CERTIFICATE",
 ]);
@@ -67,6 +70,21 @@ async function deny(c: Context<AppEnv>, deps: AppDeps, reason: string, message: 
   }).run();
   const clientReason = (api.FORBIDDEN_REASONS as readonly string[]).includes(reason) ? reason : undefined;
   throw new ApiError("forbidden", message, undefined, clientReason ? { reason: clientReason } : undefined);
+}
+
+/**
+ * Nobody changes a document about their own holdings (the self-dealing rule): one linked, or being linked, to a
+ * stakeholder record that carries their e-mail address or an admin link to them. The refusal is audited.
+ */
+async function assertNotOwnDocument(c: Context<AppEnv>, deps: AppDeps, orgId: string, holderIds: Iterable<string | null>): Promise<void> {
+  const email = c.get("auth").user.email;
+  const ids = [...holderIds].filter((id): id is string => id !== null);
+  if (!email || ids.length === 0 || !await isSelfDealing(c.env.DB, orgId, email, ids)) return;
+  await insertAudit(c.env.DB, {
+    ...audit(c, "access.denied", "denied", deps.now(), c.req.param("id")), reason: "self_dealing",
+    details: { method: c.req.method, path: c.req.path },
+  }).run();
+  throw new ApiError("self_dealing", "An administrator cannot change documents about their own holdings");
 }
 
 async function adminGrant(c: Context<AppEnv>, deps: AppDeps, orgId: string, write: boolean) {
@@ -213,6 +231,9 @@ async function uploadDocument(c: Context<AppEnv>, deps: AppDeps, supersedesDocum
   const filename = parseFilename(requiredHeader(c, "X-Filename"));
   const kindHeader = requiredHeader(c, "X-Document-Kind");
   if (!isDocumentKind(kindHeader)) throw new ApiError("validation_failed", "X-Document-Kind is invalid");
+  if (MIGRATION_ONLY_KINDS.has(kindHeader)) {
+    return deny(c, deps, "migration_only_kind", "Only an import records import archives and reconciliation reports");
+  }
   const expectedSha = requiredHeader(c, "X-Content-SHA256");
   if (!/^[0-9a-f]{64}$/.test(expectedSha)) throw new ApiError("validation_failed", "X-Content-SHA256 must be lowercase hexadecimal");
   const collectionId = c.req.header("X-Collection-Id") ?? null;
@@ -229,6 +250,10 @@ async function uploadDocument(c: Context<AppEnv>, deps: AppDeps, supersedesDocum
   if (collectionId && !await c.env.DB.prepare("SELECT 1 FROM document_collections WHERE org_id = ? AND id = ?")
     .bind(orgId, collectionId).first()) throw notFound("Collection not found");
   if (optionalLink && !await targetExists(c.env.DB, orgId, optionalLink.target)) throw notFound("Link target not found");
+  const linkedHolder = optionalLink ? await targetHolder(c.env.DB, orgId, optionalLink.target) : null;
+  await assertNotOwnDocument(c, deps, orgId, [
+    linkedHolder, ...(supersedesDocumentId ? await resolvedDocumentHolders(c.env.DB, { org_id: orgId, id: supersedesDocumentId }) : []),
+  ]);
 
   let upload;
   try { upload = await bufferUpload(c.req.raw); }
@@ -237,7 +262,6 @@ async function uploadDocument(c: Context<AppEnv>, deps: AppDeps, supersedesDocum
   const documentId = crypto.randomUUID();
   const now = started.now;
 
-  const linkedHolder = optionalLink ? await targetHolder(c.env.DB, orgId, optionalLink.target) : null;
   const defaultVisible = linkedHolder !== null && DEFAULT_VISIBLE_KINDS.has(kindHeader);
   const row: DocumentRow = {
     id: documentId, org_id: orgId, filename,
@@ -391,6 +415,11 @@ export function documentRoutes(deps: AppDeps) {
     if (started instanceof Response) return started;
     const row = await getDocument(c.env.DB, orgId, c.req.param("id")!);
     if (!row) throw notFound("Document not found");
+    if (body.kind !== undefined && body.kind !== row.kind
+      && (MIGRATION_ONLY_KINDS.has(body.kind as DocumentKind) || MIGRATION_ONLY_KINDS.has(row.kind))) {
+      return deny(c, deps, "migration_only_kind", "Only an import records import archives and reconciliation reports");
+    }
+    await assertNotOwnDocument(c, deps, orgId, await resolvedDocumentHolders(c.env.DB, row));
     if (body.collectionId && !await c.env.DB.prepare("SELECT 1 FROM document_collections WHERE org_id = ? AND id = ?")
       .bind(orgId, body.collectionId).first()) throw notFound("Collection not found");
     const now = started.now;
@@ -432,6 +461,9 @@ export function documentRoutes(deps: AppDeps) {
     const document = await getDocument(c.env.DB, orgId, c.req.param("id")!);
     if (!document) throw notFound("Document not found");
     if (!await targetExists(c.env.DB, orgId, body.target)) throw notFound("Link target not found");
+    await assertNotOwnDocument(c, deps, orgId, [
+      await targetHolder(c.env.DB, orgId, body.target), ...await resolvedDocumentHolders(c.env.DB, document),
+    ]);
     const now = started.now;
     const id = crypto.randomUUID();
     const existingLinks = await getLinks(c.env.DB, orgId, document.id);
@@ -480,6 +512,7 @@ export function documentRoutes(deps: AppDeps) {
     );
     const document = await getDocument(c.env.DB, orgId, c.req.param("id")!);
     if (!document) throw notFound("Document not found");
+    await assertNotOwnDocument(c, deps, orgId, await resolvedDocumentHolders(c.env.DB, document));
     const links = await getLinks(c.env.DB, orgId, document.id);
     const updatedLinks = links.map((row) => row.id === c.req.param("linkId")
       ? { ...row, revoked_at: started.now, revoke_reason: body.reason }
@@ -522,6 +555,7 @@ export function documentRoutes(deps: AppDeps) {
     const links = await getLinks(c.env.DB, orgId, row.id);
     const labels = await documentActorLabels(c.env.DB, [row], links, grant.pii);
     const linkedHolders = await resolvedDocumentHolders(c.env.DB, row);
+    await assertNotOwnDocument(c, deps, orgId, linkedHolders);
     const companyPublish = body.visible && linkedHolders.size === 0;
     const publishedAt = companyPublish ? started.now : null;
     const publishedBy = companyPublish ? c.get("auth").user.id : null;

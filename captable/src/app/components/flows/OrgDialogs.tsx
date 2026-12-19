@@ -242,3 +242,144 @@ export function DisplayDialog({ org, onClose, onDone }: OrgDialogProps) {
     </FlowDialog>
   );
 }
+
+/**
+ * "Switch to report-only" on Expiry runs: due items stop expiring options and warrants without review, and record a run
+ * for an app admin to confirm instead. Turning automatic expiry back on is an app admin's (by confirming a run).
+ */
+export function ReportOnlyExpiryDialog({ org, onClose, onDone }: OrgDialogProps) {
+  const { orgId } = useWorkspace();
+  const toast = useToast();
+  const [base, setBase] = useState(org);
+  const flow = useWriteFlow({
+    request: () => ({ version: base.version, settings: { expiry: { mode: "report_only" as const } } }),
+    preview: null,
+    body: ({ request }) => request,
+    send: (body, key) => apiRequest(api.routes.patchOrg, { params: { orgId }, body, idempotencyKey: key }),
+    refresh: async () => setBase(await apiRequest(api.routes.getOrg, { params: { orgId } })),
+    reconcile: ({ request }) => orgUnchanged(orgId, request.version),
+    onCommitted: (updated) => {
+      toast({ message: "Expiry is report-only" });
+      onDone(updated);
+    },
+  });
+  const already = base.settings.expiry.mode === "report_only";
+  return (
+    <FlowDialog
+      title="Switch expiry to report-only"
+      flow={flow as never}
+      onClose={onClose}
+      onReview={() => void flow.review()}
+      confirmLabel="Switch to report-only"
+      confirmReady={!already}
+      review={
+        <ReviewPanel>
+          {already ? <p>Nothing to save: expiry is already report-only.</p> : (
+            <p>From now on, processing due items records what it would expire as a run for an app admin to confirm, instead of expiring it. Nothing that has already expired changes.</p>
+          )}
+        </ReviewPanel>
+      }
+    >
+      <p className="text-sm">Expiry is automatic: options and warrants past their last exercise day expire without review. Report-only holds them for an app admin to confirm. Only an app admin turns automatic expiry back on.</p>
+    </FlowDialog>
+  );
+}
+
+/**
+ * "Due items": whether the platform's tick processes the company's due items (scheduled terminations, then expiries)
+ * once a company-local day, after 00:15, besides when someone who records changes opens the dashboard.
+ */
+export function DueWorkDialog({ org, onClose, onDone }: OrgDialogProps) {
+  const { orgId } = useWorkspace();
+  const toast = useToast();
+  const [base, setBase] = useState(org);
+  const [onTick, setOnTick] = useState(org.settings.dueWork.onTick ? "on" : "off");
+  const flow = useWriteFlow({
+    request: () => ({ version: base.version, settings: { dueWork: { onTick: onTick === "on" } } }),
+    preview: null,
+    body: ({ request }) => request,
+    send: (body, key) => apiRequest(api.routes.patchOrg, { params: { orgId }, body, idempotencyKey: key }),
+    refresh: async () => setBase(await apiRequest(api.routes.getOrg, { params: { orgId } })),
+    reconcile: ({ request }) => orgUnchanged(orgId, request.version),
+    onCommitted: (updated) => {
+      toast({ message: "Due items saved" });
+      onDone(updated);
+    },
+  });
+  const unchanged = (onTick === "on") === base.settings.dueWork.onTick;
+  return (
+    <FlowDialog
+      title="Due items"
+      flow={flow as never}
+      onClose={onClose}
+      onReview={() => void flow.review()}
+      confirmLabel="Save due items"
+      confirmReady={!unchanged}
+      review={
+        <ReviewPanel>
+          {unchanged ? <p>Nothing to save: this is the current setting.</p> : onTick === "on" ? (
+            <p>Due items are processed every day after 00:15 company time, even when nobody opens Cap Table: scheduled terminations are recorded, and expiries are proposed for review (or, once expiry is automatic, recorded).</p>
+          ) : (
+            <p>Due items are processed only when someone who records changes opens the dashboard, or chooses <b>Process due items</b>.</p>
+          )}
+        </ReviewPanel>
+      }
+    >
+      <SelectField
+        label="Process due items every day"
+        value={onTick}
+        onChange={setOnTick}
+        options={[["on", "On: every day, on schedule"], ["off", "Off: when the dashboard opens"]] as const}
+      />
+    </FlowDialog>
+  );
+}
+
+/**
+ * The incident freeze, on or off (an app admin's): while it is on, nobody records changes, due items wait and no mail
+ * is sent. It stays open while the company is frozen, so the freeze can be lifted.
+ */
+export function IncidentFreezeDialog({ org, onClose, onDone }: OrgDialogProps) {
+  const { orgId } = useWorkspace();
+  const toast = useToast();
+  const [base, setBase] = useState(org);
+  const freezing = !org.settings.incident.readOnly;
+  const flow = useWriteFlow({
+    request: () => ({ version: base.version, incidentReadOnly: freezing }),
+    preview: null,
+    body: ({ request }) => request,
+    send: (body, key) => apiRequest(api.routes.setKillSwitches, { params: { orgId }, body, idempotencyKey: key }),
+    refresh: async () => setBase(await apiRequest(api.routes.getOrg, { params: { orgId } })),
+    reconcile: ({ request }) => orgUnchanged(orgId, request.version),
+    onCommitted: (updated) => {
+      toast({ message: freezing ? "Records frozen" : "Freeze lifted" });
+      onDone(updated);
+    },
+  });
+  const already = base.settings.incident.readOnly === freezing;
+  return (
+    <FlowDialog
+      title={freezing ? "Freeze the records" : "Lift the freeze"}
+      flow={flow as never}
+      onClose={onClose}
+      onReview={() => void flow.review()}
+      confirmLabel={freezing ? "Freeze the records" : "Lift the freeze"}
+      confirmReady={!already}
+      review={
+        <ReviewPanel>
+          {already ? <p>Nothing to change: {freezing ? "the records are already frozen" : "the freeze is already lifted"}.</p> : freezing ? (
+            <p>From now on, nobody records changes in this company, through the app, AI apps or the API; due items wait and no mail is sent. Reading, verification and lifting the freeze still work.</p>
+          ) : (
+            <p>Changes can be recorded again, and due items and mail resume on the next tick.</p>
+          )}
+        </ReviewPanel>
+      }
+    >
+      <p className="text-sm">
+        {freezing
+          ? "Freeze the company's records while you look into an incident, such as a change nobody expected. Only an app admin freezes or lifts it."
+          : "The records are frozen for an incident. Lift the freeze once it is resolved."}
+      </p>
+    </FlowDialog>
+  );
+}

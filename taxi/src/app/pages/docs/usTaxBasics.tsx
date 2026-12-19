@@ -179,7 +179,10 @@ export const usTaxBasics: DocTopic = {
           </p>
           <InApp>
             If Part III's lines 7 and 9 on Side 1 of your printed form FTB 3506 are blank, print it again: Taxi used to put those two decimals
-            on Side 2, on lines 7 and 9 of the worksheet for 2024 expenses. The credit itself (lines 8, 10 and 12) was right.
+            on Side 2, on lines 7 and 9 of the worksheet for 2024 expenses. The credit itself (lines 8, 10 and 12) was right. If lines 26, 27,
+            37 or 38 of your printed form FTB 3514 show a decimal with a point of its own before the point printed on the form, and nothing in
+            the box after that point (15.75 where Taxi now writes 15 and 75), print it again. This change is to how those lines are written; it
+            doesn't change lines 28 and 39.
           </InApp>
           <InApp>
             If you printed a 2025 joint California return where both spouses claim the Foster Youth Tax Credit, check line 39 of form FTB 3514 and

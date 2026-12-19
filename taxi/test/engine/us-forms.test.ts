@@ -536,6 +536,72 @@ describe("2025 US forms", () => {
     ]);
   });
 
+  /** A golden case with the wages of the W-2 of the person preparing (boxes 1, 5 and 16) changed. */
+  function withWages(name: string, wages: string): Golden["input"] {
+    const input = structuredClone(golden(name).input);
+    Object.assign(input.slips.find((slip) => slip.person === "p1" && slip.type === "W2")!.boxes, { 1: wages, 5: wages, 16: wages });
+    return input;
+  }
+
+  it("writes FTB 3514's decimals (lines 26, 27, 37 and 38) as the whole part before FTB's printed point and the two digits after it", () => {
+    // 3514, lines 25 to 28: the earned income over $27,425, divided by 100 and times $21.71, each to two decimal places
+    // without rounding; line 28 is $1,189 less line 27, to the dollar. Line 26's whole part is 0 when under 1, as the
+    // form's other boxes before its printed point (lines 29 and 40) ask for one digit. The Foster Youth Tax Credit's
+    // lines 36 to 39 are the same for one claimant.
+    for (const [wages, reduced] of [
+      ["29000", ["1575", "15", "75", "341", "93", "847"]],
+      ["28995", ["1570", "15", "70", "340", "84", "848"]],
+      ["28010", ["585", "5", "85", "127", "00", "1062"]],
+      ["27468", ["43", "0", "43", "9", "33", "1180"]],
+      ["27426", ["1", "0", "01", "0", "21", "1189"]],
+    ] as const) {
+      for (const [name, keys] of [
+        ["ca-joint-young-children", ["25", "26", "26digits", "27", "27digits", "28"]],
+        ["ca-foster-youth", ["36", "37", "37digits", "38", "38digits", "39"]],
+      ] as const) {
+        const f3514 = formOf(print(withWages(name, wages)), "F3514");
+        expect(keys.map((key) => at(f3514, key)), `${name}, $${wages}`).toEqual(reduced);
+        // Each decimal's whole part is an amount of the form, its digits after the point a count of two digits.
+        for (const key of [keys[1], keys[3]]) expect(f3514.amounts.find((amount) => amount.key === key)?.value.isInteger(), key).toBe(true);
+        for (const key of [keys[2], keys[4]]) expect(f3514.marks.find((mark) => mark.key === key)?.kind, key).toBe("count");
+      }
+    }
+    // Only the credit claimed is written: a young child's return leaves Part IX (lines 34 to 39) blank, and a foster
+    // youth's Part VII (lines 23 to 28), at the same earned income.
+    const young = formOf(print(withWages("ca-joint-young-children", "29000")), "F3514");
+    expect(["34", "35", "36", "37", "37digits", "38", "38digits", "39"].map((key) => at(young, key))).toEqual(Array(8).fill(undefined));
+    const foster = formOf(print(withWages("ca-foster-youth", "29000")), "F3514");
+    expect(["34", "35"].map((key) => at(foster, key))).toEqual(["29000", "1189"]);
+    expect(["23", "25", "26", "26digits", "27", "27digits", "28"].map((key) => at(foster, key))).toEqual(Array(7).fill(undefined));
+    // At $27,425 or less nothing is reduced: lines 25 to 27 and 36 to 38 stay blank.
+    for (const [name, keys] of [
+      ["ca-joint-young-children", ["25", "26", "26digits", "27", "27digits", "28"]],
+      ["ca-foster-youth", ["36", "37", "37digits", "38", "38digits", "39"]],
+    ] as const) {
+      for (const input of [golden(name).input, withWages(name, "27425")]) {
+        const f3514 = formOf(print(input), "F3514");
+        expect(keys.map((key) => at(f3514, key)), name).toEqual([undefined, undefined, undefined, undefined, undefined, "1189"]);
+      }
+    }
+  });
+
+  it("writes a two-claimant Foster Youth reduction on FTB 3514's line 38 the same way (how it is written, not the figure)", () => {
+    // Both spouses claiming the Foster Youth Tax Credit: line 38 is 683.86 here. This checks only that it is written as 683
+    // before FTB's printed point and 86 after it, not whether line 38 with two claimants is right: the form says line 37
+    // times $43.42, and Taxi doubles one claimant's line 37 times $21.71. $29,000 is an income where the two agree to the
+    // cent, not rounded: 2 × 341.93 (15.75 × $21.71 is 341.9325) and 15.75 × $43.42 (683.865) are both 683.86. Which is
+    // right where they differ is a question for California's figures, not checked here.
+    const couple = withWages("ca-foster-youth", "29000");
+    couple.people.push({ id: "p2", name: "Kai Diaz", role: "spouse", birthDate: "2002-08-08", province: "CA", residentAllYear: true });
+    couple.family = { maritalStatus: "married", dependants: [], filingStatus: "joint" };
+    const { caFullYearCoverage: _coverage, caUseTax: _useTax, caPaidRent: _rent, ...theirs } = couple.answers.p1!;
+    couple.answers.p2 = { ...theirs, hasWages: false };
+    const f3514 = formOf(print(couple), "F3514");
+    expect(["37", "37digits", "38", "38digits"].map((key) => at(f3514, key))).toEqual(["15", "75", "683", "86"]);
+    expect(f3514.amounts.find((amount) => amount.key === "38")?.value.isInteger()).toBe(true);
+    expect(f3514.marks.find((mark) => mark.key === "38digits")?.kind).toBe("count");
+  });
+
   it("names Schedule B to fill in yourself when the taxable interest is more than $1,500", () => {
     const example = golden("single-high-earner");
     const evaluation = new Evaluation(rules, example.input);

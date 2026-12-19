@@ -213,8 +213,11 @@ left under Before you file, and the download is refused.
   income, Young Child and Foster Youth tax credits. Taxi downloads them from ftb.ca.gov and checks each file the same
   way. FTB's fill-in fields carry their line in a tooltip, which places each row; FTB's forms are in whole dollars, with
   the cents printed. Lines 7 and 9 of form FTB 3506 are decimals: their two digits are written in the boxes after the
-  point printed on the form. Form 540 gets the names, the filing status, the exemption boxes and up to three dependents. The
-  worksheet says where to mail Form 540 (apart from the federal return) and what is left to fill in.
+  point printed on the form. Lines 26, 27, 37 and 38 of form FTB 3514 are decimals too, with the decimal point printed
+  on the form: the whole part goes in the box before it (0 when under 1) and the two digits after the point in the box
+  after it, so 15.70 is written 15 and 70. Form 540 gets the names, the filing status, the exemption boxes and up to
+  three dependents. The worksheet says where to mail Form 540 (apart from the federal return) and what is left to fill
+  in.
 - A New York return prints after the federal forms on the Department of Taxation and Finance's own forms: Form IT-201,
   then Form IT-196 when the New York return itemizes, Forms IT-213, IT-215, IT-216, IT-270 and IT-272 when their credit
   applies, and Form IT-2 (and Form IT-1099-R for a 1099-R with New York tax withheld) last. Taxi downloads them from

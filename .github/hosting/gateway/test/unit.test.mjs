@@ -18,7 +18,7 @@ import { NAV_ICON_NAMES, isNavIconName } from '../src/nav-icons.ts'
 import { NAVIGATION_ICONS, gatewayNavigation, listApps, navigationPathProblem as listAppsNavigationPathProblem, readNavigation } from '../../../scripts/list-apps.mjs'
 import { gatewayConfig } from '../scripts/app-config.mjs'
 import { safeReturnTo } from '../src/http/return-to.ts'
-import { attachmentFilename, senderName } from '../src/mail/sender.ts'
+import { attachmentFilename, senderAddress, senderName } from '../src/mail/sender.ts'
 import { createContext } from '../src/context.ts'
 import { escapeHtml, html } from '../src/pages/html.ts'
 import { checkIdToken, decodeJwtPayload } from '../src/auth/id-token.ts'
@@ -291,6 +291,14 @@ test('configuration: app names, bindings, sender, and failing closed', () => {
   const two = readConfig({ APP_ESIGN: binding, SITE_APP_ESIGN: { name: 'esign', title: 'Esign' }, ...env })
   assert.deepEqual(two.config.apps.map(({ name, binding: bound }) => [name, bound]), [['captable', 'APP_CAPTABLE'], ['esign', 'APP_ESIGN']])
   assert.equal(readConfig({ ...env, SITE_APPS: [{ name: 'esign' }] }).config.apps.length, 1, 'a list of every app in one variable is no longer read')
+  // An app's own sender (DESIGN.md §8.2): a local part, or none.
+  assert.equal(ok.config.apps[0].mailSender, null)
+  assert.equal(readConfig({ ...env, SITE_APP_CAPTABLE: { name: 'captable', mailSender: 'captable' } }).config.apps[0].mailSender, 'captable')
+  for (const bad of ['CapTable', 'c'.repeat(65), '', 'cap@table', 7, ['captable']]) {
+    const result = readConfig({ ...env, SITE_APP_CAPTABLE: { name: 'captable', mailSender: bad } })
+    assert.equal(result.ok, false, JSON.stringify(bad))
+    assert.ok(result.problems.includes('SITE_APP_CAPTABLE.mailSender (1 to 64 lowercase letters, digits or hyphens)'), JSON.stringify(bad))
+  }
   // The optional addresses: normalized when usable, ignored (never fatal) when not.
   assert.equal(ok.config.orgRequestEmail, null)
   assert.equal(readConfig({ ...env, ORG_REQUEST_EMAIL: ' Requests@Example.TEST ' }).config.orgRequestEmail, 'requests@example.test')
@@ -625,6 +633,12 @@ test("an app's mail is sent under its organization's name, made safe to show, or
   assert.equal(senderName('Esign', 'Ac\u200Bme'), 'Ac me via Esign', 'no zero-width characters')
   assert.equal(senderName('Esign', 'x'.repeat(80)), `${'x'.repeat(60)} via Esign`, 'at most 60 characters of it')
   for (const none of [null, undefined, '', '   ', '"<>@\\', '\u200B\u202E']) assert.equal(senderName('Esign', none), 'Esign via Insulin Apps', JSON.stringify(none))
+})
+
+test("an app's mail goes from its own local part at EMAIL_FROM's domain, or from EMAIL_FROM's address", () => {
+  assert.equal(senderAddress('no-reply@example.test', 'captable'), 'captable@example.test')
+  assert.equal(senderAddress('no-reply@mail.example.test', 'captable'), 'captable@mail.example.test')
+  assert.equal(senderAddress('no-reply@example.test', null), 'no-reply@example.test')
 })
 
 test("an attachment's file name keeps its .pdf and loses what mail clients and file systems refuse", () => {

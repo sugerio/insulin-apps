@@ -192,7 +192,9 @@ paths (`insulin.publicPaths` in its `package.json`, at most ten). On a public pa
   `429` with `Retry-After: 60` past the limit).
 
 The app authenticates these visitors itself with its own short-lived codes, and they reach only what those codes are for.
-Paths under `/__insulin`, `/settings`, `/mcp`, `/.well-known` and `/api/__suger` can never be public, and the gateway's
+A public path never stands in for a member's sign-in, except for one narrow case: a one-time link for one file that a
+signed-in member's AI app asked for through Connect AI, used once within 15 minutes and checked again at use against
+the member's access. Paths under `/__insulin`, `/settings`, `/mcp`, `/.well-known` and `/api/__suger` can never be public, and the gateway's
 own paths always win.
 
 ## Scheduled work
@@ -322,7 +324,9 @@ do is recorded with the reason they give.
 ## Integrations and secrets
 
 - **Stored credentials** for outside services are kept encrypted by the gateway and added to the app's requests through
-  the integration proxy, so the app never holds them. See [Integrations](/docs/platform/integrations).
+  the integration proxy, so the app never holds them. See [Integrations](/docs/platform/integrations). Only a
+  credential the proxy can't use (an OAuth client exchanged for a token) may be kept by the app itself, sealed under
+  the app's own key, set by an app admin in the browser and never shown again.
 - **App secrets** are declared by name in the app's `package.json` and set by the operator; each app's deploy gets only
   its own.
 

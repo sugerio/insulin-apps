@@ -1,9 +1,19 @@
-// Pure parts of the apps' mail relay (relay.ts): the name a message is sent under and an attachment's file name.
+// Pure parts of the apps' mail relay (relay.ts): the address and name a message is sent under, and an attachment's
+// file name.
 import { cleanText } from '../validate.ts'
 
 /** The longest organization name the sender's name shows. */
 const SENDER_ORG_MAX = 60
 const FILENAME_MAX = 150
+
+/**
+ * The address an app's mail is sent from: its own local part (`insulin.mailSender`, DESIGN.md §8.2) at the domain of
+ * EMAIL_FROM's address, or that address for an app without one. The address only sends: replies go to the app's
+ * Reply-To.
+ */
+export function senderAddress(gatewayAddress: string, mailSender: string | null): string {
+  return mailSender ? `${mailSender}@${gatewayAddress.slice(gatewayAddress.lastIndexOf('@') + 1)}` : gatewayAddress
+}
 
 /**
  * The name an app's mail is sent under: "<organization> via <app title>" (an Esign envelope from Acme is "Acme via

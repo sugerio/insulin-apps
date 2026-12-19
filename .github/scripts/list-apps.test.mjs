@@ -30,8 +30,8 @@ test('discovers top-level apps in stable order with their public metadata', asyn
   await mkdir(join(root, 'not-an-app'))
 
   assert.deepEqual(await listApps(root), [
-    { name: 'alpha-app', title: 'Alpha App', summary: 'First app', permissions: [], publicPaths: [], scheduled: null, clientSettings: null, navigation: [], secrets: [], engine: null, engineApi: null, limits: [], personal: false },
-    { name: 'zebra', title: 'zebra', summary: 'Last app', permissions: [], publicPaths: [], scheduled: null, clientSettings: null, navigation: [], secrets: [], engine: null, engineApi: null, limits: [], personal: false },
+    { name: 'alpha-app', title: 'Alpha App', summary: 'First app', permissions: [], publicPaths: [], scheduled: null, clientSettings: null, navigation: [], secrets: [], credentialKey: null, mailSender: null, engine: null, engineApi: null, limits: [], personal: false },
+    { name: 'zebra', title: 'zebra', summary: 'Last app', permissions: [], publicPaths: [], scheduled: null, clientSettings: null, navigation: [], secrets: [], credentialKey: null, mailSender: null, engine: null, engineApi: null, limits: [], personal: false },
   ])
 })
 
@@ -182,6 +182,41 @@ test("never hands an app the platform's own settings, or a name in another app's
   await assert.rejects(() => listApps(both), /ESIGN_PRO_KEY belongs to app "esign-pro"/)
   const percent = await repository({ app1: { insulin: { publicPaths: ['/%5f%5finsulin/'] } } })
   await assert.rejects(() => listApps(percent), /percent sign/)
+})
+
+test("reads an app's credential key: one secret name under the secrets' rules, never also one of its secrets", async () => {
+  const root = await repository({ 'e-sign': { insulin: { secrets: ['E_SIGN_OTP_KEY'], credentialKey: 'E_SIGN_SEAL_KEY' } }, plain: {} })
+  const [eSign, plain] = await listApps(root)
+  assert.equal(eSign.credentialKey, 'E_SIGN_SEAL_KEY')
+  assert.deepEqual(eSign.secrets, ['E_SIGN_OTP_KEY'])
+  assert.equal(plain.credentialKey, null)
+  for (const [bad, message] of [
+    ['SEAL_KEY', /insulin\.credentialKey must match \^E_SIGN_/],
+    ['e_sign_seal_key', /insulin\.credentialKey must match/],
+    [['E_SIGN_SEAL_KEY'], /insulin\.credentialKey must match/],
+    ['E_SIGN_OTP_KEY', /insulin\.credentialKey E_SIGN_OTP_KEY is also in insulin\.secrets/],
+  ]) {
+    const broken = await repository({ 'e-sign': { insulin: { secrets: ['E_SIGN_OTP_KEY'], credentialKey: bad } } })
+    await assert.rejects(() => listApps(broken), message, String(bad))
+  }
+  const platform = await repository({ org: { insulin: { credentialKey: 'ORG_REQUEST_EMAIL' } } })
+  await assert.rejects(() => listApps(platform), /insulin\.credentialKey names a setting of the platform itself/)
+  const other = await repository({ esign: { insulin: { credentialKey: 'ESIGN_PRO_SEAL_KEY' } }, 'esign-pro': {} })
+  await assert.rejects(() => listApps(other), /insulin\.credentialKey name ESIGN_PRO_SEAL_KEY belongs to app "esign-pro"/)
+})
+
+test("reads an app's mail sender: a local part of its own, 1 to 64 lowercase letters, digits or hyphens", async () => {
+  const root = await repository({ captable: { insulin: { mailSender: 'captable' } }, plain: {} })
+  const [captable, plain] = await listApps(root)
+  assert.equal(captable.mailSender, 'captable')
+  assert.equal(plain.mailSender, null)
+  assert.equal((await listApps(await repository({ app1: { insulin: { mailSender: 'a'.repeat(64) } } })))[0].mailSender, 'a'.repeat(64))
+  for (const bad of ['CapTable', 'a'.repeat(65), '', 'cap.table', 'cap_table', 'captable@example.test', 7]) {
+    const broken = await repository({ captable: { insulin: { mailSender: bad } } })
+    await assert.rejects(() => listApps(broken), /insulin\.mailSender must be 1 to 64 lowercase letters, digits or hyphens/, String(bad))
+  }
+  const both = await repository({ alpha: { insulin: { mailSender: 'notices' } }, beta: { insulin: { mailSender: 'notices' } } })
+  await assert.rejects(() => listApps(both), /App "beta": insulin\.mailSender "notices" is already app "alpha"'s/)
 })
 
 test("reads an app's navigation manifest, filling in the defaults", async () => {

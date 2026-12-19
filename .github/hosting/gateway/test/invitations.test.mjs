@@ -3,7 +3,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { startGateway, uniqueEmail } from './helpers/harness.mjs'
+import { fillMembers, startGateway, uniqueEmail } from './helpers/harness.mjs'
 
 let h
 before(async () => { h = await startGateway() })
@@ -93,7 +93,7 @@ test('revoking closes the invitation, and resending is limited to once every 10 
   assert.equal((await h.sql('SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1 AND user_id = ?2', orgId, invitee.id))[0].n, 0)
 })
 
-test('limits: 50 pending invitations, 30 invitation emails a day, 100 members', async () => {
+test('limits: 50 pending invitations, 30 invitation emails a day, 300 members', async () => {
   const owner = await h.user()
   const orgId = await h.org(owner.client, 'Limits Org')
   const now = Date.now()
@@ -114,20 +114,16 @@ test('limits: 50 pending invitations, 30 invitation emails a day, 100 members', 
 
   const late = uniqueEmail('late-joiner')
   assert.equal((await invite(owner, orgId, late)).status, 303)
-  for (let i = 0; i < 99; i += 1) {
-    const id = randomUUID()
-    await h.sql("INSERT INTO users (id, email, name, email_verified_at, created_at, updated_at) VALUES (?1, ?2, 'Bulk', ?3, ?3, ?3)", id, `member.${i}.${orgId}@example.test`, now)
-    await h.sql("INSERT INTO memberships (org_id, user_id, role, created_at, updated_at) VALUES (?1, ?2, 'VIEWER', ?3, ?3)", orgId, id, now)
-  }
-  const full = await invite(owner, orgId, uniqueEmail('one-hundred-first'))
+  await fillMembers(h, orgId, 299)
+  const full = await invite(owner, orgId, uniqueEmail('three-hundred-first'))
   assert.equal(full.status, 409)
-  assert.match(full.text, /limit of 100 members/)
+  assert.match(full.text, /limit of 300 members/)
   const joiner = await h.user({ email: late })
   const row = await invitation(orgId, late)
   const refused = await joiner.client.post(h.url('auth', `/invitations/${row.id}/accept`), {})
   assert.equal(refused.status, 409)
-  assert.match(refused.text, /limit of 100 members/)
-  assert.equal((await h.sql('SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1', orgId))[0].n, 100)
+  assert.match(refused.text, /limit of 300 members/)
+  assert.equal((await h.sql('SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1', orgId))[0].n, 300)
 })
 
 test('only the invited, confirmed address can accept; the link alone grants nothing', async () => {

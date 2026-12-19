@@ -78,8 +78,8 @@ export async function buildReturnPdf(forms: { filled: FilledForm; template: Uint
       const page = pages[amount.page - 1];
       if (!page) continue;
       // A whole-dollar form (California's, New York's) prints its own cents: a whole amount is written as dollars only,
-      // and a decimal (FTB 3514's line 26) with its decimal point. A ratio (Form 1116's line 19) is written with the
-      // decimals it was worked out to.
+      // and a decimal in a box with no point printed (New York's IT-216 line 10) with its decimal point. A ratio (Form
+      // 1116's line 19) is written with the decimals it was worked out to.
       if ((filled.form.wholeDollars && amount.value.isInteger()) || amount.decimals !== undefined) {
         const text = formNumber(amount.value, style, filled.language);
         page.drawText(text, { x: amount.x - 2.5 - font.widthOfTextAtSize(text, SIZE), y: amount.y, size: SIZE, font, color: INK });

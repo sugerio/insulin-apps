@@ -1,10 +1,14 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { PDFArray, PDFDocument, PDFName, type PDFPage } from "pdf-lib";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { ApiCatalog, Estimate, Person, SlipList, TaxYear, YearList } from "#shared";
-import { amountStyleOf } from "../../src/app/server/lib/forms-pdf.ts";
+import { amountStyleOf, buildReturnPdf } from "../../src/app/server/lib/forms-pdf.ts";
 import { userAgentFor, type FormSource } from "../../src/app/server/lib/forms.ts";
 import type { ReadSlip } from "../../src/app/server/lib/reader.ts";
+import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { inkOf, overlap, overlapsOf, textsOf } from "../support/pdf.ts";
 import { startServer, type TestServer } from "../support/server.ts";
@@ -718,6 +722,53 @@ describe("printing a US return", () => {
     const theirs = await json<{ error: { message: string } }>(server.call("GET", `/api/years/2025/returns/${sam!.id}/forms`), 404);
     expect(theirs.error.message).toBe("This person is on a joint return: print it from the return of the person preparing");
   });
+
+  // FTB 3514's lines 26, 27, 37 and 38 are decimals: FTB prints their point, between a box for the whole part and a box
+  // for the two digits after it (FTB 3514 2025, the layout's PDF: the point at x 549.4 on page 3 and 550.5 on page 4; the
+  // box after it from x 552 on page 3 and 553.2 on page 4, to 571.2 or a little more). The golden cases' Form 3514 is
+  // filled and drawn as a return is printed, on blank pages: at $29,000, with a trailing zero ($28,995) and with a whole
+  // part of 0 ($27,468), for the Young Child Tax Credit (Part VII) and the Foster Youth Tax Credit (Part IX).
+  for (const [wages, lines] of [
+    ["29000", [["1,575"], ["15", "75"], ["341", "93"], ["847"]]],
+    ["28995", [["1,570"], ["15", "70"], ["340", "84"], ["848"]]],
+    ["27468", [["43"], ["0", "43"], ["9", "33"], ["1,180"]]],
+  ] as const) {
+    for (const [name, page, keys] of [
+      ["ca-joint-young-children", 3, ["25", "26", "27", "28"]],
+      ["ca-foster-youth", 4, ["36", "37", "38", "39"]],
+    ] as const) {
+      it(`prints FTB 3514's decimals in the boxes either side of FTB's point, with no point of its own (${name}, $${wages})`, async () => {
+        const { input } = JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/us-2025/${name}.json`), "utf8")) as { input: EngineInput };
+        Object.assign(input.slips.find((slip) => slip.person === "p1" && slip.type === "W2")!.boxes, { 1: wages, 5: wages, 16: wages });
+        const evaluation = new Evaluation(rules, input);
+        const joint = input.family.filingStatus === "joint";
+        const filled = fillForms(rules, evaluation, "p1", personalFacts(evaluation.input, "p1", { joint })).find((each) => each.form.id === "F3514")!;
+        const template = await PDFDocument.create();
+        for (let index = 0; index < filled.form.pages; index += 1) template.addPage([612, 792]);
+        const bytes = await buildReturnPdf([{ filled, template: await template.save() }], () => ({ title: "Worksheet", intro: [], sections: [] }));
+        const items = (await pagesOf(bytes.slice().buffer))[page - 1]!;
+        const place = (key: string) => filled.form.fields.find((field) => field.key === key)!;
+        const written = (key: string) =>
+          items
+            .filter((item) => Math.abs(item.y - place(key).y) < 4 && item.x > 440)
+            .sort((a, b) => a.x - b.x);
+        keys.forEach((key, index) => {
+          expect(written(key).map((item) => item.text), `line ${key}`).toEqual(lines[index]);
+          // The whole part ends where any amount of the form does, 2.5 before its box's end: left of FTB's point.
+          const [whole, digits] = written(key);
+          expect(whole!.x + whole!.width, `line ${key}`).toBeCloseTo(place(key).x - 2.5, 1);
+          if (!digits) return;
+          const point = page === 3 ? 549.4 : 550.5;
+          expect(whole!.x + whole!.width, `line ${key}`).toBeLessThan(point);
+          // The two digits in the box after FTB's point, ending where a count ends in its box.
+          expect(digits.x, `line ${key}`).toBeGreaterThan(point + 2);
+          expect(digits.x + digits.width, `line ${key}`).toBeCloseTo(place(`${key}digits`).x - 2.5, 1);
+          expect(digits.x + digits.width, `line ${key}`).toBeLessThan(571.2);
+        });
+        expect(items.map((item) => item.text).join(" ")).not.toContain(".");
+      });
+    }
+  }
 });
 
 describe("an upload in a United States year", () => {

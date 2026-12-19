@@ -349,8 +349,8 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
     names: { field: "3514_Form_1000", label: "Name or Names as shown" },
     // Line 20's label names the worksheet's line too.
     "20": { field: "3514_Form_2028", label: "Line 20" },
-    // Lines 26, 27, 37 and 38 are decimals: FTB prints the point between the line's box, for the dollars, and a box for
-    // the two digits after it, which isn't an amount field.
+    // Lines 26, 27, 37 and 38 are decimals: FTB prints the point between the line's box, for the whole part, and a box
+    // for the two digits after it, which isn't an amount field.
     "26digits": { field: "3514_Form_3009", label: "Line 26 . Enter digits after decimal point", count: true },
     "27digits": { field: "3514_Form_3011", label: "Line 27 . Enter digits after decimal point", count: true },
     "37digits": { field: "3514_Form_4007", label: "Line 37 . Enter digits after decimal point", count: true },

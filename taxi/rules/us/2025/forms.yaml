@@ -1034,10 +1034,10 @@ forms:
       "19": line.F3514.19
       "20": line.F3514.20
       # Part VII, the Young Child Tax Credit, and Part IX, the Foster Youth Tax Credit (each to the cent where the form
-      # says "do not round"). Lines 26, 27, 37 and 38 are decimals with the point printed on the form: the dollars go in
-      # the line's box (0 under $1, as the form's other boxes before a printed point, lines 29 and 40, ask for a
+      # says "do not round"). Lines 26, 27, 37 and 38 are decimals with the point printed on the form: the whole part goes
+      # in the line's box (0 when under 1, as the form's other boxes before a printed point, lines 29 and 40, ask for a
       # digit), and the two digits after the point in the box after it, zeros kept (15.70 is 15 and 70). They are
-      # written only over $27,425 of earned income, where the credit is reduced.
+      # written only with the credit and over $27,425 of earned income, where the credit is reduced.
       "23": { value: line.F3514.19, when: "line.F3514.28 > 0" }
       "25": { value: "line.F3514.19 - param.calYoungChildThreshold", when: &youngReduced "line.F3514.28 > 0 and line.F3514.19 > param.calYoungChildThreshold" }
       "26": { value: "floor((line.F3514.19 - param.calYoungChildThreshold) / 100, 1)", when: *youngReduced, zero: true }

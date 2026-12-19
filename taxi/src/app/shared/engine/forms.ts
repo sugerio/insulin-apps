@@ -25,11 +25,12 @@ export interface PlacedAmount {
 
 /**
  * Something else written on a form: text starting at x (in a box `width` wide, or one character per date cell of
- * `cell` points), a whole number ending at x, or a tick centred at x and y.
+ * `cell` points), a whole number ending at x (or one digit per cell of `cell` points from x), or a tick centred at x
+ * and y.
  */
 export type PlacedMark =
   | { kind: "text"; key: string; page: number; x: number; y: number; text: string; width?: number; cell?: number }
-  | { kind: "count"; key: string; page: number; x: number; y: number; text: string }
+  | { kind: "count"; key: string; page: number; x: number; y: number; text: string; cell?: number }
   | { kind: "tick"; key: string; page: number; x: number; y: number };
 
 export interface FilledForm {
@@ -130,8 +131,9 @@ export function fillForms(rules: RuleSet, evaluation: Evaluation, personId: stri
         if (value === true && status === "complete") marks.push({ kind: "tick", key, page, x, y });
       } else if (field.kind === "count") {
         // A decimal's digits (Form 8863's 0.429) keep their zeros: 1.000 is 1 and 000.
-        if (field.digits !== undefined && value instanceof Dec) marks.push({ kind: "count", key, page, x, y, text: value.roundTo(0, "HALF_UP").toString().padStart(field.digits, "0") });
-        else if (value instanceof Dec && !value.isZero()) marks.push({ kind: "count", key, page, x, y, text: value.roundTo(0, "HALF_UP").toString() });
+        const cell = field.cell === undefined ? {} : { cell: field.cell };
+        if (field.digits !== undefined && value instanceof Dec) marks.push({ kind: "count", key, page, x, y, text: value.roundTo(0, "HALF_UP").toString().padStart(field.digits, "0"), ...cell });
+        else if (value instanceof Dec && !value.isZero()) marks.push({ kind: "count", key, page, x, y, text: value.roundTo(0, "HALF_UP").toString(), ...cell });
       } else if (field.kind === "amount") {
         place(key, page, x, y, value instanceof Dec ? value : null, field.zero, field.plain, field.decimals);
       }

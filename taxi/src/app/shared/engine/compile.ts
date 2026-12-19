@@ -421,9 +421,21 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
       }
       const name = key.split("@")[0]!;
       if (layout!.printed?.includes(name)) fail(`Row ${key} already has an amount printed on the form`);
-      const [page, x, y] = box(key);
+      const comb = "count" in spec && !(key in layout!.rows) ? layout!.combs?.[key] : undefined;
+      const [page, x, y] = comb ?? box(key);
       if ("count" in spec) {
-        return { key, kind: "count", page, x, y, value: spec.count, ...(spec.when === undefined ? {} : { when: spec.when }), ...("digits" in spec && spec.digits ? { digits: spec.digits } : {}) };
+        // In a row of one-character boxes (FTB 3506's decimals), one digit per box.
+        return {
+          key,
+          kind: "count",
+          page,
+          x,
+          y,
+          value: spec.count,
+          ...(spec.when === undefined ? {} : { when: spec.when }),
+          ...("digits" in spec && spec.digits ? { digits: spec.digits } : {}),
+          ...(comb ? { cell: comb[3] } : {}),
+        };
       }
       // A box with no cents line (x is its right end) gets the amount with its decimal point.
       const plain = (layout!.plain ?? []).some((each) => each === key || each === name);

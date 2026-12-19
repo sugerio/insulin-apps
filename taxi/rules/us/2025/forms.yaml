@@ -1044,7 +1044,7 @@ forms:
       "35": { value: "line.CAL.fosterYouths * param.calYoungChildCredit", when: "line.F3514.39 > 0" }
       "36": { value: "line.F3514.19 - param.calYoungChildThreshold", when: "line.F3514.39 > 0 and line.F3514.19 > param.calYoungChildThreshold" }
       "37": { value: "floor((line.F3514.19 - param.calYoungChildThreshold) / 100, 0.01)", when: "line.F3514.39 > 0 and line.F3514.19 > param.calYoungChildThreshold" }
-      "38": { value: "line.CAL.fosterYouths * line.CAL.youngReduction", when: "line.F3514.39 > 0" }
+      "38": { value: line.F3514.38, when: "line.F3514.39 > 0" }
       "39": line.F3514.39
     # Part III: each qualifying child's name; the SSN, date of birth, relationship, days in California and address stay
     # for the person to fill in.

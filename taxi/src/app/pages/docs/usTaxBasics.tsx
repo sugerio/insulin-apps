@@ -171,9 +171,20 @@ export const usTaxBasics: DocTopic = {
             workers can get the California earned income tax credit, and a parent of a child under 6 the Young Child Tax Credit; both are paid
             even with no tax to pay. A renter with a modest income gets a small renter's credit.
           </p>
+          <p>
+            Someone from 18 to 25 who was in California foster care at 13 or older can also get the Foster Youth Tax Credit: $1,189 each, less
+            $21.71 for every $100 of California earned income over $27,425. When both spouses claim it, form FTB 3514 works the reduction out
+            once for the couple: line 37 times $43.42, cut (not rounded) to the cent. What is left is rounded to the dollar, and is $1 if under $1.
+          </p>
           <InApp>
             If Part III's lines 7 and 9 on Side 1 of your printed form FTB 3506 are blank, print it again: Taxi used to put those two decimals
             on Side 2, on lines 7 and 9 of the worksheet for 2024 expenses. The credit itself (lines 8, 10 and 12) was right.
+          </InApp>
+          <InApp>
+            If you printed a 2025 joint California return where both spouses claim the Foster Youth Tax Credit, check line 39 of form FTB 3514 and
+            print the return again. Taxi used to work out line 38 as twice one spouse's reduction, each cut to the cent: with California earned
+            income from $27,426 to $32,900, line 39 and Form 540's line 77 could be a dollar too high, so the refund a dollar too high or the amount
+            you owe a dollar too low.
           </InApp>
           <p>
             California counts 65 or older for the senior exemption, 18 or older for its earned income tax credit, and under 24 for the AMT's

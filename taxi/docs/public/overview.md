@@ -188,7 +188,10 @@ For a person who lived in California all year, Taxi also prepares Form 540, from
   retirement distribution, and the California alternative minimum tax (Schedule P).
 - Credits: the renter's credit ($60, or $120 jointly or as head of household, under an income limit); the child and
   dependent care credit (form FTB 3506, up to $100,000 of federal AGI, for care in California); and the refundable
-  California earned income tax credit, Young Child Tax Credit and Foster Youth Tax Credit (form FTB 3514).
+  California earned income tax credit, Young Child Tax Credit and Foster Youth Tax Credit (form FTB 3514). The Foster
+  Youth Tax Credit is $1,189 for each spouse who claims it, less $21.71 for every $100 of California earned income over
+  $27,425. When both spouses claim it, FTB 3514 works the reduction out once for the couple: line 37 times $43.42, cut
+  (not rounded) to the cent on line 38. Line 39 is what is left, rounded to the dollar ($1 if it is under $1).
 - Payments: California tax withheld on each W-2 and 1099 whose state box says CA, and California estimated payments.
   The use tax is asked, as Form 540 can't leave it blank.
 
@@ -202,6 +205,12 @@ printed after the federal ones, from ftb.ca.gov: Form 540, Schedule CA (540), Sc
 **A 2025 California return printed earlier.** If Part III's lines 7 and 9 on Side 1 of your printed form FTB 3506 are
 blank, print it again: Taxi used to put those two decimals on Side 2, on lines 7 and 9 of the worksheet for 2024
 expenses. The credit itself (lines 8, 10 and 12) was right.
+
+**A 2025 joint California return where both spouses claim the Foster Youth Tax Credit.** Taxi used to work out line 38
+of form FTB 3514 as twice one spouse's reduction, each cut to the cent, instead of line 37 times $43.42 cut once. With
+California earned income from $27,426 to $32,900, line 38 could be a cent too low and line 39 a dollar too high. Form
+540's line 77 and its total payments (line 78) follow line 39, so the refund could be a dollar too high, or the amount you
+owe a dollar too low. If you printed such a return, check line 39 of form FTB 3514 and print the return again.
 
 ### New York
 

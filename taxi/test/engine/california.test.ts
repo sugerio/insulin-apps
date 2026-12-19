@@ -43,6 +43,7 @@ function californian(options: {
   childBirthDate?: string;
   hoh?: boolean;
   birthDate?: string;
+  spouseBirthDate?: string;
   state?: string;
   spouseState?: string;
   answers?: Record<string, string | boolean>;
@@ -58,7 +59,7 @@ function californian(options: {
     year: 2025,
     people: [
       { id: "p1", name: "Alex", role: "self", birthDate: options.birthDate ?? "1990-05-05", province: options.state ?? "CA", residentAllYear: true },
-      ...(options.joint ? [{ id: "p2", name: "Sam", role: "spouse" as const, birthDate: "1991-06-06", province: options.spouseState ?? options.state ?? "CA", residentAllYear: true }] : []),
+      ...(options.joint ? [{ id: "p2", name: "Sam", role: "spouse" as const, birthDate: options.spouseBirthDate ?? "1991-06-06", province: options.spouseState ?? options.state ?? "CA", residentAllYear: true }] : []),
     ],
     family: {
       maritalStatus: married ? "married" : "single",
@@ -222,6 +223,40 @@ describe("the 2025 California return", () => {
     expect(lines(youth, ["F3514.39", "F540.77"])).toEqual(["1189", "1189"]);
     expect(lines(californian({ wages: "15000", birthDate: "1995-04-04", answers: { fosterYouth: true } }), ["F3514.39"])).toEqual(["0"]);
   });
+
+  it("reduces the Foster Youth Tax Credit by line 37 x $43.42 when both spouses claim it, at every earned income from $27,426 to $32,900", () => {
+    // FTB 3514, Part IX, in whole cents: line 36 is the earned income over $27,425, so line 37 (line 36 / 100) holds line 36
+    // cents exactly. Line 38 is line 37 x $21.71, or x $43.42 when both spouses claim the credit: one product, to the cent,
+    // not rounded. Line 39 is line 35 ($1,189 a claimant) less line 38: $1 between $0 and $1, otherwise to the dollar.
+    const form = (earned: number, claimants: number) => {
+      const reduction = Math.floor(((earned - 27425) * 2171 * claimants) / 100);
+      const left = claimants * 118900 - reduction;
+      return { reduction, credit: left <= 0 ? 0 : left < 100 ? 1 : Math.floor((left + 50) / 100) };
+    };
+    const couple = (earned: number, both: boolean) =>
+      californian({
+        wages: String(earned),
+        joint: true,
+        birthDate: "2002-03-14",
+        spouseBirthDate: both ? "2003-09-21" : "1994-11-02",
+        answers: { fosterYouth: true },
+        spouseAnswers: { fosterYouth: both },
+      });
+    const wrong: string[] = [];
+    let changed = 0;
+    for (let earned = 27426; earned <= 32900; earned += 1) {
+      for (const claimants of [2, 1]) {
+        const expected = form(earned, claimants);
+        const [reduction, credit, line77] = lines(couple(earned, claimants === 2), ["F3514.38", "F3514.39", "F540.77"]);
+        if (Math.round(Number(reduction) * 100) !== expected.reduction) wrong.push(`${earned} with ${claimants}: line 38 ${reduction}, the form ${expected.reduction / 100}`);
+        if (credit !== String(expected.credit) || line77 !== credit) wrong.push(`${earned} with ${claimants}: line 39 ${credit} (540 line 77 ${line77}), the form ${expected.credit}`);
+        // Twice one claimant's truncated reduction: what Taxi did before, a cent low at half of these incomes.
+        if (claimants === 2 && 2 * form(earned, 1).reduction !== expected.reduction) changed += 1;
+      }
+    }
+    expect(wrong.slice(0, 10)).toEqual([]);
+    expect(changed).toBe(2738);
+  }, 120_000);
 
   it("works out the child care credit from Form 2441, at California's rate, for care in California", () => {
     const parent = (agi: string, inCalifornia = true) =>

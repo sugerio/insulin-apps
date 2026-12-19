@@ -10201,9 +10201,9 @@
         {"key":"4","kind":"amount","page":1,"x":561.8,"y":267.2,"value":"line.F3506.4","plain":true},
         {"key":"5","kind":"amount","page":1,"x":561.8,"y":207.2,"value":"line.F3506.5","plain":true},
         {"key":"6","kind":"amount","page":1,"x":561.8,"y":142.3,"value":"line.F3506.6","plain":true},
-        {"key":"7","kind":"amount","page":2,"x":572.1,"y":212.5,"value":"line.F3506.7","plain":true},
+        {"key":"7","kind":"count","page":1,"x":544.6,"y":129.7,"value":"line.F3506.7 * 100","digits":2,"cell":15.7},
         {"key":"8","kind":"amount","page":1,"x":561.8,"y":117.1,"value":"line.F3506.8","plain":true},
-        {"key":"9","kind":"amount","page":2,"x":572.1,"y":177.8,"value":"line.F3506.9","plain":true},
+        {"key":"9","kind":"count","page":1,"x":544.3,"y":105.8,"value":"line.F3506.9 * 100","digits":2,"cell":16.1},
         {"key":"10","kind":"amount","page":1,"x":561.8,"y":92.8,"value":"line.F3506.10","plain":true},
         {"key":"12","kind":"amount","page":1,"x":561.8,"y":68,"value":"line.F3506.12","plain":true},
         {"key":"names","kind":"text","page":1,"x":38,"y":688.3,"value":"returnNames","width":374}
@@ -11240,5 +11240,5 @@
       "A corrected form (marked CORRECTED) replaces the first one: read it like any other."
     ]
   },
-  "version": "d3ab7219d12553e7"
+  "version": "8596f5aa5da55e36"
 }

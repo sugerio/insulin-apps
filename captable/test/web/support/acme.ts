@@ -125,8 +125,9 @@ const ECHO = { asOf: TODAY, asKnownAt: 412, ledgerSeq: 412, ledgerHeadHash: HASH
 
 function email(address: string, overrides: Partial<api.StakeholderEmail> = {}): api.StakeholderEmail {
   return {
-    id: uuid(11, address.length * 97 + address.charCodeAt(0)), email: address, kind: "self", contactName: null, contactRole: null,
-    authorizingDocumentId: null, addedBy: "Imported from Pulley", createdAt: Date.UTC(2026, 9, 1), removedAt: null,
+    id: uuid(11, address.length * 97 + address.charCodeAt(0)), email: address, kind: "self", purpose: "both", canSignIn: true,
+    contactName: null, contactRole: null, authorizingDocumentId: null, addedReason: null, usableFrom: null, invitedAt: null,
+    addedBy: "Imported from Pulley", createdAt: Date.UTC(2026, 9, 1), removedAt: null,
     ...overrides,
   };
 }

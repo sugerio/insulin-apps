@@ -1,6 +1,8 @@
 -- What keeps the tables 0006 adds honest: checkpoints and verifications are never changed or removed, the outbox
 -- moves only along its lifecycle, with a message's content and identity fixed once it is written, and the approved
--- staff list's version moves by one with each save.
+-- staff list's version moves by one with each save. The columns 0006 adds to stakeholder_emails hold only their
+-- values, a row's purpose never changes, its verification is recorded once, and a recovery address keeps a time it
+-- may first be used from (waiving the delay moves that time, never clears it).
 CREATE TRIGGER IF NOT EXISTS ledger_checkpoints_immutable BEFORE UPDATE ON ledger_checkpoints
 BEGIN SELECT RAISE(ABORT, 'ledger checkpoints are immutable'); END;
 --> statement-breakpoint
@@ -62,3 +64,31 @@ BEGIN SELECT RAISE(ABORT, 'notification attempts are never deleted'); END;
 --> statement-breakpoint
 CREATE TRIGGER IF NOT EXISTS approved_staff_lists_version BEFORE UPDATE ON approved_staff_lists WHEN NEW.version IS NOT OLD.version + 1
 BEGIN SELECT RAISE(ABORT, 'stale version'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS stakeholder_emails_values BEFORE INSERT ON stakeholder_emails
+WHEN (NEW.purpose IS NOT NULL AND NEW.purpose NOT IN ('sign_in', 'notices', 'both'))
+  OR (NEW.verified_via IS NOT NULL AND NEW.verified_via NOT IN ('saml', 'email_link', 'email_code', 'imported'))
+  OR ((NEW.verified_at IS NULL) <> (NEW.verified_via IS NULL))
+  OR (NEW.added_reason IS NOT NULL AND NEW.added_reason NOT IN ('imported', 'admin', 'recovery', 'directory', 'holder'))
+  OR (NEW.added_reason = 'recovery' AND NEW.usable_from IS NULL)
+BEGIN SELECT RAISE(ABORT, 'invalid stakeholder e-mail purpose, verification or recovery'); END;
+--> statement-breakpoint
+DROP TRIGGER IF EXISTS stakeholder_emails_rules;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS stakeholder_emails_rules BEFORE UPDATE ON stakeholder_emails
+BEGIN
+  SELECT RAISE(ABORT, 'a removed e-mail cannot change') WHERE OLD.removed_at IS NOT NULL;
+  SELECT RAISE(ABORT, 'remove the e-mail and add a new one instead of editing it')
+  WHERE NEW.email IS NOT OLD.email OR NEW.kind IS NOT OLD.kind OR NEW.org_id IS NOT OLD.org_id
+     OR NEW.purpose IS NOT OLD.purpose OR NEW.added_reason IS NOT OLD.added_reason
+     OR (NEW.stakeholder_id IS NOT OLD.stakeholder_id AND NOT EXISTS (
+       SELECT 1 FROM stakeholders s WHERE s.org_id = OLD.org_id
+         AND s.id = OLD.stakeholder_id AND s.merged_into_id = NEW.stakeholder_id
+     ));
+  SELECT RAISE(ABORT, 'verification is recorded once')
+  WHERE (OLD.verified_at IS NOT NULL AND (NEW.verified_at IS NOT OLD.verified_at OR NEW.verified_via IS NOT OLD.verified_via))
+     OR ((NEW.verified_at IS NULL) <> (NEW.verified_via IS NULL))
+     OR (NEW.verified_via IS NOT NULL AND NEW.verified_via NOT IN ('saml', 'email_link', 'email_code', 'imported'));
+  SELECT RAISE(ABORT, 'a recovery address keeps the time it may first be used from')
+  WHERE NEW.added_reason = 'recovery' AND NEW.usable_from IS NULL;
+END;

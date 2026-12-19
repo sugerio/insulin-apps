@@ -89,6 +89,7 @@ anyone else:
 - pricing a grant on counsel's memo when no 409A valuation covers its date, and recording a repurchase after its
   deadline;
 - linking an admin's address to a stakeholder, and removing that link;
+- waiving a recovery address's 24-hour wait, and setting the company's e-mail domains;
 - setting the payment instructions;
 - confirming an expiry run, and turning on automatic expiry (anyone who records changes can switch it back to
   report-only);
@@ -145,8 +146,18 @@ many vested options they can still exercise and until when.
 
 ### How holders are matched
 
-- A Viewer sees a stakeholder record when it lists the e-mail address of their account as the person's **own** address
-  (not as a contact for an institution). Capital letters don't matter.
+- A Viewer sees a stakeholder record when one of its live addresses is the e-mail address of their account and that
+  address is for signing in. Capital letters don't matter.
+- **What each address is for** is chosen when it's added: **Signs in, gets notices**, **Signs in only**, or **Notices
+  only**. The person's own address does both unless you choose otherwise; an institution's contact or a representative
+  gets notices only, unless you let them sign in too. An address that only gets notices never opens the holder view.
+- **Company e-mail domains.** When an Admin lists the company's own domains (**Company › Profile & Settings**), an
+  address at one of them signs in only as an individual's own address, never as an institution's contact or a
+  representative, and outside counsel never sign in with one. Each individual then has at most one company and one
+  personal address: change one instead of adding a second. Without domains, none of this applies.
+- **A recovery address**, added for a holder who lost access to their mailbox, signs in 24 hours after it's added, so
+  the holder has a day to notice a change they didn't ask for. You note how you confirmed it's them. An Admin can
+  waive the wait, with a note of why.
 - One person can match several records, for example someone who holds equity personally and through a trust. They see
   all of them and can switch between them.
 - Someone who matches no record sees **No access**, with a note to ask the company to add their e-mail address to
@@ -154,13 +165,14 @@ many vested options they can still exercise and until when.
 
 ### Give a holder access
 
-1. On the holder's stakeholder page, choose **Add e-mail** and add, as their own address, the e-mail address of their
-   Insulin Apps account.
+1. On the holder's stakeholder page, choose **Add e-mail** and add, as their own address that signs in, the e-mail
+   address of their Insulin Apps account. If they have a new address, choose **Change** on the old one instead.
 2. On Insulin Apps, invite them with the Viewer role: as an organization Viewer, or with access to Cap Table alone as a
    Viewer. See [Getting started](/docs/platform/getting-started).
 3. Choose **Preview as stakeholder** on their page to check what they will see.
 
-Cap Table doesn't e-mail holders. Tell them yourself when something changes for them.
+Cap Table tells the holder when a sign-in e-mail is added, changed or removed, at the old addresses and the new one.
+It doesn't invite them: tell them yourself that they can sign in.
 
 ## AI agents and API clients
 
@@ -176,11 +188,11 @@ admins can create OAuth clients for other systems on Cap Table's **API access** 
 - **The same rules apply as in the browser.** Neither can do anything its role can't, and an agent can't record
   changes to its person's own holdings any more than the person can.
 - **Some things stay in the browser,** even for an Admin's agent: they change who can sign in, or what a person
-  attests. An agent or OAuth client can't link an admin's address to a stakeholder, add or remove a stakeholder's
-  e-mail address (or give a new stakeholder one), mark an agreement executed, or set the payment instructions. Nor can
-  it set portal access or outside counsel, add a leaver's future sign-in address, attest a disability, or make an ISO's
-  attestations or record a grant as already executed. Cap Table answers with the reason, and doesn't list these in what
-  the connection can call.
+  attests. An agent or OAuth client can't link an admin's address to a stakeholder, add, change or remove a
+  stakeholder's e-mail address (or give a new stakeholder one), waive a recovery address's wait, change the company's
+  e-mail domains, mark an agreement executed, or set the payment instructions. Nor can it set portal access or outside
+  counsel, add a leaver's future sign-in address, attest a disability, or make an ISO's attestations or record a grant
+  as already executed. Cap Table answers with the reason, and doesn't list these in what the connection can call.
 - **Their changes are in the history** under the person's or the OAuth client's name, like any other change.
 
 See [AI agents](/docs/platform/ai-agents), [API access with OAuth clients](/docs/platform/api-and-service-accounts) and

@@ -1,5 +1,6 @@
 import { engine } from "#shared";
 import { isSelfDealing } from "../../access/self-dealing.ts";
+import { RECEIVES_NOTICES_SQL } from "../../access/stakeholder-email.ts";
 import { ApiError, notFound } from "../../http.ts";
 import { stateAt } from "../../read/ledger.ts";
 import type { ApiViolation } from "../errors.ts";
@@ -65,10 +66,12 @@ export async function stakeholderOr404(ctx: CommandContext, stakeholderId: strin
   return row;
 }
 
-/** The addresses a stakeholder signs in with, oldest first: where mail about their equity goes. */
+/** Where mail about a stakeholder's equity goes: their live addresses for notices (or both), oldest first. */
 export async function stakeholderAddresses(ctx: CommandContext, stakeholderId: string): Promise<string[]> {
   const rows = await ctx.db.prepare(
-    "SELECT email FROM stakeholder_emails WHERE org_id = ? AND stakeholder_id = ? AND removed_at IS NULL ORDER BY created_at, id",
+    `SELECT se.email FROM stakeholder_emails se
+     WHERE se.org_id = ? AND se.stakeholder_id = ? AND se.removed_at IS NULL AND ${RECEIVES_NOTICES_SQL}
+     ORDER BY se.created_at, se.id`,
   ).bind(ctx.org.id, stakeholderId).all<{ email: string }>();
   return [...new Set(rows.results.map((row) => row.email.toLowerCase()))];
 }

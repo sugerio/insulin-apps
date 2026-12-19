@@ -66,6 +66,8 @@ organizations and sign-in, see the [platform glossary](/docs/platform/glossary).
   options to buy common stock.
 - **Company contact:** the person or team holders contact about their equity, shown at the bottom of every page of the
   holder view.
+- **Company e-mail domains:** the domains of the company's own work addresses, listed by an Admin. An address at one of
+  them signs in only as an individual's own address, and each individual has one company and one personal address.
 - **Company resources:** documents every holder can open, such as the equity plan, the notice of exercise form and the
   privacy notice.
 - **Conversion ratio:** how many shares of common stock one share of preferred stock converts into.
@@ -196,6 +198,8 @@ organizations and sign-in, see the [platform glossary](/docs/platform/glossary).
 
 ## R
 
+- **Recovery address:** an address added for a holder who lost access to their mailbox. It signs in 24 hours after it's
+  added, so the holder has a day to notice a change they didn't ask for, unless an Admin waives the wait.
 - **Replay:** working out the cap table by applying the ledger's entries in order of effective date, up to a chosen
   date, checking every rule on the way.
 - **Repurchase right:** the company's right to buy back shares in certain situations, most often unvested restricted

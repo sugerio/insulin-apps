@@ -3,7 +3,7 @@ import { useLocation } from "react-router";
 import { api } from "#shared";
 import { apiRequest } from "../api/request.ts";
 import { WriteButton } from "../components/Actions.tsx";
-import { CompanyContactDialog, DisplayDialog, DueWorkDialog, OrgProfileDialog } from "../components/flows/OrgDialogs.tsx";
+import { CompanyContactDialog, DisplayDialog, DueWorkDialog, EmailDomainsDialog, OrgProfileDialog } from "../components/flows/OrgDialogs.tsx";
 import { PAYMENT_LABELS, PaymentInstructionsDialog } from "../components/flows/PaymentDialogs.tsx";
 import { DataTable } from "../components/DataTable.tsx";
 import { DescriptionList, KeyValueGrid } from "../components/DescriptionList.tsx";
@@ -19,7 +19,7 @@ import { useResource, type Resource } from "../lib/useResource.ts";
 // use the app, and in which role, is managed in the Insulin console, not here. The writes: the profile, the holder
 // contact, the payment instructions, display and when due items are processed.
 
-type Dialog = { kind: "profile" } | { kind: "contact" } | { kind: "display" } | { kind: "dueWork" };
+type Dialog = { kind: "profile" } | { kind: "contact" } | { kind: "display" } | { kind: "dueWork" } | { kind: "emailDomains" };
 
 const SECTIONS = [
   ["profile", "Company profile"],
@@ -28,6 +28,7 @@ const SECTIONS = [
   ["payment", "Payment instructions"],
   ["display", "Display"],
   ["due-items", "Due items"],
+  ["email-domains", "Company e-mail domains"],
 ] as const;
 
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -90,6 +91,16 @@ export function CompanyPage() {
                   ]}
                 />
               </Card>
+              <Card id="email-domains" title="Company e-mail domains" right={<WriteButton label="Edit" size="sm" adminOnly ariaLabel="Edit the company e-mail domains" onClick={() => setDialog({ kind: "emailDomains" })} />}>
+                <DescriptionList
+                  rows={[
+                    ["Domains", data.settings.access.companyEmailDomains.join(", ") || "None"],
+                  ]}
+                />
+                <p className="text-xs text-muted-foreground">
+                  An address in one of these domains signs in only as an individual's own address, never as an institution's contact or a representative. With domains set, an individual has one company and one personal address. An app admin changes them.
+                </p>
+              </Card>
             </div>
             <nav className="sticky top-6 hidden flex-col gap-0.5 text-sm lg:flex" aria-label="Settings sections">
               {SECTIONS.map(([id, label]) => <a key={id} className="rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground" href={`#${id}`} onClick={(event) => { event.preventDefault(); document.getElementById(id)?.scrollIntoView?.({ behavior: "smooth", block: "start" }); }}>{label}</a>)}
@@ -98,6 +109,7 @@ export function CompanyPage() {
             {dialog?.kind === "contact" ? <CompanyContactDialog org={data} onClose={close} onDone={() => { close(); orgSaved(); }} /> : null}
             {dialog?.kind === "display" ? <DisplayDialog org={data} onClose={close} onDone={() => { close(); orgSaved(); }} /> : null}
             {dialog?.kind === "dueWork" ? <DueWorkDialog org={data} onClose={close} onDone={() => { close(); orgSaved(); }} /> : null}
+            {dialog?.kind === "emailDomains" ? <EmailDomainsDialog org={data} onClose={close} onDone={() => { close(); orgSaved(); }} /> : null}
           </div>
         )}
       </ResourceView>

@@ -154,6 +154,8 @@ The **Access** column uses these names:
 | GET | `/api/orgs/{orgId}/stakeholders/{id}` | Profile, e-mail addresses, holdings summary, termination, leave and exercises | Read |
 | PATCH | `/api/orgs/{orgId}/stakeholders/{id}` | Edit profile fields | Record changes |
 | POST | `/api/orgs/{orgId}/stakeholders/{id}/emails` | Add an e-mail address | Record changes |
+| POST | `/api/orgs/{orgId}/stakeholders/{id}/emails/{emailId}/change` | Replace an individual's own address with another | Record changes |
+| POST | `/api/orgs/{orgId}/stakeholders/{id}/emails/{emailId}/waive-delay` | Let a recovery address sign in before its 24-hour wait ends | Admin |
 | POST | `/api/orgs/{orgId}/stakeholders/{id}/emails/{emailId}/remove` | Remove an e-mail address | Record changes |
 | GET | `/api/orgs/{orgId}/stakeholders/{id}/holdings` | The stakeholder's securities, with numbers | Read |
 | GET | `/api/orgs/{orgId}/stakeholders/{id}/iso-split` | ISO/NSO lots by year (the $100,000 test) | Read |

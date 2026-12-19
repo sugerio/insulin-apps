@@ -1,4 +1,5 @@
 import { api, engine } from "#shared";
+import { emailType } from "../../access/stakeholder-email.ts";
 import { notFound } from "../../http.ts";
 import { stmt } from "../statements.ts";
 import type { CommandContext, CommandPlan } from "../types.ts";
@@ -160,6 +161,25 @@ export async function planStakeholderMerge(
       code: "STAKEHOLDER_MERGE_BLOCKED",
     });
   }
+  // While the company has e-mail domains, an individual keeps one company and one personal address: the merged record
+  // may not end up with two of either. One is removed first, as on the stakeholder page.
+  const domains = ctx.settings.access.companyEmailDomains;
+  if (merged.kind === "individual" && survivor.kind === "individual" && domains.length > 0) {
+    const { results: own } = await ctx.db.prepare(
+      `SELECT DISTINCT lower(email) AS email FROM stakeholder_emails
+       WHERE org_id = ? AND stakeholder_id IN (?, ?) AND removed_at IS NULL AND kind = 'self'`,
+    ).bind(ctx.org.id, merged.id, survivor.id).all<{ email: string }>();
+    for (const type of ["company", "personal"] as const) {
+      if (own.filter((row) => emailType(domains, "individual", { email: row.email, kind: "self" }) === type).length > 1) {
+        blockers.push({
+          type: "duplicate_email_type", id: merged.id,
+          label: `The merged record would have more than one ${type} e-mail; remove one first`,
+          code: "STAKEHOLDER_MERGE_BLOCKED",
+        });
+      }
+    }
+  }
+
   const mergedBefore = totals(state, merged.id);
   const survivorBefore = totals(state, survivor.id);
   const profileFields = [

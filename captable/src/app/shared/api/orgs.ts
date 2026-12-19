@@ -37,6 +37,13 @@ export function inactiveOrgMessage(_status: string | undefined): string {
   return "This organization can't be changed right now.";
 }
 
+/** A domain the company's own work addresses use, as typed after the "@" ("example.com"). Exact: no subdomains. */
+export const emailDomainSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/, "Enter a domain such as example.com");
+
 /** Non-calculation settings only: nothing here changes a number; every number-moving input is a ledger fact. */
 export const orgSettingsSchema = z.strictObject({
   companyContact: z.strictObject({ name: z.string().max(200), email: emailSchema }).nullable(),
@@ -50,6 +57,13 @@ export const orgSettingsSchema = z.strictObject({
     // Counsel's privacy notice, a company resource the portal footer opens. Required on writes like its siblings: a
     // PATCH replaces the portal section whole, so only an explicit null clears a published notice.
     privacyNoticeDocumentId: uuidSchema.nullable(),
+  }),
+  // The company's own e-mail domains. An address in one of them signs a member in only as an individual's own
+  // address, never as an institution's contact or a representative: a colleague's work address on an investor's record
+  // only gets the investor's mail. With domains set, an individual has at most one company and one personal address.
+  // Only an app admin changes them, in a browser.
+  access: z.strictObject({
+    companyEmailDomains: z.array(emailDomainSchema).max(20).refine((domains) => new Set(domains).size === domains.length, "List each domain once"),
   }),
   // Report-only until an administrator confirms the first expiry run.
   expiry: z.strictObject({ mode: expiryModeSchema }),
@@ -77,6 +91,7 @@ export const editableOrgSettingsSchema = orgSettingsSchema.omit({ incident: true
 export const storedOrgSettingsSchema = orgSettingsSchema.extend({
   portal: orgSettingsSchema.shape.portal.extend({ privacyNoticeDocumentId: uuidSchema.nullable().default(null) }),
   // Sections added later read as their defaults in a row saved before them.
+  access: orgSettingsSchema.shape.access.default({ companyEmailDomains: [] }),
   dueWork: orgSettingsSchema.shape.dueWork.default({ onTick: false }),
   incident: orgSettingsSchema.shape.incident.default({ readOnly: false }),
   notifications: orgSettingsSchema.shape.notifications.default({ hold: true }),
@@ -89,6 +104,7 @@ export const DEFAULT_ORG_SETTINGS: OrgSettings = {
   companyContact: null,
   display: { shareDecimals: 0, priceDecimals: 2 },
   portal: { howToExerciseText: null, noticeFormDocumentId: null, privacyNoticeDocumentId: null },
+  access: { companyEmailDomains: [] },
   expiry: { mode: "report_only" },
   dueWork: { onTick: false },
   incident: { readOnly: false },
@@ -151,7 +167,8 @@ export const createOrgRequestSchema = z.strictObject({
   ein: einSchema.optional(),
   address: addressSchema.optional(),
   shareUnit: orgProfileShape.shareUnit.optional(),
-  settings: editableOrgSettingsSchema.partial().optional(),
+  // The company's e-mail domains are an app admin's, set once the company exists.
+  settings: editableOrgSettingsSchema.omit({ access: true }).partial().optional(),
 });
 export type CreateOrgRequest = z.output<typeof createOrgRequestSchema>;
 export type CreateOrgRequestInput = z.input<typeof createOrgRequestSchema>;

@@ -43,7 +43,7 @@ function orgAuditDetails(current: OrgRow, updated: OrgRow, input: api.PatchOrgRe
     fiscalYearEnd: [current.fiscal_year_end, updated.fiscal_year_end],
     shareUnit: [current.share_unit, updated.share_unit],
   }
-  for (const section of ['display', 'portal', 'expiry', 'dueWork'] as const) {
+  for (const section of ['display', 'portal', 'access', 'expiry', 'dueWork'] as const) {
     if (input.settings?.[section] !== undefined) candidates[`settings.${section}`] = [before[section], after[section]]
   }
   const sent = new Set(Object.keys(input))
@@ -184,6 +184,10 @@ export function orgRoutes(deps: AppDeps) {
     // an expiry run). Anyone who records changes may turn it back to report-only.
     if (settings.expiry.mode === 'automatic' && orgSettings(current.settings).expiry.mode !== 'automatic' && !c.get('auth').appAdmin) {
       throw new ApiError('forbidden', 'Only an app admin turns on automatic expiry')
+    }
+    // The company's e-mail domains decide which addresses sign members in as whom.
+    if (JSON.stringify(settings.access) !== JSON.stringify(orgSettings(current.settings).access) && !c.get('auth').appAdmin) {
+      throw new ApiError('forbidden', "Only an app admin changes the company's e-mail domains")
     }
     const resourceIds = [...new Set([
       settings.portal.noticeFormDocumentId,

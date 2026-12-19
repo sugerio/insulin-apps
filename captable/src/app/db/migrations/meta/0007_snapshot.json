@@ -1,6 +1,6 @@
 {
-  "id": "dd5a05b2-2fc9-431b-91a9-98356e0e8d22",
-  "prevId": "cd69e3ea-d29f-4ce8-b0a8-e387c5031080",
+  "id": "dd69e862-814b-4f1d-8400-ff7f2f6c78e8",
+  "prevId": "f7951761-8471-45c1-9e20-4a4ac4098088",
   "version": "6",
   "dialect": "sqlite",
   "tables": {
@@ -5716,6 +5716,48 @@
         "pulley_id": {
           "name": "pulley_id",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "purpose": {
+          "name": "purpose",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "verified_at": {
+          "name": "verified_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "verified_via": {
+          "name": "verified_via",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "added_reason": {
+          "name": "added_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usable_from": {
+          "name": "usable_from",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "invited_at": {
+          "name": "invited_at",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false

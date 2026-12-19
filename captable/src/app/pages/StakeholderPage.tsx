@@ -17,7 +17,7 @@ import { Card, Page, PageHead, SectionTitle } from "../components/Page.tsx";
 import { CancelScheduledTerminationDialog } from "../components/flows/CancelScheduledTerminationDialog.tsx";
 import { ExitSummaryDialog, ResendMailDialog } from "../components/flows/MailDialogs.tsx";
 import { ReverseDialog } from "../components/flows/ReverseDialog.tsx";
-import { AddEmailDialog, MergeStakeholderDialog, RemoveEmailDialog } from "../components/flows/StakeholderDialogs.tsx";
+import { AddEmailDialog, ChangeEmailDialog, MergeStakeholderDialog, RemoveEmailDialog, WaiveDelayDialog } from "../components/flows/StakeholderDialogs.tsx";
 import { stakeholderLinkIntent, UploadDocumentDialog } from "../components/flows/DocumentDialogs.tsx";
 import { usePii } from "../components/Pii.tsx";
 import { isPositive, sumDecimals } from "../lib/decimal.ts";
@@ -31,7 +31,7 @@ import {
   exercisePaymentLabel,
   isExecutionPending,
 } from "../lib/labels.ts";
-import { addressLine, emailKindLabel, leaveLabel } from "../lib/stakeholders.ts";
+import { addressLine, emailKindLabel, emailPurposeLabel, leaveLabel } from "../lib/stakeholders.ts";
 import * as terms from "../lib/terms.ts";
 import { allOf, useResource, type Resource } from "../lib/useResource.ts";
 
@@ -47,6 +47,8 @@ type StakeholderDialog =
   | { kind: "merge" }
   | { kind: "addEmail" }
   | { kind: "removeEmail"; email: api.StakeholderEmail }
+  | { kind: "changeEmail"; email: api.StakeholderEmail }
+  | { kind: "waiveDelay"; email: api.StakeholderEmail }
   | { kind: "exitSummary" }
   | { kind: "resendMail"; item: api.NotificationView };
 
@@ -177,7 +179,8 @@ function StakeholderBody({ stakeholder, holdings, vesting, onChanged }: BodyProp
         />
         <SectionTitle>{institution ? "Authorized contacts" : "E-mails"}</SectionTitle>
         <EmailList stakeholder={stakeholder} readOnly={stakeholder.mergedInto !== null}
-          onAdd={() => setDialog({ kind: "addEmail" })} onRemove={(email) => setDialog({ kind: "removeEmail", email })} />
+          onAdd={() => setDialog({ kind: "addEmail" })} onRemove={(email) => setDialog({ kind: "removeEmail", email })}
+          onChange={(email) => setDialog({ kind: "changeEmail", email })} onWaive={(email) => setDialog({ kind: "waiveDelay", email })} />
       </Card>
       {scheduled ? <ScheduledTermination stakeholder={stakeholder} scheduled={scheduled} holdings={holdings} /> : null}
       <Card>
@@ -230,6 +233,12 @@ function StakeholderBody({ stakeholder, holdings, vesting, onChanged }: BodyProp
       {dialog?.kind === "removeEmail" ? (
         <RemoveEmailDialog stakeholder={stakeholder} email={dialog.email} onClose={closeDialog} onDone={dialogDone} />
       ) : null}
+      {dialog?.kind === "changeEmail" ? (
+        <ChangeEmailDialog stakeholder={stakeholder} email={dialog.email} onClose={closeDialog} onDone={dialogDone} />
+      ) : null}
+      {dialog?.kind === "waiveDelay" ? (
+        <WaiveDelayDialog stakeholder={stakeholder} email={dialog.email} onClose={closeDialog} onDone={dialogDone} />
+      ) : null}
       {dialog?.kind === "cancelScheduled" && scheduled ? (
         <CancelScheduledTerminationDialog scheduledTerminationId={scheduled.id} stakeholderName={stakeholder.displayName} onClose={closeDialog} onDone={dialogDone} />
       ) : null}
@@ -247,11 +256,20 @@ export function exerciseSource(row: api.ExerciseRecord, source: api.ImportSource
 }
 
 /**
- * The stakeholder's e-mail addresses: the person's own, an institution's authorized contacts and any representative.
- * A console account whose e-mail matches one of them sees this stakeholder's holdings in the holder view.
+ * The stakeholder's e-mail addresses: the person's own, an institution's authorized contacts and any representative,
+ * each with what it is for. A console account whose e-mail matches one that signs in sees this stakeholder's holdings
+ * in the holder view; a recovery address signs in only once its wait ends.
  */
-function EmailList({ stakeholder, readOnly, onAdd, onRemove }: { stakeholder: api.Stakeholder; readOnly: boolean; onAdd: () => void; onRemove: (email: api.StakeholderEmail) => void }) {
+function EmailList({ stakeholder, readOnly, onAdd, onRemove, onChange, onWaive }: {
+  stakeholder: api.Stakeholder;
+  readOnly: boolean;
+  onAdd: () => void;
+  onRemove: (email: api.StakeholderEmail) => void;
+  onChange: (email: api.StakeholderEmail) => void;
+  onWaive: (email: api.StakeholderEmail) => void;
+}) {
   const { format } = useWorkspace();
+  const now = Date.now();
   const pii = usePii();
   const emails = stakeholder.emails.filter((email) => email.removedAt === null);
   const add = readOnly ? null : <div className="flex flex-wrap items-center gap-2"><WriteButton label="Add e-mail" size="sm" icon="plus" ariaLabel={`Add an e-mail to ${stakeholder.displayName}`} onClick={onAdd} /></div>;
@@ -266,7 +284,7 @@ function EmailList({ stakeholder, readOnly, onAdd, onRemove }: { stakeholder: ap
   return (
     <>
       <Table aria-label={stakeholder.kind === "institution" ? "Authorized contacts" : "E-mails"}>
-        <TableHeader><TableRow><TableHead scope="col">E-mail</TableHead><TableHead scope="col">Whose</TableHead><TableHead scope="col">Added</TableHead><TableHead scope="col"><span className="sr-only">Actions</span></TableHead></TableRow></TableHeader>
+        <TableHeader><TableRow><TableHead scope="col">E-mail</TableHead><TableHead scope="col">Whose</TableHead><TableHead scope="col">Use</TableHead><TableHead scope="col">Added</TableHead><TableHead scope="col"><span className="sr-only">Actions</span></TableHead></TableRow></TableHeader>
         <TableBody>
           {emails.map((email) => (
             <TableRow key={email.id}>
@@ -275,13 +293,30 @@ function EmailList({ stakeholder, readOnly, onAdd, onRemove }: { stakeholder: ap
                 {email.contactName ? <div className="text-xs text-muted-foreground">{email.contactName}{email.contactRole ? ` · ${email.contactRole}` : ""}</div> : null}
               </TableCell>
               <TableCell>{emailKindLabel(email)}</TableCell>
+              <TableCell>
+                {emailPurposeLabel(email.purpose)}
+                {email.purpose !== "notices" && !email.canSignIn ? <div className="text-xs text-muted-foreground">Doesn't sign in: a company address on someone else's record</div> : null}
+                {email.canSignIn && email.usableFrom !== null && email.usableFrom > now ? <div className="text-xs text-muted-foreground">Recovery address: signs in from {format.dateTime(email.usableFrom)}</div> : null}
+              </TableCell>
               <TableCell>{formatDate(format.localDate(email.createdAt))}{email.addedBy ? <div className="text-xs text-muted-foreground">{email.addedBy}</div> : null}</TableCell>
-              <TableCell className="text-right">{readOnly ? null : <WriteButton label="Remove" size="xs" ariaLabel={`Remove ${pii.email(email.email)}`} onClick={() => onRemove(email)} />}</TableCell>
+              <TableCell className="text-right">
+                {readOnly ? null : (
+                  <div className="flex flex-wrap justify-end gap-1">
+                    {email.addedReason === "recovery" && email.usableFrom !== null && email.usableFrom > now
+                      ? <WriteButton label="Waive wait" size="xs" adminOnly ariaLabel={`Let ${pii.email(email.email)} sign in now`} onClick={() => onWaive(email)} />
+                      : null}
+                    {stakeholder.kind === "individual" && email.kind === "self"
+                      ? <WriteButton label="Change" size="xs" ariaLabel={`Change ${pii.email(email.email)}`} onClick={() => onChange(email)} />
+                      : null}
+                    <WriteButton label="Remove" size="xs" ariaLabel={`Remove ${pii.email(email.email)}`} onClick={() => onRemove(email)} />
+                  </div>
+                )}
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>
       </Table>
-      <p className="text-xs text-muted-foreground">A console account whose e-mail matches one of these sees this stakeholder's holdings.</p>
+      <p className="text-xs text-muted-foreground">A console account whose e-mail matches one that signs in sees this stakeholder's holdings. Mail about their equity goes to the addresses for notices.</p>
       {add}
     </>
   );

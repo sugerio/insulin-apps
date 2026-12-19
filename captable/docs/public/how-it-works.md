@@ -206,7 +206,7 @@ each organization, so that Insulin Apps can watch usage and plan capacity.
 
 ## Mail
 
-- **What Cap Table sends to holders,** at each address they sign in with: an exit summary when they leave (their last
+- **What Cap Table sends to holders,** at each of their addresses that gets notices: an exit summary when they leave (their last
   vesting date, their exercise deadlines, and any option still waiting for their signature), a notice when an exercise
   is recorded, a short correction notice when either of those is reversed, and a notice when a sign-in e-mail is added
   or removed, to the old addresses and the new one.

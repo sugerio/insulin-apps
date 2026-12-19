@@ -1,13 +1,20 @@
 import { api, engine } from '#shared'
 import { Hono, type Context } from 'hono'
 import { assertNotOwnEmail, assertNotSelfDealing } from '../lib/access/self-dealing.ts'
+import {
+  RECOVERY_DELAY_MS,
+  canSignIn,
+  effectivePurpose,
+  emailType,
+  isCompanyAddress,
+} from '../lib/access/stakeholder-email.ts'
 import { insertAudit } from '../lib/audit.ts'
 import { ApiError, clientIp, notFound, readJson, userAgent } from '../lib/http.ts'
 import { commitIdempotent, prepareIdempotency } from '../lib/idempotency.ts'
 import { deliverSoon } from '../lib/notifications/outbox.ts'
 import { prepareNotification } from '../lib/notifications/queue.ts'
 import { mailOrganization } from '../lib/notifications/templates.ts'
-import { getOrgRow } from '../lib/read/org.ts'
+import { getOrgRow, orgSettings } from '../lib/read/org.ts'
 import { loadReadContext, replayed, type Viewer } from '../lib/read/context.ts'
 import {
   stakeholderJson as readStakeholderJson,
@@ -130,18 +137,104 @@ async function terminationFacts(c: Context<AppEnv>, deps: AppDeps, row: Stakehol
   }
 }
 
-function emailJson(row: EmailRow, addedBy: string | null): api.StakeholderEmail {
+function emailJson(domains: readonly string[], stakeholder: Pick<StakeholderRow, 'kind'>, row: EmailRow, addedBy: string | null): api.StakeholderEmail {
   return api.stakeholderEmailSchema.parse({
     id: row.id,
     email: row.email,
     kind: row.kind,
+    purpose: effectivePurpose(row),
+    canSignIn: canSignIn(domains, stakeholder.kind, row),
     contactName: row.contact_name,
     contactRole: row.contact_role,
     authorizingDocumentId: row.authorizing_document_id,
+    addedReason: row.added_reason,
+    usableFrom: row.usable_from,
+    invitedAt: row.invited_at,
     addedBy,
     createdAt: row.created_at,
     removedAt: row.removed_at,
   })
+}
+
+/** Who added a row, as the stakeholder reads name them. */
+async function userLabel(db: D1Database, userId: string | null): Promise<string | null> {
+  if (userId === null) return null
+  const user = await db.prepare('SELECT email, display_name FROM users WHERE id = ?')
+    .bind(userId).first<{ email: string | null, display_name: string | null }>()
+  return user === null ? null : user.display_name ?? user.email ?? userId
+}
+
+/** The company's e-mail domains (stakeholder-email.ts). */
+async function companyDomains(db: D1Database, orgId: string): Promise<string[]> {
+  const org = await getOrgRow(db, orgId)
+  if (!org) throw notFound('Organization not found')
+  return orgSettings(org.settings).access.companyEmailDomains
+}
+
+type EmailInput = { email: string, kind: EmailRow['kind'], purpose?: api.StakeholderEmailPurpose | undefined }
+
+/**
+ * The rules an address must meet on a stakeholder before it is written, beside the stakeholder's other live addresses
+ * (`existing`): an address in the company's domains that would sign in must be an individual's own; outside counsel
+ * sign in with their own address, never a company one; and, while the company has domains, an individual keeps one
+ * company and one personal address. Answers the address's type, for the batch's assertion.
+ */
+function assertEmailRules(
+  domains: readonly string[],
+  stakeholder: Pick<StakeholderRow, 'kind' | 'outside_counsel'>,
+  input: EmailInput,
+  existing: readonly Pick<EmailRow, 'id' | 'email' | 'kind' | 'removed_at'>[],
+  path: string,
+): 'company' | 'personal' | null {
+  const row = { email: input.email, kind: input.kind, purpose: input.purpose ?? null }
+  if (effectivePurpose(row) !== 'notices' && !canSignIn(domains, stakeholder.kind, row)) {
+    throw new ApiError('validation_failed', "This address is in the company's e-mail domains and can receive notices only", [{
+      path: `${path}purpose`,
+      message: "A company address signs in only as an individual's own address: choose Notices only",
+    }])
+  }
+  if (stakeholder.outside_counsel === 1 && input.kind === 'self' && isCompanyAddress(domains, input.email)) {
+    throw new ApiError('invariant_violation', 'Outside counsel sign in with their own address, not a company one', undefined, {
+      violations: [{ code: 'OUTSIDE_COUNSEL_COMPANY_ADDRESS', message: 'Use the counsel\'s own address' }],
+    })
+  }
+  const type = emailType(domains, stakeholder.kind, input)
+  if (type !== null && existing.some((other) => other.removed_at === null && emailType(domains, stakeholder.kind, other) === type)) {
+    throw new ApiError('validation_failed', `This individual already has a ${type} e-mail`, [{
+      path: `${path}email`, message: `Change the ${type} e-mail instead of adding a second one`,
+    }])
+  }
+  return type
+}
+
+/**
+ * Holds while the stakeholder still has no other live address of the type (`except` aside), so two adds at once can't
+ * leave an individual with two.
+ */
+function oneOfTypeAssertion(
+  db: D1Database, domains: readonly string[], orgId: string, stakeholderId: string, type: 'company' | 'personal', except: string,
+): D1PreparedStatement {
+  return db.prepare(
+    `INSERT INTO batch_assertions (ok) SELECT NOT EXISTS (
+       SELECT 1 FROM stakeholder_emails WHERE org_id = ?1 AND stakeholder_id = ?2 AND removed_at IS NULL AND kind = 'self'
+         AND id <> ?3 AND (lower(substr(email, instr(email, '@') + 1)) IN (SELECT value FROM json_each(?4))) = ?5)`,
+  ).bind(orgId, stakeholderId, except, JSON.stringify(domains), type === 'company' ? 1 : 0)
+}
+
+function insertEmail(db: D1Database, row: EmailRow): D1PreparedStatement {
+  return db.prepare(
+    `INSERT INTO stakeholder_emails
+     (id, org_id, stakeholder_id, email, kind, purpose, contact_name, contact_role, authorizing_document_id,
+      added_reason, usable_from, invited_at, added_by, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).bind(row.id, row.org_id, row.stakeholder_id, row.email, row.kind, row.purpose, row.contact_name, row.contact_role,
+    row.authorizing_document_id, row.added_reason, row.usable_from, row.invited_at, row.added_by, row.created_at)
+}
+
+/** The latest invitation among the stakeholder's live addresses: an address added later is as invited as the others. */
+function invitedAtOf(rows: readonly EmailRow[]): number | null {
+  const invited = rows.filter((row) => row.removed_at === null && row.invited_at !== null).map((row) => row.invited_at!)
+  return invited.length > 0 ? Math.max(...invited) : null
 }
 
 function audit(c: Context<AppEnv>, now: number, action: string, orgId: string, targetType: string, targetId: string, details: Record<string, unknown>, reason?: string) {
@@ -224,6 +317,7 @@ export function stakeholderRoutes(deps: AppDeps) {
       c.env.DB, orgId, input.emails.map((item) => item.email), input.acknowledge,
     )
     await assertIssuerAssignedIdAvailable(c.env.DB, orgId, input.issuerAssignedId)
+    const domains = await companyDomains(c.env.DB, orgId)
     const now = deps.now()
     const auth = c.get('auth')
     const row: StakeholderRow = {
@@ -238,10 +332,12 @@ export function stakeholderRoutes(deps: AppDeps) {
     }
     const emails: EmailRow[] = input.emails.map((item) => ({
       id: crypto.randomUUID(), org_id: orgId, stakeholder_id: row.id, email: item.email,
-      kind: item.kind, contact_name: item.contactName ?? null,
+      kind: item.kind, purpose: item.purpose ?? null, contact_name: item.contactName ?? null,
       contact_role: item.contactRole ?? null, authorizing_document_id: item.authorizingDocumentId ?? null,
+      added_reason: 'admin', usable_from: null, invited_at: null,
       added_by: auth.user.id, created_at: now, removed_at: null,
     }))
+    emails.forEach((item, index) => assertEmailRules(domains, row, input.emails[index]!, emails.slice(0, index), `emails.${index}.`))
     const body = await stakeholderWriteJson(c, deps, row, emails)
     const statements: D1PreparedStatement[] = [
       c.env.DB.prepare(
@@ -255,13 +351,7 @@ export function stakeholderRoutes(deps: AppDeps) {
       ).bind(row.id, orgId, row.kind, row.display_name, row.legal_name, row.relationship, row.issuer_assigned_id,
         row.address, row.phone, row.country_of_residence, row.tax_status, row.hire_date, row.comments,
         row.outside_counsel, now, now),
-      ...emails.map((item) => c.env.DB.prepare(
-        `INSERT INTO stakeholder_emails
-         (id, org_id, stakeholder_id, email, kind, contact_name, contact_role,
-          authorizing_document_id, added_by, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      ).bind(item.id, orgId, row.id, item.email, item.kind, item.contact_name,
-        item.contact_role, item.authorizing_document_id, auth.user.id, now)),
+      ...emails.map((item) => insertEmail(c.env.DB, item)),
       audit(c, now, 'stakeholder.created', orgId, 'stakeholder', row.id, {
         kind: row.kind, relationship: row.relationship, emailCount: emails.length,
       }),
@@ -369,32 +459,37 @@ export function stakeholderRoutes(deps: AppDeps) {
     assertNotOwnEmail(c.get('auth').user.email ?? '', [input.email])
     await assertDuplicateEmailAcknowledged(c.env.DB, orgId, [input.email], input.acknowledge, stakeholderId)
     await validateAuthorizingDocument(c.env.DB, orgId, input.authorizingDocumentId)
+    const existing = await getEmails(c.env.DB, orgId, stakeholderId)
+    const live = existing.filter((email) => email.removed_at === null)
+    if (live.some((email) => email.email.toLowerCase() === input.email)) {
+      throw new ApiError('conflict', 'That e-mail is already active on this stakeholder', undefined, { reason: 'state_changed' })
+    }
+    const domains = await companyDomains(c.env.DB, orgId)
+    const type = assertEmailRules(domains, stakeholder, input, live, '')
     const now = deps.now()
     const row: EmailRow = {
       id: crypto.randomUUID(), org_id: orgId, stakeholder_id: stakeholderId, email: input.email,
-      kind: input.kind, contact_name: input.contactName ?? null,
+      kind: input.kind, purpose: input.purpose ?? null, contact_name: input.contactName ?? null,
       contact_role: input.contactRole ?? null, authorizing_document_id: input.authorizingDocumentId ?? null,
+      added_reason: input.recovery ? 'recovery' : 'admin',
+      usable_from: input.recovery ? now + RECOVERY_DELAY_MS : null,
+      invited_at: invitedAtOf(existing),
       added_by: c.get('auth').user.id, created_at: now, removed_at: null,
     }
-    const body = emailJson(row, c.get('auth').user.displayName ?? c.get('auth').user.email)
-    const live = (await getEmails(c.env.DB, orgId, stakeholderId)).filter((email) => email.removed_at === null)
+    const body = emailJson(domains, stakeholder, row, c.get('auth').user.displayName ?? c.get('auth').user.email)
     const notices = await emailChangeNotices(c, now, {
       orgId, stakeholderId, recipients: [...live.map((email) => email.email), row.email],
       change: 'added', changedEmail: row.email, operationId: row.id,
     })
     try {
       const replay = await commitIdempotent(c.env.DB, mutation, [
-        c.env.DB.prepare(
-          `INSERT INTO stakeholder_emails
-           (id, org_id, stakeholder_id, email, kind, contact_name, contact_role,
-            authorizing_document_id, added_by, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        ).bind(row.id, orgId, stakeholderId, row.email, row.kind, row.contact_name,
-          row.contact_role, row.authorizing_document_id, row.added_by, now),
+        ...(type === null ? [] : [oneOfTypeAssertion(c.env.DB, domains, orgId, stakeholderId, type, row.id)]),
+        insertEmail(c.env.DB, row),
         ...notices.statements,
+        // The recovery evidence is the admin's own words: it is kept as the event's reason, not in its details.
         audit(c, now, 'stakeholder_email.added', orgId, 'stakeholder_email', row.id, {
-          stakeholderId, kind: row.kind,
-        }),
+          stakeholderId, kind: row.kind, purpose: effectivePurpose(row), addedReason: row.added_reason,
+        }, input.recovery?.evidenceNote),
       ], 201, body, now)
       if (replay) return replay
       await deliverSoon({ db: c.env.DB, env: c.env, now: deps.now }, notices.ids, c.env.WAIT_UNTIL)
@@ -402,6 +497,135 @@ export function stakeholderRoutes(deps: AppDeps) {
     } catch (error) {
       if (databaseMessage(error).includes('unique constraint failed')) {
         throw new ApiError('conflict', 'That e-mail is already active on this stakeholder', undefined, { reason: 'state_changed' })
+      }
+      if (databaseMessage(error).includes('batch assertion failed')) {
+        throw new ApiError('conflict', 'Another address of that type was added meanwhile; refresh and change it instead', undefined, { reason: 'state_changed' })
+      }
+      throw error
+    }
+  }))
+
+  routes.post('/:id/emails/:emailId/change', auditingSelfDealing(deps, async (c) => {
+    const input = await readJson(c, api.changeStakeholderEmailRequestSchema)
+    const orgId = c.req.param('orgId')!
+    const stakeholderId = c.req.param('id')!
+    const emailId = c.req.param('emailId')!
+    const mutation = await prepareIdempotency(c, orgId, 'POST /api/orgs/:orgId/stakeholders/:id/emails/:emailId/change', input)
+    if (mutation.replay) return mutation.replay
+    const stakeholder = await getStakeholder(c.env.DB, orgId, stakeholderId)
+    if (!stakeholder) throw notFound('Stakeholder not found')
+    await assertNotSelfDealing(c.env.DB, orgId, c.get('auth').user.email ?? '', [stakeholderId])
+    assertNotOwnEmail(c.get('auth').user.email ?? '', [input.email])
+    const existing = await getEmails(c.env.DB, orgId, stakeholderId)
+    const live = existing.filter((email) => email.removed_at === null)
+    const old = live.find((email) => email.id === emailId)
+    if (!old) throw notFound('Stakeholder e-mail not found')
+    if (stakeholder.kind !== 'individual' || old.kind !== 'self') {
+      throw new ApiError('validation_failed', "Only an individual's own address is changed here; remove this one and add the new address")
+    }
+    if (old.email.toLowerCase() === input.email) {
+      throw new ApiError('validation_failed', 'Enter a different e-mail address', [{ path: 'email', message: 'The new address must be different' }])
+    }
+    const now = deps.now()
+    if (old.added_reason === 'recovery' && old.usable_from !== null && old.usable_from > now) {
+      throw new ApiError('conflict', "Wait for this address's recovery delay to end, or have an app admin waive it, before changing it", undefined, { reason: 'state_changed' })
+    }
+    const domains = await companyDomains(c.env.DB, orgId)
+    const oldType = emailType(domains, stakeholder.kind, old)
+    const newType = emailType(domains, stakeholder.kind, { email: input.email, kind: 'self' })
+    if (oldType !== newType) {
+      const listed = domains.join(' or ')
+      throw new ApiError('validation_failed', `This is the ${oldType} e-mail`, [{
+        path: 'email',
+        message: oldType === 'company' ? `Use an address at ${listed}` : `Use an address outside ${listed}; a company address is added separately`,
+      }])
+    }
+    const others = live.filter((email) => email.id !== old.id)
+    if (others.some((email) => email.email.toLowerCase() === input.email)) {
+      throw new ApiError('conflict', 'That e-mail is already active on this stakeholder', undefined, { reason: 'state_changed' })
+    }
+    assertEmailRules(domains, stakeholder, { email: input.email, kind: 'self', purpose: old.purpose ?? undefined }, others, '')
+    await assertDuplicateEmailAcknowledged(c.env.DB, orgId, [input.email], input.acknowledge, stakeholderId)
+    const auth = c.get('auth')
+    const replacement: EmailRow = {
+      ...old,
+      id: crypto.randomUUID(),
+      email: input.email,
+      added_reason: input.recovery ? 'recovery' : 'admin',
+      usable_from: input.recovery ? now + RECOVERY_DELAY_MS : null,
+      added_by: auth.user.id,
+      created_at: now,
+      removed_at: null,
+    }
+    const body = emailJson(domains, stakeholder, replacement, auth.user.displayName ?? auth.user.email)
+    const recipients = [...live.map((email) => email.email), replacement.email]
+    const removedNotices = await emailChangeNotices(c, now, {
+      orgId, stakeholderId, recipients, change: 'removed', changedEmail: old.email, operationId: replacement.id,
+    })
+    const addedNotices = await emailChangeNotices(c, now, {
+      orgId, stakeholderId, recipients, change: 'added', changedEmail: replacement.email, operationId: replacement.id,
+    })
+    try {
+      const replay = await commitIdempotent(c.env.DB, mutation, [
+        ...(newType === null ? [] : [oneOfTypeAssertion(c.env.DB, domains, orgId, stakeholderId, newType, old.id)]),
+        // By id, without a removed_at predicate: the trigger refuses a second removal, which tells a race apart.
+        c.env.DB.prepare('UPDATE stakeholder_emails SET removed_at = ?, removed_by = ? WHERE org_id = ? AND stakeholder_id = ? AND id = ?')
+          .bind(now, auth.user.id, orgId, stakeholderId, old.id),
+        insertEmail(c.env.DB, replacement),
+        ...removedNotices.statements,
+        ...addedNotices.statements,
+        audit(c, now, 'stakeholder_email.removed', orgId, 'stakeholder_email', old.id, {
+          stakeholderId, kind: old.kind, purpose: effectivePurpose(old), replacementId: replacement.id,
+        }, input.reason),
+        audit(c, now, 'stakeholder_email.added', orgId, 'stakeholder_email', replacement.id, {
+          stakeholderId, kind: replacement.kind, purpose: effectivePurpose(replacement), addedReason: replacement.added_reason,
+          replacedId: old.id,
+        }, input.recovery?.evidenceNote ?? input.reason),
+      ], 200, body, now)
+      if (replay) return replay
+      await deliverSoon({ db: c.env.DB, env: c.env, now: deps.now }, [...removedNotices.ids, ...addedNotices.ids], c.env.WAIT_UNTIL)
+      return c.json(body)
+    } catch (error) {
+      const message = databaseMessage(error)
+      if (message.includes('unique constraint failed') || message.includes('batch assertion failed')
+        || message.includes('a removed e-mail cannot change')) {
+        throw new ApiError('conflict', "The stakeholder's e-mails changed meanwhile; refresh and try again", undefined, { reason: 'state_changed' })
+      }
+      throw error
+    }
+  }))
+
+  routes.post('/:id/emails/:emailId/waive-delay', auditingSelfDealing(deps, async (c) => {
+    const input = await readJson(c, api.waiveEmailDelayRequestSchema)
+    const orgId = c.req.param('orgId')!
+    const stakeholderId = c.req.param('id')!
+    const emailId = c.req.param('emailId')!
+    const mutation = await prepareIdempotency(c, orgId, 'POST /api/orgs/:orgId/stakeholders/:id/emails/:emailId/waive-delay', input)
+    if (mutation.replay) return mutation.replay
+    const stakeholder = await getStakeholder(c.env.DB, orgId, stakeholderId)
+    if (!stakeholder) throw notFound('Stakeholder not found')
+    await assertNotSelfDealing(c.env.DB, orgId, c.get('auth').user.email ?? '', [stakeholderId])
+    const row = (await getEmails(c.env.DB, orgId, stakeholderId)).find((email) => email.id === emailId && email.removed_at === null)
+    if (!row) throw notFound('Stakeholder e-mail not found')
+    const now = deps.now()
+    if (row.added_reason !== 'recovery' || row.usable_from === null || row.usable_from <= now) {
+      throw new ApiError('conflict', 'This address has no recovery delay to waive', undefined, { reason: 'state_changed' })
+    }
+    const updated: EmailRow = { ...row, usable_from: now }
+    const body = emailJson(await companyDomains(c.env.DB, orgId), stakeholder, updated, await userLabel(c.env.DB, row.added_by))
+    try {
+      const replay = await commitIdempotent(c.env.DB, mutation, [
+        // By id and the delay as read: the trigger refuses a removed row, and a second waiver finds no delay left.
+        c.env.DB.prepare('UPDATE stakeholder_emails SET usable_from = ? WHERE org_id = ? AND stakeholder_id = ? AND id = ? AND usable_from = ?')
+          .bind(now, orgId, stakeholderId, emailId, row.usable_from),
+        c.env.DB.prepare('INSERT INTO batch_assertions (ok) VALUES (changes() = 1)'),
+        audit(c, now, 'stakeholder_email.delay_waived', orgId, 'stakeholder_email', emailId, { stakeholderId }, input.note),
+      ], 200, body, now)
+      return replay ?? c.json(body)
+    } catch (error) {
+      const message = databaseMessage(error)
+      if (message.includes('batch assertion failed') || message.includes('a removed e-mail cannot change')) {
+        throw new ApiError('conflict', "The address's recovery delay changed meanwhile; refresh and try again", undefined, { reason: 'state_changed' })
       }
       throw error
     }
@@ -414,7 +638,8 @@ export function stakeholderRoutes(deps: AppDeps) {
     const emailId = c.req.param('emailId')!
     const mutation = await prepareIdempotency(c, orgId, 'POST /api/orgs/:orgId/stakeholders/:id/emails/:emailId/remove', input)
     if (mutation.replay) return mutation.replay
-    if (!await getStakeholder(c.env.DB, orgId, stakeholderId)) throw notFound('Stakeholder not found')
+    const stakeholder = await getStakeholder(c.env.DB, orgId, stakeholderId)
+    if (!stakeholder) throw notFound('Stakeholder not found')
     await assertNotSelfDealing(c.env.DB, orgId, c.get('auth').user.email ?? '', [stakeholderId])
     const live = (await getEmails(c.env.DB, orgId, stakeholderId)).filter((item) => item.removed_at === null)
     const row = live.find((item) => item.id === emailId)
@@ -425,7 +650,7 @@ export function stakeholderRoutes(deps: AppDeps) {
       change: 'removed', changedEmail: row.email, operationId: row.id,
     })
     const removed = { ...row, removed_at: now }
-    const body = emailJson(removed, c.get('auth').user.displayName ?? c.get('auth').user.email)
+    const body = emailJson(await companyDomains(c.env.DB, orgId), stakeholder, removed, await userLabel(c.env.DB, row.added_by))
     const replay = await commitIdempotent(c.env.DB, mutation, [
       c.env.DB.prepare(
         `UPDATE stakeholder_emails SET removed_at = ?, removed_by = ?
@@ -433,7 +658,7 @@ export function stakeholderRoutes(deps: AppDeps) {
       ).bind(now, c.get('auth').user.id, orgId, stakeholderId, emailId),
       ...notices.statements,
       audit(c, now, 'stakeholder_email.removed', orgId, 'stakeholder_email', emailId, {
-        stakeholderId, kind: row.kind,
+        stakeholderId, kind: row.kind, purpose: effectivePurpose(row),
       }, input.reason),
     ], 200, body, now)
     if (replay) return replay

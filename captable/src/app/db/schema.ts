@@ -267,7 +267,13 @@ export const stakeholders = sqliteTable(
 )
 
 // E-mail addresses of a stakeholder; an address changes by removing a row and adding one, never by editing.
-// Institutions list contacts; estates and guardians list representatives.
+// Institutions list contacts; estates and guardians list representatives. `purpose` says what an address is for:
+// 'sign_in', 'notices' or 'both'. NULL, on rows from before it existed, means 'both' on a `self` row and 'notices' on
+// any other, so those rows match a member exactly as they did. `usable_from` delays sign-in: a recovery address (one
+// added for a holder who lost their mailbox) waits 24 hours unless an app admin waives it. `verified_*` record how
+// another system verified the address, on imported rows. `invited_at` is when an admin last invited the holder to the
+// app. The columns are added to existing rows, so 0007's triggers check their values instead of table CHECKs (a CHECK
+// would rebuild the table and drop its triggers).
 export const stakeholderEmails = sqliteTable(
   'stakeholder_emails',
   {
@@ -284,6 +290,13 @@ export const stakeholderEmails = sqliteTable(
     removedAt: integer('removed_at'),
     removedBy: text('removed_by').references(() => users.id),
     pulleyId: text('pulley_id'),
+    // Added by 0006, so after the columns above in the table.
+    purpose: text('purpose'),
+    verifiedAt: integer('verified_at'),
+    verifiedVia: text('verified_via'),
+    addedReason: text('added_reason'),
+    usableFrom: integer('usable_from'),
+    invitedAt: integer('invited_at'),
   },
   (t) => [
     check('stakeholder_emails_email_check', email('email')),

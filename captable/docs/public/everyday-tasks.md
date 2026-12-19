@@ -103,8 +103,18 @@ On a stakeholder's page, **Add e-mail** adds:
 - an **authorized contact**, for an institution;
 - a **representative**, for example for an estate, with a name, a role and the authorizing document.
 
-**Remove** takes an address off. If the address is already on another stakeholder, Cap Table warns you and asks you to
-confirm.
+**Use** says what the address is for: signing in, notices about the holder's equity, or both. The person's own address
+does both unless you choose otherwise; a contact or a representative gets notices only unless you let them sign in.
+
+If the holder lost access to their mailbox, tick **The holder lost access to their mailbox** and say how you confirmed
+it's them: the new address signs in 24 hours later, unless an Admin chooses **Waive wait**.
+
+**Change** replaces an individual's own address with a new one in one step, with a reason; the new address keeps what
+the old one was for. **Remove** takes an address off. Cap Table tells the holder at the old addresses and the new one.
+If the address is already on another stakeholder, Cap Table warns you and asks you to confirm.
+
+When the company lists its e-mail domains (**Company › Profile & Settings**, set by an Admin), an address at one of
+them signs in only as an individual's own address, and each individual has one company and one personal address.
 
 ### Edit, leave of absence and duplicates
 

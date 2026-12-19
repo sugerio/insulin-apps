@@ -207,6 +207,30 @@ describe("due items", () => {
   });
 });
 
+describe("company e-mail domains", () => {
+  it("lets an app admin save them, checked and lower-cased, and says what they change", async () => {
+    const patch = mock(api.routes.patchOrg, () => org({ version: 4 }, { access: { companyEmailDomains: ["acmerobotics.example"] } }));
+    const { callsTo } = renderPage("company", companyHandlers({}, patch), { role: "admin_rw" });
+    fireEvent.click(await screen.findByRole("button", { name: "Edit the company e-mail domains" }));
+    const dialog = await screen.findByRole("dialog", { name: "Company e-mail domains" });
+    type("Domains", "acmerobotics.example, acmerobotics");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect(errorOf("Domains")).toBe("acmerobotics isn't a domain. Enter domains such as example.com.");
+    type("Domains", "AcmeRobotics.example");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect((await within(dialog).findByLabelText("Review")).textContent).toContain("Addresses at acmerobotics.example sign in only as an individual's own address.");
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Save domains" }));
+    expect(await screen.findByText("Company e-mail domains saved")).toBeTruthy();
+    expect(callsTo(api.routes.patchOrg)[0]!.body).toEqual({ version: 3, settings: { access: { companyEmailDomains: ["acmerobotics.example"] } } });
+  });
+
+  it("are shown to an editor, who can't change them", async () => {
+    renderPage("company", companyHandlers(), { role: "editor" });
+    expect(await screen.findByRole("button", { name: "Edit the display decimals" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Edit the company e-mail domains" })).toBeNull();
+  });
+});
+
 describe("payment instructions", () => {
   /**
    * The instructions as the server holds them: GET answers them; a save must name the `updatedAt` it replaces (409
@@ -358,7 +382,7 @@ describe("who edits, and the read-only sections", () => {
     renderPage("company", companyHandlers());
     expect(await screen.findByText("Owners, admins and editors edit; read-only roles view.")).toBeTruthy();
     const sections = await screen.findByRole("navigation", { name: "Settings sections" });
-    expect(within(sections).getAllByRole("link").map((link) => link.textContent)).toEqual(["Company profile", "Signatories", "Holder contact", "Payment instructions", "Display", "Due items"]);
+    expect(within(sections).getAllByRole("link").map((link) => link.textContent)).toEqual(["Company profile", "Signatories", "Holder contact", "Payment instructions", "Display", "Due items", "Company e-mail domains"]);
   });
 
   it("shows an editor the payment instructions read-only", async () => {

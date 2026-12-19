@@ -1,4 +1,5 @@
 import { api, engine } from "#shared";
+import { canSignIn, effectivePurpose } from "../access/stakeholder-email.ts";
 import { notFound } from "../http.ts";
 import { dec, echo, email, exactDecimal, ratio, type ReadContext } from "./context.ts";
 import { exerciseRecords } from "./records.ts";
@@ -37,9 +38,13 @@ export interface EmailRow {
   stakeholder_id: string;
   email: string;
   kind: "self" | "contact" | "representative";
+  purpose: api.StakeholderEmailPurpose | null;
   contact_name: string | null;
   contact_role: string | null;
   authorizing_document_id: string | null;
+  added_reason: api.StakeholderEmail["addedReason"];
+  usable_from: number | null;
+  invited_at: number | null;
   added_by: string | null;
   created_at: number;
   removed_at: number | null;
@@ -93,20 +98,26 @@ function parseAddress(text: string | null): api.Address | null {
   }
 }
 
-export function portalState(row: StakeholderRow, emails: readonly EmailRow[]): api.Stakeholder["portalState"] {
+export function portalState(ctx: ReadContext, row: StakeholderRow, emails: readonly EmailRow[]): api.Stakeholder["portalState"] {
   if (row.portal_access === "closed") return "closed_by_admin";
-  const hasSelfEmail = emails.some((e) => e.removed_at === null && e.kind === "self");
-  return hasSelfEmail ? "open" : "no_self_email";
+  const domains = ctx.settings.access.companyEmailDomains;
+  const signsIn = emails.some((e) => e.removed_at === null && canSignIn(domains, row.kind, e));
+  return signsIn ? "open" : "no_sign_in_email";
 }
 
-function emailJson(ctx: ReadContext, row: EmailRow, addedBy: Map<string, string>): api.StakeholderEmail {
+export function emailJson(ctx: ReadContext, stakeholder: Pick<StakeholderRow, "kind">, row: EmailRow, addedBy: Map<string, string>): api.StakeholderEmail {
   return {
     id: row.id,
     email: email(ctx, row.email),
     kind: row.kind,
+    purpose: effectivePurpose(row),
+    canSignIn: canSignIn(ctx.settings.access.companyEmailDomains, stakeholder.kind, row),
     contactName: row.contact_name,
     contactRole: row.contact_role,
     authorizingDocumentId: row.authorizing_document_id,
+    addedReason: row.added_reason,
+    usableFrom: row.usable_from,
+    invitedAt: row.invited_at,
     addedBy: row.added_by === null ? null : (addedBy.get(row.added_by) ?? null),
     createdAt: row.created_at,
     removedAt: row.removed_at,
@@ -144,11 +155,11 @@ export function stakeholderJson(
       commandId: row.merged_by_command_id,
     },
     mergedRecords: rows.mergedRecords.get(row.id) ?? [],
-    portalState: portalState(row, emails),
+    portalState: portalState(ctx, row, emails),
     termination: termination === null ? null : { date: termination.date, type: termination.type, vestingStopDate: termination.vestingStopDate, commandId: termination.commandId },
     scheduledTermination: rows.scheduled.get(row.id) ?? null,
     leaveOfAbsence: (engineHolder?.leaves ?? []).map((leave) => ({ startDate: leave.startDate, endDate: leave.endDate, returnGuaranteed: leave.returnGuaranteed })),
-    emails: emails.map((e) => emailJson(ctx, e, rows.addedBy)),
+    emails: emails.map((e) => emailJson(ctx, row, e, rows.addedBy)),
     totals: {
       issuedAndOutstanding: dec(holder?.stockOutstanding),
       fullyDiluted: dec(holder?.fullyDiluted),

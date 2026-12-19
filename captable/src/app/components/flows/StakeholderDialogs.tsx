@@ -3,10 +3,10 @@ import { api } from "#shared";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table.tsx";
 import { apiRequest } from "../../api/request.ts";
 import { fieldProblem, useWriteFlow, type FieldMap } from "../../lib/flow.ts";
-import { emailKindLabel } from "../../lib/stakeholders.ts";
+import { EMAIL_PURPOSE_LABELS, emailKindLabel } from "../../lib/stakeholders.ts";
 import { DocumentUpload, type UploadedDocument } from "../DocumentUpload.tsx";
 import { Banner } from "../Feedback.tsx";
-import { SelectField, TextAreaField, TextField } from "../Form.tsx";
+import { CheckLine, SelectField, TextAreaField, TextField } from "../Form.tsx";
 import { useWorkspace } from "../OrgWorkspace.tsx";
 import { usePii } from "../Pii.tsx";
 import { useToast } from "../Toast.tsx";
@@ -15,16 +15,40 @@ import { useResource } from "../../lib/useResource.ts";
 import { FlowDialog } from "./FlowDialog.tsx";
 import { ReviewPanel } from "./ReviewPanel.tsx";
 
-// A stakeholder's e-mail addresses and the merge of two stakeholder records. An address is added or removed, never
-// edited. No admin changes these on their own record (403 self_dealing).
+// A stakeholder's e-mail addresses and the merge of two stakeholder records. An address is added, changed (an
+// individual's own, replaced in one step) or removed, never edited. No admin changes these on their own record (403
+// self_dealing). A recovery address, added for a holder who lost their mailbox, signs in 24 hours later unless an app
+// admin waives the wait.
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** A name that ends a sentence: "Fund II, L.P." takes no second period. */
 const endSentence = (name: string) => (name.endsWith(".") ? name : `${name}.`);
 
 const EMAIL_FIELDS: FieldMap = {
-  issue: (path) => ({ email: "email", contactName: "contactName", contactRole: "contactRole", authorizingDocumentId: "document", reason: "reason" } as Record<string, string>)[path] ?? null,
+  issue: (path) => ({
+    email: "email", purpose: "purpose", contactName: "contactName", contactRole: "contactRole", authorizingDocumentId: "document",
+    reason: "reason", "recovery.evidenceNote": "evidence", note: "note",
+  } as Record<string, string>)[path] ?? null,
 };
+
+const PURPOSE_OPTIONS = (["both", "sign_in", "notices"] as const).map((value) => [value, EMAIL_PURPOSE_LABELS[value]] as const);
+
+/** "This replaces a mailbox the holder lost": how the admin checked it's them, and the 24-hour wait it starts. */
+function RecoveryFields({ recovery, setRecovery, evidence, setEvidence, error }: {
+  recovery: boolean; setRecovery: (value: boolean) => void; evidence: string; setEvidence: (value: string) => void; error: string | undefined;
+}) {
+  return (
+    <>
+      <CheckLine checked={recovery} onChange={setRecovery}>
+        The holder lost access to their mailbox, and this address replaces it. It signs in 24 hours after it's added, unless an app admin waives the wait.
+      </CheckLine>
+      {recovery ? (
+        <TextAreaField label="How you confirmed it's them" required value={evidence} onChange={setEvidence}
+          placeholder="e.g. Video call with the holder; checked their ID" error={error} />
+      ) : null}
+    </>
+  );
+}
 
 /** Whether the stakeholder has this address now, not removed: after a lost answer, an add may be recorded. */
 async function addressOnRecord(orgId: string, stakeholderId: string, address: string): Promise<boolean> {
@@ -40,15 +64,22 @@ export function AddEmailDialog({ stakeholder, onClose, onDone }: { stakeholder: 
   const toast = useToast();
   const [email, setEmail] = useState("");
   const [kind, setKind] = useState<api.StakeholderEmail["kind"]>(stakeholder.kind === "institution" ? "contact" : "self");
+  // A contact or representative signs in only when the admin says so: their address gets notices until one is chosen.
+  const [chosenPurpose, setPurpose] = useState<api.StakeholderEmailPurpose | null>(null);
+  const purpose = chosenPurpose ?? (kind === "self" ? "both" : "notices");
+  const [recovery, setRecovery] = useState(false);
+  const [evidence, setEvidence] = useState("");
   const [contactName, setContactName] = useState("");
   const [contactRole, setContactRole] = useState("");
   const [document, setDocument] = useState<UploadedDocument | null>(null);
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const clear = (key: string) => setErrors((current) => ({ ...current, [key]: undefined }));
   const flow = useWriteFlow({
-    request: (): api.StakeholderEmailRequestInput => ({
+    request: (): Omit<api.AddStakeholderEmailRequestInput, "acknowledge"> => ({
       email: email.trim(),
       kind,
+      purpose,
+      ...(recovery && purpose !== "notices" ? { recovery: { evidenceNote: evidence.trim() } } : {}),
       ...(kind !== "self" && contactName.trim() ? { contactName: contactName.trim() } : {}),
       ...(kind !== "self" && contactRole.trim() ? { contactRole: contactRole.trim() } : {}),
       ...(kind === "representative" && document ? { authorizingDocumentId: document.id } : {}),
@@ -70,10 +101,12 @@ export function AddEmailDialog({ stakeholder, onClose, onDone }: { stakeholder: 
     else if (stakeholder.emails.some((item) => item.removedAt === null && item.email.toLowerCase() === email.trim().toLowerCase())) found.email = "This stakeholder already has this address.";
     if (kind !== "self" && !contactName.trim()) found.contactName = kind === "representative" ? "Enter the representative's name." : "Enter the contact's name.";
     if (kind === "representative" && !document) found.document = "A representative needs the authorizing document.";
+    if (recovery && purpose !== "notices" && !evidence.trim()) found.evidence = "Say how you confirmed it's the holder.";
     setErrors(found);
     if (Object.keys(found).length === 0) void flow.review();
   };
   const errorOf = (key: string) => errors[key] ?? fieldProblem(flow.problem, key);
+  const signsIn = purpose !== "notices";
   return (
     <FlowDialog
       title={`Add an e-mail — ${stakeholder.displayName}`}
@@ -84,12 +117,17 @@ export function AddEmailDialog({ stakeholder, onClose, onDone }: { stakeholder: 
       review={
         <ReviewPanel>
           <p>Add <b>{email.trim().toLowerCase()}</b> ({emailKindLabel({ kind }).toLowerCase()}{kind !== "self" && contactName.trim() ? `: ${contactName.trim()}` : ""}) to {endSentence(stakeholder.displayName)}</p>
-          {kind === "self" ? <p className="text-xs">A console user with this e-mail sees {stakeholder.displayName}'s holdings.</p> : null}
+          <p className="text-xs">
+            {signsIn ? `A console user with this e-mail sees ${stakeholder.displayName}'s holdings${recovery ? " from 24 hours after it's added" : ""}.` : "It signs no one in."}
+            {purpose === "sign_in" ? " Mail about their equity doesn't go to it." : " Mail about their equity goes to it."}
+          </p>
         </ReviewPanel>
       }
     >
       <TextField label="E-mail" type="email" required value={email} onChange={(value) => { setEmail(value); clear("email"); }} placeholder="name@mailbox.example" error={errorOf("email")} />
       <SelectField label="Whose address" value={kind} onChange={(value) => setKind(value as api.StakeholderEmail["kind"])} options={KIND_OPTIONS} />
+      <SelectField label="Use" value={purpose} onChange={(value) => setPurpose(value as api.StakeholderEmailPurpose)} options={PURPOSE_OPTIONS}
+        hint="Signing in lets a console account with this address see the holdings. Notices are mail about their equity." error={errorOf("purpose")} />
       {kind !== "self" ? (
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField label={kind === "representative" ? "Representative's name" : "Contact name"} required value={contactName} onChange={(value) => { setContactName(value); clear("contactName"); }} error={errorOf("contactName")} />
@@ -99,6 +137,118 @@ export function AddEmailDialog({ stakeholder, onClose, onDone }: { stakeholder: 
       {kind === "representative" ? (
         <DocumentUpload label="Authorizing document" kind="OTHER" required value={document} onChange={(next) => { setDocument(next); clear("document"); }} error={errorOf("document")} disabled={flow.phase !== "edit"} />
       ) : null}
+      {signsIn ? <RecoveryFields recovery={recovery} setRecovery={setRecovery} evidence={evidence} setEvidence={(value) => { setEvidence(value); clear("evidence"); }} error={errorOf("evidence")} /> : null}
+    </FlowDialog>
+  );
+}
+
+/**
+ * "Change": an individual's own address replaced by a new one in one step, keeping what it is for. The holder hears of
+ * it at both addresses.
+ */
+export function ChangeEmailDialog({ stakeholder, email, onClose, onDone }: { stakeholder: api.Stakeholder; email: api.StakeholderEmail; onClose: () => void; onDone: () => void }) {
+  const { orgId } = useWorkspace();
+  const toast = useToast();
+  const pii = usePii();
+  const [address, setAddress] = useState("");
+  const [reason, setReason] = useState("");
+  const [recovery, setRecovery] = useState(false);
+  const [evidence, setEvidence] = useState("");
+  const [errors, setErrors] = useState<Record<string, string | undefined>>({});
+  const clear = (key: string) => setErrors((current) => ({ ...current, [key]: undefined }));
+  const flow = useWriteFlow({
+    request: (): Omit<api.ChangeStakeholderEmailRequestInput, "acknowledge"> => ({
+      email: address.trim(),
+      reason: reason.trim(),
+      ...(recovery ? { recovery: { evidenceNote: evidence.trim() } } : {}),
+    }),
+    preview: null,
+    body: ({ request, acknowledge }) => ({ ...request, acknowledge: [...acknowledge] }),
+    send: (body, key) => apiRequest(api.routes.changeStakeholderEmail, { params: { orgId, id: stakeholder.id, emailId: email.id }, body, idempotencyKey: key }),
+    reconcile: async ({ request }) => ((await addressOnRecord(orgId, stakeholder.id, request.email)) ? "unknown" : "not_recorded"),
+    fields: EMAIL_FIELDS,
+    onCommitted: (changed) => {
+      toast({ message: `${stakeholder.displayName}'s address changed to ${changed.email}` });
+      onDone();
+    },
+  });
+  const review = () => {
+    const found: Record<string, string> = {};
+    if (!EMAIL.test(address.trim())) found.email = "Enter a valid e-mail address.";
+    else if (address.trim().toLowerCase() === email.email.toLowerCase()) found.email = "Enter a different address.";
+    if (!reason.trim()) found.reason = "Say why the address changes.";
+    if (recovery && !evidence.trim()) found.evidence = "Say how you confirmed it's the holder.";
+    setErrors(found);
+    if (Object.keys(found).length === 0) void flow.review();
+  };
+  const errorOf = (key: string) => errors[key] ?? fieldProblem(flow.problem, key);
+  return (
+    <FlowDialog
+      title={`Change an e-mail — ${stakeholder.displayName}`}
+      flow={flow as never}
+      onClose={onClose}
+      onReview={review}
+      confirmLabel="Change e-mail"
+      review={
+        <ReviewPanel>
+          <p>Replace <b>{pii.email(email.email)}</b> with <b>{address.trim().toLowerCase()}</b> on {endSentence(stakeholder.displayName)}</p>
+          <p className="text-xs">
+            The old address stops working at once{email.purpose === "notices" ? "." : `, and the new one signs in ${recovery ? "24 hours after the change, unless an app admin waives the wait" : "at once"}.`} Both addresses are told of the change.
+          </p>
+        </ReviewPanel>
+      }
+    >
+      <TextField label="New e-mail" type="email" required value={address} onChange={(value) => { setAddress(value); clear("email"); }} placeholder="name@mailbox.example" error={errorOf("email")} />
+      <TextAreaField label="Reason" required value={reason} onChange={(value) => { setReason(value); clear("reason"); }} placeholder="e.g. The holder changed mailbox" error={errorOf("reason")} />
+      {email.purpose !== "notices"
+        ? <RecoveryFields recovery={recovery} setRecovery={setRecovery} evidence={evidence} setEvidence={(value) => { setEvidence(value); clear("evidence"); }} error={errorOf("evidence")} />
+        : null}
+    </FlowDialog>
+  );
+}
+
+/** "Waive wait" (app admin): a recovery address signs in now, with a note of why. */
+export function WaiveDelayDialog({ stakeholder, email, onClose, onDone }: { stakeholder: api.Stakeholder; email: api.StakeholderEmail; onClose: () => void; onDone: () => void }) {
+  const { orgId, format } = useWorkspace();
+  const toast = useToast();
+  const pii = usePii();
+  const [note, setNote] = useState("");
+  const [error, setError] = useState<string | undefined>();
+  const flow = useWriteFlow({
+    request: () => ({ note: note.trim() }),
+    preview: null,
+    body: ({ request }) => request,
+    send: (body, key) => apiRequest(api.routes.waiveStakeholderEmailDelay, { params: { orgId, id: stakeholder.id, emailId: email.id }, body, idempotencyKey: key }),
+    reconcile: async () => {
+      const fresh = await apiRequest(api.routes.getStakeholder, { params: { orgId, id: stakeholder.id } });
+      const row = fresh.emails.find((item) => item.id === email.id);
+      return row && row.usableFrom !== email.usableFrom ? "unknown" : "not_recorded";
+    },
+    fields: EMAIL_FIELDS,
+    onCommitted: () => {
+      toast({ message: `${pii.email(email.email)} can sign in now` });
+      onDone();
+    },
+  });
+  const review = () => {
+    if (!note.trim()) { setError("Say why the wait is waived."); return; }
+    void flow.review();
+  };
+  return (
+    <FlowDialog
+      title="Waive the recovery wait"
+      flow={flow as never}
+      onClose={onClose}
+      onReview={review}
+      confirmLabel="Waive the wait"
+      review={
+        <ReviewPanel>
+          <p><b>{pii.email(email.email)}</b> signs in as {stakeholder.displayName} from now, instead of {email.usableFrom === null ? "later" : format.dateTime(email.usableFrom)}.</p>
+        </ReviewPanel>
+      }
+    >
+      <p className="text-sm text-muted-foreground">The wait gives the holder a day to notice a change they didn't ask for. Waive it only when you're sure the request came from them.</p>
+      <TextAreaField label="Why" required value={note} onChange={(value) => { setNote(value); setError(undefined); }} placeholder="e.g. Confirmed on a call with the holder" error={error ?? fieldProblem(flow.problem, "note")} />
     </FlowDialog>
   );
 }

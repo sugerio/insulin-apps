@@ -27,6 +27,7 @@ export const COLLECTION_ID = uid(83);
 export const VALUATION_ID = uid(96);
 export const VALUATION_EVENT_ID = uid(97);
 export const EMAIL_ID = uid(112);
+export const OTHER_EMAIL_ID = uid(113);
 export const USER_ID = uid(128);
 export const ADMIN_LINK_ID = uid(129);
 export const SCHEDULED_TERMINATION_ID = uid(176);
@@ -50,6 +51,7 @@ export const settings = {
   companyContact: { name: "Acme Equity Desk", email: "equity@acme.example" },
   display: { shareDecimals: 0, priceDecimals: 2 },
   portal: { howToExerciseText: "Sign the notice of exercise and send payment.", noticeFormDocumentId: DOCUMENT_ID, privacyNoticeDocumentId: OTHER_DOCUMENT_ID },
+  access: { companyEmailDomains: ["acme.example"] },
   expiry: { mode: "report_only" },
   dueWork: { onTick: false },
   incident: { readOnly: false },
@@ -84,9 +86,14 @@ export const stakeholderEmail = {
   id: EMAIL_ID,
   email: "dana@mailbox.example",
   kind: "self",
+  purpose: "both",
+  canSignIn: true,
   contactName: null,
   contactRole: null,
   authorizingDocumentId: null,
+  addedReason: null,
+  usableFrom: null,
+  invitedAt: null,
   addedBy: null,
   createdAt: T - 5000,
   removedAt: null,

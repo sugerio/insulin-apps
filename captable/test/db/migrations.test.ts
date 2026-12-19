@@ -50,10 +50,11 @@ describe('the migrations', () => {
     const dropped = new Set(migrations
       .flatMap((migration) => [...migration.sql.matchAll(/DROP INDEX (?:IF EXISTS )?`?(\w+)`?/g)])
       .map((match) => match[1]))
-    const declared = migrations
+    // A trigger a later migration drops and creates again (0007 replaces stakeholder_emails_rules) is one object.
+    const declared = [...new Set(migrations
       .flatMap((migration) => [...migration.sql.matchAll(/CREATE (?:UNIQUE )?(TABLE|INDEX|TRIGGER) (?:IF NOT EXISTS )?`?(\w+)`?/g)])
       .filter((match) => match[1] !== 'INDEX' || !dropped.has(match[2]))
-      .map((match) => `${match[1]!.toLowerCase()} ${match[2]}`)
+      .map((match) => `${match[1]!.toLowerCase()} ${match[2]}`))]
       .sort()
     const created = (await schemaObjects())
       .filter((object) => object.name !== '__drizzle_migrations')
@@ -61,13 +62,13 @@ describe('the migrations', () => {
       .sort()
     expect(created).toEqual(declared)
     expect(declared.filter((object) => object.startsWith('table '))).toHaveLength(45)
-    expect(declared.filter((object) => object.startsWith('trigger '))).toHaveLength(90)
+    expect(declared.filter((object) => object.startsWith('trigger '))).toHaveLength(91)
   })
 
   it('can replay the company-sequence triggers after a partial migration attempt', async () => {
     const migration = readMigrations().find(({ tag }) => tag === '0004_require_company_sequences')!
     for (const statement of migration.sql.split('--> statement-breakpoint')) await db.prepare(statement).run()
-    expect((await rows<MasterRow>("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE type = 'trigger'"))).toHaveLength(90)
+    expect((await rows<MasterRow>("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE type = 'trigger'"))).toHaveLength(91)
   })
 
   it('seed the transaction types', async () => {
@@ -94,9 +95,10 @@ describe('the migrations', () => {
     expect((await columns('users')).find((column) => column.name === 'email')?.notnull).toBe(0)
     expect(await names('users')).not.toEqual(expect.arrayContaining(['status', 'notification_level']))
     expect(await names('orgs')).not.toEqual(expect.arrayContaining(['archived_reason', 'archived_at']))
-    expect(await names('stakeholder_emails')).not.toEqual(expect.arrayContaining([
+    // Purposes, verification, recovery and invitations: added by 0006 for holder matching, after the original columns.
+    expect((await names('stakeholder_emails')).slice(-6)).toEqual([
       'purpose', 'verified_at', 'verified_via', 'added_reason', 'usable_from', 'invited_at',
-    ]))
+    ])
     expect((await schemaObjects()).find((object) => object.name === 'documents')!.sql)
       .toContain('CHECK(byte_size > 0 AND byte_size <= 10485760)')
     expect(await names('payment_instructions')).toEqual(['org_id', 'details', 'updated_by', 'updated_at', 'version'])

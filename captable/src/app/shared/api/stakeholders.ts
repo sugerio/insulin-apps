@@ -2,10 +2,12 @@ import "./zod-config.ts";
 import { z } from "zod";
 import { addressSchema } from "./common.ts";
 import {
+  emailAddedReasonSchema,
   portalAccessSchema,
   portalStateSchema,
   relationshipSchema,
   stakeholderEmailKindSchema,
+  stakeholderEmailPurposeSchema,
   stakeholderKindSchema,
   taxStatusSchema,
   terminationTypeSchema,
@@ -29,14 +31,23 @@ import {
 // Stakeholders and contact e-mails. Audit events are `stakeholder.*`; their details carry field names and
 // before/after values of non-personal fields only. Merge is an audited ledger identity fact; delete remains out of scope.
 
-/** An address on a stakeholder. Console identity is matched only against active `self` rows. */
+/**
+ * An address on a stakeholder. A member signs in as the stakeholder through an address whose purpose includes signing
+ * in, of any kind; an address in one of the company's e-mail domains only as an individual's own. `canSignIn` says
+ * whether this one may (its recovery delay aside), and `usableFrom` when a recovery address may first be used.
+ */
 export const stakeholderEmailSchema = z.object({
   id: uuidSchema,
   email: z.string(), // masked (a•••@example.test) for RO admins outside readOnlyPii
   kind: stakeholderEmailKindSchema,
+  purpose: stakeholderEmailPurposeSchema, // a row stored without one reads as `both` on a self row, `notices` elsewhere
+  canSignIn: z.boolean(),
   contactName: z.string().nullable(),
   contactRole: z.string().nullable(),
   authorizingDocumentId: uuidSchema.nullable(),
+  addedReason: emailAddedReasonSchema.nullable(),
+  usableFrom: epochMsSchema.nullable(),
+  invitedAt: epochMsSchema.nullable(),
   addedBy: z.string().nullable(),
   createdAt: epochMsSchema,
   removedAt: epochMsSchema.nullable(),
@@ -94,6 +105,8 @@ export type StakeholderHoldings = z.infer<typeof stakeholderHoldingsSchema>;
 const stakeholderEmailShape = {
   email: emailSchema,
   kind: stakeholderEmailKindSchema.default("self"),
+  // Omitted: stored without one, which reads as `both` on the stakeholder's own address and `notices` on any other.
+  purpose: stakeholderEmailPurposeSchema.optional(),
   contactName: z.string().max(200).optional(),
   contactRole: z.string().max(100).optional(),
   authorizingDocumentId: uuidSchema.optional(), // required for kind "representative"
@@ -111,15 +124,42 @@ export const stakeholderEmailRequestSchema = z.strictObject(stakeholderEmailShap
 export type StakeholderEmailRequest = z.output<typeof stakeholderEmailRequestSchema>;
 export type StakeholderEmailRequestInput = z.input<typeof stakeholderEmailRequestSchema>;
 
-export const addStakeholderEmailRequestSchema = z
-  .strictObject({ ...stakeholderEmailShape, acknowledge: acknowledgeSchema })
-  .refine(hasAuthorizingDocument, AUTHORIZING_DOCUMENT_ISSUE);
-export type AddStakeholderEmailRequest = z.output<typeof addStakeholderEmailRequestSchema>;
+/**
+ * A lost-mailbox recovery: how the admin checked, out of band, that the person is the holder. The address then waits
+ * 24 hours before it signs anyone in, unless an app admin waives the wait.
+ */
+const recoverySchema = z.strictObject({ evidenceNote: noteSchema });
 
 /**
- * `POST …/stakeholders/:id/emails`: add one plain stakeholder e-mail.
+ * `POST …/stakeholders/:id/emails`: add one address, plus `acknowledge` so an address another stakeholder already
+ * uses (warning DUPLICATE_EMAIL) can be confirmed by repeating the call.
  */
+export const addStakeholderEmailRequestSchema = z
+  .strictObject({ ...stakeholderEmailShape, recovery: recoverySchema.optional(), acknowledge: acknowledgeSchema })
+  .refine(hasAuthorizingDocument, AUTHORIZING_DOCUMENT_ISSUE);
+export type AddStakeholderEmailRequest = z.output<typeof addStakeholderEmailRequestSchema>;
+export type AddStakeholderEmailRequestInput = z.input<typeof addStakeholderEmailRequestSchema>;
+
+/** `POST …/stakeholders/:id/emails/:emailId/remove`. */
 export const removeStakeholderEmailRequestSchema = z.strictObject({ reason: noteSchema.optional() });
+
+/**
+ * `POST …/stakeholders/:id/emails/:emailId/change`: an individual's own address replaced by another in one step,
+ * keeping its purpose and invitation. While the company has e-mail domains, a company address is replaced by a
+ * company address and a personal one by a personal one.
+ */
+export const changeStakeholderEmailRequestSchema = z.strictObject({
+  email: emailSchema,
+  reason: noteSchema,
+  recovery: recoverySchema.optional(),
+  acknowledge: acknowledgeSchema,
+});
+export type ChangeStakeholderEmailRequest = z.output<typeof changeStakeholderEmailRequestSchema>;
+export type ChangeStakeholderEmailRequestInput = z.input<typeof changeStakeholderEmailRequestSchema>;
+
+/** `POST …/stakeholders/:id/emails/:emailId/waive-delay` (app admin): a recovery address signs in from now. */
+export const waiveEmailDelayRequestSchema = z.strictObject({ note: noteSchema });
+export type WaiveEmailDelayRequest = z.output<typeof waiveEmailDelayRequestSchema>;
 
 const stakeholderProfileShape = {
   kind: stakeholderKindSchema,

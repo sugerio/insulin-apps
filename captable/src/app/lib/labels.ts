@@ -190,7 +190,7 @@ export const FEDERAL_EXEMPTION_LABELS: Record<FederalExemption, string> = {
 
 export const PORTAL_STATE_LABELS: Record<api.PortalState, string> = {
   open: "Open",
-  no_self_email: "Not open (no own e-mail address on the record)",
+  no_sign_in_email: "Not open (no address on the record can sign in)",
   closed_by_admin: "Closed by an admin",
 };
 
@@ -279,3 +279,10 @@ export function signatoryTypeLabel(capability: string): string {
   const words = capability.toLowerCase().replace(/_/g, " ").trim();
   return words ? `${words[0]!.toUpperCase()}${words.slice(1)}` : capability;
 }
+
+/** `stakeholders.tax_status`: whether the holder is a US person, for tax forms and withholding. */
+export const TAX_STATUS_LABELS: Record<api.TaxStatus, string> = {
+  us: "US person",
+  non_us: "Not a US person",
+  unknown: "Not known",
+};

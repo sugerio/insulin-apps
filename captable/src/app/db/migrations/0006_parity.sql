@@ -165,4 +165,10 @@ CREATE TABLE `seen_members` (
 	CONSTRAINT "seen_members_org_role_check" CHECK(org_role IS NULL OR org_role IN ('OWNER', 'ADMIN', 'EDITOR', 'VIEWER', 'APPS'))
 );
 --> statement-breakpoint
-CREATE INDEX `seen_members_role` ON `seen_members` (`org_id`,`app_role`);
+CREATE INDEX `seen_members_role` ON `seen_members` (`org_id`,`app_role`);--> statement-breakpoint
+ALTER TABLE `stakeholder_emails` ADD `purpose` text;--> statement-breakpoint
+ALTER TABLE `stakeholder_emails` ADD `verified_at` integer;--> statement-breakpoint
+ALTER TABLE `stakeholder_emails` ADD `verified_via` text;--> statement-breakpoint
+ALTER TABLE `stakeholder_emails` ADD `added_reason` text;--> statement-breakpoint
+ALTER TABLE `stakeholder_emails` ADD `usable_from` integer;--> statement-breakpoint
+ALTER TABLE `stakeholder_emails` ADD `invited_at` integer;

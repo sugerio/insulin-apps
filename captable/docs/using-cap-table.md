@@ -102,10 +102,14 @@ A stakeholder is anyone who holds, or held, equity: a person or an institution.
   relationships (founder, employee, officer, board member, advisor, consultant, investor, other), and any of: e-mail
   addresses, hire date, phone, address, country of tax residence, external ID.
 - **E-mail addresses.** On a stakeholder's page, **Add e-mail** adds their own address, an authorized contact (for an
-  institution), or a representative (for example for an estate, with a name, a role and the authorizing document).
-  **Remove** takes one off. The person's own address is what connects them to the holder view: it must be the address of
-  their Insulin console account. If the address is already on another stakeholder, Cap Table warns you and asks you to
-  confirm.
+  institution), or a representative (for example for an estate, with a name, a role and the authorizing document),
+  with what it's for: signing in, notices, or both (the own address does both, a contact or representative gets notices,
+  unless you choose otherwise). An address that signs in connects the person to the holder view: it must be the address
+  of their Insulin console account. **Change** replaces an individual's own address in one step; **Remove** takes one
+  off. A recovery address, for a holder who lost their mailbox, signs in 24 hours after it's added unless an Admin
+  waives the wait. With company e-mail domains set (an Admin's, in **Company › Profile & Settings**), a company address
+  signs in only as an individual's own, and each individual has one company and one personal address. If the address is
+  already on another stakeholder, Cap Table warns you and asks you to confirm.
 - **Edit stakeholder** changes the details; a name change shows everywhere at once. A change of owner is not an edit,
   it's a transfer, which the app doesn't record. "Ex-employee" is set by a termination: it can be changed here only when
   no termination is recorded or scheduled (an imported record, say); otherwise reverse or cancel the termination.
@@ -207,7 +211,7 @@ Open the option and choose **Record exercise**:
 8. **Resulting shares:** their ID; Cap Table creates them as book entries.
 
 Then **Record exercise**. The option goes down, the new shares appear, and the company's capital contribution goes up.
-Cap Table doesn't e-mail the holder, so let them know.
+Cap Table e-mails the holder that the exercise was recorded.
 
 ### Grants waiting for signatures
 
@@ -349,7 +353,8 @@ reason, and then records it again correctly if needed.
 
 Holders sign in to Insulin and open Cap Table like everyone else. To give someone access:
 
-1. make sure their stakeholder record has, as their own address, the e-mail address of their Insulin account;
+1. make sure their stakeholder record has, as their own address that signs in, the e-mail address of their Insulin
+   account;
 2. give them the **Viewer** role (in the Insulin console, **User** or **Viewer** on the app), or a custom role with
    **See own holdings**.
 

@@ -56,15 +56,16 @@ export type Relationship = z.infer<typeof relationshipSchema>;
 /** `stakeholders.tax_status`. */
 export const TAX_STATUSES = ["us", "non_us", "unknown"] as const;
 export const taxStatusSchema = z.enum(TAX_STATUSES);
+export type TaxStatus = z.infer<typeof taxStatusSchema>;
 
-/** `stakeholders.portal_access`: closed denies portal access; auto and open still require an active self e-mail. */
+/** `stakeholders.portal_access`: closed denies portal access; auto and open still need an address that can sign in. */
 export const PORTAL_ACCESS_MODES = ["auto", "open", "closed"] as const;
 export const portalAccessSchema = z.enum(PORTAL_ACCESS_MODES);
 
 /** Whether the stakeholder can currently use the holder portal. */
 export const PORTAL_STATES = [
   "open",
-  "no_self_email",
+  "no_sign_in_email",
   "closed_by_admin",
 ] as const;
 export const portalStateSchema = z.enum(PORTAL_STATES);
@@ -73,6 +74,22 @@ export type PortalState = z.infer<typeof portalStateSchema>;
 /** `stakeholder_emails.kind`: institutions list contacts; estates and guardians list representatives. */
 export const STAKEHOLDER_EMAIL_KINDS = ["self", "contact", "representative"] as const;
 export const stakeholderEmailKindSchema = z.enum(STAKEHOLDER_EMAIL_KINDS);
+
+/**
+ * `stakeholder_emails.purpose`: signing in as the stakeholder, mail about their equity, or both. A row from before
+ * purposes existed stores none, and reads as `both` on the stakeholder's own address and `notices` on any other.
+ */
+export const STAKEHOLDER_EMAIL_PURPOSES = ["sign_in", "notices", "both"] as const;
+export const stakeholderEmailPurposeSchema = z.enum(STAKEHOLDER_EMAIL_PURPOSES);
+export type StakeholderEmailPurpose = z.infer<typeof stakeholderEmailPurposeSchema>;
+
+/**
+ * `stakeholder_emails.added_reason`: `recovery` is an address added for a holder who lost their mailbox, which signs
+ * in 24 hours later unless an app admin waives the wait. The others come from imported records. Rows from before the
+ * column existed store none.
+ */
+export const EMAIL_ADDED_REASONS = ["imported", "admin", "recovery", "directory", "holder"] as const;
+export const emailAddedReasonSchema = z.enum(EMAIL_ADDED_REASONS);
 
 /** `admin_stakeholder_links.source` (the self-dealing block, the ledger rules). */
 export const ADMIN_LINK_SOURCES = ["directory", "admin"] as const;

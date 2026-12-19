@@ -335,6 +335,68 @@ export function DueWorkDialog({ org, onClose, onDone }: OrgDialogProps) {
   );
 }
 
+const DOMAIN = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
+
+/** The domains as typed: separated by commas, spaces or lines, lowercased, without a leading "@". */
+function domainsOf(text: string): string[] {
+  return [...new Set(text.split(/[\s,]+/).map((part) => part.trim().toLowerCase().replace(/^@/, "")).filter(Boolean))];
+}
+
+/**
+ * "Company e-mail domains" (an app admin's): an address in one of them signs in only as an individual's own address,
+ * and, with domains set, an individual keeps one company and one personal address.
+ */
+export function EmailDomainsDialog({ org, onClose, onDone }: OrgDialogProps) {
+  const { orgId } = useWorkspace();
+  const toast = useToast();
+  const [base, setBase] = useState(org);
+  const [text, setText] = useState(org.settings.access.companyEmailDomains.join(", "));
+  const [error, setError] = useState<string | undefined>();
+  const flow = useWriteFlow({
+    request: () => ({ version: base.version, settings: { access: { companyEmailDomains: domainsOf(text) } } }),
+    preview: null,
+    body: ({ request }) => request,
+    send: (body, key) => apiRequest(api.routes.patchOrg, { params: { orgId }, body, idempotencyKey: key }),
+    refresh: async () => setBase(await apiRequest(api.routes.getOrg, { params: { orgId } })),
+    reconcile: ({ request }) => orgUnchanged(orgId, request.version),
+    onCommitted: (updated) => {
+      toast({ message: "Company e-mail domains saved" });
+      onDone(updated);
+    },
+  });
+  const domains = domainsOf(text);
+  const before = base.settings.access.companyEmailDomains;
+  const unchanged = domains.length === before.length && domains.every((domain) => before.includes(domain));
+  const review = () => {
+    const bad = domains.find((domain) => !DOMAIN.test(domain));
+    if (bad) { setError(`${bad} isn't a domain. Enter domains such as example.com.`); return; }
+    if (domains.length > 20) { setError("List at most 20 domains."); return; }
+    void flow.review();
+  };
+  return (
+    <FlowDialog
+      title="Company e-mail domains"
+      flow={flow as never}
+      onClose={onClose}
+      onReview={review}
+      confirmLabel="Save domains"
+      confirmReady={!unchanged}
+      review={
+        <ReviewPanel>
+          {unchanged ? <p>Nothing to save: these are the current domains.</p> : domains.length === 0 ? (
+            <p>No company domains: any address signs in, whatever its domain, and an individual may have several addresses.</p>
+          ) : (
+            <p>Addresses at <b>{domains.join(", ")}</b> sign in only as an individual's own address. An investor's contact or a representative at one of them gets notices only.</p>
+          )}
+        </ReviewPanel>
+      }
+    >
+      <TextField label="Domains" value={text} onChange={(value) => { setText(value); setError(undefined); }} placeholder="example.com, example.org"
+        hint="The domains of the company's own work addresses, separated by commas. Exact: a subdomain isn't included." error={error ?? fieldProblem(flow.problem, "settings")} />
+    </FlowDialog>
+  );
+}
+
 /**
  * The incident freeze, on or off (an app admin's): while it is on, nobody records changes, due items wait and no mail
  * is sent. It stays open while the company is frozen, so the freeze can be lifted.

@@ -107,7 +107,7 @@ export async function resolveCurrentIdentity(
     permissions: grant.permissions,
     email: current.email,
     organizationId: current.organizationId,
-  })
+  }, now)
   // The people seen with staff access, for the admin notices and the approved-staff check (lib/access/members.ts). Not
   // the preview's stand-in, and not an API client, which isn't a person and has no organization role.
   if (!preview && grant.accessVia !== 'api' && access.companyId !== null) {

@@ -10,7 +10,8 @@ const fields = (value: unknown): Fields => (typeof value === "object" && value !
 /** The routes that stay in a browser, by why. */
 export const BROWSER_ONLY_ROUTES: Readonly<Record<string, readonly string[]>> = {
   "Who may sign in, and as whom: admin links and sign-in e-mails are changed in a browser.": [
-    "createAdminLink", "removeAdminLink", "addStakeholderEmail", "removeStakeholderEmail",
+    "createAdminLink", "removeAdminLink", "addStakeholderEmail", "removeStakeholderEmail", "changeStakeholderEmail",
+    "waiveStakeholderEmailDelay",
   ],
   "What the person attests: marking an agreement executed attests its signatures, so it is done in a browser.": [
     "markExecuted",
@@ -48,6 +49,10 @@ export const BROWSER_ONLY_FIELDS: Readonly<Record<string, (body: unknown) => str
       return "Sign-in e-mails are added in a browser: send notices-only addresses (purpose \"notices\"), or no e-mails.";
     }
     return sent.outsideCounsel === true ? "Outside counsel's access is set in a browser." : null;
+  },
+  patchOrg: (body) => {
+    const settings = fields(fields(body).settings);
+    return "access" in settings ? "The company's e-mail domains decide who may sign in, and are changed in a browser." : null;
   },
   patchStakeholder: (body) => {
     const sent = fields(body);

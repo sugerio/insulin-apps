@@ -219,6 +219,8 @@ export const VIOLATION_CODES = [
   "MULTIPLE_HOLDERS",
   "COLLECTION_CYCLE",
   "REQUIRED_STAKEHOLDER_FIELD",
+  // stakeholder e-mails: outside counsel sign in with their own address
+  "OUTSIDE_COUNSEL_COMPANY_ADDRESS",
   // ledger verification
   "LEDGER_HEAD_MISMATCH",
   "LEDGER_SEQUENCE_GAP",

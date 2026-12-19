@@ -1,4 +1,5 @@
 import type { OrgAccess, api } from '#shared'
+import { signInNowSql } from './stakeholder-email.ts'
 
 export interface ResolvedOrg {
   id: string
@@ -37,10 +38,15 @@ interface OrgRow {
  * Resolve the caller's effective permissions inside their one-company console organization: `captable.manage` is
  * read/write administration, `captable.view` read-only administration, and `portfolio.view` alone the holder view.
  * The levels don't stack: someone who administers the company isn't matched as a holder.
+ *
+ * A holder matches each stakeholder with a live address of theirs that signs in now (stakeholder-email.ts): any kind,
+ * with a purpose that includes signing in, past its recovery delay, and in the company's e-mail domains only as an
+ * individual's own address.
  */
 export async function resolveAccess(
   db: D1Database,
   identity: { permissions: ReadonlySet<api.Permission>; email: string | null; organizationId: string },
+  now: number,
 ): Promise<AccessResolution> {
   const manage = identity.permissions.has('captable.manage')
   const admin = manage || identity.permissions.has('captable.view')
@@ -71,11 +77,11 @@ export async function resolveAccess(
        FROM stakeholder_emails se
        JOIN stakeholders s ON s.org_id = se.org_id AND s.id = se.stakeholder_id
        JOIN orgs o ON o.id = s.org_id
-       WHERE lower(se.email) = lower(?) AND se.kind = 'self' AND se.removed_at IS NULL
+       WHERE lower(se.email) = lower(?1) AND se.removed_at IS NULL AND ${signInNowSql('?3')}
          AND s.archived_at IS NULL AND s.portal_access <> 'closed' AND o.status = 'active'
-         AND o.console_organization_id = ?
+         AND o.console_organization_id = ?2
        ORDER BY s.display_name, s.id`,
-    ).bind(identity.email, identity.organizationId).all<{ org_id: string; stakeholder_id: string; stakeholder_name: string }>()
+    ).bind(identity.email, identity.organizationId, now).all<{ org_id: string; stakeholder_id: string; stakeholder_name: string }>()
     portalMatches = results.map((row) => ({
       orgId: row.org_id,
       stakeholderId: row.stakeholder_id,

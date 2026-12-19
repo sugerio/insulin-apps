@@ -199,6 +199,12 @@ without health coverage (form FTB 3853), and the Young Child Tax Credit with no 
 show wages but none for California, it asks you to check their state boxes, 15 and 16). The California forms are
 printed after the federal ones, from ftb.ca.gov: Form 540, Schedule CA (540), Schedule P (540), FTB 3506 and FTB 3514.
 
+**A 2025 California return printed earlier.** Taxi used to write the decimals of form FTB 3514 (lines 26, 27, 37 and 38,
+the reduction of the Young Child and Foster Youth tax credits) with a decimal point of its own, in the box before the
+point printed on the form, and leave the box after it empty. If you printed a 2025 California return with the Young Child
+Tax Credit or the Foster Youth Tax Credit and more than $27,425 of California earned income before this changed, print
+it again. This change is to how those lines are written; it doesn't change lines 28 and 39.
+
 ### New York
 
 For a person who lived in New York State all year, Taxi also prepares Form IT-201, from the federal return. It includes

@@ -172,7 +172,7 @@ export const usTaxBasics: DocTopic = {
             even with no tax to pay. A renter with a modest income gets a small renter's credit.
           </p>
           <p>
-            Someone from 18 to 25 who was in California foster care at 13 or older, on a return that gets the California earned income tax
+            Someone from 18 to 25 who was in California foster care at 13 or older, for a return that gets the California earned income tax
             credit, can also get the Foster Youth Tax Credit: $1,189 each, less $21.71 for every $100 of California earned income over $27,425.
             When both spouses claim it, form FTB 3514 works the reduction out once for the couple: line 37 times $43.42, cut (not rounded) to
             the cent. What is left is rounded to the dollar, and is $1 if under $1.

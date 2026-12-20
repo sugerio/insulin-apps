@@ -1369,9 +1369,10 @@ forms:
         19a: { box: "19" }
         20a: { box: "20" }
 
-  # Form IT-1099-R: a record for each Form 1099-R with New York State tax withheld (three on a form). Its boxes are
-  # numbered its own way: 12a is the state tax withheld (the 1099-R's box 14), 14 the state distribution (16), 15a the
-  # local tax (17), the locality (18) and 17a the local distribution (19).
+  # Form IT-1099-R: a record for each Form 1099-R with New York State tax withheld (three on a form). It prints the
+  # 1099-R's own box numbers; the keys are its fill-in fields' names (Box 12a Dollar), which place the rows: 12a is box
+  # 14, the state tax withheld; 14 is box 16, the state distribution; 15a box 17, the local tax; the locality box 18;
+  # and 17a box 19, the local distribution. Each amount is written in whole dollars, as on Form IT-2 (zeros preprinted).
   IT1099R:
     title: Form IT-1099-R, Summary of Federal Form 1099-R Statements
     url: https://www.tax.ny.gov/pdf/2025/inc/it1099r_2025_fill_in.pdf

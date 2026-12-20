@@ -162,7 +162,7 @@ export function fillForms(rules: RuleSet, evaluation: Evaluation, personId: stri
       }
     }
     const left = form.dependants ? fillDependants(form.dependants, evaluation, personId, amounts, marks) : [];
-    const slipsLeft = form.slips ? fillSlips(rules, form.slips, evaluation, personId, amounts, marks) : [];
+    const slipsLeft = form.slips ? fillSlips(rules, form.slips, form.wholeDollars === true, evaluation, personId, amounts, marks) : [];
     filled.push({ form, language: form.french && language === "fr" ? "fr" : "en", amounts, marks, left, slipsLeft });
   }
   return filled;
@@ -216,9 +216,19 @@ function fillDependants(table: DependantTable, evaluation: Evaluation, personId:
 
 /**
  * A form's table of slips: the return's slips of the table's type (the spouse's after the person's when `spouse` is yes),
- * one per column, each field a box of the slip or its issuer. Returns the slips left out, as "<slip> from <issuer>".
+ * one per column, each field a box of the slip or its issuer. On a whole-dollar form (New York's), a box's amount is
+ * written in whole dollars, as the form asks: under 50 cents dropped, 50 to 99 cents up to the next dollar (a slip's
+ * amounts are never negative). Returns the slips left out, as "<slip> from <issuer>".
  */
-function fillSlips(rules: RuleSet, table: SlipTable, evaluation: Evaluation, personId: string, amounts: PlacedAmount[], marks: PlacedMark[]): string[] {
+function fillSlips(
+  rules: RuleSet,
+  table: SlipTable,
+  wholeDollars: boolean,
+  evaluation: Evaluation,
+  personId: string,
+  amounts: PlacedAmount[],
+  marks: PlacedMark[],
+): string[] {
   const spouse = table.spouse && evaluation.evaluate(personId, table.spouse).value === true ? evaluation.spouse(personId) : undefined;
   const people = [personId, ...(spouse ? [spouse] : [])];
   const held = (slip: { boxes: Record<string, string> }, condition: { box: string; is: string[]; not: boolean }) =>
@@ -237,8 +247,9 @@ function fillSlips(rules: RuleSet, table: SlipTable, evaluation: Evaluation, per
         marks.push({ kind: "text", key, page, x, y, text: written, ...(field.width === undefined ? {} : { width: field.width }) });
         continue;
       }
-      const amount = Dec.from(written);
-      if (!amount.isZero()) amounts.push({ key, page, x, y, value: amount.roundTo(2, "HALF_UP"), ...(field.plain ? { plain: true as const } : {}) });
+      // Rounded first: one that rounds to nothing is left blank, like a zero.
+      const amount = Dec.from(written).roundTo(wholeDollars ? 0 : 2, "HALF_UP");
+      if (!amount.isZero()) amounts.push({ key, page, x, y, value: amount, ...(field.plain ? { plain: true as const } : {}) });
     }
   });
   return listed.slice(table.columns).map((slip) => `${rules.slips.get(slip.type)?.name ?? slip.type} from ${slip.issuer}`);

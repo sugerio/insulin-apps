@@ -1,0 +1,116 @@
+{
+  "about": "New York, single, outside New York City: two W-2s whose NYS tax withheld (2,100.50 and 1,600.50) each rounds up on Form IT-2, so line 72 is the total of the whole-dollar entries, 2,101 + 1,601 = 3,702, not the rounded total of 3,701.00",
+  "input": {
+    "country": "us",
+    "year": 2025,
+    "people": [
+      {
+        "id": "p1",
+        "name": "Rae Lind",
+        "role": "self",
+        "birthDate": "1985-05-05",
+        "province": "NY",
+        "residentAllYear": true
+      }
+    ],
+    "family": {
+      "maritalStatus": "single",
+      "dependants": []
+    },
+    "answers": {
+      "p1": {
+        "hasValidSSN": true,
+        "hasWages": true,
+        "hasInterest": false,
+        "hasTipsOrOvertime": false,
+        "canBeClaimed": false,
+        "isBlind": false,
+        "estimatedPayments": "0",
+        "hasCarLoan": false,
+        "hasSelfEmployment": false,
+        "hasStudentLoan": false,
+        "paidForEducation": false,
+        "hasDividends": false,
+        "hasBrokerSales": false,
+        "hasIraDistribution": false,
+        "hasPension": false,
+        "hasSocialSecurity": false,
+        "hasLossCarryover": false,
+        "hasHsa": false,
+        "hasIraContribution": false,
+        "hasItemized": false,
+        "hasOtherIncome": false,
+        "paidForCare": false,
+        "livedInNewYorkAllYear": true,
+        "nyLocality": "elsewhere",
+        "nyPublicRetirement": "0",
+        "nyOtherAdditions": false,
+        "nyOtherSubtractions": false,
+        "ny529": "0",
+        "nyEstimatedPayments": "0",
+        "nySalesTax": "0",
+        "nyGovernmentPension": "0",
+        "nyRealPropertyCredit": false
+      }
+    },
+    "slips": [
+      {
+        "id": "p1-w2-0",
+        "person": "p1",
+        "type": "W2",
+        "issuer": "Lakeview Foods Co",
+        "boxes": {
+          "1": "45000",
+          "2": "4200",
+          "4": "2790",
+          "5": "45000",
+          "6": "652.50",
+          "15": "NY",
+          "16": "45000",
+          "17": "2100.50"
+        }
+      },
+      {
+        "id": "p1-w2-1",
+        "person": "p1",
+        "type": "W2",
+        "issuer": "Seneca Tool Works",
+        "boxes": {
+          "1": "35000",
+          "2": "3100",
+          "4": "2170",
+          "5": "35000",
+          "6": "507.50",
+          "15": "NY",
+          "16": "35000",
+          "17": "1600.50"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "p1": {
+      "IT201.1": "80000",
+      "IT201.17": "80000",
+      "IT201.19": "80000",
+      "IT201.24": "80000",
+      "IT201.32": "0",
+      "IT201.33": "80000",
+      "IT201.34": "8000",
+      "IT201.38": "72000",
+      "IT201.39": "3796",
+      "IT201.40": "0",
+      "IT201.46": "3796",
+      "IT201.58": "0",
+      "IT201.59": "0",
+      "IT201.62": "3796",
+      "IT201.72": "3702",
+      "IT201.73": "0",
+      "IT201.74": "0",
+      "IT201.76": "3702",
+      "IT201.77": "0",
+      "IT201.78": "0",
+      "IT201.80": "94"
+    }
+  }
+}

@@ -585,4 +585,64 @@ describe("the 2025 New York return", () => {
     // New York City and Yonkers withholding count when the locality is named.
     expect(value(newYorker({ wages: "60000", locality: "nyc", box19: "1200", box20: "NYC" }), "IT201.73")).toBe("1200");
   });
+
+  it("refuses New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC, which no New York form takes to line 72, for either spouse", () => {
+    const REFUSED = /A Form 1099-INT, 1099-DIV or 1099-NEC shows New York tax withheld on interest, dividends or nonemployee compensation, which this app can't claim on the New York return: check with the payer whether it was paid to New York/;
+    const ANOTHER_STATE = /state tax withheld for another state, or doesn't say for which state/;
+    const BUSINESS = {
+      hasSelfEmployment: true,
+      businessIncome: "0",
+      businessExtras: "none",
+      ...Object.fromEntries(["Advertising", "Car", "ContractLabor", "Insurance", "Professional", "Office", "Rent", "Supplies", "Travel", "Meals", "Utilities", "OtherExpenses"].map((name) => [`business${name}`, "0"])),
+    };
+    const interest = (person: string, boxes: Record<string, string>) => ({ id: `i-${person}`, person, type: "INT", issuer: "Hudson Savings", boxes: { 1: "800", ...boxes } });
+    const check = (input: EngineInput, person = "p1") => {
+      const evaluation = new Evaluation(rules, input);
+      const index = input.people.findIndex((each) => each.id === person);
+      return {
+        unhandled: evaluation.result().people[index]!.unhandled.join(" "),
+        lines: ["IT201.72", "IT201.73", "IT201.74"].map((id) => evaluation.line(person, id).value?.toString() ?? null),
+      };
+    };
+    // Each form, on its own: the amount is checked with its cents, so 49 cents is refused too. Line 72 takes the W-2 alone.
+    for (const [slip, answers] of [
+      [interest("p1", { 15: "NY", 17: "40" }), { hasInterest: true }],
+      [{ id: "d", person: "p1", type: "DIV", issuer: "Catskill Fund", boxes: { "1A": "900", 14: "NY", 16: "45" } }, { hasDividends: true }],
+      [{ id: "n", person: "p1", type: "NEC", issuer: "Mohawk Design", boxes: { 1: "2000", 5: "0.49", 6: "NY" } }, BUSINESS],
+    ] as const) {
+      const { unhandled, lines } = check(newYorker({ wages: "60000", box17: "2000.50", answers, slips: [slip] }));
+      expect(unhandled, slip.type).toMatch(REFUSED);
+      expect(unhandled, slip.type).not.toMatch(ANOTHER_STATE);
+      expect(lines, slip.type).toEqual(["2001", "0", "0"]);
+    }
+    // The spouse's alone, filing jointly.
+    const spouses = check(newYorker({ wages: "60000", joint: true, spouseAnswers: { hasInterest: true }, slips: [interest("p2", { 15: "NY", 17: "12.50" })] }));
+    expect(spouses.unhandled).toMatch(REFUSED);
+    expect(spouses.unhandled).not.toMatch(ANOTHER_STATE);
+    // With a New Jersey W-2, that one still says so; tax withheld for no state named still does, and isn't this refusal.
+    const jersey = check(newYorker({ wages: "60000", box15: "NJ", box17: "900", answers: { hasInterest: true }, slips: [interest("p1", { 15: "NY", 17: "40" })] }));
+    expect(jersey.unhandled).toMatch(REFUSED);
+    expect(jersey.unhandled).toMatch(ANOTHER_STATE);
+    const nowhere = check(newYorker({ wages: "60000", answers: { hasInterest: true }, slips: [interest("p1", { 17: "40" })] }));
+    expect(nowhere.unhandled).toMatch(ANOTHER_STATE);
+    expect(nowhere.unhandled).not.toMatch(REFUSED);
+    // Filing separately: each return's lines 72 to 74 take that person's records only, and only the spouse's is refused.
+    const separate = newYorker({
+      wages: "60000",
+      married: true,
+      locality: "nyc",
+      box17: "2000.50",
+      box19: "700.50",
+      box20: "NYC",
+      spouseAnswers: { hasWages: true, hasInterest: true },
+      slips: [
+        { id: "w-p2", person: "p2", type: "W2", issuer: "Beta", boxes: { 1: "30000", 2: "0", 5: "30000", 6: "435", 15: "NY", 16: "30000", 17: "1000.50", 18: "30000", 19: "300.50", 20: "NYC" } },
+        interest("p2", { 15: "NY", 17: "20" }),
+      ],
+    });
+    expect(check(separate).lines).toEqual(["2001", "701", "0"]);
+    expect(check(separate).unhandled).not.toMatch(REFUSED);
+    expect(check(separate, "p2").lines).toEqual(["1001", "301", "0"]);
+    expect(check(separate, "p2").unhandled).toMatch(REFUSED);
+  });
 });

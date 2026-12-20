@@ -4760,8 +4760,8 @@
     },
     "IT216.23": {
       "label": "Expenses paid for children under 4",
-      "formula": "if(line.US.paidForCare == 0, 0, if(line.US.claimsDependants == 1, sum(dependants.DEP.nycCareExpenses), 0))",
-      "source": "IT-216-I, Line 23 (page 5): the total qualified expenses paid for the qualifying persons under 4 on December 31 listed on line 3"
+      "formula": "if(line.NYS.nyc == 0, 0, if(line.IT201.19 > param.nycCareAgiLimit, 0, if(line.US.paidForCare == 0, 0, if(line.US.claimsDependants == 1, sum(dependants.DEP.nycCareExpenses), 0))))",
+      "source": "IT-216-I, Line 23 (page 5): the total qualified expenses paid for the qualifying persons under 4 on December 31 listed on line 3, for a New York City resident with federal AGI of $30,000 or less (IT-216, page 2, above line 23)"
     },
     "NYS.nycCareShare": {
       "label": "Share of the expenses for children under 4 (rounded to four decimals)",
@@ -11347,5 +11347,5 @@
       "A corrected form (marked CORRECTED) replaces the first one: read it like any other."
     ]
   },
-  "version": "5c18696fe2491d75"
+  "version": "9fb58921a50cc8b5"
 }

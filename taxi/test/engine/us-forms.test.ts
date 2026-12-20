@@ -595,6 +595,21 @@ describe("2025 US forms", () => {
     });
     const parent = new Evaluation(rules, claimable);
     expect(["F2441.2", "IT216.3a", "IT216.23", "IT216.24"].map((id) => parent.line("p1", id).value?.toString())).toEqual(["1", "1001", "0", "0"]);
+    // Only a New York City resident whose federal AGI is $30,000 or less completes line 23 (Form IT-216, page 2, above
+    // line 23; IT-216-I, page 5), as for line 24: above that, or outside the city, it is blank, whatever the ages.
+    for (const births of [mixedAges, mixedAges.slice(0, 2)]) {
+      const over = withChildren(births);
+      for (const box of ["1", "5", "16", "18"]) over.slips.find((slip) => slip.type === "W2")!.boxes[box] = "30001";
+      const elsewhere = withChildren(births, { nyLocality: "elsewhere" });
+      const w2 = elsewhere.slips.find((slip) => slip.type === "W2")!;
+      delete w2.boxes["19"];
+      delete w2.boxes["20"];
+      for (const [name, input] of [["over $30,000", over], ["outside New York City", elsewhere]] as const) {
+        const it216 = formOf(print(input), "IT216");
+        expect(["3a", "23", "24"].map((key) => at(it216, key)), `${name}, ${births.length} children`).toEqual([`${births.length * 1001}`, undefined, undefined]);
+        expect(new Evaluation(rules, input).line("p1", "IT216.23").value?.toString(), name).toBe("0");
+      }
+    }
   });
 
   it("fills Part III of Form 2441 only with benefits, with lines 22 and 24 at zero", () => {

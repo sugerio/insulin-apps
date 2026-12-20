@@ -1467,7 +1467,7 @@ lines:
     formula: "if(line.US.claimsDependants == 1, sum(dependants.DEP.nycCareChild), 0)"
   # Line 23 adds the line 3, column C entries of the persons under 4, in whole dollars as each is written there, under
   # the same conditions as line 3a: so it is never more than line 3a, and all of it when every qualifying person is
-  # under 4.
+  # under 4. Only a New York City resident whose federal AGI is $30,000 or less completes it, as for line 24.
   DEP.nycCareExpenses:
     each: dependant
     label: Care expenses for a qualifying person under 4, in whole dollars
@@ -1475,11 +1475,11 @@ lines:
   IT216.23:
     label: Expenses paid for children under 4
     formula: >-
-      if(line.US.paidForCare == 0, 0,
-      if(line.US.claimsDependants == 1, sum(dependants.DEP.nycCareExpenses), 0))
+      if(line.NYS.nyc == 0, 0, if(line.IT201.19 > param.nycCareAgiLimit, 0, if(line.US.paidForCare == 0, 0,
+      if(line.US.claimsDependants == 1, sum(dependants.DEP.nycCareExpenses), 0))))
     source: >-
       IT-216-I, Line 23 (page 5): the total qualified expenses paid for the qualifying persons under 4 on December 31 listed
-      on line 3
+      on line 3, for a New York City resident with federal AGI of $30,000 or less (IT-216, page 2, above line 23)
   NYS.nycCareShare:
     label: Share of the expenses for children under 4 (rounded to four decimals)
     formula: "if(line.IT216.3a == 0, 0, min(1, round(line.IT216.23 / line.IT216.3a, 4)))"

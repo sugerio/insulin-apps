@@ -597,14 +597,16 @@ describe("2025 US forms", () => {
 
   /**
    * ca-foster-youth as a joint return with Kai Diaz, 22, who has no W-2: Jay (the person preparing, the first name on
-   * Form 540) and Kai each say whether they were in California foster care at 13 or older.
+   * Form 540) and Kai each say whether they were in California foster care at 13 or older (`null`: Jay isn't asked, as
+   * someone over 25 isn't). Either can be born on another day.
    */
-  function fosterCouple(you: boolean, spouse: boolean): Golden["input"] {
+  function fosterCouple(you: boolean | null, spouse: boolean, born: { you?: string; spouse?: string } = {}): Golden["input"] {
     const couple = structuredClone(golden("ca-foster-youth").input);
-    couple.people.push({ id: "p2", name: "Kai Diaz", role: "spouse", birthDate: "2003-08-08", province: "CA", residentAllYear: true });
+    couple.people.push({ id: "p2", name: "Kai Diaz", role: "spouse", birthDate: born.spouse ?? "2003-08-08", province: "CA", residentAllYear: true });
+    if (born.you) couple.people[0]!.birthDate = born.you;
     couple.family = { maritalStatus: "married", dependants: [], filingStatus: "joint" };
-    const { caFullYearCoverage: _coverage, caUseTax: _useTax, caPaidRent: _rent, ...theirs } = couple.answers.p1!;
-    couple.answers.p1 = { ...couple.answers.p1!, fosterYouth: you };
+    const { caFullYearCoverage: _coverage, caUseTax: _useTax, caPaidRent: _rent, fosterYouth: _foster, ...theirs } = couple.answers.p1!;
+    couple.answers.p1 = you === null ? { ...theirs, caFullYearCoverage: _coverage!, caUseTax: _useTax!, caPaidRent: _rent! } : { ...couple.answers.p1!, fosterYouth: you };
     couple.answers.p2 = { ...theirs, hasWages: false, fosterYouth: spouse };
     return couple;
   }
@@ -619,7 +621,9 @@ describe("2025 US forms", () => {
       ["one claimant", golden("ca-foster-youth").input, ["X", undefined, "14000", "1189", "1189"]],
       ["joint, the person preparing claims", fosterCouple(true, false), ["X", undefined, "14000", "1189", "1189"]],
       ["joint, the spouse claims", fosterCouple(false, true), [undefined, "X", "14000", "1189", "1189"]],
+      ["joint, the spouse claims; the person preparing, 30, isn't asked", fosterCouple(null, true, { you: "1995-01-01" }), [undefined, "X", "14000", "1189", "1189"]],
       ["joint, both claim", fosterCouple(true, true), ["X", "X", "14000", "2378", "2378"]],
+      ["joint, both say yes, but the spouse is 26", fosterCouple(true, true, { spouse: "1999-08-08" }), ["X", undefined, "14000", "1189", "1189"]],
     ] as const) {
       const f3514 = formOf(print(input), "F3514");
       expect(PART_IX.map((key) => at(f3514, key)), about).toEqual(marked);
@@ -639,6 +643,17 @@ describe("2025 US forms", () => {
       const f3514 = formOf(print(input), "F3514");
       expect(PART_IX.map((key) => at(f3514, key)), about).toEqual(Array(5).fill(undefined));
     }
+    // Filing separately, neither spouse gets the California EITC, so neither gets the Foster Youth Tax Credit: no FTB 3514
+    // is printed on either return.
+    const separate = fosterCouple(true, true);
+    separate.family.filingStatus = "separate";
+    separate.answers.p2 = { ...golden("ca-foster-youth").input.answers.p1!, fosterYouth: true };
+    separate.slips.push({ ...structuredClone(separate.slips[0]!), id: "p2-w2-0", person: "p2" });
+    const evaluation = new Evaluation(rules, separate);
+    for (const id of ["p1", "p2"]) {
+      expect(evaluation.line(id, "CAL.ownFosterYouth").value?.toString(), id).toBe("1");
+      expect(fillForms(rules, evaluation, id, personalFacts(evaluation.input, id)).map((each) => each.form.id), id).not.toContain("F3514");
+    }
   });
 
   it("never fills FTB 3514's line 32 or line 33: a name in foster care and the consent are each claimant's own", () => {
@@ -655,18 +670,21 @@ describe("2025 US forms", () => {
     }
   });
 
-  it("marks line 31 in a golden case only where the case's own claimant gets the Foster Youth Tax Credit", () => {
+  it("marks line 31 in a golden case only where the return's own claimant gets the Foster Youth Tax Credit", () => {
     for (const file of readdirSync(GOLDEN).filter((each) => each.endsWith(".json"))) {
       const example = golden(file.replace(/\.json$/, ""));
       const evaluation = new Evaluation(rules, example.input);
-      const self = example.input.people.find((person) => person.role === "self")!.id;
-      const spouse = example.input.people.find((person) => person.role === "spouse")?.id;
-      const credit = evaluation.line(self, "F3514.39").value?.gt(Dec.ZERO) ?? false;
-      const own = (id: string | undefined) => (id ? (evaluation.line(id, "CAL.ownFosterYouth").value?.eq(Dec.ONE) ?? false) : false);
       const joint = example.input.family.maritalStatus === "married" && example.input.family.filingStatus === "joint";
-      const f3514 = print(example.input).find((each) => each.form.id === "F3514");
-      const marked = ["31a", "31b"].filter((key) => f3514 && at(f3514, key) === "X");
-      expect(marked, file).toEqual([...(credit && own(self) ? ["31a"] : []), ...(credit && joint && own(spouse) ? ["31b"] : [])]);
+      const own = (id: string | undefined) => (id ? (evaluation.line(id, "CAL.ownFosterYouth").value?.eq(Dec.ONE) ?? false) : false);
+      // Each return printed: the person preparing's, and on separate returns the spouse's own, where they are the first
+      // name on Form 540.
+      for (const person of example.input.people.filter((each) => each.role === "self" || !joint)) {
+        const other = example.input.people.find((each) => each.id !== person.id)?.id;
+        const credit = evaluation.line(person.id, "F3514.39").value?.gt(Dec.ZERO) ?? false;
+        const f3514 = fillForms(rules, evaluation, person.id, personalFacts(evaluation.input, person.id, { joint })).find((each) => each.form.id === "F3514");
+        const marked = ["31a", "31b"].filter((key) => f3514 && at(f3514, key) === "X");
+        expect(marked, `${file}, ${person.role}`).toEqual([...(credit && own(person.id) ? ["31a"] : []), ...(credit && joint && own(other) ? ["31b"] : [])]);
+      }
     }
   });
 

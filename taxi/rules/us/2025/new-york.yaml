@@ -837,13 +837,14 @@ questions:
       Net earnings from self-employment of more than $50,000 in New York City or the seven counties near it have the
       metropolitan commuter transportation mobility tax (MCTMT, Form IT-201, lines 54a to 54e). Splitting earnings
       between places needs Form IT-203-A, which this app doesn't prepare.
+  # No longer asked or read: Form IT-216, line 23 adds line 3's whole-dollar amounts for the persons under 4. It stays a
+  # question, on no step, so that a return saved with an answer to it still works out and prints: an answer to a question
+  # the year doesn't have is reported as one the app doesn't handle, which holds the return.
   nyUnder4CareExpenses:
     type: money
-    module: credits
-    ask: Care expenses you paid for children under 4
+    ask: Care expenses you paid for children under 4 (no longer used)
     help: >-
-      Of your care expenses, the part for children who were under 4 at the end of 2025. The New York City child care
-      credit counts only that part (Form IT-216, line 23).
+      Taxi no longer asks this: Form IT-216, line 23 is the total of line 3's amounts for the children under 4.
   nyTuition:
     type: money
     module: credits
@@ -1464,12 +1465,21 @@ lines:
   NYS.nycCareChildren:
     label: Qualifying persons under 4
     formula: "if(line.US.claimsDependants == 1, sum(dependants.DEP.nycCareChild), 0)"
+  # Line 23 adds the line 3, column C entries of the persons under 4, in whole dollars as each is written there, under
+  # the same conditions as line 3a: so it is never more than line 3a, and all of it when every qualifying person is
+  # under 4.
+  DEP.nycCareExpenses:
+    each: dependant
+    label: Care expenses for a qualifying person under 4, in whole dollars
+    formula: "if(line.DEP.nycCareChild == 1, line.DEP.nyCareChildExpenses, 0)"
   IT216.23:
     label: Expenses paid for children under 4
     formula: >-
-      if(line.NYS.nycCareChildren == 0, 0, if(line.NYS.nycCareChildren == line.F2441.2, line.IT216.3a,
-      min(line.IT216.3a, round(answer.nyUnder4CareExpenses, 0))))
-    source: "IT-216, line 23: the part of line 3a paid for children under 4 (all of it when every qualifying person is under 4)"
+      if(line.US.paidForCare == 0, 0,
+      if(line.US.claimsDependants == 1, sum(dependants.DEP.nycCareExpenses), 0))
+    source: >-
+      IT-216-I, Line 23 (page 5): the total qualified expenses paid for the qualifying persons under 4 on December 31 listed
+      on line 3
   NYS.nycCareShare:
     label: Share of the expenses for children under 4 (rounded to four decimals)
     formula: "if(line.IT216.3a == 0, 0, min(1, round(line.IT216.23 / line.IT216.3a, 4)))"

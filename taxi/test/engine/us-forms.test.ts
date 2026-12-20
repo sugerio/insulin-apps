@@ -542,6 +542,61 @@ describe("2025 US forms", () => {
     expect(at(formOf(covered, "IT201"), "64")).toBeUndefined();
   });
 
+  it("works out Form IT-216's line 23 as the total of line 3's whole-dollar entries for the qualifying persons under 4", () => {
+    // IT-216-I, Line 23 (page 5): "the total qualified expenses paid for one or more qualifying persons who were under 4
+    // years old on December 31 and listed on line 3". Line 3a adds every person's whole-dollar entry, and Worksheet 2's
+    // share (line 23 / line 3a) needs line 23 to add the same entries.
+    const withChildren = (births: string[], answers: Record<string, string | boolean> = {}): Golden["input"] => {
+      const input = golden("ny-nyc-hoh-care").input;
+      const ava = input.family.dependants![0]!;
+      input.family.dependants = births.map((birthDate, index) => ({
+        ...ava,
+        id: `d${index + 1}`,
+        name: ["Leo Ruiz", "Mia Ruiz", "Noa Ruiz", "Ivy Ruiz"][index]!,
+        birthDate,
+        answers: { ...ava.answers, careExpenses: "1000.50" },
+      }));
+      const w2 = input.slips.find((slip) => slip.type === "W2")!;
+      for (const box of ["1", "5", "16", "18"]) w2.boxes[box] = "24000";
+      Object.assign(input.answers.p1!, answers);
+      return input;
+    };
+    const mixedAges = ["2024-03-03", "2022-06-06", "2020-06-15", "2018-06-15"];
+    // Four children at $1,000.50 and $24,000 of wages, two of them under 4: line 3a is 4 × $1,001 = $4,004 and line 23 is
+    // $1,001 + $1,001 = $2,002, a share of 0.5 (the $2,001 paid for the two, rounded once, gave 0.4998). Line 14 is $1,321,
+    // Worksheet 2 takes $1,321 × 0.5 = $661 and $661 × .75 = $496 for line 24, and line 25 is $1,817, as on Form IT-201,
+    // line 64. What was paid for the children under 4 isn't asked any more, and a return saved with an answer to it ($2,001)
+    // comes out the same: the answer isn't read, and it isn't an answer the app doesn't handle, which would hold the return.
+    for (const answers of [{}, { nyUnder4CareExpenses: "2001" }] as Record<string, string>[]) {
+      const input = withChildren(mixedAges, answers);
+      const mixed = print(input);
+      expect(["3a", "14", "23", "24", "25"].map((key) => at(formOf(mixed, "IT216"), key)), JSON.stringify(answers)).toEqual(["4004", "1321", "2002", "496", "1817"]);
+      expect(at(formOf(mixed, "IT201"), "64"), JSON.stringify(answers)).toBe("1817");
+      const result = new Evaluation(rules, input).result().people[0]!;
+      expect(result.questions, JSON.stringify(answers)).not.toContain("nyUnder4CareExpenses");
+      expect(result.unhandled, JSON.stringify(answers)).toEqual([]);
+    }
+    // On no step, so no page shows it, even answered.
+    expect(rules.questions.get("nyUnder4CareExpenses")!.module).toBeUndefined();
+    // Every qualifying person under 4: line 23 is all of line 3a, as before.
+    const young = formOf(print(withChildren(mixedAges.slice(0, 2))), "IT216");
+    expect(["3a", "23", "24"].map((key) => at(young, key))).toEqual(["2002", "2002", "496"]);
+    // Under line 3a's conditions, so never more than line 3a: nothing when no care was paid so the filer could work.
+    const unpaid = new Evaluation(rules, withChildren(mixedAges.slice(0, 3), { paidForCare: false }));
+    expect(["IT216.3a", "IT216.23"].map((id) => unpaid.line("p1", id).value?.toString())).toEqual(["0", "0"]);
+    // A filer who can be claimed claims no child (Form 2441, line 2), but a parent who can't care for themselves still
+    // counts: line 3a is the parent's $1,001, and line 23 has nothing for the child under 4.
+    const claimable = withChildren(mixedAges.slice(0, 1), { canBeClaimed: true });
+    claimable.family.dependants!.push({
+      id: "d2",
+      name: "Rosa Ruiz",
+      birthDate: "1950-05-05",
+      answers: { relationship: "parent", monthsWithYou: "12", hasSSN: true, citizenOrResident: true, supportedByYou: true, grossIncome: "3000", cantCareForSelf: true, careExpenses: "1000.50" },
+    });
+    const parent = new Evaluation(rules, claimable);
+    expect(["F2441.2", "IT216.3a", "IT216.23", "IT216.24"].map((id) => parent.line("p1", id).value?.toString())).toEqual(["1", "1001", "0", "0"]);
+  });
+
   it("fills Part III of Form 2441 only with benefits, with lines 22 and 24 at zero", () => {
     const f2441 = formOf(print(golden("care-benefits-taxable").input), "F2441");
     expect(["line22No", "22", "24", "13", "14"].map((key) => at(f2441, key))).toEqual(["X", "0", "0", "200", "500"]);

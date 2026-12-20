@@ -75,7 +75,7 @@ const sourceSlip = z.strictObject({
   boxes: z.record(z.string(), z.string()),
   informational: z.array(sourceNumber).optional(),
   counts: z.array(sourceNumber).optional(),
-  /** Boxes that hold a code from the list (a 1099-R's box 7), each read only by sumWhere and countWhere. */
+  /** Boxes that hold a code from the list (a 1099-R's box 7), each read only by sumWhere, sumRoundedWhere and countWhere. */
   codes: z.record(z.string(), z.array(sourceNumber)).optional(),
   receipt: z.boolean().optional(),
   printedYears: z.array(z.number().int()).optional(),

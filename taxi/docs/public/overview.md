@@ -228,21 +228,43 @@ where in New York you lived.
   City, Form IT-215); the child and dependent care credits (Form IT-216); the college tuition credit (Form IT-272); the
   New York City school tax credits; and the New York City income tax elimination credit (Form IT-270).
 - The MCTMT for net earnings from self-employment over $50,000 in New York City or the seven counties near it.
-- Payments: New York State tax withheld on each W-2 and 1099 whose state box says NY, New York City and Yonkers tax
-  withheld (box 19 of a W-2 with box 20 NYC or YONKERS), and New York estimated payments. The sales or use tax is asked,
-  as Form IT-201 can't leave it blank.
+- Payments: the New York State tax withheld on each W-2 and 1099-R whose state box says NY, and the New York City and
+  Yonkers tax withheld (box 19 of a W-2 with box 20 NYC or YONKERS, box 17 of a 1099-R with box 18), each amount in
+  whole dollars as it is entered on Forms IT-2 and IT-1099-R: lines 72 to 74 are the totals of those entries. And New
+  York estimated payments. The sales or use tax is asked, as Form IT-201 can't leave it blank.
 
 On the New York return, Taxi says so instead of giving a wrong amount for: a part-year resident or a spouse in another
 state (Form IT-203), a part-year New York City or Yonkers resident (Form IT-360.1), spouses who lived in different
-places, tax withheld for another state (Form IT-112-R), Yonkers earnings of a nonresident (Form Y-203), a business both
+places, tax withheld for another state (Form IT-112-R), New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC (no
+New York form takes it: check with the payer whether it was paid to New York), Yonkers earnings of a nonresident (Form
+Y-203), a business both
 inside and outside the MCTMT zones, other additions and subtractions (Form IT-225), and the real property tax credit
 (Form IT-214). The New York forms are printed after the federal ones, from tax.ny.gov: Form IT-201, Forms IT-196, IT-213,
 IT-215, IT-216, IT-270 and IT-272 when they apply, and Form IT-2 with a record for each W-2 (and Form IT-1099-R for each
 1099-R with New York tax withheld).
 
-**A 2025 New York return printed earlier.** If you printed a 2025 US return with New York's Form IT-270 before this
-changed, its line 5, the share of the New York City income tax elimination credit, is rounded to two decimals (0.67
-for 0.6686, or 1 for 0.9986) where the form asks for four: print it again. The credit on line 11 doesn't change.
+**A 2025 New York return printed earlier.** Taxi used to write the amounts of a W-2 or 1099-R on Forms IT-2 and
+IT-1099-R with their cents and a decimal point of its own, before the ".00" printed on the form, so wages of $60,000.67
+read 60000.67 .00. And lines 72 to 74 of Form IT-201 rounded the total of the tax withheld with its cents. New York asks
+for whole dollars on both forms, and for lines 72 to 74 to total those whole-dollar entries. If you printed a 2025 New
+York return with a W-2 or 1099-R that has cents before this changed, print it again:
+
+- each of those amounts on Forms IT-2 and IT-1099-R is now in whole dollars, with cents under 50 left out and 50 cents
+  or more rounded up;
+- lines 72 to 74 can be a few dollars different when a line takes two or more amounts with cents, and the refund or the
+  amount you owe (lines 76 to 80) with them.
+
+If you already mailed it and lines 72 to 80 of the new print differ from the return you mailed, New York corrects a
+return already filed with Form IT-201-X, the amended resident return, which Taxi doesn't prepare.
+
+Taxi also used to add New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC to line 72, whether or not any amount
+had cents. It no longer does, and such a return isn't printed: Taxi says so instead. If a 2025 New York return you
+printed earlier had that tax, check with the payer whether it was paid to New York; if you already mailed it, its line
+72 included that amount.
+
+If you printed a 2025 US return with New York's Form IT-270 before this changed, its line 5, the share of the New York
+City income tax elimination credit, is rounded to two decimals (0.67 for 0.6686, or 1 for 0.9986) where the form asks
+for four: print it again. The credit on line 11 doesn't change.
 
 AI reads the US forms you upload: Forms W-2, 1099-INT, 1099-DIV, 1099-B (a broker's summary, one for each part of Form
 8949), 1099-R, 1099-NEC, SSA-1099, 1098, 1098-T and 1098-E, with their state boxes. Each one goes to the return of the person named on it. A 1098-E is added to the student loan interest. A 1098-T is not added to the

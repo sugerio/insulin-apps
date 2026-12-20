@@ -226,9 +226,13 @@ left under Before you file, and the download is refused.
   share of the New York City income tax elimination credit, is a decimal written to the fourth place, as the form asks:
   0.6686, or 1.0000 when the whole credit applies. Form IT-201 gets the names,
   the filing status, items B and C, the months in New York City or Yonkers, and up to seven dependents. Form IT-2 gets a
-  record for each W-2, two to a form: the employer, boxes 1, 8, 10 and 11, and the state and local boxes. The worksheet
-  asks for another copy when there are more, says where to mail Form IT-201 (apart from the federal return), and what is
-  left to fill in.
+  record for each W-2, two to a form: the employer, boxes 1, 8, 10 and 11, and the state and local boxes. Form IT-1099-R
+  gets a record for each 1099-R with New York tax withheld, three to a form: the payer, boxes 1, 2a and 7, and the state
+  and local boxes (14 and 16 to 19). On both, each amount of a W-2 or 1099-R is written in whole dollars, as New York
+  asks: cents under 50 are left out, and 50 cents or more round up to the next dollar. Lines 72 to 74 of Form IT-201
+  are the totals of those entries. The worksheet asks for another
+  copy when there are more (filled in the same way, in whole dollars), says where to mail Form IT-201 (apart from the
+  federal return), and what is left to fill in.
 - A form the return needs that Taxi doesn't print is named under "Forms to fill in yourself", on Finish and on the
   worksheet: for a US return, Schedule B when the taxable interest is more than $1,500; Revenu Québec's Schedule D (the solidarity tax credit) for a resident of Quebec; Schedule 6 for residents
   of Quebec, Alberta or Nunavut (5005-S6, 5009-S6, 5014-S6) when the return gets the Canada workers benefit or reports

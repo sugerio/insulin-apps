@@ -242,9 +242,14 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, view: TaxYear, inpu
     text: `A statement with your other ${form.id === "F2441" ? "qualifying persons" : "dependents"}, attached to ${form.title.split(",")[0]}`,
     notes: [`${form.title.split(",")[0]} has room for ${form.dependants!.columns}: list ${names.join(", ")} with the same details, as its instructions say`],
   }));
+  // On a whole-dollar form (New York's), the amounts written by hand are rounded as Taxi rounds those it prints.
   const copies: WorksheetRow[] = input.slipsLeft.map(({ form, names }) => ({
     text: `Another ${form.title.split(",")[0]} for your other forms`,
-    notes: [`${form.title.split(",")[0]} has room for ${form.slips!.columns}: fill in another copy, the same way, for ${names.join(", ")}`],
+    notes: [
+      `${form.title.split(",")[0]} has room for ${form.slips!.columns}: fill in another copy, the same way, for ${names.join(", ")}${
+        form.wholeDollars ? ", in whole dollars (the form prints the cents): leave out cents under 50, and round 50 cents or more up to the next dollar" : ""
+      }`,
+    ],
   }));
   const toAdd: WorksheetRow[] = [...statements, ...copies, ...formsToAdd(rules, evaluation, input.personId).map(({ form, why }) => ({ text: form, notes: [why] }))];
   const otherForms = toAdd.length > 0 ? 'the forms under "Forms to fill in yourself", below, and any other form not listed above' : "any form not listed above";

@@ -4718,8 +4718,8 @@
     },
     "IT216.3b": {
       "label": "Expenses left after excluded dependent care benefits",
-      "formula": "max(0, min(line.NYS.careLimit - round(line.F2441.25, 0), line.IT216.3a - round(line.F2441.25, 0)))",
-      "source": "IT-216-I, Worksheet 1, lines 12 to 16: the line 5 limit and the expenses, each less the excluded benefits (federal Form 2441, line 25)"
+      "formula": "max(0, min(line.NYS.careLimit - round(line.F2441.25, 0), round(line.US.careExpenses, 0) - round(line.F2441.25, 0)))",
+      "source": "IT-216-I, Worksheet 1, lines 12 to 16: the line 5 limit and the expenses paid (line 15, not line 3a), each less the excluded benefits (federal Form 2441, line 25)"
     },
     "IT216.5": {
       "label": "The smallest of the expenses and the limits",
@@ -11343,5 +11343,5 @@
       "A corrected form (marked CORRECTED) replaces the first one: read it like any other."
     ]
   },
-  "version": "823257e1fd8ba9f4"
+  "version": "47b7d90bdbd06e70"
 }

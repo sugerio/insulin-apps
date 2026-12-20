@@ -1277,6 +1277,10 @@ export const signatureRequests = sqliteTable(
     createdAt: integer('created_at').notNull(),
     updatedAt: integer('updated_at').notNull(),
     pulleyId: text('pulley_id'),
+    // The envelope that asks for this signature, when Esign does (esign_envelopes; no foreign key, so the column is
+    // added without rebuilding the table), and when Pulley last reminded a pending signer (imported evidence).
+    esignEnvelopeId: text('esign_envelope_id'),
+    lastReminderAt: integer('last_reminder_at'),
   },
   (t) => [
     check(
@@ -1319,6 +1323,7 @@ export const signatureRequests = sqliteTable(
     index('signature_requests_pending').on(t.orgId, t.status).where(sql`status = 'PENDING'`),
     index('signature_requests_security').on(t.orgId, t.securityId),
     uniqueIndex('signature_requests_pulley').on(t.orgId, t.pulleyId).where(sql`pulley_id IS NOT NULL`),
+    index('signature_requests_esign').on(t.orgId, t.esignEnvelopeId).where(sql`esign_envelope_id IS NOT NULL`),
   ],
 )
 
@@ -1945,6 +1950,149 @@ export const esignTemplates = sqliteTable(
   ],
 )
 
+// An envelope Esign is following for a security: the agreement (`document_id`, the first of its packet's documents with
+// boxes), who signs in order (`parties`; the company through `company_signatory_id`), and what Esign last said
+// (`status`; `tasks`, one per signer: [{party, taskId, status, expiresAt, openedAt, signedAt}], never an address).
+// `expires_on` is the sign-by date (the company's local date). Once COMPLETED, `signed_document_id` is the signed PDF
+// with Esign's certificate of completion, frozen and linked to the security as evidence; a voided, declined or expired
+// one says why in `resolution_note`. A finished envelope is final, and none is ever deleted.
+export const esignEnvelopes = sqliteTable(
+  'esign_envelopes',
+  {
+    id: text('id').primaryKey(),
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    securityId: text('security_id').notNull(),
+    envelopeId: text('envelope_id').notNull(),
+    templateId: text('template_id').notNull(),
+    documentId: text('document_id').notNull(),
+    parties: text('parties').notNull(),
+    companySignatoryId: text('company_signatory_id'),
+    status: text('status').notNull().default('IN_PROGRESS'),
+    tasks: text('tasks').notNull().default('[]'),
+    expiresOn: text('expires_on').notNull(),
+    requestedBy: text('requested_by')
+      .notNull()
+      .references(() => users.id),
+    sentAt: integer('sent_at').notNull(),
+    checkedAt: integer('checked_at'),
+    checkError: text('check_error'),
+    finishedAt: integer('finished_at'),
+    signedDocumentId: text('signed_document_id'),
+    certificateSha256: text('certificate_sha256'),
+    resolutionNote: text('resolution_note'),
+    version: integer('version').notNull().default(1),
+  },
+  (t) => [
+    check('esign_envelopes_envelope_id_check', sql`length(envelope_id) BETWEEN 1 AND 200`),
+    check('esign_envelopes_template_id_check', sql`length(template_id) BETWEEN 1 AND 200`),
+    check('esign_envelopes_parties_check', sql`parties IN ('holder', 'company', 'holder,company')`),
+    check('esign_envelopes_signatory_check', sql`(parties = 'holder') = (company_signatory_id IS NULL)`),
+    check('esign_envelopes_status_check', sql`status IN ('IN_PROGRESS', 'FINALIZING', 'COMPLETED', 'VOIDED', 'DECLINED', 'EXPIRED')`),
+    check('esign_envelopes_tasks_check', sql`json_valid(tasks) AND json_type(tasks) = 'array'`),
+    check('esign_envelopes_expires_on_check', sql`date(expires_on) IS expires_on`),
+    check('esign_envelopes_check_error_check', sql`check_error IS NULL OR length(check_error) <= 200`),
+    check('esign_envelopes_open_check', sql`(status IN ('IN_PROGRESS', 'FINALIZING')) = (finished_at IS NULL)`),
+    check('esign_envelopes_completed_check', sql`(status = 'COMPLETED') = (signed_document_id IS NOT NULL AND certificate_sha256 IS NOT NULL)`),
+    check(
+      'esign_envelopes_certificate_sha256_check',
+      sql`certificate_sha256 IS NULL OR (length(certificate_sha256) = 64 AND certificate_sha256 NOT GLOB '*[^0-9a-f]*')`,
+    ),
+    check('esign_envelopes_resolution_note_check', sql`resolution_note IS NULL OR length(resolution_note) <= 600`),
+    check('esign_envelopes_resolved_check', sql`status NOT IN ('VOIDED', 'DECLINED', 'EXPIRED') OR resolution_note IS NOT NULL`),
+    check('esign_envelopes_version_check', sql`version >= 1`),
+    unique('esign_envelopes_org_id_id_unique').on(t.orgId, t.id),
+    unique('esign_envelopes_org_id_envelope_id_unique').on(t.orgId, t.envelopeId),
+    uniqueIndex('esign_envelopes_one_open').on(t.orgId, t.securityId).where(sql`status IN ('IN_PROGRESS', 'FINALIZING')`),
+    index('esign_envelopes_open').on(t.checkedAt).where(sql`status IN ('IN_PROGRESS', 'FINALIZING')`),
+    index('esign_envelopes_security').on(t.orgId, t.securityId, t.sentAt),
+    foreignKey({ columns: [t.orgId, t.securityId], foreignColumns: [securities.orgId, securities.id] }),
+    foreignKey({ columns: [t.orgId, t.documentId], foreignColumns: [documents.orgId, documents.id] }),
+    foreignKey({ columns: [t.orgId, t.signedDocumentId], foreignColumns: [documents.orgId, documents.id] }),
+    foreignKey({ columns: [t.orgId, t.companySignatoryId], foreignColumns: [orgSignatories.orgId, orgSignatories.id] }),
+  ],
+)
+
+// What a send asked Esign for, kept from its first attempt until Cap Table records the envelope. Esign answers a request
+// it has seen (the same Idempotency-Key) with the envelope it made only when the body is the same, byte for byte, so a
+// retry sends exactly these bytes again, whatever changed meanwhile (a name, the grant's values, the default sign-by
+// date). `id` is the envelope's id, from the send's Idempotency-Key; `request_sha256` is the send's own request hash,
+// so the same key with another body is refused. The row goes in the batch that records the envelope, goes when Esign
+// refuses the request itself, and housekeeping drops any older than two days.
+export const esignSendAttempts = sqliteTable(
+  'esign_send_attempts',
+  {
+    id: text('id').primaryKey(),
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    packetId: text('packet_id').notNull(),
+    requestSha256: text('request_sha256').notNull(),
+    request: text('request').notNull(),
+    expiresOn: text('expires_on').notNull(),
+    createdAt: integer('created_at').notNull(),
+  },
+  (t) => [
+    check('esign_send_attempts_request_sha256_check', sql`length(request_sha256) = 64`),
+    check('esign_send_attempts_request_check', sql`json_valid(request) AND json_type(request) = 'object'`),
+    check('esign_send_attempts_expires_on_check', sql`date(expires_on) IS expires_on`),
+    unique('esign_send_attempts_org_id_id_unique').on(t.orgId, t.id),
+    index('esign_send_attempts_created').on(t.createdAt),
+  ],
+)
+
+// The e-mail that told a signer their turn had come: one per signature request, for the task it was sent for, with
+// the outbox message (a resend is a new message, `resend:<id>`). It links to Cap Table's signing page, which the member
+// opens signed in: there is no token. Never changed or deleted.
+export const esignSigningLinks = sqliteTable(
+  'esign_signing_links',
+  {
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    signatureRequestId: text('signature_request_id').notNull(),
+    esignEnvelopeId: text('esign_envelope_id').notNull(),
+    taskId: text('task_id').notNull(),
+    notificationId: text('notification_id').notNull(),
+    sentAt: integer('sent_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.orgId, t.signatureRequestId] }),
+    check('esign_signing_links_task_id_check', sql`length(task_id) BETWEEN 1 AND 200`),
+    index('esign_signing_links_envelope').on(t.orgId, t.esignEnvelopeId),
+    foreignKey({ columns: [t.orgId, t.signatureRequestId], foreignColumns: [signatureRequests.orgId, signatureRequests.id] }),
+    foreignKey({ columns: [t.orgId, t.esignEnvelopeId], foreignColumns: [esignEnvelopes.orgId, esignEnvelopes.id] }),
+  ],
+)
+
+// What became of marking a completed packet envelope's grant executed: done by the system, with its transaction, or
+// refused, with the code and message a person acts on (they mark it executed by hand). Recorded once, never changed.
+export const esignExecutions = sqliteTable(
+  'esign_executions',
+  {
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    esignEnvelopeId: text('esign_envelope_id').notNull(),
+    status: text('status').notNull(),
+    transactionId: text('transaction_id'),
+    refusalCode: text('refusal_code'),
+    refusalMessage: text('refusal_message'),
+    recordedAt: integer('recorded_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.orgId, t.esignEnvelopeId] }),
+    check('esign_executions_status_check', sql`status IN ('executed', 'refused')`),
+    check('esign_executions_executed_check', sql`(status = 'executed') = (transaction_id IS NOT NULL)`),
+    check('esign_executions_refused_check', sql`(status = 'refused') = (refusal_code IS NOT NULL)`),
+    check('esign_executions_refusal_code_check', sql`refusal_code IS NULL OR length(refusal_code) <= 80`),
+    check('esign_executions_refusal_message_check', sql`refusal_message IS NULL OR length(refusal_message) <= 600`),
+    foreignKey({ columns: [t.orgId, t.esignEnvelopeId], foreignColumns: [esignEnvelopes.orgId, esignEnvelopes.id] }),
+    foreignKey({ columns: [t.orgId, t.transactionId], foreignColumns: [transactions.orgId, transactions.id] }),
+  ],
+)
+
 // A packet: the PDFs prepared for one security's envelope (esign_packet_documents, in order), merged and uploaded to
 // Esign as one template with its boxes. `fields` are the boxes on the packet's pages, `sha256` the merged PDF's. Its
 // boxes may be reviewed in Esign's editor (a new Esign template) until it is sent, once, within a day, and only through
@@ -1988,6 +2136,7 @@ export const esignPackets = sqliteTable(
     unique('esign_packets_org_id_esign_envelope_id_unique').on(t.orgId, t.esignEnvelopeId),
     index('esign_packets_security').on(t.orgId, t.securityId, t.createdAt),
     foreignKey({ columns: [t.orgId, t.securityId], foreignColumns: [securities.orgId, securities.id] }),
+    foreignKey({ columns: [t.orgId, t.esignEnvelopeId], foreignColumns: [esignEnvelopes.orgId, esignEnvelopes.id] }),
   ],
 )
 

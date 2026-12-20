@@ -26,6 +26,7 @@ const MAIL_PAGE = 100;
 
 const JOB_LABELS: Record<api.SystemJob, string> = {
   outbox: "Mail",
+  esign: "E-signature",
   "due-work": "Due items",
   "member-events": "Member changes",
   "daily-checks": "Daily ledger checks",

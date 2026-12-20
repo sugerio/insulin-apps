@@ -83,6 +83,12 @@ export const notificationParamSchemas = {
     /** Not on the approved staff list, or on it with less than they hold. */
     reason: z.enum(["not_listed", "above_level"]),
   }),
+  // A signer's turn came on an agreement sent for signature: they sign in Cap Table, signed in, by the sign-by date.
+  "esign.signing_link": z.strictObject({
+    organization,
+    agreement: securityDisplayId.optional(),
+    signBy: isoDate,
+  }),
   "ops.esign_changed": z.strictObject({
     organization,
     changedBy: label(200),
@@ -246,6 +252,19 @@ function contentFor(type: api.NotificationType, raw: unknown): Content {
           "Cap Table can't change roles. If this wasn't meant, ask an organization admin to change the role in Insulin; if it was, update the list on Company › System.",
         ],
         action: { label: "Open Company › System", path: "/system" },
+      };
+    }
+    case "esign.signing_link": {
+      const p = checkParams(type, raw);
+      const what = p.agreement ? `the agreement for ${p.agreement}` : "an agreement";
+      return {
+        subject: `${p.organization}: please sign ${what}`,
+        paragraphs: [
+          `${p.organization} asks you to sign ${what} electronically, by ${p.signBy}.`,
+          "Sign in to Cap Table with this address to review the document and sign. The signing page sends a 6-digit code to this address to confirm it's you.",
+        ],
+        action: { label: "Review and sign", path: "/signing" },
+        contactLine: true,
       };
     }
     case "ops.esign_changed": {

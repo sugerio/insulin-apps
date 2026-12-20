@@ -130,6 +130,9 @@ With the Viewer role (or a custom role with **See own holdings**), they see:
   short explanation of vesting and exercising, a table of their grants and shares with what each can exercise now and a
   **How to exercise** link, and the company resources. Each SAFE shows its status and, once converted, the shares it
   became. A grant not yet signed says whose signature is missing (theirs, the company's, or both).
+- **Signing:** an agreement the company sent them for signature, under **Signing**, signed inside Cap Table when their
+  turn comes. Esign's signing page opens for the address they sign in with, which must be the one the company sent it
+  to. This works even when their access to their holdings is closed. A company signatory signs there too.
 - **A grant's page:** granted, vested, unvested, exercised and exercisable now, the exercise price, ISO or NSO, the
   expiration date, the board approval date and acceleration terms, a one-line vesting summary and a vesting timeline,
   the ISO/NSO split, the exercise windows after leaving, the exercise history and the grant's documents.
@@ -236,8 +239,10 @@ admins can create OAuth clients for other systems on Cap Table's **API access** 
   stakeholder's e-mail address (or give a new stakeholder one), waive a recovery address's wait, change the company's
   e-mail domains, mark an agreement executed, set the payment instructions, add or change a company signatory, or
   connect the company to Esign or test that connection, make or change a signing template, or review a packet's boxes
-  (boxes are placed in Esign's editor, a page a person uses). It can list the signing templates and prepare a grant's
-  documents for signature. Nor can it set portal access or outside
+  (boxes are placed in Esign's editor, a page a person uses), or open the signing page to sign. It can list the
+  signing templates, prepare a grant's documents for signature and send them, check or void what it sent, and list
+  what waits for its person's signature. A grant an agent or OAuth client sent is never marked executed by Cap Table
+  when it is signed: a person marks it executed. Nor can it set portal access or outside
   counsel, add a leaver's future sign-in address, attest a disability, or make an ISO's attestations or record a grant
   as already executed. Cap Table answers with the reason, and doesn't list these in what the connection can call.
 - **Their changes are in the history** under the person's or the OAuth client's name, like any other change.

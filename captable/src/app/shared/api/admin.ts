@@ -43,7 +43,7 @@ export const killSwitchesRequestSchema = z
 export type KillSwitchesRequest = z.output<typeof killSwitchesRequestSchema>;
 
 /** The platform's scheduled jobs, in the order a tick runs them. */
-export const SYSTEM_JOBS = ["outbox", "due-work", "member-events", "daily-checks", "housekeeping", "usage-report"] as const;
+export const SYSTEM_JOBS = ["outbox", "esign", "due-work", "member-events", "daily-checks", "housekeeping", "usage-report"] as const;
 export const systemJobSchema = z.enum(SYSTEM_JOBS);
 export type SystemJob = z.infer<typeof systemJobSchema>;
 export const JOB_STATUSES = ["ok", "error", "cut_off"] as const;

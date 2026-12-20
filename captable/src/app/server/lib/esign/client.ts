@@ -36,8 +36,11 @@ export interface EsignTokenStore {
  */
 export class EsignError extends Error {
   override name = "EsignError";
-  constructor(readonly status: number, readonly code: string, message?: string) {
+  /** The fields a refusal names (`{"fields": [...]}`), such as the pre-filled values Esign refused. */
+  readonly fields: readonly string[];
+  constructor(readonly status: number, readonly code: string, message?: string, fields: readonly string[] = []) {
     super(message ?? `Esign answered ${status} ${code}`);
+    this.fields = fields;
   }
 
   /** Worth trying again later, unchanged. */
@@ -88,6 +91,53 @@ const templateListSchema = z.object({ templates: z.array(z.object({ id: z.string
 const createdSchema = z.object({ id: z.string().min(1).max(200) });
 const editorSessionSchema = z.object({ sessionId: z.string().min(1).max(200), url: z.url() });
 const editorResultSchema = z.object({ templateId: z.string().min(1).max(200).nullable() });
+export const ESIGN_TASK_STATUS = ["PENDING", "ACTIVE", "SIGNED"] as const;
+const taskSchema = z.object({
+  id: z.string().min(1).max(200),
+  role: z.string(),
+  status: z.enum(ESIGN_TASK_STATUS),
+  expiresAt: z.string().optional(),
+  openedAt: z.string().optional(),
+});
+const envelopeSchema = z.object({
+  id: z.string().min(1).max(200),
+  status: z.enum(["IN_PROGRESS", "FINALIZING", "COMPLETED", "VOIDED", "DECLINED", "EXPIRED"]),
+  tasks: z.array(taskSchema),
+});
+const auditSchema = z.object({
+  events: z.array(z.object({
+    type: z.string(),
+    at: z.string(),
+    recipient: z.object({ role: z.string() }).optional(),
+    detail: z.record(z.string(), z.unknown()).optional(),
+  })),
+});
+const recipientViewSchema = z.object({ code: z.string().min(1), url: z.url() });
+export type EsignTask = z.infer<typeof taskSchema>;
+export type EsignEnvelopeState = z.infer<typeof envelopeSchema>;
+export type EsignAuditEvent = z.infer<typeof auditSchema>["events"][number];
+
+export interface EsignRecipient {
+  role: string;
+  name: string;
+  email: string;
+  expiresAt?: string;
+  title?: string;
+  onBehalfOf?: string;
+  namedBy?: string;
+  afterSigning?: string[];
+}
+
+/** `POST /api/envelopes`: every recipient signs on Cap Table's page (`delivery` host, Esign's default). */
+export interface EsignEnvelopeRequest {
+  templateId: string;
+  recipients: EsignRecipient[];
+  documentName?: string;
+  sender?: { name: string; email?: string; organization?: string };
+  metadata?: Record<string, string>;
+  /** The template's pre-filled values by name, drawn on the document before anyone signs. */
+  prefill?: Record<string, string>;
+}
 
 export interface EsignClient {
   /** Who the client is to Esign: its organization, role and permissions, and whether Esign can sign at all. */
@@ -119,6 +169,24 @@ export interface EsignClient {
   stageEditorSource(sessionId: string, pdf: Uint8Array): Promise<void>;
   /** The template an editing session saved, or null while it hasn't. */
   editorResult(sessionId: string): Promise<string | null>;
+  /** Idempotent by `idempotencyKey`: the same request answers the same envelope. */
+  sendEnvelope(request: EsignEnvelopeRequest, idempotencyKey: string): Promise<string>;
+  envelope(id: string): Promise<EsignEnvelopeState>;
+  audit(id: string): Promise<EsignAuditEvent[]>;
+  /** A completed envelope's signed PDF followed by its certificate of completion. */
+  deliveryPdf(id: string): Promise<Uint8Array>;
+  /**
+   * A completed envelope's certificate, as the exact bytes Esign sent, its seal mode, and when each signer consented
+   * (its verified signatures, by task id).
+   */
+  certificate(id: string): Promise<{ bytes: Uint8Array; mode: string | null; consentedAt: Record<string, number> }>;
+  /**
+   * The active signer's signing page, for a page at `allowedParentOrigin` to frame: one-time, within two minutes, while
+   * their task is active, and only for `signedInEmail`, the signer's own address. Always at Esign's origin.
+   */
+  recipientView(envelopeId: string, taskId: string, signedInEmail: string, allowedParentOrigin: string): Promise<string>;
+  /** Withdraws an envelope out for signature; repeating it is harmless. */
+  voidEnvelope(id: string, reason: string): Promise<void>;
 }
 
 function basic(clientId: string, secret: string): string {
@@ -127,14 +195,18 @@ function basic(clientId: string, secret: string): string {
   return btoa(String.fromCharCode(...new TextEncoder().encode(`${encode(clientId)}:${encode(secret)}`)));
 }
 
-async function errorCodeOf(response: Response): Promise<string> {
+async function errorOf(response: Response): Promise<{ code: string; fields: string[] }> {
   try {
-    const body = await response.json() as { error?: unknown };
-    if (typeof body.error === "string" && /^[a-z_]{1,64}$/.test(body.error)) return body.error;
+    const body = await response.json() as { error?: unknown; fields?: unknown };
+    const fields = Array.isArray(body.fields)
+      ? body.fields.filter((field): field is string => typeof field === "string" && /^[A-Za-z0-9_.-]{1,64}$/.test(field)).slice(0, 60)
+      : [];
+    if (typeof body.error === "string" && /^[a-z_]{1,64}$/.test(body.error)) return { code: body.error, fields };
+    return { code: "unexpected_response", fields };
   } catch {
     // Not JSON: the status says enough.
   }
-  return "unexpected_response";
+  return { code: "unexpected_response", fields: [] };
 }
 
 export function esignClient(config: EsignClientConfig, fetcher: EsignFetch, store: EsignTokenStore, now: () => number): EsignClient {
@@ -158,7 +230,7 @@ export function esignClient(config: EsignClientConfig, fetcher: EsignFetch, stor
       body: new URLSearchParams({ grant_type: "client_credentials", resource: config.origin }).toString(),
     });
     if (!response.ok) {
-      const code = await errorCodeOf(response);
+      const { code } = await errorOf(response);
       log("esign_token_refused", { status: response.status, code });
       if (response.status === 429 || code === "slow_down") throw new EsignError(response.status, "rate_limited", "The platform asked Cap Table to slow down");
       if (response.status >= 500) throw new EsignError(response.status, "unavailable", "The platform's token endpoint failed");
@@ -186,10 +258,10 @@ export function esignClient(config: EsignClientConfig, fetcher: EsignFetch, stor
         continue;
       }
       if (!response.ok) {
-        const code = await errorCodeOf(response);
+        const { code, fields } = await errorOf(response);
         if (response.status === 429) throw new EsignError(response.status, "rate_limited");
         if (response.status >= 500) throw new EsignError(response.status, "unavailable");
-        throw new EsignError(response.status, code);
+        throw new EsignError(response.status, code, undefined, fields);
       }
       return response;
     }
@@ -246,6 +318,58 @@ export function esignClient(config: EsignClientConfig, fetcher: EsignFetch, stor
     },
     async editorResult(sessionId) {
       return (await json(`/api/template-editing-sessions/${id(sessionId)}`, editorResultSchema)).templateId;
+    },
+    async sendEnvelope(request, idempotencyKey) {
+      return (await json("/api/envelopes", createdSchema, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
+        body: JSON.stringify(request),
+      })).id;
+    },
+    envelope(envelopeId) {
+      return json(`/api/envelopes/${id(envelopeId)}`, envelopeSchema);
+    },
+    async audit(envelopeId) {
+      return (await json(`/api/envelopes/${id(envelopeId)}/audit`, auditSchema)).events;
+    },
+    async deliveryPdf(envelopeId) {
+      const response = await api(`/api/envelopes/${id(envelopeId)}/delivery-pdf`, { headers: { Accept: "application/pdf" } });
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      if (new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-") throw new EsignError(response.status, "unexpected_response", "Esign's signed copy isn't a PDF");
+      return bytes;
+    },
+    async certificate(envelopeId) {
+      const response = await api(`/api/envelopes/${id(envelopeId)}/certificate`);
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      let mode: string | null = null;
+      const consentedAt: Record<string, number> = {};
+      try {
+        const body = JSON.parse(new TextDecoder().decode(bytes)) as { mode?: unknown; signatures?: unknown };
+        mode = typeof body.mode === "string" ? body.mode : null;
+        for (const signature of Array.isArray(body.signatures) ? body.signatures as { task_id?: unknown; consented_at?: unknown }[] : []) {
+          if (typeof signature?.task_id === "string" && Number.isSafeInteger(signature.consented_at)) consentedAt[signature.task_id] = signature.consented_at as number;
+        }
+      } catch {
+        throw new EsignError(response.status, "unexpected_response", "Esign's certificate isn't JSON");
+      }
+      return { bytes, mode, consentedAt };
+    },
+    async recipientView(envelopeId, taskId, signedInEmail, allowedParentOrigin) {
+      const view = await json(`/api/envelopes/${id(envelopeId)}/tasks/${id(taskId)}/recipient-view`, recipientViewSchema, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ signedInEmail, allowedParentOrigin }),
+      });
+      // The page a signer frames is Esign's own: never another address an answer names.
+      if (new URL(view.url).origin !== config.origin) throw new EsignError(200, "unexpected_response", "Esign's signing page is at an unexpected address");
+      return view.url;
+    },
+    async voidEnvelope(envelopeId, reason) {
+      await api(`/api/envelopes/${id(envelopeId)}/void`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason }),
+      });
     },
   };
 }

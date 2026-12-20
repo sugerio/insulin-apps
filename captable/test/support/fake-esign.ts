@@ -1,10 +1,13 @@
+import { PDFDocument } from 'pdf-lib'
 import type { EsignEnv } from '../../src/app/server/lib/esign/connection.ts'
 import { CONSOLE_ORGANIZATION_ID } from './server-harness.ts'
 
 // A stand-in for the platform's token endpoint and Esign's API (esign/docs/public/api.md), as Cap Table reaches them over
 // the gateway: OAuth clients of an Insulin organization get tokens for Esign's origin, `GET /api/me` says who a
 // token's client is, and the field editor's sessions and the templates they save are kept here (`save` plays the person
-// saving in the editor). It records every request and never reaches insulinapps.com. Synthetic data only.
+// saving in the editor). Envelopes are sent from templates under an Idempotency-Key, read, voided, and signed in pages
+// opened through recipient-view; `sign`, `complete` and `finish` play the signers and Esign. It records every request and
+// never reaches insulinapps.com. Synthetic data only.
 
 export const PLATFORM_ORIGIN = 'https://apps.example.test'
 export const ESIGN_ORIGIN = 'https://esign.apps.example.test'
@@ -47,6 +50,27 @@ export interface FakeTemplate {
   upload?: { pdf: Uint8Array; filename: string; name: string; fields: (FakeField & { id: string })[] }
 }
 
+export type FakeEnvelopeStatus = 'IN_PROGRESS' | 'FINALIZING' | 'COMPLETED' | 'VOIDED' | 'DECLINED' | 'EXPIRED'
+
+/** A signer's task: their turn (`ACTIVE`), not yet (`PENDING`), or done. */
+export interface FakeTask { id: string; role: string; email: string; status: 'PENDING' | 'ACTIVE' | 'SIGNED'; expiresAt?: string; openedAt?: string }
+
+export interface FakeEnvelope {
+  id: string
+  /** The Idempotency-Key it was sent under, and the request's exact bytes. */
+  key: string
+  body: string
+  request: Record<string, unknown>
+  status: FakeEnvelopeStatus
+  tasks: FakeTask[]
+  audit: { type: string; at: string; recipient?: { role: string }; detail?: Record<string, unknown> }[]
+  /** The certificate's seal: Esign's managed key and timestamp, or a local test key. */
+  mode: 'KEY_TSA' | 'LOCAL_TEST'
+  consentedAt: Record<string, number>
+  pdf: Uint8Array | null
+  voidReason: string | null
+}
+
 export class FakeEsign {
   readonly clients = new Map<string, FakeClient>([
     [CLIENT_ID, { secret: CLIENT_SECRET, organizationId: CONSOLE_ORGANIZATION_ID, role: 'EDITOR', permissions: ['esign.view', 'esign.manage'] }],
@@ -64,6 +88,19 @@ export class FakeEsign {
   sourceRefusal: string | null = null
   /** What uploading a template answers instead of 201: an error code of Esign's (`invalid_pdf_or_fields`). */
   uploadRefusal: string | null = null
+  readonly envelopes = new Map<string, FakeEnvelope>()
+  /** What sending an envelope answers instead of 201, such as `{status: 422, error: 'prefill_too_long', fields: [...]}`. */
+  sendRefusal: { status: number; error: string; fields?: string[] } | null = null
+  /** Esign makes the envelope, but its answer is lost on the way (a 503 instead of the 201). */
+  answerLost = false
+  /** Runs while Esign makes an envelope: a change to Cap Table's data that lands before the send is recorded. */
+  onSend: (() => Promise<void>) | null = null
+  /** What reading an envelope answers instead, by Esign's id: an outage, say. */
+  readonly readRefusals = new Map<string, { status: number; error: string }>()
+  /** What voiding answers instead of voiding. */
+  voidRefusal: { status: number; error: string } | null = null
+  /** The recipient-view requests Esign was sent: the task and the body. */
+  readonly views: { envelopeId: string; taskId: string; body: Record<string, unknown> }[] = []
   private readonly tokens = new Map<string, string>()
   private counter = 0
   private ids = 0
@@ -135,12 +172,132 @@ export class FakeEsign {
       })
       return Response.json({ id, metadata: {}, roles: [], defaultSigners: {}, tags: [], changes: null }, { status: 201 })
     }
+    if (url.pathname === '/api/envelopes' && request.method === 'POST') return this.send(request)
+    const envelopeMatch = /^\/api\/envelopes\/([^/]+)(\/audit|\/delivery-pdf|\/certificate|\/void|\/tasks\/([^/]+)\/recipient-view)?$/.exec(url.pathname)
+    if (envelopeMatch) {
+      const envelope = this.envelopes.get(decodeURIComponent(envelopeMatch[1]!))
+      if (!envelope) return Response.json({ error: 'not_found' }, { status: 404 })
+      const part = envelopeMatch[2] ?? ''
+      const refused = this.readRefusals.get(envelope.id)
+      if (refused && request.method === 'GET') return Response.json({ error: refused.error }, { status: refused.status })
+      if (part === '' && request.method === 'GET') {
+        return Response.json({ id: envelope.id, status: envelope.status, tasks: envelope.tasks.map(({ email: _email, ...task }) => task) })
+      }
+      if (part === '/audit' && request.method === 'GET') return Response.json({ events: envelope.audit })
+      if (part === '/delivery-pdf' && request.method === 'GET') {
+        if (envelope.status !== 'COMPLETED' || !envelope.pdf) return Response.json({ error: 'not_completed' }, { status: 409 })
+        return new Response(new Uint8Array(envelope.pdf), { headers: { 'Content-Type': 'application/pdf' } })
+      }
+      if (part === '/certificate' && request.method === 'GET') {
+        if (envelope.status !== 'COMPLETED') return Response.json({ error: 'not_completed' }, { status: 409 })
+        return Response.json({
+          envelope_id: envelope.id, mode: envelope.mode,
+          signatures: Object.entries(envelope.consentedAt).map(([taskId, at]) => ({ task_id: taskId, consented_at: at })),
+        })
+      }
+      if (part === '/void' && request.method === 'POST') {
+        if (this.voidRefusal) return Response.json({ error: this.voidRefusal.error }, { status: this.voidRefusal.status })
+        if (envelope.status === 'VOIDED') return Response.json({ id: envelope.id, status: 'VOIDED' })
+        if (envelope.status !== 'IN_PROGRESS') return Response.json({ error: 'envelope_not_voidable' }, { status: 409 })
+        const body = await request.json() as { reason?: string }
+        envelope.status = 'VOIDED'
+        envelope.voidReason = body.reason ?? null
+        envelope.audit.push({ type: 'VOIDED', at: new Date().toISOString(), detail: { reason: body.reason } })
+        return Response.json({ id: envelope.id, status: 'VOIDED' })
+      }
+      if (envelopeMatch[3] && request.method === 'POST') {
+        const task = envelope.tasks.find((entry) => entry.id === decodeURIComponent(envelopeMatch[3]!))
+        const body = await request.json() as Record<string, unknown>
+        this.views.push({ envelopeId: envelope.id, taskId: task?.id ?? envelopeMatch[3], body })
+        if (!task || task.status !== 'ACTIVE' || envelope.status !== 'IN_PROGRESS') return Response.json({ error: 'recipient_unavailable' }, { status: 404 })
+        if (typeof body.signedInEmail !== 'string' || !body.signedInEmail.trim()) return Response.json({ error: 'signed_in_email_required' }, { status: 422 })
+        if (body.signedInEmail.trim().toLowerCase() !== task.email.toLowerCase()) return Response.json({ error: 'signer_mismatch' }, { status: 403 })
+        const parent = body.allowedParentOrigin
+        if (parent !== undefined && (typeof parent !== 'string' || !parent.startsWith('https://'))) return Response.json({ error: 'invalid_parent_origin' }, { status: 422 })
+        const code = `view-${++this.ids}`
+        const page = new URL('/sign', ESIGN_ORIGIN)
+        if (typeof parent === 'string') page.searchParams.set('host', parent)
+        page.hash = `code=${code}`
+        return Response.json({ code, url: page.toString() }, { status: 201 })
+      }
+    }
     const template = /^\/api\/templates\/([^/]+)$/.exec(url.pathname)
     if (template && request.method === 'GET') {
       const found = this.templates.get(decodeURIComponent(template[1]!))
       return found ? Response.json({ ...found, status: 'active' }) : Response.json({ error: 'not_found' }, { status: 404 })
     }
     return Response.json({ error: 'not_found' }, { status: 404 })
+  }
+
+  /** `POST /api/envelopes`: the same key with the same bytes answers the envelope it made; with others, a 409. */
+  private async send(request: Request): Promise<Response> {
+    const key = request.headers.get('Idempotency-Key')
+    if (!key) return Response.json({ error: 'idempotency_key_required' }, { status: 400 })
+    const body = await request.text()
+    const earlier = [...this.envelopes.values()].find((envelope) => envelope.key === key)
+    if (earlier) {
+      return earlier.body === body ? Response.json({ id: earlier.id, status: earlier.status }, { status: 201 }) : Response.json({ error: 'idempotency_conflict' }, { status: 409 })
+    }
+    if (this.sendRefusal) return Response.json({ error: this.sendRefusal.error, ...(this.sendRefusal.fields ? { fields: this.sendRefusal.fields } : {}) }, { status: this.sendRefusal.status })
+    const sent = JSON.parse(body) as { templateId: string; recipients: { role: string; email: string; expiresAt?: string }[] }
+    if (!this.templates.has(sent.templateId)) return Response.json({ error: 'not_found' }, { status: 404 })
+    const id = `env-${++this.ids}`
+    this.envelopes.set(id, {
+      id, key, body, request: JSON.parse(body) as Record<string, unknown>, status: 'IN_PROGRESS',
+      tasks: sent.recipients.map((recipient, index) => ({
+        id: `task-${++this.ids}`, role: recipient.role, email: recipient.email, status: index === 0 ? 'ACTIVE' : 'PENDING',
+        ...(recipient.expiresAt ? { expiresAt: recipient.expiresAt } : {}),
+      })),
+      audit: [{ type: 'SENT', at: new Date().toISOString() }], mode: 'KEY_TSA', consentedAt: {}, pdf: null, voidReason: null,
+    })
+    await this.onSend?.()
+    if (this.answerLost) return Response.json({ error: 'unavailable' }, { status: 503 })
+    return Response.json({ id, status: 'IN_PROGRESS' }, { status: 201 })
+  }
+
+  /** The one envelope sent (tests that send once). */
+  only(): FakeEnvelope {
+    const all = [...this.envelopes.values()]
+    if (all.length !== 1) throw new Error(`${all.length} envelopes, not one`)
+    return all[0]!
+  }
+
+  /** `role` signs at `at`: their task is signed, with Esign's SIGNED event (unless `audit` is false), and the next turn starts. */
+  sign(envelopeId: string, role: string, at: number, options: { audit?: boolean } = {}): void {
+    const envelope = this.envelopes.get(envelopeId)!
+    const index = envelope.tasks.findIndex((task) => task.role === role)
+    const task = envelope.tasks[index]!
+    task.status = 'SIGNED'
+    envelope.consentedAt[task.id] = at
+    if (options.audit !== false) envelope.audit.push({ type: 'SIGNED', at: new Date(at).toISOString(), recipient: { role } })
+    const next = envelope.tasks[index + 1]
+    if (next) next.status = 'ACTIVE'
+  }
+
+  /**
+   * Everyone signed (those not yet, at `at`): the envelope completes, its signed copy being the packet's PDF with a
+   * certificate page after it.
+   */
+  async complete(envelopeId: string, at: number, options: { mode?: FakeEnvelope['mode']; audit?: boolean } = {}): Promise<void> {
+    const envelope = this.envelopes.get(envelopeId)!
+    for (const task of envelope.tasks) if (task.status !== 'SIGNED') this.sign(envelopeId, task.role, at, options)
+    const template = this.templates.get(envelope.request.templateId as string)
+    const signed = template?.upload ? await PDFDocument.load(template.upload.pdf) : await PDFDocument.create()
+    signed.addPage([612, 792])
+    envelope.pdf = await signed.save()
+    envelope.mode = options.mode ?? 'KEY_TSA'
+    envelope.status = 'COMPLETED'
+    envelope.audit.push({ type: 'COMPLETED', at: new Date(at).toISOString() })
+  }
+
+  /** The envelope ends without everyone signing: declined (with a reason), expired, or voided in Esign. */
+  finish(envelopeId: string, status: 'DECLINED' | 'EXPIRED' | 'VOIDED', reason?: string): void {
+    const envelope = this.envelopes.get(envelopeId)!
+    envelope.status = status
+    if (status === 'DECLINED') {
+      const active = envelope.tasks.find((task) => task.status === 'ACTIVE')
+      envelope.audit.push({ type: 'DECLINED', at: new Date().toISOString(), recipient: { role: active?.role ?? 'holder' }, ...(reason ? { detail: { reason } } : {}) })
+    }
   }
 
   /** A person saves in the editor of `sessionId`: Esign keeps the fields as a new template of the session's roles. */

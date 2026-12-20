@@ -86,7 +86,7 @@ describe('version = old + 1 on every update', () => {
            AND EXISTS (SELECT 1 FROM pragma_table_info(m.name) WHERE name = 'version') ORDER BY m.name`,
       )
       .all<{ name: string }>()
-    expect(results.length).toBe(17)
+    expect(results.length).toBe(18)
     for (const { name } of results) {
       const trigger = await db.prepare("SELECT sql FROM sqlite_master WHERE type = 'trigger' AND name = ?").bind(`${name}_version`).first<string>('sql')
       expect(trigger, name).toBe(

@@ -91,6 +91,7 @@ const MIRRORED: [string, readonly string[]][] = [
   ['notifications.status', api.NOTIFICATION_STATUSES],
   ['seen_members.app_role', api.STAFF_APP_ROLES],
   ['approved_staff.app_role', api.STAFF_APP_ROLES],
+  ['esign_envelopes.status', api.ESIGN_ENVELOPE_STATUSES],
 ]
 
 /** Enum CHECKs no contract mirrors: bookkeeping the API never exposes. */
@@ -99,6 +100,8 @@ const DATABASE_ONLY: [string, readonly string[]][] = [
   ['stakeholder_merge_link_moves.action', ['moved', 'deduplicated']],
   ['esign_editor_sessions.purpose', ['new_template', 'template', 'packet']],
   ['esign_packets.parties', ['holder', 'company', 'holder,company']],
+  ['esign_envelopes.parties', ['holder', 'company', 'holder,company']],
+  ['esign_executions.status', ['executed', 'refused']],
 ]
 
 describe("the contracts mirror the schema's CHECK lists", () => {

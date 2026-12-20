@@ -186,7 +186,7 @@ export async function esignAttention(db: D1Database, orgId: string, sealKey: str
 
 /** Whether Esign can be used for a company now, and the client to use it with when it can. */
 export type EsignReadiness =
-  | { state: "ready"; client: EsignClient; row: EsignConnectionRow; origin: string; appOrigin: string }
+  | { state: "ready"; client: EsignClient; row: EsignConnectionRow; origin: string; appOrigin: string; local: boolean }
   | { state: "unavailable" | "not_set_up" | "disabled" | "stopped" | "secret_unreadable" };
 
 /** The saved connection, ready to call Esign: set up, enabled, not stopped, and its secret readable. */
@@ -205,7 +205,8 @@ export async function esignReadiness(db: D1Database, env: EsignEnv, orgId: strin
   const ring = await keyRingOf(env.CAPTABLE_SEAL_KEY);
   const config = { tokenUrl: addresses.tokenUrl, origin: addresses.origin, clientId: row.client_id, clientSecret: opened.secret };
   return {
-    state: "ready", row, origin: addresses.origin, appOrigin: addresses.appOrigin,
+    // A local Esign (loopback http, as in development) seals with a local test key; only it may.
+    state: "ready", row, origin: addresses.origin, appOrigin: addresses.appOrigin, local: addresses.origin.startsWith("http:"),
     client: esignClient(config, env.ESIGN_FETCH ?? fetch, rowTokenStore(db, ring, row, now), now),
   };
 }

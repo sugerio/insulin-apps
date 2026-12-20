@@ -143,3 +143,45 @@ END;
 --> statement-breakpoint
 CREATE TRIGGER IF NOT EXISTS esign_packet_documents_no_delete BEFORE DELETE ON esign_packet_documents
 BEGIN SELECT RAISE(ABORT, 'packet documents are never deleted'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS esign_envelopes_version BEFORE UPDATE ON esign_envelopes WHEN NEW.version IS NOT OLD.version + 1
+BEGIN SELECT RAISE(ABORT, 'stale version'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS esign_envelopes_transition BEFORE UPDATE ON esign_envelopes
+BEGIN
+  SELECT RAISE(ABORT, 'a finished esign envelope is final')
+  WHERE OLD.status NOT IN ('IN_PROGRESS', 'FINALIZING');
+  SELECT RAISE(ABORT, 'an esign envelope only moves forward')
+  WHERE OLD.status = 'FINALIZING' AND NEW.status = 'IN_PROGRESS';
+  SELECT RAISE(ABORT, 'esign envelope identity is immutable')
+  WHERE NEW.org_id IS NOT OLD.org_id OR NEW.security_id IS NOT OLD.security_id OR NEW.envelope_id IS NOT OLD.envelope_id
+     OR NEW.template_id IS NOT OLD.template_id OR NEW.document_id IS NOT OLD.document_id OR NEW.parties IS NOT OLD.parties
+     OR NEW.company_signatory_id IS NOT OLD.company_signatory_id OR NEW.expires_on IS NOT OLD.expires_on
+     OR NEW.requested_by IS NOT OLD.requested_by OR NEW.sent_at IS NOT OLD.sent_at;
+END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS esign_envelopes_no_delete BEFORE DELETE ON esign_envelopes
+BEGIN SELECT RAISE(ABORT, 'esign envelopes are never deleted'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS esign_signing_links_immutable BEFORE UPDATE ON esign_signing_links
+BEGIN SELECT RAISE(ABORT, 'a signing link never changes'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS esign_signing_links_no_delete BEFORE DELETE ON esign_signing_links
+BEGIN SELECT RAISE(ABORT, 'signing links are never deleted'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS esign_executions_immutable BEFORE UPDATE ON esign_executions
+BEGIN SELECT RAISE(ABORT, 'an execution record never changes'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS esign_executions_no_delete BEFORE DELETE ON esign_executions
+BEGIN SELECT RAISE(ABORT, 'execution records are never deleted'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS signature_requests_esign_envelope_insert BEFORE INSERT ON signature_requests
+WHEN NEW.esign_envelope_id IS NOT NULL
+BEGIN
+  SELECT RAISE(ABORT, 'a signature request names an envelope of its company')
+  WHERE NOT EXISTS (SELECT 1 FROM esign_envelopes WHERE org_id = NEW.org_id AND id = NEW.esign_envelope_id);
+END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS signature_requests_esign_envelope_update BEFORE UPDATE OF esign_envelope_id, last_reminder_at ON signature_requests
+WHEN NEW.esign_envelope_id IS NOT OLD.esign_envelope_id OR NEW.last_reminder_at IS NOT OLD.last_reminder_at
+BEGIN SELECT RAISE(ABORT, 'signature request identity is immutable'); END;

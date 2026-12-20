@@ -120,12 +120,13 @@ describe('the API catalog for AI agents and API clients', () => {
 
     const holder = (await catalog(holderIdentity('holder@example.test'))).endpoints
     expect(holder.length).toBeGreaterThan(2)
-    expect(holder.every((endpoint) => endpoint.path.startsWith('/api/portal/') || ['/api/me', '/api/catalog'].includes(endpoint.path))).toBe(true)
+    expect(holder.every((endpoint) => endpoint.path.startsWith('/api/portal/') || ['/api/me', '/api/catalog', '/api/signing'].includes(endpoint.path))).toBe(true)
 
     const none = (await catalog(custom(''))).endpoints
-    expect(none.map((endpoint) => endpoint.path).sort()).toEqual(['/api/catalog', '/api/me'])
+    // Signing lists one's own agreements to sign; opening Esign's page stays in a browser.
+    expect(none.map((endpoint) => endpoint.path).sort()).toEqual(['/api/catalog', '/api/me', '/api/signing'])
     const unmatched = (await catalog(holderIdentity('nobody@example.test'))).endpoints
-    expect(unmatched.map((endpoint) => endpoint.path).sort(), 'a holder without a match has no portal').toEqual(['/api/catalog', '/api/me'])
+    expect(unmatched.map((endpoint) => endpoint.path).sort(), 'a holder without a match has no portal').toEqual(['/api/catalog', '/api/me', '/api/signing'])
   })
 
   it('offers setup and the import before the company exists, and sends someone without access to an existing one away', async () => {

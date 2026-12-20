@@ -125,6 +125,8 @@ The **Access** column uses these names:
 |---|---|---|---|
 | GET | `/api/me` | Identity, role, permissions, company access and holder matches | Anyone |
 | GET | `/api/catalog` | The endpoints the caller may use, with their schemas | Anyone |
+| GET | `/api/signing` | Agreements waiting for the caller's signature, by the address they sign in with | Anyone |
+| POST | `/api/signing/{id}/view` | Open Esign's signing page for the caller's turn, to frame in Cap Table; in a browser only | Anyone |
 | GET | `/api/orgs` | The organization's active company, when one exists | Read |
 | POST | `/api/orgs` | First-run company setup with an empty ledger | Record changes, before a company exists |
 | GET | `/api/import/template` | Download the blank Cap Table spreadsheet template | Record changes |
@@ -155,6 +157,11 @@ The **Access** column uses these names:
 | PATCH | `/api/orgs/{orgId}/esign/templates/{id}` | Rename a template, keep boxes moved in the editor (`sessionId`), or archive or restore it (`version`); in a browser only | Record changes |
 | POST | `/api/orgs/{orgId}/esign/packets` | Prepare a grant's documents for signature (`securityId`; `documents`, up to 10 PDFs attached to the grant or its plan, in order, each with a `templateId` or `null`): merged, with each template's boxes on its pages and the grant's pre-filled values checked, uploaded to Esign; it can be sent for a day | Record changes |
 | POST | `/api/orgs/{orgId}/esign/packets/{id}/boxes` | Keep the boxes reviewed in the editor opened on a packet not yet sent (`version`, `sessionId`); in a browser only | Record changes |
+| GET | `/api/orgs/{orgId}/esign/signers?securityId=` | Who may sign a grant's agreement: the holder's addresses and the company's signatories, whether Cap Table has seen a member at each, and the default and latest sign-by dates | Record changes |
+| GET | `/api/orgs/{orgId}/esign/envelopes` | Agreements sent for signature, newest first (`securityId` for one grant's): each signer's progress, the signed copy, and whether the grant was marked executed | Read |
+| POST | `/api/orgs/{orgId}/esign/envelopes` | Send a prepared packet for signature (`packetId`, `holderEmail`, `companySignatoryId`, `expiresOn`): everyone the grant waits for signs, holder first, inside Cap Table. A grant sent by an AI agent or OAuth client is never marked executed by Cap Table | Record changes |
+| POST | `/api/orgs/{orgId}/esign/envelopes/{id}/refresh` | Check now: read the envelope from Esign, keep a signed copy, and mark a signed packet's grant executed | Record changes |
+| POST | `/api/orgs/{orgId}/esign/envelopes/{id}/void` | Withdraw an agreement out for signature (`version`, `reason`) | Record changes |
 
 ### Stakeholders
 

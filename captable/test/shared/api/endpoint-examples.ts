@@ -114,6 +114,42 @@ const esignPacket = {
   version: 1,
 };
 
+const ESIGN_ENVELOPE_ID = "3d1f8a52-6b7c-4e9d-8f0a-2b3c4d5e6f70";
+const esignEnvelope = {
+  id: ESIGN_ENVELOPE_ID,
+  securityId: OPTION_ID,
+  envelopeId: "env_example",
+  documentId: DOCUMENT_ID,
+  signing: "boxes",
+  documents: [
+    { documentId: OTHER_DOCUMENT_ID, filename: "Plan summary.pdf", firstPage: 1, pageCount: 1, boxed: false, signedDocumentId: null },
+    { documentId: DOCUMENT_ID, filename: "Notice of grant.pdf", firstPage: 2, pageCount: 2, boxed: true, signedDocumentId: null },
+  ],
+  status: "IN_PROGRESS",
+  signers: [
+    {
+      party: "holder", name: "Avery Holder", email: "avery.holder@example.test", status: "ACTIVE", openedAt: null, signedAt: null,
+      linkStatus: "sent", linkSentAt: T, member: true, signatureRequestId: SIGNATURE_REQUEST_ID,
+    },
+    {
+      party: "company", name: "Sam Signatory", email: "sam.signatory@example.test", status: "PENDING", openedAt: null, signedAt: null,
+      linkStatus: null, linkSentAt: null, member: false, signatureRequestId: uid(161),
+    },
+  ],
+  expiresOn: "2026-01-15",
+  sentAt: T,
+  sentBy: "Morgan Admin",
+  sentVia: "browser",
+  checkedAt: null,
+  checkError: null,
+  finishedAt: null,
+  signedDocumentId: null,
+  signed: null,
+  execution: null,
+  resolutionNote: null,
+  version: 1,
+};
+
 const esignConnection = {
   status: "connected",
   origin: "https://esign.example.test",
@@ -606,6 +642,70 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
     body: { version: 1, sessionId: "edit_example" },
     response: { ...esignPacket, reviewed: true, version: 2 },
     invalid: [{ body: { version: 1 } }, { response: { ...esignPacket, parties: ["seller"] } }],
+  },
+  listEsignSigners: {
+    params: orgParams,
+    query: { securityId: OPTION_ID },
+    response: {
+      holder: { name: "Avery Holder", emails: [{ email: "avery.holder@example.test", member: true }] },
+      signatories: [{ id: SIGNATORY_ID, name: "Sam Signatory", title: "Chief Executive Officer", email: "sam.signatory@example.test", member: false }],
+      defaultExpiresOn: "2026-01-15",
+      latestExpiresOn: "2027-01-19",
+    },
+    invalid: [{ query: {} }, { query: { securityId: "OPT-7" } }],
+  },
+  listEsignEnvelopes: {
+    params: orgParams,
+    query: { securityId: OPTION_ID },
+    response: { esignReady: true, items: [esignEnvelope] },
+    invalid: [{ query: { securityId: "OPT-7" } }, { response: { esignReady: true, items: [{ ...esignEnvelope, status: "SENT" }] } }],
+  },
+  sendForSignature: {
+    params: orgParams,
+    body: { packetId: ESIGN_PACKET_ID, holderEmail: "avery.holder@example.test", companySignatoryId: SIGNATORY_ID, expiresOn: "2026-01-15" },
+    response: esignEnvelope,
+    invalid: [
+      { body: { holderEmail: "avery.holder@example.test" } },
+      { body: { packetId: ESIGN_PACKET_ID, expiresOn: "15/01/2026" } },
+      { body: { packetId: ESIGN_PACKET_ID, holderEmail: "not an address" } },
+      { body: { packetId: ESIGN_PACKET_ID, signers: [] } },
+    ],
+  },
+  refreshEsignEnvelope: {
+    params: { orgId: ORG_ID, id: ESIGN_ENVELOPE_ID },
+    response: {
+      ...esignEnvelope,
+      status: "COMPLETED",
+      documents: esignEnvelope.documents.map((doc, index) => ({ ...doc, signedDocumentId: uid(162 + index) })),
+      signers: esignEnvelope.signers.map((signer) => ({ ...signer, status: "SIGNED", signedAt: T + 3_600_000 })),
+      checkedAt: T + 7_200_000,
+      finishedAt: T + 7_200_000,
+      signedDocumentId: uid(164),
+      signed: "both",
+      execution: { status: "executed", at: T + 7_200_000, transactionId: TX_ID, refusal: null },
+      version: 2,
+    },
+    invalid: [{ params: { orgId: ORG_ID, id: "env_example" } }, { response: { ...esignEnvelope, signed: "everyone" } }],
+  },
+  voidEsignEnvelope: {
+    params: { orgId: ORG_ID, id: ESIGN_ENVELOPE_ID },
+    body: { version: 1, reason: "Sent with the wrong plan summary" },
+    response: { ...esignEnvelope, status: "VOIDED", finishedAt: T + 60_000, resolutionNote: "Voided in Cap Table: Sent with the wrong plan summary", version: 2 },
+    invalid: [{ body: { version: 1, reason: "   " } }, { body: { reason: "Wrong plan" } }],
+  },
+  listMySigning: {
+    response: {
+      items: [{
+        signatureRequestId: SIGNATURE_REQUEST_ID, organization: "Example Robotics", agreement: "OPT-7", documentName: "OPT-7: grant agreements",
+        party: "holder", turn: "yours", signBy: "2026-01-15", sentAt: T,
+      }],
+    },
+    invalid: [{ response: { items: [{ signatureRequestId: SIGNATURE_REQUEST_ID, turn: "later" }] } }],
+  },
+  openSigningView: {
+    params: { id: SIGNATURE_REQUEST_ID },
+    response: { url: "https://esign.example.test/sign?host=captable.example.test#code=synthetic", origin: "https://esign.example.test" },
+    invalid: [{ params: { id: "not-a-uuid" } }, { response: { url: "https://esign.example.test/sign" } }],
   },
   listAdminLinks: {
     params: orgParams,

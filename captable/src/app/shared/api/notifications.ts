@@ -16,6 +16,7 @@ export const NOTIFICATION_TYPES = [
   "ops.system_alert",
   "ops.access_changed",
   "ops.esign_changed",
+  "esign.signing_link",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -35,6 +36,7 @@ export const HOLDER_NOTIFICATION_TYPES: readonly NotificationType[] = [
   "stakeholder.exit_summary",
   "exercise.recorded",
   "ledger.correction_notice",
+  "esign.signing_link",
 ];
 
 export const NOTIFICATION_LABELS: Record<NotificationType | (typeof HISTORY_NOTIFICATION_TYPES)[number], string> = {
@@ -46,6 +48,7 @@ export const NOTIFICATION_LABELS: Record<NotificationType | (typeof HISTORY_NOTI
   "ops.system_alert": "System alert",
   "ops.access_changed": "Access changed",
   "ops.esign_changed": "E-signature connection changed",
+  "esign.signing_link": "Signing request",
   "auth.sign_in_link": "Sign-in link",
   "auth.sign_in_use_google": "Sign in with Google",
   "portal.invitation": "Invitation",

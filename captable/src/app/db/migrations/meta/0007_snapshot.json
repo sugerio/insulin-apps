@@ -1,6 +1,6 @@
 {
-  "id": "01e00357-8e9d-47fe-98a1-8bb439e14109",
-  "prevId": "a1b7cdad-54c7-427a-9d4b-9372dca3c8ba",
+  "id": "a8f78004-7fb8-41a0-b6a0-c87f68faba14",
+  "prevId": "cc821f46-a532-41e0-b5f4-2546a06518c6",
   "version": "6",
   "dialect": "sqlite",
   "tables": {
@@ -2701,6 +2701,478 @@
         }
       }
     },
+    "esign_envelopes": {
+      "name": "esign_envelopes",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "security_id": {
+          "name": "security_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "envelope_id": {
+          "name": "envelope_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "template_id": {
+          "name": "template_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "document_id": {
+          "name": "document_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "parties": {
+          "name": "parties",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_signatory_id": {
+          "name": "company_signatory_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'IN_PROGRESS'"
+        },
+        "tasks": {
+          "name": "tasks",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'[]'"
+        },
+        "expires_on": {
+          "name": "expires_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "requested_by": {
+          "name": "requested_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sent_at": {
+          "name": "sent_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "checked_at": {
+          "name": "checked_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "check_error": {
+          "name": "check_error",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "finished_at": {
+          "name": "finished_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "signed_document_id": {
+          "name": "signed_document_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "certificate_sha256": {
+          "name": "certificate_sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "resolution_note": {
+          "name": "resolution_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "esign_envelopes_one_open": {
+          "name": "esign_envelopes_one_open",
+          "columns": [
+            "org_id",
+            "security_id"
+          ],
+          "where": "status IN ('IN_PROGRESS', 'FINALIZING')",
+          "isUnique": true
+        },
+        "esign_envelopes_open": {
+          "name": "esign_envelopes_open",
+          "columns": [
+            "checked_at"
+          ],
+          "where": "status IN ('IN_PROGRESS', 'FINALIZING')",
+          "isUnique": false
+        },
+        "esign_envelopes_security": {
+          "name": "esign_envelopes_security",
+          "columns": [
+            "org_id",
+            "security_id",
+            "sent_at"
+          ],
+          "isUnique": false
+        },
+        "esign_envelopes_org_id_id_unique": {
+          "name": "esign_envelopes_org_id_id_unique",
+          "columns": [
+            "org_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "esign_envelopes_org_id_envelope_id_unique": {
+          "name": "esign_envelopes_org_id_envelope_id_unique",
+          "columns": [
+            "org_id",
+            "envelope_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "esign_envelopes_org_id_orgs_id_fk": {
+          "name": "esign_envelopes_org_id_orgs_id_fk",
+          "tableFrom": "esign_envelopes",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "tableTo": "orgs",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "esign_envelopes_requested_by_users_id_fk": {
+          "name": "esign_envelopes_requested_by_users_id_fk",
+          "tableFrom": "esign_envelopes",
+          "columnsFrom": [
+            "requested_by"
+          ],
+          "tableTo": "users",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "esign_envelopes_org_id_security_id_securities_org_id_id_fk": {
+          "name": "esign_envelopes_org_id_security_id_securities_org_id_id_fk",
+          "tableFrom": "esign_envelopes",
+          "columnsFrom": [
+            "org_id",
+            "security_id"
+          ],
+          "tableTo": "securities",
+          "columnsTo": [
+            "org_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "esign_envelopes_org_id_document_id_documents_org_id_id_fk": {
+          "name": "esign_envelopes_org_id_document_id_documents_org_id_id_fk",
+          "tableFrom": "esign_envelopes",
+          "columnsFrom": [
+            "org_id",
+            "document_id"
+          ],
+          "tableTo": "documents",
+          "columnsTo": [
+            "org_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "esign_envelopes_org_id_signed_document_id_documents_org_id_id_fk": {
+          "name": "esign_envelopes_org_id_signed_document_id_documents_org_id_id_fk",
+          "tableFrom": "esign_envelopes",
+          "columnsFrom": [
+            "org_id",
+            "signed_document_id"
+          ],
+          "tableTo": "documents",
+          "columnsTo": [
+            "org_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "esign_envelopes_org_id_company_signatory_id_org_signatories_org_id_id_fk": {
+          "name": "esign_envelopes_org_id_company_signatory_id_org_signatories_org_id_id_fk",
+          "tableFrom": "esign_envelopes",
+          "columnsFrom": [
+            "org_id",
+            "company_signatory_id"
+          ],
+          "tableTo": "org_signatories",
+          "columnsTo": [
+            "org_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "esign_envelopes_envelope_id_check": {
+          "name": "esign_envelopes_envelope_id_check",
+          "value": "length(envelope_id) BETWEEN 1 AND 200"
+        },
+        "esign_envelopes_template_id_check": {
+          "name": "esign_envelopes_template_id_check",
+          "value": "length(template_id) BETWEEN 1 AND 200"
+        },
+        "esign_envelopes_parties_check": {
+          "name": "esign_envelopes_parties_check",
+          "value": "parties IN ('holder', 'company', 'holder,company')"
+        },
+        "esign_envelopes_signatory_check": {
+          "name": "esign_envelopes_signatory_check",
+          "value": "(parties = 'holder') = (company_signatory_id IS NULL)"
+        },
+        "esign_envelopes_status_check": {
+          "name": "esign_envelopes_status_check",
+          "value": "status IN ('IN_PROGRESS', 'FINALIZING', 'COMPLETED', 'VOIDED', 'DECLINED', 'EXPIRED')"
+        },
+        "esign_envelopes_tasks_check": {
+          "name": "esign_envelopes_tasks_check",
+          "value": "json_valid(tasks) AND json_type(tasks) = 'array'"
+        },
+        "esign_envelopes_expires_on_check": {
+          "name": "esign_envelopes_expires_on_check",
+          "value": "date(expires_on) IS expires_on"
+        },
+        "esign_envelopes_check_error_check": {
+          "name": "esign_envelopes_check_error_check",
+          "value": "check_error IS NULL OR length(check_error) <= 200"
+        },
+        "esign_envelopes_open_check": {
+          "name": "esign_envelopes_open_check",
+          "value": "(status IN ('IN_PROGRESS', 'FINALIZING')) = (finished_at IS NULL)"
+        },
+        "esign_envelopes_completed_check": {
+          "name": "esign_envelopes_completed_check",
+          "value": "(status = 'COMPLETED') = (signed_document_id IS NOT NULL AND certificate_sha256 IS NOT NULL)"
+        },
+        "esign_envelopes_certificate_sha256_check": {
+          "name": "esign_envelopes_certificate_sha256_check",
+          "value": "certificate_sha256 IS NULL OR (length(certificate_sha256) = 64 AND certificate_sha256 NOT GLOB '*[^0-9a-f]*')"
+        },
+        "esign_envelopes_resolution_note_check": {
+          "name": "esign_envelopes_resolution_note_check",
+          "value": "resolution_note IS NULL OR length(resolution_note) <= 600"
+        },
+        "esign_envelopes_resolved_check": {
+          "name": "esign_envelopes_resolved_check",
+          "value": "status NOT IN ('VOIDED', 'DECLINED', 'EXPIRED') OR resolution_note IS NOT NULL"
+        },
+        "esign_envelopes_version_check": {
+          "name": "esign_envelopes_version_check",
+          "value": "version >= 1"
+        }
+      }
+    },
+    "esign_executions": {
+      "name": "esign_executions",
+      "columns": {
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "esign_envelope_id": {
+          "name": "esign_envelope_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "transaction_id": {
+          "name": "transaction_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "refusal_code": {
+          "name": "refusal_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "refusal_message": {
+          "name": "refusal_message",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "recorded_at": {
+          "name": "recorded_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "esign_executions_org_id_orgs_id_fk": {
+          "name": "esign_executions_org_id_orgs_id_fk",
+          "tableFrom": "esign_executions",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "tableTo": "orgs",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "esign_executions_org_id_esign_envelope_id_esign_envelopes_org_id_id_fk": {
+          "name": "esign_executions_org_id_esign_envelope_id_esign_envelopes_org_id_id_fk",
+          "tableFrom": "esign_executions",
+          "columnsFrom": [
+            "org_id",
+            "esign_envelope_id"
+          ],
+          "tableTo": "esign_envelopes",
+          "columnsTo": [
+            "org_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "esign_executions_org_id_transaction_id_transactions_org_id_id_fk": {
+          "name": "esign_executions_org_id_transaction_id_transactions_org_id_id_fk",
+          "tableFrom": "esign_executions",
+          "columnsFrom": [
+            "org_id",
+            "transaction_id"
+          ],
+          "tableTo": "transactions",
+          "columnsTo": [
+            "org_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "esign_executions_org_id_esign_envelope_id_pk": {
+          "columns": [
+            "org_id",
+            "esign_envelope_id"
+          ],
+          "name": "esign_executions_org_id_esign_envelope_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "esign_executions_status_check": {
+          "name": "esign_executions_status_check",
+          "value": "status IN ('executed', 'refused')"
+        },
+        "esign_executions_executed_check": {
+          "name": "esign_executions_executed_check",
+          "value": "(status = 'executed') = (transaction_id IS NOT NULL)"
+        },
+        "esign_executions_refused_check": {
+          "name": "esign_executions_refused_check",
+          "value": "(status = 'refused') = (refusal_code IS NOT NULL)"
+        },
+        "esign_executions_refusal_code_check": {
+          "name": "esign_executions_refusal_code_check",
+          "value": "refusal_code IS NULL OR length(refusal_code) <= 80"
+        },
+        "esign_executions_refusal_message_check": {
+          "name": "esign_executions_refusal_message_check",
+          "value": "refusal_message IS NULL OR length(refusal_message) <= 600"
+        }
+      }
+    },
     "esign_packet_documents": {
       "name": "esign_packet_documents",
       "columns": {
@@ -3047,6 +3519,21 @@
           ],
           "onUpdate": "no action",
           "onDelete": "no action"
+        },
+        "esign_packets_org_id_esign_envelope_id_esign_envelopes_org_id_id_fk": {
+          "name": "esign_packets_org_id_esign_envelope_id_esign_envelopes_org_id_id_fk",
+          "tableFrom": "esign_packets",
+          "columnsFrom": [
+            "org_id",
+            "esign_envelope_id"
+          ],
+          "tableTo": "esign_envelopes",
+          "columnsTo": [
+            "org_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3087,6 +3574,226 @@
         "esign_packets_version_check": {
           "name": "esign_packets_version_check",
           "value": "version >= 1"
+        }
+      }
+    },
+    "esign_send_attempts": {
+      "name": "esign_send_attempts",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "packet_id": {
+          "name": "packet_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "request_sha256": {
+          "name": "request_sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "request": {
+          "name": "request",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "expires_on": {
+          "name": "expires_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "esign_send_attempts_created": {
+          "name": "esign_send_attempts_created",
+          "columns": [
+            "created_at"
+          ],
+          "isUnique": false
+        },
+        "esign_send_attempts_org_id_id_unique": {
+          "name": "esign_send_attempts_org_id_id_unique",
+          "columns": [
+            "org_id",
+            "id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "esign_send_attempts_org_id_orgs_id_fk": {
+          "name": "esign_send_attempts_org_id_orgs_id_fk",
+          "tableFrom": "esign_send_attempts",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "tableTo": "orgs",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "esign_send_attempts_request_sha256_check": {
+          "name": "esign_send_attempts_request_sha256_check",
+          "value": "length(request_sha256) = 64"
+        },
+        "esign_send_attempts_request_check": {
+          "name": "esign_send_attempts_request_check",
+          "value": "json_valid(request) AND json_type(request) = 'object'"
+        },
+        "esign_send_attempts_expires_on_check": {
+          "name": "esign_send_attempts_expires_on_check",
+          "value": "date(expires_on) IS expires_on"
+        }
+      }
+    },
+    "esign_signing_links": {
+      "name": "esign_signing_links",
+      "columns": {
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "signature_request_id": {
+          "name": "signature_request_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "esign_envelope_id": {
+          "name": "esign_envelope_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "task_id": {
+          "name": "task_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "notification_id": {
+          "name": "notification_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sent_at": {
+          "name": "sent_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "esign_signing_links_envelope": {
+          "name": "esign_signing_links_envelope",
+          "columns": [
+            "org_id",
+            "esign_envelope_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "esign_signing_links_org_id_orgs_id_fk": {
+          "name": "esign_signing_links_org_id_orgs_id_fk",
+          "tableFrom": "esign_signing_links",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "tableTo": "orgs",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "esign_signing_links_org_id_signature_request_id_signature_requests_org_id_id_fk": {
+          "name": "esign_signing_links_org_id_signature_request_id_signature_requests_org_id_id_fk",
+          "tableFrom": "esign_signing_links",
+          "columnsFrom": [
+            "org_id",
+            "signature_request_id"
+          ],
+          "tableTo": "signature_requests",
+          "columnsTo": [
+            "org_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "esign_signing_links_org_id_esign_envelope_id_esign_envelopes_org_id_id_fk": {
+          "name": "esign_signing_links_org_id_esign_envelope_id_esign_envelopes_org_id_id_fk",
+          "tableFrom": "esign_signing_links",
+          "columnsFrom": [
+            "org_id",
+            "esign_envelope_id"
+          ],
+          "tableTo": "esign_envelopes",
+          "columnsTo": [
+            "org_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "esign_signing_links_org_id_signature_request_id_pk": {
+          "columns": [
+            "org_id",
+            "signature_request_id"
+          ],
+          "name": "esign_signing_links_org_id_signature_request_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "esign_signing_links_task_id_check": {
+          "name": "esign_signing_links_task_id_check",
+          "value": "length(task_id) BETWEEN 1 AND 200"
         }
       }
     },
@@ -6578,6 +7285,20 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "esign_envelope_id": {
+          "name": "esign_envelope_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "last_reminder_at": {
+          "name": "last_reminder_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
       "indexes": {
@@ -6606,6 +7327,15 @@
           ],
           "where": "pulley_id IS NOT NULL",
           "isUnique": true
+        },
+        "signature_requests_esign": {
+          "name": "signature_requests_esign",
+          "columns": [
+            "org_id",
+            "esign_envelope_id"
+          ],
+          "where": "esign_envelope_id IS NOT NULL",
+          "isUnique": false
         },
         "signature_requests_org_id_id_unique": {
           "name": "signature_requests_org_id_id_unique",

@@ -747,6 +747,53 @@ Insulin organization (`src/app/server/lib/esign/`, `routes/esign-connection.ts`)
   template and keeps the boxes moved there, with the same checks; the packet's `version` moves. A sent packet is final
   (a trigger), and neither table's rows are ever deleted; a packet's document gains its signed copy once.
   Self-dealing applies: nobody prepares or reviews an agreement on their own holdings.
+- **Sending** (`POST …/esign/envelopes`; `esign_envelopes`, `routes/esign-envelopes.ts`, `lib/esign/envelopes.ts`). A
+  packet still open goes to everyone the grant waits for, holder first: the holder at one of their live addresses
+  (`ESIGN_HOLDER_EMAIL_UNKNOWN`), the company through an active signatory with an e-mail who isn't the holder
+  (`ESIGN_SIGNATORY_REQUIRED`, `ESIGN_SIGNATORY_IS_HOLDER`), signing by a date after today and within 399 days
+  (`ESIGN_EXPIRY_INVALID`; by default the leaver's exercise deadline, else 30 days), ending at midnight in the company's
+  time zone. A security has one envelope out at a time (`ESIGN_ENVELOPE_OPEN`, also when preparing a packet). The
+  envelope's id follows the request's idempotency key, and Esign is sent `Idempotency-Key: captable-<id>`.
+  `GET …/esign/signers?securityId=` gives the send dialog the choices, and whether Cap Table has seen a member at each
+  address (they sign signed in, so one never seen may need inviting first); only those who record changes read it.
+  Self-dealing applies to sending, checking and voiding.
+- **The retry.** The first attempt's request to Esign is kept (`esign_send_attempts`) until the envelope is recorded,
+  and a retry sends those very bytes, so Esign answers the envelope it may already have made instead of a 409 for a
+  changed name or date. Esign's refusal of the request itself (a pre-filled value, a recipient) drops it, and the next
+  attempt asks afresh; housekeeping drops one never recorded after two days. If Esign made the envelope but Cap Table
+  can't record it (the connection was saved meanwhile, the company is no longer active, another send got in first),
+  Cap Table voids it in Esign and audits `esign.envelope_withdrawn`, so nobody signs an envelope Cap Table can't follow.
+- **Who signs, and how they hear.** Every signer is a member, and signs inside Cap Table (below). Esign e-mails no
+  one: Cap Table sends `esign.signing_link` when each signer's turn comes (`esign_signing_links`, one per signature
+  request), linking to Cap Table's `/signing` page, never to Esign. It is a holder message, held by the holder-mail
+  hold like the others.
+- **Following an envelope.** The tick's `esign` job checks the 10 open envelopes checked longest ago, of companies
+  whose connection is on and that aren't frozen, through each company's client (`lib/esign/tick.ts`); **Check now**
+  (`POST …/esign/envelopes/:id/refresh`) checks one. A check records each signer's progress and tells the next signer;
+  a failed read is kept on the envelope (`check_error`). An envelope voided, declined or expired in Esign cancels its
+  signature requests with the reason. A completed one is kept only with Esign's managed seal (`KEY_TSA`; a local test
+  seal only from a local Esign on loopback http) and a signing time for each signer, from Esign's audit trail or its
+  certificate. Its signed PDF (the signed pages, then Esign's certificate of completion) becomes a document linked to
+  the security as evidence, `<security> agreement signed in Esign.pdf`, and each packet document's pages become
+  `<name> (signed).pdf`, visible to the holder as an uploaded agreement is. The signature requests become SIGNED with
+  that evidence.
+- **Marking it executed** (`lib/esign/execute.ts`, `esign_executions`). The tick (or Check now) records the system's
+  `mark-executed` for a completed packet envelope, with each signer's date in the company's time zone and the signed
+  copy as the agreement, under the idempotency key `system:esign-execute:<id>`. What the ledger refuses is recorded with
+  its reason, and a person marks it executed by hand. An envelope an AI app or API client sent (`sent_via` `ai_app`) is
+  never executed by the system: marking executed is a person's attestation. Nothing is executed while the company is
+  frozen; it waits for the freeze to end.
+- **Voiding** (`POST …/esign/envelopes/:id/void`, with the envelope's `version` and a reason) voids it in Esign, then
+  cancels its signature requests. One Esign has already finished (`envelope_not_voidable`) is checked instead, and
+  refused (`ESIGN_ENVELOPE_NOT_OPEN`).
+- **Signing inside Cap Table** (`routes/signing.ts`, the `/signing` page). `GET /api/signing` lists the agreements
+  waiting for the caller in their company, by the address they sign in with, while it is still the signer's: one of
+  the holder's live addresses, or the active signatory's. A holder whose portal access is closed still signs. On their
+  turn, `POST /api/signing/:id/view` (in a browser only) asks Esign's recipient-view for a one-time code with
+  `signedInEmail` (that address) and `allowedParentOrigin` (Cap Table's origin), and no `hostAuthentication`; the page
+  frames the URL Esign answers, on Esign's origin. Not yet their turn is `ESIGN_NOT_YOUR_TURN`; signed, withdrawn,
+  expired, or no longer theirs is `ESIGN_SIGNING_ENDED`. The code is never logged or audited; opening is audited as
+  `esign.signing_opened`. Signing uses no public path.
 - **The editor's messages** (`components/flows/EsignBoxes.tsx`). The dialog takes a message only from the framed
   editor's window and from Esign's origin, compared as origins and never as an opaque `null` one. Save posts
   `esign.editor.save` with a new request id to Esign's origin only; `esign.editor.saved` or `esign.editor.save-error`

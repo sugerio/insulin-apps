@@ -360,7 +360,13 @@ describe('the packet tables', () => {
     await expect(run('UPDATE esign_packets SET version = version + 2 WHERE id = ?', packet.id)).rejects.toThrow(/stale version/)
     await expect(run('UPDATE esign_packets SET sha256 = ?, version = version + 1 WHERE id = ?', 'f'.repeat(64), packet.id)).rejects.toThrow(/a packet keeps its identity/)
     await expect(run('UPDATE esign_packets SET sent_via = ?, version = version + 1 WHERE id = ?', 'browser', packet.id)).rejects.toThrow(/CHECK constraint failed/)
-    await run("UPDATE esign_packets SET esign_envelope_id = 'env-1', sent_via = 'browser', version = version + 1 WHERE id = ?", packet.id)
+    const envelope = crypto.randomUUID()
+    await run(
+      `INSERT INTO esign_envelopes (id, org_id, security_id, envelope_id, template_id, document_id, parties, status, tasks, expires_on, requested_by, sent_at, version)
+       SELECT ?, org_id, security_id, 'env-1', esign_template_id, ?, 'holder', 'IN_PROGRESS', '[]', '2026-11-20', created_by, ?, 1 FROM esign_packets WHERE id = ?`,
+      envelope, notice, l.clock.time, packet.id,
+    )
+    await run("UPDATE esign_packets SET esign_envelope_id = ?, sent_via = 'browser', version = version + 1 WHERE id = ?", envelope, packet.id)
     await expect(run("UPDATE esign_packets SET fields = '[]', version = version + 1 WHERE id = ?", packet.id)).rejects.toThrow(/a sent packet is final/)
     await expect(run('DELETE FROM esign_packets WHERE id = ?', packet.id)).rejects.toThrow(/packets are never deleted/)
 

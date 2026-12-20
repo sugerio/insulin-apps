@@ -1,6 +1,7 @@
 import "./zod-config.ts";
 import { z } from "zod";
-import { epochMsSchema, queryBooleanSchema, uuidSchema, versionSchema } from "./primitives.ts";
+import { MARK_EXECUTED_SIGNED } from "./commands.ts";
+import { emailSchema, epochMsSchema, isoDateSchema, queryBooleanSchema, uuidSchema, versionSchema } from "./primitives.ts";
 
 // E-signature through Esign (docs/architecture.md, E-signature). A company connects Cap Table to Esign with an OAuth
 // client of its own organization, which an app admin enters on Company › Profile & Settings › E-signature, in a
@@ -236,3 +237,148 @@ export const esignPacketSchema = z.object({
   version: versionSchema,
 });
 export type EsignPacket = z.infer<typeof esignPacketSchema>;
+
+// ---------------------------------------------------------------------------
+// Envelopes: a packet sent for signature, followed until everyone signed
+
+/** An envelope as Esign last said: out for signature (being signed, or being sealed once everyone signed), or finished. */
+export const ESIGN_ENVELOPE_STATUSES = ["IN_PROGRESS", "FINALIZING", "COMPLETED", "VOIDED", "DECLINED", "EXPIRED"] as const;
+export type EsignEnvelopeStatus = (typeof ESIGN_ENVELOPE_STATUSES)[number];
+export const ESIGN_OPEN_STATUSES = ["IN_PROGRESS", "FINALIZING"] as const satisfies readonly EsignEnvelopeStatus[];
+export function isOpenEsignStatus(status: EsignEnvelopeStatus): boolean {
+  return (ESIGN_OPEN_STATUSES as readonly string[]).includes(status);
+}
+/** A signer's turn, as Esign says: not yet, now, or signed. */
+export const ESIGN_TASK_STATUSES = ["PENDING", "ACTIVE", "SIGNED"] as const;
+export type EsignTaskStatus = (typeof ESIGN_TASK_STATUSES)[number];
+/** The e-mail telling a signer their turn came: waiting in the outbox, held by the holder-mail hold, sent, or failed for good. */
+export const ESIGN_LINK_STATUSES = ["queued", "held", "sent", "failed"] as const;
+/** The longest sign-by window Esign accepts. */
+export const ESIGN_MAX_DAYS = 400;
+/** Without a sign-by date, a holder still employed has this long; a leaver has until their exercise deadline. */
+export const ESIGN_DEFAULT_DAYS = 30;
+
+export const esignSignerSchema = z.object({
+  party: z.enum(ESIGN_PARTIES),
+  name: z.string(),
+  email: z.string(),
+  status: z.enum(ESIGN_TASK_STATUSES), // as Esign last said
+  openedAt: epochMsSchema.nullable(), // when they first opened the signing page
+  signedAt: epochMsSchema.nullable(),
+  linkStatus: z.enum(ESIGN_LINK_STATUSES).nullable(), // the e-mail telling them their turn came, once it did
+  linkSentAt: epochMsSchema.nullable(), // when that e-mail went out; null while queued, held or failed
+  // Whether they were ever seen in Cap Table as a member at that address: they sign in Cap Table, signed in.
+  member: z.boolean(),
+  signatureRequestId: uuidSchema,
+});
+export type EsignSigner = z.infer<typeof esignSignerSchema>;
+
+/** One document of an envelope's packet, and once it is signed, its signed pages. */
+export const esignEnvelopeDocumentSchema = z.object({
+  documentId: uuidSchema,
+  filename: z.string(),
+  firstPage: z.number().int().positive(), // where it starts in the packet
+  pageCount: z.number().int().positive(),
+  boxed: z.boolean(), // it carries signature boxes (else it is there to be read)
+  signedDocumentId: uuidSchema.nullable(),
+});
+export type EsignEnvelopeDocument = z.infer<typeof esignEnvelopeDocumentSchema>;
+
+/**
+ * What became of marking the grant executed once its envelope completed: done by the system, with the ledger
+ * transaction, or refused (a person marks it executed by hand). Null while it is to come.
+ */
+export const esignExecutionSchema = z.object({
+  status: z.enum(["executed", "refused"]),
+  at: epochMsSchema,
+  transactionId: uuidSchema.nullable(),
+  refusal: z.object({ code: z.string(), message: z.string() }).nullable(),
+});
+export type EsignExecution = z.infer<typeof esignExecutionSchema>;
+
+export const esignEnvelopeSchema = z.object({
+  id: uuidSchema,
+  securityId: uuidSchema,
+  envelopeId: z.string(), // Esign's id
+  documentId: uuidSchema, // the agreement signed (the packet's first document with boxes)
+  // Signed in boxes placed on the pages (a packet), or on a page Esign added (an envelope a moved company sent before
+  // its app had packets).
+  signing: z.enum(["boxes", "page"]),
+  documents: z.array(esignEnvelopeDocumentSchema), // the packet's documents in order; empty without a packet
+  status: z.enum(ESIGN_ENVELOPE_STATUSES),
+  signers: z.array(esignSignerSchema), // in signing order
+  expiresOn: isoDateSchema, // the sign-by date (the company's local date)
+  sentAt: epochMsSchema,
+  sentBy: z.string(),
+  sentVia: z.enum(["browser", "ai_app"]).nullable(), // an AI app's envelope is never marked executed; null without a packet
+  checkedAt: epochMsSchema.nullable(), // the last read from Esign
+  checkError: z.string().nullable(), // why that read failed, if it did
+  finishedAt: epochMsSchema.nullable(),
+  // Once COMPLETED: the signed PDF with Esign's certificate of completion, frozen and linked to the security as
+  // evidence, and what Mark executed records with it (both, or the one party who signed).
+  signedDocumentId: uuidSchema.nullable(),
+  signed: z.enum(MARK_EXECUTED_SIGNED).nullable(),
+  execution: esignExecutionSchema.nullable(),
+  resolutionNote: z.string().nullable(), // why it was voided, declined or expired
+  version: versionSchema,
+});
+export type EsignEnvelope = z.infer<typeof esignEnvelopeSchema>;
+export const esignEnvelopeListSchema = z.object({ esignReady: z.boolean(), items: z.array(esignEnvelopeSchema) });
+export type EsignEnvelopeList = z.infer<typeof esignEnvelopeListSchema>;
+export const esignEnvelopeQuerySchema = z.object({ securityId: uuidSchema.optional() });
+
+/**
+ * `POST …/esign/envelopes`: send a prepared packet for signature. Everyone the security still waits for signs, the holder
+ * first: a grant awaiting both never goes to the holder alone. The company signs through an active signatory with an
+ * e-mail. `expiresOn` defaults to the holder's exercise deadline when they have left, else 30 days.
+ */
+export const sendForSignatureRequestSchema = z.strictObject({
+  packetId: uuidSchema,
+  holderEmail: emailSchema.optional(),
+  companySignatoryId: uuidSchema.optional(),
+  expiresOn: isoDateSchema.optional(),
+});
+export type SendForSignatureRequest = z.output<typeof sendForSignatureRequestSchema>;
+export type SendForSignatureRequestInput = z.input<typeof sendForSignatureRequestSchema>;
+
+/** `POST …/esign/envelopes/:id/void`: withdraw an open envelope. */
+export const voidEsignEnvelopeRequestSchema = z.strictObject({
+  version: versionSchema,
+  reason: z.string().trim().min(1, "Say why").max(500, "At most 500 characters"),
+});
+export type VoidEsignEnvelopeRequest = z.output<typeof voidEsignEnvelopeRequestSchema>;
+
+// ---------------------------------------------------------------------------
+// Signing inside Cap Table: a signer is a member, and signs signed in, in Esign's signing page framed here
+
+/** An agreement waiting for the caller's signature, or for someone before them. */
+export const signingTaskSchema = z.object({
+  signatureRequestId: uuidSchema,
+  organization: z.string(),
+  agreement: z.string(), // the security's display ID
+  documentName: z.string(),
+  party: z.enum(ESIGN_PARTIES),
+  turn: z.enum(["yours", "waiting"]), // waiting: someone signs before them
+  signBy: isoDateSchema,
+  sentAt: epochMsSchema,
+});
+export type SigningTask = z.infer<typeof signingTaskSchema>;
+export const signingTaskListSchema = z.object({ items: z.array(signingTaskSchema) });
+export type SigningTaskList = z.infer<typeof signingTaskListSchema>;
+/** Esign's signing page for the caller's turn, to frame: at Esign's origin, with a one-time code in its fragment. */
+export const signingViewSchema = z.object({ url: z.string(), origin: z.string() });
+export type SigningView = z.infer<typeof signingViewSchema>;
+
+/**
+ * `GET …/esign/signers?securityId=`: who may sign a security's agreement, for the send dialog. The holder at one of their
+ * addresses, the company through an active signatory with an e-mail who isn't the holder; `member` says whether Cap Table
+ * has seen a member at that address (they sign in Cap Table, signed in: one never seen may need inviting first).
+ */
+export const esignSignersSchema = z.object({
+  holder: z.object({ name: z.string(), emails: z.array(z.object({ email: z.string(), member: z.boolean() })) }),
+  signatories: z.array(z.object({ id: uuidSchema, name: z.string(), title: z.string().nullable(), email: z.string(), member: z.boolean() })),
+  defaultExpiresOn: isoDateSchema, // the holder's exercise deadline when they have left, else 30 days
+  latestExpiresOn: isoDateSchema,
+});
+export type EsignSigners = z.infer<typeof esignSignersSchema>;
+export const esignSignersQuerySchema = z.object({ securityId: uuidSchema });

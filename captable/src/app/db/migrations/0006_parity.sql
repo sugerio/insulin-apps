@@ -90,6 +90,73 @@ CREATE TABLE `esign_editor_sessions` (
 	CONSTRAINT "esign_editor_sessions_page_count_check" CHECK(page_count BETWEEN 1 AND 100)
 );
 --> statement-breakpoint
+CREATE TABLE `esign_envelopes` (
+	`id` text PRIMARY KEY NOT NULL,
+	`org_id` text NOT NULL,
+	`security_id` text NOT NULL,
+	`envelope_id` text NOT NULL,
+	`template_id` text NOT NULL,
+	`document_id` text NOT NULL,
+	`parties` text NOT NULL,
+	`company_signatory_id` text,
+	`status` text DEFAULT 'IN_PROGRESS' NOT NULL,
+	`tasks` text DEFAULT '[]' NOT NULL,
+	`expires_on` text NOT NULL,
+	`requested_by` text NOT NULL,
+	`sent_at` integer NOT NULL,
+	`checked_at` integer,
+	`check_error` text,
+	`finished_at` integer,
+	`signed_document_id` text,
+	`certificate_sha256` text,
+	`resolution_note` text,
+	`version` integer DEFAULT 1 NOT NULL,
+	FOREIGN KEY (`org_id`) REFERENCES `orgs`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`requested_by`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`org_id`,`security_id`) REFERENCES `securities`(`org_id`,`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`org_id`,`document_id`) REFERENCES `documents`(`org_id`,`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`org_id`,`signed_document_id`) REFERENCES `documents`(`org_id`,`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`org_id`,`company_signatory_id`) REFERENCES `org_signatories`(`org_id`,`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "esign_envelopes_envelope_id_check" CHECK(length(envelope_id) BETWEEN 1 AND 200),
+	CONSTRAINT "esign_envelopes_template_id_check" CHECK(length(template_id) BETWEEN 1 AND 200),
+	CONSTRAINT "esign_envelopes_parties_check" CHECK(parties IN ('holder', 'company', 'holder,company')),
+	CONSTRAINT "esign_envelopes_signatory_check" CHECK((parties = 'holder') = (company_signatory_id IS NULL)),
+	CONSTRAINT "esign_envelopes_status_check" CHECK(status IN ('IN_PROGRESS', 'FINALIZING', 'COMPLETED', 'VOIDED', 'DECLINED', 'EXPIRED')),
+	CONSTRAINT "esign_envelopes_tasks_check" CHECK(json_valid(tasks) AND json_type(tasks) = 'array'),
+	CONSTRAINT "esign_envelopes_expires_on_check" CHECK(date(expires_on) IS expires_on),
+	CONSTRAINT "esign_envelopes_check_error_check" CHECK(check_error IS NULL OR length(check_error) <= 200),
+	CONSTRAINT "esign_envelopes_open_check" CHECK((status IN ('IN_PROGRESS', 'FINALIZING')) = (finished_at IS NULL)),
+	CONSTRAINT "esign_envelopes_completed_check" CHECK((status = 'COMPLETED') = (signed_document_id IS NOT NULL AND certificate_sha256 IS NOT NULL)),
+	CONSTRAINT "esign_envelopes_certificate_sha256_check" CHECK(certificate_sha256 IS NULL OR (length(certificate_sha256) = 64 AND certificate_sha256 NOT GLOB '*[^0-9a-f]*')),
+	CONSTRAINT "esign_envelopes_resolution_note_check" CHECK(resolution_note IS NULL OR length(resolution_note) <= 600),
+	CONSTRAINT "esign_envelopes_resolved_check" CHECK(status NOT IN ('VOIDED', 'DECLINED', 'EXPIRED') OR resolution_note IS NOT NULL),
+	CONSTRAINT "esign_envelopes_version_check" CHECK(version >= 1)
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `esign_envelopes_one_open` ON `esign_envelopes` (`org_id`,`security_id`) WHERE status IN ('IN_PROGRESS', 'FINALIZING');--> statement-breakpoint
+CREATE INDEX `esign_envelopes_open` ON `esign_envelopes` (`checked_at`) WHERE status IN ('IN_PROGRESS', 'FINALIZING');--> statement-breakpoint
+CREATE INDEX `esign_envelopes_security` ON `esign_envelopes` (`org_id`,`security_id`,`sent_at`);--> statement-breakpoint
+CREATE UNIQUE INDEX `esign_envelopes_org_id_id_unique` ON `esign_envelopes` (`org_id`,`id`);--> statement-breakpoint
+CREATE UNIQUE INDEX `esign_envelopes_org_id_envelope_id_unique` ON `esign_envelopes` (`org_id`,`envelope_id`);--> statement-breakpoint
+CREATE TABLE `esign_executions` (
+	`org_id` text NOT NULL,
+	`esign_envelope_id` text NOT NULL,
+	`status` text NOT NULL,
+	`transaction_id` text,
+	`refusal_code` text,
+	`refusal_message` text,
+	`recorded_at` integer NOT NULL,
+	PRIMARY KEY(`org_id`, `esign_envelope_id`),
+	FOREIGN KEY (`org_id`) REFERENCES `orgs`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`org_id`,`esign_envelope_id`) REFERENCES `esign_envelopes`(`org_id`,`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`org_id`,`transaction_id`) REFERENCES `transactions`(`org_id`,`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "esign_executions_status_check" CHECK(status IN ('executed', 'refused')),
+	CONSTRAINT "esign_executions_executed_check" CHECK((status = 'executed') = (transaction_id IS NOT NULL)),
+	CONSTRAINT "esign_executions_refused_check" CHECK((status = 'refused') = (refusal_code IS NOT NULL)),
+	CONSTRAINT "esign_executions_refusal_code_check" CHECK(refusal_code IS NULL OR length(refusal_code) <= 80),
+	CONSTRAINT "esign_executions_refusal_message_check" CHECK(refusal_message IS NULL OR length(refusal_message) <= 600)
+);
+--> statement-breakpoint
 CREATE TABLE `esign_packet_documents` (
 	`packet_id` text NOT NULL,
 	`position` integer NOT NULL,
@@ -130,6 +197,7 @@ CREATE TABLE `esign_packets` (
 	FOREIGN KEY (`org_id`) REFERENCES `orgs`(`id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`created_by`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`org_id`,`security_id`) REFERENCES `securities`(`org_id`,`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`org_id`,`esign_envelope_id`) REFERENCES `esign_envelopes`(`org_id`,`id`) ON UPDATE no action ON DELETE no action,
 	CONSTRAINT "esign_packets_parties_check" CHECK(parties IN ('holder', 'company', 'holder,company')),
 	CONSTRAINT "esign_packets_page_count_check" CHECK(page_count BETWEEN 1 AND 100),
 	CONSTRAINT "esign_packets_byte_size_check" CHECK(byte_size > 0),
@@ -144,6 +212,37 @@ CREATE TABLE `esign_packets` (
 CREATE INDEX `esign_packets_security` ON `esign_packets` (`org_id`,`security_id`,`created_at`);--> statement-breakpoint
 CREATE UNIQUE INDEX `esign_packets_org_id_id_unique` ON `esign_packets` (`org_id`,`id`);--> statement-breakpoint
 CREATE UNIQUE INDEX `esign_packets_org_id_esign_envelope_id_unique` ON `esign_packets` (`org_id`,`esign_envelope_id`);--> statement-breakpoint
+CREATE TABLE `esign_send_attempts` (
+	`id` text PRIMARY KEY NOT NULL,
+	`org_id` text NOT NULL,
+	`packet_id` text NOT NULL,
+	`request_sha256` text NOT NULL,
+	`request` text NOT NULL,
+	`expires_on` text NOT NULL,
+	`created_at` integer NOT NULL,
+	FOREIGN KEY (`org_id`) REFERENCES `orgs`(`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "esign_send_attempts_request_sha256_check" CHECK(length(request_sha256) = 64),
+	CONSTRAINT "esign_send_attempts_request_check" CHECK(json_valid(request) AND json_type(request) = 'object'),
+	CONSTRAINT "esign_send_attempts_expires_on_check" CHECK(date(expires_on) IS expires_on)
+);
+--> statement-breakpoint
+CREATE INDEX `esign_send_attempts_created` ON `esign_send_attempts` (`created_at`);--> statement-breakpoint
+CREATE UNIQUE INDEX `esign_send_attempts_org_id_id_unique` ON `esign_send_attempts` (`org_id`,`id`);--> statement-breakpoint
+CREATE TABLE `esign_signing_links` (
+	`org_id` text NOT NULL,
+	`signature_request_id` text NOT NULL,
+	`esign_envelope_id` text NOT NULL,
+	`task_id` text NOT NULL,
+	`notification_id` text NOT NULL,
+	`sent_at` integer NOT NULL,
+	PRIMARY KEY(`org_id`, `signature_request_id`),
+	FOREIGN KEY (`org_id`) REFERENCES `orgs`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`org_id`,`signature_request_id`) REFERENCES `signature_requests`(`org_id`,`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`org_id`,`esign_envelope_id`) REFERENCES `esign_envelopes`(`org_id`,`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "esign_signing_links_task_id_check" CHECK(length(task_id) BETWEEN 1 AND 200)
+);
+--> statement-breakpoint
+CREATE INDEX `esign_signing_links_envelope` ON `esign_signing_links` (`org_id`,`esign_envelope_id`);--> statement-breakpoint
 CREATE TABLE `esign_templates` (
 	`id` text PRIMARY KEY NOT NULL,
 	`org_id` text NOT NULL,
@@ -327,6 +426,9 @@ CREATE TABLE `seen_members` (
 --> statement-breakpoint
 CREATE INDEX `seen_members_role` ON `seen_members` (`org_id`,`app_role`);--> statement-breakpoint
 ALTER TABLE `org_signatories` ADD `email` text;--> statement-breakpoint
+ALTER TABLE `signature_requests` ADD `esign_envelope_id` text;--> statement-breakpoint
+ALTER TABLE `signature_requests` ADD `last_reminder_at` integer;--> statement-breakpoint
+CREATE INDEX `signature_requests_esign` ON `signature_requests` (`org_id`,`esign_envelope_id`) WHERE esign_envelope_id IS NOT NULL;--> statement-breakpoint
 ALTER TABLE `stakeholder_emails` ADD `purpose` text;--> statement-breakpoint
 ALTER TABLE `stakeholder_emails` ADD `verified_at` integer;--> statement-breakpoint
 ALTER TABLE `stakeholder_emails` ADD `verified_via` text;--> statement-breakpoint

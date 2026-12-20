@@ -1,25 +1,22 @@
 import { api } from '#shared'
 import { Hono, type Context } from 'hono'
-import { isSelfDealing } from '../lib/access/self-dealing.ts'
-import { insertAudit } from '../lib/audit.ts'
 import { sha256Hex } from '../lib/crypto.ts'
 import { DocumentStore } from '../lib/documents/store.ts'
 import { bytesToHex } from '../lib/encoding.ts'
 import { assertSignable, BoxesRefused, boxesFromEsign, esignFields, packetBoxes, parseBoxes, type Party } from '../lib/esign/boxes.ts'
 import { EsignError, type EsignClient } from '../lib/esign/client.ts'
-import { connectionRow, esignAddresses, esignReadiness } from '../lib/esign/connection.ts'
+import { connectionRow, esignAddresses } from '../lib/esign/connection.ts'
+import { openEnvelopeOf, uuidFromSeed } from '../lib/esign/envelopes.ts'
 import { mergePdfs, pdfPageCount, PdfRefused } from '../lib/esign/pdf.ts'
 import { packetPrefill, prefillSource, PrefillRefused } from '../lib/esign/prefill.ts'
 import {
   EDITOR_SESSION_TTL_MS, editorSessionRow, PACKET_TTL_MS, packetDocuments, packetJson, packetRow, templateList, templateRow, templatesJson,
   type EditorSessionRow, type PacketDocumentRow, type PacketRow, type TemplateRow,
 } from '../lib/esign/templates.ts'
-import { ApiError, clientIp, log, notFound, readJson, userAgent } from '../lib/http.ts'
-import { commitIdempotent, prepareIdempotency, type IdempotencyContext } from '../lib/idempotency.ts'
-import { invariantViolation } from '../lib/ledger/errors.ts'
-import { loadReadContext, replayed, type ReadContext } from '../lib/read/context.ts'
-import { securityDetail } from '../lib/read/securities.ts'
+import { ApiError, notFound, readJson } from '../lib/http.ts'
+import { commitIdempotent, prepareIdempotency } from '../lib/idempotency.ts'
 import type { AppDeps, AppEnv } from '../types.ts'
+import { audit, esignConnectionFor, esignFailure, grantOf, MISSING_PARTIES, refuseSelfDealing, seedOf, violation } from './esign-common.ts'
 import { viewerOf } from './reads.ts'
 
 // Signing templates (docs/architecture.md, E-signature): someone who records changes places each signer's signature
@@ -30,56 +27,6 @@ import { viewerOf } from './reads.ts'
 // Sending a grant for signature starts with a packet: the PDFs attached to the grant or its plan, merged in order, each
 // template's boxes moved to its pages, the grant's values for the pre-filled boxes checked, uploaded to Esign as one
 // template. Its boxes may be reviewed in the editor until it is sent, within a day.
-
-const violation = (code: string, message: string): never => {
-  throw invariantViolation([{ code, message }])
-}
-
-/** Who still signs a grant waiting for signatures, holder first. */
-const MISSING_PARTIES: Partial<Record<string, readonly Party[]>> = {
-  pending_holder: ['holder'],
-  pending_company: ['company'],
-  pending_both: ['holder', 'company'],
-}
-
-/** A UUID that follows from `seed`: the same request makes the same record, and finds what it made in Esign. */
-async function uuidFromSeed(seed: string): Promise<string> {
-  const hex = await sha256Hex(seed)
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`
-}
-
-const seedOf = (kind: string, mutation: IdempotencyContext) => `${kind}:${mutation.scope}:${mutation.actor}:${mutation.route}:${mutation.key}`
-
-/** The company's Esign client, ready to call; or why e-signature can't be used now. */
-export async function esignConnectionFor(c: Context<AppEnv>, deps: AppDeps): Promise<{ client: EsignClient; version: number; origin: string; appOrigin: string }> {
-  const readiness = await esignReadiness(c.env.DB, c.env, c.req.param('orgId')!, deps.now)
-  switch (readiness.state) {
-    case 'ready':
-      return { client: readiness.client, version: readiness.row.config_version, origin: readiness.origin, appOrigin: readiness.appOrigin }
-    case 'unavailable':
-      return violation('ESIGN_UNAVAILABLE', 'E-signature works only on the Insulin platform: this server has no address for Esign')
-    case 'stopped':
-      return violation('ESIGN_STOPPED', 'The platform refused the company\'s Esign client, so e-signature is stopped: an app admin enters the client again, or tests it, on Company › Profile & Settings')
-    case 'secret_unreadable':
-      return violation('ESIGN_SECRET_UNREADABLE', 'The Esign client\'s secret can\'t be opened: an app admin enters it again on Company › Profile & Settings')
-    default:
-      return violation('ESIGN_NOT_SET_UP', 'E-signature isn\'t on for this company: an app admin connects it on Company › Profile & Settings')
-  }
-}
-
-/** Esign failing or out of reach, as a 503 the person can try again after; nothing was kept. */
-export function esignFailure(error: unknown): ApiError {
-  if (error instanceof ApiError) return error
-  if (error instanceof EsignError) {
-    if (error.code === 'client_refused') {
-      return new ApiError('unavailable', 'The platform refused the company\'s Esign client, so e-signature stopped: an app admin enters it again on Company › Profile & Settings')
-    }
-    if (error.transient) return new ApiError('unavailable', 'Esign can\'t be reached right now; try again in a few minutes')
-    log('esign_unexpected', { status: error.status, code: error.code })
-    return new ApiError('unavailable', 'Esign answered something unexpected; nothing was saved')
-  }
-  throw error
-}
 
 /** Esign's refusal of a PDF or of boxes, as the person can act on it. */
 function esignRefusal(error: unknown, subject: string): never {
@@ -93,35 +40,6 @@ function esignRefusal(error: unknown, subject: string): never {
     if (error.code === 'invalid_origin') violation('ESIGN_EDITOR_REFUSED', 'Esign won\'t open its editor for this Cap Table\'s address')
   }
   throw esignFailure(error)
-}
-
-function audit(c: Context<AppEnv>, now: number, action: string, targetId: string, details: Record<string, unknown>, targetType = 'esign_template') {
-  const auth = c.get('auth')
-  return insertAudit(c.env.DB, {
-    occurredAt: now, orgId: c.req.param('orgId'), actorUserId: auth.user.id, actorEmail: auth.user.email,
-    authMethod: auth.authMethod, action, targetType, targetId, result: 'success',
-    ip: clientIp(c), userAgent: userAgent(c), details,
-  })
-}
-
-/** Nobody prepares an agreement on their own holdings (the self-dealing rule); the refusal is audited. */
-async function refuseSelfDealing(c: Context<AppEnv>, deps: AppDeps, detail: Pick<api.SecurityDetail, 'id' | 'stakeholderId'>): Promise<void> {
-  const auth = c.get('auth')
-  const orgId = c.req.param('orgId')!
-  if (!auth.user.email || !await isSelfDealing(c.env.DB, orgId, auth.user.email, [detail.stakeholderId])) return
-  await insertAudit(c.env.DB, {
-    occurredAt: deps.now(), orgId, actorUserId: auth.user.id, actorEmail: auth.user.email, authMethod: auth.authMethod,
-    action: 'access.denied', targetType: 'security', targetId: detail.id, result: 'denied', reason: 'self_dealing',
-    ip: clientIp(c), userAgent: userAgent(c), details: { method: c.req.method, path: c.req.path },
-  }).run()
-  throw new ApiError('self_dealing', 'An administrator cannot prepare an agreement on their own holdings')
-}
-
-/** The grant as the ledger is now, and the read context its values are read from. */
-async function grantOf(c: Context<AppEnv>, deps: AppDeps, securityId: string): Promise<{ ctx: ReadContext; state: ReturnType<typeof replayed>; detail: api.SecurityDetail }> {
-  const ctx = await loadReadContext(c.env.DB, c.get('config'), c.req.param('orgId')!, viewerOf(c), deps.now())
-  const state = replayed(ctx, { asOf: ctx.today, asKnownAt: null })
-  return { ctx, state, detail: await securityDetail(ctx, state, securityId) }
 }
 
 interface DocumentFile { id: string; filename: string; sha256: string; bytes: Uint8Array }
@@ -408,6 +326,9 @@ export function esignTemplateRoutes(deps: AppDeps) {
     const missing = MISSING_PARTIES[detail.executionStatus]
     if (!missing) return violation('NOT_EXECUTION_PENDING', `${detail.displayId} is not waiting for signatures`)
     const parties = api.ESIGN_PARTIES.filter((party) => missing.includes(party))
+    if (await openEnvelopeOf(db, orgId, detail.id)) {
+      violation('ESIGN_ENVELOPE_OPEN', `${detail.displayId} already has an agreement out for signature: void it first, or wait for it`)
+    }
 
     // The documents: PDFs attached to the grant or to its plan, each with a template of this company or none.
     const chosen: DocumentFile[] = []

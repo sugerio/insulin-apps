@@ -9,6 +9,8 @@ import { parseCheckCursor, recordVerification, verifyCompany, writeCheckpoint } 
 import { orgLocalDate } from "../read/org.ts";
 import { reportUsage, type MetricsEnv, type UsageReportOutcome } from "../usage-metrics.ts";
 import { alertRingProblem, resealValues } from "../sealed-values.ts";
+import type { EsignEnv } from "../esign/connection.ts";
+import { esignTick } from "../esign/tick.ts";
 import { adminNotices } from "../notifications/admins.ts";
 import { deliveryDigest } from "../notifications/digest.ts";
 import { sweepOutbox } from "../notifications/outbox.ts";
@@ -34,6 +36,8 @@ const DUE_WORK_START_MINUTES = 15;
 const STAGING_ROWS_PER_TICK = 500;
 /** Ended messages whose params housekeeping blanks per tick, a year after they ended. */
 const BLANKED_PER_TICK = 500;
+/** Esign's send attempts housekeeping deletes per tick, two days after they were kept. */
+const SEND_ATTEMPTS_PER_TICK = 500;
 /** Companies whose delivery digest one tick writes. */
 const DIGEST_COMPANIES_PER_TICK = 3;
 const ONE_DAY_MS = 86_400_000;
@@ -48,7 +52,7 @@ export function wallClockBudget(ms = TICK_BUDGET_MS): TickBudget {
 
 export interface TickContext {
   db: D1Database;
-  env: MetricsEnv & MailEnv & MembersEnv & { CAPTABLE_SEAL_KEY?: string };
+  env: MetricsEnv & MailEnv & MembersEnv & EsignEnv;
   config: AppConfig | null;
   /** The clock: the time each step starts and finishes. */
   now: () => number;
@@ -204,7 +208,8 @@ async function dailyChecks(ctx: TickContext) {
 
 /**
  * Housekeeping: staging rows of uploads that never finished, a day after they were written; the params of messages
- * that ended a year ago (a moved company's own history keeps them); the outbox's lapsed pauses; and the sealed values:
+ * that ended a year ago (a moved company's own history keeps them); the outbox's lapsed pauses; Esign send attempts
+ * never recorded, after two days; and the sealed values:
  * a missing or malformed key ring alerts the companies that keep one, and values under an older key are re-sealed.
  */
 async function housekeeping(ctx: TickContext) {
@@ -222,6 +227,12 @@ async function housekeeping(ctx: TickContext) {
        )`,
     ).bind(now - ONE_YEAR_MS, BLANKED_PER_TICK),
     ctx.db.prepare("DELETE FROM job_cursors WHERE job = 'outbox-pause' AND lease_until < ?").bind(now - ONE_DAY_MS),
+    // A send to Esign that never got recorded: after two days, a retry of it asks Esign afresh.
+    ctx.db.prepare(
+      `DELETE FROM esign_send_attempts WHERE rowid IN (
+         SELECT rowid FROM esign_send_attempts WHERE created_at < ? ORDER BY created_at, rowid LIMIT ?
+       )`,
+    ).bind(now - 2 * ONE_DAY_MS, SEND_ATTEMPTS_PER_TICK),
   ]);
   await alertRingProblem(ctx.db, ctx.env.CAPTABLE_SEAL_KEY, now);
   await resealValues(ctx.db, ctx.env.CAPTABLE_SEAL_KEY);
@@ -233,6 +244,10 @@ export async function runTick(ctx: TickContext): Promise<TickResult> {
   const result: TickResult = { jobs: {}, metrics: null };
   const jobs: [api.SystemJob, () => Promise<{ ran: number; cutOff: boolean; failed: boolean }>][] = [
     ["outbox", () => outbox(ctx)],
+    ["esign", async () => {
+      const outcome = await esignTick({ db: ctx.db, env: ctx.env, config: ctx.config, now: ctx.now, left: () => ctx.budget.left() });
+      return { ...outcome, ran: 0 };
+    }],
     ["due-work", () => dueWork(ctx)],
     ["member-events", () => memberEvents(ctx)],
     ["daily-checks", () => dailyChecks(ctx)],
@@ -259,7 +274,7 @@ export async function runTick(ctx: TickContext): Promise<TickResult> {
       log("tick_job_failed", { job, code: errorCode(error) });
       status = "error";
     }
-    result.jobs[job] = companies === undefined || job === "outbox" || job === "member-events" || job === "housekeeping" || job === "usage-report" ? { status } : { status, companies };
+    result.jobs[job] = companies === undefined || job === "outbox" || job === "esign" || job === "member-events" || job === "housekeeping" || job === "usage-report" ? { status } : { status, companies };
     await recordJobRun(ctx.db, job, startedAt, ctx.now(), status).catch((error: unknown) => log("tick_record_failed", { job, code: errorCode(error) }));
   }
   return result;

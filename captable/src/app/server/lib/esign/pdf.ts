@@ -1,9 +1,10 @@
 import { PDFDocument } from "pdf-lib";
 import { api } from "#shared";
 
-// The PDF work signing templates and packets need (docs/architecture.md, E-signature): counting a document's pages, and
-// merging a packet's documents in order. Only pages are copied: nothing is drawn, flattened or rewritten here (Esign
-// prepares what it signs). The output never depends on the time it was made, so a retry writes the same bytes.
+// The PDF work signing templates and packets need (docs/architecture.md, E-signature): counting a document's pages,
+// merging a packet's documents in order, and cutting a signed packet back into its documents. Only pages are copied:
+// nothing is drawn, flattened or rewritten here (Esign prepares what it signs). The output never depends on the time it
+// was made, so a retry writes the same bytes.
 
 export type PdfRefusal = "unreadable" | "encrypted" | "no_pages" | "too_many_pages";
 
@@ -64,4 +65,16 @@ export async function mergePdfs(parts: readonly Uint8Array[]): Promise<{ bytes: 
     if (merged.getPageCount() > api.ESIGN_MAX_PAGES) throw new PdfRefused("too_many_pages", `The documents have more than ${api.ESIGN_MAX_PAGES} pages together`);
   }
   return { bytes: await save(merged), firstPages, pageCounts, pageCount: merged.getPageCount() };
+}
+
+/** Pages `first` to `first + count - 1` (1-based) of a PDF, as a PDF of their own: a packet document's signed pages. */
+export async function extractPages(bytes: Uint8Array, first: number, count: number): Promise<Uint8Array> {
+  const source = await load(bytes);
+  if (first < 1 || count < 1 || first - 1 + count > source.getPageCount()) {
+    throw new PdfRefused("no_pages", `The PDF has no pages ${first}–${first + count - 1}`);
+  }
+  const out = await PDFDocument.create({ updateMetadata: false });
+  const indices = Array.from({ length: count }, (_, index) => first - 1 + index);
+  for (const page of await out.copyPages(source, indices)) out.addPage(page);
+  return save(out);
 }

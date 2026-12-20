@@ -1,0 +1,139 @@
+{
+  "about": "California, married filing jointly, both 18 to 25 and in California foster care at 13 or older, $27,425 of wages together: earned income at the threshold, so FTB 3514 skips lines 36 to 38 and line 39 is $2,378",
+  "input": {
+    "country": "us",
+    "year": 2025,
+    "people": [
+      {
+        "id": "p1",
+        "name": "Rae Okafor",
+        "role": "self",
+        "birthDate": "2002-03-14",
+        "province": "CA",
+        "residentAllYear": true
+      },
+      {
+        "id": "p2",
+        "name": "Toby Okafor",
+        "role": "spouse",
+        "birthDate": "2003-09-21",
+        "province": "CA",
+        "residentAllYear": true
+      }
+    ],
+    "family": {
+      "maritalStatus": "married",
+      "dependants": [],
+      "filingStatus": "joint"
+    },
+    "answers": {
+      "p1": {
+        "hasWages": true,
+        "hasInterest": false,
+        "hasTipsOrOvertime": false,
+        "canBeClaimed": false,
+        "isBlind": false,
+        "estimatedPayments": "0",
+        "hasCarLoan": false,
+        "hasSelfEmployment": false,
+        "hasStudentLoan": false,
+        "paidForEducation": false,
+        "hasDividends": false,
+        "hasBrokerSales": false,
+        "hasIraDistribution": false,
+        "hasPension": false,
+        "hasSocialSecurity": false,
+        "hasLossCarryover": false,
+        "hasHsa": false,
+        "hasIraContribution": false,
+        "hasItemized": false,
+        "hasOtherIncome": false,
+        "hasValidSSN": true,
+        "livedInCaliforniaAllYear": true,
+        "caEstimatedPayments": "0",
+        "paidForCare": false,
+        "caFullYearCoverage": true,
+        "caUseTax": "0",
+        "caPaidRent": false,
+        "fosterYouth": true
+      },
+      "p2": {
+        "hasWages": true,
+        "hasInterest": false,
+        "hasTipsOrOvertime": false,
+        "canBeClaimed": false,
+        "isBlind": false,
+        "estimatedPayments": "0",
+        "hasCarLoan": false,
+        "hasSelfEmployment": false,
+        "hasStudentLoan": false,
+        "paidForEducation": false,
+        "hasDividends": false,
+        "hasBrokerSales": false,
+        "hasIraDistribution": false,
+        "hasPension": false,
+        "hasSocialSecurity": false,
+        "hasLossCarryover": false,
+        "hasHsa": false,
+        "hasIraContribution": false,
+        "hasItemized": false,
+        "hasOtherIncome": false,
+        "hasValidSSN": true,
+        "livedInCaliforniaAllYear": true,
+        "caEstimatedPayments": "0",
+        "fosterYouth": true
+      }
+    },
+    "slips": [
+      {
+        "id": "p1-w2-0",
+        "person": "p1",
+        "type": "W2",
+        "issuer": "Harbor Cafe",
+        "boxes": {
+          "1": "14000",
+          "2": "0",
+          "4": "868",
+          "5": "14000",
+          "6": "203",
+          "15": "CA",
+          "16": "14000",
+          "17": "0"
+        }
+      },
+      {
+        "id": "p2-w2-0",
+        "person": "p2",
+        "type": "W2",
+        "issuer": "Valley Market",
+        "boxes": {
+          "1": "13425",
+          "2": "0",
+          "4": "832.35",
+          "5": "13425",
+          "6": "194.66",
+          "15": "CA",
+          "16": "13425",
+          "17": "0"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "p1": {
+      "F540.13": "27425",
+      "F3514.19": "27425",
+      "F3514.20": "51",
+      "F3514.28": "0",
+      "F3514.39": "2378",
+      "F540.48": "0",
+      "F540.75": "51",
+      "F540.76": "0",
+      "F540.77": "2378",
+      "F540.78": "2429",
+      "F540.111": "0",
+      "F540.115": "2429",
+      "F3514.38": "0"
+    }
+  }
+}

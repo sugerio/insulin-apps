@@ -4689,7 +4689,23 @@
       "formula": "if(line.F2441.2 >= 5, param.nysCareLimitFive, if(line.F2441.2 == 4, param.nysCareLimitFour, if(line.F2441.2 == 3, param.nysCareLimitThree, if(line.F2441.2 == 2, param.nysCareLimitTwo, param.nysCareLimitOne))))",
       "source": "IT-216, line 5: 3,000, 6,000, 7,500, 8,500 or 9,000 for one to five or more qualifying persons"
     },
-    "IT216.3a": {"label":"Qualified expenses paid","formula":"round(line.US.careExpenses, 0)"},
+    "DEP.nyCareChildExpenses": {
+      "label": "Care expenses for a qualifying child under 13, in whole dollars",
+      "formula": "round(line.DEP.careChildExpenses, 0)",
+      "source": "IT-216-I, Line 3 column C: all qualified expenses paid for the person (page 3); IT-201-I, Entering whole dollar amounts (page 2)",
+      "each": "dependant"
+    },
+    "DEP.nyCareDisabledExpenses": {
+      "label": "Care expenses for a dependant who can't care for themselves, in whole dollars",
+      "formula": "round(line.DEP.careDisabledExpenses, 0)",
+      "source": "IT-216-I, Line 3 column C: all qualified expenses paid for the person (page 3); IT-201-I, Entering whole dollar amounts (page 2)",
+      "each": "dependant"
+    },
+    "IT216.3a": {
+      "label": "Qualified expenses paid",
+      "formula": "if(line.US.paidForCare == 0, 0, if(line.US.claimsDependants == 1, sum(dependants.DEP.nyCareChildExpenses), 0) + sum(dependants.DEP.nyCareDisabledExpenses))",
+      "source": "IT-216, line 3a: the total of line 3, column C, for the qualifying persons of federal Form 2441, line 2 (care.yaml's US.careExpenses)"
+    },
     "IT216.3b": {
       "label": "Expenses left after excluded dependent care benefits",
       "formula": "max(0, min(line.NYS.careLimit - round(line.F2441.25, 0), line.IT216.3a - round(line.F2441.25, 0)))",
@@ -10942,7 +10958,7 @@
             "page": 1,
             "x": 392.5,
             "y": 433.8,
-            "value": "line.DEP.careChildExpenses + line.DEP.careDisabledExpenses",
+            "value": "line.DEP.nyCareChildExpenses + line.DEP.nyCareDisabledExpenses",
             "plain": true
           },
           {"key":"firstName@2","column":2,"kind":"text","page":1,"x":38,"y":410.8,"value":"firstName","width":89},
@@ -10954,7 +10970,7 @@
             "page": 1,
             "x": 392.5,
             "y": 409.8,
-            "value": "line.DEP.careChildExpenses + line.DEP.careDisabledExpenses",
+            "value": "line.DEP.nyCareChildExpenses + line.DEP.nyCareDisabledExpenses",
             "plain": true
           },
           {"key":"firstName@3","column":3,"kind":"text","page":1,"x":38,"y":386.8,"value":"firstName","width":89},
@@ -10966,7 +10982,7 @@
             "page": 1,
             "x": 392.5,
             "y": 385.8,
-            "value": "line.DEP.careChildExpenses + line.DEP.careDisabledExpenses",
+            "value": "line.DEP.nyCareChildExpenses + line.DEP.nyCareDisabledExpenses",
             "plain": true
           }
         ]
@@ -11307,5 +11323,5 @@
       "A corrected form (marked CORRECTED) replaces the first one: read it like any other."
     ]
   },
-  "version": "2247e58143dd8ba1"
+  "version": "d8f00892bd56d93f"
 }

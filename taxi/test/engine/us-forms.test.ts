@@ -424,6 +424,44 @@ describe("2025 US forms", () => {
     expect([...f3506.amounts, ...f3506.marks].filter((each) => each.page !== 1)).toEqual([]);
   });
 
+  it("fills Form IT-216's line 3 in whole dollars, each qualifying person's own, and line 3a as their total", () => {
+    // ny-nyc-hoh-care, a head of household in New York City with $22,000 of wages, with children under 4 whose care was
+    // paid with cents. Line 3 column C takes each person's expenses and line 3a is "Total of line 3, column C amounts.
+    // Include amounts from additional sheet(s)" (IT-216, page 1; IT-216-I, page 3), in whole dollars: under 50 cents
+    // dropped, 50 cents or more up to the next dollar (IT-201-I, page 2, "Entering whole dollar amounts").
+    const withChildren = (expenses: string[]): Golden["input"] => {
+      const input = golden("ny-nyc-hoh-care").input;
+      const ava = input.family.dependants![0]!;
+      input.family.dependants = expenses.map((paid, index) => ({
+        ...ava,
+        id: `d${index + 1}`,
+        name: ["Ava Ruiz", "Ben Ruiz", "Cal Ruiz", "Dee Ruiz"][index]!,
+        birthDate: `2022-0${index + 2}-02`,
+        answers: { ...ava.answers, careExpenses: paid },
+      }));
+      return input;
+    };
+    for (const [expenses, entries, total, line5] of [
+      // One child: $3,000.50 is $3,001, as line 3a was; line 5 is the $3,000 limit for one qualifying person.
+      [["3000.50"], ["3001"], "3001", "3000"],
+      // Two children at $1,500.50 each: $1,501 and $1,501 make $3,002 on line 3a, not $3,001.00 rounded.
+      [["1500.50", "1500.50"], ["1501", "1501"], "3002", "3002"],
+      // At $1,500.49 each: $1,500 and $1,500 make $3,000, not $3,000.98 rounded up to $3,001.
+      [["1500.49", "1500.49"], ["1500", "1500"], "3000", "3000"],
+      // Four children: Taxi fills three rows of line 3, and line 3a still counts the fourth.
+      [["1000.50", "1000.50", "1000.50", "1000.50"], ["1001", "1001", "1001"], "4004", "4004"],
+    ] as const) {
+      const it216 = formOf(print(withChildren([...expenses])), "IT216");
+      const column = it216.amounts.filter((amount) => amount.key.startsWith("expenses@"));
+      expect(column.map((amount) => amount.value.toString()), expenses.join(", ")).toEqual(entries);
+      expect(at(it216, "3a"), expenses.join(", ")).toBe(total);
+      // The column, with the person not on it, adds up to line 3a, and line 5 starts from it.
+      const leftOff = expenses.slice(3).map((paid) => Dec.from(paid).roundTo(0, "HALF_UP"));
+      expect(Dec.sum([...column.map((amount) => amount.value), ...leftOff]).toString()).toBe(total);
+      expect(at(it216, "5"), expenses.join(", ")).toBe(line5);
+    }
+  });
+
   it("fills Part III of Form 2441 only with benefits, with lines 22 and 24 at zero", () => {
     const f2441 = formOf(print(golden("care-benefits-taxable").input), "F2441");
     expect(["line22No", "22", "24", "13", "14"].map((key) => at(f2441, key))).toEqual(["X", "0", "0", "200", "500"]);

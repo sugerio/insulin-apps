@@ -1298,15 +1298,15 @@ forms:
       "23": line.IT216.23
       "24": line.IT216.24
       "25": line.IT216.25
-    # Line 3: the qualifying persons youngest first, with what was paid for each (the care providers on line 2, the
-    # SSN and date of birth stay for the person).
+    # Line 3: the qualifying persons youngest first, with what was paid for each in whole dollars, which line 3a totals
+    # (the care providers on line 2, the SSN and date of birth stay for the person).
     dependants:
       which: "line.DEP.careChildExpenses + line.DEP.careDisabledExpenses > 0"
       columns: 3
       fields:
         firstName: { text: firstName }
         lastName: { text: lastName }
-        expenses: "line.DEP.careChildExpenses + line.DEP.careDisabledExpenses"
+        expenses: "line.DEP.nyCareChildExpenses + line.DEP.nyCareDisabledExpenses"
 
   IT270:
     title: Form IT-270, New York City Income Tax Elimination Credit

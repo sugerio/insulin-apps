@@ -230,6 +230,14 @@ export const usTaxBasics: DocTopic = {
             no longer does, and such a return isn't printed: Taxi says so instead. If a 2025 New York return you printed earlier had that tax,
             check with the payer whether it was paid to New York; if you already mailed it, its line 72 included that amount.
           </InApp>
+          <InApp>
+            Taxi also used to write what you paid for a qualifying person's care on line 3 of Form IT-216 with its cents and a decimal point of
+            its own, before the ".00" printed on the form, so $3,000.50 read 3000.50 .00. Each person's amount is now in whole dollars, and line
+            3a is their total. If you printed a 2025 New York return with Form IT-216 and care paid with cents before this changed, print it
+            again: line 3a can be a few dollars different when two or more people's care had cents, and the care credits after it (lines 14, 24
+            and 25, and line 64 of Form IT-201) with it. If you already mailed it and those lines differ, a return already filed is corrected
+            with Form IT-201-X, New York's amended resident return, which Taxi doesn't prepare.
+          </InApp>
         </>
       ),
     },

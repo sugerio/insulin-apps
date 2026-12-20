@@ -262,6 +262,14 @@ had cents. It no longer does, and such a return isn't printed: Taxi says so inst
 printed earlier had that tax, check with the payer whether it was paid to New York; if you already mailed it, its line
 72 included that amount.
 
+Taxi also used to write what you paid for a qualifying person's care on line 3 of Form IT-216 with its cents and a
+decimal point of its own, before the ".00" printed on the form, so $3,000.50 read 3000.50 .00. Each person's amount is
+now in whole dollars, and line 3a is their total. If you printed a 2025 New York return with Form IT-216 and care paid
+with cents before this changed, print it again: line 3a can be a few dollars different when two or more people's care
+had cents, and the care credits after it (lines 14, 24 and 25, and line 64 of Form IT-201) with it. If you already
+mailed it and those lines differ, a return already filed is corrected with Form IT-201-X, New York's amended resident
+return, which Taxi doesn't prepare.
+
 AI reads the US forms you upload: Forms W-2, 1099-INT, 1099-DIV, 1099-B (a broker's summary, one for each part of Form
 8949), 1099-R, 1099-NEC, SSA-1099, 1098, 1098-T and 1098-E, with their state boxes. Each one goes to the return of the person named on it. A 1098-E is added to the student loan interest. A 1098-T is not added to the
 credit as it is: its box 1, less boxes 5 and 10, is offered as the start of that person's education expenses on

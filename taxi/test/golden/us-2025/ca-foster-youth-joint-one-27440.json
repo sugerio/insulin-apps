@@ -1,0 +1,139 @@
+{
+  "about": "California, married filing jointly, only the first spouse (21) in California foster care at 13 or older, the other 31, $27,440 of wages together: one Foster Youth Tax Credit, FTB 3514 line 38 is 0.15 x $21.71 = 3.25, line 39 $1,186",
+  "input": {
+    "country": "us",
+    "year": 2025,
+    "people": [
+      {
+        "id": "p1",
+        "name": "Noor Haddad",
+        "role": "self",
+        "birthDate": "2004-05-10",
+        "province": "CA",
+        "residentAllYear": true
+      },
+      {
+        "id": "p2",
+        "name": "Eli Haddad",
+        "role": "spouse",
+        "birthDate": "1994-11-02",
+        "province": "CA",
+        "residentAllYear": true
+      }
+    ],
+    "family": {
+      "maritalStatus": "married",
+      "dependants": [],
+      "filingStatus": "joint"
+    },
+    "answers": {
+      "p1": {
+        "hasWages": true,
+        "hasInterest": false,
+        "hasTipsOrOvertime": false,
+        "canBeClaimed": false,
+        "isBlind": false,
+        "estimatedPayments": "0",
+        "hasCarLoan": false,
+        "hasSelfEmployment": false,
+        "hasStudentLoan": false,
+        "paidForEducation": false,
+        "hasDividends": false,
+        "hasBrokerSales": false,
+        "hasIraDistribution": false,
+        "hasPension": false,
+        "hasSocialSecurity": false,
+        "hasLossCarryover": false,
+        "hasHsa": false,
+        "hasIraContribution": false,
+        "hasItemized": false,
+        "hasOtherIncome": false,
+        "hasValidSSN": true,
+        "livedInCaliforniaAllYear": true,
+        "caEstimatedPayments": "0",
+        "paidForCare": false,
+        "caFullYearCoverage": true,
+        "caUseTax": "0",
+        "caPaidRent": false,
+        "fosterYouth": true
+      },
+      "p2": {
+        "hasWages": true,
+        "hasInterest": false,
+        "hasTipsOrOvertime": false,
+        "canBeClaimed": false,
+        "isBlind": false,
+        "estimatedPayments": "0",
+        "hasCarLoan": false,
+        "hasSelfEmployment": false,
+        "hasStudentLoan": false,
+        "paidForEducation": false,
+        "hasDividends": false,
+        "hasBrokerSales": false,
+        "hasIraDistribution": false,
+        "hasPension": false,
+        "hasSocialSecurity": false,
+        "hasLossCarryover": false,
+        "hasHsa": false,
+        "hasIraContribution": false,
+        "hasItemized": false,
+        "hasOtherIncome": false,
+        "hasValidSSN": true,
+        "livedInCaliforniaAllYear": true,
+        "caEstimatedPayments": "0",
+        "fosterYouth": false
+      }
+    },
+    "slips": [
+      {
+        "id": "p1-w2-0",
+        "person": "p1",
+        "type": "W2",
+        "issuer": "Harbor Cafe",
+        "boxes": {
+          "1": "14000",
+          "2": "0",
+          "4": "868",
+          "5": "14000",
+          "6": "203",
+          "15": "CA",
+          "16": "14000",
+          "17": "0"
+        }
+      },
+      {
+        "id": "p2-w2-0",
+        "person": "p2",
+        "type": "W2",
+        "issuer": "Valley Market",
+        "boxes": {
+          "1": "13440",
+          "2": "0",
+          "4": "833.28",
+          "5": "13440",
+          "6": "194.88",
+          "15": "CA",
+          "16": "13440",
+          "17": "0"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "p1": {
+      "F540.13": "27440",
+      "F3514.19": "27440",
+      "F3514.20": "51",
+      "F3514.28": "0",
+      "F3514.39": "1186",
+      "F540.48": "0",
+      "F540.75": "51",
+      "F540.76": "0",
+      "F540.77": "1186",
+      "F540.78": "1237",
+      "F540.111": "0",
+      "F540.115": "1237",
+      "F3514.38": "3.25"
+    }
+  }
+}

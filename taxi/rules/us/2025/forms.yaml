@@ -1060,9 +1060,9 @@ forms:
         count: "(floor((line.F3514.19 - param.calYoungChildThreshold) / 100, 0.01) - floor((line.F3514.19 - param.calYoungChildThreshold) / 100, 1)) * 100"
         digits: 2
         when: *fosterReduced
-      "38": { value: "floor(line.CAL.fosterYouths * line.CAL.youngReduction, 1)", when: *fosterReduced, zero: true }
+      "38": { value: "floor(line.F3514.38, 1)", when: *fosterReduced, zero: true }
       38digits:
-        count: "(line.CAL.fosterYouths * line.CAL.youngReduction - floor(line.CAL.fosterYouths * line.CAL.youngReduction, 1)) * 100"
+        count: "(line.F3514.38 - floor(line.F3514.38, 1)) * 100"
         digits: 2
         when: *fosterReduced
       "39": line.F3514.39

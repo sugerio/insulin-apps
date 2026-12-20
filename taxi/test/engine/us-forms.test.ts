@@ -106,6 +106,13 @@ describe("2025 US forms", () => {
     ["ca-dependent-student", "F1040,F540"],
     ["ca-early-distribution-owes", "F1040,S2,F540"],
     ["ca-foster-youth", "F1040,F540,F3514"],
+    ["ca-foster-youth-joint-both-27425", "F1040,F540,F3514"],
+    ["ca-foster-youth-joint-both-27440", "F1040,F540,F3514"],
+    ["ca-foster-youth-joint-both-30000", "F1040,F540,F3514"],
+    ["ca-foster-youth-joint-both-31250", "F1040,F540,F3514"],
+    ["ca-foster-youth-joint-both-32668", "F1040,F540,F3514"],
+    ["ca-foster-youth-joint-both-32900", "F1040,F8959,F540,F3514"],
+    ["ca-foster-youth-joint-one-27440", "F1040,F540,F3514"],
     ["ca-high-income-itemized", "F1040,S2,SA,F8959,F540,SCA540"],
     ["ca-hoh-care", "F1040,S3,F2441,S8812,F540,F3506"],
     ["ca-hsa-wages", "F1040,S1,F8889,F540,SCA540"],
@@ -126,20 +133,29 @@ describe("2025 US forms", () => {
       const filled = print(example.input);
       expect(filled.map((each) => each.form.id).join(","), name).toBe(forms);
       let checked = 0;
-      for (const { form, amounts } of filled) {
+      for (const { form, amounts, marks } of filled) {
         // The spouse's copy of a schedule holds the spouse's lines: checked on its own below.
         if (form.side === "spouse") continue;
         for (const field of form.fields) {
           // A row that holds a line as it is: blank when the line is zero (unless the form asks for 0.00) or the row's
           // condition is no, else that amount.
           if (field.kind !== "amount") continue;
-          const line = /^line\.([A-Z0-9]+\.[A-Za-z0-9_]+)$/.exec(field.text)?.[1];
+          // A decimal written either side of the form's printed point (FTB 3514's line 38): the line's whole part in this
+          // row, its two digits after the point in the row after it.
+          const whole = /^floor\(line\.([A-Z0-9]+\.[A-Za-z0-9_]+), 1\)$/.exec(field.text)?.[1];
+          const line = whole ?? /^line\.([A-Z0-9]+\.[A-Za-z0-9_]+)$/.exec(field.text)?.[1];
           if (!line || !(line in expected)) continue;
           const shown = !field.when || evaluation.evaluate(self, field.when.formula).value === true;
-          const value = Dec.from(expected[line]!).roundTo(field.decimals ?? 2, "HALF_UP");
+          const exact = Dec.from(expected[line]!);
+          const value = whole ? exact.floorToUnit(1) : exact.roundTo(field.decimals ?? 2, "HALF_UP");
           const written = amounts.find((amount) => amount.key === field.key)?.value.toString();
           expect(written ?? "0", `${form.id} row ${field.key} (${line})`).toBe(shown && (!value.isZero() || field.zero) ? value.toString() : "0");
           if (!shown || (value.isZero() && !field.zero)) expect(written, `${form.id} row ${field.key} is blank`).toBeUndefined();
+          if (whole) {
+            const digits = marks.find((mark) => mark.key === `${field.key}digits`);
+            const after = exact.sub(value).mul(100).roundTo(0, "HALF_UP").toString().padStart(2, "0");
+            expect(digits?.kind === "tick" ? "X" : digits?.text, `${form.id} row ${field.key}digits (${line})`).toBe(shown ? after : undefined);
+          }
           checked += 1;
         }
       }
@@ -613,12 +629,19 @@ describe("2025 US forms", () => {
     }
   });
 
-  it("writes a two-claimant Foster Youth reduction on FTB 3514's line 38 the same way (how it is written, not the figure)", () => {
-    // Both spouses claiming the Foster Youth Tax Credit: line 38 is 683.86 here. This checks only that it is written as 683
-    // before FTB's printed point and 86 after it, not whether line 38 with two claimants is right: the form says line 37
-    // times $43.42, and Taxi doubles one claimant's line 37 times $21.71. $29,000 is an income where the two agree to the
-    // cent, not rounded: 2 × 341.93 (15.75 × $21.71 is 341.9325) and 15.75 × $43.42 (683.865) are both 683.86. Which is
-    // right where they differ is a question for California's figures, not checked here.
+  it("writes a two-claimant Foster Youth reduction on FTB 3514's line 38 the same way: line 37 times $43.42, cut to the cent once", () => {
+    // Both spouses claiming the Foster Youth Tax Credit: line 38 is line 37 times $43.42 to two decimals, not rounded, and
+    // not twice one claimant's line 37 times $21.71, each cut. At $27,440 line 37 is 0.15: 6.513 is 6.51, where twice 3.25
+    // (3.2565) would be 6.50. At $32,668 line 37 is 52.43: 2,276.5106 is 2,276.51, where twice 1,138.25 would be 2,276.50.
+    for (const [name, written] of [
+      ["ca-foster-youth-joint-both-27440", ["0", "15", "6", "51", "2371"]],
+      ["ca-foster-youth-joint-both-32668", ["52", "43", "2276", "51", "101"]],
+    ] as const) {
+      const f3514 = formOf(print(golden(name).input), "F3514");
+      expect(["37", "37digits", "38", "38digits", "39"].map((key) => at(f3514, key)), name).toEqual(written);
+    }
+    // At $29,000 line 37 is 15.75 and line 38 683.86 (683.865 cut), written as 683 before FTB's printed point and 86
+    // after it.
     const couple = withWages("ca-foster-youth", "29000");
     couple.people.push({ id: "p2", name: "Kai Diaz", role: "spouse", birthDate: "2002-08-08", province: "CA", residentAllYear: true });
     couple.family = { maritalStatus: "married", dependants: [], filingStatus: "joint" };

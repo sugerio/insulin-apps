@@ -1,6 +1,7 @@
 import { api } from "#shared";
 import type { ResolvedOrg } from "../access/resolve.ts";
 import { log, notFound } from "../http.ts";
+import { maskEmail, type ReadContext } from "./context.ts";
 import { orgSettings, type OrgRow } from "./org.ts";
 
 /** The company record: profile, settings and ledger head. The EIN is shown only with PII access. */
@@ -75,13 +76,31 @@ export async function orgList(db: D1Database, orgAccess: ReadonlyMap<string, Res
   });
 }
 
-interface SignatoryRow {
+export interface SignatoryRow {
   id: string;
   name: string;
   title: string | null;
+  email: string | null;
   capabilities: string;
   active: number;
   pulley_id: string | null;
+  version: number;
+}
+
+export const SIGNATORY_COLUMNS = "id, name, title, email, capabilities, active, pulley_id, version";
+
+/** A signatory as the API answers it: its e-mail masked for a viewer without personal data. */
+export function signatoryJson(row: SignatoryRow, pii: boolean): api.OrgSignatory {
+  return {
+    id: row.id,
+    name: row.name,
+    title: row.title,
+    email: row.email === null || pii ? row.email : maskEmail(row.email),
+    capabilities: capabilitiesOf(row),
+    active: row.active === 1,
+    importedFromPulley: row.pulley_id !== null,
+    version: row.version,
+  };
 }
 
 function capabilitiesOf(row: SignatoryRow): string[] {
@@ -95,23 +114,10 @@ function capabilitiesOf(row: SignatoryRow): string[] {
   }
 }
 
-/**
- * Company › Signatories: the imported officers whose names and titles appear on grants, certificates, SAFEs and
- * warrants. These historical records are view only.
- */
-export async function signatoryList(db: D1Database, orgId: string): Promise<api.OrgSignatoryList> {
-  const { results } = await db.prepare(
-    `SELECT id, name, title, capabilities, active, pulley_id FROM org_signatories
-     WHERE org_id = ? ORDER BY active DESC, name, id`,
-  ).bind(orgId).all<SignatoryRow>();
-  return {
-    items: results.map((row) => ({
-      id: row.id,
-      name: row.name,
-      title: row.title,
-      capabilities: capabilitiesOf(row),
-      active: row.active === 1,
-      importedFromPulley: row.pulley_id !== null,
-    })),
-  };
+/** Company › Signatories: the officers who sign for the company, active first. */
+export async function signatoryList(ctx: ReadContext): Promise<api.OrgSignatoryList> {
+  const { results } = await ctx.db.prepare(
+    `SELECT ${SIGNATORY_COLUMNS} FROM org_signatories WHERE org_id = ? ORDER BY active DESC, name, id`,
+  ).bind(ctx.org.id).all<SignatoryRow>();
+  return { items: results.map((row) => signatoryJson(row, ctx.viewer.pii)) };
 }

@@ -83,7 +83,7 @@ export function allRoutes(): MockHandler[] {
     mock(api.routes.previewPortalSecurity, (request: MockRequest) => (request.params.securityId === NADIA_OPTION.id ? detailOf(NADIA_OPTION) : apiError(404, "not_found", "Not found"))),
     mock(api.routes.previewPortalDocuments, [...NADIA_OPTION.documents, ...COMPANY_RESOURCES]),
     mock(api.routes.previewHowToExercise, howToExercise()),
-    mock(api.routes.listSignatories, { items: [{ id: uuid(24, 1), name: "Freya Lindqvist", title: "Chief Executive Officer", capabilities: ["options_signatory"], active: true, importedFromPulley: true }] }),
+    mock(api.routes.listSignatories, { items: [{ id: uuid(24, 1), name: "Freya Lindqvist", title: "Chief Executive Officer", email: "freya.lindqvist@example.test", capabilities: ["options_signatory"], active: true, importedFromPulley: true, version: 1 }] }),
     // The security pages' routes (getSecurity, vesting, timeline, vesting terms, plan, class, FMV, ISO split, 83(b),
     // documents), minus the routes already answered above.
     ...securityHandlers.filter((handler) => ![api.routes.getStakeholder, api.routes.listDocuments, api.routes.getStockPlan, api.routes.getStockClass].includes(handler.route as never)),

@@ -1,6 +1,6 @@
 {
-  "id": "955f8c12-6620-40b7-ba44-dc0fa5364e10",
-  "prevId": "5503b359-7b9c-4bc8-9d45-2aadfa3b2d18",
+  "id": "0978e276-3762-4bb8-985a-79b8ecef858b",
+  "prevId": "05108e01-84f2-4d83-ae9b-c88c10aa99ce",
   "version": "6",
   "dialect": "sqlite",
   "tables": {
@@ -4319,6 +4319,13 @@
         },
         "pulley_id": {
           "name": "pulley_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "email": {
+          "name": "email",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

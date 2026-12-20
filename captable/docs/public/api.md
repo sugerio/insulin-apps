@@ -138,7 +138,9 @@ The **Access** column uses these names:
 |---|---|---|---|
 | GET | `/api/orgs/{orgId}` | Profile, settings and ledger head | Read |
 | PATCH | `/api/orgs/{orgId}` | Change the profile and company settings | Record changes |
-| GET | `/api/orgs/{orgId}/signatories` | The imported signatory records (view only) | Read |
+| GET | `/api/orgs/{orgId}/signatories` | The company's signatories, with the address each one's signing links go to | Read |
+| POST | `/api/orgs/{orgId}/signatories` | Add an officer who signs for the company; in a browser only | Admin |
+| PATCH | `/api/orgs/{orgId}/signatories/{id}` | Change a signatory: name, title, e-mail, or whether they're active; in a browser only | Admin |
 | GET | `/api/orgs/{orgId}/admin-links` | Links between admins and stakeholders, which block self-dealing | Read |
 | POST | `/api/orgs/{orgId}/admin-links` | Link an admin's address to a stakeholder | Admin |
 | POST | `/api/orgs/{orgId}/admin-links/{id}/remove` | Remove an admin link | Admin |
@@ -202,7 +204,7 @@ counsel-memo override.
 |---|---|
 | `grant-equity-compensation` | An approved option grant: executed (`executedAgreement`, signed by both parties) or recorded at board approval awaiting signatures (`awaitingSignatures`: whose signature is missing) |
 | `exercise-option` | An exercise the holder reported (vested options only); the holder is e-mailed that it was recorded |
-| `terminate-stakeholder` | A termination: unvested awards cancelled at the vesting stop, accelerations and extensions; the exit summary to the holder unless `exitSummary` is false |
+| `terminate-stakeholder` | A termination: unvested awards cancelled at the vesting stop, accelerations and extensions, and the last repurchase date of a restricted lot that has none on record (its agreement's `documentId`, or `null`); the exit summary to the holder unless `exitSummary` is false |
 | `schedule-termination` | A future termination, applied when due items are processed on the date (the exit summary goes then, as `exitSummary` says) |
 | `cancel-scheduled-termination` | Cancels a scheduled termination |
 | `cancel-security` | Cancels an option or warrant (holder waiver, not executed, mutual agreement, forfeiture) |

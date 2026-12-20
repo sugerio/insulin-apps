@@ -90,6 +90,7 @@ anyone else:
 - pricing a grant on counsel's memo when no 409A valuation covers its date, and recording a repurchase after its
   deadline;
 - linking an admin's address to a stakeholder, and removing that link;
+- adding a company signatory, and changing one (its e-mail decides who receives the company's signing link);
 - waiving a recovery address's 24-hour wait, and setting the company's e-mail domains;
 - keeping a holder's view open or closing it (**Portal access**), and turning the holder window on or off;
 - setting the payment instructions;
@@ -232,7 +233,7 @@ admins can create OAuth clients for other systems on Cap Table's **API access** 
 - **Some things stay in the browser,** even for an Admin's agent: they change who can sign in, or what a person
   attests. An agent or OAuth client can't link an admin's address to a stakeholder, add, change or remove a
   stakeholder's e-mail address (or give a new stakeholder one), waive a recovery address's wait, change the company's
-  e-mail domains, mark an agreement executed, or set the payment instructions. Nor can it set portal access or outside
+  e-mail domains, mark an agreement executed, set the payment instructions, or add or change a company signatory. Nor can it set portal access or outside
   counsel, add a leaver's future sign-in address, attest a disability, or make an ISO's attestations or record a grant
   as already executed. Cap Table answers with the reason, and doesn't list these in what the connection can call.
 - **Their changes are in the history** under the person's or the OAuth client's name, like any other change.

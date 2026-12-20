@@ -386,6 +386,47 @@ describe("payment instructions", () => {
   });
 });
 
+describe("signatories", () => {
+  const MORGAN: api.OrgSignatory = {
+    id: uuid(24, 1), name: "Morgan Vale", title: "Chief Executive Officer", email: null, capabilities: ["options_signatory"], active: true, importedFromPulley: true, version: 1,
+  };
+
+  it("lets an app admin add one, checked first, and give an imported one the address its signing links go to", async () => {
+    const create = mock(api.routes.createSignatory, { ...MORGAN, id: uuid(24, 2), name: "Casey Officer", title: null, email: "casey.officer@example.test", importedFromPulley: false });
+    const patch = mock(api.routes.patchSignatory, { ...MORGAN, email: "morgan.vale@example.test", version: 2 });
+    const { callsTo } = renderPage("company", [create, patch, mock(api.routes.getPaymentInstructions, NO_PAYMENT), mock(api.routes.listSignatories, { items: [MORGAN] })], { role: "admin_rw" });
+    fireEvent.click(await screen.findByRole("button", { name: "Add signatory" }));
+    let dialog = await screen.findByRole("dialog", { name: "Add a signatory" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect(errorOf(/^Name/)).toBe("Enter the signatory's name.");
+    expect(errorOf(/^E-mail/)).toBe("Enter the address their signing links go to.");
+    type(/^Name/, "Casey Officer");
+    type(/^E-mail/, "Casey.Officer@Example.Test");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect((await within(dialog).findByLabelText("Review")).textContent).toContain("e-signing sends the company's signing link to casey.officer@example.test");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add signatory" }));
+    expect(await screen.findByText("Casey Officer added as a signatory")).toBeTruthy();
+    expect(callsTo(api.routes.createSignatory).map((call) => call.body)).toEqual([{ name: "Casey Officer", email: "casey.officer@example.test" }]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit Morgan Vale" }));
+    dialog = await screen.findByRole("dialog", { name: "Edit Morgan Vale" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect(errorOf(/^Name/)).toBe("Nothing has changed.");
+    type(/^E-mail/, "morgan.vale@example.test");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Save signatory" }));
+    expect(await screen.findByText("Morgan Vale saved")).toBeTruthy();
+    expect(callsTo(api.routes.patchSignatory).map((call) => call.body)).toEqual([{ version: 1, email: "morgan.vale@example.test" }]);
+  }, 60_000);
+
+  it("offers only an app admin to add or edit one", async () => {
+    renderPage("company", [mock(api.routes.getPaymentInstructions, NO_PAYMENT), mock(api.routes.listSignatories, { items: [MORGAN] })], { role: "editor" });
+    expect(await screen.findByRole("table", { name: "Signatories" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Add signatory" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit Morgan Vale" })).toBeNull();
+  });
+});
+
 describe("who edits, and the read-only sections", () => {
   it("gives an editor no settings write", async () => {
     renderPage("company", companyHandlers(), { role: "admin_ro" });

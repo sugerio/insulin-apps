@@ -25,6 +25,9 @@ export const BROWSER_ONLY_ROUTES: Readonly<Record<string, readonly string[]>> = 
   "Holders are invited to Cap Table on the platform's people page, in a browser.": [
     "inviteStakeholders",
   ],
+  "Who signs for the company: adding a signatory or changing one's e-mail decides who receives the company's signing link, so it is done in a browser.": [
+    "createSignatory", "patchSignatory",
+  ],
   "A holder's first visit, when they are shown the privacy notice, happens in a browser.": [
     "recordPortalVisit",
   ],

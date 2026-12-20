@@ -20,6 +20,7 @@ import { reportRoutes } from './routes/reports.ts'
 import { stakeholderRoutes } from './routes/stakeholders.ts'
 import { orgAdminLinkRoutes } from './routes/admin.ts'
 import { importRoutes } from './routes/imports.ts'
+import { signatoryRoutes } from './routes/signatories.ts'
 import type { AppDeps, AppEnv } from './types.ts'
 
 export function createDeps(options: Partial<AppDeps> = {}): AppDeps {
@@ -112,6 +113,7 @@ export function createApp(options: Partial<AppDeps> & { enforceSameOrigin?: bool
   app.route('/api/orgs', notificationRoutes(deps))
   app.route('/api/orgs', orgReadRoutes())
   app.route('/api/orgs/:orgId', orgAdminLinkRoutes(deps))
+  app.route('/api/orgs/:orgId', signatoryRoutes(deps))
   app.route('/api/orgs/:orgId/stakeholders', stakeholderRoutes(deps))
   app.route('/api/orgs/:orgId', documentRoutes(deps))
   app.route('/api/orgs/:orgId', paymentInstructionRoutes(deps))

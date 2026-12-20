@@ -87,7 +87,7 @@ export const READ_HANDLERS: Record<string, ReadHandler> = {
   listCertificateTerms: async (ctx) => ({ items: await legends(ctx, "CERTIFICATE_TERMS") }),
   listElections83b: async (ctx, { query }) => ({ items: await elections83b(ctx, query.securityId as string | undefined) }),
   listOrgAudit: async (ctx, { query }) => auditPage(ctx, query as unknown as Parameters<typeof auditPage>[1]),
-  listSignatories: async (ctx) => signatoryList(ctx.db, ctx.org.id),
+  listSignatories: async (ctx) => signatoryList(ctx),
 };
 
 /** The response schema a read handler's answer must satisfy. */

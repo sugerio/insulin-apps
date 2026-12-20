@@ -180,6 +180,7 @@ CREATE TABLE `seen_members` (
 );
 --> statement-breakpoint
 CREATE INDEX `seen_members_role` ON `seen_members` (`org_id`,`app_role`);--> statement-breakpoint
+ALTER TABLE `org_signatories` ADD `email` text;--> statement-breakpoint
 ALTER TABLE `stakeholder_emails` ADD `purpose` text;--> statement-breakpoint
 ALTER TABLE `stakeholder_emails` ADD `verified_at` integer;--> statement-breakpoint
 ALTER TABLE `stakeholder_emails` ADD `verified_via` text;--> statement-breakpoint

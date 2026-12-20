@@ -358,22 +358,22 @@ describe("company signatories", () => {
     mock(api.routes.getPaymentInstructions, null),
   ];
 
-  it("lists each signatory type with the person and title, in order", async () => {
+  it("lists each signatory type with the person, title and e-mail, in order", async () => {
     renderPage("company", [...others, mock(api.routes.listSignatories, {
       items: [
-        { id: uuid(24, 1), name: "Freya Lindqvist", title: "Chief Executive Officer", capabilities: ["certificate_primary", "options_signatory"], active: true, importedFromPulley: true },
-        { id: uuid(24, 2), name: "Rachel Ostrowski", title: null, capabilities: ["certificate_secondary", "safes_signatory"], active: true, importedFromPulley: true },
-        { id: uuid(24, 3), name: "Former Officer", title: "Secretary", capabilities: ["warrants_signatory"], active: false, importedFromPulley: true },
+        { id: uuid(24, 1), name: "Freya Lindqvist", title: "Chief Executive Officer", capabilities: ["certificate_primary", "options_signatory"], active: true, importedFromPulley: true, email: "freya.lindqvist@example.test", version: 1 },
+        { id: uuid(24, 2), name: "Rachel Ostrowski", title: null, capabilities: ["certificate_secondary", "safes_signatory"], active: true, importedFromPulley: true, email: null, version: 1 },
+        { id: uuid(24, 3), name: "Former Officer", title: "Secretary", capabilities: ["warrants_signatory"], active: false, importedFromPulley: true, email: null, version: 1 },
       ],
     })]);
     const table = await screen.findByRole("table", { name: "Signatories" });
     const rows = within(table).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent));
     expect(rows).toEqual([
-      ["Options", "Freya Lindqvist", "Chief Executive Officer"],
-      ["Certificate (primary)", "Freya Lindqvist", "Chief Executive Officer"],
-      ["Certificate (secondary)", "Rachel Ostrowski", "—"],
-      ["SAFEs", "Rachel Ostrowski", "—"],
-      ["Warrants", "Former Officer Inactive", "Secretary"],
+      ["Options", "Freya Lindqvist", "Chief Executive Officer", "freya.lindqvist@example.test", "Edit"],
+      ["Certificate (primary)", "Freya Lindqvist", "Chief Executive Officer", "freya.lindqvist@example.test", "Edit"],
+      ["Certificate (secondary)", "Rachel Ostrowski", "—", "—", "Edit"],
+      ["SAFEs", "Rachel Ostrowski", "—", "—", "Edit"],
+      ["Warrants", "Former Officer Inactive", "Secretary", "—", "Edit"],
     ]);
   });
 

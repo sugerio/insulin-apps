@@ -488,7 +488,8 @@ export const legends = sqliteTable(
   ],
 )
 
-// Officers whose names and titles appear on certificates and notices.
+// Officers who sign for the company, imported or added by an app admin (server/routes/signatories.ts): their names and
+// titles appear on certificates and notices; `email` is where e-signing sends the company's signing link.
 export const orgSignatories = sqliteTable(
   'org_signatories',
   {
@@ -504,6 +505,7 @@ export const orgSignatories = sqliteTable(
     createdAt: integer('created_at').notNull(),
     updatedAt: integer('updated_at').notNull(),
     pulleyId: text('pulley_id'),
+    email: text('email'),
   },
   (t) => [
     check('org_signatories_name_check', sql`length(name) BETWEEN 1 AND 200`),

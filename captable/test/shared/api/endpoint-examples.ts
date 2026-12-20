@@ -472,10 +472,26 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
     params: orgParams,
     response: {
       items: [
-        { id: SIGNATORY_ID, name: "Morgan Vale", title: "Chief Executive Officer", capabilities: ["options_signatory", "certificate_primary"], active: true, importedFromPulley: true },
+        { id: SIGNATORY_ID, name: "Morgan Vale", title: "Chief Executive Officer", email: "morgan.vale@example.test", capabilities: ["options_signatory", "certificate_primary"], active: true, importedFromPulley: true, version: 2 },
       ],
     },
-    invalid: [{ response: { items: [{ id: SIGNATORY_ID, name: "Morgan Vale", title: "Chief Executive Officer", capabilities: "options_signatory", active: true, importedFromPulley: true }] } }],
+    invalid: [{ response: { items: [{ id: SIGNATORY_ID, name: "Morgan Vale", title: "Chief Executive Officer", email: null, capabilities: "options_signatory", active: true, importedFromPulley: true, version: 1 }] } }],
+  },
+  createSignatory: {
+    params: orgParams,
+    body: { name: "Casey Officer", title: "Chief Technology Officer", email: "casey.officer@example.test" },
+    response: { id: SIGNATORY_ID, name: "Casey Officer", title: "Chief Technology Officer", email: "casey.officer@example.test", capabilities: ["options_signatory"], active: true, importedFromPulley: false, version: 1 },
+    invalid: [
+      { body: { name: "Casey Officer" } },
+      { body: { name: " ", email: "casey.officer@example.test" } },
+      { body: { name: "Casey Officer", email: "casey.officer@example.test", capabilities: ["options_signatory", "options_signatory"] } },
+    ],
+  },
+  patchSignatory: {
+    params: { orgId: ORG_ID, id: SIGNATORY_ID },
+    body: { version: 1, email: null, active: false },
+    response: { id: SIGNATORY_ID, name: "Casey Officer", title: "Chief Technology Officer", email: null, capabilities: ["options_signatory"], active: false, importedFromPulley: false, version: 2 },
+    invalid: [{ body: { email: "casey.officer@example.test" } }, { body: { version: 1, role: "ceo" } }],
   },
   listAdminLinks: {
     params: orgParams,

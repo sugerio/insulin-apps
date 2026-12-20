@@ -188,9 +188,10 @@ const terminateStakeholderShape = {
   deadlineExtensions: z
     .array(z.strictObject({ securityId: uuidSchema, newContractualDeadline: isoDateSchema, documentId: uuidSchema }))
     .default([]),
-  // Restricted share lots whose repurchase deadline Pulley didn't record (blocks until it is entered).
+  // Restricted share lots whose repurchase deadline Pulley didn't record (blocks until it is entered); the agreement it
+  // comes from is linked when given (the page asks for it; an API client may record the date without it).
   repurchaseDeadlines: z
-    .array(z.strictObject({ securityId: uuidSchema, lastRepurchaseDate: isoDateSchema, documentId: uuidSchema }))
+    .array(z.strictObject({ securityId: uuidSchema, lastRepurchaseDate: isoDateSchema, documentId: uuidSchema.nullable() }))
     .default([]),
 };
 export const terminateStakeholderSchema = commandEnvelopeSchema.extend(terminateStakeholderShape);

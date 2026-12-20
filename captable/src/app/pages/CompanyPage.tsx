@@ -5,6 +5,7 @@ import { apiRequest } from "../api/request.ts";
 import { WriteButton } from "../components/Actions.tsx";
 import { CompanyContactDialog, DisplayDialog, DueWorkDialog, EmailDomainsDialog, HolderWindowDialog, OrgProfileDialog } from "../components/flows/OrgDialogs.tsx";
 import { PAYMENT_LABELS, PaymentInstructionsDialog } from "../components/flows/PaymentDialogs.tsx";
+import { SignatoryDialog } from "../components/flows/SignatoryDialog.tsx";
 import { DataTable } from "../components/DataTable.tsx";
 import { DescriptionList, KeyValueGrid } from "../components/DescriptionList.tsx";
 import { Badge, Pending, ResourceView } from "../components/Feedback.tsx";
@@ -153,7 +154,7 @@ interface SignatoryRow {
   signatory: api.OrgSignatory;
 }
 
-/** One row per signatory type and person, in a fixed type order; view only. */
+/** One row per signatory type and person, in a fixed type order. */
 function signatoryRows(items: readonly api.OrgSignatory[]): SignatoryRow[] {
   const orderOf = (capability: string) => {
     const index = SIGNATORY_TYPES.findIndex(([key]) => key === capability.toLowerCase());
@@ -172,8 +173,10 @@ function signatoryRows(items: readonly api.OrgSignatory[]): SignatoryRow[] {
 function SignatoriesSection() {
   const { orgId } = useWorkspace();
   const signatories = useResource((signal) => apiRequest(api.routes.listSignatories, { params: { orgId }, signal }), [orgId]);
+  // An app admin adds signatories, and gives one the address e-signing sends the company's signing link to.
+  const [editing, setEditing] = useState<{ signatory: api.OrgSignatory | null } | null>(null);
   return (
-    <Card id="signatories" title="Signatories" right={<span className="text-xs text-muted-foreground">View only</span>}>
+    <Card id="signatories" title="Signatories" right={<WriteButton label="Add signatory" icon="plus" size="sm" adminOnly onClick={() => setEditing({ signatory: null })} />}>
       <Pending resource={signatories} what="the signatories">
         {(data) => (
           <DataTable
@@ -188,11 +191,17 @@ function SignatoriesSection() {
               { key: "type", label: "Type", render: (row) => row.type },
               { key: "person", label: "Person", render: (row) => <>{row.signatory.name}{row.signatory.active ? null : <> <Badge tone="grey">Inactive</Badge></>}</> },
               { key: "title", label: "Title", render: (row) => row.signatory.title ?? DASH },
+              { key: "email", label: "E-mail", render: (row) => row.signatory.email ?? DASH },
+              {
+                key: "actions", label: "",
+                render: (row) => <WriteButton label="Edit" size="xs" adminOnly ariaLabel={`Edit ${row.signatory.name}`} onClick={() => setEditing({ signatory: row.signatory })} />,
+              },
             ]}
           />
         )}
       </Pending>
-      <p className="text-xs text-muted-foreground">Signatories come in with the import. The app doesn't collect electronic signatures.</p>
+      <p className="text-xs text-muted-foreground">An active signatory with an e-mail address signs agreements for the company through e-signing.</p>
+      {editing ? <SignatoryDialog signatory={editing.signatory} onClose={() => setEditing(null)} onDone={() => { setEditing(null); signatories.reload(); }} /> : null}
     </Card>
   );
 }

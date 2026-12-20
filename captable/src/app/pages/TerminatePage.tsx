@@ -156,7 +156,7 @@ function TerminateWizard({ stakeholder, back }: { stakeholder: api.StakeholderDe
         securityId, newContractualDeadline: item.deadline, documentId: item.document?.id ?? "",
       })),
       repurchaseDeadlines: Object.entries(repurchases).filter(([, item]) => item.deadline).map(([securityId, item]) => ({
-        securityId, lastRepurchaseDate: item.deadline, documentId: item.document?.id ?? "",
+        securityId, lastRepurchaseDate: item.deadline, documentId: item.document?.id ?? null,
       })),
     };
   }

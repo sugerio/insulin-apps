@@ -29,7 +29,7 @@ export interface TerminationInput {
   relationshipAfter: engine.Relationship;
   accelerations: { securityId: string; quantity: string; reason: string; documentId: string }[];
   deadlineExtensions: { securityId: string; newContractualDeadline: string; documentId: string }[];
-  repurchaseDeadlines: { securityId: string; lastRepurchaseDate: string; documentId: string }[];
+  repurchaseDeadlines: { securityId: string; lastRepurchaseDate: string; documentId: string | null }[];
   documentIds: string[];
   note?: string | undefined;
   /** Send the holder the exit summary when the termination takes effect; left out, it is sent. */
@@ -330,7 +330,7 @@ export async function planTermination(
   await documents.requireAll([
     ...input.accelerations.map((a) => a.documentId),
     ...input.deadlineExtensions.map((d) => d.documentId),
-    ...input.repurchaseDeadlines.map((r) => r.documentId),
+    ...input.repurchaseDeadlines.flatMap((r) => (r.documentId === null ? [] : [r.documentId])),
     ...input.documentIds,
   ]);
   for (const acceleration of input.accelerations) {
@@ -382,10 +382,10 @@ export async function planTermination(
         kind: "REPURCHASE_DEADLINE",
         security_id: deadline.securityId,
         last_repurchase_date: deadline.lastRepurchaseDate,
-        document: documents.ref(deadline.documentId),
+        ...(deadline.documentId !== null ? { document: documents.ref(deadline.documentId) } : {}),
       },
     });
-    plan.documents.push({ documentId: deadline.documentId, role: "EVIDENCE", target: { type: "security", id: deadline.securityId } });
+    if (deadline.documentId !== null) plan.documents.push({ documentId: deadline.documentId, role: "EVIDENCE", target: { type: "security", id: deadline.securityId } });
   }
   // Restricted shares keep their unvested shares, repurchaseable until a date the agreement sets: without one recorded
   // anywhere the termination blocks until it is entered (the product rules). A lot whose agreement sets no deadline

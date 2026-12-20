@@ -193,6 +193,16 @@ describe('terminate-stakeholder', () => {
     const dry = await dryRun(l, l.rw, 'terminate-stakeholder', terminationBody(l, 'S44'))
     expect(dry.status, JSON.stringify(dry.body)).toBe(200)
     expect(await violations(l, l.rw, 'terminate-stakeholder', terminationBody(l, 'S45'))).toContain('REPURCHASE_DEADLINE_NOT_RECORDED')
+    // Entered, it records the date; the agreement it comes from is linked when given, and an API client may leave it out.
+    const lot = await l.db.prepare("SELECT security_id FROM transactions WHERE org_id = ? AND type = 'TX_STOCK_ISSUANCE' AND stakeholder_id = ?")
+      .bind(l.orgId, l.id('S45')).first<string>('security_id')
+    await commit(l, l.rw, 'terminate-stakeholder', terminationBody(l, 'S45', {
+      repurchaseDeadlines: [{ securityId: lot, lastRepurchaseDate: '2027-01-20', documentId: null }],
+    }))
+    const recorded = await l.db.prepare("SELECT payload FROM transactions WHERE org_id = ? AND type = 'X_SECURITY_MODIFICATION' AND security_id = ?")
+      .bind(l.orgId, lot).first<string>('payload')
+    expect(JSON.parse(recorded!)).toEqual({ kind: 'REPURCHASE_DEADLINE', security_id: lot, last_repurchase_date: '2027-01-20' })
+    expect(await count(l.db, "SELECT COUNT(*) AS n FROM document_links WHERE org_id = ? AND security_id = ?", l.orgId, lot!)).toBe(0)
   })
 
   it('replays a retried key and refuses the key for a different request', async () => {

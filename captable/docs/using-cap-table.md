@@ -418,9 +418,11 @@ change.
 
 **Company › Profile & Settings** has the **Company Profile** (company name, legal name, state of incorporation,
 incorporation date, time zone, fiscal year end, EIN, share unit, address), the **Company contact for holders**, the
-**Display** settings (how many decimals to show for share quantities and prices), the **Signatories** (view only) and the
+**Display** settings (how many decimals to show for share quantities and prices), the **Signatories** and the
 **Payment instructions**. Owners, admins and editors edit them; a custom role that only views the cap table sees them.
-The **Company e-mail domains** and the **Holder window** are an Admin's to change.
+The **Company e-mail domains**, the **Holder window** and the **Signatories** are an Admin's to change: **Add
+signatory**, or **Edit** one (an imported one too) to give it the address e-signing sends the company's signing link
+to, or to mark it inactive. An active signatory with an e-mail address signs agreements for the company.
 
 The time zone decides when "today" starts for vesting and deadlines. The share unit (the smallest fraction of a share)
 can't change once the first record is in.

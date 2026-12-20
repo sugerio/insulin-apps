@@ -434,7 +434,9 @@ it, giving a reason, and then records it again correctly if needed.
   terms of each class. Cap Table doesn't generate or sign certificates; shares it creates are book entries.
 - **Company › Profile & Settings** has the **Company Profile** (company name, legal name, state of incorporation,
   incorporation date, time zone, fiscal year end, EIN, share unit, address), the **Company contact for holders**, the
-  **Display** settings (how many decimals to show), the **Signatories** (view only) and the **Payment instructions**.
+  **Display** settings (how many decimals to show), the **Signatories** and the **Payment instructions**. An Admin adds
+  a signatory, or edits one to give it the e-mail address the company's signing links go to; an active signatory with
+  an address signs agreements for the company.
 - The time zone decides when "today" starts for vesting and deadlines. The share unit can't change once the first record
   is in.
 - **Recent Activity** lists every change: what changed (before and after), who made it, and when. Nothing in it can be

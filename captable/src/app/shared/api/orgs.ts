@@ -201,21 +201,52 @@ export type PatchOrgRequest = z.output<typeof patchOrgRequestSchema>;
 export type PatchOrgRequestInput = z.input<typeof patchOrgRequestSchema>;
 
 /**
- * `GET /api/orgs/:orgId/signatories`: the officers whose names and titles appear on grants, certificates, SAFEs and
- * warrants (`org_signatories`). Imported signatory records are view only. `capabilities`
- * are the signatory types as imported, lowercased (Pulley's OPTIONS_SIGNATORY → "options_signatory").
+ * `GET /api/orgs/:orgId/signatories`: the officers who sign for the company (`org_signatories`), imported or added by
+ * an app admin; their names and titles appear on grants, certificates, SAFEs and warrants. `email` is where e-signing
+ * sends the company's signing link (masked for a viewer without personal data). `capabilities` are the signatory types,
+ * lowercased (Pulley's OPTIONS_SIGNATORY → "options_signatory").
  */
 export const orgSignatorySchema = z.object({
   id: uuidSchema,
   name: z.string(),
   title: z.string().nullable(),
+  email: z.string().nullable(),
   capabilities: z.array(z.string()),
   active: z.boolean(),
   importedFromPulley: z.boolean(),
+  version: versionSchema,
 });
 export type OrgSignatory = z.infer<typeof orgSignatorySchema>;
 export const orgSignatoryListSchema = listSchema(orgSignatorySchema);
 export type OrgSignatoryList = z.infer<typeof orgSignatoryListSchema>;
+
+/** The signatory types an app admin can give a signatory: Pulley's, lowercased. */
+export const SIGNATORY_CAPABILITIES = [
+  "options_signatory", "certificate_primary", "certificate_secondary", "safes_signatory", "warrants_signatory", "exercise_approver",
+] as const;
+const signatoryNameSchema = z.string().trim().min(1, "Enter the signatory's name").max(200);
+const signatoryTitleSchema = z.string().trim().min(1, "Enter a title, or leave it out").max(100);
+const signatoryCapabilitiesSchema = z.array(z.enum(SIGNATORY_CAPABILITIES)).max(SIGNATORY_CAPABILITIES.length)
+  .refine((values) => new Set(values).size === values.length, "List each capability once");
+/** `POST …/signatories` (app admin, browser only): an officer who signs for the company, with the address signing links go to. */
+export const createSignatoryRequestSchema = z.strictObject({
+  name: signatoryNameSchema,
+  title: signatoryTitleSchema.optional(),
+  email: emailSchema,
+  capabilities: signatoryCapabilitiesSchema.default(["options_signatory"]),
+});
+export type CreateSignatoryRequest = z.output<typeof createSignatoryRequestSchema>;
+export type CreateSignatoryRequestInput = z.input<typeof createSignatoryRequestSchema>;
+/** `PATCH …/signatories/:id` (app admin, browser only): an imported signatory too; `null` clears the title or e-mail. */
+export const patchSignatoryRequestSchema = z.strictObject({
+  version: versionSchema,
+  name: signatoryNameSchema.optional(),
+  title: signatoryTitleSchema.nullable().optional(),
+  email: emailSchema.nullable().optional(),
+  capabilities: signatoryCapabilitiesSchema.optional(),
+  active: z.boolean().optional(),
+});
+export type PatchSignatoryRequest = z.output<typeof patchSignatoryRequestSchema>;
 
 /** An admin-to-stakeholder link for the self-dealing block (the ledger rules; `admin_stakeholder_links`). */
 export const adminStakeholderLinkSchema = z.object({

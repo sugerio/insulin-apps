@@ -130,7 +130,7 @@ hash they were reviewed against (see [Commands](#commands)).
   `outsideCounsel`.
 - **What stays in a browser.** A request whose `x-suger-access-via` isn't `browser` (an AI agent, an API client, or a
   channel added later) is refused the routes in `api.BROWSER_ONLY_ROUTES` (admin links, stakeholder e-mail addresses,
-  marking an agreement executed, payment instructions) and the body fields in `api.BROWSER_ONLY_FIELDS` (sign-in
+  marking an agreement executed, payment instructions, signatories) and the body fields in `api.BROWSER_ONLY_FIELDS` (sign-in
   e-mails and outside counsel on a new stakeholder, portal access and outside counsel on an edit, the company's e-mail
   domains and holder window (`settings.access`) on a company edit, a leaver's future
   sign-in e-mail and a disability attestation, an ISO's attestations and an executed agreement on a grant), each with
@@ -190,6 +190,10 @@ hash they were reviewed against (see [Commands](#commands)).
   (`SECOND_PERSONAL_EMAIL`), an institution (400). `NO_PERSONAL_SIGN_IN_EMAIL` warns only when the removed company
   address would be the last that signs in. Each change queues `holder.email_changed` to every live address and the
   added one; the exit summary still reaches the removed company address and the added one.
+- **Signatories** (`routes/signatories.ts`): an app admin adds an officer (`org_signatories`, with `email`, the address
+  e-signing sends the company's signing link to) or changes one, imported ones too, with the version read (409
+  `stale_version`); each write is audited (`signatory.created`, `signatory.updated` with the fields changed). Who signs
+  is decided by these rows: an active one with an e-mail address.
 - **Access column and invitations.** Each stakeholder's `access` is worked out on read from Cap Table's own data:
   `closed` when the company's rules keep the view closed (`closed_by_admin`, `outside_window`,
   `counsel_nothing_vested`); else `no_sign_in_email`; else `signed_in` when a live sign-in address is in a

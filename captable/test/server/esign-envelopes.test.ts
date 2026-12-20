@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { api } from '../../src/app/shared/index.ts'
+import { verifyManifest } from '../../src/app/server/lib/documents/freeze.ts'
+import { getLinks } from '../../src/app/server/lib/documents/model.ts'
+import type { DocumentRow } from '../../src/app/server/lib/documents/types.ts'
 import { runTick } from '../../src/app/server/lib/jobs/tick.ts'
 import { renderNotification } from '../../src/app/server/lib/notifications/templates.ts'
 import { consoleHeaders } from '../support/server-harness.ts'
@@ -296,6 +299,16 @@ describe('following an envelope', () => {
       // Mark executed recorded the signed copy as the grant's agreement.
       { id: done.signedDocumentId, filename: 'OPT-2 agreement signed in Esign.pdf', source: 'generated', kind: 'GRANT_AGREEMENT', holder_visible: 1, role: 'AGREEMENT' },
     ])
+    // Each signed copy is frozen with its envelope link captured; the agreement link comes after the freeze.
+    for (const id of [done.signedDocumentId!, done.documents[0]!.signedDocumentId!]) {
+      const row = await s.l.db.prepare('SELECT * FROM documents WHERE id = ?').bind(id).first<DocumentRow>()
+      expect(row!.frozen_at, id).not.toBeNull()
+      const links = await getLinks(s.l.db, s.l.orgId, id)
+      expect(links.map((item) => [item.role, item.created_at <= row!.frozen_at!]).sort()).toEqual(
+        id === done.signedDocumentId ? [['AGREEMENT', false], ['EVIDENCE', true]] : [['EVIDENCE', true]],
+      )
+      expect(await verifyManifest(row!, links)).toBe(true)
+    }
     const { results: requests } = await s.l.db.prepare('SELECT signer_role, status, signed_at FROM signature_requests WHERE esign_envelope_id = ? ORDER BY signer_role DESC').bind(envelope.id).all()
     expect(requests).toEqual([
       { signer_role: 'HOLDER', status: 'SIGNED', signed_at: holderSigned },

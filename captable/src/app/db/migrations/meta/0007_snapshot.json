@@ -1,6 +1,6 @@
 {
-  "id": "a8f78004-7fb8-41a0-b6a0-c87f68faba14",
-  "prevId": "cc821f46-a532-41e0-b5f4-2546a06518c6",
+  "id": "0ca5e376-6c12-4d48-a173-6e3a15a2300d",
+  "prevId": "6ea2c00d-0ef7-4c83-a2b5-213b5ed749f2",
   "version": "6",
   "dialect": "sqlite",
   "tables": {
@@ -1286,6 +1286,21 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "import_batch_id": {
+          "name": "import_batch_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "restricted_to_admins": {
+          "name": "restricted_to_admins",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
         }
       },
       "indexes": {
@@ -1346,6 +1361,168 @@
         "document_collections_parent_not_self_check": {
           "name": "document_collections_parent_not_self_check",
           "value": "parent_id IS NULL OR parent_id <> id"
+        }
+      }
+    },
+    "document_import_links": {
+      "name": "document_import_links",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "document_id": {
+          "name": "document_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "import_batch_id": {
+          "name": "import_batch_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "revoked_by": {
+          "name": "revoked_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "revoke_reason": {
+          "name": "revoke_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "document_import_links_document": {
+          "name": "document_import_links_document",
+          "columns": [
+            "org_id",
+            "document_id"
+          ],
+          "isUnique": false
+        },
+        "document_import_links_live": {
+          "name": "document_import_links_live",
+          "columns": [
+            "document_id",
+            "role",
+            "import_batch_id"
+          ],
+          "where": "revoked_at IS NULL",
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "document_import_links_created_by_users_id_fk": {
+          "name": "document_import_links_created_by_users_id_fk",
+          "tableFrom": "document_import_links",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "tableTo": "users",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "document_import_links_revoked_by_users_id_fk": {
+          "name": "document_import_links_revoked_by_users_id_fk",
+          "tableFrom": "document_import_links",
+          "columnsFrom": [
+            "revoked_by"
+          ],
+          "tableTo": "users",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "document_import_links_org_id_document_id_documents_org_id_id_fk": {
+          "name": "document_import_links_org_id_document_id_documents_org_id_id_fk",
+          "tableFrom": "document_import_links",
+          "columnsFrom": [
+            "org_id",
+            "document_id"
+          ],
+          "tableTo": "documents",
+          "columnsTo": [
+            "org_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "document_import_links_role_check": {
+          "name": "document_import_links_role_check",
+          "value": "length(role) BETWEEN 2 AND 40 AND role = upper(role)"
+        },
+        "document_import_links_batch_check": {
+          "name": "document_import_links_batch_check",
+          "value": "length(import_batch_id) BETWEEN 1 AND 64"
+        },
+        "document_import_links_revoke_reason_check": {
+          "name": "document_import_links_revoke_reason_check",
+          "value": "revoke_reason IS NULL OR length(revoke_reason) <= 500"
+        },
+        "document_import_links_revoked_together_check": {
+          "name": "document_import_links_revoked_together_check",
+          "value": "(revoked_at IS NULL) = (revoked_by IS NULL)"
+        },
+        "document_import_links_revoked_with_reason_check": {
+          "name": "document_import_links_revoked_with_reason_check",
+          "value": "revoked_at IS NULL OR revoke_reason IS NOT NULL"
         }
       }
     },
@@ -1907,6 +2084,27 @@
         },
         "pulley_id": {
           "name": "pulley_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "frozen_at": {
+          "name": "frozen_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "frozen_manifest_sha256": {
+          "name": "frozen_manifest_sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "import_batch_id": {
+          "name": "import_batch_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

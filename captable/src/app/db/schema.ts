@@ -927,6 +927,11 @@ export const documentCollections = sqliteTable(
     createdAt: integer('created_at').notNull(),
     updatedAt: integer('updated_at').notNull(),
     pulleyId: text('pulley_id'),
+    // The import batch it came from (provenance; the batches themselves stay in the source archive), and whether only
+    // app admins see it and its documents (the migration's folder). Both are set when the folder is created and never
+    // change; triggers check them, so the columns are added without rebuilding the table.
+    importBatchId: text('import_batch_id'),
+    restrictedToAdmins: integer('restricted_to_admins').notNull().default(0),
   },
   (t) => [
     check('document_collections_kind_check', sql`kind IN ('FOLDER', 'TEMPLATE_GROUP')`),
@@ -971,6 +976,13 @@ export const documents = sqliteTable(
     archivedAt: integer('archived_at'),
     version: integer('version').notNull().default(1),
     pulleyId: text('pulley_id'),
+    // The freeze: from then on the details and the links it had are final, and the manifest's SHA-256 covers them.
+    // A typed freeze sets it, and so does any command that relies on the document. Triggers check these columns, so
+    // they are added without rebuilding the table.
+    frozenAt: integer('frozen_at'),
+    frozenManifestSha256: text('frozen_manifest_sha256'),
+    // The import batch it came from (provenance, in the manifest). Immutable.
+    importBatchId: text('import_batch_id'),
   },
   (t) => [
     check('documents_filename_check', sql`length(filename) BETWEEN 1 AND 255`),
@@ -1071,6 +1083,35 @@ export const documentLinks = sqliteTable(
         sql`CASE WHEN security_id IS NOT NULL THEN security_id WHEN stakeholder_id IS NOT NULL THEN stakeholder_id WHEN stock_plan_id IS NOT NULL THEN stock_plan_id WHEN stock_class_id IS NOT NULL THEN stock_class_id WHEN valuation_id IS NOT NULL THEN valuation_id WHEN exercise_request_id IS NOT NULL THEN exercise_request_id WHEN transaction_id IS NOT NULL THEN transaction_id END`,
       )
       .where(sql`revoked_at IS NULL`),
+  ],
+)
+
+// A document's link to the import batch it came from: provenance only, as an import batch is no record of its own here
+// (the batches stay in the source archive). Append-only like document_links, revoked once with a reason; a live one
+// keeps the document to app admins. The freeze captures these links too.
+export const documentImportLinks = sqliteTable(
+  'document_import_links',
+  {
+    id: text('id').primaryKey(),
+    orgId: text('org_id').notNull(),
+    documentId: text('document_id').notNull(),
+    role: text('role').notNull(),
+    importBatchId: text('import_batch_id').notNull(),
+    createdBy: text('created_by').references(() => users.id),
+    createdAt: integer('created_at').notNull(),
+    revokedAt: integer('revoked_at'),
+    revokedBy: text('revoked_by').references(() => users.id),
+    revokeReason: text('revoke_reason'),
+  },
+  (t) => [
+    check('document_import_links_role_check', sql`length(role) BETWEEN 2 AND 40 AND role = upper(role)`),
+    check('document_import_links_batch_check', sql`length(import_batch_id) BETWEEN 1 AND 64`),
+    check('document_import_links_revoke_reason_check', sql`revoke_reason IS NULL OR length(revoke_reason) <= 500`),
+    check('document_import_links_revoked_together_check', sql`(revoked_at IS NULL) = (revoked_by IS NULL)`),
+    check('document_import_links_revoked_with_reason_check', sql`revoked_at IS NULL OR revoke_reason IS NOT NULL`),
+    foreignKey({ columns: [t.orgId, t.documentId], foreignColumns: [documents.orgId, documents.id] }),
+    index('document_import_links_document').on(t.orgId, t.documentId),
+    uniqueIndex('document_import_links_live').on(t.documentId, t.role, t.importBatchId).where(sql`revoked_at IS NULL`),
   ],
 )
 

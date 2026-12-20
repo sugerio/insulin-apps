@@ -325,7 +325,14 @@ book entries.
   from the record a document belongs to. Each file is stored with a SHA-256 checksum in the app's own database.
 - On a document's page: **Link to a record** (a grant, a stakeholder, a valuation, a plan), **Move to a folder**, **Edit
   details**, **Upload new version** (the earlier versions stay) and archive. Archiving hides a document from the lists
-  and the portal; it can be restored, and nothing is ever deleted. **Create folder** is on the Documents page.
+  and the portal; it can be restored, and nothing is ever deleted. **Create folder** is on the Documents page. A link is
+  revoked once, with a reason.
+- **Freeze** makes a document's name, type, description and current links final, with a SHA-256 manifest of them;
+  corrections are then new versions or new links. A command that relies on a document, and an Esign signature, freeze it
+  too. The links captured by the freeze are permanent.
+- **App admins only.** An import's own files (its archive and reconciliation report), files linked to an import batch
+  as evidence, and the files in a folder the import restricted are hidden from everyone else with Cap Table access, and
+  from holders. Revoking the import link (app admins, once, with a reason) shows the file like any other.
 - **Who can see it.** A document linked to one holder can be shown in that holder's portal or hidden. A holder's own
   grant agreements, stock purchase agreements, notices of exercise and certificates are shown by default. A document for
   every holder (the plan, the notice of exercise form, an FAQ) is a company resource, published from **Stakeholder

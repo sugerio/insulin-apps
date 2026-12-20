@@ -136,13 +136,16 @@ export async function planStakeholderMerge(
          ON a.org_id = b.org_id AND a.stakeholder_id = ? AND a.email = b.email AND a.removed_at IS NULL
        WHERE b.org_id = ? AND b.stakeholder_id = ? AND b.removed_at IS NULL ORDER BY b.id`,
     ).bind(survivor.id, ctx.org.id, merged.id),
+    // Links on frozen documents never move, so the frozen manifest still covers the same rows; reads resolve their
+    // holder through the merge.
     ctx.db.prepare(
-      `SELECT l.id FROM document_links l
-       WHERE l.org_id = ? AND l.stakeholder_id = ? AND l.revoked_at IS NULL ORDER BY l.id`,
+      `SELECT l.id FROM document_links l JOIN documents d ON d.org_id = l.org_id AND d.id = l.document_id
+       WHERE l.org_id = ? AND l.stakeholder_id = ? AND l.revoked_at IS NULL AND d.frozen_at IS NULL ORDER BY l.id`,
     )
       .bind(ctx.org.id, merged.id),
     ctx.db.prepare(
-      `SELECT l.id, l.document_id, l.role FROM document_links l
+      `SELECT l.id, l.document_id, l.role, d.frozen_at IS NOT NULL AS frozen FROM document_links l
+       JOIN documents d ON d.org_id = l.org_id AND d.id = l.document_id
        WHERE l.org_id = ? AND l.stakeholder_id = ? AND l.revoked_at IS NULL ORDER BY l.id`,
     ).bind(ctx.org.id, merged.id),
     ctx.db.prepare(
@@ -229,8 +232,8 @@ export async function planStakeholderMerge(
   plan.reviewedInputs.push({
     stakeholderEmails: addresses.map(({ id, email, action }) => ({ id, email, action })),
     adminLinks: ((adminRows!.results ?? []) as { id: string; email: string; action: string }[]),
-    documentLinks: ((reviewedDocumentRows!.results ?? []) as { id: string; document_id: string; role: string }[])
-      .map((row) => ({ id: row.id, documentId: row.document_id, role: row.role })),
+    documentLinks: ((reviewedDocumentRows!.results ?? []) as { id: string; document_id: string; role: string; frozen: number }[])
+      .map((row) => ({ id: row.id, documentId: row.document_id, role: row.role, frozen: row.frozen === 1 })),
   });
   // Both records as read: the blockers above used their profiles (the rehire check their relationship and hire date),
   // and a profile edit appends nothing to the ledger, so the head check can't see it.
@@ -286,8 +289,9 @@ export async function planStakeholderMerge(
     ));
   }
   plan.workflow.push(stmt(
-    "UPDATE document_links SET stakeholder_id = ? WHERE org_id = ? AND stakeholder_id = ? AND revoked_at IS NULL",
-    survivor.id, ctx.org.id, merged.id,
+    `UPDATE document_links SET stakeholder_id = ? WHERE org_id = ? AND stakeholder_id = ? AND revoked_at IS NULL
+       AND document_id IN (SELECT id FROM documents WHERE org_id = ? AND frozen_at IS NULL)`,
+    survivor.id, ctx.org.id, merged.id, ctx.org.id,
   ));
   plan.extraChanges.push({
     entity: "stakeholder",

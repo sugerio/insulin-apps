@@ -33,10 +33,25 @@ export const documentLinkSchema = z.object({
   targetId: uuidSchema,
   createdAt: epochMsSchema,
   createdBy: z.string().nullable(),
+  // The freeze captured it: permanent, never revoked.
+  capturedAtFreeze: z.boolean(),
   revokedAt: epochMsSchema.nullable(),
   revokeReason: z.string().nullable(),
 });
 export type DocumentLink = z.infer<typeof documentLinkSchema>;
+
+/** A link to the import batch a document came from: provenance, revoked like any link. Only app admins see one. */
+export const documentImportLinkSchema = z.object({
+  id: uuidSchema,
+  role: documentLinkRoleSchema,
+  importBatchId: z.string(),
+  createdAt: epochMsSchema,
+  createdBy: z.string().nullable(),
+  capturedAtFreeze: z.boolean(),
+  revokedAt: epochMsSchema.nullable(),
+  revokeReason: z.string().nullable(),
+});
+export type DocumentImportLink = z.infer<typeof documentImportLinkSchema>;
 
 export const documentSchema = z.object({
   id: uuidSchema,
@@ -56,7 +71,15 @@ export const documentSchema = z.object({
   uploadedBy: z.string().nullable(),
   createdAt: epochMsSchema,
   archivedAt: epochMsSchema.nullable(),
+  // The freeze: from then on the details and the links it had are final, under the manifest's SHA-256.
+  frozenAt: epochMsSchema.nullable(),
+  frozenManifestSha256: sha256HexSchema.nullable(),
+  // The import batch it came from, when an import brought it.
+  importBatchId: z.string().nullable(),
+  // Only app admins open it: an import's archive or report, import evidence, or a document in a restricted folder.
+  adminsOnly: z.boolean(),
   links: z.array(documentLinkSchema),
+  importLinks: z.array(documentImportLinkSchema),
   importedFromPulley: z.boolean(),
   version: versionSchema,
 });
@@ -101,6 +124,10 @@ export const patchDocumentRequestSchema = z
 export type PatchDocumentRequest = z.output<typeof patchDocumentRequestSchema>;
 export type PatchDocumentRequestInput = z.input<typeof patchDocumentRequestSchema>;
 
+/** `POST …/documents/:id/freeze`: the version read; its details and live links become final. */
+export const freezeDocumentRequestSchema = z.strictObject({ version: versionSchema });
+export type FreezeDocumentRequest = z.output<typeof freezeDocumentRequestSchema>;
+
 /** `POST …/documents/:id/links`: append-only. */
 export const addDocumentLinkRequestSchema = z.strictObject({ role: documentLinkRoleSchema, target: linkTargetSchema });
 export type AddDocumentLinkRequest = z.output<typeof addDocumentLinkRequestSchema>;
@@ -119,6 +146,8 @@ export const documentCollectionSchema = z.object({
   archivedAt: epochMsSchema.nullable(),
   createdAt: epochMsSchema,
   version: versionSchema,
+  // Only app admins see the folder and what is filed in it (an import's own folder).
+  restrictedToAdmins: z.boolean(),
 });
 export type DocumentCollection = z.infer<typeof documentCollectionSchema>;
 export const documentCollectionListSchema = listSchema(documentCollectionSchema);

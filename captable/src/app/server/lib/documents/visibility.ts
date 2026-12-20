@@ -2,6 +2,20 @@ import type { DocumentKind, DocumentRow } from "./types.ts";
 
 const INTERNAL_DOCUMENT_KINDS = new Set<DocumentKind>(["RECONCILIATION_REPORT", "IMPORT_ARCHIVE"]);
 
+/**
+ * Documents only app admins open (as the earlier Cap Table kept them to its super-admins): an import's own kinds, one
+ * with a live link to an import batch, and one filed in a folder restricted to admins. Over `documents d`.
+ */
+export const ADMINS_ONLY_DOCUMENT_SQL = `(d.kind IN ('IMPORT_ARCHIVE', 'RECONCILIATION_REPORT')
+  OR EXISTS (SELECT 1 FROM document_import_links il WHERE il.org_id = d.org_id AND il.document_id = d.id AND il.revoked_at IS NULL)
+  OR EXISTS (SELECT 1 FROM document_collections dc WHERE dc.org_id = d.org_id AND dc.id = d.collection_id AND dc.restricted_to_admins = 1))`;
+
+/** Whether only app admins may open the document (`ADMINS_ONLY_DOCUMENT_SQL`). */
+export async function isAdminsOnlyDocument(db: D1Database, row: Pick<DocumentRow, "org_id" | "id">): Promise<boolean> {
+  return await db.prepare(`SELECT 1 FROM documents d WHERE d.org_id = ? AND d.id = ? AND ${ADMINS_ONLY_DOCUMENT_SQL}`)
+    .bind(row.org_id, row.id).first() !== null;
+}
+
 /** Resolves only live relationships that terminate at a holder. Non-holder links never grant portal access. */
 export async function resolvedDocumentHoldersByDocument(
   db: D1Database,
@@ -62,11 +76,12 @@ export interface HolderDocument {
 }
 
 /**
- * The holder visibility policy over a `documents d` row: shown to holders, not archived, and never a migration-only
- * document kind. Imported grant agreements and certificates are ordinary documents here. The ownership half (one holder, or a published
- * company resource) is `evaluateHolderDocumentAccess`. Every holder-facing document query applies both.
+ * The holder visibility policy over a `documents d` row: shown to holders, not archived, and never a document only app
+ * admins open (`ADMINS_ONLY_DOCUMENT_SQL`: an import's own kinds, import evidence, a restricted folder). Imported grant
+ * agreements and certificates are ordinary documents here. The ownership half (one holder, or a published company
+ * resource) is `evaluateHolderDocumentAccess`. Every holder-facing document query applies both.
  */
-export const HOLDER_VISIBLE_DOCUMENT_SQL = "d.holder_visible = 1 AND d.archived_at IS NULL AND d.kind NOT IN ('RECONCILIATION_REPORT', 'IMPORT_ARCHIVE')";
+export const HOLDER_VISIBLE_DOCUMENT_SQL = `d.holder_visible = 1 AND d.archived_at IS NULL AND NOT ${ADMINS_ONLY_DOCUMENT_SQL}`;
 
 /**
  * The documents a holder sees in one org, newest first: those that resolve to them alone (`mine`) and the published

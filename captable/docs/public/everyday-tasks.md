@@ -388,6 +388,11 @@ Each valuation shows a status: **presumptively valid**, **expiring soon** (60 da
 - On a document's page: **Link to a record** (a grant, a stakeholder, a valuation, a plan), **Move to a folder**, **Edit
   details**, **Upload new version** (earlier versions stay) and archive. **Create folder** is on the Documents page.
 - Archiving hides a document from the lists and the holder view. It can be restored; nothing is ever deleted.
+- A link is revoked once, with a reason, and stays in the history.
+- **Freeze** (in a document's **Actions**, with its file name typed to confirm) makes its name, type, description and
+  current links final, recorded with a SHA-256 checksum of all of them. Corrections are then new versions or new links.
+  Recording a change that relies on a document, and signing one in Esign, freezes it too. A frozen document can still
+  be moved, archived, linked to more records or given a new version.
 
 ### Who can see a document
 
@@ -396,6 +401,10 @@ Each valuation shows a status: **presumptively valid**, **expiring soon** (60 da
 - A document for every holder (the plan, the notice of exercise form, an FAQ) is a company resource, published from
   **Stakeholder Portal**.
 - A document linked to two or more holders can't be shown to holders, so one person's papers never reach another.
+- A file that came with an import (the import's own archive and reconciliation report, the evidence linked to an import
+  batch, and the files in a folder the import restricted) shows **App admins only**: other people with Cap Table access
+  and holders never see it. An app admin can revoke a file's import link, once, with a reason; it then shows like any
+  other document.
 
 ### Set up the holder view
 

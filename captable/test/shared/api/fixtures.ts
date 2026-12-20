@@ -271,6 +271,7 @@ export const documentLink = {
   targetId: OPTION_ID,
   createdAt: T,
   createdBy: "Morgan Admin",
+  capturedAtFreeze: false,
   revokedAt: null,
   revokeReason: null,
 };
@@ -293,7 +294,12 @@ export const document = {
   uploadedBy: "Morgan Admin",
   createdAt: T,
   archivedAt: null,
+  frozenAt: null,
+  frozenManifestSha256: null,
+  importBatchId: null,
+  adminsOnly: false,
   links: [documentLink],
+  importLinks: [],
   importedFromPulley: false,
   version: 3,
 };
@@ -455,6 +461,7 @@ export const collection = {
   archivedAt: null,
   createdAt: T,
   version: 1,
+  restrictedToAdmins: false,
 };
 
 export const scheduledTermination = {

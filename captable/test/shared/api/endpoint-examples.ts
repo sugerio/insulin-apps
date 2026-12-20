@@ -1200,6 +1200,12 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
     response: { ...document, collectionId: COLLECTION_ID, version: 4 },
     invalid: [{ body: { version: 3 } }, { body: { version: 3, sha256: sha(1) } }],
   },
+  freezeDocument: {
+    params: documentParams,
+    body: { version: 3 },
+    response: { ...document, frozenAt: T, frozenManifestSha256: sha(7), links: [{ ...document.links[0], capturedAtFreeze: true }], version: 4 },
+    invalid: [{ body: {} }, { body: { version: 3, confirm: true } }],
+  },
   addDocumentLink: {
     params: documentParams,
     body: { role: "AGREEMENT", target: { type: "security", id: OPTION_ID } },

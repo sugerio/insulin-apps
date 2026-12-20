@@ -3,17 +3,21 @@ import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { isSelfDealing } from "../lib/access/self-dealing.ts";
 import { insertAudit } from "../lib/audit.ts";
+import { freezeStatements } from "../lib/documents/freeze.ts";
 import {
-  auditStatement, digestHeader, documentActorLabels, documentJson, findIdempotency, getDocument, getLinks,
-  getLinksForDocuments, idempotencyInsert, linkInsert, requestHash,
+  auditStatement, digestHeader, documentActorLabels, documentJson, findIdempotency, getDocument, getImportLinks,
+  getImportLinksForDocuments, getLinks, getLinksForDocuments, idempotencyInsert, linkInsert, requestHash, restrictedFolders,
+  type DocumentExtras,
 } from "../lib/documents/model.ts";
 import { DocumentStore } from "../lib/documents/store.ts";
 import {
-  isDocumentKind, isDocumentLinkRole, isLinkTarget, TARGET_COLUMNS,
-  type DocumentKind, type DocumentLinkRole, type DocumentLinkRow, type DocumentRow, type LinkTarget,
+  isDocumentKind, isDocumentLinkRole, isLinkTarget, MIGRATION_ONLY_KINDS, TARGET_COLUMNS,
+  type DocumentImportLinkRow, type DocumentKind, type DocumentLinkRole, type DocumentLinkRow, type DocumentRow, type LinkTarget,
 } from "../lib/documents/types.ts";
 import { bufferUpload, UnsupportedDocumentTypeError } from "../lib/documents/upload.ts";
-import { evaluateHolderDocumentAccess, listHolderDocuments, resolvedDocumentHolders } from "../lib/documents/visibility.ts";
+import {
+  ADMINS_ONLY_DOCUMENT_SQL, evaluateHolderDocumentAccess, isAdminsOnlyDocument, listHolderDocuments, resolvedDocumentHolders,
+} from "../lib/documents/visibility.ts";
 import { BodyTooLargeError, ApiError, clientIp, forbidden, notFound, readJson, userAgent } from "../lib/http.ts";
 import type { AppDeps, AppEnv } from "../types.ts";
 
@@ -32,8 +36,9 @@ const collectionPatchBody = z.strictObject({
   version: z.number().int().positive(), name: z.string().trim().min(1).max(200).optional(),
   parentId: uuid.nullable().optional(), archived: z.boolean().optional(),
 });
-/** Kinds only the importer records (an import's archive and its reconciliation report): nobody uploads or sets one. */
-const MIGRATION_ONLY_KINDS = new Set<DocumentKind>(["IMPORT_ARCHIVE", "RECONCILIATION_REPORT"]);
+const freezeBody = api.freezeDocumentRequestSchema;
+/** What a frozen document keeps final: a PATCH naming any of these is refused. */
+const FROZEN_FIELDS = ["filename", "kind", "description", "versionLabel"] as const;
 const DEFAULT_VISIBLE_KINDS = new Set<DocumentKind>([
   "GRANT_AGREEMENT", "STOCK_PURCHASE_AGREEMENT", "NOTICE_OF_EXERCISE", "CERTIFICATE",
 ]);
@@ -210,6 +215,45 @@ async function targetHolder(db: D1Database, orgId: string, target: LinkTarget): 
   return null;
 }
 
+/** Whether the caller is an app admin: the one who opens what an import keeps to admins. */
+function appAdmin(c: Context<AppEnv>): boolean {
+  return c.get("auth").appAdmin === true;
+}
+
+/**
+ * The document, or 404 when it doesn't exist or only app admins open it (an import's own kinds, import evidence, a
+ * restricted folder) and the caller isn't one: to anyone else it doesn't exist.
+ */
+async function readableDocument(c: Context<AppEnv>, orgId: string, id: string): Promise<DocumentRow> {
+  const row = await getDocument(c.env.DB, orgId, id);
+  if (!row || (!appAdmin(c) && await isAdminsOnlyDocument(c.env.DB, row))) throw notFound("Document not found");
+  return row;
+}
+
+/** A folder the caller may see and file into: it exists, and a restricted one only for an app admin. */
+async function visibleFolder(c: Context<AppEnv>, orgId: string, id: string): Promise<boolean> {
+  return await c.env.DB.prepare(
+    "SELECT 1 FROM document_collections WHERE org_id = ? AND id = ? AND (? = 1 OR restricted_to_admins = 0)",
+  ).bind(orgId, id, appAdmin(c) ? 1 : 0).first() !== null;
+}
+
+/** A document's answer: its links and import links, whether its folder is restricted, and its actors' labels. */
+async function documentAnswer(
+  c: Context<AppEnv>, row: DocumentRow, links: DocumentLinkRow[], pii: boolean, importLinks?: DocumentImportLinkRow[],
+) {
+  const extras: DocumentExtras = {
+    importLinks: importLinks ?? await getImportLinks(c.env.DB, row.org_id, row.id),
+    restrictedFolder: (await restrictedFolders(c.env.DB, row.org_id, [row.collection_id])).size > 0,
+  };
+  const labels = await documentActorLabels(c.env.DB, [row], [...links, ...extras.importLinks!], pii);
+  return documentJson(row, links, labels, extras);
+}
+
+/** 422 for an edit or a revocation the freeze made final. */
+function frozenViolation(code: "DOCUMENT_FROZEN" | "LINK_PERMANENT", message: string): ApiError {
+  return new ApiError("invariant_violation", message, undefined, { violations: [{ code, message }] });
+}
+
 function encodeCursor(row: DocumentRow): string {
   return btoa(JSON.stringify([row.created_at, row.id])).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
@@ -246,9 +290,8 @@ async function uploadDocument(c: Context<AppEnv>, deps: AppDeps, supersedesDocum
   } : null;
   const started = await beginMutation(c, deps, orgId, route, [expectedSha, filename, kindHeader, collectionId, linkHash]);
   if (started instanceof Response) return started;
-  if (supersedesDocumentId && !await getDocument(c.env.DB, orgId, supersedesDocumentId)) throw notFound("Document not found");
-  if (collectionId && !await c.env.DB.prepare("SELECT 1 FROM document_collections WHERE org_id = ? AND id = ?")
-    .bind(orgId, collectionId).first()) throw notFound("Collection not found");
+  if (supersedesDocumentId) await readableDocument(c, orgId, supersedesDocumentId);
+  if (collectionId && !await visibleFolder(c, orgId, collectionId)) throw notFound("Collection not found");
   if (optionalLink && !await targetExists(c.env.DB, orgId, optionalLink.target)) throw notFound("Link target not found");
   const linkedHolder = optionalLink ? await targetHolder(c.env.DB, orgId, optionalLink.target) : null;
   await assertNotOwnDocument(c, deps, orgId, [
@@ -270,7 +313,7 @@ async function uploadDocument(c: Context<AppEnv>, deps: AppDeps, supersedesDocum
     holder_published_at: null, holder_published_by: null, collection_id: collectionId,
     version_label: null, supersedes_document_id: supersedesDocumentId, description: null,
     source_created_at: null, uploaded_by: auth.user.id, created_at: now, updated_at: now,
-    archived_at: null, version: 1,
+    archived_at: null, version: 1, pulley_id: null, frozen_at: null, frozen_manifest_sha256: null, import_batch_id: null,
   };
   const links: DocumentLinkRow[] = optionalLink ? [{
     id: optionalLink.id, role: optionalLink.role, security_id: null, stakeholder_id: null, stock_plan_id: null,
@@ -278,8 +321,7 @@ async function uploadDocument(c: Context<AppEnv>, deps: AppDeps, supersedesDocum
     created_by: auth.user.id, created_at: now, revoked_at: null, revoke_reason: null,
     [TARGET_COLUMNS[optionalLink.target.type]]: optionalLink.target.id,
   } as DocumentLinkRow] : [];
-  const labels = await documentActorLabels(c.env.DB, [row], links, grant.pii);
-  const body = JSON.stringify(documentJson(row, links, labels));
+  const body = JSON.stringify(await documentAnswer(c, row, links, grant.pii, []));
   const store = new DocumentStore(c.env.DB);
   await store.stage(auth.consoleOrganizationId, orgId, documentId, upload.bytes, now);
   const statements = [
@@ -357,6 +399,7 @@ export function documentRoutes(deps: AppDeps) {
     }
     const conditions = ["d.org_id = ?", "(? = 1 OR d.archived_at IS NULL)"];
     const bindings: unknown[] = [orgId, includeArchived ? 1 : 0];
+    if (!appAdmin(c)) conditions.push(`NOT ${ADMINS_ONLY_DOCUMENT_SQL}`);
     if (collectionId) { conditions.push("d.collection_id = ?"); bindings.push(collectionId); }
     if (kind) { conditions.push("d.kind = ?"); bindings.push(kind); }
     if (cursor) {
@@ -381,10 +424,14 @@ export function documentRoutes(deps: AppDeps) {
     const { results } = await c.env.DB.prepare(sql).bind(...bindings, limit + 1).all<DocumentRow>();
     const page = results.slice(0, limit);
     const links = await getLinksForDocuments(c.env.DB, orgId, page.map((row) => row.id));
-    const allLinks = [...links.values()].flat();
+    const importLinks = await getImportLinksForDocuments(c.env.DB, orgId, page.map((row) => row.id));
+    const restricted = await restrictedFolders(c.env.DB, orgId, page.map((row) => row.collection_id));
+    const allLinks = [...links.values(), ...importLinks.values()].flat();
     const labels = await documentActorLabels(c.env.DB, page, allLinks, grant.pii);
     return c.json({
-      items: page.map((row) => documentJson(row, links.get(row.id), labels)),
+      items: page.map((row) => documentJson(row, links.get(row.id), labels, {
+        importLinks: importLinks.get(row.id), restrictedFolder: row.collection_id !== null && restricted.has(row.collection_id),
+      })),
       nextCursor: results.length > limit ? encodeCursor(page[page.length - 1]!) : null,
     });
   });
@@ -392,17 +439,16 @@ export function documentRoutes(deps: AppDeps) {
   routes.get("/documents/:id", async (c) => {
     const orgId = c.req.param("orgId")!;
     const grant = await adminGrant(c, deps, orgId, false);
-    const row = await getDocument(c.env.DB, orgId, c.req.param("id")!);
-    if (!row) throw notFound("Document not found");
+    const row = await readableDocument(c, orgId, c.req.param("id")!);
     const { results: versions } = await c.env.DB.prepare(
       `WITH RECURSIVE chain(id) AS (SELECT ? UNION ALL SELECT d.id FROM documents d JOIN chain c ON d.supersedes_document_id = c.id
-       WHERE d.org_id = ?) SELECT id, version_label AS versionLabel, created_at AS createdAt,
-       supersedes_document_id AS supersedesDocumentId FROM documents
-       WHERE org_id = ? AND (id IN (SELECT id FROM chain) OR supersedes_document_id = ?) ORDER BY created_at, id`,
-    ).bind(row.id, orgId, orgId, row.id).all();
+       WHERE d.org_id = ?) SELECT d.id, d.version_label AS versionLabel, d.created_at AS createdAt,
+       d.supersedes_document_id AS supersedesDocumentId FROM documents d
+       WHERE d.org_id = ? AND (d.id IN (SELECT id FROM chain) OR d.supersedes_document_id = ?)
+         AND (? = 1 OR d.id = ? OR NOT ${ADMINS_ONLY_DOCUMENT_SQL}) ORDER BY d.created_at, d.id`,
+    ).bind(row.id, orgId, orgId, row.id, appAdmin(c) ? 1 : 0, row.id).all();
     const links = await getLinks(c.env.DB, orgId, row.id);
-    const labels = await documentActorLabels(c.env.DB, [row], links, grant.pii);
-    return c.json({ ...documentJson(row, links, labels), versions });
+    return c.json({ ...await documentAnswer(c, row, links, grant.pii), versions });
   });
 
   routes.patch("/documents/:id", async (c) => {
@@ -413,15 +459,16 @@ export function documentRoutes(deps: AppDeps) {
     if (body.kind !== undefined && !isDocumentKind(body.kind)) throw new ApiError("validation_failed", "kind is invalid");
     const started = await beginMutation(c, deps, orgId, "PATCH /api/orgs/:orgId/documents/:id", [body]);
     if (started instanceof Response) return started;
-    const row = await getDocument(c.env.DB, orgId, c.req.param("id")!);
-    if (!row) throw notFound("Document not found");
+    const row = await readableDocument(c, orgId, c.req.param("id")!);
+    if (row.frozen_at !== null && FROZEN_FIELDS.some((field) => body[field] !== undefined)) {
+      throw frozenViolation("DOCUMENT_FROZEN", "A frozen document's details are final; upload a new version instead");
+    }
     if (body.kind !== undefined && body.kind !== row.kind
       && (MIGRATION_ONLY_KINDS.has(body.kind as DocumentKind) || MIGRATION_ONLY_KINDS.has(row.kind))) {
       return deny(c, deps, "migration_only_kind", "Only an import records import archives and reconciliation reports");
     }
     await assertNotOwnDocument(c, deps, orgId, await resolvedDocumentHolders(c.env.DB, row));
-    if (body.collectionId && !await c.env.DB.prepare("SELECT 1 FROM document_collections WHERE org_id = ? AND id = ?")
-      .bind(orgId, body.collectionId).first()) throw notFound("Collection not found");
+    if (body.collectionId && !await visibleFolder(c, orgId, body.collectionId)) throw notFound("Collection not found");
     const now = started.now;
     const changedFields = Object.keys(body).filter((key) => key !== "version");
     const updated = { ...row,
@@ -433,8 +480,7 @@ export function documentRoutes(deps: AppDeps) {
       version: body.version + 1, updated_at: now,
     };
     const links = await getLinks(c.env.DB, orgId, row.id);
-    const labels = await documentActorLabels(c.env.DB, [updated], links, grant.pii);
-    const responseBody = JSON.stringify(documentJson(updated, links, labels));
+    const responseBody = JSON.stringify(await documentAnswer(c, updated, links, grant.pii));
     try {
       return await commitMutation(c, started, [
         c.env.DB.prepare(
@@ -447,6 +493,39 @@ export function documentRoutes(deps: AppDeps) {
     } catch (error) {
       const message = (error as Error).message;
       if (message.includes("stale version")) throw new ApiError("conflict", "Document version is stale", undefined, { reason: "stale_version" });
+      if (message.includes("metadata is final")) throw frozenViolation("DOCUMENT_FROZEN", "A frozen document's details are final; upload a new version instead");
+      throw error;
+    }
+  });
+
+  // The typed freeze: the details and the live links become final, under a manifest's SHA-256. Freezing a frozen
+  // document answers it as it is.
+  routes.post("/documents/:id/freeze", async (c) => {
+    const orgId = c.req.param("orgId")!;
+    const grant = await adminGrant(c, deps, orgId, true);
+    const body = await readJson(c, freezeBody);
+    const started = await beginMutation(c, deps, orgId, "POST /api/orgs/:orgId/documents/:id/freeze", [body]);
+    if (started instanceof Response) return started;
+    const row = await readableDocument(c, orgId, c.req.param("id")!);
+    await assertNotOwnDocument(c, deps, orgId, await resolvedDocumentHolders(c.env.DB, row));
+    const links = await getLinks(c.env.DB, orgId, row.id);
+    const importLinks = await getImportLinks(c.env.DB, orgId, row.id);
+    if (row.frozen_at !== null) {
+      return commitMutation(c, started, [], 200, JSON.stringify(await documentAnswer(c, row, links, grant.pii, importLinks)));
+    }
+    if (body.version !== row.version) throw new ApiError("conflict", "Document version is stale", undefined, { reason: "stale_version" });
+    const { frozen, statements } = await freezeStatements(c.env.DB, row, links, importLinks, started.now);
+    try {
+      return await commitMutation(c, started, [
+        ...statements,
+        auditStatement(c.env.DB, { ...audit(c, "document.freeze", "success", frozen.frozen_at!, row.id), details: { manifest: frozen.frozen_manifest_sha256 } }),
+      ], 200, JSON.stringify(await documentAnswer(c, frozen, links, grant.pii, importLinks)));
+    } catch (error) {
+      const message = (error as Error).message;
+      if (message.includes("stale version") || message.includes("metadata is final")) {
+        throw new ApiError("conflict", "Document version is stale", undefined, { reason: "stale_version" });
+      }
+      if (message.includes("batch assertion failed")) throw new ApiError("conflict", "Document links changed during the freeze; retry", undefined, { reason: "state_changed" });
       throw error;
     }
   });
@@ -458,13 +537,13 @@ export function documentRoutes(deps: AppDeps) {
     if (!isDocumentLinkRole(body.role) || !isLinkTarget(body.target)) throw new ApiError("validation_failed", "Link role or target is invalid");
     const started = await beginMutation(c, deps, orgId, "POST /api/orgs/:orgId/documents/:id/links", [body]);
     if (started instanceof Response) return started;
-    const document = await getDocument(c.env.DB, orgId, c.req.param("id")!);
-    if (!document) throw notFound("Document not found");
+    const document = await readableDocument(c, orgId, c.req.param("id")!);
     if (!await targetExists(c.env.DB, orgId, body.target)) throw notFound("Link target not found");
     await assertNotOwnDocument(c, deps, orgId, [
       await targetHolder(c.env.DB, orgId, body.target), ...await resolvedDocumentHolders(c.env.DB, document),
     ]);
-    const now = started.now;
+    // A link added to a frozen document comes after the freeze, so it is never taken for one the freeze captured.
+    const now = Math.max(started.now, (document.frozen_at ?? -1) + 1);
     const id = crypto.randomUUID();
     const existingLinks = await getLinks(c.env.DB, orgId, document.id);
     const newLink: DocumentLinkRow = {
@@ -473,14 +552,15 @@ export function documentRoutes(deps: AppDeps) {
       created_by: c.get("auth").user.id, created_at: now, revoked_at: null, revoke_reason: null,
       [TARGET_COLUMNS[body.target.type]]: body.target.id,
     } as DocumentLinkRow;
-    const labels = await documentActorLabels(c.env.DB, [document], [...existingLinks, newLink], grant.pii);
+    const answer = await documentAnswer(c, document, [...existingLinks, newLink], grant.pii);
     try {
       return await commitMutation(c, started, [
         linkInsert(c.env.DB, { id, orgId, documentId: document.id, role: body.role, target: body.target, userId: c.get("auth").user.id, now }),
         auditStatement(c.env.DB, audit(c, "document.link", "success", now, document.id)),
-      ], 200, JSON.stringify(documentJson(document, [...existingLinks, newLink], labels)));
+      ], 200, JSON.stringify(answer));
     } catch (error) {
       const message = (error as Error).message;
+      if (message.includes("post-freeze link")) throw new ApiError("conflict", "The document was frozen while the link was being added; retry", undefined, { reason: "state_changed" });
       if (message.includes("second holder") || message.includes("several holders")) throw new ApiError(
         "invariant_violation", "A holder-visible document cannot be linked to multiple holders", undefined,
         { violations: [{ code: "MULTIPLE_HOLDERS", message: "A holder-visible document cannot be linked to multiple holders" }] },
@@ -502,19 +582,39 @@ export function documentRoutes(deps: AppDeps) {
     const body = await readJson(c, revokeBody);
     const started = await beginMutation(c, deps, orgId, "POST /api/orgs/:orgId/documents/:id/links/:linkId/revoke", [body]);
     if (started instanceof Response) return started;
-    const link = await c.env.DB.prepare(
-      "SELECT revoked_at FROM document_links WHERE org_id = ? AND document_id = ? AND id = ?",
-    ).bind(orgId, c.req.param("id")!, c.req.param("linkId")!).first<{ revoked_at: number | null }>();
-    if (!link) throw notFound("Document link not found");
-    if (link.revoked_at !== null) throw new ApiError(
-      "invariant_violation", "Document link was already revoked", undefined,
-      { violations: [{ code: "LINK_PERMANENT", message: "A document link can only be revoked once" }] },
-    );
-    const document = await getDocument(c.env.DB, orgId, c.req.param("id")!);
-    if (!document) throw notFound("Document not found");
-    await assertNotOwnDocument(c, deps, orgId, await resolvedDocumentHolders(c.env.DB, document));
+    const document = await readableDocument(c, orgId, c.req.param("id")!);
+    const linkId = c.req.param("linkId")!;
     const links = await getLinks(c.env.DB, orgId, document.id);
-    const updatedLinks = links.map((row) => row.id === c.req.param("linkId")
+    const importLinks = await getImportLinks(c.env.DB, orgId, document.id);
+    const link = links.find((row) => row.id === linkId) ?? importLinks.find((row) => row.id === linkId);
+    if (!link) throw notFound("Document link not found");
+    if (link.revoked_at !== null) throw frozenViolation("LINK_PERMANENT", "A document link can only be revoked once");
+    if (document.frozen_at !== null && link.created_at <= document.frozen_at) {
+      throw frozenViolation("LINK_PERMANENT", "Links captured at the freeze are permanent");
+    }
+    await assertNotOwnDocument(c, deps, orgId, await resolvedDocumentHolders(c.env.DB, document));
+    if (importLinks.includes(link as DocumentImportLinkRow)) {
+      // Import evidence: revoking it lets the document out to every admin, as an ordinary document again.
+      const updatedImportLinks = importLinks.map((row) => row.id === linkId ? { ...row, revoked_at: started.now, revoke_reason: body.reason } : row);
+      try {
+        return await commitMutation(c, started, [
+          c.env.DB.prepare(
+            `UPDATE document_import_links SET revoked_at = ?, revoked_by = ?, revoke_reason = ?
+             WHERE org_id = ? AND document_id = ? AND id = ? AND revoked_at IS NULL`,
+          ).bind(started.now, c.get("auth").user.id, body.reason, orgId, document.id, linkId),
+          c.env.DB.prepare(
+            "INSERT INTO batch_assertions (ok) SELECT revoked_at IS ? FROM document_import_links WHERE org_id = ? AND id = ?",
+          ).bind(started.now, orgId, linkId),
+          auditStatement(c.env.DB, audit(c, "document.link.revoke", "success", started.now, document.id)),
+        ], 200, JSON.stringify(await documentAnswer(c, document, links, grant.pii, updatedImportLinks)));
+      } catch (error) {
+        const message = (error as Error).message;
+        if (message.includes("permanent")) throw frozenViolation("LINK_PERMANENT", "Links captured at the freeze are permanent");
+        if (message.includes("batch assertion failed")) throw new ApiError("conflict", "Document changed while the link was being revoked; retry", undefined, { reason: "state_changed" });
+        throw error;
+      }
+    }
+    const updatedLinks = links.map((row) => row.id === linkId
       ? { ...row, revoked_at: started.now, revoke_reason: body.reason }
       : row);
     const lastHolderPathRevoked = document.holder_visible === 1 && document.holder_published_at === null
@@ -523,20 +623,21 @@ export function documentRoutes(deps: AppDeps) {
     const updatedDocument = lastHolderPathRevoked
       ? { ...document, holder_visible: 0, version: document.version + 1, updated_at: started.now }
       : document;
-    const labels = await documentActorLabels(c.env.DB, [updatedDocument], updatedLinks, grant.pii);
+    const answer = await documentAnswer(c, updatedDocument, updatedLinks, grant.pii, importLinks);
     try {
       return await commitMutation(c, started, [
         c.env.DB.prepare(
           `UPDATE document_links SET revoked_at = ?, revoked_by = ?, revoke_reason = ?
            WHERE org_id = ? AND document_id = ? AND id = ? AND revoked_at IS NULL`,
-        ).bind(started.now, c.get("auth").user.id, body.reason, orgId, c.req.param("id")!, c.req.param("linkId")!),
+        ).bind(started.now, c.get("auth").user.id, body.reason, orgId, document.id, linkId),
         c.env.DB.prepare(
           `INSERT INTO batch_assertions (ok)
            SELECT holder_visible = ? AND version = ? AND updated_at = ? FROM documents WHERE org_id = ? AND id = ?`,
         ).bind(updatedDocument.holder_visible, updatedDocument.version, updatedDocument.updated_at, orgId, document.id),
-        auditStatement(c.env.DB, audit(c, "document.link.revoke", "success", started.now, c.req.param("id")!)),
-      ], 200, JSON.stringify(documentJson(updatedDocument, updatedLinks, labels)));
+        auditStatement(c.env.DB, audit(c, "document.link.revoke", "success", started.now, document.id)),
+      ], 200, JSON.stringify(answer));
     } catch (error) {
+      if ((error as Error).message.includes("permanent")) throw frozenViolation("LINK_PERMANENT", "Links captured at the freeze are permanent");
       if ((error as Error).message.includes("batch assertion failed")) throw new ApiError(
         "conflict", "Document changed while the link was being revoked; retry", undefined, { reason: "state_changed" },
       );
@@ -550,10 +651,8 @@ export function documentRoutes(deps: AppDeps) {
     const body = await readJson(c, visibilityBody);
     const started = await beginMutation(c, deps, orgId, "POST /api/orgs/:orgId/documents/:id/holder-visibility", [body]);
     if (started instanceof Response) return started;
-    const row = await getDocument(c.env.DB, orgId, c.req.param("id")!);
-    if (!row) throw notFound("Document not found");
+    const row = await readableDocument(c, orgId, c.req.param("id")!);
     const links = await getLinks(c.env.DB, orgId, row.id);
-    const labels = await documentActorLabels(c.env.DB, [row], links, grant.pii);
     const linkedHolders = await resolvedDocumentHolders(c.env.DB, row);
     await assertNotOwnDocument(c, deps, orgId, linkedHolders);
     const companyPublish = body.visible && linkedHolders.size === 0;
@@ -581,7 +680,8 @@ export function documentRoutes(deps: AppDeps) {
       ).bind(body.visible ? 1 : 0, publishedAt, publishedBy, body.version, started.now, orgId, row.id),
       auditStatement(c.env.DB, audit(c, "document.visibility", "success", started.now, row.id)),
     );
-    try { return await commitMutation(c, started, statements, 200, JSON.stringify(documentJson(updated, links, labels))); }
+    const answer = await documentAnswer(c, updated, links, grant.pii);
+    try { return await commitMutation(c, started, statements, 200, JSON.stringify(answer)); }
     catch (error) {
       const message = (error as Error).message;
       if (message.includes("batch assertion") || message.includes("several holders")) throw new ApiError(
@@ -596,20 +696,20 @@ export function documentRoutes(deps: AppDeps) {
   routes.get("/documents/:id/download", async (c) => {
     const orgId = c.req.param("orgId")!;
     const grant = await adminGrant(c, deps, orgId, false);
-    const row = await getDocument(c.env.DB, orgId, c.req.param("id")!);
-    if (!row) throw notFound("Document not found");
+    const row = await readableDocument(c, orgId, c.req.param("id")!);
     if (grant.access === "admin_ro" && !grant.pii) return deny(c, deps, "pii_access_required", "This document may contain personal data");
     return download(c, deps, row);
   });
 
   routes.get("/collections", async (c) => {
     const orgId = c.req.param("orgId")!;
-    const grant = await adminGrant(c, deps, orgId, false);
+    await adminGrant(c, deps, orgId, false);
     const { results } = await c.env.DB.prepare(
-      `SELECT id, kind, name, parent_id AS parentId, source, archived_at AS archivedAt, version, created_at AS createdAt
-       FROM document_collections WHERE org_id = ? ORDER BY name`,
-    ).bind(orgId).all();
-    return c.json({ items: results });
+      `SELECT id, kind, name, parent_id AS parentId, source, archived_at AS archivedAt, version, created_at AS createdAt,
+         restricted_to_admins AS restrictedToAdmins
+       FROM document_collections WHERE org_id = ? AND (? = 1 OR restricted_to_admins = 0) ORDER BY name`,
+    ).bind(orgId, appAdmin(c) ? 1 : 0).all<{ restrictedToAdmins: number }>();
+    return c.json({ items: results.map((row) => ({ ...row, restrictedToAdmins: row.restrictedToAdmins === 1 })) });
   });
 
   routes.post("/collections", async (c) => {
@@ -618,12 +718,11 @@ export function documentRoutes(deps: AppDeps) {
     const body = await readJson(c, collectionBody);
     const started = await beginMutation(c, deps, orgId, "POST /api/orgs/:orgId/collections", [body]);
     if (started instanceof Response) return started;
-    if (body.parentId && !await c.env.DB.prepare("SELECT 1 FROM document_collections WHERE org_id = ? AND id = ?")
-      .bind(orgId, body.parentId).first()) throw notFound("Parent collection not found");
+    if (body.parentId && !await visibleFolder(c, orgId, body.parentId)) throw notFound("Parent collection not found");
     const id = crypto.randomUUID();
     const result = {
       id, kind: "FOLDER", name: body.name, parentId: body.parentId ?? null,
-      source: "app", archivedAt: null, createdAt: started.now, version: 1,
+      source: "app", archivedAt: null, createdAt: started.now, version: 1, restrictedToAdmins: false,
     };
     return commitMutation(c, started, [
       c.env.DB.prepare(
@@ -642,10 +741,9 @@ export function documentRoutes(deps: AppDeps) {
     if (started instanceof Response) return started;
     const row = await c.env.DB.prepare("SELECT * FROM document_collections WHERE org_id = ? AND id = ?")
       .bind(orgId, c.req.param("id")!).first<Record<string, unknown>>();
-    if (!row) throw notFound("Collection not found");
+    if (!row || (row.restricted_to_admins === 1 && !appAdmin(c))) throw notFound("Collection not found");
     if (row.source !== "app" || row.kind !== "FOLDER") throw forbidden("Migrated template groups are read-only");
-    if (body.parentId && !await c.env.DB.prepare("SELECT 1 FROM document_collections WHERE org_id = ? AND id = ?")
-      .bind(orgId, body.parentId).first()) throw notFound("Parent collection not found");
+    if (body.parentId && !await visibleFolder(c, orgId, body.parentId)) throw notFound("Parent collection not found");
     const result = {
       id: c.req.param("id")!, kind: row.kind, name: body.name ?? row.name,
       parentId: body.parentId === undefined ? row.parent_id : body.parentId,
@@ -653,6 +751,7 @@ export function documentRoutes(deps: AppDeps) {
       archivedAt: body.archived === undefined ? row.archived_at : body.archived ? row.archived_at ?? started.now : null,
       createdAt: row.created_at,
       version: body.version + 1,
+      restrictedToAdmins: row.restricted_to_admins === 1,
     };
     try {
       return await commitMutation(c, started, [
@@ -706,7 +805,7 @@ export function portalDocumentRoutes(deps: AppDeps) {
     const ownIds = holderIds(c, row.org_id);
     if (!ownIds) throw notFound();
     const holders = await resolvedDocumentHolders(c.env.DB, row);
-    if (!evaluateHolderDocumentAccess(row, holders, ownIds)) throw notFound();
+    if (!evaluateHolderDocumentAccess(row, holders, ownIds) || await isAdminsOnlyDocument(c.env.DB, row)) throw notFound();
     return download(c, deps, row);
   });
   return routes;

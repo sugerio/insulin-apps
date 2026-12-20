@@ -25,6 +25,29 @@ CREATE TABLE `approved_staff_lists` (
 	CONSTRAINT "approved_staff_lists_updated_by_check" CHECK(updated_by IS NULL OR length(updated_by) BETWEEN 3 AND 80)
 );
 --> statement-breakpoint
+CREATE TABLE `document_import_links` (
+	`id` text PRIMARY KEY NOT NULL,
+	`org_id` text NOT NULL,
+	`document_id` text NOT NULL,
+	`role` text NOT NULL,
+	`import_batch_id` text NOT NULL,
+	`created_by` text,
+	`created_at` integer NOT NULL,
+	`revoked_at` integer,
+	`revoked_by` text,
+	`revoke_reason` text,
+	FOREIGN KEY (`created_by`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`revoked_by`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`org_id`,`document_id`) REFERENCES `documents`(`org_id`,`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "document_import_links_role_check" CHECK(length(role) BETWEEN 2 AND 40 AND role = upper(role)),
+	CONSTRAINT "document_import_links_batch_check" CHECK(length(import_batch_id) BETWEEN 1 AND 64),
+	CONSTRAINT "document_import_links_revoke_reason_check" CHECK(revoke_reason IS NULL OR length(revoke_reason) <= 500),
+	CONSTRAINT "document_import_links_revoked_together_check" CHECK((revoked_at IS NULL) = (revoked_by IS NULL)),
+	CONSTRAINT "document_import_links_revoked_with_reason_check" CHECK(revoked_at IS NULL OR revoke_reason IS NOT NULL)
+);
+--> statement-breakpoint
+CREATE INDEX `document_import_links_document` ON `document_import_links` (`org_id`,`document_id`);--> statement-breakpoint
+CREATE UNIQUE INDEX `document_import_links_live` ON `document_import_links` (`document_id`,`role`,`import_batch_id`) WHERE revoked_at IS NULL;--> statement-breakpoint
 CREATE TABLE `esign_connections` (
 	`org_id` text PRIMARY KEY NOT NULL,
 	`client_id` text NOT NULL,
@@ -425,6 +448,11 @@ CREATE TABLE `seen_members` (
 );
 --> statement-breakpoint
 CREATE INDEX `seen_members_role` ON `seen_members` (`org_id`,`app_role`);--> statement-breakpoint
+ALTER TABLE `document_collections` ADD `import_batch_id` text;--> statement-breakpoint
+ALTER TABLE `document_collections` ADD `restricted_to_admins` integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE `documents` ADD `frozen_at` integer;--> statement-breakpoint
+ALTER TABLE `documents` ADD `frozen_manifest_sha256` text;--> statement-breakpoint
+ALTER TABLE `documents` ADD `import_batch_id` text;--> statement-breakpoint
 ALTER TABLE `org_signatories` ADD `email` text;--> statement-breakpoint
 ALTER TABLE `signature_requests` ADD `esign_envelope_id` text;--> statement-breakpoint
 ALTER TABLE `signature_requests` ADD `last_reminder_at` integer;--> statement-breakpoint

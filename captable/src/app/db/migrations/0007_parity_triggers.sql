@@ -6,6 +6,9 @@
 -- A signing template keeps its identity, its version moves by one with each save, and it is archived, never deleted;
 -- an editing session is used once, and nothing else about it changes. A packet keeps what it was prepared from, is
 -- final once sent, and is never deleted; each of its documents only gains its signed copy, once.
+-- A document is frozen once, with its manifest: then its details are final, a new link comes after the freeze, and the
+-- links it had are permanent. Its import batch never changes, nor a folder's batch or restriction. An import link is
+-- append-only like a document link: revoked once, with a reason, unless the freeze captured it.
 CREATE TRIGGER IF NOT EXISTS ledger_checkpoints_immutable BEFORE UPDATE ON ledger_checkpoints
 BEGIN SELECT RAISE(ABORT, 'ledger checkpoints are immutable'); END;
 --> statement-breakpoint
@@ -185,3 +188,65 @@ END;
 CREATE TRIGGER IF NOT EXISTS signature_requests_esign_envelope_update BEFORE UPDATE OF esign_envelope_id, last_reminder_at ON signature_requests
 WHEN NEW.esign_envelope_id IS NOT OLD.esign_envelope_id OR NEW.last_reminder_at IS NOT OLD.last_reminder_at
 BEGIN SELECT RAISE(ABORT, 'signature request identity is immutable'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS documents_freeze_insert BEFORE INSERT ON documents
+WHEN (NEW.frozen_at IS NULL) <> (NEW.frozen_manifest_sha256 IS NULL)
+  OR (NEW.frozen_manifest_sha256 IS NOT NULL AND (length(NEW.frozen_manifest_sha256) <> 64 OR NEW.frozen_manifest_sha256 GLOB '*[^0-9a-f]*'))
+  OR (NEW.import_batch_id IS NOT NULL AND length(NEW.import_batch_id) NOT BETWEEN 1 AND 64)
+BEGIN SELECT RAISE(ABORT, 'a freeze records its time and manifest together'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS documents_freeze_once BEFORE UPDATE OF frozen_at, frozen_manifest_sha256 ON documents
+WHEN OLD.frozen_at IS NULL AND ((NEW.frozen_at IS NULL) <> (NEW.frozen_manifest_sha256 IS NULL)
+  OR (NEW.frozen_manifest_sha256 IS NOT NULL AND (length(NEW.frozen_manifest_sha256) <> 64 OR NEW.frozen_manifest_sha256 GLOB '*[^0-9a-f]*')))
+BEGIN SELECT RAISE(ABORT, 'a freeze records its time and manifest together'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS documents_frozen_metadata BEFORE UPDATE ON documents
+WHEN OLD.frozen_at IS NOT NULL AND (
+     NEW.filename IS NOT OLD.filename OR NEW.kind IS NOT OLD.kind OR NEW.description IS NOT OLD.description
+  OR NEW.version_label IS NOT OLD.version_label OR NEW.supersedes_document_id IS NOT OLD.supersedes_document_id
+  OR NEW.source_created_at IS NOT OLD.source_created_at OR NEW.frozen_at IS NOT OLD.frozen_at
+  OR NEW.frozen_manifest_sha256 IS NOT OLD.frozen_manifest_sha256)
+BEGIN SELECT RAISE(ABORT, 'a frozen document''s metadata is final'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS documents_import_batch_immutable BEFORE UPDATE OF import_batch_id ON documents
+WHEN NEW.import_batch_id IS NOT OLD.import_batch_id
+BEGIN SELECT RAISE(ABORT, 'document bytes and identity are immutable; upload a new version'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS document_collections_provenance_insert BEFORE INSERT ON document_collections
+WHEN NEW.restricted_to_admins NOT IN (0, 1)
+  OR (NEW.import_batch_id IS NOT NULL AND length(NEW.import_batch_id) NOT BETWEEN 1 AND 64)
+BEGIN SELECT RAISE(ABORT, 'a folder''s import batch or restriction is malformed'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS document_collections_provenance_immutable BEFORE UPDATE OF import_batch_id, restricted_to_admins ON document_collections
+WHEN NEW.import_batch_id IS NOT OLD.import_batch_id OR NEW.restricted_to_admins IS NOT OLD.restricted_to_admins
+BEGIN SELECT RAISE(ABORT, 'a folder''s import batch and restriction never change'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS document_links_after_freeze_timestamp BEFORE INSERT ON document_links
+WHEN EXISTS (SELECT 1 FROM documents d WHERE d.org_id = NEW.org_id AND d.id = NEW.document_id
+             AND d.frozen_at IS NOT NULL AND NEW.created_at <= d.frozen_at)
+BEGIN SELECT RAISE(ABORT, 'a post-freeze link must be created after the freeze'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS document_links_frozen_permanent BEFORE UPDATE ON document_links
+WHEN EXISTS (SELECT 1 FROM documents d WHERE d.org_id = OLD.org_id AND d.id = OLD.document_id
+             AND d.frozen_at IS NOT NULL AND OLD.created_at <= d.frozen_at)
+BEGIN SELECT RAISE(ABORT, 'links captured when the document was frozen are permanent'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS document_import_links_after_freeze_timestamp BEFORE INSERT ON document_import_links
+WHEN EXISTS (SELECT 1 FROM documents d WHERE d.org_id = NEW.org_id AND d.id = NEW.document_id
+             AND d.frozen_at IS NOT NULL AND NEW.created_at <= d.frozen_at)
+BEGIN SELECT RAISE(ABORT, 'a post-freeze link must be created after the freeze'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS document_import_links_rules BEFORE UPDATE ON document_import_links
+BEGIN
+  SELECT RAISE(ABORT, 'a revoked link cannot change') WHERE OLD.revoked_at IS NOT NULL;
+  SELECT RAISE(ABORT, 'links are immutable; only a one-time revocation is allowed')
+  WHERE NEW.id IS NOT OLD.id OR NEW.org_id IS NOT OLD.org_id OR NEW.document_id IS NOT OLD.document_id
+     OR NEW.role IS NOT OLD.role OR NEW.import_batch_id IS NOT OLD.import_batch_id
+     OR NEW.created_by IS NOT OLD.created_by OR NEW.created_at IS NOT OLD.created_at;
+  SELECT RAISE(ABORT, 'links captured when the document was frozen are permanent')
+  WHERE EXISTS (SELECT 1 FROM documents d WHERE d.org_id = OLD.org_id AND d.id = OLD.document_id
+                 AND d.frozen_at IS NOT NULL AND OLD.created_at <= d.frozen_at);
+END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS document_import_links_no_delete BEFORE DELETE ON document_import_links
+BEGIN SELECT RAISE(ABORT, 'links are revoked, never deleted'); END;

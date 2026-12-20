@@ -1,8 +1,9 @@
 import { api, engine } from "#shared";
 import { insertAudit, type AuditEntry } from "../audit.ts";
 import { sha256Hex } from "../crypto.ts";
+import { freezeStatements } from "../documents/freeze.ts";
 import { DocumentStore } from "../documents/store.ts";
-import type { DocumentKind } from "../documents/types.ts";
+import type { DocumentKind, DocumentLinkRow, DocumentRow } from "../documents/types.ts";
 import { bytesToHex } from "../encoding.ts";
 import { log } from "../http.ts";
 import { prepareNotification } from "../notifications/queue.ts";
@@ -461,7 +462,7 @@ const DEFAULT_VISIBLE_KINDS = new Set<string>(["GRANT_AGREEMENT", "STOCK_PURCHAS
 /**
  * The signed copy as a Cap Table document: its bytes staged first (a retry stages them again, under the same id), then
  * the document, its bytes and its evidence link to the security written in the envelope's batch, visible to the holder
- * as an uploaded agreement would be.
+ * as an uploaded agreement would be, and frozen with that link: a signed copy's details are final from the start.
  */
 async function signedDocumentStatements(
   db: D1Database,
@@ -483,6 +484,20 @@ async function signedDocumentStatements(
     ? `Signed through Esign (envelope ${row.envelope_id}): this document's pages as signed. The whole signed packet, with Esign's certificate of completion, is kept with the grant too.`
     : `Signed through Esign (envelope ${row.envelope_id}): the signed agreement followed by Esign's certificate of completion.`;
   const linkId = await uuidFromSeed(part ? `esign-signed-link:${row.org_id}:${row.id}:${part.position}` : `esign-signed-link:${row.org_id}:${row.id}`);
+  const visible = DEFAULT_VISIBLE_KINDS.has(input.kind) ? 1 : 0;
+  const document: DocumentRow = {
+    id: documentId, org_id: row.org_id, filename, content_type: "application/pdf", byte_size: input.pdf.byteLength, sha256,
+    kind: input.kind, source: "generated", holder_visible: visible, holder_published_at: null, holder_published_by: null,
+    collection_id: null, version_label: null, supersedes_document_id: null, description, source_created_at: null,
+    uploaded_by: null, created_at: input.now, updated_at: input.now, archived_at: null, version: 1, pulley_id: null,
+    frozen_at: null, frozen_manifest_sha256: null, import_batch_id: null,
+  };
+  const link: DocumentLinkRow = {
+    id: linkId, role: "EVIDENCE", security_id: row.security_id, stakeholder_id: null, stock_plan_id: null, stock_class_id: null,
+    valuation_id: null, exercise_request_id: null, transaction_id: null, created_by: null, created_at: input.now,
+    revoked_at: null, revoke_reason: null,
+  };
+  const freeze = await freezeStatements(db, document, [link], [], input.now);
   return {
     documentId,
     sha256,
@@ -490,11 +505,12 @@ async function signedDocumentStatements(
       db.prepare(
         `INSERT INTO documents (id, org_id, filename, content_type, byte_size, sha256, kind, source, holder_visible, description, created_at, updated_at)
          VALUES (?, ?, ?, 'application/pdf', ?, ?, ?, 'generated', ?, ?, ?, ?)`,
-      ).bind(documentId, row.org_id, filename, input.pdf.byteLength, sha256, input.kind, DEFAULT_VISIBLE_KINDS.has(input.kind) ? 1 : 0, description, input.now, input.now),
+      ).bind(documentId, row.org_id, filename, input.pdf.byteLength, sha256, input.kind, visible, description, input.now, input.now),
       ...store.finalizeStatements(input.consoleOrganizationId, row.org_id, documentId, input.pdf.byteLength, input.now),
       db.prepare(
         "INSERT INTO document_links (id, org_id, document_id, role, security_id, created_by, created_at) VALUES (?, ?, ?, 'EVIDENCE', ?, NULL, ?)",
       ).bind(linkId, row.org_id, documentId, row.security_id, input.now),
+      ...freeze.statements,
     ],
   };
 }

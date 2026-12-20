@@ -181,6 +181,7 @@ export async function planReversal(
     const { results: moves } = await ctx.db.prepare(
       `SELECT m.kind, m.row_id, m.action,
               dl.stakeholder_id AS document_holder, dl.revoked_at,
+              (SELECT d.frozen_at FROM documents d WHERE d.org_id = dl.org_id AND d.id = dl.document_id) AS frozen_at,
               al.stakeholder_id AS admin_holder, al.removed_at, al.email
        FROM stakeholder_merge_link_moves m
        LEFT JOIN document_links dl ON m.kind = 'document_link' AND dl.org_id = m.org_id AND dl.id = m.row_id
@@ -188,7 +189,7 @@ export async function planReversal(
        WHERE m.org_id = ? AND m.command_id = ? ORDER BY m.kind, m.row_id`,
     ).bind(ctx.org.id, target.id).all<{
       kind: "admin_link" | "document_link"; row_id: string; action: "moved" | "deduplicated";
-      document_holder: string | null; revoked_at: number | null;
+      document_holder: string | null; revoked_at: number | null; frozen_at: number | null;
       admin_holder: string | null; removed_at: number | null; email: string | null;
     }>();
     for (const move of moves) {
@@ -196,6 +197,10 @@ export async function planReversal(
         if (move.revoked_at !== null) continue;
         if (move.document_holder !== tx.payload.surviving_stakeholder_id) {
           plan.violations.push(violation("STAKEHOLDER_UNMERGE_BLOCKED", `Document link ${move.row_id} no longer belongs to the surviving record`));
+          continue;
+        }
+        if (move.frozen_at !== null) {
+          plan.violations.push(violation("STAKEHOLDER_UNMERGE_BLOCKED", `Document link ${move.row_id} is captured by a frozen manifest and cannot move`));
           continue;
         }
         plan.workflow.push(stmt(

@@ -510,7 +510,8 @@ export function document(overrides: Partial<api.Document> = {}): api.Document {
     id: IDS.doc1, filename: "Nov 2025 Valuation.pdf", contentType: "application/pdf", byteSize: 245_000, sha256: HASH, kind: "VALUATION_REPORT", source: "pulley",
     holderVisible: false, visibilityScope: "admins", collectionId: null, versionLabel: null, supersedesDocumentId: null, description: null,
     sourceCreatedAt: null, uploadedBy: null, createdAt: Date.UTC(2026, 9, 1),
-    archivedAt: null, links: [], importedFromPulley: true, version: 1,
+    archivedAt: null, frozenAt: null, frozenManifestSha256: null, importBatchId: null, adminsOnly: false,
+    links: [], importLinks: [], importedFromPulley: true, version: 1,
     ...overrides,
   });
 }

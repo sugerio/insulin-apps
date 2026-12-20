@@ -1421,6 +1421,9 @@ formLayout:
       lastName@2: [ 1, 287.6, 315.3, 123.5 ]
       lastName@3: [ 1, 446.2, 315.3, 123.2 ]
       names: [ 1, 42.8, 686.6, 411.2 ]
+    ticks:
+      31a: [ 3, 380.4, 197.9 ]
+      31b: [ 3, 380.4, 173.8 ]
   IT215:
     sha256: a78af9f80c94aa6da2e27f3cbb366582cf65f538d67b070d7d5e0cfe34e787ee
     pages: 2

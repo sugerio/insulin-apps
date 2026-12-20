@@ -415,7 +415,8 @@ function canadaWorksheet(
 
 /**
  * A state return Taxi prepares with the federal one, as the worksheet sums it up: the rules' line that says the return
- * has it (`files`), its form, the lines of its result, what is left to fill in by hand and where to send it.
+ * has it (`files`), its form, the lines of its result, what is left to fill in by hand (and what only some returns have
+ * left, `more`, from their lines) and where to send it.
  */
 interface StateWorksheet {
   name: string;
@@ -425,7 +426,48 @@ interface StateWorksheet {
   owing: string;
   lines: string[];
   todo: (joint: boolean) => string;
+  more?: (joint: boolean, line: (id: string) => Dec | null) => string[];
   mail: string;
+}
+
+/**
+ * FTB 3514's Part IX on a return with the Foster Youth Tax Credit (line 39), in the 3514 Booklet's words (Step 10, lines
+ * 31 to 33): Taxi checked line 31's box for each person who claims it (a, the primary taxpayer, is the person preparing,
+ * the first name on Form 540; b the spouse on a joint return). Line 32, a name in foster care different from the
+ * return's, and line 33, each claimant's own consent, or else a letter or other proof attached, are left to them.
+ */
+function fosterYouthTodo(joint: boolean, line: (id: string) => Dec | null): string[] {
+  if (!(line("F3514.39")?.gt(Dec.ZERO) ?? false)) return [];
+  const own = line("CAL.ownFosterYouth") ?? Dec.ZERO;
+  const you = own.eq(Dec.ONE);
+  const spouse = joint && (line("CAL.fosterYouths")?.gt(own) ?? false);
+  const consent = "the California Department of Social Services (CDSS) sharing limited information about";
+  const proof = "a letter issued by a county or state agency confirming";
+  const status = "status as a foster youth at or after age 13, or other proof of that status.";
+  const [checked, name, box, otherwise] =
+    you && spouse
+      ? [
+          "line 31a (Primary Taxpayer) for you and line 31b (Spouse/RDP) for your spouse",
+          "in each of your columns, the first and last name each of you had",
+          `on line 33, each of you checks your own box (33a for you, 33b for your spouse) if you consent to ${consent} you with the Franchise Tax Board to verify your eligibility for the credit (consent is optional, and each of you may only consent for yourself)`,
+          `For each of you who doesn't check it, attach to this return ${proof} that person's ${status}`,
+        ]
+      : you
+        ? [
+            "line 31a (Primary Taxpayer) for you",
+            "the first and last name you had",
+            `check line 33a if you consent to ${consent} you with the Franchise Tax Board to verify your eligibility for the credit (consent is optional, and you may only consent for yourself)`,
+            `If you don't check it, attach to this return ${proof} your ${status}`,
+          ]
+        : [
+            "line 31b (Spouse/RDP) for your spouse",
+            "in the Spouse/RDP column, the first and last name your spouse had",
+            `your spouse checks line 33b if they consent to ${consent} them with the Franchise Tax Board to verify their eligibility for the credit (consent is optional, and only your spouse may give it)`,
+            `If your spouse doesn't check it, attach to this return ${proof} their ${status}`,
+          ];
+  return [
+    `California's Foster Youth Tax Credit (FTB 3514, Part IX): Taxi checked ${checked}. Still to do by hand: on line 32, ${name} while in foster care, only if it is different from the name on this return; and ${box}. ${otherwise}`,
+  ];
 }
 
 const STATE_WORKSHEETS: StateWorksheet[] = [
@@ -438,6 +480,7 @@ const STATE_WORKSHEETS: StateWorksheet[] = [
     lines: ["F540.17", "F540.19", "F540.31", "F540.64", "F540.78"],
     todo: (joint) =>
       `California: Form 540 and its schedules come after the federal forms, filled in the same way. Still to do by hand: the SSNs or ITINs (${joint ? "yours, your spouse's" : "yours"} and each dependent's), your address and county, ${joint ? "your dates of birth" : "your date of birth"}, any contributions, the care providers on FTB 3506 and each child's details on FTB 3514 if you have them; then sign Form 540${joint ? " (both of you)" : ""} and attach Copy B of each W-2 that shows California wages.`,
+    more: fosterYouthTodo,
     mail: "Mail Form 540 to the Franchise Tax Board, separately from the federal return: with a payment, to PO Box 942867, Sacramento CA 94267-0001; otherwise to PO Box 942840, Sacramento CA 94240-0001. Or file it free online with CalFile or other e-file software (ftb.ca.gov/file).",
   },
   {
@@ -508,7 +551,7 @@ function usWorksheet(
         ? "Mail the return to the IRS address for someone living in a foreign country on irs.gov/WhereToFile: it is different when you send a payment with it."
         : "Mail the return to the IRS address for your state on irs.gov/WhereToFile: it is different when you send a payment with it.",
       "To file online: copy the amounts into IRS e-file software (irs.gov/efile) and file there.",
-      ...states.flatMap((each) => [each.todo(joint), each.mail]),
+      ...states.flatMap((each) => [each.todo(joint), ...(each.more?.(joint, line) ?? []), each.mail]),
       ...otherState,
       "Every line Taxi works out is listed below with how it was worked out.",
     ],

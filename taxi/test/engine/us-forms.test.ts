@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Dec } from "../../src/app/shared/engine/decimal.ts";
@@ -593,6 +593,81 @@ describe("2025 US forms", () => {
     expect(["37", "37digits", "38", "38digits"].map((key) => at(f3514, key))).toEqual(["15", "75", "683", "86"]);
     expect(f3514.amounts.find((amount) => amount.key === "38")?.value.isInteger()).toBe(true);
     expect(f3514.marks.find((mark) => mark.key === "38digits")?.kind).toBe("count");
+  });
+
+  /**
+   * ca-foster-youth as a joint return with Kai Diaz, 22, who has no W-2: Jay (the person preparing, the first name on
+   * Form 540) and Kai each say whether they were in California foster care at 13 or older.
+   */
+  function fosterCouple(you: boolean, spouse: boolean): Golden["input"] {
+    const couple = structuredClone(golden("ca-foster-youth").input);
+    couple.people.push({ id: "p2", name: "Kai Diaz", role: "spouse", birthDate: "2003-08-08", province: "CA", residentAllYear: true });
+    couple.family = { maritalStatus: "married", dependants: [], filingStatus: "joint" };
+    const { caFullYearCoverage: _coverage, caUseTax: _useTax, caPaidRent: _rent, ...theirs } = couple.answers.p1!;
+    couple.answers.p1 = { ...couple.answers.p1!, fosterYouth: you };
+    couple.answers.p2 = { ...theirs, hasWages: false, fosterYouth: spouse };
+    return couple;
+  }
+
+  it("marks FTB 3514's line 31 for each person who claims the Foster Youth Tax Credit, and leaves lines 32 and 33 to them", () => {
+    // 3514 Booklet, Step 10, line 31: "You must check the box that applies to you (either Primary Taxpayer or
+    // Spouse/RDP) to claim the credit … If you and your spouse/RDP both qualify for the credit, you each must check the
+    // box that applies to you." 31a is the primary taxpayer, "My name is the first name listed on this return": the
+    // person preparing, whose name Form 540 lists first; 31b the spouse on a joint return.
+    const PART_IX = ["31a", "31b", "34", "35", "39"];
+    for (const [about, input, marked] of [
+      ["one claimant", golden("ca-foster-youth").input, ["X", undefined, "14000", "1189", "1189"]],
+      ["joint, the person preparing claims", fosterCouple(true, false), ["X", undefined, "14000", "1189", "1189"]],
+      ["joint, the spouse claims", fosterCouple(false, true), [undefined, "X", "14000", "1189", "1189"]],
+      ["joint, both claim", fosterCouple(true, true), ["X", "X", "14000", "2378", "2378"]],
+    ] as const) {
+      const f3514 = formOf(print(input), "F3514");
+      expect(PART_IX.map((key) => at(f3514, key)), about).toEqual(marked);
+      // Form 540 lists the person preparing first, and the spouse on the line below it.
+      const f540 = formOf(print(input), "F540");
+      expect(["firstName", "spouseFirstName"].map((key) => at(f540, key)), about).toEqual(input.people.length === 2 ? ["Jay", "Kai"] : ["Jay", undefined]);
+    }
+    // Without the credit (line 39 is 0), line 31 stays blank: no one claims it (a young child's return), or the person
+    // who was in foster care is 26 (FTB 3514 still prints, for the California EITC).
+    const aged = structuredClone(golden("ca-foster-youth").input);
+    aged.people[0]!.birthDate = "1999-07-07";
+    for (const [about, input] of [
+      ["a young child's return", golden("ca-joint-young-children").input],
+      ["a claimant of 26", aged],
+      ["joint, neither claims", fosterCouple(false, false)],
+    ] as const) {
+      const f3514 = formOf(print(input), "F3514");
+      expect(PART_IX.map((key) => at(f3514, key)), about).toEqual(Array(5).fill(undefined));
+    }
+  });
+
+  it("never fills FTB 3514's line 32 or line 33: a name in foster care and the consent are each claimant's own", () => {
+    // Line 32 (the name while in foster care, only when it differs from the return's) and line 33 (each claimant's
+    // consent for the California Department of Social Services to confirm their eligibility, or else proof attached)
+    // have no place on the form for Taxi to write in.
+    const f3514 = rules.forms.get("F3514")!;
+    expect(f3514.fields.map((field) => field.key).filter((key) => /^3[23]/.test(key))).toEqual([]);
+    for (const input of [golden("ca-foster-youth").input, fosterCouple(true, true), fosterCouple(false, true)]) {
+      const filled = formOf(print(input), "F3514");
+      expect([...filled.amounts, ...filled.marks].map((each) => each.key).filter((key) => /^3[1-3]/.test(key))).toEqual(
+        ["31a", "31b"].filter((key) => at(filled, key) === "X"),
+      );
+    }
+  });
+
+  it("marks line 31 in a golden case only where the case's own claimant gets the Foster Youth Tax Credit", () => {
+    for (const file of readdirSync(GOLDEN).filter((each) => each.endsWith(".json"))) {
+      const example = golden(file.replace(/\.json$/, ""));
+      const evaluation = new Evaluation(rules, example.input);
+      const self = example.input.people.find((person) => person.role === "self")!.id;
+      const spouse = example.input.people.find((person) => person.role === "spouse")?.id;
+      const credit = evaluation.line(self, "F3514.39").value?.gt(Dec.ZERO) ?? false;
+      const own = (id: string | undefined) => (id ? (evaluation.line(id, "CAL.ownFosterYouth").value?.eq(Dec.ONE) ?? false) : false);
+      const joint = example.input.family.maritalStatus === "married" && example.input.family.filingStatus === "joint";
+      const f3514 = print(example.input).find((each) => each.form.id === "F3514");
+      const marked = ["31a", "31b"].filter((key) => f3514 && at(f3514, key) === "X");
+      expect(marked, file).toEqual([...(credit && own(self) ? ["31a"] : []), ...(credit && joint && own(spouse) ? ["31b"] : [])]);
+    }
   });
 
   it("names Schedule B to fill in yourself when the taxable interest is more than $1,500", () => {

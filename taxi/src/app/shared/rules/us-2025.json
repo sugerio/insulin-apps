@@ -10344,6 +10344,22 @@
           "digits": 2
         },
         {
+          "key": "31a",
+          "kind": "tick",
+          "page": 3,
+          "x": 380.4,
+          "y": 197.9,
+          "value": "line.F3514.39 > 0 and line.CAL.ownFosterYouth == 1"
+        },
+        {
+          "key": "31b",
+          "kind": "tick",
+          "page": 3,
+          "x": 380.4,
+          "y": 173.8,
+          "value": "line.F3514.39 > 0 and line.US.joint == 1 and spouse.line.CAL.ownFosterYouth == 1"
+        },
+        {
           "key": "37digits",
           "kind": "count",
           "page": 4,
@@ -11284,5 +11300,5 @@
       "A corrected form (marked CORRECTED) replaces the first one: read it like any other."
     ]
   },
-  "version": "19def8101192f3aa"
+  "version": "9337509d4473826b"
 }

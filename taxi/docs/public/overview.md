@@ -198,13 +198,21 @@ amount for: a part-year resident or a spouse in another state (Form 540NR), tax 
 without health coverage (form FTB 3853), and the Young Child Tax Credit with no California earned income (when W-2s
 show wages but none for California, it asks you to check their state boxes, 15 and 16). The California forms are
 printed after the federal ones, from ftb.ca.gov: Form 540, Schedule CA (540), Schedule P (540), FTB 3506 and FTB 3514.
+With the Foster Youth Tax Credit, Taxi checks line 31's box on FTB 3514 for each of you who claims it (a for you, the
+first name on Form 540; b for your spouse on a joint return). Line 32 and line 33 are yours: line 32 only if your name
+while in foster care was different from the one on the return, and line 33's box if you consent to the California
+Department of Social Services confirming your eligibility to the Franchise Tax Board (consent is optional, and each of
+you may only consent for yourself); without it, attach a letter from a county or state agency, or other proof,
+confirming that you were in foster care at or after age 13. The worksheet says so.
 
 **A 2025 California return printed earlier.** If Part III's lines 7 and 9 on Side 1 of your printed form FTB 3506 are
 blank, print it again: Taxi used to put those two decimals on Side 2, on lines 7 and 9 of the worksheet for 2024
 expenses. The credit itself (lines 8, 10 and 12) was right. If lines 26, 27, 37 or 38 of your printed form FTB 3514
 (the reduction of the Young Child and Foster Youth tax credits) show a decimal with a point of its own before the point
 printed on the form, and nothing in the box after that point (15.75 where Taxi now writes 15 and 75), print it again.
-This change is to how those lines are written; it doesn't change lines 28 and 39.
+This change is to how those lines are written; it doesn't change lines 28 and 39. If you claimed the Foster Youth Tax
+Credit, check Part IX of your FTB 3514 before you mail it: line 31's box for each of you who claims it, line 32 if a
+name in foster care was different, and line 33 or the proof.
 
 ### New York
 

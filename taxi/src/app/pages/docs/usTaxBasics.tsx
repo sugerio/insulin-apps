@@ -137,9 +137,9 @@ export const usTaxBasics: DocTopic = {
             withheld on the W-2s and 1099s you enter (1099-INT, 1099-DIV, 1099-NEC and 1099-R) is counted for you; add what other forms show,
             such as a 1099-G, with what you paid yourself. Filing separately with both returns here, it works out both ways (both of you
             itemizing, or both taking the standard deduction) and keeps whichever costs the two of you less in tax. Taxi used to leave the tax
-            withheld on 1099s out: if you itemized on a 2025 US return printed before this changed and a 1099 showed state or local tax
-            withheld, print it again and compare. If you had added that tax yourself to the state and local income tax you paid, take it out
-            there first, or it counts twice: the return warns you.
+            withheld on these 1099s out: if you itemized on a 2025 US return printed before this changed and one of them showed state or local
+            tax withheld, print it again and compare. If you had added that tax yourself to the state and local income tax you paid, take it
+            out there first, or it counts twice: the return warns you. Leave in what other forms withheld, such as a 1099-G.
           </InApp>
         </>
       ),

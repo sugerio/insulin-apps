@@ -176,11 +176,12 @@ dividends) is named on the worksheet for you to fill in.
 January 1 a year too young for the tests that count from the day before ("Ages" in
 [The US federal return](/docs/taxi/tax-basics#the-us-federal-return)). If you printed a 2025 US return before this
 changed and you or your spouse was born on January 1, or someone 65 or older on it has no valid social security number,
-print it again and compare. Print it again too if you itemized and a 1099 showed state or local tax withheld, if you
-and your spouse both had an HSA and either had family coverage, or if you filed a joint New York return with more than
-$5,000 of 529 contributions from one of you: Taxi now works these out as described here. If you had added a 1099's
-state or local tax withheld yourself to the state and local income tax you paid (Deductions), take it out there first,
-or it counts twice: the return warns you.
+print it again and compare. Print it again too if you itemized and a 1099-INT, 1099-DIV, 1099-NEC or 1099-R showed
+state or local tax withheld, if you and your spouse both had an HSA and either had family coverage, or if you filed a
+joint New York return with more than $5,000 of 529 contributions from one of you: Taxi now works these out as
+described here. If you had added the tax withheld on one of those 1099s yourself to the state and local income tax you
+paid (Deductions), take it out there first, or it counts twice: the return warns you. Leave in what other forms
+withheld, such as a 1099-G: Taxi doesn't count it for you.
 
 ### California
 

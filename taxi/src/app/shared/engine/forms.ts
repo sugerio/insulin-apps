@@ -21,6 +21,8 @@ export interface PlacedAmount {
   plain?: true;
   /** A ratio in a plain box (Form 1116's line 19): written with up to this many decimals, as worked out. */
   decimals?: number;
+  /** A ratio written with all its `decimals`, zeros included (IT-270's line 5: 0.6700, 1.0000). */
+  fixed?: true;
 }
 
 /**
@@ -105,9 +107,18 @@ export function fillForms(rules: RuleSet, evaluation: Evaluation, personId: stri
     const factOf = (fact: PersonalFact) => (spec.side === "spouse" ? facts[SPOUSE_FACT[fact] ?? fact] : facts[fact]);
     const amounts: PlacedAmount[] = [];
     const marks: PlacedMark[] = [];
-    const place = (key: string, page: number, x: number, y: number, value: Dec | null, zero = false, plain = false, decimals?: number) => {
+    const place = (key: string, page: number, x: number, y: number, value: Dec | null, zero = false, plain = false, decimals?: number, fixed?: true) => {
       if (value === null || (value.isZero() && !zero)) return;
-      amounts.push({ key, page, x, y, value: value.roundTo(decimals ?? 2, "HALF_UP"), ...(plain ? { plain } : {}), ...(decimals === undefined ? {} : { decimals }) });
+      amounts.push({
+        key,
+        page,
+        x,
+        y,
+        value: value.roundTo(decimals ?? 2, "HALF_UP"),
+        ...(plain ? { plain } : {}),
+        ...(decimals === undefined ? {} : { decimals }),
+        ...(fixed ? { fixed } : {}),
+      });
     };
     for (const field of form.fields) {
       if (field.when && evaluation.evaluate(side, field.when.formula).value !== true) continue;
@@ -135,7 +146,7 @@ export function fillForms(rules: RuleSet, evaluation: Evaluation, personId: stri
         if (field.digits !== undefined && value instanceof Dec) marks.push({ kind: "count", key, page, x, y, text: value.roundTo(0, "HALF_UP").toString().padStart(field.digits, "0"), ...cell });
         else if (value instanceof Dec && !value.isZero()) marks.push({ kind: "count", key, page, x, y, text: value.roundTo(0, "HALF_UP").toString(), ...cell });
       } else if (field.kind === "amount") {
-        place(key, page, x, y, value instanceof Dec ? value : null, field.zero, field.plain, field.decimals);
+        place(key, page, x, y, value instanceof Dec ? value : null, field.zero, field.plain, field.decimals, field.fixed);
       }
     }
     for (const table of form.tables) {
@@ -162,7 +173,7 @@ export function fillForms(rules: RuleSet, evaluation: Evaluation, personId: stri
       }
     }
     const left = form.dependants ? fillDependants(form.dependants, evaluation, personId, amounts, marks) : [];
-    const slipsLeft = form.slips ? fillSlips(rules, form.slips, evaluation, personId, amounts, marks) : [];
+    const slipsLeft = form.slips ? fillSlips(rules, form.slips, form.wholeDollars === true, evaluation, personId, amounts, marks) : [];
     filled.push({ form, language: form.french && language === "fr" ? "fr" : "en", amounts, marks, left, slipsLeft });
   }
   return filled;
@@ -216,9 +227,19 @@ function fillDependants(table: DependantTable, evaluation: Evaluation, personId:
 
 /**
  * A form's table of slips: the return's slips of the table's type (the spouse's after the person's when `spouse` is yes),
- * one per column, each field a box of the slip or its issuer. Returns the slips left out, as "<slip> from <issuer>".
+ * one per column, each field a box of the slip or its issuer. On a whole-dollar form (New York's), a box's amount is
+ * written in whole dollars, as the form asks: under 50 cents dropped, 50 to 99 cents up to the next dollar (a slip's
+ * amounts are never negative). Returns the slips left out, as "<slip> from <issuer>".
  */
-function fillSlips(rules: RuleSet, table: SlipTable, evaluation: Evaluation, personId: string, amounts: PlacedAmount[], marks: PlacedMark[]): string[] {
+function fillSlips(
+  rules: RuleSet,
+  table: SlipTable,
+  wholeDollars: boolean,
+  evaluation: Evaluation,
+  personId: string,
+  amounts: PlacedAmount[],
+  marks: PlacedMark[],
+): string[] {
   const spouse = table.spouse && evaluation.evaluate(personId, table.spouse).value === true ? evaluation.spouse(personId) : undefined;
   const people = [personId, ...(spouse ? [spouse] : [])];
   const held = (slip: { boxes: Record<string, string> }, condition: { box: string; is: string[]; not: boolean }) =>
@@ -237,8 +258,9 @@ function fillSlips(rules: RuleSet, table: SlipTable, evaluation: Evaluation, per
         marks.push({ kind: "text", key, page, x, y, text: written, ...(field.width === undefined ? {} : { width: field.width }) });
         continue;
       }
-      const amount = Dec.from(written);
-      if (!amount.isZero()) amounts.push({ key, page, x, y, value: amount.roundTo(2, "HALF_UP"), ...(field.plain ? { plain: true as const } : {}) });
+      // Rounded first: one that rounds to nothing is left blank, like a zero.
+      const amount = Dec.from(written).roundTo(wholeDollars ? 0 : 2, "HALF_UP");
+      if (!amount.isZero()) amounts.push({ key, page, x, y, value: amount, ...(field.plain ? { plain: true as const } : {}) });
     }
   });
   return listed.slice(table.columns).map((slip) => `${rules.slips.get(slip.type)?.name ?? slip.type} from ${slip.issuer}`);
@@ -277,11 +299,13 @@ export function formAmount(value: Dec, style: AmountStyle = BRACKETS, language: 
 
 /**
  * A number written as one piece, as worked out: a whole amount on a form that prints its own cents, or a ratio with its
- * decimals (a French form's after a comma). A negative one is in brackets, both of them, or has a minus sign.
+ * decimals (a French form's after a comma), and with at least `places` of them, zeros included (IT-270's line 5 asks
+ * for four: 1.0000). A negative one is in brackets, both of them, or has a minus sign.
  */
-export function formNumber(value: Dec, style: AmountStyle = BRACKETS, language: FormLanguage = "en"): string {
-  const [whole, fraction] = value.abs().toString().split(".");
-  const text = `${grouped(whole!, style, language)}${fraction === undefined ? "" : `${language === "fr" ? "," : "."}${fraction}`}`;
+export function formNumber(value: Dec, style: AmountStyle = BRACKETS, language: FormLanguage = "en", places = 0): string {
+  const [whole, worked = ""] = value.abs().toString().split(".");
+  const fraction = worked.padEnd(places, "0");
+  const text = `${grouped(whole!, style, language)}${fraction === "" ? "" : `${language === "fr" ? "," : "."}${fraction}`}`;
   if (!value.isNegative()) return text;
   return style.negative === "minus" ? `-${text}` : `(${text})`;
 }

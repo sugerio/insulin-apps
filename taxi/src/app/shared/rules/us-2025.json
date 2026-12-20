@@ -496,7 +496,12 @@
     "calYoungChildReduction": {
       "label": "Reduction of the Young Child or Foster Youth Tax Credit for each $100 over the threshold",
       "value": "21.71",
-      "source": "FTB 3514, line 27 and line 38: multiply line 26 by $21.71 ($43.42 when both spouses claim the FYTC)"
+      "source": "FTB 3514 (2025), line 27: multiply line 26 by $21.71; line 38, one claimant of the FYTC: multiply line 37 by $21.71"
+    },
+    "calFosterYouthReductionBoth": {
+      "label": "Reduction of the Foster Youth Tax Credit for each $100 over the threshold when both spouses claim it",
+      "value": "43.42",
+      "source": "FTB 3514 (2025), line 38: if both taxpayer and spouse/RDP are claiming the FYTC, multiply line 37 by $43.42, two decimal places, do not round"
     },
     "calYoungChildAge": {
       "label": "Age under which a qualifying child gives the Young Child Tax Credit",
@@ -2684,10 +2689,15 @@
       "label": "People on the return claiming the Foster Youth Tax Credit",
       "formula": "line.CAL.ownFosterYouth + if(line.US.joint == 1, spouse.line.CAL.ownFosterYouth, 0)"
     },
+    "F3514.38": {
+      "label": "Foster Youth Tax Credit reduction",
+      "formula": "floor(floor(max(0, line.F3514.19 - param.calYoungChildThreshold) / 100, 0.01) * if(line.CAL.fosterYouths == 2, param.calFosterYouthReductionBoth, param.calYoungChildReduction), 0.01)",
+      "source": "FTB 3514 (2025), lines 36 to 38: line 37 times $21.71 (one claimant) or $43.42 (both), to two decimals, not rounded"
+    },
     "F3514.39": {
       "label": "Foster Youth Tax Credit",
-      "formula": "if(line.CAL.eitcEligible == 0, 0, if(line.CAL.fosterYouths == 0, 0, if(line.CAL.fosterYouths * (param.calYoungChildCredit - line.CAL.youngReduction) <= 0, 0, if(line.CAL.fosterYouths * (param.calYoungChildCredit - line.CAL.youngReduction) < 1, 1, round(line.CAL.fosterYouths * (param.calYoungChildCredit - line.CAL.youngReduction), 0)))))",
-      "source": "FTB 3514, lines 35 to 39: $1,189 ($2,378 for both spouses), less $21.71 ($43.42) for each $100 over $27,425"
+      "formula": "if(line.CAL.eitcEligible == 0, 0, if(line.CAL.fosterYouths == 0, 0, if(line.CAL.fosterYouths * param.calYoungChildCredit - line.F3514.38 <= 0, 0, if(line.CAL.fosterYouths * param.calYoungChildCredit - line.F3514.38 < 1, 1, round(line.CAL.fosterYouths * param.calYoungChildCredit - line.F3514.38, 0)))))",
+      "source": "FTB 3514 (2025), line 39: line 35 ($1,189, or $2,378 when both claim) less line 38; between $0 and $1, $1; otherwise to the nearest dollar"
     },
     "F540.75": {"label":"Earned Income Tax Credit (EITC)","formula":"line.F3514.20"},
     "F540.76": {"label":"Young Child Tax Credit (YCTC)","formula":"line.F3514.28"},
@@ -4726,11 +4736,27 @@
       "formula": "if(line.F2441.2 >= 5, param.nysCareLimitFive, if(line.F2441.2 == 4, param.nysCareLimitFour, if(line.F2441.2 == 3, param.nysCareLimitThree, if(line.F2441.2 == 2, param.nysCareLimitTwo, param.nysCareLimitOne))))",
       "source": "IT-216, line 5: 3,000, 6,000, 7,500, 8,500 or 9,000 for one to five or more qualifying persons"
     },
-    "IT216.3a": {"label":"Qualified expenses paid","formula":"round(line.US.careExpenses, 0)"},
+    "DEP.nyCareChildExpenses": {
+      "label": "Care expenses for a qualifying child under 13, in whole dollars",
+      "formula": "round(line.DEP.careChildExpenses, 0)",
+      "source": "IT-216-I, Line 3 column C: all qualified expenses paid for the person (page 3); IT-201-I, Entering whole dollar amounts (page 2)",
+      "each": "dependant"
+    },
+    "DEP.nyCareDisabledExpenses": {
+      "label": "Care expenses for a dependant who can't care for themselves, in whole dollars",
+      "formula": "round(line.DEP.careDisabledExpenses, 0)",
+      "source": "IT-216-I, Line 3 column C: all qualified expenses paid for the person (page 3); IT-201-I, Entering whole dollar amounts (page 2)",
+      "each": "dependant"
+    },
+    "IT216.3a": {
+      "label": "Qualified expenses paid",
+      "formula": "if(line.US.paidForCare == 0, 0, if(line.US.claimsDependants == 1, sum(dependants.DEP.nyCareChildExpenses), 0) + sum(dependants.DEP.nyCareDisabledExpenses))",
+      "source": "IT-216, line 3a: the total of line 3, column C, for the qualifying persons of federal Form 2441, line 2 (care.yaml's US.careExpenses)"
+    },
     "IT216.3b": {
       "label": "Expenses left after excluded dependent care benefits",
-      "formula": "max(0, min(line.NYS.careLimit - round(line.F2441.25, 0), line.IT216.3a - round(line.F2441.25, 0)))",
-      "source": "IT-216-I, Worksheet 1, lines 12 to 16: the line 5 limit and the expenses, each less the excluded benefits (federal Form 2441, line 25)"
+      "formula": "max(0, min(line.NYS.careLimit - round(line.F2441.25, 0), round(line.US.careExpenses, 0) - round(line.F2441.25, 0)))",
+      "source": "IT-216-I, Worksheet 1, lines 12 to 16: the line 5 limit and the expenses paid (line 15, not line 3a), each less the excluded benefits (federal Form 2441, line 25)"
     },
     "IT216.5": {
       "label": "The smallest of the expenses and the limits",
@@ -4764,10 +4790,15 @@
       "label": "Qualifying persons under 4",
       "formula": "if(line.US.claimsDependants == 1, sum(dependants.DEP.nycCareChild), 0)"
     },
+    "DEP.nycCareExpenses": {
+      "label": "Care expenses for a qualifying person under 4, in whole dollars",
+      "formula": "if(line.DEP.nycCareChild == 1, line.DEP.nyCareChildExpenses, 0)",
+      "each": "dependant"
+    },
     "IT216.23": {
       "label": "Expenses paid for children under 4",
-      "formula": "if(line.NYS.nycCareChildren == 0, 0, if(line.NYS.nycCareChildren == line.F2441.2, line.IT216.3a, min(line.IT216.3a, round(answer.nyUnder4CareExpenses, 0))))",
-      "source": "IT-216, line 23: the part of line 3a paid for children under 4 (all of it when every qualifying person is under 4)"
+      "formula": "if(line.NYS.nyc == 0, 0, if(line.IT201.19 > param.nycCareAgiLimit, 0, if(line.US.paidForCare == 0, 0, if(line.US.claimsDependants == 1, sum(dependants.DEP.nycCareExpenses), 0))))",
+      "source": "IT-216-I, Line 23 (page 5): the total qualified expenses paid for the qualifying persons under 4 on December 31 listed on line 3, for a New York City resident with federal AGI of $30,000 or less (IT-216, page 2, above line 23)"
     },
     "NYS.nycCareShare": {
       "label": "Share of the expenses for children under 4 (rounded to four decimals)",
@@ -4868,13 +4899,18 @@
     },
     "IT201.70a": {"label":"New York City income tax elimination credit","formula":"line.IT270.11"},
     "NYS.ownWithheld": {
-      "label": "New York State income tax withheld on this person's forms",
-      "formula": "sumWhere(W2.box17, W2.box15, \"NY\") + sumWhere(INT.box17, INT.box15, \"NY\") + sumWhere(DIV.box16, DIV.box14, \"NY\") + sumWhere(NEC.box5, NEC.box6, \"NY\") + sumWhere(RIRA.box14, RIRA.box15, \"NY\") + sumWhere(R.box14, R.box15, \"NY\")",
-      "source": "Instructions, line 72: state tax withheld for New York on Forms W-2 (box 17), 1099-INT, 1099-DIV, 1099-NEC and 1099-R"
+      "label": "New York State income tax withheld on this person's Forms W-2 and 1099-R",
+      "formula": "sumWhere(W2.box17, W2.box15, \"NY\") + sumWhere(RIRA.box14, RIRA.box15, \"NY\") + sumWhere(R.box14, R.box15, \"NY\")",
+      "source": "Instructions (IT-201-I), lines 72 to 74, pages 21 and 22: the tax withheld on Forms IT-2 (a record for each W-2, box 17 with box 15) and IT-1099-R (a record for each 1099-R, box 14 with box 15), and on Forms 1099-G and W-2G, which this app doesn't take; IT-2 and IT-1099-R, page 2"
+    },
+    "NYS.own1099Withheld": {
+      "label": "New York State income tax withheld on this person's Forms 1099-INT, 1099-DIV and 1099-NEC",
+      "formula": "sumWhere(INT.box17, INT.box15, \"NY\") + sumWhere(DIV.box16, DIV.box14, \"NY\") + sumWhere(NEC.box5, NEC.box6, \"NY\")",
+      "source": "Instructions (IT-201-I), lines 72 to 74, pages 21 and 22, list Forms IT-2, IT-1099-R, 1099-G and W-2G, not these: NYSCOPE.withholding says so"
     },
     "NYS.ownOtherStateTax": {
       "label": "State income tax withheld on this person's forms for another state, or for no state named",
-      "formula": "sum(W2.box17) + sum(INT.box17) + sum(DIV.box16) + sum(NEC.box5) + sum(RIRA.box14) + sum(R.box14) - line.NYS.ownWithheld"
+      "formula": "sum(W2.box17) + sum(INT.box17) + sum(DIV.box16) + sum(NEC.box5) + sum(RIRA.box14) + sum(R.box14) - line.NYS.ownWithheld - line.NYS.own1099Withheld"
     },
     "NYS.ownNycWithheld": {
       "label": "New York City income tax withheld on this person's forms",
@@ -4889,6 +4925,21 @@
       "label": "Local income tax withheld on this person's forms for another place, or for no place named",
       "formula": "sum(W2.box19) + sum(RIRA.box17) + sum(R.box17) - line.NYS.ownNycWithheld - line.NYS.ownYonkersWithheld"
     },
+    "NYS.ownWithheldEntries": {
+      "label": "New York State tax withheld on this person's records of Forms IT-2 and IT-1099-R, each in whole dollars",
+      "formula": "sumRoundedWhere(W2.box17, W2.box15, \"NY\") + sumRoundedWhere(RIRA.box14, RIRA.box15, \"NY\") + sumRoundedWhere(R.box14, R.box15, \"NY\")",
+      "source": "IT-2 and IT-1099-R, page 2, \"Entering whole dollar amounts\": enter whole dollar amounts only, dropping amounts below 50 cents and increasing amounts from 50 to 99 cents to the next dollar; IT-201-I, page 2"
+    },
+    "NYS.ownNycWithheldEntries": {
+      "label": "New York City tax withheld on this person's records of Forms IT-2 and IT-1099-R, each in whole dollars",
+      "formula": "sumRoundedWhere(W2.box19, W2.box20, \"NYC\") + sumRoundedWhere(RIRA.box17, RIRA.box18, \"NYC\") + sumRoundedWhere(R.box17, R.box18, \"NYC\")",
+      "source": "IT-2 and IT-1099-R, page 2, \"Entering whole dollar amounts\""
+    },
+    "NYS.ownYonkersWithheldEntries": {
+      "label": "Yonkers tax withheld on this person's records of Forms IT-2 and IT-1099-R, each in whole dollars",
+      "formula": "sumRoundedWhere(W2.box19, W2.box20, \"YONKERS\") + sumRoundedWhere(RIRA.box17, RIRA.box18, \"YONKERS\") + sumRoundedWhere(R.box17, R.box18, \"YONKERS\")",
+      "source": "IT-2 and IT-1099-R, page 2, \"Entering whole dollar amounts\""
+    },
     "NYS.ownYonkersWages": {
       "label": "Wages on this person's Forms W-2 with Yonkers as the locality",
       "formula": "countWhere(W2.box1, W2.box20, \"YONKERS\")"
@@ -4900,15 +4951,18 @@
     "NYS.ownW2s": {"label":"This person's Forms W-2 (each needs a record on Form IT-2)","formula":"count(W2.box1)"},
     "IT201.72": {
       "label": "Total New York State tax withheld",
-      "formula": "round(line.NYS.ownWithheld + if(line.US.joint == 1, spouse.line.NYS.ownWithheld, 0), 0)"
+      "formula": "line.NYS.ownWithheldEntries + if(line.US.joint == 1, spouse.line.NYS.ownWithheldEntries, 0)",
+      "source": "IT-2, page 2: include the total NYS tax withheld amounts from all your Forms IT-2 on line 72; IT-1099-R, page 2: transfer the total amounts you entered in box 14 from all 1099-R records to line 72"
     },
     "IT201.73": {
       "label": "Total New York City tax withheld",
-      "formula": "round(line.NYS.ownNycWithheld + if(line.US.joint == 1, spouse.line.NYS.ownNycWithheld, 0), 0)"
+      "formula": "line.NYS.ownNycWithheldEntries + if(line.US.joint == 1, spouse.line.NYS.ownNycWithheldEntries, 0)",
+      "source": "IT-2 and IT-1099-R, page 2: the total New York City tax withheld amounts entered on them go on line 73"
     },
     "IT201.74": {
       "label": "Total Yonkers tax withheld",
-      "formula": "round(line.NYS.ownYonkersWithheld + if(line.US.joint == 1, spouse.line.NYS.ownYonkersWithheld, 0), 0)"
+      "formula": "line.NYS.ownYonkersWithheldEntries + if(line.US.joint == 1, spouse.line.NYS.ownYonkersWithheldEntries, 0)",
+      "source": "IT-2 and IT-1099-R, page 2: the total Yonkers tax withheld amounts entered on them go on line 74"
     },
     "NYS.ownEstimated": {"label":"This person's New York estimated tax payments","formula":"answer.nyEstimatedPayments"},
     "IT201.75": {
@@ -4945,8 +4999,8 @@
       "formula": "if(answer.nyOtherAdditions, unsupported(\"Other New York additions (Form IT-225) aren't worked out by this app\"), 0) + if(answer.nyOtherSubtractions, unsupported(\"Other New York subtractions (Form IT-225) aren't worked out by this app\"), 0) + if(line.US.joint == 1, if(spouse.answer.nyOtherAdditions, unsupported(\"Other New York additions (Form IT-225) aren't worked out by this app\"), 0) + if(spouse.answer.nyOtherSubtractions, unsupported(\"Other New York subtractions (Form IT-225) aren't worked out by this app\"), 0), 0)"
     },
     "NYSCOPE.withholding": {
-      "label": "State or local tax withheld for another state or place",
-      "formula": "if(line.NYS.ownOtherStateTax + if(line.US.joint == 1, spouse.line.NYS.ownOtherStateTax, 0) > 0, unsupported(\"A form shows state tax withheld for another state, or doesn't say for which state: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Tax paid to another state may give a resident credit (Form IT-112-R), which this app doesn't work out\"), 0) + if(line.NYS.ownOtherLocalTax + if(line.US.joint == 1, spouse.line.NYS.ownOtherLocalTax, 0) > 0, unsupported(\"A form shows local tax withheld for a place other than New York City or Yonkers, or doesn't name the place: check box 20 of each W-2 (and box 18 of each 1099-R) at Confirm\"), 0)"
+      "label": "State or local tax withheld for another state or place, or New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC",
+      "formula": "if(line.NYS.own1099Withheld + if(line.US.joint == 1, spouse.line.NYS.own1099Withheld, 0) > 0, unsupported(\"A Form 1099-INT, 1099-DIV or 1099-NEC shows New York tax withheld on interest, dividends or nonemployee compensation, which this app can't claim on the New York return: check with the payer whether it was paid to New York\"), 0) + if(line.NYS.ownOtherStateTax + if(line.US.joint == 1, spouse.line.NYS.ownOtherStateTax, 0) > 0, unsupported(\"A form shows state tax withheld for another state, or doesn't say for which state: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Tax paid to another state may give a resident credit (Form IT-112-R), which this app doesn't work out\"), 0) + if(line.NYS.ownOtherLocalTax + if(line.US.joint == 1, spouse.line.NYS.ownOtherLocalTax, 0) > 0, unsupported(\"A form shows local tax withheld for a place other than New York City or Yonkers, or doesn't name the place: check box 20 of each W-2 (and box 18 of each 1099-R) at Confirm\"), 0)"
     },
     "NYSCOPE.mctmt": {
       "label": "Self-employment earnings both inside and outside the MCTMT zones",
@@ -5998,9 +6052,8 @@
     },
     "nyUnder4CareExpenses": {
       "type": "money",
-      "ask": "Care expenses you paid for children under 4",
-      "module": "credits",
-      "help": "Of your care expenses, the part for children who were under 4 at the end of 2025. The New York City child care credit counts only that part (Form IT-216, line 23)."
+      "ask": "Care expenses you paid for children under 4 (no longer used)",
+      "help": "Taxi no longer asks this: Form IT-216, line 23 is the total of line 3's amounts for the children under 4."
     },
     "nyTuition": {
       "type": "money",
@@ -10441,7 +10494,7 @@
           "page": 4,
           "x": 549,
           "y": 314.1,
-          "value": "floor(line.CAL.fosterYouths * line.CAL.youngReduction, 1)",
+          "value": "floor(line.F3514.38, 1)",
           "when": "line.F3514.39 > 0 and line.F3514.19 > param.calYoungChildThreshold",
           "zero": true,
           "plain": true
@@ -10484,7 +10537,7 @@
           "page": 4,
           "x": 571.1,
           "y": 314.1,
-          "value": "(line.CAL.fosterYouths * line.CAL.youngReduction - floor(line.CAL.fosterYouths * line.CAL.youngReduction, 1)) * 100",
+          "value": "(line.F3514.38 - floor(line.F3514.38, 1)) * 100",
           "when": "line.F3514.39 > 0 and line.F3514.19 > param.calYoungChildThreshold",
           "digits": 2
         }
@@ -11044,7 +11097,7 @@
             "page": 1,
             "x": 392.5,
             "y": 433.8,
-            "value": "line.DEP.careChildExpenses + line.DEP.careDisabledExpenses",
+            "value": "line.DEP.nyCareChildExpenses + line.DEP.nyCareDisabledExpenses",
             "plain": true
           },
           {"key":"firstName@2","column":2,"kind":"text","page":1,"x":38,"y":410.8,"value":"firstName","width":89},
@@ -11056,7 +11109,7 @@
             "page": 1,
             "x": 392.5,
             "y": 409.8,
-            "value": "line.DEP.careChildExpenses + line.DEP.careDisabledExpenses",
+            "value": "line.DEP.nyCareChildExpenses + line.DEP.nyCareDisabledExpenses",
             "plain": true
           },
           {"key":"firstName@3","column":3,"kind":"text","page":1,"x":38,"y":386.8,"value":"firstName","width":89},
@@ -11068,7 +11121,7 @@
             "page": 1,
             "x": 392.5,
             "y": 385.8,
-            "value": "line.DEP.careChildExpenses + line.DEP.careDisabledExpenses",
+            "value": "line.DEP.nyCareChildExpenses + line.DEP.nyCareDisabledExpenses",
             "plain": true
           }
         ]
@@ -11095,7 +11148,17 @@
           "value": "param.nycEliminationRange - line.IT270.3",
           "plain": true
         },
-        {"key":"5","kind":"amount","page":1,"x":575.5,"y":253.8,"value":"line.IT270.5","plain":true},
+        {
+          "key": "5",
+          "kind": "amount",
+          "page": 1,
+          "x": 575.5,
+          "y": 253.8,
+          "value": "line.IT270.5",
+          "plain": true,
+          "decimals": 4,
+          "fixed": true
+        },
         {"key":"6","kind":"amount","page":1,"x":562.5,"y":241.8,"value":"line.IT201.54","plain":true},
         {"key":"7","kind":"amount","page":1,"x":562.5,"y":229.8,"value":"line.IT216.24","plain":true},
         {"key":"8","kind":"amount","page":1,"x":562.5,"y":217.8,"value":"line.IT201.70","plain":true},
@@ -11409,5 +11472,5 @@
       "A corrected form (marked CORRECTED) replaces the first one: read it like any other."
     ]
   },
-  "version": "50c85815d137cd57"
+  "version": "1c21b01051cdb44b"
 }

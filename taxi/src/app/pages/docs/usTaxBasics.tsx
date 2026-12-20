@@ -199,12 +199,24 @@ export const usTaxBasics: DocTopic = {
             workers can get the California earned income tax credit, and a parent of a child under 6 the Young Child Tax Credit; both are paid
             even with no tax to pay. A renter with a modest income gets a small renter's credit.
           </p>
+          <p>
+            Someone from 18 to 25 who was in California foster care at 13 or older, for a return that gets the California earned income tax
+            credit, can also get the Foster Youth Tax Credit: $1,189 each, less $21.71 for every $100 of California earned income over $27,425.
+            When both spouses claim it, form FTB 3514 works the reduction out once for the couple: line 37 times $43.42, cut (not rounded) to
+            the cent. What is left is rounded to the dollar, and is $1 if under $1.
+          </p>
           <InApp>
             If Part III's lines 7 and 9 on Side 1 of your printed form FTB 3506 are blank, print it again: Taxi used to put those two decimals
             on Side 2, on lines 7 and 9 of the worksheet for 2024 expenses. The credit itself (lines 8, 10 and 12) was right. If lines 26, 27,
             37 or 38 of your printed form FTB 3514 show a decimal with a point of its own before the point printed on the form, and nothing in
             the box after that point (15.75 where Taxi now writes 15 and 75), print it again. This change is to how those lines are written; it
             doesn't change lines 28 and 39.
+          </InApp>
+          <InApp>
+            If you printed a 2025 joint California return where both spouses claim the Foster Youth Tax Credit, check line 39 of form FTB 3514 and
+            print the return again. Taxi used to work out line 38 as twice one spouse's reduction, each cut to the cent: with California earned
+            income from $27,426 to $32,900, line 39 and Form 540's line 77 could be a dollar too high, so the refund a dollar too high or the amount
+            you owe a dollar too low.
           </InApp>
           <p>
             California counts 65 or older for the senior exemption, 18 or older for its earned income tax credit, and under 24 for the AMT's
@@ -243,9 +255,51 @@ export const usTaxBasics: DocTopic = {
             even with no tax to pay.
           </p>
           <p>
-            Each W-2 goes on Form IT-2 with the return, instead of the W-2 itself. A self-employed person with more than $50,000 of earnings in
-            New York City or the counties near it also pays the MCTMT, a tax for the region's public transit.
+            Each W-2 goes on Form IT-2 with the return, instead of the W-2 itself, and each 1099-R with New York tax withheld on Form IT-1099-R,
+            every amount in whole dollars: cents under 50 left out, 50 cents or more rounded up. The New York State, New York City and Yonkers tax
+            withheld (lines 72 to 74) are the totals of those entries, and of the tax withheld on any Forms 1099-G and W-2G, which Taxi doesn't
+            take. No New York form takes New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC. A self-employed person with more than $50,000
+            of earnings in New York City or the counties near it also pays the MCTMT, a tax for the region's public transit.
           </p>
+          <InApp>
+            When a 1099-INT, 1099-DIV or 1099-NEC shows New York tax withheld, Taxi says so on the New York return instead of claiming it: check
+            with the payer whether it was paid to New York.
+          </InApp>
+          <InApp>
+            Taxi used to write the amounts of a W-2 or 1099-R on Forms IT-2 and IT-1099-R with their cents and a decimal point of its own, before
+            the ".00" printed on the form, and to round the total of the tax withheld with its cents on lines 72 to 74. If you printed a 2025 New
+            York return with a W-2 or 1099-R that has cents before this changed, print it again: each of those amounts is now in whole dollars,
+            and lines 72 to 74 can be a few dollars different when a line takes two or more amounts with cents, and the refund or amount you owe
+            (lines 76 to 80) with them. If you already mailed it and lines 72 to 80 differ, New York corrects a return already filed with Form
+            IT-201-X, the amended resident return, which Taxi doesn't prepare.
+          </InApp>
+          <InApp>
+            Taxi also used to add New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC to line 72, whether or not any amount had cents. It
+            no longer does, and such a return isn't printed: Taxi says so instead. If a 2025 New York return you printed earlier had that tax,
+            check with the payer whether it was paid to New York; if you already mailed it, its line 72 included that amount.
+          </InApp>
+          <p>
+            A New York City resident who claims a dependent can get the New York City income tax elimination credit (Form IT-270): it takes away
+            the New York City tax left after the other credits, for a federal AGI no more than $5,000 over a threshold set by the filing status and
+            the number of dependents, investment income of $10,000 or less, and no New York City or New York State pass-through entity tax credit
+            claimed. Over the threshold, the credit is a share of that tax: line 5 of the form, $5,000 less the amount over, divided by 5,000, as a
+            decimal rounded to the fourth place.
+          </p>
+          <InApp>
+            Form IT-270's line 5 is printed with all four decimals, as the form asks: 0.6686, or 1.0000 when the whole credit applies. If you
+            printed a 2025 US return with Form IT-270 before this changed, its line 5 is rounded to two decimals (0.67 for 0.6686, or 1 for
+            0.9986): print it again. The credit on line 11 doesn't change.
+          </InApp>
+          <InApp>
+            Taxi also used to write what you paid for a qualifying person's care on line 3 of Form IT-216 with its cents and a decimal point of
+            its own, before the ".00" printed on the form, so $3,000.50 read 3000.50 .00. Each person's amount is now in whole dollars, line 3a
+            is their total, and line 23, which only a New York City resident with federal AGI of $30,000 or less fills in, is the total
+            for the persons under 4, so Taxi no longer asks what you paid for children under 4. If you
+            printed a 2025 New York return with Form IT-216 and care paid with cents before this changed, print it again: lines 3a and 23 can be
+            a few dollars different when two or more people's care had cents, and the care credits after them (lines 14, 24 and 25, and line 64
+            of Form IT-201) with them. If you already mailed it and those lines differ, a return already filed is corrected
+            with Form IT-201-X, New York's amended resident return, which Taxi doesn't prepare.
+          </InApp>
         </>
       ),
     },

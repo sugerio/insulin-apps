@@ -499,6 +499,38 @@ describe("printing a US return", () => {
     expect(userAgentFor(it201.url)).toContain("+https://");
   });
 
+  it("prints Form IT-2's W-2 records in whole dollars, asks for another copy for a third W-2, in whole dollars too, and totals them on line 72", async () => {
+    server.close();
+    server = await startServer({ now: () => 1_767_225_600_000, forms: standIn() });
+    const { alex } = await finished(false, "NY", {
+      slips: [
+        { type: "W2", issuer: "Globex", boxes: { 1: "1200.50", 2: "0", 5: "1200.50", 6: "17.41", 15: "NY", 16: "1200.50", 17: "48.50" } },
+        { type: "W2", issuer: "Initrode", boxes: { 1: "800.49", 2: "0", 5: "800.49", 6: "11.61", 15: "NY", 16: "800.49", 17: "32.50" } },
+      ],
+    });
+    const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);
+    expect(response.status, await response.clone().text()).toBe(200);
+    const pages = await pagesOf(await response.arrayBuffer());
+    const it201 = rules.forms.get("IT201")!;
+    const it2 = rules.forms.get("IT2")!;
+    // The New York forms come last, before the worksheet: Form IT-201, then Form IT-2. The federal forms before them
+    // depend on the return (Form 8959 here).
+    const start = pages.findIndex((page) => page.some((item) => item.text.includes("2025 US return worksheet"))) - it2.pages;
+    // Two of the three W-2s, whichever comes first: each amount in whole dollars, before the ".00" New York prints.
+    const record = pages.slice(start, start + it2.pages).flat();
+    const wages = it2.slips!.fields.filter((field) => field.key.startsWith("1@")).map((field) => record.find((item) => Math.abs(item.y - field.y) < 0.5 && item.x < field.x)?.text);
+    expect(wages).toHaveLength(2);
+    expect(wages.filter((text) => !["40000", "1201", "800"].includes(text!))).toEqual([]);
+    expect(record.filter((item) => item.text.includes("."))).toEqual([]);
+    // Form IT-201, line 72, totals the three W-2s' entries, 1500 + 49 + 33, where their 1581.00 would round to 1581.
+    const line72 = it201.fields.find((each) => each.key === "72")!;
+    const onLine72 = pages[start - it201.pages + line72.page - 1]!.filter((item) => Math.abs(item.y - line72.y) < 4 && item.x < line72.x);
+    expect(onLine72.map((item) => item.text)).toEqual(["1582"]);
+    const worksheet = pages.slice(start + it2.pages).flat().map((item) => item.text).join(" ");
+    expect(worksheet).toContain("Another Form IT-2 for your other forms");
+    expect(worksheet).toMatch(/Form IT-2 has room for 2: fill in another copy, the same way, for W-2 from (Acme Tools|Globex|Initrode), in whole dollars \(the form prints the cents\): leave out cents under 50, and round 50 cents or more up to the next dollar/);
+  });
+
   /** A capital loss carried over from 2024, larger than the $3,000 a year can deduct: Form 1040, line 7a is -3,000. */
   const CARRYOVER = { hasLossCarryover: true, shortLossCarryover: "0", longLossCarryover: "5000" };
 
@@ -638,6 +670,74 @@ describe("printing a US return", () => {
     for (const item of yes) expect(item.x + item.width).toBeCloseTo(612 - 54, 2);
     // Nothing on the worksheet, answers and amounts included, runs past the right margin.
     expect(items.filter((item) => item.x + item.width > 612 - 54 + 0.01)).toEqual([]);
+  });
+
+  // Form IT-270's line 5: "Divide line 4 by 5,000 and enter the percentage (as a decimal rounded to the fourth decimal
+  // place)", in a box with no printed point. On tax.ny.gov's PDF (the layout's SHA-256), that box (its fill-in field
+  // Line5) is x 480 to 576 and y 252 to 262, and the line's number, printed before it, ends at x 476. A head of household
+  // in New York City with one child has a threshold of $31,503 (IT-270-I, line 2): $33,160 of wages is $1,657 over it,
+  // a share of 3,343 / 5,000; $30,000 is under it, the whole credit.
+  for (const [wages, share] of [
+    ["33160", "0.6686"],
+    ["30000", "1.0000"],
+  ] as const) {
+    it(`prints Form IT-270's line 5 as ${share}, to the fourth decimal place, within its box ($${wages} of wages)`, async () => {
+      server.close();
+      const source = standIn();
+      server = await startServer({ now: () => 1_767_225_600_000, forms: source });
+      const household = { paidHalfOfHome: true, paidForCare: false, hasValidSSN: true };
+      const child = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true };
+      const { alex } = await finished(false, "NY", { wages, answers: household, children: [{ name: "Leo Rivera", birthDate: "2020-02-02", answers: child }] });
+      const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);
+      expect(response.status, await response.clone().text()).toBe(200);
+      const pages = await textsOf(await response.arrayBuffer());
+      const it270 = rules.forms.get("IT270")!;
+      expect(source.fetched).toContain(it270.url);
+      const start = source.fetched.slice(0, source.fetched.indexOf(it270.url)).reduce((sum, url) => sum + [...rules.forms.values()].find((each) => each.url === url)!.pages, 0);
+      const place = it270.fields.find((field) => field.key === "5")!;
+      const written = pages[start + place.page - 1]!.filter((item) => Math.abs(item.y - place.y) < 4);
+      // The share alone, in one piece, with all four decimals.
+      expect(written.map((item) => item.text)).toEqual([share]);
+      const [text] = written;
+      // At 9 points, ending 2.5 points inside the box's right end, as the layout places it: right of the printed line
+      // number and inside the box's edges, its digits between the box's bottom and top.
+      expect(text!.size).toBe(9);
+      expect(text!.x + text!.width).toBeCloseTo(place.x - 2.5, 1);
+      expect(text!.x).toBeGreaterThan(480);
+      expect(text!.x + text!.width).toBeLessThan(576);
+      expect(text!.y).toBeGreaterThanOrEqual(252);
+      expect(text!.y + 0.718 * text!.size).toBeLessThanOrEqual(262);
+    });
+  }
+
+  // Only a ratio marked `fixed` gets zeros added: Form 1116's lines 3f and 19 are written as worked out. $20,000 of
+  // Canadian interest beside $60,000 of Canadian wages is 3f = 20,000 / 80,000 = 0.25 (passive) and 0.75 (general); 3g
+  // spreads the $15,750 standard deduction the same way, so line 19, line 17 over the taxable income of $64,250, is too.
+  it("writes Form 1116's ratios as worked out, with no zeros added (0.25, 0.75)", async () => {
+    server.close();
+    const source = standIn();
+    server = await startServer({ now: () => 1_767_225_600_000, forms: source });
+    const jordan = await addPerson("Jordan Lee", "self", "1988-02-02");
+    let year = await json<TaxYear>(server.call("POST", "/api/years", { body: { year: 2025, country: "us", people: [jordan.id] } }), 201);
+    year = await json<TaxYear>(
+      server.call("PUT", "/api/years/2025/personal-info", { body: { revision: year.revision, maritalStatus: "single", adults: [{ personId: jordan.id, province: "ABROAD", residentAllYear: true }] } }),
+    );
+    const canadian = { hasCanadianIncome: true, canadianWages: "60000", canadianWagesTax: "9000", canadianInterest: "20000", canadianDividends: "0", canadianQualifiedDividends: "0", canadianInvestmentTax: "3000" };
+    const abroad = { usHomeHalfYear: false, hasOtherForeignIncome: false, hasCanadianFunds: false, hasCanadianPension: false, hasForeignAccounts: false, hasForeignAssets8938: false, claimForeignExclusion: false };
+    year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: jordan.id, answers: { ...ANSWERS, hasWages: false, ...canadian, ...abroad } } }));
+    expect(year.returns[0]!.steps.finish).toBe("done");
+    const response = await server.call("GET", `/api/years/2025/returns/${jordan.id}/forms`);
+    expect(response.status, await response.clone().text()).toBe(200);
+    expect(source.fetched).toEqual(["https://www.irs.gov/pub/irs-prior/f1040--2025.pdf", "https://www.irs.gov/pub/irs-prior/f1040s3--2025.pdf", "https://www.irs.gov/pub/irs-prior/f1116--2025.pdf"]);
+    const pages = await textsOf(await response.arrayBuffer());
+    const before = rules.forms.get("F1040")!.pages + rules.forms.get("S3")!.pages;
+    const written = (form: "F1116P" | "F1116G", key: string) => {
+      const place = rules.forms.get(form)!.fields.find((field) => field.key === key)!;
+      const start = before + (form === "F1116G" ? rules.forms.get("F1116P")!.pages : 0);
+      return pages[start + place.page - 1]!.filter((item) => Math.abs(item.y - place.y) < 4 && Math.abs(item.x + item.width - (place.x - 2.5)) < 1).map((item) => item.text);
+    };
+    expect([written("F1116P", "3fA"), written("F1116P", "19")]).toEqual([["0.25"], ["0.25"]]);
+    expect([written("F1116G", "3fA"), written("F1116G", "19")]).toEqual([["0.75"], ["0.75"]]);
   });
 
   it("writes each agency's amounts its way, by the form's host", () => {

@@ -5,6 +5,10 @@
 # app has nothing for (IRA distributions, Schedule 1) are left out. A field is an amount unless it says otherwise:
 #   { count: <formula> }   a whole number (a number of children or months), with no cents; with `digits: <n>`, written
 #                          with n digits, zeros included, even when it is zero (the decimals of Form 8863, line 6)
+#   { value: <formula>, decimals: <n> }
+#                          a ratio in a box with no cents line, rounded to n decimals and written as worked out (Form
+#                          1116's 0.0323, or 1); with `fixed: true`, written with all n decimals, zeros included, as a
+#                          form asks "rounded to the fourth decimal place" (IT-270's line 5: 0.6686, 1.0000)
 #   { tick: <formula> }    a tick in a box, when the formula is yes from the person's answers (not from a usual answer)
 #   { text: <fact> }       the person's firstName or lastName, their spouse's spouseFirstName, spouseLastName or whole
 #                          spouseName, or the returnNames a schedule is headed with (both spouses' on a joint return)
@@ -1057,9 +1061,9 @@ forms:
         count: "(floor((line.F3514.19 - param.calYoungChildThreshold) / 100, 0.01) - floor((line.F3514.19 - param.calYoungChildThreshold) / 100, 1)) * 100"
         digits: 2
         when: *fosterReduced
-      "38": { value: "floor(line.CAL.fosterYouths * line.CAL.youngReduction, 1)", when: *fosterReduced, zero: true }
+      "38": { value: "floor(line.F3514.38, 1)", when: *fosterReduced, zero: true }
       38digits:
-        count: "(line.CAL.fosterYouths * line.CAL.youngReduction - floor(line.CAL.fosterYouths * line.CAL.youngReduction, 1)) * 100"
+        count: "(line.F3514.38 - floor(line.F3514.38, 1)) * 100"
         digits: 2
         when: *fosterReduced
       "39": line.F3514.39
@@ -1299,15 +1303,15 @@ forms:
       "23": line.IT216.23
       "24": line.IT216.24
       "25": line.IT216.25
-    # Line 3: the qualifying persons youngest first, with what was paid for each (the care providers on line 2, the
-    # SSN and date of birth stay for the person).
+    # Line 3: the qualifying persons youngest first, with what was paid for each in whole dollars, which line 3a totals
+    # (the care providers on line 2, the SSN and date of birth stay for the person).
     dependants:
       which: "line.DEP.careChildExpenses + line.DEP.careDisabledExpenses > 0"
       columns: 3
       fields:
         firstName: { text: firstName }
         lastName: { text: lastName }
-        expenses: "line.DEP.careChildExpenses + line.DEP.careDisabledExpenses"
+        expenses: "line.DEP.nyCareChildExpenses + line.DEP.nyCareDisabledExpenses"
 
   IT270:
     title: Form IT-270, New York City Income Tax Elimination Credit
@@ -1320,7 +1324,9 @@ forms:
       "2": line.IT270.2
       "3": { value: line.IT270.3, zero: true }
       "4": "param.nycEliminationRange - line.IT270.3"
-      "5": line.IT270.5
+      # "Divide line 4 by 5,000 and enter the percentage (as a decimal rounded to the fourth decimal place)", in a box
+      # with no printed point: all four decimals, 1.0000 for the whole credit (IT-270-I says nothing more of line 5).
+      "5": { value: line.IT270.5, decimals: 4, fixed: true }
       "6": line.IT201.54
       "7": line.IT216.24
       "8": line.IT201.70
@@ -1370,9 +1376,10 @@ forms:
         19a: { box: "19" }
         20a: { box: "20" }
 
-  # Form IT-1099-R: a record for each Form 1099-R with New York State tax withheld (three on a form). Its boxes are
-  # numbered its own way: 12a is the state tax withheld (the 1099-R's box 14), 14 the state distribution (16), 15a the
-  # local tax (17), the locality (18) and 17a the local distribution (19).
+  # Form IT-1099-R: a record for each Form 1099-R with New York State tax withheld (three on a form). It prints the
+  # 1099-R's own box numbers; the keys are its fill-in fields' names (Box 12a Dollar), which place the rows: 12a is box
+  # 14, the state tax withheld; 14 is box 16, the state distribution; 15a box 17, the local tax; the locality box 18;
+  # and 17a box 19, the local distribution. Each amount is written in whole dollars, as on Form IT-2 (zeros preprinted).
   IT1099R:
     title: Form IT-1099-R, Summary of Federal Form 1099-R Statements
     url: https://www.tax.ny.gov/pdf/2025/inc/it1099r_2025_fill_in.pdf

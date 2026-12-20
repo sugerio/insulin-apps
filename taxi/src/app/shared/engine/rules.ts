@@ -136,7 +136,7 @@ export interface SlipType {
   counts: string[];
   /**
    * Boxes that hold a code from a list, not an amount: a 1099-R's distribution code (box 7), which part of Form 8949 a
-   * 1099-B summary is for. A formula reads them only through sumWhere and countWhere.
+   * 1099-B summary is for. A formula reads them only through sumWhere, sumRoundedWhere and countWhere.
    */
   codes: Record<string, string[]>;
   /** A receipt or notice rather than a numbered slip: its "boxes" are amounts with no number printed beside them. */
@@ -223,13 +223,14 @@ interface FieldPlace {
 }
 /**
  * What a form gets, by kind: an amount in dollars and cents (x is the line between them, or the right end of a `plain`
- * box with no such line; `zero` writes 0.00 where the CRA asks for an amount even when it is zero), a whole number (x is
+ * box with no such line; `zero` writes 0.00 where the CRA asks for an amount even when it is zero; a ratio in a plain box
+ * is rounded to `decimals`, and written with all of them, zeros included, when `fixed`), a whole number (x is
  * where its box ends; with `digits`, written with that many digits, zeros included, even when it is zero; in a row of
  * one-character boxes of `cell` width, x is where they start), a tick (x and y are the box's centre) and a personal
  * fact as text (x is where it starts; a date's boxes have a cell width).
  */
 export type FormField =
-  | (FieldPlace & { kind: "amount"; formula: Formula; text: string; zero: boolean; plain: boolean; decimals?: number })
+  | (FieldPlace & { kind: "amount"; formula: Formula; text: string; zero: boolean; plain: boolean; decimals?: number; fixed?: true })
   | (FieldPlace & { kind: "count"; formula: Formula; text: string; digits?: number; cell?: number })
   | (FieldPlace & { kind: "tick"; formula: Formula; text: string })
   | (FieldPlace & { kind: "text"; fact: PersonalFact; width?: number; cell?: number })
@@ -482,6 +483,8 @@ const compiledFieldSchema = z.strictObject({
   digits: z.number().int().min(1).optional(),
   /** An amount that is a ratio, written with this many decimals. */
   decimals: z.number().int().min(1).optional(),
+  /** A ratio written with all its decimals, zeros included. */
+  fixed: z.literal(true).optional(),
   /** In a table of dependants: the column. */
   column: z.number().int().min(1).optional(),
   /** A choice's answers in the form's words. */
@@ -813,7 +816,15 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
             if (field.kind === "write") return { ...place, kind: "write", text: text(where, field.value), ...(field.width === undefined ? {} : { width: field.width }) };
             const formula = { formula: parse(where, field.value), text: field.value };
             if (field.kind === "amount") {
-              return { ...place, kind: "amount", ...formula, zero: field.zero ?? false, plain: field.plain ?? false, ...(field.decimals === undefined ? {} : { decimals: field.decimals }) };
+              return {
+                ...place,
+                kind: "amount",
+                ...formula,
+                zero: field.zero ?? false,
+                plain: field.plain ?? false,
+                ...(field.decimals === undefined ? {} : { decimals: field.decimals }),
+                ...(field.fixed ? { fixed: true as const } : {}),
+              };
             }
             if (field.kind === "count") return { ...place, kind: "count", ...formula, ...(field.digits === undefined ? {} : { digits: field.digits }), ...(field.cell === undefined ? {} : { cell: field.cell }) };
             return { ...place, kind: field.kind, ...formula };
@@ -941,7 +952,7 @@ function checkBrackets(rows: BracketRow[], fail: (message: string) => never) {
 // ---------------------------------------------------------------------------
 // Checks: every name exists, types agree, and no line depends on itself
 
-// "codes": a slip box holding a code, which only sumWhere and countWhere read.
+// "codes": a slip box holding a code, which only sumWhere, sumRoundedWhere and countWhere read.
 type Type = "number" | "string" | "boolean" | "list" | "table" | "codes";
 
 const FUNCTIONS: Record<string, { args: [number, number]; check: (types: Type[], args: Formula[]) => Type | string }> = {
@@ -993,6 +1004,9 @@ const FUNCTIONS: Record<string, { args: [number, number]; check: (types: Type[],
   // countWhere(...) the number of those slips. The amount and the code are boxes of one slip type, on one side.
   sumWhere: { args: [3, 40], check: whereCheck },
   countWhere: { args: [3, 40], check: whereCheck },
+  // The same amounts, each rounded to the dollar (half up) before they are added: the total of the whole-dollar
+  // entries of a summary form that takes one record a slip (New York's IT-2 and IT-1099-R), not the slips' total rounded.
+  sumRoundedWhere: { args: [3, 40], check: whereCheck },
   // A case the rules know about but the app can't compute yet: the value is missing, and the text says why.
   unsupported: {
     args: [1, 1],
@@ -1001,6 +1015,9 @@ const FUNCTIONS: Record<string, { args: [number, number]; check: (types: Type[],
 };
 
 export const FUNCTION_NAMES = Object.keys(FUNCTIONS);
+
+/** The functions that read a code box: an amount box's slips, kept by the code their code box holds. */
+const WHERE = new Set(["sumWhere", "countWhere", "sumRoundedWhere"]);
 
 function whereCheck(types: Type[], args: Formula[]): Type | string {
   const [amount, code] = args;
@@ -1249,7 +1266,7 @@ function formulaType(ruleSet: RuleSet, formula: Formula, fail: (message: string,
       }
       const type = fn.check(formula.args.map(typeOf), formula.args);
       if (!["number", "string", "boolean", "list", "table"].includes(type)) fail(`${formula.name} ${type}`, formula.column);
-      if (formula.name === "sumWhere" || formula.name === "countWhere") {
+      if (WHERE.has(formula.name)) {
         // Each code must be one the code box can hold.
         const path = (formula.args[1] as Extract<Formula, { kind: "ref" }>).path;
         const [slipId, boxRef] = path[0] === "spouse" ? path.slice(1) : path;

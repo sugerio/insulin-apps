@@ -202,7 +202,11 @@ For a person who lived in California all year, Taxi also prepares Form 540, from
   retirement distribution, and the California alternative minimum tax (Schedule P).
 - Credits: the renter's credit ($60, or $120 jointly or as head of household, under an income limit); the child and
   dependent care credit (form FTB 3506, up to $100,000 of federal AGI, for care in California); and the refundable
-  California earned income tax credit, Young Child Tax Credit and Foster Youth Tax Credit (form FTB 3514).
+  California earned income tax credit, Young Child Tax Credit and Foster Youth Tax Credit (form FTB 3514). The Foster
+  Youth Tax Credit, for a return that gets the California earned income tax credit, is $1,189 for each person on the
+  return who claims it, less $21.71 for every $100 of California earned income over $27,425. When both spouses claim
+  it, FTB 3514 works the reduction out once for the couple: line 37 times $43.42, cut (not rounded) to the cent on
+  line 38. Line 39 is what is left, rounded to the dollar ($1 if it is under $1).
 - Payments: California tax withheld on each W-2 and 1099 whose state box says CA, and California estimated payments.
   The use tax is asked, as Form 540 can't leave it blank.
 
@@ -219,6 +223,12 @@ expenses. The credit itself (lines 8, 10 and 12) was right. If lines 26, 27, 37 
 (the reduction of the Young Child and Foster Youth tax credits) show a decimal with a point of its own before the point
 printed on the form, and nothing in the box after that point (15.75 where Taxi now writes 15 and 75), print it again.
 This change is to how those lines are written; it doesn't change lines 28 and 39.
+
+**A 2025 joint California return where both spouses claim the Foster Youth Tax Credit.** Taxi used to work out line 38
+of form FTB 3514 as twice one spouse's reduction, each cut to the cent, instead of line 37 times $43.42 cut once. With
+California earned income from $27,426 to $32,900, line 38 could be a cent too low and line 39 a dollar too high. Form
+540's line 77 and its total payments (line 78) follow line 39, so the refund could be a dollar too high, or the amount you
+owe a dollar too low. If you printed such a return, check line 39 of form FTB 3514 and print the return again.
 
 ### New York
 
@@ -243,17 +253,53 @@ where in New York you lived.
   City, Form IT-215); the child and dependent care credits (Form IT-216); the college tuition credit (Form IT-272); the
   New York City school tax credits; and the New York City income tax elimination credit (Form IT-270).
 - The MCTMT for net earnings from self-employment over $50,000 in New York City or the seven counties near it.
-- Payments: New York State tax withheld on each W-2 and 1099 whose state box says NY, New York City and Yonkers tax
-  withheld (box 19 of a W-2 with box 20 NYC or YONKERS), and New York estimated payments. The sales or use tax is asked,
-  as Form IT-201 can't leave it blank.
+- Payments: the New York State tax withheld on each W-2 and 1099-R whose state box says NY, and the New York City and
+  Yonkers tax withheld (box 19 of a W-2 with box 20 NYC or YONKERS, box 17 of a 1099-R with box 18), each amount in
+  whole dollars as it is entered on Forms IT-2 and IT-1099-R: lines 72 to 74 are the totals of those entries. And New
+  York estimated payments. The sales or use tax is asked, as Form IT-201 can't leave it blank.
 
 On the New York return, Taxi says so instead of giving a wrong amount for: a part-year resident or a spouse in another
 state (Form IT-203), a part-year New York City or Yonkers resident (Form IT-360.1), spouses who lived in different
-places, tax withheld for another state (Form IT-112-R), Yonkers earnings of a nonresident (Form Y-203), a business both
+places, tax withheld for another state (Form IT-112-R), New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC (no
+New York form takes it: check with the payer whether it was paid to New York), Yonkers earnings of a nonresident (Form
+Y-203), a business both
 inside and outside the MCTMT zones, other additions and subtractions (Form IT-225), and the real property tax credit
 (Form IT-214). The New York forms are printed after the federal ones, from tax.ny.gov: Form IT-201, Forms IT-196, IT-213,
 IT-215, IT-216, IT-270 and IT-272 when they apply, and Form IT-2 with a record for each W-2 (and Form IT-1099-R for each
 1099-R with New York tax withheld).
+
+**A 2025 New York return printed earlier.** Taxi used to write the amounts of a W-2 or 1099-R on Forms IT-2 and
+IT-1099-R with their cents and a decimal point of its own, before the ".00" printed on the form, so wages of $60,000.67
+read 60000.67 .00. And lines 72 to 74 of Form IT-201 rounded the total of the tax withheld with its cents. New York asks
+for whole dollars on both forms, and for lines 72 to 74 to total those whole-dollar entries. If you printed a 2025 New
+York return with a W-2 or 1099-R that has cents before this changed, print it again:
+
+- each of those amounts on Forms IT-2 and IT-1099-R is now in whole dollars, with cents under 50 left out and 50 cents
+  or more rounded up;
+- lines 72 to 74 can be a few dollars different when a line takes two or more amounts with cents, and the refund or the
+  amount you owe (lines 76 to 80) with them.
+
+If you already mailed it and lines 72 to 80 of the new print differ from the return you mailed, New York corrects a
+return already filed with Form IT-201-X, the amended resident return, which Taxi doesn't prepare.
+
+Taxi also used to add New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC to line 72, whether or not any amount
+had cents. It no longer does, and such a return isn't printed: Taxi says so instead. If a 2025 New York return you
+printed earlier had that tax, check with the payer whether it was paid to New York; if you already mailed it, its line
+72 included that amount.
+
+If you printed a 2025 US return with New York's Form IT-270 before this changed, its line 5, the share of the New York
+City income tax elimination credit, is rounded to two decimals (0.67 for 0.6686, or 1 for 0.9986) where the form asks
+for four: print it again. The credit on line 11 doesn't change.
+
+Taxi also used to write what you paid for a qualifying person's care on line 3 of Form IT-216 with its cents and a
+decimal point of its own, before the ".00" printed on the form, so $3,000.50 read 3000.50 .00. Each person's amount is
+now in whole dollars, line 3a is their total, and line 23, which only a New York City resident with federal AGI of
+$30,000 or less fills in, is the total for the persons under 4, so Taxi no longer asks what you paid for children
+under 4. If you printed a 2025 New York return with Form IT-216 and care paid with cents
+before this changed, print it again: lines 3a and 23 can be a few dollars different when two or more people's care had
+cents, and the care credits after them (lines 14, 24 and 25, and line 64 of Form IT-201) with them. If you already
+mailed it and those lines differ, a return already filed is corrected with Form IT-201-X, New York's amended resident
+return, which Taxi doesn't prepare.
 
 AI reads the US forms you upload: Forms W-2, 1099-INT, 1099-DIV, 1099-B (a broker's summary, one for each part of Form
 8949), 1099-R, 1099-NEC, SSA-1099, 1098, 1098-T and 1098-E, with their state boxes. Each one goes to the return of the person named on it. A 1098-E is added to the student loan interest. A 1098-T is not added to the

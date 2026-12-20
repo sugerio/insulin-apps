@@ -844,13 +844,14 @@ questions:
       Net earnings from self-employment of more than $50,000 in New York City or the seven counties near it have the
       metropolitan commuter transportation mobility tax (MCTMT, Form IT-201, lines 54a to 54e). Splitting earnings
       between places needs Form IT-203-A, which this app doesn't prepare.
+  # No longer asked or read: Form IT-216, line 23 adds line 3's whole-dollar amounts for the persons under 4. It stays a
+  # question, on no step, so that a return saved with an answer to it still works out and prints: an answer to a question
+  # the year doesn't have is reported as one the app doesn't handle, which holds the return.
   nyUnder4CareExpenses:
     type: money
-    module: credits
-    ask: Care expenses you paid for children under 4
+    ask: Care expenses you paid for children under 4 (no longer used)
     help: >-
-      Of your care expenses, the part for children who were under 4 at the end of 2025. The New York City child care
-      credit counts only that part (Form IT-216, line 23).
+      Taxi no longer asks this: Form IT-216, line 23 is the total of line 3's amounts for the children under 4.
   nyTuition:
     type: money
     module: credits
@@ -1415,13 +1416,31 @@ lines:
       if(line.F2441.2 >= 5, param.nysCareLimitFive, if(line.F2441.2 == 4, param.nysCareLimitFour,
       if(line.F2441.2 == 3, param.nysCareLimitThree, if(line.F2441.2 == 2, param.nysCareLimitTwo, param.nysCareLimitOne))))
     source: "IT-216, line 5: 3,000, 6,000, 7,500, 8,500 or 9,000 for one to five or more qualifying persons"
+  # Line 3, column C: each qualifying person's expenses in whole dollars, as New York asks on every form it takes (under
+  # 50 cents dropped, 50 cents or more up to the next dollar); line 3a is their total, so it can differ from the total
+  # of the expenses with their cents rounded once.
+  DEP.nyCareChildExpenses:
+    each: dependant
+    label: Care expenses for a qualifying child under 13, in whole dollars
+    formula: "round(line.DEP.careChildExpenses, 0)"
+    source: "IT-216-I, Line 3 column C: all qualified expenses paid for the person (page 3); IT-201-I, Entering whole dollar amounts (page 2)"
+  DEP.nyCareDisabledExpenses:
+    each: dependant
+    label: Care expenses for a dependant who can't care for themselves, in whole dollars
+    formula: "round(line.DEP.careDisabledExpenses, 0)"
+    source: "IT-216-I, Line 3 column C: all qualified expenses paid for the person (page 3); IT-201-I, Entering whole dollar amounts (page 2)"
   IT216.3a:
     label: Qualified expenses paid
-    formula: "round(line.US.careExpenses, 0)"
+    formula: >-
+      if(line.US.paidForCare == 0, 0,
+      if(line.US.claimsDependants == 1, sum(dependants.DEP.nyCareChildExpenses), 0) + sum(dependants.DEP.nyCareDisabledExpenses))
+    source: "IT-216, line 3a: the total of line 3, column C, for the qualifying persons of federal Form 2441, line 2 (care.yaml's US.careExpenses)"
   IT216.3b:
     label: Expenses left after excluded dependent care benefits
-    formula: "max(0, min(line.NYS.careLimit - round(line.F2441.25, 0), line.IT216.3a - round(line.F2441.25, 0)))"
-    source: "IT-216-I, Worksheet 1, lines 12 to 16: the line 5 limit and the expenses, each less the excluded benefits (federal Form 2441, line 25)"
+    formula: "max(0, min(line.NYS.careLimit - round(line.F2441.25, 0), round(line.US.careExpenses, 0) - round(line.F2441.25, 0)))"
+    source: >-
+      IT-216-I, Worksheet 1, lines 12 to 16: the line 5 limit and the expenses paid (line 15, not line 3a), each less the
+      excluded benefits (federal Form 2441, line 25)
   IT216.5:
     label: The smallest of the expenses and the limits
     formula: "if(line.F2441.12 > 0, min(line.IT216.3a, line.IT216.3b, line.NYS.careLimit), min(line.IT216.3a, line.NYS.careLimit))"
@@ -1458,12 +1477,21 @@ lines:
   NYS.nycCareChildren:
     label: Qualifying persons under 4
     formula: "if(line.US.claimsDependants == 1, sum(dependants.DEP.nycCareChild), 0)"
+  # Line 23 adds the line 3, column C entries of the persons under 4, in whole dollars as each is written there, under
+  # the same conditions as line 3a: so it is never more than line 3a, and all of it when every qualifying person is
+  # under 4. Only a New York City resident whose federal AGI is $30,000 or less completes it, as for line 24.
+  DEP.nycCareExpenses:
+    each: dependant
+    label: Care expenses for a qualifying person under 4, in whole dollars
+    formula: "if(line.DEP.nycCareChild == 1, line.DEP.nyCareChildExpenses, 0)"
   IT216.23:
     label: Expenses paid for children under 4
     formula: >-
-      if(line.NYS.nycCareChildren == 0, 0, if(line.NYS.nycCareChildren == line.F2441.2, line.IT216.3a,
-      min(line.IT216.3a, round(answer.nyUnder4CareExpenses, 0))))
-    source: "IT-216, line 23: the part of line 3a paid for children under 4 (all of it when every qualifying person is under 4)"
+      if(line.NYS.nyc == 0, 0, if(line.IT201.19 > param.nycCareAgiLimit, 0, if(line.US.paidForCare == 0, 0,
+      if(line.US.claimsDependants == 1, sum(dependants.DEP.nycCareExpenses), 0))))
+    source: >-
+      IT-216-I, Line 23 (page 5): the total qualified expenses paid for the qualifying persons under 4 on December 31 listed
+      on line 3, for a New York City resident with federal AGI of $30,000 or less (IT-216, page 2, above line 23)
   NYS.nycCareShare:
     label: Share of the expenses for children under 4 (rounded to four decimals)
     formula: "if(line.IT216.3a == 0, 0, min(1, round(line.IT216.23 / line.IT216.3a, 4)))"
@@ -1594,16 +1622,28 @@ lines:
     formula: "line.IT270.11"
 
   # Payments (lines 72 to 76)
+  # Line 72 is the total of the whole-dollar amounts entered on Forms IT-2 and IT-1099-R, each rounded where it is entered
+  # (NYS.ownWithheldEntries, below). These lines keep the cents, so that what is withheld for another state is exact.
   NYS.ownWithheld:
-    label: New York State income tax withheld on this person's forms
+    label: New York State income tax withheld on this person's Forms W-2 and 1099-R
     formula: >-
-      sumWhere(W2.box17, W2.box15, "NY") + sumWhere(INT.box17, INT.box15, "NY") + sumWhere(DIV.box16, DIV.box14, "NY")
-      + sumWhere(NEC.box5, NEC.box6, "NY") + sumWhere(RIRA.box14, RIRA.box15, "NY") + sumWhere(R.box14, R.box15, "NY")
-    source: "Instructions, line 72: state tax withheld for New York on Forms W-2 (box 17), 1099-INT, 1099-DIV, 1099-NEC and 1099-R"
+      sumWhere(W2.box17, W2.box15, "NY") + sumWhere(RIRA.box14, RIRA.box15, "NY") + sumWhere(R.box14, R.box15, "NY")
+    source: >-
+      Instructions (IT-201-I), lines 72 to 74, pages 21 and 22: the tax withheld on Forms IT-2 (a record for each W-2,
+      box 17 with box 15) and IT-1099-R (a record for each 1099-R, box 14 with box 15), and on Forms 1099-G and W-2G,
+      which this app doesn't take; IT-2 and IT-1099-R, page 2
+  NYS.own1099Withheld:
+    label: New York State income tax withheld on this person's Forms 1099-INT, 1099-DIV and 1099-NEC
+    formula: >-
+      sumWhere(INT.box17, INT.box15, "NY") + sumWhere(DIV.box16, DIV.box14, "NY") + sumWhere(NEC.box5, NEC.box6, "NY")
+    source: >-
+      Instructions (IT-201-I), lines 72 to 74, pages 21 and 22, list Forms IT-2, IT-1099-R, 1099-G and W-2G, not these:
+      NYSCOPE.withholding says so
   NYS.ownOtherStateTax:
     label: State income tax withheld on this person's forms for another state, or for no state named
     formula: >-
       sum(W2.box17) + sum(INT.box17) + sum(DIV.box16) + sum(NEC.box5) + sum(RIRA.box14) + sum(R.box14) - line.NYS.ownWithheld
+      - line.NYS.own1099Withheld
   NYS.ownNycWithheld:
     label: New York City income tax withheld on this person's forms
     formula: 'sumWhere(W2.box19, W2.box20, "NYC") + sumWhere(RIRA.box17, RIRA.box18, "NYC") + sumWhere(R.box17, R.box18, "NYC")'
@@ -1614,6 +1654,26 @@ lines:
   NYS.ownOtherLocalTax:
     label: Local income tax withheld on this person's forms for another place, or for no place named
     formula: "sum(W2.box19) + sum(RIRA.box17) + sum(R.box17) - line.NYS.ownNycWithheld - line.NYS.ownYonkersWithheld"
+  NYS.ownWithheldEntries:
+    label: New York State tax withheld on this person's records of Forms IT-2 and IT-1099-R, each in whole dollars
+    formula: >-
+      sumRoundedWhere(W2.box17, W2.box15, "NY") + sumRoundedWhere(RIRA.box14, RIRA.box15, "NY")
+      + sumRoundedWhere(R.box14, R.box15, "NY")
+    source: >-
+      IT-2 and IT-1099-R, page 2, "Entering whole dollar amounts": enter whole dollar amounts only, dropping amounts below
+      50 cents and increasing amounts from 50 to 99 cents to the next dollar; IT-201-I, page 2
+  NYS.ownNycWithheldEntries:
+    label: New York City tax withheld on this person's records of Forms IT-2 and IT-1099-R, each in whole dollars
+    formula: >-
+      sumRoundedWhere(W2.box19, W2.box20, "NYC") + sumRoundedWhere(RIRA.box17, RIRA.box18, "NYC")
+      + sumRoundedWhere(R.box17, R.box18, "NYC")
+    source: "IT-2 and IT-1099-R, page 2, \"Entering whole dollar amounts\""
+  NYS.ownYonkersWithheldEntries:
+    label: Yonkers tax withheld on this person's records of Forms IT-2 and IT-1099-R, each in whole dollars
+    formula: >-
+      sumRoundedWhere(W2.box19, W2.box20, "YONKERS") + sumRoundedWhere(RIRA.box17, RIRA.box18, "YONKERS")
+      + sumRoundedWhere(R.box17, R.box18, "YONKERS")
+    source: "IT-2 and IT-1099-R, page 2, \"Entering whole dollar amounts\""
   NYS.ownYonkersWages:
     label: Wages on this person's Forms W-2 with Yonkers as the locality
     formula: 'countWhere(W2.box1, W2.box20, "YONKERS")'
@@ -1623,15 +1683,22 @@ lines:
   NYS.ownW2s:
     label: This person's Forms W-2 (each needs a record on Form IT-2)
     formula: "count(W2.box1)"
+  # Each line totals the entries, the spouse's too filing jointly, and isn't rounded again: New York's forms round each
+  # amount where it is entered, not (as the IRS's Form 1040 does) the total of the amounts with their cents.
   IT201.72:
     label: Total New York State tax withheld
-    formula: "round(line.NYS.ownWithheld + if(line.US.joint == 1, spouse.line.NYS.ownWithheld, 0), 0)"
+    formula: "line.NYS.ownWithheldEntries + if(line.US.joint == 1, spouse.line.NYS.ownWithheldEntries, 0)"
+    source: >-
+      IT-2, page 2: include the total NYS tax withheld amounts from all your Forms IT-2 on line 72; IT-1099-R, page 2:
+      transfer the total amounts you entered in box 14 from all 1099-R records to line 72
   IT201.73:
     label: Total New York City tax withheld
-    formula: "round(line.NYS.ownNycWithheld + if(line.US.joint == 1, spouse.line.NYS.ownNycWithheld, 0), 0)"
+    formula: "line.NYS.ownNycWithheldEntries + if(line.US.joint == 1, spouse.line.NYS.ownNycWithheldEntries, 0)"
+    source: "IT-2 and IT-1099-R, page 2: the total New York City tax withheld amounts entered on them go on line 73"
   IT201.74:
     label: Total Yonkers tax withheld
-    formula: "round(line.NYS.ownYonkersWithheld + if(line.US.joint == 1, spouse.line.NYS.ownYonkersWithheld, 0), 0)"
+    formula: "line.NYS.ownYonkersWithheldEntries + if(line.US.joint == 1, spouse.line.NYS.ownYonkersWithheldEntries, 0)"
+    source: "IT-2 and IT-1099-R, page 2: the total Yonkers tax withheld amounts entered on them go on line 74"
   NYS.ownEstimated:
     label: This person's New York estimated tax payments
     formula: "answer.nyEstimatedPayments"
@@ -1685,9 +1752,11 @@ lines:
       + if(line.US.joint == 1, if(spouse.answer.nyOtherAdditions, unsupported("Other New York additions (Form IT-225) aren't worked out by this app"), 0)
       + if(spouse.answer.nyOtherSubtractions, unsupported("Other New York subtractions (Form IT-225) aren't worked out by this app"), 0), 0)
   NYSCOPE.withholding:
-    label: State or local tax withheld for another state or place
+    label: State or local tax withheld for another state or place, or New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC
     formula: >-
-      if(line.NYS.ownOtherStateTax + if(line.US.joint == 1, spouse.line.NYS.ownOtherStateTax, 0) > 0,
+      if(line.NYS.own1099Withheld + if(line.US.joint == 1, spouse.line.NYS.own1099Withheld, 0) > 0,
+      unsupported("A Form 1099-INT, 1099-DIV or 1099-NEC shows New York tax withheld on interest, dividends or nonemployee compensation, which this app can't claim on the New York return: check with the payer whether it was paid to New York"), 0)
+      + if(line.NYS.ownOtherStateTax + if(line.US.joint == 1, spouse.line.NYS.ownOtherStateTax, 0) > 0,
       unsupported("A form shows state tax withheld for another state, or doesn't say for which state: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Tax paid to another state may give a resident credit (Form IT-112-R), which this app doesn't work out"), 0)
       + if(line.NYS.ownOtherLocalTax + if(line.US.joint == 1, spouse.line.NYS.ownOtherLocalTax, 0) > 0,
       unsupported("A form shows local tax withheld for a place other than New York City or Yonkers, or doesn't name the place: check box 20 of each W-2 (and box 18 of each 1099-R) at Confirm"), 0)

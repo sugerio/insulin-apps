@@ -173,11 +173,11 @@ export const usTaxBasics: DocTopic = {
           </p>
           <p>
             With the California earned income tax credit, someone from 18 to 25 who was in California foster care at 13 or older gets the Foster
-            Youth Tax Credit. Each person who claims it checks their own box on line 31 of form FTB 3514 (Taxi checks it: a for you, the first
-            name on Form 540; b for your spouse on a joint return). Line 32 is for a name in foster care that was different from the one on the
-            return, and line 33 for each claimant's own consent to the California Department of Social Services confirming their eligibility to
-            the FTB; it is optional, and without it you attach a letter from a county or state agency, or other proof. Taxi leaves both to you,
-            and the worksheet says so.
+            Youth Tax Credit. Line 31 of form FTB 3514 has a box for each person who claims it, and Taxi checks it: a for you, the first name on
+            Form 540; b for your spouse on a joint return. Line 32 is for a name in foster care different from the one on the return, and line 33
+            for each claimant's own consent to the California Department of Social Services confirming their eligibility to the FTB: it is
+            optional, and without it you attach a letter from a county or state agency, or other proof. Taxi leaves both to you, and the
+            worksheet says so.
           </p>
           <InApp>
             If Part III's lines 7 and 9 on Side 1 of your printed form FTB 3506 are blank, print it again: Taxi used to put those two decimals

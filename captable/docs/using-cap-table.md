@@ -431,6 +431,15 @@ organization. The secret is kept sealed and never shown again; leave it empty to
 every app admin. If Esign later refuses the client (deleted, or its secret rotated), sending stops and the app admins
 are told: save the client again, or press **Test** once it works.
 
+**Signing templates**, on the same page, keep where the holder and the company signatory sign on a form, so a
+grant's documents can go for signature without placing boxes each time. Anyone who records changes makes one with
+**New template**: choose a PDF from the company's documents, place the boxes in Esign's editor (a signature and a date
+for each signer, titles and text if the form asks, and pre-filled boxes Cap Table fills from the grant, such as the
+holder's name or the number of options or shares), name the template and press **Save template**. **Move boxes** opens the editor
+again; documents already sent keep the boxes they were sent with. Archive a template you no longer use; **Show
+archived templates** lists it, to restore it. The editor needs e-signature to be on; if it stays blank after an app
+admin turned it on, reload the page.
+
 The time zone decides when "today" starts for vesting and deadlines. The share unit (the smallest fraction of a share)
 can't change once the first record is in.
 

@@ -63,6 +63,58 @@ CREATE TABLE `esign_connections` (
 	CONSTRAINT "esign_connections_config_version_check" CHECK(config_version >= 1)
 );
 --> statement-breakpoint
+CREATE TABLE `esign_editor_sessions` (
+	`org_id` text NOT NULL,
+	`id` text NOT NULL,
+	`purpose` text NOT NULL,
+	`document_id` text,
+	`template_id` text,
+	`source_sha256` text NOT NULL,
+	`page_count` integer NOT NULL,
+	`connection_version` integer NOT NULL,
+	`created_by` text NOT NULL,
+	`created_at` integer NOT NULL,
+	`expires_at` integer NOT NULL,
+	`used_at` integer,
+	PRIMARY KEY(`org_id`, `id`),
+	FOREIGN KEY (`org_id`) REFERENCES `orgs`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`created_by`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`org_id`,`document_id`) REFERENCES `documents`(`org_id`,`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`org_id`,`template_id`) REFERENCES `esign_templates`(`org_id`,`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "esign_editor_sessions_id_check" CHECK(length(id) BETWEEN 1 AND 200),
+	CONSTRAINT "esign_editor_sessions_purpose_check" CHECK(purpose IN ('new_template', 'template')),
+	CONSTRAINT "esign_editor_sessions_target_check" CHECK(((purpose = 'new_template') = (document_id IS NOT NULL)) AND ((purpose = 'template') = (template_id IS NOT NULL))),
+	CONSTRAINT "esign_editor_sessions_source_sha256_check" CHECK(length(source_sha256) = 64 AND source_sha256 NOT GLOB '*[^0-9a-f]*'),
+	CONSTRAINT "esign_editor_sessions_page_count_check" CHECK(page_count BETWEEN 1 AND 100)
+);
+--> statement-breakpoint
+CREATE TABLE `esign_templates` (
+	`id` text PRIMARY KEY NOT NULL,
+	`org_id` text NOT NULL,
+	`name` text NOT NULL,
+	`fields` text NOT NULL,
+	`page_count` integer NOT NULL,
+	`source_sha256` text NOT NULL,
+	`esign_template_id` text,
+	`created_by` text NOT NULL,
+	`created_at` integer NOT NULL,
+	`updated_by` text NOT NULL,
+	`updated_at` integer NOT NULL,
+	`archived_at` integer,
+	`version` integer DEFAULT 1 NOT NULL,
+	FOREIGN KEY (`org_id`) REFERENCES `orgs`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`created_by`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`updated_by`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "esign_templates_name_check" CHECK(length(name) BETWEEN 1 AND 120 AND name = trim(name)),
+	CONSTRAINT "esign_templates_fields_check" CHECK(json_valid(fields) AND json_type(fields) = 'array' AND json_array_length(fields) BETWEEN 1 AND 200),
+	CONSTRAINT "esign_templates_page_count_check" CHECK(page_count BETWEEN 1 AND 100),
+	CONSTRAINT "esign_templates_source_sha256_check" CHECK(length(source_sha256) = 64 AND source_sha256 NOT GLOB '*[^0-9a-f]*'),
+	CONSTRAINT "esign_templates_esign_template_id_check" CHECK(esign_template_id IS NULL OR length(esign_template_id) BETWEEN 1 AND 200),
+	CONSTRAINT "esign_templates_version_check" CHECK(version >= 1)
+);
+--> statement-breakpoint
+CREATE INDEX `esign_templates_org` ON `esign_templates` (`org_id`,`archived_at`,`name`);--> statement-breakpoint
+CREATE UNIQUE INDEX `esign_templates_org_id_id_unique` ON `esign_templates` (`org_id`,`id`);--> statement-breakpoint
 CREATE TABLE `job_cursors` (
 	`job` text NOT NULL,
 	`org_id` text DEFAULT '' NOT NULL,

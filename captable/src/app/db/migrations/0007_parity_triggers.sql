@@ -3,6 +3,8 @@
 -- staff list's version moves by one with each save. The columns 0006 adds to stakeholder_emails hold only their
 -- values, a row's purpose never changes, its verification is recorded once, and a recovery address keeps a time it
 -- may first be used from (waiving the delay moves that time, never clears it).
+-- A signing template keeps its identity, its version moves by one with each save, and it is archived, never deleted;
+-- an editing session is used once, and nothing else about it changes.
 CREATE TRIGGER IF NOT EXISTS ledger_checkpoints_immutable BEFORE UPDATE ON ledger_checkpoints
 BEGIN SELECT RAISE(ABORT, 'ledger checkpoints are immutable'); END;
 --> statement-breakpoint
@@ -91,4 +93,24 @@ BEGIN
      OR (NEW.verified_via IS NOT NULL AND NEW.verified_via NOT IN ('saml', 'email_link', 'email_code', 'imported'));
   SELECT RAISE(ABORT, 'a recovery address keeps the time it may first be used from')
   WHERE NEW.added_reason = 'recovery' AND NEW.usable_from IS NULL;
+END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS esign_templates_version BEFORE UPDATE ON esign_templates WHEN NEW.version IS NOT OLD.version + 1
+BEGIN SELECT RAISE(ABORT, 'stale version'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS esign_templates_identity BEFORE UPDATE ON esign_templates
+WHEN NEW.id IS NOT OLD.id OR NEW.org_id IS NOT OLD.org_id OR NEW.created_by IS NOT OLD.created_by OR NEW.created_at IS NOT OLD.created_at
+BEGIN SELECT RAISE(ABORT, 'a signing template keeps its identity'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS esign_templates_no_delete BEFORE DELETE ON esign_templates
+BEGIN SELECT RAISE(ABORT, 'signing templates are archived, never deleted'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS esign_editor_sessions_used_once BEFORE UPDATE ON esign_editor_sessions
+BEGIN
+  SELECT RAISE(ABORT, 'an editing session is used once')
+  WHERE OLD.used_at IS NOT NULL OR NEW.used_at IS NULL OR NEW.id IS NOT OLD.id OR NEW.org_id IS NOT OLD.org_id
+     OR NEW.purpose IS NOT OLD.purpose OR NEW.document_id IS NOT OLD.document_id OR NEW.template_id IS NOT OLD.template_id
+     OR NEW.source_sha256 IS NOT OLD.source_sha256 OR NEW.page_count IS NOT OLD.page_count
+     OR NEW.connection_version IS NOT OLD.connection_version OR NEW.created_by IS NOT OLD.created_by
+     OR NEW.created_at IS NOT OLD.created_at OR NEW.expires_at IS NOT OLD.expires_at;
 END;

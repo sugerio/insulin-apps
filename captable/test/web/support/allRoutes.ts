@@ -88,6 +88,18 @@ export function allRoutes(): MockHandler[] {
       lastTest: { ok: true, testedAt: Date.UTC(2026, 9, 2, 17), testedBy: "Rachel Ostrowski", current: true, error: null, role: "EDITOR", permissions: ["esign.view", "esign.manage"], signingEnabled: true },
       updatedAt: Date.UTC(2026, 9, 2, 17), updatedBy: "Rachel Ostrowski", version: 1,
     }),
+    mock(api.routes.listEsignTemplates, {
+      esignReady: true,
+      items: [{
+        id: uuid(25, 1), name: "Notice of grant", pageCount: 2, editable: true, archivedAt: null, version: 1,
+        boxes: [
+          { id: "holder-signature-1", type: "Signature", party: "holder", page: 2, required: true, rect: { x: 0.1, y: 0.7, width: 0.3, height: 0.05 } },
+          { id: "holder-date-1", type: "Date signed", party: "holder", page: 2, required: true, rect: { x: 0.5, y: 0.7, width: 0.2, height: 0.04 } },
+        ],
+        summary: { holder: { signatures: 1, dates: 1, titles: 0, texts: 0 }, company: { signatures: 0, dates: 0, titles: 0, texts: 0 }, prefill: [] },
+        createdAt: Date.UTC(2026, 9, 2, 17), createdBy: "Rachel Ostrowski", updatedAt: Date.UTC(2026, 9, 2, 17), updatedBy: "Rachel Ostrowski",
+      }],
+    }),
     mock(api.routes.listSignatories, { items: [{ id: uuid(24, 1), name: "Freya Lindqvist", title: "Chief Executive Officer", email: "freya.lindqvist@example.test", capabilities: ["options_signatory"], active: true, importedFromPulley: true, version: 1 }] }),
     // The security pages' routes (getSecurity, vesting, timeline, vesting terms, plan, class, FMV, ISO split, 83(b),
     // documents), minus the routes already answered above.

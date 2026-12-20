@@ -707,6 +707,34 @@ Insulin organization (`src/app/server/lib/esign/`, `routes/esign-connection.ts`)
   origin only while the company's connection is on (enabled and not stopped; the company is the active one of the
   organization the gateway names), else `'none'`. Behind the gateway, `frame-ancestors 'none'` keeps other sites from
   framing a page. A page loaded before the connection was turned on frames Esign after a reload.
+- **Signing templates** (`esign_templates`; `lib/esign/templates.ts`, `boxes.ts`, `pdf.ts`, `routes/esign-templates.ts`)
+  keep the boxes placed once on a PDF of a form: each signer's (`holder`, `company`) signature, date, title and text
+  boxes, and the pre-filled boxes Cap Table fills from the grant when it sends (`ESIGN_PREFILLS`: the holder's name,
+  the number of options or shares, the grant date and the like). Cap Table keeps its own copy of the boxes, as fractions of the
+  page, and Esign's template id for moving them later. Those who record changes make, move, rename, archive and
+  restore them, in a browser only (`openEsignEditor`, `createEsignTemplate`, `patchEsignTemplate`); everyone who sees
+  the cap table lists them (`GET /api/orgs/:orgId/esign/templates`), AI apps included, with `esignReady` saying
+  whether the editor can open. A template is archived, never deleted (a trigger refuses it), and keeps a `version`.
+- **The editor** is Esign's own page, framed in a dialog. Opening it (`POST /api/orgs/:orgId/esign/editor-sessions`,
+  on a PDF of the company's documents or on a template) checks the PDF first (`pdf-lib`: a PDF of at most 5 MB and 100
+  pages, readable and not encrypted, else `ESIGN_DOCUMENT_NOT_PDF`), then opens an Esign template-editing session with
+  the two roles, the pre-fill names, and Cap Table's origin (`https://captable.<host>`, from the same host as the
+  addresses) as the only parent allowed to talk to the editor, and stages the PDF. A template whose Esign copy is gone
+  can't be moved (`ESIGN_TEMPLATE_NOT_EDITABLE`). The session (`esign_editor_sessions`) is the caller's, for 2 hours,
+  on the connection as it was (`connection_version`), and is used once.
+- **Keeping the boxes** (`POST …/esign/templates`, or `PATCH …/esign/templates/:id` with `sessionId`) reads what the
+  editor saved in Esign (`ESIGN_EDITOR_NOT_SAVED` until Save was chosen there), checks the boxes (`ESIGN_BOXES_INVALID`:
+  only the five box types, each required, on a page of the document, each signer box the holder's or the company's,
+  pre-filled boxes Cap Table can fill with no value typed, at least one signature, at most 20 signer boxes and 60
+  pre-filled ones), and marks the session used in the same batch: a second keep of a session answers `409
+  state_changed`, and a session of someone else, expired, from before the connection last changed, or for another
+  template is `ESIGN_EDITOR_SESSION_INVALID`. Each keep is audited (`esign.template_saved`, `…_archived`,
+  `…_restored`) with what changed and the boxes' counts.
+- **The editor's messages** (`components/flows/EsignBoxes.tsx`). The dialog takes a message only from the framed
+  editor's window and from Esign's origin, compared as origins and never as an opaque `null` one. Save posts
+  `esign.editor.save` with a new request id to Esign's origin only; `esign.editor.saved` or `esign.editor.save-error`
+  counts only for that request id. Cap Table then keeps the template with one idempotency key per dialog, so a retried
+  keep is the same request.
 
 ## The hourly usage report
 
@@ -757,7 +785,8 @@ src/
       lib/documents/           uploads, storage in D1, visibility
       lib/import/              the import's form parsing, preview, database checks and writer
       lib/reports/             CSV and XLSX exports
-      lib/esign/               the Esign client: tokens, the company's connection, its test and its stop
+      lib/esign/               the Esign client: tokens, the company's connection, its test and its stop; signing
+                               templates, their boxes and the PDF checks
       lib/usage-metrics.ts     the hourly usage report (POST /api/scheduled); gateway-fetch.ts, its gateway binding
     db/
       schema.ts, client.ts     the Drizzle schema and client

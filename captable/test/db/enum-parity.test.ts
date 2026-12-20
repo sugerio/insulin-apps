@@ -97,6 +97,7 @@ const MIRRORED: [string, readonly string[]][] = [
 const DATABASE_ONLY: [string, readonly string[]][] = [
   ['stakeholder_merge_link_moves.kind', ['admin_link', 'document_link']],
   ['stakeholder_merge_link_moves.action', ['moved', 'deduplicated']],
+  ['esign_editor_sessions.purpose', ['new_template', 'template']],
 ]
 
 describe("the contracts mirror the schema's CHECK lists", () => {

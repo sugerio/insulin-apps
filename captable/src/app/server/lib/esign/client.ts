@@ -58,10 +58,54 @@ const meSchema = z.object({
   signingEnabled: z.boolean().optional(),
 });
 export type EsignMe = z.infer<typeof meSchema>;
+/**
+ * A placed field as Esign keeps it: whose (`role`; '' for a pre-filled one), its kind, its page and its box normalized
+ * to the page's top-left. A pre-filled field has its `name`, `label` and maybe a `default`; a Text field maybe a `label`.
+ */
+const placedFieldSchema = z.object({
+  type: z.string(),
+  role: z.string(),
+  page: z.number().int().positive(),
+  required: z.boolean().optional(),
+  rect: z.object({ x: z.number(), y: z.number(), width: z.number(), height: z.number() }),
+  name: z.string().optional(),
+  label: z.string().optional(),
+  default: z.string().optional(),
+});
+export type EsignPlacedField = z.infer<typeof placedFieldSchema>;
+/** A template's pre-filled field, once per name: whether it is required, and the value it shows when none is given. */
+const prefillDefinitionSchema = z.object({ name: z.string(), label: z.string().optional(), required: z.boolean().optional(), default: z.string().optional() });
+export type EsignPrefillDefinition = z.infer<typeof prefillDefinitionSchema>;
+const templateDetailSchema = z.object({
+  id: z.string().min(1),
+  roles: z.array(z.string()),
+  fields: z.array(placedFieldSchema),
+  // Defaults are listed here, not on the fields.
+  prefill: z.array(prefillDefinitionSchema).optional(),
+});
+export type EsignTemplateDetail = z.infer<typeof templateDetailSchema>;
+const editorSessionSchema = z.object({ sessionId: z.string().min(1).max(200), url: z.url() });
+const editorResultSchema = z.object({ templateId: z.string().min(1).max(200).nullable() });
 
 export interface EsignClient {
   /** Who the client is to Esign: its organization, role and permissions, and whether Esign can sign at all. */
   me(): Promise<EsignMe>;
+  /** A template's roles and placed fields (without ids), and its pre-filled fields once per name. */
+  template(id: string): Promise<EsignTemplateDetail>;
+  /**
+   * Opens Esign's editor for a page at `allowedParentOrigin` to frame: on a copy of an existing template, or (without
+   * one) on the PDF staged next with `stageEditorSource`. The page's address carries the one-time code in its fragment,
+   * and is always at Esign's origin.
+   */
+  openEditor(input: {
+    allowedParentOrigin: string; roles?: readonly string[]; sourceTemplateId?: string; name?: string; metadata?: Record<string, string>;
+    /** The only pre-filled fields its author may place: those Cap Table fills in when it sends. */
+    prefill?: readonly { name: string; label: string }[];
+  }): Promise<{ sessionId: string; url: string }>;
+  /** The PDF a new editing session places fields on, once, before its page is opened. */
+  stageEditorSource(sessionId: string, pdf: Uint8Array): Promise<void>;
+  /** The template an editing session saved, or null while it hasn't. */
+  editorResult(sessionId: string): Promise<string | null>;
 }
 
 function basic(clientId: string, secret: string): string {
@@ -145,9 +189,34 @@ export function esignClient(config: EsignClientConfig, fetcher: EsignFetch, stor
     return parsed.data;
   }
 
+  const id = (value: string) => encodeURIComponent(value);
+
   return {
     me() {
       return json("/api/me", meSchema);
+    },
+    template(templateId) {
+      return json(`/api/templates/${id(templateId)}`, templateDetailSchema);
+    },
+    async openEditor(input) {
+      const opened = await json("/api/template-editing-sessions", editorSessionSchema, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input),
+      });
+      // The page a person frames is Esign's own: never another address an answer names.
+      if (new URL(opened.url).origin !== config.origin) throw new EsignError(201, "unexpected_response", "Esign's editor is at an unexpected address");
+      return opened;
+    },
+    async stageEditorSource(sessionId, pdf) {
+      await api(`/api/template-editing-sessions/${id(sessionId)}/source`, {
+        method: "POST",
+        headers: { "Content-Type": "application/pdf" },
+        body: new Uint8Array(pdf),
+      });
+    },
+    async editorResult(sessionId) {
+      return (await json(`/api/template-editing-sessions/${id(sessionId)}`, editorResultSchema)).templateId;
     },
   };
 }

@@ -6,6 +6,7 @@ import { WriteButton } from "../components/Actions.tsx";
 import { CompanyContactDialog, DisplayDialog, DueWorkDialog, EmailDomainsDialog, HolderWindowDialog, OrgProfileDialog } from "../components/flows/OrgDialogs.tsx";
 import { PAYMENT_LABELS, PaymentInstructionsDialog } from "../components/flows/PaymentDialogs.tsx";
 import { EsignConnectionDialog } from "../components/flows/EsignConnectionDialog.tsx";
+import { SigningTemplatesSection } from "../components/flows/EsignBoxes.tsx";
 import { SignatoryDialog } from "../components/flows/SignatoryDialog.tsx";
 import { DataTable } from "../components/DataTable.tsx";
 import { DescriptionList, KeyValueGrid } from "../components/DescriptionList.tsx";
@@ -21,7 +22,8 @@ import { useResource, type Resource } from "../lib/useResource.ts";
 
 // Company › Profile & Settings: one page with an anchored section menu. Owners, admins and editors edit; read-only roles view. Who may
 // use the app, and in which role, is managed in the Insulin console, not here. The writes: the profile, the holder
-// contact, the payment instructions, display and when due items are processed; an app admin also connects e-signature.
+// contact, the payment instructions, display and when due items are processed; an app admin also connects e-signature,
+// and those who record changes keep the signing templates.
 
 type Dialog = { kind: "profile" } | { kind: "contact" } | { kind: "display" } | { kind: "dueWork" } | { kind: "emailDomains" } | { kind: "holderWindow" };
 
@@ -31,6 +33,7 @@ const SECTIONS = [
   ["contact", "Holder contact"],
   ["payment", "Payment instructions"],
   ["esign", "E-signature"],
+  ["signing-templates", "Signing templates"],
   ["display", "Display"],
   ["due-items", "Due items"],
   ["email-domains", "Company e-mail domains"],
@@ -83,6 +86,7 @@ export function CompanyPage() {
               </Card>
               <PaymentSection instructions={instructions} />
               {appAdminRole ? <EsignSection /> : null}
+              <SigningTemplatesSection />
               <Card id="display" title="Display" right={<WriteButton label="Edit" size="sm" ariaLabel="Edit the display decimals" onClick={() => setDialog({ kind: "display" })} />}>
                 <DescriptionList
                   rows={[

@@ -149,6 +149,10 @@ The **Access** column uses these names:
 | GET | `/api/orgs/{orgId}/esign/connection` | The company's connection to Esign: its OAuth client (never the secret), whether sending is on, and its last test | Admin |
 | PUT | `/api/orgs/{orgId}/esign/connection` | Save the Esign OAuth client (`version`, `clientId`, `clientSecret` the first time, `enabled`, `confirmation` `CONFIRM`), tested with Esign first; every app admin is told; in a browser only | Admin |
 | POST | `/api/orgs/{orgId}/esign/connection/test` | Ask Esign who the saved client is; a test that passes restarts a stopped connection; in a browser only | Admin |
+| GET | `/api/orgs/{orgId}/esign/templates` | The signing templates: each one's pages, boxes by signer and pre-filled boxes (`includeArchived=true` for archived ones too), and whether e-signature is ready to place boxes | Read |
+| POST | `/api/orgs/{orgId}/esign/editor-sessions` | Open Esign's box editor on a PDF of the company's documents (`documentId`) or on a template (`templateId`), for 2 hours; in a browser only | Record changes |
+| POST | `/api/orgs/{orgId}/esign/templates` | Keep the boxes saved in the editor as a new template (`sessionId`, `name`); in a browser only | Record changes |
+| PATCH | `/api/orgs/{orgId}/esign/templates/{id}` | Rename a template, keep boxes moved in the editor (`sessionId`), or archive or restore it (`version`); in a browser only | Record changes |
 
 ### Stakeholders
 

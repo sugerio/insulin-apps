@@ -57,9 +57,10 @@ const LOOPBACK = (host: string) => host === "localhost" || host === "127.0.0.1" 
 
 /**
  * Where Esign and the platform's token endpoint are: `<apex>/oauth/token` and `esign.<apex>`, from the gateway's
- * address. Null without one (the local preview, most tests), or when it isn't https (http only on loopback).
+ * address, and Cap Table's own pages (`captable.<apex>`, as in the links of its mail), which frame Esign's editor. Null
+ * without an address (the local preview, most tests), or when it isn't https (http only on loopback).
  */
-export function esignAddresses(env: EsignEnv): { origin: string; tokenUrl: string } | null {
+export function esignAddresses(env: EsignEnv): { origin: string; tokenUrl: string; appOrigin: string } | null {
   let url: URL;
   try {
     url = new URL(env.SUGER_MAIL_URL?.trim() ?? "");
@@ -67,7 +68,7 @@ export function esignAddresses(env: EsignEnv): { origin: string; tokenUrl: strin
     return null;
   }
   if (url.protocol !== "https:" && !(url.protocol === "http:" && LOOPBACK(url.hostname))) return null;
-  return { tokenUrl: `${url.origin}/oauth/token`, origin: `${url.protocol}//esign.${url.host}` };
+  return { tokenUrl: `${url.origin}/oauth/token`, origin: `${url.protocol}//esign.${url.host}`, appOrigin: `${url.protocol}//captable.${url.host}` };
 }
 
 /**
@@ -185,7 +186,7 @@ export async function esignAttention(db: D1Database, orgId: string, sealKey: str
 
 /** Whether Esign can be used for a company now, and the client to use it with when it can. */
 export type EsignReadiness =
-  | { state: "ready"; client: EsignClient; row: EsignConnectionRow }
+  | { state: "ready"; client: EsignClient; row: EsignConnectionRow; origin: string; appOrigin: string }
   | { state: "unavailable" | "not_set_up" | "disabled" | "stopped" | "secret_unreadable" };
 
 /** The saved connection, ready to call Esign: set up, enabled, not stopped, and its secret readable. */
@@ -202,8 +203,11 @@ export async function esignReadiness(db: D1Database, env: EsignEnv, orgId: strin
     return { state: "secret_unreadable" };
   }
   const ring = await keyRingOf(env.CAPTABLE_SEAL_KEY);
-  const config = { ...addresses, clientId: row.client_id, clientSecret: opened.secret };
-  return { state: "ready", row, client: esignClient(config, env.ESIGN_FETCH ?? fetch, rowTokenStore(db, ring, row, now), now) };
+  const config = { tokenUrl: addresses.tokenUrl, origin: addresses.origin, clientId: row.client_id, clientSecret: opened.secret };
+  return {
+    state: "ready", row, origin: addresses.origin, appOrigin: addresses.appOrigin,
+    client: esignClient(config, env.ESIGN_FETCH ?? fetch, rowTokenStore(db, ring, row, now), now),
+  };
 }
 
 /** What a test of a client found: who Esign says it is, and whether it may send for this company. */

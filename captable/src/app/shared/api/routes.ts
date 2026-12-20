@@ -109,7 +109,17 @@ import {
   reasonRequestSchema,
   setPaymentInstructionsRequestSchema,
 } from "./orgs.ts";
-import { esignConnectionSchema, saveEsignConnectionRequestSchema } from "./esign.ts";
+import {
+  createEsignTemplateRequestSchema,
+  esignConnectionSchema,
+  esignEditorSessionSchema,
+  esignTemplateListSchema,
+  esignTemplateQuerySchema,
+  esignTemplateSchema,
+  openEsignEditorRequestSchema,
+  saveEsignConnectionRequestSchema,
+  updateEsignTemplateRequestSchema,
+} from "./esign.ts";
 import { howToExerciseSchema, portalDocumentListSchema, portalOverviewSchema, portalSecurityDetailSchema, portalVisitSchema } from "./portal/schemas.ts";
 import { asOfQuerySchema, holdingsQuerySchema, pageQuerySchema, uuidSchema } from "./primitives.ts";
 import { REPORT_CONTENT_TYPES, reportJsonSchema, reportQuerySchema } from "./reports.ts";
@@ -609,6 +619,59 @@ export const routes = {
     adminOnly: true,
     response: json(esignConnectionSchema),
     violations: ["ESIGN_UNAVAILABLE", "ESIGN_NOT_SET_UP", "ESIGN_SECRET_UNREADABLE"],
+  }),
+  listEsignTemplates: defineRoute({
+    id: "listEsignTemplates",
+    method: "GET",
+    path: "/api/orgs/:orgId/esign/templates",
+    section: "E-signature",
+    summary: "Signing templates: the signature and date boxes placed on a PDF in Esign's editor, to use again on PDFs of the same form",
+    auth: "admin",
+    query: esignTemplateQuerySchema,
+    response: json(esignTemplateListSchema),
+  }),
+  openEsignEditor: defineRoute({
+    id: "openEsignEditor",
+    method: "POST",
+    path: "/api/orgs/:orgId/esign/editor-sessions",
+    section: "E-signature",
+    summary: "Open Esign's editor, framed in Cap Table, on a PDF (a new template's boxes) or on a template (its boxes moved)",
+    auth: "admin",
+    body: jsonBody(openEsignEditorRequestSchema),
+    response: created(esignEditorSessionSchema),
+    violations: [
+      "ESIGN_UNAVAILABLE", "ESIGN_NOT_SET_UP", "ESIGN_STOPPED", "ESIGN_SECRET_UNREADABLE", "ESIGN_DOCUMENT_NOT_PDF", "ESIGN_TEMPLATE_NOT_EDITABLE",
+      "ESIGN_EDITOR_REFUSED",
+    ],
+  }),
+  createEsignTemplate: defineRoute({
+    id: "createEsignTemplate",
+    method: "POST",
+    path: "/api/orgs/:orgId/esign/templates",
+    section: "E-signature",
+    summary: "Keep the boxes saved in Esign's editor, opened on a document, as a signing template",
+    auth: "admin",
+    body: jsonBody(createEsignTemplateRequestSchema),
+    response: created(esignTemplateSchema),
+    violations: [
+      "ESIGN_UNAVAILABLE", "ESIGN_NOT_SET_UP", "ESIGN_STOPPED", "ESIGN_SECRET_UNREADABLE", "ESIGN_EDITOR_SESSION_INVALID", "ESIGN_EDITOR_NOT_SAVED",
+      "ESIGN_BOXES_INVALID",
+    ],
+  }),
+  patchEsignTemplate: defineRoute({
+    id: "patchEsignTemplate",
+    method: "PATCH",
+    path: "/api/orgs/:orgId/esign/templates/:id",
+    section: "E-signature",
+    summary: "Rename a signing template, keep the boxes saved in Esign's editor opened on it, or archive or restore it",
+    auth: "admin",
+    body: jsonBody(updateEsignTemplateRequestSchema),
+    response: json(esignTemplateSchema),
+    version: true,
+    violations: [
+      "ESIGN_UNAVAILABLE", "ESIGN_NOT_SET_UP", "ESIGN_STOPPED", "ESIGN_SECRET_UNREADABLE", "ESIGN_EDITOR_SESSION_INVALID", "ESIGN_EDITOR_NOT_SAVED",
+      "ESIGN_BOXES_INVALID",
+    ],
   }),
   listAdminLinks: defineRoute({
     id: "listAdminLinks",

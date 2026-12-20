@@ -76,6 +76,27 @@ export interface EndpointExample {
 }
 
 const orgParams = { orgId: ORG_ID };
+const ESIGN_TEMPLATE_ID = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
+const esignBoxes = [
+  { id: "holder-signature-1", type: "Signature", party: "holder", page: 2, required: true, rect: { x: 0.1, y: 0.7, width: 0.3, height: 0.05 } },
+  { id: "holder-date-1", type: "Date signed", party: "holder", page: 2, required: true, rect: { x: 0.5, y: 0.7, width: 0.2, height: 0.04 } },
+  { id: "prefill-1", type: "Prefill", party: null, page: 1, required: true, rect: { x: 0.1, y: 0.2, width: 0.3, height: 0.03 }, name: "holder.name", label: "Holder name" },
+];
+const esignTemplate = {
+  id: ESIGN_TEMPLATE_ID,
+  name: "Notice of stock option grant",
+  pageCount: 2,
+  boxes: esignBoxes,
+  summary: { holder: { signatures: 1, dates: 1, titles: 0, texts: 0 }, company: { signatures: 0, dates: 0, titles: 0, texts: 0 }, prefill: ["holder.name"] },
+  editable: true,
+  createdAt: T,
+  createdBy: "Morgan Admin",
+  updatedAt: T,
+  updatedBy: "Morgan Admin",
+  archivedAt: null,
+  version: 1,
+};
+
 const esignConnection = {
   status: "connected",
   origin: "https://esign.example.test",
@@ -525,6 +546,33 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
     params: orgParams,
     response: { ...esignConnection, lastTest: { ...esignConnection.lastTest, ok: false, error: "client_refused" }, status: "error" },
     invalid: [{ response: { ...esignConnection, lastTest: { ...esignConnection.lastTest, error: "teapot" } } }],
+  },
+  listEsignTemplates: {
+    params: orgParams,
+    query: { includeArchived: "true" },
+    response: { esignReady: true, items: [esignTemplate] },
+    invalid: [
+      { query: { includeArchived: "yes" } },
+      { response: { esignReady: true, items: [{ ...esignTemplate, boxes: [{ ...esignBoxes[2], party: "holder" }] }] } },
+    ],
+  },
+  openEsignEditor: {
+    params: orgParams,
+    body: { documentId: DOCUMENT_ID },
+    response: { sessionId: "edit_example", url: "https://esign.example.test/editor/page/edit_example#code=synthetic", origin: "https://esign.example.test", expiresAt: T + 7_200_000 },
+    invalid: [{ body: { documentId: DOCUMENT_ID, templateId: ESIGN_TEMPLATE_ID } }, { body: {} }],
+  },
+  createEsignTemplate: {
+    params: orgParams,
+    body: { sessionId: "edit_example", name: "Notice of stock option grant" },
+    response: esignTemplate,
+    invalid: [{ body: { sessionId: "edit_example", name: "   " } }, { body: { sessionId: "edit_example", name: "Grant", fields: [] } }],
+  },
+  patchEsignTemplate: {
+    params: { orgId: ORG_ID, id: ESIGN_TEMPLATE_ID },
+    body: { version: 1, name: "Notice of grant (2027)" },
+    response: { ...esignTemplate, name: "Notice of grant (2027)", version: 2 },
+    invalid: [{ body: { version: 1 } }, { body: { version: 0, archived: true } }],
   },
   listAdminLinks: {
     params: orgParams,

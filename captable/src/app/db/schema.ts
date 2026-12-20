@@ -1903,3 +1903,81 @@ export const esignConnections = sqliteTable(
     check('esign_connections_config_version_check', sql`config_version >= 1`),
   ],
 )
+
+// A signing template (docs/architecture.md, E-signature): the boxes placed once on a PDF in Esign's editor, framed in
+// Cap Table, kept to use again on PDFs of the same form. `fields` are the boxes as Cap Table keeps them
+// (shared/api/esign.ts, esignBoxSchema): [{id, type, party, page, required, rect: {x, y, width, height}, name?,
+// label?}], each box normalized to its page's top-left. `page_count` and `source_sha256` are the PDF's they were placed
+// on; `esign_template_id` is Esign's template, to move them again. Saving new boxes moves `version`; an archived
+// template isn't offered, and none is ever deleted.
+export const esignTemplates = sqliteTable(
+  'esign_templates',
+  {
+    id: text('id').primaryKey(),
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    name: text('name').notNull(),
+    fields: text('fields').notNull(),
+    pageCount: integer('page_count').notNull(),
+    sourceSha256: text('source_sha256').notNull(),
+    esignTemplateId: text('esign_template_id'),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: integer('created_at').notNull(),
+    updatedBy: text('updated_by')
+      .notNull()
+      .references(() => users.id),
+    updatedAt: integer('updated_at').notNull(),
+    archivedAt: integer('archived_at'),
+    version: integer('version').notNull().default(1),
+  },
+  (t) => [
+    check('esign_templates_name_check', sql`length(name) BETWEEN 1 AND 120 AND name = trim(name)`),
+    check('esign_templates_fields_check', sql`json_valid(fields) AND json_type(fields) = 'array' AND json_array_length(fields) BETWEEN 1 AND 200`),
+    check('esign_templates_page_count_check', sql`page_count BETWEEN 1 AND 100`),
+    check('esign_templates_source_sha256_check', sql`length(source_sha256) = 64 AND source_sha256 NOT GLOB '*[^0-9a-f]*'`),
+    check('esign_templates_esign_template_id_check', sql`esign_template_id IS NULL OR length(esign_template_id) BETWEEN 1 AND 200`),
+    check('esign_templates_version_check', sql`version >= 1`),
+    unique('esign_templates_org_id_id_unique').on(t.orgId, t.id),
+    index('esign_templates_org').on(t.orgId, t.archivedAt, t.name),
+  ],
+)
+
+// An editing session Cap Table opened in Esign's editor. Esign's sessions all belong to the company's one OAuth client,
+// so this row says whose it is (the company, and the person who opened it) and what for: boxes for a new template on a
+// document, or new boxes for a template. `connection_version` is the connection's `config_version` it was opened under:
+// once an app admin saves another client, the session is no longer used. Its result is read from Esign once, by whoever
+// opened it, within two hours.
+export const esignEditorSessions = sqliteTable(
+  'esign_editor_sessions',
+  {
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    id: text('id').notNull(),
+    purpose: text('purpose').notNull(),
+    documentId: text('document_id'),
+    templateId: text('template_id'),
+    sourceSha256: text('source_sha256').notNull(),
+    pageCount: integer('page_count').notNull(),
+    connectionVersion: integer('connection_version').notNull(),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: integer('created_at').notNull(),
+    expiresAt: integer('expires_at').notNull(),
+    usedAt: integer('used_at'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.orgId, t.id] }),
+    check('esign_editor_sessions_id_check', sql`length(id) BETWEEN 1 AND 200`),
+    check('esign_editor_sessions_purpose_check', sql`purpose IN ('new_template', 'template')`),
+    check('esign_editor_sessions_target_check', sql`((purpose = 'new_template') = (document_id IS NOT NULL)) AND ((purpose = 'template') = (template_id IS NOT NULL))`),
+    check('esign_editor_sessions_source_sha256_check', sql`length(source_sha256) = 64 AND source_sha256 NOT GLOB '*[^0-9a-f]*'`),
+    check('esign_editor_sessions_page_count_check', sql`page_count BETWEEN 1 AND 100`),
+    foreignKey({ columns: [t.orgId, t.documentId], foreignColumns: [documents.orgId, documents.id] }),
+    foreignKey({ columns: [t.orgId, t.templateId], foreignColumns: [esignTemplates.orgId, esignTemplates.id] }),
+  ],
+)

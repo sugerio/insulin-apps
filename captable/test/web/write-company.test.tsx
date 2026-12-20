@@ -2,7 +2,7 @@ import "./setup.ts";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { api } from "#shared";
-import { org, uuid } from "./support/acme.ts";
+import { document as documentFixture, org, uuid } from "./support/acme.ts";
 import { choose, errorOf, keysOf, LOST, refused, staleVersion, type, unavailable } from "./support/flows.ts";
 import { mock, type MockHandler, type MockRequest } from "./support/mockApi.ts";
 import { base, renderPage } from "./support/render.tsx";
@@ -42,6 +42,7 @@ function companyHandlers(_options: Record<string, never> = {}, ...extra: MockHan
     mock(api.routes.getPaymentInstructions, NO_PAYMENT),
     mock(api.routes.listSignatories, { items: [] }),
     mock(api.routes.getEsignConnection, NOT_CONNECTED),
+    mock(api.routes.listEsignTemplates, { esignReady: false, items: [] }),
   ];
 }
 
@@ -446,7 +447,7 @@ describe("e-signature", () => {
       state.current = CONNECTED;
       return CONNECTED;
     });
-    const { callsTo } = renderPage("company", [save, mock(api.routes.getEsignConnection, () => json(state.current)), mock(api.routes.getPaymentInstructions, NO_PAYMENT), mock(api.routes.listSignatories, { items: [] })], { role: "admin_rw" });
+    const { callsTo } = renderPage("company", [save, mock(api.routes.getEsignConnection, () => json(state.current)), mock(api.routes.getPaymentInstructions, NO_PAYMENT), mock(api.routes.listSignatories, { items: [] }), mock(api.routes.listEsignTemplates, { esignReady: false, items: [] })], { role: "admin_rw" });
     const card = (await screen.findByRole("heading", { name: "E-signature" })).closest("section, .card") as HTMLElement;
     expect(await within(card).findByText("Not set up")).toBeTruthy();
     fireEvent.click(within(card).getByRole("button", { name: "Connect e-signature" }));
@@ -479,7 +480,7 @@ describe("e-signature", () => {
 
   it("keeps the saved secret when left empty, and turns sending off", async () => {
     const save = mock(api.routes.saveEsignConnection, { ...CONNECTED, status: "disabled", enabled: false, version: 2 });
-    const { callsTo } = renderPage("company", [save, mock(api.routes.getEsignConnection, CONNECTED), mock(api.routes.getPaymentInstructions, NO_PAYMENT), mock(api.routes.listSignatories, { items: [] })], { role: "admin_rw" });
+    const { callsTo } = renderPage("company", [save, mock(api.routes.getEsignConnection, CONNECTED), mock(api.routes.getPaymentInstructions, NO_PAYMENT), mock(api.routes.listSignatories, { items: [] }), mock(api.routes.listEsignTemplates, { esignReady: false, items: [] })], { role: "admin_rw" });
     fireEvent.click(await screen.findByRole("button", { name: "Edit the e-signature connection" }));
     const dialog = await screen.findByRole("dialog", { name: "Change the e-signature connection" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
@@ -499,7 +500,7 @@ describe("e-signature", () => {
       state.current = CONNECTED;
       return CONNECTED;
     });
-    const { callsTo } = renderPage("company", [test, mock(api.routes.getEsignConnection, () => json(state.current)), mock(api.routes.getPaymentInstructions, NO_PAYMENT), mock(api.routes.listSignatories, { items: [] })], { role: "admin_rw" });
+    const { callsTo } = renderPage("company", [test, mock(api.routes.getEsignConnection, () => json(state.current)), mock(api.routes.getPaymentInstructions, NO_PAYMENT), mock(api.routes.listSignatories, { items: [] }), mock(api.routes.listEsignTemplates, { esignReady: false, items: [] })], { role: "admin_rw" });
     expect(await screen.findByText("E-signature stopped")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Test the e-signature connection" }));
     expect(await screen.findByText("Esign answered: the connection works")).toBeTruthy();
@@ -516,6 +517,184 @@ describe("e-signature", () => {
   });
 });
 
+const ESIGN = "http://localhost:3001";
+const TEMPLATE: api.EsignTemplate = {
+  id: uuid(25, 1), name: "Notice of grant", pageCount: 2, editable: true, archivedAt: null, version: 1,
+  boxes: [
+    { id: "prefill-1", type: "Prefill", party: null, page: 1, required: true, rect: { x: 0.1, y: 0.1, width: 0.3, height: 0.03 }, name: "holder.name", label: "Holder name" },
+    { id: "holder-signature-1", type: "Signature", party: "holder", page: 2, required: true, rect: { x: 0.1, y: 0.7, width: 0.3, height: 0.05 } },
+    { id: "holder-date-1", type: "Date signed", party: "holder", page: 2, required: true, rect: { x: 0.5, y: 0.7, width: 0.2, height: 0.04 } },
+  ],
+  summary: { holder: { signatures: 1, dates: 1, titles: 0, texts: 0 }, company: { signatures: 0, dates: 0, titles: 0, texts: 0 }, prefill: ["holder.name"] },
+  createdAt: Date.UTC(2026, 9, 2, 17), createdBy: "Morgan Ellis", updatedAt: Date.UTC(2026, 9, 2, 17), updatedBy: "Morgan Ellis",
+};
+const PDF = { id: uuid(10, 7), filename: "Notice of grant.pdf", contentType: "application/pdf" };
+
+function templateHandlers(list: () => api.EsignTemplateList, ...extra: MockHandler[]): MockHandler[] {
+  return [
+    ...extra,
+    mock(api.routes.listEsignTemplates, () => json(list())),
+    mock(api.routes.getPaymentInstructions, NO_PAYMENT),
+    mock(api.routes.listSignatories, { items: [] }),
+    mock(api.routes.getEsignConnection, CONNECTED),
+  ];
+}
+
+/** A message the framed editor posts, as the browser delivers it. */
+function post(data: unknown, options: { origin?: string; source?: Window | null } = {}) {
+  const frame = screen.getByTitle("Esign's box editor") as HTMLIFrameElement;
+  act(() => {
+    window.dispatchEvent(new MessageEvent("message", { data, origin: options.origin ?? ESIGN, source: options.source === undefined ? frame.contentWindow : options.source }));
+  });
+}
+
+describe("signing templates", () => {
+  it("places a new template's boxes in Esign's framed editor, and keeps them once Esign says it saved", async () => {
+    const state = { current: { esignReady: true, items: [] } as api.EsignTemplateList };
+    const open = mock(api.routes.openEsignEditor, { sessionId: "edit-1", url: `${ESIGN}/editor/page/edit-1#code=synthetic`, origin: ESIGN, expiresAt: Date.UTC(2026, 9, 3, 19) });
+    const create = mock(api.routes.createEsignTemplate, () => {
+      state.current = { esignReady: true, items: [TEMPLATE] };
+      return TEMPLATE;
+    });
+    const documents = mock(api.routes.listDocuments, {
+      items: [
+        { ...documentFixture(), ...PDF },
+        { ...documentFixture(), id: uuid(10, 8), filename: "Grants.csv", contentType: "text/csv" },
+      ],
+      nextCursor: null,
+    });
+    const { callsTo } = renderPage("company", templateHandlers(() => state.current, open, create, documents), { role: "editor" });
+    const card = (await screen.findByRole("heading", { name: "Signing templates" })).closest("section, .card") as HTMLElement;
+    expect(await within(card).findByText("No signing templates yet.")).toBeTruthy();
+    fireEvent.click(within(card).getByRole("button", { name: "New template" }));
+
+    const choose = await screen.findByRole("dialog", { name: "New signing template" });
+    const select = await within(choose).findByLabelText(/^Document/) as HTMLSelectElement;
+    expect([...select.options].map((option) => option.textContent)).toEqual(["Choose a PDF", "Notice of grant.pdf"]);
+    fireEvent.click(within(choose).getByRole("button", { name: "Place boxes" }));
+    expect(await within(choose).findByText("Choose the document.")).toBeTruthy();
+    fireEvent.change(select, { target: { value: PDF.id } });
+    fireEvent.click(within(choose).getByRole("button", { name: "Place boxes" }));
+
+    const editor = await screen.findByRole("dialog", { name: "Place the signers' boxes" });
+    const frame = await within(editor).findByTitle("Esign's box editor") as HTMLIFrameElement;
+    expect([frame.getAttribute("src"), frame.getAttribute("referrerpolicy")]).toEqual([`${ESIGN}/editor/page/edit-1#code=synthetic`, "strict-origin"]);
+    expect(callsTo(api.routes.openEsignEditor).map((call) => call.body)).toEqual([{ documentId: PDF.id }]);
+    const save = within(editor).getByRole("button", { name: "Save template" }) as HTMLButtonElement;
+    // Only Esign's own frame, at Esign's origin, can say the editor is ready.
+    post({ type: "esign.editor.ready" }, { origin: "http://localhost:3002" });
+    post({ type: "esign.editor.ready" }, { source: window });
+    post({ type: "esign.editor.ready" }, { origin: "null" });
+    expect(save.disabled).toBe(true);
+    post({ type: "esign.editor.ready" });
+    post({ type: "esign.editor.features", flags: true });
+    expect(save.disabled).toBe(false);
+
+    const posted = vi.spyOn(frame.contentWindow!, "postMessage");
+    fireEvent.change(within(editor).getByLabelText(/^Template name/), { target: { value: " " } });
+    fireEvent.click(save);
+    expect(within(editor).getByRole("alert").textContent).toBe("Name the template.");
+    expect(posted).not.toHaveBeenCalled();
+    fireEvent.change(within(editor).getByLabelText(/^Template name/), { target: { value: "Notice of grant" } });
+    fireEvent.click(save);
+    expect(posted).toHaveBeenCalledTimes(1);
+    const [message, target] = posted.mock.calls[0]! as [{ type: string; requestId: string; flags?: boolean }, string];
+    expect([message.type, message.flags, target]).toEqual(["esign.editor.save", true, ESIGN]);
+    expect(message.requestId).toMatch(/^[A-Za-z0-9_-]{8,64}$/);
+    expect(save.textContent).toBe("Saving in Esign…");
+
+    // A save answer for another request, or from elsewhere, keeps nothing; Esign's own does.
+    post({ type: "esign.editor.saved", requestId: "another-request" });
+    post({ type: "esign.editor.saved", requestId: message.requestId }, { origin: "http://localhost:3002" });
+    expect(callsTo(api.routes.createEsignTemplate)).toEqual([]);
+    post({ type: "esign.editor.saved", requestId: message.requestId, templateId: "00000000-0000-4000-8000-000000000001" });
+    expect(await screen.findByText("Template Notice of grant saved")).toBeTruthy();
+    expect(callsTo(api.routes.createEsignTemplate).map((call) => call.body)).toEqual([{ sessionId: "edit-1", name: "Notice of grant" }]);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const row = (await within(card).findByText("Notice of grant")).closest("tr") as HTMLElement;
+    expect(row.textContent).toContain("Holder: 1 signature, 1 date · Company signatory: no boxes · Filled from the grant: Holder name");
+  }, 60_000);
+
+  it("shows the editor's refusal of a save, and Cap Table's of the boxes, and lets the person save again", async () => {
+    const open = mock(api.routes.openEsignEditor, { sessionId: "edit-1", url: `${ESIGN}/editor/page/edit-1#code=synthetic`, origin: ESIGN, expiresAt: Date.UTC(2026, 9, 3, 19) });
+    let answers = 0;
+    const patch = mock(api.routes.patchEsignTemplate, () => (++answers === 1
+      ? refused([{ code: "ESIGN_BOXES_INVALID", message: "Every box is required: tick Required on each box in the editor" }])
+      : { ...TEMPLATE, version: 2 }));
+    const { callsTo } = renderPage("company", templateHandlers(() => ({ esignReady: true, items: [TEMPLATE] }), open, patch), { role: "editor" });
+    fireEvent.click(await screen.findByRole("button", { name: "Move Notice of grant's boxes" }));
+    const editor = await screen.findByRole("dialog", { name: "Move Notice of grant's boxes" });
+    const frame = await within(editor).findByTitle("Esign's box editor") as HTMLIFrameElement;
+    expect(callsTo(api.routes.openEsignEditor).map((call) => call.body)).toEqual([{ templateId: TEMPLATE.id }]);
+    post({ type: "esign.editor.ready" });
+    const posted = vi.spyOn(frame.contentWindow!, "postMessage");
+    const save = within(editor).getByRole("button", { name: "Save boxes" }) as HTMLButtonElement;
+
+    fireEvent.click(save);
+    const first = (posted.mock.calls[0]![0] as { requestId: string; flags?: boolean });
+    expect(first.flags).toBeUndefined();
+    post({ type: "esign.editor.save-error", requestId: first.requestId, message: "Boxes may not overlap" });
+    expect(within(editor).getByRole("alert").textContent).toBe("Boxes may not overlap");
+    expect(save.disabled).toBe(false);
+
+    fireEvent.click(save);
+    const second = (posted.mock.calls[1]![0] as { requestId: string });
+    post({ type: "esign.editor.saved", requestId: second.requestId });
+    expect(await within(editor).findByText("Every box is required: tick Required on each box in the editor")).toBeTruthy();
+    fireEvent.click(save);
+    post({ type: "esign.editor.saved", requestId: (posted.mock.calls[2]![0] as { requestId: string }).requestId });
+    expect(await screen.findByText("Notice of grant's boxes saved")).toBeTruthy();
+    // The same keep, tried again, is the same request: one key for both.
+    expect(keysOf(callsTo(api.routes.patchEsignTemplate))).toHaveLength(2);
+    expect(new Set(keysOf(callsTo(api.routes.patchEsignTemplate))).size).toBe(1);
+    expect(callsTo(api.routes.patchEsignTemplate).map((call) => call.body)).toEqual([
+      { version: 1, sessionId: "edit-1" }, { version: 1, sessionId: "edit-1" },
+    ]);
+  }, 60_000);
+
+  it("renames, archives and restores a template", async () => {
+    const state = { current: { esignReady: true, items: [TEMPLATE] } as api.EsignTemplateList };
+    const patch = mock(api.routes.patchEsignTemplate, (request: MockRequest) => {
+      const body = request.body as { version: number; name?: string; archived?: boolean };
+      const current = state.current.items[0]!;
+      const next = { ...current, name: body.name ?? current.name, archivedAt: body.archived ? Date.UTC(2026, 9, 3, 9) : null, editable: !body.archived, version: body.version + 1 };
+      state.current = { esignReady: true, items: [next] };
+      return next;
+    });
+    const { callsTo } = renderPage("company", templateHandlers(() => state.current, patch), { role: "editor" });
+    fireEvent.click(await screen.findByRole("button", { name: "Rename Notice of grant" }));
+    const rename = await screen.findByRole("dialog", { name: "Rename Notice of grant" });
+    fireEvent.change(within(rename).getByLabelText(/^Template name/), { target: { value: " Notice of grant (2027) " } });
+    fireEvent.click(within(rename).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.click(await screen.findByRole("button", { name: "Archive Notice of grant (2027)" }));
+    expect(await screen.findByText("Notice of grant (2027) archived")).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Show archived templates" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Restore Notice of grant (2027)" }));
+    expect(await screen.findByText("Notice of grant (2027) restored")).toBeTruthy();
+    expect(callsTo(api.routes.patchEsignTemplate).map((call) => call.body)).toEqual([
+      { version: 1, name: "Notice of grant (2027)" }, { version: 2, archived: true }, { version: 3, archived: false },
+    ]);
+    expect(callsTo(api.routes.listEsignTemplates).some((call) => call.query.get("includeArchived") === "true")).toBe(true);
+  }, 60_000);
+
+  it("can't place boxes while e-signature is off, and shows a reader the templates only", async () => {
+    renderPage("company", templateHandlers(() => ({ esignReady: false, items: [TEMPLATE] })), { role: "editor" });
+    const card = (await screen.findByRole("heading", { name: "Signing templates" })).closest("section, .card") as HTMLElement;
+    const add = await within(card).findByRole("button", { name: "New template" }) as HTMLButtonElement;
+    expect([add.disabled, add.title]).toEqual([true, "Turn e-signature on first: an app admin connects it under E-signature"]);
+    expect((within(card).getByRole("button", { name: "Move Notice of grant's boxes" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(within(card).getByText(/so e-signature must be on/)).toBeTruthy();
+  });
+
+  it("shows someone who only views the cap table the templates, with no way to change them", async () => {
+    renderPage("company", templateHandlers(() => ({ esignReady: true, items: [TEMPLATE] })), { role: "admin_ro" });
+    const card = (await screen.findByRole("heading", { name: "Signing templates" })).closest("section, .card") as HTMLElement;
+    expect(await within(card).findByText("Notice of grant")).toBeTruthy();
+    expect(within(card).queryByRole("button")).toBeNull();
+  });
+});
+
 describe("who edits, and the read-only sections", () => {
   it("gives an editor no settings write", async () => {
     renderPage("company", companyHandlers(), { role: "admin_ro" });
@@ -527,7 +706,7 @@ describe("who edits, and the read-only sections", () => {
     renderPage("company", companyHandlers());
     expect(await screen.findByText("Owners, admins and editors edit; read-only roles view.")).toBeTruthy();
     const sections = await screen.findByRole("navigation", { name: "Settings sections" });
-    expect(within(sections).getAllByRole("link").map((link) => link.textContent)).toEqual(["Company profile", "Signatories", "Holder contact", "Payment instructions", "E-signature", "Display", "Due items", "Company e-mail domains", "Holder window"]);
+    expect(within(sections).getAllByRole("link").map((link) => link.textContent)).toEqual(["Company profile", "Signatories", "Holder contact", "Payment instructions", "E-signature", "Signing templates", "Display", "Due items", "Company e-mail domains", "Holder window"]);
   });
 
   it("shows an editor the payment instructions read-only", async () => {

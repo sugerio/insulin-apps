@@ -1,6 +1,6 @@
 {
-  "id": "71ca60c8-6fd0-442c-993c-5b0ffb57159f",
-  "prevId": "030cf555-b0e6-4a15-9cb0-878d108f420c",
+  "id": "372f8815-8f5e-4645-87de-5ad16949def0",
+  "prevId": "0ba8ee69-0cdc-46f4-aa0f-dd87e97b56bf",
   "version": "6",
   "dialect": "sqlite",
   "tables": {
@@ -2496,6 +2496,371 @@
         "esign_connections_config_version_check": {
           "name": "esign_connections_config_version_check",
           "value": "config_version >= 1"
+        }
+      }
+    },
+    "esign_editor_sessions": {
+      "name": "esign_editor_sessions",
+      "columns": {
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "purpose": {
+          "name": "purpose",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "document_id": {
+          "name": "document_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "template_id": {
+          "name": "template_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "source_sha256": {
+          "name": "source_sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "page_count": {
+          "name": "page_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "connection_version": {
+          "name": "connection_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "esign_editor_sessions_org_id_orgs_id_fk": {
+          "name": "esign_editor_sessions_org_id_orgs_id_fk",
+          "tableFrom": "esign_editor_sessions",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "tableTo": "orgs",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "esign_editor_sessions_created_by_users_id_fk": {
+          "name": "esign_editor_sessions_created_by_users_id_fk",
+          "tableFrom": "esign_editor_sessions",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "tableTo": "users",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "esign_editor_sessions_org_id_document_id_documents_org_id_id_fk": {
+          "name": "esign_editor_sessions_org_id_document_id_documents_org_id_id_fk",
+          "tableFrom": "esign_editor_sessions",
+          "columnsFrom": [
+            "org_id",
+            "document_id"
+          ],
+          "tableTo": "documents",
+          "columnsTo": [
+            "org_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "esign_editor_sessions_org_id_template_id_esign_templates_org_id_id_fk": {
+          "name": "esign_editor_sessions_org_id_template_id_esign_templates_org_id_id_fk",
+          "tableFrom": "esign_editor_sessions",
+          "columnsFrom": [
+            "org_id",
+            "template_id"
+          ],
+          "tableTo": "esign_templates",
+          "columnsTo": [
+            "org_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "esign_editor_sessions_org_id_id_pk": {
+          "columns": [
+            "org_id",
+            "id"
+          ],
+          "name": "esign_editor_sessions_org_id_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "esign_editor_sessions_id_check": {
+          "name": "esign_editor_sessions_id_check",
+          "value": "length(id) BETWEEN 1 AND 200"
+        },
+        "esign_editor_sessions_purpose_check": {
+          "name": "esign_editor_sessions_purpose_check",
+          "value": "purpose IN ('new_template', 'template')"
+        },
+        "esign_editor_sessions_target_check": {
+          "name": "esign_editor_sessions_target_check",
+          "value": "((purpose = 'new_template') = (document_id IS NOT NULL)) AND ((purpose = 'template') = (template_id IS NOT NULL))"
+        },
+        "esign_editor_sessions_source_sha256_check": {
+          "name": "esign_editor_sessions_source_sha256_check",
+          "value": "length(source_sha256) = 64 AND source_sha256 NOT GLOB '*[^0-9a-f]*'"
+        },
+        "esign_editor_sessions_page_count_check": {
+          "name": "esign_editor_sessions_page_count_check",
+          "value": "page_count BETWEEN 1 AND 100"
+        }
+      }
+    },
+    "esign_templates": {
+      "name": "esign_templates",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "fields": {
+          "name": "fields",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "page_count": {
+          "name": "page_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "source_sha256": {
+          "name": "source_sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "esign_template_id": {
+          "name": "esign_template_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "archived_at": {
+          "name": "archived_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "esign_templates_org": {
+          "name": "esign_templates_org",
+          "columns": [
+            "org_id",
+            "archived_at",
+            "name"
+          ],
+          "isUnique": false
+        },
+        "esign_templates_org_id_id_unique": {
+          "name": "esign_templates_org_id_id_unique",
+          "columns": [
+            "org_id",
+            "id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "esign_templates_org_id_orgs_id_fk": {
+          "name": "esign_templates_org_id_orgs_id_fk",
+          "tableFrom": "esign_templates",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "tableTo": "orgs",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "esign_templates_created_by_users_id_fk": {
+          "name": "esign_templates_created_by_users_id_fk",
+          "tableFrom": "esign_templates",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "tableTo": "users",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "esign_templates_updated_by_users_id_fk": {
+          "name": "esign_templates_updated_by_users_id_fk",
+          "tableFrom": "esign_templates",
+          "columnsFrom": [
+            "updated_by"
+          ],
+          "tableTo": "users",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "esign_templates_name_check": {
+          "name": "esign_templates_name_check",
+          "value": "length(name) BETWEEN 1 AND 120 AND name = trim(name)"
+        },
+        "esign_templates_fields_check": {
+          "name": "esign_templates_fields_check",
+          "value": "json_valid(fields) AND json_type(fields) = 'array' AND json_array_length(fields) BETWEEN 1 AND 200"
+        },
+        "esign_templates_page_count_check": {
+          "name": "esign_templates_page_count_check",
+          "value": "page_count BETWEEN 1 AND 100"
+        },
+        "esign_templates_source_sha256_check": {
+          "name": "esign_templates_source_sha256_check",
+          "value": "length(source_sha256) = 64 AND source_sha256 NOT GLOB '*[^0-9a-f]*'"
+        },
+        "esign_templates_esign_template_id_check": {
+          "name": "esign_templates_esign_template_id_check",
+          "value": "esign_template_id IS NULL OR length(esign_template_id) BETWEEN 1 AND 200"
+        },
+        "esign_templates_version_check": {
+          "name": "esign_templates_version_check",
+          "value": "version >= 1"
         }
       }
     },

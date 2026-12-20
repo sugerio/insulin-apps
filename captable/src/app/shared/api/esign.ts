@@ -1,6 +1,6 @@
 import "./zod-config.ts";
 import { z } from "zod";
-import { epochMsSchema } from "./primitives.ts";
+import { epochMsSchema, queryBooleanSchema, uuidSchema, versionSchema } from "./primitives.ts";
 
 // E-signature through Esign (docs/architecture.md, E-signature). A company connects Cap Table to Esign with an OAuth
 // client of its own organization, which an app admin enters on Company › Profile & Settings › E-signature, in a
@@ -85,3 +85,117 @@ export function esignConnectionChanges(
     ...(!next.enabled && saved?.enabled ? ["disabled" as const] : []),
   ];
 }
+
+/** Who signs a grant's agreements: the holder, then a company signatory. They are the roles of Cap Table's Esign templates. */
+export const ESIGN_PARTIES = ["holder", "company"] as const;
+export type EsignParty = (typeof ESIGN_PARTIES)[number];
+
+/**
+ * Esign's placed fields Cap Table uses: the boxes a signer fills in (Signature, Date signed, Title, and Text, which
+ * the signer types), and pre-filled boxes (`Prefill`), nobody's to sign, which Cap Table fills from the grant when it
+ * sends. Date signed is Esign's date of the signature.
+ */
+export const ESIGN_BOX_TYPES = ["Signature", "Date signed", "Title", "Text", "Prefill"] as const;
+export type EsignBoxType = (typeof ESIGN_BOX_TYPES)[number];
+/** At most this many documents go in one packet. */
+export const ESIGN_MAX_PACKET_DOCUMENTS = 10;
+/** Esign signs at most this many pages and bytes, this many boxes signers fill in one template, and this many pre-filled ones. */
+export const ESIGN_MAX_PAGES = 100;
+export const ESIGN_MAX_PDF_BYTES = 5 * 1024 * 1024;
+export const ESIGN_MAX_BOXES = 20;
+export const ESIGN_MAX_PREFILL_BOXES = 60;
+
+/**
+ * The values Cap Table fills into pre-filled boxes when it sends a grant for signature. Esign's editor offers only
+ * these, under these labels; a template can't name its own.
+ */
+export const ESIGN_PREFILLS = [
+  { name: "holder.name", label: "Holder name" },
+  { name: "company.legalName", label: "Company legal name" },
+  { name: "grant.id", label: "Grant ID" },
+  { name: "grant.date", label: "Grant date" },
+  { name: "grant.quantity", label: "Number of options or shares" },
+  { name: "grant.exercisePrice", label: "Exercise price per share" },
+  { name: "grant.vestingStartDate", label: "Vesting start date" },
+  { name: "grant.expirationDate", label: "Expiration date" },
+  { name: "plan.name", label: "Plan name" },
+  { name: "grant.optionType", label: "Option type (ISO or NSO)" },
+] as const;
+export type EsignPrefillName = (typeof ESIGN_PREFILLS)[number]["name"];
+export const ESIGN_PREFILL_NAMES = ESIGN_PREFILLS.map((prefill) => prefill.name) as [EsignPrefillName, ...EsignPrefillName[]];
+
+/**
+ * A box on a page: whose it is (a pre-filled box is nobody's: `party` null), its kind, and where, normalized to the
+ * page's top-left (0–1). A pre-filled box names the value it shows; a Text box may say what its signer types.
+ */
+export const esignBoxSchema = z.object({
+  id: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
+  type: z.enum(ESIGN_BOX_TYPES),
+  party: z.enum(ESIGN_PARTIES).nullable(),
+  page: z.number().int().min(1).max(ESIGN_MAX_PAGES),
+  required: z.boolean(),
+  rect: z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1), width: z.number().gt(0).max(1), height: z.number().gt(0).max(1) }),
+  name: z.enum(ESIGN_PREFILL_NAMES).optional(),
+  label: z.string().min(1).max(80).optional(),
+}).refine((box) => (box.type === "Prefill") === (box.party === null) && (box.type === "Prefill") === (box.name !== undefined), {
+  message: "A pre-filled box is nobody's and names its value; every other box is a party's",
+});
+export type EsignBox = z.infer<typeof esignBoxSchema>;
+
+/** How many boxes each party fills in, and the values Cap Table fills in, in `ESIGN_PREFILLS`' order. */
+export const esignBoxCountSchema = z.object({
+  signatures: z.number().int().nonnegative(),
+  dates: z.number().int().nonnegative(),
+  titles: z.number().int().nonnegative(),
+  texts: z.number().int().nonnegative(),
+});
+export const esignBoxSummarySchema = z.object({ holder: esignBoxCountSchema, company: esignBoxCountSchema, prefill: z.array(z.enum(ESIGN_PREFILL_NAMES)) });
+export type EsignBoxSummary = z.infer<typeof esignBoxSummarySchema>;
+
+/** A signing template: boxes placed once in Esign's editor, used again on PDFs of the same form. */
+export const esignTemplateSchema = z.object({
+  id: uuidSchema,
+  name: z.string(),
+  pageCount: z.number().int().positive(), // the PDF they were placed on; a document they're used on has as many pages
+  boxes: z.array(esignBoxSchema),
+  summary: esignBoxSummarySchema,
+  editable: z.boolean(), // Esign still has the template, so its boxes can be moved in the editor
+  createdAt: epochMsSchema,
+  createdBy: z.string(),
+  updatedAt: epochMsSchema,
+  updatedBy: z.string(),
+  archivedAt: epochMsSchema.nullable(),
+  version: versionSchema,
+});
+export type EsignTemplate = z.infer<typeof esignTemplateSchema>;
+/** `GET …/esign/templates`: by name. `esignReady` says whether the company's connection to Esign is on, so boxes can be placed. */
+export const esignTemplateListSchema = z.object({ esignReady: z.boolean(), items: z.array(esignTemplateSchema) });
+export type EsignTemplateList = z.infer<typeof esignTemplateListSchema>;
+export const esignTemplateQuerySchema = z.object({ includeArchived: queryBooleanSchema.optional() });
+
+/**
+ * `POST …/esign/editor-sessions` (in a browser): opens Esign's editor, for Cap Table's page to frame: on a document (a
+ * PDF of the company, for a new template's boxes) or on a template (to move its boxes).
+ */
+export const openEsignEditorRequestSchema = z.strictObject({
+  documentId: uuidSchema.optional(),
+  templateId: uuidSchema.optional(),
+}).refine((body) => [body.documentId, body.templateId].filter((value) => value !== undefined).length === 1, "Name one document or template");
+export type OpenEsignEditorRequest = z.output<typeof openEsignEditorRequestSchema>;
+/** The session: Esign's editor page to frame (its one-time code in the fragment), and Esign's origin its messages come from. */
+export const esignEditorSessionSchema = z.object({ sessionId: z.string(), url: z.string(), origin: z.string(), expiresAt: epochMsSchema });
+export type EsignEditorSession = z.infer<typeof esignEditorSessionSchema>;
+
+const templateNameSchema = z.string().trim().min(1, "Name the template").max(120, "At most 120 characters");
+const sessionIdSchema = z.string().min(1).max(200);
+/** `POST …/esign/templates` (in a browser): keeps the boxes saved in an editing session opened on a document, as a template. */
+export const createEsignTemplateRequestSchema = z.strictObject({ sessionId: sessionIdSchema, name: templateNameSchema });
+export type CreateEsignTemplateRequest = z.output<typeof createEsignTemplateRequestSchema>;
+/** `PATCH …/esign/templates/:id` (in a browser): rename it, keep the boxes saved in a session opened on it, or archive (or restore) it. */
+export const updateEsignTemplateRequestSchema = z.strictObject({
+  version: versionSchema,
+  name: templateNameSchema.optional(),
+  sessionId: sessionIdSchema.optional(),
+  archived: z.boolean().optional(),
+}).refine((body) => body.name !== undefined || body.sessionId !== undefined || body.archived !== undefined, "Change the name, the boxes or whether it is archived");
+export type UpdateEsignTemplateRequest = z.output<typeof updateEsignTemplateRequestSchema>;

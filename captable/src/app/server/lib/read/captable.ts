@@ -4,6 +4,7 @@ import { unapprovedCount } from "../access/approved-staff.ts";
 import { holderWindow } from "../access/holder-window.ts";
 import { signInNowSql } from "../access/stakeholder-email.ts";
 import { esignAttention } from "../esign/connection.ts";
+import { signedWith, type EnvelopeRow } from "../esign/envelopes.ts";
 import { dec, decOrNull, echo, ratio, type ReadContext } from "./context.ts";
 import { pendingExpiryRuns } from "./expiry-runs.ts";
 import { describeAudit, ActorLabels } from "./records.ts";
@@ -191,27 +192,45 @@ interface PendingSignatureRow {
   security_id: string;
   signer_role: api.SignatureRequest["signerRole"];
   signer_name: string | null;
+  last_reminder_at: number | null;
 }
 
 /**
  * Who still has to sign, by the ledger's execution status (Securities Status "Waiting on"): each missing side's pending
- * signature requests with the signer's name, or the side alone when no request names it (a grant
- * recorded in the app before every signature was in). A request for a side the ledger no longer waits for is left out,
- * so the list always agrees with "Missing". Never the signer's e-mail.
+ * signature requests with the signer's name and Pulley's last reminder, or the side alone when no request names it (a
+ * grant recorded in the app before every signature was in). A request for a side the ledger no longer waits for is left
+ * out, so the list always agrees with "Missing". Never the signer's e-mail.
  */
 function pendingSigners(status: string, rows: readonly PendingSignatureRow[]): api.SecuritiesStatus["executionPending"][number]["pendingSigners"] {
   return (MISSING_SIDES[status] ?? []).flatMap((side) => {
     const signers = rows.filter((row) => SIGNER_SIDE[row.signer_role] === side);
     return signers.length
-      ? signers.map((row) => ({ role: side, name: row.signer_name }))
-      : [{ role: side, name: null }];
+      ? signers.map((row) => ({ role: side, name: row.signer_name, lastReminderAt: row.last_reminder_at }))
+      : [{ role: side, name: null, lastReminderAt: null }];
   });
 }
 
+type EnvelopeSummary = Pick<EnvelopeRow, "id" | "security_id" | "status" | "parties" | "sent_at" | "expires_on">;
+
+/**
+ * The newest envelope of a security, as Securities Status shows it; none once a signed copy can't execute it any more
+ * (it doesn't bear the signature still missing).
+ */
+function envelopeOf(row: EnvelopeSummary | undefined, executionStatus: string): api.SecuritiesStatus["executionPending"][number]["esign"] {
+  if (!row || (row.status === "COMPLETED" && signedWith(row, executionStatus) === null)) return null;
+  return { id: row.id, status: row.status, sentAt: row.sent_at, expiresOn: row.expires_on };
+}
+
 export async function securitiesStatus(ctx: ReadContext, state: engine.LedgerState): Promise<api.SecuritiesStatus> {
+  // Requests sent through Esign show as the security's envelope (`esign`), not as more signers waiting.
   const { results: signatureRows } = await ctx.db.prepare(
-    "SELECT id, security_id, signer_role, signer_name FROM signature_requests WHERE org_id = ? AND status = 'PENDING' AND security_id IS NOT NULL ORDER BY created_at, id",
+    `SELECT id, security_id, signer_role, signer_name, last_reminder_at FROM signature_requests
+     WHERE org_id = ? AND status = 'PENDING' AND security_id IS NOT NULL AND esign_envelope_id IS NULL ORDER BY created_at, id`,
   ).bind(ctx.org.id).all<PendingSignatureRow>();
+  const { results: envelopeRows } = await ctx.db.prepare(
+    "SELECT id, security_id, status, parties, sent_at, expires_on FROM esign_envelopes WHERE org_id = ? ORDER BY sent_at, id",
+  ).bind(ctx.org.id).all<EnvelopeSummary>();
+  const newestEnvelope = new Map(envelopeRows.map((row) => [row.security_id, row]));
   const { results: scheduledRows } = await ctx.db.prepare(
     "SELECT id, stakeholder_id, termination_date, termination_type, vesting_stop_date, version FROM scheduled_terminations WHERE org_id = ? AND status = 'SCHEDULED' ORDER BY termination_date, id",
   ).bind(ctx.org.id).all<{ id: string; stakeholder_id: string; termination_date: string; termination_type: engine.TerminationType; vesting_stop_date: string; version: number }>();
@@ -238,6 +257,7 @@ export async function securitiesStatus(ctx: ReadContext, state: engine.LedgerSta
         missing,
         signatureRequestIds: requests.map((row) => row.id),
         pendingSigners: pendingSigners(security.executionStatus, requests),
+        esign: envelopeOf(newestEnvelope.get(id), security.executionStatus),
       });
     }
     if (security.termination !== null && family === "STOCK" && engine.hasVestingSchedule(security)) {
@@ -335,8 +355,12 @@ export async function dashboard(ctx: ReadContext, state: engine.LedgerState, sea
   const pendingByFamily = (["EQUITY_COMPENSATION", "STOCK", "WARRANT", "CONVERTIBLE"] as const)
     .map((family) => ({ family, count: status.executionPending.filter((row) => row.family === family).length }))
     .filter((entry) => entry.count > 0);
+  // Signed in Esign, and not marked executed yet: by Cap Table within minutes, or by an admin (sent by an AI app, refused).
+  const esignSigned = status.executionPending.filter((row) => row.esign?.status === "COMPLETED");
   const needsAttention: api.DashboardResponse["needsAttention"] = [
     { kind: "EXECUTION_PENDING", count: status.executionPending.length, dueDate: null, href: "/securities-status#exec", byFamily: pendingByFamily },
+    // Only while there is one.
+    ...(esignSigned.length > 0 ? [{ kind: "ESIGN_SIGNED" as const, count: esignSigned.length, dueDate: null, href: "/securities-status#exec" }] : []),
     { kind: "SCHEDULED_TERMINATION", count: status.scheduledTerminations.length, dueDate: earliest(status.scheduledTerminations.map((r) => r.terminationDate)), href: "/securities-status#sched" },
     { kind: "ISO_DEADLINE_SOON", count: isoSoon.length, dueDate: earliest(isoSoon.map((r) => r.isoDeadline)), href: "/securities-status#term" },
     { kind: "REPURCHASE_WINDOW_CLOSING", count: repurchaseSoon.length, dueDate: earliest(repurchaseSoon.map((r) => r.lastRepurchaseDate)), href: "/securities-status#rep" },

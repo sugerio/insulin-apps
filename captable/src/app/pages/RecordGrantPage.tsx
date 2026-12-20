@@ -384,7 +384,8 @@ function GrantWizard({ back, plans, templates, valuations, stakeholders }: Wizar
         to: id ? href(`securities/${id}`) : undefined,
         linkLabel: "Open grant",
       });
-      navigate(id ? href(`securities/${id}`) : back);
+      // A grant awaiting signatures opens Send for signature on its page, when e-signature can send it.
+      navigate(id ? href(awaiting ? `securities/${id}?send=1` : `securities/${id}`) : back);
     },
   });
 

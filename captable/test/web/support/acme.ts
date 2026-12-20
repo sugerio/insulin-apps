@@ -413,7 +413,7 @@ export function securitiesStatus(overrides: Partial<api.SecuritiesStatus> = {}):
   return api.securitiesStatusSchema.parse({
     executionPending: [{
       securityId: IDS.opt49, displayId: "OPT-49", stakeholderId: IDS.daniel, family: "EQUITY_COMPENSATION", issueDate: "2026-09-04", missing: "both", signatureRequestIds: [uuid(14, 1)],
-      pendingSigners: [{ role: "company", name: "Freya Lindqvist" }, { role: "holder", name: null }],
+      pendingSigners: [{ role: "company", name: "Freya Lindqvist", lastReminderAt: null }, { role: "holder", name: null, lastReminderAt: null }], esign: null,
     }],
     scheduledTerminations: [{ id: uuid(12, 1), stakeholderId: IDS.mateo, terminationDate: "2026-12-04", type: "voluntary", securitiesAffected: 1, unvestedToCancel: "89375", version: 1 }],
     unvestedSharesFromTerminated: [{ securityId: IDS.cs4, stakeholderId: IDS.desmond, unvested: "34500", repurchasePrice: "0.31", lastRepurchaseDate: "2026-12-14", status: "open" }],

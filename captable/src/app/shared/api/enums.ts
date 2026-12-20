@@ -527,6 +527,7 @@ export const REPURCHASE_WINDOW_STATUSES = ["open", "closing_soon", "lapsed", "no
 /** Dashboard "Needs attention" items (the API contract). */
 export const NEEDS_ATTENTION_KINDS = [
   "EXECUTION_PENDING",
+  "ESIGN_SIGNED",
   "SCHEDULED_TERMINATION",
   "ISO_DEADLINE_SOON",
   "REPURCHASE_WINDOW_CLOSING",

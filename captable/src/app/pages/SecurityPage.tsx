@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { api } from "#shared";
 import { ChevronDownIcon } from "lucide-react";
 import { Button } from "@/components/ui/button.tsx";
@@ -18,6 +18,7 @@ import { Card, Page, PageHead, SectionTitle } from "../components/Page.tsx";
 import { usePii } from "../components/Pii.tsx";
 import { Timeline } from "../components/Timeline.tsx";
 import { CancelSecurityDialog } from "../components/flows/CancelSecurityDialog.tsx";
+import { EsignPanel, SendForSignatureDialog, VoidEnvelopeDialog } from "../components/flows/EsignDialogs.tsx";
 import { ExtendDeadlineDialog } from "../components/flows/ExtendDeadlineDialog.tsx";
 import { MarkExecutedDialog } from "../components/flows/MarkExecutedDialog.tsx";
 import { RecordRepurchaseDialog } from "../components/flows/RecordRepurchaseDialog.tsx";
@@ -49,8 +50,9 @@ import { boardApproval, certificateLabel, discountLabel, yesNo } from "./CapTabl
 
 // Security detail (option, shares, warrant, SAFE): a two-column page with the
 // overview, vesting (chart and full schedule), details and post-termination exercise on the left; the stakeholder,
-// attachments, provenance and the activity timeline on the right. Write actions sit in the Actions menu: Record
-// exercise opens its page; Cancel, Mark executed, Extend exercise deadline and Reverse open their dialogs.
+// attachments, provenance, e-signature and the activity timeline on the right. Write actions sit in the Actions menu:
+// Record exercise opens its page; Cancel, Mark executed, Send for signature, Extend exercise deadline and Reverse open
+// their dialogs.
 
 const CRUMB_TAB: Record<api.SecurityFamily, string> = { STOCK: "shares", EQUITY_COMPENSATION: "options", WARRANT: "warrants", CONVERTIBLE: "safes" };
 const CRUMB_LABEL: Record<api.SecurityFamily, string> = { STOCK: "Shares", EQUITY_COMPENSATION: "Options", WARRANT: "Warrants", CONVERTIBLE: "SAFEs" };
@@ -58,17 +60,22 @@ const WINDOW_ORDER = ["VOLUNTARY", "INVOLUNTARY", "WITH_CAUSE", "DEATH", "DISABI
 type TimelineList = api.RouteResult<typeof api.routes.getSecurityTimeline>;
 type ElectionList = api.RouteResult<typeof api.routes.listElections83b>;
 
-type SecurityDialog = "cancel" | "markExecuted" | "extend" | "reverse" | "upload" | "repurchase";
+type SecurityDialog = "cancel" | "markExecuted" | "extend" | "reverse" | "upload" | "repurchase" | "sendForSignature";
 
-/** `dialog` opens a flow with the page (`securities/:id/cancel`). */
+/**
+ * `dialog` opens a flow with the page (`securities/:id/cancel`); `?send=1` opens Send for signature, as a grant recorded
+ * awaiting signatures does.
+ */
 export function SecurityPage({ dialog }: { dialog?: "cancel" } = {}) {
   const { orgId, href } = useWorkspace();
   const navigate = useNavigate();
+  const [search] = useSearchParams();
+  const opening: SecurityDialog | undefined = dialog ?? (search.get("send") === "1" ? "sendForSignature" : undefined);
   const { securityId = "", convertibleId } = useParams();
   const id = convertibleId ?? securityId;
   const detail = useResource((signal) => apiRequest(api.routes.getSecurity, { params: { orgId, id }, signal }), [orgId, id]);
-  // A flow opened by its own URL (`…/cancel`) returns to the security's URL when its dialog closes.
-  const leaveDialogRoute = dialog ? () => navigate(href(`securities/${id}`), { replace: true }) : undefined;
+  // A flow opened by its own URL (`…/cancel`, `?send=1`) returns to the security's URL when its dialog closes.
+  const leaveDialogRoute = opening ? () => navigate(href(`securities/${id}`), { replace: true }) : undefined;
   // A recorded write remounts the body, so the vesting, timeline and lookups are read again with the security.
   const [generation, setGeneration] = useState(0);
   const changed = () => {
@@ -83,7 +90,7 @@ export function SecurityPage({ dialog }: { dialog?: "cancel" } = {}) {
   return (
     <Page title={title} crumbs={crumbs}>
       <ResourceView resource={detail} notFound="This security does not exist.">
-        {(data) => (data.family === "CONVERTIBLE" ? <ConvertibleBody key={generation} security={data} onChanged={changed} /> : <SecurityBody key={generation} security={data} initialDialog={generation === 0 ? dialog : undefined} onChanged={changed} onDialogClosed={leaveDialogRoute} />)}
+        {(data) => (data.family === "CONVERTIBLE" ? <ConvertibleBody key={generation} security={data} onChanged={changed} /> : <SecurityBody key={generation} security={data} initialDialog={generation === 0 ? opening : undefined} onChanged={changed} onDialogClosed={leaveDialogRoute} />)}
       </ResourceView>
     </Page>
   );
@@ -107,7 +114,8 @@ function SecurityBody({ security, initialDialog, onChanged, onDialogClosed }: { 
   const workspace = useWorkspace();
   const { orgId, today, canWrite, href } = workspace;
   const own = workspace.isOwn(security.stakeholderId);
-  const [dialog, setDialog] = useState<SecurityDialog | null>(initialDialog && canWrite && !own ? initialDialog : null);
+  // Send for signature waits until it is known whether it can be offered (e-signature on, nothing out already).
+  const [dialog, setDialog] = useState<SecurityDialog | null>(initialDialog && initialDialog !== "sendForSignature" && canWrite && !own ? initialDialog : null);
   const closeDialog = () => {
     setDialog(null);
     onDialogClosed?.();
@@ -117,6 +125,12 @@ function SecurityBody({ security, initialDialog, onChanged, onDialogClosed }: { 
     onChanged();
   };
   const { stakeholder, timeline } = useRelated(security);
+  // E-signature: the security's envelopes, and whether the company's connection to Esign can send.
+  const esign = useResource((signal) => apiRequest(api.routes.listEsignEnvelopes, { params: { orgId }, query: { securityId: security.id }, signal }), [orgId, security.id]);
+  const [voiding, setVoiding] = useState<api.EsignEnvelope | null>(null);
+  const envelopeOpen = (esign.data?.items ?? []).some((envelope) => api.isOpenEsignStatus(envelope.status));
+  // The section shows while it loads or fails, and once e-signature is on or has sent this security's agreement.
+  const showEsign = esign.data === undefined || esign.data.esignReady || esign.data.items.length > 0;
   const vestingTermsId = terms.vestingTermsId(security.terms);
   const vesting = useResource((signal) => apiRequest(api.routes.getSecurityVesting, { params: { orgId, id: security.id }, signal }), [orgId, security.id], security.family !== "WARRANT" || vestingTermsId !== null);
   const vestingDefinition = useResource((signal) => apiRequest(api.routes.getVestingTerms, { params: { orgId, id: vestingTermsId ?? "" }, signal }), [orgId, vestingTermsId], vestingTermsId !== null);
@@ -139,6 +153,16 @@ function SecurityBody({ security, initialDialog, onChanged, onDialogClosed }: { 
 
   const outstanding = security.numbers?.outstanding ?? null;
   const pending = isExecutionPending(security.executionStatus) && isPositive(outstanding);
+  const sendable = pending && esign.data?.esignReady === true && !envelopeOpen;
+  const sendForSignature = sendable ? { label: "Send for signature", icon: "mail" as const, onSelect: () => setDialog("sendForSignature") } : null;
+  const askedToSend = useRef(initialDialog === "sendForSignature");
+  useEffect(() => {
+    if (!askedToSend.current || (esign.data === undefined && esign.error === undefined)) return;
+    askedToSend.current = false;
+    // Not offered (e-signature is off, or can't be read now): the grant's own page, as after any other write.
+    if (sendable && canWrite && !own) setDialog("sendForSignature");
+    else onDialogClosed?.();
+  }, [esign.data, esign.error, sendable, canWrite, own, onDialogClosed]);
   const origin = terms.origin(security.terms);
   const sourceBadge = security.lineage.parent && origin
     ? `${origin === "EXERCISE" ? "Exercised from" : origin === "CONVERSION" ? "Converted from" : origin === "TRANSFER" ? "Transferred from" : origin === "BALANCE" ? "Remainder of" : "From"} ${security.lineage.parent.displayId}`
@@ -151,6 +175,7 @@ function SecurityBody({ security, initialDialog, onChanged, onDialogClosed }: { 
         // A grant awaiting only the company signatory's signature can be exercised.
         isPositive(security.numbers?.exercisable) && !blocksExercise(security.executionStatus) ? { label: "Record exercise", icon: "check", to: href(`securities/${security.id}/exercise`) } : null,
         isPositive(outstanding) ? { label: "Cancel", icon: "x", onSelect: () => setDialog("cancel") } : null,
+        sendForSignature,
         pending ? { label: "Mark executed", icon: "checkCircle", onSelect: () => setDialog("markExecuted") } : null,
         extendable ? { label: "Extend exercise deadline", icon: "clock", adminOnly: true, onSelect: () => setDialog("extend") } : null,
         { label: "Upload document", icon: "upload", onSelect: () => setDialog("upload") },
@@ -168,6 +193,7 @@ function SecurityBody({ security, initialDialog, onChanged, onDialogClosed }: { 
       : [
           // A terminated holder's unvested restricted shares, once the company has repurchased and paid for them.
           repurchaseable ? { label: "Record repurchase", icon: "check", onSelect: () => setDialog("repurchase") } : null,
+          sendForSignature,
           { label: "Upload document", icon: "upload", onSelect: () => setDialog("upload") },
           "separator",
           reverseLast,
@@ -201,7 +227,10 @@ function SecurityBody({ security, initialDialog, onChanged, onDialogClosed }: { 
         {own && canWrite ? <Banner kind="info" title="Your own holding">Admins never record writes on their own holdings — another admin must.</Banner> : null}
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,62fr)_minmax(17.5rem,38fr)]">
           <div className="flex min-w-0 flex-col gap-3">{left}</div>
-          <RightColumn security={security} stakeholder={stakeholder} timeline={timeline} onChanged={onChanged} />
+          <RightColumn
+            security={security} stakeholder={stakeholder} timeline={timeline} onChanged={onChanged}
+            esign={showEsign ? <EsignPanel security={security} list={esign} canAct={canWrite && !own} onChanged={() => { esign.reload(); onChanged(); }} onVoid={setVoiding} /> : null}
+          />
         </div>
       </Card>
       {dialog === "cancel" ? <CancelSecurityDialog securityId={security.id} onClose={closeDialog} onDone={dialogDone} /> : null}
@@ -210,11 +239,13 @@ function SecurityBody({ security, initialDialog, onChanged, onDialogClosed }: { 
       {dialog === "repurchase" ? <RecordRepurchaseDialog securityId={security.id} onClose={closeDialog} onDone={dialogDone} /> : null}
       {dialog === "reverse" ? <ReverseDialog target={reverseTarget} onClose={closeDialog} onDone={dialogDone} /> : null}
       {dialog === "upload" ? <UploadDocumentDialog link={securityLinkIntent(security)} title={`Upload a document for ${security.displayId}`} onClose={closeDialog} onDone={dialogDone} /> : null}
+      {dialog === "sendForSignature" ? <SendForSignatureDialog security={security} onClose={closeDialog} onDone={() => { closeDialog(); esign.reload(); }} /> : null}
+      {voiding ? <VoidEnvelopeDialog envelope={voiding} displayId={security.displayId} onClose={() => setVoiding(null)} onDone={() => { setVoiding(null); esign.reload(); }} /> : null}
     </OwnRecordScope>
   );
 }
 
-function RightColumn({ security, stakeholder, timeline, onChanged }: { security: api.SecurityDetail; stakeholder: Resource<api.StakeholderDetail>; timeline: Resource<TimelineList>; onChanged: () => void }) {
+function RightColumn({ security, stakeholder, timeline, onChanged, esign }: { security: api.SecurityDetail; stakeholder: Resource<api.StakeholderDetail>; timeline: Resource<TimelineList>; onChanged: () => void; esign?: ReactNode }) {
   const pii = usePii();
   return (
     <div className="flex min-w-0 flex-col gap-3">
@@ -230,6 +261,7 @@ function RightColumn({ security, stakeholder, timeline, onChanged }: { security:
       <SectionTitle>Attachments</SectionTitle>
       <Attachments documents={security.documents} link={securityLinkIntent(security)} onUploaded={onChanged} />
       <Provenance provenance={security.provenance} />
+      {esign ? <><SectionTitle>E-signature</SectionTitle>{esign}</> : null}
       <SectionTitle>Activity</SectionTitle>
       <Pending resource={timeline} what="the activity">{(data) => <SecurityTimeline entries={data.items} />}</Pending>
     </div>

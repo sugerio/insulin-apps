@@ -201,6 +201,31 @@ signature dates, and confirm. On a grant waiting for both, **Mark executed** can
 (**Who signed?**); the grant then waits for the other. If it will never be signed, cancel it with the reason "not
 executed". Imported grants count as signed.
 
+### Send a grant for signature
+
+With e-signature on (**Company › Profile & Settings › E-signature**), a grant or share issuance waiting for signatures
+can go to its signers through Esign: choose **Actions › Send for signature** on its page. A grant recorded awaiting
+signatures opens it straight away.
+
+1. **Documents.** Choose the PDFs to send, from the security's and its plan's, in the order the signers read them (the
+   arrows move a document). Give each document they sign a signing template's boxes, or **Place boxes…** to make one;
+   a document without boxes is there to be read. **Next** prepares the packet.
+2. **Review boxes** shows the whole packet in Esign's editor, to move a box before sending.
+3. **Signers.** The holder signs first, at the address you choose, then the company signatory you choose (an active
+   signatory with an e-mail, never the holder). **Sign by** starts at the holder's exercise deadline if they have left,
+   else 30 days from today.
+4. **Send for signature.** Each signer is e-mailed when it's their turn, and signs in Cap Table, signed in at that
+   address: Esign e-mails them a code to confirm it's them. A signer Cap Table has never seen signed in at that
+   address is named before you send: invite them first (**Invite to Cap Table** for the holder; the platform's People
+   page for a signatory).
+
+The **E-signature** section of the security's page follows what was sent: each signer's progress, the e-mail telling
+them their turn came (held while holder mail is on hold), and the sign-by date. **Check now** asks Esign at once; Cap
+Table checks every few minutes anyway. **Void** withdraws it, saying why. Once everyone has signed, the signed copies
+are kept with the security as evidence and Cap Table marks it executed with each signer's date, unless an AI app sent
+it: then **Needs attention** lists it under **Signed in Esign** for an admin to mark executed. Nothing is marked
+executed while the company is frozen. You never send or void on your own holdings.
+
 ## How vesting is worked out
 
 - **Vesting** lists the schedules in use (percentage, cliff, how often it vests). Open one to preview it on a sample

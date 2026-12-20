@@ -44,6 +44,7 @@ interface AttentionLine {
 /** Where each line links when the server sends an org-relative path or none. */
 const DEFAULT_HREFS: Record<NeedsKind, string> = {
   EXECUTION_PENDING: "securities-status#exec",
+  ESIGN_SIGNED: "securities-status#exec",
   SCHEDULED_TERMINATION: "securities-status#sched",
   ISO_DEADLINE_SOON: "securities-status#term",
   REPURCHASE_WINDOW_CLOSING: "securities-status#rep",
@@ -61,12 +62,12 @@ const DEFAULT_HREFS: Record<NeedsKind, string> = {
 };
 
 /**
- * The lines always shown; a failed ledger check, unapproved access, held mail, no admin seen, a lapsed or unrecorded
- * repurchase window, an expiry run to confirm, holder windows closing and holders who lost their sign-in follow when the
- * server reports them.
+ * The lines always shown; agreements signed in Esign and not marked executed yet, a failed ledger check, unapproved
+ * access, held mail, no admin seen, a lapsed or unrecorded repurchase window, an expiry run to confirm, holder windows
+ * closing and holders who lost their sign-in follow when the server reports them.
  */
 const ALWAYS: readonly NeedsKind[] = ["EXECUTION_PENDING", "SCHEDULED_TERMINATION", "ISO_DEADLINE_SOON", "REPURCHASE_WINDOW_CLOSING", "VALUATION_STATUS"];
-const OPTIONAL: readonly NeedsKind[] = ["LEDGER_CHECK_FAILED", "SEALED_VALUE_UNREADABLE", "ESIGN_STOPPED", "UNAPPROVED_ACCESS", "NO_ADMIN_SEEN", "HELD_EMAILS", "REPURCHASE_UNRESOLVED", "EXPIRY_RUN_TO_CONFIRM", "ACCESS_EXPIRING", "SIGN_IN_LOST"];
+const OPTIONAL: readonly NeedsKind[] = ["ESIGN_SIGNED", "LEDGER_CHECK_FAILED", "SEALED_VALUE_UNREADABLE", "ESIGN_STOPPED", "UNAPPROVED_ACCESS", "NO_ADMIN_SEEN", "HELD_EMAILS", "REPURCHASE_UNRESOLVED", "EXPIRY_RUN_TO_CONFIRM", "ACCESS_EXPIRING", "SIGN_IN_LOST"];
 
 /** How the execution-pending line names each family it counts (singular, plural). */
 const FAMILY_NOUNS: Record<api.SecurityFamily, readonly [string, string]> = {
@@ -154,6 +155,10 @@ function attentionLines(workspace: Workspace, dashboard: api.DashboardResponse, 
     switch (kind) {
       case "EXECUTION_PENDING":
         return { kind, to, count, label: "Execution pending", text: awaitingSignatures(item, count), tone: count ? "warn" : "ok" };
+      case "ESIGN_SIGNED":
+        // Present only while there is one: signed in Esign and not marked executed yet. Cap Table marks most within
+        // minutes; one sent by an AI app, or refused, waits for an admin.
+        return { kind, to, count, label: "Signed in Esign", text: `${plural(count, "agreement")} signed, not marked executed yet`, tone: "warn" };
       case "SCHEDULED_TERMINATION":
         return { kind, to, count, label: "Scheduled terminations", text: count ? `${plural(count, "termination")} scheduled${due ? ` · next ${due}` : ""}` : "None", tone: count ? "info" : "ok" };
       case "ISO_DEADLINE_SOON":
@@ -203,6 +208,7 @@ function attentionLines(workspace: Workspace, dashboard: api.DashboardResponse, 
 
 const ATTENTION_LABELS: Record<NeedsKind, string> = {
   EXECUTION_PENDING: "Execution pending",
+  ESIGN_SIGNED: "Signed in Esign",
   SCHEDULED_TERMINATION: "Scheduled terminations",
   ISO_DEADLINE_SOON: "ISO deadlines within 30 days",
   REPURCHASE_WINDOW_CLOSING: "Repurchase windows closing within 30 days",

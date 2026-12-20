@@ -79,6 +79,15 @@ function tick(s: Setup) {
   return runTick({ db: s.l.db, env: s.esign.env(), config: s.l.config, now: () => s.l.clock.time, budget: { left: () => true } })
 }
 
+async function securitiesRow(s: Setup) {
+  const status = await json<api.SecuritiesStatus>(await call(s.l, s.esign.env(), 'GET', '/securities-status', s.l.rw), 200)
+  return status.executionPending.find((row) => row.securityId === s.l.id('OPT-2'))!
+}
+
+async function attention(s: Setup): Promise<string[]> {
+  return (await json<api.DashboardResponse>(await call(s.l, s.esign.env(), 'GET', '/dashboard', s.l.rw), 200)).needsAttention.map((item) => item.kind)
+}
+
 async function executionStatus(s: Setup): Promise<string> {
   return (await json<api.SecurityDetail>(await call(s.l, s.esign.env(), 'GET', `/securities/${s.l.id('OPT-2')}`, s.l.rw), 200)).executionStatus
 }
@@ -301,17 +310,28 @@ describe('following an envelope', () => {
     })
     // Checking again changes nothing.
     expect((await refreshed(s, envelope.id)).version).toBe(done.version)
+    // Executed: nothing waits on the dashboard or in Securities Status.
+    expect(await securitiesRow(s)).toBeUndefined()
+    expect(await attention(s)).not.toContain('ESIGN_SIGNED')
   })
 
   it('leaves an envelope an AI app sent for a person to mark executed', async () => {
     const s = await setup()
     const envelope = await sent(s, {}, { identity: ADMIN_MCP })
     expect(envelope.sentVia).toBe('ai_app')
+    // Out for signature: Securities Status shows the envelope, not its requests as more signers waiting.
+    const pending = await securitiesRow(s)
+    expect(pending.esign).toEqual({ id: envelope.id, status: 'IN_PROGRESS', sentAt: envelope.sentAt, expiresOn: envelope.expiresOn })
+    expect(pending.pendingSigners).toEqual([{ role: 'company', name: null, lastReminderAt: null }, { role: 'holder', name: null, lastReminderAt: null }])
+    expect(await attention(s)).not.toContain('ESIGN_SIGNED')
     await s.esign.complete(envelope.envelopeId, s.l.clock.time + HOUR)
     const done = await refreshed(s, envelope.id)
     expect(done.execution).toMatchObject({ status: 'refused', refusal: { code: 'ESIGN_SENT_BY_AI_APP' } })
     expect(done.signed).toBe('both')
     expect(await executionStatus(s)).toBe('pending_both')
+    // Signed, and waiting for a person: the dashboard says so.
+    expect((await securitiesRow(s)).esign?.status).toBe('COMPLETED')
+    expect(await attention(s)).toContain('ESIGN_SIGNED')
   })
 
   it('refuses a signed copy without Esign\'s managed seal', async () => {

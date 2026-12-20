@@ -419,7 +419,7 @@ const securitiesStatus = {
   executionPending: [
     {
       securityId: OPTION_ID, displayId: "OPT-7", stakeholderId: STAKEHOLDER_ID, family: "EQUITY_COMPENSATION", issueDate: "2026-10-01", missing: "company_signatory",
-      signatureRequestIds: [SIGNATURE_REQUEST_ID], pendingSigners: [{ role: "company", name: "Casey Officer", lastReminderAt: T }],
+      signatureRequestIds: [SIGNATURE_REQUEST_ID], pendingSigners: [{ role: "company", name: "Casey Officer", lastReminderAt: T }], esign: null,
     },
   ],
   scheduledTerminations: [

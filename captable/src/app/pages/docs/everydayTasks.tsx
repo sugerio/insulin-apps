@@ -76,6 +76,21 @@ export const everydayTasks: DocTopic = {
             signature first (<b>Who signed?</b>), with the agreement as signed so far; the grant then waits for the other.
             Imported grants count as signed.
           </p>
+          <p>
+            <b>Send for signature.</b> With e-signature on, <b>Actions › Send for signature</b> on a grant or share issuance
+            waiting for signatures sends it through Esign (a grant recorded awaiting signatures opens it straight away).
+            Choose the PDFs in the order the signers read them, each with a signing template's boxes or none (to be read),
+            then <b>Next</b>; <b>Review boxes</b> shows the packet in Esign's editor. The holder signs first, at the address
+            you choose, then the company signatory; <b>Sign by</b> starts at the holder's exercise deadline if they have
+            left, else 30 days. Each signer is e-mailed on their turn and signs in Cap Table, signed in at that address, so
+            a signer never seen signed in there is named before you send: invite them first.
+          </p>
+          <p>
+            The <b>E-signature</b> section of the security's page follows each signer; <b>Check now</b> asks Esign at once
+            and <b>Void</b> withdraws it, saying why. Once everyone has signed, the signed copies are kept with the security
+            and Cap Table marks it executed, unless an AI app sent it (then <b>Needs attention</b> lists it under <b>Signed
+            in Esign</b>) or the company is frozen.
+          </p>
         </>
       ),
     },

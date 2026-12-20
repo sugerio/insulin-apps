@@ -21,6 +21,8 @@ export interface PlacedAmount {
   plain?: true;
   /** A ratio in a plain box (Form 1116's line 19): written with up to this many decimals, as worked out. */
   decimals?: number;
+  /** A ratio written with all its `decimals`, zeros included (IT-270's line 5: 0.6700, 1.0000). */
+  fixed?: true;
 }
 
 /**
@@ -105,9 +107,18 @@ export function fillForms(rules: RuleSet, evaluation: Evaluation, personId: stri
     const factOf = (fact: PersonalFact) => (spec.side === "spouse" ? facts[SPOUSE_FACT[fact] ?? fact] : facts[fact]);
     const amounts: PlacedAmount[] = [];
     const marks: PlacedMark[] = [];
-    const place = (key: string, page: number, x: number, y: number, value: Dec | null, zero = false, plain = false, decimals?: number) => {
+    const place = (key: string, page: number, x: number, y: number, value: Dec | null, zero = false, plain = false, decimals?: number, fixed?: true) => {
       if (value === null || (value.isZero() && !zero)) return;
-      amounts.push({ key, page, x, y, value: value.roundTo(decimals ?? 2, "HALF_UP"), ...(plain ? { plain } : {}), ...(decimals === undefined ? {} : { decimals }) });
+      amounts.push({
+        key,
+        page,
+        x,
+        y,
+        value: value.roundTo(decimals ?? 2, "HALF_UP"),
+        ...(plain ? { plain } : {}),
+        ...(decimals === undefined ? {} : { decimals }),
+        ...(fixed ? { fixed } : {}),
+      });
     };
     for (const field of form.fields) {
       if (field.when && evaluation.evaluate(side, field.when.formula).value !== true) continue;
@@ -135,7 +146,7 @@ export function fillForms(rules: RuleSet, evaluation: Evaluation, personId: stri
         if (field.digits !== undefined && value instanceof Dec) marks.push({ kind: "count", key, page, x, y, text: value.roundTo(0, "HALF_UP").toString().padStart(field.digits, "0"), ...cell });
         else if (value instanceof Dec && !value.isZero()) marks.push({ kind: "count", key, page, x, y, text: value.roundTo(0, "HALF_UP").toString(), ...cell });
       } else if (field.kind === "amount") {
-        place(key, page, x, y, value instanceof Dec ? value : null, field.zero, field.plain, field.decimals);
+        place(key, page, x, y, value instanceof Dec ? value : null, field.zero, field.plain, field.decimals, field.fixed);
       }
     }
     for (const table of form.tables) {
@@ -288,11 +299,13 @@ export function formAmount(value: Dec, style: AmountStyle = BRACKETS, language: 
 
 /**
  * A number written as one piece, as worked out: a whole amount on a form that prints its own cents, or a ratio with its
- * decimals (a French form's after a comma). A negative one is in brackets, both of them, or has a minus sign.
+ * decimals (a French form's after a comma), and with at least `places` of them, zeros included (IT-270's line 5 asks
+ * for four: 1.0000). A negative one is in brackets, both of them, or has a minus sign.
  */
-export function formNumber(value: Dec, style: AmountStyle = BRACKETS, language: FormLanguage = "en"): string {
-  const [whole, fraction] = value.abs().toString().split(".");
-  const text = `${grouped(whole!, style, language)}${fraction === undefined ? "" : `${language === "fr" ? "," : "."}${fraction}`}`;
+export function formNumber(value: Dec, style: AmountStyle = BRACKETS, language: FormLanguage = "en", places = 0): string {
+  const [whole, worked = ""] = value.abs().toString().split(".");
+  const fraction = worked.padEnd(places, "0");
+  const text = `${grouped(whole!, style, language)}${fraction === "" ? "" : `${language === "fr" ? "," : "."}${fraction}`}`;
   if (!value.isNegative()) return text;
   return style.negative === "minus" ? `-${text}` : `(${text})`;
 }

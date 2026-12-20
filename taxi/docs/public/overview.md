@@ -272,6 +272,10 @@ had cents. It no longer does, and such a return isn't printed: Taxi says so inst
 printed earlier had that tax, check with the payer whether it was paid to New York; if you already mailed it, its line
 72 included that amount.
 
+If you printed a 2025 US return with New York's Form IT-270 before this changed, its line 5, the share of the New York
+City income tax elimination credit, is rounded to two decimals (0.67 for 0.6686, or 1 for 0.9986) where the form asks
+for four: print it again. The credit on line 11 doesn't change.
+
 AI reads the US forms you upload: Forms W-2, 1099-INT, 1099-DIV, 1099-B (a broker's summary, one for each part of Form
 8949), 1099-R, 1099-NEC, SSA-1099, 1098, 1098-T and 1098-E, with their state boxes. Each one goes to the return of the person named on it. A 1098-E is added to the student loan interest. A 1098-T is not added to the
 credit as it is: its box 1, less boxes 5 and 10, is offered as the start of that person's education expenses on

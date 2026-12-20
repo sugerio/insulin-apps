@@ -5,6 +5,10 @@
 # app has nothing for (IRA distributions, Schedule 1) are left out. A field is an amount unless it says otherwise:
 #   { count: <formula> }   a whole number (a number of children or months), with no cents; with `digits: <n>`, written
 #                          with n digits, zeros included, even when it is zero (the decimals of Form 8863, line 6)
+#   { value: <formula>, decimals: <n> }
+#                          a ratio in a box with no cents line, rounded to n decimals and written as worked out (Form
+#                          1116's 0.0323, or 1); with `fixed: true`, written with all n decimals, zeros included, as a
+#                          form asks "rounded to the fourth decimal place" (IT-270's line 5: 0.6686, 1.0000)
 #   { tick: <formula> }    a tick in a box, when the formula is yes from the person's answers (not from a usual answer)
 #   { text: <fact> }       the person's firstName or lastName, their spouse's spouseFirstName, spouseLastName or whole
 #                          spouseName, or the returnNames a schedule is headed with (both spouses' on a joint return)
@@ -1319,7 +1323,9 @@ forms:
       "2": line.IT270.2
       "3": { value: line.IT270.3, zero: true }
       "4": "param.nycEliminationRange - line.IT270.3"
-      "5": line.IT270.5
+      # "Divide line 4 by 5,000 and enter the percentage (as a decimal rounded to the fourth decimal place)", in a box
+      # with no printed point: all four decimals, 1.0000 for the whole credit (IT-270-I says nothing more of line 5).
+      "5": { value: line.IT270.5, decimals: 4, fixed: true }
       "6": line.IT201.54
       "7": line.IT216.24
       "8": line.IT201.70

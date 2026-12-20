@@ -295,6 +295,13 @@ describe("2025 forms", () => {
     expect(formNumber(Dec.from("0.4286"))).toBe("0.4286");
     expect(formNumber(Dec.from("-0.4286"))).toBe("(0.4286)");
     expect(formNumber(Dec.from("-1234.5"), MINUS, "fr")).toBe("-1 234,5");
+    // A ratio its form asks to a number of places is written with all of them, zeros included (IT-270, line 5: "as a
+    // decimal rounded to the fourth decimal place").
+    expect(formNumber(Dec.from("0.6686"), NEW_YORK, "en", 4)).toBe("0.6686");
+    expect(formNumber(Dec.from("0.67"), NEW_YORK, "en", 4)).toBe("0.6700");
+    expect(formNumber(Dec.ONE, NEW_YORK, "en", 4)).toBe("1.0000");
+    expect(formNumber(Dec.from("-0.5"), MINUS, "fr", 4)).toBe("-0,5000");
+    expect(formNumber(Dec.from("-0.5"), BRACKETS, "en", 4)).toBe("(0.5000)");
     for (const style of [BRACKETS, MINUS, NEW_YORK]) {
       expect(formAmount(Dec.from("-0.004"), style)).toEqual({ dollars: "0", cents: "00" });
       expect(formNumber(Dec.ZERO, style)).toBe("0");

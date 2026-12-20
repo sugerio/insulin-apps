@@ -440,6 +440,41 @@ describe("2025 US forms", () => {
     expect([...f3506.amounts, ...f3506.marks].filter((each) => each.page !== 1)).toEqual([]);
   });
 
+  it("fills Form IT-270's line 5, the credit's share, to the fourth decimal place, 1.0000 too", () => {
+    // ny-nyc-joint-children: married filing jointly in New York City with two children, so the threshold on line 2 is
+    // $46,350 (IT-270-I, line 2). Sam's wages put the federal AGI $1,657 over it (a share of 3,343 / 5,000), $1,650 over
+    // it (the case as it is), and at it (line 3 is 0, so line 5 is 1).
+    const withSpouseWages = (wages: string): Golden["input"] => {
+      const input = golden("ny-nyc-joint-children").input;
+      const w2 = input.slips.find((slip) => slip.person === "p2" && slip.type === "W2")!;
+      w2.boxes = { ...w2.boxes, 1: wages, 5: wages, 16: wages };
+      return input;
+    };
+    for (const [wages, line3, line5] of [
+      ["8007", "1657", "0.6686"],
+      ["8000", "1650", "0.67"],
+      ["6350", "0", "1"],
+    ] as const) {
+      const it270 = formOf(print(withSpouseWages(wages)), "IT270");
+      const place = it270.form.fields.find((field) => field.key === "5")!;
+      expect(at(it270, "3"), `$${wages}`).toBe(line3);
+      // "Divide line 4 by 5,000 and enter the percentage (as a decimal rounded to the fourth decimal place)", in a box
+      // with no printed point: written with all four decimals, zeros included.
+      expect(it270.amounts.find((amount) => amount.key === "5"), `$${wages}`).toEqual({
+        key: "5",
+        page: 1,
+        x: place.x,
+        y: place.y,
+        value: Dec.from(line5),
+        plain: true,
+        decimals: 4,
+        fixed: true,
+      });
+      // Line 11 is still line 10 times the four-decimal share, in whole dollars.
+      expect(at(it270, "11"), `$${wages}`).toBe(Dec.from(at(it270, "10")!).mul(line5).roundTo(0, "HALF_UP").toString());
+    }
+  });
+
   it("fills Part III of Form 2441 only with benefits, with lines 22 and 24 at zero", () => {
     const f2441 = formOf(print(golden("care-benefits-taxable").input), "F2441");
     expect(["line22No", "22", "24", "13", "14"].map((key) => at(f2441, key))).toEqual(["X", "0", "0", "200", "500"]);

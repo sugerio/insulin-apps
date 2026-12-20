@@ -73,7 +73,8 @@ Admins and Editors have all three permissions; Viewers have **See own holdings**
 - **View the cap table** without **Record changes** opens the company workspace and changes nothing. Payment
   instructions are shown masked.
 - **See own holdings** alone gives the holder view.
-- **The levels don't stack.** Someone who can view or manage the whole cap table isn't also shown the holder view.
+- **Admins and Editors who hold equity** also see their own holdings, under **My portfolio**, by the same rules as other
+  holders, as long as their role keeps **See own holdings**. They still can't record changes to them.
 - **Permissions only narrow.** A custom role can never give more than the built-in role it is based on.
 - Cap Table shows "Custom role" under the person's name for anyone whose role was narrowed this way.
 
@@ -161,6 +162,9 @@ many vested options they can still exercise and until when.
   waive the wait, with a note of why.
 - One person can match several records, for example someone who holds equity personally and through a trust. They see
   all of them and can switch between them.
+- **On their first visit**, a holder is shown the company's privacy notice, if one is set on **Stakeholder Portal**, and
+  Cap Table records the visit and the notice shown. Set the notice before you invite holders: a holder who first visits
+  before it's set isn't shown it later, though it's always linked at the bottom of every page.
 - Someone who matches no record sees **No access**, with a note to ask the company to add their e-mail address to
   their stakeholder record.
 
@@ -180,8 +184,8 @@ applies, under **Portal access**.
 - **Portal access.** An Admin can keep a holder's view open after their window ends, or close it whatever the rules
   allow, on the holder's page. Outside counsel can't be kept open.
 - **The holder view switch** on **Company › System** turns every holder's view off at once, for example while the
-  records are checked before the company announces its move. Holders then see **No access**; admins still use **Preview
-  as stakeholder**.
+  records are checked before the company announces its move. Holders are then told the holder view is off; admins still
+  use **Preview as stakeholder**.
 
 ### Give a holder access
 

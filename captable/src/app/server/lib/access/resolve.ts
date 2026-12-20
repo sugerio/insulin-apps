@@ -45,8 +45,8 @@ interface CandidateRow extends HolderAccessRow {
 
 /**
  * Resolve the caller's effective permissions inside their one-company console organization: `captable.manage` is
- * read/write administration, `captable.view` read-only administration, and `portfolio.view` alone the holder view.
- * The levels don't stack: someone who administers the company isn't matched as a holder.
+ * read/write administration, `captable.view` read-only administration, and `portfolio.view` the holder view. Someone
+ * who administers the company and holds equity in it is matched as a holder too ("My portfolio"), under the same rules.
  *
  * A holder matches each stakeholder with a live address of theirs that signs in now (stakeholder-email.ts): any kind,
  * with a purpose that includes signing in, past its recovery delay, and in the company's e-mail domains only as an
@@ -82,7 +82,7 @@ export async function resolveAccess(
   }
 
   let portalMatches: PortalMatch[] = []
-  if (org && identity.email && !admin && identity.permissions.has('portfolio.view')) {
+  if (org && identity.email && identity.permissions.has('portfolio.view')) {
     const settings = orgSettings(org.settings)
     const { results } = settings.holderView.off ? { results: [] } : await db.prepare(
       `SELECT DISTINCT s.org_id, s.id, s.display_name AS stakeholder_name, s.portal_access, s.outside_counsel

@@ -10,6 +10,7 @@ describe('portal allowlist release gate', () => {
     const routes = api.ROUTE_TABLE.filter((route) => route.auth === 'holder')
     expect(routes.map((route) => route.id).sort()).toEqual([
       'downloadPortalDocument', 'getHowToExercise', 'getPortalOverview', 'getPortalSecurity', 'listPortalDocuments',
+      'recordPortalVisit',
     ])
     for (const route of routes) {
       if (route.response.kind !== 'json') continue

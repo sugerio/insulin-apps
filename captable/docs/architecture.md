@@ -112,8 +112,10 @@ hash they were reviewed against (see [Commands](#commands)).
   | `portfolio.view` (alone) | holder | the holder view of their own stakeholders, if any |
 
   `OWNER`, `ADMIN` and `EDITOR` have all three; `USER` and `VIEWER` have `portfolio.view`. A custom role is a role
-  narrowed by the platform's permissions header. The levels don't stack: someone with admin access isn't matched as a
-  holder. Every write needs `captable.manage` (`auth.fullAccess`), and the EIN is shown whole only to `admin_rw`.
+  narrowed by the platform's permissions header. Someone with admin access who keeps `portfolio.view` is matched as a
+  holder too, by the same rules ("My portfolio"). `/api/me`'s `ownStakeholderIds` lists, for an admin, every record the
+  self-dealing guard refuses them (a live address or admin link of theirs, and its merge group), which the app uses to
+  hide write affordances; a holder match alone isn't the test, as the holder window can end one. Every write needs `captable.manage` (`auth.fullAccess`), and the EIN is shown whole only to `admin_rw`.
 - **App admins.** `ADMIN` (or `OWNER`) with `captable.manage` is an app admin (`api.isAppAdmin`, `auth.appAdmin`,
   `/api/me`'s `appAdmin`): organization owners and admins, and people given Cap Table's Admin role. No permission is
   declared at `ADMIN` level, so a custom role never arrives as one. Routes and commands marked `adminOnly` in the route
@@ -172,8 +174,13 @@ hash they were reviewed against (see [Commands](#commands)).
   year after the last one ended. Matching replays the ledger as of the company's today only when a matched record needs
   it (counsel, or `auto` with the window on); a replay that fails denies those records. The dashboard's
   `ACCESS_EXPIRING` counts `auto`, non-counsel, live holders with an address that signs in now whose window ends within
-  30 days, while the window and the holder view are on. Admins aren't matched (the levels don't stack); Preview as
-  stakeholder ignores these rules.
+  30 days, while the window and the holder view are on. Admins are matched by the same rules; Preview as
+  stakeholder ignores them. `/api/me`'s `portal.holderViewOff` tells anyone with `portfolio.view` that the company's
+  holder view is off, so the no-access page can say so.
+- **First visits** (`portal_visits`). The portfolio posts `POST /api/portal/orgs/:orgId/visits` (browser only, allowed
+  while frozen) once per page load: the first for a person and company inserts the row (user, address, time and the
+  privacy notice designated then, if it's a published company resource) and answers that notice, which the portal
+  shows once; any later one answers `firstVisit: false`.
 - **Self-dealing guard.** Someone who records changes can't change a stakeholder linked to them, through an admin link
   (`admin_stakeholder_links`) or because their console e-mail is on that stakeholder (or on another record of its merge
   group): no ledger command touching it, no edit of the record (portal access included), no e-mail address added or

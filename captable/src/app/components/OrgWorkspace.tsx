@@ -89,7 +89,8 @@ export function OrgWorkspace({ children }: { children?: ReactNode }) {
   const value = useMemo<Workspace | null>(() => {
     if (!company || !org) return null;
     const writeRestriction = orgWriteRestriction(org);
-    const own = new Set(me.portal.matches.filter((match) => match.orgId === orgId).map((match) => match.stakeholderId));
+    // What the server refuses this person as their own (403 self_dealing): no write is offered on it.
+    const own = new Set(me.ownStakeholderIds);
     // The company's local date, from its time zone at the server's clock (/api/me's serverTime).
     const today = engine.orgToday(org.timezone, me.serverTime);
     return {

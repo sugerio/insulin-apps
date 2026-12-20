@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "f7951761-8471-45c1-9e20-4a4ac4098088",
+  "id": "694cc7a2-ca11-481c-a7b1-dec02a0b2a39",
   "prevId": "e7993961-f548-465a-aec8-d26c61ba6ee4",
   "tables": {
     "admin_stakeholder_links": {
@@ -4695,6 +4695,91 @@
         "payment_instructions_details_check": {
           "name": "payment_instructions_details_check",
           "value": "json_valid(details) AND length(details) <= 8192"
+        }
+      }
+    },
+    "portal_visits": {
+      "name": "portal_visits",
+      "columns": {
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "first_visit_at": {
+          "name": "first_visit_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "privacy_notice_document_id": {
+          "name": "privacy_notice_document_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "portal_visits_email": {
+          "name": "portal_visits_email",
+          "columns": [
+            "org_id",
+            "email"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "portal_visits_org_id_orgs_id_fk": {
+          "name": "portal_visits_org_id_orgs_id_fk",
+          "tableFrom": "portal_visits",
+          "tableTo": "orgs",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "portal_visits_org_id_user_id_pk": {
+          "columns": [
+            "org_id",
+            "user_id"
+          ],
+          "name": "portal_visits_org_id_user_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "portal_visits_user_id_check": {
+          "name": "portal_visits_user_id_check",
+          "value": "length(user_id) BETWEEN 3 AND 80"
+        },
+        "portal_visits_email_check": {
+          "name": "portal_visits_email_check",
+          "value": "email = lower(email) AND length(email) <= 254 AND email LIKE '%_@_%._%'"
         }
       }
     },

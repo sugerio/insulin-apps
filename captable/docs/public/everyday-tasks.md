@@ -340,11 +340,16 @@ Each valuation shows a status: **presumptively valid**, **expiring soon** (60 da
 
 **Stakeholder Portal** (under Hire and Retain) decides what holders see: the **company contact** shown on every page,
 the **holder documents** (company resources), the **notice of exercise form** and **privacy notice**, and the text of
-the **How to exercise** page. The **payment instructions** for exercises (bank details, check payee and the reference
+the **How to exercise** page. Holders are shown the privacy notice on their first visit, so set it before you invite
+them. The **payment instructions** for exercises (bank details, check payee and the reference
 to quote) are set on **Company › Profile & Settings**. Holders see them only inside the app.
 
 To keep every holder out for a while, for example while the records are checked before the company announces its
-move, an Admin turns the holder view off on **Company › System**, and on again when it's ready.
+move, an Admin turns the holder view off on **Company › System**, and on again when it's ready. Holders are told it's
+off.
+
+If you hold equity yourself, **My portfolio** in the navigation shows your own holdings as you would see them as a
+holder.
 
 ### Preview as stakeholder
 

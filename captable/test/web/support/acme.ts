@@ -84,7 +84,8 @@ const PEOPLE: Record<Role, { email: string; name: string; consoleRole: ConsoleRo
 export const COMPANY = { id: ORG_ID, displayName: "Acme Robotics", legalName: "Acme Robotics, Inc.", timezone: "America/Los_Angeles", currency: "USD", importSource: "pulley" as const };
 
 /** `/api/me` for a console user of the given role; `ownStakeholderId` is a stakeholder their e-mail matches. */
-export function me(role: Role, options: { ownStakeholderId?: string; preview?: boolean; company?: Me["company"] } = {}): Me {
+/** `ownStakeholderId`: a record the server refuses this admin as their own; `holds` also matches it as their holdings. */
+export function me(role: Role, options: { ownStakeholderId?: string; holds?: boolean; holderViewOff?: boolean; preview?: boolean; company?: Me["company"] } = {}): Me {
   const person = PEOPLE[role];
   return api.meResponseSchema.parse({
     user: { id: USER_ID, email: person.email, displayName: person.name },
@@ -96,7 +97,11 @@ export function me(role: Role, options: { ownStakeholderId?: string; preview?: b
     company: options.company === undefined ? COMPANY : options.company,
     access: person.access,
     pii: person.pii,
-    portal: { matches: options.ownStakeholderId ? [{ orgId: ORG_ID, stakeholderId: options.ownStakeholderId, stakeholderName: person.name }] : [] },
+    ownStakeholderIds: options.ownStakeholderId ? [options.ownStakeholderId] : [],
+    portal: {
+      matches: options.ownStakeholderId && options.holds ? [{ orgId: ORG_ID, stakeholderId: options.ownStakeholderId, stakeholderName: person.name }] : [],
+      holderViewOff: options.holderViewOff ?? false,
+    },
     serverTime: AT,
   });
 }

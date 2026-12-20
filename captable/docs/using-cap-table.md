@@ -376,13 +376,15 @@ With the **holder window** on (an Admin's choice on **Company › Profile & Sett
 sees their holdings while they hold a security and until April 30 of the year after their last one ended; Needs
 attention lists **Holder access closing** for former holders whose window closes within 30 days. An Admin can turn the
 whole **holder view** off on **Company › System**, for example while the records are checked before the company
-announces its move: holders then see No access, and admins still preview.
+announces its move: holders are then told it's off, and admins still preview. An admin or editor who holds equity sees
+their own holdings under **My portfolio**, by the same rules.
 
 **Stakeholder Portal** (under Hire and Retain) decides what holders see:
 
 - the **company contact** shown on every page;
 - the **holder documents**: company resources every holder can open, such as the plan;
-- the **notice of exercise form** and the **privacy notice**;
+- the **notice of exercise form** and the **privacy notice**, which a holder is shown on their first visit (the visit is
+  recorded, with the notice shown), so set it before inviting holders;
 - the text of the **How to exercise** page.
 
 The **payment instructions** for exercises (bank details, check payee and the reference to quote) are set on **Company ›

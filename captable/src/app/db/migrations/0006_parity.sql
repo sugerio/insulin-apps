@@ -145,6 +145,19 @@ CREATE UNIQUE INDEX `notifications_org_message` ON `notifications` (`org_id`,`me
 CREATE INDEX `notifications_due` ON `notifications` (`status`,`next_attempt_at`);--> statement-breakpoint
 CREATE INDEX `notifications_org_status` ON `notifications` (`org_id`,`status`,`created_at`);--> statement-breakpoint
 CREATE INDEX `notifications_recipient` ON `notifications` (`to_email`,`status`);--> statement-breakpoint
+CREATE TABLE `portal_visits` (
+	`org_id` text NOT NULL,
+	`user_id` text NOT NULL,
+	`email` text NOT NULL,
+	`first_visit_at` integer NOT NULL,
+	`privacy_notice_document_id` text,
+	PRIMARY KEY(`org_id`, `user_id`),
+	FOREIGN KEY (`org_id`) REFERENCES `orgs`(`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "portal_visits_user_id_check" CHECK(length(user_id) BETWEEN 3 AND 80),
+	CONSTRAINT "portal_visits_email_check" CHECK(email = lower(email) AND length(email) <= 254 AND email LIKE '%_@_%._%')
+);
+--> statement-breakpoint
+CREATE INDEX `portal_visits_email` ON `portal_visits` (`org_id`,`email`);--> statement-breakpoint
 CREATE TABLE `seen_members` (
 	`org_id` text NOT NULL,
 	`user_id` text NOT NULL,

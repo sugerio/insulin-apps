@@ -106,7 +106,7 @@ import {
   reasonRequestSchema,
   setPaymentInstructionsRequestSchema,
 } from "./orgs.ts";
-import { howToExerciseSchema, portalDocumentListSchema, portalOverviewSchema, portalSecurityDetailSchema } from "./portal/schemas.ts";
+import { howToExerciseSchema, portalDocumentListSchema, portalOverviewSchema, portalSecurityDetailSchema, portalVisitSchema } from "./portal/schemas.ts";
 import { asOfQuerySchema, holdingsQuerySchema, pageQuerySchema, uuidSchema } from "./primitives.ts";
 import { REPORT_CONTENT_TYPES, reportJsonSchema, reportQuerySchema } from "./reports.ts";
 import {
@@ -1464,6 +1464,17 @@ export const routes = {
     auth: "holder",
     permission: HOLDER_PERMISSION,
     response: json(howToExerciseSchema),
+  }),
+  recordPortalVisit: defineRoute({
+    id: "recordPortalVisit",
+    method: "POST",
+    path: "/api/portal/orgs/:orgId/visits",
+    section: "Holder portal",
+    summary: "Record the caller's visit to their holdings; the first answers the company's privacy notice to show",
+    auth: "holder",
+    whileFrozen: true,
+    permission: `${HOLDER_PERMISSION}. In a browser only; once per person and company`,
+    response: json(portalVisitSchema),
   }),
   downloadPortalDocument: defineRoute({
     id: "downloadPortalDocument",

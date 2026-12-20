@@ -1,5 +1,5 @@
 import "./setup.ts";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it } from "vitest";
 import { api } from "#shared";
@@ -7,7 +7,7 @@ import { AuthProvider } from "../../src/app/auth/AuthProvider.tsx";
 import { routes } from "../../src/app/router.tsx";
 import { dashboard, ORG_ID, org, VALUATIONS } from "./support/acme.ts";
 import { apiError, mock, mockApi, type MockHandler } from "./support/mockApi.ts";
-import { COMPANY_RESOURCES, DANIEL, NADIA, OTHER_ORG_ID, holderMe, howToExercise, overview } from "./support/portal.ts";
+import { COMPANY_RESOURCES, DANIEL, NADIA, OTHER_ORG_ID, PRIVACY_NOTICE, holderMe, howToExercise, overview } from "./support/portal.ts";
 import "./support/render.tsx";
 
 type Me = api.MeResponse;
@@ -69,21 +69,60 @@ describe("holder access", () => {
 });
 
 describe("admins and editors who hold equity", () => {
-  it("keeps the holder's items out of an editor's navigation, even where the data lists holdings", async () => {
-    // The server finds holdings only for people who are neither admins nor editors (resolveAccess); the role decides here too.
+  it("offers My portfolio beside the workspace, and the portfolio's pages inside it", async () => {
     const adminHolder = holderMe([DANIEL], { email: "daniel@acmerobotics.example", access: "admin_ro" });
     const { router } = renderAt("/", adminHolder, handlers([DANIEL]));
     await waitFor(() => expect(router.state.location.pathname).toBe(DASHBOARD));
     const nav = await screen.findByRole("navigation", { name: "Primary" });
     expect(within(nav).getByText("Essentials")).toBeTruthy();
-    expect(within(nav).queryByText("My equity")).toBeNull();
-    expect(within(nav).queryByRole("link", { name: "Portfolio" })).toBeNull();
+    expect(within(nav).getByText("My equity")).toBeTruthy();
+    // One link in the workspace, not the portfolio's three: its Documents would sit beside the company's.
+    expect(within(nav).queryByRole("link", { name: "How to exercise" })).toBeNull();
+    fireEvent.click(within(nav).getByRole("link", { name: "My portfolio" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(PORTFOLIO));
+    const inside = await screen.findByRole("navigation", { name: "Primary" });
+    expect(within(inside).getByRole("link", { name: "How to exercise" }).getAttribute("href")).toBe(`${PORTFOLIO}/how-to-exercise`);
+    expect(within(inside).getByRole("link", { name: "Dashboard" })).toBeTruthy();
+    expect(within(inside).queryByRole("link", { name: "My portfolio" })).toBeNull();
   });
 
   it("offers no portfolio to an admin whose e-mail matches no stakeholder", async () => {
     const admin = holderMe([], { email: "morgan@acmerobotics.example", access: "admin_rw" });
     const { router } = renderAt(PORTFOLIO, admin, handlers([]));
     await waitFor(() => expect(router.state.location.pathname).toBe("/no-access"));
+  });
+});
+
+describe("the holder view switched off", () => {
+  it("says so instead of No access", async () => {
+    const { router } = renderAt(PORTFOLIO, holderMe([], { email: "nadia.ps@mailbox.example", holderViewOff: true }), handlers([]));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/no-access"));
+    expect(await screen.findByRole("heading", { name: "The holder view is off" })).toBeTruthy();
+    expect(screen.getByText(/has turned off the holder view for now/)).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "No access" })).toBeNull();
+  });
+});
+
+describe("a holder's first visit", () => {
+  it("shows the company's privacy notice once, and records the visit once", async () => {
+    const visit = mock(api.routes.recordPortalVisit, { firstVisit: true, privacyNotice: PRIVACY_NOTICE });
+    const { router, callsTo } = renderAt(PORTFOLIO, holderMe([NADIA]), [...handlers([NADIA]), visit]);
+    const dialog = await screen.findByRole("dialog", { name: "Before you start" });
+    expect(within(dialog).getByRole("button", { name: "Read the privacy notice" })).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Continue" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await router.navigate(`${PORTFOLIO}/documents`);
+    await screen.findByRole("heading", { name: "Documents", level: 1 });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(callsTo(api.routes.recordPortalVisit)).toHaveLength(1);
+  });
+
+  it("shows nothing on a later visit", async () => {
+    const visit = mock(api.routes.recordPortalVisit, { firstVisit: false, privacyNotice: null });
+    const { callsTo } = renderAt(PORTFOLIO, holderMe([NADIA]), [...handlers([NADIA]), visit]);
+    await waitFor(() => expect(callsTo(api.routes.recordPortalVisit)).toHaveLength(1));
+    await screen.findByRole("navigation", { name: "Primary" });
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 

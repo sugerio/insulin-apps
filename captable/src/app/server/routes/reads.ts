@@ -5,7 +5,7 @@ import { DASHBOARD_AUTOMATIC_EXPIRY_LIMIT, hasDueWork, processDue } from "../lib
 import { loadReadContext, replayed, type Viewer } from "../lib/read/context.ts";
 import { READ_HANDLERS, responseSchemaOf, type ReadHandler } from "../lib/read/handlers.ts";
 import { orgDetail, orgList } from "../lib/read/orgs.ts";
-import { howToExercise, portalOverview, portalSecurity } from "../lib/read/portal.ts";
+import { howToExercise, portalOverview, portalSecurity, recordPortalVisit } from "../lib/read/portal.ts";
 import type { AppDeps, AppEnv } from "../types.ts";
 
 /**
@@ -122,6 +122,12 @@ export function portalRoutes(deps: AppDeps) {
     enabled(c);
     const params = parseParams(api.routes.getHowToExercise, c);
     return c.json(checked("getHowToExercise", await howToExercise(c.env.DB, c.get("config"), c.get("auth").portalMatches, params.orgId!, deps.now())));
+  });
+  routes.post("/orgs/:orgId/visits", async (c) => {
+    enabled(c);
+    const params = parseParams(api.routes.recordPortalVisit, c);
+    const auth = c.get("auth");
+    return c.json(checked("recordPortalVisit", await recordPortalVisit(c.env.DB, auth.portalMatches, auth.user, params.orgId!, deps.now())));
   });
   return routes;
 }

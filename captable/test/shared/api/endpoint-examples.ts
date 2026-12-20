@@ -393,12 +393,13 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
       company: { id: ORG_ID, displayName: "Acme Robotics", legalName: "Acme Robotics, Inc.", timezone: "America/Los_Angeles", currency: "USD", importSource: "pulley" },
       access: "admin_rw",
       pii: true,
-      portal: { matches: [{ orgId: ORG_ID, stakeholderId: STAKEHOLDER_ID, stakeholderName: "Dana Example" }] },
+      ownStakeholderIds: [STAKEHOLDER_ID],
+      portal: { matches: [{ orgId: ORG_ID, stakeholderId: STAKEHOLDER_ID, stakeholderName: "Dana Example" }], holderViewOff: false },
       serverTime: T,
     },
     invalid: [
-      { response: { user: { id: USER_ID, email: null, displayName: null }, consoleRole: "STAFF", permissions: [], accessVia: "browser", appAdmin: false, preview: false, company: null, access: "none", pii: false, portal: { matches: [] }, serverTime: T } },
-      { response: { user: { id: USER_ID, email: null, displayName: null }, consoleRole: "VIEWER", permissions: ["captable.delete"], accessVia: "browser", appAdmin: false, preview: false, company: null, access: "none", pii: false, portal: { matches: [] }, serverTime: T } },
+      { response: { user: { id: USER_ID, email: null, displayName: null }, consoleRole: "STAFF", permissions: [], accessVia: "browser", appAdmin: false, preview: false, company: null, access: "none", pii: false, ownStakeholderIds: [], portal: { matches: [], holderViewOff: false }, serverTime: T } },
+      { response: { user: { id: USER_ID, email: null, displayName: null }, consoleRole: "VIEWER", permissions: ["captable.delete"], accessVia: "browser", appAdmin: false, preview: false, company: null, access: "none", pii: false, ownStakeholderIds: [], portal: { matches: [], holderViewOff: false }, serverTime: T } },
     ],
   },
   getCatalog: {
@@ -1021,6 +1022,14 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
     invalid: [
       { response: { text: "", noticeForm: null, paymentInstructions: null, companyContact: null } },
       { response: { text: "", noticeForm: null, privacyNotice: { ...portalDocument, id: OTHER_DOCUMENT_ID, scope: "company", counselApprovedBy: "Example LLP" }, paymentInstructions: null, companyContact: null } },
+    ],
+  },
+  recordPortalVisit: {
+    params: orgParams,
+    response: { firstVisit: true, privacyNotice: { ...portalDocument, id: OTHER_DOCUMENT_ID, filename: "Privacy notice.pdf", kind: "OTHER", scope: "company" } },
+    invalid: [
+      { response: { firstVisit: true } },
+      { response: { firstVisit: false, privacyNotice: null, seenAt: T } },
     ],
   },
   downloadPortalDocument: { params: { id: DOCUMENT_ID }, responseHeaders: downloadHeaders },

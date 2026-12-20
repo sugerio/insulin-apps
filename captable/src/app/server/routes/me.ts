@@ -1,5 +1,7 @@
 import { api } from '#shared'
 import { Hono } from 'hono'
+import { ownStakeholderIds } from '../lib/access/self-dealing.ts'
+import { orgSettings } from '../lib/read/org.ts'
 import type { AppDeps, AppEnv } from '../types.ts'
 
 interface CompanyRow {
@@ -27,9 +29,12 @@ export function meRoutes(deps: AppDeps) {
       ).bind(orgId).first<CompanyRow>()
       : null
     const access = adminOrg?.access ?? (auth.portalMatches.length > 0 ? 'holder' : 'none')
-    const exists = company !== null || (await c.env.DB.prepare(
-      `SELECT 1 AS found FROM orgs WHERE console_organization_id = ? AND status = 'active' LIMIT 1`,
-    ).bind(auth.consoleOrganizationId).first<{ found: number }>()) !== null
+    const consoleCompany = await c.env.DB.prepare(
+      `SELECT settings FROM orgs WHERE console_organization_id = ? AND status = 'active' ORDER BY created_at, id LIMIT 1`,
+    ).bind(auth.consoleOrganizationId).first<{ settings: string }>()
+    const exists = company !== null || consoleCompany !== null
+    const holderViewOff = consoleCompany !== null && auth.permissions.has('portfolio.view') && orgSettings(consoleCompany.settings).holderView.off
+    const own = adminOrg && auth.user.email ? await ownStakeholderIds(c.env.DB, adminOrg.id, auth.user.email) : []
     return c.json(api.meResponseSchema.parse({
       user: auth.user,
       consoleRole: auth.consoleRole,
@@ -48,7 +53,8 @@ export function meRoutes(deps: AppDeps) {
       companyExists: exists,
       access,
       pii: adminOrg?.pii ?? false,
-      portal: { matches: auth.portalMatches },
+      ownStakeholderIds: own,
+      portal: { matches: auth.portalMatches, holderViewOff },
       serverTime: deps.now(),
     }))
   })

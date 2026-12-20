@@ -1782,6 +1782,27 @@ export const seenMembers = sqliteTable(
   ],
 )
 
+// A person's first visit to their holdings in a company (server/routes/portal.ts), per console user: when, the address
+// they came with, and the privacy notice shown then (null: the company had none). Written once and never changed.
+export const portalVisits = sqliteTable(
+  'portal_visits',
+  {
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    userId: text('user_id').notNull(),
+    email: text('email').notNull(),
+    firstVisitAt: integer('first_visit_at').notNull(),
+    privacyNoticeDocumentId: text('privacy_notice_document_id'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.orgId, t.userId] }),
+    check('portal_visits_user_id_check', sql`length(user_id) BETWEEN 3 AND 80`),
+    check('portal_visits_email_check', sql`${email('email')}`),
+    index('portal_visits_email').on(t.orgId, t.email),
+  ],
+)
+
 // A company's approved staff (server/lib/access/approved-staff.ts), keyed by e-mail: the most each person may hold, as a
 // Cap Table role and an organization role (none: no organization role). A person's platform id is bound to their entry
 // on their first request, which carries both; from then on the entry matches that id only.

@@ -302,6 +302,7 @@ first byte. Query: `format`, `asOf`, `asKnownAt`, `from`, `to` and `includePii`.
 | GET | `/api/portal/orgs/{orgId}/securities/{id}` | One of the caller's own securities | Holder |
 | GET | `/api/portal/orgs/{orgId}/documents` | The caller's documents and the company resources | Holder |
 | GET | `/api/portal/orgs/{orgId}/how-to-exercise` | How to exercise: text, notice form, payment instructions, company contact | Holder |
+| POST | `/api/portal/orgs/{orgId}/visits` | Record the caller's visit; the first answers the privacy notice to show (browser only) | Holder |
 | GET | `/api/portal/documents/{id}/download` | Download a document the caller may see | Holder |
 
 Holder responses contain only the caller's own records: no cap table, no other holders and no ownership percentages.

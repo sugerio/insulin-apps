@@ -20,7 +20,7 @@ import { useMe } from "../auth/AuthProvider.tsx";
 import { hasAdminAccess, personName, roleLabel } from "../auth/access.ts";
 import { PreviewStrip } from "../auth/guards.tsx";
 import {
-  NAVIGATION, appRootPath, groupNavigation, matchNavigation, navigationFor, navigationRole, readNavCollapse, resolveNavPath,
+  NAVIGATION, adminNavigation, appRootPath, groupNavigation, matchNavigation, navigationFor, navigationRole, readNavCollapse, resolveNavPath,
   writeNavCollapse, type NavCollapse, type NavLink,
 } from "../lib/navigation.ts";
 import {
@@ -100,8 +100,10 @@ function Shell({ collapse, setLevel }: {
   const inDocs = location.pathname === docs || location.pathname.startsWith(`${docs}/`);
 
   const items = useMemo(
-    () => navigationFor(NAVIGATION, navigationRole(me), { workspace: companyBase !== "", portfolio: portfolio !== null }),
-    [me, companyBase, portfolio],
+    () => companyBase !== ""
+      ? adminNavigation(NAVIGATION, navigationRole(me), portfolio !== null, portal)
+      : navigationFor(NAVIGATION, navigationRole(me), { workspace: false, portfolio: portfolio !== null }),
+    [me, companyBase, portfolio, portal],
   );
   const root = company && !inDocs ? appRootPath(location.pathname, company.id) : null;
   const match = root ? matchNavigation(items, root, preferred) : null;

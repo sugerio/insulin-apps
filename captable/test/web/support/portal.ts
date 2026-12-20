@@ -171,7 +171,7 @@ export const COMPANY_RESOURCES = [
  * `/api/me` for a console user whose e-mail matches the given holdings' stakeholders: holder access (a USER) unless
  * `access` says they also administer the company.
  */
-export function holderMe(matches: readonly api.PortalHolding[], options: { email?: string; name?: string | null; access?: MeAccess; consoleRole?: ConsoleRole; permissions?: api.Permission[]; pii?: boolean } = {}): Me {
+export function holderMe(matches: readonly api.PortalHolding[], options: { email?: string; name?: string | null; access?: MeAccess; consoleRole?: ConsoleRole; permissions?: api.Permission[]; pii?: boolean; holderViewOff?: boolean } = {}): Me {
   const access = options.access ?? (matches.length ? "holder" : "none");
   // The permissions that give this access: everything to write, "View the cap table" alone to read, else own holdings.
   const permissions: api.Permission[] = options.permissions
@@ -187,7 +187,12 @@ export function holderMe(matches: readonly api.PortalHolding[], options: { email
     company: COMPANY,
     access,
     pii: options.pii ?? (access === "admin_rw" || access === "admin_ro"),
-    portal: { matches: matches.map((holding) => ({ orgId: holding.orgId, stakeholderId: holding.stakeholderId, stakeholderName: holding.stakeholderName })) },
+    // An admin's matched records are their own too: the server refuses them changes to those.
+    ownStakeholderIds: access === "admin_rw" || access === "admin_ro" ? matches.map((holding) => holding.stakeholderId) : [],
+    portal: {
+      matches: matches.map((holding) => ({ orgId: holding.orgId, stakeholderId: holding.stakeholderId, stakeholderName: holding.stakeholderName })),
+      holderViewOff: options.holderViewOff ?? false,
+    },
     serverTime: AT,
   });
 }

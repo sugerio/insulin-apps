@@ -289,7 +289,8 @@ export const everydayTasks: DocTopic = {
         <ul>
           <li><b>Company › Profile &amp; Settings</b> has the company profile, the company contact for holders, the display decimals, the signatories (view only) and the payment instructions for exercises. Owners, admins and editors edit them; a custom role that only views the cap table sees them, with the payment details masked.</li>
           <li>The time zone decides when "today" starts for vesting and deadlines. The share unit (the smallest fraction of a share) can't change once the first record is in.</li>
-          <li><b>Stakeholder Portal</b> (under Hire and Retain) decides what holders see: the company contact, the company resources every holder can open, the notice of exercise form, the privacy notice, and the text of the How to exercise page.</li>
+          <li><b>Stakeholder Portal</b> (under Hire and Retain) decides what holders see: the company contact, the company resources every holder can open, the notice of exercise form, the privacy notice (shown to each holder on their first visit, so set it before inviting holders), and the text of the How to exercise page.</li>
+          <li><b>My portfolio.</b> If you hold equity yourself, <b>My portfolio</b> in the navigation shows your own holdings as a holder sees them. You still can't record changes to them.</li>
         </ul>
       ),
     },

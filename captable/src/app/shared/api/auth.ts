@@ -64,12 +64,20 @@ export const meResponseSchema = z.strictObject({
   companyExists: z.boolean().optional(),
   access: z.enum(['admin_rw', 'admin_ro', 'holder', 'none']),
   pii: z.boolean(),
+  /**
+   * For an admin, the records Cap Table refuses them as their own (403 self_dealing): each stakeholder with a live
+   * address or admin link of theirs, and its merge group. Empty for anyone else.
+   */
+  ownStakeholderIds: z.array(uuidSchema),
   portal: z.strictObject({
+    /** The records whose holdings the caller sees now ("My portfolio" for an admin who holds equity). */
     matches: z.array(z.strictObject({
       orgId: uuidSchema,
       stakeholderId: uuidSchema,
       stakeholderName: z.string(),
     })),
+    /** The company has turned its holder view off: nobody sees their holdings until an app admin turns it on. */
+    holderViewOff: z.boolean(),
   }),
   serverTime: epochMsSchema,
 })

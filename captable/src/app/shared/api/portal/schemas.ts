@@ -194,6 +194,13 @@ export const howToExerciseSchema = z.strictObject({
 });
 export type HowToExercise = z.infer<typeof howToExerciseSchema>;
 
+/**
+ * `POST /api/portal/orgs/:orgId/visits`: the caller's visit, recorded once per company. On the first, the company's
+ * privacy notice to show then (null when it has none); on any later visit, never.
+ */
+export const portalVisitSchema = z.strictObject({ firstVisit: z.boolean(), privacyNotice: portalDocumentSchema.nullable() });
+export type PortalVisit = z.infer<typeof portalVisitSchema>;
+
 /** Every portal response schema, for the allowlist contract test and the Worker's response check. */
 export const PORTAL_RESPONSE_SCHEMAS = {
   portalOverview: portalOverviewSchema,
@@ -201,4 +208,5 @@ export const PORTAL_RESPONSE_SCHEMAS = {
   portalSecurityDetail: portalSecurityDetailSchema,
   portalDocumentList: portalDocumentListSchema,
   howToExercise: howToExerciseSchema,
+  portalVisit: portalVisitSchema,
 } as const;

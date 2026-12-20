@@ -115,6 +115,12 @@ A stakeholder is anyone who holds, or held, equity: a person or an institution.
   their holdings. Anyone who records changes can mark a stakeholder as outside counsel (never on their own record): they
   then see their holdings only while they hold vested shares or vested options. An Admin can keep a holder's view open
   after their holder window ends, or close it, except that outside counsel can't be kept open.
+- **Access and invitations.** The **Access** column on **Stakeholders** says whether each holder has signed in, was
+  invited (and when), hasn't been, has no address that signs in, or has a view the company's rules keep closed.
+  **Invite to Cap Table** (on **Stakeholders**, or in the Actions of a stakeholder's page) records the invitation of up to
+  30 holders, never your own record, and lists their sign-in addresses to copy and invite as Viewers on Insulin Apps'
+  **People** page, which sends the e-mail (up to 30 a day for an organization). While holder mail is on hold,
+  **Stakeholders** says so.
 - **Edit stakeholder** changes the details; a name change shows everywhere at once. A change of owner is not an edit,
   it's a transfer, which the app doesn't record. "Ex-employee" is set by a termination: it can be changed here only when
   no termination is recorded or scheduled (an imported record, say); otherwise reverse or cancel the termination.
@@ -360,7 +366,8 @@ Holders sign in to Insulin and open Cap Table like everyone else. To give someon
 
 1. make sure their stakeholder record has, as their own address that signs in, the e-mail address of their Insulin
    account;
-2. give them the **Viewer** role (in the Insulin console, **User** or **Viewer** on the app), or a custom role with
+2. choose **Invite to Cap Table**, then invite the addresses it lists on Insulin Apps' **People** page with the
+   **Viewer** role (as an organization Viewer, or as a Viewer of Cap Table alone), or a custom role with
    **See own holdings**.
 
 They then see their shares, options, warrants and SAFEs (each SAFE with its status and, once converted, the shares it

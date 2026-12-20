@@ -181,6 +181,14 @@ hash they were reviewed against (see [Commands](#commands)).
   while frozen) once per page load: the first for a person and company inserts the row (user, address, time and the
   privacy notice designated then, if it's a published company resource) and answers that notice, which the portal
   shows once; any later one answers `firstVisit: false`.
+- **Access column and invitations.** Each stakeholder's `access` is worked out on read from Cap Table's own data:
+  `closed` when the company's rules keep the view closed (`closed_by_admin`, `outside_window`,
+  `counsel_nothing_vested`); else `no_sign_in_email`; else `signed_in` when a live sign-in address is in `portal_visits`
+  or in a `seen_members` row that hasn't left; else `invited` (the latest `stakeholder_emails.invited_at` over live
+  sign-in addresses) or `not_invited`. The platform sends invitations, so `POST …/stakeholders/invitations` (browser
+  only, never on the admin's own record) only sets `invited_at` on the picked holders' live sign-in addresses, audits
+  `stakeholder.invited` per holder, and answers the addresses to invite on the platform's People page; it skips
+  `closed` and `no_sign_in_email` holders, naming them.
 - **Self-dealing guard.** Someone who records changes can't change a stakeholder linked to them, through an admin link
   (`admin_stakeholder_links`) or because their console e-mail is on that stakeholder (or on another record of its merge
   group): no ledger command touching it, no edit of the record (portal access included), no e-mail address added or

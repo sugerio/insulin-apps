@@ -116,6 +116,24 @@ If the address is already on another stakeholder, Cap Table warns you and asks y
 When the company lists its e-mail domains (**Company › Profile & Settings**, set by an Admin), an address at one of
 them signs in only as an individual's own address, and each individual has one company and one personal address.
 
+### Invite holders to Cap Table
+
+Holders see their holdings once they're invited to Cap Table on Insulin Apps. The **Access** column on **Stakeholders**
+says who has signed in, who was invited and when, and who hasn't been; filter by it to find who to invite.
+
+1. On **Stakeholders**, choose **Invite to Cap Table**. Holders never invited are picked; those invited before show the
+   date. Holders with no address that signs in, or whose view the company's rules keep closed, aren't offered.
+2. Review and choose **Record the invitation**.
+3. Copy the addresses Cap Table lists, open Insulin Apps' **People** page from the link, and invite them as Viewers.
+   Insulin Apps sends the e-mail.
+
+Pick at most 30 holders at a time: Insulin Apps sends up to 30 invitation e-mails a day. Set the privacy notice first
+(see [Set up the holder view](#set-up-the-holder-view)): the dialog warns when there is none. To invite one holder,
+choose **Invite to Cap Table** in the Actions of their page.
+
+While holder mail is on hold (**Company › System**, an Admin's), **Stakeholders** says so: exit summaries, exercise
+notices and correction notices to holders wait until an Admin releases or discards them.
+
 ### Portal access and outside counsel
 
 The stakeholder page's **Portal access** row says whether the holder sees their holdings, and why not if they don't.

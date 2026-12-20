@@ -22,6 +22,9 @@ export const BROWSER_ONLY_ROUTES: Readonly<Record<string, readonly string[]>> = 
   "Who is approved to hold staff access is changed in a browser.": [
     "saveApprovedStaff",
   ],
+  "Holders are invited to Cap Table on the platform's people page, in a browser.": [
+    "inviteStakeholders",
+  ],
   "A holder's first visit, when they are shown the privacy notice, happens in a browser.": [
     "recordPortalVisit",
   ],

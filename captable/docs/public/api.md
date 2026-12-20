@@ -151,6 +151,7 @@ The **Access** column uses these names:
 |---|---|---|---|
 | GET | `/api/orgs/{orgId}/stakeholders` | Every stakeholder, with totals, portal state and e-mail addresses | Read |
 | POST | `/api/orgs/{orgId}/stakeholders` | Create a stakeholder with e-mail addresses | Record changes |
+| POST | `/api/orgs/{orgId}/stakeholders/invitations` | Record that holders are being invited, and list the addresses to invite on Insulin Apps; in a browser only | Record changes |
 | GET | `/api/orgs/{orgId}/stakeholders/{id}` | Profile, e-mail addresses, holdings summary, termination, leave and exercises | Read |
 | PATCH | `/api/orgs/{orgId}/stakeholders/{id}` | Edit profile fields; mark outside counsel; change portal access (Admin only); both in a browser only | Record changes |
 | POST | `/api/orgs/{orgId}/stakeholders/{id}/emails` | Add an e-mail address | Record changes |

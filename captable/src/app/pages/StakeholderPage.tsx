@@ -15,6 +15,7 @@ import { SecurityLink, TerminationBadge, holderState } from "../components/Links
 import { useWorkspace } from "../components/OrgWorkspace.tsx";
 import { Card, Page, PageHead, SectionTitle } from "../components/Page.tsx";
 import { CancelScheduledTerminationDialog } from "../components/flows/CancelScheduledTerminationDialog.tsx";
+import { InvitationsResult, InviteDialog, invitable } from "../components/flows/InviteDialogs.tsx";
 import { ExitSummaryDialog, ResendMailDialog } from "../components/flows/MailDialogs.tsx";
 import { ReverseDialog } from "../components/flows/ReverseDialog.tsx";
 import {
@@ -25,6 +26,7 @@ import { usePii } from "../components/Pii.tsx";
 import { isPositive, sumDecimals } from "../lib/decimal.ts";
 import { DASH, formatDate } from "../lib/format.ts";
 import {
+  ACCESS_LABELS,
   PORTAL_ACCESS_LABELS,
   PORTAL_STATE_LABELS,
   RELATIONSHIP_LABELS,
@@ -55,7 +57,9 @@ type StakeholderDialog =
   | { kind: "portalAccess" }
   | { kind: "counsel" }
   | { kind: "exitSummary" }
-  | { kind: "resendMail"; item: api.NotificationView };
+  | { kind: "resendMail"; item: api.NotificationView }
+  | { kind: "invite" }
+  | { kind: "invited"; result: api.StakeholderInvitations };
 
 export function StakeholderPage() {
   const { orgId } = useWorkspace();
@@ -114,6 +118,7 @@ function StakeholderBody({ stakeholder, holdings, vesting, onChanged }: BodyProp
         !termination && !scheduled ? { label: "Terminate stakeholder", icon: "x", to: href(`stakeholders/${stakeholder.id}/terminate`) } : null,
         { label: "Merge into another stakeholder…", icon: "refresh", adminOnly: true, onSelect: () => setDialog({ kind: "merge" }) },
         { label: "Upload document", icon: "upload", onSelect: () => setDialog({ kind: "upload" }) },
+        invitable(stakeholder) ? { label: "Invite to Cap Table", icon: "send", onSelect: () => setDialog({ kind: "invite" }) } : null,
         termination || scheduled ? "separator" : null,
         termination || scheduled
           ? { label: scheduled ? "Reverse scheduled termination" : "Reverse termination", icon: "refresh", adminOnly: true, onSelect: () => setDialog({ kind: scheduled ? "cancelScheduled" : "reverse" }) }
@@ -166,6 +171,9 @@ function StakeholderBody({ stakeholder, holdings, vesting, onChanged }: BodyProp
                 {stakeholder.mergedInto ? null : <WriteButton label="Change" size="xs" adminOnly ariaLabel={`Change ${stakeholder.displayName}'s portal access`} onClick={() => setDialog({ kind: "portalAccess" })} />}
               </span>
             )],
+            ["Cap Table access", stakeholder.access.invitedAt !== null && stakeholder.access.state !== "signed_in"
+              ? `${ACCESS_LABELS[stakeholder.access.state]} · invited ${format.date(format.localDate(stakeholder.access.invitedAt))}`
+              : ACCESS_LABELS[stakeholder.access.state]],
             ["Outside counsel", (
               <span className="inline-flex flex-wrap items-center gap-2">
                 {stakeholder.outsideCounsel ? "Yes: sees their holdings only while they hold vested equity" : "No"}
@@ -240,6 +248,10 @@ function StakeholderBody({ stakeholder, holdings, vesting, onChanged }: BodyProp
         <ExitSummaryDialog commandId={termination.commandId} stakeholderName={stakeholder.displayName} onClose={closeDialog} onResend={(item) => setDialog({ kind: "resendMail", item })} />
       ) : null}
       {dialog?.kind === "resendMail" ? <ResendMailDialog item={dialog.item} onClose={closeDialog} onDone={dialogDone} /> : null}
+      {dialog?.kind === "invite" ? (
+        <InviteDialog candidates={[stakeholder]} onClose={closeDialog} onDone={(result) => { setDialog({ kind: "invited", result }); onChanged(); }} />
+      ) : null}
+      {dialog?.kind === "invited" ? <InvitationsResult result={dialog.result} onClose={closeDialog} /> : null}
       {dialog?.kind === "reverseMerge" && stakeholder.mergedInto ? (
         <ReverseDialog target={{ commandId: stakeholder.mergedInto.commandId, securityLabel: stakeholder.displayName, stakeholderName: stakeholder.displayName, title: "Undo stakeholder merge" }} onClose={closeDialog} onDone={dialogDone} />
       ) : null}

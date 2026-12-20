@@ -512,6 +512,20 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
     response: { ...echo, items: [stakeholder] },
     invalid: [{ query: { asOf: "2026-02-30" } }, { response: { ...echo, items: [{ ...stakeholder, portalState: "maybe" }] } }],
   },
+  inviteStakeholders: {
+    params: orgParams,
+    body: { stakeholderIds: [STAKEHOLDER_ID, OTHER_STAKEHOLDER_ID] },
+    response: {
+      invitedAt: T,
+      invited: [{ stakeholderId: STAKEHOLDER_ID, displayName: "Dana Example", emails: ["dana@mailbox.example"] }],
+      skipped: [{ stakeholderId: OTHER_STAKEHOLDER_ID, displayName: "Lee Example", reason: "no_sign_in_email" }],
+    },
+    invalid: [
+      { body: { stakeholderIds: [] } },
+      { body: { stakeholderIds: [STAKEHOLDER_ID], invitedAt: T } },
+      { response: { invitedAt: T, invited: [], skipped: [{ stakeholderId: OTHER_STAKEHOLDER_ID, displayName: "Lee Example", reason: "maybe" }] } },
+    ],
+  },
   createStakeholder: {
     params: orgParams,
     body: {

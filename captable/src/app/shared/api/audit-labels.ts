@@ -111,6 +111,7 @@ export const AUDIT_ACTION_LABELS: Readonly<Record<string, string>> = {
   "snapshot.created": "Snapshot created",
   "stakeholder.created": "Stakeholder added",
   "stakeholder.exit_summary": "Exit summary sent",
+  "stakeholder.invited": "Invitation to Cap Table recorded",
   "stakeholder.updated": "Stakeholder changed",
   "stakeholder_email.added": "Stakeholder e-mail added",
   "stakeholder_email.delay_waived": "Sign-in delay waived",

@@ -80,6 +80,15 @@ export const PORTAL_STATES = [
 export const portalStateSchema = z.enum(PORTAL_STATES);
 export type PortalState = z.infer<typeof portalStateSchema>;
 
+/**
+ * Whether a holder uses Cap Table, from its own data (the Stakeholders list's Access column): a member seen at one of
+ * their sign-in addresses, an invitation recorded, neither, no address that signs in, or a view the company's rules
+ * keep closed (an app admin's, their holder window, or outside counsel with nothing vested).
+ */
+export const STAKEHOLDER_ACCESS_STATES = ["signed_in", "invited", "not_invited", "no_sign_in_email", "closed"] as const;
+export const stakeholderAccessStateSchema = z.enum(STAKEHOLDER_ACCESS_STATES);
+export type StakeholderAccessState = z.infer<typeof stakeholderAccessStateSchema>;
+
 /** `stakeholder_emails.kind`: institutions list contacts; estates and guardians list representatives. */
 export const STAKEHOLDER_EMAIL_KINDS = ["self", "contact", "representative"] as const;
 export const stakeholderEmailKindSchema = z.enum(STAKEHOLDER_EMAIL_KINDS);

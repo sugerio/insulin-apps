@@ -145,6 +145,7 @@ describe('terminate-stakeholder', () => {
       scheduledTermination: read.scheduledTermination,
       leaveOfAbsence: read.leaveOfAbsence,
       portalState: read.portalState,
+      access: read.access,
       emails: read.emails,
       totals: read.totals,
       provenance: { importedFromPulley: true, pulleyId: null },

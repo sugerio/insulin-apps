@@ -197,6 +197,23 @@ export const PORTAL_STATE_LABELS: Record<api.PortalState, string> = {
   holder_view_off: "Off (the company's holder view is off)",
 };
 
+/** The Stakeholders list's Access column (api.STAKEHOLDER_ACCESS_STATES). */
+export const ACCESS_LABELS: Record<api.StakeholderAccessState, string> = {
+  signed_in: "Signed in",
+  invited: "Invited",
+  not_invited: "Not invited",
+  no_sign_in_email: "No sign-in address",
+  closed: "Closed",
+};
+
+export const ACCESS_TONES: Record<api.StakeholderAccessState, Tone> = {
+  signed_in: "green",
+  invited: "blue",
+  not_invited: "grey",
+  no_sign_in_email: "amber",
+  closed: "grey",
+};
+
 export const PORTAL_ACCESS_LABELS: Record<api.Stakeholder["portalAccess"], string> = {
   auto: "By the company's rules",
   open: "Kept open by an app admin",

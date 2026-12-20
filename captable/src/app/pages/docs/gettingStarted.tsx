@@ -69,7 +69,7 @@ export const gettingStarted: DocTopic = {
             ]}
           />
           <ul>
-            <li><b>Holders are matched by e-mail.</b> A Viewer sees a stakeholder record when it lists the e-mail address of their account as an address that signs in: by default the person's own address, not a contact for an institution. Capital letters don't matter. If someone sees no holdings, someone who manages the cap table adds their e-mail address to their stakeholder record. A recovery address, for a holder who lost their mailbox, signs in a day after it's added.</li>
+            <li><b>Holders are matched by e-mail.</b> A Viewer sees a stakeholder record when it lists the e-mail address of their account as an address that signs in: by default the person's own address, not a contact for an institution. Capital letters don't matter. If someone sees no holdings, someone who manages the cap table adds their e-mail address to their stakeholder record. <b>Invite to Cap Table</b> on <b>Stakeholders</b> lists the addresses to invite on Insulin Apps, and the <b>Access</b> column shows who has signed in. A recovery address, for a holder who lost their mailbox, signs in a day after it's added.</li>
             <li><b>One person, several records.</b> Someone who holds equity personally and through, say, a trust sees every record that lists their address as its own.</li>
             <li><b>Admins and editors who hold equity</b> also see their own holdings, under <b>My portfolio</b>, by the same rules as other holders.</li>
             <li><b>Making changes needs an e-mail address</b> on your profile, so that every change in the history names who made it.</li>

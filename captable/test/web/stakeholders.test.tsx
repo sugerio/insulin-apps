@@ -18,7 +18,7 @@ describe("stakeholders list", () => {
     renderPage("stakeholders", [list]);
     const table = await screen.findByRole("table", { name: "Stakeholders" });
     const headers = within(table).getAllByRole("columnheader").map((cell) => cell.textContent?.replace(/[▲▼]/, ""));
-    expect(headers).toEqual(["Name", "E-mail", "Relationship", "Type", "Fully diluted shares", "Ownership", "Actions"]);
+    expect(headers).toEqual(["Name", "E-mail", "Relationship", "Type", "Access", "Fully diluted shares", "Ownership", "Actions"]);
     const northgate = rowOf(table, "Northgate Ventures Fund II, L.P.");
     expect(within(northgate).getByText("ops@northgate.example")).toBeTruthy();
     expect(within(northgate).getByText("+1")).toBeTruthy();
@@ -26,7 +26,9 @@ describe("stakeholders list", () => {
     expect(within(northgate).getByText("3,858,173")).toBeTruthy();
     expect(within(northgate).getByText("15.87%")).toBeTruthy();
     expect(within(rowOf(table, "Nadia Pereira-Stone")).getByText("Former Employee")).toBeTruthy();
-    expect(within(table).queryByText(/Invited|Not invited|Google/)).toBeNull();
+    expect(within(rowOf(table, "Nadia Pereira-Stone")).getByText("Not invited")).toBeTruthy();
+    expect(within(rowOf(table, "Rafael Duarte")).getByText("Closed")).toBeTruthy();
+    expect(within(table).queryByText(/Google/)).toBeNull();
     expect(within(table).getByRole("link", { name: "Preview Freya Lindqvist as stakeholder" }).getAttribute("href")).toBe(`${base}/stakeholders/${IDS.freya}/preview`);
   });
 

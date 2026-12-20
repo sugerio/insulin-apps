@@ -191,12 +191,26 @@ applies, under **Portal access**.
 
 1. On the holder's stakeholder page, choose **Add e-mail** and add, as their own address that signs in, the e-mail
    address of their Insulin Apps account. If they have a new address, choose **Change** on the old one instead.
-2. On Insulin Apps, invite them with the Viewer role: as an organization Viewer, or with access to Cap Table alone as a
-   Viewer. See [Getting started](/docs/platform/getting-started).
-3. Choose **Preview as stakeholder** on their page to check what they will see.
+2. Choose **Preview as stakeholder** on their page to check what they will see.
+3. On **Stakeholders**, choose **Invite to Cap Table** (or **Invite to Cap Table** in the Actions of their page), pick
+   the holders, and record the invitation. Cap Table lists their addresses that sign in, with a button to copy them.
+4. On Insulin Apps' **People** page (the link is in the list), invite those addresses with the Viewer role: as
+   organization Viewers, or with access to Cap Table alone as Viewers. Insulin Apps sends the invitation e-mail. See
+   [Getting started](/docs/platform/getting-started).
+
+Insulin Apps sends up to 30 invitation e-mails a day for an organization, so pick at most 30 holders at a time. Nobody
+invites their own record: another admin does.
+
+The **Access** column on **Stakeholders** says, from Cap Table's own records, whether each holder uses it:
+
+- **Signed in:** they have visited their holdings, or work in Cap Table, at an address that signs in;
+- **Invited**, with the date of the latest invitation;
+- **Not invited**;
+- **No sign-in address:** add one first;
+- **Closed:** the company's rules keep their view closed (an Admin closed it, their holder window ended, or outside
+  counsel with nothing vested). They aren't offered for an invitation.
 
 Cap Table tells the holder when a sign-in e-mail is added, changed or removed, at the old addresses and the new one.
-It doesn't invite them: tell them yourself that they can sign in.
 
 ## AI agents and API clients
 

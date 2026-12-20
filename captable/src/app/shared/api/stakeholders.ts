@@ -6,6 +6,7 @@ import {
   portalAccessSchema,
   portalStateSchema,
   relationshipSchema,
+  stakeholderAccessStateSchema,
   stakeholderEmailKindSchema,
   stakeholderEmailPurposeSchema,
   stakeholderKindSchema,
@@ -72,6 +73,8 @@ export const stakeholderSchema = z.object({
   mergedInto: z.object({ id: uuidSchema, displayName: z.string(), commandId: uuidSchema }).nullable(),
   mergedRecords: z.array(z.object({ id: uuidSchema, displayName: z.string(), commandId: uuidSchema })),
   portalState: portalStateSchema, // computed on every read
+  /** The Access column: `invitedAt` is the latest invitation recorded on an address that signs in. */
+  access: z.object({ state: stakeholderAccessStateSchema, invitedAt: epochMsSchema.nullable() }),
   termination: z
     .object({ date: isoDateSchema, type: terminationTypeSchema, vestingStopDate: isoDateSchema, commandId: uuidSchema })
     .nullable(), // from the ledger
@@ -94,6 +97,21 @@ export type Stakeholder = z.infer<typeof stakeholderSchema>;
 /** `GET …/stakeholders?asOf=`: the whole list, with totals as of the date and portal state. */
 export const stakeholderListSchema = holdingsListSchema(stakeholderSchema);
 export type StakeholderList = z.infer<typeof stakeholderListSchema>;
+
+/** `POST …/stakeholders/invitations`: record that these holders are being invited to Cap Table on the platform. */
+export const inviteStakeholdersRequestSchema = z.strictObject({ stakeholderIds: z.array(uuidSchema).min(1).max(50) });
+export type InviteStakeholdersRequest = z.infer<typeof inviteStakeholdersRequestSchema>;
+
+/**
+ * The addresses to invite on the platform's people page, recorded as invited at `invitedAt`, and the holders left out:
+ * with no address that signs in, or with a view the company's rules keep closed.
+ */
+export const stakeholderInvitationsSchema = z.strictObject({
+  invitedAt: epochMsSchema,
+  invited: z.array(z.strictObject({ stakeholderId: uuidSchema, displayName: z.string(), emails: z.array(z.string()) })),
+  skipped: z.array(z.strictObject({ stakeholderId: uuidSchema, displayName: z.string(), reason: z.enum(["no_sign_in_email", "closed"]) })),
+});
+export type StakeholderInvitations = z.infer<typeof stakeholderInvitationsSchema>;
 
 /** `GET …/stakeholders/:id?asOf=`: the profile and holdings summary, plus the holder's exercises. */
 export const stakeholderDetailSchema = stakeholderSchema.extend({ ...holdingsEchoShape, exercises: z.array(exerciseRecordSchema) });

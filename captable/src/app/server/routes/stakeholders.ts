@@ -15,8 +15,10 @@ import { deliverSoon } from '../lib/notifications/outbox.ts'
 import { prepareNotification } from '../lib/notifications/queue.ts'
 import { mailOrganization } from '../lib/notifications/templates.ts'
 import { getOrgRow, orgSettings } from '../lib/read/org.ts'
-import { loadReadContext, replayed, type Viewer } from '../lib/read/context.ts'
+import { email as shownEmail, loadReadContext, replayed, type Viewer } from '../lib/read/context.ts'
 import {
+  accessJson,
+  portalState,
   stakeholderJson as readStakeholderJson,
   stakeholderRows,
   type EmailRow as ReadEmailRow,
@@ -302,6 +304,48 @@ async function assertDuplicateEmailAcknowledged(
 
 export function stakeholderRoutes(deps: AppDeps) {
   const routes = new Hono<AppEnv>()
+
+  // The platform sends the invitation: this records when, on each holder's addresses that sign in, and answers those
+  // addresses to paste into the platform's people page. Holders with no such address, or whose view the company's
+  // rules keep closed, are left out and named.
+  routes.post('/invitations', auditingSelfDealing(deps, async (c) => {
+    const input = await readJson(c, api.inviteStakeholdersRequestSchema)
+    const orgId = c.req.param('orgId')!
+    const mutation = await prepareIdempotency(c, orgId, 'POST /api/orgs/:orgId/stakeholders/invitations', input)
+    if (mutation.replay) return mutation.replay
+    const ids = [...new Set(input.stakeholderIds)]
+    await assertNotSelfDealing(c.env.DB, orgId, c.get('auth').user.email ?? '', ids)
+    const now = deps.now()
+    const ctx = await loadReadContext(c.env.DB, c.get('config'), orgId, viewerOf(c), now)
+    const rows = await stakeholderRows(ctx)
+    const live = new Map(rows.stakeholders.filter((row) => row.merged_into_id === null).map((row) => [row.id, row]))
+    if (ids.some((id) => !live.has(id))) throw notFound('Stakeholder not found')
+    const todayState = replayed(ctx, { asOf: ctx.today, asKnownAt: null })
+    const domains = ctx.settings.access.companyEmailDomains
+    const result: api.StakeholderInvitations = { invitedAt: now, invited: [], skipped: [] }
+    const emailIds: string[] = []
+    const audits: D1PreparedStatement[] = []
+    for (const id of ids) {
+      const row = live.get(id)!
+      const emails = rows.emails.get(id) ?? []
+      const { state } = accessJson(ctx, row, emails, portalState(ctx, row, emails, todayState), rows.seenEmails)
+      if (state === 'closed' || state === 'no_sign_in_email') {
+        result.skipped.push({ stakeholderId: id, displayName: row.display_name, reason: state })
+        continue
+      }
+      const signIn = emails.filter((email) => email.removed_at === null && canSignIn(domains, row.kind, email))
+      result.invited.push({ stakeholderId: id, displayName: row.display_name, emails: signIn.map((item) => shownEmail(ctx, item.email)) })
+      emailIds.push(...signIn.map((email) => email.id))
+      audits.push(audit(c, now, 'stakeholder.invited', orgId, 'stakeholder', id, { addresses: signIn.length }))
+    }
+    const replay = await commitIdempotent(c.env.DB, mutation, [
+      ...(emailIds.length === 0 ? [] : [c.env.DB.prepare(
+        'UPDATE stakeholder_emails SET invited_at = ?1 WHERE org_id = ?2 AND removed_at IS NULL AND id IN (SELECT value FROM json_each(?3))',
+      ).bind(now, orgId, JSON.stringify(emailIds))]),
+      ...audits,
+    ], 200, result, now)
+    return replay ?? c.json(result)
+  }))
 
   routes.post('/', auditingSelfDealing(deps, async (c) => {
     const input = await readJson(c, api.createStakeholderRequestSchema)

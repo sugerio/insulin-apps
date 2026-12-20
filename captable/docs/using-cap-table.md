@@ -291,7 +291,9 @@ termination takes effect, and the personal e-mail given in step 1 is added as th
 scheduled termination), unless they already have one. Without domains, nothing is removed and the address is added
 beside the others. Every address is told of each change, and the stakeholder's page then offers to invite the personal
 address to Cap Table. The review warns when the company address would be the last that signs in. The personal address is given
-in a browser only.
+in a browser only. When the person who signed in for a holder leaves the organization, or loses access to Cap Table,
+and no one else signs in for them, *Needs attention* lists **Holders who lost their sign-in** until someone signs in at
+another of their addresses; **Stakeholders** shows when, with a **Sign-in left** filter.
 
 ## 409A valuations
 

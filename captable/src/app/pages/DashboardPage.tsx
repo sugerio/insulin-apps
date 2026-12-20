@@ -54,14 +54,16 @@ const DEFAULT_HREFS: Record<NeedsKind, string> = {
   NO_ADMIN_SEEN: api.SYSTEM_HREF,
   UNAPPROVED_ACCESS: api.SYSTEM_HREF,
   ACCESS_EXPIRING: "stakeholders",
+  SIGN_IN_LOST: "stakeholders",
 };
 
 /**
  * The lines always shown; a failed ledger check, unapproved access, held mail, no admin seen, a lapsed or unrecorded
- * repurchase window, an expiry run to confirm and holder windows closing follow when the server reports them.
+ * repurchase window, an expiry run to confirm, holder windows closing and holders who lost their sign-in follow when the
+ * server reports them.
  */
 const ALWAYS: readonly NeedsKind[] = ["EXECUTION_PENDING", "SCHEDULED_TERMINATION", "ISO_DEADLINE_SOON", "REPURCHASE_WINDOW_CLOSING", "VALUATION_STATUS"];
-const OPTIONAL: readonly NeedsKind[] = ["LEDGER_CHECK_FAILED", "UNAPPROVED_ACCESS", "NO_ADMIN_SEEN", "HELD_EMAILS", "REPURCHASE_UNRESOLVED", "EXPIRY_RUN_TO_CONFIRM", "ACCESS_EXPIRING"];
+const OPTIONAL: readonly NeedsKind[] = ["LEDGER_CHECK_FAILED", "UNAPPROVED_ACCESS", "NO_ADMIN_SEEN", "HELD_EMAILS", "REPURCHASE_UNRESOLVED", "EXPIRY_RUN_TO_CONFIRM", "ACCESS_EXPIRING", "SIGN_IN_LOST"];
 
 /** How the execution-pending line names each family it counts (singular, plural). */
 const FAMILY_NOUNS: Record<api.SecurityFamily, readonly [string, string]> = {
@@ -183,6 +185,9 @@ function attentionLines(workspace: Workspace, dashboard: api.DashboardResponse, 
       case "ACCESS_EXPIRING":
         // Present while the holder window is on and some holder's closes within 30 days: their holdings are gone.
         return { kind, to, count, label: "Holder access closing", text: `${plural(count, "former holder")} whose holder view closes within 30 days${due ? ` · first ${due}` : ""}`, tone: "info" };
+      case "SIGN_IN_LOST":
+        // Present while some holder's only sign-in has left: Stakeholders' "Sign-in left" filter lists them.
+        return { kind, to, count, label: "Holders who lost their sign-in", text: `${plural(count, "holder")} whose only sign-in left: add and invite another address`, tone: "warn" };
     }
   });
 }
@@ -200,6 +205,7 @@ const ATTENTION_LABELS: Record<NeedsKind, string> = {
   NO_ADMIN_SEEN: "Admin notices",
   UNAPPROVED_ACCESS: "Unapproved access",
   ACCESS_EXPIRING: "Holder access closing",
+  SIGN_IN_LOST: "Holders who lost their sign-in",
 };
 
 const IN_PROGRESS = [

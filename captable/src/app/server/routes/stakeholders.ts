@@ -328,7 +328,7 @@ export function stakeholderRoutes(deps: AppDeps) {
     for (const id of ids) {
       const row = live.get(id)!
       const emails = rows.emails.get(id) ?? []
-      const { state } = accessJson(ctx, row, emails, portalState(ctx, row, emails, todayState), rows.seenEmails)
+      const { state } = accessJson(ctx, row, emails, portalState(ctx, row, emails, todayState), rows)
       if (state === 'closed' || state === 'no_sign_in_email') {
         result.skipped.push({ stakeholderId: id, displayName: row.display_name, reason: state })
         continue

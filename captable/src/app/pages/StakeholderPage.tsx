@@ -182,9 +182,11 @@ function StakeholderBody({ stakeholder, holdings, vesting, onChanged }: BodyProp
                 {stakeholder.mergedInto ? null : <WriteButton label="Change" size="xs" adminOnly ariaLabel={`Change ${stakeholder.displayName}'s portal access`} onClick={() => setDialog({ kind: "portalAccess" })} />}
               </span>
             )],
-            ["Cap Table access", stakeholder.access.invitedAt !== null && stakeholder.access.state !== "signed_in"
-              ? `${ACCESS_LABELS[stakeholder.access.state]} · invited ${format.date(format.localDate(stakeholder.access.invitedAt))}`
-              : ACCESS_LABELS[stakeholder.access.state]],
+            ["Cap Table access", [
+              ACCESS_LABELS[stakeholder.access.state],
+              stakeholder.access.invitedAt !== null && stakeholder.access.state !== "signed_in" ? `invited ${format.date(format.localDate(stakeholder.access.invitedAt))}` : null,
+              stakeholder.access.signInLostAt !== null ? `their sign-in left ${format.date(format.localDate(stakeholder.access.signInLostAt))}` : null,
+            ].filter((part) => part !== null).join(" · ")],
             ["Outside counsel", (
               <span className="inline-flex flex-wrap items-center gap-2">
                 {stakeholder.outsideCounsel ? "Yes: sees their holdings only while they hold vested equity" : "No"}

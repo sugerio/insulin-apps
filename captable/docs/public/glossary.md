@@ -24,7 +24,7 @@ organizations and sign-in, see the [platform glossary](/docs/platform/glossary).
   sale of the company. Double trigger: two are needed, typically a sale of the company and the holder's job ending
   within a set period. In Cap Table, an acceleration is recorded during a termination.
 - **Access:** the column on **Stakeholders** that says whether a holder uses Cap Table: signed in, invited (with the
-  date), not invited, no address that signs in, or closed by the company's rules. **Invite to Cap Table** records an
+  date), not invited, no address that signs in, or closed by the company's rules; and when their only sign-in left. **Invite to Cap Table** records an
   invitation and lists the addresses to invite on Insulin Apps. See
   [Roles and access](/docs/captable/roles-and-access#give-a-holder-access).
 - **AI agent:** an AI assistant, such as Claude Code or Codex, that someone connects to Cap Table over MCP. It acts with

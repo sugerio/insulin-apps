@@ -36,8 +36,8 @@ async function invitations(l: LedgerHarness): Promise<{ target_id: string; detai
 describe('the Access column', () => {
   it('reads each state from Cap Table’s own data', async () => {
     const l = await ledgerHarness({ emails: { S04: 's04.home@example.test', S06: 's06.home@example.test', S07: 's07.home@example.test' } })
-    expect(await access(l, 'S04')).toEqual({ state: 'not_invited', invitedAt: null })
-    expect(await access(l, 'S05')).toEqual({ state: 'no_sign_in_email', invitedAt: null })
+    expect(await access(l, 'S04')).toEqual({ state: 'not_invited', invitedAt: null, signInLostAt: null })
+    expect(await access(l, 'S05')).toEqual({ state: 'no_sign_in_email', invitedAt: null, signInLostAt: null })
 
     // A holder's first visit, or a member with staff access seen at the address who hasn't left.
     expect((await l.api('POST', `/api/portal/orgs/${l.orgId}/visits`, holderIdentity('S04.Home@example.test'))).status).toBe(200)
@@ -46,15 +46,16 @@ describe('the Access column', () => {
        VALUES (?1, 'user-s06', 's06.home@example.test', 'EDITOR', ?2, ?2, ?2, NULL),
               (?1, 'user-s07', 's07.home@example.test', 'EDITOR', ?2, ?2, ?2, ?2)`,
     ).bind(l.orgId, ACME_NOW).run()
-    expect(await access(l, 'S04')).toEqual({ state: 'signed_in', invitedAt: null })
-    expect(await listed(l, 'S04')).toEqual({ state: 'signed_in', invitedAt: null })
-    expect(await access(l, 'S06')).toEqual({ state: 'signed_in', invitedAt: null })
-    expect(await access(l, 'S07')).toEqual({ state: 'not_invited', invitedAt: null })
+    expect(await access(l, 'S04')).toEqual({ state: 'signed_in', invitedAt: null, signInLostAt: null })
+    expect(await listed(l, 'S04')).toEqual({ state: 'signed_in', invitedAt: null, signInLostAt: null })
+    expect(await access(l, 'S06')).toEqual({ state: 'signed_in', invitedAt: null, signInLostAt: null })
+    // S07's member left, and no one else signs in for them.
+    expect(await access(l, 'S07')).toEqual({ state: 'not_invited', invitedAt: null, signInLostAt: ACME_NOW })
 
     // The company's rules keep the view closed whatever the address.
     const { version } = await getJson<api.Stakeholder>(l, l.sa, `/stakeholders/${l.id('S04')}`)
     expect((await l.api('PATCH', l.path(`/stakeholders/${l.id('S04')}`), l.rw, { version, portalAccess: 'closed' })).status).toBe(200)
-    expect(await access(l, 'S04')).toEqual({ state: 'closed', invitedAt: null })
+    expect(await access(l, 'S04')).toEqual({ state: 'closed', invitedAt: null, signInLostAt: null })
   })
 
   it('takes the latest invitation over the addresses that still sign in', async () => {
@@ -62,9 +63,9 @@ describe('the Access column', () => {
     const work = await addEmail(l.db, l.orgId, l.id('S04'), 's04.work@example.test')
     await l.db.prepare("UPDATE stakeholder_emails SET invited_at = ?1 WHERE email = 's04.home@example.test'").bind(ACME_NOW - 2000).run()
     await l.db.prepare('UPDATE stakeholder_emails SET invited_at = ?1 WHERE id = ?2').bind(ACME_NOW - 1000, work).run()
-    expect(await access(l, 'S04')).toEqual({ state: 'invited', invitedAt: ACME_NOW - 1000 })
+    expect(await access(l, 'S04')).toEqual({ state: 'invited', invitedAt: ACME_NOW - 1000, signInLostAt: null })
     await l.db.prepare("UPDATE stakeholder_emails SET removed_at = ?1, removed_by = ?3 WHERE id = ?2").bind(ACME_NOW, work, ADMIN_USER_ID).run()
-    expect(await access(l, 'S04')).toEqual({ state: 'invited', invitedAt: ACME_NOW - 2000 })
+    expect(await access(l, 'S04')).toEqual({ state: 'invited', invitedAt: ACME_NOW - 2000, signInLostAt: null })
   })
 })
 
@@ -92,7 +93,7 @@ describe('Invite to Cap Table', () => {
     expect(await invitedAt(l, 's04.old@example.test')).toBeNull()
     expect(await invitedAt(l, 's06.home@example.test')).toBeNull()
     expect(await invitedAt(l, 's13.home@example.test')).toBeNull()
-    expect(await access(l, 'S04')).toEqual({ state: 'invited', invitedAt: ACME_NOW })
+    expect(await access(l, 'S04')).toEqual({ state: 'invited', invitedAt: ACME_NOW, signInLostAt: null })
     expect(await invitations(l)).toEqual([{ target_id: l.id('S04'), details: expect.stringContaining('"addresses":2') }])
   })
 
@@ -108,7 +109,7 @@ describe('Invite to Cap Table', () => {
     expect(await invitations(l)).toHaveLength(1)
 
     expect((await invite(l, ['S04'])).status).toBe(200)
-    expect(await access(l, 'S04')).toEqual({ state: 'invited', invitedAt: ACME_NOW + 60_000 })
+    expect(await access(l, 'S04')).toEqual({ state: 'invited', invitedAt: ACME_NOW + 60_000, signInLostAt: null })
     expect(await invitations(l)).toHaveLength(2)
   })
 

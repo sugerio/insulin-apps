@@ -126,7 +126,9 @@ export const everydayTasks: DocTopic = {
             <b>A leaver's sign-in.</b> When the company lists its e-mail domains, the leaver's company address stops signing in when
             the termination takes effect. The personal e-mail given in step 1 is added as their own address at once, even for a
             scheduled termination, unless they already have one; without domains it is added beside the others. Every address is
-            told of each change, and the stakeholder's page then offers to invite the personal address to Cap Table.
+            told of each change, and the stakeholder's page then offers to invite the personal address to Cap Table. When their
+            company account leaves the organization and no one else signs in for them, Needs attention lists them under
+            <b>Holders who lost their sign-in</b> until someone signs in at their personal address.
           </p>
         </>
       ),

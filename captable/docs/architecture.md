@@ -192,9 +192,11 @@ hash they were reviewed against (see [Commands](#commands)).
   added one; the exit summary still reaches the removed company address and the added one.
 - **Access column and invitations.** Each stakeholder's `access` is worked out on read from Cap Table's own data:
   `closed` when the company's rules keep the view closed (`closed_by_admin`, `outside_window`,
-  `counsel_nothing_vested`); else `no_sign_in_email`; else `signed_in` when a live sign-in address is in `portal_visits`
-  or in a `seen_members` row that hasn't left; else `invited` (the latest `stakeholder_emails.invited_at` over live
-  sign-in addresses) or `not_invited`. The platform sends invitations, so `POST …/stakeholders/invitations` (browser
+  `counsel_nothing_vested`); else `no_sign_in_email`; else `signed_in` when a live sign-in address is in a
+  `portal_visits` or `seen_members` row that hasn't left; else `invited` (the latest `stakeholder_emails.invited_at` over
+  live sign-in addresses) or `not_invited`. `signInLostAt`, outside `closed` and `signed_in`, is the latest `left_at` of
+  those rows at any of the holder's sign-in addresses, live or removed (a leaver's company address): *Needs attention*
+  counts these holders (`SIGN_IN_LOST`). The platform sends invitations, so `POST …/stakeholders/invitations` (browser
   only, never on the admin's own record) only sets `invited_at` on the picked holders' live sign-in addresses, audits
   `stakeholder.invited` per holder, and answers the addresses to invite on the platform's People page; it skips
   `closed` and `no_sign_in_email` holders, naming them.
@@ -569,10 +571,11 @@ once an hour, a request.
    applied in the batch that saves the cursor past it, so none is applied twice: an audit row (`member.left`,
    `member.returned`, `member.role_changed`, `member.owners_changed`, `member.client_revoked`, `member.org_deleted`) for
    every active or archived company of its organization, frozen ones included, and the `seen_members` row of a person
-   whose access changed; then the approved-staff check of a person given staff access. A company being imported is
+   whose access changed, and the `left_at` of their `portal_visits` row (set when they left, cleared when they're back;
+   their next visit clears it too); then the approved-staff check of a person given staff access. A company being imported is
    skipped. The first run, and a run after a 410 (a cursor older than the platform's 90 days of events), resyncs: a
-   fresh cursor, saved with a mark; then everyone a company has an id for (people seen, and bound entries of the
-   approved staff list) checked with member status (`POST SUGER_MEMBER_STATUS_URL`, 100 ids a request), saving its
+   fresh cursor, saved with a mark; then everyone a company has an id for (people seen, holders who visited, and bound
+   entries of the approved staff list) checked with member status (`POST SUGER_MEMBER_STATUS_URL`, 100 ids a request), saving its
    progress with each batch's changes; then events again from the saved cursor. Without both URLs and
    `SUGER_APP_TOKEN` nothing syncs.
 4. **Daily checks** (`daily-checks`): the day's checkpoint and a verification (see [Verification](#verification)) for

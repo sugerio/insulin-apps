@@ -151,6 +151,7 @@ CREATE TABLE `portal_visits` (
 	`email` text NOT NULL,
 	`first_visit_at` integer NOT NULL,
 	`privacy_notice_document_id` text,
+	`left_at` integer,
 	PRIMARY KEY(`org_id`, `user_id`),
 	FOREIGN KEY (`org_id`) REFERENCES `orgs`(`id`) ON UPDATE no action ON DELETE no action,
 	CONSTRAINT "portal_visits_user_id_check" CHECK(length(user_id) BETWEEN 3 AND 80),

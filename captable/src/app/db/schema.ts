@@ -1783,7 +1783,9 @@ export const seenMembers = sqliteTable(
 )
 
 // A person's first visit to their holdings in a company (server/routes/portal.ts), per console user: when, the address
-// they came with, and the privacy notice shown then (null: the company had none). Written once and never changed.
+// they came with, and the privacy notice shown then (null: the company had none). Written once; only `left_at` changes:
+// set when member events or member status say the person lost access to Cap Table, cleared when they have it again
+// (server/lib/access/members.ts).
 export const portalVisits = sqliteTable(
   'portal_visits',
   {
@@ -1794,6 +1796,7 @@ export const portalVisits = sqliteTable(
     email: text('email').notNull(),
     firstVisitAt: integer('first_visit_at').notNull(),
     privacyNoticeDocumentId: text('privacy_notice_document_id'),
+    leftAt: integer('left_at'),
   },
   (t) => [
     primaryKey({ columns: [t.orgId, t.userId] }),

@@ -271,6 +271,11 @@ company domains, nothing is removed, and the address you give is added beside th
 Cap Table tells every address of each change. Afterwards, the stakeholder's page offers to invite the personal
 address to Cap Table: record the invitation, then invite the address on Insulin Apps' **People** page.
 
+When the leaver's company account is removed from the organization, Cap Table hears of it. If no one else signs in for
+them, the dashboard's *Needs attention* lists **Holders who lost their sign-in**, and their **Access** cell on
+**Stakeholders** says when their sign-in left (the **Sign-in left** filter lists them). Add or invite their personal
+address; the line clears once they sign in at it.
+
 ## Record a repurchase
 
 When a holder leaves with unvested restricted shares, the company may buy them back under the share's agreement. The

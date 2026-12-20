@@ -60,19 +60,27 @@ export interface StakeholderRows {
   mergedRecords: Map<string, { id: string; displayName: string; commandId: string }[]>;
   /** The addresses, lower-cased, of the people Cap Table has seen in the company and who haven't left. */
   seenEmails: Set<string>;
+  /** The addresses, lower-cased, of the people seen who left (member events or member status), with when, the latest. */
+  leftEmails: Map<string, number>;
 }
 
 export async function stakeholderRows(ctx: ReadContext, stakeholderId?: string): Promise<StakeholderRows> {
-  const [stakeholders, emails, scheduled, users, mergeRows, seen] = await ctx.db.batch([
+  const [stakeholders, emails, scheduled, users, mergeRows, seen, left] = await ctx.db.batch([
     ctx.db.prepare("SELECT * FROM stakeholders WHERE org_id = ?1 AND ((?2 IS NULL AND archived_at IS NULL) OR id = ?2) ORDER BY display_name, id").bind(ctx.org.id, stakeholderId ?? null),
     ctx.db.prepare("SELECT * FROM stakeholder_emails WHERE org_id = ?1 AND (?2 IS NULL OR stakeholder_id = ?2) ORDER BY created_at, id").bind(ctx.org.id, stakeholderId ?? null),
     ctx.db.prepare("SELECT id, stakeholder_id, termination_date, termination_type FROM scheduled_terminations WHERE org_id = ? AND status = 'SCHEDULED'").bind(ctx.org.id),
     ctx.db.prepare("SELECT u.id, u.email, u.display_name FROM users u WHERE u.id IN (SELECT added_by FROM stakeholder_emails WHERE org_id = ? AND added_by IS NOT NULL)").bind(ctx.org.id),
     ctx.db.prepare("SELECT id, display_name, merged_into_id, merged_by_command_id FROM stakeholders WHERE org_id = ?").bind(ctx.org.id),
-    // A holder's first visit, or a member with staff access seen at the address.
+    // A holder's first visit, or a member with staff access seen at the address, while they haven't left.
     ctx.db.prepare(
-      `SELECT lower(email) AS email FROM portal_visits WHERE org_id = ?1
+      `SELECT lower(email) AS email FROM portal_visits WHERE org_id = ?1 AND left_at IS NULL
        UNION SELECT lower(email) FROM seen_members WHERE org_id = ?1 AND email IS NOT NULL AND left_at IS NULL`,
+    ).bind(ctx.org.id),
+    ctx.db.prepare(
+      `SELECT email, MAX(left_at) AS left_at FROM (
+         SELECT lower(email) AS email, left_at FROM portal_visits WHERE org_id = ?1 AND left_at IS NOT NULL
+         UNION ALL SELECT lower(email), left_at FROM seen_members WHERE org_id = ?1 AND email IS NOT NULL AND left_at IS NOT NULL
+       ) GROUP BY email`,
     ).bind(ctx.org.id),
   ]);
   const byStakeholder = new Map<string, EmailRow[]>();
@@ -94,7 +102,8 @@ export async function stakeholderRows(ctx: ReadContext, stakeholderId?: string):
     }
   }
   const seenEmails = new Set(((seen?.results ?? []) as { email: string }[]).map((row) => row.email));
-  return { stakeholders: (stakeholders?.results ?? []) as StakeholderRow[], emails: byStakeholder, scheduled: scheduledMap, addedBy, names, mergedRecords, seenEmails };
+  const leftEmails = new Map(((left?.results ?? []) as { email: string; left_at: number }[]).map((row) => [row.email, row.left_at]));
+  return { stakeholders: (stakeholders?.results ?? []) as StakeholderRow[], emails: byStakeholder, scheduled: scheduledMap, addedBy, names, mergedRecords, seenEmails, leftEmails };
 }
 
 function parseAddress(text: string | null): api.Address | null {
@@ -122,18 +131,38 @@ export function portalState(ctx: ReadContext, row: StakeholderRow, emails: reado
 /** The portal states in which the company's rules keep the holder's view closed (the holder view switch aside). */
 const CLOSED_BY_RULES: ReadonlySet<api.PortalState> = new Set(["closed_by_admin", "outside_window", "counsel_nothing_vested"]);
 
-/** The Access column, from Cap Table's own data: see api.STAKEHOLDER_ACCESS_STATES. */
+/**
+ * The Access column, from Cap Table's own data: see api.STAKEHOLDER_ACCESS_STATES. `signInLostAt`: someone who signed in
+ * at one of the holder's addresses, live or since removed (a leaver's company address), left; and no one signs in for
+ * them now, while their view is open. Needs attention counts these holders.
+ */
 export function accessJson(
-  ctx: ReadContext, row: Pick<StakeholderRow, "kind">, emails: readonly EmailRow[], portal: api.PortalState, seen: ReadonlySet<string>,
+  ctx: ReadContext, row: Pick<StakeholderRow, "kind">, emails: readonly EmailRow[], portal: api.PortalState,
+  people: Pick<StakeholderRows, "seenEmails" | "leftEmails">,
 ): api.Stakeholder["access"] {
   const domains = ctx.settings.access.companyEmailDomains;
   const signIn = emails.filter((e) => e.removed_at === null && canSignIn(domains, row.kind, e));
   const invitedAt = signIn.reduce<number | null>((latest, e) => (e.invited_at === null ? latest : Math.max(latest ?? e.invited_at, e.invited_at)), null);
   const state: api.StakeholderAccessState = CLOSED_BY_RULES.has(portal) ? "closed"
     : signIn.length === 0 ? "no_sign_in_email"
-      : signIn.some((e) => seen.has(e.email.toLowerCase())) ? "signed_in"
+      : signIn.some((e) => people.seenEmails.has(e.email.toLowerCase())) ? "signed_in"
         : invitedAt !== null ? "invited" : "not_invited";
-  return { state, invitedAt };
+  const signInLostAt = state === "closed" || state === "signed_in" ? null : emails.reduce<number | null>((latest, e) => {
+    const at = canSignIn(domains, row.kind, e) ? people.leftEmails.get(e.email.toLowerCase()) : undefined;
+    return at === undefined ? latest : Math.max(latest ?? at, at);
+  }, null);
+  return { state, invitedAt, signInLostAt };
+}
+
+/** How many current holders' sign-in left with no one else signing in for them (`accessJson`'s `signInLostAt`). */
+export async function signInLostCount(ctx: ReadContext, todayState: engine.LedgerState): Promise<number> {
+  const rows = await stakeholderRows(ctx);
+  if (rows.leftEmails.size === 0) return 0;
+  return rows.stakeholders.filter((row) => {
+    if (row.merged_into_id !== null) return false;
+    const emails = rows.emails.get(row.id) ?? [];
+    return accessJson(ctx, row, emails, portalState(ctx, row, emails, todayState), rows).signInLostAt !== null;
+  }).length;
 }
 
 export function emailJson(ctx: ReadContext, stakeholder: Pick<StakeholderRow, "kind">, row: EmailRow, addedBy: Map<string, string>): api.StakeholderEmail {
@@ -189,7 +218,7 @@ export function stakeholderJson(
     },
     mergedRecords: rows.mergedRecords.get(row.id) ?? [],
     portalState: portal,
-    access: accessJson(ctx, row, emails, portal, rows.seenEmails),
+    access: accessJson(ctx, row, emails, portal, rows),
     termination: termination === null ? null : { date: termination.date, type: termination.type, vestingStopDate: termination.vestingStopDate, commandId: termination.commandId },
     scheduledTermination: rows.scheduled.get(row.id) ?? null,
     leaveOfAbsence: (engineHolder?.leaves ?? []).map((leave) => ({ startDate: leave.startDate, endDate: leave.endDate, returnGuaranteed: leave.returnGuaranteed })),

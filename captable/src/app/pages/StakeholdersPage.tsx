@@ -98,6 +98,7 @@ function StakeholdersBody({ items, onChanged }: { items: readonly api.Stakeholde
         <>
           <Badge tone={ACCESS_TONES[item.access.state]}>{ACCESS_LABELS[item.access.state]}</Badge>
           {item.access.state === "invited" && item.access.invitedAt !== null ? <div className="text-xs text-muted-foreground">{format.date(format.localDate(item.access.invitedAt))}</div> : null}
+          {item.access.signInLostAt !== null ? <div className="text-xs text-muted-foreground">Sign-in left {format.date(format.localDate(item.access.signInLostAt))}</div> : null}
         </>
       ),
       compare: byText((item) => ACCESS_LABELS[item.access.state]),
@@ -130,6 +131,8 @@ function StakeholdersBody({ items, onChanged }: { items: readonly api.Stakeholde
     { key: "hold", label: "Has holdings", options: [["yes", "Yes"], ["no", "No"]], test: (item, value) => item.totals !== undefined && (value === "yes") === isPositive(item.totals.fullyDiluted) },
     { key: "open", label: "Portal access open", options: [["yes", "Yes"], ["no", "No"]], test: (item, value) => (value === "yes") === portalOpen(item) },
     { key: "access", label: "Access", type: "multi", options: ACCESS_OPTIONS, test: (item, values) => values.includes(item.access.state) },
+    // Needs attention's "Holders who lost their sign-in".
+    { key: "left", label: "Sign-in left", options: [["yes", "Only holders whose sign-in left"]], test: (item) => item.access.signInLostAt !== null },
   ];
 
   return (

@@ -9,6 +9,7 @@ import {
   ADMIN, ADMIN_EMAIL, ADMIN_USER_ID, count, getJson, ledgerHarness, OWNER, OWNER_EMAIL, OWNER_USER_ID, READER_EMAIL, READER_USER_ID, type Identity,
   type LedgerHarness,
 } from '../support/ledger-helpers.ts'
+import { memberPlatform } from '../support/member-platform.ts'
 
 // Who has staff access, and whether the company approved it (lib/access/members.ts, lib/access/approved-staff.ts):
 // requests and the platform's member events record each person seen with an app role that records changes or an
@@ -16,59 +17,7 @@ import {
 // batches of 100 after a 410; the approved staff list flags anyone not on it under Needs attention, with one "access
 // changed" notice to each app admin seen.
 
-const EVENTS_URL = 'https://apps.example.test/__insulin/member-events'
-const STATUS_URL = 'https://apps.example.test/__insulin/members/status'
 const HOUR = 3_600_000
-
-interface StatusMember { id: string; type: 'person' | null; status: 'member' | 'left' | 'gone'; appRole?: string; orgRole?: string }
-
-/** A stand-in for the platform's member events and member status, for one organization. */
-function fakePlatform() {
-  const events: Record<string, unknown>[] = []
-  const members = new Map<string, StatusMember>()
-  const statusCalls: { org: string; ids: string[] }[] = []
-  const eventCalls: (string | null)[] = []
-  const state = { expired: false }
-  const env: MembersEnv = {
-    SUGER_MEMBER_EVENTS_URL: EVENTS_URL,
-    SUGER_MEMBER_STATUS_URL: STATUS_URL,
-    SUGER_APP_TOKEN: 'app-token-example',
-    MEMBERS_FETCH: (async (input: string, init: RequestInit) => {
-      const url = new URL(input)
-      expect(new Headers(init.headers).get('authorization')).toBe('Bearer app-token-example')
-      if (url.href.startsWith(STATUS_URL)) {
-        const body = JSON.parse(String(init.body)) as { org: string; ids: string[] }
-        statusCalls.push(body)
-        if (body.ids.length > 100) return Response.json({ error: 'invalid_request' }, { status: 400 })
-        return Response.json({
-          org: body.org, standing: 'active', owners: [],
-          members: body.ids.map((id) => members.get(id) ?? { id, type: null, status: 'gone' }),
-        })
-      }
-      const since = url.searchParams.get('since')
-      eventCalls.push(since)
-      const latest = events.length
-      if (since === null) return Response.json({ events: [], cursor: String(latest), more: false })
-      if (state.expired) return Response.json({ error: 'cursor_expired' }, { status: 410 })
-      return Response.json({ events: events.slice(Number(since)), cursor: String(latest), more: false })
-    }) as unknown as typeof fetch,
-  }
-  return {
-    env, members, statusCalls, eventCalls, state,
-    emit(event: Record<string, unknown>) {
-      events.push({ id: String(events.length + 1), org: CONSOLE_ORGANIZATION_ID, at: '2026-10-20T20:00:00.000Z', ...event })
-    },
-    member(id: string, appRole: string, orgRole: string) {
-      members.set(id, { id, type: 'person', status: 'member', appRole, orgRole })
-    },
-    /** The harness's three staff, still members as their requests showed them. */
-    staffStay() {
-      this.member(OWNER_USER_ID, 'ADMIN', 'OWNER')
-      this.member(ADMIN_USER_ID, 'ADMIN', 'ADMIN')
-      this.member(READER_USER_ID, 'EDITOR', 'APPS')
-    },
-  }
-}
 
 const always: TickBudget = { left: () => true }
 
@@ -221,7 +170,7 @@ describe('the approved staff list', () => {
 
   it('binds a person seen first through a member event once they visit: an approved one raises no alarm', async () => {
     const l = await ledgerHarness()
-    const platform = fakePlatform()
+    const platform = memberPlatform()
     platform.staffStay()
     await tick(l, platform.env)
     await saveList(l, [...APPROVED, { email: 'jordan@example.test', appRole: 'EDITOR', orgRole: null }])
@@ -246,7 +195,7 @@ describe('the approved staff list', () => {
 describe('member events on the tick', () => {
   it('stops admin notices to someone who lost Admin, and keeps a frozen company current, with an audit row per event', async () => {
     const l = await ledgerHarness()
-    const platform = fakePlatform()
+    const platform = memberPlatform()
     await seen(l, OWNER_PERSON)
     await seen(l, ADMIN_PERSON)
     const recipients = async () => (await adminNotices(l.db, l.clock.time, l.orgId, 'ops.system_alert', {
@@ -288,7 +237,7 @@ describe('member events on the tick', () => {
 
   it('skips a company being imported', async () => {
     const l = await ledgerHarness()
-    const platform = fakePlatform()
+    const platform = memberPlatform()
     const importing = '00000000-0000-4000-8000-000000000201'
     await l.db.prepare(
       `INSERT INTO orgs (id, console_organization_id, org_key, slug, status, legal_name, display_name, timezone, settings, created_at, updated_at)
@@ -304,7 +253,7 @@ describe('member events on the tick', () => {
 
   it('restarts the cursor after a 410, and resyncs everyone held with member status, at most 100 at a time, saving its progress', async () => {
     const l = await ledgerHarness()
-    const platform = fakePlatform()
+    const platform = memberPlatform()
     // The first run: a fresh cursor, and a resync of the harness's three staff.
     for (const id of [OWNER_USER_ID, ADMIN_USER_ID]) platform.member(id, 'ADMIN', 'ADMIN')
     await tick(l, platform.env)

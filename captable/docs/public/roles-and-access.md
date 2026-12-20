@@ -210,6 +210,10 @@ The **Access** column on **Stakeholders** says, from Cap Table's own records, wh
 - **Closed:** the company's rules keep their view closed (an Admin closed it, their holder window ended, or outside
   counsel with nothing vested). They aren't offered for an invitation.
 
+When the person who signed in for a holder leaves the organization or loses access to Cap Table, and no one else signs
+in for them, the cell also says **Sign-in left** with the date, and *Needs attention* counts them until someone signs in
+at another of their addresses.
+
 Cap Table tells the holder when a sign-in e-mail is added, changed or removed, at the old addresses and the new one.
 
 ## AI agents and API clients

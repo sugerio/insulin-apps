@@ -7,6 +7,7 @@ import { dec, decOrNull, echo, ratio, type ReadContext } from "./context.ts";
 import { pendingExpiryRuns } from "./expiry-runs.ts";
 import { describeAudit, ActorLabels } from "./records.ts";
 import { repurchaseWindow, securityList, securityLookups } from "./securities.ts";
+import { signInLostCount } from "./stakeholders.ts";
 import { compareStockClasses } from "./structure.ts";
 import { loadValuations } from "./valuations.ts";
 
@@ -322,6 +323,7 @@ export async function dashboard(ctx: ReadContext, state: engine.LedgerState): Pr
   ).bind(ctx.org.id, ctx.now - ADMIN_SEEN_WITHIN_MS).first<{ held: number; admin_seen: number }>();
   const unapprovedStaff = await unapprovedCount(ctx.db, ctx.org.id);
   const accessEnding = await holderWindowsEnding(ctx, state);
+  const signInLost = await signInLostCount(ctx, state);
   const isoSoon = status.optionsFromTerminated.filter((row) => row.isoDaysLeft !== null && row.isoDaysLeft >= 0 && row.isoDaysLeft <= 30);
   const repurchaseSoon = status.unvestedSharesFromTerminated.filter((row) => row.status === "closing_soon");
   // A window that lapsed or was never recorded needs counsel's answer, not a countdown: its own line, while there is one.
@@ -358,6 +360,9 @@ export async function dashboard(ctx: ReadContext, state: engine.LedgerState): Pr
     // organization admin changes the role in Insulin, or an app admin the list.
     ...(unapprovedStaff > 0 ? [{ kind: "UNAPPROVED_ACCESS" as const, count: unapprovedStaff, dueDate: null, href: api.SYSTEM_HREF }] : []),
     ...(accessEnding.length > 0 ? [{ kind: "ACCESS_EXPIRING" as const, count: accessEnding.length, dueDate: earliest(accessEnding), href: "/stakeholders" }] : []),
+    // While a holder's only sign-in has left (member events): an admin adds and invites another address, often a leaver's
+    // personal one, and the line clears once someone signs in at it.
+    ...(signInLost > 0 ? [{ kind: "SIGN_IN_LOST" as const, count: signInLost, dueDate: null, href: "/stakeholders" }] : []),
   ];
   const labels = new ActorLabels(ctx);
   const { results: audit } = await ctx.db.prepare(

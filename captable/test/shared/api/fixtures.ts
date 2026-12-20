@@ -118,7 +118,7 @@ export const stakeholder = {
   mergedInto: null,
   mergedRecords: [],
   portalState: "open",
-  access: { state: "not_invited", invitedAt: null },
+  access: { state: "not_invited", invitedAt: null, signInLostAt: null },
   termination: null,
   scheduledTermination: null,
   leaveOfAbsence: [],

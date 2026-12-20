@@ -14,12 +14,12 @@ import { renderPage } from "./support/render.tsx";
 
 const INVITED_AT = Date.UTC(2026, 9, 12, 18);
 const LIST = stakeholderList([
-  { ...STAKEHOLDERS.freya, access: { state: "signed_in", invitedAt: INVITED_AT } },
-  { ...STAKEHOLDERS.daniel, access: { state: "invited", invitedAt: INVITED_AT } },
+  { ...STAKEHOLDERS.freya, access: { state: "signed_in", invitedAt: INVITED_AT, signInLostAt: null } },
+  { ...STAKEHOLDERS.daniel, access: { state: "invited", invitedAt: INVITED_AT, signInLostAt: null } },
   STAKEHOLDERS.mateo,
   STAKEHOLDERS.nadia,
   STAKEHOLDERS.rafael,
-  { ...STAKEHOLDERS.northgate, access: { state: "no_sign_in_email", invitedAt: null } },
+  { ...STAKEHOLDERS.northgate, access: { state: "no_sign_in_email", invitedAt: null, signInLostAt: null } },
   STAKEHOLDERS.marcus,
 ]);
 const NOTICE_SET = { ...api.DEFAULT_ORG_SETTINGS.portal, privacyNoticeDocumentId: uuid(6, 1) };
@@ -75,6 +75,22 @@ describe("the Access column", () => {
     expect(row("Mateo Villalobos").textContent).toContain("Not invited");
     expect(row("Rafael Duarte").textContent).toContain("Closed");
     expect(row("Northgate Ventures Fund II, L.P.").textContent).toContain("No sign-in address");
+  }, 60_000);
+
+  it("says when a holder's only sign-in left, and filters to them", async () => {
+    const leftAt = Date.UTC(2026, 9, 20, 12);
+    const lost = { state: "not_invited" as const, invitedAt: null, signInLostAt: leftAt };
+    renderPage("stakeholders", handlers(mock(api.routes.listStakeholders, stakeholderList([STAKEHOLDERS.freya, { ...STAKEHOLDERS.mateo, access: lost }]))), { role: "admin_rw" });
+    const table = await screen.findByRole("table", { name: "Stakeholders" });
+    expect(row("Mateo Villalobos").textContent).toContain("Sign-in left Oct 20, 2026");
+    expect(row("Freya Lindqvist").textContent).not.toContain("Sign-in left");
+    fireEvent.click(screen.getByRole("button", { name: /Filters/ }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Sign-in left" }), { target: { value: "yes" } });
+    expect(within(table).getAllByRole("row").filter((item) => within(item).queryByText("Freya Lindqvist") !== null)).toEqual([]);
+    expect(within(table).getByText("Mateo Villalobos")).toBeTruthy();
+    cleanup();
+    renderPage(`stakeholders/${IDS.mateo}`, handlers(mock(api.routes.getStakeholder, { ...STAKEHOLDER_DETAILS[IDS.mateo]!, access: lost })), { role: "admin_rw" });
+    expect((await screen.findByText("Cap Table access")).parentElement?.textContent).toContain("Not invited · their sign-in left Oct 20, 2026");
   }, 60_000);
 
   it("says when holder mail is on hold", async () => {

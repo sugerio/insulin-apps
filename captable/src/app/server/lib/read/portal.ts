@@ -388,14 +388,18 @@ export async function howToExercise(db: D1Database, config: AppConfig | null, ma
 
 /**
  * `POST /api/portal/orgs/:orgId/visits`: records the person's first visit to their holdings in the company, with the
- * privacy notice shown then, and answers that notice; a later visit records nothing and shows none.
+ * privacy notice shown then, and answers that notice; a later visit shows none, and only clears a mark that they left.
  */
 export async function recordPortalVisit(
   db: D1Database, matches: readonly PortalMatch[], user: { id: string; email: string | null }, orgId: string, now: number,
 ): Promise<api.PortalVisit> {
   if (!matches.some((match) => match.orgId === orgId) || user.email === null) throw notFound();
-  const seen = await db.prepare("SELECT 1 AS found FROM portal_visits WHERE org_id = ? AND user_id = ?").bind(orgId, user.id).first();
-  if (seen !== null) return { firstVisit: false, privacyNotice: null };
+  const seen = await db.prepare("SELECT left_at FROM portal_visits WHERE org_id = ? AND user_id = ?").bind(orgId, user.id).first<{ left_at: number | null }>();
+  if (seen !== null) {
+    // Member events said they left, and here they are: they have access again, before the app reads the event that says so.
+    if (seen.left_at !== null) await db.prepare("UPDATE portal_visits SET left_at = NULL WHERE org_id = ? AND user_id = ?").bind(orgId, user.id).run();
+    return { firstVisit: false, privacyNotice: null };
+  }
   const org = await getOrgRow(db, orgId);
   if (org === null) throw notFound();
   const notice = await designatedCompanyResource(db, orgId, orgSettings(org.settings).portal.privacyNoticeDocumentId);

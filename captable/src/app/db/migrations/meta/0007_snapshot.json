@@ -1,6 +1,6 @@
 {
-  "id": "35cf3691-6714-4f6b-b1a2-954501ce7d8d",
-  "prevId": "694cc7a2-ca11-481c-a7b1-dec02a0b2a39",
+  "id": "955f8c12-6620-40b7-ba44-dc0fa5364e10",
+  "prevId": "5503b359-7b9c-4bc8-9d45-2aadfa3b2d18",
   "version": "6",
   "dialect": "sqlite",
   "tables": {
@@ -4732,6 +4732,13 @@
         "privacy_notice_document_id": {
           "name": "privacy_notice_document_id",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "left_at": {
+          "name": "left_at",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false

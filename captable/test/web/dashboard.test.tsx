@@ -101,6 +101,14 @@ describe("dashboard", () => {
     expect(line.getAttribute("href")).toBe(`${base}/stakeholders`);
   });
 
+  it("counts holders whose only sign-in left, leading to Stakeholders", async () => {
+    renderPage("dashboard", handlers({ needsAttention: [...dashboard().needsAttention, { kind: "SIGN_IN_LOST", count: 1, dueDate: null, href: "/stakeholders" }] }));
+    const attention = await screen.findByRole("list", { name: "Needs attention" });
+    const line = within(attention).getByRole("link", { name: /Holders who lost their sign-in/ });
+    expect(line.textContent).toContain("1 holder whose only sign-in left: add and invite another address");
+    expect(line.getAttribute("href")).toBe(`${base}/stakeholders`);
+  });
+
   it("says the holder-mail hold is on when nothing is held yet", async () => {
     renderPage("dashboard", handlers({ needsAttention: [...dashboard().needsAttention, { kind: "HELD_EMAILS", count: 0, dueDate: null, href: "/system" }] }));
     const attention = await screen.findByRole("list", { name: "Needs attention" });

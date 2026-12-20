@@ -5,7 +5,9 @@ import { bindEntryStatement, checkSeenPerson, hasStaffAccess } from "./approved-
 
 // The people Cap Table has seen with staff access (`seen_members`), kept current two ways: each request by a person,
 // and the platform's member events and member status (DESIGN.md §8.9 of the hosting platform). Who the admin notices go
-// to, and whom the approved-staff check reads (lib/access/approved-staff.ts).
+// to, and whom the approved-staff check reads (lib/access/approved-staff.ts). The same events and status also mark the
+// holders who visited their holdings (`portal_visits`) as left, or back: a holder whose only sign-in left is listed under
+// Needs attention (read/stakeholders.ts).
 //
 // Member events come on the tick, with one cursor for the app saved in `job_cursors` (job `member-events`, org_id ''):
 // each event is applied, with an audit row, in the same batch that moves the cursor past it. They apply to every active
@@ -91,11 +93,19 @@ function rolesStatement(db: D1Database, orgId: string, userId: string, appRole: 
     ).bind(orgId, userId, appRole, orgRole, at);
 }
 
-/** The statement for someone who no longer has access. */
-function leftStatement(db: D1Database, orgId: string, userId: string | null, at: number): D1PreparedStatement {
-  return db.prepare(
-    "UPDATE seen_members SET left_at = ?3, access_changed_at = ?3 WHERE org_id = ?1 AND (?2 IS NULL OR user_id = ?2) AND left_at IS NULL",
-  ).bind(orgId, userId, at);
+/** The statements for someone who no longer has access (everyone, with no user): as staff, and as a holder who visited. */
+function leftStatements(db: D1Database, orgId: string, userId: string | null, at: number): D1PreparedStatement[] {
+  return [
+    db.prepare(
+      "UPDATE seen_members SET left_at = ?3, access_changed_at = ?3 WHERE org_id = ?1 AND (?2 IS NULL OR user_id = ?2) AND left_at IS NULL",
+    ).bind(orgId, userId, at),
+    db.prepare("UPDATE portal_visits SET left_at = ?3 WHERE org_id = ?1 AND (?2 IS NULL OR user_id = ?2) AND left_at IS NULL").bind(orgId, userId, at),
+  ];
+}
+
+/** The statement for a holder who visited, left, and has access again. */
+function visitBackStatement(db: D1Database, orgId: string, userId: string): D1PreparedStatement {
+  return db.prepare("UPDATE portal_visits SET left_at = NULL WHERE org_id = ? AND user_id = ? AND left_at IS NOT NULL").bind(orgId, userId);
 }
 
 // ------------------------------------------------------------------ the platform's member endpoints
@@ -242,10 +252,11 @@ async function applyEvent(ctx: SyncContext, event: Record<string, unknown>, next
   const statements: D1PreparedStatement[] = [];
   for (const company of companies) {
     let target: { type: string; id: string | null } = { type: "member", id: user };
-    if (type === "left" && user) statements.push(leftStatement(db, company.id, user, at));
-    else if ((type === "returned" || type === "role_changed") && user) statements.push(rolesStatement(db, company.id, user, appRole, orgRole, at));
-    else if (type === "org_deleted") {
-      statements.push(leftStatement(db, company.id, null, at));
+    if (type === "left" && user) statements.push(...leftStatements(db, company.id, user, at));
+    else if ((type === "returned" || type === "role_changed") && user) {
+      statements.push(rolesStatement(db, company.id, user, appRole, orgRole, at), visitBackStatement(db, company.id, user));
+    } else if (type === "org_deleted") {
+      statements.push(...leftStatements(db, company.id, null, at));
       target = { type: "org", id: company.id };
     } else if (type === "client_revoked") target = { type: "api_client", id: typeof event.client === "string" ? event.client.slice(0, 128) : null };
     else if (type === "owners") target = { type: "org", id: company.id };
@@ -293,7 +304,8 @@ async function continueResync(ctx: SyncContext, state: SyncState): Promise<{ don
   while (ctx.left()) {
     const { results } = await db.prepare(
       `SELECT o.id AS org_id, o.console_organization_id, x.user_id FROM orgs o
-       JOIN (SELECT org_id, user_id FROM seen_members UNION SELECT org_id, user_id FROM approved_staff WHERE user_id IS NOT NULL) x
+       JOIN (SELECT org_id, user_id FROM seen_members UNION SELECT org_id, user_id FROM approved_staff WHERE user_id IS NOT NULL
+             UNION SELECT org_id, user_id FROM portal_visits) x
          ON x.org_id = o.id
        WHERE o.status IN ('active', 'archived') AND (o.id > ?1 OR (o.id = ?1 AND ?2 IS NOT NULL AND x.user_id > ?2))
        ORDER BY o.id, x.user_id LIMIT ?3`,
@@ -310,7 +322,7 @@ async function continueResync(ctx: SyncContext, state: SyncState): Promise<{ don
     const statements: D1PreparedStatement[] = [];
     const recheck: string[] = [];
     if (answer.status === 404 && answer.body.error === "org_deleted") {
-      statements.push(leftStatement(db, orgId, null, now), insertAudit(db, {
+      statements.push(...leftStatements(db, orgId, null, now), insertAudit(db, {
         occurredAt: now, orgId, actorKind: "system", action: "member.org_deleted", targetType: "org", targetId: orgId, result: "success",
         details: { summary: EVENT_SUMMARIES.org_deleted, source: "member status" },
       }));
@@ -327,22 +339,30 @@ async function continueResync(ctx: SyncContext, state: SyncState): Promise<{ don
       const { results: seen } = await db.prepare(
         `SELECT user_id, app_role, org_role, left_at FROM seen_members WHERE org_id = ? AND user_id IN (${ids.map(() => "?").join(", ")})`,
       ).bind(orgId, ...ids).all<{ user_id: string; app_role: AppRole; org_role: OrgRole | null; left_at: number | null }>();
+      const { results: visits } = await db.prepare(
+        `SELECT user_id, left_at FROM portal_visits WHERE org_id = ? AND user_id IN (${ids.map(() => "?").join(", ")})`,
+      ).bind(orgId, ...ids).all<{ user_id: string; left_at: number | null }>();
       for (const id of ids) {
         const entry = members.find((candidate) => candidate.id === id);
         const row = seen.find((candidate) => candidate.user_id === id);
+        const visit = visits.find((candidate) => candidate.user_id === id);
         const member = entry?.status === "member" && entry.type === "person";
         if (member) {
           const appRole = appRoleOf(entry.appRole), orgRole = orgRoleOf(entry.orgRole);
           const changed = row ? row.left_at !== null || row.app_role !== appRole || row.org_role !== orgRole : hasStaffAccess(appRole, orgRole);
-          if (!changed) continue;
-          statements.push(rolesStatement(db, orgId, id, appRole, orgRole, now), insertAudit(db, {
-            occurredAt: now, orgId, actorKind: "system", action: row?.left_at ? "member.returned" : "member.role_changed",
+          const visitBack = visit !== undefined && visit.left_at !== null;
+          if (!changed && !visitBack) continue;
+          const returned = (row?.left_at ?? null) !== null || visitBack;
+          if (changed) statements.push(rolesStatement(db, orgId, id, appRole, orgRole, now));
+          if (visitBack) statements.push(visitBackStatement(db, orgId, id));
+          statements.push(insertAudit(db, {
+            occurredAt: now, orgId, actorKind: "system", action: returned ? "member.returned" : "member.role_changed",
             targetType: "member", targetId: id, result: "success",
-            details: { summary: row?.left_at ? EVENT_SUMMARIES.returned : EVENT_SUMMARIES.role_changed, appRole, orgRole, source: "member status" },
+            details: { summary: returned ? EVENT_SUMMARIES.returned : EVENT_SUMMARIES.role_changed, appRole, orgRole, source: "member status" },
           }));
-          if (hasStaffAccess(appRole, orgRole)) recheck.push(id);
-        } else if (row && row.left_at === null) {
-          statements.push(leftStatement(db, orgId, id, now), insertAudit(db, {
+          if (changed && hasStaffAccess(appRole, orgRole)) recheck.push(id);
+        } else if ((row && row.left_at === null) || (visit && visit.left_at === null)) {
+          statements.push(...leftStatements(db, orgId, id, now), insertAudit(db, {
             occurredAt: now, orgId, actorKind: "system", action: "member.left", targetType: "member", targetId: id, result: "success",
             details: { summary: EVENT_SUMMARIES.left, source: "member status" },
           }));

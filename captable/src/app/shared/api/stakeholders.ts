@@ -73,8 +73,12 @@ export const stakeholderSchema = z.object({
   mergedInto: z.object({ id: uuidSchema, displayName: z.string(), commandId: uuidSchema }).nullable(),
   mergedRecords: z.array(z.object({ id: uuidSchema, displayName: z.string(), commandId: uuidSchema })),
   portalState: portalStateSchema, // computed on every read
-  /** The Access column: `invitedAt` is the latest invitation recorded on an address that signs in. */
-  access: z.object({ state: stakeholderAccessStateSchema, invitedAt: epochMsSchema.nullable() }),
+  /**
+   * The Access column: `invitedAt` is the latest invitation recorded on an address that signs in. `signInLostAt`: when
+   * the member who signed in at one of their addresses (live, or since removed) lost access to Cap Table, while no one
+   * signs in for them and their view is open; Needs attention counts these holders (`SIGN_IN_LOST`).
+   */
+  access: z.object({ state: stakeholderAccessStateSchema, invitedAt: epochMsSchema.nullable(), signInLostAt: epochMsSchema.nullable() }),
   termination: z
     .object({ date: isoDateSchema, type: terminationTypeSchema, vestingStopDate: isoDateSchema, commandId: uuidSchema })
     .nullable(), // from the ledger

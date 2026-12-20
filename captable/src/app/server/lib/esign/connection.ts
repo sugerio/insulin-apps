@@ -70,6 +70,20 @@ export function esignAddresses(env: EsignEnv): { origin: string; tokenUrl: strin
   return { tokenUrl: `${url.origin}/oauth/token`, origin: `${url.protocol}//esign.${url.host}` };
 }
 
+/**
+ * The Esign origin a company's pages may frame (page-policy.ts): only while the connection of the organization's
+ * active company is on, enabled and not stopped. Null otherwise, and where the platform gives no address.
+ */
+export async function esignFrameOrigin(db: D1Database, env: Pick<EsignEnv, "SUGER_MAIL_URL">, consoleOrganizationId: string): Promise<string | null> {
+  const addresses = esignAddresses(env);
+  if (!addresses) return null;
+  const on = await db.prepare(
+    `SELECT 1 AS on_ FROM orgs o JOIN esign_connections e ON e.org_id = o.id
+     WHERE o.console_organization_id = ? AND o.status = 'active' AND e.enabled = 1 AND e.stopped_at IS NULL`,
+  ).bind(consoleOrganizationId).first<{ on_: number }>();
+  return on ? addresses.origin : null;
+}
+
 const secretOf = (row: EsignConnectionRow): SealedValue => ({
   ciphertext: row.secret_ciphertext, keyVersion: row.secret_key_version, keyFingerprint: row.secret_key_fingerprint,
 });
@@ -156,6 +170,17 @@ export async function alertUnreadable(db: D1Database, orgId: string, now: number
     organization: mailOrganization(org.display_name), kind: "sealed_value_unreadable", date,
   }, `system-alert:sealed_value_unreadable:${date}`, { type: "esign_connection", id: orgId });
   if (alert.statements.length > 0) await db.batch(alert.statements);
+}
+
+/**
+ * What Needs attention says about the company's connection: stopped by the platform while sending is on, and a secret
+ * the key ring no longer opens (its version gone, a different key under it, or a ring missing or malformed).
+ */
+export async function esignAttention(db: D1Database, orgId: string, sealKey: string | undefined): Promise<{ stopped: boolean; unreadable: boolean }> {
+  const row = await connectionRow(db, orgId);
+  if (!row) return { stopped: false, unreadable: false };
+  const opened = await openSecret({ CAPTABLE_SEAL_KEY: sealKey }, row);
+  return { stopped: row.enabled === 1 && row.stopped_at !== null, unreadable: "problem" in opened };
 }
 
 /** Whether Esign can be used for a company now, and the client to use it with when it can. */

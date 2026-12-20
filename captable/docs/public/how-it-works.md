@@ -211,6 +211,10 @@ each organization, so that Insulin Apps can watch usage and plan capacity.
   daily checks go on. A banner at the top of every page says the records are frozen.
 - **The holder view switch.** An Admin can turn every holder's view off from **Company › System**, and on again.
   While it's off, holders are told the holder view is off; admins still preview, and nothing else changes.
+- **Sealed values.** The Esign client's secret is kept sealed under Cap Table's credential key. **Company › System**
+  shows how many sealed values each version of the key holds; when the operator adds a newer version, Cap Table
+  re-seals the older values to it a few at a time. A value that can't be opened is never read as empty: the Admins are
+  told by e-mail, the dashboard's Needs attention says so, and an Admin enters it again.
 
 ## Mail
 

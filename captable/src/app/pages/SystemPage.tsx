@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { api } from "#shared";
 import { Button } from "@/components/ui/button.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
@@ -59,7 +59,7 @@ export function SystemPage() {
   const { href, appAdminRole } = useWorkspace();
   return (
     <Page title="System" crumbs={[["Company", href("company")], ["System"]]}>
-      <PageHead title="System" sub="The freeze, the holder view, mail, approved staff, the ledger checks and the scheduled work. For app admins." />
+      <PageHead title="System" sub="The freeze, the holder view, mail, approved staff, the ledger checks, the sealed values and the scheduled work. For app admins." />
       {appAdminRole ? <SystemBody /> : <EmptyState>Only an app admin (an owner or admin of the organization, or someone given Cap Table's Admin role) sees this page.</EmptyState>}
     </Page>
   );
@@ -136,6 +136,7 @@ function SystemBody() {
               </div>
             ) : null}
           </Card>
+          <SealedValuesCard values={data.sealedValues} />
           <Card id="jobs" title="Scheduled work">
             <DescriptionList
               rows={[
@@ -177,6 +178,33 @@ function SystemBody() {
         </div>
       )}
     </ResourceView>
+  );
+}
+
+const RING_TEXT: Record<api.SealedValues["ring"], ReactNode> = {
+  ok: null,
+  missing: <Badge tone="red">Not set</Badge>,
+  invalid: <Badge tone="red">Malformed</Badge>,
+};
+
+/**
+ * The values Cap Table keeps sealed under its credential key (CAPTABLE_SEAL_KEY), in every company: how many each key
+ * version holds, so an operator removes an old version only once housekeeping has re-sealed everything it held.
+ */
+function SealedValuesCard({ values }: { values: api.SealedValues }) {
+  return (
+    <Card id="sealed" title="Sealed values">
+      <DescriptionList
+        rows={[
+          ["Credential key", values.ring === "ok" ? `Current version v${values.currentVersion}` : RING_TEXT[values.ring]],
+          ["By key version", values.byVersion.length > 0 ? values.byVersion.map((entry) => `v${entry.version}: ${entry.count}`).join(" · ") : "None"],
+          ...(values.unreadable > 0 ? [["Can't be opened", <Badge tone="red">{values.unreadable}</Badge>] as [string, ReactNode]] : []),
+        ]}
+      />
+      <p className="mt-3 text-xs text-muted-foreground">
+        The Esign client's secret and its token, in every company on this Cap Table. When the operator adds a newer key version, housekeeping re-seals the older values to it a few at a time; remove an old version only once it holds none. A value that can't be opened is never read as empty: an app admin enters it again.
+      </p>
+    </Card>
   );
 }
 

@@ -33,6 +33,7 @@ function status(overrides: Partial<api.SystemStatus> = {}): api.SystemStatus {
       kind: "daily", checkedAt: Date.UTC(2026, 9, 20, 8, 20), ok: false, ledgerSeq: 412, failedChecks: ["checkpoints"],
       problems: ["The audit rows covered by the checkpoint of 2026-10-19 have changed"],
     },
+    sealedValues: { ring: "ok", currentVersion: 2, byVersion: [{ version: 1, count: 1 }, { version: 2, count: 3 }], unreadable: 0 },
     ...overrides,
   });
 }
@@ -96,6 +97,21 @@ describe("the System page", () => {
       ["Mail", "Finished"], ["Due items", "Finished"], ["Member changes", "Finished"], ["Daily ledger checks", "Out of time, resumes next tick"], ["Housekeeping", "—"], ["Usage report", "Failed"],
     ]);
     expect(screen.getByText("Last daily-check problem")).toBeTruthy();
+  });
+
+  it("counts the sealed values under each key version, and says when the key is missing or a value can't be opened", async () => {
+    renderPage("system", [mock(api.routes.getSystemStatus, status()), mailLists(), staffList()]);
+    const card = (await screen.findByRole("heading", { name: "Sealed values" })).closest("section") as HTMLElement;
+    expect(within(card).getByText("Current version v2")).toBeTruthy();
+    expect(within(card).getByText("v1: 1 · v2: 3")).toBeTruthy();
+    expect(within(card).queryByText("Can't be opened")).toBeNull();
+  });
+
+  it("says the credential key is missing, and how many sealed values can't be opened", async () => {
+    renderPage("system", [mock(api.routes.getSystemStatus, status({ sealedValues: { ring: "missing", currentVersion: null, byVersion: [{ version: 1, count: 2 }], unreadable: 1 } })), mailLists(), staffList()]);
+    const card = (await screen.findByRole("heading", { name: "Sealed values" })).closest("section") as HTMLElement;
+    expect(within(card).getByText("Not set")).toBeTruthy();
+    expect(within(card).getByText("Can't be opened").nextElementSibling!.textContent).toBe("1");
   });
 
   it("verifies the ledger now, and reads the page again", async () => {

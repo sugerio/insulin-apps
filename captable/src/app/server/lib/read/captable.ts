@@ -3,6 +3,7 @@ import { ADMIN_SEEN_WITHIN_MS } from "../notifications/admins.ts";
 import { unapprovedCount } from "../access/approved-staff.ts";
 import { holderWindow } from "../access/holder-window.ts";
 import { signInNowSql } from "../access/stakeholder-email.ts";
+import { esignAttention } from "../esign/connection.ts";
 import { dec, decOrNull, echo, ratio, type ReadContext } from "./context.ts";
 import { pendingExpiryRuns } from "./expiry-runs.ts";
 import { describeAudit, ActorLabels } from "./records.ts";
@@ -299,7 +300,7 @@ export async function securitiesStatus(ctx: ReadContext, state: engine.LedgerSta
 // ---------------------------------------------------------------------------
 // Dashboard (the API contract; the product rules)
 
-export async function dashboard(ctx: ReadContext, state: engine.LedgerState): Promise<api.DashboardResponse> {
+export async function dashboard(ctx: ReadContext, state: engine.LedgerState, sealKey?: string): Promise<api.DashboardResponse> {
   const metrics = engine.computeMetrics(state);
   const status = await securitiesStatus(ctx, state);
   const rows = await namesAndRows(ctx);
@@ -324,6 +325,7 @@ export async function dashboard(ctx: ReadContext, state: engine.LedgerState): Pr
   const unapprovedStaff = await unapprovedCount(ctx.db, ctx.org.id);
   const accessEnding = await holderWindowsEnding(ctx, state);
   const signInLost = await signInLostCount(ctx, state);
+  const esign = await esignAttention(ctx.db, ctx.org.id, sealKey);
   const isoSoon = status.optionsFromTerminated.filter((row) => row.isoDaysLeft !== null && row.isoDaysLeft >= 0 && row.isoDaysLeft <= 30);
   const repurchaseSoon = status.unvestedSharesFromTerminated.filter((row) => row.status === "closing_soon");
   // A window that lapsed or was never recorded needs counsel's answer, not a countdown: its own line, while there is one.
@@ -363,6 +365,10 @@ export async function dashboard(ctx: ReadContext, state: engine.LedgerState): Pr
     // While a holder's only sign-in has left (member events): an admin adds and invites another address, often a leaver's
     // personal one, and the line clears once someone signs in at it.
     ...(signInLost > 0 ? [{ kind: "SIGN_IN_LOST" as const, count: signInLost, dueDate: null, href: "/stakeholders" }] : []),
+    // While the platform refuses the company's Esign client and sending is on: an app admin enters it again or tests it.
+    ...(esign.stopped ? [{ kind: "ESIGN_STOPPED" as const, count: 1, dueDate: null, href: "/company#esign" }] : []),
+    // While a value Cap Table keeps sealed no longer opens (its key gone or changed): never read as empty.
+    ...(esign.unreadable ? [{ kind: "SEALED_VALUE_UNREADABLE" as const, count: 1, dueDate: null, href: "/company#esign" }] : []),
   ];
   const labels = new ActorLabels(ctx);
   const { results: audit } = await ctx.db.prepare(

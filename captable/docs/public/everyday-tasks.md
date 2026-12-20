@@ -35,7 +35,8 @@ you are (for example **Cap Table › Share Classes**). The company workspace's s
 - **Dashboard:** company totals, how much of each equity plan is granted, ownership by group, the largest
   stakeholders, recent activity, and **Needs attention** (securities awaiting signatures, by kind, scheduled
   terminations, ISO deadlines within 30 days, repurchase windows closing within 30 days, repurchase windows lapsed or
-  not recorded, the state of your 409A valuation, and expiry runs to confirm).
+  not recorded, the state of your 409A valuation, expiry runs to confirm, and e-signature when it has stopped or its
+  secret can't be opened).
 - **Cap Table:** ownership by stakeholder and a tab for each kind of security. Beside it: **Share Classes**, **Equity
   Plans**, **Securities Status** (lists that need attention) and **Vesting** (the vesting schedules in use).
 - **Compliance & Tax:** your 409A valuations, the 83(b) elections on record, and checks of records that may need

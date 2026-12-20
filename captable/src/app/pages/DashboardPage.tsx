@@ -55,6 +55,8 @@ const DEFAULT_HREFS: Record<NeedsKind, string> = {
   UNAPPROVED_ACCESS: api.SYSTEM_HREF,
   ACCESS_EXPIRING: "stakeholders",
   SIGN_IN_LOST: "stakeholders",
+  ESIGN_STOPPED: "company#esign",
+  SEALED_VALUE_UNREADABLE: "company#esign",
 };
 
 /**
@@ -63,7 +65,7 @@ const DEFAULT_HREFS: Record<NeedsKind, string> = {
  * server reports them.
  */
 const ALWAYS: readonly NeedsKind[] = ["EXECUTION_PENDING", "SCHEDULED_TERMINATION", "ISO_DEADLINE_SOON", "REPURCHASE_WINDOW_CLOSING", "VALUATION_STATUS"];
-const OPTIONAL: readonly NeedsKind[] = ["LEDGER_CHECK_FAILED", "UNAPPROVED_ACCESS", "NO_ADMIN_SEEN", "HELD_EMAILS", "REPURCHASE_UNRESOLVED", "EXPIRY_RUN_TO_CONFIRM", "ACCESS_EXPIRING", "SIGN_IN_LOST"];
+const OPTIONAL: readonly NeedsKind[] = ["LEDGER_CHECK_FAILED", "SEALED_VALUE_UNREADABLE", "ESIGN_STOPPED", "UNAPPROVED_ACCESS", "NO_ADMIN_SEEN", "HELD_EMAILS", "REPURCHASE_UNRESOLVED", "EXPIRY_RUN_TO_CONFIRM", "ACCESS_EXPIRING", "SIGN_IN_LOST"];
 
 /** How the execution-pending line names each family it counts (singular, plural). */
 const FAMILY_NOUNS: Record<api.SecurityFamily, readonly [string, string]> = {
@@ -188,6 +190,12 @@ function attentionLines(workspace: Workspace, dashboard: api.DashboardResponse, 
       case "SIGN_IN_LOST":
         // Present while some holder's only sign-in has left: Stakeholders' "Sign-in left" filter lists them.
         return { kind, to, count, label: "Holders who lost their sign-in", text: `${plural(count, "holder")} whose only sign-in left: add and invite another address`, tone: "warn" };
+      case "ESIGN_STOPPED":
+        // Present while the platform refuses the Esign client and sending is on: only app admins can fix it.
+        return { kind, to, count: null, label: "E-signature stopped", text: "The platform refused the Esign client: nothing is sent for signature until an app admin enters it again", tone: "bad" };
+      case "SEALED_VALUE_UNREADABLE":
+        // Present while the Esign client's secret no longer opens: its key is gone or changed.
+        return { kind, to, count: null, label: "Sealed secret", text: "The Esign client's secret can't be opened: an app admin enters it again", tone: "bad" };
     }
   });
 }
@@ -206,6 +214,8 @@ const ATTENTION_LABELS: Record<NeedsKind, string> = {
   UNAPPROVED_ACCESS: "Unapproved access",
   ACCESS_EXPIRING: "Holder access closing",
   SIGN_IN_LOST: "Holders who lost their sign-in",
+  ESIGN_STOPPED: "E-signature stopped",
+  SEALED_VALUE_UNREADABLE: "Sealed secret",
 };
 
 const IN_PROGRESS = [

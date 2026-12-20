@@ -225,7 +225,12 @@ hash they were reviewed against (see [Commands](#commands)).
   sealed for. The secret is a key ring, `v<n>:<base64 32-byte key>` entries separated by commas; new values use the
   highest version, and each sealed value stores its version and the key's fingerprint. A value that can't be opened (its
   version missing from the ring, a different key under that version, or a failed decryption) is an error, never an
-  empty value. To rotate, add a higher version and keep the old one until every value has been sealed again.
+  empty value: the app admins get a system alert once a company-local day, and *Needs attention* says so. A ring that is
+  missing or malformed opens and seals nothing; housekeeping alerts the companies that keep a sealed value, once a day.
+  To rotate, add a higher version: housekeeping re-seals the older secrets to it (`lib/sealed-values.ts`, 20 a tick),
+  never one it can't open, each write applying only while the row still holds what it read, and drops tokens sealed
+  under an older version. **Company › System** shows how many values each version holds in every company; remove the
+  old version once it holds none.
 - **One company per Insulin organization.** `orgs.console_organization_id` stores the opaque organization id from the
   console identity. A company is `active`, `importing` or `archived`. Separate partial unique indexes allow at most one
   active company and at most one in-flight importing company for each console organization, while the final import
@@ -587,8 +592,10 @@ once an hour, a request.
    every active company, frozen ones included, at most 3 a tick. A failure also queues a system alert to the app admins
    seen, once a company-local day, in the same batch.
 5. **Housekeeping** (`housekeeping`): staging rows of uploads that never finished, 500 a tick, a day after they were
-   written; the content (`params`) of messages sent or discarded more than a year ago, 500 a tick (the row stays); and
-   company mail pauses that ended more than a day ago.
+   written; the content (`params`) of messages sent or discarded more than a year ago, 500 a tick (the row stays);
+   company mail pauses that ended more than a day ago; and the sealed values: a missing or malformed key ring alerts the
+   companies that keep one, and secrets under an older key version are re-sealed (see
+   [Identity and roles](#identity-and-roles), Sealed values).
 6. **The usage report** (`usage-report`): see below.
 
 Each company's day is claimed in `job_cursors` (one row per job and company) with one statement that succeeds only
@@ -692,6 +699,14 @@ Insulin organization (`src/app/server/lib/esign/`, `routes/esign-connection.ts`)
 - **A secret that can't be opened** (its key's version gone from the ring, or a different key under it) reads as
   `secret_unreadable`, never as no secret: the app admins get a system alert once a day, and saving needs the secret
   again.
+- **Needs attention** lists **E-signature stopped** while the platform refuses the client and sending is on, and
+  **Sealed secret** while the secret won't open; both lead to the card. The dashboard read is given the key ring for
+  that (`ReadInput.sealKey`).
+- **The pages' policy** (`page-headers.ts`, a Nitro middleware in `nitro.config.ts`; `page-policy.ts`): every page's
+  Content-Security-Policy loads scripts, styles and data only from Cap Table's own origin, and `frame-src` names Esign's
+  origin only while the company's connection is on (enabled and not stopped; the company is the active one of the
+  organization the gateway names), else `'none'`. Behind the gateway, `frame-ancestors 'none'` keeps other sites from
+  framing a page. A page loaded before the connection was turned on frames Esign after a reload.
 
 ## The hourly usage report
 

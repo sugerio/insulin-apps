@@ -68,6 +68,20 @@ export const companyJobSchema = z.object({
 export const VERIFICATION_KINDS = ["daily", "on_demand"] as const;
 
 /** `GET /api/orgs/:orgId/system`: the scheduled work and the checks, for an app admin. */
+/** Whether the app's credential key (`CAPTABLE_SEAL_KEY`) is set and well formed: a ring of `v<n>:<key>` entries. */
+export const SEAL_RING_STATES = ["ok", "missing", "invalid"] as const;
+/**
+ * The values Cap Table keeps sealed, in every company: how many each key version holds, and how many the ring can't
+ * open (their version gone, or a different key under it). An operator removes an old version only when it holds none.
+ */
+export const sealedValuesSchema = z.object({
+  ring: z.enum(SEAL_RING_STATES),
+  currentVersion: z.number().int().positive().nullable(),
+  byVersion: z.array(z.object({ version: z.number().int().positive(), count: z.number().int().positive() })),
+  unreadable: z.number().int().nonnegative(),
+});
+export type SealedValues = z.infer<typeof sealedValuesSchema>;
+
 export const systemStatusSchema = z.object({
   orgId: uuidSchema,
   frozen: freezeReasonSchema.nullable(),
@@ -92,6 +106,7 @@ export const systemStatusSchema = z.object({
     failedChecks: z.array(z.string()),
     problems: z.array(z.string()),
   }).nullable(),
+  sealedValues: sealedValuesSchema,
 });
 export type SystemStatus = z.infer<typeof systemStatusSchema>;
 

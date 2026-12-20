@@ -8,6 +8,7 @@ import { processDue } from "../ledger/daily.ts";
 import { parseCheckCursor, recordVerification, verifyCompany, writeCheckpoint } from "../ledger/checks.ts";
 import { orgLocalDate } from "../read/org.ts";
 import { reportUsage, type MetricsEnv, type UsageReportOutcome } from "../usage-metrics.ts";
+import { alertRingProblem, resealValues } from "../sealed-values.ts";
 import { adminNotices } from "../notifications/admins.ts";
 import { deliveryDigest } from "../notifications/digest.ts";
 import { sweepOutbox } from "../notifications/outbox.ts";
@@ -47,7 +48,7 @@ export function wallClockBudget(ms = TICK_BUDGET_MS): TickBudget {
 
 export interface TickContext {
   db: D1Database;
-  env: MetricsEnv & MailEnv & MembersEnv;
+  env: MetricsEnv & MailEnv & MembersEnv & { CAPTABLE_SEAL_KEY?: string };
   config: AppConfig | null;
   /** The clock: the time each step starts and finishes. */
   now: () => number;
@@ -203,7 +204,8 @@ async function dailyChecks(ctx: TickContext) {
 
 /**
  * Housekeeping: staging rows of uploads that never finished, a day after they were written; the params of messages
- * that ended a year ago (a moved company's own history keeps them); and the outbox's lapsed pauses.
+ * that ended a year ago (a moved company's own history keeps them); the outbox's lapsed pauses; and the sealed values:
+ * a missing or malformed key ring alerts the companies that keep one, and values under an older key are re-sealed.
  */
 async function housekeeping(ctx: TickContext) {
   const now = ctx.now();
@@ -221,6 +223,8 @@ async function housekeeping(ctx: TickContext) {
     ).bind(now - ONE_YEAR_MS, BLANKED_PER_TICK),
     ctx.db.prepare("DELETE FROM job_cursors WHERE job = 'outbox-pause' AND lease_until < ?").bind(now - ONE_DAY_MS),
   ]);
+  await alertRingProblem(ctx.db, ctx.env.CAPTABLE_SEAL_KEY, now);
+  await resealValues(ctx.db, ctx.env.CAPTABLE_SEAL_KEY);
   return { ran: 0, cutOff: false, failed: false };
 }
 

@@ -36,8 +36,8 @@ the header above each page shows where you are (section › page). The company w
 - **Dashboard:** company totals, how much of each equity plan is granted, ownership by group, the largest
   stakeholders, recent activity, and **Needs attention**: securities awaiting signatures (by kind: option grants, share
   issuances), scheduled terminations, ISO deadlines within 30 days, repurchase windows closing within 30 days,
-  repurchase windows lapsed or not recorded, the state of your 409A valuation, expiry runs to confirm, and former
-  holders whose holder view closes within 30 days. While nothing is recorded yet, it offers **Import the cap table** instead.
+  repurchase windows lapsed or not recorded, the state of your 409A valuation, expiry runs to confirm, former holders
+  whose holder view closes within 30 days, and e-signature when it has stopped or its secret can't be opened. While nothing is recorded yet, it offers **Import the cap table** instead.
 - **Cap Table:** ownership by stakeholder, and a tab for each kind of security (shares, options, SAFEs, warrants). Pick
   any date under **As of** to see the cap table as it stood that day, and **Download** it as a spreadsheet. Beside it:
   **Share Classes**, **Equity Plans**, **Securities Status** (lists that need attention) and **Vesting** (the vesting

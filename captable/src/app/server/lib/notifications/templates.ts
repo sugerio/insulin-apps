@@ -72,7 +72,7 @@ export const notificationParamSchemas = {
     organization,
     // The daily ledger check failed; the platform refused the company's Esign client (nothing is sent for signature
     // until an app admin enters it again); or a sealed value didn't open with Cap Table's key.
-    kind: z.enum(["ledger_verification_failed", "esign_stopped", "sealed_value_unreadable"]),
+    kind: z.enum(["ledger_verification_failed", "esign_stopped", "sealed_value_unreadable", "seal_key_invalid"]),
     date: isoDate,
   }),
   "ops.access_changed": z.strictObject({
@@ -200,6 +200,16 @@ function contentFor(type: api.NotificationType, raw: unknown): Content {
             "Nothing is sent for signature until an app admin enters the client again, or tests it, on Company › Profile & Settings › E-signature.",
           ],
           action: { label: "Open E-signature", path: "/company#esign" },
+        };
+      }
+      if (p.kind === "seal_key_invalid") {
+        return {
+          subject: `${p.organization}: Cap Table's credential key is missing or malformed`,
+          paragraphs: [
+            `On ${p.date} Cap Table found its credential key missing or malformed, so it can't open the values it keeps sealed for ${p.organization}, such as the Esign client's secret, and nothing is sent for signature.`,
+            "Ask the operator to set the key again: the same keys, each as v<n>:<key>, separated by commas.",
+          ],
+          action: { label: "Open Company › System", path: "/system" },
         };
       }
       if (p.kind === "sealed_value_unreadable") {

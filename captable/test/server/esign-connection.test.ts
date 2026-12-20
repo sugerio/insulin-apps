@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { api } from '../../src/app/shared/index.ts'
-import { esignReadiness, type EsignEnv } from '../../src/app/server/lib/esign/connection.ts'
+import { esignFrameOrigin, esignReadiness, type EsignEnv } from '../../src/app/server/lib/esign/connection.ts'
 import { EsignError } from '../../src/app/server/lib/esign/client.ts'
 import { keyRingOf, open } from '../../src/app/server/lib/seal.ts'
-import { appRequestWithDatabase, consoleHeaders } from '../support/server-harness.ts'
+import { appRequestWithDatabase, CONSOLE_ORGANIZATION_ID, consoleHeaders } from '../support/server-harness.ts'
 import { ledgerHarness, type LedgerHarness } from '../support/ledger-helpers.ts'
 import { CLIENT_ID, CLIENT_SECRET, ESIGN_ORIGIN, FakeEsign, TEST_SEAL_KEY } from '../support/fake-esign.ts'
 
@@ -223,6 +223,30 @@ describe('the e-signature connection', () => {
     await expect(before.client.me()).rejects.toMatchObject({ code: 'client_refused' })
     expect(await row(l)).toEqual(saved)
     expect(await notices(l, 'ops.system_alert')).toEqual([])
+  })
+
+  it('lets the company\'s pages frame Esign only while its connection is on', async () => {
+    const l = await ledgerHarness()
+    const esign = new FakeEsign()
+    const frame = (env: EsignEnv = esign.env(), organization = CONSOLE_ORGANIZATION_ID) => esignFrameOrigin(l.db, env, organization)
+    expect(await frame()).toBeNull()
+    expect((await call(l, esign.env(), 'PUT', '/esign/connection', l.sa, SAVE)).status).toBe(200)
+    expect(await frame()).toBe(ESIGN_ORIGIN)
+    expect(await frame(esign.env(), 'console-org-other')).toBeNull()
+    expect(await frame(esign.env({ SUGER_MAIL_URL: undefined }))).toBeNull()
+
+    expect((await call(l, esign.env(), 'PUT', '/esign/connection', l.sa, { version: 1, clientId: CLIENT_ID, enabled: false, confirmation: 'CONFIRM' })).status).toBe(200)
+    expect(await frame()).toBeNull()
+    expect((await call(l, esign.env(), 'PUT', '/esign/connection', l.sa, { version: 2, clientId: CLIENT_ID, enabled: true, confirmation: 'CONFIRM' })).status).toBe(200)
+    expect(await frame()).toBe(ESIGN_ORIGIN)
+
+    // Stopped by the platform's refusal: nothing is framed until it runs again.
+    esign.clients.get(CLIENT_ID)!.secret = 'cs_rotated'
+    l.clock.time += 56 * 60_000
+    const ready = await esignReadiness(l.db, esign.env(), l.orgId, () => l.clock.time)
+    if (ready.state !== 'ready') throw new Error(ready.state)
+    await expect(ready.client.me()).rejects.toMatchObject({ code: 'client_refused' })
+    expect(await frame()).toBeNull()
   })
 
   it('reads a secret its key no longer opens as unreadable, alerts once a day, and asks for the secret again', async () => {

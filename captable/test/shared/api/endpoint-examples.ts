@@ -1143,6 +1143,7 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
       outbox: { held: 2, queued: 1, failed: 1, sentLastDay: 14, hold: true, relay: true },
       lastCheckpoint: { localDate: "2026-12-09", ledgerSeq: 412, ledgerHeadHash: "a".repeat(64), createdAt: 1765200000000 },
       lastVerification: { kind: "daily", checkedAt: 1765200000000, ok: false, ledgerSeq: 412, failedChecks: ["checkpoints"], problems: ["The audit rows covered by the checkpoint of 2026-12-08 have changed"] },
+      sealedValues: { ring: "ok", currentVersion: 2, byVersion: [{ version: 1, count: 1 }, { version: 2, count: 3 }], unreadable: 0 },
     },
     invalid: [{ response: { orgId: ORG_ID, frozen: "maintenance" } }],
   },

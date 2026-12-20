@@ -8,6 +8,7 @@ import { freezeReasonOf } from '../lib/access/freeze.ts'
 import { staffCheck, staffReview, staffReviewView } from '../lib/access/approved-staff.ts'
 import { holdStatements } from '../lib/notifications/hold.ts'
 import { relayConfig } from '../lib/notifications/relay.ts'
+import { sealedValues } from '../lib/sealed-values.ts'
 import { orgSettings, type OrgRow as ReadOrgRow } from '../lib/read/org.ts'
 import { orgJson as readOrgJson } from '../lib/read/orgs.ts'
 import type { AppDeps, AppEnv } from '../types.ts'
@@ -345,6 +346,7 @@ export function orgRoutes(deps: AppDeps) {
           problems: checks.flatMap((check) => check.problems),
         }
         : null,
+      sealedValues: await sealedValues(db, c.env.CAPTABLE_SEAL_KEY),
     }
     return c.json(api.systemStatusSchema.parse(status))
   })

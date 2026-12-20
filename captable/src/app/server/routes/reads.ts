@@ -74,7 +74,7 @@ export function readRoutes(deps: AppDeps) {
           ctx = await loadReadContext(c.env.DB, c.get("config"), org.id, viewerOf(c), now);
         }
       }
-      return c.json(checked(route.id, await handler(ctx, { params, query, body })));
+      return c.json(checked(route.id, await handler(ctx, { params, query, body, sealKey: c.env.CAPTABLE_SEAL_KEY })));
     };
     if (route.method === "GET") routes.get(path, serve);
     else if (route.method === "POST") routes.post(path, serve);

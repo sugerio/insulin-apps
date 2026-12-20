@@ -109,6 +109,21 @@ describe("dashboard", () => {
     expect(line.getAttribute("href")).toBe(`${base}/stakeholders`);
   });
 
+  it("says when e-signature stopped, or the Esign secret can't be opened, leading to the company's E-signature card", async () => {
+    renderPage("dashboard", handlers({ needsAttention: [
+      ...dashboard().needsAttention,
+      { kind: "ESIGN_STOPPED", count: 1, dueDate: null, href: "/company#esign" },
+      { kind: "SEALED_VALUE_UNREADABLE", count: 1, dueDate: null, href: "/company#esign" },
+    ] }));
+    const attention = await screen.findByRole("list", { name: "Needs attention" });
+    const stopped = within(attention).getByRole("link", { name: /E-signature stopped/ });
+    expect(stopped.textContent).toContain("The platform refused the Esign client: nothing is sent for signature until an app admin enters it again");
+    expect(stopped.getAttribute("href")).toBe(`${base}/company#esign`);
+    const sealed = within(attention).getByRole("link", { name: /Sealed secret/ });
+    expect(sealed.textContent).toContain("The Esign client's secret can't be opened: an app admin enters it again");
+    expect(sealed.getAttribute("href")).toBe(`${base}/company#esign`);
+  });
+
   it("says the holder-mail hold is on when nothing is held yet", async () => {
     renderPage("dashboard", handlers({ needsAttention: [...dashboard().needsAttention, { kind: "HELD_EMAILS", count: 0, dueDate: null, href: "/system" }] }));
     const attention = await screen.findByRole("list", { name: "Needs attention" });

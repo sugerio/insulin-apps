@@ -270,7 +270,8 @@ From the stakeholder's page, choose **Terminate stakeholder**:
 1. **Termination details:** the termination date (today, a past date, or a future date to schedule it), the type
    (voluntary, involuntary, with cause, death, disability, retirement), the date vesting stops (the termination date
    unless you choose an earlier one; never later), and the new relationship (ex-employee unless you say otherwise). For
-   disability, say whether it is permanent and total; that affects only the ISO deadline.
+   disability, say whether it is permanent and total; that affects only the ISO deadline. For a person, you can also
+   give their **personal e-mail for after they leave** (see below).
 2. **Vesting outcome:** for each security, what has vested by the stop date and what will be cancelled. Add an
    acceleration here if the person is entitled to one, with the document.
 3. **Exercise and repurchase windows:** for each option, the **exercise deadline** (from the grant or the plan, for this
@@ -284,6 +285,13 @@ applied when due items are processed on or after the date. Until then you can ca
 from Securities Status.
 
 To undo a termination that has been applied, use **Reverse termination** on the stakeholder's page.
+
+**A leaver's sign-in.** With company e-mail domains set, the leaver's company address stops signing in when the
+termination takes effect, and the personal e-mail given in step 1 is added as their own address at once (even for a
+scheduled termination), unless they already have one. Without domains, nothing is removed and the address is added
+beside the others. Every address is told of each change, and the stakeholder's page then offers to invite the personal
+address to Cap Table. The review warns when the company address would be the last that signs in. The personal address is given
+in a browser only.
 
 ## 409A valuations
 

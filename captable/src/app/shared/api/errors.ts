@@ -131,6 +131,8 @@ export const VIOLATION_CODES = [
   "VESTING_STOP_BEFORE_ISSUE",
   "NOT_OPTION_OR_WARRANT",
   "FAMILY_MISMATCH",
+  "FUTURE_ACCESS_EMAIL_IS_COMPANY",
+  "SECOND_PERSONAL_EMAIL",
   // exercise-option
   "EXERCISE_DATE_MISMATCH",
   "EXERCISE_DATE_IN_FUTURE",
@@ -249,6 +251,7 @@ export const WARNING_CODES = [
   "ISO_MODIFICATION_RISK",
   "REPURCHASE_PRICE_DIFFERS",
   "REPURCHASE_WITHOUT_DEADLINE",
+  "NO_PERSONAL_SIGN_IN_EMAIL",
 ] as const;
 
 /** `acknowledge[]`: the warning codes the person accepted (the API contract). */

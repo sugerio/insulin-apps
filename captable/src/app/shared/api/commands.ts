@@ -178,6 +178,9 @@ const terminateStakeholderShape = {
   relationshipAfter: relationshipSchema.default("ex_employee"),
   // The exit summary to the holder's addresses: dates and deadlines, never a figure. Held while the holder-mail hold is on.
   exitSummary: z.boolean().default(true),
+  // An individual's personal address to keep signing in with after they leave, added with the termination (at once when
+  // it's scheduled). In a browser only. While the company has e-mail domains, their company address stops signing in.
+  futureAccessEmail: emailSchema.optional(),
   accelerations: z
     .array(z.strictObject({ securityId: uuidSchema, quantity: positiveDecimalSchema, reason: noteSchema, documentId: uuidSchema }))
     .default([]),
@@ -721,6 +724,8 @@ const TERMINATION_VIOLATIONS = [
   "EXTENSION_AFTER_EXPIRATION",
   "NOT_OPTION_OR_WARRANT",
   "FAMILY_MISMATCH",
+  "FUTURE_ACCESS_EMAIL_IS_COMPANY",
+  "SECOND_PERSONAL_EMAIL",
   ...DOCUMENT_USE_VIOLATIONS,
 ];
 
@@ -736,7 +741,7 @@ export const COMMANDS = {
     response: commandResultSchema,
     transactions: ["X_STAKEHOLDER_TERMINATION", "TX_EQUITY_COMPENSATION_CANCELLATION", "TX_VESTING_ACCELERATION", "X_SECURITY_MODIFICATION"],
     violations: TERMINATION_VIOLATIONS,
-    warnings: [],
+    warnings: ["NO_PERSONAL_SIGN_IN_EMAIL"],
     ledgerGuard: true,
     confirmation: false,
   },
@@ -751,7 +756,7 @@ export const COMMANDS = {
     response: scheduleTerminationResponseSchema,
     transactions: [],
     violations: TERMINATION_VIOLATIONS.filter((code) => code !== "TERMINATION_DATE_IN_FUTURE"),
-    warnings: [],
+    warnings: ["NO_PERSONAL_SIGN_IN_EMAIL"],
     ledgerGuard: true,
     confirmation: false,
   },

@@ -110,7 +110,7 @@ export const everydayTasks: DocTopic = {
         <>
           <p>From the stakeholder's page, choose <b>Terminate stakeholder</b>:</p>
           <ol>
-            <li><b>Termination details:</b> the termination date (today, a past date, or a future date to schedule it), the type (voluntary, involuntary, with cause, death, disability, retirement), the date vesting stops (never later than the termination date), and the new relationship.</li>
+            <li><b>Termination details:</b> the termination date (today, a past date, or a future date to schedule it), the type (voluntary, involuntary, with cause, death, disability, retirement), the date vesting stops (never later than the termination date), and the new relationship. For a person, you can also give their <b>personal e-mail for after they leave</b>.</li>
             <li><b>Vesting outcome:</b> for each security, what has vested by the stop date and what will be cancelled. Add an acceleration here if the person is entitled to one, with the document that grants it.</li>
             <li><b>Exercise and repurchase windows:</b> for each option, the <b>exercise deadline</b> (from the grant or the plan, for this type of termination, never past the option's expiration) and the <b>ISO deadline</b> (normally three months after the termination, twelve for a permanent and total disability, none after death, and never later than the exercise deadline). An extension agreed in a separation agreement is recorded here, with that agreement.</li>
             <li><b>Review</b>, then <b>Terminate</b> or <b>Schedule termination</b>. The review lists the exit summary Cap Table e-mails the person, with their last vesting date and exercise deadlines; untick <b>E-mail the exit summary</b> to send none. A scheduled termination sends it on the date.</li>
@@ -121,6 +121,12 @@ export const everydayTasks: DocTopic = {
             date. Until then you can cancel it. To undo a termination that has taken effect, use <b>Reverse termination</b> on the
             stakeholder's page. For what exercise windows mean, see <DocLink to="equity-basics" section="exercise-windows">Equity
             basics</DocLink>.
+          </p>
+          <p>
+            <b>A leaver's sign-in.</b> When the company lists its e-mail domains, the leaver's company address stops signing in when
+            the termination takes effect. The personal e-mail given in step 1 is added as their own address at once, even for a
+            scheduled termination, unless they already have one; without domains it is added beside the others. Every address is
+            told of each change, and the stakeholder's page then offers to invite the personal address to Cap Table.
           </p>
         </>
       ),

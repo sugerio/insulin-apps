@@ -166,8 +166,8 @@ describe('terminate-stakeholder', () => {
     expect((await dryRun(l, l.rw, 'terminate-stakeholder', terminationBody(l, 'S12', { accelerations: [{ securityId: l.id('OPT-1'), quantity: '1', reason: 'x', documentId: document }] }))).status).toBe(400)
     expect((await dryRun(l, l.rw, 'terminate-stakeholder', terminationBody(l, 'S99'))).status).toBe(404)
     expect((await dryRun(l, l.rw, 'terminate-stakeholder', { ...terminationBody(l, 'S10'), terminationType: 'quit' })).status).toBe(400)
-    // The removed future-access e-mail is no longer part of the command.
-    expect((await dryRun(l, l.rw, 'terminate-stakeholder', terminationBody(l, 'S10', { futureAccessEmail: 's10.home@example.test' }))).status).toBe(400)
+    // The leaver's personal address must be an address.
+    expect((await dryRun(l, l.rw, 'terminate-stakeholder', terminationBody(l, 'S10', { futureAccessEmail: 's10.home' }))).status).toBe(400)
     expect(await headSeq(l)).toBe(before)
     expect(await count(l.db, "SELECT COUNT(*) AS n FROM commands WHERE org_id = ? AND actor_kind = 'user' AND created_at >= ?", l.orgId, l.clock.time)).toBe(0)
   })

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { api } from "#shared";
 import { Button } from "@/components/ui/button.tsx";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table.tsx";
@@ -101,6 +101,11 @@ function StakeholderBody({ stakeholder, holdings, vesting, onChanged }: BodyProp
   };
   const pii = usePii();
   const own = workspace.isOwn(stakeholder.id);
+  // After a termination that gave a personal address (TerminatePage): offer to invite it to Cap Table.
+  const location = useLocation();
+  const inviteAfter = (location.state as { inviteAfterTermination?: string } | null)?.inviteAfterTermination ?? null;
+  const offerInvite = inviteAfter !== null && canWrite && !own && invitable(stakeholder);
+  const forgetInvite = () => navigate(location.pathname, { replace: true, state: null });
   const state = holderState(stakeholder);
   const termination = stakeholder.termination;
   const scheduled = stakeholder.scheduledTermination;
@@ -145,6 +150,12 @@ function StakeholderBody({ stakeholder, holdings, vesting, onChanged }: BodyProp
           }
           actions={actions}
         />
+        {offerInvite ? (
+          <Banner kind="ok" title="Their personal address now signs in"
+            action={<Button type="button" size="sm" onClick={() => setDialog({ kind: "invite" })}>Invite {inviteAfter} to Cap Table</Button>}>
+            Invite {inviteAfter} to Cap Table on Insulin Apps so {stakeholder.displayName} keeps seeing their holdings after they leave.
+          </Banner>
+        ) : null}
         {own && canWrite ? (
           <Banner kind="info" title="This is your own record">Admins never record writes on their own holdings or stakeholder record — another admin must.</Banner>
         ) : null}
@@ -251,7 +262,7 @@ function StakeholderBody({ stakeholder, holdings, vesting, onChanged }: BodyProp
       {dialog?.kind === "invite" ? (
         <InviteDialog candidates={[stakeholder]} onClose={closeDialog} onDone={(result) => { setDialog({ kind: "invited", result }); onChanged(); }} />
       ) : null}
-      {dialog?.kind === "invited" ? <InvitationsResult result={dialog.result} onClose={closeDialog} /> : null}
+      {dialog?.kind === "invited" ? <InvitationsResult result={dialog.result} onClose={() => { closeDialog(); forgetInvite(); }} /> : null}
       {dialog?.kind === "reverseMerge" && stakeholder.mergedInto ? (
         <ReverseDialog target={{ commandId: stakeholder.mergedInto.commandId, securityLabel: stakeholder.displayName, stakeholderName: stakeholder.displayName, title: "Undo stakeholder merge" }} onClose={closeDialog} onDone={dialogDone} />
       ) : null}

@@ -28,6 +28,7 @@ import { useResource } from "../lib/useResource.ts";
 // of the command itself, which is what the admin confirms.
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const STEPS = ["Termination details", "Vesting outcome", "Exercise and repurchase windows", "Review"] as const;
 const TYPES = Object.entries(TERMINATION_TYPE_LABELS) as [api.TerminationType, string][];
 const RELATIONSHIPS = (Object.keys(RELATIONSHIP_LABELS) as api.Relationship[]).map((relationship) => [relationship, RELATIONSHIP_LABELS[relationship]] as const);
@@ -41,6 +42,8 @@ interface Details {
   attest: boolean;
   relationshipAfter: api.Relationship;
   exitSummary: boolean;
+  /** An individual's personal address for after they leave; blank for none. */
+  futureEmail: string;
 }
 
 interface Acceleration {
@@ -99,13 +102,23 @@ function TerminateWizard({ stakeholder, back }: { stakeholder: api.StakeholderDe
   const navigate = useNavigate();
   const toast = useToast();
   const [step, setStep] = useState(1);
-  const [details, setDetails] = useState<Details>({ date: today, type: "voluntary", stop: today, stopTouched: false, attest: false, relationshipAfter: "ex_employee", exitSummary: true });
+  const [details, setDetails] = useState<Details>({ date: today, type: "voluntary", stop: today, stopTouched: false, attest: false, relationshipAfter: "ex_employee", exitSummary: true, futureEmail: "" });
   const [accelerations, setAccelerations] = useState<Record<string, Acceleration>>({});
   const [extensions, setExtensions] = useState<Record<string, Extension>>({});
   const [repurchases, setRepurchases] = useState<Record<string, Extension>>({});
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const scheduled = DATE.test(details.date) && details.date > today;
   const stop = details.stopTouched ? details.stop : details.date;
+  // The hand-over of their sign-in: with company e-mail domains, an individual's company address stops signing in, and
+  // a personal address given here is added, unless they have one already (change it on their page instead).
+  const domains = org.settings.access.companyEmailDomains;
+  const companyDomain = (email: string) => domains.includes(email.slice(email.indexOf("@") + 1).toLowerCase());
+  const own = stakeholder.emails.filter((email) => email.removedAt === null && email.kind === "self");
+  const companyAddresses = stakeholder.kind === "individual" ? own.filter((email) => companyDomain(email.email)).map((email) => email.email) : [];
+  const hasPersonal = domains.length > 0 && own.some((email) => !companyDomain(email.email));
+  const asksFutureEmail = stakeholder.kind === "individual" && !hasPersonal;
+  const futureEmail = asksFutureEmail ? details.futureEmail.trim().toLowerCase() : "";
+  const adding = futureEmail !== "" && !stakeholder.emails.some((email) => email.removedAt === null && email.email.toLowerCase() === futureEmail);
 
   const holdings = useResource((signal) => apiRequest(api.routes.getStakeholderHoldings, { params: { orgId, id: stakeholder.id }, signal }), [orgId, stakeholder.id]);
   const affected = (holdings.data?.items ?? []).filter((security) => security.status === "OUTSTANDING"
@@ -135,6 +148,7 @@ function TerminateWizard({ stakeholder, back }: { stakeholder: api.StakeholderDe
       ...(details.type === "disability" ? { disabilityAttestation: details.attest } : {}),
       relationshipAfter: details.relationshipAfter,
       exitSummary: details.exitSummary,
+      ...(futureEmail ? { futureAccessEmail: futureEmail } : {}),
       accelerations: Object.entries(accelerations).filter(([, item]) => item.manual).map(([securityId, item]) => ({
         securityId, quantity: amountOf(item.quantity, { positive: true }) ?? "0", reason: item.reason.trim(), documentId: item.document?.id ?? "",
       })),
@@ -155,6 +169,7 @@ function TerminateWizard({ stakeholder, back }: { stakeholder: api.StakeholderDe
       if (path === "terminationDate") return "date";
       if (path === "vestingStopDate") return "stop";
       if (path === "terminationType") return "type";
+      if (path === "futureAccessEmail") return "futureEmail";
       const match = /^(accelerations|deadlineExtensions|repurchaseDeadlines)\.(\d+)/.exec(path);
       if (match) {
         const body = bodyOf();
@@ -172,6 +187,9 @@ function TerminateWizard({ stakeholder, back }: { stakeholder: api.StakeholderDe
           return "date";
         case "VESTING_STOP_AFTER_TERMINATION":
           return "stop";
+        case "FUTURE_ACCESS_EMAIL_IS_COMPANY":
+        case "SECOND_PERSONAL_EMAIL":
+          return "futureEmail";
         case "VESTING_STOP_BEFORE_ISSUE":
           return id ? `row:${id}` : "stop";
         case "ACCELERATION_EXCEEDS_UNVESTED":
@@ -212,7 +230,8 @@ function TerminateWizard({ stakeholder, back }: { stakeholder: api.StakeholderDe
           ? `Termination scheduled for ${formatDate(details.date)} — TERMINATING badge shown`
           : `${stakeholder.displayName} terminated — ${format.shares(returned.toString())} options cancelled`,
       });
-      navigate(back);
+      // The personal address now signs in as theirs: the stakeholder page offers to invite it to Cap Table.
+      navigate(back, futureEmail ? { state: { inviteAfterTermination: futureEmail } } : undefined);
     },
   });
 
@@ -220,7 +239,7 @@ function TerminateWizard({ stakeholder, back }: { stakeholder: api.StakeholderDe
   const stepOfProblem = () => {
     if (flow.problem?.kind !== "invalid") return null;
     const keys = Object.keys(flow.problem.fields);
-    if (keys.some((key) => ["date", "stop", "type"].includes(key))) return 1;
+    if (keys.some((key) => ["date", "stop", "type", "futureEmail"].includes(key))) return 1;
     if (keys.some((key) => key.startsWith("accel:") || key.startsWith("row:"))) return 2;
     if (keys.some((key) => key.startsWith("deadline:") || key.startsWith("repurchase:"))) return 3;
     return null;
@@ -232,6 +251,8 @@ function TerminateWizard({ stakeholder, back }: { stakeholder: api.StakeholderDe
       if (!DATE.test(details.date)) found.date = "Enter the termination date.";
       if (!DATE.test(stop)) found.stop = "Enter the vesting stop date.";
       else if (DATE.test(details.date) && stop > details.date) found.stop = "The vesting stop date may be earlier than the termination date, never later.";
+      if (futureEmail && !EMAIL.test(futureEmail)) found.futureEmail = "Enter a valid e-mail address.";
+      else if (futureEmail && companyDomain(futureEmail)) found.futureEmail = "Enter a personal address, not one at the company's e-mail domains.";
     }
     if (at === 2) {
       for (const row of options) {
@@ -289,7 +310,7 @@ function TerminateWizard({ stakeholder, back }: { stakeholder: api.StakeholderDe
     reviewedSummary.current = details.exitSummary;
     if (step === 4) void rerun();
   }, [details.exitSummary, step, rerun]);
-  const recipients = stakeholder.emails.filter((email) => email.removedAt === null).map((email) => email.email);
+  const recipients = [...stakeholder.emails.filter((email) => email.removedAt === null).map((email) => email.email), ...(futureEmail ? [futureEmail] : [])];
 
   const errorOf = (key: string) => errors[key] ?? fieldProblem(flow.problem, key);
   const setDetail = <K extends keyof Details>(key: K, value: Details[K]) => {
@@ -325,6 +346,12 @@ function TerminateWizard({ stakeholder, back }: { stakeholder: api.StakeholderDe
             <DateField label="Vesting stop date" required value={stop} onChange={(value) => { setDetails((current) => ({ ...current, stop: value, stopTouched: true })); setErrors((current) => ({ ...current, stop: undefined })); }}
               hint="Defaults to the termination date; may be earlier, never later." error={errorOf("stop")} />
             <SelectField label="New relationship" required value={details.relationshipAfter} onChange={(value) => setDetail("relationshipAfter", value as api.Relationship)} options={RELATIONSHIPS} />
+            {asksFutureEmail ? (
+              <TextField label="Personal e-mail for after they leave" type="email" value={details.futureEmail} onChange={(value) => setDetail("futureEmail", value)} error={errorOf("futureEmail")}
+                hint={companyAddresses.length
+                  ? `Optional. ${companyAddresses.join(", ")} stops signing in when the termination takes effect; this address is added now as theirs, so they keep seeing their holdings.`
+                  : "Optional. Added now as their own address, so they keep seeing their holdings after they leave."} />
+            ) : null}
           </div>
         </Card>
       </>
@@ -443,6 +470,13 @@ function TerminateWizard({ stakeholder, back }: { stakeholder: api.StakeholderDe
         ) : null}
         <FlowProblemBanner problem={flow.problem} onRetry={flow.phase === "edit" ? () => void flow.review() : () => void flow.commit()} onCheck={flow.canCheck ? () => void flow.check() : undefined} busy={flow.busy} />
         {flow.phase === "previewing" && !result ? <p className="text-sm text-muted-foreground" role="status">The server is checking the termination…</p> : null}
+        {companyAddresses.length || adding ? (
+          <ul className="list-disc pl-5 text-sm" aria-label="Sign-in addresses">
+            {companyAddresses.map((email) => <li key={email}>{email} stops signing in{scheduled ? ` on ${formatDate(details.date)}` : ""}.</li>)}
+            {adding ? <li>{futureEmail} is added as their own address that signs in{scheduled ? " now" : ""}.</li> : null}
+            <li>Every address is told of each change.</li>
+          </ul>
+        ) : null}
         {result ? (
           <CommandPreview
             transactions={result.transactions}

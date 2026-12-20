@@ -51,6 +51,7 @@ export function securityOr404(state: engine.LedgerState, securityId: string): en
 
 export interface StakeholderRow {
   id: string;
+  kind: "individual" | "institution";
   display_name: string;
   relationship: engine.Relationship;
   version: number;
@@ -60,7 +61,7 @@ export interface StakeholderRow {
 
 export async function stakeholderOr404(ctx: CommandContext, stakeholderId: string): Promise<StakeholderRow> {
   const row = await ctx.db.prepare(
-    "SELECT id, display_name, relationship, version, archived_at, merged_into_id FROM stakeholders WHERE org_id = ? AND id = ?",
+    "SELECT id, kind, display_name, relationship, version, archived_at, merged_into_id FROM stakeholders WHERE org_id = ? AND id = ?",
   ).bind(ctx.org.id, stakeholderId).first<StakeholderRow>();
   if (!row || row.archived_at !== null || row.merged_into_id !== null) throw notFound("Stakeholder not found");
   return row;

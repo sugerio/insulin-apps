@@ -55,15 +55,17 @@ async function toStep4(date = "2026-10-21") {
 }
 
 describe("terminate stakeholder", () => {
-  it("checks each step before moving on, and asks nothing about e-mails", async () => {
+  it("checks each step before moving on", async () => {
     const terminate = commandRoute(api.routes.terminateStakeholder, { preview: preview() });
     const { callsTo } = renderPage(`stakeholders/${IDS.daniel}/terminate`, handlers(terminate), { role: "admin_rw" });
     await screen.findByRole("heading", { name: "Terminate Daniel Achterberg", level: 1 });
     type(/Vesting stop date/, "2026-10-25");
-    expect(screen.queryByLabelText(/e-mail/i)).toBeNull();
+    type(/Personal e-mail for after they leave/, "daniel.home");
     click("Next");
     expect(errorOf(/Vesting stop date/)).toBe("The vesting stop date may be earlier than the termination date, never later.");
+    expect(errorOf(/Personal e-mail for after they leave/)).toBe("Enter a valid e-mail address.");
     type(/Vesting stop date/, "2026-10-21");
+    type(/Personal e-mail for after they leave/, "");
     click("Next");
     const outcome = await screen.findByRole("table", { name: "Vesting outcome" });
     expect(within(outcome).getAllByRole("row")[1]!.textContent).toContain("268,750");
@@ -222,6 +224,64 @@ describe("terminate stakeholder", () => {
     expect(await screen.findByText("This is your own record")).toBeTruthy();
     renderPage(`stakeholders/${IDS.mateo}/terminate`, handlers(), { role: "admin_rw" });
     expect(await screen.findByText("A termination is already scheduled")).toBeTruthy();
+  }, 60_000);
+});
+
+describe("the hand-over of a leaver's sign-in", () => {
+  const DOMAINS: Parameters<typeof renderPage>[2] = { role: "admin_rw", orgOverrides: [{}, { access: { ...api.DEFAULT_ORG_SETTINGS.access, companyEmailDomains: ["acmerobotics.example"] } }] };
+  const companyOnly = { ...STAKEHOLDER_DETAILS[IDS.daniel]!, emails: STAKEHOLDER_DETAILS[IDS.daniel]!.emails.filter((email) => email.email === "daniel@acmerobotics.example") };
+  const withCompanyOnly = (...routes: MockHandler[]) => [...handlers(...routes).filter((handler) => handler.route !== api.routes.getStakeholder), mock(api.routes.getStakeholder, companyOnly), mock(api.routes.listVestingTerms, { items: [] }), mock(api.routes.listDocuments, { items: [], nextCursor: null }), mock(api.routes.listOrgAudit, { items: [], nextCursor: null })];
+
+  async function nextSteps() {
+    click("Next");
+    await screen.findByRole("table", { name: "Vesting outcome" });
+    click("Next");
+    await screen.findByRole("table", { name: "Windows" });
+    click("Next");
+  }
+
+  it("adds a personal address in place of the company one, then offers to invite it to Cap Table", async () => {
+    const terminate = commandRoute(api.routes.terminateStakeholder, { preview: preview(), commit: recorded });
+    const invite = mock(api.routes.inviteStakeholders, { invitedAt: Date.UTC(2026, 9, 21, 20), invited: [{ stakeholderId: IDS.daniel, displayName: "Daniel Achterberg", emails: ["daniel.home@mailbox.example"] }], skipped: [] });
+    const { callsTo } = renderPage(`stakeholders/${IDS.daniel}/terminate`, withCompanyOnly(terminate, invite), DOMAINS);
+    await screen.findByRole("heading", { name: "Terminate Daniel Achterberg", level: 1 });
+    expect(screen.getByText(/daniel@acmerobotics\.example stops signing in when the termination takes effect/)).toBeTruthy();
+    type(/Personal e-mail for after they leave/, "daniel.next@acmerobotics.example");
+    click("Next");
+    expect(errorOf(/Personal e-mail for after they leave/)).toBe("Enter a personal address, not one at the company's e-mail domains.");
+    type(/Personal e-mail for after they leave/, "Daniel.Home@mailbox.example");
+    await nextSteps();
+    const addresses = screen.getByRole("list", { name: "Sign-in addresses" });
+    expect(addresses.textContent).toContain("daniel@acmerobotics.example stops signing in.");
+    expect(addresses.textContent).toContain("daniel.home@mailbox.example is added as their own address that signs in.");
+    await screen.findByRole("region", { name: "Server preview" });
+    expect(screen.getByText(/E-mail the exit summary to daniel@acmerobotics\.example, daniel\.home@mailbox\.example/)).toBeTruthy();
+    click("Terminate");
+    expect(realCalls(callsTo(api.routes.terminateStakeholder))[0]!.body).toMatchObject({ futureAccessEmail: "daniel.home@mailbox.example" });
+    expect(dryRuns(callsTo(api.routes.terminateStakeholder))[0]!.body).toMatchObject({ futureAccessEmail: "daniel.home@mailbox.example" });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Invite daniel.home@mailbox.example to Cap Table" }));
+    const dialog = await screen.findByRole("dialog", { name: "Invite to Cap Table" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Record the invitation" }));
+    const done = await screen.findByRole("dialog", { name: "Invite them on the platform" });
+    expect(done.textContent).toContain("daniel.home@mailbox.example");
+    fireEvent.click(within(done).getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Invite daniel.home@mailbox.example to Cap Table" })).toBeNull());
+  }, 60_000);
+
+  it("asks nothing when they already have a personal address, and shows the server's refusal on the field", async () => {
+    renderPage(`stakeholders/${IDS.daniel}/terminate`, handlers(), DOMAINS);
+    await screen.findByRole("heading", { name: "Terminate Daniel Achterberg", level: 1 });
+    expect(screen.queryByLabelText(/Personal e-mail for after they leave/)).toBeNull();
+    cleanup();
+    const terminate = commandRoute(api.routes.terminateStakeholder, { preview: refused([{ code: "SECOND_PERSONAL_EMAIL", message: "They already have a personal address: change it on their stakeholder page instead" }]) });
+    renderPage(`stakeholders/${IDS.daniel}/terminate`, withCompanyOnly(terminate), DOMAINS);
+    await screen.findByRole("heading", { name: "Terminate Daniel Achterberg", level: 1 });
+    type(/Personal e-mail for after they leave/, "daniel.home@mailbox.example");
+    await nextSteps();
+    // The refusal sends the admin back to step 1, where the field shows it.
+    await waitFor(() => expect(errorOf(/Personal e-mail for after they leave/)).toBe("They already have a personal address: change it on their stakeholder page instead"));
   }, 60_000);
 });
 

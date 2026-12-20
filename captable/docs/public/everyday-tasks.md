@@ -244,7 +244,8 @@ From the stakeholder's page, choose **Terminate stakeholder**:
 1. **Termination details:** the termination date (today, a past date, or a future date to schedule it), the type
    (voluntary, involuntary, with cause, death, disability, retirement), the date vesting stops (the termination date
    unless you choose an earlier one; never later), and the new relationship (ex-employee unless you say otherwise). For
-   disability, say whether it is permanent and total; that affects only the ISO deadline.
+   disability, say whether it is permanent and total; that affects only the ISO deadline. For a person, you can also
+   give their **personal e-mail for after they leave** (see below).
 2. **Vesting outcome:** for each security, what has vested by the stop date and what will be cancelled. Add an
    acceleration here if the person is entitled to one, with the document.
 3. **Exercise and repurchase windows:** for each option, the **exercise deadline** (from the grant or the plan, never
@@ -258,6 +259,17 @@ From the stakeholder's page, choose **Terminate stakeholder**:
 A **scheduled** termination shows the person as terminating until the date, and their vesting continues until then. It
 is applied when due items are processed on or after the date. Until then you can cancel it, from the stakeholder's page
 or from **Securities Status**. To undo a termination that has been applied, use **Reverse termination**.
+
+### A leaver's sign-in
+
+When the company lists its e-mail domains, a leaver's company address stops signing in when the termination takes
+effect. To let them keep seeing their holdings, give their **personal e-mail for after they leave** in step 1: it is
+added as their own address at once, even when the termination is scheduled. The review warns when the company address
+would be the last that signs in. If they already have a personal address, Cap Table keeps it and doesn't ask. Without
+company domains, nothing is removed, and the address you give is added beside the others.
+
+Cap Table tells every address of each change. Afterwards, the stakeholder's page offers to invite the personal
+address to Cap Table: record the invitation, then invite the address on Insulin Apps' **People** page.
 
 ## Record a repurchase
 

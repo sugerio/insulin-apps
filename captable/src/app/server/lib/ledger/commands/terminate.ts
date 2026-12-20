@@ -1,9 +1,11 @@
 import { engine } from "#shared";
+import { canSignIn, emailType, isCompanyAddress, type EmailKind, type EmailPurpose } from "../../access/stakeholder-email.ts";
 import { ApiError } from "../../http.ts";
+import { prepareNotification } from "../../notifications/queue.ts";
 import { mailOrganization, securityDisplayId } from "../../notifications/templates.ts";
 import { CommandDocuments } from "../documents.ts";
-import { stmt } from "../statements.ts";
-import type { CommandContext, CommandPlan } from "../types.ts";
+import { auditInsert, stmt } from "../statements.ts";
+import type { CommandContext, CommandPlan, NotificationDraft } from "../types.ts";
 import {
   assertNotSelfDealing,
   currentState,
@@ -32,6 +34,8 @@ export interface TerminationInput {
   note?: string | undefined;
   /** Send the holder the exit summary when the termination takes effect; left out, it is sent. */
   exitSummary?: boolean | undefined;
+  /** The leaver's personal address, to keep signing in with after they leave: added with the termination (planHandover). */
+  futureAccessEmail?: string | undefined;
 }
 
 export type TerminationMode =
@@ -79,6 +83,7 @@ async function planExitSummary(
   effects: engine.TerminationEffect[],
   effectiveDate: string,
   lastVestingDate: string,
+  handover: Handover,
 ): Promise<void> {
   const kept = effects.filter((effect) => effect.family === "EQUITY_COMPENSATION" && effect.keep.isPositive());
   const contractual = earliest(kept.map((effect) => effect.contractualDeadline));
@@ -95,7 +100,9 @@ async function planExitSummary(
     ...named.map(({ grant, deadline }) => ({ grant, ...(deadline ? { deadline } : {}) })),
     ...(unnamed.length > 0 ? [otherDeadline ? { deadline: otherDeadline } : {}] : []),
   ].slice(0, 50);
-  for (const email of await stakeholderAddresses(ctx, stakeholder.id)) {
+  const recipients = await stakeholderAddresses(ctx, stakeholder.id);
+  if (handover.added !== null && !recipients.includes(handover.added)) recipients.push(handover.added);
+  for (const email of recipients) {
     plan.notifications.push({
       type: "stakeholder.exit_summary",
       toEmail: email,
@@ -111,9 +118,123 @@ async function planExitSummary(
       dedupeKey: `exit-summary:${plan.commandId}:${email}`,
       relatedType: "command",
       relatedId: plan.commandId,
-      stillAddressOf: stakeholder.id,
+      // The company address the hand-over removes in this batch still gets the summary.
+      ...(handover.removed.includes(email) ? {} : { stillAddressOf: stakeholder.id }),
     });
   }
+}
+
+interface LiveEmail {
+  id: string;
+  email: string;
+  kind: EmailKind;
+  purpose: EmailPurpose | null;
+  invited_at: number | null;
+}
+
+/** What the hand-over changes: the address added, and the addresses removed (lower-case). */
+interface Handover {
+  added: string | null;
+  removed: string[];
+}
+
+/**
+ * The hand-over of a leaver's sign-in. While the company has e-mail domains, an individual's company address stops
+ * signing in when the termination takes effect (when it's recorded, or on its date when it's scheduled). A personal
+ * address given with the termination is added at once, as their own address that signs in and gets notices, so they keep
+ * seeing their holdings; without domains it is added beside the addresses they have. Every address they had, and the
+ * one added, is told of each change. No change is made without a person to record it as (a scheduled termination
+ * from an import has none).
+ */
+async function planHandover(
+  ctx: CommandContext,
+  plan: CommandPlan,
+  stakeholder: StakeholderRow,
+  input: TerminationInput,
+  mode: TerminationMode,
+): Promise<Handover> {
+  const domains = ctx.settings.access.companyEmailDomains;
+  const { results: live } = await ctx.db.prepare(
+    `SELECT id, lower(email) AS email, kind, purpose, invited_at FROM stakeholder_emails
+     WHERE org_id = ? AND stakeholder_id = ? AND removed_at IS NULL ORDER BY created_at, id`,
+  ).bind(ctx.org.id, stakeholder.id).all<LiveEmail>();
+  const typeOf = (row: Pick<LiveEmail, "email" | "kind">) => emailType(domains, stakeholder.kind, row);
+  const company = live.filter((row) => typeOf(row) === "company");
+  const personal = live.filter((row) => typeOf(row) === "personal");
+  const future = input.futureAccessEmail?.toLowerCase();
+  if (future !== undefined && stakeholder.kind !== "individual") {
+    throw new ApiError("validation_failed", "Only an individual has a personal address to sign in with", [
+      { path: "futureAccessEmail", message: "Add an institution's contacts on its stakeholder page" },
+    ]);
+  }
+  if (future !== undefined && isCompanyAddress(domains, future)) {
+    plan.violations.push(violation("FUTURE_ACCESS_EMAIL_IS_COMPANY", "The address for after they leave must be a personal one, not at one of the company's e-mail domains"));
+  } else if (future !== undefined && personal.length > 0 && !personal.some((row) => row.email === future)) {
+    plan.violations.push(violation("SECOND_PERSONAL_EMAIL", "They already have a personal address: change it on their stakeholder page instead"));
+  }
+  const added = future !== undefined && mode.kind !== "apply" && !isCompanyAddress(domains, future) && personal.length === 0
+    && !live.some((row) => row.email === future) ? future : null;
+  const leaving = mode.kind === "schedule" ? [] : company;
+  // Only when the termination takes away the address they sign in with: a holder with none loses nothing by it.
+  const keepsSigningIn = added !== null || live.some((row) => !company.includes(row) && canSignIn(domains, stakeholder.kind, row));
+  if (company.length > 0 && mode.kind !== "apply" && !keepsSigningIn) {
+    plan.warnings.push({ code: "NO_PERSONAL_SIGN_IN_EMAIL", message: "Their company address stops signing in and no other address would: add their personal address so they can still see their holdings" });
+  }
+
+  const actor = mode.kind === "apply" ? mode.createdBy : ctx.actor.userId;
+  if (actor === null || (added === null && leaving.length === 0)) return { added: null, removed: [] };
+  const audit = (action: string, emailId: string) => auditInsert({
+    occurredAt: ctx.now, orgId: ctx.org.id, actorKind: ctx.actor.kind, actorUserId: actor, actorEmail: ctx.actor.email,
+    authMethod: ctx.actor.authMethod, action, targetType: "stakeholder_email", targetId: emailId, result: "success",
+    reason: "termination", ip: ctx.actor.ip ?? null, userAgent: ctx.actor.userAgent ?? null, requestId: ctx.actor.requestId ?? null,
+    details: { stakeholderId: stakeholder.id },
+  });
+  const changes: { change: "added" | "removed"; email: string; operationId: string }[] = [];
+  for (const row of leaving) {
+    plan.workflow.push(stmt(
+      "UPDATE stakeholder_emails SET removed_at = ?, removed_by = ? WHERE org_id = ? AND id = ? AND removed_at IS NULL",
+      ctx.now, actor, ctx.org.id, row.id,
+    ), audit("stakeholder_email.removed", row.id));
+    changes.push({ change: "removed", email: row.email, operationId: row.id });
+  }
+  if (added !== null) {
+    const id = crypto.randomUUID();
+    const invited = live.map((row) => row.invited_at).filter((at): at is number => at !== null);
+    plan.workflow.push(
+      // Holds while nobody added the address, or (with domains) a personal one, since this was planned.
+      stmt(
+        `INSERT INTO batch_assertions (ok) SELECT NOT EXISTS (
+           SELECT 1 FROM stakeholder_emails WHERE org_id = ?1 AND stakeholder_id = ?2 AND removed_at IS NULL
+             AND (lower(email) = ?3 OR (?4 = 1 AND kind = 'self'
+               AND lower(substr(email, instr(email, '@') + 1)) NOT IN (SELECT value FROM json_each(?5)))))`,
+        ctx.org.id, stakeholder.id, added, domains.length > 0 ? 1 : 0, JSON.stringify(domains),
+      ),
+      stmt(
+        `INSERT INTO stakeholder_emails (id, org_id, stakeholder_id, email, kind, purpose, added_reason, invited_at, added_by, created_at)
+         VALUES (?, ?, ?, ?, 'self', 'both', 'admin', ?, ?, ?)`,
+        id, ctx.org.id, stakeholder.id, added, invited.length > 0 ? Math.max(...invited) : null, actor, ctx.now,
+      ),
+      audit("stakeholder_email.added", id),
+    );
+    changes.push({ change: "added", email: added, operationId: id });
+  }
+  const recipients = [...new Set([...live.map((row) => row.email), ...(added !== null ? [added] : [])])];
+  for (const change of changes) {
+    for (const toEmail of recipients) {
+      const notice: NotificationDraft = {
+        type: "holder.email_changed",
+        toEmail,
+        params: { organization: mailOrganization(ctx.org.display_name), change: change.change, changedEmail: change.email },
+        dedupeKey: `stakeholder-email:${change.change}:${change.operationId}:${toEmail}`,
+        relatedType: "stakeholder",
+        relatedId: stakeholder.id,
+      };
+      // A scheduled termination writes only its workflow rows, so its notices go there.
+      if (mode.kind === "schedule") plan.workflow.push(prepareNotification(ctx.db, ctx.now, { ...notice, orgId: ctx.org.id }).statement);
+      else plan.notifications.push(notice);
+    }
+  }
+  return { added, removed: leaving.map((row) => row.email) };
 }
 
 /**
@@ -279,6 +400,7 @@ export async function planTermination(
   }
   for (const documentId of input.documentIds) plan.documents.push({ documentId, role: "EVIDENCE", target: { type: "transaction_index", index: 0 } });
   plan.violations.push(...await documents.check(plan.documents, holderOfTarget(state, [])));
+  const handover = await planHandover(ctx, plan, stakeholder, input, mode);
 
   if (mode.kind !== "schedule") {
     // Even when the relationship stays: the version read + 1 makes the stakeholders trigger refuse the batch (stale
@@ -293,7 +415,7 @@ export async function planTermination(
         plan.commandId, mode.version + 1, ctx.now, ctx.org.id, mode.scheduledTerminationId,
       ));
     }
-    if (input.exitSummary !== false) await planExitSummary(ctx, plan, stakeholder, state, effects, input.terminationDate, stop);
+    if (input.exitSummary !== false) await planExitSummary(ctx, plan, stakeholder, state, effects, input.terminationDate, stop, handover);
   }
   const cancelled = plan.transactions.filter((tx) => tx.type === "TX_EQUITY_COMPENSATION_CANCELLATION").length;
   plan.audit = {

@@ -181,6 +181,15 @@ hash they were reviewed against (see [Commands](#commands)).
   while frozen) once per page load: the first for a person and company inserts the row (user, address, time and the
   privacy notice designated then, if it's a published company resource) and answers that notice, which the portal
   shows once; any later one answers `firstVisit: false`.
+- **Termination hand-over** (`planHandover` in `ledger/commands/terminate.ts`). While the company has e-mail domains,
+  an individual's company `self` address is removed (as the recording admin, or the one who scheduled it) when the
+  termination takes effect, with `stakeholder_email.removed` audited for reason `termination`. `futureAccessEmail`
+  (browser only) is added as a `self`/`both` address, inheriting the latest `invited_at`, in the same batch, or at
+  once by `schedule-termination`, guarded by a batch assertion that no such address (or, with domains, no personal one)
+  appeared since the plan. Refused: a company address (`FUTURE_ACCESS_EMAIL_IS_COMPANY`), a second personal one
+  (`SECOND_PERSONAL_EMAIL`), an institution (400). `NO_PERSONAL_SIGN_IN_EMAIL` warns only when the removed company
+  address would be the last that signs in. Each change queues `holder.email_changed` to every live address and the
+  added one; the exit summary still reaches the removed company address and the added one.
 - **Access column and invitations.** Each stakeholder's `access` is worked out on read from Cap Table's own data:
   `closed` when the company's rules keep the view closed (`closed_by_admin`, `outside_window`,
   `counsel_nothing_vested`); else `no_sign_in_email`; else `signed_in` when a live sign-in address is in `portal_visits`

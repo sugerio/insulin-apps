@@ -1,9 +1,11 @@
 import { api } from "#shared";
 import { Hono, type Context } from "hono";
-import { insertAudit } from "../lib/audit.ts";
-import { ApiError, clientIp, userAgent } from "../lib/http.ts";
+import { insertAudit, type AuditEntry } from "../lib/audit.ts";
+import { ApiError, clientIp, notFound, readJson, userAgent } from "../lib/http.ts";
+import { commitIdempotent, prepareIdempotency } from "../lib/idempotency.ts";
 import { fullWindow, rateLimited, runLimited } from "../lib/rate-limits.ts";
-import { loadReadContext, type Viewer } from "../lib/read/context.ts";
+import { loadReadContext, userActorLabels, type Viewer } from "../lib/read/context.ts";
+import { getSnapshotRow, prepareSnapshot, SNAPSHOT_VIEWER, snapshotBytes, snapshotJson, type SnapshotRow } from "../lib/snapshots.ts";
 import { writeCsv } from "../lib/reports/csv.ts";
 import { buildReport, reportJsonSheets, type ReportParameters } from "../lib/reports/reports.ts";
 import { writeXlsx } from "../lib/reports/xlsx.ts";
@@ -112,6 +114,23 @@ async function auditExport(
   })]);
 }
 
+/** An audit row for a snapshot, by the caller. */
+function snapshotAudit(c: Context<AppEnv>, action: string, id: string, now: number, details: Record<string, unknown>, problem?: string): AuditEntry {
+  const auth = c.get("auth");
+  return {
+    occurredAt: now, orgId: c.get("org").id, actorUserId: auth.user.id, actorEmail: auth.user.email, authMethod: auth.authMethod,
+    action, targetType: "snapshot", targetId: id, result: problem ? "error" : "success", reason: problem ?? null,
+    ip: clientIp(c), userAgent: userAgent(c), requestId: c.req.header("CF-Ray") ?? null, details,
+  };
+}
+
+function snapshotId(c: Context<AppEnv>): string {
+  const id = c.req.param("id") ?? "";
+  // A path segment that doesn't parse is 404, never 400.
+  if (!api.uuidSchema.safeParse(id).success) throw notFound("Snapshot not found");
+  return id;
+}
+
 function viewer(c: Context<AppEnv>, includePii: boolean): Viewer {
   const auth = c.get("auth");
   const org = c.get("org");
@@ -181,6 +200,71 @@ export function reportRoutes(deps: AppDeps) {
       headers: headers(api.REPORT_CONTENT_TYPES[format], name),
     });
     return (await auditExport(c, deps, key, format, params, report, parsed.data.includePii, includePii)) ?? response;
+  });
+
+  // Snapshots: taken by people who record changes, read by everyone with the cap table; the full JSON is an export.
+  routes.get("/snapshots", async (c) => {
+    const org = c.get("org");
+    const { results } = await c.env.DB.prepare("SELECT * FROM cap_table_snapshots WHERE org_id = ? ORDER BY created_at DESC, rowid DESC")
+      .bind(org.id).all<SnapshotRow>();
+    const labels = await userActorLabels(c.env.DB, results.map((row) => row.created_by), org.pii);
+    return c.json(api.snapshotListSchema.parse({
+      items: results.map((row) => snapshotJson(row, row.created_by ? labels.get(row.created_by) ?? null : null)),
+    }));
+  });
+  routes.post("/snapshots", async (c) => {
+    const body = await readJson(c, api.createSnapshotRequestSchema);
+    const org = c.get("org");
+    const auth = c.get("auth");
+    const mutation = await prepareIdempotency(c, org.id, "POST /api/orgs/:orgId/snapshots", body);
+    if (mutation.replay) return mutation.replay;
+    const now = deps.now();
+    const context = await loadReadContext(c.env.DB, c.get("config"), org.id, SNAPSHOT_VIEWER, now);
+    if (body.asOfDate > context.today) {
+      throw new ApiError("invariant_violation", "A snapshot can't be taken as of a future date", undefined, {
+        violations: [{ code: "SNAPSHOT_DATE_IN_FUTURE", message: `A snapshot is taken as of today (${context.today}) or earlier` }],
+      });
+    }
+    const { row, statements } = await prepareSnapshot(context, {
+      kind: body.kind, asOfDate: body.asOfDate, note: body.note ?? null, createdBy: auth.user.id, now,
+      consoleOrganizationId: auth.consoleOrganizationId,
+    });
+    const answer = snapshotJson(row, (await userActorLabels(c.env.DB, [auth.user.id], org.pii)).get(auth.user.id) ?? null);
+    const replay = await commitIdempotent(c.env.DB, mutation, [
+      ...statements,
+      insertAudit(c.env.DB, snapshotAudit(c, "snapshot.created", row.id, now, {
+        kind: row.kind, asOfDate: row.as_of_date, ledgerSeq: row.ledger_seq, documentId: row.document_id, sha256: row.sha256,
+      })),
+    ], 201, answer, now);
+    return replay ?? c.json(answer, 201);
+  });
+  routes.get("/snapshots/:id", async (c) => {
+    const org = c.get("org");
+    const row = await getSnapshotRow(c.env.DB, org.id, snapshotId(c));
+    const labels = await userActorLabels(c.env.DB, [row.created_by], org.pii);
+    return c.json(snapshotJson(row, row.created_by ? labels.get(row.created_by) ?? null : null));
+  });
+  routes.on("HEAD", "/snapshots/:id/full", (c) => c.body(null, 405, { Allow: "GET" }));
+  routes.get("/snapshots/:id/full", async (c) => {
+    if (c.req.method === "HEAD") return c.body(null, 405, { Allow: "GET" });
+    const org = c.get("org");
+    const userId = c.get("auth").user.id;
+    const row = await getSnapshotRow(c.env.DB, org.id, snapshotId(c));
+    const now = deps.now();
+    const full = await fullWindow(c.env.DB, userId, now, { export: true });
+    if (full) return rateLimited(full);
+    // Every byte is read and checked against the SHA-256 kept with the snapshot before anything is audited as delivered.
+    const read = await snapshotBytes(c.env.DB, row);
+    if ("problem" in read) {
+      await insertAudit(c.env.DB, snapshotAudit(c, "export.snapshot", row.id, now, { documentId: row.document_id }, read.problem)).run();
+      throw new ApiError("internal", read.problem === "digest_mismatch" ? "The snapshot's JSON doesn't match its SHA-256" : "The snapshot's JSON is unavailable");
+    }
+    const refused = await runLimited(c.env.DB, userId, now, { export: true }, [insertAudit(c.env.DB, snapshotAudit(c, "export.snapshot", row.id, now, {
+      kind: row.kind, asOfDate: row.as_of_date, ledgerSeq: row.ledger_seq, sha256: row.sha256,
+    }))]);
+    if (refused) return refused;
+    const name = await c.env.DB.prepare("SELECT filename FROM documents WHERE org_id = ? AND id = ?").bind(org.id, row.document_id).first<string>("filename");
+    return new Response(read.bytes, { headers: headers("application/json", name ?? `Snapshot_${row.as_of_date}.json`) });
   });
   return routes;
 }

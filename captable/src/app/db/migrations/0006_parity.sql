@@ -25,6 +25,35 @@ CREATE TABLE `approved_staff_lists` (
 	CONSTRAINT "approved_staff_lists_updated_by_check" CHECK(updated_by IS NULL OR length(updated_by) BETWEEN 3 AND 80)
 );
 --> statement-breakpoint
+CREATE TABLE `cap_table_snapshots` (
+	`id` text NOT NULL,
+	`org_id` text NOT NULL,
+	`kind` text NOT NULL,
+	`as_of_date` text NOT NULL,
+	`ledger_seq` integer NOT NULL,
+	`ledger_head_hash` text,
+	`engine_version` text NOT NULL,
+	`summary` text NOT NULL,
+	`document_id` text NOT NULL,
+	`sha256` text NOT NULL,
+	`note` text,
+	`created_by` text,
+	`created_at` integer NOT NULL,
+	PRIMARY KEY(`org_id`, `id`),
+	FOREIGN KEY (`created_by`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`org_id`,`document_id`) REFERENCES `documents`(`org_id`,`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "cap_table_snapshots_kind_check" CHECK(kind IN ('MONTH_END', 'YEAR_END', 'EXPORT', 'ADHOC', 'MIGRATION_BASELINE')),
+	CONSTRAINT "cap_table_snapshots_as_of_date_check" CHECK(date(as_of_date) IS as_of_date),
+	CONSTRAINT "cap_table_snapshots_ledger_seq_check" CHECK(ledger_seq >= 0),
+	CONSTRAINT "cap_table_snapshots_head_check" CHECK(ledger_head_hash IS NULL OR (length(ledger_head_hash) = 64 AND ledger_head_hash NOT GLOB '*[^0-9a-f]*')),
+	CONSTRAINT "cap_table_snapshots_engine_version_check" CHECK(length(engine_version) BETWEEN 1 AND 40),
+	CONSTRAINT "cap_table_snapshots_summary_check" CHECK(json_valid(summary) AND json_type(summary) = 'object'),
+	CONSTRAINT "cap_table_snapshots_sha256_check" CHECK(length(sha256) = 64 AND sha256 NOT GLOB '*[^0-9a-f]*'),
+	CONSTRAINT "cap_table_snapshots_note_check" CHECK(note IS NULL OR length(note) BETWEEN 1 AND 2000)
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `cap_table_snapshots_document` ON `cap_table_snapshots` (`org_id`,`document_id`);--> statement-breakpoint
+CREATE INDEX `cap_table_snapshots_created` ON `cap_table_snapshots` (`org_id`,`created_at`);--> statement-breakpoint
 CREATE TABLE `document_import_links` (
 	`id` text PRIMARY KEY NOT NULL,
 	`org_id` text NOT NULL,

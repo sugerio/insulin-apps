@@ -72,6 +72,7 @@ const MIRRORED: [string, readonly string[]][] = [
   ['valuation_events.kind', api.VALUATION_EVENT_KINDS],
   ['transactions.source', api.TRANSACTION_SOURCES],
   ['document_collections.kind', api.COLLECTION_KINDS],
+  ['cap_table_snapshots.kind', api.SNAPSHOT_KINDS],
   ['document_collections.source', api.COLLECTION_SOURCES],
   ['documents.content_type', api.DOCUMENT_CONTENT_TYPES],
   ['documents.source', api.DOCUMENT_SOURCES],
@@ -102,6 +103,7 @@ const DATABASE_ONLY: [string, readonly string[]][] = [
   ['esign_packets.parties', ['holder', 'company', 'holder,company']],
   ['esign_envelopes.parties', ['holder', 'company', 'holder,company']],
   ['esign_executions.status', ['executed', 'refused']],
+  ['rate_counters.scope', ['download', 'export']],
 ]
 
 describe("the contracts mirror the schema's CHECK lists", () => {

@@ -61,14 +61,14 @@ describe('the migrations', () => {
       .map((object) => `${object.type} ${object.name}`)
       .sort()
     expect(created).toEqual(declared)
-    expect(declared.filter((object) => object.startsWith('table '))).toHaveLength(57)
-    expect(declared.filter((object) => object.startsWith('trigger '))).toHaveLength(120)
+    expect(declared.filter((object) => object.startsWith('table '))).toHaveLength(58)
+    expect(declared.filter((object) => object.startsWith('trigger '))).toHaveLength(123)
   })
 
   it('can replay the company-sequence triggers after a partial migration attempt', async () => {
     const migration = readMigrations().find(({ tag }) => tag === '0004_require_company_sequences')!
     for (const statement of migration.sql.split('--> statement-breakpoint')) await db.prepare(statement).run()
-    expect((await rows<MasterRow>("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE type = 'trigger'"))).toHaveLength(120)
+    expect((await rows<MasterRow>("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE type = 'trigger'"))).toHaveLength(123)
   })
 
   it('seed the transaction types', async () => {

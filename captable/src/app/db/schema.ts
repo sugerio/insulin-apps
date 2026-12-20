@@ -1115,6 +1115,41 @@ export const documentImportLinks = sqliteTable(
   ],
 )
 
+// Snapshots of the cap table as of a date, as known at the ledger head when each was taken. The full JSON is a frozen
+// text/plain STATEMENT document (its SHA-256 here too); the row keeps a small summary. Append-only by trigger.
+export const capTableSnapshots = sqliteTable(
+  'cap_table_snapshots',
+  {
+    id: text('id').notNull(),
+    orgId: text('org_id').notNull(),
+    kind: text('kind').notNull(),
+    asOfDate: text('as_of_date').notNull(),
+    ledgerSeq: integer('ledger_seq').notNull(),
+    ledgerHeadHash: text('ledger_head_hash'),
+    engineVersion: text('engine_version').notNull(),
+    summary: text('summary').notNull(),
+    documentId: text('document_id').notNull(),
+    sha256: text('sha256').notNull(),
+    note: text('note'),
+    createdBy: text('created_by').references(() => users.id),
+    createdAt: integer('created_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.orgId, t.id] }),
+    check('cap_table_snapshots_kind_check', sql`kind IN ('MONTH_END', 'YEAR_END', 'EXPORT', 'ADHOC', 'MIGRATION_BASELINE')`),
+    check('cap_table_snapshots_as_of_date_check', isoDate('as_of_date')),
+    check('cap_table_snapshots_ledger_seq_check', sql`ledger_seq >= 0`),
+    check('cap_table_snapshots_head_check', sql`ledger_head_hash IS NULL OR (length(ledger_head_hash) = 64 AND ledger_head_hash NOT GLOB '*[^0-9a-f]*')`),
+    check('cap_table_snapshots_engine_version_check', sql`length(engine_version) BETWEEN 1 AND 40`),
+    check('cap_table_snapshots_summary_check', sql`json_valid(summary) AND json_type(summary) = 'object'`),
+    check('cap_table_snapshots_sha256_check', sql`length(sha256) = 64 AND sha256 NOT GLOB '*[^0-9a-f]*'`),
+    check('cap_table_snapshots_note_check', sql`note IS NULL OR length(note) BETWEEN 1 AND 2000`),
+    foreignKey({ columns: [t.orgId, t.documentId], foreignColumns: [documents.orgId, documents.id] }),
+    uniqueIndex('cap_table_snapshots_document').on(t.orgId, t.documentId),
+    index('cap_table_snapshots_created').on(t.orgId, t.createdAt),
+  ],
+)
+
 // The bytes of a document, in chunks of at most DOCUMENT_BLOB_CHUNK_BYTES, numbered from 0. Append-only.
 export const documentBlobs = sqliteTable(
   'document_blobs',

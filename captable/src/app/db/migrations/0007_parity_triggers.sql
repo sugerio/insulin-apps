@@ -250,3 +250,15 @@ END;
 --> statement-breakpoint
 CREATE TRIGGER IF NOT EXISTS document_import_links_no_delete BEFORE DELETE ON document_import_links
 BEGIN SELECT RAISE(ABORT, 'links are revoked, never deleted'); END;
+--> statement-breakpoint
+-- A snapshot names the document holding its JSON: a STATEMENT whose bytes are the ones it hashed. Then it never changes.
+CREATE TRIGGER IF NOT EXISTS cap_table_snapshots_document BEFORE INSERT ON cap_table_snapshots
+WHEN NOT EXISTS (SELECT 1 FROM documents d WHERE d.org_id = NEW.org_id AND d.id = NEW.document_id
+                 AND d.kind = 'STATEMENT' AND d.sha256 = NEW.sha256)
+BEGIN SELECT RAISE(ABORT, 'a snapshot''s document must be the STATEMENT with its SHA-256'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS cap_table_snapshots_no_update BEFORE UPDATE ON cap_table_snapshots
+BEGIN SELECT RAISE(ABORT, 'snapshots are immutable'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS cap_table_snapshots_no_delete BEFORE DELETE ON cap_table_snapshots
+BEGIN SELECT RAISE(ABORT, 'snapshots are immutable'); END;

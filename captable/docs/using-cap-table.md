@@ -360,6 +360,13 @@ Each person can export 10 reports a minute and 100 an hour, and download 60 docu
 document download counts as an export too. Over a limit the answer is 429 with `Retry-After`. For a company imported
 from Pulley, the raw cap table names Pulley in its provenance columns ("Pulley Object Type", "Pulley ID").
 
+**Snapshots** keep the cap table as of a date. An owner, admin or editor takes one (**Take snapshot**: a date today or
+earlier, the kind Month end, Year end, For an export or Ad hoc, and an optional note). Its JSON is stored as a frozen
+statement document that never changes, together with the ledger position and head hash it was taken at and the
+calculation engine's version. Everyone who can open Reports, View-only people included, lists snapshots and downloads
+their JSON; each download is checked against the stored SHA-256, recorded in the activity log, and counted as an
+export. An import from Pulley adds an Import baseline snapshot, which no one can take by hand.
+
 ## Recent activity
 
 **Recent Activity** lists every change: what changed (before and after), who made it, and when. Imported records show as

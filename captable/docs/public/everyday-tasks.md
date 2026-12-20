@@ -448,6 +448,16 @@ Each person can export 10 reports a minute and 100 an hour, and download 60 docu
 View-only access, a document download counts as an export too. Over a limit, Cap Table says how long to wait. For a
 company imported from Pulley, the raw cap table's provenance columns are named after Pulley, as before the move.
 
+### Snapshots
+
+A snapshot keeps the whole cap table as of a date, exactly as the ledger stood when it was taken. Under **Snapshots**,
+someone who records changes chooses **Take snapshot**, picks the date (today or earlier) and the kind (**Month end**,
+**Year end**, **For an export** or **Ad hoc**), and can add a note. The snapshot's JSON is kept as a frozen document:
+it never changes, and Cap Table checks it against its SHA-256 every time it is downloaded. Each snapshot lists the
+ledger position it was taken at, with a link to its document. Everyone who can open Reports can download one with
+**Download JSON**, which counts as an export. A company imported from Pulley also has an **Import baseline** snapshot,
+taken by the import.
+
 ## Correct a mistake
 
 Cap Table never edits history. To correct something, someone who records changes **reverses** the change that recorded

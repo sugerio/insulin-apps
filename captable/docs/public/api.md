@@ -313,6 +313,13 @@ first byte. Query: `format`, `asOf`, `asKnownAt`, `from`, `to` and `includePii`.
 | `exercise-history` | `xlsx`, `json` |
 | `audit-log` | `csv` |
 
+| Method | Path | Summary | Access |
+|---|---|---|---|
+| GET | `/api/orgs/{orgId}/snapshots` | Snapshots of the cap table, newest first | Read |
+| POST | `/api/orgs/{orgId}/snapshots` | Take a snapshot as of a date (`asOfDate`, today or earlier; `kind`: `MONTH_END`, `YEAR_END`, `EXPORT` or `ADHOC`; optional `note`); its JSON is kept as a frozen document | Record changes |
+| GET | `/api/orgs/{orgId}/snapshots/{id}` | A snapshot's summary: as-of date, ledger position and head hash, engine version, document | Read |
+| GET | `/api/orgs/{orgId}/snapshots/{id}/full` | The snapshot's full JSON, checked against its SHA-256; an export, recorded in the audit log and counted against the export limits | Read |
+
 ### Holder view
 
 | Method | Path | Summary | Access |

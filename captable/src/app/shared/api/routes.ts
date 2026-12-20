@@ -135,7 +135,9 @@ import {
 } from "./esign.ts";
 import { howToExerciseSchema, portalDocumentListSchema, portalOverviewSchema, portalSecurityDetailSchema, portalVisitSchema } from "./portal/schemas.ts";
 import { asOfQuerySchema, holdingsQuerySchema, pageQuerySchema, uuidSchema } from "./primitives.ts";
-import { REPORT_CONTENT_TYPES, reportJsonSchema, reportQuerySchema } from "./reports.ts";
+import {
+  createSnapshotRequestSchema, REPORT_CONTENT_TYPES, reportJsonSchema, reportQuerySchema, snapshotListSchema, snapshotSchema,
+} from "./reports.ts";
 import {
   createStakeholderRequestSchema,
   patchStakeholderRequestSchema,
@@ -1714,6 +1716,46 @@ export const routes = {
     query: reportQuerySchema,
     response: file(Object.values(REPORT_CONTENT_TYPES), exportResponseHeadersSchema, reportJsonSchema),
     errors: ["payload_too_large", "rate_limited"],
+  }),
+  listSnapshots: defineRoute({
+    id: "listSnapshots",
+    method: "GET",
+    path: "/api/orgs/:orgId/snapshots",
+    section: "Reports",
+    summary: "Snapshots of the cap table, newest first",
+    auth: "admin",
+    response: json(snapshotListSchema),
+  }),
+  createSnapshot: defineRoute({
+    id: "createSnapshot",
+    method: "POST",
+    path: "/api/orgs/:orgId/snapshots",
+    section: "Reports",
+    summary: "Take a snapshot as of a date: its JSON is kept as a frozen document",
+    auth: "admin",
+    access: WRITE_ROLES,
+    body: jsonBody(createSnapshotRequestSchema),
+    response: created(snapshotSchema),
+    violations: ["SNAPSHOT_DATE_IN_FUTURE"],
+  }),
+  getSnapshot: defineRoute({
+    id: "getSnapshot",
+    method: "GET",
+    path: "/api/orgs/:orgId/snapshots/:id",
+    section: "Reports",
+    summary: "A snapshot's summary: as-of date, ledger seq and head hash, engine version",
+    auth: "admin",
+    response: json(snapshotSchema),
+  }),
+  getSnapshotFull: defineRoute({
+    id: "getSnapshotFull",
+    method: "GET",
+    path: "/api/orgs/:orgId/snapshots/:id/full",
+    section: "Reports",
+    summary: "The snapshot's full JSON, checked against its SHA-256: an export, audited and counted (10 a minute, 100 an hour)",
+    auth: "admin",
+    response: file(["application/json"], exportResponseHeadersSchema),
+    errors: ["rate_limited"],
   }),
   getPortalOverview: defineRoute({
     id: "getPortalOverview",

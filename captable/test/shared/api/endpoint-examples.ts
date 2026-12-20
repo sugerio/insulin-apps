@@ -28,6 +28,7 @@ import {
   OPTION_ID,
   org,
   ORG_ID,
+  SNAPSHOT_ID,
   OTHER_COMMAND_ID,
   OTHER_DOCUMENT_ID,
   OTHER_STAKEHOLDER_ID,
@@ -211,6 +212,10 @@ const attachmentHeaders = (filename: string, contentType: string) => ({
   "cache-control": "no-store",
   "content-security-policy": "sandbox; default-src 'none'",
 });
+const snapshot = {
+  id: SNAPSHOT_ID, kind: "MONTH_END", asOfDate: "2026-11-30", ledgerSeq: 412, ledgerHeadHash: HEAD, engineVersion: ENGINE,
+  summary: { replayHash: sha(9) }, documentId: DOCUMENT_ID, sha256: sha(8), note: "November close", createdBy: "Morgan Ellis", createdAt: T,
+};
 const downloadHeaders = { ...attachmentHeaders("OPT-7 grant agreement.pdf", "application/pdf"), digest: `sha-256=${"q".repeat(43)}=` };
 
 const stockClass = {
@@ -1243,6 +1248,15 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
     },
     invalid: [{ params: { orgId: ORG_ID, reportKey: "ownership" } }, { query: { format: "pdf" } }, { query: { includePii: "yes" } }],
   },
+  listSnapshots: { params: orgParams, response: { items: [snapshot] } },
+  createSnapshot: {
+    params: orgParams,
+    body: { asOfDate: "2026-11-30", kind: "MONTH_END", note: "November close" },
+    response: snapshot,
+    invalid: [{ body: { asOfDate: "2026-11-30", kind: "MIGRATION_BASELINE" } }, { body: { asOfDate: "2026-11-31", kind: "ADHOC" } }, { body: { asOfDate: "2026-11-30", kind: "ADHOC", note: "" } }],
+  },
+  getSnapshot: { params: { orgId: ORG_ID, id: SNAPSHOT_ID }, response: snapshot, invalid: [{ response: { ...snapshot, sha256: "not-a-hash" } }] },
+  getSnapshotFull: { params: { orgId: ORG_ID, id: SNAPSHOT_ID }, responseHeaders: attachmentHeaders("AcmeRobotics_Snapshot_2026-11-30_00000000.json", "application/json") },
   getPortalOverview: {
     query: { asOf: "2026-12-10" },
     response: portalOverview,

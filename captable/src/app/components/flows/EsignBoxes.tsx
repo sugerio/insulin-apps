@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "#shared";
 import { Button } from "@/components/ui/button.tsx";
-import { ApiRequestError, apiRequest, newIdempotencyKey } from "../../api/request.ts";
-import { describeError } from "../../lib/errors.ts";
+import { apiRequest, newIdempotencyKey } from "../../api/request.ts";
+import { esignProblemText } from "../../lib/esign.ts";
 import { useResource } from "../../lib/useResource.ts";
 import { WriteButton } from "../Actions.tsx";
 import { DataTable } from "../DataTable.tsx";
@@ -18,14 +18,8 @@ import { useToast } from "../Toast.tsx";
 // from the grant; and the company's templates that keep them for PDFs of the same form. The page CSP lets Cap Table
 // frame Esign only while the company's connection is on.
 
-/** Esign or Cap Table out of reach, in words that say nothing was kept. */
-const MESSAGES = { unavailable: "Esign can't be reached right now, so nothing was saved. Try again in a few minutes." };
-
-/** A refused request in words: what Cap Table or Esign named (a 422's violations), else the error's own sentence. */
-function problemText(error: unknown): string {
-  const violations = error instanceof ApiRequestError ? (error.body?.error.violations ?? []) : [];
-  return violations.length ? violations.map((violation) => violation.message).join(" ") : describeError(error, MESSAGES);
-}
+/** A refused request in words, with Esign or Cap Table out of reach in words that say nothing was kept. */
+const problemText = (error: unknown) => esignProblemText(error, "Esign can't be reached right now, so nothing was saved. Try again in a few minutes.");
 
 interface OriginApi {
   from(value: unknown): { isSameOrigin(other: unknown): boolean };

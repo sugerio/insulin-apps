@@ -28,6 +28,7 @@ import { SystemPage } from "./pages/SystemPage.tsx";
 import { ValuationPage, ValuationsPage } from "./pages/ValuationsPage.tsx";
 import { VestingPage, VestingSchedulePage } from "./pages/VestingPage.tsx";
 import { NoAccessPage, NotFoundPage, RouteErrorPage } from "./pages/Pages.tsx";
+import { SigningPage } from "./pages/SigningPage.tsx";
 import { RecordExercisePage } from "./pages/RecordExercisePage.tsx";
 import { RecordGrantPage } from "./pages/RecordGrantPage.tsx";
 import { RecordValuationPage } from "./pages/RecordValuationPage.tsx";
@@ -66,7 +67,7 @@ function SectionRedirect() {
   return <Navigate to={allowed ? `${resolveNavPath(pathname, company.id)}${search}${hash}` : "/"} replace />;
 }
 // The app's own top-level paths, which a manifest path never replaces.
-const APP_PATHS = new Set(["/", "/setup", "/no-access", "/docs"]);
+const APP_PATHS = new Set(["/", "/setup", "/no-access", "/docs", "/signing"]);
 const sectionRoutes: RouteObject[] = navigationPaths()
   .filter((path) => !APP_PATHS.has(path))
   .map((path) => ({ path, element: <SectionRedirect /> }));
@@ -157,6 +158,9 @@ export const routes: RouteObject[] = [
           },
           // The docs for someone with no workspace or portfolio yet (an owner setting up); anyone else is sent to theirs.
           { path: "/docs/:topic?", element: <StandaloneDocsPage /> },
+          // Agreements waiting for the person's signature, by the address they sign in with: a holder's, a company
+          // signatory's, or a closed holder's, so outside the workspace and the portfolio. The signing e-mail links here.
+          { path: "/signing", element: <SigningPage /> },
           { path: "*", element: <NotFoundPage /> },
         ],
       },

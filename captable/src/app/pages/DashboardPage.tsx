@@ -14,6 +14,7 @@ import { Icon } from "../components/Icon.tsx";
 import { HolderLink } from "../components/Links.tsx";
 import { useWorkspace, type Workspace } from "../components/OrgWorkspace.tsx";
 import { Card, Page, SectionTitle, SeeMore } from "../components/Page.tsx";
+import { SigningBanner } from "../components/SigningBanner.tsx";
 import { Timeline } from "../components/Timeline.tsx";
 import { useToast } from "../components/Toast.tsx";
 import { compareDecimals, formatFractionPercent, fractionOf, parseRatio, sumDecimals } from "../lib/decimal.ts";
@@ -255,6 +256,7 @@ export function DashboardPage() {
   return (
     <Page title="Dashboard" crumbs={[["Dashboard"]]}>
       <h1 className="sr-only">Dashboard</h1>
+      <SigningBanner />
       {workspace.canWrite && workspace.org.ledgerSeq === 0 ? <ImportInvite to={workspace.href("import")} /> : null}
       <ResourceView resource={dashboard}>
         {(data) => <DashboardBody data={data} valuation={valuationLine(valuations, today)} retryValuations={valuations.reload} onProcessed={dashboard.reload} />}

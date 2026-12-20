@@ -25,6 +25,7 @@ export const forStakeholders: DocTopic = {
             <li><b>Where things are.</b> The navigation lists <b>Portfolio</b>, <b>How to exercise</b> and <b>Documents</b> under <b>My equity</b>, then <b>Docs</b> and <b>Settings</b>; your name and role are at the bottom.</li>
             <li><b>Portfolio</b> is your home page: a summary of your shares, options, warrants and SAFEs, your vesting status and upcoming vesting dates, a short explanation of vesting and exercising, a table of your grants and shares with each one's status, how many options you can exercise now and a <b>How to exercise</b> link, and the company resources. A SAFE shows its terms, and once it has converted, the shares it became.</li>
             <li><b>Awaiting signatures.</b> A grant that isn't signed yet says whose signature is missing: <b>Awaiting your signature</b>, <b>Awaiting the company's signature</b> or <b>Awaiting signatures</b> (both).</li>
+            <li><b>Agreements to sign.</b> When the company sends you an agreement to sign and it's your turn, a banner on Portfolio says so, and <b>Review and sign</b> opens <b>Signing</b>. You sign there, inside Cap Table, on Esign's signing page: Esign e-mails you a code to confirm it's you, then you fill in every box marked for you. You sign at the address you sign in with; if the company sent it to another of your addresses, sign in with that one. Once everyone has signed, the company keeps the signed copy with your grant.</li>
             <li><b>More than one record?</b> If you hold equity under more than one record (for example personally and through a trust), Portfolio lets you switch between them.</li>
             <li><b>If you have left the company,</b> a banner says how many vested options you can still exercise and until when, and when exercises start being taxed as NSOs if an ISO deadline applies.</li>
             <li><b>Something missing or wrong?</b> Only the company can change your records. If you see no holdings at all, ask the company to add the e-mail address you sign in with to your stakeholder record.</li>
@@ -106,7 +107,7 @@ export const forStakeholders: DocTopic = {
         <>
           <p>
             The company contact is at the bottom of every page, after "Questions about your equity?". Contact them to exercise,
-            to correct your details, or if something looks wrong. Cap Table e-mails you when you leave, when an exercise is recorded, when either is corrected and when a sign-in e-mail changes; for anything else, check back here.
+            to correct your details, or if something looks wrong. Cap Table e-mails you when you leave, when an exercise is recorded, when either is corrected, when a sign-in e-mail changes and when it's your turn to sign an agreement; for anything else, check back here.
           </p>
           <p>
             For advice about your own taxes, talk to a tax advisor: Cap Table and its docs give general information only.

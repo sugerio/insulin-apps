@@ -10326,9 +10326,9 @@
         {"key":"4","kind":"amount","page":1,"x":561.8,"y":267.2,"value":"line.F3506.4","plain":true},
         {"key":"5","kind":"amount","page":1,"x":561.8,"y":207.2,"value":"line.F3506.5","plain":true},
         {"key":"6","kind":"amount","page":1,"x":561.8,"y":142.3,"value":"line.F3506.6","plain":true},
-        {"key":"7","kind":"amount","page":2,"x":572.1,"y":212.5,"value":"line.F3506.7","plain":true},
+        {"key":"7","kind":"count","page":1,"x":544.6,"y":129.7,"value":"line.F3506.7 * 100","digits":2,"cell":15.7},
         {"key":"8","kind":"amount","page":1,"x":561.8,"y":117.1,"value":"line.F3506.8","plain":true},
-        {"key":"9","kind":"amount","page":2,"x":572.1,"y":177.8,"value":"line.F3506.9","plain":true},
+        {"key":"9","kind":"count","page":1,"x":544.3,"y":105.8,"value":"line.F3506.9 * 100","digits":2,"cell":16.1},
         {"key":"10","kind":"amount","page":1,"x":561.8,"y":92.8,"value":"line.F3506.10","plain":true},
         {"key":"12","kind":"amount","page":1,"x":561.8,"y":68,"value":"line.F3506.12","plain":true},
         {"key":"names","kind":"text","page":1,"x":38,"y":688.3,"value":"returnNames","width":374}
@@ -10377,8 +10377,9 @@
           "page": 3,
           "x": 549.5,
           "y": 434.2,
-          "value": "floor((line.F3514.19 - param.calYoungChildThreshold) / 100, 0.01)",
+          "value": "floor((line.F3514.19 - param.calYoungChildThreshold) / 100, 1)",
           "when": "line.F3514.28 > 0 and line.F3514.19 > param.calYoungChildThreshold",
+          "zero": true,
           "plain": true
         },
         {
@@ -10387,8 +10388,9 @@
           "page": 3,
           "x": 548.9,
           "y": 410.5,
-          "value": "line.CAL.youngReduction",
-          "when": "line.F3514.28 > 0",
+          "value": "floor(line.CAL.youngReduction, 1)",
+          "when": "line.F3514.28 > 0 and line.F3514.19 > param.calYoungChildThreshold",
+          "zero": true,
           "plain": true
         },
         {"key":"28","kind":"amount","page":3,"x":549.2,"y":337.9,"value":"line.F3514.28","plain":true},
@@ -10428,8 +10430,9 @@
           "page": 4,
           "x": 550.5,
           "y": 338.4,
-          "value": "floor((line.F3514.19 - param.calYoungChildThreshold) / 100, 0.01)",
+          "value": "floor((line.F3514.19 - param.calYoungChildThreshold) / 100, 1)",
           "when": "line.F3514.39 > 0 and line.F3514.19 > param.calYoungChildThreshold",
+          "zero": true,
           "plain": true
         },
         {
@@ -10438,12 +10441,53 @@
           "page": 4,
           "x": 549,
           "y": 314.1,
-          "value": "line.CAL.fosterYouths * line.CAL.youngReduction",
-          "when": "line.F3514.39 > 0",
+          "value": "floor(line.CAL.fosterYouths * line.CAL.youngReduction, 1)",
+          "when": "line.F3514.39 > 0 and line.F3514.19 > param.calYoungChildThreshold",
+          "zero": true,
           "plain": true
         },
         {"key":"39","kind":"amount","page":4,"x":549.1,"y":158.7,"value":"line.F3514.39","plain":true},
-        {"key":"names","kind":"text","page":1,"x":42.8,"y":686.6,"value":"returnNames","width":411.2}
+        {"key":"names","kind":"text","page":1,"x":42.8,"y":686.6,"value":"returnNames","width":411.2},
+        {
+          "key": "26digits",
+          "kind": "count",
+          "page": 3,
+          "x": 570.7,
+          "y": 434.2,
+          "value": "(floor((line.F3514.19 - param.calYoungChildThreshold) / 100, 0.01) - floor((line.F3514.19 - param.calYoungChildThreshold) / 100, 1)) * 100",
+          "when": "line.F3514.28 > 0 and line.F3514.19 > param.calYoungChildThreshold",
+          "digits": 2
+        },
+        {
+          "key": "27digits",
+          "kind": "count",
+          "page": 3,
+          "x": 570.9,
+          "y": 410.5,
+          "value": "(line.CAL.youngReduction - floor(line.CAL.youngReduction, 1)) * 100",
+          "when": "line.F3514.28 > 0 and line.F3514.19 > param.calYoungChildThreshold",
+          "digits": 2
+        },
+        {
+          "key": "37digits",
+          "kind": "count",
+          "page": 4,
+          "x": 571.1,
+          "y": 338.4,
+          "value": "(floor((line.F3514.19 - param.calYoungChildThreshold) / 100, 0.01) - floor((line.F3514.19 - param.calYoungChildThreshold) / 100, 1)) * 100",
+          "when": "line.F3514.39 > 0 and line.F3514.19 > param.calYoungChildThreshold",
+          "digits": 2
+        },
+        {
+          "key": "38digits",
+          "kind": "count",
+          "page": 4,
+          "x": 571.1,
+          "y": 314.1,
+          "value": "(line.CAL.fosterYouths * line.CAL.youngReduction - floor(line.CAL.fosterYouths * line.CAL.youngReduction, 1)) * 100",
+          "when": "line.F3514.39 > 0 and line.F3514.19 > param.calYoungChildThreshold",
+          "digits": 2
+        }
       ],
       "dependants": {
         "which": "line.DEP.calEitcChild == 1",
@@ -11365,5 +11409,5 @@
       "A corrected form (marked CORRECTED) replaces the first one: read it like any other."
     ]
   },
-  "version": "1054dd82718efb98"
+  "version": "17c19aee89ba6687"
 }

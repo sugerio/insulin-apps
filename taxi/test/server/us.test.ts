@@ -1,12 +1,16 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { PDFArray, PDFDocument, PDFName, type PDFPage } from "pdf-lib";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { ApiCatalog, Estimate, Person, SlipList, TaxYear, YearList } from "#shared";
-import { amountStyleOf } from "../../src/app/server/lib/forms-pdf.ts";
+import { amountStyleOf, buildReturnPdf } from "../../src/app/server/lib/forms-pdf.ts";
 import { userAgentFor, type FormSource } from "../../src/app/server/lib/forms.ts";
 import type { ReadSlip } from "../../src/app/server/lib/reader.ts";
+import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
-import { inkOf } from "../support/pdf.ts";
+import { inkOf, overlap, overlapsOf, textsOf } from "../support/pdf.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 
 // A United States year on the real server: started for the US, federal only (no state), with its own marital
@@ -152,7 +156,7 @@ describe("printing a US return", () => {
 
   /**
    * A finished US year: Alex alone, or Alex and Sam filing jointly; each with a W-2 and every answer given. Alex's name,
-   * employer, other answers and other slips can be given.
+   * employer, wages, other answers and other slips, and children with their answers, can be given.
    */
   async function finished(
     joint: boolean,
@@ -160,14 +164,19 @@ describe("printing a US return", () => {
     {
       name = "Alex Rivera",
       employer = "Acme Tools",
+      wages = "40000",
       answers = {} as Record<string, string | boolean>,
       slips = [] as { type: string; issuer: string; boxes: Record<string, string> }[],
+      children = [] as { name: string; birthDate: string; answers: Record<string, string | boolean> }[],
     } = {},
   ) {
     const alex = await addPerson(name, "self", "1984-02-02");
     const sam = joint ? await addPerson("Sam Rivera", "spouse", "1986-06-06") : undefined;
     const adults = [alex, ...(sam ? [sam] : [])];
-    let year = await json<TaxYear>(server.call("POST", "/api/years", { body: { year: 2025, country: "us", people: adults.map((each) => each.id) } }), 201);
+    const kids = [];
+    for (const child of children) kids.push({ person: await addPerson(child.name, "child", child.birthDate), answers: child.answers });
+    const people = [...adults, ...kids.map((kid) => kid.person)];
+    let year = await json<TaxYear>(server.call("POST", "/api/years", { body: { year: 2025, country: "us", people: people.map((each) => each.id) } }), 201);
     year = await json<TaxYear>(
       server.call("PUT", "/api/years/2025/personal-info", {
         body: {
@@ -179,7 +188,7 @@ describe("printing a US return", () => {
       }),
     );
     for (const [index, each] of adults.entries()) {
-      const w2 = W2(each.id, index ? "Initech" : employer, index ? "30000" : "40000");
+      const w2 = W2(each.id, index ? "Initech" : employer, index ? "30000" : wages);
       const boxes =
         state === "CA"
           ? { ...w2.boxes, 15: "CA", 16: w2.boxes[1], 17: "1500" }
@@ -206,6 +215,9 @@ describe("printing a US return", () => {
           : {};
       const own = index ? {} : answers;
       year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: each.id, answers: { ...ANSWERS, ...california, ...newYork, ...own } } }));
+    }
+    for (const kid of kids) {
+      year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: kid.person.id, answers: kid.answers } }));
     }
     year = await json<TaxYear>(server.call("POST", "/api/years/2025/slips/confirm", { body: { revision: year.revision } }));
     expect(year.returns[0]!.steps.finish).toBe("done");
@@ -243,6 +255,35 @@ describe("printing a US return", () => {
     expect(worksheet).toContain("Refund (line 34)");
     expect(worksheet).toContain("irs.gov/WhereToFile");
     expect(worksheet).toContain("W-2 from Acme Tools");
+  });
+
+  it("prints an answer too wide to go beside its question under it on the worksheet: an HSA's family coverage", async () => {
+    server.close();
+    server = await startServer({ now: () => 1_767_225_600_000, forms: standIn() });
+    const hsa = { hasHsa: true, hsaContributions: "2000", hsaCoverage: "family", hsaAllYear: "yes", hsaNonMedical: "no" };
+    const { alex } = await finished(false, "FL", { answers: hsa });
+    const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);
+    expect(response.status, await response.clone().text()).toBe(200);
+    const pages = await textsOf(await response.arrayBuffer());
+    const label = "You and at least one other person (family coverage)";
+    const worksheet = pages.findIndex((page) => page.some((text) => text.text === "Alex Rivera: 2025 US return worksheet"));
+    const at = pages.findIndex((page) => page.some((text) => text.text === label));
+    expect(worksheet).toBeGreaterThan(0);
+    expect(at, "the worksheet page with the answer").toBeGreaterThanOrEqual(worksheet);
+    const page = pages[at]!;
+    const answer = page.find((text) => text.text === label)!;
+    // The question's lines: from its first, down the left margin, as long as they are its words.
+    const asked = "Contributions to a health savings account (HSA): Your high-deductible health plan covered";
+    const first = page.find((text) => text.text.startsWith("Contributions to a health savings account (HSA): Your high-deductible"))!;
+    const question = [first];
+    for (const text of page.filter((each) => each.x === first.x && each.y < first.y).sort((a, b) => b.y - a.y)) {
+      if (!asked.startsWith([...question, text].map((each) => each.text).join(" "))) break;
+      question.push(text);
+    }
+    expect(question.map((text) => text.text).join(" ")).toBe(asked);
+    for (const line of question) expect(overlap(line, answer), line.text).toBe(false);
+    expect(answer.x + answer.width).toBeCloseTo(558, 1);
+    expect(overlapsOf(page)).toEqual([]);
   });
 
   it("ticks both spouses' boxes for age, and prints Schedule 1-A's line 36b only for a spouse with a valid social security number", async () => {
@@ -367,6 +408,47 @@ describe("printing a US return", () => {
     expect(userAgentFor(f540.url)).toMatch(/Taxi\/\d.*\+taxi\.insulinapps\.com\)$/);
     expect(userAgentFor(rules.forms.get("F1040")!.url)).toContain("+https://");
   });
+
+  // FTB 3506's Part III: lines 7 and 9 are a printed decimal point and two one-digit boxes (". ___ ___"); the federal
+  // and California decimals from the charts of the 3506 instructions go in those boxes, never on Side 2's worksheet for
+  // 2024 expenses, whose lines are numbered from 1 too. The cases take each chart's highest and lowest value: line 7's .35
+  // (federal AGI up to $15,000) and .20 (over $43,000), line 9's .50 (up to $40,000) and .34 (over $70,000 up to $100,000).
+  for (const [wages, line7, line9, amounts] of [
+    ["14000", "35", "50", ["3,000", "1,050", "525", "525"]],
+    ["40000", "22", "50", ["3,000", "660", "330", "330"]],
+    ["70000", "20", "43", ["3,000", "600", "258", "258"]],
+    ["85000", "20", "34", ["3,000", "600", "204", "204"]],
+  ] as const) {
+    it(`prints FTB 3506's decimals .${line7} and .${line9} on Side 1, a digit in each box after the printed point, and nothing on Side 2 ($${wages} of wages)`, async () => {
+      server.close();
+      const source = standIn();
+      server = await startServer({ now: () => 1_767_225_600_000, forms: source });
+      const care = { paidForCare: true, householdEmployer: false, priorYearCare: false, paidHalfOfHome: true, hasValidSSN: true, caCareInCalifornia: true };
+      const child = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, careExpenses: "3000" };
+      const { alex } = await finished(false, "CA", { wages, answers: care, children: [{ name: "Leo Rivera", birthDate: "2020-02-02", answers: child }] });
+      const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);
+      expect(response.status, await response.clone().text()).toBe(200);
+      const pages = await pagesOf(await response.arrayBuffer());
+      const f3506 = rules.forms.get("F3506")!;
+      expect(source.fetched).toContain(f3506.url);
+      const start = source.fetched.slice(0, source.fetched.indexOf(f3506.url)).reduce((sum, url) => sum + [...rules.forms.values()].find((each) => each.url === url)!.pages, 0);
+      const place = (key: string) => f3506.fields.find((field) => field.key === key)!;
+      const near = (key: string) => pages[start + place(key).page - 1]!.filter((item) => Math.abs(item.y - place(key).y) < 4 && item.x > 470);
+      for (const [key, digits] of [["7", line7], ["9", line9]] as const) {
+        const field = place(key);
+        expect(field.kind === "count" && field.page).toBe(1);
+        const cell = field.kind === "count" ? field.cell! : NaN;
+        // Only the two digits, each drawn on its own and centred in its box: no decimal point or leading 0 beside the
+        // printed one.
+        const written = near(key).sort((a, b) => a.x - b.x);
+        expect(written.map((item) => item.text), `line ${key}`).toEqual([...digits]);
+        written.forEach((item, index) => expect(item.x + item.width / 2, `line ${key}, digit ${index + 1}`).toBeCloseTo(field.x + cell * (index + 0.5), 0));
+      }
+      expect(["6", "8", "10", "12"].map((key) => near(key).map((item) => item.text).join(" "))).toEqual(amounts);
+      // Side 2 (Part IV, and the worksheet for 2024 expenses paid in 2025) stays blank.
+      expect(pages[start + 1]).toEqual([]);
+    });
+  }
 
   it("prints a New York City resident's Form IT-201 and Form IT-2 after Form 1040, from tax.ny.gov, in whole dollars, with where to mail it", async () => {
     server.close();
@@ -608,6 +690,53 @@ describe("printing a US return", () => {
     const theirs = await json<{ error: { message: string } }>(server.call("GET", `/api/years/2025/returns/${sam!.id}/forms`), 404);
     expect(theirs.error.message).toBe("This person is on a joint return: print it from the return of the person preparing");
   });
+
+  // FTB 3514's lines 26, 27, 37 and 38 are decimals: FTB prints their point, between a box for the whole part and a box
+  // for the two digits after it (FTB 3514 2025, the layout's PDF: the point at x 549.4 on page 3 and 550.5 on page 4; the
+  // box after it from x 552 on page 3 and 553.2 on page 4, to 571.2 or a little more). The golden cases' Form 3514 is
+  // filled and drawn as a return is printed, on blank pages: at $29,000, with a trailing zero ($28,995) and with a whole
+  // part of 0 ($27,468), for the Young Child Tax Credit (Part VII) and the Foster Youth Tax Credit (Part IX).
+  for (const [wages, lines] of [
+    ["29000", [["1,575"], ["15", "75"], ["341", "93"], ["847"]]],
+    ["28995", [["1,570"], ["15", "70"], ["340", "84"], ["848"]]],
+    ["27468", [["43"], ["0", "43"], ["9", "33"], ["1,180"]]],
+  ] as const) {
+    for (const [name, page, keys] of [
+      ["ca-joint-young-children", 3, ["25", "26", "27", "28"]],
+      ["ca-foster-youth", 4, ["36", "37", "38", "39"]],
+    ] as const) {
+      it(`prints FTB 3514's decimals in the boxes either side of FTB's point, with no point of its own (${name}, $${wages})`, async () => {
+        const { input } = JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/us-2025/${name}.json`), "utf8")) as { input: EngineInput };
+        Object.assign(input.slips.find((slip) => slip.person === "p1" && slip.type === "W2")!.boxes, { 1: wages, 5: wages, 16: wages });
+        const evaluation = new Evaluation(rules, input);
+        const joint = input.family.filingStatus === "joint";
+        const filled = fillForms(rules, evaluation, "p1", personalFacts(evaluation.input, "p1", { joint })).find((each) => each.form.id === "F3514")!;
+        const template = await PDFDocument.create();
+        for (let index = 0; index < filled.form.pages; index += 1) template.addPage([612, 792]);
+        const bytes = await buildReturnPdf([{ filled, template: await template.save() }], () => ({ title: "Worksheet", intro: [], sections: [] }));
+        const items = (await pagesOf(bytes.slice().buffer))[page - 1]!;
+        const place = (key: string) => filled.form.fields.find((field) => field.key === key)!;
+        const written = (key: string) =>
+          items
+            .filter((item) => Math.abs(item.y - place(key).y) < 4 && item.x > 440)
+            .sort((a, b) => a.x - b.x);
+        keys.forEach((key, index) => {
+          expect(written(key).map((item) => item.text), `line ${key}`).toEqual(lines[index]);
+          // The whole part ends where any amount of the form does, 2.5 before its box's end: left of FTB's point.
+          const [whole, digits] = written(key);
+          expect(whole!.x + whole!.width, `line ${key}`).toBeCloseTo(place(key).x - 2.5, 1);
+          if (!digits) return;
+          const point = page === 3 ? 549.4 : 550.5;
+          expect(whole!.x + whole!.width, `line ${key}`).toBeLessThan(point);
+          // The two digits in the box after FTB's point, ending where a count ends in its box.
+          expect(digits.x, `line ${key}`).toBeGreaterThan(point + 2);
+          expect(digits.x + digits.width, `line ${key}`).toBeCloseTo(place(`${key}digits`).x - 2.5, 1);
+          expect(digits.x + digits.width, `line ${key}`).toBeLessThan(571.2);
+        });
+        expect(items.map((item) => item.text).join(" ")).not.toContain(".");
+      });
+    }
+  }
 });
 
 describe("an upload in a United States year", () => {

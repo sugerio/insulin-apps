@@ -15,16 +15,19 @@ export const gettingStarted: DocTopic = {
       body: (
         <>
           <p>
-            Taxi prepares your Canadian income tax return (the T1), and your spouse's or common-law partner's if you have one.
-            You describe yourself and your family, and the app works out each return.
+            Taxi prepares your Canadian and US personal income tax returns, and your spouse's or common-law partner's if you have one. For
+            Canada, that is the T1 with your province's or territory's forms, and for a Quebec resident Revenu Québec's TP-1 too. For the
+            United States, it is the federal return (Form 1040), and for a resident of California or New York that state's return (Form 540
+            or Form IT-201). You describe yourself and your family, and the app works out each return.
           </p>
           <p>
             Taxi is personal: your tax profile is yours, by the address you sign in with, whatever organizations you belong to, and nobody else
             sees it unless you share it. See <DocLink to="sharing">Sharing and access</DocLink>.
           </p>
           <p>
-            The app doesn't file anything with the CRA. When a return is done, you get the CRA's own forms, filled in, to sign and mail. You can also
-            copy the numbers into certified tax software.
+            The app doesn't file anything with the CRA, Revenu Québec, the IRS or a state. When a Canadian return is done, you get the CRA's own
+            forms, filled in, to sign and mail (and Revenu Québec's for a TP-1). You can also copy the numbers into certified tax software. A US
+            return downloads on the IRS's own forms, to sign and mail to the IRS, and a state's return on that state's (below).
           </p>
           <p>
             <b>United States:</b> when you start a year, choose Canada or the United States, or start it for both (a U.S. citizen living in
@@ -46,7 +49,7 @@ export const gettingStarted: DocTopic = {
             <DocLink to="us-tax-basics">US tax basics</DocLink>.
           </p>
           <p>
-            <b>Who it is for:</b> residents of every province and territory, also in the year they moved to or from Canada (except in Quebec),
+            <b>Who it is for in Canada:</b> residents of every province and territory, also in the year they moved to or from Canada (except in Quebec),
             with income from work, pensions, EI, investments, self-employment (a business, a profession, farming or fishing), rent or abroad. For
             a Quebec resident it also prepares the Quebec return (TP-1) from the RL slips, and prints it on Revenu Québec's forms, in English or
             French, after the federal ones: the two returns are mailed apart, the federal one to the CRA and the TP-1 to Revenu Québec, each
@@ -138,8 +141,9 @@ export const gettingStarted: DocTopic = {
               province on December 31), a slip not confirmed, a kind of income added without its slip, a question not answered, and for a couple,
               what is left on the other person's Personal info or slips, as each return reads the other. When nothing is left before filing,{" "}
               <b>Download the forms</b> saves one PDF: the CRA's T1, the schedules and forms your return uses and the provincial forms, filled in
-              with your name, date of birth, marital status, province and amounts, and a worksheet that shows how each amount was worked out. A
-              name too long for its box, even written smaller (never below 8 points), is left blank and listed on the worksheet under{" "}
+              with your name, date of birth, marital status, province and amounts, and a worksheet that shows how each amount was worked out,
+              with each answer or amount on the right of its question, or under it when it is too long to fit beside it. A name too long for its
+              box, even written smaller (never below 8 points), is left blank and listed on the worksheet under{" "}
               <b>Still to do by hand</b>, for you to write in. The
               first time, Taxi downloads each official form, so it says it is preparing them; if they can't be printed (canada.ca doesn't answer,
               say), it says why, and you can try again. Add

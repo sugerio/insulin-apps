@@ -8,10 +8,10 @@ import { decryptPdf } from "./pdf-decrypt.ts";
 // the form's own page (the IRS's fill-in forms lose their empty fields first, so a reader shows only what is drawn): dollars ending just left of the line between dollars and
 // cents, cents just right of it (in a box with no such line, the amount with its decimal point ends at the box's end),
 // in its agency's style (amountStyleOf). A whole number ends where its dollars would; text starts at its box (smaller
-// when it doesn't fit, but never below 8 points: one that still doesn't fit is left for the worksheet), a date has one
-// digit per cell, and a tick is an X. Everything is in black ink: New York asks for black only (IT-201-I, "How to fill
-// in the forms") and the IRS for black on a substitute form (Pub 1167 §3.2.3); the CRA, Revenu Québec and California
-// take it.
+// when it doesn't fit, but never below 8 points: one that still doesn't fit is left for the worksheet), a date and the
+// digits after FTB 3506's printed decimal point have one digit per cell, and a tick is an X. Everything is in black
+// ink: New York asks for black only (IT-201-I, "How to fill in the forms") and the IRS for black on a substitute form
+// (Pub 1167 §3.2.3); the CRA, Revenu Québec and California take it.
 
 const SIZE = 9;
 /** The smallest text drawn on a form: "Entries of taxpayer data may be no smaller than 8 points" (Pub 1167 §3.3.2). */
@@ -19,6 +19,8 @@ const MIN_SIZE = 8;
 const INK = rgb(0, 0, 0);
 const PAGE: [number, number] = [612, 792];
 const MARGIN = 54;
+/** The least room on the worksheet between a row's text and the answer beside it. */
+const ANSWER_GAP = 6;
 
 export interface Worksheet {
   title: string;
@@ -76,8 +78,8 @@ export async function buildReturnPdf(forms: { filled: FilledForm; template: Uint
       const page = pages[amount.page - 1];
       if (!page) continue;
       // A whole-dollar form (California's, New York's) prints its own cents: a whole amount is written as dollars only,
-      // and a decimal (FTB 3506's line 7, FTB 3514's line 26) with its decimal point. A ratio (Form 1116's line 19) is
-      // written with the decimals it was worked out to.
+      // and a decimal in a box with no point printed (New York's IT-216 line 10) with its decimal point. A ratio (Form
+      // 1116's line 19) is written with the decimals it was worked out to.
       if ((filled.form.wholeDollars && amount.value.isInteger()) || amount.decimals !== undefined) {
         const text = formNumber(amount.value, style, filled.language);
         page.drawText(text, { x: amount.x - 2.5 - font.widthOfTextAtSize(text, SIZE), y: amount.y, size: SIZE, font, color: INK });
@@ -130,12 +132,12 @@ function drawMark(page: PDFPage, font: PDFFont, clean: (text: string) => string,
     return true;
   }
   const text = clean(mark.text);
-  if (mark.kind === "count") {
-    page.drawText(text, { x: mark.x - 2.5 - font.widthOfTextAtSize(text, SIZE), y: mark.y, size: SIZE, font, color: INK });
-  } else if (mark.cell !== undefined) {
+  if (mark.cell !== undefined) {
     [...text].forEach((char, index) => {
       page.drawText(char, { x: mark.x + mark.cell! * (index + 0.5) - font.widthOfTextAtSize(char, SIZE) / 2, y: mark.y, size: SIZE, font, color: INK });
     });
+  } else if (mark.kind === "count") {
+    page.drawText(text, { x: mark.x - 2.5 - font.widthOfTextAtSize(text, SIZE), y: mark.y, size: SIZE, font, color: INK });
   } else {
     // A long name gets smaller to stay in its box, down to 8 points; one that still doesn't fit isn't written at all,
     // rather than smaller, cut or past its box.
@@ -147,11 +149,17 @@ function drawMark(page: PDFPage, font: PDFFont, clean: (text: string) => string,
   return true;
 }
 
-/** The worksheet's pages: text wrapped to the page, amounts in a column on the right. */
+/**
+ * The worksheet's pages: text wrapped to the page, a row's answer or amount at the right. The answer goes beside the
+ * first line of its row's text when it leaves ANSWER_GAP points between them; one too wide for that goes under the
+ * whole text, on lines of its own wrapped to the page, so it is never drawn over the text. A row's text and answer stay
+ * on one page when they fit on one.
+ */
 function writeWorksheet(out: PDFDocument, font: PDFFont, bold: PDFFont, worksheet: Worksheet): void {
   const clean = textCleaner(font);
   const width = PAGE[0] - 2 * MARGIN;
   const amountColumn = 110;
+  const line = SIZE + 3;
   let page: PDFPage = out.addPage(PAGE);
   let y = PAGE[1] - MARGIN;
   const room = (height: number) => {
@@ -178,14 +186,26 @@ function writeWorksheet(out: PDFDocument, font: PDFFont, bold: PDFFont, workshee
     room(40);
     paragraph(section.heading, { font: bold, size: 11, gap: 3 });
     for (const row of section.rows) {
-      room(SIZE + 3);
-      const top = y;
-      if (row.amount !== undefined) {
-        const amount = clean(row.amount);
-        page.drawText(amount, { x: MARGIN + width - widthOf(font, amount, SIZE), y: y - SIZE, size: SIZE, font });
+      const text = wrap(clean(row.text), font, SIZE, width - amountColumn);
+      const answer = row.amount === undefined ? undefined : clean(row.amount);
+      const beside = answer !== undefined && widthOf(font, text[0]!, SIZE) + ANSWER_GAP + widthOf(font, answer, SIZE) <= width;
+      const under = answer === undefined || beside ? [] : wrap(answer, font, SIZE, width);
+      // The text and its answer move to the next page together when they don't fit on this one; a row longer than a
+      // page starts where it is and goes on over as many as it needs.
+      const block = (text.length + under.length) * line;
+      room(block <= PAGE[1] - 2 * MARGIN ? block : line);
+      const right = (words: string) => page.drawText(words, { x: MARGIN + width - widthOf(font, words, SIZE), y: y - SIZE, size: SIZE, font });
+      if (beside) right(answer);
+      for (const words of text) {
+        room(line);
+        page.drawText(words, { x: MARGIN, y: y - SIZE, size: SIZE, font });
+        y -= line;
       }
-      paragraph(row.text, { maxWidth: width - amountColumn });
-      if (y === top) y -= SIZE + 3;
+      for (const words of under) {
+        room(line);
+        right(words);
+        y -= line;
+      }
       for (const note of row.notes ?? []) paragraph(note, { indent: 12, size: 8, maxWidth: width - amountColumn });
       y -= 2;
     }

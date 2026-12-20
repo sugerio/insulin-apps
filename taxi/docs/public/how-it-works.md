@@ -195,7 +195,10 @@ left under Before you file, and the download is refused.
   this return's forms too, as does a question left on their return that a line of this one waits on. Finish names each
   under the other person, with a link to it.
 - A row Taxi doesn't know (a dependant's details, each expense category, a property's address) is left blank. The
-  worksheet lists the slips, the answers, the hints applied and every line with its formula.
+  worksheet lists the slips, the answers, the hints applied and every line with its formula. Each answer or amount is
+  on the right, beside its question; one too long to fit there goes on a line of its own under the question (on more
+  than one line if it needs them), never over it. A question and its answer go on the same page, unless together they
+  are longer than a page.
 - A US return prints on the IRS's own forms: Form 1040, then each schedule and form the return uses, in the order the
   IRS asks them attached (Schedules 1, 1-A, 2, 3, A, C, D and SE, Form 1116 for each category, Forms 2441, 6251 and
   2555, Schedule EIC, Schedule 8812, and Forms 8863, 8889, 8995, 8959 and 8960). On a joint return each spouse with a business gets their own Schedule C
@@ -213,8 +216,12 @@ left under Before you file, and the download is refused.
   the care credit is limited by it, form FTB 3506 for the care credit and form FTB 3514 for the California earned
   income, Young Child and Foster Youth tax credits. Taxi downloads them from ftb.ca.gov and checks each file the same
   way. FTB's fill-in fields carry their line in a tooltip, which places each row; FTB's forms are in whole dollars, with
-  the cents printed. Form 540 gets the names, the filing status, the exemption boxes and up to three dependents. The
-  worksheet says where to mail Form 540 (apart from the federal return) and what is left to fill in.
+  the cents printed. Lines 7 and 9 of form FTB 3506 are decimals: their two digits are written in the boxes after the
+  point printed on the form. Lines 26, 27, 37 and 38 of form FTB 3514 are decimals too, with the decimal point printed
+  on the form: the whole part goes in the box before it (0 when under 1) and the two digits after the point in the box
+  after it, so 15.70 is written 15 and 70. Form 540 gets the names, the filing status, the exemption boxes and up to
+  three dependents. The worksheet says where to mail Form 540 (apart from the federal return) and what is left to fill
+  in.
 - A New York return prints after the federal forms on the Department of Taxation and Finance's own forms: Form IT-201,
   then Form IT-196 when the New York return itemizes, Forms IT-213, IT-215, IT-216, IT-270 and IT-272 when their credit
   applies, and Form IT-2 (and Form IT-1099-R for a 1099-R with New York tax withheld) last. Taxi downloads them from

@@ -837,13 +837,14 @@ questions:
       Net earnings from self-employment of more than $50,000 in New York City or the seven counties near it have the
       metropolitan commuter transportation mobility tax (MCTMT, Form IT-201, lines 54a to 54e). Splitting earnings
       between places needs Form IT-203-A, which this app doesn't prepare.
+  # No longer asked or read: Form IT-216, line 23 adds line 3's whole-dollar amounts for the persons under 4. It stays a
+  # question, on no step, so that a return saved with an answer to it still works out and prints: an answer to a question
+  # the year doesn't have is reported as one the app doesn't handle, which holds the return.
   nyUnder4CareExpenses:
     type: money
-    module: credits
-    ask: Care expenses you paid for children under 4
+    ask: Care expenses you paid for children under 4 (no longer used)
     help: >-
-      Of your care expenses, the part for children who were under 4 at the end of 2025. The New York City child care
-      credit counts only that part (Form IT-216, line 23).
+      Taxi no longer asks this: Form IT-216, line 23 is the total of line 3's amounts for the children under 4.
   nyTuition:
     type: money
     module: credits
@@ -1403,13 +1404,31 @@ lines:
       if(line.F2441.2 >= 5, param.nysCareLimitFive, if(line.F2441.2 == 4, param.nysCareLimitFour,
       if(line.F2441.2 == 3, param.nysCareLimitThree, if(line.F2441.2 == 2, param.nysCareLimitTwo, param.nysCareLimitOne))))
     source: "IT-216, line 5: 3,000, 6,000, 7,500, 8,500 or 9,000 for one to five or more qualifying persons"
+  # Line 3, column C: each qualifying person's expenses in whole dollars, as New York asks on every form it takes (under
+  # 50 cents dropped, 50 cents or more up to the next dollar); line 3a is their total, so it can differ from the total
+  # of the expenses with their cents rounded once.
+  DEP.nyCareChildExpenses:
+    each: dependant
+    label: Care expenses for a qualifying child under 13, in whole dollars
+    formula: "round(line.DEP.careChildExpenses, 0)"
+    source: "IT-216-I, Line 3 column C: all qualified expenses paid for the person (page 3); IT-201-I, Entering whole dollar amounts (page 2)"
+  DEP.nyCareDisabledExpenses:
+    each: dependant
+    label: Care expenses for a dependant who can't care for themselves, in whole dollars
+    formula: "round(line.DEP.careDisabledExpenses, 0)"
+    source: "IT-216-I, Line 3 column C: all qualified expenses paid for the person (page 3); IT-201-I, Entering whole dollar amounts (page 2)"
   IT216.3a:
     label: Qualified expenses paid
-    formula: "round(line.US.careExpenses, 0)"
+    formula: >-
+      if(line.US.paidForCare == 0, 0,
+      if(line.US.claimsDependants == 1, sum(dependants.DEP.nyCareChildExpenses), 0) + sum(dependants.DEP.nyCareDisabledExpenses))
+    source: "IT-216, line 3a: the total of line 3, column C, for the qualifying persons of federal Form 2441, line 2 (care.yaml's US.careExpenses)"
   IT216.3b:
     label: Expenses left after excluded dependent care benefits
-    formula: "max(0, min(line.NYS.careLimit - round(line.F2441.25, 0), line.IT216.3a - round(line.F2441.25, 0)))"
-    source: "IT-216-I, Worksheet 1, lines 12 to 16: the line 5 limit and the expenses, each less the excluded benefits (federal Form 2441, line 25)"
+    formula: "max(0, min(line.NYS.careLimit - round(line.F2441.25, 0), round(line.US.careExpenses, 0) - round(line.F2441.25, 0)))"
+    source: >-
+      IT-216-I, Worksheet 1, lines 12 to 16: the line 5 limit and the expenses paid (line 15, not line 3a), each less the
+      excluded benefits (federal Form 2441, line 25)
   IT216.5:
     label: The smallest of the expenses and the limits
     formula: "if(line.F2441.12 > 0, min(line.IT216.3a, line.IT216.3b, line.NYS.careLimit), min(line.IT216.3a, line.NYS.careLimit))"
@@ -1446,12 +1465,21 @@ lines:
   NYS.nycCareChildren:
     label: Qualifying persons under 4
     formula: "if(line.US.claimsDependants == 1, sum(dependants.DEP.nycCareChild), 0)"
+  # Line 23 adds the line 3, column C entries of the persons under 4, in whole dollars as each is written there, under
+  # the same conditions as line 3a: so it is never more than line 3a, and all of it when every qualifying person is
+  # under 4. Only a New York City resident whose federal AGI is $30,000 or less completes it, as for line 24.
+  DEP.nycCareExpenses:
+    each: dependant
+    label: Care expenses for a qualifying person under 4, in whole dollars
+    formula: "if(line.DEP.nycCareChild == 1, line.DEP.nyCareChildExpenses, 0)"
   IT216.23:
     label: Expenses paid for children under 4
     formula: >-
-      if(line.NYS.nycCareChildren == 0, 0, if(line.NYS.nycCareChildren == line.F2441.2, line.IT216.3a,
-      min(line.IT216.3a, round(answer.nyUnder4CareExpenses, 0))))
-    source: "IT-216, line 23: the part of line 3a paid for children under 4 (all of it when every qualifying person is under 4)"
+      if(line.NYS.nyc == 0, 0, if(line.IT201.19 > param.nycCareAgiLimit, 0, if(line.US.paidForCare == 0, 0,
+      if(line.US.claimsDependants == 1, sum(dependants.DEP.nycCareExpenses), 0))))
+    source: >-
+      IT-216-I, Line 23 (page 5): the total qualified expenses paid for the qualifying persons under 4 on December 31 listed
+      on line 3, for a New York City resident with federal AGI of $30,000 or less (IT-216, page 2, above line 23)
   NYS.nycCareShare:
     label: Share of the expenses for children under 4 (rounded to four decimals)
     formula: "if(line.IT216.3a == 0, 0, min(1, round(line.IT216.23 / line.IT216.3a, 4)))"

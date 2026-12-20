@@ -475,6 +475,143 @@ describe("2025 US forms", () => {
     }
   });
 
+  it("fills Form IT-216's line 3 in whole dollars, each qualifying person's own, and line 3a as their total", () => {
+    // ny-nyc-hoh-care, a head of household in New York City with $22,000 of wages, with children under 4 whose care was
+    // paid with cents. Line 3 column C takes each person's expenses and line 3a is "Total of line 3, column C amounts.
+    // Include amounts from additional sheet(s)" (IT-216, page 1; IT-216-I, page 3), in whole dollars: under 50 cents
+    // dropped, 50 cents or more up to the next dollar (IT-201-I, page 2, "Entering whole dollar amounts").
+    const withChildren = (expenses: string[]): Golden["input"] => {
+      const input = golden("ny-nyc-hoh-care").input;
+      const ava = input.family.dependants![0]!;
+      input.family.dependants = expenses.map((paid, index) => ({
+        ...ava,
+        id: `d${index + 1}`,
+        name: ["Ava Ruiz", "Ben Ruiz", "Cal Ruiz", "Dee Ruiz"][index]!,
+        birthDate: `2022-0${index + 2}-02`,
+        answers: { ...ava.answers, careExpenses: paid },
+      }));
+      return input;
+    };
+    for (const [expenses, entries, total, line5] of [
+      // One child: $3,000.50 is $3,001, as line 3a was; line 5 is the $3,000 limit for one qualifying person.
+      [["3000.50"], ["3001"], "3001", "3000"],
+      // Two children at $1,500.50 each: $1,501 and $1,501 make $3,002 on line 3a, not $3,001.00 rounded.
+      [["1500.50", "1500.50"], ["1501", "1501"], "3002", "3002"],
+      // At $1,500.49 each: $1,500 and $1,500 make $3,000, not $3,000.98 rounded up to $3,001.
+      [["1500.49", "1500.49"], ["1500", "1500"], "3000", "3000"],
+      // Four children: Taxi fills three rows of line 3, and line 3a still counts the fourth.
+      [["1000.50", "1000.50", "1000.50", "1000.50"], ["1001", "1001", "1001"], "4004", "4004"],
+    ] as const) {
+      const it216 = formOf(print(withChildren([...expenses])), "IT216");
+      const column = it216.amounts.filter((amount) => amount.key.startsWith("expenses@"));
+      expect(column.map((amount) => amount.value.toString()), expenses.join(", ")).toEqual(entries);
+      expect(at(it216, "3a"), expenses.join(", ")).toBe(total);
+      // The column, with the person not on it, adds up to line 3a, and line 5 starts from it.
+      const leftOff = expenses.slice(3).map((paid) => Dec.from(paid).roundTo(0, "HALF_UP"));
+      expect(Dec.sum([...column.map((amount) => amount.value), ...leftOff]).toString()).toBe(total);
+      expect(at(it216, "5"), expenses.join(", ")).toBe(line5);
+    }
+  });
+
+  it("works out Form IT-216's line 3b from the care expenses paid, not from line 3a's whole-dollar entries", () => {
+    // IT-216-I, Worksheet 1: line 15 is "the qualified expenses you incurred and paid in 2025, less any amount in line
+    // 13" (the excluded benefits, federal Form 2441 line 25), and line 16 goes to line 3b. So 3b starts from the
+    // expenses rounded once, even though line 3 rounds each person's and 3a adds them.
+    const withBenefits = (expenses: string[], benefits: string): Golden["input"] => {
+      const input = golden("ny-nyc-hoh-care").input;
+      const ava = input.family.dependants![0]!;
+      input.family.dependants = expenses.map((paid, index) => ({
+        ...ava,
+        id: `d${index + 1}`,
+        name: ["Ava Ruiz", "Ben Ruiz", "Cal Ruiz", "Dee Ruiz", "Eve Ruiz"][index]!,
+        birthDate: `2022-0${index + 2}-02`,
+        answers: { ...ava.answers, careExpenses: paid },
+      }));
+      input.slips.find((slip) => slip.type === "W2")!.boxes["10"] = benefits;
+      return input;
+    };
+    // Two children under 4 at $2,500.50, $2,000 of benefits excluded: 3a is $2,501 + $2,501 = $5,002, and 3b is $5,001
+    // less $2,000 = $3,001, which sets line 5. Line 11 is $3,001 × .31 = $930 (federal AGI $22,000), line 14 $930 × 1.100
+    // = $1,023, line 24 $1,023 × .75 = $767 (every person under 4), and line 25 $1,790.
+    const it216 = formOf(print(withBenefits(["2500.50", "2500.50"], "2000")), "IT216");
+    expect(["3a", "3b", "5", "11", "14", "24", "25"].map((key) => at(it216, key))).toEqual(["5002", "3001", "3001", "930", "1023", "767", "1790"]);
+    // Five at $800.50 with $5,000 of benefits: the benefits paid for all the care ($4,002.50, Form 2441 line 30 is 0),
+    // so 3b is $4,003 less $4,003, nothing, and there is no credit and no Form IT-216, though 3a is $4,005.
+    const covered = print(withBenefits(["800.50", "800.50", "800.50", "800.50", "800.50"], "5000"));
+    expect(covered.map((each) => each.form.id)).not.toContain("IT216");
+    expect(at(formOf(covered, "IT201"), "64")).toBeUndefined();
+  });
+
+  it("works out Form IT-216's line 23 as the total of line 3's whole-dollar entries for the qualifying persons under 4", () => {
+    // IT-216-I, Line 23 (page 5): "the total qualified expenses paid for one or more qualifying persons who were under 4
+    // years old on December 31 and listed on line 3". Line 3a adds every person's whole-dollar entry, and Worksheet 2's
+    // share (line 23 / line 3a) needs line 23 to add the same entries.
+    const withChildren = (births: string[], answers: Record<string, string | boolean> = {}): Golden["input"] => {
+      const input = golden("ny-nyc-hoh-care").input;
+      const ava = input.family.dependants![0]!;
+      input.family.dependants = births.map((birthDate, index) => ({
+        ...ava,
+        id: `d${index + 1}`,
+        name: ["Leo Ruiz", "Mia Ruiz", "Noa Ruiz", "Ivy Ruiz"][index]!,
+        birthDate,
+        answers: { ...ava.answers, careExpenses: "1000.50" },
+      }));
+      const w2 = input.slips.find((slip) => slip.type === "W2")!;
+      for (const box of ["1", "5", "16", "18"]) w2.boxes[box] = "24000";
+      Object.assign(input.answers.p1!, answers);
+      return input;
+    };
+    const mixedAges = ["2024-03-03", "2022-06-06", "2020-06-15", "2018-06-15"];
+    // Four children at $1,000.50 and $24,000 of wages, two of them under 4: line 3a is 4 × $1,001 = $4,004 and line 23 is
+    // $1,001 + $1,001 = $2,002, a share of 0.5 (the $2,001 paid for the two, rounded once, gave 0.4998). Line 14 is $1,321,
+    // Worksheet 2 takes $1,321 × 0.5 = $661 and $661 × .75 = $496 for line 24, and line 25 is $1,817, as on Form IT-201,
+    // line 64. What was paid for the children under 4 isn't asked any more, and a return saved with an answer to it ($2,001)
+    // comes out the same: the answer isn't read, and it isn't an answer the app doesn't handle, which would hold the return.
+    for (const answers of [{}, { nyUnder4CareExpenses: "2001" }] as Record<string, string>[]) {
+      const input = withChildren(mixedAges, answers);
+      const mixed = print(input);
+      expect(["3a", "14", "23", "24", "25"].map((key) => at(formOf(mixed, "IT216"), key)), JSON.stringify(answers)).toEqual(["4004", "1321", "2002", "496", "1817"]);
+      expect(at(formOf(mixed, "IT201"), "64"), JSON.stringify(answers)).toBe("1817");
+      const result = new Evaluation(rules, input).result().people[0]!;
+      expect(result.questions, JSON.stringify(answers)).not.toContain("nyUnder4CareExpenses");
+      expect(result.unhandled, JSON.stringify(answers)).toEqual([]);
+    }
+    // On no step, so no page shows it, even answered.
+    expect(rules.questions.get("nyUnder4CareExpenses")!.module).toBeUndefined();
+    // Every qualifying person under 4: line 23 is all of line 3a, as before.
+    const young = formOf(print(withChildren(mixedAges.slice(0, 2))), "IT216");
+    expect(["3a", "23", "24"].map((key) => at(young, key))).toEqual(["2002", "2002", "496"]);
+    // Under line 3a's conditions, so never more than line 3a: nothing when no care was paid so the filer could work.
+    const unpaid = new Evaluation(rules, withChildren(mixedAges.slice(0, 3), { paidForCare: false }));
+    expect(["IT216.3a", "IT216.23"].map((id) => unpaid.line("p1", id).value?.toString())).toEqual(["0", "0"]);
+    // A filer who can be claimed claims no child (Form 2441, line 2), but a parent who can't care for themselves still
+    // counts: line 3a is the parent's $1,001, and line 23 has nothing for the child under 4.
+    const claimable = withChildren(mixedAges.slice(0, 1), { canBeClaimed: true });
+    claimable.family.dependants!.push({
+      id: "d2",
+      name: "Rosa Ruiz",
+      birthDate: "1950-05-05",
+      answers: { relationship: "parent", monthsWithYou: "12", hasSSN: true, citizenOrResident: true, supportedByYou: true, grossIncome: "3000", cantCareForSelf: true, careExpenses: "1000.50" },
+    });
+    const parent = new Evaluation(rules, claimable);
+    expect(["F2441.2", "IT216.3a", "IT216.23", "IT216.24"].map((id) => parent.line("p1", id).value?.toString())).toEqual(["1", "1001", "0", "0"]);
+    // Only a New York City resident whose federal AGI is $30,000 or less completes line 23 (Form IT-216, page 2, above
+    // line 23; IT-216-I, page 5), as for line 24: above that, or outside the city, it is blank, whatever the ages.
+    for (const births of [mixedAges, mixedAges.slice(0, 2)]) {
+      const over = withChildren(births);
+      for (const box of ["1", "5", "16", "18"]) over.slips.find((slip) => slip.type === "W2")!.boxes[box] = "30001";
+      const elsewhere = withChildren(births, { nyLocality: "elsewhere" });
+      const w2 = elsewhere.slips.find((slip) => slip.type === "W2")!;
+      delete w2.boxes["19"];
+      delete w2.boxes["20"];
+      for (const [name, input] of [["over $30,000", over], ["outside New York City", elsewhere]] as const) {
+        const it216 = formOf(print(input), "IT216");
+        expect(["3a", "23", "24"].map((key) => at(it216, key)), `${name}, ${births.length} children`).toEqual([`${births.length * 1001}`, undefined, undefined]);
+        expect(new Evaluation(rules, input).line("p1", "IT216.23").value?.toString(), name).toBe("0");
+      }
+    }
+  });
+
   it("fills Part III of Form 2441 only with benefits, with lines 22 and 24 at zero", () => {
     const f2441 = formOf(print(golden("care-benefits-taxable").input), "F2441");
     expect(["line22No", "22", "24", "13", "14"].map((key) => at(f2441, key))).toEqual(["X", "0", "0", "200", "500"]);

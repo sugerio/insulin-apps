@@ -4699,11 +4699,27 @@
       "formula": "if(line.F2441.2 >= 5, param.nysCareLimitFive, if(line.F2441.2 == 4, param.nysCareLimitFour, if(line.F2441.2 == 3, param.nysCareLimitThree, if(line.F2441.2 == 2, param.nysCareLimitTwo, param.nysCareLimitOne))))",
       "source": "IT-216, line 5: 3,000, 6,000, 7,500, 8,500 or 9,000 for one to five or more qualifying persons"
     },
-    "IT216.3a": {"label":"Qualified expenses paid","formula":"round(line.US.careExpenses, 0)"},
+    "DEP.nyCareChildExpenses": {
+      "label": "Care expenses for a qualifying child under 13, in whole dollars",
+      "formula": "round(line.DEP.careChildExpenses, 0)",
+      "source": "IT-216-I, Line 3 column C: all qualified expenses paid for the person (page 3); IT-201-I, Entering whole dollar amounts (page 2)",
+      "each": "dependant"
+    },
+    "DEP.nyCareDisabledExpenses": {
+      "label": "Care expenses for a dependant who can't care for themselves, in whole dollars",
+      "formula": "round(line.DEP.careDisabledExpenses, 0)",
+      "source": "IT-216-I, Line 3 column C: all qualified expenses paid for the person (page 3); IT-201-I, Entering whole dollar amounts (page 2)",
+      "each": "dependant"
+    },
+    "IT216.3a": {
+      "label": "Qualified expenses paid",
+      "formula": "if(line.US.paidForCare == 0, 0, if(line.US.claimsDependants == 1, sum(dependants.DEP.nyCareChildExpenses), 0) + sum(dependants.DEP.nyCareDisabledExpenses))",
+      "source": "IT-216, line 3a: the total of line 3, column C, for the qualifying persons of federal Form 2441, line 2 (care.yaml's US.careExpenses)"
+    },
     "IT216.3b": {
       "label": "Expenses left after excluded dependent care benefits",
-      "formula": "max(0, min(line.NYS.careLimit - round(line.F2441.25, 0), line.IT216.3a - round(line.F2441.25, 0)))",
-      "source": "IT-216-I, Worksheet 1, lines 12 to 16: the line 5 limit and the expenses, each less the excluded benefits (federal Form 2441, line 25)"
+      "formula": "max(0, min(line.NYS.careLimit - round(line.F2441.25, 0), round(line.US.careExpenses, 0) - round(line.F2441.25, 0)))",
+      "source": "IT-216-I, Worksheet 1, lines 12 to 16: the line 5 limit and the expenses paid (line 15, not line 3a), each less the excluded benefits (federal Form 2441, line 25)"
     },
     "IT216.5": {
       "label": "The smallest of the expenses and the limits",
@@ -4737,10 +4753,15 @@
       "label": "Qualifying persons under 4",
       "formula": "if(line.US.claimsDependants == 1, sum(dependants.DEP.nycCareChild), 0)"
     },
+    "DEP.nycCareExpenses": {
+      "label": "Care expenses for a qualifying person under 4, in whole dollars",
+      "formula": "if(line.DEP.nycCareChild == 1, line.DEP.nyCareChildExpenses, 0)",
+      "each": "dependant"
+    },
     "IT216.23": {
       "label": "Expenses paid for children under 4",
-      "formula": "if(line.NYS.nycCareChildren == 0, 0, if(line.NYS.nycCareChildren == line.F2441.2, line.IT216.3a, min(line.IT216.3a, round(answer.nyUnder4CareExpenses, 0))))",
-      "source": "IT-216, line 23: the part of line 3a paid for children under 4 (all of it when every qualifying person is under 4)"
+      "formula": "if(line.NYS.nyc == 0, 0, if(line.IT201.19 > param.nycCareAgiLimit, 0, if(line.US.paidForCare == 0, 0, if(line.US.claimsDependants == 1, sum(dependants.DEP.nycCareExpenses), 0))))",
+      "source": "IT-216-I, Line 23 (page 5): the total qualified expenses paid for the qualifying persons under 4 on December 31 listed on line 3, for a New York City resident with federal AGI of $30,000 or less (IT-216, page 2, above line 23)"
     },
     "NYS.nycCareShare": {
       "label": "Share of the expenses for children under 4 (rounded to four decimals)",
@@ -5946,9 +5967,8 @@
     },
     "nyUnder4CareExpenses": {
       "type": "money",
-      "ask": "Care expenses you paid for children under 4",
-      "module": "credits",
-      "help": "Of your care expenses, the part for children who were under 4 at the end of 2025. The New York City child care credit counts only that part (Form IT-216, line 23)."
+      "ask": "Care expenses you paid for children under 4 (no longer used)",
+      "help": "Taxi no longer asks this: Form IT-216, line 23 is the total of line 3's amounts for the children under 4."
     },
     "nyTuition": {
       "type": "money",
@@ -10952,7 +10972,7 @@
             "page": 1,
             "x": 392.5,
             "y": 433.8,
-            "value": "line.DEP.careChildExpenses + line.DEP.careDisabledExpenses",
+            "value": "line.DEP.nyCareChildExpenses + line.DEP.nyCareDisabledExpenses",
             "plain": true
           },
           {"key":"firstName@2","column":2,"kind":"text","page":1,"x":38,"y":410.8,"value":"firstName","width":89},
@@ -10964,7 +10984,7 @@
             "page": 1,
             "x": 392.5,
             "y": 409.8,
-            "value": "line.DEP.careChildExpenses + line.DEP.careDisabledExpenses",
+            "value": "line.DEP.nyCareChildExpenses + line.DEP.nyCareDisabledExpenses",
             "plain": true
           },
           {"key":"firstName@3","column":3,"kind":"text","page":1,"x":38,"y":386.8,"value":"firstName","width":89},
@@ -10976,7 +10996,7 @@
             "page": 1,
             "x": 392.5,
             "y": 385.8,
-            "value": "line.DEP.careChildExpenses + line.DEP.careDisabledExpenses",
+            "value": "line.DEP.nyCareChildExpenses + line.DEP.nyCareDisabledExpenses",
             "plain": true
           }
         ]
@@ -11327,5 +11347,5 @@
       "A corrected form (marked CORRECTED) replaces the first one: read it like any other."
     ]
   },
-  "version": "ee61d59db0e541a7"
+  "version": "9fb58921a50cc8b5"
 }

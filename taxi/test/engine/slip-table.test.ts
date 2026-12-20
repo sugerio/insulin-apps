@@ -1,8 +1,12 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { compileRules } from "../../src/app/shared/engine/compile.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { loadRuleSet } from "../../src/app/shared/engine/rules.ts";
+import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { NY_RECORDS, nySlipsReturn } from "../support/ny-slips.ts";
 
 // A form's table of slips (New York's Form IT-2 and IT-1099-R): each of the return's slips of a type in a column of the
 // form, the spouse's after the person's on a joint return, with the boxes the form asks for.
@@ -15,7 +19,7 @@ const LAYOUT = {
   text: { "payer@1": [1, 40, 700, 100], "payer@2": [1, 40, 600, 100], "state@1": [1, 200, 700, 30], "state@2": [1, 200, 600, 30] },
 };
 
-const year = (slips: object) => [
+const year = (slips: object, form: object = {}) => [
   {
     dir: "rules/xx/2025",
     files: [
@@ -28,14 +32,14 @@ const year = (slips: object) => [
             S: { title: "S slip", about: "Another test slip", boxes: { 1: "Gross", 2: "State tax", 15: "State" }, codes: { 15: ["NY", "NJ"] } },
           },
           lines: { "X.joint": { label: "Joint", formula: 'if(family.filingStatus == "joint", 1, 0)' } },
-          forms: { F1: { title: "F", url: "https://example.com/f.pdf", applies: "true", fields: {}, slips } },
+          forms: { F1: { title: "F", url: "https://example.com/f.pdf", applies: "true", fields: {}, slips, ...form } },
           formLayout: { F1: LAYOUT },
         },
       },
     ],
   },
 ];
-const compile = (slips: object) => loadRuleSet(compileRules(year(slips), () => "test"));
+const compile = (slips: object, form: object = {}) => loadRuleSet(compileRules(year(slips, form), () => "test"));
 
 function input(joint: boolean, slips: { person: string; type?: string; issuer: string; boxes: Record<string, string> }[]): EngineInput {
   return {
@@ -99,6 +103,32 @@ describe("a table of slips", () => {
     expect(fillForms(rules, single, "a", personalFacts(single.input, "a"))[0]!.slipsLeft).toEqual([]);
   });
 
+  it("writes a slip's amounts to the cent, or in whole dollars on a whole-dollar form: under 50 cents dropped, 50 to 99 cents up", () => {
+    const slips = [
+      { person: "a", issuer: "First Payer", boxes: { 1: "100.49", 2: "0.40", 15: "NY" } },
+      { person: "a", issuer: "Second Payer", boxes: { 1: "200.50", 2: "20.99", 15: "NY" } },
+    ];
+    const written = (form: object) => {
+      const rules = compile(TABLE, form);
+      const evaluation = new Evaluation(rules, input(false, slips));
+      const [filled] = fillForms(rules, evaluation, "a", personalFacts(evaluation.input, "a"));
+      const amounts = ["gross@1", "ours@1", "gross@2", "ours@2"].map((key) => filled!.amounts.find((each) => each.key === key)?.value.toString());
+      const texts = filled!.marks.flatMap((mark) => (mark.kind === "text" ? [[mark.key, mark.text]] : []));
+      return { amounts, texts };
+    };
+    expect(written({}).amounts).toEqual(["100.49", "0.4", "200.5", "20.99"]);
+    // An amount that rounds to nothing is left blank, as a zero is; the texts are written as typed.
+    const whole = written({ wholeDollars: true });
+    expect(whole.amounts).toEqual(["100", undefined, "201", "21"]);
+    expect(whole.texts).toEqual(written({}).texts);
+    expect(whole.texts).toEqual([
+      ["payer@1", "First Payer"],
+      ["state@1", "NY"],
+      ["payer@2", "Second Payer"],
+      ["state@2", "NY"],
+    ]);
+  });
+
   it("refuses a box the slip hasn't, an amount in a text box, a code on an amount row, the issuer as an amount and a code the box can't hold", () => {
     const withField = (field: object, extra: object = {}) => compile({ ...TABLE, ...extra, fields: { gross: field } });
     expect(() => withField({ box: "9" })).toThrow(/R has no box 9/);
@@ -108,5 +138,100 @@ describe("a table of slips", () => {
     expect(() => withField({ box: "1", if: { box: "15", is: ["CA"] } })).toThrow(/Box 15 of R has no code CA/);
     expect(() => withField({ box: "1" }, { which: { box: "1", is: ["NY"] } })).toThrow(/Box 1 of R doesn't hold a code/);
     expect(() => withField({ box: "1" }, { type: "T" })).toThrow(/No slip type T/);
+  });
+});
+
+describe("New York's 2025 Forms IT-2 and IT-1099-R", () => {
+  const rules = rulesFor("us", 2025)!;
+  const evaluation = new Evaluation(rules, nySlipsReturn());
+  const filled = fillForms(rules, evaluation, "p1", personalFacts(evaluation.input, "p1", { joint: true }));
+  const form = (id: string) => filled.find((each) => each.form.id === id)!;
+
+  for (const [id, records] of [
+    ["IT2", "Form IT-2's two W-2 records"],
+    ["IT1099R", "Form IT-1099-R's three records"],
+  ] as const) {
+    it(`fills ${records} in whole dollars, as New York asks, the spouse's after the person's, with the texts as typed`, () => {
+      const printed = form(id);
+      expect(printed.form.wholeDollars).toBe(true);
+      expect(Object.fromEntries(printed.amounts.map((each) => [each.key, each.value.toString()]))).toEqual(NY_RECORDS[id].amounts);
+      expect(Object.fromEntries(printed.marks.flatMap((mark) => (mark.kind === "text" ? [[mark.key, mark.text]] : [])))).toEqual(NY_RECORDS[id].texts);
+      expect(printed.slipsLeft).toEqual([]);
+    });
+  }
+
+  it("puts each amount at its row of the layout, Form IT-1099-R's third record on page 2", () => {
+    expect(form("IT1099R").amounts.filter((each) => each.key.endsWith("@3")).map((each) => each.page)).toEqual([2, 2, 2, 2]);
+    for (const id of ["IT2", "IT1099R"]) {
+      for (const amount of form(id).amounts) {
+        const place = form(id).form.slips!.fields.find((field) => field.key === amount.key)!;
+        expect([amount.page, amount.x, amount.y, amount.plain]).toEqual([place.page, place.x, place.y, true]);
+      }
+    }
+  });
+
+  it("totals those whole-dollar entries on Form IT-201, lines 72 and 73, not the slips' amounts with their cents", () => {
+    const at = (key: string) => form("IT201").amounts.find((each) => each.key === key)?.value.toString();
+    // 2401 + 1201 + 480 + 321, where the slips' 4401.67 would round to 4402; New York City's 600 + 300, not 900.89's 901.
+    expect([at("72"), at("73")]).toEqual(["4403", "900"]);
+  });
+});
+
+describe("New York's IT-201, lines 72 to 74, and the IT-2 and IT-1099-R records sent with it", () => {
+  const rules = rulesFor("us", 2025)!;
+  const golden = (name: string) => (JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/us-2025/${name}.json`), "utf8")) as { input: EngineInput }).input;
+  // Each form's boxes for the state's tax, and the local tax with the box naming its place.
+  const BOXES = { IT2: { state: "17a", local: "19a", place: "20a" }, IT1099R: { state: "12a", local: "15a", place: "locality" } } as const;
+
+  /**
+   * Lines 72 to 74 on the IT-201 printed, and the entries each takes from every record of IT-2 and IT-1099-R: on the
+   * forms printed, and on each other copy the worksheet asks for, filled in the same way with the slips left.
+   */
+  function records(input: EngineInput) {
+    const fill = (each: EngineInput) => {
+      const evaluation = new Evaluation(rules, each);
+      return fillForms(rules, evaluation, "p1", personalFacts(evaluation.input, "p1", { joint: each.family.filingStatus === "joint" }));
+    };
+    const filled = fill(input);
+    const at = (key: string) => filled.find((each) => each.form.id === "IT201")!.amounts.find((each) => each.key === key)?.value.toString() ?? "0";
+    const entries: Record<"72" | "73" | "74", string[]> = { 72: [], 73: [], 74: [] };
+    for (const id of ["IT2", "IT1099R"] as const) {
+      let copy = filled.find((each) => each.form.id === id);
+      for (let copies = 0; copy && copies < 5; copies++) {
+        const printed = copy;
+        const text = (key: string) => printed.marks.flatMap((mark) => (mark.kind === "text" && mark.key === key ? [mark.text] : []))[0];
+        for (const amount of printed.amounts) {
+          const [box, column] = amount.key.split("@") as [string, string];
+          const place = text(`${BOXES[id].place}@${column}`);
+          if (box === BOXES[id].state) entries[72].push(amount.value.toString());
+          if (box === BOXES[id].local && place === "NYC") entries[73].push(amount.value.toString());
+          if (box === BOXES[id].local && place === "YONKERS") entries[74].push(amount.value.toString());
+        }
+        const left = input.slips.filter((slip) => printed.slipsLeft.includes(`${rules.slips.get(slip.type)!.name} from ${slip.issuer}`));
+        copy = left.length === 0 ? undefined : fill({ ...input, slips: left }).find((each) => each.form.id === id);
+      }
+    }
+    const total = (amounts: string[]) => String(amounts.reduce((sum, amount) => sum + Number(amount), 0));
+    return { lines: [at("72"), at("73"), at("74")], entries, totals: [total(entries[72]), total(entries[73]), total(entries[74])] };
+  }
+
+  it("adds up, on a joint New York City return: the third W-2's record on another copy of IT-2, the spouse's 1099-R on IT-1099-R", () => {
+    const joint = records(golden("ny-withholding-joint-nyc-records"));
+    expect(joint.entries).toEqual({ 72: ["2401", "301", "1201", "401"], 73: ["1501", "201", "801", "251"], 74: [] });
+    expect(joint.lines).toEqual(["4304", "2754", "0"]);
+    expect(joint.totals).toEqual(joint.lines);
+  });
+
+  it("adds up on a Yonkers return, with a W-2 and an IRA's 1099-R", () => {
+    const yonkers = records(golden("ny-withholding-yonkers-retiree"));
+    expect(yonkers.entries).toEqual({ 72: ["2200", "1500"], 73: [], 74: ["361", "241"] });
+    expect(yonkers.lines).toEqual(["3700", "0", "602"]);
+    expect(yonkers.totals).toEqual(yonkers.lines);
+  });
+
+  it("adds up on the joint return whose slips have cents in every place", () => {
+    const rivera = records(nySlipsReturn());
+    expect(rivera.totals).toEqual(rivera.lines);
+    expect(rivera.lines).toEqual(["4403", "900", "0"]);
   });
 });

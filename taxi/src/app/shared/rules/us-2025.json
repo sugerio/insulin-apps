@@ -4841,13 +4841,18 @@
     },
     "IT201.70a": {"label":"New York City income tax elimination credit","formula":"line.IT270.11"},
     "NYS.ownWithheld": {
-      "label": "New York State income tax withheld on this person's forms",
-      "formula": "sumWhere(W2.box17, W2.box15, \"NY\") + sumWhere(INT.box17, INT.box15, \"NY\") + sumWhere(DIV.box16, DIV.box14, \"NY\") + sumWhere(NEC.box5, NEC.box6, \"NY\") + sumWhere(RIRA.box14, RIRA.box15, \"NY\") + sumWhere(R.box14, R.box15, \"NY\")",
-      "source": "Instructions, line 72: state tax withheld for New York on Forms W-2 (box 17), 1099-INT, 1099-DIV, 1099-NEC and 1099-R"
+      "label": "New York State income tax withheld on this person's Forms W-2 and 1099-R",
+      "formula": "sumWhere(W2.box17, W2.box15, \"NY\") + sumWhere(RIRA.box14, RIRA.box15, \"NY\") + sumWhere(R.box14, R.box15, \"NY\")",
+      "source": "Instructions (IT-201-I), lines 72 to 74, pages 21 and 22: the tax withheld on Forms IT-2 (a record for each W-2, box 17 with box 15) and IT-1099-R (a record for each 1099-R, box 14 with box 15), and on Forms 1099-G and W-2G, which this app doesn't take; IT-2 and IT-1099-R, page 2"
+    },
+    "NYS.own1099Withheld": {
+      "label": "New York State income tax withheld on this person's Forms 1099-INT, 1099-DIV and 1099-NEC",
+      "formula": "sumWhere(INT.box17, INT.box15, \"NY\") + sumWhere(DIV.box16, DIV.box14, \"NY\") + sumWhere(NEC.box5, NEC.box6, \"NY\")",
+      "source": "Instructions (IT-201-I), lines 72 to 74, pages 21 and 22, list Forms IT-2, IT-1099-R, 1099-G and W-2G, not these: NYSCOPE.withholding says so"
     },
     "NYS.ownOtherStateTax": {
       "label": "State income tax withheld on this person's forms for another state, or for no state named",
-      "formula": "sum(W2.box17) + sum(INT.box17) + sum(DIV.box16) + sum(NEC.box5) + sum(RIRA.box14) + sum(R.box14) - line.NYS.ownWithheld"
+      "formula": "sum(W2.box17) + sum(INT.box17) + sum(DIV.box16) + sum(NEC.box5) + sum(RIRA.box14) + sum(R.box14) - line.NYS.ownWithheld - line.NYS.own1099Withheld"
     },
     "NYS.ownNycWithheld": {
       "label": "New York City income tax withheld on this person's forms",
@@ -4862,6 +4867,21 @@
       "label": "Local income tax withheld on this person's forms for another place, or for no place named",
       "formula": "sum(W2.box19) + sum(RIRA.box17) + sum(R.box17) - line.NYS.ownNycWithheld - line.NYS.ownYonkersWithheld"
     },
+    "NYS.ownWithheldEntries": {
+      "label": "New York State tax withheld on this person's records of Forms IT-2 and IT-1099-R, each in whole dollars",
+      "formula": "sumRoundedWhere(W2.box17, W2.box15, \"NY\") + sumRoundedWhere(RIRA.box14, RIRA.box15, \"NY\") + sumRoundedWhere(R.box14, R.box15, \"NY\")",
+      "source": "IT-2 and IT-1099-R, page 2, \"Entering whole dollar amounts\": enter whole dollar amounts only, dropping amounts below 50 cents and increasing amounts from 50 to 99 cents to the next dollar; IT-201-I, page 2"
+    },
+    "NYS.ownNycWithheldEntries": {
+      "label": "New York City tax withheld on this person's records of Forms IT-2 and IT-1099-R, each in whole dollars",
+      "formula": "sumRoundedWhere(W2.box19, W2.box20, \"NYC\") + sumRoundedWhere(RIRA.box17, RIRA.box18, \"NYC\") + sumRoundedWhere(R.box17, R.box18, \"NYC\")",
+      "source": "IT-2 and IT-1099-R, page 2, \"Entering whole dollar amounts\""
+    },
+    "NYS.ownYonkersWithheldEntries": {
+      "label": "Yonkers tax withheld on this person's records of Forms IT-2 and IT-1099-R, each in whole dollars",
+      "formula": "sumRoundedWhere(W2.box19, W2.box20, \"YONKERS\") + sumRoundedWhere(RIRA.box17, RIRA.box18, \"YONKERS\") + sumRoundedWhere(R.box17, R.box18, \"YONKERS\")",
+      "source": "IT-2 and IT-1099-R, page 2, \"Entering whole dollar amounts\""
+    },
     "NYS.ownYonkersWages": {
       "label": "Wages on this person's Forms W-2 with Yonkers as the locality",
       "formula": "countWhere(W2.box1, W2.box20, \"YONKERS\")"
@@ -4873,15 +4893,18 @@
     "NYS.ownW2s": {"label":"This person's Forms W-2 (each needs a record on Form IT-2)","formula":"count(W2.box1)"},
     "IT201.72": {
       "label": "Total New York State tax withheld",
-      "formula": "round(line.NYS.ownWithheld + if(line.US.joint == 1, spouse.line.NYS.ownWithheld, 0), 0)"
+      "formula": "line.NYS.ownWithheldEntries + if(line.US.joint == 1, spouse.line.NYS.ownWithheldEntries, 0)",
+      "source": "IT-2, page 2: include the total NYS tax withheld amounts from all your Forms IT-2 on line 72; IT-1099-R, page 2: transfer the total amounts you entered in box 14 from all 1099-R records to line 72"
     },
     "IT201.73": {
       "label": "Total New York City tax withheld",
-      "formula": "round(line.NYS.ownNycWithheld + if(line.US.joint == 1, spouse.line.NYS.ownNycWithheld, 0), 0)"
+      "formula": "line.NYS.ownNycWithheldEntries + if(line.US.joint == 1, spouse.line.NYS.ownNycWithheldEntries, 0)",
+      "source": "IT-2 and IT-1099-R, page 2: the total New York City tax withheld amounts entered on them go on line 73"
     },
     "IT201.74": {
       "label": "Total Yonkers tax withheld",
-      "formula": "round(line.NYS.ownYonkersWithheld + if(line.US.joint == 1, spouse.line.NYS.ownYonkersWithheld, 0), 0)"
+      "formula": "line.NYS.ownYonkersWithheldEntries + if(line.US.joint == 1, spouse.line.NYS.ownYonkersWithheldEntries, 0)",
+      "source": "IT-2 and IT-1099-R, page 2: the total Yonkers tax withheld amounts entered on them go on line 74"
     },
     "NYS.ownEstimated": {"label":"This person's New York estimated tax payments","formula":"answer.nyEstimatedPayments"},
     "IT201.75": {
@@ -4918,8 +4941,8 @@
       "formula": "if(answer.nyOtherAdditions, unsupported(\"Other New York additions (Form IT-225) aren't worked out by this app\"), 0) + if(answer.nyOtherSubtractions, unsupported(\"Other New York subtractions (Form IT-225) aren't worked out by this app\"), 0) + if(line.US.joint == 1, if(spouse.answer.nyOtherAdditions, unsupported(\"Other New York additions (Form IT-225) aren't worked out by this app\"), 0) + if(spouse.answer.nyOtherSubtractions, unsupported(\"Other New York subtractions (Form IT-225) aren't worked out by this app\"), 0), 0)"
     },
     "NYSCOPE.withholding": {
-      "label": "State or local tax withheld for another state or place",
-      "formula": "if(line.NYS.ownOtherStateTax + if(line.US.joint == 1, spouse.line.NYS.ownOtherStateTax, 0) > 0, unsupported(\"A form shows state tax withheld for another state, or doesn't say for which state: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Tax paid to another state may give a resident credit (Form IT-112-R), which this app doesn't work out\"), 0) + if(line.NYS.ownOtherLocalTax + if(line.US.joint == 1, spouse.line.NYS.ownOtherLocalTax, 0) > 0, unsupported(\"A form shows local tax withheld for a place other than New York City or Yonkers, or doesn't name the place: check box 20 of each W-2 (and box 18 of each 1099-R) at Confirm\"), 0)"
+      "label": "State or local tax withheld for another state or place, or New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC",
+      "formula": "if(line.NYS.own1099Withheld + if(line.US.joint == 1, spouse.line.NYS.own1099Withheld, 0) > 0, unsupported(\"A Form 1099-INT, 1099-DIV or 1099-NEC shows New York tax withheld on interest, dividends or nonemployee compensation, which this app can't claim on the New York return: check with the payer whether it was paid to New York\"), 0) + if(line.NYS.ownOtherStateTax + if(line.US.joint == 1, spouse.line.NYS.ownOtherStateTax, 0) > 0, unsupported(\"A form shows state tax withheld for another state, or doesn't say for which state: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Tax paid to another state may give a resident credit (Form IT-112-R), which this app doesn't work out\"), 0) + if(line.NYS.ownOtherLocalTax + if(line.US.joint == 1, spouse.line.NYS.ownOtherLocalTax, 0) > 0, unsupported(\"A form shows local tax withheld for a place other than New York City or Yonkers, or doesn't name the place: check box 20 of each W-2 (and box 18 of each 1099-R) at Confirm\"), 0)"
     },
     "NYSCOPE.mctmt": {
       "label": "Self-employment earnings both inside and outside the MCTMT zones",
@@ -11294,5 +11317,5 @@
       "A corrected form (marked CORRECTED) replaces the first one: read it like any other."
     ]
   },
-  "version": "bb94502f6a9cef07"
+  "version": "0a48200f5dde44b4"
 }

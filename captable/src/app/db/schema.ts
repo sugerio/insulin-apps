@@ -1629,6 +1629,28 @@ export const metricsReports = sqliteTable('metrics_reports', {
 // ---------------------------------------------------------------------------------------------------------------------
 // The platform's tick (server/lib/jobs/tick.ts)
 
+// Download and export counts per person (key_hash: the SHA-256 of the user id) in fixed windows: `m:<minute>` and
+// `h:<hour>` since the epoch. A delivery adds to its windows and checks their limits in the batch that audits it;
+// housekeeping deletes windows over two days old.
+export const rateCounters = sqliteTable(
+  'rate_counters',
+  {
+    scope: text('scope').notNull(),
+    keyHash: text('key_hash').notNull(),
+    bucket: text('bucket').notNull(),
+    count: integer('count').notNull().default(0),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.scope, t.keyHash, t.bucket] }),
+    check('rate_counters_scope_check', sql`scope IN ('download', 'export')`),
+    check('rate_counters_key_hash_check', sql`length(key_hash) = 64 AND key_hash NOT GLOB '*[^0-9a-f]*'`),
+    check('rate_counters_bucket_check', sql`bucket GLOB '[mh]:[0-9]*' AND substr(bucket, 3) NOT GLOB '*[^0-9]*'`),
+    check('rate_counters_count_check', sql`count >= 0`),
+    index('rate_counters_updated').on(t.updatedAt),
+  ],
+)
+
 // Where each scheduled job stands: one row per job and company, and one per job with org_id '' for the job's latest
 // run across the app. A company row holds the company-local date its daily work last completed, a position to resume
 // from (`cursor`, JSON), and a short lease, so two ticks at once never run the same company's work.

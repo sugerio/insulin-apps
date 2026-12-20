@@ -112,6 +112,13 @@ describe('the six retained exports', () => {
     expect(rows.find((row) => row[0] === 'CS-4')![column]).toBe('FILED')
   })
 
+  it('names Pulley in the provenance columns of a company imported from it', async () => {
+    harness = await readHarness()
+    await recordCommittedImport(harness.db, harness.orgId, 'pulley')
+    const rows = csvRows(await (await harness.api('GET', harness.path('/reports/raw-cap-table?format=csv'), harness.owner)).text())
+    expect(rows[0]!.slice(45, 48)).toEqual(['Pulley Object Type', 'Source SHA-256', 'Pulley ID'])
+  })
+
   it('exports formula-safe raw cap table CSV and gates migration provenance by role', async () => {
     harness = await readHarness()
     await recordCommittedImport(harness.db, harness.orgId, 'template')
@@ -168,6 +175,8 @@ describe('the six retained exports', () => {
     harness = await readHarness()
     for (const key of api.REPORT_KEYS) {
       for (const format of api.REPORT_FORMATS_BY_KEY[key]) {
+        // More than the 10 exports a minute a person has: the limits have their own tests (rate-limits.test.ts).
+        await harness.db.prepare('DELETE FROM rate_counters').run()
         const response = await harness.api('GET', harness.path(`/reports/${key}?format=${format}`), harness.admin)
         expect.soft(response.status, `${key}.${format}`).toBe(200)
         expect.soft(response.headers.get('Content-Type'), `${key}.${format}`)

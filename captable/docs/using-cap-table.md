@@ -356,6 +356,10 @@ Each report except the audit log is also available as JSON. Exports include pers
 numbers, addresses); everyone who can open Reports is allowed to see them. Every download is recorded in the activity
 log.
 
+Each person can export 10 reports a minute and 100 an hour, and download 60 documents a minute; a View-only person's
+document download counts as an export too. Over a limit the answer is 429 with `Retry-After`. For a company imported
+from Pulley, the raw cap table names Pulley in its provenance columns ("Pulley Object Type", "Pulley ID").
+
 ## Recent activity
 
 **Recent Activity** lists every change: what changed (before and after), who made it, and when. Imported records show as

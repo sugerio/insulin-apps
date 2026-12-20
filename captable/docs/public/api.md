@@ -391,6 +391,7 @@ as `EXCEEDS_VESTED_UNEXERCISED`) and a plain `message`.
 | `digest_mismatch` | 422 | An upload's bytes don't match `X-Content-SHA256`; nothing was stored |
 | `invariant_violation` | 422 | The change breaks a rule; `violations` lists them |
 | `warnings_unacknowledged` | 422 | Warnings to accept; send their codes in `acknowledge` |
+| `rate_limited` | 429 | Too many downloads or exports for now; `Retry-After` gives the seconds to wait |
 | `unavailable` | 503 | The database is briefly unavailable; nothing was written, try again |
 | `internal` | 500 | An unexpected error |
 

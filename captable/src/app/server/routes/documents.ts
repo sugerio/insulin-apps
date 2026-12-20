@@ -19,6 +19,7 @@ import {
   ADMINS_ONLY_DOCUMENT_SQL, evaluateHolderDocumentAccess, isAdminsOnlyDocument, listHolderDocuments, resolvedDocumentHolders,
 } from "../lib/documents/visibility.ts";
 import { BodyTooLargeError, ApiError, clientIp, forbidden, notFound, readJson, userAgent } from "../lib/http.ts";
+import { runLimited } from "../lib/rate-limits.ts";
 import type { AppDeps, AppEnv } from "../types.ts";
 
 const uuid = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
@@ -354,7 +355,8 @@ function contentDisposition(filename: string): string {
   return `attachment; filename*=UTF-8''${encoded}`;
 }
 
-async function download(c: Context<AppEnv>, deps: AppDeps, row: DocumentRow): Promise<Response> {
+/** The bytes, after the download is counted against the person's limits and audited in one batch (429 over a limit). */
+async function download(c: Context<AppEnv>, deps: AppDeps, row: DocumentRow, scopes: { download: true; export?: boolean }): Promise<Response> {
   const store = new DocumentStore(c.env.DB);
   if (!await store.complete(row.org_id, row.id, row.byte_size)) throw notFound("Document bytes are unavailable");
   const headers = {
@@ -364,9 +366,10 @@ async function download(c: Context<AppEnv>, deps: AppDeps, row: DocumentRow): Pr
   };
   if (c.req.method === "HEAD") return new Response(null, { headers });
   const now = deps.now();
-  await insertAudit(c.env.DB, {
+  const refused = await runLimited(c.env.DB, c.get("auth").user.id, now, scopes, [insertAudit(c.env.DB, {
     ...audit(c, "document.download", "success", now, row.id), orgId: row.org_id, details: { byteSize: row.byte_size },
-  }).run();
+  })]);
+  if (refused) return refused;
   return new Response(store.stream(row.org_id, row.id, row.byte_size), { headers });
 }
 
@@ -698,7 +701,8 @@ export function documentRoutes(deps: AppDeps) {
     const grant = await adminGrant(c, deps, orgId, false);
     const row = await readableDocument(c, orgId, c.req.param("id")!);
     if (grant.access === "admin_ro" && !grant.pii) return deny(c, deps, "pii_access_required", "This document may contain personal data");
-    return download(c, deps, row);
+    // A View-only person's download counts as an export too.
+    return download(c, deps, row, { download: true, export: grant.access === "admin_ro" });
   });
 
   routes.get("/collections", async (c) => {
@@ -806,7 +810,7 @@ export function portalDocumentRoutes(deps: AppDeps) {
     if (!ownIds) throw notFound();
     const holders = await resolvedDocumentHolders(c.env.DB, row);
     if (!evaluateHolderDocumentAccess(row, holders, ownIds) || await isAdminsOnlyDocument(c.env.DB, row)) throw notFound();
-    return download(c, deps, row);
+    return download(c, deps, row, { download: true });
   });
   return routes;
 }

@@ -2,6 +2,7 @@ import { api } from "#shared";
 import { Hono, type Context } from "hono";
 import { insertAudit } from "../lib/audit.ts";
 import { ApiError, clientIp, userAgent } from "../lib/http.ts";
+import { fullWindow, rateLimited, runLimited } from "../lib/rate-limits.ts";
 import { loadReadContext, type Viewer } from "../lib/read/context.ts";
 import { writeCsv } from "../lib/reports/csv.ts";
 import { buildReport, reportJsonSheets, type ReportParameters } from "../lib/reports/reports.ts";
@@ -70,6 +71,7 @@ function validateParameters(c: Context<AppEnv>, key: api.ReportKey): void {
   }
 }
 
+/** Counts the export against the person's limits and audits it, in one batch: a 429 to answer over a limit, else null. */
 async function auditExport(
   c: Context<AppEnv>,
   deps: AppDeps,
@@ -79,7 +81,7 @@ async function auditExport(
   report: Awaited<ReturnType<typeof buildReport>>,
   requestedIncludePii: boolean | undefined,
   includePii: boolean,
-): Promise<void> {
+): Promise<Response | null> {
   const now = deps.now();
   const auth = c.get("auth");
   const org = c.get("org");
@@ -93,7 +95,7 @@ async function auditExport(
   if (FILTERS[key].has("asKnownAt")) details.asKnownAt = report.asKnownAt;
   if (FILTERS[key].has("from")) details.from = params.from ?? null;
   if (FILTERS[key].has("to")) details.to = params.to ?? null;
-  await insertAudit(c.env.DB, {
+  return runLimited(c.env.DB, auth.user.id, now, { export: true }, [insertAudit(c.env.DB, {
     occurredAt: now,
     orgId: org.id,
     actorUserId: auth.user.id,
@@ -107,7 +109,7 @@ async function auditExport(
     userAgent: userAgent(c),
     requestId: c.req.header("CF-Ray") ?? null,
     details,
-  }).run();
+  })]);
 }
 
 function viewer(c: Context<AppEnv>, includePii: boolean): Viewer {
@@ -163,6 +165,9 @@ export function reportRoutes(deps: AppDeps) {
       to: parsed.data.to,
     };
     const now = deps.now();
+    // A cheap check before the report is built; the counters in the audit's batch decide.
+    const full = await fullWindow(c.env.DB, c.get("auth").user.id, now, { export: true });
+    if (full) return rateLimited(full);
     const context = await loadReadContext(c.env.DB, c.get("config"), org.id, viewer(c, includePii), now);
     const report = await buildReport(context, key, params);
     const fileDate = report.asOf ?? parsed.data.to ?? context.today;
@@ -175,8 +180,7 @@ export function reportRoutes(deps: AppDeps) {
     const response = new Response(format === "csv" ? completedStream(body as Uint8Array) : body as BodyInit, {
       headers: headers(api.REPORT_CONTENT_TYPES[format], name),
     });
-    await auditExport(c, deps, key, format, params, report, parsed.data.includePii, includePii);
-    return response;
+    return (await auditExport(c, deps, key, format, params, report, parsed.data.includePii, includePii)) ?? response;
   });
   return routes;
 }

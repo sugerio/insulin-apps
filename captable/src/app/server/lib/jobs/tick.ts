@@ -36,6 +36,8 @@ const DUE_WORK_START_MINUTES = 15;
 const STAGING_ROWS_PER_TICK = 500;
 /** Ended messages whose params housekeeping blanks per tick, a year after they ended. */
 const BLANKED_PER_TICK = 500;
+/** Download and export windows housekeeping deletes per tick, two days after their last count. */
+const RATE_WINDOWS_PER_TICK = 5_000;
 /** Esign's send attempts housekeeping deletes per tick, two days after they were kept. */
 const SEND_ATTEMPTS_PER_TICK = 500;
 /** Companies whose delivery digest one tick writes. */
@@ -233,6 +235,12 @@ async function housekeeping(ctx: TickContext) {
          SELECT rowid FROM esign_send_attempts WHERE created_at < ? ORDER BY created_at, rowid LIMIT ?
        )`,
     ).bind(now - 2 * ONE_DAY_MS, SEND_ATTEMPTS_PER_TICK),
+    // Download and export windows last an hour at most; two days on, nothing reads them.
+    ctx.db.prepare(
+      `DELETE FROM rate_counters WHERE rowid IN (
+         SELECT rowid FROM rate_counters WHERE updated_at < ? ORDER BY updated_at LIMIT ?
+       )`,
+    ).bind(now - 2 * ONE_DAY_MS, RATE_WINDOWS_PER_TICK),
   ]);
   await alertRingProblem(ctx.db, ctx.env.CAPTABLE_SEAL_KEY, now);
   await resealValues(ctx.db, ctx.env.CAPTABLE_SEAL_KEY);

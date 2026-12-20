@@ -16,6 +16,7 @@ export const API_ERROR_CODES = [
   "digest_mismatch", // 422  the bytes don't match X-Content-SHA256; nothing stored
   "invariant_violation", // 422  engine or product block (violations[])
   "warnings_unacknowledged", // 422  warnings to acknowledge (warnings[])
+  "rate_limited", // 429  too many downloads or exports for now; Retry-After gives the seconds to wait
   "unavailable", // 503  D1 unavailable or reset after its CPU limit; nothing written
   "internal", // 500
 ] as const;
@@ -35,6 +36,7 @@ export const API_ERROR_STATUS = {
   digest_mismatch: 422,
   invariant_violation: 422,
   warnings_unacknowledged: 422,
+  rate_limited: 429,
   unavailable: 503,
   internal: 500,
 } as const satisfies Record<ApiErrorCode, number>;

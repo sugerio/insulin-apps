@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "6ea2c00d-0ef7-4c83-a2b5-213b5ed749f2",
+  "id": "c5777b10-adf4-458c-9c8b-b92b970252ed",
   "prevId": "e7993961-f548-465a-aec8-d26c61ba6ee4",
   "tables": {
     "admin_stakeholder_links": {
@@ -6704,6 +6704,86 @@
         "portal_visits_email_check": {
           "name": "portal_visits_email_check",
           "value": "email = lower(email) AND length(email) <= 254 AND email LIKE '%_@_%._%'"
+        }
+      }
+    },
+    "rate_counters": {
+      "name": "rate_counters",
+      "columns": {
+        "scope": {
+          "name": "scope",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "key_hash": {
+          "name": "key_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "bucket": {
+          "name": "bucket",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "count": {
+          "name": "count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "rate_counters_updated": {
+          "name": "rate_counters_updated",
+          "columns": [
+            "updated_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "rate_counters_scope_key_hash_bucket_pk": {
+          "columns": [
+            "scope",
+            "key_hash",
+            "bucket"
+          ],
+          "name": "rate_counters_scope_key_hash_bucket_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "rate_counters_scope_check": {
+          "name": "rate_counters_scope_check",
+          "value": "scope IN ('download', 'export')"
+        },
+        "rate_counters_key_hash_check": {
+          "name": "rate_counters_key_hash_check",
+          "value": "length(key_hash) = 64 AND key_hash NOT GLOB '*[^0-9a-f]*'"
+        },
+        "rate_counters_bucket_check": {
+          "name": "rate_counters_bucket_check",
+          "value": "bucket GLOB '[mh]:[0-9]*' AND substr(bucket, 3) NOT GLOB '*[^0-9]*'"
+        },
+        "rate_counters_count_check": {
+          "name": "rate_counters_count_check",
+          "value": "count >= 0"
         }
       }
     },

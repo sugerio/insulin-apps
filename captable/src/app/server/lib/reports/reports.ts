@@ -199,7 +199,7 @@ async function capTableReport(ctx: ReadContext, query: ReportParameters): Promis
     security.status,
     security.boardApprovalDate ? date(security.boardApprovalDate) : security.boardApprovalNotRecordedInPulley ? `not recorded in ${api.importSourceName(ctx.org.import_source)}` : "",
     security.exemption.federal ?? "", text(field(security.terms, "x_legends")),
-    security.certificate && security.provenance.importedFromPulley ? "unsigned PDF (imported)" : "uncertificated",
+    security.certificate && security.provenance.importedFromPulley ? `unsigned PDF (${ctx.org.import_source === "pulley" ? "migrated" : "imported"})` : "uncertificated",
     source(security),
   ]);
   const optionColumns = [
@@ -262,14 +262,16 @@ async function capTableReport(ctx: ReadContext, query: ReportParameters): Promis
   return { ...echo(ownership), sheets, jsonSheets, rowCount: sheets.reduce((sum, item) => sum + item.rows.length, 0) };
 }
 
-const RAW_COLUMNS = [
+/** The raw export's columns. The provenance columns name Pulley for a company imported from it, as the earlier Cap
+ * Table's exports did, so a sheet built on those headers keeps working. */
+const rawColumns = (source: api.ImportSource | null) => [
   "ID", "Instrument", "Holder ID", "Holder Name", "Class", "Plan", "Status", "Execution Status", "Issue Date", "Quantity",
   "Outstanding", "Vested", "Unvested", "Exercised", "Cancelled", "Price", "Exercise Price", "Capital Contribution", "Currency",
   "Vesting Schedule", "Commencement", "Cliff", "Acceleration Terms", "Expiration", "Voluntary Exit Window", "Involuntary Exit Window",
   "With Cause Exit Window", "Death Exit Window", "Disability Exit Window", "Retirement Exit Window", "Contractual Deadline", "ISO Deadline",
   "Federal Exemption", "Country", "State Exemption", "Board Approval Date", "Legends", "Holding Start Date", "Rule 144 Date",
   "Early Exercise Allowed", "Source or Parent Security", "Converted Into", "Transferred From", "Certificate Status", "83(b) Status",
-  "Source Object Type", "Source SHA-256", "Source ID", "Created At", "Updated At",
+  `${source === "pulley" ? "Pulley" : "Source"} Object Type`, "Source SHA-256", `${source === "pulley" ? "Pulley" : "Source"} ID`, "Created At", "Updated At",
 ] as const;
 
 function windowValue(terms: Record<string, unknown>, reason: string): string {
@@ -361,7 +363,7 @@ async function rawCapTableReport(ctx: ReadContext, query: ReportParameters): Pro
       security.provenance.pulleyId ? api.displaySourceId(security.provenance.pulleyId) : "", Number.isFinite(created) ? new Date(created).toISOString() : "", updated > 0 ? new Date(updated).toISOString() : "",
     ]);
   }
-  const result = sheet("Raw Cap Table", RAW_COLUMNS, rows);
+  const result = sheet("Raw Cap Table", rawColumns(ctx.org.import_source), rows);
   return { ...echo(securities), sheets: [result], rowCount: rows.length };
 }
 

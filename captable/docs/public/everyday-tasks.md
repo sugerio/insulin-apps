@@ -444,6 +444,10 @@ Each report except the audit log is also available as JSON through the API. Expo
 addresses, phone numbers, addresses); everyone who can open Reports is allowed to see them. Every download is recorded
 in the activity log.
 
+Each person can export 10 reports a minute and 100 an hour, and download 60 documents a minute. For someone with
+View-only access, a document download counts as an export too. Over a limit, Cap Table says how long to wait. For a
+company imported from Pulley, the raw cap table's provenance columns are named after Pulley, as before the move.
+
 ## Correct a mistake
 
 Cap Table never edits history. To correct something, someone who records changes **reverses** the change that recorded

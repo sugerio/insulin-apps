@@ -427,6 +427,20 @@ CREATE TABLE `portal_visits` (
 );
 --> statement-breakpoint
 CREATE INDEX `portal_visits_email` ON `portal_visits` (`org_id`,`email`);--> statement-breakpoint
+CREATE TABLE `rate_counters` (
+	`scope` text NOT NULL,
+	`key_hash` text NOT NULL,
+	`bucket` text NOT NULL,
+	`count` integer DEFAULT 0 NOT NULL,
+	`updated_at` integer NOT NULL,
+	PRIMARY KEY(`scope`, `key_hash`, `bucket`),
+	CONSTRAINT "rate_counters_scope_check" CHECK(scope IN ('download', 'export')),
+	CONSTRAINT "rate_counters_key_hash_check" CHECK(length(key_hash) = 64 AND key_hash NOT GLOB '*[^0-9a-f]*'),
+	CONSTRAINT "rate_counters_bucket_check" CHECK(bucket GLOB '[mh]:[0-9]*' AND substr(bucket, 3) NOT GLOB '*[^0-9]*'),
+	CONSTRAINT "rate_counters_count_check" CHECK(count >= 0)
+);
+--> statement-breakpoint
+CREATE INDEX `rate_counters_updated` ON `rate_counters` (`updated_at`);--> statement-breakpoint
 CREATE TABLE `seen_members` (
 	`org_id` text NOT NULL,
 	`user_id` text NOT NULL,

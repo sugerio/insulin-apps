@@ -1,24 +1,27 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import { api } from "#shared";
-import { apiRequest } from "../api/request.ts";
+import { apiRequest, newIdempotencyKey } from "../api/request.ts";
 import { WriteButton } from "../components/Actions.tsx";
 import { CompanyContactDialog, DisplayDialog, DueWorkDialog, EmailDomainsDialog, HolderWindowDialog, OrgProfileDialog } from "../components/flows/OrgDialogs.tsx";
 import { PAYMENT_LABELS, PaymentInstructionsDialog } from "../components/flows/PaymentDialogs.tsx";
+import { EsignConnectionDialog } from "../components/flows/EsignConnectionDialog.tsx";
 import { SignatoryDialog } from "../components/flows/SignatoryDialog.tsx";
 import { DataTable } from "../components/DataTable.tsx";
 import { DescriptionList, KeyValueGrid } from "../components/DescriptionList.tsx";
-import { Badge, Pending, ResourceView } from "../components/Feedback.tsx";
+import { Badge, Banner, Pending, ResourceView } from "../components/Feedback.tsx";
 import { useWorkspace } from "../components/OrgWorkspace.tsx";
 import { Card, Page, PageHead } from "../components/Page.tsx";
+import { useToast } from "../components/Toast.tsx";
+import { describeError } from "../lib/errors.ts";
 import { DASH, formatDate } from "../lib/format.ts";
-import { SIGNATORY_TYPES, signatoryTypeLabel } from "../lib/labels.ts";
+import { SIGNATORY_TYPES, signatoryTypeLabel, type Tone } from "../lib/labels.ts";
 import { addressLine } from "../lib/stakeholders.ts";
 import { useResource, type Resource } from "../lib/useResource.ts";
 
 // Company › Profile & Settings: one page with an anchored section menu. Owners, admins and editors edit; read-only roles view. Who may
 // use the app, and in which role, is managed in the Insulin console, not here. The writes: the profile, the holder
-// contact, the payment instructions, display and when due items are processed.
+// contact, the payment instructions, display and when due items are processed; an app admin also connects e-signature.
 
 type Dialog = { kind: "profile" } | { kind: "contact" } | { kind: "display" } | { kind: "dueWork" } | { kind: "emailDomains" } | { kind: "holderWindow" };
 
@@ -27,6 +30,7 @@ const SECTIONS = [
   ["signatories", "Signatories"],
   ["contact", "Holder contact"],
   ["payment", "Payment instructions"],
+  ["esign", "E-signature"],
   ["display", "Display"],
   ["due-items", "Due items"],
   ["email-domains", "Company e-mail domains"],
@@ -44,7 +48,7 @@ function fiscalYearEnd(value: string): string {
 
 export function CompanyPage() {
   const workspace = useWorkspace();
-  const { orgId, readOnly, href, reloadOrg } = workspace;
+  const { orgId, readOnly, href, reloadOrg, appAdminRole } = workspace;
   const location = useLocation();
   const org = useResource((signal) => apiRequest(api.routes.getOrg, { params: { orgId }, signal }), [orgId]);
   const instructions = useResource((signal) => apiRequest(api.routes.getPaymentInstructions, { params: { orgId }, signal }), [orgId]);
@@ -78,6 +82,7 @@ export function CompanyPage() {
                 />
               </Card>
               <PaymentSection instructions={instructions} />
+              {appAdminRole ? <EsignSection /> : null}
               <Card id="display" title="Display" right={<WriteButton label="Edit" size="sm" ariaLabel="Edit the display decimals" onClick={() => setDialog({ kind: "display" })} />}>
                 <DescriptionList
                   rows={[
@@ -111,7 +116,7 @@ export function CompanyPage() {
               </Card>
             </div>
             <nav className="sticky top-6 hidden flex-col gap-0.5 text-sm lg:flex" aria-label="Settings sections">
-              {SECTIONS.map(([id, label]) => <a key={id} className="rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground" href={`#${id}`} onClick={(event) => { event.preventDefault(); document.getElementById(id)?.scrollIntoView?.({ behavior: "smooth", block: "start" }); }}>{label}</a>)}
+              {SECTIONS.filter(([id]) => id !== "esign" || appAdminRole).map(([id, label]) => <a key={id} className="rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground" href={`#${id}`} onClick={(event) => { event.preventDefault(); document.getElementById(id)?.scrollIntoView?.({ behavior: "smooth", block: "start" }); }}>{label}</a>)}
             </nav>
             {dialog?.kind === "profile" ? <OrgProfileDialog org={data} onClose={close} onDone={() => { close(); orgSaved(); }} /> : null}
             {dialog?.kind === "contact" ? <CompanyContactDialog org={data} onClose={close} onDone={() => { close(); orgSaved(); }} /> : null}
@@ -229,6 +234,98 @@ function PaymentSection({ instructions }: { instructions: Resource<api.PaymentIn
         )}
       </ResourceView>
       {editing ? <PaymentInstructionsDialog current={current} onClose={() => setEditing(false)} onDone={() => { setEditing(false); instructions.reload(); }} /> : null}
+    </Card>
+  );
+}
+
+const ESIGN_STATUS: Record<api.EsignConnectionStatus, { label: string; tone: Tone }> = {
+  not_set_up: { label: "Not set up", tone: "grey" },
+  secret_unreadable: { label: "Secret can't be opened", tone: "red" },
+  disabled: { label: "Off", tone: "grey" },
+  stopped: { label: "Stopped", tone: "red" },
+  error: { label: "Test failed", tone: "amber" },
+  connected: { label: "Connected", tone: "green" },
+};
+
+const TEST_ERRORS: Record<api.EsignTestError, string> = {
+  client_refused: "the platform refused the client",
+  other_organization: "the client belongs to another organization",
+  missing_permission: "the client's role can't send envelopes",
+  rate_limited: "Esign asked Cap Table to slow down; try again in a minute",
+  unavailable: "Esign couldn't be reached",
+  unexpected_response: "Esign answered something unexpected",
+};
+
+/** Company › E-signature, for app admins: the Esign client agreements go for signature with, and its last test. */
+function EsignSection() {
+  const { orgId, format } = useWorkspace();
+  const toast = useToast();
+  const connection = useResource((signal) => apiRequest(api.routes.getEsignConnection, { params: { orgId }, signal }), [orgId]);
+  const [editing, setEditing] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const data = connection.data;
+  const runTest = async () => {
+    setTesting(true);
+    setProblem(null);
+    try {
+      const result = await apiRequest(api.routes.testEsignConnection, { params: { orgId }, idempotencyKey: newIdempotencyKey() });
+      toast({ message: result.lastTest?.ok ? "Esign answered: the connection works" : "The connection test failed" });
+      connection.reload();
+    } catch (error) {
+      setProblem(describeError(error));
+    } finally {
+      setTesting(false);
+    }
+  };
+  const actions = data ? (
+    <div className="flex gap-1">
+      {data.version > 0 ? (
+        <WriteButton label={testing ? "Testing…" : "Test"} size="sm" adminOnly ariaLabel="Test the e-signature connection"
+          disabledReason={testing ? "Testing the connection" : undefined} onClick={() => void runTest()} />
+      ) : null}
+      <WriteButton label={data.version > 0 ? "Edit" : "Connect"} size="sm" adminOnly
+        ariaLabel={data.version > 0 ? "Edit the e-signature connection" : "Connect e-signature"} onClick={() => setEditing(true)} />
+    </div>
+  ) : null;
+  return (
+    <Card id="esign" title="E-signature" right={actions}>
+      <Pending resource={connection} what="the e-signature connection">
+        {(value) => {
+          const status = ESIGN_STATUS[value.status];
+          const test = value.lastTest;
+          return (
+            <>
+              {value.status === "stopped" && value.stopped ? (
+                <Banner kind="danger" title="E-signature stopped">
+                  The platform refused the client {format.dateTime(value.stopped.at)}: it may have been deleted, or its secret rotated. Nothing is sent for signature until an app admin enters the client again, or a test passes.
+                </Banner>
+              ) : null}
+              {value.status === "secret_unreadable" ? (
+                <Banner kind="danger" title="The client secret can't be opened">
+                  The key it was sealed with is missing or changed. Enter the secret again; nothing is sent for signature until then.
+                </Banner>
+              ) : null}
+              <DescriptionList
+                rows={[
+                  ["Status", <Badge tone={status.tone}>{status.label}</Badge>],
+                  ["Esign", value.origin ?? "Not available on this server"],
+                  ["Client ID", value.clientId ? <span className="font-mono text-xs">{value.clientId}</span> : DASH],
+                  ["Client secret", value.secret ? `Set ${format.dateTime(value.secret.setAt)} by ${value.secret.setBy}` : "Not set"],
+                  ["Last test", test === null ? "Not tested yet" : `${test.ok ? "Passed" : `Failed: ${test.error ? TEST_ERRORS[test.error] : "no answer"}`} · ${format.dateTime(test.testedAt)} by ${test.testedBy}${test.current ? "" : " (before the last change)"}`],
+                  ...(test?.ok && test.signingEnabled === false ? [["Signing", "Esign isn't set up to sign yet: ask the organization's admin"] as [string, ReactNode]] : []),
+                  ...(value.updatedAt ? [["Last changed", `${format.dateTime(value.updatedAt)}${value.updatedBy ? ` by ${value.updatedBy}` : ""}`] as [string, ReactNode]] : []),
+                ]}
+              />
+            </>
+          );
+        }}
+      </Pending>
+      {problem ? <p role="alert" className="text-sm text-destructive">{problem}</p> : null}
+      <p className="text-xs text-muted-foreground">
+        Agreements go for signature through Esign with an OAuth client of this company's organization (Esign › Settings › API access), whose role can send and manage envelopes. The secret is kept sealed and never shown again. Only app admins see this, and each change is e-mailed to them.
+      </p>
+      {editing && data ? <EsignConnectionDialog connection={data} onClose={() => setEditing(false)} onDone={() => { setEditing(false); connection.reload(); }} /> : null}
     </Card>
   );
 }

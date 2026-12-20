@@ -146,6 +146,9 @@ The **Access** column uses these names:
 | POST | `/api/orgs/{orgId}/admin-links/{id}/remove` | Remove an admin link | Admin |
 | GET | `/api/orgs/{orgId}/payment-instructions` | Current payment instructions (masked for read-only access) | Read |
 | POST | `/api/orgs/{orgId}/payment-instructions` | Set payment instructions | Admin |
+| GET | `/api/orgs/{orgId}/esign/connection` | The company's connection to Esign: its OAuth client (never the secret), whether sending is on, and its last test | Admin |
+| PUT | `/api/orgs/{orgId}/esign/connection` | Save the Esign OAuth client (`version`, `clientId`, `clientSecret` the first time, `enabled`, `confirmation` `CONFIRM`), tested with Esign first; every app admin is told; in a browser only | Admin |
+| POST | `/api/orgs/{orgId}/esign/connection/test` | Ask Esign who the saved client is; a test that passes restarts a stopped connection; in a browser only | Admin |
 
 ### Stakeholders
 

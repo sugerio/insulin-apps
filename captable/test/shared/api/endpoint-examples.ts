@@ -76,6 +76,19 @@ export interface EndpointExample {
 }
 
 const orgParams = { orgId: ORG_ID };
+const esignConnection = {
+  status: "connected",
+  origin: "https://esign.example.test",
+  clientId: "sa_example",
+  secret: { setAt: T, setBy: "Owner Example" },
+  enabled: true,
+  stopped: null,
+  lastTest: { ok: true, testedAt: T, testedBy: "Owner Example", current: true, error: null, role: "EDITOR", permissions: ["esign.view", "esign.manage"], signingEnabled: true },
+  updatedAt: T,
+  updatedBy: "Owner Example",
+  version: 1,
+};
+
 const approvedStaff = {
   orgId: ORG_ID,
   enabled: true,
@@ -492,6 +505,26 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
     body: { version: 1, email: null, active: false },
     response: { id: SIGNATORY_ID, name: "Casey Officer", title: "Chief Technology Officer", email: null, capabilities: ["options_signatory"], active: false, importedFromPulley: false, version: 2 },
     invalid: [{ body: { email: "casey.officer@example.test" } }, { body: { version: 1, role: "ceo" } }],
+  },
+  getEsignConnection: {
+    params: orgParams,
+    response: esignConnection,
+    invalid: [{ response: { ...esignConnection, secret: { setAt: T, setBy: "Owner Example", value: "synthetic" } } }, { response: { ...esignConnection, status: "online" } }],
+  },
+  saveEsignConnection: {
+    params: orgParams,
+    body: { version: 0, clientId: "sa_example", clientSecret: "synthetic-secret", enabled: true, confirmation: "CONFIRM" },
+    response: esignConnection,
+    invalid: [
+      { body: { version: 0, clientId: "sa_example", enabled: true } },
+      { body: { version: 0, clientId: " ", enabled: true, confirmation: "CONFIRM" } },
+      { body: { version: 0, clientId: "sa_example", enabled: true, confirmation: "CONFIRM", origin: "https://esign.example.test" } },
+    ],
+  },
+  testEsignConnection: {
+    params: orgParams,
+    response: { ...esignConnection, lastTest: { ...esignConnection.lastTest, ok: false, error: "client_refused" }, status: "error" },
+    invalid: [{ response: { ...esignConnection, lastTest: { ...esignConnection.lastTest, error: "teapot" } } }],
   },
   listAdminLinks: {
     params: orgParams,

@@ -1851,3 +1851,55 @@ export const approvedStaffLists = sqliteTable(
     check('approved_staff_lists_updated_by_check', sql`updated_by IS NULL OR length(updated_by) BETWEEN 3 AND 80`),
   ],
 )
+
+// A company's connection to Esign (docs/architecture.md, E-signature): the OAuth client an app admin entered, its secret
+// sealed under the app's credential key (lib/seal.ts, use "esign-client", the company id as associated data), and the
+// last token, sealed too (use "esign-token"), kept until 5 minutes before it ends. Neither is ever returned, logged or
+// exported. `stopped_*` is set when the platform refused the client (401, or 400): nothing is sent until an app admin
+// saves the client again or a test passes. `esign_organization_id` is the Insulin organization Esign named for the
+// client when it was saved; a client of another organization is refused. `config_version` is the version of what the
+// app admin saved, which a save must name: the system's own writes (the cached token, a stop, a test) don't move it,
+// and are guarded by it instead, so it isn't a row version with the strict guard every `version` column has.
+export const esignConnections = sqliteTable(
+  'esign_connections',
+  {
+    orgId: text('org_id')
+      .primaryKey()
+      .references(() => orgs.id),
+    clientId: text('client_id').notNull(),
+    secretCiphertext: text('secret_ciphertext').notNull(),
+    secretKeyVersion: integer('secret_key_version').notNull(),
+    secretKeyFingerprint: text('secret_key_fingerprint').notNull(),
+    secretSetAt: integer('secret_set_at').notNull(),
+    secretSetBy: text('secret_set_by').notNull(),
+    esignOrganizationId: text('esign_organization_id'),
+    enabled: integer('enabled').notNull().default(0),
+    tokenCiphertext: text('token_ciphertext'),
+    tokenKeyVersion: integer('token_key_version'),
+    tokenKeyFingerprint: text('token_key_fingerprint'),
+    tokenExpiresAt: integer('token_expires_at'),
+    stoppedAt: integer('stopped_at'),
+    stoppedReason: text('stopped_reason'),
+    lastTestAt: integer('last_test_at'),
+    lastTestBy: text('last_test_by'),
+    lastTestVersion: integer('last_test_version'),
+    lastTestOk: integer('last_test_ok'),
+    lastTestResult: text('last_test_result'),
+    configVersion: integer('config_version').notNull(),
+    createdAt: integer('created_at').notNull(),
+    createdBy: text('created_by').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+    updatedBy: text('updated_by').notNull(),
+  },
+  (t) => [
+    check('esign_connections_client_id_check', sql`length(client_id) BETWEEN 1 AND 200`),
+    check('esign_connections_secret_key_version_check', sql`secret_key_version >= 1`),
+    check('esign_connections_enabled_check', sql`enabled IN (0, 1)`),
+    check('esign_connections_token_check', sql`(token_ciphertext IS NULL AND token_key_version IS NULL AND token_key_fingerprint IS NULL AND token_expires_at IS NULL)
+      OR (token_ciphertext IS NOT NULL AND token_key_version >= 1 AND token_key_fingerprint IS NOT NULL AND token_expires_at IS NOT NULL)`),
+    check('esign_connections_stopped_check', sql`(stopped_at IS NULL) = (stopped_reason IS NULL)
+      AND (stopped_reason IS NULL OR length(stopped_reason) BETWEEN 1 AND 64)`),
+    check('esign_connections_last_test_ok_check', sql`last_test_ok IS NULL OR last_test_ok IN (0, 1)`),
+    check('esign_connections_config_version_check', sql`config_version >= 1`),
+  ],
+)

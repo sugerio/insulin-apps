@@ -83,6 +83,11 @@ export function allRoutes(): MockHandler[] {
     mock(api.routes.previewPortalSecurity, (request: MockRequest) => (request.params.securityId === NADIA_OPTION.id ? detailOf(NADIA_OPTION) : apiError(404, "not_found", "Not found"))),
     mock(api.routes.previewPortalDocuments, [...NADIA_OPTION.documents, ...COMPANY_RESOURCES]),
     mock(api.routes.previewHowToExercise, howToExercise()),
+    mock(api.routes.getEsignConnection, {
+      status: "connected", origin: "http://localhost:3001", clientId: "sa_example", secret: { setAt: Date.UTC(2026, 9, 2, 17), setBy: "Rachel Ostrowski" }, enabled: true, stopped: null,
+      lastTest: { ok: true, testedAt: Date.UTC(2026, 9, 2, 17), testedBy: "Rachel Ostrowski", current: true, error: null, role: "EDITOR", permissions: ["esign.view", "esign.manage"], signingEnabled: true },
+      updatedAt: Date.UTC(2026, 9, 2, 17), updatedBy: "Rachel Ostrowski", version: 1,
+    }),
     mock(api.routes.listSignatories, { items: [{ id: uuid(24, 1), name: "Freya Lindqvist", title: "Chief Executive Officer", email: "freya.lindqvist@example.test", capabilities: ["options_signatory"], active: true, importedFromPulley: true, version: 1 }] }),
     // The security pages' routes (getSecurity, vesting, timeline, vesting terms, plan, class, FMV, ISO split, 83(b),
     // documents), minus the routes already answered above.

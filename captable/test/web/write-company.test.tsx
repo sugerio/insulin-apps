@@ -25,11 +25,23 @@ function orgState(initial: api.Org) {
   return { state, response: () => json(state.current) };
 }
 
+const NOT_CONNECTED: api.EsignConnection = {
+  status: "not_set_up", origin: "http://localhost:3001", clientId: null, secret: null, enabled: false, stopped: null, lastTest: null,
+  updatedAt: null, updatedBy: null, version: 0,
+};
+const CONNECTED: api.EsignConnection = {
+  status: "connected", origin: "http://localhost:3001", clientId: "sa_example", secret: { setAt: Date.UTC(2026, 9, 2, 17), setBy: "Morgan Ellis" },
+  enabled: true, stopped: null,
+  lastTest: { ok: true, testedAt: Date.UTC(2026, 9, 2, 17), testedBy: "Morgan Ellis", current: true, error: null, role: "EDITOR", permissions: ["esign.view", "esign.manage"], signingEnabled: true },
+  updatedAt: Date.UTC(2026, 9, 2, 17), updatedBy: "Morgan Ellis", version: 1,
+};
+
 function companyHandlers(_options: Record<string, never> = {}, ...extra: MockHandler[]): MockHandler[] {
   return [
     ...extra,
     mock(api.routes.getPaymentInstructions, NO_PAYMENT),
     mock(api.routes.listSignatories, { items: [] }),
+    mock(api.routes.getEsignConnection, NOT_CONNECTED),
   ];
 }
 
@@ -427,6 +439,83 @@ describe("signatories", () => {
   });
 });
 
+describe("e-signature", () => {
+  it("lets an app admin connect Esign: the secret is needed the first time, CONFIRM is typed, and the secret is never shown", async () => {
+    const state = { current: NOT_CONNECTED };
+    const save = mock(api.routes.saveEsignConnection, () => {
+      state.current = CONNECTED;
+      return CONNECTED;
+    });
+    const { callsTo } = renderPage("company", [save, mock(api.routes.getEsignConnection, () => json(state.current)), mock(api.routes.getPaymentInstructions, NO_PAYMENT), mock(api.routes.listSignatories, { items: [] })], { role: "admin_rw" });
+    const card = (await screen.findByRole("heading", { name: "E-signature" })).closest("section, .card") as HTMLElement;
+    expect(await within(card).findByText("Not set up")).toBeTruthy();
+    fireEvent.click(within(card).getByRole("button", { name: "Connect e-signature" }));
+    const dialog = await screen.findByRole("dialog", { name: "Connect e-signature" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect(errorOf(/^Client ID/)).toBe("Enter the client ID.");
+    expect(errorOf(/^Client secret/)).toBe("Enter the client secret.");
+    const secret = within(dialog).getByLabelText(/^Client secret/) as HTMLInputElement;
+    expect([secret.type, secret.autocomplete]).toEqual(["password", "new-password"]);
+    const clientId = within(dialog).getByLabelText(/^Client ID/);
+    expect(["autocorrect", "autocapitalize", "spellcheck"].map((name) => clientId.getAttribute(name))).toEqual(["off", "none", "false"]);
+    type(/^Client ID/, " sa_example ");
+    type(/^Client secret/, "cs_synthetic_secret");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    const review = await within(dialog).findByLabelText("Review");
+    expect(review.textContent).toContain("through Esign with the client sa_example and the new secret.");
+    expect(review.textContent).toContain("a client of another organization, one the platform refuses, or one that can't send envelopes isn't saved");
+    const confirm = within(dialog).getByRole("button", { name: "Save connection" }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    fireEvent.change(within(dialog).getByLabelText(/to confirm/), { target: { value: "CONFIRM" } });
+    expect(confirm.disabled).toBe(false);
+    fireEvent.click(confirm);
+    expect(await screen.findByText("E-signature connection saved — every app admin is told by e-mail")).toBeTruthy();
+    expect(callsTo(api.routes.saveEsignConnection).map((call) => call.body)).toEqual([
+      { version: 0, clientId: "sa_example", clientSecret: "cs_synthetic_secret", enabled: true, confirmation: "CONFIRM" },
+    ]);
+    expect(await within(card).findByText("Connected")).toBeTruthy();
+    expect(document.body.textContent).not.toContain("cs_synthetic_secret");
+  }, 60_000);
+
+  it("keeps the saved secret when left empty, and turns sending off", async () => {
+    const save = mock(api.routes.saveEsignConnection, { ...CONNECTED, status: "disabled", enabled: false, version: 2 });
+    const { callsTo } = renderPage("company", [save, mock(api.routes.getEsignConnection, CONNECTED), mock(api.routes.getPaymentInstructions, NO_PAYMENT), mock(api.routes.listSignatories, { items: [] })], { role: "admin_rw" });
+    fireEvent.click(await screen.findByRole("button", { name: "Edit the e-signature connection" }));
+    const dialog = await screen.findByRole("dialog", { name: "Change the e-signature connection" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect(errorOf(/^Client ID/)).toBe("Nothing has changed.");
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: /^On:/ }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect((await within(dialog).findByLabelText("Review")).textContent).toContain("with the client sa_example, with sending turned off.");
+    fireEvent.change(within(dialog).getByLabelText(/to confirm/), { target: { value: "CONFIRM" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save connection" }));
+    await waitFor(() => expect(callsTo(api.routes.saveEsignConnection)).toHaveLength(1));
+    expect(callsTo(api.routes.saveEsignConnection)[0]!.body).toEqual({ version: 1, clientId: "sa_example", enabled: false, confirmation: "CONFIRM" });
+  }, 60_000);
+
+  it("says when e-signature stopped, and a test that passes restarts it", async () => {
+    const state = { current: { ...CONNECTED, status: "stopped", stopped: { at: Date.UTC(2026, 9, 3, 9), reason: "invalid_client" } } as api.EsignConnection };
+    const test = mock(api.routes.testEsignConnection, () => {
+      state.current = CONNECTED;
+      return CONNECTED;
+    });
+    const { callsTo } = renderPage("company", [test, mock(api.routes.getEsignConnection, () => json(state.current)), mock(api.routes.getPaymentInstructions, NO_PAYMENT), mock(api.routes.listSignatories, { items: [] })], { role: "admin_rw" });
+    expect(await screen.findByText("E-signature stopped")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Test the e-signature connection" }));
+    expect(await screen.findByText("Esign answered: the connection works")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText("E-signature stopped")).toBeNull());
+    expect(callsTo(api.routes.testEsignConnection)[0]!.headers.get("Idempotency-Key")).toBeTruthy();
+  }, 60_000);
+
+  it("isn't shown to someone who isn't an app admin", async () => {
+    const { callsTo } = renderPage("company", companyHandlers(), { role: "editor" });
+    const sections = await screen.findByRole("navigation", { name: "Settings sections" });
+    expect(within(sections).queryByRole("link", { name: "E-signature" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "E-signature" })).toBeNull();
+    expect(callsTo(api.routes.getEsignConnection)).toEqual([]);
+  });
+});
+
 describe("who edits, and the read-only sections", () => {
   it("gives an editor no settings write", async () => {
     renderPage("company", companyHandlers(), { role: "admin_ro" });
@@ -438,7 +527,7 @@ describe("who edits, and the read-only sections", () => {
     renderPage("company", companyHandlers());
     expect(await screen.findByText("Owners, admins and editors edit; read-only roles view.")).toBeTruthy();
     const sections = await screen.findByRole("navigation", { name: "Settings sections" });
-    expect(within(sections).getAllByRole("link").map((link) => link.textContent)).toEqual(["Company profile", "Signatories", "Holder contact", "Payment instructions", "Display", "Due items", "Company e-mail domains", "Holder window"]);
+    expect(within(sections).getAllByRole("link").map((link) => link.textContent)).toEqual(["Company profile", "Signatories", "Holder contact", "Payment instructions", "E-signature", "Display", "Due items", "Company e-mail domains", "Holder window"]);
   });
 
   it("shows an editor the payment instructions read-only", async () => {

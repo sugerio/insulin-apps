@@ -1,6 +1,6 @@
 {
-  "id": "0978e276-3762-4bb8-985a-79b8ecef858b",
-  "prevId": "05108e01-84f2-4d83-ae9b-c88c10aa99ce",
+  "id": "71ca60c8-6fd0-442c-993c-5b0ffb57159f",
+  "prevId": "030cf555-b0e6-4a15-9cb0-878d108f420c",
   "version": "6",
   "dialect": "sqlite",
   "tables": {
@@ -2267,6 +2267,235 @@
         "election_83b_records_filed_with_date_check": {
           "name": "election_83b_records_filed_with_date_check",
           "value": "status <> 'FILED' OR filed_date IS NOT NULL"
+        }
+      }
+    },
+    "esign_connections": {
+      "name": "esign_connections",
+      "columns": {
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "client_id": {
+          "name": "client_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "secret_ciphertext": {
+          "name": "secret_ciphertext",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "secret_key_version": {
+          "name": "secret_key_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "secret_key_fingerprint": {
+          "name": "secret_key_fingerprint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "secret_set_at": {
+          "name": "secret_set_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "secret_set_by": {
+          "name": "secret_set_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "esign_organization_id": {
+          "name": "esign_organization_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "enabled": {
+          "name": "enabled",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "token_ciphertext": {
+          "name": "token_ciphertext",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "token_key_version": {
+          "name": "token_key_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "token_key_fingerprint": {
+          "name": "token_key_fingerprint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "token_expires_at": {
+          "name": "token_expires_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "stopped_at": {
+          "name": "stopped_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "stopped_reason": {
+          "name": "stopped_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "last_test_at": {
+          "name": "last_test_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "last_test_by": {
+          "name": "last_test_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "last_test_version": {
+          "name": "last_test_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "last_test_ok": {
+          "name": "last_test_ok",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "last_test_result": {
+          "name": "last_test_result",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "config_version": {
+          "name": "config_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "esign_connections_org_id_orgs_id_fk": {
+          "name": "esign_connections_org_id_orgs_id_fk",
+          "tableFrom": "esign_connections",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "tableTo": "orgs",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "esign_connections_client_id_check": {
+          "name": "esign_connections_client_id_check",
+          "value": "length(client_id) BETWEEN 1 AND 200"
+        },
+        "esign_connections_secret_key_version_check": {
+          "name": "esign_connections_secret_key_version_check",
+          "value": "secret_key_version >= 1"
+        },
+        "esign_connections_enabled_check": {
+          "name": "esign_connections_enabled_check",
+          "value": "enabled IN (0, 1)"
+        },
+        "esign_connections_token_check": {
+          "name": "esign_connections_token_check",
+          "value": "(token_ciphertext IS NULL AND token_key_version IS NULL AND token_key_fingerprint IS NULL AND token_expires_at IS NULL)\n      OR (token_ciphertext IS NOT NULL AND token_key_version >= 1 AND token_key_fingerprint IS NOT NULL AND token_expires_at IS NOT NULL)"
+        },
+        "esign_connections_stopped_check": {
+          "name": "esign_connections_stopped_check",
+          "value": "(stopped_at IS NULL) = (stopped_reason IS NULL)\n      AND (stopped_reason IS NULL OR length(stopped_reason) BETWEEN 1 AND 64)"
+        },
+        "esign_connections_last_test_ok_check": {
+          "name": "esign_connections_last_test_ok_check",
+          "value": "last_test_ok IS NULL OR last_test_ok IN (0, 1)"
+        },
+        "esign_connections_config_version_check": {
+          "name": "esign_connections_config_version_check",
+          "value": "config_version >= 1"
         }
       }
     },

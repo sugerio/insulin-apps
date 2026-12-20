@@ -21,6 +21,14 @@ export function mailOrganization(displayName: string): string {
   return organization.safeParse(name).success ? name : "the company";
 }
 
+/** Who made a change, as a message names them: their name, else their address, never what reads as a figure. */
+export function mailPerson(name: string | null | undefined, email: string | null | undefined): string {
+  for (const candidate of [name?.trim(), email?.trim()]) {
+    if (candidate && label(200).safeParse(candidate).success) return candidate;
+  }
+  return "An app admin";
+}
+
 /** A security's display ID ("CS-7", "OPT-40"): never a quantity or an amount. */
 export const securityDisplayId = z.string().regex(/^[A-Za-z][A-Za-z0-9._-]{0,63}$/);
 
@@ -62,7 +70,9 @@ export const notificationParamSchemas = {
   }),
   "ops.system_alert": z.strictObject({
     organization,
-    kind: z.enum(["ledger_verification_failed"]),
+    // The daily ledger check failed; the platform refused the company's Esign client (nothing is sent for signature
+    // until an app admin enters it again); or a sealed value didn't open with Cap Table's key.
+    kind: z.enum(["ledger_verification_failed", "esign_stopped", "sealed_value_unreadable"]),
     date: isoDate,
   }),
   "ops.access_changed": z.strictObject({
@@ -72,6 +82,11 @@ export const notificationParamSchemas = {
     orgRole: z.enum(api.STAFF_ORG_ROLES).nullable(),
     /** Not on the approved staff list, or on it with less than they hold. */
     reason: z.enum(["not_listed", "above_level"]),
+  }),
+  "ops.esign_changed": z.strictObject({
+    organization,
+    changedBy: label(200),
+    changes: z.array(z.enum(api.ESIGN_CONNECTION_CHANGES)).min(1).max(api.ESIGN_CONNECTION_CHANGES.length),
   }),
 } as const satisfies Record<api.NotificationType, z.ZodType>;
 
@@ -177,6 +192,26 @@ function contentFor(type: api.NotificationType, raw: unknown): Content {
     }
     case "ops.system_alert": {
       const p = checkParams(type, raw);
+      if (p.kind === "esign_stopped") {
+        return {
+          subject: `${p.organization}: e-signature stopped`,
+          paragraphs: [
+            `On ${p.date} the platform refused the Esign client ${p.organization} sends agreements for signature with: it may have been deleted, or its secret rotated.`,
+            "Nothing is sent for signature until an app admin enters the client again, or tests it, on Company › Profile & Settings › E-signature.",
+          ],
+          action: { label: "Open E-signature", path: "/company#esign" },
+        };
+      }
+      if (p.kind === "sealed_value_unreadable") {
+        return {
+          subject: `${p.organization}: a sealed value can't be opened`,
+          paragraphs: [
+            `On ${p.date} Cap Table couldn't open a value it keeps sealed for ${p.organization}, such as the Esign client's secret: the key it was sealed with is missing or changed.`,
+            "Ask the operator to check Cap Table's credential key. Until then, enter the Esign client again on Company › Profile & Settings › E-signature.",
+          ],
+          action: { label: "Open E-signature", path: "/company#esign" },
+        };
+      }
       return {
         subject: `${p.organization}: the daily ledger check found a problem`,
         paragraphs: [
@@ -201,6 +236,25 @@ function contentFor(type: api.NotificationType, raw: unknown): Content {
           "Cap Table can't change roles. If this wasn't meant, ask an organization admin to change the role in Insulin; if it was, update the list on Company › System.",
         ],
         action: { label: "Open Company › System", path: "/system" },
+      };
+    }
+    case "ops.esign_changed": {
+      const p = checkParams(type, raw);
+      const what: Record<api.EsignConnectionChange, string> = {
+        clientId: "entered a new Esign client",
+        clientSecret: "entered a new client secret",
+        enabled: "turned e-signature on",
+        disabled: "turned e-signature off",
+      };
+      const changes = p.changes.map((change) => what[change]);
+      const list = changes.length > 1 ? `${changes.slice(0, -1).join(", ")} and ${changes.at(-1)}` : changes[0];
+      return {
+        subject: `${p.organization}: the e-signature connection changed`,
+        paragraphs: [
+          `${p.changedBy} ${list} for ${p.organization}. Agreements sent for signature go through the Esign client saved there.`,
+          "If you didn't expect this, check Company › Profile & Settings › E-signature.",
+        ],
+        action: { label: "Open E-signature", path: "/company#esign" },
       };
     }
   }

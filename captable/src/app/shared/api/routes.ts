@@ -109,6 +109,7 @@ import {
   reasonRequestSchema,
   setPaymentInstructionsRequestSchema,
 } from "./orgs.ts";
+import { esignConnectionSchema, saveEsignConnectionRequestSchema } from "./esign.ts";
 import { howToExerciseSchema, portalDocumentListSchema, portalOverviewSchema, portalSecurityDetailSchema, portalVisitSchema } from "./portal/schemas.ts";
 import { asOfQuerySchema, holdingsQuerySchema, pageQuerySchema, uuidSchema } from "./primitives.ts";
 import { REPORT_CONTENT_TYPES, reportJsonSchema, reportQuerySchema } from "./reports.ts";
@@ -574,6 +575,40 @@ export const routes = {
     body: jsonBody(patchSignatoryRequestSchema),
     response: json(orgSignatorySchema),
     version: true,
+  }),
+  getEsignConnection: defineRoute({
+    id: "getEsignConnection",
+    method: "GET",
+    path: "/api/orgs/:orgId/esign/connection",
+    section: "E-signature",
+    summary: "The company's connection to Esign: its OAuth client, never the secret, and its last test",
+    auth: "admin",
+    adminOnly: true,
+    response: json(esignConnectionSchema),
+  }),
+  saveEsignConnection: defineRoute({
+    id: "saveEsignConnection",
+    method: "PUT",
+    path: "/api/orgs/:orgId/esign/connection",
+    section: "E-signature",
+    summary: "Save the company's Esign OAuth client, tested first; every app admin is told",
+    auth: "admin",
+    adminOnly: true,
+    body: jsonBody(saveEsignConnectionRequestSchema),
+    response: json(esignConnectionSchema),
+    version: true,
+    violations: ["ESIGN_UNAVAILABLE", "ESIGN_SEAL_KEY_MISSING", "ESIGN_CLIENT_REFUSED", "ESIGN_OTHER_ORGANIZATION", "ESIGN_PERMISSION_MISSING", "ESIGN_UNREACHABLE"],
+  }),
+  testEsignConnection: defineRoute({
+    id: "testEsignConnection",
+    method: "POST",
+    path: "/api/orgs/:orgId/esign/connection/test",
+    section: "E-signature",
+    summary: "Ask Esign who the saved client is; a passing test restarts a stopped connection",
+    auth: "admin",
+    adminOnly: true,
+    response: json(esignConnectionSchema),
+    violations: ["ESIGN_UNAVAILABLE", "ESIGN_NOT_SET_UP", "ESIGN_SECRET_UNREADABLE"],
   }),
   listAdminLinks: defineRoute({
     id: "listAdminLinks",

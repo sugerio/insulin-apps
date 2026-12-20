@@ -19,7 +19,10 @@ export async function handleAppRequest(request: Request): Promise<Response> {
     // The platform's member events and member status (lib/access/members.ts), on the tick, over the same binding.
     SUGER_MEMBER_EVENTS_URL: readAppEnv('SUGER_MEMBER_EVENTS_URL'),
     SUGER_MEMBER_STATUS_URL: readAppEnv('SUGER_MEMBER_STATUS_URL'),
-    ...(gatewayFetch ? { METRICS_FETCH: gatewayFetch, MAIL_FETCH: gatewayFetch, MEMBERS_FETCH: gatewayFetch } : {}),
+    // The app's credential key (package.json `insulin.credentialKey`, lib/seal.ts): a platform secret, never a variable.
+    CAPTABLE_SEAL_KEY: readAppEnv('CAPTABLE_SEAL_KEY'),
+    // Esign and the platform's token endpoint (lib/esign/connection.ts) are reached over the same binding.
+    ...(gatewayFetch ? { METRICS_FETCH: gatewayFetch, MAIL_FETCH: gatewayFetch, MEMBERS_FETCH: gatewayFetch, ESIGN_FETCH: gatewayFetch } : {}),
     // Nitro on Workers puts the invocation's waitUntil on the request.
     WAIT_UNTIL: waitUntilOf(request),
   })

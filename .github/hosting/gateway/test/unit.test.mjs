@@ -16,7 +16,7 @@ import { cookieValues, serializeCookie, setCookieName, withoutCookies } from '..
 import { bindingName, isAppName, isGatewayAppPath, issuesUrlFrom, navigationPathProblem, parseNavigation, parsePermissions, parseSecretKey, parseSender, readConfig, isPublicPath, parsePublicPaths, publicPathProblem, scheduledProblem } from '../src/config.ts'
 import { NAV_ICON_NAMES, isNavIconName } from '../src/nav-icons.ts'
 import { NAVIGATION_ICONS, gatewayNavigation, listApps, navigationPathProblem as listAppsNavigationPathProblem, readNavigation } from '../../../scripts/list-apps.mjs'
-import { gatewayConfig } from '../scripts/app-config.mjs'
+import { gatewayConfig, localCredentialKey } from '../scripts/app-config.mjs'
 import { safeReturnTo } from '../src/http/return-to.ts'
 import { attachmentFilename, senderAddress, senderName } from '../src/mail/sender.ts'
 import { createContext } from '../src/context.ts'
@@ -225,6 +225,14 @@ test('sealed secrets open only with the same key and purpose, and derived secret
 test('the deploy derives each app\'s SUGER_APP_TOKEN exactly as the gateway checks it', async () => {
   const key = Buffer.alloc(32, 0x5a)
   for (const app of ['captable', 'ledger']) assert.equal(appToken(key.toString('base64'), app), await derivedSecret(key, 'app-token', app), app)
+})
+
+test('a local run gives an app a fixed credential key of its own, a ring of one 32-byte key', () => {
+  const ring = localCredentialKey('captable')
+  assert.match(ring, /^v1:[A-Za-z0-9+/]{43}=$/)
+  assert.equal(Buffer.from(ring.slice(3), 'base64').length, 32)
+  assert.equal(localCredentialKey('captable'), ring)
+  assert.notEqual(localCredentialKey('ledger'), ring)
 })
 
 test('tokens and ids are random, well-formed and recognised', () => {

@@ -49,7 +49,8 @@
       { "key": "my-documents", "label": "Documents", "icon": "folder", "path": "/portfolio/documents", "group": "My equity", "role": "VIEWER", "maxRole": "VIEWER" }
     ],
     "scheduled": "/api/scheduled",
-    "mailSender": "captable"
+    "mailSender": "captable",
+    "credentialKey": "CAPTABLE_SEAL_KEY"
   },
   "imports": {
     "#shared": "./src/app/shared/index.ts",

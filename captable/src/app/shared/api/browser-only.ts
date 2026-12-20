@@ -28,6 +28,9 @@ export const BROWSER_ONLY_ROUTES: Readonly<Record<string, readonly string[]>> = 
   "Who signs for the company: adding a signatory or changing one's e-mail decides who receives the company's signing link, so it is done in a browser.": [
     "createSignatory", "patchSignatory",
   ],
+  "Where agreements go for signature: the Esign client's secret is entered, and the connection tested, in a browser only.": [
+    "saveEsignConnection", "testEsignConnection",
+  ],
   "A holder's first visit, when they are shown the privacy notice, happens in a browser.": [
     "recordPortalVisit",
   ],

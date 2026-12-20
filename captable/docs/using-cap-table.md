@@ -424,6 +424,13 @@ The **Company e-mail domains**, the **Holder window** and the **Signatories** ar
 signatory**, or **Edit** one (an imported one too) to give it the address e-signing sends the company's signing link
 to, or to mark it inactive. An active signatory with an e-mail address signs agreements for the company.
 
+**E-signature**, on the same page, is for app admins only. It connects the company to Esign, the platform's
+e-signature app, with an OAuth client of the company's organization (Esign › Settings › API access) whose role can send
+and manage envelopes. Cap Table asks Esign who the client is before saving it, and refuses a client of another
+organization. The secret is kept sealed and never shown again; leave it empty to keep it. Each change is e-mailed to
+every app admin. If Esign later refuses the client (deleted, or its secret rotated), sending stops and the app admins
+are told: save the client again, or press **Test** once it works.
+
 The time zone decides when "today" starts for vesting and deadlines. The share unit (the smallest fraction of a share)
 can't change once the first record is in.
 

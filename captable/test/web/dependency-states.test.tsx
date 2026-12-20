@@ -356,6 +356,7 @@ describe("recent activity paging", () => {
 describe("company signatories", () => {
   const others = [
     mock(api.routes.getPaymentInstructions, null),
+    mock(api.routes.getEsignConnection, { status: "not_set_up", origin: "http://localhost:3001", clientId: null, secret: null, enabled: false, stopped: null, lastTest: null, updatedAt: null, updatedBy: null, version: 0 }),
   ];
 
   it("lists each signatory type with the person, title and e-mail, in order", async () => {

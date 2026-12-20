@@ -12,6 +12,7 @@ database, its migrations and triggers, see [src/app/db/README.md](../src/app/db/
 - [Documents](#documents)
 - [The import](#the-import)
 - [What the platform doesn't provide](#what-the-platform-doesnt-provide)
+- [E-signature](#e-signature)
 - [Frontend](#frontend)
 - [Tests](#tests)
 - [Source layout](#source-layout)
@@ -623,8 +624,8 @@ strict parameter schema checked when the message is queued and again when it is 
   scheduled termination when it is applied, unless `exitSummary` is false), an exercise recorded (`exercise-option`),
   a correction notice (`reverse-command` of either, to the addresses the original went to, unless `notifyHolder` is
   false), and a changed sign-in e-mail (the e-mail routes: the addresses before the change and the one added). To app
-  admins: the daily delivery digest, the system alert, and "access changed" (see
-  [Identity and roles](#identity-and-roles)). A command's builder puts its messages in
+  admins: the daily delivery digest, the system alert, "access changed" (see
+  [Identity and roles](#identity-and-roles)) and "e-signature connection changed" (see [E-signature](#e-signature)). A command's builder puts its messages in
   `CommandPlan.notifications`; `commandBatch` writes them in the command's batch (an exit summary or an exercise notice
   with `stillAddressOf`, so it goes only to an address the holder still has), and the result counts them
   (`notifications`). The command route
@@ -660,6 +661,37 @@ strict parameter schema checked when the message is queued and again when it is 
   admin's, and refused while the company is frozen.
 - Without `SUGER_MAIL_URL` and `SUGER_APP_TOKEN` (the local preview, most tests) nothing is sent, and messages wait in
   the outbox. The request goes over the gateway's binding, as the usage report's does.
+
+## E-signature
+
+Agreements go for signature through Esign, the platform's e-signature app, with an OAuth client of the company's own
+Insulin organization (`src/app/server/lib/esign/`, `routes/esign-connection.ts`).
+
+- **The credential.** The Esign client's secret is the one outside-service credential Cap Table keeps, under the
+  platform rule for app-held credentials: the integration proxy can't exchange client credentials. It is sealed
+  (`esign-client`, see [Sealed values](#identity-and-roles)) under `CAPTABLE_SEAL_KEY`, the app's credential key
+  (`insulin.credentialKey` in `package.json`, which the deploy takes only from the environment's secrets; a local run
+  gets a fixed key of its own). It is set by an app admin in a browser only, on **Company › Profile & Settings ›
+  E-signature** (`PUT /api/orgs/:orgId/esign/connection`, with the typed `CONFIRM`), and never returned, logged,
+  exported or shown to an AI agent or an API client: reads say only who set it and when, and the last test.
+  `esign_connections` holds one row per company.
+- **The addresses** come from the platform, never from the company: `https://esign.<host>/api/…` and the token endpoint
+  `https://<host>/oauth/token`, where `<host>` is `SUGER_MAIL_URL`'s, as the app's own links are. Every call goes over
+  the gateway's binding. Without the platform's addresses (the local preview), saving and testing are refused
+  (`ESIGN_UNAVAILABLE`).
+- **Saving tests the client first.** Cap Table takes a token (client credentials, with Esign's origin as the
+  `resource`) and asks Esign's `/api/me` who the client is. It refuses a client the platform refuses
+  (`ESIGN_CLIENT_REFUSED`), one of another organization (`ESIGN_OTHER_ORGANIZATION`), one whose role can't manage
+  envelopes (`ESIGN_PERMISSION_MISSING`), and saves nothing when Esign can't be reached (`ESIGN_UNREACHABLE`). Turning
+  sending off isn't tested. Each change is audited without the value (`esign.connection_saved`, with what changed) and
+  e-mailed to every app admin seen.
+- **The token** is cached in the row, sealed (`esign-token`), for its lifetime less 5 minutes; a 401 from Esign drops it
+  and takes a new one, once. A 429 or `slow_down` is transient, and so is a 5xx. Any other refusal from the token
+  endpoint (a 401, or a 400 other than `slow_down`) stops the connection (`stopped_at`, `stopped_reason`): the app admins get a system alert, and nothing is sent until an app
+  admin saves the client again or a test passes (`POST /api/orgs/:orgId/esign/connection/test`), which restarts it.
+- **A secret that can't be opened** (its key's version gone from the ring, or a different key under it) reads as
+  `secret_unreadable`, never as no secret: the app admins get a system alert once a day, and saving needs the secret
+  again.
 
 ## The hourly usage report
 
@@ -710,6 +742,7 @@ src/
       lib/documents/           uploads, storage in D1, visibility
       lib/import/              the import's form parsing, preview, database checks and writer
       lib/reports/             CSV and XLSX exports
+      lib/esign/               the Esign client: tokens, the company's connection, its test and its stop
       lib/usage-metrics.ts     the hourly usage report (POST /api/scheduled); gateway-fetch.ts, its gateway binding
     db/
       schema.ts, client.ts     the Drizzle schema and client

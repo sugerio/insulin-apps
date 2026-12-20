@@ -125,7 +125,7 @@ describe("company profile and settings", () => {
     details: { bankName: "First Example Bank", beneficiaryName: "Acme Robotics, Inc.", beneficiaryAddress: "400 Harbor Way, Suite 12, Oakland, CA", accountNumber: "••••4321", routingNumber: "000000000", swift: "EXMPUS00", referenceFormat: "EX-<grant>-<initials>" },
     updatedBy: "Rachel Ostrowski", updatedAt: Date.UTC(2026, 9, 2, 17),
   };
-  const handlers = [mock(api.routes.getPaymentInstructions, payment), mock(api.routes.listSignatories, { items: [] })];
+  const handlers = [mock(api.routes.getPaymentInstructions, payment), mock(api.routes.listSignatories, { items: [] }), mock(api.routes.getEsignConnection, { status: "not_set_up", origin: "http://localhost:3001", clientId: null, secret: null, enabled: false, stopped: null, lastTest: null, updatedAt: null, updatedBy: null, version: 0 })];
 
   it("shows the profile, the holder contact, the payment instructions and the display settings", async () => {
     renderPage("company", handlers);

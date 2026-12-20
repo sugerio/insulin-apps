@@ -5,6 +5,7 @@ import type { PortalMatch, ResolvedOrg } from './lib/access/resolve.ts'
 import type { MetricsEnv } from './lib/usage-metrics.ts'
 import type { MailEnv } from './lib/notifications/relay.ts'
 import type { MembersEnv } from './lib/access/members.ts'
+import type { EsignEnv } from './lib/esign/connection.ts'
 import type { TickBudget } from './lib/jobs/tick.ts'
 
 export interface AuthContext {
@@ -47,7 +48,7 @@ export type AppEnv = {
     CAPTABLE_SEAL_KEY?: string
     /** The request's waitUntil, when the runtime gives one: mail a change queued is sent after the response. */
     WAIT_UNTIL?: (work: Promise<unknown>) => void
-  } & MetricsEnv & MailEnv & MembersEnv
+  } & MetricsEnv & MailEnv & MembersEnv & EsignEnv
   Variables: {
     config: AppConfig
     auth: AuthContext

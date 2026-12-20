@@ -15,6 +15,7 @@ export const NOTIFICATION_TYPES = [
   "ops.delivery_failures",
   "ops.system_alert",
   "ops.access_changed",
+  "ops.esign_changed",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -44,6 +45,7 @@ export const NOTIFICATION_LABELS: Record<NotificationType | (typeof HISTORY_NOTI
   "ops.delivery_failures": "Daily delivery failures",
   "ops.system_alert": "System alert",
   "ops.access_changed": "Access changed",
+  "ops.esign_changed": "E-signature connection changed",
   "auth.sign_in_link": "Sign-in link",
   "auth.sign_in_use_google": "Sign in with Google",
   "portal.invitation": "Invitation",

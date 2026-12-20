@@ -25,6 +25,44 @@ CREATE TABLE `approved_staff_lists` (
 	CONSTRAINT "approved_staff_lists_updated_by_check" CHECK(updated_by IS NULL OR length(updated_by) BETWEEN 3 AND 80)
 );
 --> statement-breakpoint
+CREATE TABLE `esign_connections` (
+	`org_id` text PRIMARY KEY NOT NULL,
+	`client_id` text NOT NULL,
+	`secret_ciphertext` text NOT NULL,
+	`secret_key_version` integer NOT NULL,
+	`secret_key_fingerprint` text NOT NULL,
+	`secret_set_at` integer NOT NULL,
+	`secret_set_by` text NOT NULL,
+	`esign_organization_id` text,
+	`enabled` integer DEFAULT 0 NOT NULL,
+	`token_ciphertext` text,
+	`token_key_version` integer,
+	`token_key_fingerprint` text,
+	`token_expires_at` integer,
+	`stopped_at` integer,
+	`stopped_reason` text,
+	`last_test_at` integer,
+	`last_test_by` text,
+	`last_test_version` integer,
+	`last_test_ok` integer,
+	`last_test_result` text,
+	`config_version` integer NOT NULL,
+	`created_at` integer NOT NULL,
+	`created_by` text NOT NULL,
+	`updated_at` integer NOT NULL,
+	`updated_by` text NOT NULL,
+	FOREIGN KEY (`org_id`) REFERENCES `orgs`(`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "esign_connections_client_id_check" CHECK(length(client_id) BETWEEN 1 AND 200),
+	CONSTRAINT "esign_connections_secret_key_version_check" CHECK(secret_key_version >= 1),
+	CONSTRAINT "esign_connections_enabled_check" CHECK(enabled IN (0, 1)),
+	CONSTRAINT "esign_connections_token_check" CHECK((token_ciphertext IS NULL AND token_key_version IS NULL AND token_key_fingerprint IS NULL AND token_expires_at IS NULL)
+      OR (token_ciphertext IS NOT NULL AND token_key_version >= 1 AND token_key_fingerprint IS NOT NULL AND token_expires_at IS NOT NULL)),
+	CONSTRAINT "esign_connections_stopped_check" CHECK((stopped_at IS NULL) = (stopped_reason IS NULL)
+      AND (stopped_reason IS NULL OR length(stopped_reason) BETWEEN 1 AND 64)),
+	CONSTRAINT "esign_connections_last_test_ok_check" CHECK(last_test_ok IS NULL OR last_test_ok IN (0, 1)),
+	CONSTRAINT "esign_connections_config_version_check" CHECK(config_version >= 1)
+);
+--> statement-breakpoint
 CREATE TABLE `job_cursors` (
 	`job` text NOT NULL,
 	`org_id` text DEFAULT '' NOT NULL,

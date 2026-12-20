@@ -437,6 +437,12 @@ it, giving a reason, and then records it again correctly if needed.
   **Display** settings (how many decimals to show), the **Signatories** and the **Payment instructions**. An Admin adds
   a signatory, or edits one to give it the e-mail address the company's signing links go to; an active signatory with
   an address signs agreements for the company.
+- **E-signature**, on the same page, is for app admins only. It connects the company to Esign, the platform's
+  e-signature app, with an OAuth client of the company's organization (Esign › Settings › API access) whose role can
+  send and manage envelopes. Cap Table asks Esign who the client is before saving it, and refuses a client of another
+  organization. The secret is kept sealed and never shown again; leave it empty to keep it. Each change is e-mailed to
+  every app admin. If Esign later refuses the client (deleted, or its secret rotated), sending stops and the app admins
+  are told: save the client again, or press **Test** once it works.
 - The time zone decides when "today" starts for vesting and deadlines. The share unit can't change once the first record
   is in.
 - **Recent Activity** lists every change: what changed (before and after), who made it, and when. Nothing in it can be

@@ -61,7 +61,7 @@ describe('the migrations', () => {
       .map((object) => `${object.type} ${object.name}`)
       .sort()
     expect(created).toEqual(declared)
-    expect(declared.filter((object) => object.startsWith('table '))).toHaveLength(46)
+    expect(declared.filter((object) => object.startsWith('table '))).toHaveLength(47)
     expect(declared.filter((object) => object.startsWith('trigger '))).toHaveLength(91)
   })
 

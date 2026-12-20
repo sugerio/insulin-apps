@@ -237,6 +237,15 @@ export const VIOLATION_CODES = [
   // mail: held messages wait for the hold to be off; only the kinds Cap Table sends are resent
   "HOLD_ON",
   "NOT_RESENDABLE",
+  // e-signature: the company's Esign client is tested before it is saved
+  "ESIGN_UNAVAILABLE",
+  "ESIGN_SEAL_KEY_MISSING",
+  "ESIGN_CLIENT_REFUSED",
+  "ESIGN_OTHER_ORGANIZATION",
+  "ESIGN_PERMISSION_MISSING",
+  "ESIGN_UNREACHABLE",
+  "ESIGN_NOT_SET_UP",
+  "ESIGN_SECRET_UNREADABLE",
 ] as const;
 
 /** Warning codes named by the API contract. */

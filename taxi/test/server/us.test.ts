@@ -710,6 +710,36 @@ describe("printing a US return", () => {
     });
   }
 
+  // Only a ratio marked `fixed` gets zeros added: Form 1116's lines 3f and 19 are written as worked out. $20,000 of
+  // Canadian interest beside $60,000 of Canadian wages is 3f = 20,000 / 80,000 = 0.25 (passive) and 0.75 (general); 3g
+  // spreads the $15,750 standard deduction the same way, so line 19, line 17 over the taxable income of $64,250, is too.
+  it("writes Form 1116's ratios as worked out, with no zeros added (0.25, 0.75)", async () => {
+    server.close();
+    const source = standIn();
+    server = await startServer({ now: () => 1_767_225_600_000, forms: source });
+    const jordan = await addPerson("Jordan Lee", "self", "1988-02-02");
+    let year = await json<TaxYear>(server.call("POST", "/api/years", { body: { year: 2025, country: "us", people: [jordan.id] } }), 201);
+    year = await json<TaxYear>(
+      server.call("PUT", "/api/years/2025/personal-info", { body: { revision: year.revision, maritalStatus: "single", adults: [{ personId: jordan.id, province: "ABROAD", residentAllYear: true }] } }),
+    );
+    const canadian = { hasCanadianIncome: true, canadianWages: "60000", canadianWagesTax: "9000", canadianInterest: "20000", canadianDividends: "0", canadianQualifiedDividends: "0", canadianInvestmentTax: "3000" };
+    const abroad = { usHomeHalfYear: false, hasOtherForeignIncome: false, hasCanadianFunds: false, hasCanadianPension: false, hasForeignAccounts: false, hasForeignAssets8938: false, claimForeignExclusion: false };
+    year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: jordan.id, answers: { ...ANSWERS, hasWages: false, ...canadian, ...abroad } } }));
+    expect(year.returns[0]!.steps.finish).toBe("done");
+    const response = await server.call("GET", `/api/years/2025/returns/${jordan.id}/forms`);
+    expect(response.status, await response.clone().text()).toBe(200);
+    expect(source.fetched).toEqual(["https://www.irs.gov/pub/irs-prior/f1040--2025.pdf", "https://www.irs.gov/pub/irs-prior/f1040s3--2025.pdf", "https://www.irs.gov/pub/irs-prior/f1116--2025.pdf"]);
+    const pages = await textsOf(await response.arrayBuffer());
+    const before = rules.forms.get("F1040")!.pages + rules.forms.get("S3")!.pages;
+    const written = (form: "F1116P" | "F1116G", key: string) => {
+      const place = rules.forms.get(form)!.fields.find((field) => field.key === key)!;
+      const start = before + (form === "F1116G" ? rules.forms.get("F1116P")!.pages : 0);
+      return pages[start + place.page - 1]!.filter((item) => Math.abs(item.y - place.y) < 4 && Math.abs(item.x + item.width - (place.x - 2.5)) < 1).map((item) => item.text);
+    };
+    expect([written("F1116P", "3fA"), written("F1116P", "19")]).toEqual([["0.25"], ["0.25"]]);
+    expect([written("F1116G", "3fA"), written("F1116G", "19")]).toEqual([["0.75"], ["0.75"]]);
+  });
+
   it("writes each agency's amounts its way, by the form's host", () => {
     const NEW_YORK = { negative: "minus", separators: false };
     const QUEBEC = { negative: "minus", separators: true };

@@ -188,7 +188,11 @@ For a person who lived in California all year, Taxi also prepares Form 540, from
   retirement distribution, and the California alternative minimum tax (Schedule P).
 - Credits: the renter's credit ($60, or $120 jointly or as head of household, under an income limit); the child and
   dependent care credit (form FTB 3506, up to $100,000 of federal AGI, for care in California); and the refundable
-  California earned income tax credit, Young Child Tax Credit and Foster Youth Tax Credit (form FTB 3514).
+  California earned income tax credit, Young Child Tax Credit and Foster Youth Tax Credit (form FTB 3514). The Foster
+  Youth Tax Credit, for a return that gets the California earned income tax credit, is $1,189 for each person on the
+  return who claims it, less $21.71 for every $100 of California earned income over $27,425. When both spouses claim
+  it, FTB 3514 works the reduction out once for the couple: line 37 times $43.42, cut (not rounded) to the cent on
+  line 38. Line 39 is what is left, rounded to the dollar ($1 if it is under $1).
 - Payments: California tax withheld on each W-2 and 1099 whose state box says CA, and California estimated payments.
   The use tax is asked, as Form 540 can't leave it blank.
 
@@ -205,6 +209,12 @@ expenses. The credit itself (lines 8, 10 and 12) was right. If lines 26, 27, 37 
 (the reduction of the Young Child and Foster Youth tax credits) show a decimal with a point of its own before the point
 printed on the form, and nothing in the box after that point (15.75 where Taxi now writes 15 and 75), print it again.
 This change is to how those lines are written; it doesn't change lines 28 and 39.
+
+**A 2025 joint California return where both spouses claim the Foster Youth Tax Credit.** Taxi used to work out line 38
+of form FTB 3514 as twice one spouse's reduction, each cut to the cent, instead of line 37 times $43.42 cut once. With
+California earned income from $27,426 to $32,900, line 38 could be a cent too low and line 39 a dollar too high. Form
+540's line 77 and its total payments (line 78) follow line 39, so the refund could be a dollar too high, or the amount you
+owe a dollar too low. If you printed such a return, check line 39 of form FTB 3514 and print the return again.
 
 ### New York
 
@@ -261,6 +271,10 @@ Taxi also used to add New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC 
 had cents. It no longer does, and such a return isn't printed: Taxi says so instead. If a 2025 New York return you
 printed earlier had that tax, check with the payer whether it was paid to New York; if you already mailed it, its line
 72 included that amount.
+
+If you printed a 2025 US return with New York's Form IT-270 before this changed, its line 5, the share of the New York
+City income tax elimination credit, is rounded to two decimals (0.67 for 0.6686, or 1 for 0.9986) where the form asks
+for four: print it again. The credit on line 11 doesn't change.
 
 Taxi also used to write what you paid for a qualifying person's care on line 3 of Form IT-216 with its cents and a
 decimal point of its own, before the ".00" printed on the form, so $3,000.50 read 3000.50 .00. Each person's amount is

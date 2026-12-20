@@ -224,6 +224,15 @@ describe("the 2025 California return", () => {
     expect(lines(californian({ wages: "15000", birthDate: "1995-04-04", answers: { fosterYouth: true } }), ["F3514.39"])).toEqual(["0"]);
   });
 
+  it("asks about foster care only once the California EITC is worked out", () => {
+    // Line 39 is 0 without the California EITC, so the question waits for it: before the marital status is given, the
+    // EITC isn't worked out yet and the question isn't asked.
+    const youth = californian({ wages: "15000", birthDate: "2003-04-04" });
+    const asked = (input: EngineInput) => new Evaluation(rules, input).result().people[0]!.questions.includes("fosterYouth");
+    expect(asked(youth)).toBe(true);
+    expect(asked({ ...youth, family: { ...youth.family, maritalStatus: null } })).toBe(false);
+  });
+
   it("reduces the Foster Youth Tax Credit by line 37 x $43.42 when both spouses claim it, at every earned income from $27,426 to $32,900", () => {
     // FTB 3514, Part IX, in whole cents: line 36 is the earned income over $27,425, so line 37 (line 36 / 100) holds line 36
     // cents exactly. Line 38 is line 37 x $21.71, or x $43.42 when both spouses claim the credit: one product, to the cent,

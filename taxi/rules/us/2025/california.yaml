@@ -279,7 +279,7 @@ params:
     value: 27425
   calYoungChildReduction:
     label: Reduction of the Young Child or Foster Youth Tax Credit for each $100 over the threshold
-    source: "FTB 3514, line 27 and line 38: multiply line 26 by $21.71 ($43.42 when both spouses claim the FYTC)"
+    source: "FTB 3514 (2025), line 27: multiply line 26 by $21.71; line 38, one claimant of the FYTC: multiply line 37 by $21.71"
     value: 21.71
   calFosterYouthReductionBoth:
     label: Reduction of the Foster Youth Tax Credit for each $100 over the threshold when both spouses claim it
@@ -883,10 +883,10 @@ lines:
   F3514.39:
     label: Foster Youth Tax Credit
     formula: >-
-      if(line.CAL.eitcEligible == 0 or line.CAL.fosterYouths == 0, 0,
+      if(line.CAL.eitcEligible == 0, 0, if(line.CAL.fosterYouths == 0, 0,
       if(line.CAL.fosterYouths * param.calYoungChildCredit - line.F3514.38 <= 0, 0,
       if(line.CAL.fosterYouths * param.calYoungChildCredit - line.F3514.38 < 1, 1,
-      round(line.CAL.fosterYouths * param.calYoungChildCredit - line.F3514.38, 0))))
+      round(line.CAL.fosterYouths * param.calYoungChildCredit - line.F3514.38, 0)))))
     source: "FTB 3514 (2025), line 39: line 35 ($1,189, or $2,378 when both claim) less line 38; between $0 and $1, $1; otherwise to the nearest dollar"
   F540.75:
     label: Earned Income Tax Credit (EITC)

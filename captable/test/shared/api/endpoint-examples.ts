@@ -97,6 +97,23 @@ const esignTemplate = {
   version: 1,
 };
 
+const ESIGN_PACKET_ID = "5f2b3c1d-8e4a-4b6c-9d0e-1f2a3b4c5d6e";
+const esignPacket = {
+  id: ESIGN_PACKET_ID,
+  securityId: OPTION_ID,
+  parties: ["holder", "company"],
+  documents: [
+    { documentId: OTHER_DOCUMENT_ID, filename: "Plan summary.pdf", templateId: null, templateName: null, firstPage: 1, pageCount: 1 },
+    { documentId: DOCUMENT_ID, filename: "Notice of grant.pdf", templateId: ESIGN_TEMPLATE_ID, templateName: "Notice of stock option grant", firstPage: 2, pageCount: 2 },
+  ],
+  pageCount: 3,
+  byteSize: 48_213,
+  summary: { holder: { signatures: 1, dates: 1, titles: 0, texts: 0 }, company: { signatures: 1, dates: 1, titles: 0, texts: 0 }, prefill: ["holder.name"] },
+  reviewed: false,
+  expiresAt: T + 86_400_000,
+  version: 1,
+};
+
 const esignConnection = {
   status: "connected",
   origin: "https://esign.example.test",
@@ -560,7 +577,7 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
     params: orgParams,
     body: { documentId: DOCUMENT_ID },
     response: { sessionId: "edit_example", url: "https://esign.example.test/editor/page/edit_example#code=synthetic", origin: "https://esign.example.test", expiresAt: T + 7_200_000 },
-    invalid: [{ body: { documentId: DOCUMENT_ID, templateId: ESIGN_TEMPLATE_ID } }, { body: {} }],
+    invalid: [{ body: { documentId: DOCUMENT_ID, templateId: ESIGN_TEMPLATE_ID } }, { body: { templateId: ESIGN_TEMPLATE_ID, packetId: ESIGN_PACKET_ID } }, { body: {} }],
   },
   createEsignTemplate: {
     params: orgParams,
@@ -573,6 +590,22 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
     body: { version: 1, name: "Notice of grant (2027)" },
     response: { ...esignTemplate, name: "Notice of grant (2027)", version: 2 },
     invalid: [{ body: { version: 1 } }, { body: { version: 0, archived: true } }],
+  },
+  prepareEsignPacket: {
+    params: orgParams,
+    body: { securityId: OPTION_ID, documents: [{ documentId: OTHER_DOCUMENT_ID, templateId: null }, { documentId: DOCUMENT_ID, templateId: ESIGN_TEMPLATE_ID }] },
+    response: esignPacket,
+    invalid: [
+      { body: { securityId: OPTION_ID, documents: [] } },
+      { body: { securityId: OPTION_ID, documents: [{ documentId: DOCUMENT_ID, templateId: null }, { documentId: DOCUMENT_ID, templateId: ESIGN_TEMPLATE_ID }] } },
+      { body: { securityId: OPTION_ID, documents: [{ documentId: DOCUMENT_ID }] } },
+    ],
+  },
+  reviewEsignPacket: {
+    params: { orgId: ORG_ID, id: ESIGN_PACKET_ID },
+    body: { version: 1, sessionId: "edit_example" },
+    response: { ...esignPacket, reviewed: true, version: 2 },
+    invalid: [{ body: { version: 1 } }, { response: { ...esignPacket, parties: ["seller"] } }],
   },
   listAdminLinks: {
     params: orgParams,

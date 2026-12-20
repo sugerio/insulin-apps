@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "0ba8ee69-0cdc-46f4-aa0f-dd87e97b56bf",
+  "id": "a1b7cdad-54c7-427a-9d4b-9372dca3c8ba",
   "prevId": "e7993961-f548-465a-aec8-d26c61ba6ee4",
   "tables": {
     "admin_stakeholder_links": {
@@ -2537,6 +2537,13 @@
           "notNull": false,
           "autoincrement": false
         },
+        "packet_id": {
+          "name": "packet_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "source_sha256": {
           "name": "source_sha256",
           "type": "text",
@@ -2644,6 +2651,21 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
+        },
+        "esign_editor_sessions_org_id_packet_id_esign_packets_org_id_id_fk": {
+          "name": "esign_editor_sessions_org_id_packet_id_esign_packets_org_id_id_fk",
+          "tableFrom": "esign_editor_sessions",
+          "tableTo": "esign_packets",
+          "columnsFrom": [
+            "org_id",
+            "packet_id"
+          ],
+          "columnsTo": [
+            "org_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -2663,11 +2685,11 @@
         },
         "esign_editor_sessions_purpose_check": {
           "name": "esign_editor_sessions_purpose_check",
-          "value": "purpose IN ('new_template', 'template')"
+          "value": "purpose IN ('new_template', 'template', 'packet')"
         },
         "esign_editor_sessions_target_check": {
           "name": "esign_editor_sessions_target_check",
-          "value": "((purpose = 'new_template') = (document_id IS NOT NULL)) AND ((purpose = 'template') = (template_id IS NOT NULL))"
+          "value": "((purpose = 'new_template') = (document_id IS NOT NULL)) AND ((purpose = 'template') = (template_id IS NOT NULL)) AND ((purpose = 'packet') = (packet_id IS NOT NULL))"
         },
         "esign_editor_sessions_source_sha256_check": {
           "name": "esign_editor_sessions_source_sha256_check",
@@ -2676,6 +2698,395 @@
         "esign_editor_sessions_page_count_check": {
           "name": "esign_editor_sessions_page_count_check",
           "value": "page_count BETWEEN 1 AND 100"
+        }
+      }
+    },
+    "esign_packet_documents": {
+      "name": "esign_packet_documents",
+      "columns": {
+        "packet_id": {
+          "name": "packet_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "document_id": {
+          "name": "document_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "template_id": {
+          "name": "template_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "first_page": {
+          "name": "first_page",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "page_count": {
+          "name": "page_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "signed_document_id": {
+          "name": "signed_document_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "esign_packet_documents_org_id_orgs_id_fk": {
+          "name": "esign_packet_documents_org_id_orgs_id_fk",
+          "tableFrom": "esign_packet_documents",
+          "tableTo": "orgs",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "esign_packet_documents_org_id_packet_id_esign_packets_org_id_id_fk": {
+          "name": "esign_packet_documents_org_id_packet_id_esign_packets_org_id_id_fk",
+          "tableFrom": "esign_packet_documents",
+          "tableTo": "esign_packets",
+          "columnsFrom": [
+            "org_id",
+            "packet_id"
+          ],
+          "columnsTo": [
+            "org_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "esign_packet_documents_org_id_document_id_documents_org_id_id_fk": {
+          "name": "esign_packet_documents_org_id_document_id_documents_org_id_id_fk",
+          "tableFrom": "esign_packet_documents",
+          "tableTo": "documents",
+          "columnsFrom": [
+            "org_id",
+            "document_id"
+          ],
+          "columnsTo": [
+            "org_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "esign_packet_documents_org_id_template_id_esign_templates_org_id_id_fk": {
+          "name": "esign_packet_documents_org_id_template_id_esign_templates_org_id_id_fk",
+          "tableFrom": "esign_packet_documents",
+          "tableTo": "esign_templates",
+          "columnsFrom": [
+            "org_id",
+            "template_id"
+          ],
+          "columnsTo": [
+            "org_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "esign_packet_documents_org_id_signed_document_id_documents_org_id_id_fk": {
+          "name": "esign_packet_documents_org_id_signed_document_id_documents_org_id_id_fk",
+          "tableFrom": "esign_packet_documents",
+          "tableTo": "documents",
+          "columnsFrom": [
+            "org_id",
+            "signed_document_id"
+          ],
+          "columnsTo": [
+            "org_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "esign_packet_documents_packet_id_position_pk": {
+          "columns": [
+            "packet_id",
+            "position"
+          ],
+          "name": "esign_packet_documents_packet_id_position_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "esign_packet_documents_position_check": {
+          "name": "esign_packet_documents_position_check",
+          "value": "position BETWEEN 0 AND 9"
+        },
+        "esign_packet_documents_first_page_check": {
+          "name": "esign_packet_documents_first_page_check",
+          "value": "first_page BETWEEN 1 AND 100"
+        },
+        "esign_packet_documents_page_count_check": {
+          "name": "esign_packet_documents_page_count_check",
+          "value": "page_count BETWEEN 1 AND 100"
+        }
+      }
+    },
+    "esign_packets": {
+      "name": "esign_packets",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "security_id": {
+          "name": "security_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "parties": {
+          "name": "parties",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "page_count": {
+          "name": "page_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "byte_size": {
+          "name": "byte_size",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sha256": {
+          "name": "sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "fields": {
+          "name": "fields",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "esign_template_id": {
+          "name": "esign_template_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "connection_version": {
+          "name": "connection_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "esign_envelope_id": {
+          "name": "esign_envelope_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sent_via": {
+          "name": "sent_via",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "esign_packets_security": {
+          "name": "esign_packets_security",
+          "columns": [
+            "org_id",
+            "security_id",
+            "created_at"
+          ],
+          "isUnique": false
+        },
+        "esign_packets_org_id_id_unique": {
+          "name": "esign_packets_org_id_id_unique",
+          "columns": [
+            "org_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "esign_packets_org_id_esign_envelope_id_unique": {
+          "name": "esign_packets_org_id_esign_envelope_id_unique",
+          "columns": [
+            "org_id",
+            "esign_envelope_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "esign_packets_org_id_orgs_id_fk": {
+          "name": "esign_packets_org_id_orgs_id_fk",
+          "tableFrom": "esign_packets",
+          "tableTo": "orgs",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "esign_packets_created_by_users_id_fk": {
+          "name": "esign_packets_created_by_users_id_fk",
+          "tableFrom": "esign_packets",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "esign_packets_org_id_security_id_securities_org_id_id_fk": {
+          "name": "esign_packets_org_id_security_id_securities_org_id_id_fk",
+          "tableFrom": "esign_packets",
+          "tableTo": "securities",
+          "columnsFrom": [
+            "org_id",
+            "security_id"
+          ],
+          "columnsTo": [
+            "org_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "esign_packets_parties_check": {
+          "name": "esign_packets_parties_check",
+          "value": "parties IN ('holder', 'company', 'holder,company')"
+        },
+        "esign_packets_page_count_check": {
+          "name": "esign_packets_page_count_check",
+          "value": "page_count BETWEEN 1 AND 100"
+        },
+        "esign_packets_byte_size_check": {
+          "name": "esign_packets_byte_size_check",
+          "value": "byte_size > 0"
+        },
+        "esign_packets_sha256_check": {
+          "name": "esign_packets_sha256_check",
+          "value": "length(sha256) = 64 AND sha256 NOT GLOB '*[^0-9a-f]*'"
+        },
+        "esign_packets_fields_check": {
+          "name": "esign_packets_fields_check",
+          "value": "json_valid(fields) AND json_type(fields) = 'array'"
+        },
+        "esign_packets_esign_template_id_check": {
+          "name": "esign_packets_esign_template_id_check",
+          "value": "length(esign_template_id) BETWEEN 1 AND 200"
+        },
+        "esign_packets_sent_via_check": {
+          "name": "esign_packets_sent_via_check",
+          "value": "sent_via IS NULL OR sent_via IN ('browser', 'ai_app')"
+        },
+        "esign_packets_sent_check": {
+          "name": "esign_packets_sent_check",
+          "value": "(esign_envelope_id IS NULL) = (sent_via IS NULL)"
+        },
+        "esign_packets_version_check": {
+          "name": "esign_packets_version_check",
+          "value": "version >= 1"
         }
       }
     },

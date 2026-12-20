@@ -31,8 +31,8 @@ export const BROWSER_ONLY_ROUTES: Readonly<Record<string, readonly string[]>> = 
   "Where agreements go for signature: the Esign client's secret is entered, and the connection tested, in a browser only.": [
     "saveEsignConnection", "testEsignConnection",
   ],
-  "Placing signature boxes: Esign's editor is a page a person uses, framed in Cap Table, so making or changing a signing template happens in a browser.": [
-    "openEsignEditor", "createEsignTemplate", "patchEsignTemplate",
+  "Placing signature boxes: Esign's editor is a page a person uses, framed in Cap Table, so making or changing a signing template, or reviewing a packet's boxes, happens in a browser.": [
+    "openEsignEditor", "createEsignTemplate", "patchEsignTemplate", "reviewEsignPacket",
   ],
   "A holder's first visit, when they are shown the privacy notice, happens in a browser.": [
     "recordPortalVisit",

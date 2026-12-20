@@ -37,7 +37,15 @@ export interface FakeSession {
   templateId: string | null
 }
 
-export interface FakeTemplate { id: string; roles: string[]; fields: FakeField[]; prefill: { name: string; label?: string; required?: boolean; default?: string }[] }
+export interface FakeTemplate {
+  id: string
+  roles: string[]
+  fields: FakeField[]
+  prefill: { name: string; label?: string; required?: boolean; default?: string }[]
+  metadata?: Record<string, string>
+  /** What `POST /api/templates` was sent: the PDF, its form fields as given (ids included). */
+  upload?: { pdf: Uint8Array; filename: string; name: string; fields: (FakeField & { id: string })[] }
+}
 
 export class FakeEsign {
   readonly clients = new Map<string, FakeClient>([
@@ -54,6 +62,8 @@ export class FakeEsign {
   readonly templates = new Map<string, FakeTemplate>()
   /** What staging a PDF answers instead of 201: an error code of Esign's (`invalid_file`), for a PDF it can't prepare. */
   sourceRefusal: string | null = null
+  /** What uploading a template answers instead of 201: an error code of Esign's (`invalid_pdf_or_fields`). */
+  uploadRefusal: string | null = null
   private readonly tokens = new Map<string, string>()
   private counter = 0
   private ids = 0
@@ -105,6 +115,26 @@ export class FakeEsign {
       return Response.json({ ok: true, changes: null }, { status: 201 })
     }
     if (session && request.method === 'GET' && !editing?.[2]) return Response.json({ templateId: session.templateId })
+    if (url.pathname === '/api/templates' && request.method === 'GET') {
+      const limit = Number(url.searchParams.get('limit') ?? '50')
+      const newest = [...this.templates.values()].reverse().slice(0, limit)
+      return Response.json({ templates: newest.map((found) => ({ id: found.id, metadata: found.metadata ?? {}, roles: found.roles, status: 'active' })) })
+    }
+    if (url.pathname === '/api/templates' && request.method === 'POST') {
+      const form = await request.formData()
+      const file = form.get('file')
+      if (!(file instanceof File)) return Response.json({ error: 'invalid_file' }, { status: 422 })
+      if (this.uploadRefusal) return Response.json({ error: this.uploadRefusal }, { status: 422 })
+      const fields = JSON.parse(String(form.get('fields'))) as (FakeField & { id: string })[]
+      const id = `tpl-${++this.ids}`
+      this.templates.set(id, {
+        id, roles: JSON.parse(String(form.get('roles'))) as string[], metadata: JSON.parse(String(form.get('metadata'))) as Record<string, string>,
+        fields: fields.map(({ id: _id, ...field }) => field),
+        prefill: [...new Map(fields.filter((field) => field.name !== undefined).map((field) => [field.name, { name: field.name!, label: field.label }])).values()],
+        upload: { pdf: new Uint8Array(await file.arrayBuffer()), filename: file.name, name: String(form.get('name')), fields },
+      })
+      return Response.json({ id, metadata: {}, roles: [], defaultSigners: {}, tags: [], changes: null }, { status: 201 })
+    }
     const template = /^\/api\/templates\/([^/]+)$/.exec(url.pathname)
     if (template && request.method === 'GET') {
       const found = this.templates.get(decodeURIComponent(template[1]!))

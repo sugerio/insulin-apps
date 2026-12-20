@@ -730,6 +730,23 @@ Insulin organization (`src/app/server/lib/esign/`, `routes/esign-connection.ts`)
   state_changed`, and a session of someone else, expired, from before the connection last changed, or for another
   template is `ESIGN_EDITOR_SESSION_INVALID`. Each keep is audited (`esign.template_saved`, `…_archived`,
   `…_restored`) with what changed and the boxes' counts.
+- **Packets** (`esign_packets`, `esign_packet_documents`; `lib/esign/prefill.ts`). Sending a grant for signature starts
+  with one (`POST /api/orgs/:orgId/esign/packets`, which an AI app may call too): up to 10 PDFs attached to the grant
+  or to its plan (`ESIGN_DOCUMENT_NOT_LINKED`), in order, each with a template of the company or none (a document to
+  read). Only those the grant still waits for sign, holder first. Cap Table merges the PDFs (at most 100 pages and 5
+  MB together, `ESIGN_PACKET_TOO_LARGE`), moves each template's boxes to the pages its document starts on (a template
+  placed on another page count is `ESIGN_TEMPLATE_PAGES`), drops boxes of a party that doesn't sign, needs a signature
+  and a date box for each one that does (`ESIGN_SIGNATURE_BOX_MISSING`), and checks the grant's value for each
+  pre-filled box: one the grant hasn't, one with no exact decimal form, or one Esign can't print (plain ASCII, at most
+  128 characters) refuses the packet and names the boxes (`ESIGN_PREFILL_REFUSED`). It then uploads the merged PDF to
+  Esign as one template signed in those boxes (`ESIGN_SIGNING_DISABLED` while Esign can't sign). The packet's id
+  follows the request's idempotency key, and the template carries it and a hash of its content in its metadata, so a
+  retry after a failed write finds the template it uploaded rather than uploading another. The packet is kept only
+  while the company's client is the one it was uploaded with, and can be sent for a day through that client.
+- **Reviewing a packet's boxes** (`POST …/esign/packets/:id/boxes`, in a browser) opens the editor on the packet's
+  template and keeps the boxes moved there, with the same checks; the packet's `version` moves. A sent packet is final
+  (a trigger), and neither table's rows are ever deleted; a packet's document gains its signed copy once.
+  Self-dealing applies: nobody prepares or reviews an agreement on their own holdings.
 - **The editor's messages** (`components/flows/EsignBoxes.tsx`). The dialog takes a message only from the framed
   editor's window and from Esign's origin, compared as origins and never as an opaque `null` one. Save posts
   `esign.editor.save` with a new request id to Esign's origin only; `esign.editor.saved` or `esign.editor.save-error`
@@ -786,7 +803,7 @@ src/
       lib/import/              the import's form parsing, preview, database checks and writer
       lib/reports/             CSV and XLSX exports
       lib/esign/               the Esign client: tokens, the company's connection, its test and its stop; signing
-                               templates, their boxes and the PDF checks
+                               templates, their boxes, packets, pre-filled values and the PDF work
       lib/usage-metrics.ts     the hourly usage report (POST /api/scheduled); gateway-fetch.ts, its gateway binding
     db/
       schema.ts, client.ts     the Drizzle schema and client

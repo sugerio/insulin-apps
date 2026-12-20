@@ -235,8 +235,9 @@ admins can create OAuth clients for other systems on Cap Table's **API access** 
   attests. An agent or OAuth client can't link an admin's address to a stakeholder, add, change or remove a
   stakeholder's e-mail address (or give a new stakeholder one), waive a recovery address's wait, change the company's
   e-mail domains, mark an agreement executed, set the payment instructions, add or change a company signatory, or
-  connect the company to Esign or test that connection, or make or change a signing template (its boxes are placed
-  in Esign's editor, a page a person uses). It can list the signing templates. Nor can it set portal access or outside
+  connect the company to Esign or test that connection, make or change a signing template, or review a packet's boxes
+  (boxes are placed in Esign's editor, a page a person uses). It can list the signing templates and prepare a grant's
+  documents for signature. Nor can it set portal access or outside
   counsel, add a leaver's future sign-in address, attest a disability, or make an ISO's attestations or record a grant
   as already executed. Cap Table answers with the reason, and doesn't list these in what the connection can call.
 - **Their changes are in the history** under the person's or the OAuth client's name, like any other change.

@@ -107,3 +107,40 @@ export function assertCounts(boxes: readonly Box[], subject: string): void {
     throw new BoxesRefused("ESIGN_BOXES_INVALID", `Esign draws at most ${api.ESIGN_MAX_PREFILL_BOXES} pre-filled boxes; ${subject} has ${prefilled}`);
   }
 }
+
+/** What a pre-filled value is called on the page: its label in `api.ESIGN_PREFILLS`. */
+export function prefillLabel(name: string): string {
+  return PREFILL_LABELS.get(name) ?? name;
+}
+
+/**
+ * A packet's boxes: each document's template boxes moved to the pages it starts on, those of a party that doesn't sign
+ * left out (pre-filled boxes, nobody's, stay). Every party that signs needs a signature box and a date box somewhere in
+ * the packet.
+ */
+export function packetBoxes(documents: readonly { boxes: readonly Box[]; firstPage: number }[], parties: readonly Party[]): Box[] {
+  const boxes = documents.flatMap((document, index) => document.boxes
+    .filter((box) => box.party === null || parties.includes(box.party))
+    .map((box) => ({ ...box, id: `d${index + 1}-${box.id}`.slice(0, 64), page: box.page + document.firstPage - 1 })));
+  assertSignable(boxes, parties);
+  return boxes;
+}
+
+/** Refuses boxes where a party that signs lacks a required signature box or a date box, or more boxes than Esign signs. */
+export function assertSignable(boxes: readonly Box[], parties: readonly Party[]): void {
+  const has = (party: Party, type: api.EsignBoxType) => boxes.some((box) => box.party === party && box.type === type && box.required);
+  const missing = parties.filter((party) => !has(party, "Signature") || !has(party, "Date signed"));
+  if (missing.length > 0) {
+    const who = missing.map((party) => (party === "holder" ? "the holder" : "the company signatory")).join(" and ");
+    throw new BoxesRefused("ESIGN_SIGNATURE_BOX_MISSING", `The documents need a signature box and a date box for ${who}: choose a template with them, or place them`);
+  }
+  assertCounts(boxes, "this packet");
+}
+
+/** Boxes as Esign's placed fields, each with its id and whose it is ('' for a pre-filled box, which names its value). */
+export function esignFields(boxes: readonly Box[]): (EsignPlacedField & { id: string; required: boolean })[] {
+  return boxes.map((box) => ({
+    id: box.id, type: box.type, role: box.party ?? "", page: box.page, required: box.required, rect: box.rect,
+    ...(box.name !== undefined ? { name: box.name, label: box.label ?? prefillLabel(box.name) } : box.label !== undefined ? { label: box.label } : {}),
+  }));
+}

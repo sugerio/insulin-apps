@@ -1,8 +1,9 @@
 import { PDFDocument } from "pdf-lib";
 import { api } from "#shared";
 
-// The PDF work signing templates and packets need (docs/architecture.md, E-signature): counting a document's pages.
-// Nothing is drawn, flattened or rewritten here: Esign prepares what it signs.
+// The PDF work signing templates and packets need (docs/architecture.md, E-signature): counting a document's pages, and
+// merging a packet's documents in order. Only pages are copied: nothing is drawn, flattened or rewritten here (Esign
+// prepares what it signs). The output never depends on the time it was made, so a retry writes the same bytes.
 
 export type PdfRefusal = "unreadable" | "encrypted" | "no_pages" | "too_many_pages";
 
@@ -34,4 +35,33 @@ export async function pdfPageCount(bytes: Uint8Array): Promise<number> {
   if (count === 0) throw new PdfRefused("no_pages", "The PDF has no pages");
   if (count > api.ESIGN_MAX_PAGES) throw new PdfRefused("too_many_pages", `The PDF has more than ${api.ESIGN_MAX_PAGES} pages`);
   return count;
+}
+
+async function save(document: PDFDocument): Promise<Uint8Array> {
+  return document.save({ useObjectStreams: false, addDefaultPage: false, updateFieldAppearances: false });
+}
+
+/**
+ * The documents as one PDF, in order, with the page each starts on (1-based). One document is returned as it is, so a
+ * packet of one sends the very bytes that were uploaded.
+ */
+export async function mergePdfs(parts: readonly Uint8Array[]): Promise<{ bytes: Uint8Array; firstPages: number[]; pageCounts: number[]; pageCount: number }> {
+  if (parts.length === 0) throw new Error("Nothing to merge");
+  if (parts.length === 1) {
+    const pageCount = await pdfPageCount(parts[0]!);
+    return { bytes: parts[0]!, firstPages: [1], pageCounts: [pageCount], pageCount };
+  }
+  const merged = await PDFDocument.create({ updateMetadata: false });
+  const firstPages: number[] = [];
+  const pageCounts: number[] = [];
+  for (const part of parts) {
+    const source = await load(part);
+    const count = source.getPageCount();
+    if (count === 0) throw new PdfRefused("no_pages", "A PDF has no pages");
+    firstPages.push(merged.getPageCount() + 1);
+    pageCounts.push(count);
+    for (const page of await merged.copyPages(source, source.getPageIndices())) merged.addPage(page);
+    if (merged.getPageCount() > api.ESIGN_MAX_PAGES) throw new PdfRefused("too_many_pages", `The documents have more than ${api.ESIGN_MAX_PAGES} pages together`);
+  }
+  return { bytes: await save(merged), firstPages, pageCounts, pageCount: merged.getPageCount() };
 }

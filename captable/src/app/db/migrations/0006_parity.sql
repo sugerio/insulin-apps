@@ -69,6 +69,7 @@ CREATE TABLE `esign_editor_sessions` (
 	`purpose` text NOT NULL,
 	`document_id` text,
 	`template_id` text,
+	`packet_id` text,
 	`source_sha256` text NOT NULL,
 	`page_count` integer NOT NULL,
 	`connection_version` integer NOT NULL,
@@ -81,13 +82,68 @@ CREATE TABLE `esign_editor_sessions` (
 	FOREIGN KEY (`created_by`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`org_id`,`document_id`) REFERENCES `documents`(`org_id`,`id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`org_id`,`template_id`) REFERENCES `esign_templates`(`org_id`,`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`org_id`,`packet_id`) REFERENCES `esign_packets`(`org_id`,`id`) ON UPDATE no action ON DELETE no action,
 	CONSTRAINT "esign_editor_sessions_id_check" CHECK(length(id) BETWEEN 1 AND 200),
-	CONSTRAINT "esign_editor_sessions_purpose_check" CHECK(purpose IN ('new_template', 'template')),
-	CONSTRAINT "esign_editor_sessions_target_check" CHECK(((purpose = 'new_template') = (document_id IS NOT NULL)) AND ((purpose = 'template') = (template_id IS NOT NULL))),
+	CONSTRAINT "esign_editor_sessions_purpose_check" CHECK(purpose IN ('new_template', 'template', 'packet')),
+	CONSTRAINT "esign_editor_sessions_target_check" CHECK(((purpose = 'new_template') = (document_id IS NOT NULL)) AND ((purpose = 'template') = (template_id IS NOT NULL)) AND ((purpose = 'packet') = (packet_id IS NOT NULL))),
 	CONSTRAINT "esign_editor_sessions_source_sha256_check" CHECK(length(source_sha256) = 64 AND source_sha256 NOT GLOB '*[^0-9a-f]*'),
 	CONSTRAINT "esign_editor_sessions_page_count_check" CHECK(page_count BETWEEN 1 AND 100)
 );
 --> statement-breakpoint
+CREATE TABLE `esign_packet_documents` (
+	`packet_id` text NOT NULL,
+	`position` integer NOT NULL,
+	`org_id` text NOT NULL,
+	`document_id` text NOT NULL,
+	`template_id` text,
+	`first_page` integer NOT NULL,
+	`page_count` integer NOT NULL,
+	`signed_document_id` text,
+	PRIMARY KEY(`packet_id`, `position`),
+	FOREIGN KEY (`org_id`) REFERENCES `orgs`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`org_id`,`packet_id`) REFERENCES `esign_packets`(`org_id`,`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`org_id`,`document_id`) REFERENCES `documents`(`org_id`,`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`org_id`,`template_id`) REFERENCES `esign_templates`(`org_id`,`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`org_id`,`signed_document_id`) REFERENCES `documents`(`org_id`,`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "esign_packet_documents_position_check" CHECK(position BETWEEN 0 AND 9),
+	CONSTRAINT "esign_packet_documents_first_page_check" CHECK(first_page BETWEEN 1 AND 100),
+	CONSTRAINT "esign_packet_documents_page_count_check" CHECK(page_count BETWEEN 1 AND 100)
+);
+--> statement-breakpoint
+CREATE TABLE `esign_packets` (
+	`id` text PRIMARY KEY NOT NULL,
+	`org_id` text NOT NULL,
+	`security_id` text NOT NULL,
+	`parties` text NOT NULL,
+	`page_count` integer NOT NULL,
+	`byte_size` integer NOT NULL,
+	`sha256` text NOT NULL,
+	`fields` text NOT NULL,
+	`esign_template_id` text NOT NULL,
+	`connection_version` integer NOT NULL,
+	`created_by` text NOT NULL,
+	`created_at` integer NOT NULL,
+	`expires_at` integer NOT NULL,
+	`esign_envelope_id` text,
+	`sent_via` text,
+	`version` integer DEFAULT 1 NOT NULL,
+	FOREIGN KEY (`org_id`) REFERENCES `orgs`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`created_by`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`org_id`,`security_id`) REFERENCES `securities`(`org_id`,`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "esign_packets_parties_check" CHECK(parties IN ('holder', 'company', 'holder,company')),
+	CONSTRAINT "esign_packets_page_count_check" CHECK(page_count BETWEEN 1 AND 100),
+	CONSTRAINT "esign_packets_byte_size_check" CHECK(byte_size > 0),
+	CONSTRAINT "esign_packets_sha256_check" CHECK(length(sha256) = 64 AND sha256 NOT GLOB '*[^0-9a-f]*'),
+	CONSTRAINT "esign_packets_fields_check" CHECK(json_valid(fields) AND json_type(fields) = 'array'),
+	CONSTRAINT "esign_packets_esign_template_id_check" CHECK(length(esign_template_id) BETWEEN 1 AND 200),
+	CONSTRAINT "esign_packets_sent_via_check" CHECK(sent_via IS NULL OR sent_via IN ('browser', 'ai_app')),
+	CONSTRAINT "esign_packets_sent_check" CHECK((esign_envelope_id IS NULL) = (sent_via IS NULL)),
+	CONSTRAINT "esign_packets_version_check" CHECK(version >= 1)
+);
+--> statement-breakpoint
+CREATE INDEX `esign_packets_security` ON `esign_packets` (`org_id`,`security_id`,`created_at`);--> statement-breakpoint
+CREATE UNIQUE INDEX `esign_packets_org_id_id_unique` ON `esign_packets` (`org_id`,`id`);--> statement-breakpoint
+CREATE UNIQUE INDEX `esign_packets_org_id_esign_envelope_id_unique` ON `esign_packets` (`org_id`,`esign_envelope_id`);--> statement-breakpoint
 CREATE TABLE `esign_templates` (
 	`id` text PRIMARY KEY NOT NULL,
 	`org_id` text NOT NULL,

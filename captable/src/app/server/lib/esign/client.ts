@@ -84,12 +84,25 @@ const templateDetailSchema = z.object({
   prefill: z.array(prefillDefinitionSchema).optional(),
 });
 export type EsignTemplateDetail = z.infer<typeof templateDetailSchema>;
+const templateListSchema = z.object({ templates: z.array(z.object({ id: z.string().min(1), metadata: z.record(z.string(), z.string()).optional() })) });
+const createdSchema = z.object({ id: z.string().min(1).max(200) });
 const editorSessionSchema = z.object({ sessionId: z.string().min(1).max(200), url: z.url() });
 const editorResultSchema = z.object({ templateId: z.string().min(1).max(200).nullable() });
 
 export interface EsignClient {
   /** Who the client is to Esign: its organization, role and permissions, and whether Esign can sign at all. */
   me(): Promise<EsignMe>;
+  /** Whether Esign can sign at all: its seal key, mail relay and code pepper are set up. */
+  signingEnabled(): Promise<boolean>;
+  /** The newest template whose metadata carries every one of `metadata`'s entries, among the 100 newest. */
+  findTemplate(metadata: Record<string, string>): Promise<string | null>;
+  /**
+   * Uploads a PDF as a template, signed in `fields` (each with an `id`), which Esign checks as its editor's save does.
+   */
+  uploadTemplate(input: {
+    pdf: Uint8Array; filename: string; roles: readonly string[]; name: string; metadata: Record<string, string>;
+    fields: readonly (EsignPlacedField & { id: string; required: boolean })[];
+  }): Promise<string>;
   /** A template's roles and placed fields (without ids), and its pre-filled fields once per name. */
   template(id: string): Promise<EsignTemplateDetail>;
   /**
@@ -194,6 +207,22 @@ export function esignClient(config: EsignClientConfig, fetcher: EsignFetch, stor
   return {
     me() {
       return json("/api/me", meSchema);
+    },
+    async signingEnabled() {
+      return (await json("/api/me", meSchema)).signingEnabled === true;
+    },
+    async findTemplate(metadata) {
+      const list = await json("/api/templates?limit=100", templateListSchema);
+      return list.templates.find((template) => Object.entries(metadata).every(([key, value]) => template.metadata?.[key] === value))?.id ?? null;
+    },
+    async uploadTemplate(input) {
+      const form = new FormData();
+      form.set("file", new File([new Uint8Array(input.pdf)], input.filename, { type: "application/pdf" }));
+      form.set("roles", JSON.stringify(input.roles));
+      form.set("name", input.name);
+      form.set("metadata", JSON.stringify(input.metadata));
+      form.set("fields", JSON.stringify(input.fields));
+      return (await json("/api/templates", createdSchema, { method: "POST", body: form })).id;
     },
     template(templateId) {
       return json(`/api/templates/${id(templateId)}`, templateDetailSchema);

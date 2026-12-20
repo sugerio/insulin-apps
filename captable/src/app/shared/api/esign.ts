@@ -180,7 +180,8 @@ export const esignTemplateQuerySchema = z.object({ includeArchived: queryBoolean
 export const openEsignEditorRequestSchema = z.strictObject({
   documentId: uuidSchema.optional(),
   templateId: uuidSchema.optional(),
-}).refine((body) => [body.documentId, body.templateId].filter((value) => value !== undefined).length === 1, "Name one document or template");
+  packetId: uuidSchema.optional(),
+}).refine((body) => [body.documentId, body.templateId, body.packetId].filter((value) => value !== undefined).length === 1, "Name one document, template or packet");
 export type OpenEsignEditorRequest = z.output<typeof openEsignEditorRequestSchema>;
 /** The session: Esign's editor page to frame (its one-time code in the fragment), and Esign's origin its messages come from. */
 export const esignEditorSessionSchema = z.object({ sessionId: z.string(), url: z.string(), origin: z.string(), expiresAt: epochMsSchema });
@@ -199,3 +200,39 @@ export const updateEsignTemplateRequestSchema = z.strictObject({
   archived: z.boolean().optional(),
 }).refine((body) => body.name !== undefined || body.sessionId !== undefined || body.archived !== undefined, "Change the name, the boxes or whether it is archived");
 export type UpdateEsignTemplateRequest = z.output<typeof updateEsignTemplateRequestSchema>;
+
+/**
+ * `POST …/esign/packets`: the PDFs to send for one security's signatures, in order, each with a template's boxes or none
+ * (it is there to be read). PDFs attached to the security or to its plan.
+ */
+export const prepareEsignPacketRequestSchema = z.strictObject({
+  securityId: uuidSchema,
+  documents: z.array(z.strictObject({ documentId: uuidSchema, templateId: uuidSchema.nullable() })).min(1).max(ESIGN_MAX_PACKET_DOCUMENTS)
+    .refine((documents) => new Set(documents.map((entry) => entry.documentId)).size === documents.length, "Each document goes in once"),
+});
+export type PrepareEsignPacketRequest = z.output<typeof prepareEsignPacketRequestSchema>;
+/** `POST …/esign/packets/:id/boxes` (in a browser): keeps the boxes reviewed in an editing session opened on the packet. */
+export const reviewEsignPacketRequestSchema = z.strictObject({ version: versionSchema, sessionId: sessionIdSchema });
+export type ReviewEsignPacketRequest = z.output<typeof reviewEsignPacketRequestSchema>;
+
+/** A packet prepared for sending: who signs, its documents and where each starts, and how many boxes each party has. */
+export const esignPacketSchema = z.object({
+  id: uuidSchema,
+  securityId: uuidSchema,
+  parties: z.array(z.enum(ESIGN_PARTIES)), // in signing order: whoever the grant waits for, holder first
+  documents: z.array(z.object({
+    documentId: uuidSchema,
+    filename: z.string(),
+    templateId: uuidSchema.nullable(),
+    templateName: z.string().nullable(),
+    firstPage: z.number().int().positive(),
+    pageCount: z.number().int().positive(),
+  })),
+  pageCount: z.number().int().positive(),
+  byteSize: z.number().int().positive(),
+  summary: esignBoxSummarySchema,
+  reviewed: z.boolean(), // its boxes were moved in the editor after it was prepared
+  expiresAt: epochMsSchema, // it can be sent until then
+  version: versionSchema,
+});
+export type EsignPacket = z.infer<typeof esignPacketSchema>;

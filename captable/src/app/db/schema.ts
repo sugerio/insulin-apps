@@ -1945,9 +1945,83 @@ export const esignTemplates = sqliteTable(
   ],
 )
 
+// A packet: the PDFs prepared for one security's envelope (esign_packet_documents, in order), merged and uploaded to
+// Esign as one template with its boxes. `fields` are the boxes on the packet's pages, `sha256` the merged PDF's. Its
+// boxes may be reviewed in Esign's editor (a new Esign template) until it is sent, once, within a day, and only through
+// the connection it was prepared with (`connection_version`). `esign_envelope_id` and `sent_via` are set together when
+// it is sent: by a person in a browser, or by an AI app, whose envelope the system never marks executed.
+export const esignPackets = sqliteTable(
+  'esign_packets',
+  {
+    id: text('id').primaryKey(),
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    securityId: text('security_id').notNull(),
+    parties: text('parties').notNull(),
+    pageCount: integer('page_count').notNull(),
+    byteSize: integer('byte_size').notNull(),
+    sha256: text('sha256').notNull(),
+    fields: text('fields').notNull(),
+    esignTemplateId: text('esign_template_id').notNull(),
+    connectionVersion: integer('connection_version').notNull(),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: integer('created_at').notNull(),
+    expiresAt: integer('expires_at').notNull(),
+    esignEnvelopeId: text('esign_envelope_id'),
+    sentVia: text('sent_via'),
+    version: integer('version').notNull().default(1),
+  },
+  (t) => [
+    check('esign_packets_parties_check', sql`parties IN ('holder', 'company', 'holder,company')`),
+    check('esign_packets_page_count_check', sql`page_count BETWEEN 1 AND 100`),
+    check('esign_packets_byte_size_check', sql`byte_size > 0`),
+    check('esign_packets_sha256_check', sql`length(sha256) = 64 AND sha256 NOT GLOB '*[^0-9a-f]*'`),
+    check('esign_packets_fields_check', sql`json_valid(fields) AND json_type(fields) = 'array'`),
+    check('esign_packets_esign_template_id_check', sql`length(esign_template_id) BETWEEN 1 AND 200`),
+    check('esign_packets_sent_via_check', sql`sent_via IS NULL OR sent_via IN ('browser', 'ai_app')`),
+    check('esign_packets_sent_check', sql`(esign_envelope_id IS NULL) = (sent_via IS NULL)`),
+    check('esign_packets_version_check', sql`version >= 1`),
+    unique('esign_packets_org_id_id_unique').on(t.orgId, t.id),
+    unique('esign_packets_org_id_esign_envelope_id_unique').on(t.orgId, t.esignEnvelopeId),
+    index('esign_packets_security').on(t.orgId, t.securityId, t.createdAt),
+    foreignKey({ columns: [t.orgId, t.securityId], foreignColumns: [securities.orgId, securities.id] }),
+  ],
+)
+
+// A packet's documents in order, where each starts in it, the template whose boxes it carries (none: it is there to be
+// read), and once Esign completes the envelope, its signed pages as a document of their own.
+export const esignPacketDocuments = sqliteTable(
+  'esign_packet_documents',
+  {
+    packetId: text('packet_id').notNull(),
+    position: integer('position').notNull(),
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    documentId: text('document_id').notNull(),
+    templateId: text('template_id'),
+    firstPage: integer('first_page').notNull(),
+    pageCount: integer('page_count').notNull(),
+    signedDocumentId: text('signed_document_id'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.packetId, t.position] }),
+    check('esign_packet_documents_position_check', sql`position BETWEEN 0 AND 9`),
+    check('esign_packet_documents_first_page_check', sql`first_page BETWEEN 1 AND 100`),
+    check('esign_packet_documents_page_count_check', sql`page_count BETWEEN 1 AND 100`),
+    foreignKey({ columns: [t.orgId, t.packetId], foreignColumns: [esignPackets.orgId, esignPackets.id] }),
+    foreignKey({ columns: [t.orgId, t.documentId], foreignColumns: [documents.orgId, documents.id] }),
+    foreignKey({ columns: [t.orgId, t.templateId], foreignColumns: [esignTemplates.orgId, esignTemplates.id] }),
+    foreignKey({ columns: [t.orgId, t.signedDocumentId], foreignColumns: [documents.orgId, documents.id] }),
+  ],
+)
+
 // An editing session Cap Table opened in Esign's editor. Esign's sessions all belong to the company's one OAuth client,
 // so this row says whose it is (the company, and the person who opened it) and what for: boxes for a new template on a
-// document, or new boxes for a template. `connection_version` is the connection's `config_version` it was opened under:
+// document, new boxes for a template, or a packet's boxes reviewed before it is sent. `connection_version` is the connection's `config_version` it was opened under:
 // once an app admin saves another client, the session is no longer used. Its result is read from Esign once, by whoever
 // opened it, within two hours.
 export const esignEditorSessions = sqliteTable(
@@ -1960,6 +2034,7 @@ export const esignEditorSessions = sqliteTable(
     purpose: text('purpose').notNull(),
     documentId: text('document_id'),
     templateId: text('template_id'),
+    packetId: text('packet_id'),
     sourceSha256: text('source_sha256').notNull(),
     pageCount: integer('page_count').notNull(),
     connectionVersion: integer('connection_version').notNull(),
@@ -1973,11 +2048,15 @@ export const esignEditorSessions = sqliteTable(
   (t) => [
     primaryKey({ columns: [t.orgId, t.id] }),
     check('esign_editor_sessions_id_check', sql`length(id) BETWEEN 1 AND 200`),
-    check('esign_editor_sessions_purpose_check', sql`purpose IN ('new_template', 'template')`),
-    check('esign_editor_sessions_target_check', sql`((purpose = 'new_template') = (document_id IS NOT NULL)) AND ((purpose = 'template') = (template_id IS NOT NULL))`),
+    check('esign_editor_sessions_purpose_check', sql`purpose IN ('new_template', 'template', 'packet')`),
+    check(
+      'esign_editor_sessions_target_check',
+      sql`((purpose = 'new_template') = (document_id IS NOT NULL)) AND ((purpose = 'template') = (template_id IS NOT NULL)) AND ((purpose = 'packet') = (packet_id IS NOT NULL))`,
+    ),
     check('esign_editor_sessions_source_sha256_check', sql`length(source_sha256) = 64 AND source_sha256 NOT GLOB '*[^0-9a-f]*'`),
     check('esign_editor_sessions_page_count_check', sql`page_count BETWEEN 1 AND 100`),
     foreignKey({ columns: [t.orgId, t.documentId], foreignColumns: [documents.orgId, documents.id] }),
     foreignKey({ columns: [t.orgId, t.templateId], foreignColumns: [esignTemplates.orgId, esignTemplates.id] }),
+    foreignKey({ columns: [t.orgId, t.packetId], foreignColumns: [esignPackets.orgId, esignPackets.id] }),
   ],
 )

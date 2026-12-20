@@ -4,7 +4,8 @@
 -- values, a row's purpose never changes, its verification is recorded once, and a recovery address keeps a time it
 -- may first be used from (waiving the delay moves that time, never clears it).
 -- A signing template keeps its identity, its version moves by one with each save, and it is archived, never deleted;
--- an editing session is used once, and nothing else about it changes.
+-- an editing session is used once, and nothing else about it changes. A packet keeps what it was prepared from, is
+-- final once sent, and is never deleted; each of its documents only gains its signed copy, once.
 CREATE TRIGGER IF NOT EXISTS ledger_checkpoints_immutable BEFORE UPDATE ON ledger_checkpoints
 BEGIN SELECT RAISE(ABORT, 'ledger checkpoints are immutable'); END;
 --> statement-breakpoint
@@ -110,7 +111,35 @@ BEGIN
   SELECT RAISE(ABORT, 'an editing session is used once')
   WHERE OLD.used_at IS NOT NULL OR NEW.used_at IS NULL OR NEW.id IS NOT OLD.id OR NEW.org_id IS NOT OLD.org_id
      OR NEW.purpose IS NOT OLD.purpose OR NEW.document_id IS NOT OLD.document_id OR NEW.template_id IS NOT OLD.template_id
-     OR NEW.source_sha256 IS NOT OLD.source_sha256 OR NEW.page_count IS NOT OLD.page_count
+     OR NEW.packet_id IS NOT OLD.packet_id OR NEW.source_sha256 IS NOT OLD.source_sha256 OR NEW.page_count IS NOT OLD.page_count
      OR NEW.connection_version IS NOT OLD.connection_version OR NEW.created_by IS NOT OLD.created_by
      OR NEW.created_at IS NOT OLD.created_at OR NEW.expires_at IS NOT OLD.expires_at;
 END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS esign_packets_version BEFORE UPDATE ON esign_packets WHEN NEW.version IS NOT OLD.version + 1
+BEGIN SELECT RAISE(ABORT, 'stale version'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS esign_packets_transition BEFORE UPDATE ON esign_packets
+BEGIN
+  SELECT RAISE(ABORT, 'a sent packet is final') WHERE OLD.esign_envelope_id IS NOT NULL;
+  SELECT RAISE(ABORT, 'a packet keeps its identity')
+  WHERE NEW.id IS NOT OLD.id OR NEW.org_id IS NOT OLD.org_id OR NEW.security_id IS NOT OLD.security_id OR NEW.parties IS NOT OLD.parties
+     OR NEW.page_count IS NOT OLD.page_count OR NEW.byte_size IS NOT OLD.byte_size OR NEW.sha256 IS NOT OLD.sha256
+     OR NEW.connection_version IS NOT OLD.connection_version OR NEW.created_by IS NOT OLD.created_by
+     OR NEW.created_at IS NOT OLD.created_at OR NEW.expires_at IS NOT OLD.expires_at;
+END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS esign_packets_no_delete BEFORE DELETE ON esign_packets
+BEGIN SELECT RAISE(ABORT, 'packets are never deleted'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS esign_packet_documents_signed_once BEFORE UPDATE ON esign_packet_documents
+BEGIN
+  SELECT RAISE(ABORT, 'a packet document only gains its signed copy, once')
+  WHERE OLD.signed_document_id IS NOT NULL OR NEW.signed_document_id IS NULL
+     OR NEW.packet_id IS NOT OLD.packet_id OR NEW.position IS NOT OLD.position OR NEW.org_id IS NOT OLD.org_id
+     OR NEW.document_id IS NOT OLD.document_id OR NEW.template_id IS NOT OLD.template_id
+     OR NEW.first_page IS NOT OLD.first_page OR NEW.page_count IS NOT OLD.page_count;
+END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS esign_packet_documents_no_delete BEFORE DELETE ON esign_packet_documents
+BEGIN SELECT RAISE(ABORT, 'packet documents are never deleted'); END;

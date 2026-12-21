@@ -9,7 +9,8 @@ import { DescriptionList } from "../components/DescriptionList.tsx";
 import { DownloadError, linkHolderName, TargetLabelsState, useCanDownload, useDownload, useTargetLabels } from "../components/Documents.tsx";
 import { Badge, Banner, Pending, ResourceView } from "../components/Feedback.tsx";
 import {
-  AddLinkDialog, ArchiveDocumentDialog, EditDocumentDialog, MoveDocumentDialog, NewVersionDialog, RevokeLinkDialog, VisibilityDialog,
+  AddLinkDialog, ArchiveDocumentDialog, EditDocumentDialog, FreezeDocumentDialog, MoveDocumentDialog, NewVersionDialog, RevokeLinkDialog,
+  VisibilityDialog,
 } from "../components/flows/DocumentDialogs.tsx";
 import { useWorkspace } from "../components/OrgWorkspace.tsx";
 import { Card, Page, PageHead, SectionTitle } from "../components/Page.tsx";
@@ -19,14 +20,15 @@ import { documentKindLabel } from "../lib/labels.ts";
 import { useResource } from "../lib/useResource.ts";
 
 // One document: its details, who sees it in the portal, its links (append-only;
-// a link is revoked once, with a reason) and its versions. Owners and admins write; holder visibility follows the
-// links: the linked holder's portal for one holder, nobody for several, and every holder for a company resource,
-// published from the portal settings.
+// a link is revoked once, with a reason, unless the freeze captured it) and its versions. Before the freeze its details
+// can be edited; after it, corrections are new versions or new links. Owners and admins write; holder visibility
+// follows the links: the linked holder's portal for one holder, nobody for several, and every holder for a company
+// resource, published from the portal settings. Import evidence shows to app admins only, who alone open it.
 
 type Dialog =
-  | { kind: "edit" } | { kind: "move" } | { kind: "link" } | { kind: "version" } | { kind: "archive" }
+  | { kind: "edit" } | { kind: "move" } | { kind: "link" } | { kind: "version" } | { kind: "freeze" } | { kind: "archive" }
   | { kind: "visibility"; next: boolean; holderLabel: string }
-  | { kind: "revoke"; link: api.DocumentLink; label: string };
+  | { kind: "revoke"; link: api.DocumentLink | api.DocumentImportLink; label: string };
 
 export function DocumentPage() {
   const { orgId, href } = useWorkspace();
@@ -65,6 +67,7 @@ function DocumentBody({ document, onChanged }: { document: api.DocumentDetail; o
   const own = [...holders].some((holder) => workspace.isOwn(holder));
   const resolving = labels.loading && activeLinks(document).some((link) => link.targetType === "security");
   const archived = document.archivedAt !== null;
+  const frozen = document.frozenAt !== null;
 
   const holderLink = activeLinks(document).find((link) => linkHolderName(labels, link) !== undefined);
   const holderLabel = holderLink ? linkHolderName(labels, holderLink)! : "the holder";
@@ -72,10 +75,11 @@ function DocumentBody({ document, onChanged }: { document: api.DocumentDetail; o
   const actions = own || resolving ? null : (
     <ActionsMenu
       items={[
-        { label: "Edit details", icon: "edit", onSelect: () => setDialog({ kind: "edit" }) },
+        frozen ? null : { label: "Edit details", icon: "edit", onSelect: () => setDialog({ kind: "edit" }) },
         { label: "Move to a folder", icon: "folder", onSelect: () => setDialog({ kind: "move" }) },
         { label: "Link to a record", icon: "plus", onSelect: () => setDialog({ kind: "link" }) },
         { label: "Upload new version", icon: "upload", onSelect: () => setDialog({ kind: "version" }) },
+        frozen ? null : { label: "Freeze", icon: "lock", onSelect: () => setDialog({ kind: "freeze" }) },
         "separator",
         { label: archived ? "Restore" : "Archive", icon: archived ? "refresh" : "x", danger: !archived, onSelect: () => setDialog({ kind: "archive" }) },
       ]}
@@ -90,6 +94,8 @@ function DocumentBody({ document, onChanged }: { document: api.DocumentDetail; o
             <>
               <Badge tone="teal">{documentKindLabel(document.kind)}</Badge>
               {archived ? <Badge>Archived</Badge> : null}
+              {frozen ? <Badge tone="blue">Frozen</Badge> : null}
+              {document.adminsOnly ? <Badge tone="amber" title="Other people with Cap Table access don't see it">App admins only</Badge> : null}
               {document.importedFromPulley ? <Badge>{api.importSourceLabel(org.importSource)}</Badge> : null}
             </>
           }
@@ -103,6 +109,11 @@ function DocumentBody({ document, onChanged }: { document: api.DocumentDetail; o
         <DownloadError error={error} />
         {own && workspace.canWrite ? <Banner kind="info" title="About your own holdings">Admins never record writes on their own holdings — another admin must.</Banner> : null}
         {archived ? <Banner kind="info" title={`Archived on ${format.date(format.localDate(document.archivedAt!))}`}>It is out of the lists and the portal, and still stored with its checksum and links. Restore it to bring it back.</Banner> : null}
+        {frozen ? (
+          <Banner kind="info" title={`Frozen on ${format.date(format.localDate(document.frozenAt!))}`}>
+            Its details and the links it had then are final: corrections are new versions or new links.
+          </Banner>
+        ) : null}
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(260px,360px)]">
           <div className="flex min-w-0 flex-col gap-3">
             <SectionTitle>Details</SectionTitle>
@@ -119,6 +130,8 @@ function DocumentBody({ document, onChanged }: { document: api.DocumentDetail; o
                 ) : "No folder"],
                 ["Size", formatBytes(document.byteSize)],
                 ["SHA-256", <span className="font-mono text-xs break-all">{document.sha256}</span>],
+                document.frozenManifestSha256 !== null ? ["Manifest SHA-256", <span className="font-mono text-xs break-all">{document.frozenManifestSha256}</span>] : null,
+                document.importBatchId !== null ? ["Import batch", <span className="font-mono text-xs break-all">{document.importBatchId}</span>] : null,
                 ["Uploaded", `${format.dateTime(document.createdAt)}${document.importedFromPulley ? ` · ${api.importSourceLabel(org.importSource).toLowerCase()}` : document.uploadedBy ? ` by ${document.uploadedBy}` : ""}`],
                 document.sourceCreatedAt !== null ? [`Created in ${api.importSourceName(org.importSource)}`, format.dateTime(document.sourceCreatedAt)] : null,
                 document.supersedesDocumentId ? ["Supersedes", <Link to={href(`documents/${document.supersedesDocumentId}`)}>The previous version</Link>] : null,
@@ -140,10 +153,10 @@ function DocumentBody({ document, onChanged }: { document: api.DocumentDetail; o
                           <TableCell>{format.date(format.localDate(link.createdAt))}{link.createdBy ? <span className="text-xs text-muted-foreground"> · {link.createdBy}</span> : null}</TableCell>
                           <TableCell>
                             {link.revokedAt !== null ? <>Revoked on {format.date(format.localDate(link.revokedAt))}{link.revokeReason ? `: ${link.revokeReason}` : ""}</>
-                              : "Active"}
+                              : link.capturedAtFreeze ? "Permanent (captured at the freeze)" : "Active"}
                           </TableCell>
                           <TableCell className="text-right">
-                            {link.revokedAt === null ? (
+                            {link.revokedAt === null && !link.capturedAtFreeze ? (
                               <WriteButton label="Revoke" size="xs" ariaLabel={`Revoke the link to ${label}`} onClick={() => setDialog({ kind: "revoke", link, label })} />
                             ) : null}
                           </TableCell>
@@ -153,6 +166,33 @@ function DocumentBody({ document, onChanged }: { document: api.DocumentDetail; o
                   </TableBody>
                 </Table>
             ) : <p className="text-xs text-muted-foreground">Not linked to any record yet.</p>}
+            {document.importLinks.length ? (
+              <>
+                <SectionTitle>Import evidence</SectionTitle>
+                <p className="text-xs text-muted-foreground">While it is linked to an import batch, only app admins open it.</p>
+                <Table aria-label="Import evidence">
+                  <TableHeader><TableRow><TableHead scope="col">Import batch</TableHead><TableHead scope="col">Role</TableHead><TableHead scope="col">Added</TableHead><TableHead scope="col">Status</TableHead><TableHead scope="col"><span className="sr-only">Actions</span></TableHead></TableRow></TableHeader>
+                  <TableBody>
+                    {document.importLinks.map((link) => (
+                      <TableRow key={link.id}>
+                        <TableCell><span className="font-mono text-xs break-all">{link.importBatchId}</span></TableCell>
+                        <TableCell>{LINK_ROLE_LABELS[link.role]}</TableCell>
+                        <TableCell>{format.date(format.localDate(link.createdAt))}{link.createdBy ? <span className="text-xs text-muted-foreground"> · {link.createdBy}</span> : null}</TableCell>
+                        <TableCell>
+                          {link.revokedAt !== null ? <>Revoked on {format.date(format.localDate(link.revokedAt))}{link.revokeReason ? `: ${link.revokeReason}` : ""}</>
+                            : link.capturedAtFreeze ? "Permanent (captured at the freeze)" : "Active"}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {link.revokedAt === null && !link.capturedAtFreeze ? (
+                            <WriteButton label="Revoke" size="xs" ariaLabel={`Revoke the link to import batch ${link.importBatchId}`} onClick={() => setDialog({ kind: "revoke", link, label: `import batch ${link.importBatchId}` })} />
+                          ) : null}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </>
+            ) : null}
           </div>
           <div className="flex min-w-0 flex-col gap-3">
             <SectionTitle>Visible in the portal</SectionTitle>
@@ -193,6 +233,7 @@ function DocumentBody({ document, onChanged }: { document: api.DocumentDetail; o
       {dialog?.kind === "move" ? <MoveDocumentDialog document={document} onClose={close} onDone={done} /> : null}
       {dialog?.kind === "link" ? <AddLinkDialog document={document} holderOfSecurity={labels.holderOfSecurity} onClose={close} onDone={done} /> : null}
       {dialog?.kind === "version" ? <NewVersionDialog document={document} onClose={close} onDone={(stored) => { close(); navigate(href(`documents/${stored.id}`)); }} /> : null}
+      {dialog?.kind === "freeze" ? <FreezeDocumentDialog document={document} onClose={close} onDone={done} /> : null}
       {dialog?.kind === "archive" ? <ArchiveDocumentDialog document={document} onClose={close} onDone={done} /> : null}
       {dialog?.kind === "visibility" ? <VisibilityDialog document={document} next={dialog.next} scope="holder" holderLabel={dialog.holderLabel} onClose={close} onDone={done} /> : null}
       {dialog?.kind === "revoke" ? <RevokeLinkDialog document={document} link={dialog.link} targetLabel={dialog.label} onClose={close} onDone={done} /> : null}

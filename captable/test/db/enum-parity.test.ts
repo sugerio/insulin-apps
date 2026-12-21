@@ -72,6 +72,8 @@ const MIRRORED: [string, readonly string[]][] = [
   ['valuation_events.kind', api.VALUATION_EVENT_KINDS],
   ['transactions.source', api.TRANSACTION_SOURCES],
   ['document_collections.kind', api.COLLECTION_KINDS],
+  ['cap_table_snapshots.kind', api.SNAPSHOT_KINDS],
+  ['payment_instruction_proposals.status', api.PAYMENT_INSTRUCTION_STATUSES],
   ['document_collections.source', api.COLLECTION_SOURCES],
   ['documents.content_type', api.DOCUMENT_CONTENT_TYPES],
   ['documents.source', api.DOCUMENT_SOURCES],
@@ -87,12 +89,33 @@ const MIRRORED: [string, readonly string[]][] = [
   ['audit_events.actor_kind', api.AUDIT_ACTOR_KINDS],
   ['audit_events.auth_method', api.AUTH_METHODS],
   ['audit_events.result', api.AUDIT_RESULTS],
+  ['ledger_verifications.kind', api.VERIFICATION_KINDS],
+  ['notifications.status', api.NOTIFICATION_STATUSES],
+  ['seen_members.app_role', api.STAFF_APP_ROLES],
+  ['approved_staff.app_role', api.STAFF_APP_ROLES],
+  ['esign_envelopes.status', api.ESIGN_ENVELOPE_STATUSES],
+  ['stakeholder_tax_ids.kind', api.TAX_ID_KINDS],
+  ['stakeholder_tax_ids.source', api.TAX_ID_SOURCES],
+  ['tax_form_records.status', api.TAX_FORM_STATUSES],
+  ['tax_form_uploads.kind', api.TAX_FORM_UPLOAD_KINDS],
+  ['tax_form_uploads.state', api.TAX_FORM_UPLOAD_STATES],
+  ['tax_form_upload_records.result', api.TAX_FORM_RECORD_RESULTS],
+  ['archive_imports.source', api.ARCHIVE_SOURCES],
+  ['archive_imports.id_mode', api.ARCHIVE_ID_MODES],
+  ['archive_imports.status', api.ARCHIVE_IMPORT_STATUSES],
 ]
 
 /** Enum CHECKs no contract mirrors: bookkeeping the API never exposes. */
 const DATABASE_ONLY: [string, readonly string[]][] = [
   ['stakeholder_merge_link_moves.kind', ['admin_link', 'document_link']],
   ['stakeholder_merge_link_moves.action', ['moved', 'deduplicated']],
+  ['esign_editor_sessions.purpose', ['new_template', 'template', 'packet']],
+  ['esign_packets.parties', ['holder', 'company', 'holder,company']],
+  ['esign_envelopes.parties', ['holder', 'company', 'holder,company']],
+  ['esign_executions.status', ['executed', 'refused']],
+  ['rate_counters.scope', ['download', 'export']],
+  ['file_transfers.direction', ['download', 'upload']],
+  ['tax_form_consents.action', ['consent', 'withdraw']],
 ]
 
 describe("the contracts mirror the schema's CHECK lists", () => {

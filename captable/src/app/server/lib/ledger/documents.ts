@@ -1,4 +1,5 @@
-import { TARGET_COLUMNS, type DocumentLinkRow, type DocumentRow } from "../documents/types.ts";
+import { freezeStatements } from "../documents/freeze.ts";
+import { TARGET_COLUMNS, type DocumentImportLinkRow, type DocumentLinkRow, type DocumentRow } from "../documents/types.ts";
 import { resolvedDocumentHolders } from "../documents/visibility.ts";
 import { notFound } from "../http.ts";
 import type { ApiViolation } from "./errors.ts";
@@ -6,9 +7,9 @@ import { stmt } from "./statements.ts";
 import type { BatchStatement, DocumentUse, LinkTargetType } from "./types.ts";
 
 /**
- * Documents a command relies on: each is checked to exist in the org, its id and
- * content hash go into the payload so the chain covers the evidence, and the command's batch links it to what it is
- * about. Document bytes are immutable in D1; metadata and links remain auditable application rows.
+ * Documents a command relies on: each is checked to exist in the org, its id and content hash go into the payload so
+ * the chain covers the evidence, and the command's batch links it to what it is about and freezes it (its details and
+ * the links it has at that moment become final). Document bytes are immutable in D1.
  */
 export class CommandDocuments {
   private readonly rows = new Map<string, DocumentRow>();
@@ -39,6 +40,13 @@ export class CommandDocuments {
 
   row(documentId: string): DocumentRow | undefined {
     return this.rows.get(documentId);
+  }
+
+  private async importLinksOf(documentId: string): Promise<DocumentImportLinkRow[]> {
+    const { results } = await this.db.prepare(
+      "SELECT * FROM document_import_links WHERE org_id = ? AND document_id = ? ORDER BY created_at, id",
+    ).bind(this.orgId, documentId).all<DocumentImportLinkRow>();
+    return results;
   }
 
   private async linksOf(documentId: string): Promise<DocumentLinkRow[]> {
@@ -87,7 +95,9 @@ export class CommandDocuments {
   }
 
   /**
-   * The batch statements for the documents: each new link, skipped when the same live link already exists.
+   * The batch statements for the documents: each new link (skipped when the same live link exists), then the freeze of
+   * every document not yet frozen, with its manifest over the details and the links it has once this batch's links are
+   * in. Assertions make a concurrent link or freeze fail the batch instead of drifting.
    */
   async statements(
     uses: readonly DocumentUse[],
@@ -97,10 +107,14 @@ export class CommandDocuments {
     const byDocument = new Map<string, DocumentUse[]>();
     for (const use of uses) byDocument.set(use.documentId, [...(byDocument.get(use.documentId) ?? []), use]);
     for (const [documentId, documentUses] of byDocument) {
-      await this.require(documentId);
+      const row = await this.require(documentId);
       const existing = await this.linksOf(documentId);
+      const importLinks = row.frozen_at === null ? await this.importLinksOf(documentId) : [];
       const live = existing.filter((link) => link.revoked_at === null);
-      const linkAt = input.now;
+      // A link added to a frozen document comes after its freeze; an unfrozen one freezes no earlier than its newest
+      // live link, so every link is captured at the freeze.
+      const freezeAt = Math.max(input.now, ...[...live, ...importLinks.filter((link) => link.revoked_at === null)].map((link) => link.created_at));
+      const linkAt = row.frozen_at === null ? freezeAt : Math.max(input.now, row.frozen_at + 1);
       const added: DocumentLinkRow[] = [];
       const seen = new Set<string>();
       for (const use of documentUses) {
@@ -132,6 +146,14 @@ export class CommandDocuments {
         statements.push(stmt(
           `INSERT INTO document_links (id, org_id, document_id, role, ${column}, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
           link.id, this.orgId, documentId, link.role, target.id, link.created_by, link.created_at,
+        ));
+      }
+      if (row.frozen_at === null) {
+        statements.push(...(await freezeStatements(this.db, row, [...existing, ...added], importLinks, freezeAt)).statements);
+      } else if (added.length > 0) {
+        statements.push(stmt(
+          "INSERT INTO batch_assertions (ok) SELECT frozen_at IS NOT NULL AND frozen_at < ? FROM documents WHERE org_id = ? AND id = ?",
+          linkAt, this.orgId, documentId,
         ));
       }
     }

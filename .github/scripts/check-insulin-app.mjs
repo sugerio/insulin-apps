@@ -16,7 +16,7 @@
 import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs'
 import { basename, join, relative, resolve, sep } from 'node:path'
 import { ENGINE_BUNDLE, engineProblems } from './engine.mjs'
-import { STORAGE_DEFAULT, readClientSettings, readEngine, readLimits, readNavigation, readPermissions, readPersonal, readPublicPaths, readScheduled, readSecretNames, readStorage } from './list-apps.mjs'
+import { STORAGE_DEFAULT, readClientSettings, readCredentialKey, readEngine, readLimits, readMailSender, readNavigation, readPermissions, readPersonal, readPublicPaths, readScheduled, readSecretNames, readStorage } from './list-apps.mjs'
 
 const [appArg, ...flags] = process.argv.slice(2)
 if (!appArg) {
@@ -141,12 +141,18 @@ if (totalBytes > maxTotalBytes) fail(`${totalBytes} bytes in total; the limit is
 if (manifest.workspaces) fail('package.json must not declare workspaces: one package per app')
 // What the app tells the hosting gateway (.github/hosting/DESIGN.md §2.3, §3.2, §8): checked as the deploy will check it.
 const declared = {}
-for (const [field, readField] of [['permissions', readPermissions], ['publicPaths', readPublicPaths], ['secrets', readSecretNames], ['navigation', readNavigation], ['limits', readLimits]]) {
+for (const [field, readField] of [['permissions', readPermissions], ['publicPaths', readPublicPaths], ['secrets', readSecretNames], ['mailSender', readMailSender], ['navigation', readNavigation], ['limits', readLimits]]) {
   try {
     declared[field] = readField(appName, manifest.insulin?.[field])
   } catch (error) {
     fail(error.message)
   }
+}
+// The credential key (§8.3, §8.4) follows the secrets' rules and is never one of them.
+try {
+  readCredentialKey(appName, manifest.insulin?.credentialKey, declared.secrets ?? [])
+} catch (error) {
+  fail(error.message)
 }
 // The scheduled path (§8.5) must not be public, so it is checked against the public paths (as declared, when the list
 // itself was refused above).

@@ -9,7 +9,8 @@ describe('portal allowlist release gate', () => {
   it('keeps every holder JSON schema strict and free of aggregate ownership keys', () => {
     const routes = api.ROUTE_TABLE.filter((route) => route.auth === 'holder')
     expect(routes.map((route) => route.id).sort()).toEqual([
-      'downloadPortalDocument', 'getHowToExercise', 'getPortalOverview', 'getPortalSecurity', 'listPortalDocuments',
+      'downloadPortalDocument', 'getHowToExercise', 'getPortalOverview', 'getPortalSecurity', 'getPortalTax', 'listPortalDocuments',
+      'recordPortalVisit', 'saveTaxConsent', 'setPortalTaxId',
     ])
     for (const route of routes) {
       if (route.response.kind !== 'json') continue

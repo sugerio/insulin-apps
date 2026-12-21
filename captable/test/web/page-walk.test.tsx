@@ -41,6 +41,7 @@ const PAGES: readonly [name: string, path: string][] = [
   ["409A valuation", `compliance/409a/${IDS.v5}`],
   ["83(b) elections", "compliance/83b"],
   ["compliance checks", "compliance/checks"],
+  ["tax forms", "compliance/tax-forms?year=2026"],
   ["certificates", "certificates"],
   ["legends", "certificates/legends"],
   ["certificate terms", "certificates/terms"],

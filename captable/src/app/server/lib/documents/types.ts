@@ -42,6 +42,10 @@ export interface DocumentRow {
   updated_at: number;
   archived_at: number | null;
   version: number;
+  pulley_id: string | null;
+  frozen_at: number | null;
+  frozen_manifest_sha256: string | null;
+  import_batch_id: string | null;
 }
 
 export interface DocumentLinkRow {
@@ -59,6 +63,20 @@ export interface DocumentLinkRow {
   revoked_at: number | null;
   revoke_reason: string | null;
 }
+
+/** A document's link to the import batch it came from (provenance; batches stay in the source archive). */
+export interface DocumentImportLinkRow {
+  id: string;
+  role: DocumentLinkRole;
+  import_batch_id: string;
+  created_by: string | null;
+  created_at: number;
+  revoked_at: number | null;
+  revoke_reason: string | null;
+}
+
+/** Kinds only an import records (its source archive and its reconciliation report): app admins alone open them. */
+export const MIGRATION_ONLY_KINDS: ReadonlySet<DocumentKind> = new Set(["IMPORT_ARCHIVE", "RECONCILIATION_REPORT"]);
 
 export const TARGET_COLUMNS: Record<LinkTargetType, string> = {
   security: "security_id",

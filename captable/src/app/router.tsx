@@ -24,9 +24,12 @@ import { SecurityPage } from "./pages/SecurityPage.tsx";
 import { ShareClassesPage, ShareClassPage } from "./pages/ShareClassesPage.tsx";
 import { StakeholderPage } from "./pages/StakeholderPage.tsx";
 import { StakeholdersPage } from "./pages/StakeholdersPage.tsx";
+import { SystemPage } from "./pages/SystemPage.tsx";
+import { TaxFormsPage } from "./pages/TaxFormsPage.tsx";
 import { ValuationPage, ValuationsPage } from "./pages/ValuationsPage.tsx";
 import { VestingPage, VestingSchedulePage } from "./pages/VestingPage.tsx";
 import { NoAccessPage, NotFoundPage, RouteErrorPage } from "./pages/Pages.tsx";
+import { SigningPage } from "./pages/SigningPage.tsx";
 import { RecordExercisePage } from "./pages/RecordExercisePage.tsx";
 import { RecordGrantPage } from "./pages/RecordGrantPage.tsx";
 import { RecordValuationPage } from "./pages/RecordValuationPage.tsx";
@@ -36,6 +39,7 @@ import { HowToExercisePage } from "./pages/portal/HowToExercisePage.tsx";
 import { PortalDocumentsPage } from "./pages/portal/PortalDocumentsPage.tsx";
 import { PortalNotFoundPage, PortfolioOverviewPage } from "./pages/portal/PortfolioPage.tsx";
 import { PortalSecurityPage } from "./pages/portal/PortalSecurityPage.tsx";
+import { PortalTaxPage } from "./pages/portal/PortalTaxPage.tsx";
 import { useMe } from "./auth/AuthProvider.tsx";
 import { hasAdminAccess } from "./auth/access.ts";
 import { isPortfolioPath, navigationPaths, resolveNavPath } from "./lib/navigation.ts";
@@ -65,7 +69,7 @@ function SectionRedirect() {
   return <Navigate to={allowed ? `${resolveNavPath(pathname, company.id)}${search}${hash}` : "/"} replace />;
 }
 // The app's own top-level paths, which a manifest path never replaces.
-const APP_PATHS = new Set(["/", "/setup", "/no-access", "/docs"]);
+const APP_PATHS = new Set(["/", "/setup", "/no-access", "/docs", "/signing"]);
 const sectionRoutes: RouteObject[] = navigationPaths()
   .filter((path) => !APP_PATHS.has(path))
   .map((path) => ({ path, element: <SectionRedirect /> }));
@@ -99,6 +103,7 @@ const companyPages: [path: string, element: ReactNode][] = [
   ["compliance/409a/:valuationId", <ValuationPage />],
   ["compliance/83b", <ElectionsPage />],
   ["compliance/checks", <ComplianceChecksPage />],
+  ["compliance/tax-forms", <TaxFormsPage />],
   ["certificates", <CertificatesPage />],
   ["certificates/legends", <LegendsPage />],
   ["certificates/terms", <CertificateTermsPage />],
@@ -108,6 +113,7 @@ const companyPages: [path: string, element: ReactNode][] = [
   ["stakeholder-portal", <PortalSettingsPage />],
   ["reports", <ReportsPage />],
   ["activity", <ActivityPage />],
+  ["system", <SystemPage />],
   ["docs/:topic?", <WorkspaceDocsPage />],
 ];
 // The portal pages a holder sees, and the same tree as the admin's "Preview as stakeholder" (the
@@ -118,6 +124,7 @@ const portalPages: RouteObject[] = [
   { path: "convertibles/:securityId", element: <PortalSecurityPage /> },
   { path: "how-to-exercise", element: <HowToExercisePage /> },
   { path: "documents", element: <PortalDocumentsPage /> },
+  { path: "tax", element: <PortalTaxPage /> },
   // Any other address in the portal is the portal's own "not found", inside the holder's frame.
   { path: "*", element: <PortalNotFoundPage /> },
 ];
@@ -155,6 +162,9 @@ export const routes: RouteObject[] = [
           },
           // The docs for someone with no workspace or portfolio yet (an owner setting up); anyone else is sent to theirs.
           { path: "/docs/:topic?", element: <StandaloneDocsPage /> },
+          // Agreements waiting for the person's signature, by the address they sign in with: a holder's, a company
+          // signatory's, or a closed holder's, so outside the workspace and the portfolio. The signing e-mail links here.
+          { path: "/signing", element: <SigningPage /> },
           { path: "*", element: <NotFoundPage /> },
         ],
       },

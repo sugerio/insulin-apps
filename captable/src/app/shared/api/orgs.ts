@@ -25,6 +25,7 @@ import {
   uuidSchema,
   versionSchema,
 } from "./primitives.ts";
+import { freezeReasonSchema } from "./admin.ts";
 import { importSourceSchema } from "./imports.ts";
 
 // Orgs and access (the API contract).
@@ -36,6 +37,13 @@ import { importSourceSchema } from "./imports.ts";
 export function inactiveOrgMessage(_status: string | undefined): string {
   return "This organization can't be changed right now.";
 }
+
+/** A domain the company's own work addresses use, as typed after the "@" ("example.com"). Exact: no subdomains. */
+export const emailDomainSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/, "Enter a domain such as example.com");
 
 /** Non-calculation settings only: nothing here changes a number; every number-moving input is a ledger fact. */
 export const orgSettingsSchema = z.strictObject({
@@ -51,10 +59,36 @@ export const orgSettingsSchema = z.strictObject({
     // PATCH replaces the portal section whole, so only an explicit null clears a published notice.
     privacyNoticeDocumentId: uuidSchema.nullable(),
   }),
+  // The company's own e-mail domains. An address in one of them signs a member in only as an individual's own
+  // address, never as an institution's contact or a representative: a colleague's work address on an investor's record
+  // only gets the investor's mail. With domains set, an individual has at most one company and one personal address.
+  // The holder window: while on, a holder whose portal access is `auto` keeps it while they hold a security and until
+  // April 30 of the year after their last one ended (their tax documents); off, `auto` is open. Off for every company
+  // until turned on. Only an app admin changes this section, in a browser, and a PATCH sends it whole.
+  access: z.strictObject({
+    companyEmailDomains: z.array(emailDomainSchema).max(20).refine((domains) => new Set(domains).size === domains.length, "List each domain once"),
+    holderWindow: z.boolean(),
+  }),
   // Report-only until an administrator confirms the first expiry run.
   expiry: z.strictObject({ mode: expiryModeSchema }),
+  // Due items (scheduled terminations, then expiries) are processed by the platform's tick once a company-local day,
+  // as well as when someone who records changes opens the dashboard. Off until turned on.
+  dueWork: z.strictObject({ onTick: z.boolean() }),
+  // The incident freeze: no user writes, no due work, no mail. Only an app admin turns it on or off, with the
+  // kill-switch route (`setKillSwitches`), never with PATCH.
+  incident: z.strictObject({ readOnly: z.boolean() }),
+  // The holder-mail hold: while on, mail to holders about their equity (the exit summary, an exercise recorded, a
+  // correction) waits for an app admin to release or discard it. On for a new company; a company set up before it
+  // existed reads it as on, so it sends no holder mail until an app admin turns it off. Changed only with the
+  // kill-switch route (`setKillSwitches`), never with PATCH.
+  notifications: z.strictObject({ hold: z.boolean() }),
+  // The company's holder view, on unless an app admin turns it off with the kill-switch route: while off, no holder is
+  // matched, so nobody sees their holdings, and admins still preview them.
+  holderView: z.strictObject({ off: z.boolean() }),
 });
 export type OrgSettings = z.output<typeof orgSettingsSchema>;
+/** The settings a company's PATCH or setup may send: all but the kill switches (freeze, holder-mail hold, holder view). */
+export const editableOrgSettingsSchema = orgSettingsSchema.omit({ incident: true, notifications: true, holderView: true });
 
 /**
  * The read side: decodes settings as stored in `orgs.settings` and as an org answer carries them. A row saved before
@@ -63,6 +97,12 @@ export type OrgSettings = z.output<typeof orgSettingsSchema>;
  */
 export const storedOrgSettingsSchema = orgSettingsSchema.extend({
   portal: orgSettingsSchema.shape.portal.extend({ privacyNoticeDocumentId: uuidSchema.nullable().default(null) }),
+  // Sections added later read as their defaults in a row saved before them.
+  access: orgSettingsSchema.shape.access.extend({ holderWindow: z.boolean().default(false) }).default({ companyEmailDomains: [], holderWindow: false }),
+  dueWork: orgSettingsSchema.shape.dueWork.default({ onTick: false }),
+  incident: orgSettingsSchema.shape.incident.default({ readOnly: false }),
+  notifications: orgSettingsSchema.shape.notifications.default({ hold: true }),
+  holderView: orgSettingsSchema.shape.holderView.default({ off: false }),
 });
 
 /**
@@ -72,7 +112,12 @@ export const DEFAULT_ORG_SETTINGS: OrgSettings = {
   companyContact: null,
   display: { shareDecimals: 0, priceDecimals: 2 },
   portal: { howToExerciseText: null, noticeFormDocumentId: null, privacyNoticeDocumentId: null },
+  access: { companyEmailDomains: [], holderWindow: false },
   expiry: { mode: "report_only" },
+  dueWork: { onTick: false },
+  incident: { readOnly: false },
+  notifications: { hold: true },
+  holderView: { off: false },
 };
 
 export const orgSchema = z.object({
@@ -96,6 +141,8 @@ export const orgSchema = z.object({
   settings: storedOrgSettingsSchema, // decoded from the stored row (the read side)
   ledgerSeq: ledgerSeqSchema,
   ledgerHeadHash: sha256HexSchema.nullable(),
+  /** Why the company refuses every write now, or null. */
+  frozen: freezeReasonSchema.nullable(),
   version: versionSchema,
 });
 export type Org = z.infer<typeof orgSchema>;
@@ -131,7 +178,8 @@ export const createOrgRequestSchema = z.strictObject({
   ein: einSchema.optional(),
   address: addressSchema.optional(),
   shareUnit: orgProfileShape.shareUnit.optional(),
-  settings: orgSettingsSchema.partial().optional(),
+  // The company's e-mail domains are an app admin's, set once the company exists.
+  settings: editableOrgSettingsSchema.omit({ access: true }).partial().optional(),
 });
 export type CreateOrgRequest = z.output<typeof createOrgRequestSchema>;
 export type CreateOrgRequestInput = z.input<typeof createOrgRequestSchema>;
@@ -149,28 +197,59 @@ export const patchOrgRequestSchema = z
     ein: orgProfileShape.ein.optional(),
     address: orgProfileShape.address.optional(),
     shareUnit: orgProfileShape.shareUnit.optional(),
-    settings: orgSettingsSchema.partial().optional(), // each section replaces that section whole
+    settings: editableOrgSettingsSchema.partial().optional(), // each section replaces that section whole
   })
   .refine(({ version: _version, ...fields }) => Object.values(fields).some((value) => value !== undefined), "Nothing to update");
 export type PatchOrgRequest = z.output<typeof patchOrgRequestSchema>;
 export type PatchOrgRequestInput = z.input<typeof patchOrgRequestSchema>;
 
 /**
- * `GET /api/orgs/:orgId/signatories`: the officers whose names and titles appear on grants, certificates, SAFEs and
- * warrants (`org_signatories`). Imported signatory records are view only. `capabilities`
- * are the signatory types as imported, lowercased (Pulley's OPTIONS_SIGNATORY → "options_signatory").
+ * `GET /api/orgs/:orgId/signatories`: the officers who sign for the company (`org_signatories`), imported or added by
+ * an app admin; their names and titles appear on grants, certificates, SAFEs and warrants. `email` is where e-signing
+ * sends the company's signing link (masked for a viewer without personal data). `capabilities` are the signatory types,
+ * lowercased (Pulley's OPTIONS_SIGNATORY → "options_signatory").
  */
 export const orgSignatorySchema = z.object({
   id: uuidSchema,
   name: z.string(),
   title: z.string().nullable(),
+  email: z.string().nullable(),
   capabilities: z.array(z.string()),
   active: z.boolean(),
   importedFromPulley: z.boolean(),
+  version: versionSchema,
 });
 export type OrgSignatory = z.infer<typeof orgSignatorySchema>;
 export const orgSignatoryListSchema = listSchema(orgSignatorySchema);
 export type OrgSignatoryList = z.infer<typeof orgSignatoryListSchema>;
+
+/** The signatory types an app admin can give a signatory: Pulley's, lowercased. */
+export const SIGNATORY_CAPABILITIES = [
+  "options_signatory", "certificate_primary", "certificate_secondary", "safes_signatory", "warrants_signatory", "exercise_approver",
+] as const;
+const signatoryNameSchema = z.string().trim().min(1, "Enter the signatory's name").max(200);
+const signatoryTitleSchema = z.string().trim().min(1, "Enter a title, or leave it out").max(100);
+const signatoryCapabilitiesSchema = z.array(z.enum(SIGNATORY_CAPABILITIES)).max(SIGNATORY_CAPABILITIES.length)
+  .refine((values) => new Set(values).size === values.length, "List each capability once");
+/** `POST …/signatories` (app admin, browser only): an officer who signs for the company, with the address signing links go to. */
+export const createSignatoryRequestSchema = z.strictObject({
+  name: signatoryNameSchema,
+  title: signatoryTitleSchema.optional(),
+  email: emailSchema,
+  capabilities: signatoryCapabilitiesSchema.default(["options_signatory"]),
+});
+export type CreateSignatoryRequest = z.output<typeof createSignatoryRequestSchema>;
+export type CreateSignatoryRequestInput = z.input<typeof createSignatoryRequestSchema>;
+/** `PATCH …/signatories/:id` (app admin, browser only): an imported signatory too; `null` clears the title or e-mail. */
+export const patchSignatoryRequestSchema = z.strictObject({
+  version: versionSchema,
+  name: signatoryNameSchema.optional(),
+  title: signatoryTitleSchema.nullable().optional(),
+  email: emailSchema.nullable().optional(),
+  capabilities: signatoryCapabilitiesSchema.optional(),
+  active: z.boolean().optional(),
+});
+export type PatchSignatoryRequest = z.output<typeof patchSignatoryRequestSchema>;
 
 /** An admin-to-stakeholder link for the self-dealing block (the ledger rules; `admin_stakeholder_links`). */
 export const adminStakeholderLinkSchema = z.object({
@@ -203,7 +282,7 @@ export type ReasonRequest = z.output<typeof reasonRequestSchema>;
 
 /**
  * The bank details holders see in the portal (`how-to-exercise`), never in e-mail. In admin views the account number
- * and IBAN may be masked in holder views; routing and SWIFT are bank identifiers and stay.
+ * and IBAN are masked for everyone but app admins; the routing number and SWIFT code are bank identifiers and stay.
  */
 export const paymentInstructionDetailsSchema = z.strictObject({
   bankName: z.string().max(200),
@@ -220,15 +299,53 @@ export const paymentInstructionDetailsSchema = z.strictObject({
 });
 export type PaymentInstructionDetails = z.infer<typeof paymentInstructionDetailsSchema>;
 
+/**
+ * A version of the payment instructions: proposed by an app admin, then confirmed (ACTIVE, replacing the active one,
+ * which becomes SUPERSEDED), rejected by another app admin, or withdrawn by its proposer.
+ */
+export const PAYMENT_INSTRUCTION_STATUSES = ["PROPOSED", "ACTIVE", "REJECTED", "WITHDRAWN", "SUPERSEDED"] as const;
+export type PaymentInstructionStatus = (typeof PAYMENT_INSTRUCTION_STATUSES)[number];
+export const PAYMENT_INSTRUCTION_STATUS_LABELS: Record<PaymentInstructionStatus, string> = {
+  PROPOSED: "Waiting for confirmation",
+  ACTIVE: "Active",
+  REJECTED: "Rejected",
+  WITHDRAWN: "Withdrawn",
+  SUPERSEDED: "Replaced",
+};
+
 export const paymentInstructionSchema = z.strictObject({
+  id: uuidSchema,
+  status: z.enum(PAYMENT_INSTRUCTION_STATUSES),
   details: paymentInstructionDetailsSchema,
-  updatedBy: z.string().nullable(),
-  updatedAt: epochMsSchema,
+  /** The proposer's user id: only they withdraw, and only someone else rejects. */
+  proposedById: z.string().min(1),
+  proposedBy: z.string().nullable(),
+  proposedAt: epochMsSchema,
+  decidedBy: z.string().nullable(),
+  decidedAt: epochMsSchema.nullable(),
+  /** A rejection's reason. */
+  decisionNote: z.string().nullable(),
+  version: versionSchema,
 });
 export type PaymentInstruction = z.infer<typeof paymentInstructionSchema>;
 
-export const setPaymentInstructionsRequestSchema = z.strictObject({
-  details: paymentInstructionDetailsSchema,
-  updatedAt: epochMsSchema.nullable(),
+/** `GET …/payment-instructions`: the active version, a change waiting for confirmation, and earlier versions, newest first. */
+export const paymentInstructionsResponseSchema = z.strictObject({
+  active: paymentInstructionSchema.nullable(),
+  proposed: paymentInstructionSchema.nullable(),
+  history: z.array(paymentInstructionSchema),
 });
-export type SetPaymentInstructionsRequest = z.output<typeof setPaymentInstructionsRequestSchema>;
+export type PaymentInstructionsResponse = z.infer<typeof paymentInstructionsResponseSchema>;
+
+export const proposePaymentInstructionsRequestSchema = z.strictObject({ details: paymentInstructionDetailsSchema });
+export type ProposePaymentInstructionsRequest = z.output<typeof proposePaymentInstructionsRequestSchema>;
+/** Any app admin confirms, the proposer included, typing CONFIRM. */
+export const confirmPaymentInstructionsRequestSchema = z.strictObject({ version: versionSchema, confirmation: z.literal("CONFIRM") });
+export type ConfirmPaymentInstructionsRequest = z.output<typeof confirmPaymentInstructionsRequestSchema>;
+export const rejectPaymentInstructionsRequestSchema = z.strictObject({
+  version: versionSchema,
+  note: z.string().trim().min(1, "Say why the change is rejected").max(1000, "At most 1,000 characters"),
+});
+export type RejectPaymentInstructionsRequest = z.output<typeof rejectPaymentInstructionsRequestSchema>;
+export const withdrawPaymentInstructionsRequestSchema = z.strictObject({ version: versionSchema });
+export type WithdrawPaymentInstructionsRequest = z.output<typeof withdrawPaymentInstructionsRequestSchema>;

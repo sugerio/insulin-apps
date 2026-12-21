@@ -38,6 +38,23 @@ const valuationDetail = api.valuationDetailSchema.parse({
   grants: [{ securityId: IDS.opt49, displayId: "OPT-49", stakeholderId: IDS.daniel, grantDate: "2026-09-04", exercisePrice: "0.95" }],
 });
 
+// One draft held by a check and one issued paper form, under a disclosure (the Tax forms page).
+const taxForms = api.taxFormsResponseSchema.parse({
+  taxYear: 2026, deadlines: { copyB: "2027-02-01", copyAElectronic: "2027-03-31" }, mark: null, unprepared: 1,
+  forms: [
+    { status: "draft", stakeholderId: IDS.nadia, stakeholderName: "Nadia Pereira-Stone", accountNumber: "3921-2026-0001", tinLast4: null, checks: ["MISSING_TIN"], delivery: null, issuedAt: null, copyBDocumentId: null, version: 1 },
+    { status: "issued", stakeholderId: IDS.daniel, stakeholderName: "Daniel Achterberg", accountNumber: "3921-2026-0002", tinLast4: "6701", checks: [], delivery: "paper", issuedAt: Date.UTC(2026, 9, 3, 17), copyBDocumentId: uuid(10, 40), version: 2 },
+  ].map((form, index) => ({
+    id: uuid(40, index + 1), taxYear: 2026, exerciseTransactionId: uuid(17, index + 1), correctsId: null, zeroed: false,
+    boxes: { grantDate: "2023-04-14", exerciseDate: "2026-03-20", exercisePrice: "0.1", fmv: "0.95", shares: "50000", box6: null },
+    recipientAddress: { line1: "1 Example Way", city: "Oakland", region: "CA", postalCode: "94607", country: "US" },
+    notifiedAt: null, mailedAt: null, filing: "not_filed", needsCorrection: null, ...form,
+  })),
+  uploads: [], corrections: [],
+  settings: { box6: null, disclosure: { text: "Form 3921 by e-mail, or on paper if you ask.", version: "2026-1", sha256: "ab".repeat(32) }, version: 1 },
+  consents: 1,
+});
+
 const stakeholderDetail = (id: string) => STAKEHOLDER_DETAILS[id] ?? apiError(404, "not_found", "Not found");
 
 export function allRoutes(): MockHandler[] {
@@ -73,8 +90,13 @@ export function allRoutes(): MockHandler[] {
     mock(api.routes.listLegends, { items: [{ id: uuid(18, 1), kind: "LEGEND", name: "L1 · Securities Act legend", text: "THE SHARES HAVE NOT BEEN REGISTERED.", archivedAt: null, version: 1 }] }),
     mock(api.routes.listCertificateTerms, { items: [{ id: uuid(18, 9), kind: "CERTIFICATE_TERMS", name: "Common stock certificate", text: "This certifies that {{holder_name}} owns {{quantity}} shares of {{share_class}}.", archivedAt: null, version: 1 }] }),
     mock(api.routes.getPaymentInstructions, {
-      details: { bankName: "First Example Bank", beneficiaryName: "Acme Robotics, Inc.", beneficiaryAddress: "400 Harbor Way, Suite 12, Oakland, CA", accountNumber: "••••4321", routingNumber: "000000000", swift: "EXMPUS00", referenceFormat: "EX-<grant>-<initials>" },
-      updatedBy: "Rachel Ostrowski", updatedAt: Date.UTC(2026, 9, 2, 17),
+      active: {
+        id: "00000000-0000-4000-8000-0000000000f1", status: "ACTIVE",
+        details: { bankName: "First Example Bank", beneficiaryName: "Acme Robotics, Inc.", beneficiaryAddress: "400 Harbor Way, Suite 12, Oakland, CA", accountNumber: "••••4321", routingNumber: "000000000", swift: "EXMPUS00", referenceFormat: "EX-<grant>-<initials>" },
+        proposedById: "admin-user", proposedBy: "Rachel Ostrowski", proposedAt: Date.UTC(2026, 9, 2, 17), decidedBy: "Rachel Ostrowski", decidedAt: Date.UTC(2026, 9, 2, 17), decisionNote: null, version: 2,
+      },
+      proposed: null,
+      history: [],
     }),
     // Today's report-only expiry run (the expiry runs page).
     mock(api.routes.listExpiryRuns, { items: [expiryRunSummary(expiryRun())] }),
@@ -83,11 +105,30 @@ export function allRoutes(): MockHandler[] {
     mock(api.routes.previewPortalSecurity, (request: MockRequest) => (request.params.securityId === NADIA_OPTION.id ? detailOf(NADIA_OPTION) : apiError(404, "not_found", "Not found"))),
     mock(api.routes.previewPortalDocuments, [...NADIA_OPTION.documents, ...COMPANY_RESOURCES]),
     mock(api.routes.previewHowToExercise, howToExercise()),
-    mock(api.routes.listSignatories, { items: [{ id: uuid(24, 1), name: "Freya Lindqvist", title: "Chief Executive Officer", capabilities: ["options_signatory"], active: true, importedFromPulley: true }] }),
+    mock(api.routes.getEsignConnection, {
+      status: "connected", origin: "http://localhost:3001", clientId: "sa_example", secret: { setAt: Date.UTC(2026, 9, 2, 17), setBy: "Rachel Ostrowski" }, enabled: true, stopped: null,
+      lastTest: { ok: true, testedAt: Date.UTC(2026, 9, 2, 17), testedBy: "Rachel Ostrowski", current: true, error: null, role: "EDITOR", permissions: ["esign.view", "esign.manage"], signingEnabled: true },
+      updatedAt: Date.UTC(2026, 9, 2, 17), updatedBy: "Rachel Ostrowski", version: 1,
+    }),
+    mock(api.routes.listEsignTemplates, {
+      esignReady: true,
+      items: [{
+        id: uuid(25, 1), name: "Notice of grant", pageCount: 2, editable: true, archivedAt: null, version: 1,
+        boxes: [
+          { id: "holder-signature-1", type: "Signature", party: "holder", page: 2, required: true, rect: { x: 0.1, y: 0.7, width: 0.3, height: 0.05 } },
+          { id: "holder-date-1", type: "Date signed", party: "holder", page: 2, required: true, rect: { x: 0.5, y: 0.7, width: 0.2, height: 0.04 } },
+        ],
+        summary: { holder: { signatures: 1, dates: 1, titles: 0, texts: 0 }, company: { signatures: 0, dates: 0, titles: 0, texts: 0 }, prefill: [] },
+        createdAt: Date.UTC(2026, 9, 2, 17), createdBy: "Rachel Ostrowski", updatedAt: Date.UTC(2026, 9, 2, 17), updatedBy: "Rachel Ostrowski",
+      }],
+    }),
+    mock(api.routes.listSignatories, { items: [{ id: uuid(24, 1), name: "Freya Lindqvist", title: "Chief Executive Officer", email: "freya.lindqvist@example.test", capabilities: ["options_signatory"], active: true, importedFromPulley: true, version: 1 }] }),
     // The security pages' routes (getSecurity, vesting, timeline, vesting terms, plan, class, FMV, ISO split, 83(b),
     // documents), minus the routes already answered above.
     ...securityHandlers.filter((handler) => ![api.routes.getStakeholder, api.routes.listDocuments, api.routes.getStockPlan, api.routes.getStockClass].includes(handler.route as never)),
     mock(api.routes.getStockPlan, stockPlan()),
     mock(api.routes.getStockClass, (req: MockRequest) => (req.params.id === IDS.seed ? SEED_CLASS : stockClass())),
+    mock(api.routes.getStakeholderTaxId, { taxId: { kind: "SSN", last4: "6701", source: "admin", setAt: Date.UTC(2026, 9, 2, 17) } }),
+    mock(api.routes.getTaxForms, taxForms),
   ];
 }

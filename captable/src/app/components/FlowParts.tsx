@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
-import type { api } from "#shared";
+import { api } from "#shared";
 import { Button } from "@/components/ui/button.tsx";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible.tsx";
 import { Field, FieldLabel } from "@/components/ui/field.tsx";
@@ -24,6 +24,8 @@ interface PreviewProps {
   /** Names of the plans, classes, stakeholders and securities the preview mentions, by id. */
   names?: ReadonlyMap<string, string>;
   title?: ReactNode;
+  /** The mail the command would send, by type: how many addresses, and whether the holder-mail hold keeps it back. */
+  notifications?: api.CommandResult["notifications"];
 }
 
 /** A vesting schedule in the preview: folded to its summary until opened. */
@@ -56,7 +58,7 @@ function ScheduleChange({ title, events, format }: { title: string; events: NonN
 }
 
 /** The server's preview, figure for figure ("Review" → Confirm). */
-export function CommandPreview({ transactions, changes, names = new Map(), title = "What the ledger will record" }: PreviewProps) {
+export function CommandPreview({ transactions, changes, notifications, names = new Map(), title = "What the ledger will record" }: PreviewProps) {
   const { format } = useWorkspace();
   const groups = describeChanges(changes, { names, shares: (value) => format.shares(value) });
   const securityName = (id: string | null) => {
@@ -102,6 +104,19 @@ export function CommandPreview({ transactions, changes, names = new Map(), title
           ))}
         </div>
       ) : <p className="text-xs text-muted-foreground">The server reports no change to holdings.</p>}
+      {notifications && notifications.length ? (
+        <section className="flex flex-col gap-1" aria-label="E-mails">
+          <h4 className="text-sm font-medium">E-mails</h4>
+          <ul className="list-disc pl-5 text-sm">
+            {notifications.map((notification) => (
+              <li key={notification.type}>
+                {api.notificationLabel(notification.type)} to {notification.recipients === 1 ? "1 address" : `${notification.recipients} addresses`}
+                {notification.held ? " · held while holder mail is on hold" : ""}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </section>
   );
 }

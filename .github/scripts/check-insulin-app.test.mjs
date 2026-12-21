@@ -32,6 +32,16 @@ test('the manifest fields the gateway reads are checked as the deploy checks the
   assert.doesNotMatch(fine, /insulin\./)
 })
 
+test("an app's credential key and mail sender are checked as the deploy checks them", async () => {
+  const report = await check('signing', { insulin: { secrets: ['SIGNING_KEY'], credentialKey: 'SIGNING_KEY', mailSender: 'Signing' } })
+  assert.match(report, /insulin\.credentialKey SIGNING_KEY is also in insulin\.secrets/)
+  assert.match(report, /insulin\.mailSender must be 1 to 64 lowercase letters, digits or hyphens/)
+  assert.match(await check('signing', { insulin: { credentialKey: 'OTHER_SEAL_KEY' } }), /insulin\.credentialKey must match \^SIGNING_/)
+  assert.match(await check('signing', { insulin: { credentialKey: 'SUGER_SEAL_KEY' } }), /insulin\.credentialKey must match \^SIGNING_/)
+  const fine = await check('signing', { insulin: { secrets: ['SIGNING_KEY'], credentialKey: 'SIGNING_SEAL_KEY', mailSender: 'signing' } })
+  assert.doesNotMatch(fine, /insulin\./)
+})
+
 test("an app's navigation manifest is checked as the deploy checks it", async () => {
   const report = await check('signing', { insulin: { navigation: [{ key: 'people', label: 'People', icon: 'users', path: '/settings/users' }] } })
   assert.match(report, /insulin\.navigation\[0\]\.path must not be one of the gateway's paths \(\/settings\)/)

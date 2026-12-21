@@ -13,7 +13,7 @@ import { DismissButton, Modal } from "../Dialog.tsx";
 import { ErrorFocus } from "../ErrorFocus.tsx";
 import { Banner, InlineError } from "../Feedback.tsx";
 import { CommandPreview, confirmationMatches, FlowProblemBanner, TypedConfirmation } from "../FlowParts.tsx";
-import { TextAreaField } from "../Form.tsx";
+import { CheckLine, TextAreaField } from "../Form.tsx";
 import { useWorkspace } from "../OrgWorkspace.tsx";
 import { useToast } from "../Toast.tsx";
 
@@ -76,20 +76,20 @@ function blockedReason(preview: api.ReversalPreview): string {
 }
 
 function ReverseForm({ command, target, title, onClose, onDone }: { command: api.CommandDetail; target: ReverseTarget; title: string; onClose: () => void; onDone: (result: api.CommandResult) => void }) {
-  const { orgId, format, today } = useWorkspace();
+  const { orgId, format, today, org } = useWorkspace();
   const me = useMe();
   const toast = useToast();
   const [note, setNote] = useState("");
   const [typed, setTyped] = useState("");
+  const [notify, setNotify] = useState(true);
   const [noteError, setNoteError] = useState<string | undefined>();
   const expected = reversalLabel(command.type, target);
   const flow = useWriteFlow({
     request: () => ({ commandId: command.id }),
     preview: (frozen, signal) => apiRequest(api.routes.getReversalPreview, { params: { orgId, id: frozen.commandId }, signal }),
-    // The reason and the typed label are given with the preview in view; they don't change it. The app sends no e-mail,
-    // so there is no correction notice to choose.
+    // The reason, the typed label and the correction notice are chosen with the preview in view; they don't change it.
     body: ({ request: frozen, preview }) => ({
-      commandId: frozen.commandId, note: note.trim(),
+      commandId: frozen.commandId, note: note.trim(), notifyHolder: preview!.holderNotice.original !== null && notify,
       expectedLedgerSeq: preview!.ledgerSeq, expectedDiffSha256: preview!.diffSha256, confirmation: typed.trim(),
     }),
     send: (body, key) => apiRequest(api.routes.reverseCommand, { params: { orgId }, body, idempotencyKey: key }),
@@ -159,6 +159,12 @@ function ReverseForm({ command, target, title, onClose, onDone }: { command: api
               ))}
             </section>
             {preview.changes.length ? <CommandPreview changes={preview.changes} title="What changes" /> : null}
+            {preview.holderNotice.original !== null ? (
+              <CheckLine checked={notify} onChange={setNotify} disabled={flow.busy || flow.locked}>
+                Send a short correction notice to the {preview.holderNotice.recipients === 1 ? "address" : `${preview.holderNotice.recipients} addresses`} that received the original {preview.holderNotice.original === "stakeholder.exit_summary" ? "exit summary" : "exercise notice"}
+                {org.settings.notifications.hold ? " · held while holder mail is on hold" : ""}
+              </CheckLine>
+            ) : null}
             <TextAreaField label="Reason" required value={note} onChange={(value) => { setNote(value); setNoteError(undefined); }} placeholder="e.g. Cancelled in error — holder will sign" error={noteError} disabled={flow.locked} />
             <TypedConfirmation expected={expected} value={typed} onChange={setTyped} disabled={flow.busy || flow.locked || blocked} />
             <p className="text-xs text-muted-foreground">The inverse transactions are written atomically; the original stays visible, marked “Reversed on {formatDate(today)} by {me.user.displayName ?? me.user.email}”.</p>

@@ -23,10 +23,20 @@ organizations and sign-in, see the [platform glossary](/docs/platform/glossary).
 - **Acceleration:** vesting that speeds up when certain events happen. Single trigger: one event is enough, such as a
   sale of the company. Double trigger: two are needed, typically a sale of the company and the holder's job ending
   within a set period. In Cap Table, an acceleration is recorded during a termination.
+- **Access:** the column on **Stakeholders** that says whether a holder uses Cap Table: signed in, invited (with the
+  date), not invited, no address that signs in, or closed by the company's rules; and when their only sign-in left. **Invite to Cap Table** records an
+  invitation and lists the addresses to invite on Insulin Apps. See
+  [Roles and access](/docs/captable/roles-and-access#give-a-holder-access).
 - **AI agent:** an AI assistant, such as Claude Code or Codex, that someone connects to Cap Table over MCP. It acts with
   that person's role and permissions, and no more.
 - **API client:** another system that reads or changes Cap Table's records with an OAuth client (once called a service
   account), with a role of its own. Its changes appear in the history under its name.
+- **Approved staff list:** each company's list, on **Company › System**, of who may hold staff access (Admin or Editor
+  in Cap Table, or any organization role) and how much. Cap Table flags anyone with more than the list allows. See
+  [Roles and access](/docs/captable/roles-and-access).
+- **Archive (company archive):** one zip file with every record and document of the company, which an app admin exports
+  on **Company › System** and can restore into an organization with no company. Holders' tax ids and the Esign
+  connection stay out of it. See [The company archive](/docs/captable/everyday-tasks#the-company-archive).
 - **As-of date:** the date a figure describes. Cap Table can show the cap table as of any date; an import's as-of date
   is the date its files describe.
 - **Assumption:** in an import preview, a choice Cap Table made where the files leave something open, such as a default
@@ -52,6 +62,9 @@ organizations and sign-in, see the [platform glossary](/docs/platform/glossary).
   holder, class, quantity, issue date and status.
 - **Change of control:** a sale or merger of the company in which control passes to new owners. It is the usual
   trigger for acceleration.
+- **Checkpoint:** a daily record of a company's ledger: its last entry and a fingerprint of the audit rows written since
+  the day before. The daily checks compare the ledger and the audit log with the checkpoints to show that nothing
+  recorded has changed. See [The audit log and verification](/docs/captable/how-it-works#the-audit-log-and-verification).
 - **Cliff:** the first part of a vesting schedule, during which nothing vests. When it ends, everything that would have
   vested until then vests at once.
 - **Command:** one change to holdings, such as recording a grant or a termination, saved as a group of ledger entries
@@ -60,6 +73,8 @@ organizations and sign-in, see the [platform glossary](/docs/platform/glossary).
   options to buy common stock.
 - **Company contact:** the person or team holders contact about their equity, shown at the bottom of every page of the
   holder view.
+- **Company e-mail domains:** the domains of the company's own work addresses, listed by an Admin. An address at one of
+  them signs in only as an individual's own address, and each individual has one company and one personal address.
 - **Company resources:** documents every holder can open, such as the equity plan, the notice of exercise form and the
   privacy notice.
 - **Conversion ratio:** how many shares of common stock one share of preferred stock converts into.
@@ -100,6 +115,9 @@ organizations and sign-in, see the [platform glossary](/docs/platform/glossary).
 
 - **Fair market value (FMV):** what a share is worth on a given date. For a private US company, it usually comes from a
   409A valuation.
+- **Form 3921:** the IRS form a company furnishes to an employee for each exercise of incentive stock options (ISOs)
+  in a year, by January 31 of the next year, and files with the IRS. Copy B is the employee's. In Cap Table:
+  **Compliance & Tax › Tax forms**, for app admins; holders find theirs under **Tax forms**.
 - **Fully diluted:** a way of counting shares that also counts shares that could be issued later; agreements define it
   in different ways. In Cap Table: outstanding shares as converted into common (except a share class marked to be left
   out), outstanding options and warrants as if exercised, and the shares still available in the equity plans. SAFEs
@@ -116,7 +134,10 @@ organizations and sign-in, see the [platform glossary](/docs/platform/glossary).
 - **Holder:** someone who holds equity in the company. Holders with the Viewer role see their own holdings in Cap
   Table's holder view.
 - **Holder view:** what a Viewer sees in Cap Table: their own shares, options, warrants and SAFEs, vesting, deadlines,
-  How to exercise and documents, and nothing about anyone else.
+  How to exercise and documents, and nothing about anyone else. An Admin can turn it off for every holder at once, on
+  **Company › System**.
+- **Holder window:** with it on, a holder sees their holdings while they hold a security and until April 30 of the
+  year after their last one ended. An Admin turns it on in **Company › Profile & Settings**; it's off unless turned on.
 - **How to exercise:** the holder view's page about the company's exercise process: what can be exercised, the notice
   of exercise, who to send it to and how to pay.
 
@@ -124,6 +145,10 @@ organizations and sign-in, see the [platform glossary](/docs/platform/glossary).
 
 - **Idempotency key:** a random value sent with a change through the API, so that repeating the request after a lost
   connection never records the change twice.
+- **Incident freeze:** an Admin's way to stop every change to a company's records while looking into an incident:
+  nobody records changes, due items wait and no mail is sent until an Admin lifts it, on **Company › System**.
+- **Holder-mail hold:** keeps mail to holders about their equity from going out until an Admin releases it, or
+  discards it, on **Company › System**. On for a new company; an Admin turns it off once the records are right.
 - **Import:** setting up a company in Cap Table from Pulley's reports or the Cap Table spreadsheet template. See
   [Setting up](/docs/captable/setting-up).
 - **ISO (incentive stock option):** a US stock option that can be granted only to employees and can get favorable tax
@@ -164,6 +189,8 @@ organizations and sign-in, see the [platform glossary](/docs/platform/glossary).
 - **Opening balance:** a holding imported as a starting balance on a date, when the source files don't show every step
   of how it came about. See [Setting up](/docs/captable/setting-up#opening-balances).
 - **Option pool:** the shares an equity plan reserves for awards. Each grant uses part of it.
+- **Outside counsel:** a stakeholder marked as the company's outside lawyer. They see their holdings only while they
+  hold vested shares or vested options, and never sign in with a company address.
 - **Outstanding:** for shares, issued and still held by stockholders. For options and warrants, granted or issued, and
   not yet exercised, cancelled or expired.
 
@@ -172,9 +199,11 @@ organizations and sign-in, see the [platform glossary](/docs/platform/glossary).
 - **Par value:** a nominal value per share stated in the charter, often a tiny fraction of a cent. It says little about
   what a share is worth.
 - **Payment instructions:** the bank details and reference holders use to pay for an exercise. Holders see them only on
-  the How to exercise page.
+  the How to exercise page. An app admin proposes a change and an app admin confirms it, typing CONFIRM.
 - **Permission:** one thing a custom role allows in Cap Table: Record changes (`captable.manage`, which includes viewing
   everything), View the cap table (`captable.view`, read only) or See own holdings (`portfolio.view`, the holder view).
+- **Portal access:** an Admin's override of whether a holder sees their holdings: by the company's rules (the
+  default), kept open after their holder window ends, or closed.
 - **Post-money and pre-money:** for a SAFE, whether its valuation cap includes the SAFE money (post-money) or is measured
   before it (pre-money).
 - **Preferred stock:** shares, usually sold to investors, with rights common stock doesn't have, such as a liquidation
@@ -186,6 +215,8 @@ organizations and sign-in, see the [platform glossary](/docs/platform/glossary).
 
 ## R
 
+- **Recovery address:** an address added for a holder who lost access to their mailbox. It signs in 24 hours after it's
+  added, so the holder has a day to notice a change they didn't ask for, unless an Admin waives the wait.
 - **Replay:** working out the cap table by applying the ledger's entries in order of effective date, up to a chosen
   date, checking every rule on the way.
 - **Repurchase right:** the company's right to buy back shares in certain situations, most often unvested restricted

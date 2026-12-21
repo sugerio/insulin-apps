@@ -26,8 +26,8 @@ describe('signatories', () => {
     await seedSignatories(harness.db, harness.orgId, Date.now())
     const body = await getJson<api.OrgSignatoryList>(harness, harness.reader, '/signatories')
     expect(body.items).toEqual([
-      { id: '00000000-0000-4000-8000-000000000102', name: 'Morgan Vale', title: 'Chief Executive Officer', capabilities: ['options_signatory', 'certificate_primary'], active: true, importedFromPulley: true },
-      { id: '00000000-0000-4000-8000-000000000101', name: 'Taylor Former', title: null, capabilities: ['safes_signatory'], active: false, importedFromPulley: false },
+      { id: '00000000-0000-4000-8000-000000000102', name: 'Morgan Vale', title: 'Chief Executive Officer', email: null, capabilities: ['options_signatory', 'certificate_primary'], active: true, importedFromPulley: true, version: 1 },
+      { id: '00000000-0000-4000-8000-000000000101', name: 'Taylor Former', title: null, email: null, capabilities: ['safes_signatory'], active: false, importedFromPulley: false, version: 1 },
     ])
   })
 

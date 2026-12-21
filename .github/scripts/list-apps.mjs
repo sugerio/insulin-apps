@@ -69,14 +69,17 @@ export async function listApps(root = repositoryRoot) {
     const scheduled = readScheduled(entry.name, manifest.insulin?.scheduled, publicPaths)
     const clientSettings = readClientSettings(entry.name, manifest.insulin?.clientSettings, publicPaths)
     const secrets = readSecretNames(entry.name, manifest.insulin?.secrets)
+    const credentialKey = readCredentialKey(entry.name, manifest.insulin?.credentialKey, secrets)
+    const mailSender = readMailSender(entry.name, manifest.insulin?.mailSender)
     const navigation = readNavigation(entry.name, manifest.insulin?.navigation)
     const { engine, engineApi } = readEngine(entry.name, manifest.insulin?.engine, manifest.insulin?.engineApi)
     const limits = readLimits(entry.name, manifest.insulin?.limits)
     const personal = readPersonal(entry.name, manifest.insulin?.personal, { permissions, clientSettings, limits })
-    apps.push({ name: entry.name, title, summary, permissions, publicPaths, scheduled, clientSettings, navigation, secrets, engine, engineApi, limits, personal })
+    apps.push({ name: entry.name, title, summary, permissions, publicPaths, scheduled, clientSettings, navigation, secrets, credentialKey, mailSender, engine, engineApi, limits, personal })
   }
 
   checkSecretNamespaces(apps)
+  checkMailSenders(apps)
   return apps
 }
 
@@ -98,10 +101,21 @@ const PLATFORM_SETTING_PREFIXES = ['SUGER_', 'SUPER_', 'GITHUB_', 'ACTIONS_', 'R
  */
 export function checkSecretNamespaces(apps) {
   for (const app of apps) {
-    for (const name of app.secrets ?? []) {
+    for (const [field, name] of [...(app.secrets ?? []).map((name) => ['insulin.secrets', name]), ...(app.credentialKey ? [['insulin.credentialKey', app.credentialKey]] : [])]) {
       const owner = apps.filter((other) => other !== app && name.startsWith(secretPrefix(other.name)) && secretPrefix(other.name).length > secretPrefix(app.name).length)[0]
-      if (owner) throw new Error(`App ${JSON.stringify(app.name)}: insulin.secrets name ${name} belongs to app ${JSON.stringify(owner.name)}`)
+      if (owner) throw new Error(`App ${JSON.stringify(app.name)}: ${field} name ${name} belongs to app ${JSON.stringify(owner.name)}`)
     }
+  }
+}
+
+/** No two apps send from the same address: each `insulin.mailSender` is one app's alone. */
+export function checkMailSenders(apps) {
+  const owners = new Map()
+  for (const app of apps) {
+    if (!app.mailSender) continue
+    const owner = owners.get(app.mailSender)
+    if (owner) throw new Error(`App ${JSON.stringify(app.name)}: insulin.mailSender ${JSON.stringify(app.mailSender)} is already app ${JSON.stringify(owner)}'s`)
+    owners.set(app.mailSender, app.name)
   }
 }
 
@@ -168,8 +182,9 @@ export function publicPathProblem(entry) {
 }
 
 /**
- * The paths an app opens to people without an account, `insulin.publicPaths` in its package.json (DESIGN.md §8.1):
- * at most 10, each passing `publicPathProblem`. The gateway forwards them with no identity at all.
+ * The paths an app opens to people without an account, or for a member's one-time file link, `insulin.publicPaths` in
+ * its package.json (DESIGN.md §8.1): at most 10, each passing `publicPathProblem`. The gateway forwards them with no
+ * identity at all.
  */
 export function readPublicPaths(app, raw) {
   if (raw === undefined) return []
@@ -439,19 +454,51 @@ export function secretPrefix(app) {
 export function readSecretNames(app, raw) {
   if (raw === undefined) return []
   if (!Array.isArray(raw) || raw.length > 30) throw new Error(`App ${JSON.stringify(app)}: insulin.secrets must be an array of at most 30`)
-  const pattern = new RegExp(`^${secretPrefix(app)}[A-Z0-9_]{1,60}$`)
   const seen = new Set()
   return raw.map((name, index) => {
-    if (typeof name !== 'string' || !pattern.test(name)) {
-      throw new Error(`App ${JSON.stringify(app)}: insulin.secrets[${index}] must match ${pattern.source}`)
-    }
-    if (PLATFORM_SETTING_NAMES.has(name) || PLATFORM_SETTING_PREFIXES.some((prefix) => name.startsWith(prefix))) {
-      throw new Error(`App ${JSON.stringify(app)}: insulin.secrets[${index}] names a setting of the platform itself`)
-    }
+    const problem = secretNameProblem(app, name)
+    if (problem) throw new Error(`App ${JSON.stringify(app)}: insulin.secrets[${index}] ${problem}`)
     if (seen.has(name)) throw new Error(`App ${JSON.stringify(app)}: insulin.secrets[${index}] is listed twice`)
     seen.add(name)
     return name
   })
+}
+
+/** The rules every app secret's name follows: the app's prefix, upper case, and never a setting of the platform. */
+function secretNameProblem(app, name) {
+  const pattern = new RegExp(`^${secretPrefix(app)}[A-Z0-9_]{1,60}$`)
+  if (typeof name !== 'string' || !pattern.test(name)) return `must match ${pattern.source}`
+  if (PLATFORM_SETTING_NAMES.has(name) || PLATFORM_SETTING_PREFIXES.some((prefix) => name.startsWith(prefix))) return 'names a setting of the platform itself'
+  return null
+}
+
+/**
+ * The key an app seals the credentials it keeps with (`insulin.credentialKey`, DESIGN.md §8.3, §8.4): one secret name,
+ * under the rules of `insulin.secrets` and not also listed there, or null. Unlike `insulin.secrets`, the deploy takes it
+ * from the environment's secrets only, never from a variable, and fails without it. It is a text secret: a Cloudflare
+ * `secret_key` binding (Esign's `ESIGN_SEAL_KEY`) is never declared here.
+ */
+export function readCredentialKey(app, raw, secrets = []) {
+  if (raw === undefined) return null
+  const problem = secretNameProblem(app, raw)
+  if (problem) throw new Error(`App ${JSON.stringify(app)}: insulin.credentialKey ${problem}`)
+  if (secrets.includes(raw)) throw new Error(`App ${JSON.stringify(app)}: insulin.credentialKey ${raw} is also in insulin.secrets; declare it once, as the credential key`)
+  return raw
+}
+
+const MAIL_SENDER = /^[a-z0-9-]{1,64}$/
+
+/**
+ * The local part an app's mail is sent from (`insulin.mailSender`, DESIGN.md §8.2), at the domain of the gateway's
+ * `EMAIL_FROM`; null for an app that sends from the gateway's own address. 1 to 64 lowercase letters, digits or
+ * hyphens. The deploy refuses EMAIL_FROM's own local part, which only it knows.
+ */
+export function readMailSender(app, raw) {
+  if (raw === undefined) return null
+  if (typeof raw !== 'string' || !MAIL_SENDER.test(raw)) {
+    throw new Error(`App ${JSON.stringify(app)}: insulin.mailSender must be 1 to 64 lowercase letters, digits or hyphens`)
+  }
+  return raw
 }
 
 export function validateAppName(name) {

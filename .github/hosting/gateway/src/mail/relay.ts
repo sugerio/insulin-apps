@@ -13,7 +13,7 @@ import { appForToken } from '../integrations/proxy.ts'
 import { bearerToken } from '../oauth/tokens.ts'
 import { allowAppMail } from '../ratelimit.ts'
 import { cleanText, normalizeEmail } from '../validate.ts'
-import { attachmentFilename, senderName } from './sender.ts'
+import { attachmentFilename, senderAddress, senderName } from './sender.ts'
 import { deliver, type MailAttachment } from './transport.ts'
 
 export { APP_MAIL_DAILY_LIMIT }
@@ -146,7 +146,7 @@ export async function appMailRelay(ctx: Context): Promise<Response> {
     kind,
     orgId,
     to: mail.to,
-    from: { email: ctx.config.mailFrom.email, name: senderName(app.title, orgName) },
+    from: { email: senderAddress(ctx.config.mailFrom.email, app.mailSender), name: senderName(app.title, orgName) },
     replyTo: mail.replyTo,
     content: { subject: mail.subject, text: mail.text, html: mail.html },
     attachments: mail.attachments,

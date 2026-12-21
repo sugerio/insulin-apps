@@ -21,8 +21,10 @@ everything described here but can't change anything. Holders see only their own 
   approves their own transactions.
 - **Exact numbers.** Quantities and amounts are never rounded behind your back. Percentages and money are rounded only
   for display. Dates are calendar dates in the company's time zone.
-- **Tell people yourself.** Cap Table sends no e-mail, collects no signatures and takes no payments. Use your usual
-  tools, and record the outcome here.
+- **Tell people yourself.** Cap Table e-mails holders only about their exit, a recorded exercise, a correction of
+  either, a Form 3921 ready (to those who consented) and a changed sign-in e-mail, and its Admins about its own
+  problems. It sends a grant's agreement for signature through Esign once an app admin connects it, and takes no
+  payments. For anything else, use your usual tools, and record the outcome here.
 - **Everything is logged.** **Recent Activity** lists every change with what changed, who made it and when.
 
 ## Finding your way around
@@ -34,7 +36,8 @@ you are (for example **Cap Table › Share Classes**). The company workspace's s
 - **Dashboard:** company totals, how much of each equity plan is granted, ownership by group, the largest
   stakeholders, recent activity, and **Needs attention** (securities awaiting signatures, by kind, scheduled
   terminations, ISO deadlines within 30 days, repurchase windows closing within 30 days, repurchase windows lapsed or
-  not recorded, the state of your 409A valuation, and expiry runs to confirm).
+  not recorded, the state of your 409A valuation, expiry runs to confirm, and e-signature when it has stopped or its
+  secret can't be opened).
 - **Cap Table:** ownership by stakeholder and a tab for each kind of security. Beside it: **Share Classes**, **Equity
   Plans**, **Securities Status** (lists that need attention) and **Vesting** (the vesting schedules in use).
 - **Compliance & Tax:** your 409A valuations, the 83(b) elections on record, and checks of records that may need
@@ -102,8 +105,47 @@ On a stakeholder's page, **Add e-mail** adds:
 - an **authorized contact**, for an institution;
 - a **representative**, for example for an estate, with a name, a role and the authorizing document.
 
-**Remove** takes an address off. If the address is already on another stakeholder, Cap Table warns you and asks you to
-confirm.
+**Use** says what the address is for: signing in, notices about the holder's equity, or both. The person's own address
+does both unless you choose otherwise; a contact or a representative gets notices only unless you let them sign in.
+
+If the holder lost access to their mailbox, tick **The holder lost access to their mailbox** and say how you confirmed
+it's them: the new address signs in 24 hours later, unless an Admin chooses **Waive wait**.
+
+**Change** replaces an individual's own address with a new one in one step, with a reason; the new address keeps what
+the old one was for. **Remove** takes an address off. Cap Table tells the holder at the old addresses and the new one.
+If the address is already on another stakeholder, Cap Table warns you and asks you to confirm.
+
+When the company lists its e-mail domains (**Company › Profile & Settings**, set by an Admin), an address at one of
+them signs in only as an individual's own address, and each individual has one company and one personal address.
+
+### Invite holders to Cap Table
+
+Holders see their holdings once they're invited to Cap Table on Insulin Apps. The **Access** column on **Stakeholders**
+says who has signed in, who was invited and when, and who hasn't been; filter by it to find who to invite.
+
+1. On **Stakeholders**, choose **Invite to Cap Table**. Holders never invited are picked; those invited before show the
+   date. Holders with no address that signs in, or whose view the company's rules keep closed, aren't offered.
+2. Review and choose **Record the invitation**.
+3. Copy the addresses Cap Table lists, open Insulin Apps' **People** page from the link, and invite them as Viewers.
+   Insulin Apps sends the e-mail.
+
+Pick at most 30 holders at a time: Insulin Apps sends up to 30 invitation e-mails a day. Set the privacy notice first
+(see [Set up the holder view](#set-up-the-holder-view)): the dialog warns when there is none. To invite one holder,
+choose **Invite to Cap Table** in the Actions of their page.
+
+While holder mail is on hold (**Company › System**, an Admin's), **Stakeholders** says so: exit summaries, exercise
+notices and correction notices to holders wait until an Admin releases or discards them.
+
+### Portal access and outside counsel
+
+The stakeholder page's **Portal access** row says whether the holder sees their holdings, and why not if they don't.
+
+- **Outside counsel:** choose **Edit** beside it to mark a stakeholder as outside counsel. They then see their holdings
+  only while they hold vested shares or vested options. Nobody marks their own record.
+- **Portal access:** an Admin chooses **Change** to keep a holder's view open after their holder window ends, or to
+  close it. **By the company's rules** undoes either. Outside counsel can't be kept open.
+- **The holder window** (**Company › Profile & Settings**, an Admin's) closes a former holder's view on April 30 of
+  the year after their last holding ended. Needs attention lists **Holder access closing** 30 days ahead.
 
 ### Edit, leave of absence and duplicates
 
@@ -160,6 +202,31 @@ signature dates, and confirm. On a grant waiting for both, **Mark executed** can
 (**Who signed?**); the grant then waits for the other. If it will never be signed, cancel it with the reason "not
 executed". Imported grants count as signed.
 
+### Send a grant for signature
+
+With e-signature on (**Company › Profile & Settings › E-signature**), a grant or share issuance waiting for signatures
+can go to its signers through Esign: choose **Actions › Send for signature** on its page. A grant recorded awaiting
+signatures opens it straight away.
+
+1. **Documents.** Choose the PDFs to send, from the security's and its plan's, in the order the signers read them (the
+   arrows move a document). Give each document they sign a signing template's boxes, or **Place boxes…** to make one;
+   a document without boxes is there to be read. **Next** prepares the packet.
+2. **Review boxes** shows the whole packet in Esign's editor, to move a box before sending.
+3. **Signers.** The holder signs first, at the address you choose, then the company signatory you choose (an active
+   signatory with an e-mail, never the holder). **Sign by** starts at the holder's exercise deadline if they have left,
+   else 30 days from today.
+4. **Send for signature.** Each signer is e-mailed when it's their turn, and signs in Cap Table, signed in at that
+   address: Esign e-mails them a code to confirm it's them. A signer Cap Table has never seen signed in at that
+   address is named before you send: invite them first (**Invite to Cap Table** for the holder; the platform's People
+   page for a signatory).
+
+The **E-signature** section of the security's page follows what was sent: each signer's progress, the e-mail telling
+them their turn came (held while holder mail is on hold), and the sign-by date. **Check now** asks Esign at once; Cap
+Table checks every few minutes anyway. **Void** withdraws it, saying why. Once everyone has signed, the signed copies
+are kept with the security as evidence and Cap Table marks it executed with each signer's date, unless an AI app sent
+it: then **Needs attention** lists it under **Signed in Esign** for an admin to mark executed. Nothing is marked
+executed while the company is frozen. You never send or void on your own holdings.
+
 ## How vesting is worked out
 
 - **Vesting** lists the schedules in use (percentage, cliff, how often it vests). Open one to preview it on a sample
@@ -189,7 +256,7 @@ paying. Once both the notice and the full payment have arrived, open the option 
 8. **Resulting shares:** their ID. Cap Table creates them as book entries.
 
 Then choose **Record exercise**. The option goes down, the new shares appear, and the company's capital contribution
-goes up. Cap Table doesn't e-mail the holder, so let them know.
+goes up. Cap Table e-mails the holder that the exercise was recorded, with the ID of their new shares.
 
 ### Exercise requests
 
@@ -204,18 +271,37 @@ From the stakeholder's page, choose **Terminate stakeholder**:
 1. **Termination details:** the termination date (today, a past date, or a future date to schedule it), the type
    (voluntary, involuntary, with cause, death, disability, retirement), the date vesting stops (the termination date
    unless you choose an earlier one; never later), and the new relationship (ex-employee unless you say otherwise). For
-   disability, say whether it is permanent and total; that affects only the ISO deadline.
+   disability, say whether it is permanent and total; that affects only the ISO deadline. For a person, you can also
+   give their **personal e-mail for after they leave** (see below).
 2. **Vesting outcome:** for each security, what has vested by the stop date and what will be cancelled. Add an
    acceleration here if the person is entitled to one, with the document.
 3. **Exercise and repurchase windows:** for each option, the **exercise deadline** (from the grant or the plan, never
    past the option's expiration) and the **ISO deadline** (normally three months after the termination, twelve for a
    permanent and total disability, none after death, never later than the exercise deadline). Record an extension
    agreed in a separation agreement here, with that agreement.
-4. **Review**, then **Terminate** or **Schedule termination**.
+4. **Review**, then **Terminate** or **Schedule termination**. The review lists the exit summary Cap Table e-mails the
+   person, with their last vesting date and exercise deadlines; untick **E-mail the exit summary** to send none. A
+   scheduled termination sends it on the date.
 
 A **scheduled** termination shows the person as terminating until the date, and their vesting continues until then. It
 is applied when due items are processed on or after the date. Until then you can cancel it, from the stakeholder's page
 or from **Securities Status**. To undo a termination that has been applied, use **Reverse termination**.
+
+### A leaver's sign-in
+
+When the company lists its e-mail domains, a leaver's company address stops signing in when the termination takes
+effect. To let them keep seeing their holdings, give their **personal e-mail for after they leave** in step 1: it is
+added as their own address at once, even when the termination is scheduled. The review warns when the company address
+would be the last that signs in. If they already have a personal address, Cap Table keeps it and doesn't ask. Without
+company domains, nothing is removed, and the address you give is added beside the others.
+
+Cap Table tells every address of each change. Afterwards, the stakeholder's page offers to invite the personal
+address to Cap Table: record the invitation, then invite the address on Insulin Apps' **People** page.
+
+When the leaver's company account is removed from the organization, Cap Table hears of it. If no one else signs in for
+them, the dashboard's *Needs attention* lists **Holders who lost their sign-in**, and their **Access** cell on
+**Stakeholders** says when their sign-in left (the **Sign-in left** filter lists them). Add or invite their personal
+address; the line clears once they sign in at it.
 
 ## Record a repurchase
 
@@ -249,7 +335,7 @@ rules say so. Cap Table doesn't tell the holder. If it was recorded wrongly, rev
 
 ## Process due items
 
-Nothing is recorded on a timer. Two kinds of work fall due on a date:
+Two kinds of work fall due on a date:
 
 - **scheduled terminations** whose date has arrived;
 - **expiries:** options past their last exercise day, and warrants past their expiration date.
@@ -260,12 +346,17 @@ time. It handles everything due and says what it did, for example "Due items pro
 recorded, 2 expiries waiting for review." or "Nothing was due." It is always safe to run: it never does the same thing
 twice.
 
-If nobody opens the app for a while, due items simply wait, so open it on or soon after important dates.
+**Every day, on schedule.** Under **Profile & Settings › Due items**, someone who records changes can have Cap Table
+process due items every day after 00:15 company time, even when nobody opens it. It is off until turned on. Without it,
+due items wait until someone opens the dashboard, so open it on or soon after important dates.
 
-**Expiries are proposed first.** A new company starts in report-only mode: processing records what it would expire as
-an **expiry run**, and the dashboard shows "Expiry run to confirm". Open it, review what would be cancelled, and
-confirm. When you confirm, you can switch expiry to automatic; from then on, processing due items cancels expired options
-and warrants itself.
+While an app admin has frozen the company's records, nothing is processed: due items wait until the freeze is lifted.
+
+**Expiries are proposed first.** A new company starts in report-only mode: processing records what it would expire as an
+**expiry run**, and the dashboard shows "Expiry run to confirm". Open it, review what would be cancelled, and confirm:
+an owner or admin confirms a run. When they confirm, they can switch expiry to automatic; from then on, processing due
+items cancels expired options and warrants itself. Anyone who records changes can switch back with **Switch to
+report-only** on Expiry runs; only an owner or admin turns automatic expiry on again.
 
 ## Record a 409A valuation
 
@@ -298,6 +389,11 @@ Each valuation shows a status: **presumptively valid**, **expiring soon** (60 da
 - On a document's page: **Link to a record** (a grant, a stakeholder, a valuation, a plan), **Move to a folder**, **Edit
   details**, **Upload new version** (earlier versions stay) and archive. **Create folder** is on the Documents page.
 - Archiving hides a document from the lists and the holder view. It can be restored; nothing is ever deleted.
+- A link is revoked once, with a reason, and stays in the history.
+- **Freeze** (in a document's **Actions**, with its file name typed to confirm) makes its name, type, description and
+  current links final, recorded with a SHA-256 checksum of all of them. Corrections are then new versions or new links.
+  Recording a change that relies on a document, and signing one in Esign, freezes it too. A frozen document can still
+  be moved, archived, linked to more records or given a new version.
 
 ### Who can see a document
 
@@ -306,13 +402,36 @@ Each valuation shows a status: **presumptively valid**, **expiring soon** (60 da
 - A document for every holder (the plan, the notice of exercise form, an FAQ) is a company resource, published from
   **Stakeholder Portal**.
 - A document linked to two or more holders can't be shown to holders, so one person's papers never reach another.
+- A file that came with an import (the import's own archive and reconciliation report, the evidence linked to an import
+  batch, and the files in a folder the import restricted) shows **App admins only**: other people with Cap Table access
+  and holders never see it. An app admin can revoke a file's import link, once, with a reason; it then shows like any
+  other document.
+- A Form 3921 Copy B that Cap Table issued shows the holder's tax id, so only app admins and that holder see it.
+- A file only app admins see never goes into a signing template or a packet: Esign shows its pages to everyone who
+  reviews or signs it.
 
 ### Set up the holder view
 
 **Stakeholder Portal** (under Hire and Retain) decides what holders see: the **company contact** shown on every page,
 the **holder documents** (company resources), the **notice of exercise form** and **privacy notice**, and the text of
-the **How to exercise** page. The **payment instructions** for exercises (bank details, check payee and the reference
+the **How to exercise** page. Holders are shown the privacy notice on their first visit, so set it before you invite
+them. The **payment instructions** for exercises (bank details, check payee and the reference
 to quote) are set on **Company › Profile & Settings**. Holders see them only inside the app.
+
+A change to the payment instructions takes two steps, both by app admins. One chooses **Propose a change** and enters
+the new details; holders keep seeing the old ones. Then an app admin, the same one or another, checks each changed
+field against the bank's own letter, chooses **Review and confirm**, and types CONFIRM. Holders see the new details from
+then on, and every app admin gets an e-mail saying who proposed and who confirmed the change (it holds no bank details).
+Another app admin can **Reject** a proposed change, with a reason; whoever proposed it can **Withdraw** it. Only one
+change waits at a time, and every earlier version is kept under **Earlier versions**. Account numbers and IBANs are
+masked for everyone but app admins.
+
+To keep every holder out for a while, for example while the records are checked before the company announces its
+move, an Admin turns the holder view off on **Company › System**, and on again when it's ready. Holders are told it's
+off.
+
+If you hold equity yourself, **My portfolio** in the navigation shows your own holdings as you would see them as a
+holder.
 
 ### Preview as stakeholder
 
@@ -337,6 +456,20 @@ Each report except the audit log is also available as JSON through the API. Expo
 addresses, phone numbers, addresses); everyone who can open Reports is allowed to see them. Every download is recorded
 in the activity log.
 
+Each person can export 10 reports a minute and 100 an hour, and download 60 documents a minute. For someone with
+View-only access, a document download counts as an export too. Over a limit, Cap Table says how long to wait. For a
+company imported from Pulley, the raw cap table's provenance columns are named after Pulley, as before the move.
+
+### Snapshots
+
+A snapshot keeps the whole cap table as of a date, exactly as the ledger stood when it was taken. Under **Snapshots**,
+someone who records changes chooses **Take snapshot**, picks the date (today or earlier) and the kind (**Month end**,
+**Year end**, **For an export** or **Ad hoc**), and can add a note. The snapshot's JSON is kept as a frozen document:
+it never changes, and Cap Table checks it against its SHA-256 every time it is downloaded. Each snapshot lists the
+ledger position it was taken at, with a link to its document. Everyone who can open Reports can download one with
+**Download JSON**, which counts as an export. A company imported from Pulley also has an **Import baseline** snapshot,
+taken by the import.
+
 ## Correct a mistake
 
 Cap Table never edits history. To correct something, someone who records changes **reverses** the change that recorded
@@ -350,6 +483,8 @@ it, giving a reason, and then records it again correctly if needed.
 - If something later depends on it (an exercise from a grant, say), reverse that first. The reversal preview shows what
   depends on what.
 - The original stays visible in the history, marked as reversed, with who reversed it, when and why.
+- Reversing a termination or an exercise that e-mailed the holder sends a short correction notice to the same
+  addresses, unless you untick it.
 - A 409A valuation isn't reversed: record a corrected one, or void it.
 - Imported history can't be reversed in the app.
 
@@ -360,8 +495,47 @@ it, giving a reason, and then records it again correctly if needed.
   terms of each class. Cap Table doesn't generate or sign certificates; shares it creates are book entries.
 - **Company › Profile & Settings** has the **Company Profile** (company name, legal name, state of incorporation,
   incorporation date, time zone, fiscal year end, EIN, share unit, address), the **Company contact for holders**, the
-  **Display** settings (how many decimals to show), the **Signatories** (view only) and the **Payment instructions**.
+  **Display** settings (how many decimals to show), the **Signatories** and the **Payment instructions**. An Admin adds
+  a signatory, or edits one to give it the e-mail address the company's signing links go to; an active signatory with
+  an address signs agreements for the company.
+- **E-signature**, on the same page, is for app admins only. It connects the company to Esign, the platform's
+  e-signature app, with an OAuth client of the company's organization (Esign › Settings › API access) whose role can
+  send and manage envelopes. Cap Table asks Esign who the client is before saving it, and refuses a client of another
+  organization. The secret is kept sealed and never shown again; leave it empty to keep it. Each change is e-mailed to
+  every app admin. If Esign later refuses the client (deleted, or its secret rotated), sending stops and the app admins
+  are told: save the client again, or press **Test** once it works.
+- **Signing templates**, on the same page, keep where the holder and the company signatory sign on a form, so a
+  grant's documents can go for signature without placing boxes each time. Anyone who records changes makes one with
+  **New template**: choose a PDF from the company's documents, place the boxes in Esign's editor (a signature and a date
+  for each signer, titles and text if the form asks, and pre-filled boxes Cap Table fills from the grant, such as the
+  holder's name or the number of options or shares), name the template and press **Save template**. **Move boxes** opens the editor
+  again; documents already sent keep the boxes they were sent with. Archive a template you no longer use; **Show
+  archived templates** lists it, to restore it. The editor needs e-signature to be on; if it stays blank after an app
+  admin turned it on, reload the page.
 - The time zone decides when "today" starts for vesting and deadlines. The share unit can't change once the first record
   is in.
 - **Recent Activity** lists every change: what changed (before and after), who made it, and when. Nothing in it can be
   edited or removed.
+
+## The company archive
+
+An app admin can export the whole company into one file, the company archive, and restore it into an organization that
+has no company yet. Both happen on **Company › System › Company archive**, in your browser: the page reads the company
+and writes the zip itself, and reads the zip itself when restoring.
+
+- **What it holds:** every record of the company, with its history: stakeholders, securities, the ledger, the audit log,
+  documents with their files, settings, mail, signing records and tax forms. Two things stay out: holders' tax ids
+  (enter or import them again after a restore) and the Esign connection (connect it again). Everything else is in it,
+  names, addresses and amounts included, so keep the file encrypted and share it as you would the records.
+- **Export:** press **Export the archive** and keep the page open until it ends. Meanwhile the company is frozen:
+  nothing can be changed, due items wait and no mail is sent. The zip is saved as `<company> archive <date>.zip`, and
+  **Recent Activity** records the export with the archive's fingerprint (the SHA-256 of its `manifest.json`). If
+  something stops it, the freeze is lifted at once and the page says why: export again. A page closed during an export
+  keeps the company frozen for at most 10 minutes; another app admin can end that export sooner with **End the
+  export**.
+- **How often:** when no export has finished in 35 days, **Needs attention** on the dashboard reminds app admins.
+- **Restore:** see [Restore from a Cap Table archive](/docs/captable/setting-up#restore-from-a-cap-table-archive).
+  A restored company arrives frozen, with the holder-mail hold on. Check its cap table, documents and holders, then
+  press **Release the company** here and type the company's name. The freeze ends, and mail stays held until you turn
+  the hold off under **Mail**. If something is wrong, press **Abandon it** instead, typing the name: the restored company
+  is archived, and a new restore of the same file gives it new ids.

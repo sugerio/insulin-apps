@@ -5,7 +5,9 @@ SAFEs), how each holding came about, and how it vests. Employees, advisors and i
 holdings, and nobody else's.
 
 It is an Insulin app: you start from it in the Insulin console, change it with the AppBuilder if you want to, preview it
-and publish it. It brings its own database and needs no other service.
+and publish it. It brings its own database. It sends its e-mail through Insulin Apps, from its own `captable@` address
+on the platform's mail domain, and sends agreements for signature through Esign, Insulin's e-signature app, once an app
+admin connects it.
 
 ## What it does
 
@@ -17,6 +19,8 @@ and publish it. It brings its own database and needs no other service.
 - **Option grants and vesting.** Record an approved ISO or NSO grant from a plan, signed or still awaiting signatures,
   with its vesting schedule and exercise price. Vesting, what can be exercised, and every deadline are worked out for
   you.
+- **E-signature.** Send a grant's documents for signature through Esign: the holder and a company signatory sign inside
+  Cap Table, and the signed copy is kept with the grant, which is then marked executed.
 - **Exercises.** Record an exercise a holder reports, with the payment, the fair market value and the tax details. The
   app creates the resulting shares.
 - **Terminations.** Stop vesting when someone leaves, today or on a future date. The app shows what is cancelled, what
@@ -29,6 +33,14 @@ and publish it. It brings its own database and needs no other service.
   and choose which ones a holder can see.
 - **Reports.** Download the cap table, the raw cap table, stakeholders, vesting details, exercise history and the audit
   log.
+- **Form 3921.** Prepare and issue Form 3921 for each ISO exercise, deliver Copy B by e-mail (with consent) or on
+  paper, and export Copy A as the CSV you upload to the IRS's IRIS portal.
+- **Mail.** Holders hear about their exit, a recorded exercise and its corrections, a Form 3921 ready, and a changed
+  sign-in address; app admins hear about the company's own problems. New companies hold holder mail until an app admin
+  has checked it.
+- **System.** App admins freeze the records for an incident, verify the ledger, watch mail and the scheduled work,
+  keep an approved staff list, and export the company archive: one file with every record and document, which restores
+  into another organization.
 - **A permanent history.** Every change is recorded with who made it and when. A mistake is corrected by reversing the
   change, never by rewriting history.
 - **Built-in Docs.** **Docs**, in everyone's navigation, explains how to use Cap Table and what holders see,
@@ -48,18 +60,25 @@ holdings.
   warrants and SAFEs are set up by importing Pulley's reports or the spreadsheet template into a new company. After
   that, the app records new option grants, exercises, terminations, repurchases and cancellations; it has no forms to add share
   classes or plans, or to issue shares.
-- **No e-mail.** The app doesn't send messages; tell people yourself when something changes for them.
-- **No signatures or payments.** Agreements are signed elsewhere and uploaded; payments happen outside the app and are
-  recorded in it.
-- **No background jobs for the cap table.** Scheduled terminations and option expiries take effect when an owner, admin
-  or editor opens the dashboard, or chooses **Process due items** there.
+- **Little e-mail.** Cap Table e-mails holders about their exit, a recorded exercise, a correction of either, a Form 3921
+  ready (to those who consented) and a changed sign-in address, and its app admins about its own problems. Tell people
+  yourself about anything else.
+- **No payments.** Payments happen outside the app and are recorded in it. Agreements are signed through Esign, or
+  elsewhere and uploaded.
+- **Little background work.** Scheduled terminations and option expiries take effect when an owner, admin or editor
+  opens the dashboard or chooses **Process due items** there, and every day once a company turns that on. On a timer,
+  Cap Table also sends mail, checks each ledger daily, and reports its usage.
+- **Back it up yourself.** Cap Table makes no backups of its own. An app admin exports the company archive at least
+  monthly (Needs attention reminds after 35 days), and the company keeps it encrypted; see the
+  [runbook](docs/runbook.md).
 - **Hourly usage counts.** On insulinapps.com, the platform calls Cap Table every five minutes, and once an hour Cap
   Table sends it counts for each organization (whether its company is set up; its stakeholders, share classes, equity
   plans, securities, ledger transactions, documents, valuations and exercise requests; the size of its documents) and
   the database's size, so that Insulin Apps can watch usage and plan capacity. Never names, e-mail addresses, amounts or
   documents.
-- **Not a valuation, tax or legal service.** It records 409A valuations but doesn't perform them, and it doesn't file tax
-  forms or give advice.
+- **Not a valuation, tax or legal service.** It records 409A valuations but doesn't perform them. It prepares Form 3921
+  and its CSV, but you upload the CSV to IRIS under your company's TCC yourself; it doesn't file other tax forms or give
+  advice.
 - **One company per Insulin organization.** Switching organizations in the Insulin console switches the company Cap
   Table opens; each organization sets up or imports its own company independently.
 - **Companies created before organization ownership was added belong to no Insulin organization and are not shown.**
@@ -80,7 +99,8 @@ holdings.
    says "Open this app from the Insulin console".
 4. **Give people access.** In the console, give each person a role on the app (see [Who can do what](#who-can-do-what)).
 5. **Set up your company.** The first owner, admin or editor to open the published app chooses how to start: **Start with an
-   empty company**, **Import from Pulley**, or **Import from a spreadsheet** (with **Download the template**). An empty
+   empty company**, **Import from Pulley**, or **Import from a spreadsheet** (with **Download the template**); app
+   admins can also **Restore from a Cap Table archive**. An empty
    company asks for its name, legal name, state and date of incorporation, time zone (which decides when "today" starts
    for vesting and deadlines) and fiscal year end; you can still import into it later, as long as nothing has been added
    to it. Everyone else sees that Cap Table isn't set up yet. For anyone new to cap tables, the setup page links to the
@@ -95,7 +115,8 @@ accounts or passwords.
 
 | Role | In Cap Table |
 |---|---|
-| Owner, Admin, Editor | Manage the cap table: the import, stakeholders, grants, exercises, terminations, valuations, documents, settings and reports. |
+| Owner, Admin | Manage the cap table, and what only an Admin may do: reversals and merges, payment instructions, the e-signature connection, tax forms, the System page and the company archive. |
+| Editor | Manage the cap table: the import, stakeholders, grants, exercises, terminations, valuations, documents, settings and reports. |
 | Viewer (and User, in the Insulin console) | The holder view: their own holdings only. |
 
 On insulinapps.com, an organization's owners and admins can also give someone access to Cap Table alone (Admin, Editor
@@ -142,6 +163,7 @@ them; the holder's **Docs** entry isn't part of the preview.
 | [Using Cap Table](docs/using-cap-table.md) | Owners, admins and editors: everyday tasks. |
 | [Importing your cap table](docs/importing.md) | Whoever sets up the company: from Pulley or the spreadsheet template, step by step in the browser. |
 | [Architecture](docs/architecture.md) | Developers: how the app works. |
+| [Runbook](docs/runbook.md) | App admins and platform operators: backups, the restore drill, suspected tampering, the credential key, rollbacks. |
 | [AGENTS.md](AGENTS.md) | AI coding agents (including the Insulin AppBuilder) and contributors: the rules of the codebase. |
 | [src/app/db/README.md](src/app/db/README.md) | Anyone changing the database: migrations, triggers and the build check. |
 
@@ -180,9 +202,11 @@ CI runs all of them.
 `.github/scripts/workerd-smoke/` at the repository root runs the production build the way Cloudflare does. It builds the app,
 applies its migrations to a local D1 database, starts it with `wrangler dev --local`, and drives the main paths with
 synthetic data and console identities: health, identity and setup, an import from the spreadsheet template, the cap
-table and dashboard, a holder's view, ledger verification and a chunked document upload and download. It always stops
-the worker and removes its scratch files, and prints the worker's log if a check fails. CI runs it after the app's
-checks.
+table and dashboard, a holder's view, ledger verification, and document uploads and downloads up to 10 MiB. Against
+local stand-ins for the platform's mail relay and token endpoint and for Esign, it sends a grant for signature, runs the
+tick that sends the signing link and brings the signed agreement back, and exports the company archive, abandons an
+import and restores the archive both ways. It always stops the worker and the stand-ins and removes its scratch files,
+and prints the worker's log if a check fails. CI runs it after the app's checks.
 
 ```bash
 npm ci                          # here, in captable/: the build uses the app's dependencies

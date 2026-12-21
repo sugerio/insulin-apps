@@ -10,10 +10,14 @@ export interface OrgWriteRestriction {
   text: string;
 }
 
-/** Why the company refuses every write, from its status; null for an active company (the only status today). */
-export function orgWriteRestriction(status: string): OrgWriteRestriction | null {
-  if (status === "active") return null;
-  return { title: "Changes unavailable", text: "This company can't be changed right now." };
+/**
+ * Why the company refuses every write: a status other than active, or a freeze (the server's `org_read_only`); null
+ * when it accepts changes.
+ */
+export function orgWriteRestriction(org: Pick<api.Org, "status" | "frozen">): OrgWriteRestriction | null {
+  if (org.status !== "active") return { title: "Changes unavailable", text: "This company can't be changed right now." };
+  if (org.frozen) return { title: "Records frozen", text: `${api.FREEZE_TEXT[org.frozen]}.` };
+  return null;
 }
 
 export interface OrgProfileValues {

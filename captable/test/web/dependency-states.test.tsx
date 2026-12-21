@@ -167,6 +167,8 @@ describe("dashboard and reference pages", () => {
       mock(api.routes.getTerminationPreview, { securityId: IDS.opt18, terminationDate: "2026-12-04", terminationType: "voluntary", vestingStopDate: "2026-12-04", vested: "50625", unvested: "89375", exercisable: "50625", repurchaseable: "0", contractualDeadline: "2027-03-04", isoDeadline: "2027-03-04" }),
       mock(api.routes.listDocuments, { items: [], nextCursor: null }),
       mock(api.routes.listOrgAudit, { items: [], nextCursor: null }),
+      // Answered, so the tax id's own "Try again" isn't the first one on the page by the time of the click.
+      mock(api.routes.getStakeholderTaxId, { taxId: null }),
     ]);
     expect(await screen.findByText(/Couldn't load the holdings, so the effects couldn't be computed/)).toBeTruthy();
     expect(screen.getByText(/^Couldn't load the holdings\./)).toBeTruthy();
@@ -355,25 +357,27 @@ describe("recent activity paging", () => {
 
 describe("company signatories", () => {
   const others = [
-    mock(api.routes.getPaymentInstructions, null),
+    mock(api.routes.getPaymentInstructions, { active: null, proposed: null, history: [] }),
+    mock(api.routes.listEsignTemplates, { esignReady: false, items: [] }),
+    mock(api.routes.getEsignConnection, { status: "not_set_up", origin: "http://localhost:3001", clientId: null, secret: null, enabled: false, stopped: null, lastTest: null, updatedAt: null, updatedBy: null, version: 0 }),
   ];
 
-  it("lists each signatory type with the person and title, in order", async () => {
+  it("lists each signatory type with the person, title and e-mail, in order", async () => {
     renderPage("company", [...others, mock(api.routes.listSignatories, {
       items: [
-        { id: uuid(24, 1), name: "Freya Lindqvist", title: "Chief Executive Officer", capabilities: ["certificate_primary", "options_signatory"], active: true, importedFromPulley: true },
-        { id: uuid(24, 2), name: "Rachel Ostrowski", title: null, capabilities: ["certificate_secondary", "safes_signatory"], active: true, importedFromPulley: true },
-        { id: uuid(24, 3), name: "Former Officer", title: "Secretary", capabilities: ["warrants_signatory"], active: false, importedFromPulley: true },
+        { id: uuid(24, 1), name: "Freya Lindqvist", title: "Chief Executive Officer", capabilities: ["certificate_primary", "options_signatory"], active: true, importedFromPulley: true, email: "freya.lindqvist@example.test", version: 1 },
+        { id: uuid(24, 2), name: "Rachel Ostrowski", title: null, capabilities: ["certificate_secondary", "safes_signatory"], active: true, importedFromPulley: true, email: null, version: 1 },
+        { id: uuid(24, 3), name: "Former Officer", title: "Secretary", capabilities: ["warrants_signatory"], active: false, importedFromPulley: true, email: null, version: 1 },
       ],
     })]);
     const table = await screen.findByRole("table", { name: "Signatories" });
     const rows = within(table).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent));
     expect(rows).toEqual([
-      ["Options", "Freya Lindqvist", "Chief Executive Officer"],
-      ["Certificate (primary)", "Freya Lindqvist", "Chief Executive Officer"],
-      ["Certificate (secondary)", "Rachel Ostrowski", "—"],
-      ["SAFEs", "Rachel Ostrowski", "—"],
-      ["Warrants", "Former Officer Inactive", "Secretary"],
+      ["Options", "Freya Lindqvist", "Chief Executive Officer", "freya.lindqvist@example.test", "Edit"],
+      ["Certificate (primary)", "Freya Lindqvist", "Chief Executive Officer", "freya.lindqvist@example.test", "Edit"],
+      ["Certificate (secondary)", "Rachel Ostrowski", "—", "—", "Edit"],
+      ["SAFEs", "Rachel Ostrowski", "—", "—", "Edit"],
+      ["Warrants", "Former Officer Inactive", "Secretary", "—", "Edit"],
     ]);
   });
 

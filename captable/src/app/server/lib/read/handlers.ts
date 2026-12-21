@@ -32,6 +32,8 @@ export interface ReadInput {
   query: Record<string, unknown>;
   /** A JSON body, parsed with the route's own schema (vesting preview only). */
   body?: unknown;
+  /** The app's credential key, for whether the company's sealed values still open (the dashboard only). */
+  sealKey?: string;
 }
 
 export type ReadHandler = (ctx: ReadContext, input: ReadInput) => Promise<unknown>;
@@ -40,7 +42,7 @@ const today = (ctx: ReadContext) => replayed(ctx, { asOf: ctx.today, asKnownAt: 
 const view = (ctx: ReadContext, query: Record<string, unknown>) => replayed(ctx, holdingsView(ctx, query as { asOf?: string; asKnownAt?: number }));
 
 export const READ_HANDLERS: Record<string, ReadHandler> = {
-  getDashboard: async (ctx) => dashboard(ctx, today(ctx)),
+  getDashboard: async (ctx, { sealKey }) => dashboard(ctx, today(ctx), sealKey),
   getCapTable: async (ctx, { query }) => capTable(ctx, view(ctx, query), (query.tab as "ownership" | undefined) ?? "ownership"),
   getSecuritiesStatus: async (ctx) => securitiesStatus(ctx, today(ctx)),
   listSecurities: async (ctx, { query }) => {
@@ -87,7 +89,7 @@ export const READ_HANDLERS: Record<string, ReadHandler> = {
   listCertificateTerms: async (ctx) => ({ items: await legends(ctx, "CERTIFICATE_TERMS") }),
   listElections83b: async (ctx, { query }) => ({ items: await elections83b(ctx, query.securityId as string | undefined) }),
   listOrgAudit: async (ctx, { query }) => auditPage(ctx, query as unknown as Parameters<typeof auditPage>[1]),
-  listSignatories: async (ctx) => signatoryList(ctx.db, ctx.org.id),
+  listSignatories: async (ctx) => signatoryList(ctx),
 };
 
 /** The response schema a read handler's answer must satisfy. */

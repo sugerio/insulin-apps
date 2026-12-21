@@ -2,7 +2,7 @@ import "./setup.ts";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { api } from "#shared";
-import { dashboard, EXPIRY_PROPOSALS, expiryRun, expiryRunSummary, IDS, SECURITIES, security, securityList, uuid, VALUATIONS } from "./support/acme.ts";
+import { dashboard, EXPIRY_PROPOSALS, expiryRun, expiryRunSummary, IDS, org, SECURITIES, security, securityList, uuid, VALUATIONS } from "./support/acme.ts";
 import { EFFECT_A, EFFECT_B, keysOf, LOST, realCalls, dryRuns, refused, result, stale, type, unavailable } from "./support/flows.ts";
 import { apiError, mock, type MockRequest } from "./support/mockApi.ts";
 import { base, renderPage } from "./support/render.tsx";
@@ -89,11 +89,11 @@ describe("expiry runs: reading them", () => {
     expect(await screen.findByText(/No expiry run is waiting for confirmation\./)).toBeTruthy();
   });
 
-  it("shows an editor the runs and their proposals, with nothing to confirm", async () => {
-    const { callsTo } = renderPage("expiry-runs", handlers(unused), { role: "admin_ro" });
-    expect(await screen.findByText(/Only someone who records changes confirms a run\./)).toBeTruthy();
+  it.each(["admin_ro", "editor"] as const)("shows %s the runs and their proposals, with nothing to confirm", async (role) => {
+    const { callsTo } = renderPage("expiry-runs", handlers(unused), { role });
+    expect(await screen.findByText(/Only an app admin confirms a run\./)).toBeTruthy();
     const table = await openRun("View");
-    expect(screen.getByText("Only someone who records changes can confirm an expiry run. This is what it proposes, and what confirming would cancel today.")).toBeTruthy();
+    expect(screen.getByText("Only an app admin can confirm an expiry run. This is what it proposes, and what confirming would cancel today.")).toBeTruthy();
     // What confirming would cancel today, and nothing for the one exercised since.
     expect(within(rowOf(table, "OPT-21")).getAllByText("30,000")).toHaveLength(2);
     expect(rowOf(table, "OPT-18").textContent).toContain("Nothing left to expire");
@@ -347,4 +347,32 @@ describe("expiry runs: a refusal after the run is bound stops the confirmation",
     await waitFor(() => expect(lists).toBe(1));
     expect(realCalls(callsTo(api.routes.confirmExpiryRun))).toHaveLength(1);
   }, 60_000);
+});
+
+describe("expiry runs: switching automatic expiry back to report-only", () => {
+  const automatic: Parameters<typeof org> = [{}, { expiry: { mode: "automatic" } }];
+
+  it.each(["owner", "editor"] as const)("%s: anyone who records changes switches automatic expiry to report-only", async (role) => {
+    const { callsTo } = renderPage("expiry-runs", [...handlers(unused), mock(api.routes.patchOrg, () => org({ version: 4 }))], { role, orgOverrides: automatic });
+    expect(await screen.findByText("Automatic")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Switch to report-only" }));
+    const dialog = await screen.findByRole("dialog", { name: "Switch expiry to report-only" });
+    expect(dialog.textContent).toContain("Only an app admin turns automatic expiry back on");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Switch to report-only" }));
+    expect(await screen.findByText("Expiry is report-only")).toBeTruthy();
+    expect(realCalls(callsTo(api.routes.patchOrg)).map((call) => call.body)).toEqual([{ version: 3, settings: { expiry: { mode: "report_only" } } }]);
+  });
+
+  it("offers no switch while expiry is report-only", async () => {
+    renderPage("expiry-runs", handlers(unused));
+    expect(await screen.findByText("Report-only")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Switch to report-only" })).toBeNull();
+  });
+
+  it("offers no switch to someone who only reads", async () => {
+    renderPage("expiry-runs", handlers(unused), { role: "admin_ro", orgOverrides: automatic });
+    expect(await screen.findByText("Automatic")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Switch to report-only" })).toBeNull();
+  });
 });

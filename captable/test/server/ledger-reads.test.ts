@@ -35,6 +35,8 @@ describe('read endpoints on the synthetic Acme ledger', () => {
     expect(dashboard.needsAttention.map(({ kind, count }) => [kind, count])).toEqual([
       ['EXECUTION_PENDING', 6], ['SCHEDULED_TERMINATION', 0], ['ISO_DEADLINE_SOON', 0],
       ['REPURCHASE_WINDOW_CLOSING', 0], ['VALUATION_STATUS', 1],
+      // A company saved before the holder-mail hold existed reads it as on, with nothing held yet.
+      ['HELD_EMAILS', 0],
     ])
     expect(dashboard.needsAttention[0]!.byFamily).toEqual([{ family: 'EQUITY_COMPENSATION', count: 6 }])
 
@@ -179,14 +181,14 @@ describe('read endpoints on the synthetic Acme ledger', () => {
     expect(dashboard.recentActivity[0]?.actor).toBe('Imported from the spreadsheet')
   })
 
-  it('returns one active company and preserves full PII for console administrators', async () => {
+  it('returns one active company, with the whole EIN for those who record changes and masked for View-only', async () => {
     harness = await readHarness()
     await harness.db.prepare("UPDATE orgs SET ein = '12-3456789', version = version + 1 WHERE id = ?")
       .bind(harness.orgId).run()
-    for (const identity of [harness.owner, harness.admin, harness.reader]) {
+    for (const [identity, ein] of [[harness.owner, '12-3456789'], [harness.admin, '12-3456789'], [harness.reader, '••-•••6789']] as const) {
       const companies = await getJson<api.OrgList>(harness, identity, '/api/orgs')
       expect(companies.items).toHaveLength(1)
-      expect(companies.items[0]).toMatchObject({ id: harness.orgId, ein: '12-3456789' })
+      expect(companies.items[0]).toMatchObject({ id: harness.orgId, ein })
     }
   })
 
@@ -232,32 +234,33 @@ describe('read changes for pending signatures, repurchase windows, class order a
       },
     })
     let created = ACME_NOW
-    const pending = (security: string, role: api.SignatureRequest['signerRole'], name: string) => harness!.db.prepare(
-      `INSERT INTO signature_requests (id, org_id, security_id, signer_role, signer_name, signer_email, status, created_at, updated_at, pulley_id)
-       VALUES (?, ?, ?, ?, ?, 'signer@example.test', 'PENDING', ?, ?, ?)`,
-    ).bind(crypto.randomUUID(), harness!.orgId, harness!.id(security), role, name, ++created, created, `syn-sig-${created}`).run()
+    const pending = (security: string, role: api.SignatureRequest['signerRole'], name: string, reminder: number | null = null) => harness!.db.prepare(
+      `INSERT INTO signature_requests (id, org_id, security_id, signer_role, signer_name, signer_email, status, created_at, updated_at, pulley_id, last_reminder_at)
+       VALUES (?, ?, ?, ?, ?, 'signer@example.test', 'PENDING', ?, ?, ?, ?)`,
+    ).bind(crypto.randomUUID(), harness!.orgId, harness!.id(security), role, name, ++created, created, `syn-sig-${created}`, reminder).run()
     // OPT-50 waits for the company only: the imported holder request still reads pending, but the ledger says it isn't missing.
     await pending('OPT-50', 'COMPANY_SIGNATORY', 'Synthetic Signatory')
     await pending('OPT-50', 'HOLDER', 'Synthetic Holder S12')
     // OPT-49 waits for both: an approver signs for the company, a spouse with the holder.
     await pending('OPT-49', 'HOLDER', 'Synthetic Holder S18')
-    await pending('OPT-49', 'APPROVER', 'Synthetic Approver')
+    await pending('OPT-49', 'APPROVER', 'Synthetic Approver', ACME_NOW - 86_400_000)
     await pending('OPT-49', 'SPOUSE', 'Synthetic Spouse')
 
     const status = await getJson<api.SecuritiesStatus>(harness, harness.reader, '/securities-status')
     const row = (displayId: string) => status.executionPending.find((item) => item.displayId === displayId)!
     expect(row('OPT-50')).toMatchObject({
-      family: 'EQUITY_COMPENSATION', missing: 'company_signatory', pendingSigners: [{ role: 'company', name: 'Synthetic Signatory' }],
+      family: 'EQUITY_COMPENSATION', missing: 'company_signatory', pendingSigners: [{ role: 'company', name: 'Synthetic Signatory', lastReminderAt: null }], esign: null,
     })
     expect(row('OPT-50').signatureRequestIds).toHaveLength(2)
     expect(row('OPT-49').pendingSigners).toEqual([
-      { role: 'company', name: 'Synthetic Approver' },
-      { role: 'holder', name: 'Synthetic Holder S18' },
-      { role: 'holder', name: 'Synthetic Spouse' },
+      // Pulley's last reminder, where the request records one.
+      { role: 'company', name: 'Synthetic Approver', lastReminderAt: ACME_NOW - 86_400_000 },
+      { role: 'holder', name: 'Synthetic Holder S18', lastReminderAt: null },
+      { role: 'holder', name: 'Synthetic Spouse', lastReminderAt: null },
     ])
     // No request names the waiting party: the side alone, from the ledger.
-    expect(row('OPT-51').pendingSigners).toEqual([{ role: 'company', name: null }])
-    expect(row('CS-2')).toMatchObject({ family: 'STOCK', missing: 'holder', pendingSigners: [{ role: 'holder', name: null }] })
+    expect(row('OPT-51').pendingSigners).toEqual([{ role: 'company', name: null, lastReminderAt: null }])
+    expect(row('CS-2')).toMatchObject({ family: 'STOCK', missing: 'holder', pendingSigners: [{ role: 'holder', name: null, lastReminderAt: null }] })
     expect(JSON.stringify(status)).not.toContain('example.test')
     expect(api.securitiesStatusSchema.safeParse(status).success).toBe(true)
 

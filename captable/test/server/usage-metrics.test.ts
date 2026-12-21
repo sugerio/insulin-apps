@@ -295,17 +295,17 @@ describe('the platform\'s tick, POST /api/scheduled', () => {
     const { sent, env } = platform()
     const response = await tick(TICK, env)
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ metrics: 'sent' })
+    expect(await response.json()).toMatchObject({ metrics: 'sent', jobs: { 'usage-report': { status: 'ok' } } })
     expect(sent).toHaveLength(1)
     const again = await tick(TICK, env)
-    expect(await again.json()).toEqual({ metrics: 'already_claimed' })
+    expect(await again.json()).toMatchObject({ metrics: 'already_claimed' })
     expect(sent).toHaveLength(1)
   })
 
   it('answers without reporting where the platform takes no reports', async () => {
     const response = await tick(TICK, {})
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ metrics: 'not_configured' })
+    expect(await response.json()).toMatchObject({ metrics: 'not_configured' })
   })
 
   it('refuses a request without x-suger-access-via: schedule, or with any identity', async () => {

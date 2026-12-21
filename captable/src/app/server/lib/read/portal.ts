@@ -6,6 +6,7 @@ import {
   evaluateHolderDocumentAccess, HOLDER_VISIBLE_DOCUMENT_SQL, listHolderDocuments, resolvedDocumentHoldersByDocument,
 } from "../documents/visibility.ts";
 import { notFound } from "../http.ts";
+import { getOrgRow, orgSettings } from "./org.ts";
 import { maskPaymentInstructionDetails, parsePaymentInstructionDetails } from "../payment-instructions.ts";
 import { dec, decOrNull, exactDecimal, holdingsView, loadReadContext, replayed, type ReadContext, type Viewer } from "./context.ts";
 import { boardApprovalOf, importedFromPulley, legendsOf, repurchaseWindow, securityTermsOf } from "./securities.ts";
@@ -324,9 +325,9 @@ async function holdingFor(ctx: ReadContext, state: engine.LedgerState, match: { 
  * this org that the portal lists as a company resource (holder-visible, published, unarchived, linked to no holder,
  * never migration evidence), or null.
  */
-async function designatedCompanyResource(ctx: ReadContext, documentId: string | null): Promise<api.PortalDocument | null> {
+async function designatedCompanyResource(db: D1Database, orgId: string, documentId: string | null): Promise<api.PortalDocument | null> {
   if (documentId === null) return null;
-  const [document] = await listHolderDocuments(ctx.db, ctx.org.id, new Set(), { documentId });
+  const [document] = await listHolderDocuments(db, orgId, new Set(), { documentId });
   return document?.scope === "company" ? document : null;
 }
 
@@ -340,14 +341,14 @@ async function howToExerciseFor(ctx: ReadContext, options: { maskAccounts: boole
     paymentInstructions = parsePaymentInstructionDetails(active.details);
   }
   if (paymentInstructions !== null && options.maskAccounts) {
-    // Read-only administrator views may mask account and IBAN values; routing and SWIFT stay.
+    // An admin view masks the account number and IBAN for all but app admins; routing and SWIFT stay.
     paymentInstructions = maskPaymentInstructionDetails(paymentInstructions);
   }
   const contact = ctx.settings.companyContact;
   return api.howToExerciseSchema.parse({
     text: portal.howToExerciseText ?? DEFAULT_HOW_TO_EXERCISE,
-    noticeForm: await designatedCompanyResource(ctx, portal.noticeFormDocumentId),
-    privacyNotice: await designatedCompanyResource(ctx, portal.privacyNoticeDocumentId),
+    noticeForm: await designatedCompanyResource(ctx.db, ctx.org.id, portal.noticeFormDocumentId),
+    privacyNotice: await designatedCompanyResource(ctx.db, ctx.org.id, portal.privacyNoticeDocumentId),
     paymentInstructions,
     companyContact: contact ? { name: contact.name, email: contact.email } : null,
   });
@@ -385,6 +386,31 @@ export async function howToExercise(db: D1Database, config: AppConfig | null, ma
   return howToExerciseFor(ctx, { maskAccounts: false });
 }
 
+/**
+ * `POST /api/portal/orgs/:orgId/visits`: records the person's first visit to their holdings in the company, with the
+ * privacy notice shown then, and answers that notice; a later visit shows none, and only clears a mark that they left.
+ */
+export async function recordPortalVisit(
+  db: D1Database, matches: readonly PortalMatch[], user: { id: string; email: string | null }, orgId: string, now: number,
+): Promise<api.PortalVisit> {
+  if (!matches.some((match) => match.orgId === orgId) || user.email === null) throw notFound();
+  const seen = await db.prepare("SELECT left_at FROM portal_visits WHERE org_id = ? AND user_id = ?").bind(orgId, user.id).first<{ left_at: number | null }>();
+  if (seen !== null) {
+    // Member events said they left, and here they are: they have access again, before the app reads the event that says so.
+    if (seen.left_at !== null) await db.prepare("UPDATE portal_visits SET left_at = NULL WHERE org_id = ? AND user_id = ?").bind(orgId, user.id).run();
+    return { firstVisit: false, privacyNotice: null };
+  }
+  const org = await getOrgRow(db, orgId);
+  if (org === null) throw notFound();
+  const notice = await designatedCompanyResource(db, orgId, orgSettings(org.settings).portal.privacyNoticeDocumentId);
+  // Two tabs opening at once: the insert that lands first is the first visit, and shows the notice.
+  const inserted = await db.prepare(
+    `INSERT INTO portal_visits (org_id, user_id, email, first_visit_at, privacy_notice_document_id) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT (org_id, user_id) DO NOTHING`,
+  ).bind(orgId, user.id, user.email.trim().toLowerCase(), now, notice?.id ?? null).run();
+  return inserted.meta.changes > 0 ? { firstVisit: true, privacyNotice: notice } : { firstVisit: false, privacyNotice: null };
+}
+
 // ---------------------------------------------------------------------------
 // "Preview as stakeholder" (the API contract): every portal page as that stakeholder would get it in this org
 
@@ -416,9 +442,9 @@ export async function previewPortalDocuments(ctx: ReadContext, stakeholderId: st
 
 /**
  * `GET …/stakeholders/:id/preview/how-to-exercise`: the page that stakeholder would get. It is an admin view, so the
- * account number and IBAN are masked when PII is unavailable; nothing else on it is personal data.
+ * account number and IBAN are masked, as on Company › Payment instructions, for everyone but app admins.
  */
 export async function previewHowToExercise(ctx: ReadContext, stakeholderId: string): Promise<api.HowToExercise> {
   await previewedStakeholder(ctx, stakeholderId);
-  return howToExerciseFor(ctx, { maskAccounts: !ctx.viewer.fullAccess });
+  return howToExerciseFor(ctx, { maskAccounts: ctx.viewer.appAdmin !== true });
 }

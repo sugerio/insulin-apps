@@ -93,6 +93,9 @@ export const users = sqliteTable(
     version: integer('version').notNull().default(1),
     createdAt: integer('created_at').notNull(),
     updatedAt: integer('updated_at').notNull(),
+    // Set on the rows a converted archive writes: people of the earlier Cap Table, kept as history. Nobody signs in
+    // as one, as no platform account has their ids.
+    importedAt: integer('imported_at'),
   },
   () => [
     check('users_email_check', email('email')),
@@ -267,7 +270,13 @@ export const stakeholders = sqliteTable(
 )
 
 // E-mail addresses of a stakeholder; an address changes by removing a row and adding one, never by editing.
-// Institutions list contacts; estates and guardians list representatives.
+// Institutions list contacts; estates and guardians list representatives. `purpose` says what an address is for:
+// 'sign_in', 'notices' or 'both'. NULL, on rows from before it existed, means 'both' on a `self` row and 'notices' on
+// any other, so those rows match a member exactly as they did. `usable_from` delays sign-in: a recovery address (one
+// added for a holder who lost their mailbox) waits 24 hours unless an app admin waives it. `verified_*` record how
+// another system verified the address, on imported rows. `invited_at` is when an admin last invited the holder to the
+// app. The columns are added to existing rows, so 0007's triggers check their values instead of table CHECKs (a CHECK
+// would rebuild the table and drop its triggers).
 export const stakeholderEmails = sqliteTable(
   'stakeholder_emails',
   {
@@ -284,6 +293,13 @@ export const stakeholderEmails = sqliteTable(
     removedAt: integer('removed_at'),
     removedBy: text('removed_by').references(() => users.id),
     pulleyId: text('pulley_id'),
+    // Added by 0006, so after the columns above in the table.
+    purpose: text('purpose'),
+    verifiedAt: integer('verified_at'),
+    verifiedVia: text('verified_via'),
+    addedReason: text('added_reason'),
+    usableFrom: integer('usable_from'),
+    invitedAt: integer('invited_at'),
   },
   (t) => [
     check('stakeholder_emails_email_check', email('email')),
@@ -475,7 +491,8 @@ export const legends = sqliteTable(
   ],
 )
 
-// Officers whose names and titles appear on certificates and notices.
+// Officers who sign for the company, imported or added by an app admin (server/routes/signatories.ts): their names and
+// titles appear on certificates and notices; `email` is where e-signing sends the company's signing link.
 export const orgSignatories = sqliteTable(
   'org_signatories',
   {
@@ -491,6 +508,7 @@ export const orgSignatories = sqliteTable(
     createdAt: integer('created_at').notNull(),
     updatedAt: integer('updated_at').notNull(),
     pulleyId: text('pulley_id'),
+    email: text('email'),
   },
   (t) => [
     check('org_signatories_name_check', sql`length(name) BETWEEN 1 AND 200`),
@@ -912,6 +930,11 @@ export const documentCollections = sqliteTable(
     createdAt: integer('created_at').notNull(),
     updatedAt: integer('updated_at').notNull(),
     pulleyId: text('pulley_id'),
+    // The import batch it came from (provenance; the batches themselves stay in the source archive), and whether only
+    // app admins see it and its documents (the migration's folder). Both are set when the folder is created and never
+    // change; triggers check them, so the columns are added without rebuilding the table.
+    importBatchId: text('import_batch_id'),
+    restrictedToAdmins: integer('restricted_to_admins').notNull().default(0),
   },
   (t) => [
     check('document_collections_kind_check', sql`kind IN ('FOLDER', 'TEMPLATE_GROUP')`),
@@ -956,6 +979,13 @@ export const documents = sqliteTable(
     archivedAt: integer('archived_at'),
     version: integer('version').notNull().default(1),
     pulleyId: text('pulley_id'),
+    // The freeze: from then on the details and the links it had are final, and the manifest's SHA-256 covers them.
+    // A typed freeze sets it, and so does any command that relies on the document. Triggers check these columns, so
+    // they are added without rebuilding the table.
+    frozenAt: integer('frozen_at'),
+    frozenManifestSha256: text('frozen_manifest_sha256'),
+    // The import batch it came from (provenance, in the manifest). Immutable.
+    importBatchId: text('import_batch_id'),
   },
   (t) => [
     check('documents_filename_check', sql`length(filename) BETWEEN 1 AND 255`),
@@ -1059,6 +1089,70 @@ export const documentLinks = sqliteTable(
   ],
 )
 
+// A document's link to the import batch it came from: provenance only, as an import batch is no record of its own here
+// (the batches stay in the source archive). Append-only like document_links, revoked once with a reason; a live one
+// keeps the document to app admins. The freeze captures these links too.
+export const documentImportLinks = sqliteTable(
+  'document_import_links',
+  {
+    id: text('id').primaryKey(),
+    orgId: text('org_id').notNull(),
+    documentId: text('document_id').notNull(),
+    role: text('role').notNull(),
+    importBatchId: text('import_batch_id').notNull(),
+    createdBy: text('created_by').references(() => users.id),
+    createdAt: integer('created_at').notNull(),
+    revokedAt: integer('revoked_at'),
+    revokedBy: text('revoked_by').references(() => users.id),
+    revokeReason: text('revoke_reason'),
+  },
+  (t) => [
+    check('document_import_links_role_check', sql`length(role) BETWEEN 2 AND 40 AND role = upper(role)`),
+    check('document_import_links_batch_check', sql`length(import_batch_id) BETWEEN 1 AND 64`),
+    check('document_import_links_revoke_reason_check', sql`revoke_reason IS NULL OR length(revoke_reason) <= 500`),
+    check('document_import_links_revoked_together_check', sql`(revoked_at IS NULL) = (revoked_by IS NULL)`),
+    check('document_import_links_revoked_with_reason_check', sql`revoked_at IS NULL OR revoke_reason IS NOT NULL`),
+    foreignKey({ columns: [t.orgId, t.documentId], foreignColumns: [documents.orgId, documents.id] }),
+    index('document_import_links_document').on(t.orgId, t.documentId),
+    uniqueIndex('document_import_links_live').on(t.documentId, t.role, t.importBatchId).where(sql`revoked_at IS NULL`),
+  ],
+)
+
+// Snapshots of the cap table as of a date, as known at the ledger head when each was taken. The full JSON is a frozen
+// text/plain STATEMENT document (its SHA-256 here too); the row keeps a small summary. Append-only by trigger.
+export const capTableSnapshots = sqliteTable(
+  'cap_table_snapshots',
+  {
+    id: text('id').notNull(),
+    orgId: text('org_id').notNull(),
+    kind: text('kind').notNull(),
+    asOfDate: text('as_of_date').notNull(),
+    ledgerSeq: integer('ledger_seq').notNull(),
+    ledgerHeadHash: text('ledger_head_hash'),
+    engineVersion: text('engine_version').notNull(),
+    summary: text('summary').notNull(),
+    documentId: text('document_id').notNull(),
+    sha256: text('sha256').notNull(),
+    note: text('note'),
+    createdBy: text('created_by').references(() => users.id),
+    createdAt: integer('created_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.orgId, t.id] }),
+    check('cap_table_snapshots_kind_check', sql`kind IN ('MONTH_END', 'YEAR_END', 'EXPORT', 'ADHOC', 'MIGRATION_BASELINE')`),
+    check('cap_table_snapshots_as_of_date_check', isoDate('as_of_date')),
+    check('cap_table_snapshots_ledger_seq_check', sql`ledger_seq >= 0`),
+    check('cap_table_snapshots_head_check', sql`ledger_head_hash IS NULL OR (length(ledger_head_hash) = 64 AND ledger_head_hash NOT GLOB '*[^0-9a-f]*')`),
+    check('cap_table_snapshots_engine_version_check', sql`length(engine_version) BETWEEN 1 AND 40`),
+    check('cap_table_snapshots_summary_check', sql`json_valid(summary) AND json_type(summary) = 'object'`),
+    check('cap_table_snapshots_sha256_check', sql`length(sha256) = 64 AND sha256 NOT GLOB '*[^0-9a-f]*'`),
+    check('cap_table_snapshots_note_check', sql`note IS NULL OR length(note) BETWEEN 1 AND 2000`),
+    foreignKey({ columns: [t.orgId, t.documentId], foreignColumns: [documents.orgId, documents.id] }),
+    uniqueIndex('cap_table_snapshots_document').on(t.orgId, t.documentId),
+    index('cap_table_snapshots_created').on(t.orgId, t.createdAt),
+  ],
+)
+
 // The bytes of a document, in chunks of at most DOCUMENT_BLOB_CHUNK_BYTES, numbered from 0. Append-only.
 export const documentBlobs = sqliteTable(
   'document_blobs',
@@ -1094,6 +1188,46 @@ export const documentUploadChunks = sqliteTable(
     check('document_upload_chunks_bytes_check', sql`length(bytes) BETWEEN 1 AND 262144`),
     primaryKey({ columns: [t.documentId, t.chunkIndex] }),
     index('document_upload_chunks_created').on(t.createdAt),
+  ],
+)
+
+// One-time links for files through AI apps (server/routes/transfers.ts): a person, through Connect AI, asks for one to
+// send or fetch one file, as one call of a route they could make themselves (`path`, with its `query`, or the upload's
+// `headers` and `byte_size`), with no more than the permissions they had then. A link works once, within 15 minutes:
+// only its token's SHA-256 is kept, cleared when the link is used, and `outcome` says whether the call went through.
+// Housekeeping deletes rows a day after they expire; archive exports leave the table out.
+export const fileTransfers = sqliteTable(
+  'file_transfers',
+  {
+    id: text('id').primaryKey(),
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id),
+    direction: text('direction').notNull(),
+    path: text('path').notNull(),
+    query: text('query').notNull(),
+    headers: text('headers').notNull(),
+    byteSize: integer('byte_size'),
+    permissions: text('permissions').notNull(),
+    tokenHash: text('token_hash'),
+    createdAt: integer('created_at').notNull(),
+    expiresAt: integer('expires_at').notNull(),
+    usedAt: integer('used_at'),
+    outcome: text('outcome'),
+  },
+  (t) => [
+    check('file_transfers_direction_check', sql`direction IN ('download', 'upload')`),
+    check('file_transfers_path_check', sql`length(path) BETWEEN 1 AND 500 AND path LIKE '/api/orgs/%'`),
+    check('file_transfers_query_check', sql`json_valid(query) AND json_type(query) = 'object'`),
+    check('file_transfers_headers_check', sql`json_valid(headers) AND json_type(headers) = 'object'`),
+    check('file_transfers_byte_size_check', sql`(direction = 'upload') = (byte_size IS NOT NULL) AND (byte_size IS NULL OR byte_size BETWEEN 1 AND 10485760)`),
+    check('file_transfers_token_check', sql`(used_at IS NULL) = (token_hash IS NOT NULL) AND (token_hash IS NULL OR length(token_hash) = 64)`),
+    check('file_transfers_expires_check', sql`expires_at > created_at`),
+    check('file_transfers_outcome_check', sql`outcome IS NULL OR (used_at IS NOT NULL AND outcome IN ('completed', 'refused'))`),
+    index('file_transfers_expires').on(t.expiresAt),
   ],
 )
 
@@ -1262,6 +1396,10 @@ export const signatureRequests = sqliteTable(
     createdAt: integer('created_at').notNull(),
     updatedAt: integer('updated_at').notNull(),
     pulleyId: text('pulley_id'),
+    // The envelope that asks for this signature, when Esign does (esign_envelopes; no foreign key, so the column is
+    // added without rebuilding the table), and when Pulley last reminded a pending signer (imported evidence).
+    esignEnvelopeId: text('esign_envelope_id'),
+    lastReminderAt: integer('last_reminder_at'),
   },
   (t) => [
     check(
@@ -1304,6 +1442,7 @@ export const signatureRequests = sqliteTable(
     index('signature_requests_pending').on(t.orgId, t.status).where(sql`status = 'PENDING'`),
     index('signature_requests_security').on(t.orgId, t.securityId),
     uniqueIndex('signature_requests_pulley').on(t.orgId, t.pulleyId).where(sql`pulley_id IS NOT NULL`),
+    index('signature_requests_esign').on(t.orgId, t.esignEnvelopeId).where(sql`esign_envelope_id IS NOT NULL`),
   ],
 )
 
@@ -1466,8 +1605,88 @@ export const importRuns = sqliteTable(
   ],
 )
 
-// The current payment instructions shown to holders. Updating them replaces the one company row and writes an audit
-// event; there is no proposal or second-approver workflow.
+// A company archive's export lease (docs/architecture.md, The company archive): while it lives, the company is
+// frozen. One per company; the page that holds it renews it each minute, and a closed tab lets it lapse. `snapshot`
+// is what the export read at its start (the ledger head, the highest audit org_seq, each table's count), which the
+// end of the export checks again.
+export const exportLeases = sqliteTable(
+  'export_leases',
+  {
+    orgId: text('org_id')
+      .primaryKey()
+      .references(() => orgs.id),
+    leaseId: text('lease_id').notNull(),
+    tokenSha256: text('token_sha256').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id),
+    snapshot: text('snapshot').notNull(),
+    startedAt: integer('started_at').notNull(),
+    expiresAt: integer('expires_at').notNull(),
+  },
+  () => [
+    check('export_leases_token_check', sha256('token_sha256')),
+    check('export_leases_snapshot_check', sql`json_valid(snapshot) AND json_type(snapshot) = 'object'`),
+    check('export_leases_expires_check', sql`expires_at > started_at`),
+  ],
+)
+
+// A company archive's import, one row per attempt: the company it writes (`importing` until Finish), what the archive
+// says it holds, how far the write plan and Finish got, and the report. An arrived company stays frozen until an app
+// admin releases it; until then the import can be abandoned, which archives the company.
+export const archiveImports = sqliteTable(
+  'archive_imports',
+  {
+    id: text('id').primaryKey(),
+    consoleOrganizationId: text('console_organization_id').notNull(),
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    sourceOrgId: text('source_org_id').notNull(),
+    // Cap Table's own export, or the converter from the earlier Cap Table, whose people are history.
+    source: text('source').notNull(),
+    idMode: text('id_mode').notNull(),
+    status: text('status').notNull().default('writing'),
+    manifestSha256: text('manifest_sha256').notNull(),
+    expected: text('expected').notNull(),
+    planSha256: text('plan_sha256').notNull(),
+    stepCount: integer('step_count').notNull(),
+    stepsDone: integer('steps_done').notNull().default(0),
+    lastStepSha256: text('last_step_sha256'),
+    finish: text('finish'),
+    report: text('report'),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+    arrivedAt: integer('arrived_at'),
+    releasedAt: integer('released_at'),
+    abandonedAt: integer('abandoned_at'),
+    version: integer('version').notNull().default(1),
+  },
+  (t) => [
+    check('archive_imports_source_check', sql`source IN ('export', 'converter')`),
+    check('archive_imports_id_mode_check', sql`id_mode IN ('keep', 'remap')`),
+    check('archive_imports_status_check', sql`status IN ('writing', 'finishing', 'arrived', 'released', 'abandoned')`),
+    check('archive_imports_manifest_check', sha256('manifest_sha256')),
+    check('archive_imports_plan_check', sha256('plan_sha256')),
+    check('archive_imports_last_step_check', sql`last_step_sha256 IS NULL OR (length(last_step_sha256) = 64 AND last_step_sha256 NOT GLOB '*[^0-9a-f]*')`),
+    check('archive_imports_expected_check', sql`json_valid(expected) AND json_type(expected) = 'object'`),
+    check('archive_imports_finish_check', sql`finish IS NULL OR (json_valid(finish) AND json_type(finish) = 'object')`),
+    check('archive_imports_report_check', sql`report IS NULL OR (json_valid(report) AND json_type(report) = 'object')`),
+    check('archive_imports_steps_check', sql`step_count >= 0 AND steps_done BETWEEN 0 AND step_count`),
+    check('archive_imports_arrived_check', sql`(arrived_at IS NOT NULL) = (status IN ('arrived', 'released') OR (status = 'abandoned' AND arrived_at IS NOT NULL))`),
+    check('archive_imports_released_check', sql`(released_at IS NOT NULL) = (status = 'released')`),
+    check('archive_imports_abandoned_check', sql`(abandoned_at IS NOT NULL) = (status = 'abandoned')`),
+    check('archive_imports_version_check', sql`version >= 1`),
+    uniqueIndex('archive_imports_org').on(t.orgId),
+    uniqueIndex('archive_imports_open').on(t.consoleOrganizationId).where(sql`status IN ('writing', 'finishing', 'arrived')`),
+  ],
+)
+
+// The active payment instructions shown to holders: a copy of the ACTIVE version in payment_instruction_proposals,
+// written only when an app admin confirms a proposal (a trigger refuses any other write).
 export const paymentInstructions = sqliteTable(
   'payment_instructions',
   {
@@ -1485,6 +1704,50 @@ export const paymentInstructions = sqliteTable(
   },
   () => [
     check('payment_instructions_details_check', sql`json_valid(details) AND length(details) <= 8192`),
+  ],
+)
+
+// Every version of the company's payment instructions: proposed by an app admin, then confirmed (ACTIVE, which
+// replaces the ACTIVE one: SUPERSEDED), rejected by another app admin, or withdrawn by its proposer. One is pending and
+// one is active at a time. payment_instructions is the active copy holders read; a trigger lets only a confirmation
+// write it.
+export const paymentInstructionProposals = sqliteTable(
+  'payment_instruction_proposals',
+  {
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    id: text('id').notNull(),
+    // zod PaymentInstructions, as in payment_instructions.
+    details: text('details').notNull(),
+    status: text('status').notNull(),
+    proposedBy: text('proposed_by')
+      .notNull()
+      .references(() => users.id),
+    proposedAt: integer('proposed_at').notNull(),
+    decidedBy: text('decided_by').references(() => users.id),
+    decidedAt: integer('decided_at'),
+    decisionNote: text('decision_note'),
+    version: integer('version').notNull().default(1),
+  },
+  (t) => [
+    primaryKey({ columns: [t.orgId, t.id] }),
+    check('payment_instruction_proposals_details_check', sql`json_valid(details) AND json_type(details) = 'object' AND length(details) <= 8192`),
+    check('payment_instruction_proposals_status_check', sql`status IN ('PROPOSED', 'ACTIVE', 'REJECTED', 'WITHDRAWN', 'SUPERSEDED')`),
+    check(
+      'payment_instruction_proposals_decision_check',
+      sql`(status = 'PROPOSED' AND decided_by IS NULL AND decided_at IS NULL) OR (status <> 'PROPOSED' AND decided_by IS NOT NULL AND decided_at IS NOT NULL)`,
+    ),
+    check('payment_instruction_proposals_rejected_check', sql`status <> 'REJECTED' OR decided_by <> proposed_by`),
+    check('payment_instruction_proposals_withdrawn_check', sql`status <> 'WITHDRAWN' OR decided_by = proposed_by`),
+    check(
+      'payment_instruction_proposals_note_check',
+      sql`decision_note IS NULL OR (status = 'REJECTED' AND length(decision_note) BETWEEN 1 AND 1000)`,
+    ),
+    check('payment_instruction_proposals_version_check', sql`version >= 1`),
+    uniqueIndex('payment_instruction_proposals_one_active').on(t.orgId).where(sql`status = 'ACTIVE'`),
+    uniqueIndex('payment_instruction_proposals_one_proposed').on(t.orgId).where(sql`status = 'PROPOSED'`),
+    index('payment_instruction_proposals_proposed').on(t.orgId, t.proposedAt),
   ],
 )
 
@@ -1564,3 +1827,887 @@ export const metricsReports = sqliteTable('metrics_reports', {
   startedAt: integer('started_at').notNull(),
   sentAt: integer('sent_at'),
 })
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The platform's tick (server/lib/jobs/tick.ts)
+
+// Download and export counts per person (key_hash: the SHA-256 of the user id) in fixed windows: `m:<minute>` and
+// `h:<hour>` since the epoch. A delivery adds to its windows and checks their limits in the batch that audits it;
+// housekeeping deletes windows over two days old.
+export const rateCounters = sqliteTable(
+  'rate_counters',
+  {
+    scope: text('scope').notNull(),
+    keyHash: text('key_hash').notNull(),
+    bucket: text('bucket').notNull(),
+    count: integer('count').notNull().default(0),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.scope, t.keyHash, t.bucket] }),
+    check('rate_counters_scope_check', sql`scope IN ('download', 'export')`),
+    check('rate_counters_key_hash_check', sql`length(key_hash) = 64 AND key_hash NOT GLOB '*[^0-9a-f]*'`),
+    check('rate_counters_bucket_check', sql`bucket GLOB '[mh]:[0-9]*' AND substr(bucket, 3) NOT GLOB '*[^0-9]*'`),
+    check('rate_counters_count_check', sql`count >= 0`),
+    index('rate_counters_updated').on(t.updatedAt),
+  ],
+)
+
+// Where each scheduled job stands: one row per job and company, and one per job with org_id '' for the job's latest
+// run across the app. A company row holds the company-local date its daily work last completed, a position to resume
+// from (`cursor`, JSON), and a short lease, so two ticks at once never run the same company's work.
+export const jobCursors = sqliteTable(
+  'job_cursors',
+  {
+    job: text('job').notNull(),
+    orgId: text('org_id').notNull().default(''),
+    lastLocalDate: text('last_local_date'),
+    cursor: text('cursor'),
+    leaseUntil: integer('lease_until'),
+    lastStartedAt: integer('last_started_at'),
+    lastFinishedAt: integer('last_finished_at'),
+    lastStatus: text('last_status'),
+    // An error code or class only, never a message that could carry a company's data.
+    lastError: text('last_error'),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.job, t.orgId] }),
+    check('job_cursors_status_check', sql`last_status IS NULL OR last_status IN ('ok', 'error', 'cut_off')`),
+    check('job_cursors_cursor_check', sql`cursor IS NULL OR json_valid(cursor)`),
+    check('job_cursors_last_local_date_check', isoDate('last_local_date')),
+  ],
+)
+
+// A company's ledger head and audit trail as of each company-local day: the chain's seq and hash, and a SHA-256 over
+// the audit rows written since the previous checkpoint (ids up to `audit_max_id`). Verification checks them again.
+export const ledgerCheckpoints = sqliteTable(
+  'ledger_checkpoints',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    localDate: text('local_date').notNull(),
+    seq: integer('seq').notNull(),
+    headHash: text('head_hash'),
+    auditMaxId: integer('audit_max_id').notNull(),
+    auditDigest: text('audit_digest').notNull(),
+    createdAt: integer('created_at').notNull(),
+  },
+  (t) => [
+    check('ledger_checkpoints_seq_check', sql`seq >= 0`),
+    check('ledger_checkpoints_local_date_check', isoDate('local_date')),
+    check('ledger_checkpoints_head_check', sql`(seq = 0) = (head_hash IS NULL) AND (head_hash IS NULL OR length(head_hash) = 64)`),
+    check('ledger_checkpoints_audit_digest_check', sha256('audit_digest')),
+    uniqueIndex('ledger_checkpoints_org_date').on(t.orgId, t.localDate),
+  ],
+)
+
+// Each verification of a company's ledger, daily or on demand: the outcome and every check's problems (JSON, the
+// `ledgerVerificationSchema` checks). The newest failed one is a Needs attention item until a later one passes.
+export const ledgerVerifications = sqliteTable(
+  'ledger_verifications',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    kind: text('kind').notNull(),
+    localDate: text('local_date').notNull(),
+    ok: integer('ok').notNull(),
+    ledgerSeq: integer('ledger_seq').notNull(),
+    ledgerHeadHash: text('ledger_head_hash'),
+    checks: text('checks').notNull(),
+    createdAt: integer('created_at').notNull(),
+  },
+  (t) => [
+    check('ledger_verifications_kind_check', sql`kind IN ('daily', 'on_demand')`),
+    check('ledger_verifications_ok_check', sql`ok IN (0, 1)`),
+    check('ledger_verifications_local_date_check', isoDate('local_date')),
+    check('ledger_verifications_checks_check', sql`json_valid(checks)`),
+    index('ledger_verifications_org').on(t.orgId, t.id),
+  ],
+)
+
+// The outbox: each message Cap Table sends, written in the batch of the change it tells someone about, then sent through
+// the platform's mail relay after the commit and on each tick (`src/app/server/lib/notifications/`). Params hold ids,
+// dates, names and links only, never an amount, bank details or a tax id; a year after a message ends they are blanked
+// (`{}`), except on rows a moved company brought (`imported_at`), which keep them as the source did.
+export const notifications = sqliteTable(
+  'notifications',
+  {
+    id: text('id').primaryKey(),
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    type: text('type').notNull(),
+    toEmail: text('to_email').notNull(),
+    toName: text('to_name'),
+    templateVersion: integer('template_version').notNull().default(1),
+    params: text('params').notNull(),
+    // One message per business event and recipient ('exit-summary:<command id>:<address>'): a retried change or job
+    // never queues a second.
+    dedupeKey: text('dedupe_key').notNull(),
+    // The message's own id, the same on every attempt.
+    messageId: text('message_id').notNull(),
+    relatedType: text('related_type'),
+    relatedId: text('related_id'),
+    status: text('status').notNull(),
+    heldReason: text('held_reason'),
+    // Attempts that reached the relay (or may have); a 429 gives its attempt back.
+    attempts: integer('attempts').notNull().default(0),
+    nextAttemptAt: integer('next_attempt_at'),
+    leaseToken: text('lease_token'),
+    leaseUntil: integer('lease_until'),
+    // An error class ('permanent:http_400', 'transient:expired_lease'), never a message.
+    lastError: text('last_error'),
+    sentAt: integer('sent_at'),
+    releasedBy: text('released_by').references(() => users.id),
+    releasedAt: integer('released_at'),
+    importedAt: integer('imported_at'),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (t) => [
+    check('notifications_type_check', sql`length(type) BETWEEN 3 AND 64`),
+    check('notifications_to_email_check', email('to_email')),
+    check('notifications_to_name_check', sql`to_name IS NULL OR length(to_name) <= 200`),
+    check('notifications_params_check', sql`json_valid(params) AND length(params) <= 16384`),
+    check('notifications_dedupe_key_check', sql`length(dedupe_key) BETWEEN 3 AND 300`),
+    check('notifications_message_id_check', sql`length(message_id) BETWEEN 3 AND 300`),
+    check('notifications_status_check', sql`status IN ('held', 'queued', 'sending', 'sent', 'failed', 'cancelled')`),
+    check('notifications_held_reason_check', sql`held_reason IS NULL OR held_reason IN ('hold')`),
+    check('notifications_attempts_check', sql`attempts BETWEEN 0 AND 5`),
+    check('notifications_last_error_check', sql`last_error IS NULL OR length(last_error) <= 500`),
+    check('notifications_sent_check', sql`(status = 'sent') = (sent_at IS NOT NULL)`),
+    check('notifications_lease_check', sql`(status = 'sending') = (lease_token IS NOT NULL AND lease_until IS NOT NULL)`),
+    check('notifications_held_check', sql`(status = 'held') = (held_reason IS NOT NULL)`),
+    uniqueIndex('notifications_org_dedupe').on(t.orgId, t.dedupeKey),
+    uniqueIndex('notifications_org_message').on(t.orgId, t.messageId),
+    index('notifications_due').on(t.status, t.nextAttemptAt),
+    index('notifications_org_status').on(t.orgId, t.status, t.createdAt),
+    index('notifications_recipient').on(t.toEmail, t.status),
+  ],
+)
+
+// Every call to the relay for a message, and what came of it: what Cap Table counts its sends by. `deferred` is a 429,
+// which isn't a send; `unknown`, no answer (the relay may have sent it).
+export const notificationAttempts = sqliteTable(
+  'notification_attempts',
+  {
+    notificationId: text('notification_id')
+      .notNull()
+      .references(() => notifications.id),
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    attemptNo: integer('attempt_no').notNull(),
+    leaseToken: text('lease_token').notNull(),
+    startedAt: integer('started_at').notNull(),
+    finishedAt: integer('finished_at'),
+    outcome: text('outcome'),
+    error: text('error'),
+    // The provider's id for the message, on rows a moved company brought; the relay returns none.
+    providerMessageId: text('provider_message_id'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.notificationId, t.attemptNo] }),
+    check('notification_attempts_attempt_no_check', sql`attempt_no >= 1`),
+    check('notification_attempts_outcome_check', sql`outcome IS NULL OR outcome IN ('sent', 'failed', 'unknown', 'deferred')`),
+    check('notification_attempts_error_check', sql`error IS NULL OR length(error) <= 500`),
+    check('notification_attempts_provider_message_id_check', sql`provider_message_id IS NULL OR length(provider_message_id) <= 300`),
+    index('notification_attempts_org_started').on(t.orgId, t.startedAt),
+    index('notification_attempts_started').on(t.startedAt),
+  ],
+)
+
+// The people Cap Table has seen in a company with staff access (an app role that records changes, or an organization
+// role), kept current by their requests and by the platform's member events (server/lib/access/members.ts): who the
+// admin notices go to, since an app can't list its admins' addresses, and whom the approved-staff check reads. A row a
+// member event made has no e-mail until the person's first request. `access_changed_at` is when the roles last changed
+// or the person came back: one "access changed" notice per change.
+export const seenMembers = sqliteTable(
+  'seen_members',
+  {
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    userId: text('user_id').notNull(),
+    email: text('email'),
+    displayName: text('display_name'),
+    appRole: text('app_role').notNull(),
+    orgRole: text('org_role'),
+    firstSeenAt: integer('first_seen_at').notNull(),
+    lastSeenAt: integer('last_seen_at').notNull(),
+    accessChangedAt: integer('access_changed_at').notNull(),
+    leftAt: integer('left_at'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.orgId, t.userId] }),
+    check('seen_members_user_id_check', sql`length(user_id) BETWEEN 3 AND 80`),
+    check('seen_members_email_check', sql`email IS NULL OR (${email('email')})`),
+    check('seen_members_display_name_check', sql`display_name IS NULL OR length(display_name) <= 200`),
+    check('seen_members_app_role_check', sql`app_role IN ('ADMIN', 'EDITOR', 'VIEWER')`),
+    check('seen_members_org_role_check', sql`org_role IS NULL OR org_role IN ('OWNER', 'ADMIN', 'EDITOR', 'VIEWER', 'APPS')`),
+    index('seen_members_role').on(t.orgId, t.appRole),
+  ],
+)
+
+// A person's first visit to their holdings in a company (server/routes/portal.ts), per console user: when, the address
+// they came with, and the privacy notice shown then (null: the company had none). Written once; only `left_at` changes:
+// set when member events or member status say the person lost access to Cap Table, cleared when they have it again
+// (server/lib/access/members.ts).
+export const portalVisits = sqliteTable(
+  'portal_visits',
+  {
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    userId: text('user_id').notNull(),
+    email: text('email').notNull(),
+    firstVisitAt: integer('first_visit_at').notNull(),
+    privacyNoticeDocumentId: text('privacy_notice_document_id'),
+    leftAt: integer('left_at'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.orgId, t.userId] }),
+    check('portal_visits_user_id_check', sql`length(user_id) BETWEEN 3 AND 80`),
+    check('portal_visits_email_check', sql`${email('email')}`),
+    index('portal_visits_email').on(t.orgId, t.email),
+  ],
+)
+
+// A company's approved staff (server/lib/access/approved-staff.ts), keyed by e-mail: the most each person may hold, as a
+// Cap Table role and an organization role (none: no organization role). A person's platform id is bound to their entry
+// on their first request, which carries both; from then on the entry matches that id only.
+export const approvedStaff = sqliteTable(
+  'approved_staff',
+  {
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    email: text('email').notNull(),
+    appRole: text('app_role').notNull(),
+    orgRole: text('org_role'),
+    userId: text('user_id'),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.orgId, t.email] }),
+    check('approved_staff_email_check', email('email')),
+    check('approved_staff_app_role_check', sql`app_role IN ('ADMIN', 'EDITOR', 'VIEWER')`),
+    check('approved_staff_org_role_check', sql`org_role IS NULL OR org_role IN ('OWNER', 'ADMIN', 'EDITOR', 'VIEWER')`),
+    check('approved_staff_user_id_check', sql`user_id IS NULL OR length(user_id) BETWEEN 3 AND 80`),
+    uniqueIndex('approved_staff_user').on(t.orgId, t.userId),
+  ],
+)
+
+// Whether a company's approved-staff check is on: a row once an app admin first saves the list (or the move seeds it),
+// with the list's version, so two admins editing at once don't overwrite each other.
+export const approvedStaffLists = sqliteTable(
+  'approved_staff_lists',
+  {
+    orgId: text('org_id')
+      .primaryKey()
+      .references(() => orgs.id),
+    version: integer('version').notNull(),
+    updatedBy: text('updated_by'),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (t) => [
+    check('approved_staff_lists_version_check', sql`version >= 1`),
+    check('approved_staff_lists_updated_by_check', sql`updated_by IS NULL OR length(updated_by) BETWEEN 3 AND 80`),
+  ],
+)
+
+// A company's connection to Esign (docs/architecture.md, E-signature): the OAuth client an app admin entered, its secret
+// sealed under the app's credential key (lib/seal.ts, use "esign-client", the company id as associated data), and the
+// last token, sealed too (use "esign-token"), kept until 5 minutes before it ends. Neither is ever returned, logged or
+// exported. `stopped_*` is set when the platform refused the client (401, or 400): nothing is sent until an app admin
+// saves the client again or a test passes. `esign_organization_id` is the Insulin organization Esign named for the
+// client when it was saved; a client of another organization is refused. `config_version` is the version of what the
+// app admin saved, which a save must name: the system's own writes (the cached token, a stop, a test) don't move it,
+// and are guarded by it instead, so it isn't a row version with the strict guard every `version` column has.
+export const esignConnections = sqliteTable(
+  'esign_connections',
+  {
+    orgId: text('org_id')
+      .primaryKey()
+      .references(() => orgs.id),
+    clientId: text('client_id').notNull(),
+    secretCiphertext: text('secret_ciphertext').notNull(),
+    secretKeyVersion: integer('secret_key_version').notNull(),
+    secretKeyFingerprint: text('secret_key_fingerprint').notNull(),
+    secretSetAt: integer('secret_set_at').notNull(),
+    secretSetBy: text('secret_set_by').notNull(),
+    esignOrganizationId: text('esign_organization_id'),
+    enabled: integer('enabled').notNull().default(0),
+    tokenCiphertext: text('token_ciphertext'),
+    tokenKeyVersion: integer('token_key_version'),
+    tokenKeyFingerprint: text('token_key_fingerprint'),
+    tokenExpiresAt: integer('token_expires_at'),
+    stoppedAt: integer('stopped_at'),
+    stoppedReason: text('stopped_reason'),
+    lastTestAt: integer('last_test_at'),
+    lastTestBy: text('last_test_by'),
+    lastTestVersion: integer('last_test_version'),
+    lastTestOk: integer('last_test_ok'),
+    lastTestResult: text('last_test_result'),
+    configVersion: integer('config_version').notNull(),
+    createdAt: integer('created_at').notNull(),
+    createdBy: text('created_by').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+    updatedBy: text('updated_by').notNull(),
+  },
+  (t) => [
+    check('esign_connections_client_id_check', sql`length(client_id) BETWEEN 1 AND 200`),
+    check('esign_connections_secret_key_version_check', sql`secret_key_version >= 1`),
+    check('esign_connections_enabled_check', sql`enabled IN (0, 1)`),
+    check('esign_connections_token_check', sql`(token_ciphertext IS NULL AND token_key_version IS NULL AND token_key_fingerprint IS NULL AND token_expires_at IS NULL)
+      OR (token_ciphertext IS NOT NULL AND token_key_version >= 1 AND token_key_fingerprint IS NOT NULL AND token_expires_at IS NOT NULL)`),
+    check('esign_connections_stopped_check', sql`(stopped_at IS NULL) = (stopped_reason IS NULL)
+      AND (stopped_reason IS NULL OR length(stopped_reason) BETWEEN 1 AND 64)`),
+    check('esign_connections_last_test_ok_check', sql`last_test_ok IS NULL OR last_test_ok IN (0, 1)`),
+    check('esign_connections_config_version_check', sql`config_version >= 1`),
+  ],
+)
+
+// A signing template (docs/architecture.md, E-signature): the boxes placed once on a PDF in Esign's editor, framed in
+// Cap Table, kept to use again on PDFs of the same form. `fields` are the boxes as Cap Table keeps them
+// (shared/api/esign.ts, esignBoxSchema): [{id, type, party, page, required, rect: {x, y, width, height}, name?,
+// label?}], each box normalized to its page's top-left. `page_count` and `source_sha256` are the PDF's they were placed
+// on; `esign_template_id` is Esign's template, to move them again. Saving new boxes moves `version`; an archived
+// template isn't offered, and none is ever deleted.
+export const esignTemplates = sqliteTable(
+  'esign_templates',
+  {
+    id: text('id').primaryKey(),
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    name: text('name').notNull(),
+    fields: text('fields').notNull(),
+    pageCount: integer('page_count').notNull(),
+    sourceSha256: text('source_sha256').notNull(),
+    esignTemplateId: text('esign_template_id'),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: integer('created_at').notNull(),
+    updatedBy: text('updated_by')
+      .notNull()
+      .references(() => users.id),
+    updatedAt: integer('updated_at').notNull(),
+    archivedAt: integer('archived_at'),
+    version: integer('version').notNull().default(1),
+  },
+  (t) => [
+    check('esign_templates_name_check', sql`length(name) BETWEEN 1 AND 120 AND name = trim(name)`),
+    check('esign_templates_fields_check', sql`json_valid(fields) AND json_type(fields) = 'array' AND json_array_length(fields) BETWEEN 1 AND 200`),
+    check('esign_templates_page_count_check', sql`page_count BETWEEN 1 AND 100`),
+    check('esign_templates_source_sha256_check', sql`length(source_sha256) = 64 AND source_sha256 NOT GLOB '*[^0-9a-f]*'`),
+    check('esign_templates_esign_template_id_check', sql`esign_template_id IS NULL OR length(esign_template_id) BETWEEN 1 AND 200`),
+    check('esign_templates_version_check', sql`version >= 1`),
+    unique('esign_templates_org_id_id_unique').on(t.orgId, t.id),
+    index('esign_templates_org').on(t.orgId, t.archivedAt, t.name),
+  ],
+)
+
+// An envelope Esign is following for a security: the agreement (`document_id`, the first of its packet's documents with
+// boxes), who signs in order (`parties`; the company through `company_signatory_id`), and what Esign last said
+// (`status`; `tasks`, one per signer: [{party, taskId, status, expiresAt, openedAt, signedAt}], never an address).
+// `expires_on` is the sign-by date (the company's local date). Once COMPLETED, `signed_document_id` is the signed PDF
+// with Esign's certificate of completion, frozen and linked to the security as evidence; a voided, declined or expired
+// one says why in `resolution_note`. A finished envelope is final, and none is ever deleted.
+export const esignEnvelopes = sqliteTable(
+  'esign_envelopes',
+  {
+    id: text('id').primaryKey(),
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    securityId: text('security_id').notNull(),
+    envelopeId: text('envelope_id').notNull(),
+    templateId: text('template_id').notNull(),
+    documentId: text('document_id').notNull(),
+    parties: text('parties').notNull(),
+    companySignatoryId: text('company_signatory_id'),
+    status: text('status').notNull().default('IN_PROGRESS'),
+    tasks: text('tasks').notNull().default('[]'),
+    expiresOn: text('expires_on').notNull(),
+    requestedBy: text('requested_by')
+      .notNull()
+      .references(() => users.id),
+    sentAt: integer('sent_at').notNull(),
+    checkedAt: integer('checked_at'),
+    checkError: text('check_error'),
+    finishedAt: integer('finished_at'),
+    signedDocumentId: text('signed_document_id'),
+    certificateSha256: text('certificate_sha256'),
+    resolutionNote: text('resolution_note'),
+    version: integer('version').notNull().default(1),
+  },
+  (t) => [
+    check('esign_envelopes_envelope_id_check', sql`length(envelope_id) BETWEEN 1 AND 200`),
+    check('esign_envelopes_template_id_check', sql`length(template_id) BETWEEN 1 AND 200`),
+    check('esign_envelopes_parties_check', sql`parties IN ('holder', 'company', 'holder,company')`),
+    check('esign_envelopes_signatory_check', sql`(parties = 'holder') = (company_signatory_id IS NULL)`),
+    check('esign_envelopes_status_check', sql`status IN ('IN_PROGRESS', 'FINALIZING', 'COMPLETED', 'VOIDED', 'DECLINED', 'EXPIRED')`),
+    check('esign_envelopes_tasks_check', sql`json_valid(tasks) AND json_type(tasks) = 'array'`),
+    check('esign_envelopes_expires_on_check', sql`date(expires_on) IS expires_on`),
+    check('esign_envelopes_check_error_check', sql`check_error IS NULL OR length(check_error) <= 200`),
+    check('esign_envelopes_open_check', sql`(status IN ('IN_PROGRESS', 'FINALIZING')) = (finished_at IS NULL)`),
+    check('esign_envelopes_completed_check', sql`(status = 'COMPLETED') = (signed_document_id IS NOT NULL AND certificate_sha256 IS NOT NULL)`),
+    check(
+      'esign_envelopes_certificate_sha256_check',
+      sql`certificate_sha256 IS NULL OR (length(certificate_sha256) = 64 AND certificate_sha256 NOT GLOB '*[^0-9a-f]*')`,
+    ),
+    check('esign_envelopes_resolution_note_check', sql`resolution_note IS NULL OR length(resolution_note) <= 600`),
+    check('esign_envelopes_resolved_check', sql`status NOT IN ('VOIDED', 'DECLINED', 'EXPIRED') OR resolution_note IS NOT NULL`),
+    check('esign_envelopes_version_check', sql`version >= 1`),
+    unique('esign_envelopes_org_id_id_unique').on(t.orgId, t.id),
+    unique('esign_envelopes_org_id_envelope_id_unique').on(t.orgId, t.envelopeId),
+    uniqueIndex('esign_envelopes_one_open').on(t.orgId, t.securityId).where(sql`status IN ('IN_PROGRESS', 'FINALIZING')`),
+    index('esign_envelopes_open').on(t.checkedAt).where(sql`status IN ('IN_PROGRESS', 'FINALIZING')`),
+    index('esign_envelopes_security').on(t.orgId, t.securityId, t.sentAt),
+    foreignKey({ columns: [t.orgId, t.securityId], foreignColumns: [securities.orgId, securities.id] }),
+    foreignKey({ columns: [t.orgId, t.documentId], foreignColumns: [documents.orgId, documents.id] }),
+    foreignKey({ columns: [t.orgId, t.signedDocumentId], foreignColumns: [documents.orgId, documents.id] }),
+    foreignKey({ columns: [t.orgId, t.companySignatoryId], foreignColumns: [orgSignatories.orgId, orgSignatories.id] }),
+  ],
+)
+
+// What a send asked Esign for, kept from its first attempt until Cap Table records the envelope. Esign answers a request
+// it has seen (the same Idempotency-Key) with the envelope it made only when the body is the same, byte for byte, so a
+// retry sends exactly these bytes again, whatever changed meanwhile (a name, the grant's values, the default sign-by
+// date). `id` is the envelope's id, from the send's Idempotency-Key; `request_sha256` is the send's own request hash,
+// so the same key with another body is refused. The row goes in the batch that records the envelope, goes when Esign
+// refuses the request itself, and housekeeping drops any older than two days.
+export const esignSendAttempts = sqliteTable(
+  'esign_send_attempts',
+  {
+    id: text('id').primaryKey(),
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    packetId: text('packet_id').notNull(),
+    requestSha256: text('request_sha256').notNull(),
+    request: text('request').notNull(),
+    expiresOn: text('expires_on').notNull(),
+    createdAt: integer('created_at').notNull(),
+  },
+  (t) => [
+    check('esign_send_attempts_request_sha256_check', sql`length(request_sha256) = 64`),
+    check('esign_send_attempts_request_check', sql`json_valid(request) AND json_type(request) = 'object'`),
+    check('esign_send_attempts_expires_on_check', sql`date(expires_on) IS expires_on`),
+    unique('esign_send_attempts_org_id_id_unique').on(t.orgId, t.id),
+    index('esign_send_attempts_created').on(t.createdAt),
+  ],
+)
+
+// The e-mail that told a signer their turn had come: one per signature request, for the task it was sent for, with
+// the outbox message (a resend is a new message, `resend:<id>`). It links to Cap Table's signing page, which the member
+// opens signed in: there is no token. Never changed or deleted.
+export const esignSigningLinks = sqliteTable(
+  'esign_signing_links',
+  {
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    signatureRequestId: text('signature_request_id').notNull(),
+    esignEnvelopeId: text('esign_envelope_id').notNull(),
+    taskId: text('task_id').notNull(),
+    notificationId: text('notification_id').notNull(),
+    sentAt: integer('sent_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.orgId, t.signatureRequestId] }),
+    check('esign_signing_links_task_id_check', sql`length(task_id) BETWEEN 1 AND 200`),
+    index('esign_signing_links_envelope').on(t.orgId, t.esignEnvelopeId),
+    foreignKey({ columns: [t.orgId, t.signatureRequestId], foreignColumns: [signatureRequests.orgId, signatureRequests.id] }),
+    foreignKey({ columns: [t.orgId, t.esignEnvelopeId], foreignColumns: [esignEnvelopes.orgId, esignEnvelopes.id] }),
+  ],
+)
+
+// What became of marking a completed packet envelope's grant executed: done by the system, with its transaction, or
+// refused, with the code and message a person acts on (they mark it executed by hand). Recorded once, never changed.
+export const esignExecutions = sqliteTable(
+  'esign_executions',
+  {
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    esignEnvelopeId: text('esign_envelope_id').notNull(),
+    status: text('status').notNull(),
+    transactionId: text('transaction_id'),
+    refusalCode: text('refusal_code'),
+    refusalMessage: text('refusal_message'),
+    recordedAt: integer('recorded_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.orgId, t.esignEnvelopeId] }),
+    check('esign_executions_status_check', sql`status IN ('executed', 'refused')`),
+    check('esign_executions_executed_check', sql`(status = 'executed') = (transaction_id IS NOT NULL)`),
+    check('esign_executions_refused_check', sql`(status = 'refused') = (refusal_code IS NOT NULL)`),
+    check('esign_executions_refusal_code_check', sql`refusal_code IS NULL OR length(refusal_code) <= 80`),
+    check('esign_executions_refusal_message_check', sql`refusal_message IS NULL OR length(refusal_message) <= 600`),
+    foreignKey({ columns: [t.orgId, t.esignEnvelopeId], foreignColumns: [esignEnvelopes.orgId, esignEnvelopes.id] }),
+    foreignKey({ columns: [t.orgId, t.transactionId], foreignColumns: [transactions.orgId, transactions.id] }),
+  ],
+)
+
+// A packet: the PDFs prepared for one security's envelope (esign_packet_documents, in order), merged and uploaded to
+// Esign as one template with its boxes. `fields` are the boxes on the packet's pages, `sha256` the merged PDF's. Its
+// boxes may be reviewed in Esign's editor (a new Esign template) until it is sent, once, within a day, and only through
+// the connection it was prepared with (`connection_version`). `esign_envelope_id` and `sent_via` are set together when
+// it is sent: by a person in a browser, or by an AI app, whose envelope the system never marks executed.
+export const esignPackets = sqliteTable(
+  'esign_packets',
+  {
+    id: text('id').primaryKey(),
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    securityId: text('security_id').notNull(),
+    parties: text('parties').notNull(),
+    pageCount: integer('page_count').notNull(),
+    byteSize: integer('byte_size').notNull(),
+    sha256: text('sha256').notNull(),
+    fields: text('fields').notNull(),
+    esignTemplateId: text('esign_template_id').notNull(),
+    connectionVersion: integer('connection_version').notNull(),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: integer('created_at').notNull(),
+    expiresAt: integer('expires_at').notNull(),
+    esignEnvelopeId: text('esign_envelope_id'),
+    sentVia: text('sent_via'),
+    version: integer('version').notNull().default(1),
+  },
+  (t) => [
+    check('esign_packets_parties_check', sql`parties IN ('holder', 'company', 'holder,company')`),
+    check('esign_packets_page_count_check', sql`page_count BETWEEN 1 AND 100`),
+    check('esign_packets_byte_size_check', sql`byte_size > 0`),
+    check('esign_packets_sha256_check', sql`length(sha256) = 64 AND sha256 NOT GLOB '*[^0-9a-f]*'`),
+    check('esign_packets_fields_check', sql`json_valid(fields) AND json_type(fields) = 'array'`),
+    check('esign_packets_esign_template_id_check', sql`length(esign_template_id) BETWEEN 1 AND 200`),
+    check('esign_packets_sent_via_check', sql`sent_via IS NULL OR sent_via IN ('browser', 'ai_app')`),
+    check('esign_packets_sent_check', sql`(esign_envelope_id IS NULL) = (sent_via IS NULL)`),
+    check('esign_packets_version_check', sql`version >= 1`),
+    unique('esign_packets_org_id_id_unique').on(t.orgId, t.id),
+    unique('esign_packets_org_id_esign_envelope_id_unique').on(t.orgId, t.esignEnvelopeId),
+    index('esign_packets_security').on(t.orgId, t.securityId, t.createdAt),
+    foreignKey({ columns: [t.orgId, t.securityId], foreignColumns: [securities.orgId, securities.id] }),
+    foreignKey({ columns: [t.orgId, t.esignEnvelopeId], foreignColumns: [esignEnvelopes.orgId, esignEnvelopes.id] }),
+  ],
+)
+
+// A packet's documents in order, where each starts in it, the template whose boxes it carries (none: it is there to be
+// read), and once Esign completes the envelope, its signed pages as a document of their own.
+export const esignPacketDocuments = sqliteTable(
+  'esign_packet_documents',
+  {
+    packetId: text('packet_id').notNull(),
+    position: integer('position').notNull(),
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    documentId: text('document_id').notNull(),
+    templateId: text('template_id'),
+    firstPage: integer('first_page').notNull(),
+    pageCount: integer('page_count').notNull(),
+    signedDocumentId: text('signed_document_id'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.packetId, t.position] }),
+    check('esign_packet_documents_position_check', sql`position BETWEEN 0 AND 9`),
+    check('esign_packet_documents_first_page_check', sql`first_page BETWEEN 1 AND 100`),
+    check('esign_packet_documents_page_count_check', sql`page_count BETWEEN 1 AND 100`),
+    foreignKey({ columns: [t.orgId, t.packetId], foreignColumns: [esignPackets.orgId, esignPackets.id] }),
+    foreignKey({ columns: [t.orgId, t.documentId], foreignColumns: [documents.orgId, documents.id] }),
+    foreignKey({ columns: [t.orgId, t.templateId], foreignColumns: [esignTemplates.orgId, esignTemplates.id] }),
+    foreignKey({ columns: [t.orgId, t.signedDocumentId], foreignColumns: [documents.orgId, documents.id] }),
+  ],
+)
+
+// An editing session Cap Table opened in Esign's editor. Esign's sessions all belong to the company's one OAuth client,
+// so this row says whose it is (the company, and the person who opened it) and what for: boxes for a new template on a
+// document, new boxes for a template, or a packet's boxes reviewed before it is sent. `connection_version` is the connection's `config_version` it was opened under:
+// once an app admin saves another client, the session is no longer used. Its result is read from Esign once, by whoever
+// opened it, within two hours.
+export const esignEditorSessions = sqliteTable(
+  'esign_editor_sessions',
+  {
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    id: text('id').notNull(),
+    purpose: text('purpose').notNull(),
+    documentId: text('document_id'),
+    templateId: text('template_id'),
+    packetId: text('packet_id'),
+    sourceSha256: text('source_sha256').notNull(),
+    pageCount: integer('page_count').notNull(),
+    connectionVersion: integer('connection_version').notNull(),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: integer('created_at').notNull(),
+    expiresAt: integer('expires_at').notNull(),
+    usedAt: integer('used_at'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.orgId, t.id] }),
+    check('esign_editor_sessions_id_check', sql`length(id) BETWEEN 1 AND 200`),
+    check('esign_editor_sessions_purpose_check', sql`purpose IN ('new_template', 'template', 'packet')`),
+    check(
+      'esign_editor_sessions_target_check',
+      sql`((purpose = 'new_template') = (document_id IS NOT NULL)) AND ((purpose = 'template') = (template_id IS NOT NULL)) AND ((purpose = 'packet') = (packet_id IS NOT NULL))`,
+    ),
+    check('esign_editor_sessions_source_sha256_check', sql`length(source_sha256) = 64 AND source_sha256 NOT GLOB '*[^0-9a-f]*'`),
+    check('esign_editor_sessions_page_count_check', sql`page_count BETWEEN 1 AND 100`),
+    foreignKey({ columns: [t.orgId, t.documentId], foreignColumns: [documents.orgId, documents.id] }),
+    foreignKey({ columns: [t.orgId, t.templateId], foreignColumns: [esignTemplates.orgId, esignTemplates.id] }),
+    foreignKey({ columns: [t.orgId, t.packetId], foreignColumns: [esignPackets.orgId, esignPackets.id] }),
+  ],
+)
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Form 3921 (server/routes/tax-forms.ts; docs/architecture.md, Form 3921)
+
+// The company's tax settings: Box 6's corporation, only when it isn't the company (the transferor's name, address and
+// EIN come from `orgs`), and the disclosure holders consent to before their statements come electronically, which the
+// company's counsel approves. Without a disclosure no consent is asked, and every form goes on paper.
+export const companyTaxSettings = sqliteTable(
+  'company_tax_settings',
+  {
+    orgId: text('org_id')
+      .primaryKey()
+      .references(() => orgs.id),
+    box6: text('box6'),
+    disclosureText: text('disclosure_text'),
+    disclosureVersion: text('disclosure_version'),
+    disclosureSha256: text('disclosure_sha256'),
+    version: integer('version').notNull(),
+    updatedBy: text('updated_by').references(() => users.id),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (t) => [
+    check('company_tax_settings_box6_check', sql`box6 IS NULL OR (json_valid(box6) AND json_type(box6) = 'object')`),
+    check('company_tax_settings_disclosure_check', sql`(disclosure_text IS NULL) = (disclosure_version IS NULL) AND (disclosure_text IS NULL) = (disclosure_sha256 IS NULL)`),
+    check('company_tax_settings_disclosure_text_check', sql`disclosure_text IS NULL OR length(disclosure_text) BETWEEN 1 AND 20000`),
+    check('company_tax_settings_version_check', sql`version >= 1`),
+  ],
+)
+
+// A holder's tax id (SSN or ITIN), one current row per stakeholder: sealed under CAPTABLE_SEAL_KEY (lib/seal.ts, use
+// `tax-id`) with the company and the stakeholder as associated data, its key's version and fingerprint, and its last
+// four digits, the only part any read shows. Who set it and how: an app admin, a CSV import or the holder; and when an
+// earlier number on file was last replaced by another (null until then), which is how an issued form knows its tax id
+// changed. Housekeeping deletes it four years after the last tax year a form was issued on with it, unless a draft needs it.
+export const stakeholderTaxIds = sqliteTable(
+  'stakeholder_tax_ids',
+  {
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    stakeholderId: text('stakeholder_id').notNull(),
+    kind: text('kind').notNull(),
+    ciphertext: text('ciphertext').notNull(),
+    keyVersion: integer('key_version').notNull(),
+    keyFingerprint: text('key_fingerprint').notNull(),
+    last4: text('last4').notNull(),
+    source: text('source').notNull(),
+    setBy: text('set_by').references(() => users.id),
+    setAt: integer('set_at').notNull(),
+    replacedAt: integer('replaced_at'),
+    version: integer('version').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.orgId, t.stakeholderId] }),
+    check('stakeholder_tax_ids_kind_check', sql`kind IN ('SSN', 'ITIN')`),
+    check('stakeholder_tax_ids_source_check', sql`source IN ('admin', 'csv', 'holder')`),
+    check('stakeholder_tax_ids_last4_check', sql`length(last4) = 4 AND last4 NOT GLOB '*[^0-9]*'`),
+    check('stakeholder_tax_ids_key_version_check', sql`key_version >= 1`),
+    check('stakeholder_tax_ids_version_check', sql`version >= 1`),
+    foreignKey({ columns: [t.orgId, t.stakeholderId], foreignColumns: [stakeholders.orgId, stakeholders.id] }),
+  ],
+)
+
+// A holder's consent to electronic statements, or its withdrawal, append-only: the disclosure's version and SHA-256 as
+// the holder saw it, the person and the time. The latest row is the holder's answer.
+export const taxFormConsents = sqliteTable(
+  'tax_form_consents',
+  {
+    id: text('id').primaryKey(),
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    stakeholderId: text('stakeholder_id').notNull(),
+    action: text('action').notNull(),
+    disclosureVersion: text('disclosure_version'),
+    disclosureSha256: text('disclosure_sha256'),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: integer('created_at').notNull(),
+  },
+  (t) => [
+    check('tax_form_consents_action_check', sql`action IN ('consent', 'withdraw')`),
+    check('tax_form_consents_disclosure_check', sql`(action = 'consent') = (disclosure_sha256 IS NOT NULL) AND (disclosure_version IS NULL) = (disclosure_sha256 IS NULL)`),
+    index('tax_form_consents_stakeholder').on(t.orgId, t.stakeholderId, t.createdAt),
+    foreignKey({ columns: [t.orgId, t.stakeholderId], foreignColumns: [stakeholders.orgId, stakeholders.id] }),
+  ],
+)
+
+// One Form 3921 per ISO portion of an exercise in a tax year: a draft Prepare writes and refreshes from the engine, then
+// issued (its content never changes again), then superseded by its correction, which names it and keeps its account
+// number. A form and its corrections are a chain whose head names no record (`corrects_id` null); one chain per ISO
+// portion, one account number per chain. `content` holds what the form says: the transferor, the recipient's name and
+// address, and Boxes 1 to 6; `checks`, what stops a draft from being issued. A zeroed correction is the IRS's remedy
+// for a form issued in error (its exercise reversed). Copy B is a frozen FORM_3921 document linked to the stakeholder.
+export const taxFormRecords = sqliteTable(
+  'tax_form_records',
+  {
+    id: text('id').primaryKey(),
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    taxYear: integer('tax_year').notNull(),
+    stakeholderId: text('stakeholder_id').notNull(),
+    exerciseTransactionId: text('exercise_transaction_id').notNull(),
+    commandId: text('command_id').notNull(),
+    optionSecurityId: text('option_security_id').notNull(),
+    resultingSecurityId: text('resulting_security_id').notNull(),
+    accountNumber: text('account_number').notNull(),
+    status: text('status').notNull(),
+    correctsId: text('corrects_id'),
+    zeroed: integer('zeroed').notNull(),
+    content: text('content').notNull(),
+    tinLast4: text('tin_last4'),
+    nonUs: integer('non_us').notNull(),
+    checks: text('checks').notNull(),
+    copyBDocumentId: text('copy_b_document_id'),
+    delivery: text('delivery'),
+    notifiedAt: integer('notified_at'),
+    mailedAt: integer('mailed_at'),
+    mailedBy: text('mailed_by').references(() => users.id),
+    createdAt: integer('created_at').notNull(),
+    issuedAt: integer('issued_at'),
+    issuedBy: text('issued_by').references(() => users.id),
+    version: integer('version').notNull(),
+  },
+  (t) => [
+    unique('tax_form_records_org_id_id_unique').on(t.orgId, t.id),
+    check('tax_form_records_status_check', sql`status IN ('draft', 'issued', 'superseded')`),
+    check('tax_form_records_account_number_check', sql`length(account_number) BETWEEN 1 AND 20 AND account_number NOT GLOB '*[^0-9A-Za-z]*'`),
+    check('tax_form_records_content_check', sql`json_valid(content) AND json_type(content) = 'object'`),
+    check('tax_form_records_checks_check', sql`json_valid(checks) AND json_type(checks) = 'array'`),
+    check('tax_form_records_zeroed_check', sql`zeroed IN (0, 1) AND (zeroed = 0 OR corrects_id IS NOT NULL)`),
+    check('tax_form_records_non_us_check', sql`non_us IN (0, 1)`),
+    check('tax_form_records_draft_check', sql`(status = 'draft') = (issued_at IS NULL) AND (status = 'draft') = (copy_b_document_id IS NULL) AND (status = 'draft') = (delivery IS NULL)`),
+    check('tax_form_records_draft_head_check', sql`status <> 'draft' OR corrects_id IS NULL`),
+    check('tax_form_records_delivery_check', sql`delivery IS NULL OR delivery IN ('electronic', 'paper')`),
+    check('tax_form_records_mailed_check', sql`(mailed_at IS NULL) = (mailed_by IS NULL) AND (mailed_at IS NULL OR delivery = 'paper')`),
+    check('tax_form_records_version_check', sql`version >= 1`),
+    uniqueIndex('tax_form_records_one_chain').on(t.orgId, t.exerciseTransactionId, t.resultingSecurityId).where(sql`corrects_id IS NULL`),
+    uniqueIndex('tax_form_records_account_number').on(t.orgId, t.accountNumber).where(sql`corrects_id IS NULL`),
+    uniqueIndex('tax_form_records_one_correction').on(t.orgId, t.correctsId).where(sql`corrects_id IS NOT NULL`),
+    index('tax_form_records_year').on(t.orgId, t.taxYear),
+    foreignKey({ columns: [t.orgId, t.stakeholderId], foreignColumns: [stakeholders.orgId, stakeholders.id] }),
+    foreignKey({ columns: [t.orgId, t.correctsId], foreignColumns: [t.orgId, t.id] }),
+    foreignKey({ columns: [t.orgId, t.copyBDocumentId], foreignColumns: [documents.orgId, documents.id] }),
+  ],
+)
+
+// One upload to IRIS: an export of a year's originals, or one correction, entered in the IRIS portal by an app admin,
+// who records each step: not uploaded (only before a receipt id), submitted with IRIS's receipt id, then IRIS's status.
+// The audit keeps every step; `state` is the latest.
+export const taxFormUploads = sqliteTable(
+  'tax_form_uploads',
+  {
+    id: text('id').primaryKey(),
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    taxYear: integer('tax_year').notNull(),
+    kind: text('kind').notNull(),
+    recordCount: integer('record_count').notNull(),
+    state: text('state').notNull(),
+    receiptId: text('receipt_id'),
+    note: text('note'),
+    createdBy: text('created_by').references(() => users.id),
+    createdAt: integer('created_at').notNull(),
+    updatedBy: text('updated_by').references(() => users.id),
+    updatedAt: integer('updated_at').notNull(),
+    version: integer('version').notNull(),
+  },
+  (t) => [
+    unique('tax_form_uploads_org_id_id_unique').on(t.orgId, t.id),
+    check('tax_form_uploads_kind_check', sql`kind IN ('export', 'correction')`),
+    check('tax_form_uploads_state_check', sql`state IN ('pending', 'not_uploaded', 'submitted', 'accepted', 'accepted_with_errors', 'partly_accepted', 'rejected')`),
+    check('tax_form_uploads_receipt_check', sql`(state IN ('pending', 'not_uploaded')) = (receipt_id IS NULL)`),
+    check('tax_form_uploads_count_check', sql`record_count >= 1 AND (kind = 'export' OR record_count = 1)`),
+    check('tax_form_uploads_version_check', sql`version >= 1`),
+    index('tax_form_uploads_year').on(t.orgId, t.taxYear),
+  ],
+)
+
+// The records an upload held, and IRIS's result for each: pending until IRIS answers, then accepted, accepted with an
+// error (still filed; settled with a note or by a correction), rejected, or not uploaded.
+export const taxFormUploadRecords = sqliteTable(
+  'tax_form_upload_records',
+  {
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    uploadId: text('upload_id').notNull(),
+    recordId: text('record_id').notNull(),
+    result: text('result').notNull(),
+    settledNote: text('settled_note'),
+    settledBy: text('settled_by').references(() => users.id),
+    settledAt: integer('settled_at'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.uploadId, t.recordId] }),
+    check('tax_form_upload_records_result_check', sql`result IN ('pending', 'accepted', 'error', 'rejected', 'not_uploaded')`),
+    check('tax_form_upload_records_settled_check', sql`(settled_at IS NULL) = (settled_note IS NULL) AND (settled_at IS NULL) = (settled_by IS NULL) AND (settled_at IS NULL OR result = 'error')`),
+    index('tax_form_upload_records_record').on(t.orgId, t.recordId),
+    foreignKey({ columns: [t.orgId, t.uploadId], foreignColumns: [taxFormUploads.orgId, taxFormUploads.id] }),
+    foreignKey({ columns: [t.orgId, t.recordId], foreignColumns: [taxFormRecords.orgId, taxFormRecords.id] }),
+  ],
+)
+
+// A tax year an app admin marked as handled outside Cap Table (after the fallback): the engine's list of the year's forms
+// at the time, without tax ids (`kept`), which an app admin later replaces by accepting the current list, and every
+// holder any kept list named, for the clock that deletes their tax ids. Prepare, Issue and Export refuse the year while
+// it is marked; clearing the mark deletes the row.
+export const taxYearMarks = sqliteTable(
+  'tax_year_marks',
+  {
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    taxYear: integer('tax_year').notNull(),
+    note: text('note').notNull(),
+    kept: text('kept').notNull(),
+    namedHolders: text('named_holders').notNull(),
+    markedBy: text('marked_by').references(() => users.id),
+    markedAt: integer('marked_at').notNull(),
+    acceptedBy: text('accepted_by').references(() => users.id),
+    acceptedAt: integer('accepted_at'),
+    acceptedNote: text('accepted_note'),
+    version: integer('version').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.orgId, t.taxYear] }),
+    check('tax_year_marks_note_check', sql`length(note) BETWEEN 1 AND 1000`),
+    check('tax_year_marks_kept_check', sql`json_valid(kept) AND json_type(kept) = 'array'`),
+    check('tax_year_marks_named_check', sql`json_valid(named_holders) AND json_type(named_holders) = 'array'`),
+    check('tax_year_marks_accepted_check', sql`(accepted_at IS NULL) = (accepted_note IS NULL)`),
+    check('tax_year_marks_version_check', sql`version >= 1`),
+  ],
+)

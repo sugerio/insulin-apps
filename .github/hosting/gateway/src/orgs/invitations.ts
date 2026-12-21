@@ -33,7 +33,7 @@ import { actorChanged, backTo, memberOf, notAllowed, renderUsers, settingsUrl } 
 export const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000
 export const RESEND_GAP_MS = 10 * 60 * 1000
 export const PENDING_LIMIT = 50
-export const MEMBER_LIMIT = 100
+export const MEMBER_LIMIT = 300
 
 export function invitationLink(ctx: Context, id: string): string {
   return apexUrl(ctx, `/invitations/${id}`)

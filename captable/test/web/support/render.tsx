@@ -20,6 +20,8 @@ export const base = `/companies/${ORG_ID}`;
 export interface SetupOptions {
   role?: Role;
   ownStakeholderId?: string;
+  /** With ownStakeholderId: the admin also holds equity there, so /api/me matches it ("My portfolio"). */
+  holds?: boolean;
   /** /api/me says the app runs in the console's preview, without a console identity. */
   preview?: boolean;
   orgOverrides?: Parameters<typeof org>;
@@ -31,7 +33,7 @@ export interface SetupOptions {
 }
 
 export function renderPage(path: string, handlers: readonly MockHandler[], options: SetupOptions = {}) {
-  const session = me(options.role ?? "owner", { ownStakeholderId: options.ownStakeholderId, preview: options.preview });
+  const session = me(options.role ?? "owner", { ownStakeholderId: options.ownStakeholderId, holds: options.holds, preview: options.preview });
   const mocks = mockApi([mock(api.routes.getMe, session), mock(api.routes.getOrg, options.orgResponse ?? org(...(options.orgOverrides ?? []))), ...handlers]);
   const platform = options.platform ? mockPlatform(options.platform, options.platformOptions) : { requests: [] };
   const router = createMemoryRouter(routes, { initialEntries: [path.startsWith("/") ? path : `${base}/${path}`] });

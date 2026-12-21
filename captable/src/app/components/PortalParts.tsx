@@ -15,6 +15,7 @@ import { awaitingHolderSignature, EXECUTION_PENDING_LABELS } from "../lib/portal
 import { useDocumentTitle } from "../lib/useDocumentTitle.ts";
 import { useDisplay } from "./Display.tsx";
 import { Badge, Pending, ResourceView } from "./Feedback.tsx";
+import { Modal } from "./Dialog.tsx";
 import { Breadcrumbs } from "./Page.tsx";
 import { PortalNotServed, usePortal } from "./PortalWorkspace.tsx";
 
@@ -29,7 +30,22 @@ export function PortalPage({ title, crumb, children }: { title: string; crumb?: 
       {crumb ? <Breadcrumbs items={[[portal.orgName, portal.href()], [crumb]]} /> : null}
       {children}
       <PortalFooter />
+      {portal.firstVisit ? <FirstVisitNotice notice={portal.firstVisit.notice} onClose={portal.firstVisit.dismiss} /> : null}
     </section>
+  );
+}
+
+/** On the holder's first visit: the company's privacy notice, before their holdings. */
+function FirstVisitNotice({ notice, onClose }: { notice: api.PortalDocument; onClose: () => void }) {
+  const { orgName } = usePortal();
+  return (
+    <Modal title="Before you start" onClose={onClose} footer={<Button type="button" onClick={onClose}>Continue</Button>}>
+      <div className="flex flex-col gap-3 text-sm">
+        <p>{orgName} keeps the records of your equity in Cap Table. Its privacy notice says what it holds about you and how it's used.</p>
+        <p><DocumentLink document={notice} label="Read the privacy notice" /></p>
+        <p className="text-muted-foreground">You can open it again at the bottom of every page.</p>
+      </div>
+    </Modal>
   );
 }
 

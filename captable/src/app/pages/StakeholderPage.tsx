@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { api } from "#shared";
 import { Button } from "@/components/ui/button.tsx";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table.tsx";
@@ -15,13 +15,20 @@ import { SecurityLink, TerminationBadge, holderState } from "../components/Links
 import { useWorkspace } from "../components/OrgWorkspace.tsx";
 import { Card, Page, PageHead, SectionTitle } from "../components/Page.tsx";
 import { CancelScheduledTerminationDialog } from "../components/flows/CancelScheduledTerminationDialog.tsx";
+import { InvitationsResult, InviteDialog, invitable } from "../components/flows/InviteDialogs.tsx";
+import { ExitSummaryDialog, ResendMailDialog } from "../components/flows/MailDialogs.tsx";
 import { ReverseDialog } from "../components/flows/ReverseDialog.tsx";
-import { AddEmailDialog, MergeStakeholderDialog, RemoveEmailDialog } from "../components/flows/StakeholderDialogs.tsx";
+import {
+  AddEmailDialog, ChangeEmailDialog, MergeStakeholderDialog, OutsideCounselDialog, PortalAccessDialog, RemoveEmailDialog, WaiveDelayDialog,
+} from "../components/flows/StakeholderDialogs.tsx";
 import { stakeholderLinkIntent, UploadDocumentDialog } from "../components/flows/DocumentDialogs.tsx";
+import { TaxIdDialog } from "../components/flows/TaxDialogs.tsx";
 import { usePii } from "../components/Pii.tsx";
 import { isPositive, sumDecimals } from "../lib/decimal.ts";
 import { DASH, formatDate } from "../lib/format.ts";
 import {
+  ACCESS_LABELS,
+  PORTAL_ACCESS_LABELS,
   PORTAL_STATE_LABELS,
   RELATIONSHIP_LABELS,
   SECURITY_STATUS_LABELS,
@@ -30,7 +37,7 @@ import {
   exercisePaymentLabel,
   isExecutionPending,
 } from "../lib/labels.ts";
-import { addressLine, emailKindLabel, leaveLabel } from "../lib/stakeholders.ts";
+import { addressLine, emailKindLabel, emailPurposeLabel, leaveLabel } from "../lib/stakeholders.ts";
 import * as terms from "../lib/terms.ts";
 import { allOf, useResource, type Resource } from "../lib/useResource.ts";
 
@@ -45,7 +52,15 @@ type StakeholderDialog =
   | { kind: "upload" }
   | { kind: "merge" }
   | { kind: "addEmail" }
-  | { kind: "removeEmail"; email: api.StakeholderEmail };
+  | { kind: "removeEmail"; email: api.StakeholderEmail }
+  | { kind: "changeEmail"; email: api.StakeholderEmail }
+  | { kind: "waiveDelay"; email: api.StakeholderEmail }
+  | { kind: "portalAccess" }
+  | { kind: "counsel" }
+  | { kind: "exitSummary" }
+  | { kind: "resendMail"; item: api.NotificationView }
+  | { kind: "invite" }
+  | { kind: "invited"; result: api.StakeholderInvitations };
 
 export function StakeholderPage() {
   const { orgId } = useWorkspace();
@@ -87,6 +102,11 @@ function StakeholderBody({ stakeholder, holdings, vesting, onChanged }: BodyProp
   };
   const pii = usePii();
   const own = workspace.isOwn(stakeholder.id);
+  // After a termination that gave a personal address (TerminatePage): offer to invite it to Cap Table.
+  const location = useLocation();
+  const inviteAfter = (location.state as { inviteAfterTermination?: string } | null)?.inviteAfterTermination ?? null;
+  const offerInvite = inviteAfter !== null && canWrite && !own && invitable(stakeholder);
+  const forgetInvite = () => navigate(location.pathname, { replace: true, state: null });
   const state = holderState(stakeholder);
   const termination = stakeholder.termination;
   const scheduled = stakeholder.scheduledTermination;
@@ -98,16 +118,18 @@ function StakeholderBody({ stakeholder, holdings, vesting, onChanged }: BodyProp
   const actions = own ? null : (
     <ActionsMenu
       items={stakeholder.mergedInto ? [
-        { label: "Undo stakeholder merge", icon: "refresh", onSelect: () => setDialog({ kind: "reverseMerge" }) },
+        { label: "Undo stakeholder merge", icon: "refresh", adminOnly: true, onSelect: () => setDialog({ kind: "reverseMerge" }) },
       ] : [
         { label: "Edit stakeholder", icon: "edit", to: href(`stakeholders/${stakeholder.id}/edit`) },
         !termination && !scheduled ? { label: "Terminate stakeholder", icon: "x", to: href(`stakeholders/${stakeholder.id}/terminate`) } : null,
-        { label: "Merge into another stakeholder…", icon: "refresh", onSelect: () => setDialog({ kind: "merge" }) },
+        { label: "Merge into another stakeholder…", icon: "refresh", adminOnly: true, onSelect: () => setDialog({ kind: "merge" }) },
         { label: "Upload document", icon: "upload", onSelect: () => setDialog({ kind: "upload" }) },
+        invitable(stakeholder) ? { label: "Invite to Cap Table", icon: "send", onSelect: () => setDialog({ kind: "invite" }) } : null,
         termination || scheduled ? "separator" : null,
         termination || scheduled
-          ? { label: scheduled ? "Reverse scheduled termination" : "Reverse termination", icon: "refresh", onSelect: () => setDialog({ kind: scheduled ? "cancelScheduled" : "reverse" }) }
+          ? { label: scheduled ? "Reverse scheduled termination" : "Reverse termination", icon: "refresh", adminOnly: true, onSelect: () => setDialog({ kind: scheduled ? "cancelScheduled" : "reverse" }) }
           : null,
+        termination ? { label: "Resend exit summary", icon: "mail", adminOnly: true, onSelect: () => setDialog({ kind: "exitSummary" }) } : null,
       ]}
     />
   );
@@ -129,6 +151,12 @@ function StakeholderBody({ stakeholder, holdings, vesting, onChanged }: BodyProp
           }
           actions={actions}
         />
+        {offerInvite ? (
+          <Banner kind="ok" title="Their personal address now signs in"
+            action={<Button type="button" size="sm" onClick={() => setDialog({ kind: "invite" })}>Invite {inviteAfter} to Cap Table</Button>}>
+            Invite {inviteAfter} to Cap Table on Insulin Apps so {stakeholder.displayName} keeps seeing their holdings after they leave.
+          </Banner>
+        ) : null}
         {own && canWrite ? (
           <Banner kind="info" title="This is your own record">Admins never record writes on their own holdings or stakeholder record — another admin must.</Banner>
         ) : null}
@@ -148,7 +176,24 @@ function StakeholderBody({ stakeholder, holdings, vesting, onChanged }: BodyProp
             ["Fully diluted shares", stakeholder.totals ? `${format.shares(stakeholder.totals.fullyDiluted)} (${format.percent(stakeholder.totals.fullyDilutedPct)})` : DASH],
             ["Capital contributed", stakeholder.totals ? format.money(stakeholder.totals.capitalContribution) : DASH],
             ["Status", status],
-            ["Portal access", portal],
+            ["Portal access", (
+              <span className="inline-flex flex-wrap items-center gap-2">
+                {portal}
+                {stakeholder.portalAccess !== "auto" ? <span className="text-xs text-muted-foreground">({PORTAL_ACCESS_LABELS[stakeholder.portalAccess].toLowerCase()})</span> : null}
+                {stakeholder.mergedInto ? null : <WriteButton label="Change" size="xs" adminOnly ariaLabel={`Change ${stakeholder.displayName}'s portal access`} onClick={() => setDialog({ kind: "portalAccess" })} />}
+              </span>
+            )],
+            ["Cap Table access", [
+              ACCESS_LABELS[stakeholder.access.state],
+              stakeholder.access.invitedAt !== null && stakeholder.access.state !== "signed_in" ? `invited ${format.date(format.localDate(stakeholder.access.invitedAt))}` : null,
+              stakeholder.access.signInLostAt !== null ? `their sign-in left ${format.date(format.localDate(stakeholder.access.signInLostAt))}` : null,
+            ].filter((part) => part !== null).join(" · ")],
+            ["Outside counsel", (
+              <span className="inline-flex flex-wrap items-center gap-2">
+                {stakeholder.outsideCounsel ? "Yes: sees their holdings only while they hold vested equity" : "No"}
+                {stakeholder.mergedInto ? null : <WriteButton label="Edit" size="xs" ariaLabel={`Change whether ${stakeholder.displayName} is outside counsel`} onClick={() => setDialog({ kind: "counsel" })} />}
+              </span>
+            )],
           ]}
         />
         <SectionTitle>Stakeholder Details</SectionTitle>
@@ -173,7 +218,9 @@ function StakeholderBody({ stakeholder, holdings, vesting, onChanged }: BodyProp
         />
         <SectionTitle>{institution ? "Authorized contacts" : "E-mails"}</SectionTitle>
         <EmailList stakeholder={stakeholder} readOnly={stakeholder.mergedInto !== null}
-          onAdd={() => setDialog({ kind: "addEmail" })} onRemove={(email) => setDialog({ kind: "removeEmail", email })} />
+          onAdd={() => setDialog({ kind: "addEmail" })} onRemove={(email) => setDialog({ kind: "removeEmail", email })}
+          onChange={(email) => setDialog({ kind: "changeEmail", email })} onWaive={(email) => setDialog({ kind: "waiveDelay", email })} />
+        {workspace.appAdminRole && !institution && stakeholder.mergedInto === null ? <TaxIdSection stakeholder={stakeholder} /> : null}
       </Card>
       {scheduled ? <ScheduledTermination stakeholder={stakeholder} scheduled={scheduled} holdings={holdings} /> : null}
       <Card>
@@ -212,6 +259,14 @@ function StakeholderBody({ stakeholder, holdings, vesting, onChanged }: BodyProp
       {dialog?.kind === "reverse" && termination ? (
         <ReverseDialog target={{ commandId: termination.commandId, securityLabel: stakeholder.displayName, stakeholderName: stakeholder.displayName, title: "Reverse termination" }} onClose={closeDialog} onDone={dialogDone} />
       ) : null}
+      {dialog?.kind === "exitSummary" && termination ? (
+        <ExitSummaryDialog commandId={termination.commandId} stakeholderName={stakeholder.displayName} onClose={closeDialog} onResend={(item) => setDialog({ kind: "resendMail", item })} />
+      ) : null}
+      {dialog?.kind === "resendMail" ? <ResendMailDialog item={dialog.item} onClose={closeDialog} onDone={dialogDone} /> : null}
+      {dialog?.kind === "invite" ? (
+        <InviteDialog candidates={[stakeholder]} onClose={closeDialog} onDone={(result) => { setDialog({ kind: "invited", result }); onChanged(); }} />
+      ) : null}
+      {dialog?.kind === "invited" ? <InvitationsResult result={dialog.result} onClose={() => { closeDialog(); forgetInvite(); }} /> : null}
       {dialog?.kind === "reverseMerge" && stakeholder.mergedInto ? (
         <ReverseDialog target={{ commandId: stakeholder.mergedInto.commandId, securityLabel: stakeholder.displayName, stakeholderName: stakeholder.displayName, title: "Undo stakeholder merge" }} onClose={closeDialog} onDone={dialogDone} />
       ) : null}
@@ -221,6 +276,14 @@ function StakeholderBody({ stakeholder, holdings, vesting, onChanged }: BodyProp
       {dialog?.kind === "addEmail" ? <AddEmailDialog stakeholder={stakeholder} onClose={closeDialog} onDone={dialogDone} /> : null}
       {dialog?.kind === "removeEmail" ? (
         <RemoveEmailDialog stakeholder={stakeholder} email={dialog.email} onClose={closeDialog} onDone={dialogDone} />
+      ) : null}
+      {dialog?.kind === "changeEmail" ? (
+        <ChangeEmailDialog stakeholder={stakeholder} email={dialog.email} onClose={closeDialog} onDone={dialogDone} />
+      ) : null}
+      {dialog?.kind === "portalAccess" ? <PortalAccessDialog stakeholder={stakeholder} onClose={closeDialog} onDone={dialogDone} /> : null}
+      {dialog?.kind === "counsel" ? <OutsideCounselDialog stakeholder={stakeholder} onClose={closeDialog} onDone={dialogDone} /> : null}
+      {dialog?.kind === "waiveDelay" ? (
+        <WaiveDelayDialog stakeholder={stakeholder} email={dialog.email} onClose={closeDialog} onDone={dialogDone} />
       ) : null}
       {dialog?.kind === "cancelScheduled" && scheduled ? (
         <CancelScheduledTerminationDialog scheduledTerminationId={scheduled.id} stakeholderName={stakeholder.displayName} onClose={closeDialog} onDone={dialogDone} />
@@ -233,17 +296,54 @@ function StakeholderBody({ stakeholder, holdings, vesting, onChanged }: BodyProp
   );
 }
 
+/**
+ * The stakeholder's tax id for Form 3921, for app admins: its kind and last four digits, and Set tax id. The number is
+ * typed once, sealed by the server and never shown again; an admin's own record is theirs to enter in My portfolio.
+ */
+function TaxIdSection({ stakeholder }: { stakeholder: Pick<api.StakeholderDetail, "id" | "displayName"> }) {
+  const { orgId, format } = useWorkspace();
+  const taxId = useResource((signal) => apiRequest(api.routes.getStakeholderTaxId, { params: { orgId, id: stakeholder.id }, signal }), [orgId, stakeholder.id]);
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <SectionTitle>Tax id (Form 3921)</SectionTitle>
+      <Pending resource={taxId} what="the tax id" inline>
+        {({ taxId: saved }) => (
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <span>{saved ? `${saved.kind} ending in ${saved.last4} · entered ${saved.source === "holder" ? "by the holder" : saved.source === "csv" ? "by import" : "by an app admin"} on ${format.date(format.localDate(saved.setAt))}` : "None entered"}</span>
+            <WriteButton size="sm" kind="secondary" adminOnly label={saved ? "Replace tax id" : "Enter tax id"} onClick={() => setOpen(true)} />
+          </div>
+        )}
+      </Pending>
+      {open ? (
+        <TaxIdDialog title={`Tax id of ${stakeholder.displayName}`} whose={`${stakeholder.displayName}'s`}
+          send={(body, key) => apiRequest(api.routes.setStakeholderTaxId, { params: { orgId, id: stakeholder.id }, body, idempotencyKey: key })}
+          onClose={() => setOpen(false)} onDone={() => { setOpen(false); taxId.reload(); }} />
+      ) : null}
+    </>
+  );
+}
+
 export function exerciseSource(row: api.ExerciseRecord, source: api.ImportSource | null | undefined = null): string {
   if (row.source.kind === "request") return row.source.requestNumber ? `Request ER-${row.source.requestNumber}` : "Request";
   return row.source.kind === "migrated" ? api.importSourceLabel(source) : "Recorded";
 }
 
 /**
- * The stakeholder's e-mail addresses: the person's own, an institution's authorized contacts and any representative.
- * A console account whose e-mail matches one of them sees this stakeholder's holdings in the holder view.
+ * The stakeholder's e-mail addresses: the person's own, an institution's authorized contacts and any representative,
+ * each with what it is for. A console account whose e-mail matches one that signs in sees this stakeholder's holdings
+ * in the holder view; a recovery address signs in only once its wait ends.
  */
-function EmailList({ stakeholder, readOnly, onAdd, onRemove }: { stakeholder: api.Stakeholder; readOnly: boolean; onAdd: () => void; onRemove: (email: api.StakeholderEmail) => void }) {
+function EmailList({ stakeholder, readOnly, onAdd, onRemove, onChange, onWaive }: {
+  stakeholder: api.Stakeholder;
+  readOnly: boolean;
+  onAdd: () => void;
+  onRemove: (email: api.StakeholderEmail) => void;
+  onChange: (email: api.StakeholderEmail) => void;
+  onWaive: (email: api.StakeholderEmail) => void;
+}) {
   const { format } = useWorkspace();
+  const now = Date.now();
   const pii = usePii();
   const emails = stakeholder.emails.filter((email) => email.removedAt === null);
   const add = readOnly ? null : <div className="flex flex-wrap items-center gap-2"><WriteButton label="Add e-mail" size="sm" icon="plus" ariaLabel={`Add an e-mail to ${stakeholder.displayName}`} onClick={onAdd} /></div>;
@@ -258,7 +358,7 @@ function EmailList({ stakeholder, readOnly, onAdd, onRemove }: { stakeholder: ap
   return (
     <>
       <Table aria-label={stakeholder.kind === "institution" ? "Authorized contacts" : "E-mails"}>
-        <TableHeader><TableRow><TableHead scope="col">E-mail</TableHead><TableHead scope="col">Whose</TableHead><TableHead scope="col">Added</TableHead><TableHead scope="col"><span className="sr-only">Actions</span></TableHead></TableRow></TableHeader>
+        <TableHeader><TableRow><TableHead scope="col">E-mail</TableHead><TableHead scope="col">Whose</TableHead><TableHead scope="col">Use</TableHead><TableHead scope="col">Added</TableHead><TableHead scope="col"><span className="sr-only">Actions</span></TableHead></TableRow></TableHeader>
         <TableBody>
           {emails.map((email) => (
             <TableRow key={email.id}>
@@ -267,13 +367,30 @@ function EmailList({ stakeholder, readOnly, onAdd, onRemove }: { stakeholder: ap
                 {email.contactName ? <div className="text-xs text-muted-foreground">{email.contactName}{email.contactRole ? ` · ${email.contactRole}` : ""}</div> : null}
               </TableCell>
               <TableCell>{emailKindLabel(email)}</TableCell>
+              <TableCell>
+                {emailPurposeLabel(email.purpose)}
+                {email.purpose !== "notices" && !email.canSignIn ? <div className="text-xs text-muted-foreground">Doesn't sign in: a company address on someone else's record</div> : null}
+                {email.canSignIn && email.usableFrom !== null && email.usableFrom > now ? <div className="text-xs text-muted-foreground">Recovery address: signs in from {format.dateTime(email.usableFrom)}</div> : null}
+              </TableCell>
               <TableCell>{formatDate(format.localDate(email.createdAt))}{email.addedBy ? <div className="text-xs text-muted-foreground">{email.addedBy}</div> : null}</TableCell>
-              <TableCell className="text-right">{readOnly ? null : <WriteButton label="Remove" size="xs" ariaLabel={`Remove ${pii.email(email.email)}`} onClick={() => onRemove(email)} />}</TableCell>
+              <TableCell className="text-right">
+                {readOnly ? null : (
+                  <div className="flex flex-wrap justify-end gap-1">
+                    {email.addedReason === "recovery" && email.usableFrom !== null && email.usableFrom > now
+                      ? <WriteButton label="Waive wait" size="xs" adminOnly ariaLabel={`Let ${pii.email(email.email)} sign in now`} onClick={() => onWaive(email)} />
+                      : null}
+                    {stakeholder.kind === "individual" && email.kind === "self"
+                      ? <WriteButton label="Change" size="xs" ariaLabel={`Change ${pii.email(email.email)}`} onClick={() => onChange(email)} />
+                      : null}
+                    <WriteButton label="Remove" size="xs" ariaLabel={`Remove ${pii.email(email.email)}`} onClick={() => onRemove(email)} />
+                  </div>
+                )}
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>
       </Table>
-      <p className="text-xs text-muted-foreground">A console account whose e-mail matches one of these sees this stakeholder's holdings.</p>
+      <p className="text-xs text-muted-foreground">A console account whose e-mail matches one that signs in sees this stakeholder's holdings. Mail about their equity goes to the addresses for notices.</p>
       {add}
     </>
   );

@@ -25,9 +25,9 @@ export function OwnRecordScope({ own, children }: { own: boolean; children: Reac
 
 /** The workspace's write access, narrowed to nothing inside an OwnRecordScope. */
 export function useWriteAccess(): WriteAccess {
-  const { canWrite } = useWorkspace();
+  const { canWrite, appAdmin } = useWorkspace();
   const own = useContext(OwnRecordContext);
-  return { canWrite: canWrite && !own };
+  return { canWrite: canWrite && !own, appAdmin: appAdmin && !own };
 }
 
 interface ActionBase {
@@ -38,6 +38,8 @@ interface ActionBase {
   danger?: boolean;
   /** False for reads such as Download: shown to every admin. Default true. */
   write?: boolean;
+  /** Only an app admin may do it (an `adminOnly` route): hidden from everyone else. */
+  adminOnly?: boolean;
   /** Disabled, with this reason shown. */
   disabledReason?: string;
 }
@@ -61,7 +63,7 @@ function useVisible(entries: readonly ActionEntry[]): (ResolvedItem | "separator
       visible.push(entry);
       continue;
     }
-    if (entry.write !== false && !showsWrite(access)) continue;
+    if (entry.write !== false && !showsWrite(access, entry.adminOnly)) continue;
     visible.push({ ...entry, disabled: entry.disabledReason !== undefined, reason: entry.disabledReason });
   }
   while (visible[0] === "separator") visible.shift();
@@ -152,6 +154,8 @@ type WriteButtonProps = {
   disabledReason?: string;
   /** The accessible name, when the visible label alone is ambiguous in a table row. */
   ariaLabel?: string;
+  /** Only an app admin may do it (an `adminOnly` route): hidden from everyone else. */
+  adminOnly?: boolean;
 } & (
   | { onClick: () => void; to?: undefined }
   // A flow on a page of its own (Record FMV).
@@ -161,9 +165,9 @@ type WriteButtonProps = {
 const BUTTON_VARIANTS = { primary: "default", secondary: "outline", ghost: "ghost", danger: "destructive" } as const;
 
 /** An inline write button (Mark executed, Upload): hidden from those who can't use it. */
-export function WriteButton({ label, icon, kind = "ghost", size, disabledReason, onClick, to, ariaLabel }: WriteButtonProps) {
+export function WriteButton({ label, icon, kind = "ghost", size, disabledReason, onClick, to, ariaLabel, adminOnly }: WriteButtonProps) {
   const access = useWriteAccess();
-  if (!showsWrite(access)) return null;
+  if (!showsWrite(access, adminOnly)) return null;
   const variant = BUTTON_VARIANTS[kind];
   const content = <>{icon ? <Icon name={icon} /> : null}{label}</>;
   if (to && disabledReason === undefined) {

@@ -190,8 +190,34 @@ export const FEDERAL_EXEMPTION_LABELS: Record<FederalExemption, string> = {
 
 export const PORTAL_STATE_LABELS: Record<api.PortalState, string> = {
   open: "Open",
-  no_self_email: "Not open (no own e-mail address on the record)",
+  no_sign_in_email: "Not open (no address on the record can sign in)",
   closed_by_admin: "Closed by an admin",
+  counsel_nothing_vested: "Not open (outside counsel with nothing vested)",
+  outside_window: "Closed (their holder window ended)",
+  holder_view_off: "Off (the company's holder view is off)",
+};
+
+/** The Stakeholders list's Access column (api.STAKEHOLDER_ACCESS_STATES). */
+export const ACCESS_LABELS: Record<api.StakeholderAccessState, string> = {
+  signed_in: "Signed in",
+  invited: "Invited",
+  not_invited: "Not invited",
+  no_sign_in_email: "No sign-in address",
+  closed: "Closed",
+};
+
+export const ACCESS_TONES: Record<api.StakeholderAccessState, Tone> = {
+  signed_in: "green",
+  invited: "blue",
+  not_invited: "grey",
+  no_sign_in_email: "amber",
+  closed: "grey",
+};
+
+export const PORTAL_ACCESS_LABELS: Record<api.Stakeholder["portalAccess"], string> = {
+  auto: "By the company's rules",
+  open: "Kept open by an app admin",
+  closed: "Closed by an app admin",
 };
 
 export const EXERCISE_REQUEST_STATUS_LABELS: Record<string, string> = {
@@ -279,3 +305,10 @@ export function signatoryTypeLabel(capability: string): string {
   const words = capability.toLowerCase().replace(/_/g, " ").trim();
   return words ? `${words[0]!.toUpperCase()}${words.slice(1)}` : capability;
 }
+
+/** `stakeholders.tax_status`: whether the holder is a US person, for tax forms and withholding. */
+export const TAX_STATUS_LABELS: Record<api.TaxStatus, string> = {
+  us: "US person",
+  non_us: "Not a US person",
+  unknown: "Not known",
+};

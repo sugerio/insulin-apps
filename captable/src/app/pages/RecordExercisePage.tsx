@@ -146,7 +146,7 @@ function defaultTreatment(security: api.SecurityDetail, relationship: api.Relati
 }
 
 function ExerciseForm({ security, back }: { security: api.SecurityDetail; back: string }) {
-  const { orgId, format, href, today, org } = useWorkspace();
+  const { orgId, format, href, today, org, appAdmin } = useWorkspace();
   const navigate = useNavigate();
   const toast = useToast();
   const iso = optionType(security.subtype) === "ISO";
@@ -193,7 +193,7 @@ function ExerciseForm({ security, back }: { security: api.SecurityDetail; back: 
   const withheld = [values.federal, values.socialSecurity, values.medicare, values.stateAmount].map((value) => amountOf(value) ?? "0").reduce((sum, value) => sum.add(value), engine.Dec.ZERO);
   const withholdingEntered = [values.federal, values.socialSecurity, values.medicare, values.stateAmount].some((value) => value.trim() !== "");
   const holderName = stakeholder.data?.displayName ?? security.stakeholderName;
-  const referenceFormat = instructions.data?.details.referenceFormat ?? null;
+  const referenceFormat = instructions.data?.active?.details.referenceFormat ?? null;
   const reference = referenceFormat ? paymentReference(referenceFormat, security.displayId, holderName) : null;
 
   const setQuantity = (text: string) => {
@@ -368,7 +368,7 @@ function ExerciseForm({ security, back }: { security: api.SecurityDetail; back: 
         ) : null}
         {editing ? <FlowProblemBanner problem={flow.problem} onRetry={review} busy={flow.busy} /> : null}
         {deadlineViolation ? (
-          <Banner kind="info" title="An admin can extend the contractual deadline" action={<Button type="button" variant="outline" size="sm" onClick={() => setExtending(true)}>Extend exercise deadline</Button>}>
+          <Banner kind="info" title="An app admin can extend the contractual deadline" action={appAdmin ? <Button type="button" variant="outline" size="sm" onClick={() => setExtending(true)}>Extend exercise deadline</Button> : undefined}>
             Record the counsel-approved extension with its document, then review this exercise again.
           </Banner>
         ) : null}
@@ -517,7 +517,7 @@ function ExerciseForm({ security, back }: { security: api.SecurityDetail; back: 
                   <p className="text-xs text-muted-foreground">Recorded exactly as shown: these lots and share IDs are what the confirmation sends.</p>
                 </section>
               ) : null}
-              {flow.preview ? <CommandPreview transactions={flow.preview.transactions} changes={flow.preview.changes} names={new Map([[security.id, security.displayId]])} /> : null}
+              {flow.preview ? <CommandPreview transactions={flow.preview.transactions} changes={flow.preview.changes} notifications={flow.preview.notifications} names={new Map([[security.id, security.displayId]])} /> : null}
               <WarningsToAcknowledge flow={flow as never} />
               <div className="flex flex-wrap justify-end gap-2">
                 <Button type="button" variant="ghost" onClick={flow.edit} disabled={flow.busy || flow.locked}>Change answers</Button>

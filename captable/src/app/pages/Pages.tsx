@@ -31,6 +31,14 @@ export function NoAccessPage() {
   // A holder whose access ended mid-session lands here too (a holding past its window): the page says which console
   // account the app sees, the one thing an equity team needs to connect it to a stakeholder record.
   const hasAccess = me !== null && (hasAdminAccess(me) || me.portal.matches.length > 0);
+  if (me && !hasAccess && me.portal.holderViewOff) {
+    return (
+      <MessagePage title="The holder view is off">
+        <p>{me.company?.displayName ?? "The company"} has turned off the holder view for now, so nobody can see their holdings in Cap Table. Your records haven't changed.</p>
+        <p>Try again later, or ask the company's equity team when it will be back.</p>
+      </MessagePage>
+    );
+  }
   return (
     <MessagePage title="No access" action={hasAccess ? <Button asChild variant="outline"><Link to="/">Go to your home page</Link></Button> : undefined}>
       <p>You don't have access to this page.</p>

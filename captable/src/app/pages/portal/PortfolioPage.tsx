@@ -10,6 +10,7 @@ import { Banner, NotFoundState, Pending } from "../../components/Feedback.tsx";
 import { Card } from "../../components/Page.tsx";
 import { DocumentCards, ExecutionBadge, PortalLink, PortalPage, StatusBadge } from "../../components/PortalParts.tsx";
 import { usePortal } from "../../components/PortalWorkspace.tsx";
+import { SigningBanner } from "../../components/SigningBanner.tsx";
 import { Tiles, type Tile } from "../../components/Tiles.tsx";
 import { DASH, formatDate, formatDaysLeft, plural } from "../../lib/format.ts";
 import { SECURITY_STATUS_LABELS } from "../../lib/labels.ts";
@@ -32,6 +33,8 @@ export function PortfolioOverviewPage() {
   const record = portal.holdings.find((holding) => holding.stakeholderId === params.get("holder")) ?? portal.holdings[0]!;
   return (
     <PortalPage title={portal.preview ? portal.preview.stakeholderName : "Portfolio"}>
+      {/* The holder's own signing; an admin's preview of the holder shows their portfolio only. */}
+      {portal.preview ? null : <SigningBanner />}
       <Overview record={record} />
     </PortalPage>
   );

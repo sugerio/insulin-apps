@@ -14,6 +14,7 @@ import { CancelScheduledTerminationDialog } from "../components/flows/CancelSche
 import { CancelSecurityDialog } from "../components/flows/CancelSecurityDialog.tsx";
 import { MarkExecutedDialog } from "../components/flows/MarkExecutedDialog.tsx";
 import { RecordRepurchaseDialog } from "../components/flows/RecordRepurchaseDialog.tsx";
+import { ESIGN_STATUS_LABELS, ESIGN_STATUS_TONES } from "../lib/esign.ts";
 import { DASH, daysBetween, formatDate, formatDaysRelative } from "../lib/format.ts";
 import { MISSING_LABELS, TERMINATION_TYPE_LABELS } from "../lib/labels.ts";
 import { allOf, useResource } from "../lib/useResource.ts";
@@ -120,9 +121,10 @@ function StatusSections({ data, lookups, onAction }: { data: api.SecuritiesStatu
     const label = AWAITING_LABELS[status];
     return label ? <> <Badge tone={label[1]}>{label[0]}</Badge></> : null;
   };
-  // One line per pending signer.
+  // One line per pending signer, so a reminder lines up with its signer; no reminder anywhere is a single dash.
   const signerLines = (signers: readonly PendingSigner[], line: (signer: PendingSigner) => string) =>
     signers.map((signer, index) => <div key={index}>{line(signer)}</div>);
+  const reminder = (signer: PendingSigner) => (signer.lastReminderAt === null ? DASH : formatDate(format.localDate(signer.lastReminderAt)));
 
   return (
     <>
@@ -140,7 +142,21 @@ function StatusSections({ data, lookups, onAction }: { data: api.SecuritiesStatu
           { key: "missing", label: "Missing", render: (row) => <Badge tone="amber">{MISSING_LABELS[row.missing]}</Badge> },
           {
             key: "waiting", label: "Waiting on",
-            render: (row) => signerLines(row.pendingSigners, (signer) => `${SIGNER_SIDE_LABELS[signer.role]}${signer.name ? ` — ${signer.name}` : ""}`),
+            render: (row) => (
+              <>
+                {signerLines(row.pendingSigners, (signer) => `${SIGNER_SIDE_LABELS[signer.role]}${signer.name ? ` — ${signer.name}` : ""}`)}
+                {row.esign ? (
+                  <div>
+                    <Badge tone={ESIGN_STATUS_TONES[row.esign.status]}>Esign: {ESIGN_STATUS_LABELS[row.esign.status]}</Badge>
+                    {api.isOpenEsignStatus(row.esign.status) ? <span className="text-xs text-muted-foreground"> sign by {formatDate(row.esign.expiresOn)}</span> : null}
+                  </div>
+                ) : null}
+              </>
+            ),
+          },
+          {
+            key: "reminder", label: "Last reminder in Pulley",
+            render: (row) => (row.pendingSigners.some((signer) => signer.lastReminderAt !== null) ? signerLines(row.pendingSigners, reminder) : DASH),
           },
           {
             key: "actions", label: "",
@@ -174,7 +190,7 @@ function StatusSections({ data, lookups, onAction }: { data: api.SecuritiesStatu
               <div className="flex items-center gap-2">
                 <Button asChild variant="ghost" size="xs"><Link to={href(`stakeholders/${row.stakeholderId}`)}>Open</Link></Button>
                 <OwnRecordScope own={workspace.isOwn(row.stakeholderId)}>
-                  <WriteButton label="Reverse" size="xs" ariaLabel={`Reverse the scheduled termination of ${holderName(row.stakeholderId)}`} onClick={() => onAction({ kind: "cancelScheduled", id: row.id, stakeholderName: holderName(row.stakeholderId) })} />
+                  <WriteButton label="Reverse" size="xs" adminOnly ariaLabel={`Reverse the scheduled termination of ${holderName(row.stakeholderId)}`} onClick={() => onAction({ kind: "cancelScheduled", id: row.id, stakeholderName: holderName(row.stakeholderId) })} />
                 </OwnRecordScope>
               </div>
             ),

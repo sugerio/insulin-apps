@@ -2,6 +2,7 @@ import "./zod-config.ts";
 import { z } from "zod";
 import { documentRefSchema } from "./common.ts";
 import { vestingEventSchema } from "./equity.ts";
+import { ESIGN_ENVELOPE_STATUSES } from "./esign.ts";
 import {
   AUDIT_RESULTS,
   auditActorKindSchema,
@@ -370,8 +371,14 @@ export const EXPIRY_RUNS_HREF = "/expiry-runs";
 /**
  * A Needs-attention line (the API contract). `EXPIRY_RUN_TO_CONFIRM` is present only while a report-only expiry run awaits
  * confirmation: its count is the number of runs pending confirmation (`GET …/expiry-runs`), its dueDate null and its
- * href `EXPIRY_RUNS_HREF`. The other kinds the Worker reports are always present, with a count of 0 when nothing needs
- * attention.
+ * href `EXPIRY_RUNS_HREF`. `LEDGER_CHECK_FAILED` is present only while the company's newest ledger verification
+ * failed: count 1, dueDate null, href `SYSTEM_HREF`. `HELD_EMAILS` is present while the holder-mail hold is on or mail is held:
+ * its count is the held messages, href `SYSTEM_HREF`. `NO_ADMIN_SEEN` is present while Cap Table has seen no app admin in the
+ * last 30 days, so admin notices reach nobody: count 1, href `SYSTEM_HREF`. `UNAPPROVED_ACCESS` is present while someone
+ * not on the approved staff list, or above their entry, holds staff access: its count is those people, href `SYSTEM_HREF`.
+ * `SIGN_IN_LOST` is present while some holder's only sign-in left the organization or lost access to Cap Table, and no one
+ * signs in for them: its count is those holders, href `/stakeholders`. The other kinds the Worker reports are always
+ * present, with a count of 0 when nothing needs attention.
  */
 export const needsAttentionSchema = z.object({
   kind: z.enum(NEEDS_ATTENTION_KINDS),
@@ -411,10 +418,13 @@ export const securitiesStatusSchema = z.object({
       issueDate: isoDateSchema,
       missing: z.enum(EXECUTION_MISSING_PARTIES),
       signatureRequestIds: z.array(uuidSchema),
-      // Who the ledger says still has to sign, with the signer's name where a pending signature request records it;
-      // never the signer's e-mail. A missing party with no request (a grant recorded in the app before every signature
-      // was in) has no name.
-      pendingSigners: z.array(z.object({ role: z.enum(PENDING_SIGNER_SIDES), name: z.string().nullable() })),
+      // Who the ledger says still has to sign, with the signer's name and Pulley's last reminder where a pending
+      // signature request records them; never the signer's e-mail. A missing party with no request (a grant recorded in
+      // the app before every signature was in) has no name or reminder. Requests sent through Esign show as `esign`.
+      pendingSigners: z.array(z.object({ role: z.enum(PENDING_SIGNER_SIDES), name: z.string().nullable(), lastReminderAt: epochMsSchema.nullable() })),
+      // The newest agreement sent through Esign: out for signature, or signed and not yet marked executed. None once a
+      // signed copy can't execute the grant any more (it doesn't bear the signature still missing).
+      esign: z.object({ id: uuidSchema, status: z.enum(ESIGN_ENVELOPE_STATUSES), sentAt: epochMsSchema, expiresOn: isoDateSchema }).nullable(),
     }),
   ),
   scheduledTerminations: z.array(

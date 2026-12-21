@@ -196,8 +196,8 @@ describe('reverse-command', () => {
     expect((await l.api('POST', l.path('/commands/reverse-command?dryRun=true'), l.sa, body)).status).toBe(400)
     const wrong = await l.api('POST', l.path('/commands/reverse-command'), l.sa, { ...body, confirmation: 'OPT-56' })
     expect(wrong.status).toBe(400)
-    // The removed holder notice is no longer part of the request.
-    expect((await l.api('POST', l.path('/commands/reverse-command'), l.sa, { ...body, notifyHolder: false })).status).toBe(400)
+    // The correction notice is a yes or no.
+    expect((await l.api('POST', l.path('/commands/reverse-command'), l.sa, { ...body, notifyHolder: 'no' })).status).toBe(400)
     const changed = await l.api('POST', l.path('/commands/reverse-command'), l.sa, { ...body, expectedDiffSha256: 'f'.repeat(64) })
     expect(errorOf(await changed.json()).reason).toBe('state_changed')
     const stale = await l.api('POST', l.path('/commands/reverse-command'), l.sa, { ...body, expectedLedgerSeq: shown.ledgerSeq - 1 })

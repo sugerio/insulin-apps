@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { api, engine } from '../../src/app/shared/index.ts'
 import { verifyOrgLedger } from '../../src/app/server/lib/ledger/verify.ts'
+import { verifyCompany } from '../../src/app/server/lib/ledger/checks.ts'
 import { loadLedger, stateAt } from '../../src/app/server/lib/read/ledger.ts'
 import {
   ACME_NOW,
@@ -16,8 +17,9 @@ import {
 
 /**
  * `POST /api/admin/orgs/:orgId/verify-ledger` and the integrity verification it shares with
- * the server library (the engine's `verifyLedgerRows`): six checks, each reported with the ids it found, an audited run,
- * and a report stored with its receipt.
+ * the server library (the engine's `verifyLedgerRows`): six ledger checks, then the checkpoints and a sample of the stored
+ * documents, each reported with what it found, an audited run, and a report stored with its receipt and kept for the
+ * System page.
  */
 
 async function verify(l: LedgerHarness, identity: Record<string, string> | null, orgId = l.orgId, key: string = crypto.randomUUID()) {
@@ -26,7 +28,7 @@ async function verify(l: LedgerHarness, identity: Record<string, string> | null,
 }
 
 describe('verify-ledger', () => {
-  it('verifies an org now: six checks passed, audited, the report stored with its receipt', async () => {
+  it('verifies an org now: every check passed, audited, the report stored with its receipt', async () => {
     const l = await ledgerHarness()
     const key = crypto.randomUUID()
     const result = await verify(l, l.sa, l.orgId, key)
@@ -34,9 +36,10 @@ describe('verify-ledger', () => {
     const report = api.ledgerVerificationSchema.parse(result.body)
     const head = await l.db.prepare('SELECT seq, head_hash FROM ledger_heads WHERE org_id = ?').bind(l.orgId).first<{ seq: number; head_hash: string }>()
     expect(report).toMatchObject({ orgId: l.orgId, checkedAt: ACME_NOW, ledgerSeq: head!.seq, ledgerHeadHash: head!.head_hash, ok: true })
-    expect(report.checks).toEqual(engine.LEDGER_CHECKS.map((name) => ({ name, ok: true, problems: [] })))
+    expect(report.checks).toEqual([...engine.LEDGER_CHECKS, 'checkpoints', 'documents'].map((name) => ({ name, ok: true, problems: [] })))
     expect(await verify(l, l.sa, l.orgId, key)).toMatchObject({ status: 200, replay: 'true', body: result.body })
     expect(await count(l.db, "SELECT COUNT(*) AS n FROM audit_events WHERE action = 'ledger.verified' AND target_id = ? AND result = 'success'", l.orgId)).toBe(1)
+    expect(await count(l.db, "SELECT COUNT(*) AS n FROM ledger_verifications WHERE org_id = ? AND kind = 'on_demand' AND ok = 1", l.orgId)).toBe(1)
   })
 
   it("reports what it finds without stopping: missing edges and a vesting schedule whose hash doesn't match", async () => {
@@ -98,8 +101,9 @@ describe('one verification for every caller', () => {
   it('gives the route and the server library the same answer, verifying the replay the reads serve', async () => {
     const l = await ledgerHarness()
     const route = api.ledgerVerificationSchema.parse((await verify(l, l.sa)).body)
+    expect((await verifyCompany(l.db, l.orgId, ACME_NOW)).report).toEqual(route)
     const { report, state } = await verifyOrgLedger(l.db, l.orgId, ACME_NOW)
-    expect(report).toEqual(route)
+    expect(route.checks.slice(0, engine.LEDGER_CHECKS.length)).toEqual(report.checks)
     const served = stateAt((await loadLedger(l.db, l.orgId))!, { asOf: '2026-10-21' })
     expect(engine.replayHash(state!)).toBe(engine.replayHash(served))
   })

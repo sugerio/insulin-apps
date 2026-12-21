@@ -1,19 +1,24 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { api } from "#shared";
 import { Button } from "@/components/ui/button.tsx";
 import { Field, FieldLabel } from "@/components/ui/field.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table.tsx";
-import { saveFile } from "../api/request.ts";
+import { apiRequest, saveFile } from "../api/request.ts";
+import { WriteButton } from "../components/Actions.tsx";
 import { fileStem } from "../components/CapTableDownload.tsx";
+import { InlineError } from "../components/Feedback.tsx";
+import { TakeSnapshotDialog } from "../components/flows/SnapshotDialog.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { useWorkspace } from "../components/OrgWorkspace.tsx";
-import { Card, Page, PageHead } from "../components/Page.tsx";
+import { Card, Page, PageHead, SectionTitle } from "../components/Page.tsx";
 import { describeError } from "../lib/errors.ts";
+import { useResource } from "../lib/useResource.ts";
 
 // Company › Reports: every export the server produces, in each format it offers. Each run is the server's
 // audited export (`GET …/reports/:reportKey`), redacted by its rules for whoever may not see personal data; nothing is
-// assembled in the browser.
+// assembled in the browser. Below them, the snapshots: the cap table kept as of a date, each a frozen document.
 
 interface ReportSpec {
   key: api.ReportKey;
@@ -94,6 +99,61 @@ export function ReportsPage() {
           </Table>
         {canSeePii ? null : <p className="text-xs text-muted-foreground">Personal data (e-mails, addresses, phone numbers) is left out for your access level.</p>}
       </Card>
+      <Snapshots />
     </Page>
+  );
+}
+
+/** The snapshots, newest first: each one's JSON downloads as an export, and its frozen document opens under Documents. */
+function Snapshots() {
+  const { orgId, href, format } = useWorkspace();
+  const snapshots = useResource((signal) => apiRequest(api.routes.listSnapshots, { params: { orgId }, signal }), [orgId]);
+  const [taking, setTaking] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const download = async (snapshot: api.Snapshot) => {
+    setBusy(snapshot.id);
+    setError(null);
+    try {
+      await saveFile(api.routes.getSnapshotFull, { params: { orgId, id: snapshot.id } }, `Snapshot_${snapshot.asOfDate}.json`);
+    } catch (cause) {
+      setError(`Snapshot as of ${format.date(snapshot.asOfDate)}: ${describeError(cause)}`);
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <Card>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <SectionTitle>Snapshots</SectionTitle>
+        <WriteButton label="Take snapshot" icon="plus" kind="secondary" size="sm" onClick={() => setTaking(true)} />
+      </div>
+      <p className="text-xs text-muted-foreground">The cap table as of a date, as the ledger knew it when the snapshot was taken. Each is kept as a frozen document and never changes; downloading one counts as an export.</p>
+      {error ? <p className="text-sm font-medium text-destructive" role="alert">{error}</p> : null}
+      {snapshots.error !== undefined ? <InlineError what="the snapshots" error={snapshots.error} onRetry={snapshots.reload} />
+        : !snapshots.data ? <p className="text-xs text-muted-foreground" role="status">Loading the snapshots…</p>
+        : !snapshots.data.items.length ? <p className="text-xs text-muted-foreground">No snapshots yet.</p> : (
+          <Table aria-label="Snapshots">
+            <TableHeader><TableRow><TableHead scope="col">As of</TableHead><TableHead scope="col">Kind</TableHead><TableHead scope="col">Taken</TableHead><TableHead scope="col">Ledger</TableHead><TableHead scope="col">Note</TableHead><TableHead scope="col"><span className="sr-only">Download</span></TableHead></TableRow></TableHeader>
+            <TableBody>
+              {snapshots.data.items.map((snapshot) => (
+                <TableRow key={snapshot.id}>
+                  <TableCell className="font-medium">{format.date(snapshot.asOfDate)}</TableCell>
+                  <TableCell>{api.SNAPSHOT_KIND_LABELS[snapshot.kind]}</TableCell>
+                  <TableCell>{format.dateTime(snapshot.createdAt)}{snapshot.createdBy ? <span className="text-xs text-muted-foreground"> · {snapshot.createdBy}</span> : null}</TableCell>
+                  <TableCell>Seq {snapshot.ledgerSeq} · <Link className="underline-offset-4 hover:underline" to={href(`documents/${snapshot.documentId}`)}>document</Link></TableCell>
+                  <TableCell className="text-xs whitespace-normal">{snapshot.note ?? ""}</TableCell>
+                  <TableCell className="text-right">
+                    <Button type="button" variant="ghost" size="sm" disabled={busy !== null} aria-label={`Download the snapshot as of ${format.date(snapshot.asOfDate)} as JSON`} onClick={() => void download(snapshot)}>
+                      <Icon name="download" /> {busy === snapshot.id ? "Downloading…" : "JSON"}
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      {taking ? <TakeSnapshotDialog onClose={() => setTaking(false)} onDone={() => { setTaking(false); snapshots.reload(); }} /> : null}
+    </Card>
   );
 }

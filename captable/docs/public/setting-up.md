@@ -5,7 +5,7 @@ order: 2
 ---
 
 This page takes you from a new Insulin Apps organization to a working cap table. It is for whoever sets up the
-company: a founder, or someone in finance, legal or people operations. It covers the three ways to start, the
+company: a founder, or someone in finance, legal or people operations. It covers the ways to start, the
 spreadsheet template column by column, Pulley's reports, the preview and its problems, and what to do after the import.
 
 ## Before you start
@@ -26,13 +26,16 @@ spreadsheet template column by column, Pulley's reports, the preview and its pro
 ## Choose how to start
 
 Open `https://captable.insulinapps.com`. The first person in your organization who can record changes sees **Set up
-your company**, with three ways to start:
+your company**, with three ways to start, and app admins a fourth:
 
 - **Start with an empty company.** Enter the company's details yourself. You can still import into it later, as long as
   nothing has been added to it.
 - **Import from Pulley.** Upload Pulley's standard reports.
 - **Import from a spreadsheet.** Fill in the Cap Table spreadsheet template and upload it. **Download the template**
   is next to this choice.
+- **Restore from a Cap Table archive.** For app admins only: restore a company from the archive that
+  **Company › System** exports, with every record and document. See
+  [Restore from a Cap Table archive](#restore-from-a-cap-table-archive).
 
 New to cap tables? **Learn about cap tables** on the same page opens the built-in Docs.
 
@@ -43,6 +46,28 @@ owner or admin. They can open the Docs meanwhile.
 
 Each organization has its own company. Switching organizations switches the company Cap Table opens, and each
 organization sets up or imports its own company independently.
+
+## Restore from a Cap Table archive
+
+An app admin restores a company from its archive (see
+[The company archive](/docs/captable/everyday-tasks#the-company-archive)) into an organization with no company yet, or
+with an empty one. Choose **Restore from a Cap Table archive** on the first-run page, or, in an empty company, **restore
+one here** on **Company › System**, then:
+
+1. **Pick the archive's zip file.** Your browser opens it and checks every table and document against its manifest,
+   then shows the company's name, when it was exported, and how many stakeholders, securities and documents it holds.
+   A damaged file, or one from a newer Cap Table, is refused before anything is written.
+2. **Choose the ids.** **Keep the archive's ids** for a database the company isn't in, which is the usual move: links
+   and references stay as they were. **Give it new ids** to restore it beside the company it came from, or after an
+   abandoned restore of it. If the archive's ids are taken, the restore stops before writing anything and offers new
+   ids.
+3. **Restore the company.** The company is written step by step, each document's file is sent, and the result is
+   checked against the archive: the number of rows and their contents in every table, the ledger, and the documents.
+   If the restored company differs, the page lists what differs: abandon that restore.
+
+If the page closes during a restore, open it again: it says a restore is open. Pick the same file and press **Continue
+the restore**, or **Abandon it** to start again. When it ends, **Company › System** opens, where you check the company
+and release it.
 
 ## Start with an empty company
 

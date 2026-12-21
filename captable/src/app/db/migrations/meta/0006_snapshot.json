@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "e97cc28a-c500-473f-82e0-a4a9099007b1",
+  "id": "4a2287f9-f028-438a-bac4-7755ac222791",
   "prevId": "e7993961-f548-465a-aec8-d26c61ba6ee4",
   "tables": {
     "admin_stakeholder_links": {
@@ -6722,6 +6722,189 @@
         "orgs_settings_check": {
           "name": "orgs_settings_check",
           "value": "json_valid(settings)"
+        }
+      }
+    },
+    "payment_instruction_proposals": {
+      "name": "payment_instruction_proposals",
+      "columns": {
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "details": {
+          "name": "details",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "proposed_by": {
+          "name": "proposed_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "proposed_at": {
+          "name": "proposed_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "decided_by": {
+          "name": "decided_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "decided_at": {
+          "name": "decided_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "decision_note": {
+          "name": "decision_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "payment_instruction_proposals_one_active": {
+          "name": "payment_instruction_proposals_one_active",
+          "columns": [
+            "org_id"
+          ],
+          "isUnique": true,
+          "where": "status = 'ACTIVE'"
+        },
+        "payment_instruction_proposals_one_proposed": {
+          "name": "payment_instruction_proposals_one_proposed",
+          "columns": [
+            "org_id"
+          ],
+          "isUnique": true,
+          "where": "status = 'PROPOSED'"
+        },
+        "payment_instruction_proposals_proposed": {
+          "name": "payment_instruction_proposals_proposed",
+          "columns": [
+            "org_id",
+            "proposed_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "payment_instruction_proposals_org_id_orgs_id_fk": {
+          "name": "payment_instruction_proposals_org_id_orgs_id_fk",
+          "tableFrom": "payment_instruction_proposals",
+          "tableTo": "orgs",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "payment_instruction_proposals_proposed_by_users_id_fk": {
+          "name": "payment_instruction_proposals_proposed_by_users_id_fk",
+          "tableFrom": "payment_instruction_proposals",
+          "tableTo": "users",
+          "columnsFrom": [
+            "proposed_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "payment_instruction_proposals_decided_by_users_id_fk": {
+          "name": "payment_instruction_proposals_decided_by_users_id_fk",
+          "tableFrom": "payment_instruction_proposals",
+          "tableTo": "users",
+          "columnsFrom": [
+            "decided_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "payment_instruction_proposals_org_id_id_pk": {
+          "columns": [
+            "org_id",
+            "id"
+          ],
+          "name": "payment_instruction_proposals_org_id_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "payment_instruction_proposals_details_check": {
+          "name": "payment_instruction_proposals_details_check",
+          "value": "json_valid(details) AND json_type(details) = 'object' AND length(details) <= 8192"
+        },
+        "payment_instruction_proposals_status_check": {
+          "name": "payment_instruction_proposals_status_check",
+          "value": "status IN ('PROPOSED', 'ACTIVE', 'REJECTED', 'WITHDRAWN', 'SUPERSEDED')"
+        },
+        "payment_instruction_proposals_decision_check": {
+          "name": "payment_instruction_proposals_decision_check",
+          "value": "(status = 'PROPOSED' AND decided_by IS NULL AND decided_at IS NULL) OR (status <> 'PROPOSED' AND decided_by IS NOT NULL AND decided_at IS NOT NULL)"
+        },
+        "payment_instruction_proposals_rejected_check": {
+          "name": "payment_instruction_proposals_rejected_check",
+          "value": "status <> 'REJECTED' OR decided_by <> proposed_by"
+        },
+        "payment_instruction_proposals_withdrawn_check": {
+          "name": "payment_instruction_proposals_withdrawn_check",
+          "value": "status <> 'WITHDRAWN' OR decided_by = proposed_by"
+        },
+        "payment_instruction_proposals_note_check": {
+          "name": "payment_instruction_proposals_note_check",
+          "value": "decision_note IS NULL OR (status = 'REJECTED' AND length(decision_note) BETWEEN 1 AND 1000)"
+        },
+        "payment_instruction_proposals_version_check": {
+          "name": "payment_instruction_proposals_version_check",
+          "value": "version >= 1"
         }
       }
     },

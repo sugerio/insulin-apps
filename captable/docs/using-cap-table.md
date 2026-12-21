@@ -423,7 +423,14 @@ their own holdings under **My portfolio**, by the same rules.
 - the text of the **How to exercise** page.
 
 The **payment instructions** for exercises (bank details, check payee and the reference to quote) are set on **Company ›
-Profile & Settings**. Holders see them only inside the app; a custom role that only views the cap table sees them masked.
+Profile & Settings**. Holders see them only inside the app; everyone but an app admin sees the account number and IBAN
+masked.
+
+A change takes two steps, both by app admins and both in a browser. **Propose a change** records the new details as a
+proposal; holders keep the active ones. **Review and confirm**, by any app admin, the proposer included, after typing
+CONFIRM, makes the proposal active (the old version is kept as replaced) and e-mails every app admin Cap Table has seen,
+without the bank details. **Reject** is for another app admin, with a reason; **Withdraw** is for the proposer. One
+change waits at a time, a decision is made once, and every version stays listed under **Earlier versions**.
 
 ## Previewing as a stakeholder
 
@@ -437,7 +444,8 @@ change.
 **Company › Profile & Settings** has the **Company Profile** (company name, legal name, state of incorporation,
 incorporation date, time zone, fiscal year end, EIN, share unit, address), the **Company contact for holders**, the
 **Display** settings (how many decimals to show for share quantities and prices), the **Signatories** and the
-**Payment instructions**. Owners, admins and editors edit them; a custom role that only views the cap table sees them.
+**Payment instructions**. Owners, admins and editors edit them, except the payment instructions, which app admins
+change; a custom role that only views the cap table sees them.
 The **Company e-mail domains**, the **Holder window** and the **Signatories** are an Admin's to change: **Add
 signatory**, or **Edit** one (an imported one too) to give it the address e-signing sends the company's signing link
 to, or to mark it inactive. An active signatory with an e-mail address signs agreements for the company.

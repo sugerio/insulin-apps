@@ -134,7 +134,7 @@ async function activeCompany(db: D1Database, consoleOrganizationId: string): Pro
        (SELECT COUNT(*) FROM transactions t WHERE t.org_id = o.id) AS transactions,
        (SELECT COUNT(*) FROM documents d WHERE d.org_id = o.id) AS documents,
        (SELECT COUNT(*) FROM document_collections c WHERE c.org_id = o.id) AS collections,
-       (SELECT COUNT(*) FROM payment_instructions p WHERE p.org_id = o.id) AS payment_instructions,
+       (SELECT COUNT(*) FROM payment_instruction_proposals p WHERE p.org_id = o.id) AS payment_instructions,
        (SELECT COUNT(*) FROM org_signatories s WHERE s.org_id = o.id) AS signatories,
        (SELECT COUNT(*) FROM legends l WHERE l.org_id = o.id) AS legends,
        (SELECT COUNT(*) FROM valuations v WHERE v.org_id = o.id) AS valuations
@@ -421,7 +421,7 @@ async function finalize(
            AND NOT EXISTS (SELECT 1 FROM transactions WHERE org_id = orgs.id)
            AND NOT EXISTS (SELECT 1 FROM documents WHERE org_id = orgs.id)
            AND NOT EXISTS (SELECT 1 FROM document_collections WHERE org_id = orgs.id)
-           AND NOT EXISTS (SELECT 1 FROM payment_instructions WHERE org_id = orgs.id)
+           AND NOT EXISTS (SELECT 1 FROM payment_instruction_proposals WHERE org_id = orgs.id)
            AND NOT EXISTS (SELECT 1 FROM org_signatories WHERE org_id = orgs.id)
            AND NOT EXISTS (SELECT 1 FROM legends WHERE org_id = orgs.id)
            AND NOT EXISTS (SELECT 1 FROM valuations WHERE org_id = orgs.id)`,

@@ -366,24 +366,21 @@ describe('simplified stakeholder and payment administration', () => {
     })).status).toBe(201)
   })
 
-  it('sets and gets payment instructions with an audit event', async () => {
+  it('proposes, confirms and reads payment instructions with audit events', async () => {
     const company = await setupCompany()
     const details = {
       bankName: 'Example Bank', beneficiaryName: 'Acme Example, Inc.', beneficiaryAddress: '1 Main St',
       accountNumber: '123456789', routingNumber: '021000021', referenceFormat: 'EX-<grant>',
     }
-    const set = await jsonRequest(`/api/orgs/${company.id}/payment-instructions`, 'POST', { details, updatedAt: null })
-    expect(set.status).toBe(200)
-    const first = await set.json() as { details: typeof details; updatedBy: string; updatedAt: number }
-    expect(first).toMatchObject({ details, updatedBy: 'Owner Example' })
+    const proposed = await jsonRequest(`/api/orgs/${company.id}/payment-instructions`, 'POST', { details })
+    expect(proposed.status).toBe(201)
+    const first = await proposed.json() as { id: string; version: number }
+    expect(first).toMatchObject({ details, status: 'PROPOSED', proposedBy: 'Owner Example' })
+    const confirmed = await jsonRequest(`/api/orgs/${company.id}/payment-instructions/${first.id}/confirm`, 'POST', { version: 1, confirmation: 'CONFIRM' })
+    expect(confirmed.status).toBe(200)
     const get = await appRequest(`/api/orgs/${company.id}/payment-instructions`)
-    expect(await get.json()).toMatchObject({ details })
-    const replacement = { ...details, accountNumber: '987654321' }
-    expect((await jsonRequest(`/api/orgs/${company.id}/payment-instructions`, 'POST', {
-      details: replacement, updatedAt: first.updatedAt,
-    })).status).toBe(200)
+    expect(await get.json()).toMatchObject({ active: { details, status: 'ACTIVE' }, proposed: null, history: [] })
     expect(await testDb.db.prepare('SELECT COUNT(*) AS n FROM payment_instructions WHERE org_id = ?').bind(company.id).first<number>('n')).toBe(1)
-    expect(await testDb.db.prepare('SELECT version FROM payment_instructions WHERE org_id = ?').bind(company.id).first<number>('version')).toBe(2)
-    expect(await testDb.db.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE action = 'payment_instructions.set'").first<number>('n')).toBe(2)
+    expect(await testDb.db.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE action IN ('payment_instructions.proposed', 'payment_instructions.confirmed')").first<number>('n')).toBe(2)
   })
 })

@@ -262,3 +262,43 @@ BEGIN SELECT RAISE(ABORT, 'snapshots are immutable'); END;
 --> statement-breakpoint
 CREATE TRIGGER IF NOT EXISTS cap_table_snapshots_no_delete BEFORE DELETE ON cap_table_snapshots
 BEGIN SELECT RAISE(ABORT, 'snapshots are immutable'); END;
+--> statement-breakpoint
+-- Payment instructions: a company's current row becomes its first ACTIVE version, decided by whoever saved it.
+INSERT INTO payment_instruction_proposals (org_id, id, details, status, proposed_by, proposed_at, decided_by, decided_at, version)
+SELECT p.org_id,
+       lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' || substr(lower(hex(randomblob(2))), 2) || '-'
+         || substr('89ab', 1 + abs(random() % 4), 1) || substr(lower(hex(randomblob(2))), 2) || '-' || lower(hex(randomblob(6))),
+       p.details, 'ACTIVE', p.updated_by, p.updated_at, p.updated_by, p.updated_at, 1
+FROM payment_instructions p
+WHERE NOT EXISTS (SELECT 1 FROM payment_instruction_proposals q WHERE q.org_id = p.org_id);
+--> statement-breakpoint
+-- Then each version keeps its details and proposer, is decided once (PROPOSED to ACTIVE, REJECTED or WITHDRAWN, and an
+-- ACTIVE one only to SUPERSEDED), and is never deleted. The active copy holders read changes only to the ACTIVE
+-- version's details, as its confirmer confirmed them.
+CREATE TRIGGER IF NOT EXISTS payment_instruction_proposals_version BEFORE UPDATE ON payment_instruction_proposals WHEN NEW.version IS NOT OLD.version + 1
+BEGIN SELECT RAISE(ABORT, 'stale version'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS payment_instruction_proposals_transition BEFORE UPDATE ON payment_instruction_proposals
+BEGIN
+  SELECT RAISE(ABORT, 'illegal payment instruction transition')
+  WHERE NOT ((OLD.status = 'PROPOSED' AND NEW.status IN ('ACTIVE', 'REJECTED', 'WITHDRAWN'))
+          OR (OLD.status = 'ACTIVE' AND NEW.status = 'SUPERSEDED'));
+  SELECT RAISE(ABORT, 'payment instruction details never change; propose a new version')
+  WHERE NEW.org_id IS NOT OLD.org_id OR NEW.id IS NOT OLD.id OR NEW.details IS NOT OLD.details
+     OR NEW.proposed_by IS NOT OLD.proposed_by OR NEW.proposed_at IS NOT OLD.proposed_at
+     OR (OLD.decided_by IS NOT NULL AND (NEW.decided_by IS NOT OLD.decided_by OR NEW.decided_at IS NOT OLD.decided_at
+         OR NEW.decision_note IS NOT OLD.decision_note));
+END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS payment_instruction_proposals_no_delete BEFORE DELETE ON payment_instruction_proposals
+BEGIN SELECT RAISE(ABORT, 'payment instructions are never deleted'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS payment_instructions_confirmed_insert BEFORE INSERT ON payment_instructions
+WHEN NOT EXISTS (SELECT 1 FROM payment_instruction_proposals p WHERE p.org_id = NEW.org_id AND p.status = 'ACTIVE'
+                 AND p.details = NEW.details AND p.decided_by = NEW.updated_by AND p.decided_at = NEW.updated_at)
+BEGIN SELECT RAISE(ABORT, 'payment instructions change only by confirming a proposal'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS payment_instructions_confirmed_update BEFORE UPDATE ON payment_instructions
+WHEN NOT EXISTS (SELECT 1 FROM payment_instruction_proposals p WHERE p.org_id = NEW.org_id AND p.status = 'ACTIVE'
+                 AND p.details = NEW.details AND p.decided_by = NEW.updated_by AND p.decided_at = NEW.updated_at)
+BEGIN SELECT RAISE(ABORT, 'payment instructions change only by confirming a proposal'); END;

@@ -94,6 +94,11 @@ export const notificationParamSchemas = {
     changedBy: label(200),
     changes: z.array(z.enum(api.ESIGN_CONNECTION_CHANGES)).min(1).max(api.ESIGN_CONNECTION_CHANGES.length),
   }),
+  "payment_instructions.changed": z.strictObject({
+    organization,
+    proposedBy: label(200),
+    confirmedBy: label(200),
+  }),
 } as const satisfies Record<api.NotificationType, z.ZodType>;
 
 export type NotificationParams<T extends api.NotificationType> = z.infer<(typeof notificationParamSchemas)[T]>;
@@ -284,6 +289,20 @@ function contentFor(type: api.NotificationType, raw: unknown): Content {
           "If you didn't expect this, check Company › Profile & Settings › E-signature.",
         ],
         action: { label: "Open E-signature", path: "/company#esign" },
+      };
+    }
+    case "payment_instructions.changed": {
+      const p = checkParams(type, raw);
+      return {
+        subject: `${p.organization}: the payment instructions changed`,
+        paragraphs: [
+          p.proposedBy === p.confirmedBy
+            ? `${p.confirmedBy} proposed and confirmed new payment instructions for ${p.organization}.`
+            : `${p.confirmedBy} confirmed new payment instructions for ${p.organization}, proposed by ${p.proposedBy}.`,
+          "Holders now see them on How to exercise when they pay for an exercise. This message holds no bank details.",
+          "If you didn't expect this change, check Company › Profile & Settings › Payment instructions before a holder pays.",
+        ],
+        action: { label: "Open Payment instructions", path: "/company#payment" },
       };
     }
   }

@@ -146,8 +146,11 @@ The **Access** column uses these names:
 | GET | `/api/orgs/{orgId}/admin-links` | Links between admins and stakeholders, which block self-dealing | Read |
 | POST | `/api/orgs/{orgId}/admin-links` | Link an admin's address to a stakeholder | Admin |
 | POST | `/api/orgs/{orgId}/admin-links/{id}/remove` | Remove an admin link | Admin |
-| GET | `/api/orgs/{orgId}/payment-instructions` | Current payment instructions (masked for read-only access) | Read |
-| POST | `/api/orgs/{orgId}/payment-instructions` | Set payment instructions | Admin |
+| GET | `/api/orgs/{orgId}/payment-instructions` | The active payment instructions, a change waiting for confirmation, and earlier versions; account numbers and IBANs masked except for app admins | Read |
+| POST | `/api/orgs/{orgId}/payment-instructions` | Propose new payment instructions (`details`); one change waits at a time; in a browser only | Admin |
+| POST | `/api/orgs/{orgId}/payment-instructions/{id}/confirm` | Confirm a proposal (`version`, `confirmation`: `CONFIRM`), the proposer included; every app admin is e-mailed; in a browser only | Admin |
+| POST | `/api/orgs/{orgId}/payment-instructions/{id}/reject` | Reject another app admin's proposal (`version`, `note`); in a browser only | Admin |
+| POST | `/api/orgs/{orgId}/payment-instructions/{id}/withdraw` | Withdraw your own proposal (`version`); in a browser only | Admin |
 | GET | `/api/orgs/{orgId}/esign/connection` | The company's connection to Esign: its OAuth client (never the secret), whether sending is on, and its last test | Admin |
 | PUT | `/api/orgs/{orgId}/esign/connection` | Save the Esign OAuth client (`version`, `clientId`, `clientSecret` the first time, `enabled`, `confirmation` `CONFIRM`), tested with Esign first; every app admin is told; in a browser only | Admin |
 | POST | `/api/orgs/{orgId}/esign/connection/test` | Ask Esign who the saved client is; a test that passes restarts a stopped connection; in a browser only | Admin |

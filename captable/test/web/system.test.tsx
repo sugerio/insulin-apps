@@ -264,7 +264,7 @@ describe("the System page", () => {
   });
 
   it("while frozen, offers no write buttons elsewhere", async () => {
-    renderPage("company", [mock(api.routes.getPaymentInstructions, null), mock(api.routes.listSignatories, { items: [] }), mock(api.routes.listEsignTemplates, { esignReady: false, items: [] }), mock(api.routes.getEsignConnection, {
+    renderPage("company", [mock(api.routes.getPaymentInstructions, { active: null, proposed: null, history: [] }), mock(api.routes.listSignatories, { items: [] }), mock(api.routes.listEsignTemplates, { esignReady: false, items: [] }), mock(api.routes.getEsignConnection, {
       status: "connected", origin: "http://localhost:3001", clientId: "sa_example", secret: { setAt: Date.UTC(2026, 9, 2, 17), setBy: "Avery Example" }, enabled: true, stopped: null, lastTest: null,
       updatedAt: Date.UTC(2026, 9, 2, 17), updatedBy: "Avery Example", version: 1,
     })], { orgOverrides: [{}, { incident: { readOnly: true } }] });

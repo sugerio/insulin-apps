@@ -279,7 +279,7 @@ export type ReasonRequest = z.output<typeof reasonRequestSchema>;
 
 /**
  * The bank details holders see in the portal (`how-to-exercise`), never in e-mail. In admin views the account number
- * and IBAN may be masked in holder views; routing and SWIFT are bank identifiers and stay.
+ * and IBAN are masked for everyone but app admins; the routing number and SWIFT code are bank identifiers and stay.
  */
 export const paymentInstructionDetailsSchema = z.strictObject({
   bankName: z.string().max(200),
@@ -296,15 +296,53 @@ export const paymentInstructionDetailsSchema = z.strictObject({
 });
 export type PaymentInstructionDetails = z.infer<typeof paymentInstructionDetailsSchema>;
 
+/**
+ * A version of the payment instructions: proposed by an app admin, then confirmed (ACTIVE, replacing the active one,
+ * which becomes SUPERSEDED), rejected by another app admin, or withdrawn by its proposer.
+ */
+export const PAYMENT_INSTRUCTION_STATUSES = ["PROPOSED", "ACTIVE", "REJECTED", "WITHDRAWN", "SUPERSEDED"] as const;
+export type PaymentInstructionStatus = (typeof PAYMENT_INSTRUCTION_STATUSES)[number];
+export const PAYMENT_INSTRUCTION_STATUS_LABELS: Record<PaymentInstructionStatus, string> = {
+  PROPOSED: "Waiting for confirmation",
+  ACTIVE: "Active",
+  REJECTED: "Rejected",
+  WITHDRAWN: "Withdrawn",
+  SUPERSEDED: "Replaced",
+};
+
 export const paymentInstructionSchema = z.strictObject({
+  id: uuidSchema,
+  status: z.enum(PAYMENT_INSTRUCTION_STATUSES),
   details: paymentInstructionDetailsSchema,
-  updatedBy: z.string().nullable(),
-  updatedAt: epochMsSchema,
+  /** The proposer's user id: only they withdraw, and only someone else rejects. */
+  proposedById: z.string().min(1),
+  proposedBy: z.string().nullable(),
+  proposedAt: epochMsSchema,
+  decidedBy: z.string().nullable(),
+  decidedAt: epochMsSchema.nullable(),
+  /** A rejection's reason. */
+  decisionNote: z.string().nullable(),
+  version: versionSchema,
 });
 export type PaymentInstruction = z.infer<typeof paymentInstructionSchema>;
 
-export const setPaymentInstructionsRequestSchema = z.strictObject({
-  details: paymentInstructionDetailsSchema,
-  updatedAt: epochMsSchema.nullable(),
+/** `GET …/payment-instructions`: the active version, a change waiting for confirmation, and earlier versions, newest first. */
+export const paymentInstructionsResponseSchema = z.strictObject({
+  active: paymentInstructionSchema.nullable(),
+  proposed: paymentInstructionSchema.nullable(),
+  history: z.array(paymentInstructionSchema),
 });
-export type SetPaymentInstructionsRequest = z.output<typeof setPaymentInstructionsRequestSchema>;
+export type PaymentInstructionsResponse = z.infer<typeof paymentInstructionsResponseSchema>;
+
+export const proposePaymentInstructionsRequestSchema = z.strictObject({ details: paymentInstructionDetailsSchema });
+export type ProposePaymentInstructionsRequest = z.output<typeof proposePaymentInstructionsRequestSchema>;
+/** Any app admin confirms, the proposer included, typing CONFIRM. */
+export const confirmPaymentInstructionsRequestSchema = z.strictObject({ version: versionSchema, confirmation: z.literal("CONFIRM") });
+export type ConfirmPaymentInstructionsRequest = z.output<typeof confirmPaymentInstructionsRequestSchema>;
+export const rejectPaymentInstructionsRequestSchema = z.strictObject({
+  version: versionSchema,
+  note: z.string().trim().min(1, "Say why the change is rejected").max(1000, "At most 1,000 characters"),
+});
+export type RejectPaymentInstructionsRequest = z.output<typeof rejectPaymentInstructionsRequestSchema>;
+export const withdrawPaymentInstructionsRequestSchema = z.strictObject({ version: versionSchema });
+export type WithdrawPaymentInstructionsRequest = z.output<typeof withdrawPaymentInstructionsRequestSchema>;

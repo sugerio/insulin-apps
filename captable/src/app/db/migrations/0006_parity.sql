@@ -442,6 +442,33 @@ CREATE UNIQUE INDEX `notifications_org_message` ON `notifications` (`org_id`,`me
 CREATE INDEX `notifications_due` ON `notifications` (`status`,`next_attempt_at`);--> statement-breakpoint
 CREATE INDEX `notifications_org_status` ON `notifications` (`org_id`,`status`,`created_at`);--> statement-breakpoint
 CREATE INDEX `notifications_recipient` ON `notifications` (`to_email`,`status`);--> statement-breakpoint
+CREATE TABLE `payment_instruction_proposals` (
+	`org_id` text NOT NULL,
+	`id` text NOT NULL,
+	`details` text NOT NULL,
+	`status` text NOT NULL,
+	`proposed_by` text NOT NULL,
+	`proposed_at` integer NOT NULL,
+	`decided_by` text,
+	`decided_at` integer,
+	`decision_note` text,
+	`version` integer DEFAULT 1 NOT NULL,
+	PRIMARY KEY(`org_id`, `id`),
+	FOREIGN KEY (`org_id`) REFERENCES `orgs`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`proposed_by`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`decided_by`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "payment_instruction_proposals_details_check" CHECK(json_valid(details) AND json_type(details) = 'object' AND length(details) <= 8192),
+	CONSTRAINT "payment_instruction_proposals_status_check" CHECK(status IN ('PROPOSED', 'ACTIVE', 'REJECTED', 'WITHDRAWN', 'SUPERSEDED')),
+	CONSTRAINT "payment_instruction_proposals_decision_check" CHECK((status = 'PROPOSED' AND decided_by IS NULL AND decided_at IS NULL) OR (status <> 'PROPOSED' AND decided_by IS NOT NULL AND decided_at IS NOT NULL)),
+	CONSTRAINT "payment_instruction_proposals_rejected_check" CHECK(status <> 'REJECTED' OR decided_by <> proposed_by),
+	CONSTRAINT "payment_instruction_proposals_withdrawn_check" CHECK(status <> 'WITHDRAWN' OR decided_by = proposed_by),
+	CONSTRAINT "payment_instruction_proposals_note_check" CHECK(decision_note IS NULL OR (status = 'REJECTED' AND length(decision_note) BETWEEN 1 AND 1000)),
+	CONSTRAINT "payment_instruction_proposals_version_check" CHECK(version >= 1)
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `payment_instruction_proposals_one_active` ON `payment_instruction_proposals` (`org_id`) WHERE status = 'ACTIVE';--> statement-breakpoint
+CREATE UNIQUE INDEX `payment_instruction_proposals_one_proposed` ON `payment_instruction_proposals` (`org_id`) WHERE status = 'PROPOSED';--> statement-breakpoint
+CREATE INDEX `payment_instruction_proposals_proposed` ON `payment_instruction_proposals` (`org_id`,`proposed_at`);--> statement-breakpoint
 CREATE TABLE `portal_visits` (
 	`org_id` text NOT NULL,
 	`user_id` text NOT NULL,

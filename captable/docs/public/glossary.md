@@ -193,7 +193,7 @@ organizations and sign-in, see the [platform glossary](/docs/platform/glossary).
 - **Par value:** a nominal value per share stated in the charter, often a tiny fraction of a cent. It says little about
   what a share is worth.
 - **Payment instructions:** the bank details and reference holders use to pay for an exercise. Holders see them only on
-  the How to exercise page.
+  the How to exercise page. An app admin proposes a change and an app admin confirms it, typing CONFIRM.
 - **Permission:** one thing a custom role allows in Cap Table: Record changes (`captable.manage`, which includes viewing
   everything), View the cap table (`captable.view`, read only) or See own holdings (`portfolio.view`, the holder view).
 - **Portal access:** an Admin's override of whether a holder sees their holdings: by the company's rules (the

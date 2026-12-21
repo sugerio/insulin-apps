@@ -106,6 +106,7 @@ export const AUDIT_ACTION_LABELS: Readonly<Record<string, string>> = {
   "payment_instructions.confirmed": "Payment instructions confirmed",
   "payment_instructions.proposed": "Payment instructions proposed",
   "payment_instructions.rejected": "Payment instructions rejected",
+  "payment_instructions.set": "Payment instructions set",
   "payment_instructions.superseded": "Payment instructions replaced",
   "payment_instructions.withdrawn": "Payment instructions withdrawn",
   "portal.invitation": "Portal invitation sent",

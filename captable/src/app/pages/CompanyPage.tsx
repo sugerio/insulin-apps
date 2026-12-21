@@ -4,13 +4,14 @@ import { api } from "#shared";
 import { apiRequest, newIdempotencyKey } from "../api/request.ts";
 import { WriteButton } from "../components/Actions.tsx";
 import { CompanyContactDialog, DisplayDialog, DueWorkDialog, EmailDomainsDialog, HolderWindowDialog, OrgProfileDialog } from "../components/flows/OrgDialogs.tsx";
-import { PAYMENT_LABELS, PaymentInstructionsDialog } from "../components/flows/PaymentDialogs.tsx";
+import { ConfirmPaymentDialog, PAYMENT_LABELS, ProposePaymentDialog, RejectPaymentDialog, WithdrawPaymentDialog } from "../components/flows/PaymentDialogs.tsx";
 import { EsignConnectionDialog } from "../components/flows/EsignConnectionDialog.tsx";
 import { SigningTemplatesSection } from "../components/flows/EsignBoxes.tsx";
 import { SignatoryDialog } from "../components/flows/SignatoryDialog.tsx";
 import { DataTable } from "../components/DataTable.tsx";
 import { DescriptionList, KeyValueGrid } from "../components/DescriptionList.tsx";
 import { Badge, Banner, Pending, ResourceView } from "../components/Feedback.tsx";
+import { useMe } from "../auth/AuthProvider.tsx";
 import { useWorkspace } from "../components/OrgWorkspace.tsx";
 import { Card, Page, PageHead } from "../components/Page.tsx";
 import { useToast } from "../components/Toast.tsx";
@@ -22,7 +23,7 @@ import { useResource, type Resource } from "../lib/useResource.ts";
 
 // Company › Profile & Settings: one page with an anchored section menu. Owners, admins and editors edit; read-only roles view. Who may
 // use the app, and in which role, is managed in the Insulin console, not here. The writes: the profile, the holder
-// contact, the payment instructions, display and when due items are processed; an app admin also connects e-signature,
+// contact, display and when due items are processed; an app admin also proposes and confirms the payment instructions, connects e-signature,
 // and those who record changes keep the signing templates.
 
 type Dialog = { kind: "profile" } | { kind: "contact" } | { kind: "display" } | { kind: "dueWork" } | { kind: "emailDomains" } | { kind: "holderWindow" };
@@ -215,29 +216,83 @@ function SignatoriesSection() {
   );
 }
 
-function PaymentSection({ instructions }: { instructions: Resource<api.PaymentInstruction | null> }) {
-  const { format } = useWorkspace();
-  const [editing, setEditing] = useState(false);
-  const current = instructions.data ?? null;
+type PaymentDialog = { kind: "propose" } | { kind: "confirm" } | { kind: "reject" } | { kind: "withdraw" };
+
+function PaymentSection({ instructions }: { instructions: Resource<api.PaymentInstructionsResponse> }) {
+  const { format, appAdmin } = useWorkspace();
+  const me = useMe();
+  const [dialog, setDialog] = useState<PaymentDialog | null>(null);
+  const data = instructions.data;
+  const close = () => setDialog(null);
+  const done = () => { setDialog(null); instructions.reload(); };
+  // The proposer is the exact user (`proposedById`); `proposedBy` is a label, and two app admins may share one. Any app
+  // admin confirms, the proposer included; only the proposer withdraws, and only another app admin rejects.
+  const mine = (proposal: api.PaymentInstruction) => proposal.proposedById === me.user.id;
   return (
-    <Card id="payment" title="Payment instructions" right={instructions.data !== undefined ? <WriteButton label={current ? "Edit" : "Set up"} size="sm" adminOnly ariaLabel={current ? "Edit the payment instructions" : "Set up the payment instructions"} onClick={() => setEditing(true)} /> : null}>
-      <p className="text-xs text-muted-foreground">Shown to holders <b>only inside the portal</b> (How to exercise).</p>
+    <Card id="payment" title="Payment instructions" right={data && !data.proposed ? <WriteButton label="Propose a change" size="sm" adminOnly ariaLabel="Propose a change to the payment instructions" onClick={() => setDialog({ kind: "propose" })} /> : null}>
+      <p className="text-xs text-muted-foreground">
+        Shown to holders <b>only inside the portal</b> (How to exercise), never by e-mail. A change takes two steps: an app admin proposes it, then an app admin — the same one or another — checks it against the bank's letter and confirms it. Every app admin is then told.
+      </p>
       <ResourceView resource={instructions}>
-        {(data) => data ? (
-          <DescriptionList
-            rows={[
-              ...(Object.keys(PAYMENT_LABELS) as (keyof api.PaymentInstructionDetails)[]).map((key) => [
-                PAYMENT_LABELS[key],
-                key === "referenceFormat" ? <span className="font-mono text-xs">{data.details.referenceFormat}</span> : data.details[key] ?? DASH,
-              ] as [string, ReactNode]),
-              ["Last changed", `${format.dateTime(data.updatedAt)}${data.updatedBy ? ` by ${data.updatedBy}` : ""}`],
-            ]}
-          />
-        ) : (
-          <p className="text-xs text-muted-foreground">No payment instructions yet.</p>
+        {({ active, proposed, history }) => (
+          <>
+            {proposed ? (
+              <Banner
+                kind="warn"
+                title="A change is waiting for confirmation"
+                action={appAdmin ? (
+                  <>
+                    <WriteButton label="Review and confirm" kind="primary" size="sm" adminOnly onClick={() => setDialog({ kind: "confirm" })} />
+                    {mine(proposed)
+                      ? <WriteButton label="Withdraw" size="sm" adminOnly ariaLabel="Withdraw your proposed change" onClick={() => setDialog({ kind: "withdraw" })} />
+                      : <WriteButton label="Reject" size="sm" adminOnly ariaLabel="Reject the proposed change" onClick={() => setDialog({ kind: "reject" })} />}
+                  </>
+                ) : null}
+              >
+                Proposed by {proposed.proposedBy ?? "an app admin"} {format.dateTime(proposed.proposedAt)}.
+              </Banner>
+            ) : null}
+            {active ? (
+              <DescriptionList
+                rows={[
+                  ...(Object.keys(PAYMENT_LABELS) as (keyof api.PaymentInstructionDetails)[]).map((key) => [
+                    PAYMENT_LABELS[key],
+                    key === "referenceFormat" ? <span className="font-mono text-xs">{active.details.referenceFormat}</span> : active.details[key] ?? DASH,
+                  ] as [string, ReactNode]),
+                  ["Last confirmed", active.decidedAt === null ? DASH : `${format.dateTime(active.decidedAt)}${active.decidedBy ? ` by ${active.decidedBy}` : ""}`],
+                ]}
+              />
+            ) : (
+              <p className="text-xs text-muted-foreground">No payment instructions are active yet.</p>
+            )}
+            {!appAdmin ? <p className="text-xs text-muted-foreground">Account numbers and IBANs are masked except for app admins.</p> : null}
+            {history.length > 0 ? (
+              <details className="text-sm">
+                <summary className="cursor-pointer text-muted-foreground">Earlier versions ({history.length})</summary>
+                <DataTable
+                  id="payment-instruction-history"
+                  label="Earlier payment instructions"
+                  rows={history}
+                  rowKey={(row) => row.id}
+                  toolbar={false}
+                  paginate={false}
+                  columns={[
+                    { key: "status", label: "Status", render: (row) => api.PAYMENT_INSTRUCTION_STATUS_LABELS[row.status] },
+                    { key: "proposed", label: "Proposed", render: (row) => `${format.dateTime(row.proposedAt)}${row.proposedBy ? ` by ${row.proposedBy}` : ""}` },
+                    { key: "decided", label: "Decided", render: (row) => (row.decidedAt === null ? DASH : `${format.dateTime(row.decidedAt)}${row.decidedBy ? ` by ${row.decidedBy}` : ""}`) },
+                    { key: "bank", label: "Bank", render: (row) => row.details.bankName },
+                    { key: "reason", label: "Reason", render: (row) => row.decisionNote ?? DASH },
+                  ]}
+                />
+              </details>
+            ) : null}
+          </>
         )}
       </ResourceView>
-      {editing ? <PaymentInstructionsDialog current={current} onClose={() => setEditing(false)} onDone={() => { setEditing(false); instructions.reload(); }} /> : null}
+      {dialog?.kind === "propose" && data ? <ProposePaymentDialog active={data.active} onClose={close} onDone={done} /> : null}
+      {dialog?.kind === "confirm" && data?.proposed ? <ConfirmPaymentDialog proposed={data.proposed} active={data.active} onClose={close} onDone={done} /> : null}
+      {dialog?.kind === "reject" && data?.proposed ? <RejectPaymentDialog proposed={data.proposed} onClose={close} onDone={done} /> : null}
+      {dialog?.kind === "withdraw" && data?.proposed ? <WithdrawPaymentDialog proposed={data.proposed} onClose={close} onDone={done} /> : null}
     </Card>
   );
 }

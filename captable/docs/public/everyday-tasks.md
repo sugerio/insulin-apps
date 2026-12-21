@@ -414,6 +414,14 @@ the **How to exercise** page. Holders are shown the privacy notice on their firs
 them. The **payment instructions** for exercises (bank details, check payee and the reference
 to quote) are set on **Company › Profile & Settings**. Holders see them only inside the app.
 
+A change to the payment instructions takes two steps, both by app admins. One chooses **Propose a change** and enters
+the new details; holders keep seeing the old ones. Then an app admin, the same one or another, checks each changed
+field against the bank's own letter, chooses **Review and confirm**, and types CONFIRM. Holders see the new details from
+then on, and every app admin gets an e-mail saying who proposed and who confirmed the change (it holds no bank details).
+Another app admin can **Reject** a proposed change, with a reason; whoever proposed it can **Withdraw** it. Only one
+change waits at a time, and every earlier version is kept under **Earlier versions**. Account numbers and IBANs are
+masked for everyone but app admins.
+
 To keep every holder out for a while, for example while the records are checked before the company announces its
 move, an Admin turns the holder view off on **Company › System**, and on again when it's ready. Holders are told it's
 off.

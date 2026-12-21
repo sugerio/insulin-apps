@@ -73,8 +73,13 @@ export function allRoutes(): MockHandler[] {
     mock(api.routes.listLegends, { items: [{ id: uuid(18, 1), kind: "LEGEND", name: "L1 · Securities Act legend", text: "THE SHARES HAVE NOT BEEN REGISTERED.", archivedAt: null, version: 1 }] }),
     mock(api.routes.listCertificateTerms, { items: [{ id: uuid(18, 9), kind: "CERTIFICATE_TERMS", name: "Common stock certificate", text: "This certifies that {{holder_name}} owns {{quantity}} shares of {{share_class}}.", archivedAt: null, version: 1 }] }),
     mock(api.routes.getPaymentInstructions, {
-      details: { bankName: "First Example Bank", beneficiaryName: "Acme Robotics, Inc.", beneficiaryAddress: "400 Harbor Way, Suite 12, Oakland, CA", accountNumber: "••••4321", routingNumber: "000000000", swift: "EXMPUS00", referenceFormat: "EX-<grant>-<initials>" },
-      updatedBy: "Rachel Ostrowski", updatedAt: Date.UTC(2026, 9, 2, 17),
+      active: {
+        id: "00000000-0000-4000-8000-0000000000f1", status: "ACTIVE",
+        details: { bankName: "First Example Bank", beneficiaryName: "Acme Robotics, Inc.", beneficiaryAddress: "400 Harbor Way, Suite 12, Oakland, CA", accountNumber: "••••4321", routingNumber: "000000000", swift: "EXMPUS00", referenceFormat: "EX-<grant>-<initials>" },
+        proposedById: "admin-user", proposedBy: "Rachel Ostrowski", proposedAt: Date.UTC(2026, 9, 2, 17), decidedBy: "Rachel Ostrowski", decidedAt: Date.UTC(2026, 9, 2, 17), decisionNote: null, version: 2,
+      },
+      proposed: null,
+      history: [],
     }),
     // Today's report-only expiry run (the expiry runs page).
     mock(api.routes.listExpiryRuns, { items: [expiryRunSummary(expiryRun())] }),

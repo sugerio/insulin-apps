@@ -38,6 +38,8 @@ export const LEGEND_ID = uid(195);
 export const ELECTION_ID = uid(196);
 export const SIGNATORY_ID = uid(197);
 export const SNAPSHOT_ID = uid(198);
+export const PAYMENT_PROPOSAL_ID = uid(199);
+export const PAYMENT_OLD_ID = uid(200);
 
 /** 2026-12-04 17:00 UTC, the cut-over day, in epoch ms. */
 export const T = 1_796_403_600_000;

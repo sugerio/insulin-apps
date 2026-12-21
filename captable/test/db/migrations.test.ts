@@ -4,7 +4,7 @@ import { migrate } from 'drizzle-orm/d1/migrator'
 import { is } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import * as schema from '../../src/app/db/schema.ts'
-import type { LocalD1 } from '../../src/local-d1.ts'
+import { type LocalD1, openLocalD1 } from '../../src/local-d1.ts'
 import { MIGRATIONS_FOLDER, openMigratedDatabase, readMigrations } from './helpers.ts'
 
 let db: LocalD1
@@ -61,14 +61,44 @@ describe('the migrations', () => {
       .map((object) => `${object.type} ${object.name}`)
       .sort()
     expect(created).toEqual(declared)
-    expect(declared.filter((object) => object.startsWith('table '))).toHaveLength(58)
-    expect(declared.filter((object) => object.startsWith('trigger '))).toHaveLength(123)
+    expect(declared.filter((object) => object.startsWith('table '))).toHaveLength(59)
+    expect(declared.filter((object) => object.startsWith('trigger '))).toHaveLength(128)
   })
 
   it('can replay the company-sequence triggers after a partial migration attempt', async () => {
     const migration = readMigrations().find(({ tag }) => tag === '0004_require_company_sequences')!
     for (const statement of migration.sql.split('--> statement-breakpoint')) await db.prepare(statement).run()
-    expect((await rows<MasterRow>("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE type = 'trigger'"))).toHaveLength(123)
+    expect((await rows<MasterRow>("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE type = 'trigger'"))).toHaveLength(128)
+  })
+
+  it('make the saved payment instructions of each company its first active version, decided by whoever saved them', async () => {
+    const fresh = await openLocalD1(':memory:')
+    try {
+      const migrations = readMigrations()
+      const run = async (tags: (tag: string) => boolean) => {
+        for (const migration of migrations.filter(({ tag }) => tags(tag))) {
+          for (const statement of migration.sql.split('--> statement-breakpoint')) if (statement.trim()) await fresh.prepare(statement).run()
+        }
+      }
+      await run((tag) => tag < '0006')
+      await fresh.batch([
+        fresh.prepare("INSERT INTO users (id, email, display_name, created_at, updated_at) VALUES ('user-1', 'admin@example.test', 'Ada Admin', 1, 1)"),
+        fresh.prepare("INSERT INTO orgs (id, console_organization_id, org_key, slug, status, legal_name, display_name, created_at, updated_at) VALUES ('org-1', 'console-org-1', 'acme', 'acme', 'active', 'Acme Robotics, Inc.', 'Acme Robotics', 1, 1)"),
+        fresh.prepare(`INSERT INTO payment_instructions (org_id, details, updated_by, updated_at, version) VALUES ('org-1', '{"bankName":"Example Bank"}', 'user-1', 1700000000000, 3)`),
+      ])
+      await run((tag) => tag >= '0006')
+      const version = await fresh.prepare('SELECT * FROM payment_instruction_proposals WHERE org_id = ?').bind('org-1').first<Record<string, unknown>>()
+      expect(version).toMatchObject({
+        status: 'ACTIVE', details: '{"bankName":"Example Bank"}', proposed_by: 'user-1', proposed_at: 1700000000000,
+        decided_by: 'user-1', decided_at: 1700000000000, decision_note: null, version: 1,
+      })
+      expect(String(version!.id)).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+      // The active copy stays as it was, and now changes only with a confirmation.
+      expect(await fresh.prepare('SELECT version FROM payment_instructions').first('version')).toBe(3)
+      await expect(fresh.prepare("UPDATE payment_instructions SET details = '{}', version = version + 1").run()).rejects.toThrow(/only by confirming a proposal/)
+    } finally {
+      fresh.close()
+    }
   })
 
   it('seed the transaction types', async () => {

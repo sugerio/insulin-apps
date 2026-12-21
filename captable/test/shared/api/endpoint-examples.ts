@@ -29,6 +29,8 @@ import {
   org,
   ORG_ID,
   SNAPSHOT_ID,
+  PAYMENT_OLD_ID,
+  PAYMENT_PROPOSAL_ID,
   OTHER_COMMAND_ID,
   OTHER_DOCUMENT_ID,
   OTHER_STAKEHOLDER_ID,
@@ -215,6 +217,14 @@ const attachmentHeaders = (filename: string, contentType: string) => ({
 const snapshot = {
   id: SNAPSHOT_ID, kind: "MONTH_END", asOfDate: "2026-11-30", ledgerSeq: 412, ledgerHeadHash: HEAD, engineVersion: ENGINE,
   summary: { replayHash: sha(9) }, documentId: DOCUMENT_ID, sha256: sha(8), note: "November close", createdBy: "Morgan Ellis", createdAt: T,
+};
+const paymentActive = {
+  id: PAYMENT_OLD_ID, status: "ACTIVE", details: paymentDetails, proposedById: "user-morgan", proposedBy: "Morgan Admin", proposedAt: T,
+  decidedBy: "Morgan Admin", decidedAt: T, decisionNote: null, version: 2,
+};
+const paymentProposed = {
+  ...paymentActive, id: PAYMENT_PROPOSAL_ID, status: "PROPOSED", details: { ...paymentDetails, accountNumber: "ACCT-EXAMPLE-01", swift: "EXAMUS33" },
+  decidedBy: null, decidedAt: null, version: 1,
 };
 const downloadHeaders = { ...attachmentHeaders("OPT-7 grant agreement.pdf", "application/pdf"), digest: `sha-256=${"q".repeat(43)}=` };
 
@@ -732,14 +742,32 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
   // §4.3 -------------------------------------------------------------------------------------------------------
   getPaymentInstructions: {
     params: orgParams,
-    response: { details: paymentDetails, updatedBy: "Morgan Admin", updatedAt: T },
-    invalid: [{ response: { details: paymentDetails, updatedBy: "Morgan Admin", updatedAt: "today" } }],
+    response: { active: paymentActive, proposed: paymentProposed, history: [{ ...paymentActive, id: PAYMENT_OLD_ID, status: "SUPERSEDED", version: 3 }] },
+    invalid: [{ response: { active: { ...paymentActive, status: "CURRENT" }, proposed: null, history: [] } }, { response: { active: null, proposed: null } }],
   },
-  setPaymentInstructions: {
+  proposePaymentInstructions: {
     params: orgParams,
-    body: { details: { ...paymentDetails, accountNumber: "ACCT-EXAMPLE-01", swift: "EXAMUS33" }, updatedAt: null },
-    response: { details: paymentDetails, updatedBy: "Morgan Admin", updatedAt: T },
-    invalid: [{ body: { details: { ...paymentDetails, routingNumber: "12345" } } }, { body: { details: { ...paymentDetails, bankCountry: "US" } } }],
+    body: { details: { ...paymentDetails, accountNumber: "ACCT-EXAMPLE-01", swift: "EXAMUS33" } },
+    response: paymentProposed,
+    invalid: [{ body: { details: { ...paymentDetails, routingNumber: "12345" } } }, { body: { details: { ...paymentDetails, bankCountry: "US" } } }, { body: { details: paymentDetails, updatedAt: null } }],
+  },
+  confirmPaymentInstructions: {
+    params: { ...orgParams, id: PAYMENT_PROPOSAL_ID },
+    body: { version: 1, confirmation: "CONFIRM" },
+    response: { ...paymentProposed, status: "ACTIVE", decidedBy: "Morgan Admin", decidedAt: T, version: 2 },
+    invalid: [{ body: { version: 1, confirmation: "confirm" } }, { body: { version: 0, confirmation: "CONFIRM" } }],
+  },
+  rejectPaymentInstructions: {
+    params: { ...orgParams, id: PAYMENT_PROPOSAL_ID },
+    body: { version: 1, note: "The account number does not match the bank letter" },
+    response: { ...paymentProposed, status: "REJECTED", decidedBy: "Morgan Admin", decidedAt: T, decisionNote: "The account number does not match the bank letter", version: 2 },
+    invalid: [{ body: { version: 1, note: "" } }, { body: { version: 1 } }],
+  },
+  withdrawPaymentInstructions: {
+    params: { ...orgParams, id: PAYMENT_PROPOSAL_ID },
+    body: { version: 1 },
+    response: { ...paymentProposed, status: "WITHDRAWN", decidedBy: "Morgan Admin", decidedAt: T, version: 2 },
+    invalid: [{ body: { version: 1, note: "x" } }],
   },
   listStakeholders: {
     params: orgParams,

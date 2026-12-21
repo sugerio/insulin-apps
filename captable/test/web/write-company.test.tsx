@@ -1,8 +1,8 @@
 import "./setup.ts";
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { api } from "#shared";
-import { document as documentFixture, org, uuid } from "./support/acme.ts";
+import { document as documentFixture, org, USER_ID, uuid } from "./support/acme.ts";
 import { choose, errorOf, keysOf, LOST, refused, staleVersion, type, unavailable } from "./support/flows.ts";
 import { mock, type MockHandler, type MockRequest } from "./support/mockApi.ts";
 import { base, renderPage } from "./support/render.tsx";
@@ -13,10 +13,15 @@ import { base, renderPage } from "./support/render.tsx";
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
 
-const NO_PAYMENT = null;
-const PAYMENT: api.PaymentInstruction = {
-  details: { bankName: "First Example Bank", beneficiaryName: "Acme Robotics, Inc.", beneficiaryAddress: "400 Harbor Way, Suite 12, Oakland, CA", accountNumber: "••••4321", routingNumber: "000000000", referenceFormat: "EX-<grant>-<initials>" },
-  updatedBy: "Rachel Ostrowski", updatedAt: Date.UTC(2026, 9, 2, 17),
+const NO_PAYMENT: api.PaymentInstructionsResponse = { active: null, proposed: null, history: [] };
+const ACTIVE: api.PaymentInstruction = {
+  id: uuid(31, 1), status: "ACTIVE",
+  details: { bankName: "First Example Bank", beneficiaryName: "Acme Robotics, Inc.", beneficiaryAddress: "400 Harbor Way, Suite 12, Oakland, CA", accountNumber: "000123454321", routingNumber: "000000000", referenceFormat: "EX-<grant>-<initials>" },
+  proposedById: "another-admin", proposedBy: "Freya Lindqvist", proposedAt: Date.UTC(2026, 9, 1, 17),
+  decidedBy: "Rachel Ostrowski", decidedAt: Date.UTC(2026, 9, 2, 17), decisionNote: null, version: 2,
+};
+const PAYMENT: api.PaymentInstructionsResponse = {
+  active: { ...ACTIVE, details: { ...ACTIVE.details, accountNumber: "••••4321" } }, proposed: null, history: [],
 };
 
 /** The org as the server holds it now: getOrg answers it, and a test changes it as the server would. */
@@ -261,39 +266,81 @@ describe("company e-mail domains", () => {
 
 describe("payment instructions", () => {
   /**
-   * The instructions as the server holds them: GET answers them; a save must name the `updatedAt` it replaces (409
-   * stale_version otherwise), replaces them, and is replayed for its key; `answer` may refuse a save or lose its answer.
+   * The instructions as the server holds them. A proposal is refused while another waits (409); a decision names the
+   * version it reviewed (409 otherwise) and is replayed for its key; `answer` may refuse a write or lose its answer.
    */
-  function paymentServer(initial: api.PaymentInstruction | null, answer: (saves: number) => Response | null = () => null) {
-    const state = { current: initial, saves: 0 };
+  function paymentServer(initial: api.PaymentInstructionsResponse, answer: (writes: number) => Response | null = () => null) {
+    const state = { current: initial, writes: 0 };
     const receipts = new Map<string, api.PaymentInstruction>();
+    const write = (decide: (request: MockRequest) => Response | api.PaymentInstruction) => (request: MockRequest) => {
+      const key = request.headers.get("Idempotency-Key") ?? "";
+      const receipt = receipts.get(key);
+      if (receipt) return receipt;
+      state.writes += 1;
+      const early = answer(state.writes);
+      if (early && early.status < 500) return early;
+      const result = decide(request);
+      if (result instanceof Response) return result;
+      receipts.set(key, result);
+      return early ?? result;
+    };
+    const pending = (request: MockRequest) => {
+      const proposal = state.current.proposed;
+      const version = (request.body as { version: number }).version;
+      return proposal && proposal.id === request.params.id && proposal.version === version ? proposal : null;
+    };
+    const changed = () => new Response(JSON.stringify({ error: { code: "conflict", message: "The payment instruction proposal changed meanwhile", reason: "state_changed" } }), { status: 409, headers: { "Content-Type": "application/json" } });
     const handlers = [
       mock(api.routes.getPaymentInstructions, () => state.current),
-      mock(api.routes.setPaymentInstructions, (request: MockRequest) => {
-        const key = request.headers.get("Idempotency-Key") ?? "";
-        const receipt = receipts.get(key);
-        if (receipt) return receipt;
-        state.saves += 1;
-        const body = request.body as api.SetPaymentInstructionsRequest;
-        const early = answer(state.saves);
-        if (early && early.status < 500) return early;
-        if (body.updatedAt !== (state.current?.updatedAt ?? null)) return staleVersion();
-        const recorded = { details: body.details, updatedBy: "Morgan Ellis", updatedAt: Date.UTC(2026, 9, 21, 17) + state.saves };
-        state.current = recorded;
-        receipts.set(key, recorded);
-        return early ?? recorded;
-      }),
+      mock(api.routes.proposePaymentInstructions, write((request) => {
+        if (state.current.proposed) return changed();
+        const proposal: api.PaymentInstruction = {
+          id: uuid(31, 10 + state.writes), status: "PROPOSED", details: (request.body as api.ProposePaymentInstructionsRequest).details,
+          proposedById: USER_ID, proposedBy: "Rachel Ostrowski", proposedAt: Date.UTC(2026, 9, 21, 17) + state.writes,
+          decidedBy: null, decidedAt: null, decisionNote: null, version: 1,
+        };
+        state.current = { ...state.current, proposed: proposal };
+        return proposal;
+      })),
+      mock(api.routes.confirmPaymentInstructions, write((request) => {
+        const proposal = pending(request);
+        if (!proposal) return changed();
+        const confirmed: api.PaymentInstruction = { ...proposal, status: "ACTIVE", decidedBy: "Rachel Ostrowski", decidedAt: Date.UTC(2026, 9, 21, 18), version: proposal.version + 1 };
+        const old = state.current.active ? [{ ...state.current.active, status: "SUPERSEDED" as const, version: state.current.active.version + 1 }] : [];
+        state.current = { active: confirmed, proposed: null, history: [...old, ...state.current.history] };
+        return confirmed;
+      })),
+      mock(api.routes.rejectPaymentInstructions, write((request) => {
+        const proposal = pending(request);
+        if (!proposal) return changed();
+        const rejected: api.PaymentInstruction = { ...proposal, status: "REJECTED", decidedBy: "Rachel Ostrowski", decidedAt: Date.UTC(2026, 9, 21, 18), decisionNote: (request.body as api.RejectPaymentInstructionsRequest).note, version: proposal.version + 1 };
+        state.current = { ...state.current, proposed: null, history: [rejected, ...state.current.history] };
+        return rejected;
+      })),
+      mock(api.routes.withdrawPaymentInstructions, write((request) => {
+        const proposal = pending(request);
+        if (!proposal) return changed();
+        const withdrawn: api.PaymentInstruction = { ...proposal, status: "WITHDRAWN", decidedBy: "Rachel Ostrowski", decidedAt: Date.UTC(2026, 9, 21, 18), version: proposal.version + 1 };
+        state.current = { ...state.current, proposed: null, history: [withdrawn, ...state.current.history] };
+        return withdrawn;
+      })),
       mock(api.routes.listSignatories, { items: [] }),
     ];
     return { state, handlers };
   }
 
-  it("sets them up: checks the form, reviews, and saves exactly the details typed", async () => {
+  const proposal = (overrides: Partial<api.PaymentInstruction> = {}): api.PaymentInstruction => ({
+    ...ACTIVE, id: uuid(31, 2), status: "PROPOSED", details: { ...ACTIVE.details, bankName: "Second Example Bank" },
+    proposedById: "another-admin", proposedBy: "Freya Lindqvist", proposedAt: Date.UTC(2026, 9, 20, 17), decidedBy: null, decidedAt: null, version: 1,
+    ...overrides,
+  });
+
+  it("proposes them: checks the form, reviews, and sends exactly the details typed; holders keep the active ones", async () => {
     const server = paymentServer(NO_PAYMENT);
-    const { callsTo } = renderPage("company", server.handlers, { role: "admin_rw" });
-    expect(await screen.findByText("No payment instructions yet.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Set up the payment instructions" }));
-    const dialog = await screen.findByRole("dialog", { name: "Set payment instructions" });
+    const { callsTo } = renderPage("company", server.handlers, { role: "owner" });
+    expect(await screen.findByText("No payment instructions are active yet.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Propose a change to the payment instructions" }));
+    const dialog = await screen.findByRole("dialog", { name: "Propose payment instructions" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
     expect(errorOf(/^Bank/)).toBe("Enter the bank.");
     expect(errorOf(/^Reference format/)).toBe("Enter the reference format.");
@@ -308,94 +355,112 @@ describe("payment instructions", () => {
     expect(errorOf(/^Routing number/)).toBe("A routing number has 9 digits.");
     type(/^Routing number/, "000000000");
     fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
-    expect((await within(dialog).findByLabelText("Review")).textContent).toContain("Holders see these details on How to exercise:");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Save instructions" }));
-    expect(await screen.findByText("Payment instructions saved — holders see them on How to exercise")).toBeTruthy();
-    const [call] = callsTo(api.routes.setPaymentInstructions);
+    expect((await within(dialog).findByLabelText("Review")).textContent).toContain("Holders see the change once an app admin");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Propose change" }));
+    expect(await screen.findByText("Change proposed — it waits for an app admin to confirm it")).toBeTruthy();
+    const [call] = callsTo(api.routes.proposePaymentInstructions);
     expect(call!.body).toEqual({
       details: {
         bankName: "First Example Bank", beneficiaryName: "Acme Robotics, Inc.", beneficiaryAddress: "400 Harbor Way, Suite 12, Oakland, CA",
         accountNumber: "000123454321", routingNumber: "000000000", swift: "EXMPUS00", referenceFormat: "EX-<grant>-<initials>",
       },
-      updatedAt: null,
     });
     expect(call!.headers.get("Idempotency-Key")).toBeTruthy();
-    // The card shows what the server holds now.
-    expect(await screen.findByText("EXMPUS00")).toBeTruthy();
-    expect(screen.getByText(/by Morgan Ellis/)).toBeTruthy();
+    // The card shows the change waiting, and still no active instructions; the proposer may withdraw, not reject.
+    expect(await screen.findByText("A change is waiting for confirmation")).toBeTruthy();
+    expect(screen.getByText("No payment instructions are active yet.")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Withdraw your proposed change" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Reject the proposed change" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Propose a change to the payment instructions" })).toBeNull();
   }, 60_000);
 
-  it("edits them: asks for the whole masked number, and keeps one key across a lost answer", async () => {
-    const server = paymentServer(PAYMENT, (saves) => (saves === 1 ? unavailable() : null));
+  it("asks for the whole masked number, refuses a proposal that changes nothing, and keeps one key across a lost answer", async () => {
+    const server = paymentServer({ active: ACTIVE, proposed: null, history: [] }, (writes) => (writes === 1 ? unavailable() : null));
     const { callsTo } = renderPage("company", server.handlers);
-    fireEvent.click(await screen.findByRole("button", { name: "Edit the payment instructions" }));
-    const dialog = await screen.findByRole("dialog", { name: "Edit payment instructions" });
+    fireEvent.click(await screen.findByRole("button", { name: "Propose a change to the payment instructions" }));
+    const dialog = await screen.findByRole("dialog", { name: "Propose a change to the payment instructions" });
     expect((within(dialog).getByLabelText(/^Bank/) as HTMLInputElement).value).toBe("First Example Bank");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect(errorOf(/^Bank/)).toBe("Nothing has changed: a proposal must change something.");
+    type(/^Account number/, "••••4321");
     fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
     expect(errorOf(/^Account number/)).toBe("Enter the whole account number: the shown one is masked.");
     type(/^Account number/, "000123454321");
     type(/^Bank/, "Second Example Bank");
     fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
-    expect((await within(dialog).findByLabelText("Review")).textContent).toContain("instead of the ones Rachel Ostrowski saved Oct 2, 2026");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Save instructions" }));
+    expect((await within(dialog).findByLabelText("Review")).textContent).toContain("Second Example Bank(changed)");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Propose change" }));
     expect(await within(dialog).findByText(LOST)).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText("Payment instructions saved — holders see them on How to exercise")).toBeTruthy();
-    const calls = callsTo(api.routes.setPaymentInstructions);
+    expect(await screen.findByText("Change proposed — it waits for an app admin to confirm it")).toBeTruthy();
+    const calls = callsTo(api.routes.proposePaymentInstructions);
     expect(calls).toHaveLength(2);
     expect(calls[1]!.body).toEqual(calls[0]!.body);
     expect(keysOf(calls)[0]).toBe(keysOf(calls)[1]);
-    expect((calls[0]!.body as api.SetPaymentInstructionsRequest).details).toMatchObject({ bankName: "Second Example Bank", accountNumber: "000123454321", routingNumber: "000000000" });
-    expect((calls[0]!.body as api.SetPaymentInstructionsRequest).updatedAt).toBe(PAYMENT.updatedAt);
-    expect(await screen.findByText("Second Example Bank")).toBeTruthy();
   }, 60_000);
 
-  it("says when nothing has changed, and finds a lost save already recorded", async () => {
-    const full = { ...PAYMENT, details: { ...PAYMENT.details, accountNumber: "000123454321" } };
-    const server = paymentServer(full, () => unavailable());
-    renderPage("company", server.handlers);
-    fireEvent.click(await screen.findByRole("button", { name: "Edit the payment instructions" }));
-    const dialog = await screen.findByRole("dialog", { name: "Edit payment instructions" });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
-    expect(errorOf(/^Bank/)).toBe("Nothing has changed.");
-    type(/^Reference format/, "EX-<grant>");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
-    fireEvent.click(await within(dialog).findByRole("button", { name: "Save instructions" }));
-    expect(await within(dialog).findByText(LOST)).toBeTruthy();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Check what was recorded" }));
-    expect(await screen.findByText("Payment instructions saved — holders see them on How to exercise")).toBeTruthy();
-    expect(server.state.saves).toBe(1);
-    expect(await screen.findByText("EX-<grant>")).toBeTruthy();
-  }, 60_000);
-
-  it("after a stale answer, reads the current version, keeps only the admin's own edit and saves over that version", async () => {
-    const full = { ...PAYMENT, details: { ...PAYMENT.details, accountNumber: "000123454321" } };
-    const server = paymentServer(full);
+  it("confirms another admin's change only after CONFIRM is typed, and the old version moves to Earlier versions", async () => {
+    const server = paymentServer({ active: ACTIVE, proposed: proposal(), history: [] });
     const { callsTo } = renderPage("company", server.handlers);
-    fireEvent.click(await screen.findByRole("button", { name: "Edit the payment instructions" }));
-    const dialog = await screen.findByRole("dialog", { name: "Edit payment instructions" });
-    // Another admin saves a new bank meanwhile.
-    const theirs = { details: { ...full.details, bankName: "Third Example Bank" }, updatedBy: "Freya Lindqvist", updatedAt: Date.UTC(2026, 9, 21, 15) };
-    server.state.current = theirs;
-    type(/^Reference format/, "EX-<grant>");
+    expect(await screen.findByText("A change is waiting for confirmation")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Withdraw your proposed change" })).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Review and confirm" }));
+    const dialog = await screen.findByRole("dialog", { name: "Confirm the change to the payment instructions" });
+    expect(within(dialog).getByText("Second Example Bank")).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
-    fireEvent.click(await within(dialog).findByRole("button", { name: "Save instructions" }));
-    const review = () => within(dialog).getByLabelText("Review").textContent ?? "";
-    await waitFor(() => expect(review()).toContain("instead of the ones Freya Lindqvist saved"));
-    expect(review()).toContain("Third Example Bank");
-    expect((within(dialog).getByLabelText(/^Reference format/) as HTMLInputElement).value).toBe("EX-<grant>");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Save instructions" }));
-    expect(await screen.findByText("Payment instructions saved — holders see them on How to exercise")).toBeTruthy();
-    const calls = callsTo(api.routes.setPaymentInstructions);
-    expect(calls.map((call) => (call.body as api.SetPaymentInstructionsRequest).updatedAt)).toEqual([full.updatedAt, theirs.updatedAt]);
-    expect((calls[1]!.body as api.SetPaymentInstructionsRequest).details).toMatchObject({ bankName: "Third Example Bank", referenceFormat: "EX-<grant>" });
-    expect(keysOf(calls)[1]).not.toBe(keysOf(calls)[0]);
+    const confirm = await within(dialog).findByRole("button", { name: "Confirm change" }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    fireEvent.change(within(dialog).getByLabelText(/to confirm/), { target: { value: "confirm" } });
+    expect(confirm.disabled).toBe(true);
+    fireEvent.change(within(dialog).getByLabelText(/to confirm/), { target: { value: "CONFIRM" } });
+    expect(confirm.disabled).toBe(false);
+    fireEvent.click(confirm);
+    expect(await screen.findByText("Payment instructions changed — every app admin is told")).toBeTruthy();
+    const [call] = callsTo(api.routes.confirmPaymentInstructions);
+    expect(call!.params.id).toBe(uuid(31, 2));
+    expect(call!.body).toEqual({ version: 1, confirmation: "CONFIRM" });
+    expect(await screen.findByText("Earlier versions (1)")).toBeTruthy();
+    expect(await screen.findByText("Second Example Bank")).toBeTruthy();
+    expect(screen.queryByText("A change is waiting for confirmation")).toBeNull();
   }, 60_000);
 
-  it("offers an editor no payment write", async () => {
-    renderPage("company", [mock(api.routes.getPaymentInstructions, NO_PAYMENT), mock(api.routes.listSignatories, { items: [] })], { role: "admin_ro" });
-    expect(await screen.findByText("No payment instructions yet.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /payment instructions/ })).toBeNull();
+  it("rejects another admin's change with a reason, and says so when it was decided meanwhile", async () => {
+    const server = paymentServer({ active: ACTIVE, proposed: proposal(), history: [] });
+    const { callsTo } = renderPage("company", server.handlers);
+    fireEvent.click(await screen.findByRole("button", { name: "Reject the proposed change" }));
+    const dialog = await screen.findByRole("dialog", { name: "Reject the proposed change" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect(errorOf(/^Reason/)).toBe("Say why the change is rejected.");
+    type(/^Reason/, "The account number doesn't match the bank's letter");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    // Another admin withdraws it meanwhile.
+    server.state.current = { ...server.state.current, proposed: null };
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Reject change" }));
+    expect(await within(dialog).findByText(/This change is no longer pending/)).toBeTruthy();
+    expect((within(dialog).getByRole("button", { name: "Reject change" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(callsTo(api.routes.rejectPaymentInstructions)).toHaveLength(1);
+  }, 60_000);
+
+  it("withdraws one's own change", async () => {
+    const server = paymentServer({ active: ACTIVE, proposed: proposal({ proposedById: USER_ID, proposedBy: "Rachel Ostrowski" }), history: [] });
+    const { callsTo } = renderPage("company", server.handlers);
+    fireEvent.click(await screen.findByRole("button", { name: "Withdraw your proposed change" }));
+    const dialog = await screen.findByRole("dialog", { name: "Withdraw your proposed change" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Withdraw change" }));
+    expect(await screen.findByText("Your proposed change was withdrawn")).toBeTruthy();
+    expect(callsTo(api.routes.withdrawPaymentInstructions)[0]!.body).toEqual({ version: 1 });
+    expect(await screen.findByRole("button", { name: "Propose a change to the payment instructions" })).toBeTruthy();
+  }, 60_000);
+
+  it("offers an editor and a View-only person no payment write, and says the numbers are masked", async () => {
+    for (const role of ["editor", "admin_ro"] as const) {
+      renderPage("company", [mock(api.routes.getPaymentInstructions, { ...PAYMENT, proposed: proposal() }), mock(api.routes.listSignatories, { items: [] })], { role });
+      expect(await screen.findByText("A change is waiting for confirmation")).toBeTruthy();
+      expect(screen.getByText("Account numbers and IBANs are masked except for app admins.")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: /payment instructions|proposed change|Review and confirm/ })).toBeNull();
+      cleanup();
+    }
   });
 });
 
@@ -718,6 +783,6 @@ describe("who edits, and the read-only sections", () => {
 
   it("says when there are no payment instructions yet", async () => {
     renderPage("company", companyHandlers());
-    expect(await screen.findByText("No payment instructions yet.")).toBeTruthy();
+    expect(await screen.findByText("No payment instructions are active yet.")).toBeTruthy();
   });
 });

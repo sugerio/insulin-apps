@@ -93,7 +93,8 @@ anyone else:
 - adding a company signatory, and changing one (its e-mail decides who receives the company's signing link);
 - waiving a recovery address's 24-hour wait, and setting the company's e-mail domains;
 - keeping a holder's view open or closing it (**Portal access**), and turning the holder window on or off;
-- setting the payment instructions;
+- proposing, confirming, rejecting and withdrawing a change to the payment instructions (only app admins see the
+  account numbers and IBANs unmasked);
 - connecting the company to Esign for e-signature, and testing that connection (only app admins see it);
 - confirming an expiry run, and turning on automatic expiry (anyone who records changes can switch it back to
   report-only);
@@ -237,7 +238,8 @@ admins can create OAuth clients for other systems on Cap Table's **API access** 
 - **Some things stay in the browser,** even for an Admin's agent: they change who can sign in, or what a person
   attests. An agent or OAuth client can't link an admin's address to a stakeholder, add, change or remove a
   stakeholder's e-mail address (or give a new stakeholder one), waive a recovery address's wait, change the company's
-  e-mail domains, mark an agreement executed, set the payment instructions, add or change a company signatory, or
+  e-mail domains, mark an agreement executed, propose or decide a change to the payment instructions, add or change a
+  company signatory, or
   connect the company to Esign or test that connection, make or change a signing template, or review a packet's boxes
   (boxes are placed in Esign's editor, a page a person uses), or open the signing page to sign. It can list the
   signing templates, prepare a grant's documents for signature and send them, check or void what it sent, and list

@@ -1,5 +1,5 @@
 import "./setup.ts";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { api } from "#shared";
 import { auditEvent, IDS, SEED_CLASS, securityList, stockClass, TODAY, uuid } from "./support/acme.ts";
@@ -122,8 +122,13 @@ describe("recent activity", () => {
 
 describe("company profile and settings", () => {
   const payment = {
-    details: { bankName: "First Example Bank", beneficiaryName: "Acme Robotics, Inc.", beneficiaryAddress: "400 Harbor Way, Suite 12, Oakland, CA", accountNumber: "••••4321", routingNumber: "000000000", swift: "EXMPUS00", referenceFormat: "EX-<grant>-<initials>" },
-    updatedBy: "Rachel Ostrowski", updatedAt: Date.UTC(2026, 9, 2, 17),
+    active: {
+      id: "00000000-0000-4000-8000-0000000000f1", status: "ACTIVE",
+      details: { bankName: "First Example Bank", beneficiaryName: "Acme Robotics, Inc.", beneficiaryAddress: "400 Harbor Way, Suite 12, Oakland, CA", accountNumber: "••••4321", routingNumber: "000000000", swift: "EXMPUS00", referenceFormat: "EX-<grant>-<initials>" },
+      proposedById: "admin-user", proposedBy: "Rachel Ostrowski", proposedAt: Date.UTC(2026, 9, 2, 17), decidedBy: "Rachel Ostrowski", decidedAt: Date.UTC(2026, 9, 2, 17), decisionNote: null, version: 2,
+    },
+    proposed: null,
+    history: [],
   };
   const handlers = [mock(api.routes.getPaymentInstructions, payment), mock(api.routes.listSignatories, { items: [] }), mock(api.routes.listEsignTemplates, { esignReady: false, items: [] }), mock(api.routes.getEsignConnection, { status: "not_set_up", origin: "http://localhost:3001", clientId: null, secret: null, enabled: false, stopped: null, lastTest: null, updatedAt: null, updatedBy: null, version: 0 })];
 
@@ -142,13 +147,17 @@ describe("company profile and settings", () => {
     for (const name of ["Edit the company profile", "Edit the company contact", "Edit the display decimals"]) expect(screen.getByRole("button", { name })).toBeTruthy();
   });
 
-  it("gives every admin the edit buttons, and no payment-instruction approvals", async () => {
+  it("gives every admin the edit buttons, and only app admins a proposal for the payment instructions", async () => {
     renderPage("company", handlers, { role: "admin_rw" });
     expect(await screen.findByText("Owners, admins and editors edit; read-only roles view.")).toBeTruthy();
     await screen.findByText("First Example Bank");
     expect(screen.getByRole("button", { name: "Edit the company profile" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Edit the payment instructions" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Propose a change|confirm|Reject|Withdraw/i })).toBeNull();
+    expect(screen.getByRole("button", { name: "Propose a change to the payment instructions" })).toBeTruthy();
+    cleanup();
+    renderPage("company", handlers, { role: "editor" });
+    await screen.findByText("First Example Bank");
+    expect(screen.getByRole("button", { name: "Edit the company profile" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /payment instructions/ })).toBeNull();
   });
 
   it("is reachable from the Company section, whose items it opens beside it", async () => {

@@ -45,8 +45,13 @@ function expectSentWithServerSplit(dryRun: MockRequest, real: MockRequest, split
 }
 
 const instructions = mock(api.routes.getPaymentInstructions, {
-  details: { bankName: "First Example Bank", beneficiaryName: "Acme Robotics, Inc.", beneficiaryAddress: "400 Harbor Way, Oakland, CA", accountNumber: "••••4321", routingNumber: "000000000", referenceFormat: "EX-<grant>-<initials>" },
-  updatedBy: "Rachel Ostrowski", updatedAt: Date.UTC(2026, 9, 2),
+  active: {
+    id: "00000000-0000-4000-8000-0000000000f1", status: "ACTIVE",
+    details: { bankName: "First Example Bank", beneficiaryName: "Acme Robotics, Inc.", beneficiaryAddress: "400 Harbor Way, Oakland, CA", accountNumber: "••••4321", routingNumber: "000000000", referenceFormat: "EX-<grant>-<initials>" },
+    proposedById: "admin-user", proposedBy: "Rachel Ostrowski", proposedAt: Date.UTC(2026, 9, 2), decidedBy: "Rachel Ostrowski", decidedAt: Date.UTC(2026, 9, 2), decisionNote: null, version: 2,
+  },
+  proposed: null,
+  history: [],
 });
 
 function handlers(exercise: MockHandler, details: Record<string, api.SecurityDetail> = DETAILS): MockHandler[] {

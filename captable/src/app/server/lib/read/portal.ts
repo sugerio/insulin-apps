@@ -341,7 +341,7 @@ async function howToExerciseFor(ctx: ReadContext, options: { maskAccounts: boole
     paymentInstructions = parsePaymentInstructionDetails(active.details);
   }
   if (paymentInstructions !== null && options.maskAccounts) {
-    // Read-only administrator views may mask account and IBAN values; routing and SWIFT stay.
+    // An admin view masks the account number and IBAN for all but app admins; routing and SWIFT stay.
     paymentInstructions = maskPaymentInstructionDetails(paymentInstructions);
   }
   const contact = ctx.settings.companyContact;
@@ -442,9 +442,9 @@ export async function previewPortalDocuments(ctx: ReadContext, stakeholderId: st
 
 /**
  * `GET …/stakeholders/:id/preview/how-to-exercise`: the page that stakeholder would get. It is an admin view, so the
- * account number and IBAN are masked when PII is unavailable; nothing else on it is personal data.
+ * account number and IBAN are masked, as on Company › Payment instructions, for everyone but app admins.
  */
 export async function previewHowToExercise(ctx: ReadContext, stakeholderId: string): Promise<api.HowToExercise> {
   await previewedStakeholder(ctx, stakeholderId);
-  return howToExerciseFor(ctx, { maskAccounts: !ctx.viewer.fullAccess });
+  return howToExerciseFor(ctx, { maskAccounts: ctx.viewer.appAdmin !== true });
 }

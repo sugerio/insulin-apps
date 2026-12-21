@@ -31,7 +31,7 @@ describe('app-admin-only routes', () => {
     harness = await readHarness()
     const adminOnly = api.ROUTE_TABLE.filter((route) => route.adminOnly)
     expect(adminOnly.map((route) => route.id)).toEqual(expect.arrayContaining([
-      'createAdminLink', 'removeAdminLink', 'setPaymentInstructions', 'confirmExpiryRun',
+      'createAdminLink', 'removeAdminLink', 'proposePaymentInstructions', 'confirmPaymentInstructions', 'confirmExpiryRun',
       'cancelScheduledTermination', 'extendExerciseDeadline', 'setPlanTerms', 'mergeStakeholders', 'reverseCommand',
     ]))
     for (const route of adminOnly) {

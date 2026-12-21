@@ -73,6 +73,7 @@ const MIRRORED: [string, readonly string[]][] = [
   ['transactions.source', api.TRANSACTION_SOURCES],
   ['document_collections.kind', api.COLLECTION_KINDS],
   ['cap_table_snapshots.kind', api.SNAPSHOT_KINDS],
+  ['payment_instruction_proposals.status', api.PAYMENT_INSTRUCTION_STATUSES],
   ['document_collections.source', api.COLLECTION_SOURCES],
   ['documents.content_type', api.DOCUMENT_CONTENT_TYPES],
   ['documents.source', api.DOCUMENT_SOURCES],

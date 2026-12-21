@@ -84,7 +84,10 @@ describe('holder portal over the synthetic Acme ledger', () => {
       accountNumber: '000111222333', routingNumber: '021000021', iban: 'GB29NWBK60161331927766',
       swift: 'EXAMPLT1', referenceFormat: 'Holder and grant',
     }
-    expect((await harness.api('POST', harness.path('/payment-instructions'), harness.owner, { details, updatedAt: null })).status).toBe(200)
+    const proposed = await harness.api('POST', harness.path('/payment-instructions'), harness.owner, { details })
+    expect(proposed.status).toBe(201)
+    const { id } = await proposed.json() as { id: string }
+    expect((await harness.api('POST', harness.path(`/payment-instructions/${id}/confirm`), harness.owner, { version: 1, confirmation: 'CONFIRM' })).status).toBe(200)
     const holder = holderIdentity('s04.holder@example.test')
     const howTo = await getJson<api.HowToExercise>(harness, holder, `/api/portal/orgs/${harness.orgId}/how-to-exercise`)
     expect(howTo).toMatchObject({
@@ -96,7 +99,10 @@ describe('holder portal over the synthetic Acme ledger', () => {
     expect(howTo.text).not.toMatch(/Then pay the exercise price/)
     expect(await getJson(harness, harness.owner, `/stakeholders/${harness.id('S04')}/preview/how-to-exercise`))
       .toMatchObject({ paymentInstructions: details })
-    expect(await getJson(harness, harness.reader, `/stakeholders/${harness.id('S04')}/preview/how-to-exercise`))
-      .toMatchObject({ paymentInstructions: { ...details, accountNumber: '••••2333', iban: '••••7766' } })
+    // An admin view: everyone but an app admin sees the account number and IBAN masked, an Editor too.
+    for (const identity of [harness.reader, harness.editor]) {
+      expect(await getJson(harness, identity, `/stakeholders/${harness.id('S04')}/preview/how-to-exercise`))
+        .toMatchObject({ paymentInstructions: { ...details, accountNumber: '••••2333', iban: '••••7766' } })
+    }
   })
 })

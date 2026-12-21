@@ -355,7 +355,7 @@ describe("recent activity paging", () => {
 
 describe("company signatories", () => {
   const others = [
-    mock(api.routes.getPaymentInstructions, null),
+    mock(api.routes.getPaymentInstructions, { active: null, proposed: null, history: [] }),
     mock(api.routes.listEsignTemplates, { esignReady: false, items: [] }),
     mock(api.routes.getEsignConnection, { status: "not_set_up", origin: "http://localhost:3001", clientId: null, secret: null, enabled: false, stopped: null, lastTest: null, updatedAt: null, updatedBy: null, version: 0 }),
   ];

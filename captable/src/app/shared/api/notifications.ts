@@ -17,6 +17,7 @@ export const NOTIFICATION_TYPES = [
   "ops.access_changed",
   "ops.esign_changed",
   "esign.signing_link",
+  "payment_instructions.changed",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -49,6 +50,7 @@ export const NOTIFICATION_LABELS: Record<NotificationType | (typeof HISTORY_NOTI
   "ops.access_changed": "Access changed",
   "ops.esign_changed": "E-signature connection changed",
   "esign.signing_link": "Signing request",
+  "payment_instructions.changed": "Payment instructions changed",
   "auth.sign_in_link": "Sign-in link",
   "auth.sign_in_use_google": "Sign in with Google",
   "portal.invitation": "Invitation",

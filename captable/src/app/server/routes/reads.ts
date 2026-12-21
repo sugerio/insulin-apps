@@ -48,7 +48,7 @@ function checked<T>(routeId: string, value: unknown): T {
 export function viewerOf(c: Context<AppEnv>): Viewer {
   const auth = c.get("auth");
   const org = c.get("org");
-  return { access: org.access, fullAccess: auth.fullAccess, pii: org.pii, userId: auth.user.id, email: auth.user.email };
+  return { access: org.access, fullAccess: auth.fullAccess, appAdmin: auth.appAdmin, pii: org.pii, userId: auth.user.id, email: auth.user.email };
 }
 
 /** Org-scoped admin reads, mounted at `/api/orgs/:orgId` in the contract's order (literal paths before parameters). */

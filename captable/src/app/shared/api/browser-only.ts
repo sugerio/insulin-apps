@@ -16,8 +16,8 @@ export const BROWSER_ONLY_ROUTES: Readonly<Record<string, readonly string[]>> = 
   "What the person attests: marking an agreement executed attests its signatures, so it is done in a browser.": [
     "markExecuted",
   ],
-  "The bank details holders pay to are changed in a browser.": [
-    "setPaymentInstructions",
+  "The bank details holders pay to are proposed, confirmed, rejected and withdrawn in a browser.": [
+    "proposePaymentInstructions", "confirmPaymentInstructions", "rejectPaymentInstructions", "withdrawPaymentInstructions",
   ],
   "Who is approved to hold staff access is changed in a browser.": [
     "saveApprovedStaff",

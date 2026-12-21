@@ -193,7 +193,7 @@ function ExerciseForm({ security, back }: { security: api.SecurityDetail; back: 
   const withheld = [values.federal, values.socialSecurity, values.medicare, values.stateAmount].map((value) => amountOf(value) ?? "0").reduce((sum, value) => sum.add(value), engine.Dec.ZERO);
   const withholdingEntered = [values.federal, values.socialSecurity, values.medicare, values.stateAmount].some((value) => value.trim() !== "");
   const holderName = stakeholder.data?.displayName ?? security.stakeholderName;
-  const referenceFormat = instructions.data?.details.referenceFormat ?? null;
+  const referenceFormat = instructions.data?.active?.details.referenceFormat ?? null;
   const reference = referenceFormat ? paymentReference(referenceFormat, security.displayId, holderName) : null;
 
   const setQuantity = (text: string) => {

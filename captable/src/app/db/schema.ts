@@ -1562,8 +1562,8 @@ export const importRuns = sqliteTable(
   ],
 )
 
-// The current payment instructions shown to holders. Updating them replaces the one company row and writes an audit
-// event; there is no proposal or second-approver workflow.
+// The active payment instructions shown to holders: a copy of the ACTIVE version in payment_instruction_proposals,
+// written only when an app admin confirms a proposal (a trigger refuses any other write).
 export const paymentInstructions = sqliteTable(
   'payment_instructions',
   {
@@ -1581,6 +1581,50 @@ export const paymentInstructions = sqliteTable(
   },
   () => [
     check('payment_instructions_details_check', sql`json_valid(details) AND length(details) <= 8192`),
+  ],
+)
+
+// Every version of the company's payment instructions: proposed by an app admin, then confirmed (ACTIVE, which
+// replaces the ACTIVE one: SUPERSEDED), rejected by another app admin, or withdrawn by its proposer. One is pending and
+// one is active at a time. payment_instructions is the active copy holders read; a trigger lets only a confirmation
+// write it.
+export const paymentInstructionProposals = sqliteTable(
+  'payment_instruction_proposals',
+  {
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    id: text('id').notNull(),
+    // zod PaymentInstructions, as in payment_instructions.
+    details: text('details').notNull(),
+    status: text('status').notNull(),
+    proposedBy: text('proposed_by')
+      .notNull()
+      .references(() => users.id),
+    proposedAt: integer('proposed_at').notNull(),
+    decidedBy: text('decided_by').references(() => users.id),
+    decidedAt: integer('decided_at'),
+    decisionNote: text('decision_note'),
+    version: integer('version').notNull().default(1),
+  },
+  (t) => [
+    primaryKey({ columns: [t.orgId, t.id] }),
+    check('payment_instruction_proposals_details_check', sql`json_valid(details) AND json_type(details) = 'object' AND length(details) <= 8192`),
+    check('payment_instruction_proposals_status_check', sql`status IN ('PROPOSED', 'ACTIVE', 'REJECTED', 'WITHDRAWN', 'SUPERSEDED')`),
+    check(
+      'payment_instruction_proposals_decision_check',
+      sql`(status = 'PROPOSED' AND decided_by IS NULL AND decided_at IS NULL) OR (status <> 'PROPOSED' AND decided_by IS NOT NULL AND decided_at IS NOT NULL)`,
+    ),
+    check('payment_instruction_proposals_rejected_check', sql`status <> 'REJECTED' OR decided_by <> proposed_by`),
+    check('payment_instruction_proposals_withdrawn_check', sql`status <> 'WITHDRAWN' OR decided_by = proposed_by`),
+    check(
+      'payment_instruction_proposals_note_check',
+      sql`decision_note IS NULL OR (status = 'REJECTED' AND length(decision_note) BETWEEN 1 AND 1000)`,
+    ),
+    check('payment_instruction_proposals_version_check', sql`version >= 1`),
+    uniqueIndex('payment_instruction_proposals_one_active').on(t.orgId).where(sql`status = 'ACTIVE'`),
+    uniqueIndex('payment_instruction_proposals_one_proposed').on(t.orgId).where(sql`status = 'PROPOSED'`),
+    index('payment_instruction_proposals_proposed').on(t.orgId, t.proposedAt),
   ],
 )
 

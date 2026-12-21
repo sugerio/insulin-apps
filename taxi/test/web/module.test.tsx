@@ -266,10 +266,19 @@ describe("a step's requests", () => {
     const { server, router } = await renderApp("/returns/2025/income", { seed: (s) => seed(s) });
     fireEvent.click(within(await screen.findByRole("region", { name: "Add to your return" })).getByRole("button", { name: "Add Self-employment or business income" }));
     fireEvent.change(screen.getByLabelText("Gross income"), { target: { value: "5000" } });
+    // The save moves the year on: the form gives way while the step loads the year's estimate and slips again, then
+    // starts again from them. While the slips are held, there is no income form, so no select to focus.
+    const reload = holdRequests((method, path) => method === "GET" && path === "/api/years/2025-ca/slips");
     fireEvent.click(screen.getByRole("button", { name: "Save and continue" }));
+    await waitFor(() => expect(reload.held()).toBe(1));
+    expect(screen.queryByLabelText("Kind of income")).toBeNull();
+    reload.release();
     const kind = () => screen.getByLabelText("Kind of income") as HTMLSelectElement;
     await waitFor(() => expect(kind().getAttribute("aria-invalid")).toBe("true"));
     expect(within(kind().parentElement!.parentElement!).getByText("Choose one to finish this step.")).toBeTruthy();
+    // Focus moves in an effect after the render that marks the choice, and waiting for the mark doesn't wait for that
+    // effect: wait for the focus too. It stays on the select once the wait has returned.
+    await waitFor(() => expect(document.activeElement).toBe(kind()));
     expect(document.activeElement).toBe(kind());
     expect(router.state.location.pathname).toMatch(/\/income$/);
     // What was entered is saved all the same.

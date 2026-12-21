@@ -47,6 +47,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "rules": "node scripts/compile-rules.ts",
+    "golden": "node scripts/format-golden.ts",
     "form-layout": "node scripts/form-layout.ts",
     "rules:try": "node scripts/try-rules.ts",
     "sample-slips": "node scripts/sample-slips.ts"

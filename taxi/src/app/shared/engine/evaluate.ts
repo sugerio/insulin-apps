@@ -472,7 +472,8 @@ export class Evaluation {
         const mine = this.input.slips.filter((each) => each.person === personId && each.type === slip.id);
         if (rest[0] === "slips") return { value: Dec.of(mine.length), status: "complete", label: `${slip.id} slips`, reads: [] };
         const box = rest[0]!.slice("box".length);
-        // A code box is read only through sumWhere and countWhere, from its amount box's slips: it has no amounts.
+        // A code box is read only through sumWhere, sumRoundedWhere and countWhere, from its amount box's slips: it has no
+        // amounts.
         const items = mine
           .filter((each) => box in each.boxes && !(box in slip.codes))
           .map((each) => ({ label: `${slip.id} from ${each.issuer}`, value: Dec.from(each.boxes[box]!), issuer: each.issuer, boxes: each.boxes }));
@@ -580,7 +581,7 @@ export class Evaluation {
           const issuers = new Set((node.items ?? []).filter((item) => !item.value.isZero()).map((item) => item.issuer!.trim().toLowerCase()));
           return { value: Dec.of(issuers.size), status: node.status };
         }
-        if (formula.name === "sumWhere" || formula.name === "countWhere") {
+        if (formula.name === "sumWhere" || formula.name === "countWhere" || formula.name === "sumRoundedWhere") {
           // The amount box's slips, kept when their code box holds one of the codes.
           const amountKey = this.key(personId, (formula.args[0] as Extract<Formula, { kind: "ref" }>).path);
           const codePath = (formula.args[1] as Extract<Formula, { kind: "ref" }>).path;
@@ -589,7 +590,10 @@ export class Evaluation {
           reads.push(amountKey);
           const node = this.node(amountKey);
           const kept = (node.items ?? []).filter((item) => codes.includes(item.boxes?.[codeBox] ?? ""));
-          return { value: formula.name === "countWhere" ? Dec.of(kept.length) : Dec.sum(kept.map((item) => item.value)), status: node.status };
+          if (formula.name === "countWhere") return { value: Dec.of(kept.length), status: node.status };
+          // sumRoundedWhere rounds each slip's amount to the dollar first, half up, as `round` does.
+          const amounts = kept.map((item) => (formula.name === "sumRoundedWhere" ? item.value.roundTo(0, "HALF_UP") : item.value));
+          return { value: Dec.sum(amounts), status: node.status };
         }
         if (formula.name === "if") {
           const condition = evaluate(formula.args[0]!);

@@ -338,13 +338,23 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
     // Line 13's total; its item a has a box of its own, which also says line 13.
     "13": { field: "540P-1027", label: "Add amounts on line a" },
   },
+  // Side 1's lines 7 and 9 are a printed decimal point and two one-digit boxes, not amounts: named, they keep the
+  // worksheet for 2024 expenses on Side 2, whose lines are numbered from 1 too, at p2:7 and p2:9.
   F3506: {
     names: { field: "3506 - 1000", label: "Name or names as shown" },
+    "7": { field: "3506 - 1053", label: "Line 7 . Enter the decimal amount", comb: true },
+    "9": { field: "3506 - 1055", label: "Line 9 . Enter the decimal amount", comb: true },
   },
   F3514: {
     names: { field: "3514_Form_1000", label: "Name or Names as shown" },
     // Line 20's label names the worksheet's line too.
     "20": { field: "3514_Form_2028", label: "Line 20" },
+    // Lines 26, 27, 37 and 38 are decimals: FTB prints the point between the line's box, for the whole part, and a box
+    // for the two digits after it, which isn't an amount field.
+    "26digits": { field: "3514_Form_3009", label: "Line 26 . Enter digits after decimal point", count: true },
+    "27digits": { field: "3514_Form_3011", label: "Line 27 . Enter digits after decimal point", count: true },
+    "37digits": { field: "3514_Form_4007", label: "Line 37 . Enter digits after decimal point", count: true },
+    "38digits": { field: "3514_Form_4009", label: "Line 38 . Enter digits after decimal point", count: true },
     ...columns("firstName", "First name", ["3514_Form_1008", "3514_Form_1016", "3514_Form_1024"]),
     ...columns("lastName", "Last Name", ["3514_Form_1009", "3514_Form_1017", "3514_Form_1025"]),
   },

@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { decide } from "../../src/app/shared/engine/decide.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { findHints } from "../../src/app/shared/engine/hints.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 
 // The 2025 California return (rules/us/2025/california.yaml) against FTB's own numbers: every row of the 2025
@@ -43,6 +45,7 @@ function californian(options: {
   childBirthDate?: string;
   hoh?: boolean;
   birthDate?: string;
+  spouseBirthDate?: string;
   state?: string;
   spouseState?: string;
   answers?: Record<string, string | boolean>;
@@ -58,7 +61,7 @@ function californian(options: {
     year: 2025,
     people: [
       { id: "p1", name: "Alex", role: "self", birthDate: options.birthDate ?? "1990-05-05", province: options.state ?? "CA", residentAllYear: true },
-      ...(options.joint ? [{ id: "p2", name: "Sam", role: "spouse" as const, birthDate: "1991-06-06", province: options.spouseState ?? options.state ?? "CA", residentAllYear: true }] : []),
+      ...(options.joint ? [{ id: "p2", name: "Sam", role: "spouse" as const, birthDate: options.spouseBirthDate ?? "1991-06-06", province: options.spouseState ?? options.state ?? "CA", residentAllYear: true }] : []),
     ],
     family: {
       maritalStatus: married ? "married" : "single",
@@ -223,6 +226,49 @@ describe("the 2025 California return", () => {
     expect(lines(californian({ wages: "15000", birthDate: "1995-04-04", answers: { fosterYouth: true } }), ["F3514.39"])).toEqual(["0"]);
   });
 
+  it("asks about foster care only once the California EITC is worked out", () => {
+    // Line 39 is 0 without the California EITC, so the question waits for it: before the marital status is given, the
+    // EITC isn't worked out yet and the question isn't asked.
+    const youth = californian({ wages: "15000", birthDate: "2003-04-04" });
+    const asked = (input: EngineInput) => new Evaluation(rules, input).result().people[0]!.questions.includes("fosterYouth");
+    expect(asked(youth)).toBe(true);
+    expect(asked({ ...youth, family: { ...youth.family, maritalStatus: null } })).toBe(false);
+  });
+
+  it("reduces the Foster Youth Tax Credit by line 37 x $43.42 when both spouses claim it, at every earned income from $27,426 to $32,900", () => {
+    // FTB 3514, Part IX, in whole cents: line 36 is the earned income over $27,425, so line 37 (line 36 / 100) holds line 36
+    // cents exactly. Line 38 is line 37 x $21.71, or x $43.42 when both spouses claim the credit: one product, to the cent,
+    // not rounded. Line 39 is line 35 ($1,189 a claimant) less line 38: $1 between $0 and $1, otherwise to the dollar.
+    const form = (earned: number, claimants: number) => {
+      const reduction = Math.floor(((earned - 27425) * 2171 * claimants) / 100);
+      const left = claimants * 118900 - reduction;
+      return { reduction, credit: left <= 0 ? 0 : left < 100 ? 1 : Math.floor((left + 50) / 100) };
+    };
+    const couple = (earned: number, both: boolean) =>
+      californian({
+        wages: String(earned),
+        joint: true,
+        birthDate: "2002-03-14",
+        spouseBirthDate: both ? "2003-09-21" : "1994-11-02",
+        answers: { fosterYouth: true },
+        spouseAnswers: { fosterYouth: both },
+      });
+    const wrong: string[] = [];
+    let changed = 0;
+    for (let earned = 27426; earned <= 32900; earned += 1) {
+      for (const claimants of [2, 1]) {
+        const expected = form(earned, claimants);
+        const [reduction, credit, line77] = lines(couple(earned, claimants === 2), ["F3514.38", "F3514.39", "F540.77"]);
+        if (Math.round(Number(reduction) * 100) !== expected.reduction) wrong.push(`${earned} with ${claimants}: line 38 ${reduction}, the form ${expected.reduction / 100}`);
+        if (credit !== String(expected.credit) || line77 !== credit) wrong.push(`${earned} with ${claimants}: line 39 ${credit} (540 line 77 ${line77}), the form ${expected.credit}`);
+        // Twice one claimant's truncated reduction: what Taxi did before, a cent low at half of these incomes.
+        if (claimants === 2 && 2 * form(earned, 1).reduction !== expected.reduction) changed += 1;
+      }
+    }
+    expect(wrong.slice(0, 10)).toEqual([]);
+    expect(changed).toBe(2738);
+  }, 120_000);
+
   it("works out the child care credit from Form 2441, at California's rate, for care in California", () => {
     const parent = (agi: string, inCalifornia = true) =>
       californian({
@@ -312,5 +358,66 @@ describe("the 2025 California return", () => {
     expect(separate.result().people[0]!.unhandled.join(" ")).toContain("Form 8958");
     // In a state without community property, filing separately is worked out as before.
     expect(new Evaluation(rules, californian({ wages: "60000", married: true, state: "NY" })).line("p1", "F1040.24").status).not.toBe("missing");
+  });
+});
+
+describe("California separate returns: both itemize or both take the standard deduction (Form 540, line 18)", () => {
+  /** A golden case's input (test/golden/us-2025/), to change one fact of it. */
+  const goldenInput = (name: string) => (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2025", `${name}.json`), "utf8")) as { input: EngineInput }).input;
+  const itemizes = (evaluation: Evaluation) => evaluation.input.people.map((person) => evaluation.line(person.id, "CAL.itemizes").value?.toString());
+
+  it("keeps whichever deducts more together while the federal returns can't be worked out, and never asks", () => {
+    // Ari and Bea (case 10): both itemizing costs them $198 less, but their federal returns are refused (community
+    // property, Form 8958), so the year's outcome can't be compared and the app keeps its default.
+    const input = goldenInput("ca-separate-itemize-default");
+    const decided = decide(rules, input);
+    expect(itemizes(decided)).toEqual(["0", "0"]);
+    expect(decided.input.answers.p1!.caItemizeTogether).toBeUndefined();
+    const result = decided.result();
+    expect(result.people.flatMap((person) => [...person.missing, ...person.estimates].map((each) => each.question))).not.toContain("caItemizeTogether");
+    expect(result.people.flatMap((person) => person.questions)).not.toContain("caSpouseItemizes");
+  });
+
+  it("applies the couple's choice to both returns, apart from the federal one", () => {
+    const input = goldenInput("ca-separate-itemize-default");
+    for (const choice of ["itemize", "standard"]) {
+      for (const person of ["p1", "p2"]) input.answers[person]!.caItemizeTogether = choice;
+      const evaluation = new Evaluation(rules, input);
+      expect(itemizes(evaluation)).toEqual(choice === "itemize" ? ["1", "1"] : ["0", "0"]);
+      // The federal returns take the standard deduction either way.
+      expect(["p1", "p2"].map((person) => evaluation.line(person, "US.itemizes").value?.toString())).toEqual(["0", "0"]);
+    }
+  });
+
+  it("doesn't bind a spouse who files no California return", () => {
+    const input = goldenInput("ca-separate-itemize-default");
+    input.people[1]!.province = "OR";
+    const evaluation = new Evaluation(rules, input);
+    // Ari's $9,000 is more than the $5,706 standard deduction: Ari itemizes alone.
+    expect(evaluation.line("p1", "CAL.itemizes").value?.toString()).toBe("1");
+    expect(evaluation.line("p1", "F540.18").value?.toString()).toBe("9000");
+  });
+
+  it("with only one return here, asks whether the spouse itemizes on their California return, and says when they must", () => {
+    const input = goldenInput("ca-separate-spouse-standard");
+    delete input.answers.p1!.caSpouseItemizes;
+    const unanswered = new Evaluation(rules, input);
+    expect(unanswered.result().people[0]!.missing.map((each) => each.question)).toContain("caSpouseItemizes");
+    // Bea's return takes the larger when her spouse doesn't itemize; with more to itemize than $5,706, she itemizes,
+    // and a warning says her spouse must itemize on their California return too.
+    input.answers.p1!.caSpouseItemizes = false;
+    expect(findHints(rules, input).map((hint) => hint.id)).not.toContain("caSpouseMustItemize");
+    input.answers.p1!.itemCashGifts = "6000";
+    expect(new Evaluation(rules, input).line("p1", "CAL.itemizes").value?.toString()).toBe("1");
+    expect(findHints(rules, input).find((hint) => hint.id === "caSpouseMustItemize")).toMatchObject({ kind: "warning" });
+    input.answers.p1!.caSpouseItemizes = true;
+    expect(findHints(rules, input).map((hint) => hint.id)).not.toContain("caSpouseMustItemize");
+    // Nothing to do for a spouse whose return is here and files no California return: it isn't bound either way.
+    const away = goldenInput("ca-separate-itemize-default");
+    away.people[1]!.province = "OR";
+    expect(findHints(rules, away).map((hint) => hint.id)).not.toContain("caSpouseMustItemize");
+    // Single, or filing jointly, the question isn't asked.
+    expect(new Evaluation(rules, californian({ wages: "60000" })).result().people[0]!.questions).not.toContain("caSpouseItemizes");
+    expect(new Evaluation(rules, californian({ wages: "60000", joint: true })).result().people[0]!.questions).not.toContain("caSpouseItemizes");
   });
 });

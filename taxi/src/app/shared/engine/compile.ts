@@ -3,6 +3,7 @@ import { Dec } from "./decimal.ts";
 import { RuleError } from "./errors.ts";
 import { percentToDecimal } from "./formula.ts";
 import { DEPENDANT_FACTS, HINT_KINDS, MODULES, PERSONAL_FACTS, loadRuleSet, type CompiledRules } from "./rules.ts";
+import { formNotOut } from "./stored.ts";
 
 // Compiles a year's rule files into the JSON the app imports. A year is a folder of YAML files: `year.yaml` names the
 // country, the year, the filing unit and the year it extends; the other files hold entries (params, lines, questions,
@@ -75,7 +76,7 @@ const sourceSlip = z.strictObject({
   boxes: z.record(z.string(), z.string()),
   informational: z.array(sourceNumber).optional(),
   counts: z.array(sourceNumber).optional(),
-  /** Boxes that hold a code from the list (a 1099-R's box 7), each read only by sumWhere and countWhere. */
+  /** Boxes that hold a code from the list (a 1099-R's box 7), each read only by sumWhere, sumRoundedWhere and countWhere. */
   codes: z.record(z.string(), z.array(sourceNumber)).optional(),
   receipt: z.boolean().optional(),
   printedYears: z.array(z.number().int()).optional(),
@@ -104,8 +105,17 @@ const sourceFormula = z.string().min(1);
  */
 const sourceField = z.union([
   sourceFormula,
-  /** `decimals`: a ratio written with that many decimals in a plain box (Form 1116's lines 3f and 19). */
-  z.strictObject({ value: sourceFormula, when: sourceFormula.optional(), zero: z.boolean().optional(), decimals: z.number().int().min(3).max(6).optional() }),
+  /**
+   * `decimals`: a ratio rounded to that many decimals in a plain box, written as worked out (Form 1116's lines 3f and
+   * 19); with `fixed`, written with all of them, zeros included (IT-270's line 5: 1.0000).
+   */
+  z.strictObject({
+    value: sourceFormula,
+    when: sourceFormula.optional(),
+    zero: z.boolean().optional(),
+    decimals: z.number().int().min(3).max(6).optional(),
+    fixed: z.literal(true).optional(),
+  }),
   z.strictObject({ count: sourceFormula, when: sourceFormula.optional(), digits: z.number().int().min(1).optional() }),
   z.strictObject({ tick: sourceFormula }),
   z.strictObject({ text: z.enum(PERSONAL_FACTS), when: sourceFormula.optional() }),
@@ -372,7 +382,7 @@ export function compileRules(chain: SourceYear[], hash: (text: string) => string
       };
     }),
     formsToAdd: Object.entries(merged.formsToAdd as Record<string, z.infer<typeof sourceFormToAdd>>).map(([id, each]) => ({ id, ...each })),
-    ...(notOut.length === 0 ? {} : { formsNotOut: notOut.map(([id, form]) => ({ id, title: form.title, site: new URL(form.url).hostname, applies: form.applies })) }),
+    ...(notOut.length === 0 ? {} : { formsNotOut: notOut.map(([id, form]) => formNotOut(id, form)) }),
     ...(outcome === undefined ? {} : { outcome }),
     balances: balances ?? [],
     ...(residency === undefined ? {} : { residency }),
@@ -421,13 +431,27 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
       }
       const name = key.split("@")[0]!;
       if (layout!.printed?.includes(name)) fail(`Row ${key} already has an amount printed on the form`);
-      const [page, x, y] = box(key);
+      const comb = "count" in spec && !(key in layout!.rows) ? layout!.combs?.[key] : undefined;
+      const [page, x, y] = comb ?? box(key);
       if ("count" in spec) {
-        return { key, kind: "count", page, x, y, value: spec.count, ...(spec.when === undefined ? {} : { when: spec.when }), ...("digits" in spec && spec.digits ? { digits: spec.digits } : {}) };
+        // In a row of one-character boxes (FTB 3506's decimals), one digit per box.
+        return {
+          key,
+          kind: "count",
+          page,
+          x,
+          y,
+          value: spec.count,
+          ...(spec.when === undefined ? {} : { when: spec.when }),
+          ...("digits" in spec && spec.digits ? { digits: spec.digits } : {}),
+          ...(comb ? { cell: comb[3] } : {}),
+        };
       }
       // A box with no cents line (x is its right end) gets the amount with its decimal point.
       const plain = (layout!.plain ?? []).some((each) => each === key || each === name);
       const decimals = "decimals" in spec ? spec.decimals : undefined;
+      const fixed = "fixed" in spec && spec.fixed === true;
+      if (fixed && decimals === undefined) fail(`Row ${key} is written with all its decimals (fixed), but has no decimals`);
       if (decimals !== undefined && !plain) fail(`Row ${key} has a cents line: a ratio with ${decimals} decimals goes in a plain box`);
       return {
         key,
@@ -440,6 +464,7 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
         ...(spec.zero ? { zero: true } : {}),
         ...(plain ? { plain } : {}),
         ...(decimals === undefined ? {} : { decimals }),
+        ...(fixed ? { fixed } : {}),
       };
     }),
     ...(form.dependants === undefined ? {} : { dependants: placeDependants(form.dependants, layout!, fail) }),

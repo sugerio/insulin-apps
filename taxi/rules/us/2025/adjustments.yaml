@@ -2,9 +2,14 @@
 # deduction (line 20, the IRA Deduction Worksheet). "Instructions" is the 2025 Instructions for Form 1040; "8889
 # instructions" the 2025 Instructions for Form 8889.
 #
-# Not worked out, each said on the return: HSA coverage for part of the year (the last-month rule), family coverage of
-# both spouses (the limit split between them), an excess contribution (Form 5329), distributions not for medical
-# expenses; and an IRA deduction phased out when you also have social security benefits (Pub. 590-A, Appendix B).
+# Spouses who are both eligible for an HSA, either with family coverage, share the family limit (8889 instructions,
+# How To Complete Part I), on a joint return or separate ones: half each unless they agree otherwise (line 6), each
+# with their own $1,000 at 55 or older (line 7) and their own employer's contributions (line 9).
+#
+# Not worked out, each said on the return: HSA coverage for part of the year (the last-month rule), yours or, sharing
+# the family limit, your spouse's; an excess contribution (Form 5329), including any by someone who can be claimed as
+# a dependent; distributions not for medical expenses; and an IRA deduction phased out when you also have social
+# security benefits (Pub. 590-A, Appendix B).
 
 params:
   hsaSelfOnly:
@@ -19,6 +24,12 @@ params:
     label: Additional HSA contribution at 55 or older
     source: "8889 instructions, line 7: $1,000 if 55 or older at the end of 2025"
     value: 1000
+  hsaSpouseShare:
+    label: Each spouse's share of the family HSA limit, unless they agree otherwise
+    source: >-
+      8889 instructions, line 6: divide the amount on line 5 equally between you and your spouse, unless you both agree
+      on a different allocation (such as allocating nothing to one spouse)
+    value: 50%
   iraLimit:
     label: Most traditional IRA contributions deducted
     source: "Instructions, Schedule 1, line 20, IRA Deduction Worksheet: $7,000"
@@ -95,6 +106,42 @@ questions:
       no: No
       yes: Yes
     help: A Form 1099-SA shows distributions. Ones not for qualified medical expenses are taxed, with 20% more, on Form 8889.
+  # Asked only when both spouses are eligible and either has family coverage (US.hsaShared).
+  hsaAgreedSplit:
+    type: boolean
+    module: deductions
+    ask: You and your spouse agreed on another split of your family HSA limit
+    help: >-
+      You are both eligible for an HSA and one of you has family coverage, so you both count as having family coverage
+      and share one limit of $8,550: half each ($4,275) unless you both agree on another split, even nothing to one of
+      you (Form 8889, line 6). Each of you adds your own $1,000 at 55 or older, and your employer's contributions count
+      against your own share.
+    default: false
+  hsaFamilyShare:
+    type: money
+    module: deductions
+    parent: hsaAgreedSplit
+    ask: Your share of the $8,550 family limit
+    help: The part of the family limit the two of you agreed is yours (Form 8889, line 6). Your spouse's share is the rest.
+  # Asked filing separately with only your return here, when you are eligible for an HSA (US.hsaShared).
+  spouseHsaFamily:
+    type: boolean
+    module: deductions
+    ask: Your spouse has an HSA of their own too, and one of you had family coverage
+    help: >-
+      Your spouse could contribute to an HSA in 2025 (covered by a high-deductible health plan, and not anyone's
+      dependent) and has an HSA of their own, and your plan or theirs covered more than one person. You then both count
+      as having family coverage and share one family limit, even filing separately (Form 8889, lines 1 and 6). If your
+      spouse has no HSA, answer no.
+  spouseHsaAllYear:
+    type: choice
+    module: deductions
+    parent: spouseHsaFamily
+    ask: Could your spouse contribute in every month of 2025?
+    options: [yes, no]
+    optionLabels:
+      yes: Yes, all 12 months
+      no: No, only part of the year
   hasIraContribution:
     type: boolean
     module: deductions
@@ -126,15 +173,60 @@ questions:
 
 lines:
   # Form 8889, Part I, for each person: their own HSA.
+  US.hsaEligible:
+    label: Eligible to deduct HSA contributions (1 for yes)
+    formula: "if(answer.hasHsa, if(answer.canBeClaimed, 0, 1), 0)"
+    source: >-
+      8889 instructions, Part I: you cannot deduct contributions if you are someone else's dependent for 2025 (Pub. 969:
+      an eligible individual can't be claimed as a dependent on someone else's return)
+  US.hsaShared:
+    label: Both spouses eligible for an HSA, either with family coverage, sharing the family limit (1 for yes)
+    formula: >-
+      if(line.US.hsaEligible == 0, 0, if(line.US.joint == 0 and line.US.separate == 0, 0,
+      if(family.partnerInYear,
+      if(spouse.line.US.hsaEligible == 1 and (answer.hsaCoverage == "family" or spouse.answer.hsaCoverage == "family"), 1, 0),
+      if(answer.spouseHsaFamily, 1, 0))))
+    source: >-
+      8889 instructions, How To Complete Part I: if you and your spouse are both eligible individuals and either of you
+      has an HDHP with family coverage, you both are treated as having only the family coverage plan; line 1: whether
+      you file jointly or separately; line 6: when you and your spouse each have separate HSAs. Pub. 969: the rules for
+      married people apply only if both spouses are eligible. A spouse eligible without an HSA of their own isn't asked
+      about: this return keeps its own coverage's limit
   F8889.2:
     label: HSA contributions you made
     formula: "if(answer.hasHsa, answer.hsaContributions, 0)"
+  F8889.3:
+    label: HSA limit for your coverage
+    formula: >-
+      if(answer.hasHsa, if(line.US.hsaShared == 1 or answer.hsaCoverage == "family", param.hsaFamily, param.hsaSelfOnly), 0)
+    source: "Form 8889, line 3: $4,300 for self-only coverage, $8,550 for family coverage, all of 2025 (no Archer MSA, line 4)"
+  F8889.6:
+    label: Your share of the HSA limit
+    formula: >-
+      if(line.US.hsaShared == 0, line.F8889.3,
+      if(answer.hsaAgreedSplit,
+      if(answer.hsaFamilyShare > param.hsaFamily, unsupported("Your share of the family HSA limit can't be more than the whole limit: check it on Deductions"),
+      if(family.partnerInYear and spouse.answer.hsaAgreedSplit and answer.hsaFamilyShare + spouse.answer.hsaFamilyShare != param.hsaFamily,
+      unsupported("Your shares of the family HSA limit must add up to the whole limit: check them on both returns' Deductions"),
+      answer.hsaFamilyShare)),
+      if(family.partnerInYear and spouse.answer.hsaAgreedSplit, max(0, param.hsaFamily - spouse.answer.hsaFamilyShare),
+      round(param.hsaFamily * param.hsaSpouseShare, 2))))
+    source: >-
+      Form 8889, line 6: sharing the family limit, line 5 divided equally between you and your spouse unless you both
+      agree on a different allocation (8889 instructions, line 6); otherwise line 5
+  F8889.7:
+    label: Additional contribution at 55 or older
+    formula: "if(answer.hasHsa and person.age >= 55, param.hsaCatchUp, 0)"
+    source: "8889 instructions, line 7: $1,000 if 55 or older at the end of 2025; not allocable among spouses (line 3)"
   F8889.8:
     label: HSA contribution limit
     formula: >-
-      if(answer.hasHsa, if(answer.hsaAllYear == "yes", if(answer.hsaCoverage == "family", param.hsaFamily, param.hsaSelfOnly) + if(person.age >= 55, param.hsaCatchUp, 0),
-      unsupported("HSA coverage for only part of 2025 is figured with the Line 3 Limitation Chart and the last-month rule, which this app doesn't work out")), 0)
-    source: "Form 8889, lines 3 to 8: the limit for coverage all year, plus $1,000 at 55 or older; no Archer MSA"
+      if(answer.hasHsa, if(line.US.hsaEligible == 0, 0, if(answer.hsaAllYear == "yes",
+      if(line.US.hsaShared == 1, if(if(family.partnerInYear, spouse.answer.hsaAllYear != "yes", answer.spouseHsaAllYear != "yes"),
+      unsupported("Sharing the family HSA limit with a spouse covered for only part of 2025 is figured month by month, which this app doesn't work out"),
+      line.F8889.6 + line.F8889.7), line.F8889.6 + line.F8889.7),
+      unsupported("HSA coverage for only part of 2025 is figured with the Line 3 Limitation Chart and the last-month rule, which this app doesn't work out"))), 0)
+    source: "Form 8889, lines 3 to 8: line 6 plus line 7; 0 for someone else's dependent (8889 instructions, Part I)"
   F8889.9:
     label: Employer contributions to your HSA
     formula: "sum(W2.box12W)"
@@ -143,10 +235,10 @@ lines:
     label: HSA deduction
     formula: >-
       if(line.F8889.2 + line.F8889.9 == 0, 0,
+      if(answer.hasHsa and line.US.hsaEligible == 0,
+      unsupported("Someone who can be claimed as a dependent can't deduct HSA contributions: what was put in is an excess contribution (Form 5329), which this app doesn't work out"),
       if(line.F8889.2 + line.F8889.9 > line.F8889.8, unsupported("HSA contributions over the limit are an excess contribution (Form 5329), which this app doesn't work out"),
       if(answer.hsaNonMedical == "yes", unsupported("HSA distributions not for medical expenses are taxed on Form 8889, Part II, which this app doesn't prepare yet"),
-      if(line.US.joint == 1 and answer.hsaCoverage == "family" and spouse.answer.hasHsa and spouse.answer.hsaCoverage == "family",
-      unsupported("Both spouses with family HSA coverage share one limit, which this app doesn't split yet"),
       min(line.F8889.2, max(0, line.F8889.8 - line.F8889.9))))))
     source: "Form 8889, lines 10 to 13: the smaller of your contributions and the limit less employer contributions"
   S1.13:

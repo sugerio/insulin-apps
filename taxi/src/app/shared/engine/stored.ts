@@ -11,6 +11,11 @@ import type { CompiledRules } from "./rules.ts";
 //   extends, printed there or not out there either.
 // - Objects that have the same keys as another (the fields of a form, the lines, the params) are each written as an
 //   array, `[n, ...values]`, their keys once, in `keys[n]`; every other array is written `[-1, ...items]`.
+// - A year's state folders (rules/us/2026/states/il/) are each stored in a file of their own beside the year's,
+//   us-2026-il.json (StatePart): the year's file holds the year without them, and each state's file what its folder
+//   adds to it. The app reads the year's file and then its states' files, by code (assembleRules), and the compiler
+//   builds such a year the same way, so a state's change touches its own file only, and what is stored reads back as
+//   compiled.
 
 /** A rule set as its file stores it. */
 export interface StoredRules {
@@ -28,9 +33,10 @@ export function formNotOut(id: string, form: { title: string; url: string; appli
 
 /**
  * How a year that extends another stores each field of its compiled rules, in the compiled order: as it is (`own`), its
- * entries that differ (`entries`), its forms not out by id (`notOut`), or only when it differs (`changed`).
+ * entries that differ (`entries`; `someEntries` when a rule set may have none, such as Canada's states), its forms not
+ * out by id (`notOut`), or only when it differs (`changed`).
  */
-const FIELDS: { [Field in keyof CompiledRules]-?: "own" | "entries" | "notOut" | "changed" } = {
+const FIELDS: { [Field in keyof CompiledRules]-?: "own" | "entries" | "someEntries" | "notOut" | "changed" } = {
   country: "own",
   year: "own",
   filingUnit: "own",
@@ -48,6 +54,7 @@ const FIELDS: { [Field in keyof CompiledRules]-?: "own" | "entries" | "notOut" |
   balances: "changed",
   residency: "changed",
   reading: "changed",
+  states: "someEntries",
   version: "own",
 };
 
@@ -64,7 +71,10 @@ export function storeRules(compiled: CompiledRules, base?: CompiledRules): Store
     const was = before[field];
     if (how === "own") stored[field] = value;
     else if (how === "entries") stored[field] = changedEntries(value as Entries, was as Entries);
-    else if (how === "notOut") {
+    else if (how === "someEntries") {
+      const changed = changedEntries((value ?? {}) as Entries, (was ?? {}) as Entries);
+      if (Object.keys(changed).length > 0) stored[field] = changed;
+    }    else if (how === "notOut") {
       if (value !== undefined) stored[field] = (value as FormNotOut[]).map((form) => form.id);
     } else if (JSON.stringify(value) !== JSON.stringify(was)) stored[field] = value ?? null;
   }
@@ -96,11 +106,81 @@ export function readStoredRules(stored: unknown, base: (year: number) => Compile
     let value: unknown;
     if (how === "own") value = content[field];
     else if (how === "entries") value = withEntries(before[field] as Entries, content[field] as Entries);
+    else if (how === "someEntries") value = someEntries(withEntries((before[field] ?? {}) as Entries, (content[field] ?? {}) as Entries));
     else if (how === "notOut") value = (content[field] as string[] | undefined)?.map((id) => notOutIn(before as unknown as CompiledRules, id));
     else value = field in content ? (content[field] ?? undefined) : before[field];
     if (value !== undefined) compiled[field] = value;
   }
   return compiled as CompiledRules;
+}
+
+/**
+ * What a state's folder adds to its year (us-2026-il.json): its entries, compiled (`null` removes one the year inherits),
+ * the forms it prints, and the forms not out of the year without it that it prints again or removes (`notOut`, by id).
+ * `version` is its content's hash.
+ */
+export interface StatePart {
+  state: string;
+  version: string;
+  params: Entries;
+  lines: Entries;
+  questions: Entries;
+  slips: Entries;
+  hints: Entries;
+  states: Entries;
+  formsToAdd: Entries;
+  forms: CompiledRules["forms"];
+  notOut: string[];
+}
+
+/** The kinds of entries a state's folder can add, replace or remove, as its file holds them. */
+export const PART_ENTRIES = ["params", "lines", "questions", "slips", "hints", "states", "formsToAdd"] as const;
+
+/** A state's part as its file stores it, and read back. */
+export const storeStatePart = (part: StatePart): StoredRules => pack(part);
+export const readStatePart = (stored: unknown): StatePart => storedContent(stored) as unknown as StatePart;
+
+/**
+ * A year with its states' parts, in the order of their codes: each part's entries over the year's (new ones last), its
+ * forms after the year's, and the forms it prints again or removes no longer not out. Its version names the year's
+ * and each part's: `<year's>+il.<part's>`. Without parts, the year as it is.
+ */
+export function assembleRules(base: CompiledRules, parts: StatePart[]): CompiledRules {
+  if (parts.length === 0) return base;
+  const sorted = [...parts].sort((a, b) => (a.state < b.state ? -1 : a.state > b.state ? 1 : 0));
+  const entries: Record<(typeof PART_ENTRIES)[number], Entries> = {
+    params: base.params,
+    lines: base.lines,
+    questions: base.questions,
+    slips: base.slips,
+    hints: base.hints,
+    states: base.states ?? {},
+    formsToAdd: Object.fromEntries(base.formsToAdd.map(({ id, ...each }) => [id, each])),
+  };
+  let forms = base.forms;
+  const dropped = new Set<string>();
+  for (const part of sorted) {
+    for (const section of PART_ENTRIES) entries[section] = withEntries(entries[section], part[section]);
+    forms = { ...forms, ...part.forms };
+    for (const id of part.notOut) dropped.add(id);
+  }
+  const notOut = (base.formsNotOut ?? []).filter((form) => !dropped.has(form.id));
+  const assembled: Record<string, unknown> = {
+    ...base,
+    ...entries,
+    states: someEntries(entries.states),
+    forms,
+    formsToAdd: Object.entries(entries.formsToAdd).map(([id, each]) => ({ id, ...(each as object) })),
+    formsNotOut: notOut.length > 0 ? notOut : undefined,
+    version: [base.version, ...sorted.map((part) => `${part.state.toLowerCase()}.${part.version}`)].join("+"),
+  };
+  // In the compiled order, as the compiler writes it and readStoredRules reads it back.
+  return Object.fromEntries(Object.keys(FIELDS).flatMap((field) => (assembled[field] === undefined ? [] : [[field, assembled[field]]]))) as CompiledRules;
+}
+
+/** A record of entries, or undefined when it has none. */
+function someEntries(entries: Entries): Entries | undefined {
+  return Object.keys(entries).length > 0 ? entries : undefined;
 }
 
 /** The entries that differ from the year before's: replaced and new ones, and `null` for each removed. */
@@ -128,6 +208,32 @@ function notOutIn(before: CompiledRules, id: string): FormNotOut {
   const named = before.formsNotOut?.find((each) => each.id === id);
   if (!named) throw new Error(`${before.country}-${before.year} has no form ${id} for the year after it to name as not out`);
   return named;
+}
+
+/**
+ * A country's year as `npm run rules` compiled it, from the files src/app/shared/rules/ holds, by name: the year's
+ * (`us-2026`), read on the year it extends, and its states' (`us-2026-il`), by code. Undefined when there is no file for
+ * the year. The app gives it the files it bundles (rules/index.ts), the scripts those on disk (scripts/rules-source.ts).
+ */
+export function rulesFromFiles(files: Readonly<Record<string, unknown>>, country: string, year: number): CompiledRules | undefined {
+  const stored = files[`${country}-${year}`];
+  if (stored === undefined) return undefined;
+  const base = readStoredRules(stored, (before) => {
+    const compiled = rulesFromFiles(files, country, before);
+    if (!compiled) throw new Error(`${country}-${year} extends ${before}, which the app has no rules for`);
+    return compiled;
+  });
+  const parts = Object.keys(files)
+    .filter((name) => statePartOf(name)?.year === `${country}-${year}`)
+    .sort()
+    .map((name) => readStatePart(files[name]));
+  return assembleRules(base, parts);
+}
+
+/** The year and state a stored file's name gives for a state's part (`us-2026-il`), or undefined for a year's own. */
+export function statePartOf(name: string): { year: string; state: string } | undefined {
+  const match = /^([a-z]{2}-\d{4})-([a-z]{2})$/.exec(name);
+  return match ? { year: match[1]!, state: match[2]!.toUpperCase() } : undefined;
 }
 
 /** Writes the objects that share their keys as arrays, their keys once (above). */

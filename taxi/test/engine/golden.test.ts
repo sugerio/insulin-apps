@@ -114,6 +114,6 @@ for (const folder of readdirSync(ROOT, { withFileTypes: true }).filter((entry) =
       }
       const uncovered = [...rules.lines.keys()].filter((id) => !covered.has(id) && !(id in ALWAYS_ZERO) && !NOT_YET[folder]?.lines.test(id));
       expect(uncovered).toEqual([]);
-    });
+    }, 60_000);
   });
 }

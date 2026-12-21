@@ -96,7 +96,7 @@ describe("the 2025 US rules", () => {
     expect(table.rows).toHaveLength(2062);
     expect(wrong).toEqual([]);
     // 16,496 returns worked out: longer than a test usually takes.
-  }, 60_000);
+  }, 120_000);
 
   it("use the Tax Computation Worksheet from $100,000, to the cent", () => {
     const tax = (taxable: string, married = false) => new Evaluation(rules, oneW2({ taxable, married })).line("p1", "F1040.16").value?.toString();

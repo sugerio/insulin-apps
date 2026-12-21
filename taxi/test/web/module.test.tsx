@@ -1,9 +1,9 @@
 import "./setup.ts";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Estimate, Person, SlipList, TaxYear } from "#shared";
 import type { SlipReader } from "../../src/app/server/lib/reader.ts";
-import { OWNER, type TestServer } from "../support/server.ts";
+import { ORIGIN, OWNER, type TestServer } from "../support/server.ts";
 import { clickWhenEnabled, holdRequests, pageSave, renderApp } from "./support.tsx";
 
 // The requests of Income, Deductions and Credits: a save, an upload in a card, a slip saved in its card. The form starts
@@ -29,6 +29,33 @@ async function seed(server: TestServer, { slip = false } = {}) {
 
 const answersOf = async (server: TestServer) => Object.values(((await (await server.call("GET", "/api/years/2025/estimate")).json()) as Estimate).input.answers)[0] ?? {};
 const rents = () => screen.getByLabelText("Rents received") as HTMLInputElement;
+const revisionOf = async (server: TestServer) => ((await (await server.call("GET", "/api/years/2025")).json()) as TaxYear).revision;
+
+/** The page's requests that `match`, each as it was sent: the revision it named and the status the server answered. */
+function recordRequests(match: (method: string, path: string) => boolean) {
+  const send = globalThis.fetch;
+  const answers: Promise<{ revision: number; status: number }>[] = [];
+  vi.stubGlobal("fetch", (input: RequestInfo | URL, init: RequestInit = {}) => {
+    const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, ORIGIN);
+    const answer = send(input, init);
+    if (match(init.method ?? "GET", url.pathname)) {
+      const { revision } = JSON.parse(String(init.body)) as { revision: number };
+      answers.push(answer.then((response) => ({ revision, status: response.status })));
+    }
+    return answer;
+  });
+  return { all: () => Promise.all(answers) };
+}
+
+/**
+ * Two clicks in one task, as a double click can give: a request disables the buttons only once the page has rendered
+ * it, so the second click reaches the button too.
+ */
+const clickTwice = (button: HTMLElement) =>
+  act(() => {
+    button.click();
+    button.click();
+  });
 
 describe("a step's requests", () => {
   it("locks the form while a slip saved in its card is sent, and keeps what was typed", async () => {
@@ -334,5 +361,107 @@ describe("a step's requests", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(async () => expect(await answersOf(server)).toMatchObject({ rentalGross: "1200" }));
     expect(screen.queryByText("Someone else changed this year")).toBeNull();
+  });
+
+  describe("a second click before the page has rendered the first's request", () => {
+    const answersSaved = (method: string, path: string) => method === "PUT" && path === "/api/years/2025-ca/answers";
+
+    it("sends Save and continue's answers once, and goes on with no error", async () => {
+      const { server, router } = await renderApp("/returns/2025/income", { seed: (s) => seed(s) });
+      fireEvent.click(within(await screen.findByRole("region", { name: "Add to your return" })).getByRole("button", { name: "Add Rental income" }));
+      fireEvent.change(rents(), { target: { value: "1000" } });
+      fireEvent.change(screen.getByLabelText("Capital cost allowance"), { target: { value: "none" } });
+      const revision = await revisionOf(server);
+      const saves = recordRequests(answersSaved);
+      clickTwice(screen.getByRole("button", { name: "Save and continue" }));
+      await waitFor(() => expect(router.state.location.pathname).toMatch(/\/deductions$/));
+      expect(await saves.all()).toEqual([{ revision, status: 200 }]);
+      expect(screen.queryByText("Someone else changed this year")).toBeNull();
+      expect(await revisionOf(server)).toBe(revision + 1);
+      expect(await answersOf(server)).toMatchObject({ hasRentalIncome: true, rentalGross: "1000" });
+    });
+
+    it("sends Save's answers once, and a later save goes through", async () => {
+      const { server, router } = await renderApp("/returns/2025/income", { seed: (s) => seed(s) });
+      fireEvent.click(within(await screen.findByRole("region", { name: "Add to your return" })).getByRole("button", { name: "Add Rental income" }));
+      fireEvent.change(rents(), { target: { value: "1000" } });
+      const revision = await revisionOf(server);
+      const saves = recordRequests(answersSaved);
+      clickTwice(pageSave());
+      await waitFor(async () => expect(await revisionOf(server)).toBe(revision + 1));
+      await waitFor(() => expect(rents().disabled).toBe(false));
+      expect(await saves.all()).toEqual([{ revision, status: 200 }]);
+      expect(screen.queryByText("Someone else changed this year")).toBeNull();
+      expect(router.state.location.pathname).toMatch(/\/income$/);
+      // The next save goes through: nothing is left in flight.
+      fireEvent.change(rents(), { target: { value: "1200" } });
+      await clickWhenEnabled(pageSave);
+      await waitFor(async () => expect(await answersOf(server)).toMatchObject({ rentalGross: "1200" }));
+      expect(await saves.all()).toEqual([
+        { revision, status: 200 },
+        { revision: revision + 1, status: 200 },
+      ]);
+      expect(screen.queryByText("Someone else changed this year")).toBeNull();
+    });
+
+    it("sends a slip saved in its card once, with the answers after it", async () => {
+      const { server } = await renderApp("/returns/2025/income", { seed: (s) => seed(s, { slip: true }) });
+      const onReturn = await screen.findByRole("region", { name: "On your return" });
+      fireEvent.change(within(onReturn).getByLabelText(/^Box 22/), { target: { value: "9500" } });
+      const revision = await revisionOf(server);
+      const sent = recordRequests((method, path) => (method === "PATCH" && path.startsWith("/api/years/2025-ca/slips/")) || answersSaved(method, path));
+      clickTwice(within(screen.getByRole("form", { name: "Edit T4 from Maple Corp" })).getByRole("button", { name: "Save" }));
+      await waitFor(async () => expect(await revisionOf(server)).toBe(revision + 2));
+      await waitFor(() => expect((pageSave() as HTMLButtonElement).disabled).toBe(false));
+      // The slip under the year's revision, then the answers under the one it answered with.
+      expect(await sent.all()).toEqual([
+        { revision, status: 200 },
+        { revision: revision + 1, status: 200 },
+      ]);
+      expect(screen.queryByText(/Someone else changed this/)).toBeNull();
+      const { slips } = (await (await server.call("GET", "/api/years/2025/slips")).json()) as SlipList;
+      expect(slips.map((slip) => slip.boxes[22])).toEqual(["9500"]);
+    });
+
+    it("sends a refused save once, and the save after it goes through", async () => {
+      const { server } = await renderApp("/returns/2025/income", { seed: (s) => seed(s) });
+      fireEvent.click(within(await screen.findByRole("region", { name: "Add to your return" })).getByRole("button", { name: "Add Rental income" }));
+      fireEvent.change(rents(), { target: { value: "12.345" } });
+      const revision = await revisionOf(server);
+      const saves = recordRequests(answersSaved);
+      clickTwice(pageSave());
+      await waitFor(() => expect(rents().getAttribute("aria-invalid")).toBe("true"));
+      expect(await saves.all()).toEqual([{ revision, status: 400 }]);
+      fireEvent.change(rents(), { target: { value: "1000" } });
+      await clickWhenEnabled(pageSave);
+      await waitFor(async () => expect(await answersOf(server)).toMatchObject({ hasRentalIncome: true, rentalGross: "1000" }));
+      expect(await saves.all()).toEqual([
+        { revision, status: 400 },
+        { revision, status: 200 },
+      ]);
+    });
+
+    it("sends a save refused as stale once, and the save after Reload goes through", async () => {
+      const { server } = await renderApp("/returns/2025/income", { seed: (s) => seed(s) });
+      fireEvent.click(within(await screen.findByRole("region", { name: "Add to your return" })).getByRole("button", { name: "Add Rental income" }));
+      fireEvent.change(rents(), { target: { value: "1000" } });
+      // Another tab adds a slip: the year moves on, and this page's revision is stale.
+      const year = (await (await server.call("GET", "/api/years/2025")).json()) as TaxYear;
+      const slip = { revision: year.revision, personId: year.adults[0]!.personId, type: "T4", issuer: "Maple Corp", boxes: { 14: "60000" } };
+      expect((await server.call("POST", "/api/years/2025/slips", { as: OWNER, body: slip })).status).toBe(201);
+      const saves = recordRequests(answersSaved);
+      clickTwice(pageSave());
+      const banner = (await screen.findByText("Someone else changed this year")).closest<HTMLElement>("[role=alert]")!;
+      expect(await saves.all()).toEqual([{ revision: year.revision, status: 409 }]);
+      fireEvent.click(within(banner).getByRole("button", { name: "Reload" }));
+      await waitFor(() => expect(screen.queryByText("Someone else changed this year")).toBeNull());
+      await clickWhenEnabled(pageSave);
+      await waitFor(async () => expect(await answersOf(server)).toMatchObject({ hasRentalIncome: true, rentalGross: "1000" }));
+      expect(await saves.all()).toEqual([
+        { revision: year.revision, status: 409 },
+        { revision: year.revision + 1, status: 200 },
+      ]);
+      expect(screen.queryByText("Someone else changed this year")).toBeNull();
+    });
   });
 });

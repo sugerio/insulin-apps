@@ -22,8 +22,9 @@ everything described here but can't change anything. Holders see only their own 
 - **Exact numbers.** Quantities and amounts are never rounded behind your back. Percentages and money are rounded only
   for display. Dates are calendar dates in the company's time zone.
 - **Tell people yourself.** Cap Table e-mails holders only about their exit, a recorded exercise, a correction of
-  either and a changed sign-in e-mail, and its Admins about its own problems; it collects no signatures and takes no
-  payments. Use your usual tools, and record the outcome here.
+  either, a Form 3921 ready (to those who consented) and a changed sign-in e-mail, and its Admins about its own
+  problems. It sends a grant's agreement for signature through Esign once an app admin connects it, and takes no
+  payments. For anything else, use your usual tools, and record the outcome here.
 - **Everything is logged.** **Recent Activity** lists every change with what changed, who made it and when.
 
 ## Finding your way around

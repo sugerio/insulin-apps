@@ -23,17 +23,21 @@ export const gettingStarted: DocTopic = {
             <li><b>The cap table, as of any date.</b> Issued and outstanding shares, fully diluted ownership, every share class and equity plan, and every holder's position, worked out from the full history for whichever date you pick.</li>
             <li><b>Stakeholders.</b> Founders, employees, advisors, investors and institutions, with their details and e-mail addresses.</li>
             <li><b>Option grants and vesting.</b> Record an approved grant from an equity plan, signed or still awaiting signatures. Cap Table works out the vesting, what can be exercised, and every deadline.</li>
+            <li><b>E-signature.</b> Send a grant's documents for signature through Esign: the holder and a company signatory sign inside Cap Table, and the signed copy is kept with the grant.</li>
             <li><b>Exercises, terminations, repurchases and cancellations.</b> Before anything is saved, a review shows exactly what will change.</li>
             <li><b>409A valuations, documents and reports.</b> Keep valuations and agreements with the records they belong to, and download the cap table and its records.</li>
+            <li><b>Form 3921.</b> For each ISO exercise, Cap Table prepares the form, delivers Copy B to the employee and makes the CSV for the IRS's IRIS portal.</li>
             <li><b>A view for every holder.</b> Employees, advisors and investors see their own holdings, and nobody else's.</li>
             <li><b>A permanent history.</b> Every change is recorded with who made it and when. A mistake is corrected by reversing the change, never by rewriting history.</li>
+            <li><b>The company archive.</b> An app admin exports the whole company into one file, the company's backup, which restores into another organization.</li>
           </ul>
           <h3>Good to know</h3>
           <ul>
             <li><b>Holdings come in when the company is set up.</b> Share classes, equity plans, issued shares, option grants, warrants and SAFEs are imported. After that, Cap Table records new option grants, exercises, terminations, repurchases and cancellations; it has no forms to add share classes or plans, or to issue shares.</li>
-            <li><b>Little e-mail.</b> Cap Table e-mails holders about their exit, a recorded exercise, a correction of either, and a changed sign-in e-mail, and its Admins about its own problems. Tell people yourself about anything else.</li>
-            <li><b>No signatures or payments.</b> Agreements are signed elsewhere and uploaded. Payments happen outside the app and are recorded in it.</li>
-            <li><b>Not a valuation, tax or legal service.</b> Cap Table records 409A valuations but doesn't perform them, and it doesn't file tax forms or give advice.</li>
+            <li><b>Little e-mail.</b> Cap Table e-mails holders about their exit, a recorded exercise, a correction of either, a Form 3921 ready (to those who consented) and a changed sign-in e-mail, and its Admins about its own problems. Tell people yourself about anything else.</li>
+            <li><b>No payments.</b> Payments happen outside the app and are recorded in it. Agreements are signed through Esign once an app admin connects it, or elsewhere and uploaded.</li>
+            <li><b>Not a valuation, tax or legal service.</b> Cap Table records 409A valuations but doesn't perform them. It prepares Form 3921 and its CSV, which you upload to the IRS's IRIS portal yourself; it doesn't file other tax forms or give advice.</li>
+            <li><b>Back it up yourself.</b> An app admin exports the company archive on Company › System at least once a month, and the company keeps it encrypted.</li>
             <li><b>Instruments it doesn't handle:</b> RSUs, SARs, phantom stock, convertible notes and profits interests.</li>
           </ul>
           <h3 id="usage-counts" tabIndex={-1}>Usage counts for Insulin Apps</h3>

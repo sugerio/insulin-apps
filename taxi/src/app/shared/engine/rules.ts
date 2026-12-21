@@ -102,10 +102,12 @@ export interface Question {
   parent?: string;
   /**
    * A part asked only when another part of its group, a choice, has one of these options: the years of a home that was
-   * your residence only some of the years, the balances of a class of capital cost allowance. It keeps a group's card
-   * to what applies; the rules read such a part only in the same case.
+   * your residence only some of the years, the balances of a class of capital cost allowance. Or only when a line of
+   * the rules, worked out with what the group's card holds, isn't zero: Form 8889's coverage once money went into the
+   * HSA (by the person, or by an employer in box 12 of a W-2). It keeps a group's card to what applies; the rules read
+   * such a part only in the same case.
    */
-  askedWhen?: { question: string; options: string[] };
+  askedWhen?: { question: string; options: string[] } | { line: string };
   /** For a yes/no question: shown when it is answered yes (what else to do, such as a form to file separately). */
   note?: string;
   /** For a choice: each option's words on screen. */
@@ -405,6 +407,11 @@ export interface RuleSet {
    * of Quebec) Revenu Québec's. A return shows the ones whose lines are in its result.
    */
   balances: Balance[];
+  /**
+   * The state returns this year prepares, by code: their result lines and balances are in `result`, `resultWhen` and
+   * `balances`, after the year's own.
+   */
+  states: StateReturn[];
   /** What person.residentAllYear means, as an explanation names it. */
   residency: string;
   /**
@@ -448,6 +455,34 @@ export interface Balance {
   name: string;
   refund: string;
   owing: string;
+}
+
+/**
+ * A state return Taxi prepares with the federal one (`states` in the rule files, compile.ts): its code and name, the
+ * line that says a return has it (`files`, 1 for yes), its form and its part-year and nonresident form, its result
+ * lines and its balance (which the year's `result`, `resultWhen` and `balances` add after their own), the line hints
+ * add for it (`outcome`, when the year's outcome line doesn't count it, on each return that shows its balance), the
+ * lines the worksheet sums it up with, and what Finish and the worksheet say about filing it.
+ */
+export interface StateReturn {
+  /** The state's two-letter code: `CA`. */
+  code: string;
+  name: string;
+  files: string;
+  /** Its return's form: "Form 540". */
+  form: string;
+  /** The form of a part-year resident or nonresident, which Taxi doesn't prepare: "Form 540NR". */
+  partYearForm: string;
+  result: string[];
+  balance: { refund: string; owing: string };
+  outcome?: string;
+  worksheet: string[];
+  /** What Finish says of the state's forms after the federal ones. */
+  finish: string;
+  /** What is left to do by hand on the state's forms, filing alone and filing jointly. */
+  toDo: { alone: string; joint: string };
+  /** Where and how to file it. */
+  mail: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -540,7 +575,7 @@ export const compiledRulesSchema = z.strictObject({
       dependant: z.boolean().optional(),
       options: z.array(z.string()).optional(),
       parent: z.string().optional(),
-      askedWhen: z.strictObject({ question: z.string(), options: z.array(z.string()) }).optional(),
+      askedWhen: z.union([z.strictObject({ question: z.string(), options: z.array(z.string()) }), z.strictObject({ line: z.string() })]).optional(),
       note: z.string().optional(),
       optionLabels: z.record(z.string(), z.string()).optional(),
       max: z.number().int().min(1).optional(),
@@ -565,6 +600,26 @@ export const compiledRulesSchema = z.strictObject({
   balances: z.array(z.strictObject({ name: z.string(), refund: z.string(), owing: z.string() })),
   residency: z.string().optional(),
   reading: z.strictObject({ documents: z.string(), notes: z.array(z.string()) }).optional(),
+  /** The state returns, by code (StateReturn): `result`, `resultWhen` and `balances` above are the year's own. */
+  states: z
+    .record(
+      z.string().regex(/^[A-Z]{2}$/),
+      z.strictObject({
+        name: z.string(),
+        files: z.string(),
+        form: z.string(),
+        partYearForm: z.string(),
+        result: z.array(z.string()).min(1),
+        resultWhen: z.record(z.string(), z.string()).optional(),
+        balance: z.strictObject({ refund: z.string(), owing: z.string() }),
+        outcome: z.string().optional(),
+        worksheet: z.array(z.string()),
+        finish: z.string(),
+        toDo: z.strictObject({ alone: z.string(), joint: z.string() }),
+        mail: z.string(),
+      }),
+    )
+    .optional(),
   forms: z.record(
     z.string(),
     z.strictObject({
@@ -771,13 +826,37 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     }
   }
 
+  // The state returns, in the order of their codes whatever the order of the files that declare them.
+  const byCode = Object.entries(compiled.states ?? {}).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  const states: StateReturn[] = byCode.map(([code, state]) => {
+    const entry = `states.${code}`;
+    const { resultWhen: _resultWhen, outcome, ...rest } = state;
+    return {
+      ...rest,
+      code,
+      name: text(entry, state.name),
+      form: text(entry, state.form),
+      partYearForm: text(entry, state.partYearForm),
+      ...(outcome === undefined ? {} : { outcome }),
+      finish: text(entry, state.finish),
+      toDo: { alone: text(entry, state.toDo.alone), joint: text(entry, state.toDo.joint) },
+      mail: text(entry, state.mail),
+    };
+  });
+
   const ruleSet: RuleSet = {
     country: compiled.country,
     year: compiled.year,
     filingUnit: compiled.filingUnit,
     version: compiled.version,
-    result: compiled.result,
-    resultWhen: new Map(Object.entries(compiled.resultWhen).map(([id, text]) => [id, parse(`resultWhen.${id}`, text)])),
+    // The year's own result lines and balances, then each state's, by code.
+    result: [...compiled.result, ...states.flatMap((state) => state.result)],
+    resultWhen: new Map(
+      [...Object.entries(compiled.resultWhen), ...byCode.flatMap(([, state]) => Object.entries(state.resultWhen ?? {}))].map(([id, text]) => [
+        id,
+        parse(`resultWhen.${id}`, text),
+      ]),
+    ),
     params,
     lines,
     questions,
@@ -909,7 +988,8 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
       }),
     ),
     ...(compiled.outcome === undefined ? {} : { outcome: compiled.outcome }),
-    balances: compiled.balances,
+    balances: [...compiled.balances, ...states.map((state) => ({ name: state.name, ...state.balance }))],
+    states,
     residency: text("residency", compiled.residency ?? "Lived in the country all year"),
     reading: compiled.reading
       ? { documents: text("reading", compiled.reading.documents), notes: compiled.reading.notes.map((note) => text("reading", note)) }
@@ -1029,7 +1109,13 @@ function whereCheck(types: Type[], args: Formula[]): Type | string {
 }
 
 function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, column?: number) => never) {
-  for (const id of ruleSet.result) if (!ruleSet.lines.has(id)) fail("result", `No line ${id}`);
+  for (const [index, id] of ruleSet.result.entries()) {
+    // A state's result line is the state's entry's, in its own file.
+    const state = ruleSet.states.find((each) => each.result.includes(id));
+    const entry = state ? `states.${state.code}` : "result";
+    if (!ruleSet.lines.has(id)) fail(entry, `No line ${id}`);
+    if (ruleSet.result.indexOf(id) !== index) fail(entry, `${id} is in the result twice`);
+  }
   for (const [id, when] of ruleSet.resultWhen) {
     if (!ruleSet.result.includes(id)) fail(`resultWhen.${id}`, "Names a line of the result");
     if (formulaType(ruleSet, when, (message, column) => fail(`resultWhen.${id}`, message, column), new Set()) !== "boolean") {
@@ -1072,7 +1158,9 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
       if (parent!.module !== question.module) fail(entry, "A question and its parent are asked in the same module");
       if (question.type === "boolean") fail(entry, "A part of a group is an amount, a percent, a count or a choice");
     }
-    if (question.askedWhen !== undefined) {
+    if (question.askedWhen !== undefined && "line" in question.askedWhen) {
+      if (question.parent === undefined || !ruleSet.lines.has(question.askedWhen.line)) fail(entry, "askedWhen names a line of the rules, on a part");
+    } else if (question.askedWhen !== undefined) {
       const choice = ruleSet.questions.get(question.askedWhen.question);
       if (question.parent === undefined || !choice || choice.type !== "choice" || choice.parent !== question.parent) {
         fail(entry, "askedWhen names a choice of the same group, on a part");
@@ -1098,10 +1186,45 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     edges.set(line.id, reads);
   }
 
+  /** A line and every line it reads, through the lines they read. */
+  const linesReached = (id: string): Set<string> => {
+    const reached = new Set<string>();
+    const next = [id];
+    while (next.length > 0) {
+      const each = next.pop()!;
+      if (reached.has(each)) continue;
+      reached.add(each);
+      next.push(...(edges.get(each) ?? []));
+    }
+    return reached;
+  };
+
   // A hint's formulas: `when` a yes/no value, its amount a number, each change of its answer's type.
   if (ruleSet.outcome !== undefined && !ruleSet.lines.has(ruleSet.outcome)) fail("outcome", `No line ${ruleSet.outcome}`);
   for (const balance of ruleSet.balances) {
     for (const id of [balance.refund, balance.owing]) if (!ruleSet.result.includes(id)) fail(`balances.${balance.name}`, `${id} must be a line of the result`);
+    if (ruleSet.balances.filter((each) => each.name === balance.name).length > 1) fail(`balances.${balance.name}`, "Two balances have this name");
+  }
+  for (const state of ruleSet.states) {
+    const entry = `states.${state.code}`;
+    for (const id of [state.files, ...state.worksheet, ...(state.outcome === undefined ? [] : [state.outcome])]) {
+      if (!ruleSet.lines.has(id)) fail(entry, `No line ${id}`);
+    }
+    // Hints and decisions count a state's refund and amount owed once: in the year's outcome line (2025's RESULT.net
+    // counts California's and New York's), or in the state's own, which counts no other return's.
+    if (ruleSet.outcome !== undefined) {
+      const balance = [state.balance.refund, state.balance.owing];
+      const year = linesReached(ruleSet.outcome);
+      if (state.outcome === undefined) {
+        if (!balance.every((id) => year.has(id))) fail(entry, `Give it an outcome line, its refund less the amount owed, for hints and decisions: ${ruleSet.outcome} doesn't count both`);
+      } else {
+        if (balance.some((id) => year.has(id))) fail(entry, `${ruleSet.outcome} counts its refund or amount owed already: give it no outcome line, or take them out of ${ruleSet.outcome}`);
+        const own = linesReached(state.outcome);
+        if (!balance.every((id) => own.has(id))) fail(entry, `Its outcome line, ${state.outcome}, counts its refund and amount owed`);
+        const other = ruleSet.balances.find((each) => each.name !== state.name && (own.has(each.refund) || own.has(each.owing)));
+        if (other) fail(entry, `Its outcome line, ${state.outcome}, counts the ${other.name} balance: only its own`);
+      }
+    }
   }
   for (const hint of ruleSet.hints.values()) {
     const entry = `hints.${hint.id}`;

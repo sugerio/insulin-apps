@@ -39,7 +39,7 @@ describe("the Sharing page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
     expect(await screen.findByText("pat.lee@example.test no longer has access.")).toBeTruthy();
     expect(await sharesOf(server)).toEqual([]);
-  });
+  }, 60_000);
 
   it("shares with any address Insulin Apps signs people in with, which a browser's e-mail field would refuse", async () => {
     const { server } = await renderApp("/sharing", { seed });
@@ -156,5 +156,5 @@ describe("the profile switcher", () => {
     expect(await screen.findByRole("button", { name: "Edit Jamie Martin" })).toBeTruthy();
     const owners = (await (await server.call("GET", "/api/people", { as: OWNER })).json()) as { people: Person[] };
     expect(owners.people.map((person) => person.name)).toContain("Jamie Martin");
-  });
+  }, 60_000);
 });

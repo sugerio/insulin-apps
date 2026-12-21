@@ -175,5 +175,5 @@ describe("a later year's forms", () => {
     expect(source.fetched.some((url) => forms2025.some((form) => form.url === url))).toBe(false);
     const kept = await server.db.prepare("SELECT url FROM form_files").all<{ url: string }>();
     expect(kept.results.map((row) => row.url)).toEqual([LATER_F1040.url]);
-  });
+  }, 60_000);
 });

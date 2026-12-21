@@ -39,7 +39,7 @@ export const gettingStarted: DocTopic = {
             earned income credit, the credit for child and dependent care, the education credits and the student loan interest deduction. A
             finished return downloads on the IRS's own forms: Form 1040 and the schedules it uses, filled in. Add
             the social security numbers and your address by hand, attach Copy B of each W-2, sign and mail it to the IRS. Investments (1099-DIV, 1099-B and
-            Schedule D), retirement income (1099-R, SSA-1099), IRA and HSA contributions, itemized deductions (Schedule A) and the alternative
+            Schedule D), retirement income (1099-R, SSA-1099), IRA contributions, health savings accounts (what went in, and what came out for medical expenses), itemized deductions (Schedule A) and the alternative
             minimum tax are worked out too. AI reads the W-2, 1099, 1098 and SSA-1099 forms you upload. Finish shows hints, such as what filing jointly or separately would save a married couple.
             Personal info asks each person's state. For a California resident, Taxi also prepares California's Form 540 (with Schedule CA, the
             California earned income tax credit and the renter's credit), and for a New York resident New York's Form IT-201 (with the New York

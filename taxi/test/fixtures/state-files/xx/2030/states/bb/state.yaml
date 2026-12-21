@@ -1,0 +1,45 @@
+# Birch, a fictional state (../../../../README.md): its return, Form BB-40, taxes the federal income less an exemption.
+states:
+  BB:
+    name: Birch
+    files: BB.files
+    form: Form BB-40
+    partYearForm: Form BB-40PY
+    result: [BB.tax, BB.refund, BB.owing]
+    resultWhen:
+      BB.tax: &birchReturn "line.BB.files == 1"
+      BB.refund: *birchReturn
+      BB.owing: *birchReturn
+    balance: { refund: BB.refund, owing: BB.owing }
+    outcome: BB.net
+    worksheet: [BB.taxable, BB.tax]
+    finish: After them comes Birch's Form BB-40; sign it and mail it to the Birch Tax Office.
+    toDo:
+      alone: "Birch: Form BB-40 comes after the federal forms. Still to do by hand: your county; then sign it."
+      joint: "Birch: Form BB-40 comes after the federal forms. Still to do by hand: your county; then sign it (both of you)."
+    mail: Mail Form BB-40 to the Birch Tax Office, PO Box 200, Birchton BB 00002 (an invented address).
+params:
+  birchExemption: { label: Birch exemption, value: 1000, source: "Synthetic: a test fixture" }
+  birchRate: { label: Birch rate, value: 4%, source: "Synthetic: a test fixture" }
+lines:
+  BB.files: { label: A Birch return is filed with this one (1 for yes), formula: 'if(person.province == "BB", 1, 0)' }
+  BB.taxable: { label: Birch taxable income, formula: "if(line.BB.files == 1, max(0, line.F.1 - param.birchExemption), 0)" }
+  BB.tax: { label: Birch tax, formula: "round(line.BB.taxable * param.birchRate, 2)" }
+  BB.refund: { label: Birch refund, formula: "0" }
+  BB.owing: { label: Birch amount owed, formula: "line.BB.tax" }
+  BB.net: { label: Birch refund less the amount owed, formula: "line.BB.refund - line.BB.owing" }
+forms:
+  BB40:
+    title: Form BB-40, Birch income tax return
+    url: https://tax.birch.example.test/2030/bb-40.pdf
+    applies: "line.BB.files == 1"
+    fields:
+      names: { text: returnNames }
+      "1": line.BB.taxable
+      "2": line.BB.tax
+formLayout:
+  BB40:
+    sha256: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+    pages: 1
+    rows: { "1": [1, 480, 600], "2": [1, 480, 580] }
+    text: { names: [1, 72, 720, 300] }

@@ -98,7 +98,12 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   yourself in 2025. If one spouse filing separately itemizes, the other must too.
 - **Health savings accounts.** Contributions to an HSA, for someone covered by a high-deductible health plan, are
   deducted on Form 8889, up to $4,300 for self-only coverage or $8,550 for family coverage for 2025, plus $1,000 at 55
-  or older, less what your employer put in. Someone who can be claimed as a dependent can't deduct any. When both
+  or older, less what your employer put in. What your employer put in includes your own pre-tax payroll contributions
+  (box 12 of your W-2, code W): it counts against the limit, and you file Form 8889 even if that is all there is. The
+  $1,000 is added to the limit on line 3, or on line 7 if you are married and count as having family coverage. Money
+  taken out of an HSA is reported on Form 8889 too: what paid qualified medical expenses isn't taxed; anything else is
+  taxed, with 20% more unless an exception applies, which Taxi doesn't work out yet. Someone who can be claimed as a
+  dependent, or who wasn't eligible for an HSA in any month of 2025, can't deduct any. When both
   spouses can contribute and either has family coverage, both count as having family coverage and share one limit of
   $8,550, half each unless they agree on another split, filing jointly or separately; each keeps their own $1,000 at 55
   or older and their employer's contributions.

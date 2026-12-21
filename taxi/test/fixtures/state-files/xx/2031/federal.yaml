@@ -1,0 +1,19 @@
+params:
+  federalRate: { label: Federal rate, value: 11%, source: "Synthetic: a test fixture" }
+forms:
+  F1:
+    title: Form F-1, Synthetic federal return
+    url: https://forms.example.test/2031/f1.pdf
+    applies: "true"
+    fields:
+      names: { text: returnNames }
+      "1": line.F.1
+      "2": line.F.tax
+      "3": line.F.refund
+      "4": line.F.owing
+formLayout:
+  F1:
+    sha256: "2222222222222222222222222222222222222222222222222222222222222222"
+    pages: 1
+    rows: { "1": [1, 500, 700], "2": [1, 500, 680], "3": [1, 500, 660], "4": [1, 500, 640] }
+    text: { names: [1, 72, 740, 300] }

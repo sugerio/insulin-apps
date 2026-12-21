@@ -35,7 +35,7 @@ describe("a worksheet row", () => {
   it("puts an answer too wide to go beside its question under it: the HSA's family coverage", async () => {
     const row = answerRow(us, us.questions.get("hsaCoverage")!, "family");
     expect(row).toEqual({
-      text: "Contributions to a health savings account (HSA): Your high-deductible health plan covered",
+      text: "A health savings account (HSA): Your high-deductible health plan covered",
       amount: "You and at least one other person (family coverage)",
     });
     const [page, ...more] = await print(sheet([row]));

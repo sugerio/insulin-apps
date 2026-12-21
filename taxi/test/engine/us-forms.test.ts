@@ -94,6 +94,10 @@ describe("2025 US forms", () => {
     ["benefits-separate-together", "F1040"],
     ["ira-hsa-single", "F1040,S1,F8889"],
     ["ira-spouse-covered-joint", "F1040,S1,F8889"],
+    // Form 8889 for an HSA with money only from payroll (box 12 of the W-2, code W) or only taken out: nothing on Schedule 1.
+    ["hsa-payroll-only-single", "F1040,F8889"],
+    ["hsa-distribution-only-single", "F1040,F8889"],
+    ["hsa-single-catch-up-line-3", "F1040,S1,F8889"],
     ["itemized-joint", "F1040,SA"],
     ["itemized-separate-salt", "F1040,S2,SA,F8959"],
     ["itemized-1099r-state-tax", "F1040,SA"],
@@ -117,6 +121,7 @@ describe("2025 US forms", () => {
     ["ca-high-income-itemized", "F1040,S2,SA,F8959,F540,SCA540"],
     ["ca-hoh-care", "F1040,S3,F2441,S8812,F540,F3506"],
     ["ca-hsa-wages", "F1040,S1,F8889,F540,SCA540"],
+    ["ca-hsa-payroll-only", "F1040,F8889,F540,SCA540"],
     ["ca-joint-young-children", "F1040,SEIC,S8812,F540,F3514"],
     ["ca-retirees-joint", "F1040,S1A,F540,SCA540"],
     ["ca-self-employed-parent", "F1040,S1,S2,SC,SE,SEIC,S8812,F540,F3514"],
@@ -855,6 +860,27 @@ describe("2025 US forms", () => {
     expect(rows.map((key) => at(formOf(agreed, "F8889S"), key))).toEqual(["X", undefined, "2000", "8550", "8550", "2550", undefined, "2550", "500", "500", "2050", "2000"]);
     // Filing separately, Ari's own Form 8889 is the same.
     expect(rows.map((key) => at(formOf(print(golden("hsa-separate-family-and-self-only").input), "F8889"), key))).toEqual(rows.map((key) => at(formOf(equal, "F8889"), key)));
+  });
+
+  it("fills Form 8889 for whoever must file one: payroll only, money only taken out, and the $1,000 at 55 on line 3 (SUG-7232)", () => {
+    const partI = ["selfOnly", "family", "2", "3", "5", "6", "7", "8", "9", "11", "12", "13"];
+    const partII = ["14a", "14b", "14c", "15", "16", "17b"];
+    // Pat: only box 12, code W ($3,000), self-only all year. Nothing to deduct, so line 13 is blank.
+    const pat = formOf(print(golden("hsa-payroll-only-single").input), "F8889");
+    expect(partI.map((key) => at(pat, key))).toEqual(["X", undefined, undefined, "4300", "4300", "4300", undefined, "4300", "3000", "3000", "1300", undefined]);
+    // Dana: nothing put in, $2,400 taken out for medical expenses. Part I blank, Part II with line 16 "-0-".
+    const dana = formOf(print(golden("hsa-distribution-only-single").input), "F8889");
+    expect(partI.map((key) => at(dana, key))).toEqual(partI.map(() => undefined));
+    expect(partII.map((key) => at(dana, key))).toEqual(["2400", undefined, "2400", "2400", "0", undefined]);
+    // Opal, 58 and single: $4,300 + $1,000 on line 3, line 7 blank.
+    const opal = formOf(print(golden("hsa-single-catch-up-line-3").input), "F8889");
+    expect(partI.map((key) => at(opal, key))).toEqual(["X", undefined, "4000", "5300", "5300", "5300", undefined, "5300", "1300", "1300", "4000", "4000"]);
+    expect(partII.map((key) => at(opal, key))).toEqual(partII.map(() => undefined));
+    // Married at 57 with self-only coverage, sharing nothing (the Figures' T12): the $1,000 on line 3, line 7 blank.
+    const couple = golden("hsa-joint-family-and-self-only").input;
+    couple.answers.p1!.hsaCoverage = "self";
+    const ari = formOf(print(couple), "F8889");
+    expect(["selfOnly", "family", "3", "5", "6", "7", "8"].map((key) => at(ari, key))).toEqual(["X", undefined, "5300", "5300", "5300", undefined, "5300"]);
   });
 
   it("fills Schedule A when the return itemizes, and ticks line 12b for a spouse filing separately who itemizes", () => {

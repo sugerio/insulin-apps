@@ -7,8 +7,8 @@ import { RuleError } from "../../src/app/shared/engine/errors.ts";
 import { loadRuleSet, type CompiledRules } from "../../src/app/shared/engine/rules.ts";
 import { readStoredRules, storeRules, storedContent } from "../../src/app/shared/engine/stored.ts";
 import type { Country } from "../../src/app/shared/people.ts";
-import { compiledRulesFor } from "../../src/app/shared/rules/index.ts";
-import { COMPILED_ROOT, RULES_ROOT, compileNamed, readYear, ruleSetNames, storedText } from "../../scripts/rules-source.ts";
+import { compiledRulesFor, storedRuleFiles } from "../../src/app/shared/rules/index.ts";
+import { COMPILED_ROOT, RULES_ROOT, compileNamed, readYear, ruleSetNames, storedTexts } from "../../scripts/rules-source.ts";
 
 const hash = (text: string) => `h${text.length}`;
 
@@ -61,15 +61,22 @@ function stored(chain: SourceYear[]): Record<string, unknown> {
 }
 
 describe("compiling rule files", () => {
-  it("keeps the committed JSON in step with the YAML (run npm run rules)", () => {
+  it("keeps the committed JSON in step with the YAML, a file for each year and each of its state folders (run npm run rules)", () => {
+    const expected: string[] = [];
     for (const name of ruleSetNames()) {
-      expect(storedText(name), name).toBe(readFileSync(join(COMPILED_ROOT, `${name}.json`), "utf8"));
+      for (const [file, text] of storedTexts(name)) {
+        expected.push(`${file}.json`);
+        expect(text, file).toBe(readFileSync(join(COMPILED_ROOT, `${file}.json`), "utf8"));
+      }
     }
-  });
+    // No file of a state or year whose folder is gone; and the app bundles every file there is.
+    expect(readdirSync(COMPILED_ROOT).filter((name) => name.endsWith(".json")).sort()).toEqual(expected.sort());
+    expect(storedRuleFiles().map((name) => `${name}.json`)).toEqual(expected.sort());
+  }, 60_000);
 
   it("keeps every compiled file under the platform's limit of 1 MiB a file", () => {
     const files = readdirSync(COMPILED_ROOT).filter((name) => name.endsWith(".json"));
-    expect(files.length).toBe(ruleSetNames().length);
+    expect(files.length).toBeGreaterThanOrEqual(ruleSetNames().length);
     for (const name of files) expect(statSync(join(COMPILED_ROOT, name)).size, name).toBeLessThan(1024 * 1024);
   });
 
@@ -160,6 +167,13 @@ describe("compiling rule files", () => {
     expect(() => compileRules(withQuestions(acres({ question: "kind", options: ["farm"] })), hash)).not.toThrow();
     expect(compileError(withQuestions(acres({ question: "kind", options: ["ranch"] })))).toContain("ranch isn't an option of kind");
     expect(compileError(withQuestions(acres({ question: "hasBusiness", options: ["farm"] })))).toContain("askedWhen names a choice of the same group");
+    // Or only when a line of the rules isn't zero (Form 8889's coverage once money went into the HSA): a line of the
+    // rules, on a part.
+    expect(loadRuleSet(compileRules(withQuestions(acres({ line: "A.1" })), hash)).questions.get("acres")!.askedWhen).toEqual({ line: "A.1" });
+    expect(compileError(withQuestions(acres({ line: "A.9" })))).toContain("askedWhen names a line of the rules, on a part");
+    expect(compileError(withQuestions({ ...group, acres: { type: "count", module: "income", ask: "Acres", askedWhen: { line: "A.1" } } }))).toContain(
+      "askedWhen names a line of the rules, on a part",
+    );
   });
 
   it("keeps a count's max, only on a count and not below its default", () => {
@@ -357,5 +371,5 @@ describe("storing a rule set (src/app/shared/rules/<country>-<year>.json)", () =
       const own = new Set(folder.flatMap((data) => Object.keys(data[section] ?? {})));
       expect(Object.keys(ca2026[section] as object).filter((id) => !own.has(id)), section).toEqual([]);
     }
-  });
+  }, 60_000);
 });

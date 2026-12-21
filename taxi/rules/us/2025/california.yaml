@@ -459,7 +459,8 @@ lines:
       states' bonds or from funds under the 50% rule
   CAL.ownHsa:
     label: This person has a health savings account (1 for yes)
-    formula: "if(line.CAL.ownEmployerHsa > 0, 1, if(answer.hasHsa, 1, 0))"
+    formula: "line.US.hasHsa"
+    source: "The federal return: an HSA you say you have, or a W-2 with box 12, code W"
   CAL.ownHsaEarnings:
     label: What this person's HSA earned in 2025
     formula: "if(line.CAL.ownHsa == 1, answer.hsaEarnings, 0)"
@@ -978,7 +979,7 @@ lines:
   # What the California return needs that this app doesn't work out: each one says so on the California return.
   CALSCOPE.return:
     label: California situations this app doesn't handle yet
-    formula: "line.CALSCOPE.residency + line.CALSCOPE.withholding + line.CALSCOPE.coverage + line.CALSCOPE.youngChild"
+    formula: "line.CALSCOPE.residency + line.CALSCOPE.withholding + line.CALSCOPE.coverage + line.CALSCOPE.youngChild + line.CALSCOPE.hsa"
   CALSCOPE.residency:
     label: A nonresident or part-year resident of California
     formula: >-
@@ -992,6 +993,14 @@ lines:
     formula: >-
       if(line.CAL.ownOtherStateTax + if(line.US.joint == 1, spouse.line.CAL.ownOtherStateTax, 0) > 0,
       unsupported("A form shows state tax withheld for another state, or doesn't say for which state: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Tax paid to another state may give a credit (Schedule S), which this app doesn't work out"), 0)
+  CALSCOPE.hsa:
+    label: Medical expenses paid with money from an HSA, itemizing
+    formula: >-
+      if(line.F8889.15 + if(line.US.joint == 1, spouse.line.F8889.15, 0) > 0, if(line.CAL.itemizes == 1,
+      unsupported("Itemizing in California, medical expenses paid with money from an HSA count on Schedule CA (540), Part II, line 4, which this app doesn't work out"), 0), 0)
+    source: >-
+      Schedule CA (540) instructions, Part II, line 4, column C: qualified medical expenses paid with HSA distributions,
+      the part over 7.5% of federal AGI
   CALSCOPE.coverage:
     label: The health coverage penalty
     formula: 'if(answer.caFullYearCoverage, 0, unsupported("Without health coverage all year, the Individual Shared Responsibility Penalty (Form 540, line 92, and form FTB 3853) applies, which this app doesn''t work out"))'

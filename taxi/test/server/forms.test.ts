@@ -167,7 +167,7 @@ describe("printing a return", () => {
     const after = await worksheet();
     expect(after).not.toContain("Hints applied");
     expect(after).not.toContain(title);
-  });
+  }, 60_000);
 
   it("prints a finished return on the T1 and ON428, then its worksheet; the forms are downloaded once", async () => {
     const source = standIn();

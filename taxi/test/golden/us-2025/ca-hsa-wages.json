@@ -37,7 +37,9 @@
 "caUseTax":"0",
 "caPaidRent":false,
 "caEstimatedPayments":"400",
-"hsaEarnings":"180"
+"hsaEarnings":"180",
+"hsaDistributed":"no",
+"hsaOtherCases":"no"
 }
 },
 "slips":[

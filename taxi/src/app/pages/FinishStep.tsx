@@ -17,14 +17,6 @@ import { useEstimate, useSlips } from "../lib/useYearData.ts";
 import { Evaluation } from "../shared/engine/evaluate.ts";
 import { rulesFor } from "../shared/rules/index.ts";
 
-/** What Finish says of each state return printed after the federal forms, by the name of its balance. */
-const STATE_RETURNS: Record<string, string> = {
-  California:
-    "After them comes California's Form 540 with its schedules and credit forms: sign it and mail it to the Franchise Tax Board apart from the federal return (the worksheet gives the address), or file it with CalFile or e-file software.",
-  "New York":
-    "After them comes New York's Form IT-201 with Form IT-2 and its credit forms: sign it and mail it to the New York State Department of Taxation and Finance apart from the federal return (the worksheet gives the address), or file it with e-file software.",
-};
-
 // Step 6, `/returns/:year/:personId/finish`: the open return's refund or balance owing, its key lines with why each is
 // what it is (worked out in the browser with the same engine), what still needs a look before filing, and the return's
 // hints: savings to apply and things to know.
@@ -131,7 +123,7 @@ function Results({ estimate, slips }: { estimate: Estimate; slips: SlipList }) {
           country={year.country}
           abroad={year.country === "us" && year.adults.find((adult) => adult.personId === owner.id)?.province === OUTSIDE_US}
           quebec={balances.some((balance) => balance.name === "Quebec")}
-          states={balances.map((balance) => balance.name).filter((name) => name in STATE_RETURNS)}
+          states={rules.states.filter((state) => balances.some((balance) => balance.name === state.name)).map((state) => state.finish)}
           toAdd={formsToAdd(rules, evaluation, owner.id)}
           notOut={formsNotOut(rules, evaluation, owner.id)}
           printed={[...rules.forms.values()].some((form) => evaluation.evaluate(owner.id, form.applies).value === true)}
@@ -192,7 +184,7 @@ function Download({
   /** The return of someone living outside the United States: no state return, and until June 15 to file (abroadDeadline). */
   abroad: boolean;
   quebec: boolean;
-  /** The state returns printed after the federal forms (STATE_RETURNS), by their balance's name. */
+  /** What Finish says of each state return printed after the federal forms (the rules' `states`, `finish`). */
   states: string[];
   toAdd: { form: string; why: string }[];
   /** The forms the return needs that aren't out yet for its year, by agency. */
@@ -244,7 +236,7 @@ function Download({
           Form 1040 and the schedules and forms your return uses, filled in with what Taxi knows, and a worksheet that shows how each amount was worked
           out. Add the social security numbers, your address and the other answers Taxi doesn't ask by hand. Attach Copy B of each W-2, sign Form 1040
           and mail it to the IRS; or copy the amounts into IRS e-file software.
-          {states.map((name) => ` ${STATE_RETURNS[name]}`).join("")}
+          {states.map((text) => ` ${text}`).join("")}
           {abroad
             ? ` Living outside the United States on ${formatDate(filingDeadline("us", year))}, and your main place of work is outside the United States too, you have until ${formatDate(abroadDeadline(year))} to file and pay: attach a statement saying so. Interest on tax owed still runs from ${formatDate(filingDeadline("us", year))}.`
             : ""}

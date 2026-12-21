@@ -1,0 +1,96 @@
+# The state returns Taxi prepares with the 2025 federal return: California's Form 540 (california.yaml) and New York's
+# Form IT-201 (new-york.yaml). Each state is an entry of `states`, by its code (compile.ts says what each field is):
+# its name, the line that says a return has it, its form, its part-year and nonresident form (which Taxi refuses), its
+# result lines with when each shows and its balance, the lines the worksheet sums it up with, and what Finish and the
+# worksheet say about filing it. The state picker on Personal info and those notes come from here; a state not here
+# gets the federal return only.
+#
+# California's and New York's result lines and balances were in year.yaml before states had files of their own, and are
+# there still: year.yaml must say the same as here (the compiler checks it), and they count as the state's. A later
+# year's state is in a folder of its own, rules/us/<year>/states/<code>/, which replaces its entry here (taxi/AGENTS.md).
+# Hints and decisions count California's and New York's refund and amount owed through RESULT.net (federal.yaml), so
+# neither gives an `outcome` line of its own.
+states:
+  CA:
+    name: California
+    files: CAL.files
+    form: Form 540
+    partYearForm: Form 540NR
+    # AGI, taxable income, tax, payments and the balance, on the return of a California resident (the person
+    # preparing's on a joint return).
+    result: [F540.17, F540.19, F540.35, F540.47, F540.64, F540.78, F540.115, F540.111]
+    resultWhen:
+      F540.17: &californiaReturn 'line.CAL.files == 1 and (person.role == "self" or line.US.joint == 0)'
+      F540.19: *californiaReturn
+      F540.35: *californiaReturn
+      F540.47: *californiaReturn
+      F540.64: *californiaReturn
+      F540.78: *californiaReturn
+      F540.115: *californiaReturn
+      F540.111: *californiaReturn
+    balance: { refund: F540.115, owing: F540.111 }
+    worksheet: [F540.17, F540.19, F540.31, F540.64, F540.78]
+    finish: >-
+      After them comes California's Form 540 with its schedules and credit forms: sign it and mail it to the Franchise
+      Tax Board apart from the federal return (the worksheet gives the address), or file it with CalFile or e-file
+      software.
+    toDo:
+      alone: >-
+        California: Form 540 and its schedules come after the federal forms, filled in the same way. Still to do by
+        hand: the SSNs or ITINs (yours and each dependent's), your address and county, your date of birth, any
+        contributions, the care providers on FTB 3506 and each child's details on FTB 3514 if you have them; then sign
+        Form 540 and attach Copy B of each W-2 that shows California wages.
+      joint: >-
+        California: Form 540 and its schedules come after the federal forms, filled in the same way. Still to do by
+        hand: the SSNs or ITINs (yours, your spouse's and each dependent's), your address and county, your dates of
+        birth, any contributions, the care providers on FTB 3506 and each child's details on FTB 3514 if you have them;
+        then sign Form 540 (both of you) and attach Copy B of each W-2 that shows California wages.
+    mail: >-
+      Mail Form 540 to the Franchise Tax Board, separately from the federal return: with a payment, to PO Box 942867,
+      Sacramento CA 94267-0001; otherwise to PO Box 942840, Sacramento CA 94240-0001. Or file it free online with
+      CalFile or other e-file software (ftb.ca.gov/file).
+  NY:
+    name: New York
+    files: NYS.files
+    form: Form IT-201
+    partYearForm: Form IT-203
+    # AGI, taxable income, the taxes, payments and the balance, on the return of a New York resident (the person
+    # preparing's on a joint return).
+    result: [IT201.33, IT201.38, IT201.46, IT201.58, IT201.62, IT201.76, IT201.78, IT201.80]
+    resultWhen:
+      IT201.33: &newYorkReturn 'line.NYS.files == 1 and (person.role == "self" or line.US.joint == 0)'
+      IT201.38: *newYorkReturn
+      IT201.46: *newYorkReturn
+      IT201.58: *newYorkReturn
+      IT201.62: *newYorkReturn
+      IT201.76: *newYorkReturn
+      IT201.78: *newYorkReturn
+      IT201.80: *newYorkReturn
+    balance: { refund: IT201.78, owing: IT201.80 }
+    worksheet: [IT201.33, IT201.38, IT201.46, IT201.58, IT201.62, IT201.76]
+    finish: >-
+      After them comes New York's Form IT-201 with Form IT-2 and its credit forms: sign it and mail it to the New York
+      State Department of Taxation and Finance apart from the federal return (the worksheet gives the address), or file
+      it with e-file software.
+    toDo:
+      alone: >-
+        New York: Form IT-201 and its forms come after the federal forms, filled in the same way, with Form IT-2 for
+        your W-2s. Still to do by hand: the social security numbers (yours and each dependent's), your date of birth,
+        your mailing and home address, your county, school district name and code, the answers at items G and I, each
+        dependent's details at item H, the care providers on Form IT-216, each child's details on Forms IT-213 and
+        IT-215, each student's details and school on Form IT-272, the employers' and payers' addresses and
+        identification numbers on Forms IT-2 and IT-1099-R, and any voluntary contributions (Form IT-227); then sign
+        Form IT-201. Don't send Forms W-2.
+      joint: >-
+        New York: Form IT-201 and its forms come after the federal forms, filled in the same way, with Form IT-2 for
+        your W-2s. Still to do by hand: the social security numbers (yours, your spouse's and each dependent's), your
+        dates of birth, your mailing and home address, your county, school district name and code, the answers at items
+        G and I, each dependent's details at item H, the care providers on Form IT-216, each child's details on Forms
+        IT-213 and IT-215, each student's details and school on Form IT-272, the employers' and payers' addresses and
+        identification numbers on Forms IT-2 and IT-1099-R, and any voluntary contributions (Form IT-227); then sign
+        Form IT-201 (both of you). Don't send Forms W-2.
+    mail: >-
+      Mail Form IT-201 to the New York State Department of Taxation and Finance, separately from the federal return:
+      with a payment (and Form IT-201-V), to State Processing Center, PO Box 15555, Albany NY 12212-5555; otherwise to
+      State Processing Center, PO Box 61000, Albany NY 12261-0001. Or file it online with e-file software (tax.ny.gov,
+      search: e-file).

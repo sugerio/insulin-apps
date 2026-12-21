@@ -5,7 +5,7 @@ import { DASHBOARD_AUTOMATIC_EXPIRY_LIMIT, hasDueWork, processDue } from "../lib
 import { loadReadContext, replayed, type Viewer } from "../lib/read/context.ts";
 import { READ_HANDLERS, responseSchemaOf, type ReadHandler } from "../lib/read/handlers.ts";
 import { orgDetail, orgList } from "../lib/read/orgs.ts";
-import { howToExercise, portalOverview, portalSecurity } from "../lib/read/portal.ts";
+import { howToExercise, portalOverview, portalSecurity, recordPortalVisit } from "../lib/read/portal.ts";
 import type { AppDeps, AppEnv } from "../types.ts";
 
 /**
@@ -48,7 +48,7 @@ function checked<T>(routeId: string, value: unknown): T {
 export function viewerOf(c: Context<AppEnv>): Viewer {
   const auth = c.get("auth");
   const org = c.get("org");
-  return { access: org.access, fullAccess: auth.fullAccess, pii: org.pii, userId: auth.user.id, email: auth.user.email };
+  return { access: org.access, fullAccess: auth.fullAccess, appAdmin: auth.appAdmin, pii: org.pii, userId: auth.user.id, email: auth.user.email };
 }
 
 /** Org-scoped admin reads, mounted at `/api/orgs/:orgId` in the contract's order (literal paths before parameters). */
@@ -74,7 +74,7 @@ export function readRoutes(deps: AppDeps) {
           ctx = await loadReadContext(c.env.DB, c.get("config"), org.id, viewerOf(c), now);
         }
       }
-      return c.json(checked(route.id, await handler(ctx, { params, query, body })));
+      return c.json(checked(route.id, await handler(ctx, { params, query, body, sealKey: c.env.CAPTABLE_SEAL_KEY })));
     };
     if (route.method === "GET") routes.get(path, serve);
     else if (route.method === "POST") routes.post(path, serve);
@@ -84,15 +84,15 @@ export function readRoutes(deps: AppDeps) {
 }
 
 /** `GET /api/orgs` and `GET /api/orgs/:orgId` (the API contract), mounted at `/api/orgs`. */
-export function orgRoutes() {
+export function orgRoutes(deps: AppDeps) {
   const routes = new Hono<AppEnv>();
   routes.get("/", async (c) => {
     const auth = c.get("auth");
-    return c.json(checked("listOrgs", await orgList(c.env.DB, auth.orgAccess)));
+    return c.json(checked("listOrgs", await orgList(c.env.DB, auth.orgAccess, deps.now())));
   });
   routes.get("/:orgId", async (c) => {
     const org = c.get("org");
-    return c.json(checked("getOrg", await orgDetail(c.env.DB, org.id, org.pii)));
+    return c.json(checked("getOrg", await orgDetail(c.env.DB, org.id, org.access === "admin_rw", deps.now())));
   });
   return routes;
 }
@@ -122,6 +122,12 @@ export function portalRoutes(deps: AppDeps) {
     enabled(c);
     const params = parseParams(api.routes.getHowToExercise, c);
     return c.json(checked("getHowToExercise", await howToExercise(c.env.DB, c.get("config"), c.get("auth").portalMatches, params.orgId!, deps.now())));
+  });
+  routes.post("/orgs/:orgId/visits", async (c) => {
+    enabled(c);
+    const params = parseParams(api.routes.recordPortalVisit, c);
+    const auth = c.get("auth");
+    return c.json(checked("recordPortalVisit", await recordPortalVisit(c.env.DB, auth.portalMatches, auth.user, params.orgId!, deps.now())));
   });
   return routes;
 }

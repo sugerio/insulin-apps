@@ -16,12 +16,12 @@ import { useToast, type ToastMessage } from "../components/Toast.tsx";
 import { WriteGate } from "../components/WritePage.tsx";
 import { fieldProblem, ledgerUnmoved, useWriteFlow, type FieldMap } from "../lib/flow.ts";
 import { DASH, formatDate } from "../lib/format.ts";
-import { RELATIONSHIP_LABELS } from "../lib/labels.ts";
+import { RELATIONSHIP_LABELS, TAX_STATUS_LABELS } from "../lib/labels.ts";
 import {
-  createRequest, duplicateOwner, EMPTY_STAKEHOLDER, hasChanges, patchRequest, rebaseStakeholder, stakeholderIssueField, validateStakeholder, valuesOf,
+  createRequest, defaultEmailPurpose, duplicateOwner, EMPTY_STAKEHOLDER, hasChanges, patchRequest, rebaseStakeholder, stakeholderIssueField, validateStakeholder, valuesOf,
   type CreateRequest, type ServerChange, type StakeholderErrors, type StakeholderValues,
 } from "../lib/stakeholderForm.ts";
-import { activeEmails, addressLine } from "../lib/stakeholders.ts";
+import { activeEmails, addressLine, EMAIL_PURPOSE_LABELS } from "../lib/stakeholders.ts";
 import { useResource } from "../lib/useResource.ts";
 
 // Add stakeholder and Edit stakeholder: identity, the e-mail
@@ -32,7 +32,9 @@ import { useResource } from "../lib/useResource.ts";
 const RELATIONSHIP_OPTIONS = (Object.keys(RELATIONSHIP_LABELS) as api.Relationship[]).map((relationship) => [relationship, RELATIONSHIP_LABELS[relationship]] as const);
 const EDIT_RELATIONSHIPS = RELATIONSHIP_OPTIONS.filter(([relationship]) => relationship !== "ex_employee");
 const EMAIL_HINT = "Optional. Their console account's e-mail: it lets them see their own holdings.";
-const CONTACT_HINT = "Their console account's e-mail lets them see the institution's holdings.";
+const CONTACT_HINT = "The institution's contact. With a use that signs in, their console account sees the institution's holdings.";
+const PURPOSE_OPTIONS = (["both", "sign_in", "notices"] as const).map((purpose) => [purpose, EMAIL_PURPOSE_LABELS[purpose]] as const);
+const TAX_STATUS_OPTIONS = (Object.keys(TAX_STATUS_LABELS) as api.TaxStatus[]).map((status) => [status, TAX_STATUS_LABELS[status]] as const);
 
 /** Where the server's issues and violations land. */
 const ISSUE_FIELDS: FieldMap = {
@@ -158,6 +160,8 @@ function StakeholderForm({ mode, original: loaded }: { mode: "create" | "edit"; 
           {mode === "create" ? (
             <>
               <TextField label={institution ? "Contact e-mail" : "E-mail"} type="email" required={institution} value={values.email} onChange={(value) => set("email", value)} hint={institution ? CONTACT_HINT : EMAIL_HINT} error={errorOf("email")} />
+              <SelectField label="What the e-mail is for" value={values.emailPurpose || defaultEmailPurpose(values.kind)} onChange={(value) => set("emailPurpose", value as api.StakeholderEmailPurpose)}
+                options={PURPOSE_OPTIONS} hint="Signing in lets a console account with this address see the holdings. Notices are mail about their equity." />
               {institution ? (
                 <>
                   <TextField label="Contact name" value={values.contactName} onChange={(value) => set("contactName", value)} />
@@ -200,6 +204,8 @@ function StakeholderForm({ mode, original: loaded }: { mode: "create" | "edit"; 
           <TextField label="Postal code" value={values.postalCode} onChange={(value) => set("postalCode", value)} />
           <TextField label="Country" value={values.country} onChange={(value) => set("country", value)} placeholder="US" hint="Two-letter code." error={errorOf("country")} />
           <TextField label="Country of tax residence" value={values.countryOfResidence} onChange={(value) => set("countryOfResidence", value)} placeholder="US" hint="Two-letter code." error={errorOf("countryOfResidence")} />
+          <SelectField label="US tax status" value={values.taxStatus} onChange={(value) => set("taxStatus", value as api.TaxStatus)} options={TAX_STATUS_OPTIONS}
+            hint="Whether the holder is a US person, for tax forms." />
         </div>
         <TextAreaField label="Comments" value={values.comments} onChange={(value) => set("comments", value)} error={errorOf("comments")} />
         <p className="text-xs text-muted-foreground">The app doesn't collect a TIN.{mode === "edit" ? " A leave of absence is recorded below, on the ledger." : ""}</p>
@@ -239,8 +245,8 @@ function CreateSummary({ request }: { request: CreateRequest }) {
   return (
     <p className="text-sm">
       Add <b>{request.displayName}</b> ({request.kind === "institution" ? "Institution" : "Individual"} · {RELATIONSHIP_LABELS[request.relationship]})
-      {contact ? <> with contact <b>{contact.email}</b></> : null}
-      {own ? <> with e-mail <b>{own.email}</b></> : null}
+      {contact ? <> with contact <b>{contact.email}</b> ({EMAIL_PURPOSE_LABELS[contact.purpose ?? "notices"].toLowerCase()})</> : null}
+      {own ? <> with e-mail <b>{own.email}</b> ({EMAIL_PURPOSE_LABELS[own.purpose ?? "both"].toLowerCase()})</> : null}
       {!request.emails.length ? " without an e-mail" : null}.
     </p>
   );
@@ -249,12 +255,13 @@ function CreateSummary({ request }: { request: CreateRequest }) {
 const CHANGE_LABELS: Partial<Record<keyof StakeholderValues, string>> = {
   kind: "Type", legalName: "Legal name", displayName: "Display name", relationship: "Relationship", hireDate: "Hire date", issuerAssignedId: "External ID",
   phone: "Phone", line1: "Address", line2: "Address line 2", city: "City", region: "State or region", postalCode: "Postal code", country: "Country",
-  countryOfResidence: "Country of tax residence", comments: "Comments",
+  countryOfResidence: "Country of tax residence", taxStatus: "US tax status", comments: "Comments",
 };
 
 function shown(key: keyof StakeholderValues, value: string): string {
   if (key === "relationship") return RELATIONSHIP_LABELS[value as api.Relationship] ?? value;
   if (key === "kind") return value === "institution" ? "Institution" : value === "individual" ? "Individual" : value;
+  if (key === "taxStatus") return TAX_STATUS_LABELS[value as api.TaxStatus] ?? value;
   return value === "" ? DASH : String(value);
 }
 

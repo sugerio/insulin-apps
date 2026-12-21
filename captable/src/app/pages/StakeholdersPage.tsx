@@ -9,6 +9,7 @@ import { apiRequest, saveFile } from "../api/request.ts";
 import { ActionsMenu } from "../components/Actions.tsx";
 import { DataTable, byDecimal, byRatio, byText, type Column, type Filter } from "../components/DataTable.tsx";
 import { Badge, Banner, ResourceView } from "../components/Feedback.tsx";
+import { InvitationsResult, InviteDialog, invitable } from "../components/flows/InviteDialogs.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { HolderLink, holderState } from "../components/Links.tsx";
 import { useWorkspace } from "../components/OrgWorkspace.tsx";
@@ -18,15 +19,17 @@ import { fileStem } from "../components/CapTableDownload.tsx";
 import { isPositive } from "../lib/decimal.ts";
 import { describeError } from "../lib/errors.ts";
 import { DASH, formatDate, plural } from "../lib/format.ts";
-import { RELATIONSHIP_LABELS, relationshipChip } from "../lib/labels.ts";
+import { ACCESS_LABELS, ACCESS_TONES, RELATIONSHIP_LABELS, relationshipChip } from "../lib/labels.ts";
 import { activeEmails, duplicateEmails, isActiveStaff, statusOf } from "../lib/stakeholders.ts";
 import { useResource } from "../lib/useResource.ts";
 
 // Stakeholders: banners when relevant, then the list with e-mails (masked for editors who may not
-// see personal data), relationship and holdings; 10 rows. A stakeholder's e-mail is what connects a console account to
-// their holdings in the holder view.
+// see personal data), relationship, whether they use Cap Table, and holdings; 10 rows. A stakeholder's e-mail is what
+// connects a console account to their holdings in the holder view. "Invite to Cap Table" records invitations and lists
+// the addresses to invite on the platform's People page.
 
 const REL_OPTIONS = (Object.keys(RELATIONSHIP_LABELS) as api.Relationship[]).map((key) => [key, RELATIONSHIP_LABELS[key]] as const);
+const ACCESS_OPTIONS = api.STAKEHOLDER_ACCESS_STATES.map((key) => [key, ACCESS_LABELS[key]] as const);
 
 export function StakeholdersPage() {
   const { orgId } = useWorkspace();
@@ -34,17 +37,21 @@ export function StakeholdersPage() {
   return (
     <Page title="Stakeholders" crumbs={[["Stakeholders"]]}>
       <ResourceView resource={stakeholders}>
-        {(data) => <StakeholdersBody items={data.items} />}
+        {(data) => <StakeholdersBody items={data.items} onChanged={stakeholders.reload} />}
       </ResourceView>
     </Page>
   );
 }
 
-function StakeholdersBody({ items }: { items: readonly api.Stakeholder[] }) {
+function StakeholdersBody({ items, onChanged }: { items: readonly api.Stakeholder[]; onChanged: () => void }) {
   const workspace = useWorkspace();
-  const { format, href, orgId, name } = workspace;
+  const { format, href, orgId, name, org } = workspace;
   const pii = usePii();
   const [notice, setNotice] = useState<string | null>(null);
+  const [inviting, setInviting] = useState(false);
+  const [invited, setInvited] = useState<api.StakeholderInvitations | null>(null);
+  // Never the admin's own record: another admin invites them.
+  const candidates = items.filter((item) => invitable(item) && !workspace.isOwn(item.id));
   const duplicates = pii.canSeePii ? duplicateEmails(items) : new Set<string>();
   const withoutEmail = items.filter(isActiveStaff).filter((item) => activeEmails(item).length === 0);
   // Only rows whose totals came back: a row without totals is unknown, not empty.
@@ -85,6 +92,17 @@ function StakeholdersBody({ items }: { items: readonly api.Stakeholder[] }) {
     },
     { key: "rel", label: "Relationship", render: (item) => <UiBadge variant="secondary">{relationshipChip(item.relationship)}</UiBadge>, compare: byText((item) => relationshipChip(item.relationship)) },
     { key: "type", label: "Type", render: (item) => (item.kind === "institution" ? "Institution" : "Individual"), compare: byText((item) => item.kind) },
+    {
+      key: "access", label: "Access",
+      render: (item) => (
+        <>
+          <Badge tone={ACCESS_TONES[item.access.state]}>{ACCESS_LABELS[item.access.state]}</Badge>
+          {item.access.state === "invited" && item.access.invitedAt !== null ? <div className="text-xs text-muted-foreground">{format.date(format.localDate(item.access.invitedAt))}</div> : null}
+          {item.access.signInLostAt !== null ? <div className="text-xs text-muted-foreground">Sign-in left {format.date(format.localDate(item.access.signInLostAt))}</div> : null}
+        </>
+      ),
+      compare: byText((item) => ACCESS_LABELS[item.access.state]),
+    },
     { key: "fd", label: "Fully diluted shares", numeric: true, headerClassName: "whitespace-normal", render: (item) => format.shares(item.totals?.fullyDiluted ?? null), compare: byDecimal((item) => item.totals?.fullyDiluted) },
     { key: "own", label: "Ownership", numeric: true, render: (item) => (isPositive(item.totals?.fullyDiluted) ? format.percent(item.totals?.fullyDilutedPct) : DASH), compare: byRatio((item) => item.totals?.fullyDilutedPct) },
     {
@@ -112,10 +130,18 @@ function StakeholdersBody({ items }: { items: readonly api.Stakeholder[] }) {
     // A row without totals is unknown: it matches neither "Yes" nor "No".
     { key: "hold", label: "Has holdings", options: [["yes", "Yes"], ["no", "No"]], test: (item, value) => item.totals !== undefined && (value === "yes") === isPositive(item.totals.fullyDiluted) },
     { key: "open", label: "Portal access open", options: [["yes", "Yes"], ["no", "No"]], test: (item, value) => (value === "yes") === portalOpen(item) },
+    { key: "access", label: "Access", type: "multi", options: ACCESS_OPTIONS, test: (item, values) => values.includes(item.access.state) },
+    // Needs attention's "Holders who lost their sign-in".
+    { key: "left", label: "Sign-in left", options: [["yes", "Only holders whose sign-in left"]], test: (item) => item.access.signInLostAt !== null },
   ];
 
   return (
     <Card>
+      {org.settings.notifications.hold ? (
+        <Banner kind="info" title="Holder mail is on hold">
+          Exit summaries, exercise notices and correction notices to holders wait in {workspace.appAdminRole ? <Link to={href("system")}>System › Mail</Link> : "System › Mail"} until an app admin releases or discards them. Sign-in e-mail changes still go out.
+        </Banner>
+      ) : null}
       {withoutEmail.length ? (
         <Banner kind="warn" title={`${plural(withoutEmail.length, "current employee")} ${withoutEmail.length === 1 ? "has" : "have"} no e-mail address — they can't see their holdings`}>
           The holder view matches a console account to a stakeholder by e-mail. {withoutEmail.map((item, index) => <span key={item.id}>{index ? ", " : ""}<Link to={href(`stakeholders/${item.id}`)}>{item.displayName}</Link></span>)}
@@ -137,7 +163,11 @@ function StakeholdersBody({ items }: { items: readonly api.Stakeholder[] }) {
       ) : null}
       <PageHead
         title="Stakeholders"
-        actions={<ActionsMenu items={[{ label: "Add stakeholder", icon: "plus", to: href("stakeholders/new") }, { label: "Download", icon: "download", write: false, onSelect: () => void download() }]} />}
+        actions={<ActionsMenu items={[
+          { label: "Add stakeholder", icon: "plus", to: href("stakeholders/new") },
+          { label: "Invite to Cap Table", icon: "send", onSelect: () => setInviting(true) },
+          { label: "Download", icon: "download", write: false, onSelect: () => void download() },
+        ]} />}
       />
       {notice ? <p className="text-sm font-medium text-destructive" role="alert">{notice}</p> : null}
       <DataTable
@@ -152,6 +182,10 @@ function StakeholdersBody({ items }: { items: readonly api.Stakeholder[] }) {
         searchPlaceholder="Search stakeholders…"
         empty="No stakeholders yet."
       />
+      {inviting ? (
+        <InviteDialog candidates={candidates} onClose={() => setInviting(false)} onDone={(result) => { setInviting(false); setInvited(result); onChanged(); }} />
+      ) : null}
+      {invited ? <InvitationsResult result={invited} onClose={() => setInvited(null)} /> : null}
     </Card>
   );
 }

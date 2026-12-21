@@ -14,12 +14,13 @@ import {
   type Stmt,
 } from "./statements.ts";
 import type { BatchStatement, CommandContext } from "./types.ts";
+import { prepareNotification } from "../notifications/queue.ts";
 import { engine } from "#shared";
 
 /**
  * The batch layout of a command (command processing step 5), in order: receipt → command (claims the seqs) → security
  * identities and vesting rows → transactions (sequence and chain triggers advance the head) → dependencies →
- * workflow transitions → document links → audit → the seal. D1 runs a batch as one SQL
+ * workflow transitions → mail → document links → audit → the seal. D1 runs a batch as one SQL
  * transaction, so any failing statement, trigger or assertion rolls all of it back.
  */
 export interface BatchOptions {
@@ -32,6 +33,8 @@ export interface BatchOptions {
 
 export interface CommandBatch {
   statements: BatchStatement[];
+  /** The messages the batch writes, to send once it has committed. */
+  notificationIds: string[];
 }
 
 export function isStmt(statement: BatchStatement): statement is Stmt {
@@ -84,6 +87,12 @@ export async function commandBatch(ctx: CommandContext, evaluation: Evaluation, 
   for (const row of evaluation.rows) statements.push(transactionInsert(row));
   for (const edge of evaluation.dependencies) statements.push(dependencyInsert(orgId, edge));
   statements.push(...plan.workflow);
+  const notificationIds: string[] = [];
+  for (const draft of plan.notifications) {
+    const prepared = prepareNotification(ctx.db, ctx.now, { ...draft, orgId } as Parameters<typeof prepareNotification>[2]);
+    notificationIds.push(prepared.id);
+    statements.push(prepared.statement);
+  }
   if (options.documents && plan.documents.length > 0) {
     statements.push(...await options.documents.statements(plan.documents, {
       now: ctx.now,
@@ -116,5 +125,5 @@ export async function commandBatch(ctx: CommandContext, evaluation: Evaluation, 
     },
   }));
   statements.push(...sealAssertions(orgId, plan.commandId, evaluation.rows.length, plan.reversesCommandId));
-  return { statements };
+  return { statements, notificationIds };
 }

@@ -63,6 +63,18 @@ export function navigationRole(me: Pick<api.MeResponse, "consoleRole" | "access"
   return rank(byRole) < rank(byAccess) ? byRole : byAccess;
 }
 
+/**
+ * The level 1 of someone who administers the company: the manifest's items for their role and, when they hold equity
+ * in it, one "My portfolio" link, or the portfolio's own pages while they're in it (the manifest keeps those for
+ * viewers, so Insulin Apps' own pages don't offer them to every admin).
+ */
+export function adminNavigation(items: readonly NavItem[], role: AppRole, holds: boolean, inPortfolio: boolean): NavItem[] {
+  const workspace = navigationFor(items, role, { workspace: true, portfolio: false });
+  if (!holds) return workspace;
+  return [...workspace, ...(inPortfolio ? navigationFor(items, "VIEWER", { workspace: false, portfolio: true }) : [MY_PORTFOLIO])];
+}
+const MY_PORTFOLIO: NavItem = { key: "my-portfolio", label: "My portfolio", icon: "chart-pie", path: "/portfolio", group: "My equity" };
+
 /** Whether a path is the holder's portfolio (`/portfolio`, `/portfolio/...`) rather than a company page. */
 export function isPortfolioPath(path: string): boolean {
   const pathname = splitPath(path)[0];

@@ -10,7 +10,9 @@ import {
   documentKindSchema,
   documentLinkRoleSchema,
   linkTargetTypeSchema,
+  uploadContentTypeSchema,
 } from "./enums.ts";
+import { LIMITS } from "./http.ts";
 import {
   epochMsSchema,
   listSchema,
@@ -33,10 +35,25 @@ export const documentLinkSchema = z.object({
   targetId: uuidSchema,
   createdAt: epochMsSchema,
   createdBy: z.string().nullable(),
+  // The freeze captured it: permanent, never revoked.
+  capturedAtFreeze: z.boolean(),
   revokedAt: epochMsSchema.nullable(),
   revokeReason: z.string().nullable(),
 });
 export type DocumentLink = z.infer<typeof documentLinkSchema>;
+
+/** A link to the import batch a document came from: provenance, revoked like any link. Only app admins see one. */
+export const documentImportLinkSchema = z.object({
+  id: uuidSchema,
+  role: documentLinkRoleSchema,
+  importBatchId: z.string(),
+  createdAt: epochMsSchema,
+  createdBy: z.string().nullable(),
+  capturedAtFreeze: z.boolean(),
+  revokedAt: epochMsSchema.nullable(),
+  revokeReason: z.string().nullable(),
+});
+export type DocumentImportLink = z.infer<typeof documentImportLinkSchema>;
 
 export const documentSchema = z.object({
   id: uuidSchema,
@@ -56,7 +73,15 @@ export const documentSchema = z.object({
   uploadedBy: z.string().nullable(),
   createdAt: epochMsSchema,
   archivedAt: epochMsSchema.nullable(),
+  // The freeze: from then on the details and the links it had are final, under the manifest's SHA-256.
+  frozenAt: epochMsSchema.nullable(),
+  frozenManifestSha256: sha256HexSchema.nullable(),
+  // The import batch it came from, when an import brought it.
+  importBatchId: z.string().nullable(),
+  // Only app admins open it: an import's archive or report, import evidence, or a document in a restricted folder.
+  adminsOnly: z.boolean(),
   links: z.array(documentLinkSchema),
+  importLinks: z.array(documentImportLinkSchema),
   importedFromPulley: z.boolean(),
   version: versionSchema,
 });
@@ -101,6 +126,10 @@ export const patchDocumentRequestSchema = z
 export type PatchDocumentRequest = z.output<typeof patchDocumentRequestSchema>;
 export type PatchDocumentRequestInput = z.input<typeof patchDocumentRequestSchema>;
 
+/** `POST …/documents/:id/freeze`: the version read; its details and live links become final. */
+export const freezeDocumentRequestSchema = z.strictObject({ version: versionSchema });
+export type FreezeDocumentRequest = z.output<typeof freezeDocumentRequestSchema>;
+
 /** `POST …/documents/:id/links`: append-only. */
 export const addDocumentLinkRequestSchema = z.strictObject({ role: documentLinkRoleSchema, target: linkTargetSchema });
 export type AddDocumentLinkRequest = z.output<typeof addDocumentLinkRequestSchema>;
@@ -119,6 +148,8 @@ export const documentCollectionSchema = z.object({
   archivedAt: epochMsSchema.nullable(),
   createdAt: epochMsSchema,
   version: versionSchema,
+  // Only app admins see the folder and what is filed in it (an import's own folder).
+  restrictedToAdmins: z.boolean(),
 });
 export type DocumentCollection = z.infer<typeof documentCollectionSchema>;
 export const documentCollectionListSchema = listSchema(documentCollectionSchema);
@@ -144,3 +175,46 @@ export type PatchCollectionRequest = z.output<typeof patchCollectionRequestSchem
 /** `{reason}` for revoking a live link once. */
 export const revokeLinkRequestSchema = z.strictObject({ reason: z.string().trim().min(1, "Enter a reason").max(500) });
 export type RevokeLinkRequest = z.output<typeof revokeLinkRequestSchema>;
+
+/** The header an AI app sends a one-time file link's token in (the gateway removes Authorization on public paths). */
+export const TRANSFER_TOKEN_HEADER = "x-transfer-token";
+
+const transferPathSchema = z.string().min(1).max(500).regex(/^\/api\/orgs\/[^?#]+$/, "Name a route of this company, without a query");
+
+/**
+ * `POST …/transfers`: a one-time link for an AI app, whose Connect AI tools carry JSON only. A download names a route
+ * that answers with a file (a document, a report, a snapshot's full JSON) and its query; an upload names the document
+ * or new-version route and says what the upload's headers would.
+ */
+export const issueTransferRequestSchema = z.discriminatedUnion("direction", [
+  z.strictObject({
+    direction: z.literal("download"),
+    path: transferPathSchema,
+    query: z.record(z.string().max(100), z.string().max(500)).optional(),
+  }),
+  z.strictObject({
+    direction: z.literal("upload"),
+    path: transferPathSchema,
+    filename: z.string().min(1).max(255),
+    contentType: uploadContentTypeSchema,
+    byteSize: z.number().int().min(1).max(LIMITS.uploadBytes),
+    sha256: sha256HexSchema,
+    kind: documentKindSchema,
+    collectionId: uuidSchema.optional(),
+    link: z.strictObject({ type: linkTargetTypeSchema, id: uuidSchema, role: documentLinkRoleSchema }).optional(),
+  }),
+]);
+export type IssueTransferRequest = z.output<typeof issueTransferRequestSchema>;
+
+/** The link: used once, with the token in X-Transfer-Token, before `expiresAt` (15 minutes). */
+export const transferSchema = z.object({
+  id: uuidSchema,
+  url: z.string(),
+  method: z.enum(["GET", "PUT"]),
+  token: z.string().regex(/^[0-9a-f]{64}$/),
+  expiresAt: epochMsSchema,
+  headers: z.record(z.string(), z.string()),
+  /** A curl command that does it, with `<file>` for the file's path. */
+  curl: z.string(),
+});
+export type Transfer = z.infer<typeof transferSchema>;

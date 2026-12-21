@@ -11,7 +11,8 @@
 // plus the name, absolute paths, a local D1 with the app's migrations and SUGER_ACCESS_MODE=console, and what the deploy
 // gives every app (deploy-apps.mjs's platformAppBindings): the SUGER_GATEWAY binding with the gateway's URLs on
 // http://insulinapps.localhost:<port>, an app token derived from the local key as the deploy derives it, so the mail
-// relay, usage reports, limits and the member endpoints work locally, and SUGER_TRUST_ORG_ROLE. An app with an engine
+// relay, usage reports, limits and the member endpoints work locally, SUGER_TRUST_ORG_ROLE, and for an app that keeps
+// sealed credentials a local credential key (localCredentialKey). An app with an engine
 // (DESIGN.md §10.2) also gets its stub engine (<engine>/src/stub/worker.ts) as insulin-apps-<app>-engine, bound as
 // SUGER_ENGINE. Every config lands in .dev/.
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -34,6 +35,14 @@ export const DEV_PORT = '8787'
  * readable from one run to the next, and public, since it only ever seals local, synthetic data.
  */
 export const LOCAL_GATEWAY_SECRET_KEY = createHash('sha256').update('insulin-apps local development only').digest('base64')
+
+/**
+ * An app's credential key in a local run (`insulin.credentialKey`, DESIGN.md §8.4): a ring of one version, fixed and
+ * public, since it only seals local, synthetic data. A deploy takes the key only from the environment's secrets.
+ */
+export function localCredentialKey(app) {
+  return `v1:${createHash('sha256').update(`insulin-apps local credential key: ${app}`).digest('base64')}`
+}
 
 const workerName = (app) => `insulin-apps-${app}`
 const bindingName = (app) => `APP_${app.toUpperCase().replaceAll('-', '_')}`
@@ -75,7 +84,11 @@ export async function appConfig(app = 'stub', vars = {}, { port = DEV_PORT, http
     // Its own local id, so its state never mixes with the gateway's (both bind DB).
     d1_databases: [{ binding: 'DB', database_name: workerName(app), database_id: `local-${workerName(app)}`, migrations_dir: join(appDir, 'src', 'app', 'db', 'migrations') }],
     services: platform.services,
-    vars: { SUGER_ACCESS_MODE: 'console', ...platform.vars, SUGER_APP_TOKEN: appToken(gatewayKey, app), ...vars },
+    vars: {
+      SUGER_ACCESS_MODE: 'console', ...platform.vars, SUGER_APP_TOKEN: appToken(gatewayKey, app),
+      ...(entry.credentialKey ? { [entry.credentialKey]: localCredentialKey(app) } : {}),
+      ...vars,
+    },
     workers_dev: false,
   }
 }

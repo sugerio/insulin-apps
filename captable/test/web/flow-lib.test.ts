@@ -405,7 +405,7 @@ describe("stakeholder requests", () => {
 
   it("sends an institution's contact with its name and role, and an individual's own address", () => {
     const fund = createRequest({ ...EMPTY_STAKEHOLDER, kind: "institution", legalName: "Synthetic Fund", email: "ops@fund.example", contactName: "Ops desk", contactRole: "Operations" });
-    expect(fund.emails).toEqual([{ email: "ops@fund.example", kind: "contact", contactName: "Ops desk", contactRole: "Operations" }]);
+    expect(fund.emails).toEqual([{ email: "ops@fund.example", kind: "contact", purpose: "notices", contactName: "Ops desk", contactRole: "Operations" }]);
     expect(validateStakeholder({ ...EMPTY_STAKEHOLDER, kind: "institution", legalName: "Synthetic Fund" }, "create")).toEqual({ email: "Enter a valid e-mail address." });
     expect(createRequest({ ...EMPTY_STAKEHOLDER, legalName: "Theo" }).emails).toEqual([]);
   });
@@ -416,6 +416,6 @@ function valuesFrom(stakeholder: api.Stakeholder) {
     kind: stakeholder.kind, legalName: stakeholder.legalName ?? stakeholder.displayName, displayName: "", relationship: stakeholder.relationship, hireDate: stakeholder.hireDate ?? "",
     issuerAssignedId: stakeholder.issuerAssignedId ?? "", phone: stakeholder.phone ?? "", line1: stakeholder.address?.line1 ?? "", line2: stakeholder.address?.line2 ?? "",
     city: stakeholder.address?.city ?? "", region: stakeholder.address?.region ?? "", postalCode: stakeholder.address?.postalCode ?? "", country: stakeholder.address?.country ?? "",
-    countryOfResidence: stakeholder.countryOfResidence ?? "", comments: stakeholder.comments ?? "",
+    countryOfResidence: stakeholder.countryOfResidence ?? "", taxStatus: stakeholder.taxStatus, comments: stakeholder.comments ?? "",
   };
 }

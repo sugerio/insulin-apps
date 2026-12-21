@@ -58,6 +58,8 @@ describe("Compliance & Tax › 83(b) elections", () => {
     const tabs = await screen.findByRole("tablist", { name: "Compliance and tax" });
     expect(within(tabs).getAllByRole("tab").map((tab) => [tab.textContent, tab.getAttribute("href")])).toEqual([
       ["409A Valuations", `${base}/compliance/409a`], ["83(b) elections", `${base}/compliance/83b`], ["Checks", `${base}/compliance/checks`],
+      // The owner is an app admin, who also has the year's Forms 3921.
+      ["Tax forms", `${base}/compliance/tax-forms`],
     ]);
   });
 

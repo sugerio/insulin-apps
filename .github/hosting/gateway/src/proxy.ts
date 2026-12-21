@@ -53,7 +53,8 @@ export async function proxyToApp(ctx: Context, app: HostedApp): Promise<Response
   const navigation = !api && isNavigation(ctx.request)
   if (!app.service) return navigation ? appUnavailablePage(ctx, 503) : jsonResponse({ error: 'unavailable' }, 503)
 
-  // A public path is for people without an account (DESIGN.md §8.1): no session, token or identity is looked at or sent.
+  // A public path is for people without an account, or a member's one-time file link (DESIGN.md §8.1): no session,
+  // token or identity is looked at or sent.
   if (isPublicPath(app, path)) return proxyPublic(ctx, app, navigation)
   // A bearer token is a machine's way in (DESIGN.md §4): it never falls back to the browser's cookies.
   if (hasBearer(ctx.request)) return apiCall(ctx, app)

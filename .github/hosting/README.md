@@ -167,7 +167,9 @@ release that deploys one, since the deploy creates the engine's buckets through 
 4. Create a managed Turnstile widget for the site's domain and add its site and secret keys to the environment.
 
 5. Onboard the sending domain with Cloudflare Email Service. Set `EMAIL_FROM` to an approved sender, either as a bare
-   address or `Display Name <address>`.
+   address or `Display Name <address>`. An app that sets `insulin.mailSender` sends from that local part at the same
+   domain (Cap Table: `captable@<domain>`); the deploy allows it on the `EMAIL` binding, so the domain must accept
+   that address too. Check it with one message from the app in a test organization before relying on it.
 
 6. Before the first deployment, delete every A, AAAA and CNAME record on the apex, `www`, `auth` and app hostnames
    (a registrar's parking records, for example). Cloudflare refuses to attach a Worker custom domain to a hostname
@@ -358,6 +360,9 @@ whose latest check passed, so the next one, whatever it changes, would put the b
 - **Creating an engine's R2 bucket, its registry credential or its containers fails:** check that R2 is enabled for the
   account and that the deploy token has Workers R2 Storage and Containers edit permissions.
 - **Email fails:** confirm Email Service onboarding, the approved sender, and that `EMAIL_FROM` contains that address.
+  If only one app's mail fails, check that the domain accepts the app's own sender (`insulin.mailSender`).
+- **A deploy stops on an app's credential key:** the app's `insulin.credentialKey` must be a secret of the
+  environment, and never also a variable. Delete the variable of that name, or set the secret, and deploy again.
 - **Google redirects fail:** compare the registered redirect URI character-for-character with
   `https://<SITE_DOMAIN>/auth/google/callback` (the apex, not `auth.`).
 - **Turnstile rejects every form** ("Please complete the security check" although the widget says Success): the

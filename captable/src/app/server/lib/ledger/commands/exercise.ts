@@ -1,6 +1,7 @@
 import { api, engine } from "#shared";
 import { ApiError } from "../../http.ts";
 import { classFmvOn, loadValuations, valuationGuard } from "../../read/valuations.ts";
+import { mailOrganization, securityDisplayId } from "../../notifications/templates.ts";
 import { CommandDocuments } from "../documents.ts";
 import type { CommandContext, CommandPlan } from "../types.ts";
 import {
@@ -13,6 +14,7 @@ import {
   newPlan,
   nextDisplayId,
   securityOr404,
+  stakeholderAddresses,
   violation,
 } from "./common.ts";
 
@@ -258,6 +260,27 @@ export async function planExercise(ctx: CommandContext, body: ExerciseFields): P
   for (const documentId of body.documentIds) plan.documents.push({ documentId, role: "EVIDENCE", target: { type: "transaction_index", index: 0 } });
   plan.violations.push(...await documents.check(plan.documents, holderOfTarget(state, plan.securities)));
 
+  // The holder hears of it at each address they sign in with. A display ID the template refuses (one that could read
+  // as a figure) is left out of the message.
+  const isoShares = resulting.some((lot) => lot.portion === "ISO");
+  const shareId = resulting.map((lot) => lot.displayId).find((id) => securityDisplayId.safeParse(id).success);
+  for (const email of await stakeholderAddresses(ctx, holder)) {
+    plan.notifications.push({
+      type: "exercise.recorded",
+      toEmail: email,
+      params: {
+        organization: mailOrganization(ctx.org.display_name),
+        exerciseDate: date,
+        ...(shareId !== undefined ? { resultingShareId: shareId } : {}),
+        iso: isoShares,
+        ...(isoShares ? { form3921Deadline: engine.form3921Deadlines(Number(date.slice(0, 4))).copyB } : {}),
+      },
+      dedupeKey: `exercise-recorded:${plan.commandId}:${email}`,
+      relatedType: "command",
+      relatedId: plan.commandId,
+      stillAddressOf: holder,
+    });
+  }
   plan.audit = {
     summary: `${option.identity.displayId} exercise recorded`,
     targetType: "security",

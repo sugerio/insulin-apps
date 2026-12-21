@@ -106,7 +106,7 @@ describe('retained administrator API', () => {
     })
   })
 
-  it('runs due processing explicitly without job or scheduler state', async () => {
+  it("runs due processing explicitly, leaving the tick's job state alone", async () => {
     harness = await readHarness()
     const first = await harness.api('POST', harness.path('/process-due'), harness.owner)
     expect(first.status).toBe(200)
@@ -116,8 +116,6 @@ describe('retained administrator API', () => {
     const second = await harness.api('POST', harness.path('/process-due'), harness.owner)
     expect(await second.json()).toEqual(await (await harness.api('POST', harness.path('/process-due'), harness.owner)).json())
     expect(await harness.db.prepare('SELECT COUNT(*) AS n FROM expiry_runs').first<number>('n')).toBe(0)
-    expect(await harness.db.prepare(
-      "SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name IN ('job_runs', 'job_cursors')",
-    ).first<number>('n')).toBe(0)
+    expect(await harness.db.prepare('SELECT COUNT(*) AS n FROM job_cursors').first<number>('n')).toBe(0)
   })
 })

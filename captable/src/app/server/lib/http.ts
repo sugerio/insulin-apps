@@ -14,6 +14,7 @@ const STATUS: Record<ApiErrorCode, number> = {
   digest_mismatch: 422,
   invariant_violation: 422,
   warnings_unacknowledged: 422,
+  rate_limited: 429,
   unavailable: 503,
   internal: 500,
 };

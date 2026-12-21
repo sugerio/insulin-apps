@@ -53,8 +53,9 @@ export interface HostedApp {
   /** The app's permission catalog; empty when it has none (it then has no custom roles). */
   permissions: Permission[]
   /**
-   * Paths people without an account use (an Esign recipient, say), forwarded with no identity (DESIGN.md §8.1): the
-   * app authenticates them with its own codes. Empty for most apps.
+   * Paths people without an account use (an Esign recipient, say), or a member's one-time link for one file (Cap
+   * Table's transfers), forwarded with no identity (DESIGN.md §8.1): the app authenticates them with its own codes.
+   * Empty for most apps.
    */
   publicPaths: string[]
   /**
@@ -79,6 +80,11 @@ export interface HostedApp {
    * page, app grants, integrations, API clients or AI agents.
    */
   personal: boolean
+  /**
+   * The local part the app's mail is sent from (`insulin.mailSender`, DESIGN.md §8.2), at EMAIL_FROM's domain; null for
+   * an app that sends from EMAIL_FROM. The deploy allows the address on the EMAIL binding.
+   */
+  mailSender: string | null
 }
 
 /**
@@ -568,9 +574,18 @@ function parseApps(env: Env, domain: string, problems: string[]): HostedApp[] {
       clientSettings: parseClientSettings(item.clientSettings, publicPaths, `${variable}.clientSettings`, problems),
       navigation: parseNavigation(item.navigation, `${variable}.navigation`, problems),
       personal,
+      mailSender: parseMailSender(item.mailSender, `${variable}.mailSender`, problems),
     })
   }
   return apps
+}
+
+/** `mailSender`: 1 to 64 lowercase letters, digits or hyphens, or left out. Anything else fails the config closed. */
+function parseMailSender(value: unknown, field: string, problems: string[]): string | null {
+  if (value === undefined || value === null) return null
+  if (typeof value === 'string' && /^[a-z0-9-]{1,64}$/.test(value)) return value
+  problems.push(`${field} (1 to 64 lowercase letters, digits or hyphens)`)
+  return null
 }
 
 /**

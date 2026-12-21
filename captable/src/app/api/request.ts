@@ -200,7 +200,13 @@ export function attachmentName(disposition: string | null): string | null {
 export async function saveFile<R extends api.AnyRoute>(route: R, request: api.RouteRequest<R>, fallbackName: string): Promise<string> {
   const response = (await apiRequest(route, request)) as unknown as Response;
   const name = attachmentName(response.headers.get("content-disposition")) ?? fallbackName;
-  const url = URL.createObjectURL(await response.blob());
+  saveBlob(await response.blob(), name);
+  return name;
+}
+
+/** Hands bytes the page made (a company archive) to the browser's download, under `name`. */
+export function saveBlob(blob: Blob, name: string): void {
+  const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
   link.download = name;
@@ -209,5 +215,4 @@ export async function saveFile<R extends api.AnyRoute>(route: R, request: api.Ro
   link.click();
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
-  return name;
 }

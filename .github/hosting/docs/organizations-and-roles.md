@@ -280,7 +280,7 @@ Both are on the **Organization** page, for owners only.
 
 | Limit | Value |
 |---|---|
-| Members per organization | 100 |
+| Members per organization | 300 |
 | Pending invitations per organization | 50 |
 | Invitation e-mails per organization per day | 30 |
 | Resending one invitation | once every 10 minutes |

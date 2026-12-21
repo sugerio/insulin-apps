@@ -56,23 +56,58 @@ export type Relationship = z.infer<typeof relationshipSchema>;
 /** `stakeholders.tax_status`. */
 export const TAX_STATUSES = ["us", "non_us", "unknown"] as const;
 export const taxStatusSchema = z.enum(TAX_STATUSES);
+export type TaxStatus = z.infer<typeof taxStatusSchema>;
 
-/** `stakeholders.portal_access`: closed denies portal access; auto and open still require an active self e-mail. */
+/**
+ * `stakeholders.portal_access`: closed denies portal access; open is an app admin's override of the holder window;
+ * auto follows the window while the company has it on. Each still needs an address that can sign in.
+ */
 export const PORTAL_ACCESS_MODES = ["auto", "open", "closed"] as const;
 export const portalAccessSchema = z.enum(PORTAL_ACCESS_MODES);
 
 /** Whether the stakeholder can currently use the holder portal. */
 export const PORTAL_STATES = [
   "open",
-  "no_self_email",
+  "no_sign_in_email",
   "closed_by_admin",
+  // Outside counsel see their holdings only while they hold vested shares or vested options.
+  "counsel_nothing_vested",
+  // The company's holder window is on, and this holder's has closed (no holding since last April 30's cut-off).
+  "outside_window",
+  // An app admin turned the company's holder view off.
+  "holder_view_off",
 ] as const;
 export const portalStateSchema = z.enum(PORTAL_STATES);
 export type PortalState = z.infer<typeof portalStateSchema>;
 
+/**
+ * Whether a holder uses Cap Table, from its own data (the Stakeholders list's Access column): a member seen at one of
+ * their sign-in addresses, an invitation recorded, neither, no address that signs in, or a view the company's rules
+ * keep closed (an app admin's, their holder window, or outside counsel with nothing vested).
+ */
+export const STAKEHOLDER_ACCESS_STATES = ["signed_in", "invited", "not_invited", "no_sign_in_email", "closed"] as const;
+export const stakeholderAccessStateSchema = z.enum(STAKEHOLDER_ACCESS_STATES);
+export type StakeholderAccessState = z.infer<typeof stakeholderAccessStateSchema>;
+
 /** `stakeholder_emails.kind`: institutions list contacts; estates and guardians list representatives. */
 export const STAKEHOLDER_EMAIL_KINDS = ["self", "contact", "representative"] as const;
 export const stakeholderEmailKindSchema = z.enum(STAKEHOLDER_EMAIL_KINDS);
+
+/**
+ * `stakeholder_emails.purpose`: signing in as the stakeholder, mail about their equity, or both. A row from before
+ * purposes existed stores none, and reads as `both` on the stakeholder's own address and `notices` on any other.
+ */
+export const STAKEHOLDER_EMAIL_PURPOSES = ["sign_in", "notices", "both"] as const;
+export const stakeholderEmailPurposeSchema = z.enum(STAKEHOLDER_EMAIL_PURPOSES);
+export type StakeholderEmailPurpose = z.infer<typeof stakeholderEmailPurposeSchema>;
+
+/**
+ * `stakeholder_emails.added_reason`: `recovery` is an address added for a holder who lost their mailbox, which signs
+ * in 24 hours later unless an app admin waives the wait. The others come from imported records. Rows from before the
+ * column existed store none.
+ */
+export const EMAIL_ADDED_REASONS = ["imported", "admin", "recovery", "directory", "holder"] as const;
+export const emailAddedReasonSchema = z.enum(EMAIL_ADDED_REASONS);
 
 /** `admin_stakeholder_links.source` (the self-dealing block, the ledger rules). */
 export const ADMIN_LINK_SOURCES = ["directory", "admin"] as const;
@@ -492,13 +527,30 @@ export const REPURCHASE_WINDOW_STATUSES = ["open", "closing_soon", "lapsed", "no
 /** Dashboard "Needs attention" items (the API contract). */
 export const NEEDS_ATTENTION_KINDS = [
   "EXECUTION_PENDING",
+  "ESIGN_SIGNED",
   "SCHEDULED_TERMINATION",
   "ISO_DEADLINE_SOON",
   "REPURCHASE_WINDOW_CLOSING",
   "REPURCHASE_UNRESOLVED",
   "VALUATION_STATUS",
   "EXPIRY_RUN_TO_CONFIRM",
+  "LEDGER_CHECK_FAILED",
+  "HELD_EMAILS",
+  "NO_ADMIN_SEEN",
+  "UNAPPROVED_ACCESS",
+  "ACCESS_EXPIRING",
+  "SIGN_IN_LOST",
+  "ESIGN_STOPPED",
+  "SEALED_VALUE_UNREADABLE",
+  "TAX_FORM_CORRECTION",
+  "TAX_YEAR_CHANGED",
+  "TAX_IDS_UNREADABLE",
+  "ARCHIVE_EXPORT_DUE",
 ] as const;
+/** The Tax forms page (app admins only), where the Form 3921 lines lead. */
+export const TAX_FORMS_HREF = "/compliance/tax-forms";
+/** Where a failed ledger check, held mail and the outbox are read: the System page. */
+export const SYSTEM_HREF = "/system";
 /** Cap table tabs (the API contract). */
 export const CAP_TABLE_TABS = ["ownership", "shares", "options", "safes", "warrants"] as const;
 export const capTableTabSchema = z.enum(CAP_TABLE_TABS);

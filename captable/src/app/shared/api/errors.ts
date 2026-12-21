@@ -16,6 +16,7 @@ export const API_ERROR_CODES = [
   "digest_mismatch", // 422  the bytes don't match X-Content-SHA256; nothing stored
   "invariant_violation", // 422  engine or product block (violations[])
   "warnings_unacknowledged", // 422  warnings to acknowledge (warnings[])
+  "rate_limited", // 429  too many downloads or exports for now; Retry-After gives the seconds to wait
   "unavailable", // 503  D1 unavailable or reset after its CPU limit; nothing written
   "internal", // 500
 ] as const;
@@ -35,6 +36,7 @@ export const API_ERROR_STATUS = {
   digest_mismatch: 422,
   invariant_violation: 422,
   warnings_unacknowledged: 422,
+  rate_limited: 429,
   unavailable: 503,
   internal: 500,
 } as const satisfies Record<ApiErrorCode, number>;
@@ -59,8 +61,8 @@ export const violationSchema = z.object({
   message: z.string(),
   securityId: uuidSchema.optional(),
   effectiveDate: isoDateSchema.optional(),
-  // Present when a read-write administrator may override the block with the listed evidence.
-  override: z.object({ role: z.literal("admin_rw"), requires: z.array(z.string()).min(1) }).optional(),
+  // Present when an app admin may override the block with the listed evidence.
+  override: z.object({ role: z.literal("app_admin"), requires: z.array(z.string()).min(1) }).optional(),
 });
 export type Violation = z.infer<typeof violationSchema>;
 
@@ -131,6 +133,8 @@ export const VIOLATION_CODES = [
   "VESTING_STOP_BEFORE_ISSUE",
   "NOT_OPTION_OR_WARRANT",
   "FAMILY_MISMATCH",
+  "FUTURE_ACCESS_EMAIL_IS_COMPANY",
+  "SECOND_PERSONAL_EMAIL",
   // exercise-option
   "EXERCISE_DATE_MISMATCH",
   "EXERCISE_DATE_IN_FUTURE",
@@ -216,9 +220,14 @@ export const VIOLATION_CODES = [
   // reference data and documents
   "SHARE_UNIT_FROZEN",
   "LINK_PERMANENT",
+  "DOCUMENT_FROZEN",
+  "SNAPSHOT_DATE_IN_FUTURE",
   "MULTIPLE_HOLDERS",
   "COLLECTION_CYCLE",
   "REQUIRED_STAKEHOLDER_FIELD",
+  // stakeholder e-mails: outside counsel sign in with their own address
+  "OUTSIDE_COUNSEL_COMPANY_ADDRESS",
+  "OUTSIDE_COUNSEL_CANNOT_FORCE_OPEN",
   // ledger verification
   "LEDGER_HEAD_MISMATCH",
   "LEDGER_SEQUENCE_GAP",
@@ -229,6 +238,67 @@ export const VIOLATION_CODES = [
   "VESTING_TERMS_HASH_MISMATCH",
   // payment instructions are live portal data
   "ORG_NOT_ACTIVE",
+  // mail: held messages wait for the hold to be off; only the kinds Cap Table sends are resent
+  "HOLD_ON",
+  "NOT_RESENDABLE",
+  // e-signature: the company's Esign client is tested before it is saved; signing templates are placed in Esign's editor
+  "ESIGN_UNAVAILABLE",
+  "ESIGN_SEAL_KEY_MISSING",
+  "ESIGN_CLIENT_REFUSED",
+  "ESIGN_OTHER_ORGANIZATION",
+  "ESIGN_PERMISSION_MISSING",
+  "ESIGN_UNREACHABLE",
+  "ESIGN_NOT_SET_UP",
+  "ESIGN_SECRET_UNREADABLE",
+  "ESIGN_STOPPED",
+  "ESIGN_DOCUMENT_NOT_PDF",
+  "ESIGN_DOCUMENT_RESTRICTED",
+  "ESIGN_TEMPLATE_NOT_EDITABLE",
+  "ESIGN_EDITOR_REFUSED",
+  "ESIGN_EDITOR_SESSION_INVALID",
+  "ESIGN_EDITOR_NOT_SAVED",
+  "ESIGN_BOXES_INVALID",
+  "ESIGN_DOCUMENT_NOT_LINKED",
+  "ESIGN_TEMPLATE_NOT_FOUND",
+  "ESIGN_PACKET_TOO_LARGE",
+  "ESIGN_TEMPLATE_PAGES",
+  "ESIGN_SIGNATURE_BOX_MISSING",
+  "ESIGN_PREFILL_REFUSED",
+  "ESIGN_SIGNING_DISABLED",
+  "ESIGN_PACKET_NOT_OPEN",
+  "ESIGN_PACKET_STALE",
+  "ESIGN_ENVELOPE_OPEN",
+  "ESIGN_ENVELOPE_NOT_OPEN",
+  "ESIGN_ENVELOPE_CLOSED",
+  "ESIGN_HOLDER_EMAIL_UNKNOWN",
+  "ESIGN_SIGNATORY_REQUIRED",
+  "ESIGN_SIGNATORY_IS_HOLDER",
+  "ESIGN_EXPIRY_INVALID",
+  "ESIGN_RECIPIENT_REFUSED",
+  "ESIGN_SIGNING_ENDED",
+  "ESIGN_NOT_YOUR_TURN",
+  // Form 3921: a year handled outside refuses Prepare, Issue and Export; issued forms change only by correction; IRIS
+  // uploads follow their recorded steps, and no form is in two at once
+  "TAX_YEAR_MARKED",
+  "TAX_YEAR_NOT_MARKED",
+  "TAX_YEAR_HAS_FORMS",
+  "TAX_FORMS_NOT_PREPARED",
+  "TAX_FORM_UNCHANGED",
+  "TAX_FORM_CHECKS",
+  "TAX_TEMPLATE_MISMATCH",
+  "TAX_UPLOAD_WAITING",
+  "TAX_EXPORT_EMPTY",
+  "TAX_ID_UNREADABLE",
+  "TAX_UPLOAD_STEP",
+  "TAX_UPLOAD_LATER_HOLDS",
+  "TAX_CORRECTION_NOT_LISTED",
+  "TAX_ERROR_NOT_OPEN",
+  // The company archive: an import never goes over a company that holds records, never reuses ids taken elsewhere,
+  // refuses a step outside its rules, and doesn't arrive unless Finish found the company as the archive says
+  "ARCHIVE_COMPANY_HAS_RECORDS",
+  "ARCHIVE_IDS_TAKEN",
+  "ARCHIVE_STEP_REFUSED",
+  "ARCHIVE_MISMATCH",
 ] as const;
 
 /** Warning codes named by the API contract. */
@@ -243,6 +313,7 @@ export const WARNING_CODES = [
   "ISO_MODIFICATION_RISK",
   "REPURCHASE_PRICE_DIFFERS",
   "REPURCHASE_WITHOUT_DEADLINE",
+  "NO_PERSONAL_SIGN_IN_EMAIL",
 ] as const;
 
 /** `acknowledge[]`: the warning codes the person accepted (the API contract). */

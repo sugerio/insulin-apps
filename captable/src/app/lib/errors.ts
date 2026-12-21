@@ -17,6 +17,7 @@ export function describeError(error: unknown, messages: ErrorMessages = {}): str
         return "Open this app from the Insulin console to continue.";
       case "forbidden":
         if (error.reason === "org_inactive") return error.message || "This company can't be changed right now.";
+        if (error.reason === "org_read_only") return error.message ? `${error.message}.` : "This company's records are frozen: nothing can be changed now.";
         return "You don't have permission to do that.";
       case "unavailable":
         return "Cap Table is briefly unavailable. Nothing was changed. Try again in a moment.";

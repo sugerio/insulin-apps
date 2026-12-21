@@ -19,7 +19,7 @@ export const everydayTasks: DocTopic = {
           <li><b>Start from the record.</b> <b>+ New</b> records an approved option grant. Most other changes start on the page of the thing they concern: record an exercise from the option, terminate someone from their stakeholder page, and so on.</li>
           <li><b>Not your own holdings.</b> If you hold equity, someone else who manages the cap table records changes to it, so nobody approves their own transactions.</li>
           <li><b>Exact numbers.</b> Quantities and amounts are never rounded behind your back; percentages and money are rounded only for display. Dates are calendar dates in the company's time zone.</li>
-          <li><b>Tell people yourself.</b> Cap Table sends no e-mail, collects no signatures and takes no payments: use your usual tools, and record the outcome here.</li>
+          <li><b>Tell people yourself.</b> Cap Table e-mails holders only about their exit, a recorded exercise, a correction of either, a Form 3921 ready (to those who consented) and a changed sign-in e-mail, and its Admins about its own problems. It sends a grant's agreement for signature through Esign once an app admin connects it, and takes no payments. For anything else, use your usual tools, and record the outcome here.</li>
           <li><b>Everything is logged.</b> <b>Recent Activity</b> lists every change with what changed, who made it and when.</li>
         </ul>
       ),
@@ -32,11 +32,16 @@ export const everydayTasks: DocTopic = {
           <p>A stakeholder is anyone who holds, or held, equity: a person or an institution.</p>
           <ul>
             <li><b>Add stakeholder</b> (on <b>Stakeholders</b>): individual or institution, the legal name, the name to show, one or more relationships (founder, employee, officer, board member, advisor, consultant, investor, other), and optional details such as e-mail addresses, hire date, phone, address and country of tax residence.</li>
-            <li><b>E-mail addresses.</b> On a stakeholder's page, <b>Add e-mail</b> adds the person's own address, an authorized contact for an institution, or a representative (for example for an estate). The person's own address is what connects them to their holder view: it must be the e-mail address of their Insulin console account. If the address is already on another stakeholder, Cap Table warns you and asks you to confirm.</li>
+            <li><b>E-mail addresses.</b> On a stakeholder's page, <b>Add e-mail</b> adds the person's own address, an authorized contact for an institution, or a representative (for example for an estate), with what it's for: signing in, notices about their equity, or both. The own address does both and a contact or representative gets notices, unless you choose otherwise. An address that signs in connects the person to their holder view: it must be the e-mail address of their Insulin console account. If the address is already on another stakeholder, Cap Table warns you and asks you to confirm.</li>
+            <li><b>Change or remove an address.</b> <b>Change</b> replaces an individual's own address with a new one in one step, with a reason, and keeps what it was for; <b>Remove</b> takes one off. Cap Table tells the holder at the old addresses and the new one.</li>
+            <li><b>A holder who lost their mailbox.</b> Add the new address with <b>The holder lost access to their mailbox</b> ticked, and say how you confirmed it's them. It signs in 24 hours later, so the holder has a day to notice a change they didn't ask for; an admin can choose <b>Waive wait</b>, with a note.</li>
+            <li><b>Company e-mail domains.</b> An admin can list the company's own e-mail domains in <b>Company › Profile &amp; Settings</b>. An address at one of them then signs in only as an individual's own address, never as an institution's contact or a representative, and each individual has one company and one personal address.</li>
+            <li><b>Access and invitations.</b> The <b>Access</b> column on <b>Stakeholders</b> says whether each holder has signed in, was invited (and when), hasn't been, has no address that signs in, or has a view the company's rules keep closed. <b>Invite to Cap Table</b> (on <b>Stakeholders</b>, or in the Actions of a stakeholder's page) records the invitation of up to 30 holders, never your own record, and lists their sign-in addresses to copy and invite as Viewers on Insulin Apps' <b>People</b> page, which sends the e-mail (up to 30 a day for an organization). While holder mail is on hold, <b>Stakeholders</b> says so.</li>
+            <li><b>Portal access and outside counsel.</b> The stakeholder page's <b>Portal access</b> row says whether the holder sees their holdings. Anyone who records changes can mark a stakeholder as outside counsel (never on their own record): they then see their holdings only while they hold vested shares or vested options. An admin can keep a holder's view open after their holder window ends, or close it; outside counsel can't be kept open.</li>
             <li><b>Edit stakeholder</b> changes the details; a new name shows everywhere at once. A change of owner isn't an edit but a transfer, which Cap Table doesn't record. "Ex-employee" is set by a termination: it can be changed here only when no termination is recorded or scheduled, for example on an imported record.</li>
             <li><b>Shared sign-in address:</b> a badge, and a filter on <b>Stakeholders</b>, mark an address that is on more than one record. Related funds and rehires rightly share one.</li>
             <li><b>Leave of absence</b> is recorded from <b>Edit stakeholder</b>. A long leave without a guaranteed return can move an ISO deadline.</li>
-            <li><b>Duplicates:</b> if the same person or institution appears twice, combine the records with <b>Merge into another stakeholder…</b> on one of them. A merge never changes a number, and <b>Undo stakeholder merge</b> reverses it. A rehire keeps two records: the merge is refused when one record was terminated and the other was hired, or received equity, after that termination.</li>
+            <li><b>Duplicates:</b> if the same person or institution appears twice, an admin combines the records with <b>Merge into another stakeholder…</b> on one of them. A merge never changes a number, and <b>Undo stakeholder merge</b> reverses it. A rehire keeps two records: the merge is refused when one record was terminated and the other was hired, or received equity, after that termination.</li>
           </ul>
         </>
       ),
@@ -71,6 +76,21 @@ export const everydayTasks: DocTopic = {
             signature first (<b>Who signed?</b>), with the agreement as signed so far; the grant then waits for the other.
             Imported grants count as signed.
           </p>
+          <p>
+            <b>Send for signature.</b> With e-signature on, <b>Actions › Send for signature</b> on a grant or share issuance
+            waiting for signatures sends it through Esign (a grant recorded awaiting signatures opens it straight away).
+            Choose the PDFs in the order the signers read them, each with a signing template's boxes or none (to be read),
+            then <b>Next</b>; <b>Review boxes</b> shows the packet in Esign's editor. The holder signs first, at the address
+            you choose, then the company signatory; <b>Sign by</b> starts at the holder's exercise deadline if they have
+            left, else 30 days. Each signer is e-mailed on their turn and signs in Cap Table, signed in at that address, so
+            a signer never seen signed in there is named before you send: invite them first.
+          </p>
+          <p>
+            The <b>E-signature</b> section of the security's page follows each signer; <b>Check now</b> asks Esign at once
+            and <b>Void</b> withdraws it, saying why. Once everyone has signed, the signed copies are kept with the security
+            and Cap Table marks it executed, unless an AI app sent it (then <b>Needs attention</b> lists it under <b>Signed
+            in Esign</b>) or the company is frozen.
+          </p>
         </>
       ),
     },
@@ -93,7 +113,7 @@ export const everydayTasks: DocTopic = {
           </ol>
           <p>
             The option goes down, the new shares appear as book entries, and the company's capital contribution goes up. Cap
-            Table doesn't e-mail the holder, so let them know.
+            Table e-mails the holder that the exercise was recorded, with the ID of their new shares.
           </p>
         </>
       ),
@@ -105,10 +125,10 @@ export const everydayTasks: DocTopic = {
         <>
           <p>From the stakeholder's page, choose <b>Terminate stakeholder</b>:</p>
           <ol>
-            <li><b>Termination details:</b> the termination date (today, a past date, or a future date to schedule it), the type (voluntary, involuntary, with cause, death, disability, retirement), the date vesting stops (never later than the termination date), and the new relationship.</li>
+            <li><b>Termination details:</b> the termination date (today, a past date, or a future date to schedule it), the type (voluntary, involuntary, with cause, death, disability, retirement), the date vesting stops (never later than the termination date), and the new relationship. For a person, you can also give their <b>personal e-mail for after they leave</b>.</li>
             <li><b>Vesting outcome:</b> for each security, what has vested by the stop date and what will be cancelled. Add an acceleration here if the person is entitled to one, with the document that grants it.</li>
             <li><b>Exercise and repurchase windows:</b> for each option, the <b>exercise deadline</b> (from the grant or the plan, for this type of termination, never past the option's expiration) and the <b>ISO deadline</b> (normally three months after the termination, twelve for a permanent and total disability, none after death, and never later than the exercise deadline). An extension agreed in a separation agreement is recorded here, with that agreement.</li>
-            <li><b>Review</b>, then <b>Terminate</b> or <b>Schedule termination</b>.</li>
+            <li><b>Review</b>, then <b>Terminate</b> or <b>Schedule termination</b>. The review lists the exit summary Cap Table e-mails the person, with their last vesting date and exercise deadlines; untick <b>E-mail the exit summary</b> to send none. A scheduled termination sends it on the date.</li>
           </ol>
           <p>
             A <b>scheduled</b> termination shows the person as terminating until the date, and their vesting continues until then.
@@ -116,6 +136,14 @@ export const everydayTasks: DocTopic = {
             date. Until then you can cancel it. To undo a termination that has taken effect, use <b>Reverse termination</b> on the
             stakeholder's page. For what exercise windows mean, see <DocLink to="equity-basics" section="exercise-windows">Equity
             basics</DocLink>.
+          </p>
+          <p>
+            <b>A leaver's sign-in.</b> When the company lists its e-mail domains, the leaver's company address stops signing in when
+            the termination takes effect. The personal e-mail given in step 1 is added as their own address at once, even for a
+            scheduled termination, unless they already have one; without domains it is added beside the others. Every address is
+            told of each change, and the stakeholder's page then offers to invite the personal address to Cap Table. When their
+            company account leaves the organization and no one else signs in for them, Needs attention lists them under
+            <b>Holders who lost their sign-in</b> until someone signs in at their personal address.
           </p>
         </>
       ),
@@ -164,14 +192,15 @@ export const everydayTasks: DocTopic = {
       body: (
         <>
           <p>
-            Nothing is recorded on a timer. Two kinds of work fall due on a date: <b>scheduled terminations</b> whose date has
-            arrived, and <b>expiries</b> (options past their last exercise day and warrants past their expiration date).
+            Two kinds of work fall due on a date: <b>scheduled terminations</b> whose date has arrived, and <b>expiries</b>
+            (options past their last exercise day and warrants past their expiration date).
           </p>
           <ul>
             <li><b>Opening the dashboard</b> as an owner, admin or editor processes what has fallen due. The dashboard is where Cap Table opens for everyone in the company workspace.</li>
             <li><b>Process due items</b>, on the dashboard's <b>Needs attention</b> card, handles everything due at any time and says what it did, or "Nothing was due." It's always safe to run: it never does the same thing twice.</li>
-            <li><b>If nobody opens the app for a while,</b> due items simply wait. Open it on or soon after important dates, such as a scheduled termination.</li>
-            <li><b>Expiries are proposed first.</b> A new company starts by recording what it would expire as an <b>expiry run</b> to confirm. Review what would be cancelled and confirm; when you confirm, you can switch expiry to automatic.</li>
+            <li><b>Every day, on schedule:</b> under <b>Profile &amp; Settings › Due items</b>, someone who records changes can have Cap Table process due items every day after 00:15 company time, even when nobody opens it. It is off until turned on; without it, due items wait until someone opens the dashboard.</li>
+            <li><b>While the records are frozen</b> for an incident, nothing is processed until an admin lifts the freeze.</li>
+            <li><b>Expiries are proposed first.</b> A new company starts by recording what it would expire as an <b>expiry run</b> to confirm. Review what would be cancelled and confirm; an owner or admin confirms, and can switch expiry to automatic then. Anyone who records changes can switch back with <b>Switch to report-only</b> on Expiry runs.</li>
           </ul>
         </>
       ),
@@ -181,12 +210,29 @@ export const everydayTasks: DocTopic = {
       title: "409A valuations",
       body: (
         <ul>
-          <li><b>Compliance &amp; Tax</b> has three tabs: <b>409A Valuations</b>, <b>83(b) elections</b> (the elections on record, with each lot's status) and <b>Checks</b> (gaps worth closing, often with counsel: the company's EIN and address, securities imported without a board approval date, a 409A in effect without the board's adoption, and restricted shares with no 83(b) record).</li>
+          <li><b>Compliance &amp; Tax</b> has three tabs: <b>409A Valuations</b>, <b>83(b) elections</b> (the elections on record, with each lot's status) and <b>Checks</b> (gaps worth closing, often with counsel: the company's EIN and address, securities imported without a board approval date, a 409A in effect without the board's adoption, and restricted shares with no 83(b) record). App admins also see <b>Tax forms</b>.</li>
           <li><b>Record FMV</b> (on <b>409A Valuations</b>) records a valuation: the provider, the effective date, the expiration date (twelve months later unless you change it), the fair market value per share class, and the report.</li>
           <li>Each valuation shows a status: <b>presumptively valid</b>, <b>expiring soon</b> (60 days or less left), <b>review required</b>, <b>superseded</b> (a later valuation took effect) or <b>expired</b>.</li>
           <li><b>Flag a material event</b>, such as a new financing, with its date and a description. The valuation then needs review, and new grants are blocked until you record a new valuation or record the provider's or counsel's written confirmation that the old one still holds.</li>
           <li>A recorded valuation is never edited. If one is wrong, record a corrected valuation, or void it.</li>
         </ul>
+      ),
+    },
+    {
+      id: "form-3921",
+      title: "Form 3921",
+      body: (
+        <>
+          <p><b>Compliance &amp; Tax › Tax forms</b> (app admins only) makes Form 3921 for each ISO exercise: Copy B for the employee by January 31, and Copy A for the IRS through the IRIS Taxpayer Portal by March 31.</p>
+          <ul>
+            <li><b>Tax ids:</b> enter each employee's SSN or ITIN on their stakeholder page, or <b>Import tax ids</b> from a CSV (<code>stakeholder</code>, <code>kind</code>, <code>tin</code>, and optionally the address columns), which your browser reads without uploading the file. Holders can enter their own under Tax forms. Only the last four digits are shown afterwards.</li>
+            <li><b>Tax settings:</b> Box 6, only when the stock is another corporation's; and the consent disclosure your counsel approved, to deliver Copy B electronically. Without one, every Copy B goes on paper.</li>
+            <li><b>Prepare</b> writes the drafts from the ledger, each with its checks (a missing tax id, address, FMV or exercise price, the company's EIN or address, a non-US holder). <b>Issue</b>, typing the year, issues those that pass, each with its Copy B: an e-mail to holders who consented, the <b>Print pack</b> for the rest.</li>
+            <li><b>Export for IRIS</b>, typing the year and choosing the season's CSV template from the IRIS portal, saves the CSV to upload under your company's TCC. Delete it after the upload, and never upload it here as a document. Record each IRIS step with <b>Record status</b>.</li>
+            <li>An issued form never changes: <b>Correct</b> issues a CORRECTED one with the same account number. A correction of a filed form is entered in the IRIS portal, then recorded here.</li>
+            <li>A year whose forms were made outside Cap Table can be <b>marked as handled outside</b> before anything is issued for it; Needs attention then says when its forms change.</li>
+          </ul>
+        </>
       ),
     },
     {
@@ -250,7 +296,7 @@ export const everydayTasks: DocTopic = {
       body: (
         <>
           <p>
-            Cap Table never edits history. To correct something, an owner, admin or editor <b>reverses</b> the change that recorded it,
+            Cap Table never edits history. To correct something, an owner or admin <b>reverses</b> the change that recorded it,
             giving a reason, and then records it again correctly if needed.
           </p>
           <ul>
@@ -258,6 +304,7 @@ export const everydayTasks: DocTopic = {
             <li>You can reverse a grant, an exercise, a termination, a cancellation, a recorded repurchase, a Mark executed or a merge: look for <b>Reverse last transaction</b> on a security's page, and <b>Reverse termination</b> or <b>Undo stakeholder merge</b> on a stakeholder's page. Reversing a cancellation or a repurchase takes back the pool capacity it returned, so it is refused once a later grant has used that capacity.</li>
             <li>If something later depends on it (an exercise from a grant, say), reverse that first. The preview shows what depends on what.</li>
             <li>The original stays visible in the history, marked as reversed, with who reversed it, when and why.</li>
+            <li>Reversing a termination or an exercise that e-mailed the holder sends a short correction notice to the same addresses, unless you untick it.</li>
             <li>A 409A valuation isn't reversed: record a corrected one, or void it. Imported history can't be reversed in the app.</li>
           </ul>
         </>
@@ -281,10 +328,28 @@ export const everydayTasks: DocTopic = {
       title: "Company settings and what holders see",
       body: (
         <ul>
-          <li><b>Company › Profile &amp; Settings</b> has the company profile, the company contact for holders, the display decimals, the signatories (view only) and the payment instructions for exercises. Owners, admins and editors edit them; a custom role that only views the cap table sees them, with the payment details masked.</li>
+          <li><b>Company › Profile &amp; Settings</b> has the company profile, the company contact for holders, the display decimals, the signatories (an Admin adds them, and gives each the e-mail address the company's signing links go to) and the payment instructions for exercises. Owners, admins and editors edit them; a custom role that only views the cap table sees them, with the payment details masked.</li>
+          <li><b>E-signature</b>, on the same page, is for app admins only: it connects the company to Esign with an OAuth client of the company's organization (Esign › Settings › API access) whose role can send and manage envelopes. Cap Table asks Esign who the client is before saving it, keeps the secret sealed and never shows it again, and e-mails every app admin about each change. If Esign later refuses the client, sending stops until the client is saved again or a <b>Test</b> passes.</li>
+          <li><b>Signing templates</b>, on the same page, keep where the holder and the company signatory sign on a form, so a grant's documents can go for signature without placing boxes each time. Anyone who records changes makes one with <b>New template</b>: choose a PDF from the company's documents, place the boxes in Esign's editor (a signature and a date for each signer, titles and text if the form asks, and pre-filled boxes Cap Table fills from the grant, such as the holder's name or the number of options or shares), name the template and press <b>Save template</b>. <b>Move boxes</b> opens the editor again; documents already sent keep the boxes they were sent with. Archive a template you no longer use; <b>Show archived templates</b> lists it, to restore it. The editor needs e-signature to be on; if it stays blank after an app admin turned it on, reload the page.</li>
           <li>The time zone decides when "today" starts for vesting and deadlines. The share unit (the smallest fraction of a share) can't change once the first record is in.</li>
-          <li><b>Stakeholder Portal</b> (under Hire and Retain) decides what holders see: the company contact, the company resources every holder can open, the notice of exercise form, the privacy notice, and the text of the How to exercise page.</li>
+          <li><b>Stakeholder Portal</b> (under Hire and Retain) decides what holders see: the company contact, the company resources every holder can open, the notice of exercise form, the privacy notice (shown to each holder on their first visit, so set it before inviting holders), and the text of the How to exercise page.</li>
+          <li><b>My portfolio.</b> If you hold equity yourself, <b>My portfolio</b> in the navigation shows your own holdings as a holder sees them. You still can't record changes to them.</li>
         </ul>
+      ),
+    },
+    {
+      id: "archive",
+      title: "The company archive",
+      body: (
+        <>
+          <p><b>Company › System › Company archive</b> (app admins only) exports the whole company into one zip file, made in your browser, and a restored company is released there.</p>
+          <ul>
+            <li><b>What it holds:</b> every record of the company, with its history and its documents' files. Holders' tax ids and the Esign connection stay out: enter or import them again after a restore. Everything else is in it, so keep the file encrypted.</li>
+            <li><b>Export the archive</b> and keep the page open until it ends. Meanwhile the company is frozen: nothing can be changed, due items wait and no mail is sent. If something stops it, the freeze is lifted at once; export again. A page closed during an export keeps the company frozen for at most 10 minutes, or another app admin presses <b>End the export</b>.</li>
+            <li>When no export has finished in 35 days, <b>Needs attention</b> reminds the app admins.</li>
+            <li><b>Restore</b> from the first-run page of an organization with no company: see <DocLink to="getting-started" section="setting-up">Setting up</DocLink>. The restored company arrives frozen with the holder-mail hold on. Check it, then <b>Release the company</b>, typing its name; mail stays held until you turn the hold off. <b>Abandon it</b> instead, also typing the name, if something is wrong.</li>
+          </ul>
+        </>
       ),
     },
   ],

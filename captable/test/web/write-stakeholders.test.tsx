@@ -62,13 +62,13 @@ describe("add stakeholder", () => {
     expect(await screen.findByText("Daniel Achterberg already uses this e-mail. You can still save; duplicate records can be merged from the stakeholder page.")).toBeTruthy();
     type(/^E-mail/, "theo.marchetti@mailbox.example");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(screen.getByLabelText("Review").textContent).toBe("Review the new stakeholderAdd Theo Marchetti (Individual · Employee) with e-mail theo.marchetti@mailbox.example.");
+    expect(screen.getByLabelText("Review").textContent).toBe("Review the new stakeholderAdd Theo Marchetti (Individual · Employee) with e-mail theo.marchetti@mailbox.example (signs in, gets notices).");
     fireEvent.click(screen.getByRole("button", { name: "Add stakeholder" }));
     await waitFor(() => expect(router.state.location.pathname).toBe(`${base}/stakeholders/${THEO}`));
     const call = callsTo(api.routes.createStakeholder)[0]!;
     expect(call.body).toEqual({
       kind: "individual", displayName: "Theo Marchetti", legalName: "Theo Marchetti", relationship: "employee", hireDate: "2026-10-19",
-      emails: [{ email: "theo.marchetti@mailbox.example", kind: "self" }],
+      taxStatus: "unknown", emails: [{ email: "theo.marchetti@mailbox.example", kind: "self", purpose: "both" }],
       acknowledge: [],
     });
     expect(call.headers.get("Idempotency-Key")).toBeTruthy();
@@ -383,8 +383,8 @@ describe("stakeholder e-mails", () => {
     expect(await screen.findByText("nadia.pereira@mailbox.example added to Nadia Pereira-Stone")).toBeTruthy();
     const calls = callsTo(api.routes.addStakeholderEmail);
     expect(calls.map((call) => call.body)).toEqual([
-      { email: "nadia.pereira@mailbox.example", kind: "self", acknowledge: [] },
-      { email: "nadia.pereira@mailbox.example", kind: "self", acknowledge: [] },
+      { email: "nadia.pereira@mailbox.example", kind: "self", purpose: "both", acknowledge: [] },
+      { email: "nadia.pereira@mailbox.example", kind: "self", purpose: "both", acknowledge: [] },
     ]);
     expect(keysOf(calls)[1]).toBe(keysOf(calls)[0]);
     expect(calls[0]!.url.pathname).toBe(`/api/orgs/${ORG_ID}/stakeholders/${IDS.nadia}/emails`);
@@ -413,7 +413,7 @@ describe("stakeholder e-mails", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Add e-mail" }));
     expect(await screen.findByText("estate@counsel.example added to Nadia Pereira-Stone")).toBeTruthy();
     expect(callsTo(api.routes.addStakeholderEmail)[0]!.body).toEqual({
-      email: "estate@counsel.example", kind: "representative", contactName: "Jordan Vale", contactRole: "Executor", authorizingDocumentId: uuid(40, 1), acknowledge: [],
+      email: "estate@counsel.example", kind: "representative", purpose: "notices", contactName: "Jordan Vale", contactRole: "Executor", authorizingDocumentId: uuid(40, 1), acknowledge: [],
     });
   }, 60_000);
 
@@ -462,6 +462,73 @@ describe("stakeholder e-mails", () => {
     expect(call!.body).toEqual({ reason: "The holder changed address" });
     expect(call!.headers.get("Idempotency-Key")).toBeTruthy();
     expect(await screen.findByText("No e-mail address yet. Without one, this stakeholder can't see their holdings in the holder view.")).toBeTruthy();
+  }, 60_000);
+
+  it("changes an own address in one step, with a reason, after review", async () => {
+    const server = nadiaServer();
+    const change = mock(api.routes.changeStakeholderEmail, (request: MockRequest) => {
+      const body = request.body as api.ChangeStakeholderEmailRequest;
+      const added = { ...emailOf(955, body.email), createdAt: Date.UTC(2026, 9, 21, 17) };
+      server.state.current = {
+        ...server.state.current,
+        emails: [...server.state.current.emails.map((email) => (email.id === request.params.emailId ? { ...email, removedAt: Date.UTC(2026, 9, 21, 17) } : email)), added],
+      };
+      return added;
+    });
+    const { callsTo } = renderPage(`stakeholders/${IDS.nadia}`, pageHandlers(server.getStakeholder, change), { role: "editor" });
+    fireEvent.click(await screen.findByRole("button", { name: "Change nadia.ps@mailbox.example" }));
+    const dialog = await screen.findByRole("dialog", { name: "Change an e-mail — Nadia Pereira-Stone" });
+    type(/^New e-mail/, "NADIA.PS@mailbox.example");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect(errorOf(/^New e-mail/)).toBe("Enter a different address.");
+    expect(errorOf(/^Reason/)).toBe("Say why the address changes.");
+    type(/^New e-mail/, "nadia.new@mailbox.example");
+    type(/^Reason/, "The holder changed mailbox");
+    fireEvent.click(within(dialog).getByLabelText(/The holder lost access to their mailbox/));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect(errorOf(/^How you confirmed/)).toBe("Say how you confirmed it's the holder.");
+    type(/^How you confirmed/, "Video call with the holder");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    const shown = within(dialog).getByLabelText("Review").textContent;
+    expect(shown).toContain("Replace nadia.ps@mailbox.example with nadia.new@mailbox.example on Nadia Pereira-Stone.");
+    expect(shown).toContain("the new one signs in 24 hours after the change, unless an app admin waives the wait");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Change e-mail" }));
+    expect(await screen.findByText("Nadia Pereira-Stone's address changed to nadia.new@mailbox.example")).toBeTruthy();
+    const [call] = callsTo(api.routes.changeStakeholderEmail);
+    expect(call!.url.pathname).toBe(`/api/orgs/${ORG_ID}/stakeholders/${IDS.nadia}/emails/${STAKEHOLDERS.nadia.emails[0]!.id}/change`);
+    expect(call!.body).toEqual({ email: "nadia.new@mailbox.example", reason: "The holder changed mailbox", recovery: { evidenceNote: "Video call with the holder" }, acknowledge: [] });
+    const table = await screen.findByRole("table", { name: "E-mails" });
+    await waitFor(() => expect(within(table).getByText("nadia.new@mailbox.example")).toBeTruthy());
+  }, 60_000);
+
+  it("shows a recovery address's wait, and lets only an app admin waive it, with a note", async () => {
+    const recovery: api.StakeholderEmail = { ...emailOf(956, "nadia.recovery@mailbox.example"), addedReason: "recovery", usableFrom: Date.now() + 24 * 3_600_000 };
+    const server = nadiaServer();
+    server.state.current = { ...server.state.current, emails: [...server.state.current.emails, recovery] };
+    const waive = mock(api.routes.waiveStakeholderEmailDelay, (request: MockRequest) => {
+      const waived = { ...recovery, usableFrom: Date.now() };
+      server.state.current = { ...server.state.current, emails: server.state.current.emails.map((email) => (email.id === request.params.emailId ? waived : email)) };
+      return waived;
+    });
+    renderPage(`stakeholders/${IDS.nadia}`, pageHandlers(server.getStakeholder, waive), { role: "editor" });
+    const editorTable = await screen.findByRole("table", { name: "E-mails" });
+    expect(await within(editorTable).findByText(/^Recovery address: signs in from/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Let nadia.recovery@mailbox.example sign in now" })).toBeNull();
+    cleanup();
+
+    const { callsTo } = renderPage(`stakeholders/${IDS.nadia}`, pageHandlers(server.getStakeholder, waive), { role: "admin_rw" });
+    fireEvent.click(await screen.findByRole("button", { name: "Let nadia.recovery@mailbox.example sign in now" }));
+    const dialog = await screen.findByRole("dialog", { name: "Waive the recovery wait" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect(errorOf(/^Why/)).toBe("Say why the wait is waived.");
+    type(/^Why/, "Confirmed on a call with the holder");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect(within(dialog).getByLabelText("Review").textContent).toContain("nadia.recovery@mailbox.example signs in as Nadia Pereira-Stone from now");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Waive the wait" }));
+    expect(await screen.findByText("nadia.recovery@mailbox.example can sign in now")).toBeTruthy();
+    expect(callsTo(api.routes.waiveStakeholderEmailDelay)[0]!.body).toEqual({ note: "Confirmed on a call with the holder" });
+    const table = await screen.findByRole("table", { name: "E-mails" });
+    await waitFor(() => expect(within(table).queryByText(/^Recovery address: signs in from/)).toBeNull());
   }, 60_000);
 
   it("offers no e-mail writes to an editor or on the admin's own record", async () => {
@@ -554,5 +621,47 @@ describe("leave of absence", () => {
     renderPage(`stakeholders/${IDS.daniel}/edit`, pageHandlers(), { role: "admin_ro" });
     expect(await screen.findByText("You have read-only access")).toBeTruthy();
     expect(screen.queryByLabelText("Record a leave of absence")).toBeNull();
+  }, 60_000);
+});
+
+describe("portal access and outside counsel", () => {
+  const saved = (request: MockRequest) => ({ ...STAKEHOLDERS.nadia, ...(request.body as object), version: 2 });
+
+  it("lets an app admin keep a holder's portal access open", async () => {
+    const patch = mock(api.routes.patchStakeholder, saved);
+    const { callsTo } = renderPage(`stakeholders/${IDS.nadia}`, pageHandlers(patch), { role: "admin_rw" });
+    fireEvent.click(await screen.findByRole("button", { name: "Change Nadia Pereira-Stone's portal access" }));
+    const dialog = await screen.findByRole("dialog", { name: "Portal access — Nadia Pereira-Stone" });
+    choose("Portal access", "open");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect((await within(dialog).findByLabelText("Review")).textContent).toContain("Nadia Pereira-Stone keeps seeing their holdings, even after the holder window ends.");
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Save portal access" }));
+    expect(await screen.findByText("Nadia Pereira-Stone's portal access saved")).toBeTruthy();
+    expect(realCalls(callsTo(api.routes.patchStakeholder)).map((call) => call.body)).toEqual([{ version: 1, portalAccess: "open" }]);
+  }, 60_000);
+
+  it("won't keep outside counsel open, and offers portal access to app admins only", async () => {
+    const counsel = { ...STAKEHOLDER_DETAILS[IDS.nadia]!, outsideCounsel: true };
+    renderPage(`stakeholders/${IDS.nadia}`, pageHandlers(mock(api.routes.getStakeholder, counsel)), { role: "admin_rw" });
+    fireEvent.click(await screen.findByRole("button", { name: "Change Nadia Pereira-Stone's portal access" }));
+    await screen.findByRole("dialog", { name: "Portal access — Nadia Pereira-Stone" });
+    choose("Portal access", "open");
+    expect(errorOf("Portal access")).toBe("Outside counsel see their holdings only while they hold vested equity: they can't be kept open.");
+    cleanup();
+    renderPage(`stakeholders/${IDS.nadia}`, pageHandlers(), { role: "editor" });
+    await screen.findByRole("button", { name: "Change whether Nadia Pereira-Stone is outside counsel" });
+    expect(screen.queryByRole("button", { name: "Change Nadia Pereira-Stone's portal access" })).toBeNull();
+  }, 60_000);
+
+  it("lets an editor mark a holder as outside counsel", async () => {
+    const patch = mock(api.routes.patchStakeholder, saved);
+    const { callsTo } = renderPage(`stakeholders/${IDS.nadia}`, pageHandlers(patch), { role: "editor" });
+    fireEvent.click(await screen.findByRole("button", { name: "Change whether Nadia Pereira-Stone is outside counsel" }));
+    const dialog = await screen.findByRole("dialog", { name: "Mark as outside counsel" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect((await within(dialog).findByLabelText("Review")).textContent).toContain("only while they hold vested shares or vested options");
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Mark as outside counsel" }));
+    expect(await screen.findByText("Nadia Pereira-Stone marked as outside counsel")).toBeTruthy();
+    expect(realCalls(callsTo(api.routes.patchStakeholder)).map((call) => call.body)).toEqual([{ version: 1, outsideCounsel: true }]);
   }, 60_000);
 });

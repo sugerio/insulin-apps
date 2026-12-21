@@ -8,6 +8,8 @@ import { getOrgRow, orgLocalDate, orgSettings, type OrgRow } from "./org.ts";
 export interface Viewer {
   access: OrgAccess;
   fullAccess: boolean;
+  /** An app admin: sees the bank account numbers in the payment instructions unmasked. */
+  appAdmin?: boolean;
   /** Console administrators see personal data; holder views use their own allowlisted projection. */
   pii: boolean;
   userId: string | null;

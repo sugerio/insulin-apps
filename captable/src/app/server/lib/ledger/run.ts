@@ -71,6 +71,8 @@ export interface CommandOutcome {
   /** A stored response for a retried key (header `Idempotent-Replay: true`). */
   replay: { status: number; body: string } | null;
   evaluation: Evaluation | null;
+  /** The messages the committed batch wrote, for the caller to send (`deliverSoon`); none for a dry run or a replay. */
+  notificationIds: string[];
 }
 
 interface ReceiptRow {
@@ -142,9 +144,21 @@ export function commandResult(ctx: CommandContext, evaluation: Evaluation, dryRu
     dependencies: evaluation.dependencies.map((edge) => ({ commandId: edge.dependsOnCommandId, kind: edge.kind })),
     violations: evaluation.violations,
     warnings: evaluation.warnings,
+    notifications: notificationSummary(ctx, plan),
     ...(plan.exercise !== undefined ? { exercise: plan.exercise } : {}),
     ...(plan.stakeholderMerge !== undefined ? { stakeholderMerge: plan.stakeholderMerge } : {}),
   });
+}
+
+/** The mail a plan writes, by type: its addresses, and whether the holder-mail hold keeps it back. */
+function notificationSummary(ctx: CommandContext, plan: CommandPlan): api.CommandResult["notifications"] {
+  const byType = new Map<api.NotificationType, { recipients: number; held: boolean }>();
+  for (const draft of plan.notifications) {
+    const entry = byType.get(draft.type) ?? { recipients: 0, held: api.HOLDER_NOTIFICATION_TYPES.includes(draft.type) && ctx.settings.notifications.hold };
+    entry.recipients += 1;
+    byType.set(draft.type, entry);
+  }
+  return [...byType.entries()].map(([type, entry]) => ({ type, ...entry }));
 }
 
 async function auditRejection(ctx: CommandContext, name: string, error: LedgerError): Promise<void> {
@@ -191,7 +205,7 @@ export async function runCommand(
     const receipt = await findReceipt(
       ctx.db, ctx.org.console_organization_id, scope, ctx.actor.receiptActor, request.route, request.idempotencyKey,
     );
-    if (receipt) return { result: JSON.parse(receipt.response_body) as api.CommandResult, replay: compareReceipt(receipt, hash), evaluation: null };
+    if (receipt) return { result: JSON.parse(receipt.response_body) as api.CommandResult, replay: compareReceipt(receipt, hash), evaluation: null, notificationIds: [] };
   }
   const { plan, documents } = await build(ctx);
   const evaluation = evaluatePlan(ctx, plan);
@@ -205,7 +219,7 @@ export async function runCommand(
   const previewBlockedMerge = request.dryRun && plan.name === "merge-stakeholders";
   if (evaluation.violations.length > 0 && !previewBlockedMerge) await reject(invariantViolation(evaluation.violations));
   const result = commandResult(ctx, evaluation, request.dryRun);
-  if (request.dryRun) return { result, replay: null, evaluation };
+  if (request.dryRun) return { result, replay: null, evaluation, notificationIds: [] };
   const acknowledged = new Set(request.acknowledge);
   const unacknowledged = request.autoAcknowledge ? [] : evaluation.warnings.filter((warning) => !acknowledged.has(warning.code));
   if (unacknowledged.length > 0) await reject(warningsUnacknowledged(unacknowledged));
@@ -248,7 +262,7 @@ export async function runCommand(
       const raced = await findReceipt(
         ctx.db, ctx.org.console_organization_id, scope, ctx.actor.receiptActor, request.route, request.idempotencyKey,
       );
-      if (raced) return { result: JSON.parse(raced.response_body) as api.CommandResult, replay: compareReceipt(raced, hash), evaluation: null };
+      if (raced) return { result: JSON.parse(raced.response_body) as api.CommandResult, replay: compareReceipt(raced, hash), evaluation: null, notificationIds: [] };
     }
     if (failure === null || failure.kind === "idempotency") {
       log("ledger_batch_failed", { command: plan.name, orgId: ctx.org.id, extended: extendedCode(error) });
@@ -260,5 +274,5 @@ export async function runCommand(
     throw error;
   }
   ledgerCache().delete(ctx.ledger.key);
-  return { result: stored, replay: null, evaluation };
+  return { result: stored, replay: null, evaluation, notificationIds: batch.notificationIds };
 }

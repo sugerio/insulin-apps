@@ -12,6 +12,7 @@ import { useResource } from "../../lib/useResource.ts";
 import { DismissButton, Modal } from "../Dialog.tsx";
 import { DocumentUpload, type UploadedDocument } from "../DocumentUpload.tsx";
 import { ErrorFocus } from "../ErrorFocus.tsx";
+import { confirmationMatches, TypedConfirmation } from "../FlowParts.tsx";
 import { InlineError } from "../Feedback.tsx";
 import { SelectField, TextAreaField, TextField } from "../Form.tsx";
 import { useWorkspace } from "../OrgWorkspace.tsx";
@@ -19,8 +20,8 @@ import { useToast } from "../Toast.tsx";
 import { FlowDialog } from "./FlowDialog.tsx";
 import { ReviewPanel } from "./ReviewPanel.tsx";
 
-// The document writes, owners and admins: details, the folder, links, new
-// versions and archiving. Each write sends the version it read and is reviewed first; a lost answer is settled by
+// The document writes, owners and admins: details (before the freeze; then corrections are new versions or new
+// links), the freeze, the folder, links, new versions and archiving. Each write sends the version it read and is reviewed first; a lost answer is settled by
 // reading the document again. Who sees a document in the portal: the one holder it is linked to (admins show or hide
 // it), every holder for a company resource (published from the portal settings), nobody when two or more holders are
 // linked.
@@ -200,6 +201,41 @@ export function EditDocumentDialog({ document, onClose, onDone }: DocumentDialog
   );
 }
 
+/** "Freeze": its details and current links become final, the file name typed to confirm. */
+export function FreezeDocumentDialog({ document, onClose, onDone }: DocumentDialogProps) {
+  const { orgId } = useWorkspace();
+  const toast = useToast();
+  const current = useDocumentVersion(document);
+  const [typed, setTyped] = useState("");
+  const flow = useWriteFlow({
+    request: () => ({ version: current.version }),
+    preview: null,
+    body: ({ request }) => request,
+    send: (body, key) => apiRequest(api.routes.freezeDocument, { params: { orgId, id: document.id }, body, idempotencyKey: key }),
+    refresh: current.refresh,
+    reconcile: async () => ((await apiRequest(api.routes.getDocument, { params: { orgId, id: document.id } })).frozenAt === null ? "not_recorded" : "unknown"),
+    onCommitted: (updated) => {
+      toast({ message: `${document.filename} frozen: its details and links are final` });
+      onDone(updated);
+    },
+  });
+  const links = activeLinks(document).length + document.importLinks.filter((link) => link.revokedAt === null).length;
+  return (
+    <FlowDialog title="Freeze the document" flow={flow as never} onClose={onClose} onReview={() => void flow.review()} confirmLabel="Freeze" danger
+      confirmReady={confirmationMatches(typed, document.filename)}
+      review={
+        <>
+          <ReviewPanel>
+            <p>Freeze <b>{document.filename}</b>: its name, type, description and {links === 0 ? "links" : links === 1 ? "its link" : `its ${links} links`} become final. Corrections are then new versions or new links, never edits.</p>
+          </ReviewPanel>
+          <TypedConfirmation expected={document.filename} value={typed} onChange={setTyped} disabled={flow.busy || flow.locked} />
+        </>
+      }>
+      <p>A frozen document can still be moved, archived, linked to more records or given a new version. Recording a command that relies on a document freezes it too.</p>
+    </FlowDialog>
+  );
+}
+
 /** "Move" (any time): the folder it is filed in. */
 export function MoveDocumentDialog({ document, onClose, onDone }: DocumentDialogProps) {
   const { orgId } = useWorkspace();
@@ -322,7 +358,7 @@ export function AddLinkDialog({ document, holderOfSecurity, onClose, onDone }: D
   const holderTarget = HOLDER_TARGETS.has(type);
   const already = activeLinks(document).some((link) => link.targetType === type && link.targetId === targetId);
   const holdersAfter = targetId && holderTarget
-    ? linkedHolders({ links: [...document.links, { id: "new", role, targetType: type, targetId, createdAt: 0, createdBy: null, revokedAt: null, revokeReason: null }] }, holderOfSecurity)
+    ? linkedHolders({ links: [...document.links, { id: "new", role, targetType: type, targetId, createdAt: 0, createdBy: null, capturedAtFreeze: false, revokedAt: null, revokeReason: null }] }, holderOfSecurity)
     : null;
   const review = () => {
     if (!targetId) setError("Choose the record to link.");
@@ -333,7 +369,7 @@ export function AddLinkDialog({ document, holderOfSecurity, onClose, onDone }: D
   };
   return (
     <FlowDialog title="Link to a record" flow={flow as never} onClose={onClose} onReview={review} confirmLabel="Add link"
-      review={<ReviewPanel><p>Link <b>{document.filename}</b> to {transaction ? "the transaction" : TARGET_TYPE_LABELS[type].toLowerCase()} <b>{label}</b> as <b>{LINK_ROLE_LABELS[role]}</b>. A link can be revoked later, once, with a reason.{holdersAfter && holdersAfter.size > 1 ? " It will then be linked to two or more holders, so no holder will see it in the portal." : ""}</p></ReviewPanel>}>
+      review={<ReviewPanel><p>Link <b>{document.filename}</b> to {transaction ? "the transaction" : TARGET_TYPE_LABELS[type].toLowerCase()} <b>{label}</b> as <b>{LINK_ROLE_LABELS[role]}</b>. A link can be revoked later, once, with a reason{document.frozenAt === null ? ", until the document is frozen" : ""}.{holdersAfter && holdersAfter.size > 1 ? " It will then be linked to two or more holders, so no holder will see it in the portal." : ""}</p></ReviewPanel>}>
       <div className="grid gap-4 sm:grid-cols-2">
         <SelectField label="Record type" value={type} onChange={(value) => { setType(value as api.LinkTargetType); setTargetId(""); setSecurityId(""); setError(undefined); }} options={PICKABLE_TARGETS.map((item) => [item, TARGET_TYPE_LABELS[item]] as const)} />
         {targets.error !== undefined ? <InlineError what="the records" error={targets.error} onRetry={targets.reload} /> : transaction ? (
@@ -354,8 +390,8 @@ export function AddLinkDialog({ document, holderOfSecurity, onClose, onDone }: D
   );
 }
 
-/** "Revoke" a link (once, with a reason). */
-export function RevokeLinkDialog({ document, link, targetLabel, onClose, onDone }: DocumentDialogProps & { link: api.DocumentLink; targetLabel: string }) {
+/** "Revoke" a link (once, with a reason). The freeze's links are permanent and offer nothing. */
+export function RevokeLinkDialog({ document, link, targetLabel, onClose, onDone }: DocumentDialogProps & { link: api.DocumentLink | api.DocumentImportLink; targetLabel: string }) {
   const { orgId } = useWorkspace();
   const toast = useToast();
   const [reason, setReason] = useState("");
@@ -365,7 +401,10 @@ export function RevokeLinkDialog({ document, link, targetLabel, onClose, onDone 
     preview: null,
     body: ({ request }) => request,
     send: (body, key) => apiRequest(api.routes.revokeDocumentLink, { params: { orgId, id: document.id, linkId: link.id }, body, idempotencyKey: key }),
-    reconcile: async () => ((await apiRequest(api.routes.getDocument, { params: { orgId, id: document.id } })).links.find((item) => item.id === link.id)?.revokedAt === null ? "not_recorded" : "unknown"),
+    reconcile: async () => {
+      const now = await apiRequest(api.routes.getDocument, { params: { orgId, id: document.id } });
+      return [...now.links, ...now.importLinks].find((item) => item.id === link.id)?.revokedAt === null ? "not_recorded" : "unknown";
+    },
     fields: { issue: (path) => (path === "reason" ? "reason" : null), violation: (violation) => (violation.code === "LINK_PERMANENT" ? "reason" : null) },
     onCommitted: (updated) => {
       toast({ message: `Link to ${targetLabel} revoked` });
@@ -379,7 +418,7 @@ export function RevokeLinkDialog({ document, link, targetLabel, onClose, onDone 
   };
   return (
     <FlowDialog title="Revoke the link" flow={flow as never} onClose={onClose} onReview={review} confirmLabel="Revoke link" danger
-      review={<ReviewPanel><p>Revoke the link to <b>{targetLabel}</b> ({LINK_ROLE_LABELS[link.role]}): “{reason.trim()}”. A link is revoked once and stays in the history.{document.holderVisible && HOLDER_TARGETS.has(link.targetType) ? " If no holder link is left, the document is hidden from the portal." : ""}</p></ReviewPanel>}>
+      review={<ReviewPanel><p>Revoke the link to <b>{targetLabel}</b> ({LINK_ROLE_LABELS[link.role]}): “{reason.trim()}”. A link is revoked once and stays in the history.{"targetType" in link && document.holderVisible && HOLDER_TARGETS.has(link.targetType) ? " If no holder link is left, the document is hidden from the portal." : ""}{"importBatchId" in link && document.importLinks.filter((item) => item.revokedAt === null).length === 1 ? " The document then stops being import evidence." : ""}</p></ReviewPanel>}>
       <TextAreaField label="Reason" required value={reason} onChange={(value) => { setReason(value); setError(undefined); }} placeholder="e.g. Linked to the wrong grant" error={error ?? fieldProblem(flow.problem, "reason")} />
     </FlowDialog>
   );

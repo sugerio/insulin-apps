@@ -98,7 +98,7 @@ export function DocumentsPage() {
             <div className={MENU_LABEL}>Your documents</div>
             {collections.error !== undefined ? <InlineError what="the folders" error={collections.error} onRetry={collections.reload} inline />
               : !collections.data ? <p className="px-2.5 text-xs text-muted-foreground" role="status">Loading the folders…</p> : null}
-            {own.map((item) => folderLink(item.id, <>{item.name}{item.archivedAt !== null ? <> <Badge>Archived</Badge></> : null}</>))}
+            {own.map((item) => folderLink(item.id, <>{item.name}{item.archivedAt !== null ? <> <Badge>Archived</Badge></> : null}{item.restrictedToAdmins ? <> <Badge tone="amber" title="Only app admins see this folder">App admins only</Badge></> : null}</>))}
             {collections.data && !own.length ? <p className="px-2.5 text-xs text-muted-foreground">No folders yet.</p> : null}
             {groups.length ? <div className={MENU_LABEL}>Migrated templates</div> : null}
             {groups.map((item) => folderLink(item.id, item.name))}
@@ -169,6 +169,8 @@ function DocumentTable({ id, label, rows, labels, empty }: { id: string; label: 
         <>
           <Icon name="file" /> <Link className="font-medium underline-offset-4 hover:underline" to={href(`documents/${row.id}`)}>{row.filename}</Link>
           {row.archivedAt !== null ? <> <Badge>Archived</Badge></> : null}
+          {row.frozenAt !== null ? <> <Badge tone="blue">Frozen</Badge></> : null}
+          {row.adminsOnly ? <> <Badge tone="amber" title="Other people with Cap Table access don't see it">App admins only</Badge></> : null}
           {row.description ? <div className="text-xs text-muted-foreground">{row.description}</div> : null}
         </>
       ),

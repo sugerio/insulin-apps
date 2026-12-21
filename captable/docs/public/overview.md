@@ -22,6 +22,8 @@ each holding came about and how it vests, and it lets every holder see their own
 - **Option grants and vesting.** Record an approved ISO or NSO grant from an equity plan, signed or still awaiting
   signatures, with its vesting schedule and exercise price. Cap Table works out vesting, what can be exercised, and
   every deadline.
+- **E-signature.** Send a grant's documents for signature through Esign, Insulin's e-signature app: the holder and a
+  company signatory sign inside Cap Table, and the signed copy is kept with the grant.
 - **Exercises.** Record an exercise a holder reports, with the payment, the fair market value and the tax details. Cap
   Table creates the resulting shares.
 - **Terminations.** Stop vesting when someone leaves, today or on a future date. Cap Table shows what is cancelled,
@@ -30,12 +32,17 @@ each holding came about and how it vests, and it lets every holder see their own
   app, with the notice to the holder.
 - **409A valuations.** Record each valuation. Cap Table tracks when it expires or needs review, and won't price a new
   grant without a valid one (or counsel's memo).
+- **Form 3921.** For each ISO exercise, Cap Table prepares the form from the ledger, delivers Copy B to the employee
+  (electronically to those who consent, else in a print pack for mailing), and makes the CSV for the IRS's IRIS
+  Taxpayer Portal. Tax ids are kept sealed and shown by their last four digits only.
 - **Documents.** Keep agreements, board consents, certificates and valuation reports with the records they belong to,
   and choose which ones a holder can see.
 - **Reports.** Download the cap table, the raw cap table, stakeholders, vesting details, exercise history and the audit
   log.
 - **A permanent history.** Every change is recorded with who made it and when. A mistake is corrected by reversing the
   change, never by rewriting history.
+- **The company archive.** An app admin exports the whole company into one file, kept by the company as its backup,
+  which restores into another organization.
 - **Built-in Docs.** **Docs**, in everyone's navigation, explains how to use Cap Table and covers the basics of equity,
   with a glossary. Its topic list ends with **Public docs**, a link to these pages.
 
@@ -59,14 +66,18 @@ Cap Table is a record, not a full equity platform. Knowing its limits up front s
   warrants and SAFEs are set up by importing Pulley's reports or the spreadsheet template into a new company. After
   that, Cap Table records new option grants, exercises, terminations, repurchases and cancellations. It has no forms to add share
   classes or plans, or to issue shares.
-- **No e-mail.** Cap Table doesn't send messages. Tell people yourself when something changes for them.
-- **No signatures or payments.** Agreements are signed elsewhere and uploaded. Payments happen outside the app and are
-  recorded in it.
-- **No background jobs for the cap table.** Scheduled terminations and option expiries take effect when an owner, admin
-  or editor opens the dashboard, or chooses **Process due items** there. The only thing done on a timer is an hourly
-  count of usage for Insulin Apps; see [How it works](/docs/captable/how-it-works#usage-counts-sent-to-insulin-apps).
-- **Not a valuation, tax or legal service.** Cap Table records 409A valuations but doesn't perform them. It doesn't file
-  tax forms or give advice.
+- **Little e-mail.** Cap Table e-mails holders about their exit, a recorded exercise, a correction of either, a Form
+  3921 ready (to those who consented), and a changed sign-in e-mail, and its Admins about its own problems (see [Mail](/docs/captable/how-it-works#mail)). Tell
+  people yourself about anything else.
+- **No payments.** Payments happen outside the app and are recorded in it. Agreements are signed through Esign, Insulin's
+  e-signature app, once an app admin connects it, or elsewhere and uploaded.
+- **Little background work.** Scheduled terminations and option expiries take effect when an owner, admin or editor
+  opens the dashboard, or chooses **Process due items** there, and every day once a company turns that on. On a timer,
+  Cap Table also checks each ledger daily and sends an hourly count of usage for Insulin Apps; see
+  [How it works](/docs/captable/how-it-works#usage-counts-sent-to-insulin-apps).
+- **Not a valuation, tax or legal service.** Cap Table records 409A valuations but doesn't perform them. It prepares
+  Form 3921 and its CSV, but you upload the CSV to IRIS under your company's TCC yourself; it doesn't file other tax
+  forms (Form 3922, state filings) or give advice.
 - **One company per organization.** Each Insulin Apps organization has one company in Cap Table. Switching
   organizations switches the company Cap Table opens.
 - **Not supported:** RSUs, SARs, phantom stock, convertible notes and profits interests.

@@ -16,7 +16,7 @@ describe('ledger writer units', () => {
     expect(classifyBatchFailure(d1('stale ledger: first_seq must be head + 1', 'SQLITE_CONSTRAINT_TRIGGER')))
       .toMatchObject({ kind: 'conflict', reason: 'stale_ledger' })
     expect(classifyBatchFailure(d1('stale ledger: first_seq must be head + 1', 'SQLITE_CONSTRAINT_CHECK'))).toBeNull()
-    expect(classifyBatchFailure(d1('UNIQUE constraint failed: payment_instructions.org_id', 'SQLITE_CONSTRAINT_UNIQUE')))
+    expect(classifyBatchFailure(d1('UNIQUE constraint failed: payment_instruction_proposals.org_id', 'SQLITE_CONSTRAINT_UNIQUE')))
       .toMatchObject({ reason: 'state_changed' })
   })
 

@@ -17,6 +17,16 @@ export function emailKindLabel(email: Pick<api.StakeholderEmail, "kind">): strin
   return email.kind === "representative" ? "Representative" : email.kind === "contact" ? "Authorized contact" : "Own address";
 }
 
+export const EMAIL_PURPOSE_LABELS: Record<api.StakeholderEmailPurpose, string> = {
+  both: "Signs in, gets notices",
+  sign_in: "Signs in only",
+  notices: "Notices only",
+};
+
+export function emailPurposeLabel(purpose: api.StakeholderEmailPurpose): string {
+  return EMAIL_PURPOSE_LABELS[purpose];
+}
+
 /**
  * Addresses that appear on more than one stakeholder (the "Shared sign-in address" badge; compared only when they're
  * unmasked). A shared address isn't proof of a duplicate: related funds or a rehire can rightly share one.

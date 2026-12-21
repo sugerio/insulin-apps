@@ -27,6 +27,7 @@ export const COLLECTION_ID = uid(83);
 export const VALUATION_ID = uid(96);
 export const VALUATION_EVENT_ID = uid(97);
 export const EMAIL_ID = uid(112);
+export const OTHER_EMAIL_ID = uid(113);
 export const USER_ID = uid(128);
 export const ADMIN_LINK_ID = uid(129);
 export const SCHEDULED_TERMINATION_ID = uid(176);
@@ -36,6 +37,13 @@ export const CERTIFICATE_ID = uid(194);
 export const LEGEND_ID = uid(195);
 export const ELECTION_ID = uid(196);
 export const SIGNATORY_ID = uid(197);
+export const SNAPSHOT_ID = uid(198);
+export const PAYMENT_PROPOSAL_ID = uid(199);
+export const PAYMENT_OLD_ID = uid(200);
+export const TRANSFER_ID = uid(201);
+export const TAX_FORM_ID = uid(202);
+export const TAX_UPLOAD_ID = uid(203);
+export const OTHER_TAX_FORM_ID = uid(204);
 
 /** 2026-12-04 17:00 UTC, the cut-over day, in epoch ms. */
 export const T = 1_796_403_600_000;
@@ -50,7 +58,12 @@ export const settings = {
   companyContact: { name: "Acme Equity Desk", email: "equity@acme.example" },
   display: { shareDecimals: 0, priceDecimals: 2 },
   portal: { howToExerciseText: "Sign the notice of exercise and send payment.", noticeFormDocumentId: DOCUMENT_ID, privacyNoticeDocumentId: OTHER_DOCUMENT_ID },
+  access: { companyEmailDomains: ["acme.example"], holderWindow: false },
   expiry: { mode: "report_only" },
+  dueWork: { onTick: false },
+  incident: { readOnly: false },
+  notifications: { hold: true },
+  holderView: { off: false },
 };
 
 export const org = {
@@ -74,6 +87,7 @@ export const org = {
   settings,
   ledgerSeq: 412,
   ledgerHeadHash: HEAD,
+  frozen: null,
   version: 3,
 };
 
@@ -81,9 +95,14 @@ export const stakeholderEmail = {
   id: EMAIL_ID,
   email: "dana@mailbox.example",
   kind: "self",
+  purpose: "both",
+  canSignIn: true,
   contactName: null,
   contactRole: null,
   authorizingDocumentId: null,
+  addedReason: null,
+  usableFrom: null,
+  invitedAt: null,
   addedBy: null,
   createdAt: T - 5000,
   removedAt: null,
@@ -103,9 +122,11 @@ export const stakeholder = {
   hireDate: "2021-06-01",
   comments: null,
   portalAccess: "auto",
+  outsideCounsel: false,
   mergedInto: null,
   mergedRecords: [],
   portalState: "open",
+  access: { state: "not_invited", invitedAt: null, signInLostAt: null },
   termination: null,
   scheduledTermination: null,
   leaveOfAbsence: [],
@@ -258,6 +279,7 @@ export const documentLink = {
   targetId: OPTION_ID,
   createdAt: T,
   createdBy: "Morgan Admin",
+  capturedAtFreeze: false,
   revokedAt: null,
   revokeReason: null,
 };
@@ -280,7 +302,12 @@ export const document = {
   uploadedBy: "Morgan Admin",
   createdAt: T,
   archivedAt: null,
+  frozenAt: null,
+  frozenManifestSha256: null,
+  importBatchId: null,
+  adminsOnly: false,
   links: [documentLink],
+  importLinks: [],
   importedFromPulley: false,
   version: 3,
 };
@@ -442,6 +469,7 @@ export const collection = {
   archivedAt: null,
   createdAt: T,
   version: 1,
+  restrictedToAdmins: false,
 };
 
 export const scheduledTermination = {

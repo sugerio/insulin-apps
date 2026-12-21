@@ -242,3 +242,301 @@ export function DisplayDialog({ org, onClose, onDone }: OrgDialogProps) {
     </FlowDialog>
   );
 }
+
+/**
+ * "Switch to report-only" on Expiry runs: due items stop expiring options and warrants without review, and record a run
+ * for an app admin to confirm instead. Turning automatic expiry back on is an app admin's (by confirming a run).
+ */
+export function ReportOnlyExpiryDialog({ org, onClose, onDone }: OrgDialogProps) {
+  const { orgId } = useWorkspace();
+  const toast = useToast();
+  const [base, setBase] = useState(org);
+  const flow = useWriteFlow({
+    request: () => ({ version: base.version, settings: { expiry: { mode: "report_only" as const } } }),
+    preview: null,
+    body: ({ request }) => request,
+    send: (body, key) => apiRequest(api.routes.patchOrg, { params: { orgId }, body, idempotencyKey: key }),
+    refresh: async () => setBase(await apiRequest(api.routes.getOrg, { params: { orgId } })),
+    reconcile: ({ request }) => orgUnchanged(orgId, request.version),
+    onCommitted: (updated) => {
+      toast({ message: "Expiry is report-only" });
+      onDone(updated);
+    },
+  });
+  const already = base.settings.expiry.mode === "report_only";
+  return (
+    <FlowDialog
+      title="Switch expiry to report-only"
+      flow={flow as never}
+      onClose={onClose}
+      onReview={() => void flow.review()}
+      confirmLabel="Switch to report-only"
+      confirmReady={!already}
+      review={
+        <ReviewPanel>
+          {already ? <p>Nothing to save: expiry is already report-only.</p> : (
+            <p>From now on, processing due items records what it would expire as a run for an app admin to confirm, instead of expiring it. Nothing that has already expired changes.</p>
+          )}
+        </ReviewPanel>
+      }
+    >
+      <p className="text-sm">Expiry is automatic: options and warrants past their last exercise day expire without review. Report-only holds them for an app admin to confirm. Only an app admin turns automatic expiry back on.</p>
+    </FlowDialog>
+  );
+}
+
+/**
+ * "Due items": whether the platform's tick processes the company's due items (scheduled terminations, then expiries)
+ * once a company-local day, after 00:15, besides when someone who records changes opens the dashboard.
+ */
+export function DueWorkDialog({ org, onClose, onDone }: OrgDialogProps) {
+  const { orgId } = useWorkspace();
+  const toast = useToast();
+  const [base, setBase] = useState(org);
+  const [onTick, setOnTick] = useState(org.settings.dueWork.onTick ? "on" : "off");
+  const flow = useWriteFlow({
+    request: () => ({ version: base.version, settings: { dueWork: { onTick: onTick === "on" } } }),
+    preview: null,
+    body: ({ request }) => request,
+    send: (body, key) => apiRequest(api.routes.patchOrg, { params: { orgId }, body, idempotencyKey: key }),
+    refresh: async () => setBase(await apiRequest(api.routes.getOrg, { params: { orgId } })),
+    reconcile: ({ request }) => orgUnchanged(orgId, request.version),
+    onCommitted: (updated) => {
+      toast({ message: "Due items saved" });
+      onDone(updated);
+    },
+  });
+  const unchanged = (onTick === "on") === base.settings.dueWork.onTick;
+  return (
+    <FlowDialog
+      title="Due items"
+      flow={flow as never}
+      onClose={onClose}
+      onReview={() => void flow.review()}
+      confirmLabel="Save due items"
+      confirmReady={!unchanged}
+      review={
+        <ReviewPanel>
+          {unchanged ? <p>Nothing to save: this is the current setting.</p> : onTick === "on" ? (
+            <p>Due items are processed every day after 00:15 company time, even when nobody opens Cap Table: scheduled terminations are recorded, and expiries are proposed for review (or, once expiry is automatic, recorded).</p>
+          ) : (
+            <p>Due items are processed only when someone who records changes opens the dashboard, or chooses <b>Process due items</b>.</p>
+          )}
+        </ReviewPanel>
+      }
+    >
+      <SelectField
+        label="Process due items every day"
+        value={onTick}
+        onChange={setOnTick}
+        options={[["on", "On: every day, on schedule"], ["off", "Off: when the dashboard opens"]] as const}
+      />
+    </FlowDialog>
+  );
+}
+
+const DOMAIN = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
+
+/** The domains as typed: separated by commas, spaces or lines, lowercased, without a leading "@". */
+function domainsOf(text: string): string[] {
+  return [...new Set(text.split(/[\s,]+/).map((part) => part.trim().toLowerCase().replace(/^@/, "")).filter(Boolean))];
+}
+
+/**
+ * "Company e-mail domains" (an app admin's): an address in one of them signs in only as an individual's own address,
+ * and, with domains set, an individual keeps one company and one personal address.
+ */
+export function EmailDomainsDialog({ org, onClose, onDone }: OrgDialogProps) {
+  const { orgId } = useWorkspace();
+  const toast = useToast();
+  const [base, setBase] = useState(org);
+  const [text, setText] = useState(org.settings.access.companyEmailDomains.join(", "));
+  const [error, setError] = useState<string | undefined>();
+  const flow = useWriteFlow({
+    // The access section is sent whole, so the holder window goes as it is.
+    request: () => ({ version: base.version, settings: { access: { ...base.settings.access, companyEmailDomains: domainsOf(text) } } }),
+    preview: null,
+    body: ({ request }) => request,
+    send: (body, key) => apiRequest(api.routes.patchOrg, { params: { orgId }, body, idempotencyKey: key }),
+    refresh: async () => setBase(await apiRequest(api.routes.getOrg, { params: { orgId } })),
+    reconcile: ({ request }) => orgUnchanged(orgId, request.version),
+    onCommitted: (updated) => {
+      toast({ message: "Company e-mail domains saved" });
+      onDone(updated);
+    },
+  });
+  const domains = domainsOf(text);
+  const before = base.settings.access.companyEmailDomains;
+  const unchanged = domains.length === before.length && domains.every((domain) => before.includes(domain));
+  const review = () => {
+    const bad = domains.find((domain) => !DOMAIN.test(domain));
+    if (bad) { setError(`${bad} isn't a domain. Enter domains such as example.com.`); return; }
+    if (domains.length > 20) { setError("List at most 20 domains."); return; }
+    void flow.review();
+  };
+  return (
+    <FlowDialog
+      title="Company e-mail domains"
+      flow={flow as never}
+      onClose={onClose}
+      onReview={review}
+      confirmLabel="Save domains"
+      confirmReady={!unchanged}
+      review={
+        <ReviewPanel>
+          {unchanged ? <p>Nothing to save: these are the current domains.</p> : domains.length === 0 ? (
+            <p>No company domains: any address signs in, whatever its domain, and an individual may have several addresses.</p>
+          ) : (
+            <p>Addresses at <b>{domains.join(", ")}</b> sign in only as an individual's own address. An investor's contact or a representative at one of them gets notices only.</p>
+          )}
+        </ReviewPanel>
+      }
+    >
+      <TextField label="Domains" value={text} onChange={(value) => { setText(value); setError(undefined); }} placeholder="example.com, example.org"
+        hint="The domains of the company's own work addresses, separated by commas. Exact: a subdomain isn't included." error={error ?? fieldProblem(flow.problem, "settings")} />
+    </FlowDialog>
+  );
+}
+
+/**
+ * The holder window (an app admin's): while on, a holder whose access follows the company's rules keeps it while they
+ * hold a security and until April 30 of the year after their last one ended.
+ */
+export function HolderWindowDialog({ org, onClose, onDone }: OrgDialogProps) {
+  const { orgId } = useWorkspace();
+  const toast = useToast();
+  const [base, setBase] = useState(org);
+  const [on, setOn] = useState(org.settings.access.holderWindow ? "on" : "off");
+  const flow = useWriteFlow({
+    request: () => ({ version: base.version, settings: { access: { ...base.settings.access, holderWindow: on === "on" } } }),
+    preview: null,
+    body: ({ request }) => request,
+    send: (body, key) => apiRequest(api.routes.patchOrg, { params: { orgId }, body, idempotencyKey: key }),
+    refresh: async () => setBase(await apiRequest(api.routes.getOrg, { params: { orgId } })),
+    reconcile: ({ request }) => orgUnchanged(orgId, request.version),
+    onCommitted: (updated) => {
+      toast({ message: "Holder window saved" });
+      onDone(updated);
+    },
+  });
+  const unchanged = base.settings.access.holderWindow === (on === "on");
+  return (
+    <FlowDialog
+      title="Holder window"
+      flow={flow as never}
+      onClose={onClose}
+      onReview={() => void flow.review()}
+      confirmLabel="Save holder window"
+      confirmReady={!unchanged}
+      review={
+        <ReviewPanel>
+          {unchanged ? <p>Nothing to save: the holder window is already {on}.</p> : on === "on" ? (
+            <p>A holder sees their holdings while they hold a security, and until April 30 of the year after their last one ended. Someone whose window has ended stops seeing them at once, unless an app admin keeps their access open.</p>
+          ) : (
+            <p>Every holder with an address that signs in sees their holdings, whether or not they still hold anything, unless an admin closed their access.</p>
+          )}
+        </ReviewPanel>
+      }
+    >
+      <SelectField label="Window" value={on} onChange={setOn} options={[
+        ["off", "Off: holders keep access"],
+        ["on", "On: until April 30 after their last holding"],
+      ]} hint="Outside counsel see their holdings only while they hold vested shares or options, whatever this says." />
+    </FlowDialog>
+  );
+}
+
+/** The company's holder view, on or off (an app admin's): while off, no holder sees their holdings. */
+export function HolderViewDialog({ org, onClose, onDone }: OrgDialogProps) {
+  const { orgId } = useWorkspace();
+  const toast = useToast();
+  const [base, setBase] = useState(org);
+  const turningOff = !org.settings.holderView.off;
+  const flow = useWriteFlow({
+    request: () => ({ version: base.version, holderViewOff: turningOff }),
+    preview: null,
+    body: ({ request }) => request,
+    send: (body, key) => apiRequest(api.routes.setKillSwitches, { params: { orgId }, body, idempotencyKey: key }),
+    refresh: async () => setBase(await apiRequest(api.routes.getOrg, { params: { orgId } })),
+    reconcile: ({ request }) => orgUnchanged(orgId, request.version),
+    onCommitted: (updated) => {
+      toast({ message: turningOff ? "Holder view turned off" : "Holder view turned on" });
+      onDone(updated);
+    },
+  });
+  const already = base.settings.holderView.off === turningOff;
+  return (
+    <FlowDialog
+      title={turningOff ? "Turn off the holder view" : "Turn on the holder view"}
+      flow={flow as never}
+      onClose={onClose}
+      onReview={() => void flow.review()}
+      confirmLabel={turningOff ? "Turn off" : "Turn on"}
+      confirmReady={!already}
+      review={
+        <ReviewPanel>
+          {already ? <p>Nothing to change: the holder view is already {turningOff ? "off" : "on"}.</p> : turningOff ? (
+            <p>From now, no holder sees their holdings: each sees No access. Admins still use the cap table and Preview as stakeholder.</p>
+          ) : (
+            <p>Holders see their holdings again, as the company's rules allow.</p>
+          )}
+        </ReviewPanel>
+      }
+    >
+      <p className="text-sm">
+        {turningOff
+          ? "Turn the holder view off while the records are being checked, for example before the company announces its move."
+          : "The holder view is off: no holder sees their holdings."}
+      </p>
+    </FlowDialog>
+  );
+}
+
+/**
+ * The incident freeze, on or off (an app admin's): while it is on, nobody records changes, due items wait and no mail
+ * is sent. It stays open while the company is frozen, so the freeze can be lifted.
+ */
+export function IncidentFreezeDialog({ org, onClose, onDone }: OrgDialogProps) {
+  const { orgId } = useWorkspace();
+  const toast = useToast();
+  const [base, setBase] = useState(org);
+  const freezing = !org.settings.incident.readOnly;
+  const flow = useWriteFlow({
+    request: () => ({ version: base.version, incidentReadOnly: freezing }),
+    preview: null,
+    body: ({ request }) => request,
+    send: (body, key) => apiRequest(api.routes.setKillSwitches, { params: { orgId }, body, idempotencyKey: key }),
+    refresh: async () => setBase(await apiRequest(api.routes.getOrg, { params: { orgId } })),
+    reconcile: ({ request }) => orgUnchanged(orgId, request.version),
+    onCommitted: (updated) => {
+      toast({ message: freezing ? "Records frozen" : "Freeze lifted" });
+      onDone(updated);
+    },
+  });
+  const already = base.settings.incident.readOnly === freezing;
+  return (
+    <FlowDialog
+      title={freezing ? "Freeze the records" : "Lift the freeze"}
+      flow={flow as never}
+      onClose={onClose}
+      onReview={() => void flow.review()}
+      confirmLabel={freezing ? "Freeze the records" : "Lift the freeze"}
+      confirmReady={!already}
+      review={
+        <ReviewPanel>
+          {already ? <p>Nothing to change: {freezing ? "the records are already frozen" : "the freeze is already lifted"}.</p> : freezing ? (
+            <p>From now on, nobody records changes in this company, through the app, AI apps or the API; due items wait and no mail is sent. Reading, verification and lifting the freeze still work.</p>
+          ) : (
+            <p>Changes can be recorded again, and due items and mail resume on the next tick.</p>
+          )}
+        </ReviewPanel>
+      }
+    >
+      <p className="text-sm">
+        {freezing
+          ? "Freeze the company's records while you look into an incident, such as a change nobody expected. Only an app admin freezes or lifts it."
+          : "The records are frozen for an incident. Lift the freeze once it is resolved."}
+      </p>
+    </FlowDialog>
+  );
+}

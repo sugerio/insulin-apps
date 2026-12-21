@@ -345,8 +345,8 @@ describe("record options", () => {
     expect(await screen.findByText("Theo Marchetti added")).toBeTruthy();
     const call = callsTo(api.routes.createStakeholder)[0]!;
     expect(call.body).toEqual({
-      kind: "individual", displayName: "Theo Marchetti", legalName: "Theo Marchetti", relationship: "employee", hireDate: "2026-10-19",
-      emails: [{ email: "theo.marchetti@mailbox.example", kind: "self" }],
+      kind: "individual", displayName: "Theo Marchetti", legalName: "Theo Marchetti", relationship: "employee", hireDate: "2026-10-19", taxStatus: "unknown",
+      emails: [{ email: "theo.marchetti@mailbox.example", kind: "self", purpose: "both" }],
       acknowledge: [],
     });
     expect(call.headers.get("Idempotency-Key")).toBeTruthy();

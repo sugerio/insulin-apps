@@ -22,6 +22,7 @@ import {
   transactionTypeSchema,
 } from "./enums.ts";
 import { acknowledgeSchema, violationSchema, warningSchema } from "./errors.ts";
+import { NOTIFICATION_TYPES } from "./notifications.ts";
 import {
   confirmationSchema,
   decimalSchema,
@@ -113,6 +114,13 @@ export const commandResultSchema = z.object({
   /** Populated by a merge dry run when it is safely previewed but cannot be committed. */
   violations: z.array(violationSchema),
   warnings: z.array(warningSchema),
+  // The mail the command writes (a dry run: would write), by message type: how many addresses, and whether the
+  // holder-mail hold keeps it back. Absent from answers recorded before Cap Table sent mail.
+  notifications: z.array(z.object({
+    type: z.enum(NOTIFICATION_TYPES),
+    recipients: z.number().int().nonnegative(),
+    held: z.boolean(),
+  })).default([]),
   // exercise-option only: the lots and portions the server derived for the exercise date, ISO first unless the request
   // chose its lots (with a reason). A dry run shows them; the real call sends `lots` and `resultingShares` exactly as
   // shown, and anything else is refused (LOTS_MISMATCH, RESULTING_SHARES_PORTIONS, or 409 state_changed on the diff).
@@ -168,6 +176,11 @@ const terminateStakeholderShape = {
   vestingStopDate: isoDateSchema.optional(), // default: the termination date; may be earlier, never later
   disabilityAttestation: z.boolean().optional(), // §22(e)(3) permanent and total disability; changes only the ISO deadline
   relationshipAfter: relationshipSchema.default("ex_employee"),
+  // The exit summary to the holder's addresses: dates and deadlines, never a figure. Held while the holder-mail hold is on.
+  exitSummary: z.boolean().default(true),
+  // An individual's personal address to keep signing in with after they leave, added with the termination (at once when
+  // it's scheduled). In a browser only. While the company has e-mail domains, their company address stops signing in.
+  futureAccessEmail: emailSchema.optional(),
   accelerations: z
     .array(z.strictObject({ securityId: uuidSchema, quantity: positiveDecimalSchema, reason: noteSchema, documentId: uuidSchema }))
     .default([]),
@@ -175,9 +188,10 @@ const terminateStakeholderShape = {
   deadlineExtensions: z
     .array(z.strictObject({ securityId: uuidSchema, newContractualDeadline: isoDateSchema, documentId: uuidSchema }))
     .default([]),
-  // Restricted share lots whose repurchase deadline Pulley didn't record (blocks until it is entered).
+  // Restricted share lots whose repurchase deadline Pulley didn't record (blocks until it is entered); the agreement it
+  // comes from is linked when given (the page asks for it; an API client may record the date without it).
   repurchaseDeadlines: z
-    .array(z.strictObject({ securityId: uuidSchema, lastRepurchaseDate: isoDateSchema, documentId: uuidSchema }))
+    .array(z.strictObject({ securityId: uuidSchema, lastRepurchaseDate: isoDateSchema, documentId: uuidSchema.nullable() }))
     .default([]),
 };
 export const terminateStakeholderSchema = commandEnvelopeSchema.extend(terminateStakeholderShape);
@@ -543,6 +557,8 @@ export const reverseCommandSchema = z.strictObject({
   expectedLedgerSeq: ledgerSeqSchema,
   expectedDiffSha256: sha256HexSchema, // from GET …/reversal-preview
   confirmation: confirmationSchema, // the typed ID of the main object, e.g. "OPT-33"
+  // A correction notice to the addresses the original command's holder mail went to (`holderNotice` in the preview).
+  notifyHolder: z.boolean().default(true),
 });
 export type ReverseCommand = z.output<typeof reverseCommandSchema>;
 export type ReverseCommandInput = z.input<typeof reverseCommandSchema>;
@@ -560,6 +576,12 @@ export const reversalPreviewSchema = z.object({
   ),
   violations: z.array(violationSchema),
   blocked: z.boolean(),
+  // The holder mail the original command wrote (an exit summary or an exercise notice), and to how many addresses: where
+  // the correction notice goes unless `notifyHolder` is false. `original` is null when it wrote none.
+  holderNotice: z.object({
+    original: z.enum(["stakeholder.exit_summary", "exercise.recorded"]).nullable(),
+    recipients: z.number().int().nonnegative(),
+  }),
   diffSha256: sha256HexSchema,
   ledgerSeq: ledgerSeqSchema,
 });
@@ -666,6 +688,11 @@ export interface CommandSpec {
   readonly section: string;
   /** Who may run it. */
   readonly access: readonly OrgAccess[];
+  /**
+   * Only an app admin (`x-suger-app-role` ADMIN, with `captable.manage`) may run it: the powers that were a
+   * super-admin's (reversals, merges, deadline extensions, plan terms, cancelling a scheduled termination).
+   */
+  readonly adminOnly: boolean;
   /** The body of a real call. */
   readonly schema: z.ZodType;
   /** The body of `?dryRun=true`, or null when the command has no dry run. */
@@ -682,7 +709,6 @@ export interface CommandSpec {
 }
 
 const RW_PLUS = ["admin_rw"] as const satisfies readonly OrgAccess[];
-const SA_ONLY = RW_PLUS;
 export const DOCUMENT_USE_VIOLATIONS = [
   "DOCUMENT_ARCHIVED",
   "DOCUMENT_IS_COMPANY_RESOURCE",
@@ -699,6 +725,8 @@ const TERMINATION_VIOLATIONS = [
   "EXTENSION_AFTER_EXPIRATION",
   "NOT_OPTION_OR_WARRANT",
   "FAMILY_MISMATCH",
+  "FUTURE_ACCESS_EMAIL_IS_COMPANY",
+  "SECOND_PERSONAL_EMAIL",
   ...DOCUMENT_USE_VIOLATIONS,
 ];
 
@@ -708,12 +736,13 @@ export const COMMANDS = {
     summary: "Terminate a stakeholder: cancel unvested awards at the vesting stop, record accelerations and extensions",
     section: "Ledger commands",
     access: RW_PLUS,
+    adminOnly: false,
     schema: terminateStakeholderSchema,
     dryRunSchema: terminateStakeholderDryRunSchema,
     response: commandResultSchema,
     transactions: ["X_STAKEHOLDER_TERMINATION", "TX_EQUITY_COMPENSATION_CANCELLATION", "TX_VESTING_ACCELERATION", "X_SECURITY_MODIFICATION"],
     violations: TERMINATION_VIOLATIONS,
-    warnings: [],
+    warnings: ["NO_PERSONAL_SIGN_IN_EMAIL"],
     ledgerGuard: true,
     confirmation: false,
   },
@@ -722,12 +751,13 @@ export const COMMANDS = {
     summary: "Schedule a future termination; on-demand due processing applies it on the date",
     section: "Ledger commands",
     access: RW_PLUS,
+    adminOnly: false,
     schema: scheduleTerminationSchema,
     dryRunSchema: scheduleTerminationDryRunSchema,
     response: scheduleTerminationResponseSchema,
     transactions: [],
     violations: TERMINATION_VIOLATIONS.filter((code) => code !== "TERMINATION_DATE_IN_FUTURE"),
-    warnings: [],
+    warnings: ["NO_PERSONAL_SIGN_IN_EMAIL"],
     ledgerGuard: true,
     confirmation: false,
   },
@@ -735,7 +765,8 @@ export const COMMANDS = {
     name: "cancel-scheduled-termination",
     summary: "Cancel a scheduled termination (SCHEDULED → CANCELLED)",
     section: "Ledger commands",
-    access: SA_ONLY,
+    access: RW_PLUS,
+    adminOnly: true,
     schema: cancelScheduledTerminationSchema,
     dryRunSchema: null,
     response: scheduledTerminationSchema,
@@ -750,6 +781,7 @@ export const COMMANDS = {
     summary: "Record an exercise the holder reported (vested options only)",
     section: "Ledger commands",
     access: RW_PLUS,
+    adminOnly: false,
     schema: exerciseOptionSchema,
     dryRunSchema: exerciseOptionDryRunSchema,
     response: commandResultSchema,
@@ -786,6 +818,7 @@ export const COMMANDS = {
     summary: "Record an approved option grant, executed or awaiting signatures",
     section: "Ledger commands",
     access: RW_PLUS,
+    adminOnly: false,
     schema: grantEquityCompensationSchema,
     dryRunSchema: grantEquityCompensationDryRunSchema,
     response: commandResultSchema,
@@ -816,6 +849,7 @@ export const COMMANDS = {
     summary: "Cancel an option or warrant (holder waiver, not executed, mutual agreement, forfeiture)",
     section: "Ledger commands",
     access: RW_PLUS,
+    adminOnly: false,
     schema: cancelSecuritySchema,
     dryRunSchema: cancelSecurityDryRunSchema,
     response: commandResultSchema,
@@ -833,6 +867,7 @@ export const COMMANDS = {
     summary: "Record a completed repurchase of a terminated holder's unvested shares, paid off-platform",
     section: "Ledger commands",
     access: RW_PLUS,
+    adminOnly: false,
     schema: recordRepurchaseSchema,
     dryRunSchema: recordRepurchaseDryRunSchema,
     response: commandResultSchema,
@@ -852,6 +887,7 @@ export const COMMANDS = {
     summary: "Mark a grant executed, or record one party's signature: freeze and link the agreement as signed",
     section: "Ledger commands",
     access: RW_PLUS,
+    adminOnly: false,
     schema: markExecutedSchema,
     dryRunSchema: markExecutedDryRunSchema,
     response: commandResultSchema,
@@ -869,6 +905,7 @@ export const COMMANDS = {
     summary: "Record a leave of absence (it moves the ISO deadline)",
     section: "Ledger commands",
     access: RW_PLUS,
+    adminOnly: false,
     schema: recordLeaveOfAbsenceSchema,
     dryRunSchema: recordLeaveOfAbsenceDryRunSchema,
     response: commandResultSchema,
@@ -882,7 +919,8 @@ export const COMMANDS = {
     name: "extend-exercise-deadline",
     summary: "Extend a contractual exercise deadline with a counsel-approved document",
     section: "Ledger commands",
-    access: SA_ONLY,
+    access: RW_PLUS,
+    adminOnly: true,
     schema: extendExerciseDeadlineSchema,
     dryRunSchema: extendExerciseDeadlineDryRunSchema,
     response: commandResultSchema,
@@ -899,7 +937,8 @@ export const COMMANDS = {
     name: "set-plan-terms",
     summary: "Set a plan's return-to-pool rules, exit-window defaults, status and pour-over, effective-dated",
     section: "Ledger commands",
-    access: SA_ONLY,
+    access: RW_PLUS,
+    adminOnly: true,
     schema: setPlanTermsSchema,
     dryRunSchema: setPlanTermsDryRunSchema,
     response: commandResultSchema,
@@ -915,7 +954,8 @@ export const COMMANDS = {
     name: "merge-stakeholders",
     summary: "Merge one duplicate stakeholder identity into the surviving record",
     section: "Ledger commands",
-    access: SA_ONLY,
+    access: RW_PLUS,
+    adminOnly: true,
     schema: mergeStakeholdersSchema,
     dryRunSchema: mergeStakeholdersDryRunSchema,
     response: commandResultSchema,
@@ -933,7 +973,8 @@ export const COMMANDS = {
     name: "reverse-command",
     summary: "Reverse every transaction of one command (refused while dependents stand or for migrated history)",
     section: "Reversals",
-    access: SA_ONLY,
+    access: RW_PLUS,
+    adminOnly: true,
     schema: reverseCommandSchema,
     dryRunSchema: null,
     response: commandResultSchema,

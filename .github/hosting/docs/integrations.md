@@ -77,7 +77,11 @@ which:
   app sent;
 - never follows redirects, and refuses paths that hide `.` or `..` segments.
 
-Never keep an outside service's secret in an app's database or source code: store it here instead.
+Store an outside service's secret here, never in an app's source code or, as a rule, its database. The one exception
+is a credential the proxy can't use, such as an OAuth client whose id and secret must be exchanged for a token. An app
+may keep such a credential itself, but only sealed under its own key, set by an app admin in the browser, never shown
+again or given to an AI app or API client, and with every change sent to the app's admins and kept in its history.
+The app's docs name each one: Cap Table's Esign connection is one.
 
 ### Known limitation
 
@@ -113,14 +117,18 @@ Some people never get an account, such as someone who receives a document to sig
 they may open in `publicPaths` (at most ten). On those paths Insulin Apps forwards the request with no identity at all
 (`x-suger-access-via: public`), and the app authenticates the visitor with its own short-lived codes, such as a code
 e-mailed to them. These requests are rate limited per IP address, and requests that change something more strictly.
-A public path is never a way around sign-in for members.
+A public path is never a way around sign-in for members, with one narrow exception: a one-time link for one file that
+a signed-in member's AI app asked for through Connect AI, because the AI app's tools can't carry a file. It works once,
+for at most 15 minutes, and the app checks again when it is used that the member still has the access it needs.
 
 ### Mail
 
 Apps send e-mail through the platform's mail relay, one message per request, to `POST https://insulinapps.com/__insulin/mail`
 with the app's platform token and the organization it is serving, with up to three PDF attachments (10 MiB in all).
-Messages come from Insulin Apps' address, named after your organization and the app, such as "Acme via Esign", with the
-app's reply-to address if it gives one. Limits keep apps from flooding anyone:
+Messages come from Insulin Apps' address, or from the app's own address at Insulin Apps' domain when it has one (Cap
+Table's mail comes from `captable@` that domain), named after your organization and the app, such as "Acme via
+Esign", with the app's reply-to address if it gives one. Insulin Apps' own sign-in and security mail always comes from
+its own address. Limits keep apps from flooding anyone:
 ten messages an hour per recipient across all apps, 500 a day per organization and app, and 5,000 a day per app.
 
 ### Scheduled work
@@ -134,4 +142,6 @@ envelopes past their deadline this way.
 
 An app lists the runtime secrets it needs by name in `secrets` (each starting with the app's name in capitals, such as
 `ESIGN_`). The site's operator sets their values, and the deploy gives each app only its own. Apps read them with
-`readAppEnv(name)` and never put a value in source code.
+`readAppEnv(name)` and never put a value in source code. The key an app seals a credential with is declared apart, as
+`credentialKey`: the operator keeps it as a secret only, and the deploy stops if it is missing or also set as a
+variable.

@@ -108,7 +108,7 @@ describe("holder routes", () => {
   const holderRoutes = ROUTE_TABLE.filter((route) => route.path.startsWith("/api/portal/"));
 
   it("are every /api/portal route and only those", () => {
-    expect(holderRoutes.length).toBe(5);
+    expect(holderRoutes.length).toBe(9);
     for (const route of ROUTE_TABLE) expect(route.auth === "holder", route.id).toBe(route.path.startsWith("/api/portal/"));
   });
 

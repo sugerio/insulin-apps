@@ -80,19 +80,19 @@ export async function planRepurchase(ctx: CommandContext, body: RepurchaseFields
     // deadline that passed, or none known, needs counsel's authority.
     const { date: deadline, noDeadline } = engine.repurchaseDeadlineSource(atDate, lot);
     if ((deadline === null && !noDeadline) || (deadline !== null && date > deadline)) {
-      if (!ctx.actor.fullAccess || body.authorityDocumentId === undefined) {
+      if (!ctx.actor.appAdmin || body.authorityDocumentId === undefined) {
         plan.violations.push(violation(
           "REPURCHASE_AUTHORITY_REQUIRED",
           deadline === null
             ? `No repurchase deadline is recorded for ${displayId}: record the repurchase with counsel's authority`
             : `The repurchase right ended on ${deadline}: record the repurchase with counsel's authority`,
-          { securityId: id, override: { role: "admin_rw", requires: ["authorityDocumentId"] } },
+          { securityId: id, override: { role: "app_admin", requires: ["authorityDocumentId"] } },
         ));
       } else if (body.authorityDocumentId === body.noticeDocumentId) {
         plan.violations.push(violation(
           "REPURCHASE_AUTHORITY_REQUIRED",
           "Counsel's authority is a document of its own, not the repurchase notice: upload it",
-          { securityId: id, override: { role: "admin_rw", requires: ["authorityDocumentId"] } },
+          { securityId: id, override: { role: "app_admin", requires: ["authorityDocumentId"] } },
         ));
       } else if (deadline === null) {
         // The engine sees no deadline to pass; the authority is what the admin acknowledges instead.

@@ -1,6 +1,7 @@
 import type { api, engine } from "#shared";
 import type { AppConfig } from "../config.ts";
 import type { DocumentLinkRole, DocumentRow } from "../documents/types.ts";
+import type { QueueInput } from "../notifications/queue.ts";
 import type { LoadedLedger } from "../read/ledger.ts";
 import type { OwnedOrgRow } from "../read/org.ts";
 import type { AppDeps } from "../../types.ts";
@@ -16,6 +17,8 @@ export interface Actor {
   /** The receipt's actor: the user id, `system:<purpose>` or an importer-specific identity. */
   receiptActor: string;
   fullAccess: boolean;
+  /** An app admin (`api.isAppAdmin`): the only one who may override a block that needs counsel's evidence. */
+  appAdmin: boolean;
   ip?: string | null;
   userAgent?: string | null;
   requestId?: string | null;
@@ -35,6 +38,11 @@ export interface CommandContext {
   actor: Actor;
   source: engine.TransactionSource;
 }
+
+/** A message a command writes: `prepareNotification`'s input without the company. */
+export type NotificationDraft = {
+  [T in api.NotificationType]: Omit<QueueInput<T>, "orgId">;
+}[api.NotificationType];
 
 export interface TxDraft {
   type: engine.TransactionTypeCode;
@@ -95,6 +103,8 @@ export interface CommandPlan {
   documents: DocumentUse[];
   /** Workflow transitions, run after the dependencies (UPDATE by id with version + 1, the ledger rules). */
   workflow: BatchStatement[];
+  /** Mail to write in the same batch (lib/notifications): one per recipient, sent after the commit. */
+  notifications: NotificationDraft[];
   audit: { summary: string; targetType: string; targetId: string; details?: Record<string, unknown> };
   created: { securityIds: string[]; scheduledTerminationIds: string[]; vestingTermsIds: string[] };
   /** Changes the engine doesn't see, such as a relationship restored on a stakeholder row. */

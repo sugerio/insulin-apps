@@ -18,23 +18,23 @@ const FILE = "OPT-1 Option Agreement (executed).pdf";
 const UPLOADED = Date.UTC(2026, 9, 20, 17);
 
 function link(n: number, overrides: Partial<api.DocumentLink> = {}): api.DocumentLink {
-  return { id: uuid(25, n), role: "AGREEMENT", targetType: "security", targetId: IDS.opt1, createdAt: UPLOADED, createdBy: "Morgan Ellis", revokedAt: null, revokeReason: null, ...overrides };
+  return { id: uuid(25, n), role: "AGREEMENT", targetType: "security", targetId: IDS.opt1, createdAt: UPLOADED, createdBy: "Morgan Ellis", capturedAtFreeze: false, revokedAt: null, revokeReason: null, ...overrides };
 }
 
 function doc(overrides: Partial<api.Document> = {}): api.Document {
   return api.documentSchema.parse({
     id: DOC_ID, filename: FILE, contentType: "application/pdf", byteSize: 184_320, sha256: "cd".repeat(32), kind: "GRANT_AGREEMENT", source: "upload",
     holderVisible: false, visibilityScope: "admins", collectionId: null, versionLabel: null, supersedesDocumentId: null, description: null, sourceCreatedAt: null,
-    uploadedBy: "Morgan Ellis", createdAt: UPLOADED, archivedAt: null, links: [link(1)],
-    importedFromPulley: false, version: 1,
+    uploadedBy: "Morgan Ellis", createdAt: UPLOADED, archivedAt: null, frozenAt: null, frozenManifestSha256: null, importBatchId: null,
+    adminsOnly: false, links: [link(1)], importLinks: [], importedFromPulley: false, version: 1,
     ...overrides,
   });
 }
 
 const detail = (document: api.Document): api.DocumentDetail => api.documentDetailSchema.parse({ ...document, versions: [{ id: document.id, versionLabel: document.versionLabel, createdAt: document.createdAt, supersedesDocumentId: document.supersedesDocumentId }] });
 
-const FOLDER: api.DocumentCollection = { id: uuid(26, 1), kind: "FOLDER", name: "Board records", parentId: null, source: "app", archivedAt: null, createdAt: UPLOADED, version: 1 };
-const TEMPLATES: api.DocumentCollection = { id: uuid(26, 2), kind: "TEMPLATE_GROUP", name: "Option grant templates", parentId: null, source: "pulley", archivedAt: null, createdAt: UPLOADED, version: 1 };
+const FOLDER: api.DocumentCollection = { id: uuid(26, 1), kind: "FOLDER", name: "Board records", parentId: null, source: "app", archivedAt: null, createdAt: UPLOADED, version: 1, restrictedToAdmins: false };
+const TEMPLATES: api.DocumentCollection = { id: uuid(26, 2), kind: "TEMPLATE_GROUP", name: "Option grant templates", parentId: null, source: "pulley", archivedAt: null, createdAt: UPLOADED, version: 1, restrictedToAdmins: false };
 
 /** The names behind links, and the folders. */
 const LOOKUPS: MockHandler[] = [
@@ -306,6 +306,94 @@ describe("a document's page", () => {
     expect(screen.queryByRole("button", { name: /^Show to|Revoke/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Download" })).toBeNull();
   });
+});
+
+describe("frozen documents and import evidence", () => {
+  const FROZEN_AT = UPLOADED + 60_000;
+  const frozen = (version: number) => doc({ version, frozenAt: FROZEN_AT, frozenManifestSha256: "ef".repeat(32), links: [link(1, { capturedAtFreeze: true })] });
+
+  it("freezes with the file name typed, then offers no edit and keeps the captured link", async () => {
+    const page = { held: null as ReturnType<typeof server> | null };
+    const freeze = mock(api.routes.freezeDocument, () => (page.held!.state.current = frozen(2)));
+    const { held, callsTo } = documentPage(doc(), [freeze]);
+    page.held = held;
+    await action("Freeze");
+    const dialog = await screen.findByRole("dialog", { name: "Freeze the document" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect(within(dialog).getByLabelText("Review").textContent).toContain(`Freeze ${FILE}: its name, type, description and its link become final.`);
+    const confirm = within(dialog).getByRole("button", { name: "Freeze" }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    type(`Type ${FILE} to confirm`, FILE);
+    expect(confirm.disabled).toBe(false);
+    fireEvent.click(confirm);
+    expect(await screen.findByText(`${FILE} frozen: its details and links are final`)).toBeTruthy();
+    expect(callsTo(api.routes.freezeDocument)[0]!.body).toEqual({ version: 1 });
+
+    expect(await screen.findByText(/^Frozen on /)).toBeTruthy();
+    expect(screen.getByText("ef".repeat(32))).toBeTruthy();
+    const table = screen.getByRole("table", { name: "Links" });
+    expect(within(table).getByText("Permanent (captured at the freeze)")).toBeTruthy();
+    expect(within(table).queryByRole("button", { name: /^Revoke/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Actions" }));
+    const labels = within(screen.getByRole("menu")).getAllByRole("menuitem").map((item) => item.textContent ?? "");
+    expect(labels.some((label) => label.startsWith("Edit details") || label.startsWith("Freeze"))).toBe(false);
+    expect(labels.some((label) => label.startsWith("Link to a record"))).toBe(true);
+  }, 60_000);
+
+  it("revokes a link added after the freeze", async () => {
+    const later = link(7, { role: "EVIDENCE", targetType: "stock_plan", targetId: IDS.plan, createdAt: FROZEN_AT + 1 });
+    const document = { ...frozen(3), links: [link(1, { capturedAtFreeze: true }), later] };
+    const revoke = mock(api.routes.revokeDocumentLink, () => ({ ...document, links: [document.links[0]!, { ...later, revokedAt: FROZEN_AT + 9000, revokeReason: "Wrong plan" }] }));
+    const { callsTo } = documentPage(document, [revoke]);
+    const table = await screen.findByRole("table", { name: "Links" });
+    await within(table).findByText("2023 Equity Incentive Plan");
+    expect(within(table).queryByRole("button", { name: /Revoke the link to OPT-1/ })).toBeNull();
+    fireEvent.click(within(table).getByRole("button", { name: "Revoke the link to 2023 Equity Incentive Plan" }));
+    const dialog = await screen.findByRole("dialog", { name: "Revoke the link" });
+    type(/^Reason/, "Wrong plan");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Revoke link" }));
+    expect(await screen.findByText("Link to 2023 Equity Incentive Plan revoked")).toBeTruthy();
+    expect(callsTo(api.routes.revokeDocumentLink)[0]!.params.linkId).toBe(uuid(25, 7));
+  }, 60_000);
+
+  it("marks import evidence as app admins only, and revokes the batch link once", async () => {
+    const batch = "batch-2026-12-01";
+    const evidence = doc({
+      adminsOnly: true, importBatchId: batch, source: "pulley",
+      importLinks: [{ id: uuid(27, 1), role: "EVIDENCE", importBatchId: batch, createdAt: UPLOADED, createdBy: null, capturedAtFreeze: false, revokedAt: null, revokeReason: null }],
+    });
+    const revoke = mock(api.routes.revokeDocumentLink, () => ({ ...evidence, adminsOnly: false, importLinks: [{ ...evidence.importLinks[0]!, revokedAt: UPLOADED + 5000, revokeReason: "Not import evidence" }] }));
+    const { callsTo } = documentPage(evidence, [revoke], { role: "owner" });
+    expect(await screen.findByText("App admins only")).toBeTruthy();
+    const table = screen.getByRole("table", { name: "Import evidence" });
+    expect(within(table).getByText(batch)).toBeTruthy();
+    fireEvent.click(await within(table).findByRole("button", { name: `Revoke the link to import batch ${batch}` }));
+    const dialog = await screen.findByRole("dialog", { name: "Revoke the link" });
+    type(/^Reason/, "Not import evidence");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect(within(dialog).getByLabelText("Review").textContent).toContain("The document then stops being import evidence.");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Revoke link" }));
+    expect(await screen.findByText(`Link to import batch ${batch} revoked`)).toBeTruthy();
+    expect(callsTo(api.routes.revokeDocumentLink)[0]!.params.linkId).toBe(uuid(27, 1));
+  }, 60_000);
+
+  it("marks frozen and app-admins-only documents and folders in the list", async () => {
+    const restricted: api.DocumentCollection = { ...FOLDER, id: uuid(26, 3), name: "Migration evidence", source: "pulley", restrictedToAdmins: true };
+    renderPage("documents", [
+      mock(api.routes.listDocuments, { items: [frozen(2), doc({ id: uuid(10, 52), filename: "Import archive.zip", kind: "IMPORT_ARCHIVE", adminsOnly: true, links: [] })], nextCursor: null }),
+      ...LOOKUPS.filter((handler) => handler !== LOOKUPS.at(-1)),
+      mock(api.routes.listCollections, { items: [FOLDER, restricted] }),
+    ], { role: "owner" });
+    const table = await screen.findByRole("table", { name: "Documents" });
+    const rowOf = (name: string) => within(table).getAllByRole("row").find((item) => within(item).queryByRole("link", { name }))!;
+    expect(within(rowOf(FILE)).getByText("Frozen")).toBeTruthy();
+    expect(within(rowOf(FILE)).queryByText("App admins only")).toBeNull();
+    expect(within(rowOf("Import archive.zip")).getByText("App admins only")).toBeTruthy();
+    const folders = screen.getByRole("navigation", { name: "Folders" });
+    expect(within(within(folders).getByRole("link", { name: /Migration evidence/ })).getByText("App admins only")).toBeTruthy();
+    expect(within(within(folders).getByRole("link", { name: /Board records/ })).queryByText("App admins only")).toBeNull();
+  }, 60_000);
 });
 
 describe("uploading for a record", () => {

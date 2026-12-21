@@ -106,6 +106,20 @@ describe("option detail", () => {
     expect(within(screen.getByRole("menu")).getByRole("menuitem", { name: /Record exercise/ })).toBeTruthy();
   });
 
+  it("doesn't offer an editor what only an app admin records: reversals and deadline extensions", async () => {
+    const late = { ...DETAILS[IDS.opt1]!, deadlines: { contractual: "2027-01-01", iso: "2027-01-01", reason: "Synthetic deadline" } };
+    renderPage(`securities/${IDS.opt1}`, [
+      mock(api.routes.getSecurity, (request: MockRequest) => (request.params.id === IDS.opt1 ? late : DETAILS[request.params.id!])),
+      ...handlers.filter((handler) => handler.route !== api.routes.getSecurity),
+    ], { role: "editor" });
+    await screen.findByRole("heading", { name: "OPT-1 Options", level: 1 });
+    fireEvent.click(screen.getByRole("button", { name: "Actions" }));
+    const labels = within(screen.getByRole("menu")).getAllByRole("menuitem").map((item) => item.textContent ?? "");
+    expect(labels.some((label) => label.startsWith("Record exercise"))).toBe(true);
+    expect(labels.some((label) => label.startsWith("Reverse last transaction"))).toBe(false);
+    expect(labels.some((label) => label.startsWith("Extend exercise deadline"))).toBe(false);
+  });
+
   it("shows no write actions on the admin's own holding", async () => {
     renderPage(`securities/${IDS.opt1}`, handlers, { role: "admin_rw", ownStakeholderId: IDS.daniel });
     expect(await screen.findByText("Your own holding")).toBeTruthy();

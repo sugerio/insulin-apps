@@ -39,6 +39,8 @@ export interface PortalScope {
   source: PortalSource;
   /** How to exercise for this company, loaded once per portal: its page, and the company contact in the footer. */
   howTo: Resource<api.HowToExercise>;
+  /** The privacy notice to show on the holder's first visit, until they close it; never in the preview. */
+  firstVisit: { notice: api.PortalDocument; dismiss(): void } | null;
 }
 
 const PortalContext = createContext<PortalScope | null>(null);
@@ -54,9 +56,33 @@ export function portalDisplay(today: string): Display {
   return { format: createFormatter(api.DEFAULT_ORG_SETTINGS.display, undefined, today), today };
 }
 
+// One visit request per sign-in and company: StrictMode runs effects twice, and the server answers "first" only once.
+const visits = new WeakMap<api.MeResponse, Map<string, Promise<api.PortalVisit | null>>>();
+
+function recordVisit(me: api.MeResponse, orgId: string): Promise<api.PortalVisit | null> {
+  const byOrg = visits.get(me) ?? new Map<string, Promise<api.PortalVisit | null>>();
+  visits.set(me, byOrg);
+  // A visit that can't be recorded never stands in the holder's way.
+  const visit = byOrg.get(orgId) ?? apiRequest(api.routes.recordPortalVisit, { params: { orgId } }).catch(() => null);
+  byOrg.set(orgId, visit);
+  return visit;
+}
+
 /** `/portfolio/:orgId/*`: the signed-in holder's own portfolio in one org. */
 export function PortalWorkspace() {
   const { orgId = "" } = useParams();
+  const { me } = useAuth();
+  const [notice, setNotice] = useState<api.PortalDocument | null>(null);
+  useEffect(() => {
+    if (me === null) return;
+    let live = true;
+    void recordVisit(me, orgId).then((visit) => {
+      if (live && visit?.firstVisit && visit.privacyNotice) setNotice(visit.privacyNotice);
+    });
+    return () => {
+      live = false;
+    };
+  }, [me, orgId]);
   const overview = useResource((signal) => apiRequest(api.routes.getPortalOverview, { signal }), []);
   const howTo = useResource((signal) => apiRequest(api.routes.getHowToExercise, { params: { orgId }, signal }), [orgId]);
   const source = useMemo<PortalSource>(() => ({
@@ -84,6 +110,7 @@ export function PortalWorkspace() {
               href: (path = "") => `/portfolio/${orgId}${path ? `/${path.replace(/^\//, "")}` : ""}`,
               source,
               howTo,
+              firstVisit: notice ? { notice, dismiss: () => setNotice(null) } : null,
             }}
             today={data.asOf}
           >
@@ -142,6 +169,7 @@ export function PreviewWorkspace() {
                     href: (path = "") => `${base}${path ? `/${path.replace(/^\//, "")}` : ""}`,
                     source,
                     howTo,
+                    firstVisit: null,
                   }}
                   today={data.asOf}
                 >

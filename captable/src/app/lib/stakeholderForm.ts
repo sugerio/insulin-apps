@@ -9,6 +9,8 @@ export interface StakeholderValues {
   displayName: string;
   /** Create only: the individual's own e-mail, or an institution's authorized contact. */
   email: string;
+  /** Create only: what that address is for. Empty: the default, `both` for an own address, `notices` for a contact. */
+  emailPurpose: api.StakeholderEmailPurpose | "";
   contactName: string;
   contactRole: string;
   relationship: api.Relationship;
@@ -22,13 +24,14 @@ export interface StakeholderValues {
   postalCode: string;
   country: string;
   countryOfResidence: string;
+  taxStatus: api.TaxStatus;
   comments: string;
 }
 
 export const EMPTY_STAKEHOLDER: StakeholderValues = {
-  kind: "individual", legalName: "", displayName: "", email: "", contactName: "", contactRole: "", relationship: "employee",
+  kind: "individual", legalName: "", displayName: "", email: "", emailPurpose: "", contactName: "", contactRole: "", relationship: "employee",
   hireDate: "", issuerAssignedId: "", phone: "", line1: "", line2: "", city: "", region: "", postalCode: "", country: "", countryOfResidence: "",
-  comments: "",
+  taxStatus: "unknown", comments: "",
 };
 
 /** The form as it starts for an existing record (PII the admin may not see is never in the record). */
@@ -49,8 +52,14 @@ export function valuesOf(stakeholder: api.Stakeholder): StakeholderValues {
     postalCode: stakeholder.address?.postalCode ?? "",
     country: stakeholder.address?.country ?? "",
     countryOfResidence: stakeholder.countryOfResidence ?? "",
+    taxStatus: stakeholder.taxStatus,
     comments: stakeholder.comments ?? "",
   };
+}
+
+/** The purpose an address gets on create when the admin leaves it as it is: what a record without one reads as. */
+export function defaultEmailPurpose(kind: api.Stakeholder["kind"]): api.StakeholderEmailPurpose {
+  return kind === "institution" ? "notices" : "both";
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -111,12 +120,13 @@ export type CreateRequest = api.CreateStakeholderRequestInput;
 export function createRequest(values: StakeholderValues): CreateRequest {
   const institution = values.kind === "institution";
   const emails: api.StakeholderEmailRequestInput[] = [];
+  const purpose = values.emailPurpose || defaultEmailPurpose(values.kind);
   if (institution && optional(values.email)) emails.push({
-    email: values.email.trim(), kind: "contact",
+    email: values.email.trim(), kind: "contact", purpose,
     ...(optional(values.contactName) ? { contactName: values.contactName.trim() } : {}),
     ...(optional(values.contactRole) ? { contactRole: values.contactRole.trim() } : {}),
   });
-  if (!institution && optional(values.email)) emails.push({ email: values.email.trim(), kind: "self" });
+  if (!institution && optional(values.email)) emails.push({ email: values.email.trim(), kind: "self", purpose });
   const address = addressOf(values);
   return {
     kind: values.kind,
@@ -128,6 +138,7 @@ export function createRequest(values: StakeholderValues): CreateRequest {
     ...(optional(values.phone) ? { phone: values.phone.trim() } : {}),
     ...(optional(values.countryOfResidence) ? { countryOfResidence: values.countryOfResidence.trim().toUpperCase() } : {}),
     ...(values.hireDate ? { hireDate: values.hireDate } : {}),
+    taxStatus: values.taxStatus,
     ...(optional(values.comments) ? { comments: values.comments.trim() } : {}),
     emails,
   };
@@ -151,6 +162,7 @@ export function patchRequest(values: StakeholderValues, original: api.Stakeholde
   if (changed("phone")) patch.phone = optional(values.phone) ?? null;
   if (ADDRESS_PARTS.some(changed)) patch.address = addressOf(values);
   if (changed("countryOfResidence")) patch.countryOfResidence = optional(values.countryOfResidence)?.toUpperCase() ?? null;
+  if (values.taxStatus !== original.taxStatus) patch.taxStatus = values.taxStatus;
   if (changed("comments")) patch.comments = optional(values.comments) ?? null;
   return patch;
 }

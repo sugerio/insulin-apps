@@ -7,10 +7,13 @@ import type { Country } from "../people.ts";
 // is a file of its own, us-2026-il.json, added to its year's). They are generated from rules/<country>/<year>/ by
 // `npm run rules`; never edit the JSON by hand. Every file here is bundled, found by its name, so a new year's or a new
 // state's file needs no line here: Vite (the build, the dev server and Vitest) reads them with import.meta.glob; a
-// script run by Node reads them from disk instead (scripts/rules-source.ts).
-const FILES: Readonly<Record<string, unknown>> = Object.fromEntries(
-  Object.entries(import.meta.glob<unknown>("./*.json", { eager: true, import: "default" })).map(([path, stored]) => [path.slice(2, -".json".length), stored]),
-);
+// script run by Node reads them from disk instead (scripts/rules-source.ts). They are read on first use, not when this
+// module loads: drizzle-kit loads db/schema.ts, and through shared/people.ts this module, without Vite.
+let files: Readonly<Record<string, unknown>> | undefined;
+const storedFiles = (): Readonly<Record<string, unknown>> =>
+  (files ??= Object.fromEntries(
+    Object.entries(import.meta.glob<unknown>("./*.json", { eager: true, import: "default" })).map(([path, stored]) => [path.slice(2, -".json".length), stored]),
+  ));
 
 // The years open for each country: offered on Returns (`GET /api/years`), started and reached by the year routes. A
 // year's rules land over several builds, and each merge is a release, so compiling a year doesn't open it: it opens
@@ -43,8 +46,8 @@ export function rulesFor(country: Country, year: number): RuleSet | undefined {
 
 /** A country's year as `npm run rules` compiled it, read from its files and the years it extends, or undefined. */
 export function compiledRulesFor(country: Country, year: number): CompiledRules | undefined {
-  return rulesFromFiles(FILES, country, year);
+  return rulesFromFiles(storedFiles(), country, year);
 }
 
 /** The names of the files the app ships (`us-2025`, `us-2026-il`): the tests check each is a year's or its state's. */
-export const storedRuleFiles = (): string[] => Object.keys(FILES).sort();
+export const storedRuleFiles = (): string[] => Object.keys(storedFiles()).sort();

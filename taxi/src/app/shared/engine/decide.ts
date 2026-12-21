@@ -18,7 +18,7 @@ export function decide(rules: RuleSet, input: EngineInput): Evaluation {
   // Each decision the outcome reads, and whose answer it is: a couple's decision is the same on both returns.
   const reached = new Map<string, Set<string>>();
   for (const person of base.input.people) {
-    for (const read of outcomeLines(rules).flatMap((id) => base.answersRead(person.id, id))) {
+    for (const read of (outcomeLines(rules, base, person.id) ?? []).flatMap((id) => base.answersRead(person.id, id))) {
       if (!choices.some((choice) => choice.id === read.question)) continue;
       if (!reached.has(read.question)) reached.set(read.question, new Set());
       reached.get(read.question)!.add(read.personId);
@@ -38,13 +38,16 @@ export function decide(rules: RuleSet, input: EngineInput): Evaluation {
 
 /**
  * The year's outcome: the rules' outcome line, and each state's own outcome line (its refund less the amount owed, for a
- * state the year's line doesn't count), added up over every return; null when a return's can't be worked out.
+ * state the year's line doesn't count) on the returns that show its balance, added up over every return; null when a
+ * return's can't be worked out.
  */
 export function combinedOutcome(rules: RuleSet, evaluation: Evaluation): Dec | null {
   if (rules.outcome === undefined) return null;
   let total = Dec.ZERO;
   for (const person of evaluation.input.people) {
-    for (const id of outcomeLines(rules)) {
+    const lines = outcomeLines(rules, evaluation, person.id);
+    if (lines === null) return null;
+    for (const id of lines) {
       const { value } = evaluation.line(person.id, id);
       if (value === null) return null;
       total = total.add(value);
@@ -53,9 +56,21 @@ export function combinedOutcome(rules: RuleSet, evaluation: Evaluation): Dec | n
   return total;
 }
 
-/** The lines the outcome adds: the year's, then each state's own. */
-function outcomeLines(rules: RuleSet): string[] {
-  return [...(rules.outcome === undefined ? [] : [rules.outcome]), ...rules.states.flatMap((state) => (state.outcome === undefined ? [] : [state.outcome]))];
+/**
+ * The lines the outcome adds on a person's return: the year's, then the own outcome line of each state whose balance the
+ * return shows (its refund's `resultWhen`), as the year's line counts California's and New York's: on a joint return
+ * the person preparing's only, and none outside the state. Null when whether it shows can't be worked out yet.
+ */
+function outcomeLines(rules: RuleSet, evaluation: Evaluation, personId: string): string[] | null {
+  const lines = rules.outcome === undefined ? [] : [rules.outcome];
+  for (const state of rules.states) {
+    if (state.outcome === undefined) continue;
+    const when = rules.resultWhen.get(state.balance.refund);
+    const shown = when === undefined ? true : evaluation.evaluate(personId, when).value;
+    if (shown === null) return null;
+    if (shown === true) lines.push(state.outcome);
+  }
+  return lines;
 }
 
 /** A decision's options other than its default: yes and no, or a choice's options. */

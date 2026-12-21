@@ -220,7 +220,8 @@ const sourceFormToAdd = z.strictObject({ form: z.string().min(1), why: z.string(
  * name, the line that says a return has it (`files`), its form and its part-year and nonresident form, its result
  * lines, with when each shows (`resultWhen`), and its balance, which come after the year's own (year.yaml's `result`,
  * `resultWhen` and `balances`), by code; the line hints and decisions add for it (`outcome`: its refund less the
- * amount owed, when year.yaml's outcome line doesn't count it already); and what Finish and the worksheet say of it.
+ * amount owed, when year.yaml's outcome line doesn't count it already, added on each return that shows its balance, as
+ * its refund's `resultWhen` says); and what Finish and the worksheet say of it.
  */
 const sourceState = z.strictObject({
   name: z.string().min(1),

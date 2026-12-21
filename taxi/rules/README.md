@@ -25,10 +25,11 @@ code in lower case (`states/il/`), in any `.yaml` files there:
   (`Illinois`); `files`, the line that is 1 when a return has the state's return; its `form` (`Form IL-1040`) and its
   `partYearForm`, the part-year and nonresident form Taxi refuses; its `result` lines with `resultWhen` (when each
   shows) and its `balance` (`refund` and `owing`), which the summary, Finish and the worksheet show after the federal
-  ones, by code; its `outcome` line, its refund less the amount owed, which hints and decisions add (the compiler refuses
-  a state they would count twice or not at all: 2025's `RESULT.net` counts California and New York itself); the `worksheet`
-  lines that sum it up; what Finish says of its forms (`finish`); what is left to do by hand (`toDo`, filing `alone` and
-  `joint`); and where to mail it (`mail`);
+  ones, by code; its `outcome` line, its refund less the amount owed, which hints and decisions add on each return that
+  shows its balance, as its refund's `resultWhen` says (the compiler refuses a state they would count twice or not at
+  all: 2025's `RESULT.net` counts California and New York itself); the `worksheet` lines that sum it up; what Finish
+  says of its forms (`finish`); what is left to do by hand (`toDo`, filing `alone` and `joint`); and where to mail it
+  (`mail`);
 - its params, lines and questions, each figure with its official source;
 - its forms, and their layouts: `npm run form-layout -- us/<year> IL1040=<pdf>` writes a state's form's layout in its
   own folder, as `form-layout.yaml`.

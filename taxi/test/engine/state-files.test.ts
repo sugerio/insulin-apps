@@ -111,6 +111,25 @@ describe("a state's rules in a folder of their own", () => {
     expect(combinedOutcome(rules, new Evaluation(rules, input("CC")))?.toString()).toBe("200");
   });
 
+  it("counts a state's own outcome line on the returns that show its balance: once on a joint return, none outside the state", () => {
+    // 2025's New York given an outcome line of its own, as a later year's state has, and RESULT.net no longer counting
+    // it: hints and decisions must come out as they do with RESULT.net counting it on the returns that show its balance.
+    const compiled = structuredClone(compiledRulesFor("us", 2025)!);
+    compiled.lines["NYS.net"] = { label: "New York refund less the amount owed", formula: "line.IT201.78 - line.IT201.80" };
+    compiled.states!.NY!.outcome = "NYS.net";
+    const newYork = " + if(line.NYS.files == 1, line.IT201.78 - line.IT201.80, 0)";
+    expect(compiled.lines["RESULT.net"]!.formula).toContain(newYork);
+    compiled.lines["RESULT.net"]!.formula = compiled.lines["RESULT.net"]!.formula.replace(newYork, "");
+    const own = loadRuleSet(compiled);
+    const us2025 = rulesFor("us", 2025)!;
+    for (const name of ["ny-529-joint-both-owners", "ny-nyc-joint-children", "ca-dependent-student", "ca-hoh-care"]) {
+      const { input: year } = JSON.parse(readFileSync(join(APP_ROOT, "test/golden/us-2025", `${name}.json`), "utf8")) as { input: EngineInput };
+      const expected = combinedOutcome(us2025, new Evaluation(us2025, year));
+      expect(expected, name).not.toBeNull();
+      expect(combinedOutcome(own, new Evaluation(own, year))?.toString(), name).toBe(expected!.toString());
+    }
+  });
+
   it("prints a state's form after the federal one", async () => {
     for (const [state, forms, amounts] of [
       ["AA", ["F1", "AA1"], ["50000", "2500", "100"]],

@@ -459,8 +459,8 @@ export interface Balance {
  * A state return Taxi prepares with the federal one (`states` in the rule files, compile.ts): its code and name, the
  * line that says a return has it (`files`, 1 for yes), its form and its part-year and nonresident form, its result
  * lines and its balance (which the year's `result`, `resultWhen` and `balances` add after their own), the line hints
- * add for it (`outcome`, when the year's outcome line doesn't count it), the lines the worksheet sums it up with, and
- * what Finish and the worksheet say about filing it.
+ * add for it (`outcome`, when the year's outcome line doesn't count it, on each return that shows its balance), the
+ * lines the worksheet sums it up with, and what Finish and the worksheet say about filing it.
  */
 export interface StateReturn {
   /** The state's two-letter code: `CA`. */

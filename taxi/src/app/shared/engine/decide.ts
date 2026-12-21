@@ -18,7 +18,7 @@ export function decide(rules: RuleSet, input: EngineInput): Evaluation {
   // Each decision the outcome reads, and whose answer it is: a couple's decision is the same on both returns.
   const reached = new Map<string, Set<string>>();
   for (const person of base.input.people) {
-    for (const read of base.answersRead(person.id, rules.outcome)) {
+    for (const read of outcomeLines(rules).flatMap((id) => base.answersRead(person.id, id))) {
       if (!choices.some((choice) => choice.id === read.question)) continue;
       if (!reached.has(read.question)) reached.set(read.question, new Set());
       reached.get(read.question)!.add(read.personId);
@@ -36,16 +36,26 @@ export function decide(rules: RuleSet, input: EngineInput): Evaluation {
   return best.evaluation;
 }
 
-/** The year's outcome: the rules' outcome line added up over every return; null when a return's can't be worked out. */
+/**
+ * The year's outcome: the rules' outcome line, and each state's own outcome line (its refund less the amount owed, for a
+ * state the year's line doesn't count), added up over every return; null when a return's can't be worked out.
+ */
 export function combinedOutcome(rules: RuleSet, evaluation: Evaluation): Dec | null {
   if (rules.outcome === undefined) return null;
   let total = Dec.ZERO;
   for (const person of evaluation.input.people) {
-    const { value } = evaluation.line(person.id, rules.outcome);
-    if (value === null) return null;
-    total = total.add(value);
+    for (const id of outcomeLines(rules)) {
+      const { value } = evaluation.line(person.id, id);
+      if (value === null) return null;
+      total = total.add(value);
+    }
   }
   return total;
+}
+
+/** The lines the outcome adds: the year's, then each state's own. */
+function outcomeLines(rules: RuleSet): string[] {
+  return [...(rules.outcome === undefined ? [] : [rules.outcome]), ...rules.states.flatMap((state) => (state.outcome === undefined ? [] : [state.outcome]))];
 }
 
 /** A decision's options other than its default: yes and no, or a choice's options. */

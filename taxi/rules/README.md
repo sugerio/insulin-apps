@@ -1,0 +1,51 @@
+# Taxi's tax rules
+
+All of Taxi's tax knowledge is here, as YAML: `rules/<country>/<year>/`, one folder per year (`ca/2025`, `us/2025`).
+`npm run rules` checks every folder and writes what the app ships, `src/app/shared/rules/<country>-<year>.json`; the
+format of each file is in `src/app/shared/engine/compile.ts`, and `taxi/AGENTS.md` says what to run.
+
+## A year's folder
+
+- `year.yaml`: the country, the year, the year it extends (a later year lists only what changes), the result lines a
+  return shows with when each shows, the balances (refund and amount owed), the outcome line hints compare, and what
+  AI reading is told.
+- Any other `.yaml` file holds entries, in any split: `params` (each figure with its official source), `lines`
+  (formulas), `questions`, `slips`, `hints`, `forms` (what goes in each row of an official form), `formLayout` (where,
+  measured from the form's PDF by `npm run form-layout`; `form-layout.yaml`), `formsToAdd`, and `states` (below). A
+  year defines each entry once, wherever it is.
+- `states/<code>/`: a US state's own folder (below). Nothing else may be a folder.
+
+## A US state's folder
+
+Each US state Taxi prepares a return for is its own rules area: a state's change touches only its own files, so several
+states can be built at once without conflicts. A state's rules for a year go in `rules/us/<year>/states/<code>/`, its
+code in lower case (`states/il/`), in any `.yaml` files there:
+
+- its entry under `states`, by its code in capitals (`states.IL`), which only its folder may declare: its `name`
+  (`Illinois`); `files`, the line that is 1 when a return has the state's return; its `form` (`Form IL-1040`) and its
+  `partYearForm`, the part-year and nonresident form Taxi refuses; its `result` lines with `resultWhen` (when each
+  shows) and its `balance` (`refund` and `owing`), which the summary, Finish and the worksheet show after the federal
+  ones, by code; its `outcome` line, its refund less the amount owed, which hints and decisions add (the compiler refuses
+  a state they would count twice or not at all: 2025's `RESULT.net` counts California and New York itself); the `worksheet`
+  lines that sum it up; what Finish says of its forms (`finish`); what is left to do by hand (`toDo`, filing `alone` and
+  `joint`); and where to mail it (`mail`);
+- its params, lines and questions, each figure with its official source;
+- its forms, and their layouts: `npm run form-layout -- us/<year> IL1040=<pdf>` writes a state's form's layout in its
+  own folder, as `form-layout.yaml`.
+
+`npm run rules` compiles each state's folder to a file of its own, `src/app/shared/rules/us-<year>-<code>.json`,
+beside the year's, and the app finds every such file by its name: no list in the code changes with a state. Personal
+info's state picker, the balances, and the notes on Finish and the worksheet come from the year's `states`; a state
+without an entry keeps the "federal return only" note.
+
+**Adding a state:** create `rules/us/<year>/states/<code>/` with the state's entry and its rules, from its `Figures:`
+task; `npm run rules`; `npm run form-layout` for its forms once they are out; golden cases in `test/golden/us-<year>/`.
+The compiler refuses an entry two folders define, a state's folder that declares another state (or none), a result line
+two states claim and two states with one name. `test/fixtures/state-files/` is a worked example: two fictional states.
+
+**2025:** California and New York are in `rules/us/2025/california.yaml` and `new-york.yaml`, declared in
+`rules/us/2025/states.yaml`; `year.yaml` lists their result lines and balances too, and must say the same (the compiler
+checks it). A later year's folder for one of them (`rules/us/2026/states/ca/`) replaces its 2025 entry, its result lines
+and its balance included: 2026 inherits year.yaml's federal lines only. Its rules extend 2025's like any entry (the same
+id replaces, `null` removes), and its forms are its own, as forms don't extend. Given an `outcome` line of its own, the
+year's outcome line (`RESULT.net`) must stop counting it, which the compiler checks.

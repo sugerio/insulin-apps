@@ -14,7 +14,9 @@ year by its key, `2025-ca` or `2025-us` (`yearKeySchema`; a bare `2025` while th
 resolves once per request (`people.resolveYear`) to the row every function below reads by id. A US year records each adult's state (`returns.state`, as the API's `province`; `ABROAD` for outside the United States,
 `foreign.yaml`, with Form 1116 in `ftc.yaml` and Form 2555 in `feie.yaml`), and a California
 resident's return adds Form 540 (`california.yaml`) and a New York resident's Form IT-201 (`new-york.yaml`), each
-selected by `person.province`, like a province's rules in Canada. It never files with an agency: it fills in the CRA's
+selected by `person.province`, like a province's rules in Canada. The states a year prepares are its rules' `states`
+(`rules/us/2025/states.yaml`); a later year's state has a folder of its own, `rules/us/<year>/states/<code>/` ("A US
+state's rules", below). It never files with an agency: it fills in the CRA's
 (and Revenu Québec's), the IRS's and the state's own forms for the person to sign and mail. It runs on the Insulin app template: one npm package,
 Vite + React + Nitro, deployed as a Cloudflare Worker with one D1 database.
 
@@ -51,7 +53,7 @@ Run from `taxi/` unless noted.
 |---|---|
 | After any TypeScript change | `npm run typecheck` |
 | Before you finish, and after every behaviour change | `npm test` (Vitest: `test/server`, `test/shared` and `test/engine` on Node, `test/web` under jsdom against the real server in-process) |
-| After changing anything under `rules/` | `npm run rules` (checks the YAML and writes `src/app/shared/rules/<country>-<year>.json` in its stored form; a test fails while the JSON is out of date) |
+| After changing anything under `rules/` | `npm run rules` (checks the YAML and writes `src/app/shared/rules/<country>-<year>.json` in its stored form, with `<country>-<year>-<state>.json` for each state's folder; a test fails while the JSON is out of date) |
 | After adding or changing a golden case | `npm run golden` (writes every case in `test/golden/` in the golden form, its content unchanged; a test fails on a case in any other layout) |
 | On a merge conflict in a golden case or a compiled rule set | Resolve each conflicting golden case keeping both sides' changes (a case one side only rewrote in the golden form: take the other side's content), run `npm run golden`, and check that `git diff origin/main -- test/golden` holds only your changes; take either side of each compiled file and run `npm run rules` |
 | To try AI reading in the dev server | Start it with `ANTHROPIC_API_KEY` set in the environment (dev server only; on Insulin Apps the key is the app's secret `TAXI_ANTHROPIC_API_KEY`, `insulin.secrets`). Without it, uploads are stored and say AI reading isn't set up |
@@ -67,9 +69,9 @@ Run from `taxi/` unless noted.
 | Path | What |
 |---|---|
 | `src/app/shared/` | The contract the browser, the server and API clients share: `access.ts` (roles on a profile, the three permissions, `/api/me`), `sharing.ts` (profiles and shares), `people.ts` (the people and tax-year schemas), `dates.ts` (a year's deadlines, from its country and year, and how a date reads: never write one in), `estimate.ts`, `routes.ts` (the route table, also `GET /api/catalog`), `errors.ts` |
-| `rules/<country>/<year>/` | All tax knowledge, as YAML: `year.yaml` (country, year, the year it extends, the result lines), params, lines (formulas), questions and slip types. Each number names its source. In a text a person reads (a question, a hint, an `unsupported()` reason, a label, a slip type), `{year}`, `{nextYear}` and `{lastYear}` are the rule set's years (`withYears`, `engine/rules.ts`), so a year that extends another says its own |
+| `rules/<country>/<year>/` | All tax knowledge, as YAML (`rules/README.md`): `year.yaml` (country, year, the year it extends, the result lines), params, lines (formulas), questions and slip types, and a US state's folder, `states/<code>/`. Each number names its source. In a text a person reads (a question, a hint, an `unsupported()` reason, a label, a slip type), `{year}`, `{nextYear}` and `{lastYear}` are the rule set's years (`withYears`, `engine/rules.ts`), so a year that extends another says its own |
 | `src/app/shared/engine/` | The rule engine, which knows no country or year: `formula.ts` (the formula language), `rules.ts` (the compiled rule set and its checks; a slip box can hold a code from its type's `codes`, such as a 1099-R's box 7, which only `sumWhere`, `sumRoundedWhere` (each slip's amount rounded to the dollar first) and `countWhere` read), `compile.ts` (YAML entries → JSON, with `extends`), `stored.ts` (how a compiled rule set is stored and read back: a year that extends another holds only what it changes, and objects with the same keys are arrays of values), `evaluate.ts` (statuses, explain), `decimal.ts` (copied from Cap Table) |
-| `src/app/shared/rules/` | The compiled rule sets in their stored form (`engine/stored.ts`; generated by `npm run rules`, which checks each reads back as its compile and stays under 1 MiB; never edit the JSON), `rulesFor(country, year)` and `OPEN`, the years each country offers: compiling a year doesn't open it, a build that adds a country's last rules for a year adds it there |
+| `src/app/shared/rules/` | The compiled rule sets in their stored form (`engine/stored.ts`; generated by `npm run rules`, which checks each reads back as its compile and stays under 1 MiB; never edit the JSON): a file per year, and one per state's folder (`us-2026-il.json`), all found by `import.meta.glob`, so none is listed by hand; `rulesFor(country, year)` and `OPEN`, the years each country offers: compiling a year doesn't open it, a build that adds a country's last rules for a year adds it there. Scripts run by Node read the files with `storedRulesFor` (`scripts/rules-source.ts`), as Node has no `import.meta.glob` |
 | `scripts/` | `compile-rules.ts`, `format-golden.ts`, `try-rules.ts`, `rules-source.ts` (reads the YAML folders; the stored forms of the rule sets and the golden cases), `sample-slips.ts` (sample slip PDFs); run with Node's own TypeScript support |
 | `test/golden/<country>-<year>/` | Golden cases: an engine input and the expected lines, matched to the cent; a new case is a new file, not test code, stored in the golden form (`npm run golden`: a member per line where an object or array doesn't fit in 120 characters, no indentation or spaces). A test also requires every line of the rules to be non-zero in at least one golden case |
 | `src/app/server/app.ts` | The Hono app: security headers, the tick (`POST /api/scheduled`), same-origin and identity checks, the profile each request opens, and every route of the table mounted with its permission, params, body and answer checked |
@@ -81,6 +83,30 @@ Run from `taxi/` unless noted.
 | `docs/public/` | The public docs at `insulinapps.com/docs/taxi/` |
 | `test/server/stored-size.test.ts` | Taxi's size budget: the files the platform stores, counted as `check-insulin-app.mjs` counts them, stay within 9.5 MiB (the platform's limit is 10 MiB and 2,000 files). A change that crosses it makes the stored files smaller first |
 | `test/support/server.ts`, `test/web/support.tsx` | The real server on an in-memory D1 with the platform's headers; the whole React app rendered against it |
+
+## A US state's rules
+
+Each US state is its own rules area, so a state's pull request touches only its own files and up to three can be open
+at once. A state's rules for a year are in `rules/us/<year>/states/<code>/` (`states/il/`), in YAML files of its own:
+
+- its entry under `states` (`states.IL`), which only its folder declares: its name, the line that says a return has it
+  (`files`), its form and its part-year and nonresident form, its result lines (`result`, `resultWhen`) and its
+  `balance`, its `outcome` line for hints and decisions, the lines the worksheet sums it up with, and what Finish and
+  the worksheet say of filing it (`finish`, `toDo`, `mail`);
+- its params, lines, questions and forms, and the forms' layouts: `npm run form-layout -- us/<year> IL1040=<pdf>`
+  writes a state's form's layout in that state's folder.
+
+`npm run rules` compiles the folder to a file of its own (`src/app/shared/rules/us-<year>-il.json`), added to the year's
+by `rulesFor`; the year's result lines and balances get the state's after their own, by code. Personal info's state
+picker and its messages, and the state's notes and mailing on Finish and the worksheet, come from the year's `states`
+(`preparedStates`); a state without an entry gets the federal return only, as before. To add a state: its folder, from
+its `Figures:` task's figures and golden cases, then `npm run rules`. `rules/README.md` has the details, and
+`test/fixtures/state-files/` two fictional states as an example (`test/engine/state-files.test.ts`).
+
+California and New York for 2025 stay in `california.yaml` and `new-york.yaml`, declared in `rules/us/2025/states.yaml`;
+`year.yaml` lists their result lines and balances too, the same way (the compiler checks it). A 2026 folder for either
+(`rules/us/2026/states/ca/`) replaces its 2025 entry, result lines and balance included, and its own `outcome` line
+means `RESULT.net` stops counting it.
 
 ## Platform files: leave them alone
 

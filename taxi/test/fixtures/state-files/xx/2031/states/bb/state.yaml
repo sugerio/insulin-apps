@@ -1,0 +1,38 @@
+# Birch in 2031: a new exemption, and its 2031 form. Its entry replaces 2030's, with a new line on the worksheet.
+states:
+  BB:
+    name: Birch
+    files: BB.files
+    form: Form BB-40
+    partYearForm: Form BB-40PY
+    result: [BB.taxable, BB.tax, BB.refund, BB.owing]
+    resultWhen:
+      BB.taxable: &birchReturn "line.BB.files == 1"
+      BB.tax: *birchReturn
+      BB.refund: *birchReturn
+      BB.owing: *birchReturn
+    balance: { refund: BB.refund, owing: BB.owing }
+    outcome: BB.net
+    worksheet: [BB.taxable, BB.tax]
+    finish: After them comes Birch's Form BB-40 for {year}; sign it and mail it to the Birch Tax Office.
+    toDo:
+      alone: "Birch: Form BB-40 comes after the federal forms. Still to do by hand: your county; then sign it."
+      joint: "Birch: Form BB-40 comes after the federal forms. Still to do by hand: your county; then sign it (both of you)."
+    mail: Mail Form BB-40 to the Birch Tax Office, PO Box 200, Birchton BB 00002 (an invented address).
+params:
+  birchExemption: { label: Birch exemption, value: 1200, source: "Synthetic: a test fixture" }
+forms:
+  BB40:
+    title: Form BB-40, Birch income tax return
+    url: https://tax.birch.example.test/2031/bb-40.pdf
+    applies: "line.BB.files == 1"
+    fields:
+      names: { text: returnNames }
+      "1": line.BB.taxable
+      "2": line.BB.tax
+formLayout:
+  BB40:
+    sha256: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+    pages: 1
+    rows: { "1": [1, 480, 600], "2": [1, 480, 580] }
+    text: { names: [1, 72, 720, 300] }

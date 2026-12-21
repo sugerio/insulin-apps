@@ -3,7 +3,7 @@ import { Dec } from "../../shared/engine/decimal.ts";
 import { decide } from "../../shared/engine/decide.ts";
 import type { Evaluation } from "../../shared/engine/evaluate.ts";
 import { fillForms, personalFacts } from "../../shared/engine/forms.ts";
-import { documentName, type FormLanguage, type FormSpec, type PersonalFact, type Question, type RuleSet } from "../../shared/engine/rules.ts";
+import { documentName, type FormLanguage, type FormSpec, type PersonalFact, type Question, type RuleSet, type StateReturn } from "../../shared/engine/rules.ts";
 import { rulesFor } from "../../shared/rules/index.ts";
 import { buildReturnPdf, type TooLong, type Worksheet, type WorksheetRow } from "./forms-pdf.ts";
 import { hintsOf, stillApplied } from "./hints.ts";
@@ -419,6 +419,15 @@ function canadaWorksheet(
 }
 
 /**
+ * What a state's return has left to do by hand, as the worksheet says it: the state's `toDo`, filing alone or jointly,
+ * then each of its notes whose line is 1 on this return (California's on FTB 3514's Part IX, with the Foster Youth Tax
+ * Credit).
+ */
+export function stateToDo(state: StateReturn, joint: boolean, line: (id: string) => Dec | null): string[] {
+  return [joint ? state.toDo.joint : state.toDo.alone, ...state.notes.filter((note) => line(note.line)?.eq(Dec.ONE) ?? false).map((note) => note.text)];
+}
+
+/**
  * A US return's worksheet text: what Taxi filled in, what is left to fill in by hand, and how to file (by mail to the
  * IRS, at the address irs.gov gives for the state, or by e-file); for a state return Taxi prepares (the rules' `states`),
  * the same for it, filed apart with the state; for another state, that its return is filed elsewhere; and the result,
@@ -473,7 +482,7 @@ function usWorksheet(
         ? "Mail the return to the IRS address for someone living in a foreign country on irs.gov/WhereToFile: it is different when you send a payment with it."
         : "Mail the return to the IRS address for your state on irs.gov/WhereToFile: it is different when you send a payment with it.",
       "To file online: copy the amounts into IRS e-file software (irs.gov/efile) and file there.",
-      ...states.flatMap((each) => [joint ? each.toDo.joint : each.toDo.alone, each.mail]),
+      ...states.flatMap((each) => [...stateToDo(each, joint, line), each.mail]),
       ...otherState,
       "Every line Taxi works out is listed below with how it was worked out.",
     ],

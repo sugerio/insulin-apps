@@ -17,6 +17,10 @@ states:
     toDo:
       alone: "Aster: Form AA-1 comes after the federal forms. Still to do by hand: your identification number; then sign it."
       joint: "Aster: Form AA-1 comes after the federal forms. Still to do by hand: both identification numbers; then sign it (both of you)."
+    # What only a return with an amount owed has left to do: said after toDo where AA.owes is 1.
+    notes:
+      - line: AA.owes
+        text: "Aster: with an amount owed for {year}, send Form AA-1V (an invented form) with your payment."
     mail: Mail Form AA-1 to the Aster Department of Revenue, PO Box 100, Aster City AA 00001 (an invented address).
 params:
   asterRate: { label: Aster rate, value: 5%, source: "Synthetic: a test fixture" }
@@ -28,3 +32,4 @@ lines:
   AA.refund: { label: Aster refund, formula: "if(line.AA.files == 1, max(0, answer.asterWithheld - line.AA.tax), 0)" }
   AA.owing: { label: Aster amount owed, formula: "if(line.AA.files == 1, max(0, line.AA.tax - answer.asterWithheld), 0)" }
   AA.net: { label: Aster refund less the amount owed, formula: "line.AA.refund - line.AA.owing" }
+  AA.owes: { label: An Aster amount is owed (1 for yes), formula: "if(line.AA.owing > 0, 1, 0)" }

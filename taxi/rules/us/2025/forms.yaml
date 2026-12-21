@@ -1063,11 +1063,12 @@ forms:
       "28": line.F3514.28
       # Part IX, line 31: who claims the Foster Youth Tax Credit (3514 Booklet, Step 10: "you each must check the box
       # that applies to you"). 31a is the primary taxpayer, "the first name listed on this return": the person preparing,
-      # whose name Form 540 lists first; 31b the spouse on a joint return. Line 32 (a name in foster care different from
-      # the return's) and line 33 (each claimant's own consent, or else proof attached) stay for the person to fill in,
-      # and the worksheet says so.
-      31a: { tick: "line.F3514.39 > 0 and line.CAL.ownFosterYouth == 1" }
-      31b: { tick: "line.F3514.39 > 0 and line.US.joint == 1 and spouse.line.CAL.ownFosterYouth == 1" }
+      # whose name Form 540 lists first; 31b the spouse on a joint return. Both come from the lines of who claims it
+      # (california.yaml), which give the worksheet its note too. Line 32 (a name in foster care different from the
+      # return's) and line 33 (each claimant's own consent, or else proof attached) stay for the person to fill in, and
+      # the worksheet says so.
+      31a: { tick: "line.CAL.fosterYouthSelf == 1 or line.CAL.fosterYouthBoth == 1" }
+      31b: { tick: "line.CAL.fosterYouthSpouse == 1 or line.CAL.fosterYouthBoth == 1" }
       "34": { value: line.F3514.19, when: "line.F3514.39 > 0" }
       "35": { value: "line.CAL.fosterYouths * param.calYoungChildCredit", when: "line.F3514.39 > 0" }
       "36": { value: "line.F3514.19 - param.calYoungChildThreshold", when: &fosterReduced "line.F3514.39 > 0 and line.F3514.19 > param.calYoungChildThreshold" }

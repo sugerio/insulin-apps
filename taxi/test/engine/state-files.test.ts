@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PDFDocument } from "pdf-lib";
@@ -13,6 +13,7 @@ import { rulesFromFiles, storedContent } from "../../src/app/shared/engine/store
 import { balancesOf } from "../../src/app/shared/estimate.ts";
 import { US_STATE_NAMES, preparedStates, type UsState } from "../../src/app/shared/people.ts";
 import { compiledRulesFor, rulesFor } from "../../src/app/shared/rules/index.ts";
+import { stateToDo } from "../../src/app/server/lib/forms.ts";
 import { buildReturnPdf } from "../../src/app/server/lib/forms-pdf.ts";
 import { APP_ROOT, compileNamed, formLayoutTarget, readYear, ruleSetNames, storedTexts } from "../../scripts/rules-source.ts";
 import { textsOf } from "../support/pdf.ts";
@@ -178,7 +179,7 @@ describe("storing a year with state folders (src/app/shared/rules/<country>-<yea
     expect(both.get("xx-2030-bb")).toBe(birch.get("xx-2030-bb"));
     // A state's file holds what its folder adds: its entries, its state and its form.
     const part = storedContent(JSON.parse(both.get("xx-2030-aa")!));
-    expect(Object.keys(part.lines as object)).toEqual(["AA.files", "AA.tax", "AA.refund", "AA.owing", "AA.net"]);
+    expect(Object.keys(part.lines as object)).toEqual(["AA.files", "AA.tax", "AA.refund", "AA.owing", "AA.net", "AA.owes"]);
     expect(Object.keys(part.states as object)).toEqual(["AA"]);
     expect(Object.keys(part.forms as object)).toEqual(["AA1"]);
   });
@@ -202,6 +203,76 @@ describe("storing a year with state folders (src/app/shared/rules/<country>-<yea
       ["Federal", "300"],
       ["Birch", "1952"],
     ]);
+  });
+});
+
+describe("a state's notes on the worksheet (`notes`)", () => {
+  const rules = loadRuleSet(compileNamed("xx-2030", FIXTURES));
+  const owing = "Aster: with an amount owed for 2030, send Form AA-1V (an invented form) with your payment.";
+  /** What the worksheet says is left to do on a state's return, for p1's return of `year`. */
+  const toDo = (code: string, year: EngineInput, joint = false, ruleSet = rules) => {
+    const evaluation = new Evaluation(ruleSet, year);
+    return stateToDo(ruleSet.states.find((state) => state.code === code)!, joint, (id) => evaluation.line("p1", id).value);
+  };
+
+  it("says a note after the state's toDo on a return where its line is 1, and not on one where it is 0", () => {
+    const aster = rules.states[0]!;
+    // Its text has its year written in, as toDo's.
+    expect(aster.notes).toEqual([{ line: "AA.owes", text: owing }]);
+    const owes = input("AA");
+    owes.answers.p1!.asterWithheld = "0";
+    expect(new Evaluation(rules, owes).line("p1", "AA.owes").value?.toString()).toBe("1");
+    expect(toDo("AA", owes)).toEqual([aster.toDo.alone, owing]);
+    expect(toDo("AA", owes, true)).toEqual([aster.toDo.joint, owing]);
+    // A refund: AA.owes is 0, so the note isn't said.
+    expect(new Evaluation(rules, input("AA")).line("p1", "AA.owes").value?.toString()).toBe("0");
+    expect(toDo("AA", input("AA"))).toEqual([aster.toDo.alone]);
+  });
+
+  it("says only toDo for a state without notes", () => {
+    const birch = rules.states[1]!;
+    expect(birch.notes).toEqual([]);
+    expect(compileNamed("xx-2030", FIXTURES).states!.BB).not.toHaveProperty("notes");
+    expect(toDo("BB", input("BB"))).toEqual([birch.toDo.alone]);
+  });
+
+  it("keeps the notes in the stored files, and takes a later year's from that year's folder", () => {
+    const files = Object.fromEntries(
+      [...storedTexts("xx-2030", FIXTURES), ...storedTexts("xx-2031", FIXTURES)].map(([name, text]) => [name, JSON.parse(text) as unknown]),
+    );
+    // Each read back as compiled: Aster's note in its 2030 file, Birch's 2031 note in its 2031 file.
+    expect((storedContent(files["xx-2030-aa"]).states as Record<string, { notes?: unknown }>).AA!.notes).toEqual([
+      { line: "AA.owes", text: "Aster: with an amount owed for {year}, send Form AA-1V (an invented form) with your payment." },
+    ]);
+    for (const year of [2030, 2031]) {
+      expect(JSON.stringify(rulesFromFiles(files, "xx", year)), String(year)).toBe(JSON.stringify(compileNamed(`xx-${year}`, FIXTURES)));
+    }
+    const later = loadRuleSet(rulesFromFiles(files, "xx", 2031)!);
+    // Aster has no 2031 folder: its 2030 note carries on, with 2031 written in. Birch's 2031 folder replaces its entry,
+    // which now has a note.
+    expect(later.states.map((state) => [state.code, state.notes])).toEqual([
+      ["AA", [{ line: "AA.owes", text: owing.replace("2030", "2031") }]],
+      ["BB", [{ line: "BB.files", text: "Birch: from 2031, write your county code beside your county on Form BB-40 (an invented rule)." }]],
+    ]);
+    expect(toDo("BB", input("BB", 2031), false, later)).toEqual([later.states[1]!.toDo.alone, later.states[1]!.notes[0]!.text]);
+    // And a later year's folder for Aster, without notes, takes its note away.
+    const removed = fixtures((year) => {
+      const aster = read(join(year, "states", "aa", "state.yaml")).states!.AA as Record<string, unknown>;
+      delete aster.notes;
+      mkdirSync(join(year, "..", "2031", "states", "aa"));
+      write(join(year, "..", "2031", "states", "aa", "state.yaml"), { states: { AA: aster } });
+    });
+    expect(loadRuleSet(compileNamed("xx-2031", removed)).states.map((state) => [state.code, state.notes.length])).toEqual([
+      ["AA", 0],
+      ["BB", 1],
+    ]);
+  });
+
+  it("refuses a note whose line isn't a line of the rules, or with no text", () => {
+    const typo = fixtures((year) => edit(join(year, "states", "aa", "state.yaml"), "      - line: AA.owes", "      - line: AA.typo"));
+    expect(compileError(typo)).toMatch(/xx\/2030\/states\/aa\/state\.yaml, states\.AA: No line AA\.typo$/);
+    const empty = fixtures((year) => edit(join(year, "states", "aa", "state.yaml"), '        text: "Aster: with an amount owed for {year}, send Form AA-1V (an invented form) with your payment."', '        text: ""'));
+    expect(() => compileNamed("xx-2030", empty)).toThrow(/states\/aa\/state\.yaml/);
   });
 });
 
@@ -346,6 +417,13 @@ describe("the US years' states", () => {
     const compiled = compiledRulesFor("us", 2025)!;
     expect(compiled.result.some((id) => id.startsWith("F540.") || id.startsWith("IT201."))).toBe(false);
     expect(compiled.balances.map((balance) => balance.name)).toEqual(["Federal"]);
+  });
+
+  it("give California's worksheet a note on FTB 3514's Part IX for each way the Foster Youth Tax Credit is claimed, and New York none", () => {
+    const [california, newYork] = rulesFor("us", 2025)!.states;
+    expect(california!.notes.map((note) => note.line)).toEqual(["CAL.fosterYouthSelf", "CAL.fosterYouthSpouse", "CAL.fosterYouthBoth"]);
+    for (const note of california!.notes) expect(note.text).toMatch(/^California's Foster Youth Tax Credit \(FTB 3514, Part IX\): Taxi checked line 31[ab] /);
+    expect(newYork!.notes).toEqual([]);
   });
 
   it("name each state by its postal code and name, in every US year", () => {

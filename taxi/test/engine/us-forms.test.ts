@@ -6,6 +6,7 @@ import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evalua
 import { fillForms, personalFacts, type FilledForm } from "../../src/app/shared/engine/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { formsToAdd } from "../../src/app/shared/print.ts";
+import { stateToDo } from "../../src/app/server/lib/forms.ts";
 
 // The IRS forms a US return is printed on (rules/us/2025/forms.yaml): which forms each golden case's return gets, every
 // row that holds one of the case's expected lines, the rows the forms work out themselves, the names and ticks, and the
@@ -871,7 +872,12 @@ describe("2025 US forms", () => {
     }
   });
 
-  it("marks line 31 in a golden case only where the return's own claimant gets the Foster Youth Tax Credit", () => {
+  it("marks line 31 in a golden case only where the return's own claimant gets the Foster Youth Tax Credit, and says the same on the worksheet", () => {
+    // The worksheet's note on Part IX (states.yaml, California's notes) names the boxes Taxi checked: its line is the one
+    // of who claims it that is 1, from which line 31's boxes are checked too.
+    const california = rules.states.find((state) => state.code === "CA")!;
+    const noteOf = (line: string) => california.notes.find((note) => note.line === line)!.text;
+    const claimed = new Set<string>();
     for (const file of readdirSync(GOLDEN).filter((each) => each.endsWith(".json"))) {
       const example = golden(file.replace(/\.json$/, ""));
       const evaluation = new Evaluation(rules, example.input);
@@ -885,8 +891,13 @@ describe("2025 US forms", () => {
         const f3514 = fillForms(rules, evaluation, person.id, personalFacts(evaluation.input, person.id, { joint })).find((each) => each.form.id === "F3514");
         const marked = ["31a", "31b"].filter((key) => f3514 && at(f3514, key) === "X");
         expect(marked, `${file}, ${person.role}`).toEqual([...(credit && own(person.id) ? ["31a"] : []), ...(credit && joint && own(other) ? ["31b"] : [])]);
+        const note = { "31a": "CAL.fosterYouthSelf", "31b": "CAL.fosterYouthSpouse", "31a 31b": "CAL.fosterYouthBoth" }[marked.join(" ")];
+        if (note) claimed.add(note);
+        expect(stateToDo(california, joint, (id) => evaluation.line(person.id, id).value).slice(1), `${file}, ${person.role}`).toEqual(note ? [noteOf(note)] : []);
       }
     }
+    // The golden cases have each: the person preparing only, the spouse only (ca-foster-youth-joint-spouse-27440) and both.
+    expect([...claimed].sort()).toEqual(["CAL.fosterYouthBoth", "CAL.fosterYouthSelf", "CAL.fosterYouthSpouse"]);
   });
 
   it("names Schedule B to fill in yourself when the taxable interest is more than $1,500", () => {

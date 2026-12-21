@@ -720,30 +720,38 @@ forms:
         "30": line.DEP.aotc30
         "31": line.DEP.llc31
 
-  # Form 8889, Part I: each person's own HSA (the spouse's copy below on a joint return).
+  # Form 8889: each person's own HSA (the spouse's copy below on a joint return), for whoever must file one: money put
+  # in for 2025 by anyone, or taken out in 2025 (8889 instructions, Who Must File). Part I is filled in only when money
+  # went in; with money only taken out, Part I has nothing to figure and is left blank.
   F8889:
     title: Form 8889, Health Savings Accounts (HSAs)
     url: https://www.irs.gov/pub/irs-prior/f8889--2025.pdf
-    applies: "line.F8889.13 > 0 or line.F8889.9 > 0"
+    applies: "line.US.hsaPartI == 1 or line.F8889.14a > 0"
     fields: &form8889
       names: { text: name }
       # Line 1: both spouses eligible, either with family coverage, both tick Family (8889 instructions, line 1).
-      selfOnly: { tick: 'answer.hsaCoverage == "self" and line.US.hsaShared == 0' }
-      family: { tick: 'answer.hsaCoverage == "family" or line.US.hsaShared == 1' }
+      selfOnly: { tick: "line.US.hsaPartI == 1 and line.US.hsaFamily == 0" }
+      family: { tick: "line.US.hsaFamily == 1" }
       "2": line.F8889.2
-      "3": { value: line.F8889.3, when: "answer.hasHsa" }
-      "5": { value: line.F8889.3, when: "answer.hasHsa" }
-      "6": { value: line.F8889.6, when: "answer.hasHsa" }
-      "7": { value: line.F8889.7, when: "line.F8889.7 > 0" }
+      "3": line.F8889.3
+      "5": line.F8889.3
+      "6": line.F8889.6
+      "7": line.F8889.7
       "8": line.F8889.8
       "9": line.F8889.9
       "11": line.F8889.9
       "12": "max(0, line.F8889.8 - line.F8889.9)"
       "13": line.F8889.13
+      # Part II: line 14b and 17b stay blank (rollovers, excess contributions withdrawn and money not spent on medical
+      # expenses aren't worked out); line 16 says -0-, as the form asks.
+      14a: line.F8889.14a
+      14c: line.F8889.14c
+      "15": line.F8889.15
+      "16": { value: "line.F8889.14c - line.F8889.15", when: "line.F8889.14a > 0", zero: true }
   F8889S:
     title: Form 8889, Health Savings Accounts (HSAs) (spouse)
     url: https://www.irs.gov/pub/irs-prior/f8889--2025.pdf
-    applies: "line.US.joint == 1 and (spouse.line.F8889.13 > 0 or spouse.line.F8889.9 > 0)"
+    applies: "line.US.joint == 1 and (spouse.line.US.hsaPartI == 1 or spouse.line.F8889.14a > 0)"
     side: spouse
     layout: F8889
     fields: *form8889

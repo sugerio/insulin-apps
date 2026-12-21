@@ -36,7 +36,9 @@
 "hsaNonMedical":"no",
 "iraContribution":"7000",
 "coveredByPlan":false,
-"paidForCare":false
+"paidForCare":false,
+"hsaDistributed":"no",
+"hsaOtherCases":"no"
 },
 "p2":{
 "hasWages":true,

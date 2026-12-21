@@ -102,10 +102,12 @@ export interface Question {
   parent?: string;
   /**
    * A part asked only when another part of its group, a choice, has one of these options: the years of a home that was
-   * your residence only some of the years, the balances of a class of capital cost allowance. It keeps a group's card
-   * to what applies; the rules read such a part only in the same case.
+   * your residence only some of the years, the balances of a class of capital cost allowance. Or only when a line of
+   * the rules, worked out with what the group's card holds, isn't zero: Form 8889's coverage once money went into the
+   * HSA (by the person, or by an employer in box 12 of a W-2). It keeps a group's card to what applies; the rules read
+   * such a part only in the same case.
    */
-  askedWhen?: { question: string; options: string[] };
+  askedWhen?: { question: string; options: string[] } | { line: string };
   /** For a yes/no question: shown when it is answered yes (what else to do, such as a form to file separately). */
   note?: string;
   /** For a choice: each option's words on screen. */
@@ -573,7 +575,7 @@ export const compiledRulesSchema = z.strictObject({
       dependant: z.boolean().optional(),
       options: z.array(z.string()).optional(),
       parent: z.string().optional(),
-      askedWhen: z.strictObject({ question: z.string(), options: z.array(z.string()) }).optional(),
+      askedWhen: z.union([z.strictObject({ question: z.string(), options: z.array(z.string()) }), z.strictObject({ line: z.string() })]).optional(),
       note: z.string().optional(),
       optionLabels: z.record(z.string(), z.string()).optional(),
       max: z.number().int().min(1).optional(),
@@ -1156,7 +1158,9 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
       if (parent!.module !== question.module) fail(entry, "A question and its parent are asked in the same module");
       if (question.type === "boolean") fail(entry, "A part of a group is an amount, a percent, a count or a choice");
     }
-    if (question.askedWhen !== undefined) {
+    if (question.askedWhen !== undefined && "line" in question.askedWhen) {
+      if (question.parent === undefined || !ruleSet.lines.has(question.askedWhen.line)) fail(entry, "askedWhen names a line of the rules, on a part");
+    } else if (question.askedWhen !== undefined) {
       const choice = ruleSet.questions.get(question.askedWhen.question);
       if (question.parent === undefined || !choice || choice.type !== "choice" || choice.parent !== question.parent) {
         fail(entry, "askedWhen names a choice of the same group, on a part");

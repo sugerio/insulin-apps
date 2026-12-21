@@ -148,10 +148,11 @@ The US return covers:
 - Adjustments: contributions to a traditional IRA (up to $7,000, $8,000 at 50 or older), smaller in the phase-out
   when you or your spouse are covered by a retirement plan at work (filing separately while you lived together, it is
   gone at $10,000 of modified AGI); and contributions to a health savings account
-  (Form 8889), up to the year's limit less what your employer put in (box 12 of the W-2, code W). When both spouses can
+  (Form 8889), up to the year's limit less what your employer put in (box 12 of the W-2, code W, which alone puts the
+  HSA on your return), with money taken out of it for qualified medical expenses on Form 8889, Part II. When both spouses can
   contribute and either has family coverage, they share the family limit, half each unless they agree on another
   split, filing jointly or separately (with only your return here, Deductions asks about your spouse's). Someone who
-  can be claimed as a dependent gets no HSA deduction.
+  can be claimed as a dependent, or wasn't eligible for an HSA in any month of 2025, gets no HSA deduction.
 - Tax: the IRS Tax Table under $100,000 and the Tax Computation Worksheet from $100,000, the capital gain rates, the
   alternative minimum tax (Form 6251, with private activity bond interest), the Additional Medicare Tax, the net
   investment income tax on interest, dividends and gains, and a credit for excess social security tax withheld by two
@@ -165,8 +166,12 @@ Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian mutual funds
 income from a country other than Canada, itemized deductions with Form 1116, a qualifying period of part of the year for
 Form 2555, a 1099-R code other than those above or a taxable amount the payer
 didn't figure, nondeductible IRA contributions (Form 8606), an exception to the 10% tax (Form 5329), HSA coverage for
-part of the year, HSA contributions over the limit or by someone who can be claimed as a dependent (an excess
-contribution, Form 5329), mortgage interest on more than $750,000 of debt, and noncash gifts over $500 (Form 8283). The app
+part of the year or coverage that changed between self-only and family, HSA contributions over the limit, by someone
+who wasn't eligible in any month of 2025 or by someone who can be claimed as a dependent (an excess contribution, Form
+5329), HSA money not spent on qualified medical expenses,
+the HSA cases Deductions asks about together (box 12, code W, with another year's contributions, money moved from an
+IRA, excess contributions from earlier years, a failed testing period), medical expenses paid from an HSA by a
+California itemizer, mortgage interest on more than $750,000 of debt, and noncash gifts over $500 (Form 8283). The app
 says so when one of them applies, instead of giving a wrong amount. A finished US return downloads as one PDF: the
 IRS's Form 1040 and the schedules and forms it uses (Schedules 1, 1-A, 2, 3, A, C, D, SE, 8812 and EIC, and Forms 1116,
 2441, 6251, 2555, 8863, 8889, 8995, 8959 and 8960), filled in, then a worksheet. Schedule B (more than $1,500 of interest or
@@ -177,11 +182,14 @@ January 1 a year too young for the tests that count from the day before ("Ages" 
 [The US federal return](/docs/taxi/tax-basics#the-us-federal-return)). If you printed a 2025 US return before this
 changed and you or your spouse was born on January 1, or someone 65 or older on it has no valid social security number,
 print it again and compare. Print it again too if you itemized and a 1099-INT, 1099-DIV, 1099-NEC or 1099-R showed
-state or local tax withheld, if you and your spouse both had an HSA and either had family coverage, or if you filed a
-joint New York return with more than $5,000 of 529 contributions from one of you: Taxi now works these out as
+state or local tax withheld, if you and your spouse both had an HSA and either had family coverage, if you had $1,000
+more at 55 or older without being married with family coverage (that $1,000 is now on line 3 of Form 8889), or if you
+filed a joint New York return with more than $5,000 of 529 contributions from one of you: Taxi now works these out as
 described here. If you had added the tax withheld on one of those 1099s yourself to the state and local income tax you
 paid (Deductions), take it out there first, or it counts twice: the return warns you. Leave in what other forms
-withheld, such as a 1099-G: Taxi doesn't count it for you.
+withheld, such as a 1099-G: Taxi doesn't count it for you. If you took money out of an HSA in 2025, add the HSA on
+Deductions if it isn't on your return (Taxi used to ask only about money you put in yourself), say what you took out,
+then print it again: Form 8889 now has Part II.
 
 ### California
 

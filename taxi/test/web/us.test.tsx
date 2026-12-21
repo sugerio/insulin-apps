@@ -530,3 +530,65 @@ describe("US forms that start an amount", () => {
     });
   });
 });
+
+describe("an HSA on Deductions (SUG-7232)", () => {
+  /** Alex, single in Florida, with one W-2 (box 12, code W as given) and an HSA answered "no" as it was asked before. */
+  async function seedHsa(server: TestServer, box12W: string | null) {
+    const alex = await seedAlex(server);
+    const call = async (method: string, path: string, body: object) => (await (await server.call(method, path, { body })).json()) as TaxYear;
+    let year = await call("POST", "/api/years", { year: 2025, country: "us", people: [alex.id] });
+    year = await call("PUT", "/api/years/2025/personal-info", { revision: year.revision, maritalStatus: "single", adults: [{ personId: alex.id, province: "FL", residentAllYear: true }] });
+    const boxes = { 1: "62000", 2: "6500", 4: "3844", 5: "62000", 6: "899", ...(box12W ? { "12W": box12W } : {}) };
+    year = await call("POST", "/api/years/2025/slips", { revision: year.revision, personId: alex.id, type: "W2", issuer: "Harbor Supply", boxes });
+    year = await call("PUT", "/api/years/2025/answers", {
+      revision: year.revision,
+      personId: alex.id,
+      answers: { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, hasHsa: false, hasIraContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", hasValidSSN: true },
+    });
+    await call("POST", "/api/years/2025/slips/confirm", { revision: year.revision });
+    return alex;
+  }
+  const estimateOf = async (server: TestServer) => (await (await server.call("GET", "/api/years/2025/estimate")).json()) as Estimate;
+
+  it("puts an HSA shown only by box 12 of a W-2, code W, on the return, and asks its coverage, whatever was answered before", async () => {
+    let alex!: Person;
+    const { router, server } = await renderApp("/returns", { seed: async (s) => void (alex = await seedHsa(s, "3000")) });
+    await router.navigate(`/returns/2025-us/${alex.id}/deductions`);
+    const onReturn = await screen.findByRole("region", { name: "On your return" });
+    expect(within(onReturn).getByRole("heading", { name: "A health savings account (HSA)" })).toBeTruthy();
+    // The W-2 says there is one: it can't be taken off.
+    expect(within(onReturn).queryByRole("button", { name: "Remove A health savings account (HSA)" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add A health savings account (HSA)" })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Your high-deductible health plan covered"), { target: { value: "self" } });
+    fireEvent.change(screen.getByLabelText("Were you eligible for an HSA on the first day of every month of 2025?"), { target: { value: "yes" } });
+    fireEvent.change(screen.getByLabelText("You took money out of an HSA in 2025"), { target: { value: "no" } });
+    fireEvent.change(screen.getByLabelText("Any of these apply to your HSA"), { target: { value: "no" } });
+    expect(screen.queryByLabelText("What you took out of your HSAs in 2025")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Save and continue" }));
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/\/credits$/));
+    const estimate = await estimateOf(server);
+    expect(estimate.input.answers[alex.id]).toMatchObject({ hasHsa: true, hsaContributions: "0", hsaCoverage: "self", hsaAllYear: "yes", hsaDistributed: "no", hsaOtherCases: "no" });
+    const lines = Object.fromEntries(estimate.result.people[0]!.lines.map((line) => [line.id, line]));
+    expect([lines["F1040.11a"]!.value, lines["F1040.11a"]!.status]).toEqual(["62000", "complete"]);
+  });
+
+  it("asks someone who only took money out what they took, not their coverage, until they say they put money in", async () => {
+    let alex!: Person;
+    const { router } = await renderApp("/returns", { seed: async (s) => void (alex = await seedHsa(s, null)) });
+    await router.navigate(`/returns/2025-us/${alex.id}/deductions`);
+    fireEvent.click(within(await screen.findByRole("region", { name: "Add to your return" })).getByRole("button", { name: "Add A health savings account (HSA)" }));
+    const coverage = () => screen.queryByLabelText("Your high-deductible health plan covered");
+    expect(screen.getByLabelText("HSA contributions you made yourself for 2025")).toBeTruthy();
+    expect(coverage()).toBeNull();
+    expect(screen.queryByLabelText("Were you eligible for an HSA on the first day of every month of 2025?")).toBeNull();
+    fireEvent.change(screen.getByLabelText("You took money out of an HSA in 2025"), { target: { value: "yes" } });
+    expect(screen.getByLabelText("What you took out of your HSAs in 2025")).toBeTruthy();
+    expect(screen.getByLabelText("Was any of it not spent on qualified medical expenses?")).toBeTruthy();
+    // Money put in for 2025: Part I, with its coverage questions.
+    fireEvent.change(screen.getByLabelText("HSA contributions you made yourself for 2025"), { target: { value: "500" } });
+    expect(coverage()).toBeTruthy();
+    expect(screen.getByLabelText("Were you eligible for an HSA on the first day of every month of 2025?")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("HSA contributions you made yourself for 2025"), { target: { value: "" } });
+    expect(coverage()).toBeNull();
+  });
+});

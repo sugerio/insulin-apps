@@ -34,6 +34,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "US.ownBrokerUnsupported": "one person's 1099-B summaries that need Form 8949: zero, or says so",
   "US.ownRetirementScope": "one person's Forms 1099-R this app doesn't work out: zero, or says so",
   "SA.8b": "mortgage interest not on a Form 1098: zero, or says so",
+  "US.hsaScope": "the HSA cases this app doesn't work out (money not spent on medical expenses, the unusual cases asked together): zero, or says so (test/engine/us-2025.test.ts)",
   "SCOPE.communityProperty": "married filing separately in a community property state: zero, or says so",
   "SCOPE.foreign": "living outside the United States, what isn't handled (Canadian funds and pensions, another country's income): zero, or says so (test/engine/us-abroad.test.ts)",
   "US.ownForeignScope": "one person's foreign situations this app doesn't work out: zero, or says so",
@@ -47,6 +48,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "CALSCOPE.withholding": "state tax withheld for another state: zero, or says so",
   "CALSCOPE.coverage": "the health coverage penalty (FTB 3853): zero, or says so",
   "CALSCOPE.youngChild": "the Young Child Tax Credit with no earned income: zero, or says so",
+  "CALSCOPE.hsa": "medical expenses paid from an HSA by a California itemizer (Schedule CA, Part II, line 4): zero, or says so",
   // New York: each NYSCOPE line is zero, or says what the New York return doesn't handle (test/engine/new-york.test.ts).
   "NYSCOPE.return": "situations the New York return doesn't handle yet: zero, or says so",
   "NYSCOPE.residency": "a nonresident or part-year resident of New York (Form IT-203): zero, or says so",

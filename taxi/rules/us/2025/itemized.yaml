@@ -90,7 +90,8 @@ questions:
     ask: Medical and dental expenses
     help: >-
       What you paid in 2025 for medical and dental care, prescriptions and health insurance premiums for you and your
-      family, less what insurance or anyone else paid back. Only the part over 7.5% of your AGI counts.
+      family, less what insurance or anyone else paid back and what you paid with money from an HSA. Only the part over
+      7.5% of your AGI counts.
   itemStateTax:
     type: money
     module: deductions

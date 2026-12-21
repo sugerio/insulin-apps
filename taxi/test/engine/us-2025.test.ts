@@ -815,11 +815,12 @@ describe("part 6: investments, retirement income, adjustments, itemized deductio
 
   it("deducts an HSA up to the limit less the employer's part, and says what it doesn't work out", () => {
     const hsa = (answers: Record<string, string | boolean>) =>
-      oneW2({ wages: "50000", answers: { hasHsa: true, hsaContributions: "3000", hsaCoverage: "self", hsaAllYear: "yes", hsaNonMedical: "no", ...answers } });
+      oneW2({ wages: "50000", answers: { hasHsa: true, hsaContributions: "3000", hsaCoverage: "self", hsaAllYear: "yes", hsaDistributed: "no", hsaOtherCases: "no", ...answers } });
     expect(line(hsa({}), "S1.13")).toBe("3000");
     expect(notes(hsa({ hsaContributions: "5000" }))).toMatch(/excess contribution/);
     expect(notes(hsa({ hsaAllYear: "no" }))).toMatch(/last-month rule/);
-    expect(notes(hsa({ hsaNonMedical: "yes" }))).toMatch(/not for medical expenses/);
+    // The Figures' T3: contributions, and money taken out not for medical expenses.
+    expect(notes(hsa({ hsaDistributed: "yes", hsaDistributions: "500", hsaNonMedical: "yes" }))).toMatch(/not spent on qualified medical expenses is taxed on Form 8889, Part II/);
   });
 
   it("phases the IRA deduction out for someone covered by a plan, and leaves it whole for someone who isn't", () => {
@@ -1001,8 +1002,10 @@ describe("spouses' HSAs: the family limit shared (Form 8889, lines 1 to 8)", () 
   });
 
   it("shares nothing when only one spouse is eligible, or both have self-only coverage", () => {
-    // Bea has no HSA: Ari keeps the whole family limit.
-    expect(lines(couple("joint", {}, { hasHsa: false }), ["US.hsaShared", "F8889.8"])).toEqual([["0", "9550"], ["0", "0"]]);
+    // Bea has no HSA (and nothing in box 12 of her W-2, code W, which would be one): Ari keeps the whole family limit.
+    const noHsa = couple("joint", {}, { hasHsa: false });
+    noHsa.slips = noHsa.slips.map((slip) => (slip.person === "p2" ? { ...slip, boxes: Object.fromEntries(Object.entries(slip.boxes).filter(([box]) => box !== "12W")) } : slip));
+    expect(lines(noHsa, ["US.hsaShared", "F8889.8"])).toEqual([["0", "9550"], ["0", "0"]]);
     expect(lines(couple("joint", { hsaCoverage: "self" }), ["US.hsaShared", "F8889.8"])).toEqual([["0", "5300"], ["0", "4300"]]);
     // A spouse who can be claimed as a dependent isn't eligible: the other keeps their own limit.
     expect(lines(couple("separate", {}, { canBeClaimed: true }), ["US.hsaShared", "F8889.8"])).toEqual([["0", "9550"], ["0", "0"]]);
@@ -1016,6 +1019,12 @@ describe("spouses' HSAs: the family limit shared (Form 8889, lines 1 to 8)", () 
     const input = couple("joint", {}, { hsaAllYear: "no" });
     expect(new Evaluation(rules, input).line("p1", "F8889.8").status).toBe("missing");
     expect(notes(input)).toMatch(/covered for only part of 2025/);
+    // Sharing doesn't skip a spouse's own refusals: eligible for part of 2025, or coverage that changed (line 3).
+    expect(new Evaluation(rules, input).line("p2", "F8889.13").status).toBe("missing");
+    expect(notes(input, 1)).toMatch(/eligibility for only part of 2025, or none of it/);
+    const changed = couple("joint", { hsaCoverage: "changed" }, { hsaCoverage: "changed" });
+    for (const person of ["p1", "p2"]) expect(new Evaluation(rules, changed).line(person, "F8889.13").status, person).toBe("missing");
+    expect(notes(changed)).toMatch(/changed between self-only and family/);
   });
 
   it("filing separately with only one return here, asks whether the spouse was eligible too", () => {
@@ -1029,6 +1038,9 @@ describe("spouses' HSAs: the family limit shared (Form 8889, lines 1 to 8)", () 
     // Self-only coverage, the spouse's family coverage: half the family limit, $4,275, or the share agreed.
     expect(new Evaluation(rules, separate({ spouseHsaFamily: true, spouseHsaAllYear: "yes", hsaAgreedSplit: false })).line("p1", "F8889.8").value?.toString()).toBe("4275");
     expect(new Evaluation(rules, separate({ spouseHsaFamily: true, spouseHsaAllYear: "yes", hsaAgreedSplit: true, hsaFamilyShare: "1000" })).line("p1", "F8889.8").value?.toString()).toBe("1000");
+    // Sharing, your own eligibility for only part of 2025 is refused all the same.
+    const ownPartYear = separate({ hsaCoverage: "family", hsaAllYear: "no", spouseHsaFamily: true, spouseHsaAllYear: "yes", hsaAgreedSplit: false });
+    expect(new Evaluation(rules, ownPartYear).line("p1", "F8889.13").status).toBe("missing");
     // A spouse who could contribute for only part of 2025: refused, not the whole family limit.
     const partYear = separate({ hsaCoverage: "family", spouseHsaFamily: true, spouseHsaAllYear: "no", hsaAgreedSplit: false });
     expect(new Evaluation(rules, partYear).line("p1", "F8889.8").status).toBe("missing");
@@ -1050,5 +1062,121 @@ describe("spouses' HSAs: the family limit shared (Form 8889, lines 1 to 8)", () 
     expect(lines(joint, ["US.hsaShared", "F8889.8"])).toEqual([["0", "9550"], ["0", "0"]]);
     expect(new Evaluation(rules, joint).line("p2", "F8889.13").status).toBe("missing");
     expect(new Evaluation(rules, joint).line("p1", "F8889.13").value?.toString()).toBe("3500");
+  });
+});
+
+describe("one person's HSA: who has one, money taken out and the $1,000 at 55 (Form 8889, SUG-7232)", () => {
+  /** A golden case's input with some of its first person's answers changed, or taken away (undefined). */
+  const changed = (name: string, answers: Record<string, string | boolean | undefined>, birthDate?: string) => {
+    const input = goldenInput(name);
+    const own = input.answers.p1!;
+    for (const [id, value] of Object.entries(answers)) {
+      if (value === undefined) delete own[id];
+      else own[id] = value;
+    }
+    if (birthDate) input.people[0]!.birthDate = birthDate;
+    return input;
+  };
+  const withBox12W = (input: EngineInput, amount: string) => ({
+    ...input,
+    slips: input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "12W": amount } } : slip)),
+  });
+  const lines = (input: EngineInput, ids: string[]) => {
+    const evaluation = new Evaluation(rules, input);
+    return ids.map((id) => evaluation.line("p1", id).value?.toString() ?? null);
+  };
+  const status = (input: EngineInput, id: string) => new Evaluation(rules, input).line("p1", id).status;
+  const person = (input: EngineInput) => new Evaluation(rules, input).result().people[0]!;
+  const missing = (input: EngineInput) => person(input).missing.map((each) => each.question);
+  const estimates = (input: EngineInput) => person(input).estimates.map((each) => each.question);
+  const notes = (input: EngineInput) => person(input).unhandled.join(" ");
+
+  it("asks about the coverage of someone whose only HSA money is in box 12 of a W-2, code W, whatever they said about an HSA (T4)", () => {
+    for (const hasHsa of [false, true, undefined]) {
+      const input = changed("hsa-payroll-only-single", { hasHsa, hsaCoverage: undefined, hsaAllYear: undefined });
+      expect(missing(input)).toEqual(expect.arrayContaining(["hsaCoverage", "hsaAllYear"]));
+      // Box 12, code W says there is an HSA: whether there is one isn't asked.
+      if (hasHsa === undefined) expect(person(input).questions).not.toContain("hasHsa");
+    }
+    // Without box 12, code W, "no" is no HSA: nothing else is asked.
+    const none = withBox12W(changed("hsa-payroll-only-single", { hasHsa: false, hsaCoverage: undefined, hsaAllYear: undefined }), "0");
+    expect(person(none).questions.filter((id) => id.startsWith("hsa"))).toEqual([]);
+    expect(lines(none, ["F8889.3", "F8889.8", "F8889.13"])).toEqual(["0", "0", "0"]);
+  });
+
+  it("refuses employer contributions over the limit as an excess contribution, saying so (T1)", () => {
+    const over = withBox12W(goldenInput("hsa-payroll-only-single"), "5000");
+    expect(lines(over, ["F8889.8", "F8889.9"])).toEqual(["4300", "5000"]);
+    expect(status(over, "F8889.13")).toBe("missing");
+    expect(status(over, "F1040.11a")).toBe("missing");
+    expect(notes(over)).toMatch(/your employer's and your payroll's \(W-2 box 12, code W\) included, are an excess contribution \(Form 5329\)/);
+  });
+
+  it("asks everyone with an HSA whether they took money out, and only those who did how much (T5)", () => {
+    const dana = changed("hsa-distribution-only-single", { hsaDistributed: undefined, hsaDistributions: undefined, hsaNonMedical: undefined });
+    expect(person(dana).questions).toContain("hsaDistributed");
+    expect(estimates(dana)).toContain("hsaDistributed");
+    expect(person(dana).questions).not.toContain("hsaDistributions");
+    // Box 12, code W is an HSA too.
+    expect(person(changed("hsa-payroll-only-single", { hsaDistributed: undefined })).questions).toContain("hsaDistributed");
+    expect(missing(changed("hsa-distribution-only-single", { hsaDistributions: undefined, hsaNonMedical: undefined }))).toEqual(
+      expect.arrayContaining(["hsaDistributions", "hsaNonMedical"]),
+    );
+  });
+
+  it("doesn't ask about coverage when nothing was put in for 2025, only taken out (T6)", () => {
+    const dana = goldenInput("hsa-distribution-only-single");
+    const asked = [...missing(dana), ...estimates(dana), ...person(dana).questions];
+    expect(asked).not.toContain("hsaCoverage");
+    expect(asked).not.toContain("hsaAllYear");
+  });
+
+  it("refuses money taken out not for qualified medical expenses, with nothing put in, and the return isn't complete (T2)", () => {
+    const dana = changed("hsa-distribution-only-single", { hsaNonMedical: "yes" });
+    expect(status(dana, "F8889.13")).toBe("missing");
+    expect(status(dana, "F8889.15")).toBe("missing");
+    expect(status(dana, "F1040.11a")).toBe("missing");
+    expect(notes(dana)).toMatch(
+      /HSA money not spent on qualified medical expenses is taxed on Form 8889, Part II, with 20% more unless an exception applies, which this app doesn't work out yet/,
+    );
+  });
+
+  it("puts the $1,000 at 55 or older on line 3 when unmarried, at 55 and not at 54 (T7, T8, PR #65's F14)", () => {
+    // 55 at the end of 2025.
+    expect(lines(changed("hsa-single-catch-up-line-3", {}, "1970-06-15"), ["F8889.3", "F8889.7", "F8889.8"])).toEqual(["5300", "0", "5300"]);
+    // 54 at the end of 2025, $3,000 put in.
+    expect(lines(changed("hsa-single-catch-up-line-3", { hsaContributions: "3000" }, "1971-06-15"), ["F8889.3", "F8889.7", "F8889.8", "F8889.13"])).toEqual([
+      "4300",
+      "0",
+      "4300",
+      "3000",
+    ]);
+  });
+
+  it("puts a married person's $1,000 on line 3 with self-only coverage, and on line 7 with family coverage (T12)", () => {
+    const couple = (p1: Record<string, string | boolean>) => {
+      const input = goldenInput("hsa-joint-family-and-self-only");
+      Object.assign(input.answers.p1!, p1);
+      return input;
+    };
+    // Ari, 57, self-only, and Bea self-only: nothing shared, the $1,000 on line 3.
+    expect(lines(couple({ hsaCoverage: "self" }), ["F8889.3", "F8889.7", "F8889.8"])).toEqual(["5300", "0", "5300"]);
+    // Ari with family coverage: line 7, as before.
+    expect(lines(couple({}), ["F8889.3", "F8889.7", "F8889.8"])).toEqual(["8550", "1000", "5275"]);
+  });
+
+  it("refuses coverage that changed between self-only and family during 2025 (T14)", () => {
+    const changedCoverage = changed("hsa-single-catch-up-line-3", { hsaCoverage: "changed" });
+    expect(status(changedCoverage, "F8889.13")).toBe("missing");
+    expect(notes(changedCoverage)).toMatch(/changed between self-only and family during 2025/);
+  });
+
+  it("refuses the HSA cases this app doesn't work out when asked about them, even with nothing put in (T14)", () => {
+    for (const name of ["hsa-payroll-only-single", "hsa-distribution-only-single", "hsa-single-catch-up-line-3"]) {
+      const other = changed(name, { hsaOtherCases: "yes" });
+      expect(status(other, "F8889.13"), name).toBe("missing");
+      expect(notes(other), name).toMatch(/Employer Contribution Worksheet.*IRA.*earlier years.*last-month rule/);
+    }
+    expect(person(goldenInput("hsa-payroll-only-single")).questions).toContain("hsaOtherCases");
   });
 });

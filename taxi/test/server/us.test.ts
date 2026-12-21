@@ -260,7 +260,7 @@ describe("printing a US return", () => {
   it("prints an answer too wide to go beside its question under it on the worksheet: an HSA's family coverage", async () => {
     server.close();
     server = await startServer({ now: () => 1_767_225_600_000, forms: standIn() });
-    const hsa = { hasHsa: true, hsaContributions: "2000", hsaCoverage: "family", hsaAllYear: "yes", hsaNonMedical: "no" };
+    const hsa = { hasHsa: true, hsaContributions: "2000", hsaCoverage: "family", hsaAllYear: "yes", hsaDistributed: "no", hsaOtherCases: "no" };
     const { alex } = await finished(false, "FL", { answers: hsa });
     const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);
     expect(response.status, await response.clone().text()).toBe(200);
@@ -273,8 +273,8 @@ describe("printing a US return", () => {
     const page = pages[at]!;
     const answer = page.find((text) => text.text === label)!;
     // The question's lines: from its first, down the left margin, as long as they are its words.
-    const asked = "Contributions to a health savings account (HSA): Your high-deductible health plan covered";
-    const first = page.find((text) => text.text.startsWith("Contributions to a health savings account (HSA): Your high-deductible"))!;
+    const asked = "A health savings account (HSA): Your high-deductible health plan covered";
+    const first = page.find((text) => text.text.startsWith("A health savings account (HSA): Your high-deductible"))!;
     const question = [first];
     for (const text of page.filter((each) => each.x === first.x && each.y < first.y).sort((a, b) => b.y - a.y)) {
       if (!asked.startsWith([...question, text].map((each) => each.text).join(" "))) break;
@@ -964,7 +964,7 @@ describe("a joint return", () => {
         server.call("POST", "/api/years/2025/slips", { body: { revision: current.revision, personId, type: "W2", issuer: "Globex", boxes: { 1: wages, 2: "0", 4: "0", 5: wages, 6: (Number(wages) * 0.0145).toFixed(2) } } }),
         201,
       );
-      const hsa = { hasHsa: true, hsaContributions: contributions, hsaCoverage: coverage, hsaAllYear: "yes", hsaNonMedical: "no", hsaAgreedSplit: false };
+      const hsa = { hasHsa: true, hsaContributions: contributions, hsaCoverage: coverage, hsaAllYear: "yes", hsaDistributed: "no", hsaOtherCases: "no", hsaAgreedSplit: false };
       current = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: current.revision, personId, answers: { ...done, ...hsa } } }));
     }
     const agi = async () => {

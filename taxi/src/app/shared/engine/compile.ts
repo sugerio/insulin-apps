@@ -63,7 +63,9 @@ const sourceQuestion = z.strictObject({
   /** Asked about each dependant (read as dependant.answer.<id>), not about an adult. */
   dependant: z.boolean().optional(),
   parent: z.string().min(1).optional(),
-  askedWhen: z.strictObject({ question: z.string().min(1), options: z.array(z.string().min(1)).min(1) }).optional(),
+  askedWhen: z
+    .union([z.strictObject({ question: z.string().min(1), options: z.array(z.string().min(1)).min(1) }), z.strictObject({ line: z.string().min(1) })])
+    .optional(),
   note: z.string().min(1).optional(),
   optionLabels: z.record(z.string(), z.string().min(1)).optional(),
   options: z.array(z.string()).optional(),

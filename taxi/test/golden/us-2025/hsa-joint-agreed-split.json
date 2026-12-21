@@ -55,7 +55,9 @@
         "hsaAllYear": "yes",
         "hsaNonMedical": "no",
         "hsaAgreedSplit": true,
-        "hsaFamilyShare": "6000"
+        "hsaFamilyShare": "6000",
+        "hsaDistributed": "no",
+        "hsaOtherCases": "no"
       },
       "p2": {
         "hasValidSSN": true,
@@ -85,7 +87,9 @@
         "hsaAllYear": "yes",
         "hsaNonMedical": "no",
         "hsaAgreedSplit": true,
-        "hsaFamilyShare": "2550"
+        "hsaFamilyShare": "2550",
+        "hsaDistributed": "no",
+        "hsaOtherCases": "no"
       }
     },
     "slips": [

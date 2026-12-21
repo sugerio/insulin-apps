@@ -333,6 +333,17 @@ describe("the 2025 California return", () => {
     expect(status(californian({ wages: "60000", joint: true, spouseState: "NV" }))[2]).toContain("540NR");
     expect(status(californian({ wages: "60000", box15: "OR", box17: "900" }))[2]).toContain("another state");
     expect(status(californian({ wages: "60000", answers: { caFullYearCoverage: false } }))[2]).toContain("FTB 3853");
+    // Money taken out of an HSA for medical expenses, itemizing in California: Schedule CA, Part II, line 4 (SUG-7232's T14).
+    const hsa = { hasHsa: true, hsaContributions: "0", hsaDistributed: "yes", hsaDistributions: "2400", hsaNonMedical: "no", hsaOtherCases: "no", hsaEarnings: "0" };
+    const itemize = { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "20000", itemPersonalPropertyTax: "0", itemMortgageOther: "0", mortgageQualifies: "yes", itemCashGifts: "0", itemNoncashGifts: "0" };
+    const itemizer = status(californian({ wages: "60000", answers: { ...hsa, ...itemize } }));
+    expect(itemizer[0]).not.toBe("missing");
+    expect(itemizer[1]).toBe("missing");
+    expect(itemizer[2]).toContain("Schedule CA (540), Part II, line 4");
+    // Taking the standard deduction, it is worked out.
+    const standard = status(californian({ wages: "60000", answers: hsa }));
+    expect(standard[1]).not.toBe("missing");
+    expect(standard[2]).not.toContain("Part II, line 4");
   });
 
   it("points a young child's credit at the W-2's state boxes when wages have no California wages, and not otherwise", () => {

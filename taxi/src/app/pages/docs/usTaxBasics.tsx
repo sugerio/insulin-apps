@@ -152,7 +152,13 @@ export const usTaxBasics: DocTopic = {
           <p>
             Contributions to a health savings account (HSA), for someone covered by a high-deductible health plan, are deducted on Form 8889, up
             to a limit for 2025 of $4,300 for self-only coverage or $8,550 for family coverage, plus $1,000 at 55 or older. What your employer put
-            in (box 12 of your W-2, code W) counts against the same limit. Someone who can be claimed as a dependent can't deduct any.
+            in (box 12 of your W-2, code W), your own pre-tax payroll contributions included, counts against the same limit, and you file Form 8889
+            even if that is all there is. The $1,000 is added to the limit on line 3, or on line 7 if you are married and count as having family
+            coverage. Someone who can be claimed as a dependent can't deduct any.
+          </p>
+          <p>
+            Money taken out of an HSA is reported on Form 8889 too. What paid qualified medical expenses isn't taxed; anything else is taxed, with
+            20% more unless an exception applies, which Taxi doesn't work out yet.
           </p>
           <p>
             When both spouses can contribute and either has family coverage, both count as having family coverage and share one limit of $8,550,
@@ -160,9 +166,15 @@ export const usTaxBasics: DocTopic = {
             contributions, stay their own.
           </p>
           <InApp>
-            with both your returns here, Deductions asks each of you about your HSA and works out the split; with only yours, filing separately,
-            it asks whether your spouse has an HSA of their own too. Taxi used to give a spouse with self-only coverage their own limit in that case: if
-            you printed a 2025 US return before this changed, print it again and compare.
+            Deductions asks whether you had an HSA in 2025; a W-2 with an amount in box 12, code W, puts it on your return by itself. Then it asks
+            what you put in yourself and, once money went in for 2025, your coverage and whether you were eligible every month; whether you took
+            money out, how much, and whether all of it paid qualified medical expenses; and whether one of the cases it doesn't work out applies
+            (box 12, code W, with another year's contributions, money moved from an IRA, excess contributions from earlier years, or a
+            contribution under the last-month rule). With both your returns here, Deductions asks each of you about your HSA and works out the
+            split; with only yours, filing separately, it asks whether your spouse has an HSA of their own too. Taxi used to give a spouse with
+            self-only coverage their own limit in that case: if you printed a 2025 US return before this changed, print it again and compare. Print
+            it again too if you took money out of an HSA, or had $1,000 more at 55 or older and weren't married with family coverage: Form 8889
+            now has Part II, and that $1,000 on line 3.
           </InApp>
         </>
       ),

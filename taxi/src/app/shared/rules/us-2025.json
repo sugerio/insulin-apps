@@ -2045,9 +2045,19 @@
     }
   },
   "lines": {
+    "US.hasHsa": {
+      "label": "Has a health savings account (1 for yes)",
+      "formula": "if(line.F8889.9 > 0, 1, if(answer.hasHsa, 1, 0))",
+      "source": "8889 instructions, line 9: employer contributions, the employee's own payroll contributions through a cafeteria plan included, are in Form W-2, box 12, code W; Pub. 969, Filing Form 8889: you must file the form even if only your employer made contributions to the HSA"
+    },
+    "US.hsaPartI": {
+      "label": "Money put into this person's HSA for 2025, by anyone (1 for yes)",
+      "formula": "if(line.F8889.9 > 0, 1, if(line.F8889.2 > 0, 1, 0))",
+      "source": "8889 instructions, Who Must File: you, your employer or someone else made contributions to your HSA (Part I); a distribution alone is reported in Part II, with nothing to figure in Part I"
+    },
     "US.hsaEligible": {
       "label": "Eligible to deduct HSA contributions (1 for yes)",
-      "formula": "if(answer.hasHsa, if(answer.canBeClaimed, 0, 1), 0)",
+      "formula": "if(line.US.hsaPartI == 1, if(answer.canBeClaimed, 0, 1), 0)",
       "source": "8889 instructions, Part I: you cannot deduct contributions if you are someone else's dependent for 2025 (Pub. 969: an eligible individual can't be claimed as a dependent on someone else's return)"
     },
     "US.hsaShared": {
@@ -2055,25 +2065,39 @@
       "formula": "if(line.US.hsaEligible == 0, 0, if(line.US.joint == 0 and line.US.separate == 0, 0, if(family.partnerInYear, if(spouse.line.US.hsaEligible == 1 and (answer.hsaCoverage == \"family\" or spouse.answer.hsaCoverage == \"family\"), 1, 0), if(answer.spouseHsaFamily, 1, 0))))",
       "source": "8889 instructions, How To Complete Part I: if you and your spouse are both eligible individuals and either of you has an HDHP with family coverage, you both are treated as having only the family coverage plan; line 1: whether you file jointly or separately; line 6: when you and your spouse each have separate HSAs. Pub. 969: the rules for married people apply only if both spouses are eligible. A spouse eligible without an HSA of their own isn't asked about: this return keeps its own coverage's limit"
     },
-    "F8889.2": {"label":"HSA contributions you made","formula":"if(answer.hasHsa, answer.hsaContributions, 0)"},
+    "US.hsaFamily": {
+      "label": "Counts as having family coverage, Form 8889 line 1 (1 for yes)",
+      "formula": "if(line.US.hsaPartI == 0, 0, if(line.US.hsaShared == 1 or answer.hsaCoverage == \"family\", 1, 0))",
+      "source": "8889 instructions, line 1: family coverage if your HDHP had it or, both of you eligible individuals, your spouse's did (How To Complete Part I)"
+    },
+    "US.hsaScope": {
+      "label": "HSA situations this app doesn't work out",
+      "formula": "if(line.US.hasHsa == 0, 0, if(answer.hsaOtherCases == \"yes\", unsupported(\"Your HSA needs the Employer Contribution Worksheet (box 12, code W, with contributions for another year), line 10 (money moved from an IRA), Form 5329 (excess contributions from earlier years) or Part III (a contribution under the last-month rule without being eligible all of 2025) of Form 8889, which this app doesn't work out\"), line.F8889.14c - line.F8889.15))",
+      "source": "8889 instructions: the Employer Contribution Worksheet and line 10 (line 9), Prior Year Excess Contributions, lines 16 and 17b (to Schedule 1, line 8f, and Schedule 2, line 17c), line 14b, Death of HSA Account Beneficiary and Part III"
+    },
+    "F8889.2": {
+      "label": "HSA contributions you made",
+      "formula": "if(line.US.hasHsa == 1, answer.hsaContributions, 0)",
+      "source": "8889 instructions, line 2: not employer contributions, which include payroll contributions through a cafeteria plan (line 9)"
+    },
     "F8889.3": {
       "label": "HSA limit for your coverage",
-      "formula": "if(answer.hasHsa, if(line.US.hsaShared == 1 or answer.hsaCoverage == \"family\", param.hsaFamily, param.hsaSelfOnly), 0)",
-      "source": "Form 8889, line 3: $4,300 for self-only coverage, $8,550 for family coverage, all of 2025 (no Archer MSA, line 4)"
+      "formula": "if(line.US.hsaPartI == 0, 0, if(answer.hsaCoverage == \"changed\" or answer.hsaAllYear != \"yes\", if(answer.hsaCoverage == \"changed\", unsupported(\"HSA coverage that changed between self-only and family during 2025 is figured with the Line 3 Limitation Chart, which this app doesn't work out\"), unsupported(\"HSA eligibility for only part of 2025, or none of it, is figured with the Line 3 Limitation Chart and the last-month rule, and what was put in while not eligible is an excess contribution (Form 5329), which this app doesn't work out\")), if(line.US.hsaFamily == 1, param.hsaFamily, param.hsaSelfOnly) + if(person.age >= 55 and line.F8889.7 == 0, param.hsaCatchUp, 0)))",
+      "source": "Form 8889, line 3: $4,300 for self-only coverage, $8,550 for family coverage, eligible all of 2025 (no Archer MSA, line 4); 8889 instructions, line 3, rule 6: 55 or older at the end of 2025, unmarried or married with self-only coverage, adds $1,000 here (line 7 otherwise); rules 2 to 5: eligibility for part of the year, or a change of coverage, uses the Line 3 Limitation Chart"
     },
     "F8889.6": {
       "label": "Your share of the HSA limit",
-      "formula": "if(line.US.hsaShared == 0, line.F8889.3, if(answer.hsaAgreedSplit, if(answer.hsaFamilyShare > param.hsaFamily, unsupported(\"Your share of the family HSA limit can't be more than the whole limit: check it on Deductions\"), if(family.partnerInYear and spouse.answer.hsaAgreedSplit and answer.hsaFamilyShare + spouse.answer.hsaFamilyShare != param.hsaFamily, unsupported(\"Your shares of the family HSA limit must add up to the whole limit: check them on both returns' Deductions\"), answer.hsaFamilyShare)), if(family.partnerInYear and spouse.answer.hsaAgreedSplit, max(0, param.hsaFamily - spouse.answer.hsaFamilyShare), round(param.hsaFamily * param.hsaSpouseShare, 2))))",
-      "source": "Form 8889, line 6: sharing the family limit, line 5 divided equally between you and your spouse unless you both agree on a different allocation (8889 instructions, line 6); otherwise line 5"
+      "formula": "if(line.US.hsaShared == 0, line.F8889.3, if(answer.hsaAgreedSplit, if(answer.hsaFamilyShare > line.F8889.3, unsupported(\"Your share of the family HSA limit can't be more than the whole limit: check it on Deductions\"), if(family.partnerInYear and spouse.answer.hsaAgreedSplit and answer.hsaFamilyShare + spouse.answer.hsaFamilyShare != param.hsaFamily, unsupported(\"Your shares of the family HSA limit must add up to the whole limit: check them on both returns' Deductions\"), answer.hsaFamilyShare)), if(family.partnerInYear and spouse.answer.hsaAgreedSplit, max(0, line.F8889.3 - spouse.answer.hsaFamilyShare), round(line.F8889.3 * param.hsaSpouseShare, 2))))",
+      "source": "Form 8889, line 6: sharing the family limit, line 5 (line 3, $8,550, its refusals included) divided equally between you and your spouse unless you both agree on a different allocation (8889 instructions, line 6); otherwise line 5"
     },
     "F8889.7": {
-      "label": "Additional contribution at 55 or older",
-      "formula": "if(answer.hasHsa and person.age >= 55, param.hsaCatchUp, 0)",
-      "source": "8889 instructions, line 7: $1,000 if 55 or older at the end of 2025; not allocable among spouses (line 3)"
+      "label": "Additional contribution at 55 or older, married with family coverage",
+      "formula": "if(person.age >= 55 and line.US.hsaFamily == 1 and (line.US.joint == 1 or line.US.separate == 1), param.hsaCatchUp, 0)",
+      "source": "8889 instructions, line 7 and the Note under line 3: $1,000 if 55 or older at the end of 2025, married, and you or your spouse had family coverage, figured here and not on line 3; not allocable among spouses (line 3, rule 6)"
     },
     "F8889.8": {
       "label": "HSA contribution limit",
-      "formula": "if(answer.hasHsa, if(line.US.hsaEligible == 0, 0, if(answer.hsaAllYear == \"yes\", if(line.US.hsaShared == 1, if(if(family.partnerInYear, spouse.answer.hsaAllYear != \"yes\", answer.spouseHsaAllYear != \"yes\"), unsupported(\"Sharing the family HSA limit with a spouse covered for only part of 2025 is figured month by month, which this app doesn't work out\"), line.F8889.6 + line.F8889.7), line.F8889.6 + line.F8889.7), unsupported(\"HSA coverage for only part of 2025 is figured with the Line 3 Limitation Chart and the last-month rule, which this app doesn't work out\"))), 0)",
+      "formula": "if(line.US.hsaPartI == 0, 0, if(line.US.hsaEligible == 0, 0, line.F8889.6 + line.F8889.7 + if(line.US.hsaShared == 1, if(if(family.partnerInYear, spouse.answer.hsaAllYear != \"yes\", answer.spouseHsaAllYear != \"yes\"), unsupported(\"Sharing the family HSA limit with a spouse covered for only part of 2025 is figured month by month, which this app doesn't work out\"), 0), 0)))",
       "source": "Form 8889, lines 3 to 8: line 6 plus line 7; 0 for someone else's dependent (8889 instructions, Part I)"
     },
     "F8889.9": {
@@ -2083,8 +2107,23 @@
     },
     "F8889.13": {
       "label": "HSA deduction",
-      "formula": "if(line.F8889.2 + line.F8889.9 == 0, 0, if(answer.hasHsa and line.US.hsaEligible == 0, unsupported(\"Someone who can be claimed as a dependent can't deduct HSA contributions: what was put in is an excess contribution (Form 5329), which this app doesn't work out\"), if(line.F8889.2 + line.F8889.9 > line.F8889.8, unsupported(\"HSA contributions over the limit are an excess contribution (Form 5329), which this app doesn't work out\"), if(answer.hsaNonMedical == \"yes\", unsupported(\"HSA distributions not for medical expenses are taxed on Form 8889, Part II, which this app doesn't prepare yet\"), min(line.F8889.2, max(0, line.F8889.8 - line.F8889.9))))))",
+      "formula": "line.US.hsaScope + if(line.US.hsaPartI == 0, 0, if(line.US.hsaEligible == 0, unsupported(\"Someone who can be claimed as a dependent can't deduct HSA contributions: what was put in is an excess contribution (Form 5329), which this app doesn't work out\"), if(line.F8889.2 + line.F8889.9 > line.F8889.8, unsupported(\"HSA contributions over the limit, your employer's and your payroll's (W-2 box 12, code W) included, are an excess contribution (Form 5329): income if box 1 of your W-2 didn't include it, and taxed 6% unless taken out in time, which this app doesn't work out\"), min(line.F8889.2, max(0, line.F8889.8 - line.F8889.9)))))",
       "source": "Form 8889, lines 10 to 13: the smaller of your contributions and the limit less employer contributions"
+    },
+    "F8889.14a": {
+      "label": "HSA distributions",
+      "formula": "if(line.US.hasHsa == 0, 0, if(answer.hsaDistributed == \"yes\", answer.hsaDistributions, 0))",
+      "source": "8889 instructions, line 14a: the total of box 1 of your Forms 1099-SA for an HSA, not trustee-to-trustee transfers"
+    },
+    "F8889.14c": {
+      "label": "HSA distributions less rollovers and excess contributions withdrawn",
+      "formula": "line.F8889.14a",
+      "source": "Form 8889, line 14c: line 14a less line 14b (rollovers and excess contributions withdrawn aren't worked out: line 15)"
+    },
+    "F8889.15": {
+      "label": "Qualified medical expenses paid with HSA distributions",
+      "formula": "if(line.US.hasHsa == 0, 0, if(answer.hsaDistributed != \"yes\", 0, if(answer.hsaNonMedical == \"no\", line.F8889.14c, unsupported(\"HSA money not spent on qualified medical expenses is taxed on Form 8889, Part II, with 20% more unless an exception applies, which this app doesn't work out yet, nor a rollover, an excess contribution taken back or an HSA inherited from someone other than a spouse\"))))",
+      "source": "8889 instructions, line 15: unreimbursed qualified medical expenses paid with distributions in 2025, for you, your spouse and your dependants, incurred after the HSA was opened"
     },
     "S1.13": {
       "label": "Health savings account deduction",
@@ -2290,7 +2329,8 @@
     },
     "CAL.ownHsa": {
       "label": "This person has a health savings account (1 for yes)",
-      "formula": "if(line.CAL.ownEmployerHsa > 0, 1, if(answer.hasHsa, 1, 0))"
+      "formula": "line.US.hasHsa",
+      "source": "The federal return: an HSA you say you have, or a W-2 with box 12, code W"
     },
     "CAL.ownHsaEarnings": {
       "label": "What this person's HSA earned in 2025",
@@ -2738,7 +2778,7 @@
     },
     "CALSCOPE.return": {
       "label": "California situations this app doesn't handle yet",
-      "formula": "line.CALSCOPE.residency + line.CALSCOPE.withholding + line.CALSCOPE.coverage + line.CALSCOPE.youngChild"
+      "formula": "line.CALSCOPE.residency + line.CALSCOPE.withholding + line.CALSCOPE.coverage + line.CALSCOPE.youngChild + line.CALSCOPE.hsa"
     },
     "CALSCOPE.residency": {
       "label": "A nonresident or part-year resident of California",
@@ -2748,6 +2788,11 @@
     "CALSCOPE.withholding": {
       "label": "State tax withheld for another state",
       "formula": "if(line.CAL.ownOtherStateTax + if(line.US.joint == 1, spouse.line.CAL.ownOtherStateTax, 0) > 0, unsupported(\"A form shows state tax withheld for another state, or doesn't say for which state: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Tax paid to another state may give a credit (Schedule S), which this app doesn't work out\"), 0)"
+    },
+    "CALSCOPE.hsa": {
+      "label": "Medical expenses paid with money from an HSA, itemizing",
+      "formula": "if(line.F8889.15 + if(line.US.joint == 1, spouse.line.F8889.15, 0) > 0, if(line.CAL.itemizes == 1, unsupported(\"Itemizing in California, medical expenses paid with money from an HSA count on Schedule CA (540), Part II, line 4, which this app doesn't work out\"), 0), 0)",
+      "source": "Schedule CA (540) instructions, Part II, line 4, column C: qualified medical expenses paid with HSA distributions, the part over 7.5% of federal AGI"
     },
     "CALSCOPE.coverage": {
       "label": "The health coverage penalty",
@@ -5331,16 +5376,16 @@
   "questions": {
     "hasHsa": {
       "type": "boolean",
-      "ask": "Contributions to a health savings account (HSA)",
+      "ask": "A health savings account (HSA)",
       "module": "deductions",
-      "help": "Money you put into an HSA yourself for 2025, not through your employer's payroll (that is in box 12 of your W-2, code W, and isn't deducted again). You need a high-deductible health plan (Form 8889).",
+      "help": "You had an HSA at any time in 2025, or opened one by April 15, 2026 for 2025: even if only your employer or your payroll put money in, or you only took money out. A W-2 with an amount in box 12, code W, already says you have one (Form 8889).",
       "default": false
     },
     "hsaContributions": {
       "type": "money",
       "ask": "HSA contributions you made yourself for 2025",
       "module": "deductions",
-      "help": "Including what you add by April 15, 2026 for 2025. Your HSA's Form 5498-SA shows them.",
+      "help": "Not through your employer's payroll: that is in box 12 of your W-2, code W, counts by itself and isn't deducted again. Including what you add by April 15, 2026 for 2025 (your HSA's Form 5498-SA shows them), but not a rollover or a transfer from another HSA. Enter 0 if none.",
       "parent": "hasHsa"
     },
     "hsaCoverage": {
@@ -5348,25 +5393,61 @@
       "ask": "Your high-deductible health plan covered",
       "module": "deductions",
       "parent": "hasHsa",
-      "optionLabels": {"self":"Only you (self-only coverage)","family":"You and at least one other person (family coverage)"},
-      "options": ["self","family"]
+      "askedWhen": {"line":"US.hsaPartI"},
+      "optionLabels": {
+        "self": "Only you (self-only coverage)",
+        "family": "You and at least one other person (family coverage)",
+        "changed": "Only you for part of 2025, and more people for part of it"
+      },
+      "options": ["self","family","changed"]
     },
     "hsaAllYear": {
       "type": "choice",
-      "ask": "Did the plan cover you in every month of 2025?",
+      "ask": "Were you eligible for an HSA on the first day of every month of 2025?",
       "module": "deductions",
+      "help": "Eligible means covered by your high-deductible health plan, with no other health coverage (dental, vision and the like are fine), and not enrolled in Medicare.",
       "parent": "hasHsa",
-      "optionLabels": {"yes":"Yes, all 12 months","no":"No, only part of the year"},
+      "askedWhen": {"line":"US.hsaPartI"},
+      "optionLabels": {"yes":"Yes, all 12 months","no":"No, only part of the year or not at all"},
       "options": ["yes","no"]
+    },
+    "hsaDistributed": {
+      "type": "choice",
+      "ask": "You took money out of an HSA in 2025",
+      "module": "deductions",
+      "help": "A Form 1099-SA shows it. Not a transfer straight from one HSA to another.",
+      "parent": "hasHsa",
+      "optionLabels": {"no":"No","yes":"Yes"},
+      "options": ["no","yes"],
+      "default": "no"
+    },
+    "hsaDistributions": {
+      "type": "money",
+      "ask": "What you took out of your HSAs in 2025",
+      "module": "deductions",
+      "help": "The total of box 1 of your Forms 1099-SA for an HSA (box 5 says HSA).",
+      "parent": "hasHsa",
+      "askedWhen": {"question":"hsaDistributed","options":["yes"]}
     },
     "hsaNonMedical": {
       "type": "choice",
-      "ask": "Did you take money out of the HSA for anything other than medical expenses?",
+      "ask": "Was any of it not spent on qualified medical expenses?",
       "module": "deductions",
-      "help": "A Form 1099-SA shows distributions. Ones not for qualified medical expenses are taxed, with 20% more, on Form 8889.",
+      "help": "Qualified medical expenses are yours, your spouse's or your dependants', after the HSA was opened, and not paid back by insurance or anyone else. Answer yes too if any of it was rolled over to another HSA, was an excess contribution taken back, or came from an HSA you inherited from someone other than your spouse.",
       "parent": "hasHsa",
-      "optionLabels": {"no":"No","yes":"Yes"},
+      "askedWhen": {"question":"hsaDistributed","options":["yes"]},
+      "optionLabels": {"no":"No, all of it paid qualified medical expenses","yes":"Yes, or something else on this list"},
       "options": ["no","yes"]
+    },
+    "hsaOtherCases": {
+      "type": "choice",
+      "ask": "Any of these apply to your HSA",
+      "module": "deductions",
+      "help": "Box 12 of your W-2, code W, includes contributions for 2024, or your employer put money in for 2025 during 2026; you moved money from an IRA into the HSA; contributions over the limit from earlier years are still in it; or you put money in for 2024 under the last-month rule and weren't eligible all of 2025.",
+      "parent": "hasHsa",
+      "optionLabels": {"no":"None of these","yes":"Yes, one or more"},
+      "options": ["no","yes"],
+      "default": "no"
     },
     "hsaAgreedSplit": {
       "type": "boolean",
@@ -5890,7 +5971,7 @@
       "type": "money",
       "ask": "Medical and dental expenses",
       "module": "deductions",
-      "help": "What you paid in 2025 for medical and dental care, prescriptions and health insurance premiums for you and your family, less what insurance or anyone else paid back. Only the part over 7.5% of your AGI counts.",
+      "help": "What you paid in 2025 for medical and dental care, prescriptions and health insurance premiums for you and your family, less what insurance or anyone else paid back and what you paid with money from an HSA. Only the part over 7.5% of your AGI counts.",
       "parent": "hasItemized"
     },
     "itemStateTax": {
@@ -9510,49 +9591,13 @@
       "url": "https://www.irs.gov/pub/irs-prior/f8889--2025.pdf",
       "sha256": "15ed4587f75bec57b0b343dfd001b4016f09698af970afee633ca1a364d5f49f",
       "pages": 1,
-      "applies": "line.F8889.13 > 0 or line.F8889.9 > 0",
+      "applies": "line.US.hsaPartI == 1 or line.F8889.14a > 0",
       "fields": [
         {"key":"2","kind":"amount","page":1,"x":575.5,"y":578.7,"value":"line.F8889.2","plain":true},
-        {
-          "key": "3",
-          "kind": "amount",
-          "page": 1,
-          "x": 575.5,
-          "y": 542.7,
-          "value": "line.F8889.3",
-          "when": "answer.hasHsa",
-          "plain": true
-        },
-        {
-          "key": "5",
-          "kind": "amount",
-          "page": 1,
-          "x": 575.5,
-          "y": 494.7,
-          "value": "line.F8889.3",
-          "when": "answer.hasHsa",
-          "plain": true
-        },
-        {
-          "key": "6",
-          "kind": "amount",
-          "page": 1,
-          "x": 575.5,
-          "y": 470.7,
-          "value": "line.F8889.6",
-          "when": "answer.hasHsa",
-          "plain": true
-        },
-        {
-          "key": "7",
-          "kind": "amount",
-          "page": 1,
-          "x": 575.5,
-          "y": 446.7,
-          "value": "line.F8889.7",
-          "when": "line.F8889.7 > 0",
-          "plain": true
-        },
+        {"key":"3","kind":"amount","page":1,"x":575.5,"y":542.7,"value":"line.F8889.3","plain":true},
+        {"key":"5","kind":"amount","page":1,"x":575.5,"y":494.7,"value":"line.F8889.3","plain":true},
+        {"key":"6","kind":"amount","page":1,"x":575.5,"y":470.7,"value":"line.F8889.6","plain":true},
+        {"key":"7","kind":"amount","page":1,"x":575.5,"y":446.7,"value":"line.F8889.7","plain":true},
         {"key":"8","kind":"amount","page":1,"x":575.5,"y":434.7,"value":"line.F8889.8","plain":true},
         {"key":"9","kind":"amount","page":1,"x":481.2,"y":422.7,"value":"line.F8889.9","plain":true},
         {"key":"11","kind":"amount","page":1,"x":575.5,"y":398.7,"value":"line.F8889.9","plain":true},
@@ -9566,6 +9611,18 @@
           "plain": true
         },
         {"key":"13","kind":"amount","page":1,"x":575.5,"y":374.7,"value":"line.F8889.13","plain":true},
+        {"key":"15","kind":"amount","page":1,"x":575.5,"y":278.7,"value":"line.F8889.15","plain":true},
+        {
+          "key": "16",
+          "kind": "amount",
+          "page": 1,
+          "x": 575.5,
+          "y": 254.7,
+          "value": "line.F8889.14c - line.F8889.15",
+          "when": "line.F8889.14a > 0",
+          "zero": true,
+          "plain": true
+        },
         {"key":"names","kind":"text","page":1,"x":38,"y":680.7,"value":"name","width":384.1},
         {
           "key": "selfOnly",
@@ -9573,16 +9630,11 @@
           "page": 1,
           "x": 486.4,
           "y": 618.5,
-          "value": "answer.hsaCoverage == \"self\" and line.US.hsaShared == 0"
+          "value": "line.US.hsaPartI == 1 and line.US.hsaFamily == 0"
         },
-        {
-          "key": "family",
-          "kind": "tick",
-          "page": 1,
-          "x": 540.8,
-          "y": 618.5,
-          "value": "answer.hsaCoverage == \"family\" or line.US.hsaShared == 1"
-        }
+        {"key":"family","kind":"tick","page":1,"x":540.8,"y":618.5,"value":"line.US.hsaFamily == 1"},
+        {"key":"14a","kind":"amount","page":1,"x":575.5,"y":338.7,"value":"line.F8889.14a","plain":true},
+        {"key":"14c","kind":"amount","page":1,"x":575.5,"y":290.7,"value":"line.F8889.14c","plain":true}
       ],
       "tables": []
     },
@@ -9591,50 +9643,14 @@
       "url": "https://www.irs.gov/pub/irs-prior/f8889--2025.pdf",
       "sha256": "15ed4587f75bec57b0b343dfd001b4016f09698af970afee633ca1a364d5f49f",
       "pages": 1,
-      "applies": "line.US.joint == 1 and (spouse.line.F8889.13 > 0 or spouse.line.F8889.9 > 0)",
+      "applies": "line.US.joint == 1 and (spouse.line.US.hsaPartI == 1 or spouse.line.F8889.14a > 0)",
       "side": "spouse",
       "fields": [
         {"key":"2","kind":"amount","page":1,"x":575.5,"y":578.7,"value":"line.F8889.2","plain":true},
-        {
-          "key": "3",
-          "kind": "amount",
-          "page": 1,
-          "x": 575.5,
-          "y": 542.7,
-          "value": "line.F8889.3",
-          "when": "answer.hasHsa",
-          "plain": true
-        },
-        {
-          "key": "5",
-          "kind": "amount",
-          "page": 1,
-          "x": 575.5,
-          "y": 494.7,
-          "value": "line.F8889.3",
-          "when": "answer.hasHsa",
-          "plain": true
-        },
-        {
-          "key": "6",
-          "kind": "amount",
-          "page": 1,
-          "x": 575.5,
-          "y": 470.7,
-          "value": "line.F8889.6",
-          "when": "answer.hasHsa",
-          "plain": true
-        },
-        {
-          "key": "7",
-          "kind": "amount",
-          "page": 1,
-          "x": 575.5,
-          "y": 446.7,
-          "value": "line.F8889.7",
-          "when": "line.F8889.7 > 0",
-          "plain": true
-        },
+        {"key":"3","kind":"amount","page":1,"x":575.5,"y":542.7,"value":"line.F8889.3","plain":true},
+        {"key":"5","kind":"amount","page":1,"x":575.5,"y":494.7,"value":"line.F8889.3","plain":true},
+        {"key":"6","kind":"amount","page":1,"x":575.5,"y":470.7,"value":"line.F8889.6","plain":true},
+        {"key":"7","kind":"amount","page":1,"x":575.5,"y":446.7,"value":"line.F8889.7","plain":true},
         {"key":"8","kind":"amount","page":1,"x":575.5,"y":434.7,"value":"line.F8889.8","plain":true},
         {"key":"9","kind":"amount","page":1,"x":481.2,"y":422.7,"value":"line.F8889.9","plain":true},
         {"key":"11","kind":"amount","page":1,"x":575.5,"y":398.7,"value":"line.F8889.9","plain":true},
@@ -9648,6 +9664,18 @@
           "plain": true
         },
         {"key":"13","kind":"amount","page":1,"x":575.5,"y":374.7,"value":"line.F8889.13","plain":true},
+        {"key":"15","kind":"amount","page":1,"x":575.5,"y":278.7,"value":"line.F8889.15","plain":true},
+        {
+          "key": "16",
+          "kind": "amount",
+          "page": 1,
+          "x": 575.5,
+          "y": 254.7,
+          "value": "line.F8889.14c - line.F8889.15",
+          "when": "line.F8889.14a > 0",
+          "zero": true,
+          "plain": true
+        },
         {"key":"names","kind":"text","page":1,"x":38,"y":680.7,"value":"name","width":384.1},
         {
           "key": "selfOnly",
@@ -9655,16 +9683,11 @@
           "page": 1,
           "x": 486.4,
           "y": 618.5,
-          "value": "answer.hsaCoverage == \"self\" and line.US.hsaShared == 0"
+          "value": "line.US.hsaPartI == 1 and line.US.hsaFamily == 0"
         },
-        {
-          "key": "family",
-          "kind": "tick",
-          "page": 1,
-          "x": 540.8,
-          "y": 618.5,
-          "value": "answer.hsaCoverage == \"family\" or line.US.hsaShared == 1"
-        }
+        {"key":"family","kind":"tick","page":1,"x":540.8,"y":618.5,"value":"line.US.hsaFamily == 1"},
+        {"key":"14a","kind":"amount","page":1,"x":575.5,"y":338.7,"value":"line.F8889.14a","plain":true},
+        {"key":"14c","kind":"amount","page":1,"x":575.5,"y":290.7,"value":"line.F8889.14c","plain":true}
       ],
       "tables": []
     },
@@ -11472,5 +11495,5 @@
       "A corrected form (marked CORRECTED) replaces the first one: read it like any other."
     ]
   },
-  "version": "1c21b01051cdb44b"
+  "version": "6b7ff805f0e8bed6"
 }

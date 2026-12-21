@@ -134,6 +134,13 @@ describe("compiling rule files", () => {
     expect(() => compileRules(withQuestions(acres({ question: "kind", options: ["farm"] })), hash)).not.toThrow();
     expect(compileError(withQuestions(acres({ question: "kind", options: ["ranch"] })))).toContain("ranch isn't an option of kind");
     expect(compileError(withQuestions(acres({ question: "hasBusiness", options: ["farm"] })))).toContain("askedWhen names a choice of the same group");
+    // Or only when a line of the rules isn't zero (Form 8889's coverage once money went into the HSA): a line of the
+    // rules, on a part.
+    expect(loadRuleSet(compileRules(withQuestions(acres({ line: "A.1" })), hash)).questions.get("acres")!.askedWhen).toEqual({ line: "A.1" });
+    expect(compileError(withQuestions(acres({ line: "A.9" })))).toContain("askedWhen names a line of the rules, on a part");
+    expect(compileError(withQuestions({ ...group, acres: { type: "count", module: "income", ask: "Acres", askedWhen: { line: "A.1" } } }))).toContain(
+      "askedWhen names a line of the rules, on a part",
+    );
   });
 
   it("keeps a count's max, only on a count and not below its default", () => {

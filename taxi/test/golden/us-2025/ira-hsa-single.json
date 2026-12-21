@@ -45,7 +45,9 @@
         "hsaNonMedical": "no",
         "iraContribution": "8000",
         "coveredByPlan": true,
-        "paidForCare": false
+        "paidForCare": false,
+        "hsaDistributed": "no",
+        "hsaOtherCases": "no"
       }
     },
     "slips": [

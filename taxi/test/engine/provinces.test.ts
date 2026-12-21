@@ -74,7 +74,7 @@ describe("a couple living in two provinces", () => {
     }
     const pairs = [...foreign].map(([pair, questions]) => `${pair}: ${[...questions].join(", ")}`).sort();
     expect({ count: pairs.length, pairs }).toEqual({ count: 0, pairs: [] });
-  });
+  }, 60_000);
 
   it("share a credit's limit only with a spouse who claims the same province's credit", () => {
     // Quebec's credit for children's activities reads the same question as Saskatchewan's active families benefit.

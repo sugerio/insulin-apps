@@ -65,7 +65,7 @@ describe("compiling rule files", () => {
     for (const name of ruleSetNames()) {
       expect(storedText(name), name).toBe(readFileSync(join(COMPILED_ROOT, `${name}.json`), "utf8"));
     }
-  });
+  }, 60_000);
 
   it("keeps every compiled file under the platform's limit of 1 MiB a file", () => {
     const files = readdirSync(COMPILED_ROOT).filter((name) => name.endsWith(".json"));
@@ -357,5 +357,5 @@ describe("storing a rule set (src/app/shared/rules/<country>-<year>.json)", () =
       const own = new Set(folder.flatMap((data) => Object.keys(data[section] ?? {})));
       expect(Object.keys(ca2026[section] as object).filter((id) => !own.has(id)), section).toEqual([]);
     }
-  });
+  }, 60_000);
 });

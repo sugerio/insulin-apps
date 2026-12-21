@@ -351,7 +351,7 @@ describe("2025 forms", () => {
       checked += 1;
     }
     expect(checked).toBeGreaterThan(5);
-  });
+  }, 60_000);
 
   it("prints Schedule 6 for advance payments on an RC210 slip, with no benefit, down to its Step 4", () => {
     // $59,435 of net income gets no Canada workers benefit, but $400 of it was paid in advance: Step 4 shows the

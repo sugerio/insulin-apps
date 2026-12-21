@@ -125,8 +125,8 @@ the Insulin template and stay byte-identical to it (`test/server/framework-templ
 - **Dependencies:** exact versions from registry.npmjs.org, pure JavaScript, no install scripts.
 - **Stored files:** 1 MiB a file at most. The Insulin AppBuilder stores at most 2,000 files and 10 MiB of an app;
   Taxi declares more, 3,000 files and 25 MiB (`insulin.storage` in `package.json`, the owner's decision of 2026-12-21),
-  so every jurisdiction fits. Until the AppBuilder allows that much, a Taxi over 10 MiB can't be copied into the
-  Insulin console; it still deploys from this repository. Taxi keeps within 24 MiB and 2,900 files
+  so every jurisdiction fits. Until the AppBuilder allows that much, a Taxi that stores more than 2,000 files or 10 MiB
+  can't be copied into the Insulin console; it still deploys from this repository. Taxi keeps within 24 MiB and 2,900 files
   (`test/server/stored-size.test.ts`), with its compiled rule sets and golden cases in their stored forms.
 
 ## Access

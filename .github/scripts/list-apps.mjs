@@ -74,6 +74,9 @@ export async function listApps(root = repositoryRoot) {
     const navigation = readNavigation(entry.name, manifest.insulin?.navigation)
     const { engine, engineApi } = readEngine(entry.name, manifest.insulin?.engine, manifest.insulin?.engineApi)
     const limits = readLimits(entry.name, manifest.insulin?.limits)
+    // Not sent to the gateway, but refused here as check-insulin-app.mjs refuses it, so a release can't carry a
+    // malformed allowance either.
+    readStorage(entry.name, manifest.insulin?.storage)
     const personal = readPersonal(entry.name, manifest.insulin?.personal, { permissions, clientSettings, limits })
     apps.push({ name: entry.name, title, summary, permissions, publicPaths, scheduled, clientSettings, navigation, secrets, credentialKey, mailSender, engine, engineApi, limits, personal })
   }
@@ -425,8 +428,9 @@ export const STORAGE_CEILING = Object.freeze({ maxFiles: 3000, maxMiB: 25 })
 /**
  * An app's storage allowance, `insulin.storage` in its package.json: `{ maxFiles, maxMiB }`, each optional and a whole
  * number from the AppBuilder's own limit (2,000 files, 10 MiB) up to 3,000 files and 25 MiB. Without it an app keeps
- * the AppBuilder's limits. An app that declares more still passes the repository's checks and deploys from here, but
- * can't be copied into the Insulin console until the AppBuilder allows that much. Each file stays at most 1 MiB.
+ * the AppBuilder's limits. An app that stores more than 2,000 files or 10 MiB still passes the repository's checks and
+ * deploys from here, but can't be copied into the Insulin console until the AppBuilder allows that much. Each file
+ * stays at most 1 MiB. Raising an app's allowance is the owner's decision (AGENTS.md, rule 1).
  */
 export function readStorage(app, raw) {
   const at = `App ${JSON.stringify(app)}: insulin.storage`

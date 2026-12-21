@@ -427,3 +427,10 @@ test("an app's storage allowance: the AppBuilder's 2,000 files and 10 MiB unless
     assert.throws(() => readStorage('taxi', raw), message, JSON.stringify(raw))
   }
 })
+
+test('listApps refuses a malformed insulin.storage, as the app check does, so a release can\'t carry one', async () => {
+  const broken = await repository({ broken: { insulin: { storage: { maxMiB: 40 } } } })
+  await assert.rejects(() => listApps(broken), /App "broken": insulin\.storage\.maxMiB must be a whole number from 10 to 25/)
+  const fine = await repository({ fine: { insulin: { storage: { maxFiles: 3000, maxMiB: 25 } } } })
+  assert.deepEqual((await listApps(fine)).map((app) => app.name), ['fine'])
+})

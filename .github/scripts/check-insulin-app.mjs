@@ -7,14 +7,16 @@
 //
 // The limits mirror the platform's: at most 2,000 stored files of 1 MiB each and
 // 10 MiB in total, text files only, one npm package with an exact, registry-only
-// lockfile, and only the D1 binding and static assets at runtime.
+// lockfile, and only the D1 binding and static assets at runtime. An app may declare
+// more files and bytes, up to 3,000 and 25 MiB (`insulin.storage`, readStorage in
+// list-apps.mjs); the Insulin console can't take it in until its AppBuilder allows as much.
 //
 // An app's engine (`insulin.engine`, .github/hosting/DESIGN.md §8.7) is a second Worker in
 // its own directory: it is left out of the app's rules and checked with its own (engine.mjs).
 import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs'
 import { basename, join, relative, resolve, sep } from 'node:path'
 import { ENGINE_BUNDLE, engineProblems } from './engine.mjs'
-import { readClientSettings, readEngine, readLimits, readNavigation, readPermissions, readPersonal, readPublicPaths, readScheduled, readSecretNames } from './list-apps.mjs'
+import { STORAGE_DEFAULT, readClientSettings, readEngine, readLimits, readNavigation, readPermissions, readPersonal, readPublicPaths, readScheduled, readSecretNames, readStorage } from './list-apps.mjs'
 
 const [appArg, ...flags] = process.argv.slice(2)
 if (!appArg) {
@@ -26,9 +28,7 @@ const built = flags.includes('--built')
 const problems = []
 const fail = (message) => problems.push(message)
 
-const MAX_FILES = 2000
 const MAX_FILE_BYTES = 1024 * 1024
-const MAX_TOTAL_BYTES = 10 * 1024 * 1024
 const MAX_PATH = 512
 // Never stored by the platform, so never counted.
 const SKIPPED_DIRS = new Set(['node_modules', '.output', '.nitro', '.wrangler', 'dist', '.tanstack', '.git'])
@@ -88,6 +88,15 @@ try {
 } catch (error) {
   fail(error.message)
 }
+// How many files and bytes the app may store: the platform's, or what its insulin.storage allows.
+let storage = { ...STORAGE_DEFAULT }
+try {
+  storage = readStorage(appName, manifest.insulin?.storage)
+} catch (error) {
+  fail(error.message)
+}
+const maxFiles = storage.maxFiles
+const maxTotalBytes = storage.maxMiB * 1024 * 1024
 
 for (const file of REQUIRED_FILES) {
   if (!existsSync(join(app, file))) fail(`missing required file ${file}`)
@@ -125,8 +134,8 @@ const walk = (dir) => {
   }
 }
 walk(app)
-if (fileCount > MAX_FILES) fail(`${fileCount} files; the limit is ${MAX_FILES}`)
-if (totalBytes > MAX_TOTAL_BYTES) fail(`${totalBytes} bytes in total; the limit is ${MAX_TOTAL_BYTES}`)
+if (fileCount > maxFiles) fail(`${fileCount} files; the limit is ${maxFiles}`)
+if (totalBytes > maxTotalBytes) fail(`${totalBytes} bytes in total; the limit is ${maxTotalBytes}`)
 
 // The manifest's lockfile and fields.
 if (manifest.workspaces) fail('package.json must not declare workspaces: one package per app')

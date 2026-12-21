@@ -3,6 +3,7 @@ import { Dec } from "./decimal.ts";
 import { RuleError } from "./errors.ts";
 import { percentToDecimal } from "./formula.ts";
 import { DEPENDANT_FACTS, HINT_KINDS, MODULES, PERSONAL_FACTS, loadRuleSet, type CompiledRules } from "./rules.ts";
+import { formNotOut } from "./stored.ts";
 
 // Compiles a year's rule files into the JSON the app imports. A year is a folder of YAML files: `year.yaml` names the
 // country, the year, the filing unit and the year it extends; the other files hold entries (params, lines, questions,
@@ -383,7 +384,7 @@ export function compileRules(chain: SourceYear[], hash: (text: string) => string
       };
     }),
     formsToAdd: Object.entries(merged.formsToAdd as Record<string, z.infer<typeof sourceFormToAdd>>).map(([id, each]) => ({ id, ...each })),
-    ...(notOut.length === 0 ? {} : { formsNotOut: notOut.map(([id, form]) => ({ id, title: form.title, site: new URL(form.url).hostname, applies: form.applies })) }),
+    ...(notOut.length === 0 ? {} : { formsNotOut: notOut.map(([id, form]) => formNotOut(id, form)) }),
     ...(outcome === undefined ? {} : { outcome }),
     balances: balances ?? [],
     ...(residency === undefined ? {} : { residency }),

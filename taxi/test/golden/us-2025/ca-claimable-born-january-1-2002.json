@@ -1,97 +1,68 @@
 {
-  "about": "California, single, born 2002-01-01, a full-time student a parent can claim, $5,000 of wages and $2,500 of interest",
-  "input": {
-    "country": "us",
-    "year": 2025,
-    "people": [
-      {
-        "id": "p1",
-        "name": "Robin Vale",
-        "role": "self",
-        "birthDate": "2002-01-01",
-        "province": "CA",
-        "residentAllYear": true
-      }
-    ],
-    "family": {
-      "maritalStatus": "single",
-      "dependants": []
-    },
-    "answers": {
-      "p1": {
-        "hasValidSSN": true,
-        "hasWages": true,
-        "hasInterest": true,
-        "hasTipsOrOvertime": false,
-        "canBeClaimed": true,
-        "isBlind": false,
-        "estimatedPayments": "0",
-        "hasCarLoan": false,
-        "hasSelfEmployment": false,
-        "hasStudentLoan": false,
-        "paidForEducation": false,
-        "hasDividends": false,
-        "hasBrokerSales": false,
-        "hasIraDistribution": false,
-        "hasPension": false,
-        "hasSocialSecurity": false,
-        "hasLossCarryover": false,
-        "hasHsa": false,
-        "hasIraContribution": false,
-        "hasItemized": false,
-        "hasOtherIncome": false,
-        "paidForCare": false,
-        "livedInCaliforniaAllYear": true,
-        "caFullYearCoverage": true,
-        "caUseTax": "0",
-        "caPaidRent": false,
-        "caEstimatedPayments": "0"
-      }
-    },
-    "slips": [
-      {
-        "id": "p1-w2-0",
-        "person": "p1",
-        "type": "W2",
-        "issuer": "Bay Cafe",
-        "boxes": {
-          "1": "5000",
-          "2": "0",
-          "4": "310",
-          "5": "5000",
-          "6": "72.5",
-          "15": "CA",
-          "16": "5000",
-          "17": "0"
-        }
-      },
-      {
-        "id": "p1-int-0",
-        "person": "p1",
-        "type": "INT",
-        "issuer": "Shore Bank",
-        "boxes": {
-          "1": "2500"
-        }
-      }
-    ]
-  },
-  "expected": {
-    "p1": {
-      "F1040.12e": "5450",
-      "F1040.15": "2050",
-      "F1040.16": "206",
-      "F1040.37": "206",
-      "F540.18": "5450",
-      "F540.19": "2050",
-      "F540.31": "20",
-      "F540.32": "0",
-      "F540.33": "20",
-      "SP.21": "7500",
-      "SP.22": "92749",
-      "SP.23": "0",
-      "SP.26": "0",
-      "F540.111": "20"
-    }
-  }
+"about":"California, single, born 2002-01-01, a full-time student a parent can claim, $5,000 of wages and $2,500 of interest",
+"input":{
+"country":"us",
+"year":2025,
+"people":[{"id":"p1","name":"Robin Vale","role":"self","birthDate":"2002-01-01","province":"CA","residentAllYear":true}],
+"family":{"maritalStatus":"single","dependants":[]},
+"answers":{
+"p1":{
+"hasValidSSN":true,
+"hasWages":true,
+"hasInterest":true,
+"hasTipsOrOvertime":false,
+"canBeClaimed":true,
+"isBlind":false,
+"estimatedPayments":"0",
+"hasCarLoan":false,
+"hasSelfEmployment":false,
+"hasStudentLoan":false,
+"paidForEducation":false,
+"hasDividends":false,
+"hasBrokerSales":false,
+"hasIraDistribution":false,
+"hasPension":false,
+"hasSocialSecurity":false,
+"hasLossCarryover":false,
+"hasHsa":false,
+"hasIraContribution":false,
+"hasItemized":false,
+"hasOtherIncome":false,
+"paidForCare":false,
+"livedInCaliforniaAllYear":true,
+"caFullYearCoverage":true,
+"caUseTax":"0",
+"caPaidRent":false,
+"caEstimatedPayments":"0"
+}
+},
+"slips":[
+{
+"id":"p1-w2-0",
+"person":"p1",
+"type":"W2",
+"issuer":"Bay Cafe",
+"boxes":{"1":"5000","2":"0","4":"310","5":"5000","6":"72.5","15":"CA","16":"5000","17":"0"}
+},
+{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Shore Bank","boxes":{"1":"2500"}}
+]
+},
+"expected":{
+"p1":{
+"F1040.12e":"5450",
+"F1040.15":"2050",
+"F1040.16":"206",
+"F1040.37":"206",
+"F540.18":"5450",
+"F540.19":"2050",
+"F540.31":"20",
+"F540.32":"0",
+"F540.33":"20",
+"SP.21":"7500",
+"SP.22":"92749",
+"SP.23":"0",
+"SP.26":"0",
+"F540.111":"20"
+}
+}
 }

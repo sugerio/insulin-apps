@@ -1,86 +1,65 @@
 {
-  "about": "New York, single, a $7,000 529 contribution: $5,000 subtracted (NY2)",
-  "input": {
-    "country": "us",
-    "year": 2025,
-    "people": [
-      {
-        "id": "p1",
-        "name": "Ana Bell",
-        "role": "self",
-        "birthDate": "1990-03-03",
-        "province": "NY",
-        "residentAllYear": true
-      }
-    ],
-    "family": {
-      "maritalStatus": "single",
-      "dependants": []
-    },
-    "answers": {
-      "p1": {
-        "hasValidSSN": true,
-        "hasWages": true,
-        "hasInterest": false,
-        "hasTipsOrOvertime": false,
-        "canBeClaimed": false,
-        "isBlind": false,
-        "estimatedPayments": "0",
-        "hasCarLoan": false,
-        "hasSelfEmployment": false,
-        "hasStudentLoan": false,
-        "paidForEducation": false,
-        "hasDividends": false,
-        "hasBrokerSales": false,
-        "hasIraDistribution": false,
-        "hasPension": false,
-        "hasSocialSecurity": false,
-        "hasLossCarryover": false,
-        "hasHsa": false,
-        "hasIraContribution": false,
-        "hasItemized": false,
-        "hasOtherIncome": false,
-        "paidForCare": false,
-        "livedInNewYorkAllYear": true,
-        "nyLocality": "elsewhere",
-        "nyPublicRetirement": "0",
-        "nyOtherAdditions": false,
-        "nyOtherSubtractions": false,
-        "ny529": "7000",
-        "nyEstimatedPayments": "0",
-        "nySalesTax": "0",
-        "nyGovernmentPension": "0",
-        "nyRealPropertyCredit": false
-      }
-    },
-    "slips": [
-      {
-        "id": "p1-w2-0",
-        "person": "p1",
-        "type": "W2",
-        "issuer": "Capital Co",
-        "boxes": {
-          "1": "70000",
-          "2": "7000",
-          "4": "4340",
-          "5": "70000",
-          "6": "1015",
-          "15": "NY",
-          "16": "70000",
-          "17": "3500"
-        }
-      }
-    ]
-  },
-  "expected": {
-    "p1": {
-      "IT201.30": "5000",
-      "IT201.33": "65000",
-      "IT201.34": "8000",
-      "IT201.38": "57000",
-      "IT201.39": "2972",
-      "IT201.72": "3500",
-      "IT201.78": "528"
-    }
-  }
+"about":"New York, single, a $7,000 529 contribution: $5,000 subtracted (NY2)",
+"input":{
+"country":"us",
+"year":2025,
+"people":[{"id":"p1","name":"Ana Bell","role":"self","birthDate":"1990-03-03","province":"NY","residentAllYear":true}],
+"family":{"maritalStatus":"single","dependants":[]},
+"answers":{
+"p1":{
+"hasValidSSN":true,
+"hasWages":true,
+"hasInterest":false,
+"hasTipsOrOvertime":false,
+"canBeClaimed":false,
+"isBlind":false,
+"estimatedPayments":"0",
+"hasCarLoan":false,
+"hasSelfEmployment":false,
+"hasStudentLoan":false,
+"paidForEducation":false,
+"hasDividends":false,
+"hasBrokerSales":false,
+"hasIraDistribution":false,
+"hasPension":false,
+"hasSocialSecurity":false,
+"hasLossCarryover":false,
+"hasHsa":false,
+"hasIraContribution":false,
+"hasItemized":false,
+"hasOtherIncome":false,
+"paidForCare":false,
+"livedInNewYorkAllYear":true,
+"nyLocality":"elsewhere",
+"nyPublicRetirement":"0",
+"nyOtherAdditions":false,
+"nyOtherSubtractions":false,
+"ny529":"7000",
+"nyEstimatedPayments":"0",
+"nySalesTax":"0",
+"nyGovernmentPension":"0",
+"nyRealPropertyCredit":false
+}
+},
+"slips":[
+{
+"id":"p1-w2-0",
+"person":"p1",
+"type":"W2",
+"issuer":"Capital Co",
+"boxes":{"1":"70000","2":"7000","4":"4340","5":"70000","6":"1015","15":"NY","16":"70000","17":"3500"}
+}
+]
+},
+"expected":{
+"p1":{
+"IT201.30":"5000",
+"IT201.33":"65000",
+"IT201.34":"8000",
+"IT201.38":"57000",
+"IT201.39":"2972",
+"IT201.72":"3500",
+"IT201.78":"528"
+}
+}
 }

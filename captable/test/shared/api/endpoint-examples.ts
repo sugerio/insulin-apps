@@ -517,6 +517,28 @@ const taxFormsExample = {
 };
 const taxIdExample = { taxId: { kind: "SSN", last4: "6789", source: "admin", setAt: T } };
 
+const ARCHIVE_IMPORT_ID = uid(90);
+const ARCHIVE_LEASE_ID = uid(91);
+const ARCHIVE_TOKEN = "t".repeat(43);
+const archiveLeaseBody = { leaseId: ARCHIVE_LEASE_ID, token: ARCHIVE_TOKEN };
+const archiveLease = {
+  leaseId: ARCHIVE_LEASE_ID,
+  holder: { userId: USER_ID, email: "morgan.admin@example.test", name: "Morgan Admin" },
+  startedAt: T,
+  expiresAt: T + 600_000,
+  mine: true,
+};
+const archiveSnapshot = { ledger: { seq: 412, headHash: HEAD }, auditOrgSeq: 2_040, counts: { stakeholders: 2, securities: 3 } };
+const archiveCompany = {
+  id: ORG_ID, org_key: "acme", slug: "acme", legal_name: "Acme Robotics, Inc.", display_name: "Acme Robotics", entity_type: "C_CORP",
+  jurisdiction: "DE", incorporation_date: "2021-03-04", timezone: "America/Los_Angeles", currency: "USD", fiscal_year_end: "12-31",
+  ein: null, address: null, share_unit: "shares", settings: "{}", pulley_id: null, created_at: T,
+};
+const archiveImport = {
+  id: ARCHIVE_IMPORT_ID, orgId: ORG_ID, displayName: "Acme Robotics", status: "writing", idMode: "keep", manifestSha256: sha(40),
+  stepCount: 14, stepsDone: 3, missingDocuments: [DOCUMENT_ID], finish: null, createdAt: T, arrivedAt: null, version: 4,
+};
+
 export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
   getMe: {
     response: {
@@ -1556,6 +1578,92 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
   processDue: {
     params: orgParams,
     response: { localDate: "2026-12-10", appliedTerminations: 0, expiredSecurities: 0, proposedExpirations: 0, remainingExpirations: 0, failures: 0 },
+  },
+
+  // Company archive ---------------------------------------------------------------------------------------------
+  getArchiveStatus: {
+    params: orgParams,
+    response: { lease: archiveLease, lastExportAt: T, exportDue: false, arrival: null },
+    invalid: [{ response: { lease: null, lastExportAt: null, exportDue: false, arrival: { importId: ARCHIVE_IMPORT_ID, status: "pending", arrivedAt: null, version: 1 } } }],
+  },
+  startExport: {
+    params: orgParams,
+    response: { leaseId: ARCHIVE_LEASE_ID, token: ARCHIVE_TOKEN, expiresAt: T + 600_000, snapshot: archiveSnapshot },
+    invalid: [{ response: { leaseId: ARCHIVE_LEASE_ID, token: "short", expiresAt: T, snapshot: archiveSnapshot } }],
+  },
+  renewExport: {
+    params: orgParams,
+    body: archiveLeaseBody,
+    response: { expiresAt: T + 600_000 },
+    invalid: [{ body: { leaseId: ARCHIVE_LEASE_ID } }, { body: { ...archiveLeaseBody, token: "short" } }],
+  },
+  endExport: { params: orgParams, body: { leaseId: ARCHIVE_LEASE_ID }, invalid: [{ body: { leaseId: "lease" } }] },
+  exportRows: {
+    params: orgParams,
+    body: { ...archiveLeaseBody, table: "stakeholders", after: [ORG_ID, STAKEHOLDER_ID] },
+    response: { rows: [{ id: OTHER_STAKEHOLDER_ID, org_id: ORG_ID, display_name: "Robin Sample", version: 1, deleted_at: null }], next: null },
+    invalid: [{ body: { ...archiveLeaseBody, table: "stakeholders" } }, { response: { rows: [{ id: OTHER_STAKEHOLDER_ID, flags: [1] }], next: null } }],
+  },
+  exportDocument: {
+    params: { orgId: ORG_ID, id: DOCUMENT_ID },
+    body: archiveLeaseBody,
+    responseHeaders: { ...attachmentHeaders(sha(6), "application/pdf"), digest: `sha-256=${"q".repeat(43)}=` },
+  },
+  finishExport: {
+    params: orgParams,
+    body: { ...archiveLeaseBody, manifestSha256: sha(40) },
+    response: { exportedAt: T },
+    invalid: [{ body: { ...archiveLeaseBody, manifestSha256: "ABC" } }],
+  },
+  preflightArchiveImport: {
+    body: { table: "stakeholders", ids: [STAKEHOLDER_ID, OTHER_STAKEHOLDER_ID] },
+    response: { collisions: 0 },
+    invalid: [{ body: { table: "stakeholders", ids: [] } }],
+  },
+  createArchiveImport: {
+    body: {
+      manifestSha256: sha(40),
+      source: "export",
+      sourceOrgId: ORG_ID,
+      idMode: "keep",
+      company: archiveCompany,
+      expected: { tables: { stakeholders: { rows: 2, sha256: sha(41) } }, documents: [{ id: DOCUMENT_ID, sha256: sha(6), bytes: 48_213 }], ledger: { seq: 412, headHash: HEAD } },
+      plan: { steps: 14, sha256: sha(42) },
+    },
+    response: archiveImport,
+    invalid: [
+      { body: { manifestSha256: sha(40), source: "copy", sourceOrgId: ORG_ID, idMode: "keep", company: archiveCompany, expected: { tables: {}, documents: [], ledger: { seq: 0, headHash: null } }, plan: { steps: 0, sha256: sha(42) } } },
+      { body: { manifestSha256: sha(40), source: "export", sourceOrgId: ORG_ID, idMode: "fresh", company: archiveCompany, expected: { tables: {}, documents: [], ledger: { seq: 0, headHash: null } }, plan: { steps: 0, sha256: sha(42) } } },
+    ],
+  },
+  getOpenArchiveImport: { response: { import: archiveImport }, invalid: [{ response: { import: { ...archiveImport, status: "paused" } } }] },
+  writeArchiveStep: {
+    params: { importId: ARCHIVE_IMPORT_ID },
+    body: { n: 1, ops: [{ op: "insert", table: "stakeholders", row: { id: STAKEHOLDER_ID, org_id: ORG_ID, display_name: "Dana Example", version: 1 } }] },
+    response: { stepsDone: 1 },
+    invalid: [{ body: { n: 0, ops: [] } }, { body: { n: 1, ops: [{ op: "delete", table: "stakeholders", key: { id: STAKEHOLDER_ID } }] } }],
+  },
+  putArchiveDocument: {
+    params: { importId: ARCHIVE_IMPORT_ID, id: DOCUMENT_ID },
+    headers: { "content-type": "application/octet-stream", "x-content-sha256": sha(6) },
+    response: { missingDocuments: 0 },
+    invalid: [{ headers: { "content-type": "application/pdf", "x-content-sha256": sha(6) } }],
+  },
+  finishArchiveImport: {
+    params: { importId: ARCHIVE_IMPORT_ID },
+    response: { ...archiveImport, status: "arrived", stepsDone: 14, missingDocuments: [], finish: { phase: "arrive", problems: [] }, arrivedAt: T, version: 6 },
+  },
+  abandonArchiveImport: {
+    params: { importId: ARCHIVE_IMPORT_ID },
+    body: { version: 6, confirmation: "Acme Robotics" },
+    response: { ...archiveImport, status: "abandoned", version: 7 },
+    invalid: [{ body: { confirmation: "Acme Robotics" } }],
+  },
+  releaseArchiveImport: {
+    params: { importId: ARCHIVE_IMPORT_ID },
+    body: { version: 6, confirmation: "Acme Robotics" },
+    response: { ...archiveImport, status: "released", stepsDone: 14, missingDocuments: [], arrivedAt: T, version: 7 },
+    invalid: [{ body: { version: 6 } }],
   },
 
 };

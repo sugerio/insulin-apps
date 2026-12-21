@@ -87,6 +87,7 @@ export const org = {
   settings,
   ledgerSeq: 412,
   ledgerHeadHash: HEAD,
+  frozen: null,
   version: 3,
 };
 

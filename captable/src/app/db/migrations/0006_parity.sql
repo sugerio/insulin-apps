@@ -25,6 +25,49 @@ CREATE TABLE `approved_staff_lists` (
 	CONSTRAINT "approved_staff_lists_updated_by_check" CHECK(updated_by IS NULL OR length(updated_by) BETWEEN 3 AND 80)
 );
 --> statement-breakpoint
+CREATE TABLE `archive_imports` (
+	`id` text PRIMARY KEY NOT NULL,
+	`console_organization_id` text NOT NULL,
+	`org_id` text NOT NULL,
+	`source_org_id` text NOT NULL,
+	`source` text NOT NULL,
+	`id_mode` text NOT NULL,
+	`status` text DEFAULT 'writing' NOT NULL,
+	`manifest_sha256` text NOT NULL,
+	`expected` text NOT NULL,
+	`plan_sha256` text NOT NULL,
+	`step_count` integer NOT NULL,
+	`steps_done` integer DEFAULT 0 NOT NULL,
+	`last_step_sha256` text,
+	`finish` text,
+	`report` text,
+	`created_by` text NOT NULL,
+	`created_at` integer NOT NULL,
+	`updated_at` integer NOT NULL,
+	`arrived_at` integer,
+	`released_at` integer,
+	`abandoned_at` integer,
+	`version` integer DEFAULT 1 NOT NULL,
+	FOREIGN KEY (`org_id`) REFERENCES `orgs`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`created_by`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "archive_imports_source_check" CHECK(source IN ('export', 'converter')),
+	CONSTRAINT "archive_imports_id_mode_check" CHECK(id_mode IN ('keep', 'remap')),
+	CONSTRAINT "archive_imports_status_check" CHECK(status IN ('writing', 'finishing', 'arrived', 'released', 'abandoned')),
+	CONSTRAINT "archive_imports_manifest_check" CHECK(length(manifest_sha256) = 64 AND manifest_sha256 NOT GLOB '*[^0-9a-f]*'),
+	CONSTRAINT "archive_imports_plan_check" CHECK(length(plan_sha256) = 64 AND plan_sha256 NOT GLOB '*[^0-9a-f]*'),
+	CONSTRAINT "archive_imports_last_step_check" CHECK(last_step_sha256 IS NULL OR (length(last_step_sha256) = 64 AND last_step_sha256 NOT GLOB '*[^0-9a-f]*')),
+	CONSTRAINT "archive_imports_expected_check" CHECK(json_valid(expected) AND json_type(expected) = 'object'),
+	CONSTRAINT "archive_imports_finish_check" CHECK(finish IS NULL OR (json_valid(finish) AND json_type(finish) = 'object')),
+	CONSTRAINT "archive_imports_report_check" CHECK(report IS NULL OR (json_valid(report) AND json_type(report) = 'object')),
+	CONSTRAINT "archive_imports_steps_check" CHECK(step_count >= 0 AND steps_done BETWEEN 0 AND step_count),
+	CONSTRAINT "archive_imports_arrived_check" CHECK((arrived_at IS NOT NULL) = (status IN ('arrived', 'released') OR (status = 'abandoned' AND arrived_at IS NOT NULL))),
+	CONSTRAINT "archive_imports_released_check" CHECK((released_at IS NOT NULL) = (status = 'released')),
+	CONSTRAINT "archive_imports_abandoned_check" CHECK((abandoned_at IS NOT NULL) = (status = 'abandoned')),
+	CONSTRAINT "archive_imports_version_check" CHECK(version >= 1)
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `archive_imports_org` ON `archive_imports` (`org_id`);--> statement-breakpoint
+CREATE UNIQUE INDEX `archive_imports_open` ON `archive_imports` (`console_organization_id`) WHERE status IN ('writing', 'finishing', 'arrived');--> statement-breakpoint
 CREATE TABLE `cap_table_snapshots` (
 	`id` text NOT NULL,
 	`org_id` text NOT NULL,
@@ -339,6 +382,21 @@ CREATE TABLE `esign_templates` (
 --> statement-breakpoint
 CREATE INDEX `esign_templates_org` ON `esign_templates` (`org_id`,`archived_at`,`name`);--> statement-breakpoint
 CREATE UNIQUE INDEX `esign_templates_org_id_id_unique` ON `esign_templates` (`org_id`,`id`);--> statement-breakpoint
+CREATE TABLE `export_leases` (
+	`org_id` text PRIMARY KEY NOT NULL,
+	`lease_id` text NOT NULL,
+	`token_sha256` text NOT NULL,
+	`user_id` text NOT NULL,
+	`snapshot` text NOT NULL,
+	`started_at` integer NOT NULL,
+	`expires_at` integer NOT NULL,
+	FOREIGN KEY (`org_id`) REFERENCES `orgs`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "export_leases_token_check" CHECK(length(token_sha256) = 64 AND token_sha256 NOT GLOB '*[^0-9a-f]*'),
+	CONSTRAINT "export_leases_snapshot_check" CHECK(json_valid(snapshot) AND json_type(snapshot) = 'object'),
+	CONSTRAINT "export_leases_expires_check" CHECK(expires_at > started_at)
+);
+--> statement-breakpoint
 CREATE TABLE `file_transfers` (
 	`id` text PRIMARY KEY NOT NULL,
 	`org_id` text NOT NULL,
@@ -734,4 +792,5 @@ ALTER TABLE `stakeholder_emails` ADD `verified_at` integer;--> statement-breakpo
 ALTER TABLE `stakeholder_emails` ADD `verified_via` text;--> statement-breakpoint
 ALTER TABLE `stakeholder_emails` ADD `added_reason` text;--> statement-breakpoint
 ALTER TABLE `stakeholder_emails` ADD `usable_from` integer;--> statement-breakpoint
-ALTER TABLE `stakeholder_emails` ADD `invited_at` integer;
+ALTER TABLE `stakeholder_emails` ADD `invited_at` integer;--> statement-breakpoint
+ALTER TABLE `users` ADD `imported_at` integer;

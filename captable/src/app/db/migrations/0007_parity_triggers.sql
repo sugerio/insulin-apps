@@ -379,3 +379,31 @@ BEGIN SELECT RAISE(ABORT, 'stale version'); END;
 --> statement-breakpoint
 CREATE TRIGGER IF NOT EXISTS tax_year_marks_version BEFORE UPDATE ON tax_year_marks WHEN NEW.version IS NOT OLD.version + 1
 BEGIN SELECT RAISE(ABORT, 'stale version'); END;
+--> statement-breakpoint
+-- A company archive's import moves forward only: writing, finishing, arrived, released; abandoned from any step but
+-- released. What it was created with stays.
+CREATE TRIGGER IF NOT EXISTS archive_imports_version BEFORE UPDATE ON archive_imports WHEN NEW.version IS NOT OLD.version + 1
+BEGIN SELECT RAISE(ABORT, 'stale version'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS archive_imports_transition BEFORE UPDATE ON archive_imports
+BEGIN
+  SELECT RAISE(ABORT, 'illegal archive import transition')
+  WHERE NOT (
+       (OLD.status = 'writing' AND NEW.status IN ('writing', 'finishing', 'abandoned'))
+    OR (OLD.status = 'finishing' AND NEW.status IN ('finishing', 'arrived', 'abandoned'))
+    OR (OLD.status = 'arrived' AND NEW.status IN ('released', 'abandoned')));
+  SELECT RAISE(ABORT, 'an archive import keeps what it was created with')
+  WHERE NEW.id IS NOT OLD.id OR NEW.console_organization_id IS NOT OLD.console_organization_id OR NEW.org_id IS NOT OLD.org_id
+     OR NEW.source_org_id IS NOT OLD.source_org_id OR NEW.source IS NOT OLD.source OR NEW.id_mode IS NOT OLD.id_mode
+     OR NEW.manifest_sha256 IS NOT OLD.manifest_sha256 OR NEW.expected IS NOT OLD.expected
+     OR NEW.plan_sha256 IS NOT OLD.plan_sha256 OR NEW.step_count IS NOT OLD.step_count
+     OR NEW.created_by IS NOT OLD.created_by OR NEW.created_at IS NOT OLD.created_at
+     OR NEW.steps_done < OLD.steps_done;
+END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS archive_imports_no_delete BEFORE DELETE ON archive_imports
+BEGIN SELECT RAISE(ABORT, 'archive imports are never deleted'); END;
+--> statement-breakpoint
+-- A person of the earlier Cap Table stays history.
+CREATE TRIGGER IF NOT EXISTS users_imported_at_fixed BEFORE UPDATE OF imported_at ON users WHEN NEW.imported_at IS NOT OLD.imported_at
+BEGIN SELECT RAISE(ABORT, 'an imported person stays imported'); END;

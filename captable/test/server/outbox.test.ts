@@ -6,7 +6,7 @@ import { COMPANY_SENDS_PER_DAY, MAX_ATTEMPTS, ORG_SENDS_PER_MINUTE, sweepOutbox 
 import { prepareNotification } from '../../src/app/server/lib/notifications/queue.ts'
 import type { MailEnv } from '../../src/app/server/lib/notifications/relay.ts'
 import { consoleHeaders } from '../support/server-harness.ts'
-import { ADMIN_EMAIL, ADMIN_USER_ID, count, getJson, ledgerHarness, OWNER_EMAIL, type LedgerHarness } from '../support/ledger-helpers.ts'
+import { ADMIN_EMAIL, ADMIN_USER_ID, CONSOLE_ORGANIZATION_ID, count, getJson, ledgerHarness, OWNER_EMAIL, type LedgerHarness } from '../support/ledger-helpers.ts'
 
 // The outbox (lib/notifications): a message is a row written in the batch of the change it tells someone about, sent
 // through the platform's mail relay under a 60-second lease. The holder-mail hold keeps holder mail back until an app
@@ -365,6 +365,27 @@ describe('housekeeping', () => {
     await tick(l, {})
     expect((await row(l, id))?.params).not.toBe('{}')
     l.clock.time += 2 * 86_400_000
+    await tick(l, {})
+    expect(await row(l, id)).toMatchObject({ status: 'sent', params: '{}' })
+  })
+
+  it('leaves a restored company as its archive had it until the company is released', async () => {
+    const l = await ledgerHarness()
+    const relay = fakeRelay()
+    const id = await emailChanged(l)
+    await sweep(l, relay.env)
+    const sha = 'a'.repeat(64)
+    await l.db.prepare(
+      `INSERT INTO archive_imports (id, console_organization_id, org_id, source_org_id, source, id_mode, manifest_sha256, expected, plan_sha256, step_count, created_by, created_at, updated_at)
+       VALUES ('import_1', ?, ?, ?, 'export', 'keep', ?, '{}', ?, 0, ?, ?, ?)`,
+    ).bind(CONSOLE_ORGANIZATION_ID, l.orgId, l.orgId, sha, sha, ADMIN_USER_ID, l.clock.time, l.clock.time).run()
+    const move = (set: string) => l.db.prepare(`UPDATE archive_imports SET ${set}, version = version + 1 WHERE id = 'import_1'`).run()
+    await move("status = 'finishing'")
+    await move(`status = 'arrived', arrived_at = ${l.clock.time}`)
+    l.clock.time += 366 * 86_400_000
+    await tick(l, {})
+    expect((await row(l, id))?.params).not.toBe('{}')
+    await move(`status = 'released', released_at = ${l.clock.time}`)
     await tick(l, {})
     expect(await row(l, id)).toMatchObject({ status: 'sent', params: '{}' })
   })

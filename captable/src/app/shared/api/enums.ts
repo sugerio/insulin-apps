@@ -545,6 +545,7 @@ export const NEEDS_ATTENTION_KINDS = [
   "TAX_FORM_CORRECTION",
   "TAX_YEAR_CHANGED",
   "TAX_IDS_UNREADABLE",
+  "ARCHIVE_EXPORT_DUE",
 ] as const;
 /** The Tax forms page (app admins only), where the Form 3921 lines lead. */
 export const TAX_FORMS_HREF = "/compliance/tax-forms";

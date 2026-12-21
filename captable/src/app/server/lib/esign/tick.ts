@@ -26,7 +26,7 @@ export async function esignTick(ctx: EsignTickContext): Promise<{ ran: number; c
   // Only companies whose connection is on: a stopped one's envelopes would take every slot and wait anyway.
   const { results } = await db.prepare(
     `SELECT e.* FROM esign_envelopes e
-     JOIN orgs o ON o.id = e.org_id AND o.status = 'active' AND ${notFrozenSql("o")}
+     JOIN orgs o ON o.id = e.org_id AND o.status = 'active' AND ${notFrozenSql("o", String(Math.trunc(ctx.now())))}
      JOIN esign_connections c ON c.org_id = e.org_id AND c.enabled = 1 AND c.stopped_at IS NULL
      WHERE e.status IN ('IN_PROGRESS', 'FINALIZING')
      ORDER BY COALESCE(e.checked_at, 0), e.id LIMIT ?`,

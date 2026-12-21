@@ -503,8 +503,8 @@ A new company is set up by importing Pulley's standard reports or the app's own 
 - The UI is built from shadcn/ui (`src/app/components/ui/`, the radix-nova style on Radix) and Tailwind CSS v4, compiled
   through PostCSS; `src/app/app.css` holds shadcn/ui's default theme, light and dark. There are no other stylesheets.
 - React 19 with React Router (`src/app/router.tsx`, one browser router). The admin workspace lives under
-  `/companies/:orgId/...`, the holder view under `/portfolio/:orgId/...`, the first-run setup at `/setup` (its three ways
-  in as `/setup?start=empty|pulley|spreadsheet`), the import at `/companies/:orgId/import` (beside the workspace, because
+  `/companies/:orgId/...`, the holder view under `/portfolio/:orgId/...`, the first-run setup at `/setup` (its ways in
+  as `/setup?start=empty|pulley|spreadsheet`, and `archive` for app admins), the import at `/companies/:orgId/import` (beside the workspace, because
   an import replaces the company the address names), and an admin's "Preview as stakeholder" at
   `/companies/:orgId/stakeholders/:stakeholderId/preview`, which renders the portal's pages. `/api/me` decides where a
   user lands; a 401 from any call shows the full-page "Open this app from the Insulin console".
@@ -612,7 +612,10 @@ System page; no text from the records goes into either.
 An app admin can freeze a company's records for an incident, on **Company › System** (`POST
 /api/orgs/:orgId/kill-switches` with `incidentReadOnly`; `PATCH /api/orgs/:orgId` refuses `settings.incident`). The
 freeze is `settings.incident.readOnly`, written with the company's version and audited as
-`system.kill_switch_changed`.
+`system.kill_switch_changed`. Two other reasons freeze a company the same way (`lib/access/freeze.ts`, `org.frozen`):
+a live export lease (`export`) and a restored company not yet released (`arrival`); see
+[The company archive](#the-company-archive). Each reason has its own words (`api.FREEZE_TEXT`), and only the incident
+freeze is lifted on the System page.
 
 - **Writes:** the route guard refuses every non-`GET` route of a frozen company with 403 `org_read_only`, and writes an
   `access.denied` audit row. Only the routes marked `whileFrozen` in the route table go through: lifting the freeze,
@@ -865,6 +868,53 @@ happen in a browser only (`api.BROWSER_ONLY_ROUTES`), so no AI agent or API clie
   with checks, and uploads waiting for IRIS's status.
 - **Not built:** Form 3922, state filings, IRIS's application-to-application channel and the TCC application.
 
+## The company archive
+
+An app admin exports a company into one zip and restores it into an organization with no company
+(`src/app/shared/archive/`, `server/routes/archive.ts`, `server/lib/archive/rows.ts`, `components/Archive.tsx`). The
+browser builds and reads the zip with the shared code; the server serves and takes it a page, a step or a document at
+a time, and never holds it whole. Every archive route is an app admin's, in a browser only, and takes no idempotency
+key: each repeats safely by its own state, and a stored answer would keep the export's token in `idempotency_keys`,
+which the archive holds.
+
+- **What it holds.** Format 1: `manifest.json`, `tables/<table>.jsonl` for each table in `ARCHIVE_TABLES` (each line
+  the canonical JSON of a row, sorted by its key, without `console_organization_id` and without a generated integer
+  key), `documents/<sha256>` for each document's bytes, and `plan.jsonl`. `EXCLUDED_TABLES` says why each other table
+  stays out: holders' tax ids, the Esign connection, the database's own counters and cursors, and what a restore makes
+  again. A test fails when a table is in neither list, or when a foreign key points out of the archive.
+- **The manifest** names the source (`export`, or `converter` for an archive made from the earlier Cap Table), the
+  company's id, when it was exported, the newest migration (`ARCHIVE_SCHEMA`: a restore refuses a newer one), the
+  ledger head and the last audit row it holds, and for each table its rows and a chained digest:
+  `d = sha256("cap-table:archive:v1:" + table)`, then `d = sha256(d + "\n" + line)` for each line in order. Its own
+  SHA-256 is the archive's fingerprint, which `company.exported` records.
+- **Export.** `POST …/archive/export` takes the company's lease (`export_leases`, one per company; its token is kept as
+  a SHA-256) for 10 minutes, which the page renews each minute, and freezes the company for its reason `export`. The
+  page reads every table in pages of 5,000 rows in key order, and each document once by SHA-256, checking its length
+  and hash. `…/export/finish` refuses when anything moved since the lease began (the ledger head, a table's count, or a
+  person's audited change; the rows only Cap Table writes, such as people seen and mail, may move), audits the export
+  with the manifest's SHA-256, and ends the lease. A failure ends the lease at once; a closed page's lease lapses, or
+  another app admin ends it.
+- **The plan** (`buildPlan`) orders every row as an insert in its final state, by a topological sort with a heap (time,
+  then table, then key): foreign keys, the triggers' own preconditions (a signature request after its envelope, payment
+  instructions after their proposal) and the ledger's chain. A row a trigger would refuse to insert in its final state
+  goes in at its earlier state and is updated later, naming the version it expects: a merged stakeholder, a document
+  frozen, shown to holders or published once its links exist, and a superseded Form 3921 record once its correction
+  is in. Steps hold up to 50 statements and 256 KiB.
+- **Restore.** `POST /api/archive-imports` creates an `importing` company, its ledger head and an `archive_imports` row
+  with the counts and digests Finish compares and the plan's SHA-256; one open import per organization, and never over
+  a company with records (an empty one is archived at arrival, and the restored company takes its key). Each step is
+  one D1 batch under fixed rules (`opStatements`): only the archive's tables and columns, rows of this company only,
+  updates by the whole key with the expected state, and the last step sent again changes nothing. Documents come as
+  raw bytes with `X-Content-SHA256`, after their row. People from the earlier Cap Table are users with `imported_at`
+  set, which never changes. Finish runs in parts (counts, digests, the ledger, documents, arrival) within the request's
+  time; the arrival makes the company active, with the holder-mail hold on, frozen for its reason `arrival` until an
+  app admin releases it. Abandon (before the release) archives it. Both take the company's name typed.
+- **New ids.** A restore beside the company it came from, or after an abandoned one, remaps every UUID in the archive
+  (`remapArchive`): the ids, sorted, become UUIDs of the attempt's time and their order, and every reference is
+  rewritten. People's ids stay, and so do Esign's and Pulley's. A converter archive is restored only with its ids; its converter remaps it.
+- **Housekeeping** leaves an arrived company's rows as the archive had them (its blanked mail params, its Esign send
+  attempts) until it is released.
+
 ## The hourly usage report
 
 The platform can't read the app's database, so Cap Table reports its usage itself (`src/app/server/lib/usage-metrics.ts`):
@@ -913,6 +963,7 @@ src/
       lib/notifications/       the outbox, its templates, the mail relay, admin notices and the holder-mail hold
       lib/documents/           uploads, storage in D1, visibility
       lib/import/              the import's form parsing, preview, database checks and writer
+      lib/archive/             the company archive's reads: table pages, counts, the export's snapshot and its check
       lib/reports/             CSV and XLSX exports
       lib/esign/               the Esign client: tokens, the company's connection, its test and its stop; signing
                                templates, their boxes, packets, pre-filled values and the PDF work
@@ -924,6 +975,8 @@ src/
     shared/
       api/                     zod contracts (requests, responses, routes, commands, portal allowlist)
       engine/                  the cap table engine
+      archive/                 the company archive: its tables, digests, manifest, plan, id remap, and the browser's
+                               export and restore
       ocf/                     the OCF pin and vendored schemas
     import/                    the import core (Pulley reports and the spreadsheet template)
 scripts/check-ledger-triggers.mjs   the build's migration and trigger check

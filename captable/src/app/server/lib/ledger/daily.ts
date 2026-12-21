@@ -89,7 +89,7 @@ export async function processDue(
   };
   const failures: { kind: string; id: string; code: string }[] = [];
   // Nothing falls due while the company is frozen: not on the tick, the dashboard or `process-due`.
-  if (await companyFreeze(db, orgId)) return result;
+  if (await companyFreeze(db, orgId, now)) return result;
   const { results: due } = await db.prepare(
     `SELECT id, request, version, created_by FROM scheduled_terminations
      WHERE org_id = ? AND status = 'SCHEDULED' AND termination_date <= ?

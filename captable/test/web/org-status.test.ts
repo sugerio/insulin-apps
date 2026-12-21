@@ -23,6 +23,11 @@ describe("company write restrictions", () => {
     expect(describeError(new ApiError(403, "forbidden", message, "org_read_only"))).toBe(`${message}.`);
   });
 
+  it("says when an archive export or an arrival not yet released freezes the company", () => {
+    expect(orgWriteRestriction(org({ frozen: "export" }))?.text).toMatch(/^An app admin is exporting this company's archive: nothing can be changed/);
+    expect(orgWriteRestriction(org({ frozen: "arrival" }))?.text).toMatch(/^This company was restored from an archive: .* until an app admin checks it and releases it\.$/);
+  });
+
   it("keeps the server's inactive-company copy, and says plainly when the console no longer vouches for the caller", () => {
     const message = "This organization can't be changed right now.";
     expect(describeError(new ApiError(403, "forbidden", message, "org_inactive"))).toBe(message);

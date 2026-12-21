@@ -20,13 +20,18 @@ export const ledgerVerificationSchema = z.object({
 });
 export type LedgerVerification = z.infer<typeof ledgerVerificationSchema>;
 
-/** Why a company is frozen: an app admin's incident freeze. (An export lease and an unreleased arrival come later.) */
-export const FREEZE_REASONS = ["incident"] as const;
+/**
+ * Why a company is frozen: an app admin's incident freeze, an archive export under way, or a company restored from an
+ * archive that an app admin hasn't released yet.
+ */
+export const FREEZE_REASONS = ["incident", "export", "arrival"] as const;
 export const freezeReasonSchema = z.enum(FREEZE_REASONS);
 export type FreezeReason = z.infer<typeof freezeReasonSchema>;
 /** What a frozen company's refusals and banner say. */
 export const FREEZE_TEXT: Record<FreezeReason, string> = {
   incident: "An app admin has frozen this company's records for an incident: nothing can be changed, due items wait and no mail is sent until the freeze is lifted",
+  export: "An app admin is exporting this company's archive: nothing can be changed, due items wait and no mail is sent until the export ends, within 10 minutes of its page closing",
+  arrival: "This company was restored from an archive: nothing can be changed, due items wait and no mail is sent until an app admin checks it and releases it",
 };
 
 /** `POST /api/orgs/:orgId/kill-switches`: the incident freeze, on or off. App admins only; allowed while frozen. */

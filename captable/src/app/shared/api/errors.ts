@@ -292,6 +292,12 @@ export const VIOLATION_CODES = [
   "TAX_UPLOAD_LATER_HOLDS",
   "TAX_CORRECTION_NOT_LISTED",
   "TAX_ERROR_NOT_OPEN",
+  // The company archive: an import never goes over a company that holds records, never reuses ids taken elsewhere,
+  // refuses a step outside its rules, and doesn't arrive unless Finish found the company as the archive says
+  "ARCHIVE_COMPANY_HAS_RECORDS",
+  "ARCHIVE_IDS_TAKEN",
+  "ARCHIVE_STEP_REFUSED",
+  "ARCHIVE_MISMATCH",
 ] as const;
 
 /** Warning codes named by the API contract. */

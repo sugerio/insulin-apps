@@ -25,6 +25,7 @@ To set up a company in the first place, see [Importing your cap table](importing
 - [The holder view](#the-holder-view)
 - [Previewing as a stakeholder](#previewing-as-a-stakeholder)
 - [Company settings](#company-settings)
+- [The company archive](#the-company-archive)
 - [Rules worth knowing](#rules-worth-knowing)
 
 ## Finding your way around
@@ -505,6 +506,26 @@ admin turned it on, reload the page.
 
 The time zone decides when "today" starts for vesting and deadlines. The share unit (the smallest fraction of a share)
 can't change once the first record is in.
+
+## The company archive
+
+App admins only, on **Company › System › Company archive**, in a browser. See
+[architecture.md](architecture.md#the-company-archive) for the format and the checks.
+
+- **Export the archive** makes one zip with every record and document of the company, built in the browser. Holders'
+  tax ids and the Esign connection stay out. While it runs (keep the page open), the company is frozen: nothing can be
+  changed, due items wait and no mail is sent. The zip is saved as `<company> archive <date>.zip`, and Recent Activity
+  records the export with the SHA-256 of its manifest. If records change meanwhile, or the page fails, the export stops
+  and the freeze is lifted at once. A closed page's export ends within 10 minutes, or sooner with **End the export**.
+  When no export has finished in 35 days, Needs attention says so.
+- **Restore from a Cap Table archive** is on the first-run page of an organization with no company, or an empty one.
+  Pick the zip: the browser checks it against its manifest and shows what it holds. **Keep the archive's ids** for a
+  database the company isn't in; **Give it new ids** beside the company it came from, or after an abandoned restore.
+  The company is written step by step and checked against the archive. A page closed midway continues from the same
+  file (**Continue the restore**), or is abandoned.
+- A restored company arrives frozen, with the holder-mail hold on. Check it, then **Release the company** (typing its
+  name): the freeze ends, and mail stays held until the hold is turned off under Mail. **Abandon it** (typing its name)
+  archives the restored company instead.
 
 ## Rules worth knowing
 

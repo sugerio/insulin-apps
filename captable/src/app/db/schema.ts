@@ -93,6 +93,9 @@ export const users = sqliteTable(
     version: integer('version').notNull().default(1),
     createdAt: integer('created_at').notNull(),
     updatedAt: integer('updated_at').notNull(),
+    // Set on the rows a converted archive writes: people of the earlier Cap Table, kept as history. Nobody signs in
+    // as one, as no platform account has their ids.
+    importedAt: integer('imported_at'),
   },
   () => [
     check('users_email_check', email('email')),
@@ -1599,6 +1602,86 @@ export const importRuns = sqliteTable(
     check('import_runs_attempt_together_check', sql`(attempt_id IS NULL) = (attempt_expires_at IS NULL)`),
     index('import_runs_created').on(sql`created_at DESC`, sql`id DESC`),
     index('import_runs_org').on(t.orgId),
+  ],
+)
+
+// A company archive's export lease (docs/architecture.md, The company archive): while it lives, the company is
+// frozen. One per company; the page that holds it renews it each minute, and a closed tab lets it lapse. `snapshot`
+// is what the export read at its start (the ledger head, the highest audit org_seq, each table's count), which the
+// end of the export checks again.
+export const exportLeases = sqliteTable(
+  'export_leases',
+  {
+    orgId: text('org_id')
+      .primaryKey()
+      .references(() => orgs.id),
+    leaseId: text('lease_id').notNull(),
+    tokenSha256: text('token_sha256').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id),
+    snapshot: text('snapshot').notNull(),
+    startedAt: integer('started_at').notNull(),
+    expiresAt: integer('expires_at').notNull(),
+  },
+  () => [
+    check('export_leases_token_check', sha256('token_sha256')),
+    check('export_leases_snapshot_check', sql`json_valid(snapshot) AND json_type(snapshot) = 'object'`),
+    check('export_leases_expires_check', sql`expires_at > started_at`),
+  ],
+)
+
+// A company archive's import, one row per attempt: the company it writes (`importing` until Finish), what the archive
+// says it holds, how far the write plan and Finish got, and the report. An arrived company stays frozen until an app
+// admin releases it; until then the import can be abandoned, which archives the company.
+export const archiveImports = sqliteTable(
+  'archive_imports',
+  {
+    id: text('id').primaryKey(),
+    consoleOrganizationId: text('console_organization_id').notNull(),
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    sourceOrgId: text('source_org_id').notNull(),
+    // Cap Table's own export, or the converter from the earlier Cap Table, whose people are history.
+    source: text('source').notNull(),
+    idMode: text('id_mode').notNull(),
+    status: text('status').notNull().default('writing'),
+    manifestSha256: text('manifest_sha256').notNull(),
+    expected: text('expected').notNull(),
+    planSha256: text('plan_sha256').notNull(),
+    stepCount: integer('step_count').notNull(),
+    stepsDone: integer('steps_done').notNull().default(0),
+    lastStepSha256: text('last_step_sha256'),
+    finish: text('finish'),
+    report: text('report'),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+    arrivedAt: integer('arrived_at'),
+    releasedAt: integer('released_at'),
+    abandonedAt: integer('abandoned_at'),
+    version: integer('version').notNull().default(1),
+  },
+  (t) => [
+    check('archive_imports_source_check', sql`source IN ('export', 'converter')`),
+    check('archive_imports_id_mode_check', sql`id_mode IN ('keep', 'remap')`),
+    check('archive_imports_status_check', sql`status IN ('writing', 'finishing', 'arrived', 'released', 'abandoned')`),
+    check('archive_imports_manifest_check', sha256('manifest_sha256')),
+    check('archive_imports_plan_check', sha256('plan_sha256')),
+    check('archive_imports_last_step_check', sql`last_step_sha256 IS NULL OR (length(last_step_sha256) = 64 AND last_step_sha256 NOT GLOB '*[^0-9a-f]*')`),
+    check('archive_imports_expected_check', sql`json_valid(expected) AND json_type(expected) = 'object'`),
+    check('archive_imports_finish_check', sql`finish IS NULL OR (json_valid(finish) AND json_type(finish) = 'object')`),
+    check('archive_imports_report_check', sql`report IS NULL OR (json_valid(report) AND json_type(report) = 'object')`),
+    check('archive_imports_steps_check', sql`step_count >= 0 AND steps_done BETWEEN 0 AND step_count`),
+    check('archive_imports_arrived_check', sql`(arrived_at IS NOT NULL) = (status IN ('arrived', 'released') OR (status = 'abandoned' AND arrived_at IS NOT NULL))`),
+    check('archive_imports_released_check', sql`(released_at IS NOT NULL) = (status = 'released')`),
+    check('archive_imports_abandoned_check', sql`(abandoned_at IS NOT NULL) = (status = 'abandoned')`),
+    check('archive_imports_version_check', sql`version >= 1`),
+    uniqueIndex('archive_imports_org').on(t.orgId),
+    uniqueIndex('archive_imports_open').on(t.consoleOrganizationId).where(sql`status IN ('writing', 'finishing', 'arrived')`),
   ],
 )
 

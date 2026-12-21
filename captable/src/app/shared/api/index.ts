@@ -23,6 +23,7 @@ export * from "./notifications.ts";
 export * from "./admin.ts";
 export * from "./esign.ts";
 export * from "./tax.ts";
+export * from "./archive.ts";
 export * from "./imports.ts";
 export * from "./routes.ts";
 export * from "./browser-only.ts";

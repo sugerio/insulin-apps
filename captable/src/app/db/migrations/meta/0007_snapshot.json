@@ -1,6 +1,6 @@
 {
-  "id": "760b8055-2d2d-4a60-a2c2-2bc2d810face",
-  "prevId": "15ae3f20-45f2-4ca6-8732-d34391ef224a",
+  "id": "2bba11b3-d5e9-4afc-9867-f54d749d8a58",
+  "prevId": "ccb4ec44-7bef-40a5-85e8-21f089c0f089",
   "version": "6",
   "dialect": "sqlite",
   "tables": {
@@ -308,6 +308,273 @@
         "approved_staff_lists_updated_by_check": {
           "name": "approved_staff_lists_updated_by_check",
           "value": "updated_by IS NULL OR length(updated_by) BETWEEN 3 AND 80"
+        }
+      }
+    },
+    "archive_imports": {
+      "name": "archive_imports",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "console_organization_id": {
+          "name": "console_organization_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "source_org_id": {
+          "name": "source_org_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "id_mode": {
+          "name": "id_mode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'writing'"
+        },
+        "manifest_sha256": {
+          "name": "manifest_sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "expected": {
+          "name": "expected",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "plan_sha256": {
+          "name": "plan_sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "step_count": {
+          "name": "step_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "steps_done": {
+          "name": "steps_done",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "last_step_sha256": {
+          "name": "last_step_sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "finish": {
+          "name": "finish",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "report": {
+          "name": "report",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "arrived_at": {
+          "name": "arrived_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "released_at": {
+          "name": "released_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "abandoned_at": {
+          "name": "abandoned_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "archive_imports_org": {
+          "name": "archive_imports_org",
+          "columns": [
+            "org_id"
+          ],
+          "isUnique": true
+        },
+        "archive_imports_open": {
+          "name": "archive_imports_open",
+          "columns": [
+            "console_organization_id"
+          ],
+          "where": "status IN ('writing', 'finishing', 'arrived')",
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "archive_imports_org_id_orgs_id_fk": {
+          "name": "archive_imports_org_id_orgs_id_fk",
+          "tableFrom": "archive_imports",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "tableTo": "orgs",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "archive_imports_created_by_users_id_fk": {
+          "name": "archive_imports_created_by_users_id_fk",
+          "tableFrom": "archive_imports",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "tableTo": "users",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "archive_imports_source_check": {
+          "name": "archive_imports_source_check",
+          "value": "source IN ('export', 'converter')"
+        },
+        "archive_imports_id_mode_check": {
+          "name": "archive_imports_id_mode_check",
+          "value": "id_mode IN ('keep', 'remap')"
+        },
+        "archive_imports_status_check": {
+          "name": "archive_imports_status_check",
+          "value": "status IN ('writing', 'finishing', 'arrived', 'released', 'abandoned')"
+        },
+        "archive_imports_manifest_check": {
+          "name": "archive_imports_manifest_check",
+          "value": "length(manifest_sha256) = 64 AND manifest_sha256 NOT GLOB '*[^0-9a-f]*'"
+        },
+        "archive_imports_plan_check": {
+          "name": "archive_imports_plan_check",
+          "value": "length(plan_sha256) = 64 AND plan_sha256 NOT GLOB '*[^0-9a-f]*'"
+        },
+        "archive_imports_last_step_check": {
+          "name": "archive_imports_last_step_check",
+          "value": "last_step_sha256 IS NULL OR (length(last_step_sha256) = 64 AND last_step_sha256 NOT GLOB '*[^0-9a-f]*')"
+        },
+        "archive_imports_expected_check": {
+          "name": "archive_imports_expected_check",
+          "value": "json_valid(expected) AND json_type(expected) = 'object'"
+        },
+        "archive_imports_finish_check": {
+          "name": "archive_imports_finish_check",
+          "value": "finish IS NULL OR (json_valid(finish) AND json_type(finish) = 'object')"
+        },
+        "archive_imports_report_check": {
+          "name": "archive_imports_report_check",
+          "value": "report IS NULL OR (json_valid(report) AND json_type(report) = 'object')"
+        },
+        "archive_imports_steps_check": {
+          "name": "archive_imports_steps_check",
+          "value": "step_count >= 0 AND steps_done BETWEEN 0 AND step_count"
+        },
+        "archive_imports_arrived_check": {
+          "name": "archive_imports_arrived_check",
+          "value": "(arrived_at IS NOT NULL) = (status IN ('arrived', 'released') OR (status = 'abandoned' AND arrived_at IS NOT NULL))"
+        },
+        "archive_imports_released_check": {
+          "name": "archive_imports_released_check",
+          "value": "(released_at IS NOT NULL) = (status = 'released')"
+        },
+        "archive_imports_abandoned_check": {
+          "name": "archive_imports_abandoned_check",
+          "value": "(abandoned_at IS NOT NULL) = (status = 'abandoned')"
+        },
+        "archive_imports_version_check": {
+          "name": "archive_imports_version_check",
+          "value": "version >= 1"
         }
       }
     },
@@ -5101,6 +5368,105 @@
         "expiry_runs_confirmed_together_check": {
           "name": "expiry_runs_confirmed_together_check",
           "value": "(confirmed_at IS NULL) = (confirmed_by IS NULL)"
+        }
+      }
+    },
+    "export_leases": {
+      "name": "export_leases",
+      "columns": {
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "lease_id": {
+          "name": "lease_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "token_sha256": {
+          "name": "token_sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "snapshot": {
+          "name": "snapshot",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "started_at": {
+          "name": "started_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "export_leases_org_id_orgs_id_fk": {
+          "name": "export_leases_org_id_orgs_id_fk",
+          "tableFrom": "export_leases",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "tableTo": "orgs",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "export_leases_user_id_users_id_fk": {
+          "name": "export_leases_user_id_users_id_fk",
+          "tableFrom": "export_leases",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "users",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "export_leases_token_check": {
+          "name": "export_leases_token_check",
+          "value": "length(token_sha256) = 64 AND token_sha256 NOT GLOB '*[^0-9a-f]*'"
+        },
+        "export_leases_snapshot_check": {
+          "name": "export_leases_snapshot_check",
+          "value": "json_valid(snapshot) AND json_type(snapshot) = 'object'"
+        },
+        "export_leases_expires_check": {
+          "name": "export_leases_expires_check",
+          "value": "expires_at > started_at"
         }
       }
     },
@@ -11119,6 +11485,13 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
+          "autoincrement": false
+        },
+        "imported_at": {
+          "name": "imported_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
           "autoincrement": false
         }
       },

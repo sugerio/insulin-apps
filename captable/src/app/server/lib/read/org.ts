@@ -1,4 +1,5 @@
 import { api, engine } from "#shared";
+import { freezeFactsSql } from "../access/freeze.ts";
 
 /** An `orgs` row as D1 returns it. */
 export interface OrgRow {
@@ -24,6 +25,9 @@ export interface OrgRow {
   created_at: number;
   updated_at: number;
   pulley_id: string | null;
+  /** What decides the freeze, when the SELECT asks for it (`freezeFactsSql`). */
+  export_lease_until?: number | null;
+  arrival_pending?: number;
 }
 
 /** An active company that can execute writes always has an immutable console owner. */
@@ -31,7 +35,7 @@ export type OwnedOrgRow = OrgRow & { console_organization_id: string };
 
 export async function getOrgRow(db: D1Database, orgId: string): Promise<OrgRow | null> {
   return db.prepare(
-    `SELECT o.*,
+    `SELECT o.*, ${freezeFactsSql("o")},
        (SELECT source_system FROM import_runs r WHERE r.org_id = o.id AND r.status = 'committed'
         ORDER BY r.updated_at DESC LIMIT 1) AS import_source
      FROM orgs o WHERE o.id = ? AND o.status = 'active'`,

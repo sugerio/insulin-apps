@@ -348,6 +348,9 @@ export async function dashboard(ctx: ReadContext, state: engine.LedgerState, sea
   const signInLost = await signInLostCount(ctx, state);
   const esign = await esignAttention(ctx.db, ctx.org.id, sealKey);
   const tax = await taxAttention(ctx.db, ctx.org, state, sealKey);
+  const lastExport = await ctx.db.prepare(
+    "SELECT MAX(occurred_at) AS at FROM audit_events WHERE org_id = ? AND action = 'company.exported'",
+  ).bind(ctx.org.id).first<number | null>("at");
   const isoSoon = status.optionsFromTerminated.filter((row) => row.isoDaysLeft !== null && row.isoDaysLeft >= 0 && row.isoDaysLeft <= 30);
   const repurchaseSoon = status.unvestedSharesFromTerminated.filter((row) => row.status === "closing_soon");
   // A window that lapsed or was never recorded needs counsel's answer, not a countdown: its own line, while there is one.
@@ -407,6 +410,10 @@ export async function dashboard(ctx: ReadContext, state: engine.LedgerState, sea
       : []),
     // While holders' tax ids don't open with the credential key: never read as empty.
     ...(tax.unreadableTaxIds > 0 ? [{ kind: "TAX_IDS_UNREADABLE" as const, count: tax.unreadableTaxIds, dueDate: null, href: api.TAX_FORMS_HREF }] : []),
+    // For app admins, when no archive export finished in 35 days (or since the company began): the monthly backup.
+    ...(ctx.viewer.appAdmin && ctx.now - (lastExport ?? ctx.org.created_at) > api.ARCHIVE_LIMITS.exportDueMs
+      ? [{ kind: "ARCHIVE_EXPORT_DUE" as const, count: 1, dueDate: null, href: api.SYSTEM_HREF }]
+      : []),
   ];
   const labels = new ActorLabels(ctx);
   const { results: audit } = await ctx.db.prepare(

@@ -44,7 +44,10 @@ describe("the pruned route table", () => {
   });
 
   it.each(entries)("%s requires idempotency for mutations", (_key, route) => {
-    if (route.method === "GET" || route.id === "previewVesting" || route.id === "processDue" || route.id === "previewImport" || route.id === "openSigningView" || route.id === "issueTransfer" || route.id === "exportTaxForms") expect(route.idempotency).toBe("none");
+    // The archive's writes repeat safely by their own state (a lease's token, a step's number and SHA-256, a
+    // status and version), and a stored answer would keep an export's token in idempotency_keys, which it exports.
+    if (route.section === "Company archive") expect(route.idempotency).toBe("none");
+    else if (route.method === "GET" || route.id === "previewVesting" || route.id === "processDue" || route.id === "previewImport" || route.id === "openSigningView" || route.id === "issueTransfer" || route.id === "exportTaxForms") expect(route.idempotency).toBe("none");
     else if (route.body.kind === "json" && route.body.dryRunSchema !== undefined) {
       expect(route.idempotency).toBe("required_unless_dry_run");
     } else expect(route.idempotency).toBe("required");

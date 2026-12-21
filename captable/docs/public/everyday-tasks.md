@@ -512,3 +512,26 @@ it, giving a reason, and then records it again correctly if needed.
   is in.
 - **Recent Activity** lists every change: what changed (before and after), who made it, and when. Nothing in it can be
   edited or removed.
+
+## The company archive
+
+An app admin can export the whole company into one file, the company archive, and restore it into an organization that
+has no company yet. Both happen on **Company › System › Company archive**, in your browser: the page reads the company
+and writes the zip itself, and reads the zip itself when restoring.
+
+- **What it holds:** every record of the company, with its history: stakeholders, securities, the ledger, the audit log,
+  documents with their files, settings, mail, signing records and tax forms. Two things stay out: holders' tax ids
+  (enter or import them again after a restore) and the Esign connection (connect it again). Everything else is in it,
+  names, addresses and amounts included, so keep the file encrypted and share it as you would the records.
+- **Export:** press **Export the archive** and keep the page open until it ends. Meanwhile the company is frozen:
+  nothing can be changed, due items wait and no mail is sent. The zip is saved as `<company> archive <date>.zip`, and
+  **Recent Activity** records the export with the archive's fingerprint (the SHA-256 of its `manifest.json`). If
+  something stops it, the freeze is lifted at once and the page says why: export again. A page closed during an export
+  keeps the company frozen for at most 10 minutes; another app admin can end that export sooner with **End the
+  export**.
+- **How often:** when no export has finished in 35 days, **Needs attention** on the dashboard reminds app admins.
+- **Restore:** see [Restore from a Cap Table archive](/docs/captable/setting-up#restore-from-a-cap-table-archive).
+  A restored company arrives frozen, with the holder-mail hold on. Check its cap table, documents and holders, then
+  press **Release the company** here and type the company's name. The freeze ends, and mail stays held until you turn
+  the hold off under **Mail**. If something is wrong, press **Abandon it** instead, typing the name: the restored company
+  is archived, and a new restore of the same file gives it new ids.

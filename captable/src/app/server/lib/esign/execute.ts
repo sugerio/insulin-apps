@@ -30,7 +30,7 @@ export async function executeSignedEnvelope(db: D1Database, config: AppConfig | 
   const org = await db.prepare("SELECT timezone, status FROM orgs WHERE id = ?").bind(row.org_id).first<{ timezone: string; status: string }>();
   if (!org || org.status !== "active") return "skipped";
   // A frozen company's grants wait: the tick executes them once the freeze ends.
-  if (await companyFreeze(db, row.org_id) !== null) return "skipped";
+  if (await companyFreeze(db, row.org_id, now) !== null) return "skipped";
 
   const record = async (status: "executed" | "refused", fields: { transactionId?: string; code?: string; message?: string }): Promise<void> => {
     await db.prepare(
@@ -115,7 +115,7 @@ export async function executeSignedEnvelopes(db: D1Database, config: AppConfig |
   const { results } = await db.prepare(
     `SELECT e.* FROM esign_envelopes e
      JOIN esign_packets p ON p.org_id = e.org_id AND p.esign_envelope_id = e.id
-     JOIN orgs o ON o.id = e.org_id AND o.status = 'active' AND ${notFrozenSql("o")}
+     JOIN orgs o ON o.id = e.org_id AND o.status = 'active' AND ${notFrozenSql("o", String(Math.trunc(now)))}
      WHERE e.status = 'COMPLETED'
        AND NOT EXISTS (SELECT 1 FROM esign_executions x WHERE x.org_id = e.org_id AND x.esign_envelope_id = e.id)
      ORDER BY COALESCE(e.finished_at, 0), e.id LIMIT ?`,

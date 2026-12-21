@@ -337,5 +337,20 @@ export const everydayTasks: DocTopic = {
         </ul>
       ),
     },
+    {
+      id: "archive",
+      title: "The company archive",
+      body: (
+        <>
+          <p><b>Company › System › Company archive</b> (app admins only) exports the whole company into one zip file, made in your browser, and a restored company is released there.</p>
+          <ul>
+            <li><b>What it holds:</b> every record of the company, with its history and its documents' files. Holders' tax ids and the Esign connection stay out: enter or import them again after a restore. Everything else is in it, so keep the file encrypted.</li>
+            <li><b>Export the archive</b> and keep the page open until it ends. Meanwhile the company is frozen: nothing can be changed, due items wait and no mail is sent. If something stops it, the freeze is lifted at once; export again. A page closed during an export keeps the company frozen for at most 10 minutes, or another app admin presses <b>End the export</b>.</li>
+            <li>When no export has finished in 35 days, <b>Needs attention</b> reminds the app admins.</li>
+            <li><b>Restore</b> from the first-run page of an organization with no company: see <DocLink to="getting-started" section="setting-up">Setting up</DocLink>. The restored company arrives frozen with the holder-mail hold on. Check it, then <b>Release the company</b>, typing its name; mail stays held until you turn the hold off. <b>Abandon it</b> instead, also typing the name, if something is wrong.</li>
+          </ul>
+        </>
+      ),
+    },
   ],
 };

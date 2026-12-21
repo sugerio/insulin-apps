@@ -6,19 +6,22 @@ import { Card, CardContent } from "@/components/ui/card.tsx";
 import { apiRequest, newIdempotencyKey } from "../api/request.ts";
 import { useAuth, useMe } from "../auth/AuthProvider.tsx";
 import { canSetUpCompany } from "../auth/access.ts";
+import { RestoreArchive } from "../components/Archive.tsx";
 import { BrandMark } from "../components/BrandMark.tsx";
 import { DateField, SelectField, TextField } from "../components/Form.tsx";
 import { ChoiceCard, ChoiceList, ImportWizard, TemplateDownloadButton } from "../components/ImportWizard.tsx";
 import { PageHead } from "../components/Page.tsx";
 import { describeError } from "../lib/errors.ts";
 import type { ImportSource } from "../lib/imports.ts";
+import { resolveNavPath } from "../lib/navigation.ts";
 import { FISCAL_YEAR_ENDS, JURISDICTIONS, timezones } from "../lib/org.ts";
 import { useDocumentTitle } from "../lib/useDocumentTitle.ts";
 
 // First run (one company per Insulin organization): until the company exists, whoever records changes chooses how to start and everyone else
 // sees a note to wait for them. Three ways in: an empty company (the form below; its details can be changed later
-// under Company › Profile & Settings), or the import wizard with Pulley's exports or the Cap Table spreadsheet. The
-// choice is in the address (?start=), so the browser's Back returns to the three choices.
+// under Company › Profile & Settings), or the import wizard with Pulley's exports or the Cap Table spreadsheet. An app
+// admin also restores a company archive. The choice is in the address (?start=), so the browser's Back returns to the
+// choices.
 
 interface SetupValues {
   displayName: string;
@@ -93,9 +96,11 @@ export function SetupPage() {
   // Set once an import is committed: the app then switches to the new company, and the import's result stays on screen
   // until the admin leaves it (Back included).
   const [imported, setImported] = useState(false);
+  // Set once a restore arrives: the page itself then opens System, where the restored company is released.
+  const [restored, setRestored] = useState(false);
   const start = params.get("start");
   const importing = start === "pulley" || start === "spreadsheet";
-  if (me.company !== null && !(imported && importing)) return <Navigate to="/" replace />;
+  if (me.company !== null && !(imported && importing) && !(restored && start === "archive")) return <Navigate to="/" replace />;
   if (!canSetUpCompany(me)) {
     return (
       <SetupCard>
@@ -108,10 +113,11 @@ export function SetupPage() {
   }
   if (start === "empty") return <SetupForm />;
   if (importing) return <SetupImport source={STARTS[start]} onImported={() => setImported(true)} />;
-  return <SetupChoices />;
+  if (start === "archive" && me.appAdmin) return <SetupRestore onRestored={() => setRestored(true)} />;
+  return <SetupChoices restore={me.appAdmin} />;
 }
 
-function SetupChoices() {
+function SetupChoices({ restore }: { restore: boolean }) {
   return (
     <SetupCard wide>
       <BrandMark size={40} />
@@ -131,6 +137,11 @@ function SetupChoices() {
         >
           Fill in the Cap Table spreadsheet template with your stakeholders, share classes, equity plans and holdings, then upload it.
         </ChoiceCard>
+        {restore ? (
+          <ChoiceCard level={2} title="Restore from a Cap Table archive" actions={<Button asChild variant="outline"><Link to="/setup?start=archive">Restore from an archive</Link></Button>}>
+            For app admins: restore a company from the archive System exports, with every record and document. It arrives frozen until you check and release it.
+          </ChoiceCard>
+        ) : null}
       </ChoiceList>
       <p>
         New to cap tables, or not sure which way to start? <Link className={TEXT_LINK} to="/docs">Learn about cap tables</Link>: what Cap Table does, how the import works, and the basics of equity.
@@ -159,6 +170,28 @@ function SetupImport({ source, onImported }: { source: ImportSource; onImported:
         </section>
       </main>
     </div>
+  );
+}
+
+/** The restore as the first run's page: the zip is read in this browser, then written to the company step by step. */
+function SetupRestore({ onRestored }: { onRestored: () => void }) {
+  const { refresh } = useAuth();
+  const navigate = useNavigate();
+  const arrived = (orgId: string) => {
+    onRestored();
+    void refresh().then(() => navigate(`${resolveNavPath(api.SYSTEM_HREF, orgId)}#archive`, { replace: true }));
+  };
+  return (
+    <SetupCard wide>
+      <Link className="text-sm text-muted-foreground hover:text-foreground" to="/setup">← All ways to start</Link>
+      <BrandMark size={40} />
+      <h1>Restore from a Cap Table archive</h1>
+      <p>
+        Pick the archive's zip file. Your browser opens it and checks every table and document against its manifest; then the company is
+        written step by step, checked against the archive, and opened frozen until you release it under Company › System.
+      </p>
+      <RestoreArchive onArrived={arrived} />
+    </SetupCard>
   );
 }
 

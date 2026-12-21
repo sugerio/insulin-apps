@@ -84,15 +84,15 @@ export function readRoutes(deps: AppDeps) {
 }
 
 /** `GET /api/orgs` and `GET /api/orgs/:orgId` (the API contract), mounted at `/api/orgs`. */
-export function orgRoutes() {
+export function orgRoutes(deps: AppDeps) {
   const routes = new Hono<AppEnv>();
   routes.get("/", async (c) => {
     const auth = c.get("auth");
-    return c.json(checked("listOrgs", await orgList(c.env.DB, auth.orgAccess)));
+    return c.json(checked("listOrgs", await orgList(c.env.DB, auth.orgAccess, deps.now())));
   });
   routes.get("/:orgId", async (c) => {
     const org = c.get("org");
-    return c.json(checked("getOrg", await orgDetail(c.env.DB, org.id, org.access === "admin_rw")));
+    return c.json(checked("getOrg", await orgDetail(c.env.DB, org.id, org.access === "admin_rw", deps.now())));
   });
   return routes;
 }

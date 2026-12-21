@@ -19,6 +19,7 @@ import { orgRoutes as orgReadRoutes, portalRoutes, readRoutes } from './routes/r
 import { reportRoutes } from './routes/reports.ts'
 import { stakeholderRoutes } from './routes/stakeholders.ts'
 import { orgAdminLinkRoutes } from './routes/admin.ts'
+import { archiveExportRoutes, archiveImportRoutes } from './routes/archive.ts'
 import { importRoutes } from './routes/imports.ts'
 import { signatoryRoutes } from './routes/signatories.ts'
 import { esignConnectionRoutes } from './routes/esign-connection.ts'
@@ -113,6 +114,8 @@ export function createApp(options: Partial<AppDeps> & { enforceSameOrigin?: bool
   }
   app.use('/api/admin/*', requireManage)
   app.use('/api/import/*', requireManage)
+  app.use('/api/archive-imports', requireManage)
+  app.use('/api/archive-imports/*', requireManage)
   app.use('/api/portal/*', async (c, next) => {
     if (c.get('auth').portalMatches.length === 0) throw notFound()
     await next()
@@ -124,9 +127,10 @@ export function createApp(options: Partial<AppDeps> & { enforceSameOrigin?: bool
   app.route('/api/signing', signingRoutes(deps))
   app.route('/api/catalog', catalogRoutes())
   app.route('/api/import', importRoutes(deps))
+  app.route('/api/archive-imports', archiveImportRoutes(deps))
   app.route('/api/orgs', orgWriteRoutes(deps))
   app.route('/api/orgs', notificationRoutes(deps))
-  app.route('/api/orgs', orgReadRoutes())
+  app.route('/api/orgs', orgReadRoutes(deps))
   app.route('/api/orgs/:orgId', orgAdminLinkRoutes(deps))
   app.route('/api/orgs/:orgId', signatoryRoutes(deps))
   app.route('/api/orgs/:orgId', esignConnectionRoutes(deps))
@@ -137,6 +141,7 @@ export function createApp(options: Partial<AppDeps> & { enforceSameOrigin?: bool
   app.route('/api/orgs/:orgId', transferRoutes(deps))
   app.route('/api/orgs/:orgId', taxIdRoutes(deps))
   app.route('/api/orgs/:orgId', taxFormRoutes(deps))
+  app.route('/api/orgs/:orgId', archiveExportRoutes(deps))
   app.route('/api/orgs/:orgId', paymentInstructionRoutes(deps))
   app.route('/api/orgs/:orgId', commandRoutes(deps))
   app.route('/api/orgs/:orgId', ledgerWriteRoutes(deps))

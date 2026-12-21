@@ -14,9 +14,9 @@ export interface OrgWriteRestriction {
  * Why the company refuses every write: a status other than active, or a freeze (the server's `org_read_only`); null
  * when it accepts changes.
  */
-export function orgWriteRestriction(org: Pick<api.Org, "status" | "settings">): OrgWriteRestriction | null {
+export function orgWriteRestriction(org: Pick<api.Org, "status" | "frozen">): OrgWriteRestriction | null {
   if (org.status !== "active") return { title: "Changes unavailable", text: "This company can't be changed right now." };
-  if (org.settings.incident.readOnly) return { title: "Records frozen", text: `${api.FREEZE_TEXT.incident}.` };
+  if (org.frozen) return { title: "Records frozen", text: `${api.FREEZE_TEXT[org.frozen]}.` };
   return null;
 }
 

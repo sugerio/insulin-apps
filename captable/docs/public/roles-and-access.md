@@ -102,7 +102,9 @@ anyone else:
   report-only);
 - **Company › System**: freezing the company's records for an incident and lifting the freeze, turning the holder view
   off and on, the holder-mail hold, releasing, discarding and resending mail, the approved staff list, the daily ledger checks, verifying the ledger now,
-  and the scheduled jobs.
+  and the scheduled jobs;
+- the company archive: exporting it, ending another admin's export, restoring a company from one on the first-run page,
+  and releasing or abandoning a restored company. All of it happens in a browser only.
 
 Every other change, the first-run setup and the import included, needs **Record changes**.
 

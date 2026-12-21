@@ -100,6 +100,9 @@ const MIRRORED: [string, readonly string[]][] = [
   ['tax_form_uploads.kind', api.TAX_FORM_UPLOAD_KINDS],
   ['tax_form_uploads.state', api.TAX_FORM_UPLOAD_STATES],
   ['tax_form_upload_records.result', api.TAX_FORM_RECORD_RESULTS],
+  ['archive_imports.source', api.ARCHIVE_SOURCES],
+  ['archive_imports.id_mode', api.ARCHIVE_ID_MODES],
+  ['archive_imports.status', api.ARCHIVE_IMPORT_STATUSES],
 ]
 
 /** Enum CHECKs no contract mirrors: bookkeeping the API never exposes. */

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table.tsx";
 import { apiRequest } from "../api/request.ts";
+import { ArchiveCard } from "../components/Archive.tsx";
 import { DescriptionList } from "../components/DescriptionList.tsx";
 import { Badge, EmptyState, ResourceView } from "../components/Feedback.tsx";
 import { DiscardMailDialog, HolderMailHoldDialog, ReleaseMailDialog, ResendMailDialog } from "../components/flows/MailDialogs.tsx";
@@ -16,7 +17,7 @@ import { DASH, formatDate, plural } from "../lib/format.ts";
 import { describeError } from "../lib/errors.ts";
 import { useResource } from "../lib/useResource.ts";
 
-// Company › System, for an app admin: the incident freeze, mail (the outbox, the holder-mail hold, held and failed
+// Company › System, for an app admin: the incident freeze, the company archive, mail (the outbox, the holder-mail hold, held and failed
 // messages), the approved staff list and the people seen with staff access, the ledger checks (the last checkpoint and
 // verification, and "Verify now") and the platform's scheduled jobs (`GET …/system`). It stays open while the company is
 // frozen, so the freeze can be lifted, and the list edited, here.
@@ -60,7 +61,7 @@ export function SystemPage() {
   const { href, appAdminRole } = useWorkspace();
   return (
     <Page title="System" crumbs={[["Company", href("company")], ["System"]]}>
-      <PageHead title="System" sub="The freeze, the holder view, mail, approved staff, the ledger checks, the sealed values and the scheduled work. For app admins." />
+      <PageHead title="System" sub="The freeze, the company archive, the holder view, mail, approved staff, the ledger checks, the sealed values and the scheduled work. For app admins." />
       {appAdminRole ? <SystemBody /> : <EmptyState>Only an app admin (an owner or admin of the organization, or someone given Cap Table's Admin role) sees this page.</EmptyState>}
     </Page>
   );
@@ -74,6 +75,7 @@ function SystemBody() {
   const [holdOpen, setHoldOpen] = useState(false);
   const [holderViewOpen, setHolderViewOpen] = useState(false);
   const [verifying, setVerifying] = useState(false);
+  const incident = org.settings.incident.readOnly;
   const verify = async () => {
     setVerifying(true);
     try {
@@ -93,14 +95,16 @@ function SystemBody() {
           <Card
             id="freeze"
             title="Incident freeze"
-            right={<Button type="button" size="sm" variant={data.frozen ? "default" : "outline"} onClick={() => setFreezeOpen(true)}>{data.frozen ? "Lift the freeze" : "Freeze the records"}</Button>}
+            right={<Button type="button" size="sm" variant={incident ? "default" : "outline"} onClick={() => setFreezeOpen(true)}>{incident ? "Lift the freeze" : "Freeze the records"}</Button>}
           >
             <p className="text-sm">
-              {data.frozen
-                ? `${api.FREEZE_TEXT[data.frozen]}.`
-                : "Not frozen. Freezing stops every change to the company's records, due items and mail until an app admin lifts it."}
+              {incident
+                ? `${api.FREEZE_TEXT.incident}.`
+                : "Not frozen for an incident. Freezing stops every change to the company's records, due items and mail until an app admin lifts it."}
             </p>
+            {data.frozen && data.frozen !== "incident" ? <p className="mt-2 text-sm">{api.FREEZE_TEXT[data.frozen]}.</p> : null}
           </Card>
+          <ArchiveCard />
           <Card
             id="holder-view"
             title="Holder view"

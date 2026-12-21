@@ -25,6 +25,7 @@ import {
   uuidSchema,
   versionSchema,
 } from "./primitives.ts";
+import { freezeReasonSchema } from "./admin.ts";
 import { importSourceSchema } from "./imports.ts";
 
 // Orgs and access (the API contract).
@@ -140,6 +141,8 @@ export const orgSchema = z.object({
   settings: storedOrgSettingsSchema, // decoded from the stored row (the read side)
   ledgerSeq: ledgerSeqSchema,
   ledgerHeadHash: sha256HexSchema.nullable(),
+  /** Why the company refuses every write now, or null. */
+  frozen: freezeReasonSchema.nullable(),
   version: versionSchema,
 });
 export type Org = z.infer<typeof orgSchema>;

@@ -4,7 +4,7 @@ import { insertAudit } from '../lib/audit.ts'
 import { ApiError, clientIp, notFound, readJson, userAgent } from '../lib/http.ts'
 import { commitIdempotent, prepareIdempotency } from '../lib/idempotency.ts'
 import { companyResourceAssertion, isCompanyResource } from '../lib/documents/visibility.ts'
-import { freezeReasonOf } from '../lib/access/freeze.ts'
+import { companyFreeze, freezeFactsSql } from '../lib/access/freeze.ts'
 import { staffCheck, staffReview, staffReviewView } from '../lib/access/approved-staff.ts'
 import { holdStatements } from '../lib/notifications/hold.ts'
 import { relayConfig } from '../lib/notifications/relay.ts'
@@ -15,13 +15,13 @@ import type { AppDeps, AppEnv } from '../types.ts'
 
 interface OrgRow extends ReadOrgRow { ledger_seq: number; ledger_head_hash: string | null }
 
-function output(row: OrgRow) {
-  return readOrgJson(row, { seq: row.ledger_seq, head_hash: row.ledger_head_hash }, true)
+function output(row: OrgRow, now: number) {
+  return readOrgJson(row, { seq: row.ledger_seq, head_hash: row.ledger_head_hash }, true, now)
 }
 
 async function getOrg(db: D1Database, id: string): Promise<OrgRow | null> {
   return db.prepare(
-    `SELECT o.*, h.seq AS ledger_seq, h.head_hash AS ledger_head_hash,
+    `SELECT o.*, h.seq AS ledger_seq, h.head_hash AS ledger_head_hash, ${freezeFactsSql('o')},
        (SELECT source_system FROM import_runs r WHERE r.org_id = o.id AND r.status = 'committed'
         ORDER BY r.updated_at DESC LIMIT 1) AS import_source
      FROM orgs o JOIN ledger_heads h ON h.org_id = o.id WHERE o.id = ? AND o.status = 'active'`,
@@ -110,7 +110,7 @@ export function orgRoutes(deps: AppDeps) {
       created_at: now, updated_at: now, pulley_id: null, import_source: null,
       ledger_seq: 0, ledger_head_hash: null,
     }
-    const body = output(row)
+    const body = output(row, now)
     try {
       const replay = await commitIdempotent(c.env.DB, mutation, [
         c.env.DB.prepare(
@@ -216,7 +216,7 @@ export function orgRoutes(deps: AppDeps) {
       version: current.version + 1,
     }
     const now = deps.now()
-    const body = output(updated)
+    const body = output(updated, now)
     try {
       const replay = await commitIdempotent(c.env.DB, mutation, [
         c.env.DB.prepare(
@@ -263,7 +263,7 @@ export function orgRoutes(deps: AppDeps) {
     }
     const updated: OrgRow = { ...current, settings: JSON.stringify(settings), version: current.version + 1 }
     const now = deps.now()
-    const body = output(updated)
+    const body = output(updated, now)
     const summary = [
       settings.incident.readOnly === before.incident.readOnly ? null : settings.incident.readOnly ? 'Records frozen for an incident' : 'Incident freeze lifted',
       settings.notifications.hold === before.notifications.hold ? null : settings.notifications.hold ? 'Holder mail held' : 'Holder-mail hold turned off',
@@ -317,7 +317,7 @@ export function orgRoutes(deps: AppDeps) {
     const checks = lastVerification ? JSON.parse(lastVerification.checks) as api.LedgerVerification['checks'] : []
     const status: api.SystemStatus = {
       orgId,
-      frozen: freezeReasonOf(settings),
+      frozen: await companyFreeze(db, orgId, now),
       dueWorkOnTick: settings.dueWork.onTick,
       jobs: api.SYSTEM_JOBS.map((job) => {
         const row = appRuns.get(job)

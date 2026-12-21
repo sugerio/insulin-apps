@@ -118,7 +118,8 @@ export function org(overrides: Partial<api.Org> = {}, settings: Partial<api.OrgS
       companyContact: { name: "Equity team", email: "equity@acmerobotics.example" },
       ...settings,
     },
-    ledgerSeq: 412, ledgerHeadHash: HASH, version: 3,
+    // As the server says: the incident freeze, unless the test names another reason.
+    ledgerSeq: 412, ledgerHeadHash: HASH, frozen: settings.incident?.readOnly ? "incident" : null, version: 3,
     ...overrides,
   });
 }

@@ -50,7 +50,7 @@ const COUNTED = "(a.outcome IS NULL OR a.outcome <> 'deferred')";
 
 /** The conditions under which a company's mail may go now: active, not frozen, not paused, under the counts. */
 function mayGoSql(now: string): string {
-  return `EXISTS (SELECT 1 FROM orgs o WHERE o.id = notifications.org_id AND o.status = 'active' AND ${notFrozenSql("o")}
+  return `EXISTS (SELECT 1 FROM orgs o WHERE o.id = notifications.org_id AND o.status = 'active' AND ${notFrozenSql("o", now)}
       AND (notifications.type NOT IN (${api.HOLDER_NOTIFICATION_TYPES.map((type) => `'${type}'`).join(", ")})
         OR COALESCE(json_extract(o.settings, '$.notifications.hold'), 1) = 0))
     AND NOT EXISTS (SELECT 1 FROM job_cursors p WHERE p.job = 'outbox-pause' AND p.org_id = notifications.org_id AND p.lease_until > ${now})

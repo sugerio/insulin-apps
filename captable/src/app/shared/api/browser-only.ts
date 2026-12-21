@@ -46,6 +46,11 @@ export const BROWSER_ONLY_ROUTES: Readonly<Record<string, readonly string[]>> = 
   "The consent disclosure is the company's counsel's text, and a holder's consent to it their own act: both happen in a browser.": [
     "saveTaxSettings", "saveTaxConsent",
   ],
+  "A company's archive holds all of its records: it is exported and restored in a browser, never through an AI app or API client.": [
+    "startExport", "renewExport", "endExport", "exportRows", "exportDocument", "finishExport",
+    "preflightArchiveImport", "createArchiveImport", "writeArchiveStep", "putArchiveDocument", "finishArchiveImport",
+    "abandonArchiveImport", "releaseArchiveImport",
+  ],
 };
 
 const REASON_BY_ROUTE = new Map(Object.entries(BROWSER_ONLY_ROUTES).flatMap(([reason, ids]) => ids.map((id) => [id, reason] as const)));

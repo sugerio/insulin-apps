@@ -86,7 +86,7 @@ describe('version = old + 1 on every update', () => {
            AND EXISTS (SELECT 1 FROM pragma_table_info(m.name) WHERE name = 'version') ORDER BY m.name`,
       )
       .all<{ name: string }>()
-    expect(results.length).toBe(24)
+    expect(results.length).toBe(25)
     for (const { name } of results) {
       const trigger = await db.prepare("SELECT sql FROM sqlite_master WHERE type = 'trigger' AND name = ?").bind(`${name}_version`).first<string>('sql')
       expect(trigger, name).toBe(
@@ -421,5 +421,51 @@ describe('idempotency receipts', () => {
     ).rejects.toThrow(
       'UNIQUE constraint failed: idempotency_keys.console_organization_id, idempotency_keys.scope, idempotency_keys.actor, idempotency_keys.route, idempotency_keys.idem_key',
     )
+  })
+})
+
+describe('archive imports', () => {
+  beforeEach(async () => {
+    await run(
+      `INSERT INTO archive_imports (id, console_organization_id, org_id, source_org_id, source, id_mode, manifest_sha256, expected, plan_sha256, step_count, created_by, created_at, updated_at)
+       VALUES ('import_1', 'console-org-1', ?, 'org_source', 'export', 'keep', ?, '{}', ?, 2, ?, ?, ?)`,
+      ORG, sha('manifest'), sha('plan'), ADMIN, T0, T0,
+    )
+  })
+  const update = (set: string) => run(`UPDATE archive_imports SET ${set}, version = version + 1 WHERE id = 'import_1'`)
+
+  it('move forward only, and keep what they were created with', async () => {
+    await expect(update("status = 'arrived', arrived_at = 1")).rejects.toThrow('illegal archive import transition')
+    await update('steps_done = 2')
+    await expect(update('steps_done = 1')).rejects.toThrow('keeps what it was created with')
+    await expect(update("manifest_sha256 = '" + sha('other') + "'")).rejects.toThrow('keeps what it was created with')
+    await expect(update("org_id = 'org_other'")).rejects.toThrow()
+    await update("status = 'finishing'")
+    await update("status = 'arrived', arrived_at = 1")
+    await expect(update("status = 'finishing'")).rejects.toThrow('illegal archive import transition')
+    await update("status = 'released', released_at = 2")
+    await expect(update("status = 'abandoned', abandoned_at = 3")).rejects.toThrow('illegal archive import transition')
+    await expect(run('DELETE FROM archive_imports')).rejects.toThrow('archive imports are never deleted')
+  })
+
+  it('allow one open import per organization', async () => {
+    await run(
+      "INSERT INTO orgs (id, console_organization_id, org_key, slug, status, legal_name, display_name, created_at, updated_at) VALUES ('org_second', 'console-org-1', 'second', 'second', 'importing', 'Second Example, Inc.', 'Second Example', ?, ?)",
+      T0, T0,
+    )
+    const second = () => run(
+      `INSERT INTO archive_imports (id, console_organization_id, org_id, source_org_id, source, id_mode, manifest_sha256, expected, plan_sha256, step_count, created_by, created_at, updated_at)
+       VALUES ('import_2', 'console-org-1', 'org_second', 'org_source', 'export', 'remap', ?, '{}', ?, 2, ?, ?, ?)`,
+      sha('manifest'), sha('plan'), ADMIN, T0, T0,
+    )
+    await expect(second()).rejects.toThrow('UNIQUE constraint failed: archive_imports.console_organization_id')
+    await update("status = 'abandoned', abandoned_at = 1")
+    await second()
+  })
+
+  it('keep a person of the earlier Cap Table imported', async () => {
+    await run("INSERT INTO users (id, email, display_name, created_at, updated_at, imported_at) VALUES ('user_old', 'old@example.test', 'Old Example', ?, ?, ?)", T0, T0, T0)
+    await expect(run("UPDATE users SET imported_at = NULL, version = version + 1 WHERE id = 'user_old'")).rejects.toThrow('an imported person stays imported')
+    await run("UPDATE users SET display_name = 'Old Example Renamed', version = version + 1 WHERE id = 'user_old'")
   })
 })

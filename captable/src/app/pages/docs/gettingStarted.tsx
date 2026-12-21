@@ -129,6 +129,7 @@ export const gettingStarted: DocTopic = {
             <li><b>Start with an empty company.</b> Enter the company's name, legal name, state and date of incorporation, time zone and fiscal year end. The time zone decides when "today" starts for vesting and deadlines. You can import into the company later, as long as nothing has been added to it yet.</li>
             <li><b>Import from Pulley.</b> Upload Pulley's standard reports.</li>
             <li><b>Import from a spreadsheet.</b> Download the Cap Table spreadsheet template, fill it in and upload it.</li>
+            <li><b>Restore from a Cap Table archive</b> (app admins only). Pick the zip that <b>Company › System</b> exported: your browser checks it, the company is written step by step and checked against the archive, and it arrives frozen until you release it on <b>Company › System</b>. Choose <b>Keep the archive's ids</b> for a database the company isn't in, or <b>Give it new ids</b> beside the company it came from. A page closed during a restore continues from the same file. See <DocLink to="everyday-tasks" section="archive">The company archive</DocLink>.</li>
           </ul>
           <p>Until a company is set up, everyone else sees a page saying that Cap Table isn't set up yet.</p>
           <p>

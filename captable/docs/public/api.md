@@ -276,6 +276,30 @@ holder-mail hold keeps it back.
 | GET | `/api/orgs/{orgId}/approved-staff` | The approved staff list, and the people seen with staff access with how each compares with it | Admin |
 | POST | `/api/orgs/{orgId}/approved-staff` | Replace the approved staff list (`version`, `entries` of `email`, `appRole`, `orgRole`); the first save turns the check on; works while frozen; in a browser only | Admin |
 
+### Company archive
+
+An app admin's, in a browser only: the page builds and reads the archive's zip itself, and the server never sees it
+whole. These routes take no idempotency key; each one repeats safely by its own state. See
+[The company archive](/docs/captable/everyday-tasks#the-company-archive).
+
+| Method | Path | Summary | Access |
+|---|---|---|---|
+| GET | `/api/orgs/{orgId}/archive` | A live export and who holds it, the last finished export, and the import the company came from | Admin |
+| POST | `/api/orgs/{orgId}/archive/export` | Start an export: take its lease, which freezes the company for 10 minutes at a time, and get the ledger head it reads at; one lease per company | Admin |
+| POST | `/api/orgs/{orgId}/archive/export/renew` | Renew the lease (`leaseId`, `token`) for another 10 minutes; the page does it each minute | Admin |
+| POST | `/api/orgs/{orgId}/archive/export/end` | End a lease now (`leaseId`), which lifts its freeze: any app admin, for a lease a closed page left | Admin |
+| POST | `/api/orgs/{orgId}/archive/export/rows` | A page of up to 5,000 rows of one table (`table`, `after`: the last row's key), in its key's order | Admin |
+| POST | `/api/orgs/{orgId}/archive/export/documents/{id}` | A document's bytes, not counted against download limits | Admin |
+| POST | `/api/orgs/{orgId}/archive/export/finish` | Check that nothing changed since the export started, audit it with its manifest's SHA-256 (`manifestSha256`), and end the lease | Admin |
+| POST | `/api/archive-imports/preflight` | How many of an archive's ids (`table`, `ids`, up to 500) exist anywhere in the database: only a count | Admin |
+| POST | `/api/archive-imports` | Start a restore: a new company, importing, with the counts and digests Finish will compare; one open restore per organization, and never over a company with records | Admin |
+| GET | `/api/archive-imports/open` | The organization's restore still writing or finishing, to continue from the same archive | Admin |
+| POST | `/api/archive-imports/{importId}/steps` | Write the plan's next step (`n`, `ops`) in one batch; sending the last written step again changes nothing | Admin |
+| PUT | `/api/archive-imports/{importId}/documents/{id}` | A document's bytes (`application/octet-stream`, up to 10 MiB, with `X-Content-SHA256`), which must match the archive's record | Admin |
+| POST | `/api/archive-imports/{importId}/finish` | Check one part of the written company (counts, digests, the ledger, documents); the last makes it arrive, frozen, with the holder-mail hold on | Admin |
+| POST | `/api/archive-imports/{importId}/abandon` | Archive the company a restore wrote, before it is released (`version`, `confirmation`: the company's name) | Admin |
+| POST | `/api/archive-imports/{importId}/release` | Release an arrived company (`version`, `confirmation`: the company's name): its freeze ends, the holder-mail hold stays, and it can't be abandoned after | Admin |
+
 ### Mail
 
 | Method | Path | Summary | Access |

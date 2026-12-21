@@ -1,10 +1,11 @@
 import "./setup.ts";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-import { api } from "#shared";
+import { describe, expect, it, vi } from "vitest";
+import { api, archive } from "#shared";
 import { org, ORG_ID } from "./support/acme.ts";
+import { companyTables, documentResponse, DOCUMENT_SHA256 } from "./support/archive.ts";
 import { realCalls } from "./support/flows.ts";
-import { mock, type MockHandler, type MockRequest } from "./support/mockApi.ts";
+import { apiError, deferred, mock, type MockHandler, type MockRequest } from "./support/mockApi.ts";
 import { renderPage } from "./support/render.tsx";
 
 // Company › System, for an app admin: the freeze, mail (the holder-mail hold, held and failed messages), the approved
@@ -79,6 +80,11 @@ function staffList(view: api.ApprovedStaff = staffView()): MockHandler {
   return mock(api.routes.getApprovedStaff, view);
 }
 
+/** The archive card's status: no export running, none made yet, no arrival. */
+function archiveStatus(overrides: Partial<api.ArchiveStatus> = {}): MockHandler {
+  return mock(api.routes.getArchiveStatus, { lease: null, lastExportAt: null, exportDue: false, arrival: null, ...overrides });
+}
+
 const REPORT: api.LedgerVerification = {
   orgId: ORG_ID, checkedAt: Date.UTC(2026, 9, 21, 20), ledgerSeq: 412, ledgerHeadHash: "a".repeat(64), ok: true,
   checks: (["payload_hashes", "chain", "seals", "replay", "dependencies", "checkpoints", "documents"] as const).map((name) => ({ name, ok: true, problems: [] })),
@@ -86,7 +92,7 @@ const REPORT: api.LedgerVerification = {
 
 describe("the System page", () => {
   it("shows an app admin the last check's problems, the checkpoint and each job's last run", async () => {
-    renderPage("system", [mock(api.routes.getSystemStatus, status()), mailLists(), staffList()]);
+    renderPage("system", [mock(api.routes.getSystemStatus, status()), mailLists(), staffList(), archiveStatus()]);
     expect(await screen.findByText("Found a problem")).toBeTruthy();
     expect(screen.getByText(/Failed:/).parentElement!.textContent).toContain("Checkpoints");
     expect(screen.getByText("The audit rows covered by the checkpoint of 2026-10-19 have changed")).toBeTruthy();
@@ -100,7 +106,7 @@ describe("the System page", () => {
   });
 
   it("counts the sealed values under each key version, and says when the key is missing or a value can't be opened", async () => {
-    renderPage("system", [mock(api.routes.getSystemStatus, status()), mailLists(), staffList()]);
+    renderPage("system", [mock(api.routes.getSystemStatus, status()), mailLists(), staffList(), archiveStatus()]);
     const card = (await screen.findByRole("heading", { name: "Sealed values" })).closest("section") as HTMLElement;
     expect(within(card).getByText("Current version v2")).toBeTruthy();
     expect(within(card).getByText("v1: 1 · v2: 3")).toBeTruthy();
@@ -108,7 +114,7 @@ describe("the System page", () => {
   });
 
   it("says the credential key is missing, and how many sealed values can't be opened", async () => {
-    renderPage("system", [mock(api.routes.getSystemStatus, status({ sealedValues: { ring: "missing", currentVersion: null, byVersion: [{ version: 1, count: 2 }], unreadable: 1 } })), mailLists(), staffList()]);
+    renderPage("system", [mock(api.routes.getSystemStatus, status({ sealedValues: { ring: "missing", currentVersion: null, byVersion: [{ version: 1, count: 2 }], unreadable: 1 } })), mailLists(), staffList(), archiveStatus()]);
     const card = (await screen.findByRole("heading", { name: "Sealed values" })).closest("section") as HTMLElement;
     expect(within(card).getByText("Not set")).toBeTruthy();
     expect(within(card).getByText("Can't be opened").nextElementSibling!.textContent).toBe("1");
@@ -124,6 +130,7 @@ describe("the System page", () => {
       mock(api.routes.verifyLedger, REPORT),
       mailLists(),
       staffList(),
+      archiveStatus(),
     ]);
     fireEvent.click(await screen.findByRole("button", { name: "Verify now" }));
     expect(await screen.findByText("The ledger checks passed")).toBeTruthy();
@@ -142,6 +149,7 @@ describe("the System page", () => {
       }),
       mailLists(),
       staffList(),
+      archiveStatus(),
     ]);
     fireEvent.click(await screen.findByRole("button", { name: "Freeze the records" }));
     const dialog = await screen.findByRole("dialog", { name: "Freeze the records" });
@@ -153,14 +161,14 @@ describe("the System page", () => {
   });
 
   it("while frozen, says why at the top, and keeps the way to lift the freeze and to verify", async () => {
-    renderPage("system", [mock(api.routes.getSystemStatus, status({ frozen: "incident" })), mailLists(), staffList()], { orgOverrides: [{}, { incident: { readOnly: true } }] });
+    renderPage("system", [mock(api.routes.getSystemStatus, status({ frozen: "incident" })), mailLists(), staffList(), archiveStatus()], { orgOverrides: [{}, { incident: { readOnly: true } }] });
     expect((await screen.findAllByText(`${api.FREEZE_TEXT.incident}.`)).length).toBeGreaterThanOrEqual(1);
     expect(await screen.findByRole("button", { name: "Lift the freeze" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Verify now" })).toBeTruthy();
   });
 
   it("shows the outbox and the hold, and keeps held mail from being released while the hold is on", async () => {
-    renderPage("system", [mock(api.routes.getSystemStatus, status()), mailLists(), staffList()]);
+    renderPage("system", [mock(api.routes.getSystemStatus, status()), mailLists(), staffList(), archiveStatus()]);
     const held = await screen.findByRole("table", { name: "Held mail" });
     expect(within(held).getAllByRole("row")).toHaveLength(3);
     expect(screen.getByText(/1 message to send · 2 held · 1 failed · 6 sent in the last 24 hours/)).toBeTruthy();
@@ -176,6 +184,7 @@ describe("the System page", () => {
       mock(api.routes.getSystemStatus, status()),
       mailLists(),
       staffList(),
+      archiveStatus(),
       mock(api.routes.setKillSwitches, org({ version: 4 }, { notifications: { hold: false } })),
     ]);
     fireEvent.click(await screen.findByRole("button", { name: "Turn off the hold" }));
@@ -192,6 +201,7 @@ describe("the System page", () => {
       mock(api.routes.getSystemStatus, status()),
       mailLists(),
       staffList(),
+      archiveStatus(),
       mock(api.routes.setKillSwitches, org({ version: 4 }, { holderView: { off: true } })),
     ]);
     const card = await screen.findByRole("button", { name: "Turn off the holder view" });
@@ -210,6 +220,7 @@ describe("the System page", () => {
       mock(api.routes.getSystemStatus, status({ outbox: { held: 2, queued: 0, failed: 0, sentLastDay: 0, hold: false, relay: true } })),
       mailLists(HELD, []),
       staffList(),
+      archiveStatus(),
       mock(api.routes.releaseNotifications, { items: [{ ...HELD[1]!, status: "queued", nextAttemptAt: Date.UTC(2026, 9, 21, 20) }] }),
     ], { orgOverrides: [{}, { notifications: { hold: false } }] });
     const held = await screen.findByRole("table", { name: "Held mail" });
@@ -230,6 +241,7 @@ describe("the System page", () => {
       mock(api.routes.getSystemStatus, status()),
       mailLists(),
       staffList(),
+      archiveStatus(),
       mock(api.routes.discardNotifications, { items: HELD.map((item) => ({ ...item, status: "cancelled" as const })) }),
     ]);
     const held = await screen.findByRole("table", { name: "Held mail" });
@@ -252,6 +264,7 @@ describe("the System page", () => {
       mock(api.routes.getSystemStatus, status()),
       mailLists(),
       staffList(),
+      archiveStatus(),
       mock(api.routes.resendNotification, { ...FAILED[0]!, id: "00000009-0000-4000-8000-000000000009", status: "queued", attempts: 0, lastError: null, nextAttemptAt: Date.UTC(2026, 9, 21, 20) }),
     ]);
     const failed = await screen.findByRole("table", { name: "Failed mail" });
@@ -277,7 +290,7 @@ describe("the System page", () => {
   });
 
   it("shows the people seen with staff access, and how each compares with the approved staff list", async () => {
-    renderPage("system", [mock(api.routes.getSystemStatus, status()), mailLists(), staffList()]);
+    renderPage("system", [mock(api.routes.getSystemStatus, status()), mailLists(), staffList(), archiveStatus()]);
     const people = await screen.findByRole("table", { name: "People seen with staff access" });
     const rows = within(people).getAllByRole("row").slice(1).map((row) => [...row.querySelectorAll("td")].slice(0, 4).map((cell) => cell.textContent));
     expect(rows.map((row) => [row[0], row[1], row[3]])).toEqual([
@@ -322,6 +335,7 @@ describe("the System page", () => {
       mock(api.routes.getSystemStatus, status()),
       mailLists(),
       staffList(),
+      archiveStatus(),
       mock(api.routes.saveApprovedStaff, staffView({ version: 3 })),
     ]);
     const people = await screen.findByRole("table", { name: "People seen with staff access" });
@@ -341,11 +355,192 @@ describe("the System page", () => {
   });
 
   it("is an app admin's alone", async () => {
-    const handlers: MockHandler[] = [mock(api.routes.getSystemStatus, status()), mailLists(), staffList()];
+    const handlers: MockHandler[] = [mock(api.routes.getSystemStatus, status()), mailLists(), staffList(), archiveStatus()];
     const { callsTo } = renderPage("system", handlers, { role: "editor" });
     expect(await screen.findByText(/Only an app admin/)).toBeTruthy();
     expect(callsTo(api.routes.getSystemStatus)).toHaveLength(0);
     expect(callsTo(api.routes.listNotifications)).toHaveLength(0);
     expect(callsTo(api.routes.getApprovedStaff)).toHaveLength(0);
+    expect(callsTo(api.routes.getArchiveStatus)).toHaveLength(0);
+  });
+});
+
+describe("the company archive on the System page", () => {
+  const LEASE = { leaseId: "0190a0b0-c000-7000-8000-00000000c001", token: "t".repeat(43) };
+  const STARTED = { ...LEASE, expiresAt: Date.UTC(2026, 9, 21, 9, 10), snapshot: { ledger: { seq: 3, headHash: "a".repeat(64) }, auditOrgSeq: 9, counts: {} } };
+  const IMPORT_ID = "0190a0b0-c000-7000-8000-00000000b001";
+
+  /** The browser's download: the blobs made and the names saved. */
+  function downloads() {
+    const blobs: Blob[] = [];
+    const names: string[] = [];
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn((blob: Blob) => { blobs.push(blob); return "blob:archive"; }), revokeObjectURL: vi.fn() }));
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { names.push(this.download); });
+    return { blobs, names };
+  }
+
+  /** The export button, once the card has read the status (it is disabled until then). */
+  async function exportButton(): Promise<HTMLElement> {
+    const button = await screen.findByRole("button", { name: "Export the archive" });
+    await waitFor(() => expect(button.hasAttribute("disabled")).toBe(false));
+    return button;
+  }
+
+  /** The Incident freeze card, by its button (not frozen for an incident). */
+  function incidentCard(): HTMLElement {
+    return screen.getByRole("button", { name: "Freeze the records" }).closest("section")!;
+  }
+
+  /** Every table a page at a time (the holders in two), as the export routes answer under the lease. */
+  function exportRows(): MockHandler {
+    const tables = companyTables(ORG_ID);
+    return mock(api.routes.exportRows, (request: MockRequest) => {
+      const { table, after } = request.body as { table: string; after: unknown[] | null };
+      const rows = tables[table] ?? [];
+      if (table === "stakeholders" && after === null) return { rows, next: [String(rows[0]!.id)] };
+      return { rows: after === null ? rows : [], next: null };
+    });
+  }
+
+  it("exports the company into a zip made in the browser, and saves it", async () => {
+    const saved = downloads();
+    const finish = deferred<void>();
+    let exportedAt: number | null = null;
+    const { callsTo } = renderPage("system", [
+      mock(api.routes.getSystemStatus, status()), mailLists(), staffList(),
+      mock(api.routes.getArchiveStatus, () => ({ lease: null, lastExportAt: exportedAt, exportDue: exportedAt === null, arrival: null })),
+      mock(api.routes.startExport, STARTED),
+      exportRows(),
+      mock(api.routes.exportDocument, () => documentResponse()),
+      mock(api.routes.finishExport, async () => {
+        await finish.promise;
+        exportedAt = Date.UTC(2026, 9, 21, 9);
+        return { exportedAt };
+      }),
+    ]);
+    const card = (await screen.findByRole("heading", { name: "Company archive" })).closest("section")!;
+    expect(await within(card).findByText("None yet")).toBeTruthy();
+    expect(within(card).getByText("Due")).toBeTruthy();
+    fireEvent.click(within(card).getByRole("button", { name: "Export the archive" }));
+    expect(await within(card).findByRole("progressbar", { name: "Export progress" })).toBeTruthy();
+    expect(within(card).getByRole("button", { name: "Exporting…" }).hasAttribute("disabled")).toBe(true);
+    await waitFor(() => expect(callsTo(api.routes.finishExport)).toHaveLength(1));
+    expect(within(card).getByText(/^Reading documents/)).toBeTruthy();
+    finish.resolve();
+    expect(await screen.findByText(/^Archive saved as acme-robotics archive \d{4}-\d{2}-\d{2}\.zip$/)).toBeTruthy();
+    expect(saved.names).toEqual([expect.stringMatching(/^acme-robotics archive \d{4}-\d{2}-\d{2}\.zip$/)]);
+
+    // Every table was read under the lease, the holders in two pages; the document once.
+    const reads = callsTo(api.routes.exportRows).map((call) => call.body as { table: string; leaseId: string; token: string });
+    expect(reads.every((body) => body.leaseId === LEASE.leaseId && body.token === LEASE.token)).toBe(true);
+    expect(reads.map((body) => body.table)).toEqual(archive.ARCHIVE_TABLES.flatMap((table) => (table.name === "stakeholders" ? [table.name, table.name] : [table.name])));
+    expect(callsTo(api.routes.exportDocument)).toHaveLength(1);
+    expect(callsTo(api.routes.endExport)).toHaveLength(0);
+
+    // The saved zip opens as an archive of this company, and Finish recorded its manifest.
+    const contents = await archive.readArchive(new Uint8Array(await saved.blobs[0]!.arrayBuffer()));
+    expect(contents.manifest).toMatchObject({ source: "export", orgId: ORG_ID, ledger: STARTED.snapshot.ledger, auditOrgSeq: 9 });
+    expect(contents.tables.stakeholders).toHaveLength(1);
+    expect(contents.manifest.documents).toEqual([{ id: companyTables(ORG_ID).documents![0]!.id, sha256: DOCUMENT_SHA256, bytes: 32 }]);
+    expect(callsTo(api.routes.finishExport)[0]!.body).toEqual({ ...LEASE, manifestSha256: contents.manifestSha256 });
+    await waitFor(() => expect(within(card).queryByText("Due")).toBeNull());
+    expect(within(card).queryByText("None yet")).toBeNull();
+  });
+
+  it("ends the lease at once when an export stops, and saves nothing", async () => {
+    const saved = downloads();
+    const { callsTo } = renderPage("system", [
+      mock(api.routes.getSystemStatus, status()), mailLists(), staffList(), archiveStatus(),
+      mock(api.routes.startExport, STARTED),
+      exportRows(),
+      mock(api.routes.exportDocument, () => documentResponse(new TextEncoder().encode("%PDF-1.7 a different file of 32 b"))),
+      mock(api.routes.endExport, () => new Response(null, { status: 204 })),
+    ]);
+    fireEvent.click(await exportButton());
+    expect(await screen.findByText("The export stopped")).toBeTruthy();
+    const alert = screen.getByText("The export stopped").closest("[role=alert]")!;
+    expect(alert.textContent).toMatch(/A document's bytes don't match its record \(.+\): export again The freeze is lifted; export again\.$/);
+    expect(realCalls(callsTo(api.routes.endExport)).map((call) => call.body)).toEqual([{ leaseId: LEASE.leaseId }]);
+    expect(callsTo(api.routes.finishExport)).toHaveLength(0);
+    expect(saved.blobs).toHaveLength(0);
+    expect(screen.getByRole("button", { name: "Export the archive" }).hasAttribute("disabled")).toBe(false);
+  });
+
+  it("shows another admin's export, which an app admin can end", async () => {
+    let lease: api.ArchiveStatus["lease"] = {
+      leaseId: LEASE.leaseId, holder: { userId: "user-avery", email: "avery@example.test", name: "Avery Example" },
+      startedAt: Date.UTC(2026, 9, 21, 9), expiresAt: Date.UTC(2026, 9, 21, 9, 10), mine: false,
+    };
+    const { callsTo } = renderPage("system", [
+      mock(api.routes.getSystemStatus, () => status({ frozen: lease ? "export" : null })), mailLists(), staffList(),
+      mock(api.routes.getArchiveStatus, () => ({ lease, lastExportAt: null, exportDue: false, arrival: null })),
+      mock(api.routes.endExport, () => {
+        lease = null;
+        return new Response(null, { status: 204 });
+      }),
+    ], { orgOverrides: [{ frozen: "export" }] });
+    const banner = (await screen.findByText("Another app admin is exporting")).closest("div")!.parentElement!;
+    expect(banner.textContent).toContain("Avery Example started it");
+    expect(screen.getByRole("button", { name: "Export the archive" }).hasAttribute("disabled")).toBe(true);
+    // The incident card says the company is frozen, but not for an incident, and offers no way to lift it.
+    expect(within(incidentCard()).getByText(/^Not frozen for an incident\./)).toBeTruthy();
+    expect(within(incidentCard()).getByText(`${api.FREEZE_TEXT.export}.`)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "End the export" }));
+    expect(await screen.findByText("Export ended")).toBeTruthy();
+    expect(realCalls(callsTo(api.routes.endExport)).map((call) => call.body)).toEqual([{ leaseId: LEASE.leaseId }]);
+    await waitFor(() => expect(screen.queryByText("Another app admin is exporting")).toBeNull());
+    expect(screen.getByRole("button", { name: "Export the archive" }).hasAttribute("disabled")).toBe(false);
+  });
+
+  it("releases a restored company only once its name is typed", async () => {
+    let status_: api.ArchiveImportStatus = "arrived";
+    const { callsTo } = renderPage("system", [
+      mock(api.routes.getSystemStatus, () => status({ frozen: status_ === "arrived" ? "arrival" : null })), mailLists(), staffList(),
+      mock(api.routes.getArchiveStatus, () => ({
+        lease: null, lastExportAt: null, exportDue: false,
+        arrival: { importId: IMPORT_ID, status: status_, arrivedAt: Date.UTC(2026, 9, 21, 8), version: status_ === "arrived" ? 6 : 7 },
+      })),
+      mock(api.routes.releaseArchiveImport, () => {
+        status_ = "released";
+        return api.archiveImportSchema.parse({
+          id: IMPORT_ID, orgId: ORG_ID, displayName: "Acme Robotics", status: "released", idMode: "keep", manifestSha256: "b".repeat(64), stepCount: 1,
+          stepsDone: 1, missingDocuments: [], finish: { phase: "arrive", problems: [] }, createdAt: Date.UTC(2026, 9, 21, 7), arrivedAt: Date.UTC(2026, 9, 21, 8), version: 7,
+        });
+      }),
+    ], { orgOverrides: [{ frozen: "arrival" }] });
+    expect(await screen.findByText("Check the restored company, then release it")).toBeTruthy();
+    expect(screen.getByText("Waiting for release")).toBeTruthy();
+    expect(within(incidentCard()).getByText(`${api.FREEZE_TEXT.arrival}.`)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Export the archive" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Release the company" }));
+    const dialog = await screen.findByRole("dialog", { name: "Release the restored company" });
+    const release = within(dialog).getByRole("button", { name: "Release" });
+    expect(release.hasAttribute("disabled")).toBe(true);
+    fireEvent.change(within(dialog).getByLabelText("Type Acme Robotics to confirm"), { target: { value: "Acme" } });
+    expect(release.hasAttribute("disabled")).toBe(true);
+    fireEvent.change(within(dialog).getByLabelText("Type Acme Robotics to confirm"), { target: { value: "Acme Robotics" } });
+    expect(release.hasAttribute("disabled")).toBe(false);
+    fireEvent.click(release);
+    expect(await screen.findByText("Company released")).toBeTruthy();
+    const [call] = realCalls(callsTo(api.routes.releaseArchiveImport));
+    expect(call!.params).toEqual({ importId: IMPORT_ID });
+    expect(call!.body).toEqual({ version: 6, confirmation: "Acme Robotics" });
+    await waitFor(() => expect(screen.queryByText("Check the restored company, then release it")).toBeNull());
+    expect(screen.getByText(/^Released · arrived/)).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("keeps the abandon dialog open with the server's refusal", async () => {
+    renderPage("system", [
+      mock(api.routes.getSystemStatus, status({ frozen: "arrival" })), mailLists(), staffList(),
+      archiveStatus({ arrival: { importId: IMPORT_ID, status: "arrived", arrivedAt: Date.UTC(2026, 9, 21, 8), version: 6 } }),
+      mock(api.routes.abandonArchiveImport, () => apiError(409, "conflict", "This import changed since the page read it. Reload it and try again.", { reason: "state_changed" })),
+    ], { orgOverrides: [{ frozen: "arrival" }] });
+    fireEvent.click(await screen.findByRole("button", { name: "Abandon it" }));
+    const dialog = await screen.findByRole("dialog", { name: "Abandon the restore" });
+    fireEvent.change(within(dialog).getByLabelText("Type Acme Robotics to confirm"), { target: { value: "Acme Robotics" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Abandon" }));
+    expect((await within(dialog).findByRole("alert")).textContent).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Abandon the restore" })).toBeTruthy();
   });
 });

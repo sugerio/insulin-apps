@@ -62,6 +62,7 @@ const DEFAULT_HREFS: Record<NeedsKind, string> = {
   TAX_FORM_CORRECTION: "compliance/tax-forms",
   TAX_YEAR_CHANGED: "compliance/tax-forms",
   TAX_IDS_UNREADABLE: "compliance/tax-forms",
+  ARCHIVE_EXPORT_DUE: api.SYSTEM_HREF,
 };
 
 /**
@@ -70,7 +71,7 @@ const DEFAULT_HREFS: Record<NeedsKind, string> = {
  * closing and holders who lost their sign-in follow when the server reports them.
  */
 const ALWAYS: readonly NeedsKind[] = ["EXECUTION_PENDING", "SCHEDULED_TERMINATION", "ISO_DEADLINE_SOON", "REPURCHASE_WINDOW_CLOSING", "VALUATION_STATUS"];
-const OPTIONAL: readonly NeedsKind[] = ["ESIGN_SIGNED", "LEDGER_CHECK_FAILED", "SEALED_VALUE_UNREADABLE", "TAX_IDS_UNREADABLE", "TAX_FORM_CORRECTION", "TAX_YEAR_CHANGED", "ESIGN_STOPPED", "UNAPPROVED_ACCESS", "NO_ADMIN_SEEN", "HELD_EMAILS", "REPURCHASE_UNRESOLVED", "EXPIRY_RUN_TO_CONFIRM", "ACCESS_EXPIRING", "SIGN_IN_LOST"];
+const OPTIONAL: readonly NeedsKind[] = ["ESIGN_SIGNED", "ARCHIVE_EXPORT_DUE", "LEDGER_CHECK_FAILED", "SEALED_VALUE_UNREADABLE", "TAX_IDS_UNREADABLE", "TAX_FORM_CORRECTION", "TAX_YEAR_CHANGED", "ESIGN_STOPPED", "UNAPPROVED_ACCESS", "NO_ADMIN_SEEN", "HELD_EMAILS", "REPURCHASE_UNRESOLVED", "EXPIRY_RUN_TO_CONFIRM", "ACCESS_EXPIRING", "SIGN_IN_LOST"];
 
 /** How the execution-pending line names each family it counts (singular, plural). */
 const FAMILY_NOUNS: Record<api.SecurityFamily, readonly [string, string]> = {
@@ -214,6 +215,9 @@ function attentionLines(workspace: Workspace, dashboard: api.DashboardResponse, 
       case "TAX_IDS_UNREADABLE":
         // Present while holders' tax ids don't open: their key is gone or changed.
         return { kind, to, count, label: "Tax ids", text: `${plural(count, "tax id")} can't be opened with Cap Table's key: ask the operator, or enter them again`, tone: "bad" };
+      case "ARCHIVE_EXPORT_DUE":
+        // Present for app admins when no archive export finished in 35 days: System › Company archive exports one.
+        return { kind, to, count: null, label: "Archive export", text: "No archive export in 35 days: export one from System and keep it encrypted", tone: "warn" };
     }
   });
 }
@@ -238,6 +242,7 @@ const ATTENTION_LABELS: Record<NeedsKind, string> = {
   TAX_FORM_CORRECTION: "Form 3921 to correct",
   TAX_YEAR_CHANGED: "Tax year changed",
   TAX_IDS_UNREADABLE: "Tax ids",
+  ARCHIVE_EXPORT_DUE: "Archive export",
 };
 
 const IN_PROGRESS = [

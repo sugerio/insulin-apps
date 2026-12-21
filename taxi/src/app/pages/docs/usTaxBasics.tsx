@@ -129,12 +129,53 @@ export const usTaxBasics: DocTopic = {
           </InApp>
           <p>
             You itemize instead (Schedule A) when your mortgage interest, state and local taxes (up to $40,000 for 2025), gifts to charity and
-            medical expenses over 7.5% of your income add up to more. If one spouse filing separately itemizes, the other must too.
+            medical expenses over 7.5% of your income add up to more. The state and local income tax is what was withheld during 2025, on your
+            W-2s and on any 1099 that shows it, and what you paid yourself in 2025. If one spouse filing separately itemizes, the other must too.
           </p>
           <InApp>
-            enter the expenses under "Expenses you can itemize" on Deductions: the app takes the larger of the two. Filing separately with both
-            returns here, it works out both ways (both of you itemizing, or both taking the standard deduction) and keeps whichever costs the two
-            of you less in tax.
+            enter the expenses under "Expenses you can itemize" on Deductions: the app takes the larger of the two. The state and local tax
+            withheld on the W-2s and 1099s you enter (1099-INT, 1099-DIV, 1099-NEC and 1099-R) is counted for you; add what other forms show,
+            such as a 1099-G, with what you paid yourself. Filing separately with both returns here, it works out both ways (both of you
+            itemizing, or both taking the standard deduction) and keeps whichever costs the two of you less in tax. Taxi used to leave the tax
+            withheld on these 1099s out: if you itemized on a 2025 US return printed before this changed and one of them showed state or local
+            tax withheld, print it again and compare. If you had added that tax yourself to the state and local income tax you paid, take it
+            out there first, or it counts twice: the return warns you. Leave in what other forms withheld, such as a 1099-G.
+          </InApp>
+        </>
+      ),
+    },
+    {
+      id: "hsa",
+      title: "Health savings accounts",
+      body: (
+        <>
+          <p>
+            Contributions to a health savings account (HSA), for someone covered by a high-deductible health plan, are deducted on Form 8889, up
+            to a limit for 2025 of $4,300 for self-only coverage or $8,550 for family coverage, plus $1,000 at 55 or older. What your employer put
+            in (box 12 of your W-2, code W), your own pre-tax payroll contributions included, counts against the same limit, and you file Form 8889
+            even if that is all there is. The $1,000 is added to the limit on line 3, or on line 7 if you are married and count as having family
+            coverage. Someone who can be claimed as a dependent, or who wasn't eligible for an HSA in any month of 2025, can't deduct any.
+          </p>
+          <p>
+            Money taken out of an HSA is reported on Form 8889 too. What paid qualified medical expenses isn't taxed; anything else is taxed, with
+            20% more unless an exception applies, which Taxi doesn't work out yet.
+          </p>
+          <p>
+            When both spouses can contribute and either has family coverage, both count as having family coverage and share one limit of $8,550,
+            half each unless they agree on another split, filing jointly or separately. Each spouse's $1,000 at 55 or older, and their employer's
+            contributions, stay their own.
+          </p>
+          <InApp>
+            Deductions asks whether you had an HSA in 2025; a W-2 with an amount in box 12, code W, puts it on your return by itself. Then it asks
+            what you put in yourself and, once money went in for 2025, your coverage and whether you were eligible every month; whether you took
+            money out, how much, and whether all of it paid qualified medical expenses; and whether one of the cases it doesn't work out applies
+            (box 12, code W, with another year's contributions, money moved from an IRA, excess contributions from earlier years, or a
+            contribution under the last-month rule). With both your returns here, Deductions asks each of you about your HSA and works out the
+            split; with only yours, filing separately, it asks whether your spouse has an HSA of their own too. Taxi used to give a spouse with
+            self-only coverage their own limit in that case: if you printed a 2025 US return before this changed, print it again and compare. Print
+            it again too if you had $1,000 more at 55 or older and weren't married with family coverage: that $1,000 is now on line 3 of Form 8889.
+            If you took money out of an HSA in 2025, add A health savings account (HSA) on Deductions if it isn't on your return (it used to ask
+            only about money you put in yourself), say what you took out, then print it again: Form 8889 now has Part II.
           </InApp>
         </>
       ),
@@ -172,12 +213,14 @@ export const usTaxBasics: DocTopic = {
             even with no tax to pay. A renter with a modest income gets a small renter's credit.
           </p>
           <p>
-            With the California earned income tax credit, someone from 18 to 25 who was in California foster care at 13 or older gets the Foster
-            Youth Tax Credit. Line 31 of form FTB 3514 has a box for each person who claims it, and Taxi checks it: a for you, the first name on
-            Form 540; b for your spouse on a joint return. Line 32 is for a name in foster care different from the one on the return, and line 33
-            for each claimant's own consent to the California Department of Social Services confirming their eligibility to the FTB: it is
-            optional, and without it you attach a letter from a county or state agency, or other proof. Taxi leaves both to you, and the
-            worksheet says so.
+            Someone from 18 to 25 who was in California foster care at 13 or older, for a return that gets the California earned income tax
+            credit, can also get the Foster Youth Tax Credit: $1,189 each, less $21.71 for every $100 of California earned income over $27,425.
+            When both spouses claim it, form FTB 3514 works the reduction out once for the couple: line 37 times $43.42, cut (not rounded) to
+            the cent. What is left is rounded to the dollar, and is $1 if under $1. Line 31 of form FTB 3514 has a box for each person who
+            claims it, and Taxi checks it: a for you, the first name on Form 540; b for your spouse on a joint return. Line 32 is for a name in
+            foster care different from the one on the return, and line 33 for each claimant's own consent to the California Department of
+            Social Services confirming their eligibility to the FTB: it is optional, and without it you attach a letter from a county or state
+            agency, or other proof. Taxi leaves both to you, and the worksheet says so.
           </p>
           <InApp>
             If Part III's lines 7 and 9 on Side 1 of your printed form FTB 3506 are blank, print it again: Taxi used to put those two decimals
@@ -187,14 +230,27 @@ export const usTaxBasics: DocTopic = {
             doesn't change lines 28 and 39. If you claimed the Foster Youth Tax Credit, check Part IX of your FTB 3514 before you mail it: line
             31's box for each of you who claims it, line 32 if a name in foster care was different, and line 33 or the proof.
           </InApp>
+          <InApp>
+            If you printed a 2025 joint California return where both spouses claim the Foster Youth Tax Credit, check line 39 of form FTB 3514 and
+            print the return again. Taxi used to work out line 38 as twice one spouse's reduction, each cut to the cent: with California earned
+            income from $27,426 to $32,900, line 39 and Form 540's line 77 could be a dollar too high, so the refund a dollar too high or the amount
+            you owe a dollar too low.
+          </InApp>
           <p>
             California counts 65 or older for the senior exemption, 18 or older for its earned income tax credit, and under 24 for the AMT's
             limit on a dependent's exemption from the day before the birthday too: born on January 1, you count a year older.
           </p>
           <p>
             Married couples in California, a community property state, usually file jointly: filing separately splits the income you earned
-            together between you (Form 8958).
+            together between you (Form 8958). Filing separate California returns, both spouses itemize or both take the California standard
+            deduction, even if one of them itemizes less than their standard deduction, whatever they do on their federal returns.
           </p>
+          <InApp>
+            a separate return in California isn't finished yet, as the app doesn't prepare Form 8958: the return says so. Its California
+            deduction already follows this rule: with both separate returns here, the app takes whichever deducts more for the two of you
+            together (once both returns can be worked out, it works out your California returns both ways and keeps whichever costs the two of
+            you less); with only yours, Personal info asks whether your spouse itemizes on their California return.
+          </InApp>
         </>
       ),
     },
@@ -207,7 +263,8 @@ export const usTaxBasics: DocTopic = {
             A full-year resident of New York State files Form IT-201 with the Department of Taxation and Finance, by the same April 15 deadline. It
             starts from the federal AGI. New York adds interest on other states' bonds, and subtracts what it doesn't tax, such as social security
             benefits, interest on U.S. bonds and government pensions. Someone 59½ or older can exclude up to $20,000 of other pension and IRA
-            income.
+            income. Contributions to New York's 529 college savings program are subtracted too: up to $5,000, or $10,000 on a joint return
+            whichever spouse put the money in.
           </p>
           <p>
             New York has its own standard deduction ($8,000, or $16,050 jointly) and its own tax rates, from 4% to 10.9%. A resident of New York
@@ -216,9 +273,51 @@ export const usTaxBasics: DocTopic = {
             even with no tax to pay.
           </p>
           <p>
-            Each W-2 goes on Form IT-2 with the return, instead of the W-2 itself. A self-employed person with more than $50,000 of earnings in
-            New York City or the counties near it also pays the MCTMT, a tax for the region's public transit.
+            Each W-2 goes on Form IT-2 with the return, instead of the W-2 itself, and each 1099-R with New York tax withheld on Form IT-1099-R,
+            every amount in whole dollars: cents under 50 left out, 50 cents or more rounded up. The New York State, New York City and Yonkers tax
+            withheld (lines 72 to 74) are the totals of those entries, and of the tax withheld on any Forms 1099-G and W-2G, which Taxi doesn't
+            take. No New York form takes New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC. A self-employed person with more than $50,000
+            of earnings in New York City or the counties near it also pays the MCTMT, a tax for the region's public transit.
           </p>
+          <InApp>
+            When a 1099-INT, 1099-DIV or 1099-NEC shows New York tax withheld, Taxi says so on the New York return instead of claiming it: check
+            with the payer whether it was paid to New York.
+          </InApp>
+          <InApp>
+            Taxi used to write the amounts of a W-2 or 1099-R on Forms IT-2 and IT-1099-R with their cents and a decimal point of its own, before
+            the ".00" printed on the form, and to round the total of the tax withheld with its cents on lines 72 to 74. If you printed a 2025 New
+            York return with a W-2 or 1099-R that has cents before this changed, print it again: each of those amounts is now in whole dollars,
+            and lines 72 to 74 can be a few dollars different when a line takes two or more amounts with cents, and the refund or amount you owe
+            (lines 76 to 80) with them. If you already mailed it and lines 72 to 80 differ, New York corrects a return already filed with Form
+            IT-201-X, the amended resident return, which Taxi doesn't prepare.
+          </InApp>
+          <InApp>
+            Taxi also used to add New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC to line 72, whether or not any amount had cents. It
+            no longer does, and such a return isn't printed: Taxi says so instead. If a 2025 New York return you printed earlier had that tax,
+            check with the payer whether it was paid to New York; if you already mailed it, its line 72 included that amount.
+          </InApp>
+          <p>
+            A New York City resident who claims a dependent can get the New York City income tax elimination credit (Form IT-270): it takes away
+            the New York City tax left after the other credits, for a federal AGI no more than $5,000 over a threshold set by the filing status and
+            the number of dependents, investment income of $10,000 or less, and no New York City or New York State pass-through entity tax credit
+            claimed. Over the threshold, the credit is a share of that tax: line 5 of the form, $5,000 less the amount over, divided by 5,000, as a
+            decimal rounded to the fourth place.
+          </p>
+          <InApp>
+            Form IT-270's line 5 is printed with all four decimals, as the form asks: 0.6686, or 1.0000 when the whole credit applies. If you
+            printed a 2025 US return with Form IT-270 before this changed, its line 5 is rounded to two decimals (0.67 for 0.6686, or 1 for
+            0.9986): print it again. The credit on line 11 doesn't change.
+          </InApp>
+          <InApp>
+            Taxi also used to write what you paid for a qualifying person's care on line 3 of Form IT-216 with its cents and a decimal point of
+            its own, before the ".00" printed on the form, so $3,000.50 read 3000.50 .00. Each person's amount is now in whole dollars, line 3a
+            is their total, and line 23, which only a New York City resident with federal AGI of $30,000 or less fills in, is the total
+            for the persons under 4, so Taxi no longer asks what you paid for children under 4. If you
+            printed a 2025 New York return with Form IT-216 and care paid with cents before this changed, print it again: lines 3a and 23 can be
+            a few dollars different when two or more people's care had cents, and the care credits after them (lines 14, 24 and 25, and line 64
+            of Form IT-201) with them. If you already mailed it and those lines differ, a return already filed is corrected
+            with Form IT-201-X, New York's amended resident return, which Taxi doesn't prepare.
+          </InApp>
         </>
       ),
     },

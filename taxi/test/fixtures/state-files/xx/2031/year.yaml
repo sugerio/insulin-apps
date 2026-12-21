@@ -1,0 +1,6 @@
+# The synthetic year after (../../README.md): it extends 2030 and prints its own forms. Birch has a 2031 folder of its
+# own; Aster's 2030 rules carry on, and Aster's form, not out for 2031 yet, is named instead of printed.
+country: xx
+year: 2031
+filingUnit: person
+extends: 2030

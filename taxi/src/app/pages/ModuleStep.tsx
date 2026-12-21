@@ -99,7 +99,8 @@ interface Requests {
    * Runs one request, which may make several calls; the form is locked until it ends. `answered` keeps the year each
    * call answered with: the last one is applied when the request ends, even if a later call failed, so the next save
    * isn't refused as stale. With `thenNext`, a request that succeeded goes on to the next step. Answers whether every
-   * call succeeded.
+   * call succeeded. One asked for while another runs sends nothing and answers false: a second click before the page
+   * has rendered the first's lock (a double click) would send the same revision again, and be refused as stale.
    */
   run: (calls: (answered: (year: TaxYear) => TaxYear) => Promise<void>, options?: { thenNext?: boolean }) => Promise<boolean>;
   /** A request refused before it was sent. */
@@ -147,6 +148,8 @@ export function ModuleStep({ module }: { module: ReturnModule }) {
   const draft = useRef<Draft>({ added: {}, amounts: {} });
   const [note, setNote] = useState<string | null>(null);
   const [request, setRequest] = useState<RequestState>({ status: "idle" });
+  // Whether a request is running, known at once: `request` says so only from the next render.
+  const running = useRef(false);
   const [edited, setEdited] = useState<ReadonlySet<string>>(new Set());
   const slipValues = useRef<Record<string, SlipValues>>({});
   const [slipErrors, setSlipErrors] = useState<Record<string, unknown>>({});
@@ -177,6 +180,8 @@ export function ModuleStep({ module }: { module: ReturnModule }) {
     edited,
     edit: (path) => setEdited((current) => (current.has(path) ? current : new Set(current).add(path))),
     async run(calls, { thenNext = false } = {}) {
+      if (running.current) return false;
+      running.current = true;
       const last: { year: TaxYear | null } = { year: null };
       setRequest({ status: "working" });
       setEdited(new Set());
@@ -191,6 +196,8 @@ export function ModuleStep({ module }: { module: ReturnModule }) {
         setRequest({ status: "error", error });
         if (last.year) replace(last.year);
         return false;
+      } finally {
+        running.current = false;
       }
     },
     fail: (error) => setRequest({ status: "error", error }),
@@ -297,9 +304,14 @@ function ModuleForm({
   };
   const receiptsOf = (question: Question) => (question.receipts ? slipsOf(question.receipts) : []);
   const partsOf = (question: Question) => [...rules.questions.values()].filter((part) => part.parent === question.id);
+  /**
+   * A group the rules put on the return themselves: they ask its parts without asking whether it applies (a W-2 with
+   * box 12, code W, says there is an HSA). It is on the return, and can't be taken off while the documents say so.
+   */
+  const putOn = (question: Question) => !reached.has(question.id) && partsOf(question).some((part) => reached.has(part.id));
   const items: Item[] = [...rules.questions.values()]
     .filter((question) => question.module === module && question.parent === undefined)
-    .filter((question) => isAsked(question, reached, question.id in given))
+    .filter((question) => isAsked(question, reached, question.id in given) || putOn(question))
     .map((question) => ({ question, kind: kindOf(question, partsOf(question)) }));
   const parts = items.filter((item) => item.kind === "group").flatMap((item) => partsOf(item.question));
 
@@ -311,6 +323,7 @@ function ModuleForm({
         if (kind === "amount") return [question.id, (typeof answer === "string" && Number(answer) !== 0) || receiptsOf(question).length > 0 || (answer === undefined && suggestionOf(question) !== null)];
         // A group with documents added to one of its parts (a 1099-NEC for the business) is on the return until it is
         // answered otherwise.
+        if (kind === "group" && putOn(question)) return [question.id, true];
         if (kind === "group" && answer === undefined) return [question.id, partsOf(question).some((part) => receiptsOf(part).length > 0)];
         return [question.id, answer === true];
       }),
@@ -356,9 +369,35 @@ function ModuleForm({
     draft.amounts[id] = { basis: amountBasis(id), to: value };
     requests.edit(`answers.${id}`);
   };
-  /** A group's parts that apply: one asked only for some options of a choice waits for that choice. */
+  /**
+   * Whether a line of the rules isn't zero with a group's card as it is on screen (its parts as typed or chosen), for a
+   * part asked only then: it shows as soon as it applies. A line that can't be worked out yet shows it.
+   */
+  const lineOnScreen = (group: Question, line: string) => {
+    const onScreen = partsOf(group).flatMap((part): [string, string][] => {
+      const value = amounts[part.id] ?? "";
+      if (part.type === "choice") return value ? [[part.id, value]] : [];
+      const amount = cleanAmount(value);
+      return [[part.id, /^-?\d+(\.\d+)?$/.test(amount) ? amount : "0"]];
+    });
+    const answers = { ...given, [group.id]: added[group.id] === true, ...Object.fromEntries(onScreen) };
+    try {
+      const value = new Evaluation(rules, { ...estimate.input, answers: { ...estimate.input.answers, [person.id]: answers } }).line(person.id, line).value;
+      return !(value instanceof Dec) || !value.isZero();
+    } catch {
+      return true;
+    }
+  };
+  /**
+   * A group's parts that apply: one asked only for some options of a choice waits for that choice, and one asked only
+   * when a line isn't zero waits for it.
+   */
   const shownPartsOf = (question: Question) =>
-    partsOf(question).filter((part) => !part.askedWhen || part.askedWhen.options.includes(amounts[part.askedWhen.question] ?? ""));
+    partsOf(question).filter((part) => {
+      const when = part.askedWhen;
+      if (!when) return true;
+      return "line" in when ? lineOnScreen(question, when.line) : when.options.includes(amounts[when.question] ?? "");
+    });
 
   /** Every item of the module: on the return or not (none). A kind of income its slips already show isn't asked. */
   const answersToSave = () => ({
@@ -599,7 +638,7 @@ function ModuleForm({
             editable={editable}
             busy={busy}
             slips={itemSlips(question, kind)}
-            onRemove={(its) => (its.length > 0 ? void removeItem(question, kind, its) : setAddedOf(question.id, false))}
+            onRemove={kind === "group" && putOn(question) ? undefined : (its) => (its.length > 0 ? void removeItem(question, kind, its) : setAddedOf(question.id, false))}
           >
             {kind === "slip" ? (
               <SlipItem
@@ -775,8 +814,8 @@ function ItemCard({
   editable: boolean;
   busy: boolean;
   slips: Slip[];
-  /** Takes it off the return, with these slips. */
-  onRemove: (slips: Slip[]) => void;
+  /** Takes it off the return, with these slips; none for one the rules put on the return themselves. */
+  onRemove: ((slips: Slip[]) => void) | undefined;
   children: ReactNode;
 }) {
   const { year } = useYear();
@@ -794,7 +833,7 @@ function ItemCard({
           </CardTitle>
           {question.help ? <p className="text-xs text-muted-foreground">{question.help}</p> : null}
         </div>
-        {editable && !asking ? (
+        {editable && !asking && onRemove ? (
           <Button variant="ghost" size="sm" onClick={() => (slips.length > 0 ? setAsking(true) : onRemove([]))} disabled={busy} aria-label={`Remove ${question.ask}`}>
             Remove
           </Button>
@@ -808,7 +847,7 @@ function ItemCard({
               disabled={busy}
               onClick={() => {
                 setAsking(false);
-                onRemove(slips);
+                onRemove?.(slips);
               }}
             >
               Remove with {count}

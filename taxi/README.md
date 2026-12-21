@@ -27,7 +27,8 @@ uploaded slips read by AI (or typed in), income, deductions, credits, the result
   the Tax years page or on Personal info): your spouse in it means both returns are
   prepared together. Each year then records your marital status on December 31, and each adult's province and whether
   they lived in Canada all year (for someone who moved, the days in Canada). The app says what is still missing.
-- **The tax engine.** All tax rules are YAML files under `rules/`, one folder per year, each number with its source.
+- **The tax engine.** All tax rules are YAML files under `rules/`, one folder per year, each number with its source;
+  a US state's rules for a year can have a folder of their own in it, `states/<code>/` (`rules/README.md`).
   The engine computes every return of the year from them, marks each number complete, estimated (a default stood in
   for an answer) or missing, and explains any number down to the slip boxes. The 2025 rules cover the T1 for
   employment, interest, dividends, trust income and capital gains (T4, T5, T3, T5008), RRSP, FHSA, RPP and union dues,
@@ -137,6 +138,7 @@ npm run dev        # http://localhost:3000, as a stand-in owner
 npm test
 npm run typecheck
 npm run rules      # after changing rules/: check the YAML, write the compiled JSON
+npm run golden     # after adding or changing a golden case: write it in the golden form
 npm run rules:try -- test/golden/ca-2025/single-employee-on.json
 ```
 

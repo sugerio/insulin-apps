@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
-import { rulesFor } from "../src/app/shared/rules/index.ts";
+import { storedRulesFor } from "./rules-source.ts";
 
 // npm run sample-slips -- [--country ca|us] [--state CA|NY] [--out <dir>] [--self <name>] [--spouse <name>] [--child <name>]
 //
@@ -33,7 +33,7 @@ if (state !== "CA" && state !== "NY") throw new Error("--state is CA or NY");
 const cityLine = (n: number) => (state === "NY" ? `New York NY  1000${n}` : `Sacramento CA  9580${n}`);
 
 const YEAR = 2025;
-const rules = rulesFor(country, YEAR)!;
+const rules = storedRulesFor(country, YEAR)!;
 
 interface Sample {
   file: string;

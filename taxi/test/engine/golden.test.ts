@@ -4,10 +4,12 @@ import { describe, expect, it } from "vitest";
 import { Evaluation } from "../../src/app/shared/engine/evaluate.ts";
 import type { Country } from "../../src/app/shared/people.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenText } from "../../scripts/rules-source.ts";
 
 // Golden cases: an input and the expected lines, one JSON file each under test/golden/<country>-<year>/. A new
 // year or a new case adds files here, not test code. Every expected line must match to the cent, and be complete, and
-// every line of the rules must be non-zero in at least one golden case, so no line goes untested.
+// every line of the rules must be non-zero in at least one golden case, so no line goes untested. Each file is stored
+// in the golden form (`goldenText`, scripts/rules-source.ts), which `npm run golden` writes.
 
 const ROOT = resolve(import.meta.dirname, "../golden");
 
@@ -34,6 +36,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "US.ownBrokerUnsupported": "one person's 1099-B summaries that need Form 8949: zero, or says so",
   "US.ownRetirementScope": "one person's Forms 1099-R this app doesn't work out: zero, or says so",
   "SA.8b": "mortgage interest not on a Form 1098: zero, or says so",
+  "US.hsaScope": "the HSA cases this app doesn't work out (money not spent on medical expenses, the unusual cases asked together): zero, or says so (test/engine/us-2025.test.ts)",
   "SCOPE.communityProperty": "married filing separately in a community property state: zero, or says so",
   "SCOPE.foreign": "living outside the United States, what isn't handled (Canadian funds and pensions, another country's income): zero, or says so (test/engine/us-abroad.test.ts)",
   "US.ownForeignScope": "one person's foreign situations this app doesn't work out: zero, or says so",
@@ -47,15 +50,17 @@ const ALWAYS_ZERO: Record<string, string> = {
   "CALSCOPE.withholding": "state tax withheld for another state: zero, or says so",
   "CALSCOPE.coverage": "the health coverage penalty (FTB 3853): zero, or says so",
   "CALSCOPE.youngChild": "the Young Child Tax Credit with no earned income: zero, or says so",
+  "CALSCOPE.hsa": "medical expenses paid from an HSA by a California itemizer (Schedule CA, Part II, line 4): zero, or says so",
   // New York: each NYSCOPE line is zero, or says what the New York return doesn't handle (test/engine/new-york.test.ts).
   "NYSCOPE.return": "situations the New York return doesn't handle yet: zero, or says so",
   "NYSCOPE.residency": "a nonresident or part-year resident of New York (Form IT-203): zero, or says so",
   "NYSCOPE.locality": "a part-year New York City or Yonkers resident, or spouses in different places: zero, or says so",
   "NYSCOPE.adjustments": "other New York additions and subtractions (Form IT-225): zero, or says so",
-  "NYSCOPE.withholding": "state or local tax withheld for another state or place: zero, or says so",
+  "NYSCOPE.withholding": "state or local tax withheld for another state or place, or New York tax on a 1099-INT, 1099-DIV or 1099-NEC: zero, or says so",
   "NYSCOPE.mctmt": "self-employment earnings inside and outside the MCTMT zones (Form IT-203-A): zero, or says so",
   "NYSCOPE.realProperty": "the real property tax credit (Form IT-214): zero, or says so",
   "NYS.ownOtherLocalTax": "local tax withheld for a place other than New York City or Yonkers: zero, or NYSCOPE.withholding says so",
+  "NYS.own1099Withheld": "New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC, which no New York form takes to line 72: zero, or NYSCOPE.withholding says so",
   "T1.46910": "the personal support workers tax credit (2026): zero, or says it isn't handled yet (test/engine/ca-2026.test.ts)",
 };
 
@@ -75,7 +80,10 @@ for (const folder of readdirSync(ROOT, { withFileTypes: true }).filter((entry) =
   const rules = rulesFor(country, Number(year))!;
   const goldens = readdirSync(join(ROOT, folder))
     .filter((name) => name.endsWith(".json"))
-    .map((file) => ({ file, golden: JSON.parse(readFileSync(join(ROOT, folder, file), "utf8")) as Golden }));
+    .map((file) => {
+      const text = readFileSync(join(ROOT, folder, file), "utf8");
+      return { file, text, golden: JSON.parse(text) as Golden };
+    });
 
   describe(`golden cases ${folder}`, () => {
     for (const { file, golden } of goldens) {
@@ -88,6 +96,10 @@ for (const folder of readdirSync(ROOT, { withFileTypes: true }).filter((entry) =
         }
       });
     }
+
+    it("are stored in the golden form (run npm run golden)", () => {
+      for (const { file, text, golden } of goldens) expect(text, file).toBe(goldenText(golden));
+    });
 
     it("make every line non-zero in at least one golden case", () => {
       const covered = new Set<string>();
@@ -102,6 +114,6 @@ for (const folder of readdirSync(ROOT, { withFileTypes: true }).filter((entry) =
       }
       const uncovered = [...rules.lines.keys()].filter((id) => !covered.has(id) && !(id in ALWAYS_ZERO) && !NOT_YET[folder]?.lines.test(id));
       expect(uncovered).toEqual([]);
-    });
+    }, 60_000);
   });
 }

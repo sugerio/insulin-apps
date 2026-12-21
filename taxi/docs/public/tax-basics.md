@@ -93,8 +93,20 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
 - **The standard deduction or itemizing.** Most people take the standard deduction. For 2025 it is $15,750 for a
   single person or for each spouse filing separately, $31,500 for a married couple filing jointly, and $23,625 for a
   head of household. It is larger at 65 or older and for a blind person. You itemize instead (Schedule A) when your
-  mortgage interest, state and local taxes, gifts to charity and large medical expenses add up to more. If one spouse
-  filing separately itemizes, the other must too.
+  mortgage interest, state and local taxes, gifts to charity and large medical expenses add up to more. The state and
+  local income tax is what was withheld during 2025, on your W-2s and on any 1099 that shows it, and what you paid
+  yourself in 2025. If one spouse filing separately itemizes, the other must too.
+- **Health savings accounts.** Contributions to an HSA, for someone covered by a high-deductible health plan, are
+  deducted on Form 8889, up to $4,300 for self-only coverage or $8,550 for family coverage for 2025, plus $1,000 at 55
+  or older, less what your employer put in. What your employer put in includes your own pre-tax payroll contributions
+  (box 12 of your W-2, code W): it counts against the limit, and you file Form 8889 even if that is all there is. The
+  $1,000 is added to the limit on line 3, or on line 7 if you are married and count as having family coverage. Money
+  taken out of an HSA is reported on Form 8889 too: what paid qualified medical expenses isn't taxed; anything else is
+  taxed, with 20% more unless an exception applies, which Taxi doesn't work out yet. Someone who can be claimed as a
+  dependent, or who wasn't eligible for an HSA in any month of 2025, can't deduct any. When both
+  spouses can contribute and either has family coverage, both count as having family coverage and share one limit of
+  $8,550, half each unless they agree on another split, filing jointly or separately; each keeps their own $1,000 at 55
+  or older and their employer's contributions.
 - **Ages.** For 65 or older, the IRS counts an age as reached on the day before the birthday: 65 or older for 2025 means
   born before January 2, 1961, so someone born on January 1, 1961 counts as 65. The same rule sets the earned income
   credit's lowest age (25), the ages of Form 8615 (the tax on a young person's investment income, which also decide

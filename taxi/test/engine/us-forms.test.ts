@@ -94,8 +94,13 @@ describe("2025 US forms", () => {
     ["benefits-separate-together", "F1040"],
     ["ira-hsa-single", "F1040,S1,F8889"],
     ["ira-spouse-covered-joint", "F1040,S1,F8889"],
+    // Form 8889 for an HSA with money only from payroll (box 12 of the W-2, code W) or only taken out: nothing on Schedule 1.
+    ["hsa-payroll-only-single", "F1040,F8889"],
+    ["hsa-distribution-only-single", "F1040,F8889"],
+    ["hsa-single-catch-up-line-3", "F1040,S1,F8889"],
     ["itemized-joint", "F1040,SA"],
     ["itemized-separate-salt", "F1040,S2,SA,F8959"],
+    ["itemized-1099r-state-tax", "F1040,SA"],
     ["amt-private-activity-bonds", "F1040,S2,S3,F6251,F8959,F8960"],
     ["eic-dividends-over-limit", "F1040,S8812"],
     ["dividends-mostly-single", "F1040,S1A"],
@@ -106,9 +111,17 @@ describe("2025 US forms", () => {
     ["ca-dependent-student", "F1040,F540"],
     ["ca-early-distribution-owes", "F1040,S2,F540"],
     ["ca-foster-youth", "F1040,F540,F3514"],
+    ["ca-foster-youth-joint-both-27425", "F1040,F540,F3514"],
+    ["ca-foster-youth-joint-both-27440", "F1040,F540,F3514"],
+    ["ca-foster-youth-joint-both-30000", "F1040,F540,F3514"],
+    ["ca-foster-youth-joint-both-31250", "F1040,F540,F3514"],
+    ["ca-foster-youth-joint-both-32668", "F1040,F540,F3514"],
+    ["ca-foster-youth-joint-both-32900", "F1040,F8959,F540,F3514"],
+    ["ca-foster-youth-joint-one-27440", "F1040,F540,F3514"],
     ["ca-high-income-itemized", "F1040,S2,SA,F8959,F540,SCA540"],
     ["ca-hoh-care", "F1040,S3,F2441,S8812,F540,F3506"],
     ["ca-hsa-wages", "F1040,S1,F8889,F540,SCA540"],
+    ["ca-hsa-payroll-only", "F1040,F8889,F540,SCA540"],
     ["ca-joint-young-children", "F1040,SEIC,S8812,F540,F3514"],
     ["ca-retirees-joint", "F1040,S1A,F540,SCA540"],
     ["ca-self-employed-parent", "F1040,S1,S2,SC,SE,SEIC,S8812,F540,F3514"],
@@ -126,20 +139,29 @@ describe("2025 US forms", () => {
       const filled = print(example.input);
       expect(filled.map((each) => each.form.id).join(","), name).toBe(forms);
       let checked = 0;
-      for (const { form, amounts } of filled) {
+      for (const { form, amounts, marks } of filled) {
         // The spouse's copy of a schedule holds the spouse's lines: checked on its own below.
         if (form.side === "spouse") continue;
         for (const field of form.fields) {
           // A row that holds a line as it is: blank when the line is zero (unless the form asks for 0.00) or the row's
           // condition is no, else that amount.
           if (field.kind !== "amount") continue;
-          const line = /^line\.([A-Z0-9]+\.[A-Za-z0-9_]+)$/.exec(field.text)?.[1];
+          // A decimal written either side of the form's printed point (FTB 3514's line 38): the line's whole part in this
+          // row, its two digits after the point in the row after it.
+          const whole = /^floor\(line\.([A-Z0-9]+\.[A-Za-z0-9_]+), 1\)$/.exec(field.text)?.[1];
+          const line = whole ?? /^line\.([A-Z0-9]+\.[A-Za-z0-9_]+)$/.exec(field.text)?.[1];
           if (!line || !(line in expected)) continue;
           const shown = !field.when || evaluation.evaluate(self, field.when.formula).value === true;
-          const value = Dec.from(expected[line]!).roundTo(field.decimals ?? 2, "HALF_UP");
+          const exact = Dec.from(expected[line]!);
+          const value = whole ? exact.floorToUnit(1) : exact.roundTo(field.decimals ?? 2, "HALF_UP");
           const written = amounts.find((amount) => amount.key === field.key)?.value.toString();
           expect(written ?? "0", `${form.id} row ${field.key} (${line})`).toBe(shown && (!value.isZero() || field.zero) ? value.toString() : "0");
           if (!shown || (value.isZero() && !field.zero)) expect(written, `${form.id} row ${field.key} is blank`).toBeUndefined();
+          if (whole) {
+            const digits = marks.find((mark) => mark.key === `${field.key}digits`);
+            const after = exact.sub(value).mul(100).roundTo(0, "HALF_UP").toString().padStart(2, "0");
+            expect(digits?.kind === "tick" ? "X" : digits?.text, `${form.id} row ${field.key}digits (${line})`).toBe(shown ? after : undefined);
+          }
           checked += 1;
         }
       }
@@ -424,6 +446,178 @@ describe("2025 US forms", () => {
     expect([...f3506.amounts, ...f3506.marks].filter((each) => each.page !== 1)).toEqual([]);
   });
 
+  it("fills Form IT-270's line 5, the credit's share, to the fourth decimal place, 1.0000 too", () => {
+    // ny-nyc-joint-children: married filing jointly in New York City with two children, so the threshold on line 2 is
+    // $46,350 (IT-270-I, line 2). Sam's wages put the federal AGI $1,657 over it (a share of 3,343 / 5,000), $1,650 over
+    // it (the case as it is), and at it (line 3 is 0, so line 5 is 1).
+    const withSpouseWages = (wages: string): Golden["input"] => {
+      const input = golden("ny-nyc-joint-children").input;
+      const w2 = input.slips.find((slip) => slip.person === "p2" && slip.type === "W2")!;
+      w2.boxes = { ...w2.boxes, 1: wages, 5: wages, 16: wages };
+      return input;
+    };
+    for (const [wages, line3, line5] of [
+      ["8007", "1657", "0.6686"],
+      ["8000", "1650", "0.67"],
+      ["6350", "0", "1"],
+    ] as const) {
+      const it270 = formOf(print(withSpouseWages(wages)), "IT270");
+      const place = it270.form.fields.find((field) => field.key === "5")!;
+      expect(at(it270, "3"), `$${wages}`).toBe(line3);
+      // "Divide line 4 by 5,000 and enter the percentage (as a decimal rounded to the fourth decimal place)", in a box
+      // with no printed point: written with all four decimals, zeros included.
+      expect(it270.amounts.find((amount) => amount.key === "5"), `$${wages}`).toEqual({
+        key: "5",
+        page: 1,
+        x: place.x,
+        y: place.y,
+        value: Dec.from(line5),
+        plain: true,
+        decimals: 4,
+        fixed: true,
+      });
+      // Line 11 is still line 10 times the four-decimal share, in whole dollars.
+      expect(at(it270, "11"), `$${wages}`).toBe(Dec.from(at(it270, "10")!).mul(line5).roundTo(0, "HALF_UP").toString());
+    }
+  });
+
+  it("fills Form IT-216's line 3 in whole dollars, each qualifying person's own, and line 3a as their total", () => {
+    // ny-nyc-hoh-care, a head of household in New York City with $22,000 of wages, with children under 4 whose care was
+    // paid with cents. Line 3 column C takes each person's expenses and line 3a is "Total of line 3, column C amounts.
+    // Include amounts from additional sheet(s)" (IT-216, page 1; IT-216-I, page 3), in whole dollars: under 50 cents
+    // dropped, 50 cents or more up to the next dollar (IT-201-I, page 2, "Entering whole dollar amounts").
+    const withChildren = (expenses: string[]): Golden["input"] => {
+      const input = golden("ny-nyc-hoh-care").input;
+      const ava = input.family.dependants![0]!;
+      input.family.dependants = expenses.map((paid, index) => ({
+        ...ava,
+        id: `d${index + 1}`,
+        name: ["Ava Ruiz", "Ben Ruiz", "Cal Ruiz", "Dee Ruiz"][index]!,
+        birthDate: `2022-0${index + 2}-02`,
+        answers: { ...ava.answers, careExpenses: paid },
+      }));
+      return input;
+    };
+    for (const [expenses, entries, total, line5] of [
+      // One child: $3,000.50 is $3,001, as line 3a was; line 5 is the $3,000 limit for one qualifying person.
+      [["3000.50"], ["3001"], "3001", "3000"],
+      // Two children at $1,500.50 each: $1,501 and $1,501 make $3,002 on line 3a, not $3,001.00 rounded.
+      [["1500.50", "1500.50"], ["1501", "1501"], "3002", "3002"],
+      // At $1,500.49 each: $1,500 and $1,500 make $3,000, not $3,000.98 rounded up to $3,001.
+      [["1500.49", "1500.49"], ["1500", "1500"], "3000", "3000"],
+      // Four children: Taxi fills three rows of line 3, and line 3a still counts the fourth.
+      [["1000.50", "1000.50", "1000.50", "1000.50"], ["1001", "1001", "1001"], "4004", "4004"],
+    ] as const) {
+      const it216 = formOf(print(withChildren([...expenses])), "IT216");
+      const column = it216.amounts.filter((amount) => amount.key.startsWith("expenses@"));
+      expect(column.map((amount) => amount.value.toString()), expenses.join(", ")).toEqual(entries);
+      expect(at(it216, "3a"), expenses.join(", ")).toBe(total);
+      // The column, with the person not on it, adds up to line 3a, and line 5 starts from it.
+      const leftOff = expenses.slice(3).map((paid) => Dec.from(paid).roundTo(0, "HALF_UP"));
+      expect(Dec.sum([...column.map((amount) => amount.value), ...leftOff]).toString()).toBe(total);
+      expect(at(it216, "5"), expenses.join(", ")).toBe(line5);
+    }
+  });
+
+  it("works out Form IT-216's line 3b from the care expenses paid, not from line 3a's whole-dollar entries", () => {
+    // IT-216-I, Worksheet 1: line 15 is "the qualified expenses you incurred and paid in 2025, less any amount in line
+    // 13" (the excluded benefits, federal Form 2441 line 25), and line 16 goes to line 3b. So 3b starts from the
+    // expenses rounded once, even though line 3 rounds each person's and 3a adds them.
+    const withBenefits = (expenses: string[], benefits: string): Golden["input"] => {
+      const input = golden("ny-nyc-hoh-care").input;
+      const ava = input.family.dependants![0]!;
+      input.family.dependants = expenses.map((paid, index) => ({
+        ...ava,
+        id: `d${index + 1}`,
+        name: ["Ava Ruiz", "Ben Ruiz", "Cal Ruiz", "Dee Ruiz", "Eve Ruiz"][index]!,
+        birthDate: `2022-0${index + 2}-02`,
+        answers: { ...ava.answers, careExpenses: paid },
+      }));
+      input.slips.find((slip) => slip.type === "W2")!.boxes["10"] = benefits;
+      return input;
+    };
+    // Two children under 4 at $2,500.50, $2,000 of benefits excluded: 3a is $2,501 + $2,501 = $5,002, and 3b is $5,001
+    // less $2,000 = $3,001, which sets line 5. Line 11 is $3,001 × .31 = $930 (federal AGI $22,000), line 14 $930 × 1.100
+    // = $1,023, line 24 $1,023 × .75 = $767 (every person under 4), and line 25 $1,790.
+    const it216 = formOf(print(withBenefits(["2500.50", "2500.50"], "2000")), "IT216");
+    expect(["3a", "3b", "5", "11", "14", "24", "25"].map((key) => at(it216, key))).toEqual(["5002", "3001", "3001", "930", "1023", "767", "1790"]);
+    // Five at $800.50 with $5,000 of benefits: the benefits paid for all the care ($4,002.50, Form 2441 line 30 is 0),
+    // so 3b is $4,003 less $4,003, nothing, and there is no credit and no Form IT-216, though 3a is $4,005.
+    const covered = print(withBenefits(["800.50", "800.50", "800.50", "800.50", "800.50"], "5000"));
+    expect(covered.map((each) => each.form.id)).not.toContain("IT216");
+    expect(at(formOf(covered, "IT201"), "64")).toBeUndefined();
+  });
+
+  it("works out Form IT-216's line 23 as the total of line 3's whole-dollar entries for the qualifying persons under 4", () => {
+    // IT-216-I, Line 23 (page 5): "the total qualified expenses paid for one or more qualifying persons who were under 4
+    // years old on December 31 and listed on line 3". Line 3a adds every person's whole-dollar entry, and Worksheet 2's
+    // share (line 23 / line 3a) needs line 23 to add the same entries.
+    const withChildren = (births: string[], answers: Record<string, string | boolean> = {}): Golden["input"] => {
+      const input = golden("ny-nyc-hoh-care").input;
+      const ava = input.family.dependants![0]!;
+      input.family.dependants = births.map((birthDate, index) => ({
+        ...ava,
+        id: `d${index + 1}`,
+        name: ["Leo Ruiz", "Mia Ruiz", "Noa Ruiz", "Ivy Ruiz"][index]!,
+        birthDate,
+        answers: { ...ava.answers, careExpenses: "1000.50" },
+      }));
+      const w2 = input.slips.find((slip) => slip.type === "W2")!;
+      for (const box of ["1", "5", "16", "18"]) w2.boxes[box] = "24000";
+      Object.assign(input.answers.p1!, answers);
+      return input;
+    };
+    const mixedAges = ["2024-03-03", "2022-06-06", "2020-06-15", "2018-06-15"];
+    // Four children at $1,000.50 and $24,000 of wages, two of them under 4: line 3a is 4 × $1,001 = $4,004 and line 23 is
+    // $1,001 + $1,001 = $2,002, a share of 0.5 (the $2,001 paid for the two, rounded once, gave 0.4998). Line 14 is $1,321,
+    // Worksheet 2 takes $1,321 × 0.5 = $661 and $661 × .75 = $496 for line 24, and line 25 is $1,817, as on Form IT-201,
+    // line 64. What was paid for the children under 4 isn't asked any more, and a return saved with an answer to it ($2,001)
+    // comes out the same: the answer isn't read, and it isn't an answer the app doesn't handle, which would hold the return.
+    for (const answers of [{}, { nyUnder4CareExpenses: "2001" }] as Record<string, string>[]) {
+      const input = withChildren(mixedAges, answers);
+      const mixed = print(input);
+      expect(["3a", "14", "23", "24", "25"].map((key) => at(formOf(mixed, "IT216"), key)), JSON.stringify(answers)).toEqual(["4004", "1321", "2002", "496", "1817"]);
+      expect(at(formOf(mixed, "IT201"), "64"), JSON.stringify(answers)).toBe("1817");
+      const result = new Evaluation(rules, input).result().people[0]!;
+      expect(result.questions, JSON.stringify(answers)).not.toContain("nyUnder4CareExpenses");
+      expect(result.unhandled, JSON.stringify(answers)).toEqual([]);
+    }
+    // On no step, so no page shows it, even answered.
+    expect(rules.questions.get("nyUnder4CareExpenses")!.module).toBeUndefined();
+    // Every qualifying person under 4: line 23 is all of line 3a, as before.
+    const young = formOf(print(withChildren(mixedAges.slice(0, 2))), "IT216");
+    expect(["3a", "23", "24"].map((key) => at(young, key))).toEqual(["2002", "2002", "496"]);
+    // Under line 3a's conditions, so never more than line 3a: nothing when no care was paid so the filer could work.
+    const unpaid = new Evaluation(rules, withChildren(mixedAges.slice(0, 3), { paidForCare: false }));
+    expect(["IT216.3a", "IT216.23"].map((id) => unpaid.line("p1", id).value?.toString())).toEqual(["0", "0"]);
+    // A filer who can be claimed claims no child (Form 2441, line 2), but a parent who can't care for themselves still
+    // counts: line 3a is the parent's $1,001, and line 23 has nothing for the child under 4.
+    const claimable = withChildren(mixedAges.slice(0, 1), { canBeClaimed: true });
+    claimable.family.dependants!.push({
+      id: "d2",
+      name: "Rosa Ruiz",
+      birthDate: "1950-05-05",
+      answers: { relationship: "parent", monthsWithYou: "12", hasSSN: true, citizenOrResident: true, supportedByYou: true, grossIncome: "3000", cantCareForSelf: true, careExpenses: "1000.50" },
+    });
+    const parent = new Evaluation(rules, claimable);
+    expect(["F2441.2", "IT216.3a", "IT216.23", "IT216.24"].map((id) => parent.line("p1", id).value?.toString())).toEqual(["1", "1001", "0", "0"]);
+    // Only a New York City resident whose federal AGI is $30,000 or less completes line 23 (Form IT-216, page 2, above
+    // line 23; IT-216-I, page 5), as for line 24: above that, or outside the city, it is blank, whatever the ages.
+    for (const births of [mixedAges, mixedAges.slice(0, 2)]) {
+      const over = withChildren(births);
+      for (const box of ["1", "5", "16", "18"]) over.slips.find((slip) => slip.type === "W2")!.boxes[box] = "30001";
+      const elsewhere = withChildren(births, { nyLocality: "elsewhere" });
+      const w2 = elsewhere.slips.find((slip) => slip.type === "W2")!;
+      delete w2.boxes["19"];
+      delete w2.boxes["20"];
+      for (const [name, input] of [["over $30,000", over], ["outside New York City", elsewhere]] as const) {
+        const it216 = formOf(print(input), "IT216");
+        expect(["3a", "23", "24"].map((key) => at(it216, key)), `${name}, ${births.length} children`).toEqual([`${births.length * 1001}`, undefined, undefined]);
+        expect(new Evaluation(rules, input).line("p1", "IT216.23").value?.toString(), name).toBe("0");
+      }
+    }
+  });
+
   it("fills Part III of Form 2441 only with benefits, with lines 22 and 24 at zero", () => {
     const f2441 = formOf(print(golden("care-benefits-taxable").input), "F2441");
     expect(["line22No", "22", "24", "13", "14"].map((key) => at(f2441, key))).toEqual(["X", "0", "0", "200", "500"]);
@@ -578,12 +772,19 @@ describe("2025 US forms", () => {
     }
   });
 
-  it("writes a two-claimant Foster Youth reduction on FTB 3514's line 38 the same way (how it is written, not the figure)", () => {
-    // Both spouses claiming the Foster Youth Tax Credit: line 38 is 683.86 here. This checks only that it is written as 683
-    // before FTB's printed point and 86 after it, not whether line 38 with two claimants is right: the form says line 37
-    // times $43.42, and Taxi doubles one claimant's line 37 times $21.71. $29,000 is an income where the two agree to the
-    // cent, not rounded: 2 × 341.93 (15.75 × $21.71 is 341.9325) and 15.75 × $43.42 (683.865) are both 683.86. Which is
-    // right where they differ is a question for California's figures, not checked here.
+  it("writes a two-claimant Foster Youth reduction on FTB 3514's line 38 the same way: line 37 times $43.42, cut to the cent once", () => {
+    // Both spouses claiming the Foster Youth Tax Credit: line 38 is line 37 times $43.42 to two decimals, not rounded, and
+    // not twice one claimant's line 37 times $21.71, each cut. At $27,440 line 37 is 0.15: 6.513 is 6.51, where twice 3.25
+    // (3.2565) would be 6.50. At $32,668 line 37 is 52.43: 2,276.5106 is 2,276.51, where twice 1,138.25 would be 2,276.50.
+    for (const [name, written] of [
+      ["ca-foster-youth-joint-both-27440", ["0", "15", "6", "51", "2371"]],
+      ["ca-foster-youth-joint-both-32668", ["52", "43", "2276", "51", "101"]],
+    ] as const) {
+      const f3514 = formOf(print(golden(name).input), "F3514");
+      expect(["37", "37digits", "38", "38digits", "39"].map((key) => at(f3514, key)), name).toEqual(written);
+    }
+    // At $29,000 line 37 is 15.75 and line 38 683.86 (683.865 cut), written as 683 before FTB's printed point and 86
+    // after it.
     const couple = withWages("ca-foster-youth", "29000");
     couple.people.push({ id: "p2", name: "Kai Diaz", role: "spouse", birthDate: "2002-08-08", province: "CA", residentAllYear: true });
     couple.family = { maritalStatus: "married", dependants: [], filingStatus: "joint" };
@@ -738,6 +939,41 @@ describe("2025 US forms", () => {
     expect(["family", "selfOnly", "2", "7", "8", "9", "12", "13"].map((key) => at(f8889, key))).toEqual([
       "X", undefined, "6000", "1000", "9550", "2000", "7550", "6000",
     ]);
+  });
+
+  it("fills both spouses' Forms 8889 with the family limit shared: Family ticked for both, half each on line 6 or the split agreed", () => {
+    // Ari has family coverage and Bea self-only: both tick Family, the $8,550 is on lines 3 and 5 for each, line 6 is
+    // each one's share, and line 7 only Ari's, at 57 (8889 instructions, lines 1, 3, 6 and 7).
+    const rows = ["family", "selfOnly", "2", "3", "5", "6", "7", "8", "9", "11", "12", "13"];
+    const equal = print(golden("hsa-joint-family-and-self-only").input);
+    expect(rows.map((key) => at(formOf(equal, "F8889"), key))).toEqual(["X", undefined, "3500", "8550", "8550", "4275", "1000", "5275", "1500", "1500", "3775", "3500"]);
+    expect(rows.map((key) => at(formOf(equal, "F8889S"), key))).toEqual(["X", undefined, "3000", "8550", "8550", "4275", undefined, "4275", "500", "500", "3775", "3000"]);
+    const agreed = print(golden("hsa-joint-agreed-split").input);
+    expect(rows.map((key) => at(formOf(agreed, "F8889"), key))).toEqual(["X", undefined, "5500", "8550", "8550", "6000", "1000", "7000", "1500", "1500", "5500", "5500"]);
+    expect(rows.map((key) => at(formOf(agreed, "F8889S"), key))).toEqual(["X", undefined, "2000", "8550", "8550", "2550", undefined, "2550", "500", "500", "2050", "2000"]);
+    // Filing separately, Ari's own Form 8889 is the same.
+    expect(rows.map((key) => at(formOf(print(golden("hsa-separate-family-and-self-only").input), "F8889"), key))).toEqual(rows.map((key) => at(formOf(equal, "F8889"), key)));
+  });
+
+  it("fills Form 8889 for whoever must file one: payroll only, money only taken out, and the $1,000 at 55 on line 3 (SUG-7232)", () => {
+    const partI = ["selfOnly", "family", "2", "3", "5", "6", "7", "8", "9", "11", "12", "13"];
+    const partII = ["14a", "14b", "14c", "15", "16", "17b"];
+    // Pat: only box 12, code W ($3,000), self-only all year. Nothing to deduct, so line 13 is blank.
+    const pat = formOf(print(golden("hsa-payroll-only-single").input), "F8889");
+    expect(partI.map((key) => at(pat, key))).toEqual(["X", undefined, undefined, "4300", "4300", "4300", undefined, "4300", "3000", "3000", "1300", undefined]);
+    // Dana: nothing put in, $2,400 taken out for medical expenses. Part I blank, Part II with line 16 "-0-".
+    const dana = formOf(print(golden("hsa-distribution-only-single").input), "F8889");
+    expect(partI.map((key) => at(dana, key))).toEqual(partI.map(() => undefined));
+    expect(partII.map((key) => at(dana, key))).toEqual(["2400", undefined, "2400", "2400", "0", undefined]);
+    // Opal, 58 and single: $4,300 + $1,000 on line 3, line 7 blank.
+    const opal = formOf(print(golden("hsa-single-catch-up-line-3").input), "F8889");
+    expect(partI.map((key) => at(opal, key))).toEqual(["X", undefined, "4000", "5300", "5300", "5300", undefined, "5300", "1300", "1300", "4000", "4000"]);
+    expect(partII.map((key) => at(opal, key))).toEqual(partII.map(() => undefined));
+    // Married at 57 with self-only coverage, sharing nothing (the Figures' T12): the $1,000 on line 3, line 7 blank.
+    const couple = golden("hsa-joint-family-and-self-only").input;
+    couple.answers.p1!.hsaCoverage = "self";
+    const ari = formOf(print(couple), "F8889");
+    expect(["selfOnly", "family", "3", "5", "6", "7", "8"].map((key) => at(ari, key))).toEqual(["X", undefined, "5300", "5300", "5300", undefined, "5300"]);
   });
 
   it("fills Schedule A when the return itemizes, and ticks line 12b for a spouse filing separately who itemizes", () => {

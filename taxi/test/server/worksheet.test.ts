@@ -1,9 +1,9 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { answerRow } from "../../src/app/server/lib/forms.ts";
 import { buildReturnPdf, type Worksheet, type WorksheetRow } from "../../src/app/server/lib/forms-pdf.ts";
-import { loadRuleSet } from "../../src/app/shared/engine/rules.ts";
+import type { Country } from "../../src/app/shared/people.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { overlap, overlapsOf, textsOf, type PageText } from "../support/pdf.ts";
 
@@ -35,7 +35,7 @@ describe("a worksheet row", () => {
   it("puts an answer too wide to go beside its question under it: the HSA's family coverage", async () => {
     const row = answerRow(us, us.questions.get("hsaCoverage")!, "family");
     expect(row).toEqual({
-      text: "Contributions to a health savings account (HSA): Your high-deductible health plan covered",
+      text: "A health savings account (HSA): Your high-deductible health plan covered",
       amount: "You and at least one other person (family coverage)",
     });
     const [page, ...more] = await print(sheet([row]));
@@ -177,7 +177,8 @@ describe("every question of every compiled rules file", () => {
     expect(files).toEqual(expect.arrayContaining(["ca-2025.json", "us-2025.json"]));
     let labels = 0;
     const sections = files.map((file) => {
-      const rules = loadRuleSet(JSON.parse(readFileSync(new URL(file, folder), "utf8")));
+      const [country, year] = file.replace(/\.json$/, "").split("-") as [Country, string];
+      const rules = rulesFor(country, Number(year))!;
       const rows = [...rules.questions.values()].flatMap((question): WorksheetRow[] => {
         if (question.optionLabels) {
           labels += Object.keys(question.optionLabels).length;

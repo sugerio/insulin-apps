@@ -263,7 +263,7 @@ describe("printing a US return", () => {
   it("prints an answer too wide to go beside its question under it on the worksheet: an HSA's family coverage", async () => {
     server.close();
     server = await startServer({ now: () => 1_767_225_600_000, forms: standIn() });
-    const hsa = { hasHsa: true, hsaContributions: "2000", hsaCoverage: "family", hsaAllYear: "yes", hsaNonMedical: "no" };
+    const hsa = { hasHsa: true, hsaContributions: "2000", hsaCoverage: "family", hsaAllYear: "yes", hsaDistributed: "no", hsaOtherCases: "no" };
     const { alex } = await finished(false, "FL", { answers: hsa });
     const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);
     expect(response.status, await response.clone().text()).toBe(200);
@@ -276,8 +276,8 @@ describe("printing a US return", () => {
     const page = pages[at]!;
     const answer = page.find((text) => text.text === label)!;
     // The question's lines: from its first, down the left margin, as long as they are its words.
-    const asked = "Contributions to a health savings account (HSA): Your high-deductible health plan covered";
-    const first = page.find((text) => text.text.startsWith("Contributions to a health savings account (HSA): Your high-deductible"))!;
+    const asked = "A health savings account (HSA): Your high-deductible health plan covered";
+    const first = page.find((text) => text.text.startsWith("A health savings account (HSA): Your high-deductible"))!;
     const question = [first];
     for (const text of page.filter((each) => each.x === first.x && each.y < first.y).sort((a, b) => b.y - a.y)) {
       if (!asked.startsWith([...question, text].map((each) => each.text).join(" "))) break;
@@ -504,6 +504,38 @@ describe("printing a US return", () => {
     expect(userAgentFor(it201.url)).toContain("+https://");
   });
 
+  it("prints Form IT-2's W-2 records in whole dollars, asks for another copy for a third W-2, in whole dollars too, and totals them on line 72", async () => {
+    server.close();
+    server = await startServer({ now: () => 1_767_225_600_000, forms: standIn() });
+    const { alex } = await finished(false, "NY", {
+      slips: [
+        { type: "W2", issuer: "Globex", boxes: { 1: "1200.50", 2: "0", 5: "1200.50", 6: "17.41", 15: "NY", 16: "1200.50", 17: "48.50" } },
+        { type: "W2", issuer: "Initrode", boxes: { 1: "800.49", 2: "0", 5: "800.49", 6: "11.61", 15: "NY", 16: "800.49", 17: "32.50" } },
+      ],
+    });
+    const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);
+    expect(response.status, await response.clone().text()).toBe(200);
+    const pages = await pagesOf(await response.arrayBuffer());
+    const it201 = rules.forms.get("IT201")!;
+    const it2 = rules.forms.get("IT2")!;
+    // The New York forms come last, before the worksheet: Form IT-201, then Form IT-2. The federal forms before them
+    // depend on the return (Form 8959 here).
+    const start = pages.findIndex((page) => page.some((item) => item.text.includes("2025 US return worksheet"))) - it2.pages;
+    // Two of the three W-2s, whichever comes first: each amount in whole dollars, before the ".00" New York prints.
+    const record = pages.slice(start, start + it2.pages).flat();
+    const wages = it2.slips!.fields.filter((field) => field.key.startsWith("1@")).map((field) => record.find((item) => Math.abs(item.y - field.y) < 0.5 && item.x < field.x)?.text);
+    expect(wages).toHaveLength(2);
+    expect(wages.filter((text) => !["40000", "1201", "800"].includes(text!))).toEqual([]);
+    expect(record.filter((item) => item.text.includes("."))).toEqual([]);
+    // Form IT-201, line 72, totals the three W-2s' entries, 1500 + 49 + 33, where their 1581.00 would round to 1581.
+    const line72 = it201.fields.find((each) => each.key === "72")!;
+    const onLine72 = pages[start - it201.pages + line72.page - 1]!.filter((item) => Math.abs(item.y - line72.y) < 4 && item.x < line72.x);
+    expect(onLine72.map((item) => item.text)).toEqual(["1582"]);
+    const worksheet = pages.slice(start + it2.pages).flat().map((item) => item.text).join(" ");
+    expect(worksheet).toContain("Another Form IT-2 for your other forms");
+    expect(worksheet).toMatch(/Form IT-2 has room for 2: fill in another copy, the same way, for W-2 from (Acme Tools|Globex|Initrode), in whole dollars \(the form prints the cents\): leave out cents under 50, and round 50 cents or more up to the next dollar/);
+  });
+
   /** A capital loss carried over from 2024, larger than the $3,000 a year can deduct: Form 1040, line 7a is -3,000. */
   const CARRYOVER = { hasLossCarryover: true, shortLossCarryover: "0", longLossCarryover: "5000" };
 
@@ -643,6 +675,74 @@ describe("printing a US return", () => {
     for (const item of yes) expect(item.x + item.width).toBeCloseTo(612 - 54, 2);
     // Nothing on the worksheet, answers and amounts included, runs past the right margin.
     expect(items.filter((item) => item.x + item.width > 612 - 54 + 0.01)).toEqual([]);
+  });
+
+  // Form IT-270's line 5: "Divide line 4 by 5,000 and enter the percentage (as a decimal rounded to the fourth decimal
+  // place)", in a box with no printed point. On tax.ny.gov's PDF (the layout's SHA-256), that box (its fill-in field
+  // Line5) is x 480 to 576 and y 252 to 262, and the line's number, printed before it, ends at x 476. A head of household
+  // in New York City with one child has a threshold of $31,503 (IT-270-I, line 2): $33,160 of wages is $1,657 over it,
+  // a share of 3,343 / 5,000; $30,000 is under it, the whole credit.
+  for (const [wages, share] of [
+    ["33160", "0.6686"],
+    ["30000", "1.0000"],
+  ] as const) {
+    it(`prints Form IT-270's line 5 as ${share}, to the fourth decimal place, within its box ($${wages} of wages)`, async () => {
+      server.close();
+      const source = standIn();
+      server = await startServer({ now: () => 1_767_225_600_000, forms: source });
+      const household = { paidHalfOfHome: true, paidForCare: false, hasValidSSN: true };
+      const child = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true };
+      const { alex } = await finished(false, "NY", { wages, answers: household, children: [{ name: "Leo Rivera", birthDate: "2020-02-02", answers: child }] });
+      const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);
+      expect(response.status, await response.clone().text()).toBe(200);
+      const pages = await textsOf(await response.arrayBuffer());
+      const it270 = rules.forms.get("IT270")!;
+      expect(source.fetched).toContain(it270.url);
+      const start = source.fetched.slice(0, source.fetched.indexOf(it270.url)).reduce((sum, url) => sum + [...rules.forms.values()].find((each) => each.url === url)!.pages, 0);
+      const place = it270.fields.find((field) => field.key === "5")!;
+      const written = pages[start + place.page - 1]!.filter((item) => Math.abs(item.y - place.y) < 4);
+      // The share alone, in one piece, with all four decimals.
+      expect(written.map((item) => item.text)).toEqual([share]);
+      const [text] = written;
+      // At 9 points, ending 2.5 points inside the box's right end, as the layout places it: right of the printed line
+      // number and inside the box's edges, its digits between the box's bottom and top.
+      expect(text!.size).toBe(9);
+      expect(text!.x + text!.width).toBeCloseTo(place.x - 2.5, 1);
+      expect(text!.x).toBeGreaterThan(480);
+      expect(text!.x + text!.width).toBeLessThan(576);
+      expect(text!.y).toBeGreaterThanOrEqual(252);
+      expect(text!.y + 0.718 * text!.size).toBeLessThanOrEqual(262);
+    });
+  }
+
+  // Only a ratio marked `fixed` gets zeros added: Form 1116's lines 3f and 19 are written as worked out. $20,000 of
+  // Canadian interest beside $60,000 of Canadian wages is 3f = 20,000 / 80,000 = 0.25 (passive) and 0.75 (general); 3g
+  // spreads the $15,750 standard deduction the same way, so line 19, line 17 over the taxable income of $64,250, is too.
+  it("writes Form 1116's ratios as worked out, with no zeros added (0.25, 0.75)", async () => {
+    server.close();
+    const source = standIn();
+    server = await startServer({ now: () => 1_767_225_600_000, forms: source });
+    const jordan = await addPerson("Jordan Lee", "self", "1988-02-02");
+    let year = await json<TaxYear>(server.call("POST", "/api/years", { body: { year: 2025, country: "us", people: [jordan.id] } }), 201);
+    year = await json<TaxYear>(
+      server.call("PUT", "/api/years/2025/personal-info", { body: { revision: year.revision, maritalStatus: "single", adults: [{ personId: jordan.id, province: "ABROAD", residentAllYear: true }] } }),
+    );
+    const canadian = { hasCanadianIncome: true, canadianWages: "60000", canadianWagesTax: "9000", canadianInterest: "20000", canadianDividends: "0", canadianQualifiedDividends: "0", canadianInvestmentTax: "3000" };
+    const abroad = { usHomeHalfYear: false, hasOtherForeignIncome: false, hasCanadianFunds: false, hasCanadianPension: false, hasForeignAccounts: false, hasForeignAssets8938: false, claimForeignExclusion: false };
+    year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: jordan.id, answers: { ...ANSWERS, hasWages: false, ...canadian, ...abroad } } }));
+    expect(year.returns[0]!.steps.finish).toBe("done");
+    const response = await server.call("GET", `/api/years/2025/returns/${jordan.id}/forms`);
+    expect(response.status, await response.clone().text()).toBe(200);
+    expect(source.fetched).toEqual(["https://www.irs.gov/pub/irs-prior/f1040--2025.pdf", "https://www.irs.gov/pub/irs-prior/f1040s3--2025.pdf", "https://www.irs.gov/pub/irs-prior/f1116--2025.pdf"]);
+    const pages = await textsOf(await response.arrayBuffer());
+    const before = rules.forms.get("F1040")!.pages + rules.forms.get("S3")!.pages;
+    const written = (form: "F1116P" | "F1116G", key: string) => {
+      const place = rules.forms.get(form)!.fields.find((field) => field.key === key)!;
+      const start = before + (form === "F1116G" ? rules.forms.get("F1116P")!.pages : 0);
+      return pages[start + place.page - 1]!.filter((item) => Math.abs(item.y - place.y) < 4 && Math.abs(item.x + item.width - (place.x - 2.5)) < 1).map((item) => item.text);
+    };
+    expect([written("F1116P", "3fA"), written("F1116P", "19")]).toEqual([["0.25"], ["0.25"]]);
+    expect([written("F1116G", "3fA"), written("F1116G", "19")]).toEqual([["0.75"], ["0.75"]]);
   });
 
   it("writes each agency's amounts its way, by the form's host", () => {
@@ -960,6 +1060,77 @@ describe("a joint return", () => {
     expect(((await refused.json()) as { error: { issues: { path: string; message: string }[] } }).error.issues).toEqual([
       { path: "answers.itemizeTogether", message: "The app makes this choice: it works out the year each way and keeps the better one" },
     ]);
+  });
+
+  it("shares the family HSA limit between spouses, half each or as they agree, and doesn't take an answer to California's itemizing choice", async () => {
+    const { alex, sam, year } = await couple();
+    let current = await json<TaxYear>(personal(year.revision, "joint", [{ personId: alex.id }, { personId: sam.id }]));
+    const done = { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, hasIraContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", hasValidSSN: true };
+    for (const [personId, wages, coverage, contributions] of [[alex.id, "90000", "family", "5000"], [sam.id, "60000", "self", "2000"]] as const) {
+      current = await json<TaxYear>(
+        server.call("POST", "/api/years/2025/slips", { body: { revision: current.revision, personId, type: "W2", issuer: "Globex", boxes: { 1: wages, 2: "0", 4: "0", 5: wages, 6: (Number(wages) * 0.0145).toFixed(2) } } }),
+        201,
+      );
+      const hsa = { hasHsa: true, hsaContributions: contributions, hsaCoverage: coverage, hsaAllYear: "yes", hsaDistributed: "no", hsaOtherCases: "no", hsaAgreedSplit: false };
+      current = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: current.revision, personId, answers: { ...done, ...hsa } } }));
+    }
+    const agi = async () => {
+      const estimate = await json<Estimate>(server.call("GET", "/api/years/2025/estimate"));
+      const line = estimate.result.people[0]!.lines.find((each) => each.id === "F1040.11a")!;
+      return [line.value, line.status, estimate.result.people[0]!.unhandled.some((note) => note.includes("excess contribution"))];
+    };
+    // Alex's family coverage makes both of them family: $8,550 shared, $4,275 each, and Alex's $5,000 is over it.
+    expect(await agi()).toEqual([null, "missing", true]);
+    // Agreed: $6,000 to Alex, and Sam has the rest, $2,550: both fit, $7,000 deducted from $150,000 of wages.
+    current = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: current.revision, personId: alex.id, answers: { hsaAgreedSplit: true, hsaFamilyShare: "6000" } } }));
+    expect(await agi()).toEqual(["143000", "complete", false]);
+    const stored = await json<Estimate>(server.call("GET", "/api/years/2025/estimate"));
+    expect([stored.input.answers[alex.id]!.hsaFamilyShare, stored.input.answers[sam.id]!.hsaAgreedSplit]).toEqual(["6000", false]);
+    // California's choice is the app's, like the federal one.
+    const refused = await server.call("PUT", "/api/years/2025/answers", { body: { revision: current.revision, personId: alex.id, answers: { caItemizeTogether: "itemize" } } });
+    expect(refused.status).toBe(400);
+    expect(((await refused.json()) as { error: { issues: { path: string; message: string }[] } }).error.issues).toEqual([
+      { path: "answers.caItemizeTogether", message: "The app makes this choice: it works out the year each way and keeps the better one" },
+    ]);
+  });
+
+  it("takes HSA eligibility in no month of 2025: that spouse's payroll money is an excess, and the other keeps the whole limit", async () => {
+    const { alex, sam, year } = await couple();
+    let current = await json<TaxYear>(personal(year.revision, "separate", [{ personId: alex.id }, { personId: sam.id }]));
+    const done = { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, hasIraContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", hasValidSSN: true };
+    // Alex: family coverage and $5,000 of his own, over half the family limit. Sam: only her payroll's $500 (box 12 of her
+    // W-2, code W).
+    for (const [personId, wages, box12W] of [[alex.id, "90000", null], [sam.id, "60000", "500"]] as const) {
+      const boxes = { 1: wages, 2: "0", 4: "0", 5: wages, 6: (Number(wages) * 0.0145).toFixed(2), ...(box12W ? { "12W": box12W } : {}) };
+      current = await json<TaxYear>(server.call("POST", "/api/years/2025/slips", { body: { revision: current.revision, personId, type: "W2", issuer: "Globex", boxes } }), 201);
+    }
+    const hsa = { hsaContributions: "0", hsaDistributed: "no", hsaOtherCases: "no" };
+    current = await json<TaxYear>(
+      server.call("PUT", "/api/years/2025/answers", { body: { revision: current.revision, personId: alex.id, answers: { ...done, ...hsa, hasHsa: true, hsaContributions: "5000", hsaCoverage: "family", hsaAllYear: "yes", hsaAgreedSplit: false } } }),
+    );
+    // A choice that isn't one of the question's is refused; "none", not in any month, is one.
+    const refused = await server.call("PUT", "/api/years/2025/answers", { body: { revision: current.revision, personId: sam.id, answers: { hsaAllYear: "never" } } });
+    expect(refused.status).toBe(400);
+    expect(((await refused.json()) as { error: { issues: { path: string; message: string }[] } }).error.issues).toEqual([{ path: "answers.hsaAllYear", message: "Choose one of yes, no, none" }]);
+    const answer = (eligible: string) =>
+      json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: current.revision, personId: sam.id, answers: { ...done, ...hsa, hasHsa: false, hsaCoverage: "self", hsaAllYear: eligible } } }));
+    current = await answer("none");
+    const outcome = async () => {
+      const estimate = await json<Estimate>(server.call("GET", "/api/years/2025/estimate"));
+      const person = (id: string) => estimate.result.people.find((each) => each.personId === id)!;
+      const line = (id: string, line: string) => person(id).lines.find((each) => each.id === line)!;
+      return {
+        stored: estimate.input.answers[sam.id]!.hsaAllYear,
+        alex: [line(alex.id, "F1040.11a").value, line(alex.id, "F1040.11a").status],
+        sam: [line(sam.id, "F1040.11a").status, person(sam.id).unhandled.some((note) => note.includes("are an excess contribution (Form 5329)"))],
+        alexRefused: person(alex.id).unhandled.some((note) => note.includes("covered for only part of 2025")),
+      };
+    };
+    // Sam shares nothing: Alex has the whole $8,550 and deducts his $5,000; Sam's $500 is over her limit of 0.
+    expect(await outcome()).toEqual({ stored: "none", alex: ["85000", "complete"], sam: ["missing", true], alexRefused: false });
+    // "no", only part of the year, refuses sharing as before.
+    current = await answer("no");
+    expect(await outcome()).toMatchObject({ stored: "no", alex: [null, "missing"], alexRefused: true });
   });
 
   it("works out both spouses' income on one return, and finishes when both are done", async () => {

@@ -106,7 +106,8 @@ computes is stored: each time a year is read, it computes again from what was en
 - **Missing:** a question it needs has no answer and no usual answer.
 
 Some choices are the app's, not questions: on a US return filed separately with both spouses' returns here, whether
-both of you itemize or both take the standard deduction (federally, and on New York's returns). The engine works the
+both of you itemize or both take the standard deduction (federally, and on California's and New York's returns, each
+apart from the others). The engine works the
 year out each way and keeps the one where the two of you pay less in all (refunds less amounts owed, state returns
 included). Until both returns can be worked out, it takes whichever deducts more together.
 
@@ -143,6 +144,12 @@ The US hints are something to know, on the return of the person preparing when i
 - **A penalty for paying too little during the year** (Form 2210), when the amount owed is $1,000 or more and more
   than a tenth of the tax on the return. The app doesn't work out the penalty.
 - **Interest without a 1099-INT**, which is taxable even when no form was sent.
+- **Your spouse must itemize on their California return too.** Filing separately with only your return here, when your
+  California return itemizes and you haven't said your spouse itemizes on theirs: if your spouse files a California
+  return, they must itemize on it as well (Form 540, line 18).
+- **Tax withheld on 1099s, counted for you.** When a 1099-INT, 1099-DIV, 1099-NEC or 1099-R shows state or local tax
+  withheld and you also entered state and local income tax you paid, a reminder not to include that withholding in it:
+  the question used to ask for the tax not on a W-2.
 
 ## Tax years and their forms
 
@@ -227,11 +234,20 @@ left under Before you file, and the download is refused.
   then Form IT-196 when the New York return itemizes, Forms IT-213, IT-215, IT-216, IT-270 and IT-272 when their credit
   applies, and Form IT-2 (and Form IT-1099-R for a 1099-R with New York tax withheld) last. Taxi downloads them from
   tax.ny.gov and checks each file the same way. New York's fill-in fields are named for their line (`Line33`, `6
-  dollars15`), which places each row; the forms are in whole dollars, with the cents printed. Form IT-201 gets the names,
-  the filing status, items B and C, the months in New York City or Yonkers, and up to seven dependents. Form IT-2 gets a
-  record for each W-2, two to a form: the employer, boxes 1, 8, 10 and 11, and the state and local boxes. The worksheet
-  asks for another copy when there are more, says where to mail Form IT-201 (apart from the federal return), and what is
-  left to fill in.
+  dollars15`), which places each row; the forms are in whole dollars, with the cents printed. Line 5 of Form IT-270, the
+  share of the New York City income tax elimination credit, is a decimal written to the fourth place, as the form asks:
+  0.6686, or 1.0000 when the whole credit applies. Form IT-201 gets the names,
+  the filing status, items B and C, the months in New York City or Yonkers, and up to seven dependents. Form IT-216 gets
+  the first three qualifying persons on line 3, each with what was paid for their care in whole dollars, and line 3a is
+  the total of every qualifying person's whole-dollar amount; line 23, which only a New York City resident with federal
+  AGI of $30,000 or less fills in, is the total of those amounts for the persons under 4. Form IT-2 gets a
+  record for each W-2, two to a form: the employer, boxes 1, 8, 10 and 11, and the state and local boxes. Form IT-1099-R
+  gets a record for each 1099-R with New York tax withheld, three to a form: the payer, boxes 1, 2a and 7, and the state
+  and local boxes (14 and 16 to 19). On both, each amount of a W-2 or 1099-R is written in whole dollars, as New York
+  asks: cents under 50 are left out, and 50 cents or more round up to the next dollar. Lines 72 to 74 of Form IT-201
+  are the totals of those entries. The worksheet asks for another
+  copy when there are more (filled in the same way, in whole dollars), says where to mail Form IT-201 (apart from the
+  federal return), and what is left to fill in.
 - A form the return needs that Taxi doesn't print is named under "Forms to fill in yourself", on Finish and on the
   worksheet: for a US return, Schedule B when the taxable interest is more than $1,500; Revenu Québec's Schedule D (the solidarity tax credit) for a resident of Quebec; Schedule 6 for residents
   of Quebec, Alberta or Nunavut (5005-S6, 5009-S6, 5014-S6) when the return gets the Canada workers benefit or reports

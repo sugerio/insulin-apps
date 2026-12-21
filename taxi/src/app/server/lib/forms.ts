@@ -1,4 +1,4 @@
-import { COUNTRY_ADJECTIVES, NO_INCOME_TAX_STATES, OUTSIDE_US, PROVINCE_NAMES, SUPPORTED_STATES, US_STATE_NAMES, abroadDeadline, filesJointly, filingDeadline, formatDate, formsNotOut, formsToAdd, isAdult, printBlockers, returnsOf, type Province, type Slip, type TaxYear, type UsState } from "#shared";
+import { COUNTRY_ADJECTIVES, NO_INCOME_TAX_STATES, OUTSIDE_US, PROVINCE_NAMES, US_STATE_NAMES, abroadDeadline, filesJointly, filingDeadline, formatDate, formsNotOut, formsToAdd, isAdult, printBlockers, returnsOf, type Province, type Slip, type TaxYear, type UsState } from "#shared";
 import { Dec } from "../../shared/engine/decimal.ts";
 import { decide } from "../../shared/engine/decide.ts";
 import type { Evaluation } from "../../shared/engine/evaluate.ts";
@@ -242,9 +242,14 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, view: TaxYear, inpu
     text: `A statement with your other ${form.id === "F2441" ? "qualifying persons" : "dependents"}, attached to ${form.title.split(",")[0]}`,
     notes: [`${form.title.split(",")[0]} has room for ${form.dependants!.columns}: list ${names.join(", ")} with the same details, as its instructions say`],
   }));
+  // On a whole-dollar form (New York's), the amounts written by hand are rounded as Taxi rounds those it prints.
   const copies: WorksheetRow[] = input.slipsLeft.map(({ form, names }) => ({
     text: `Another ${form.title.split(",")[0]} for your other forms`,
-    notes: [`${form.title.split(",")[0]} has room for ${form.slips!.columns}: fill in another copy, the same way, for ${names.join(", ")}`],
+    notes: [
+      `${form.title.split(",")[0]} has room for ${form.slips!.columns}: fill in another copy, the same way, for ${names.join(", ")}${
+        form.wholeDollars ? ", in whole dollars (the form prints the cents): leave out cents under 50, and round 50 cents or more up to the next dollar" : ""
+      }`,
+    ],
   }));
   const toAdd: WorksheetRow[] = [...statements, ...copies, ...formsToAdd(rules, evaluation, input.personId).map(({ form, why }) => ({ text: form, notes: [why] }))];
   const otherForms = toAdd.length > 0 ? 'the forms under "Forms to fill in yourself", below, and any other form not listed above' : "any form not listed above";
@@ -414,91 +419,8 @@ function canadaWorksheet(
 }
 
 /**
- * A state return Taxi prepares with the federal one, as the worksheet sums it up: the rules' line that says the return
- * has it (`files`), its form, the lines of its result, what is left to fill in by hand (and what only some returns have
- * left, `more`, from their lines) and where to send it.
- */
-interface StateWorksheet {
-  name: string;
-  files: string;
-  form: string;
-  refund: string;
-  owing: string;
-  lines: string[];
-  todo: (joint: boolean) => string;
-  more?: (joint: boolean, line: (id: string) => Dec | null) => string[];
-  mail: string;
-}
-
-/**
- * FTB 3514's Part IX on a return with the Foster Youth Tax Credit (line 39), in the 3514 Booklet's words (Step 10, lines
- * 31 to 33): Taxi checked line 31's box for each person who claims it (a, the primary taxpayer, is the person preparing,
- * the first name on Form 540; b the spouse on a joint return). Line 32, a name in foster care different from the
- * return's, and line 33, each claimant's own consent, or else a letter or other proof attached, are left to them.
- */
-function fosterYouthTodo(joint: boolean, line: (id: string) => Dec | null): string[] {
-  if (!(line("F3514.39")?.gt(Dec.ZERO) ?? false)) return [];
-  const own = line("CAL.ownFosterYouth") ?? Dec.ZERO;
-  const you = own.eq(Dec.ONE);
-  const spouse = joint && (line("CAL.fosterYouths")?.gt(own) ?? false);
-  const consent = "the California Department of Social Services (CDSS) sharing limited information about";
-  const proof = "a letter issued by a county or state agency confirming";
-  const status = "status as a foster youth at or after age 13, or other proof of that status.";
-  const [checked, name, box, otherwise] =
-    you && spouse
-      ? [
-          "line 31a (Primary Taxpayer) for you and line 31b (Spouse/RDP) for your spouse",
-          "in each of your columns, the first and last name each of you had",
-          `on line 33, each of you checks your own box (33a for you, 33b for your spouse) if you consent to ${consent} you with the Franchise Tax Board to verify your eligibility for the credit (consent is optional, and each of you may only consent for yourself)`,
-          `For each of you who doesn't check it, attach to this return ${proof} that person's ${status}`,
-        ]
-      : you
-        ? [
-            "line 31a (Primary Taxpayer) for you",
-            "the first and last name you had",
-            `check line 33a if you consent to ${consent} you with the Franchise Tax Board to verify your eligibility for the credit (consent is optional, and you may only consent for yourself)`,
-            `If you don't check it, attach to this return ${proof} your ${status}`,
-          ]
-        : [
-            "line 31b (Spouse/RDP) for your spouse",
-            "in the Spouse/RDP column, the first and last name your spouse had",
-            `your spouse checks line 33b if they consent to ${consent} them with the Franchise Tax Board to verify their eligibility for the credit (consent is optional, and only your spouse may give it)`,
-            `If your spouse doesn't check it, attach to this return ${proof} their ${status}`,
-          ];
-  return [
-    `California's Foster Youth Tax Credit (FTB 3514, Part IX): Taxi checked ${checked}. Still to do by hand: on line 32, ${name} while in foster care, only if it is different from the name on this return; and ${box}. ${otherwise}`,
-  ];
-}
-
-const STATE_WORKSHEETS: StateWorksheet[] = [
-  {
-    name: "California",
-    files: "CAL.files",
-    form: "Form 540",
-    refund: "F540.115",
-    owing: "F540.111",
-    lines: ["F540.17", "F540.19", "F540.31", "F540.64", "F540.78"],
-    todo: (joint) =>
-      `California: Form 540 and its schedules come after the federal forms, filled in the same way. Still to do by hand: the SSNs or ITINs (${joint ? "yours, your spouse's" : "yours"} and each dependent's), your address and county, ${joint ? "your dates of birth" : "your date of birth"}, any contributions, the care providers on FTB 3506 and each child's details on FTB 3514 if you have them; then sign Form 540${joint ? " (both of you)" : ""} and attach Copy B of each W-2 that shows California wages.`,
-    more: fosterYouthTodo,
-    mail: "Mail Form 540 to the Franchise Tax Board, separately from the federal return: with a payment, to PO Box 942867, Sacramento CA 94267-0001; otherwise to PO Box 942840, Sacramento CA 94240-0001. Or file it free online with CalFile or other e-file software (ftb.ca.gov/file).",
-  },
-  {
-    name: "New York",
-    files: "NYS.files",
-    form: "Form IT-201",
-    refund: "IT201.78",
-    owing: "IT201.80",
-    lines: ["IT201.33", "IT201.38", "IT201.46", "IT201.58", "IT201.62", "IT201.76"],
-    todo: (joint) =>
-      `New York: Form IT-201 and its forms come after the federal forms, filled in the same way, with Form IT-2 for your W-2s. Still to do by hand: the social security numbers (${joint ? "yours, your spouse's" : "yours"} and each dependent's), ${joint ? "your dates of birth" : "your date of birth"}, your mailing and home address, your county, school district name and code, the answers at items G and I, each dependent's details at item H, the care providers on Form IT-216, each child's details on Forms IT-213 and IT-215, each student's details and school on Form IT-272, the employers' and payers' addresses and identification numbers on Forms IT-2 and IT-1099-R, and any voluntary contributions (Form IT-227); then sign Form IT-201${joint ? " (both of you)" : ""}. Don't send Forms W-2.`,
-    mail: "Mail Form IT-201 to the New York State Department of Taxation and Finance, separately from the federal return: with a payment (and Form IT-201-V), to State Processing Center, PO Box 15555, Albany NY 12212-5555; otherwise to State Processing Center, PO Box 61000, Albany NY 12261-0001. Or file it online with e-file software (tax.ny.gov, search: e-file).",
-  },
-];
-
-/**
  * A US return's worksheet text: what Taxi filled in, what is left to fill in by hand, and how to file (by mail to the
- * IRS, at the address irs.gov gives for the state, or by e-file); for a state return Taxi prepares (STATE_WORKSHEETS),
+ * IRS, at the address irs.gov gives for the state, or by e-file); for a state return Taxi prepares (the rules' `states`),
  * the same for it, filed apart with the state; for another state, that its return is filed elsewhere; and the result,
  * from the rules' result lines.
  */
@@ -518,15 +440,15 @@ function usWorksheet(
     owing && !owing.isZero() ? { text: named("F1040.37"), amount: money(owing) } : { text: named("F1040.34"), amount: money(line("F1040.34") ?? Dec.ZERO) },
     ...["F1040.9", "F1040.11a", "F1040.12e", "F1040.15", "F1040.16", "F1040.24", "F1040.33"].map((id) => ({ text: named(id), amount: money(line(id) ?? Dec.ZERO) })),
   ];
-  const states = STATE_WORKSHEETS.filter((each) => rules.lines.has(each.files) && (line(each.files)?.eq(Dec.ONE) ?? false));
+  const states = rules.states.filter((each) => line(each.files)?.eq(Dec.ONE) ?? false);
   for (const each of states) {
     const stateNamed = (id: string) => `${each.name}: ${rules.lines.get(id)!.label} (${each.form}, line ${id.split(".")[1]})`;
-    const stateOwing = line(each.owing);
+    const stateOwing = line(each.balance.owing);
     result.push(
       stateOwing && !stateOwing.isZero()
-        ? { text: stateNamed(each.owing), amount: money(stateOwing) }
-        : { text: stateNamed(each.refund), amount: money(line(each.refund) ?? Dec.ZERO) },
-      ...each.lines.map((id) => ({ text: stateNamed(id), amount: money(line(id) ?? Dec.ZERO) })),
+        ? { text: stateNamed(each.balance.owing), amount: money(stateOwing) }
+        : { text: stateNamed(each.balance.refund), amount: money(line(each.balance.refund) ?? Dec.ZERO) },
+      ...each.worksheet.map((id) => ({ text: stateNamed(id), amount: money(line(id) ?? Dec.ZERO) })),
     );
   }
   const abroad = state === OUTSIDE_US;
@@ -535,7 +457,7 @@ function usWorksheet(
     ? [
         `You lived outside the United States on December 31: there is no state return. Living outside the United States on ${due}, and your main place of work is outside the United States too, you have until ${formatDate(abroadDeadline(rules.year))} to file and pay (attach a statement saying so); interest on tax owed still runs from ${due}. Working in the United States, the return is due ${due}.`,
       ]
-    : state === null || states.length > 0 || !(state in US_STATE_NAMES) || SUPPORTED_STATES.includes(state as UsState)
+    : state === null || states.length > 0 || !(state in US_STATE_NAMES) || rules.states.some((each) => each.code === state)
       ? []
       : [
           NO_INCOME_TAX_STATES.includes(state as UsState)
@@ -551,7 +473,7 @@ function usWorksheet(
         ? "Mail the return to the IRS address for someone living in a foreign country on irs.gov/WhereToFile: it is different when you send a payment with it."
         : "Mail the return to the IRS address for your state on irs.gov/WhereToFile: it is different when you send a payment with it.",
       "To file online: copy the amounts into IRS e-file software (irs.gov/efile) and file there.",
-      ...states.flatMap((each) => [each.todo(joint), ...(each.more?.(joint, line) ?? []), each.mail]),
+      ...states.flatMap((each) => [joint ? each.toDo.joint : each.toDo.alone, each.mail]),
       ...otherState,
       "Every line Taxi works out is listed below with how it was worked out.",
     ],

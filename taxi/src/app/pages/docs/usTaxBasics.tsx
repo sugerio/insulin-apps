@@ -173,8 +173,9 @@ export const usTaxBasics: DocTopic = {
             contribution under the last-month rule). With both your returns here, Deductions asks each of you about your HSA and works out the
             split; with only yours, filing separately, it asks whether your spouse has an HSA of their own too. Taxi used to give a spouse with
             self-only coverage their own limit in that case: if you printed a 2025 US return before this changed, print it again and compare. Print
-            it again too if you took money out of an HSA, or had $1,000 more at 55 or older and weren't married with family coverage: Form 8889
-            now has Part II, and that $1,000 on line 3.
+            it again too if you had $1,000 more at 55 or older and weren't married with family coverage: that $1,000 is now on line 3 of Form 8889.
+            If you took money out of an HSA in 2025, add A health savings account (HSA) on Deductions if it isn't on your return (it used to ask
+            only about money you put in yourself), say what you took out, then print it again: Form 8889 now has Part II.
           </InApp>
         </>
       ),

@@ -58,6 +58,14 @@ describe("the in-app Docs", () => {
     expect(filing).toMatch(/A US return downloads on the IRS's own forms, to sign and mail to the IRS/);
   });
 
+  it("tell someone who took money out of an HSA in 2025 to add it on Deductions before printing again", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    // A "no" saved when Deductions asked only about money put in yourself still reads as no HSA: printing again alone
+    // changes nothing.
+    expect(screen.getByRole("article").textContent).toMatch(/If you took money out of an HSA in 2025, add A health savings account \(HSA\) on Deductions/);
+  });
+
   it("answers an unknown topic with page not found", async () => {
     await renderApp("/docs/nothing-here");
     expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();

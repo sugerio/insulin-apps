@@ -154,7 +154,7 @@ export const usTaxBasics: DocTopic = {
             to a limit for 2025 of $4,300 for self-only coverage or $8,550 for family coverage, plus $1,000 at 55 or older. What your employer put
             in (box 12 of your W-2, code W), your own pre-tax payroll contributions included, counts against the same limit, and you file Form 8889
             even if that is all there is. The $1,000 is added to the limit on line 3, or on line 7 if you are married and count as having family
-            coverage. Someone who can be claimed as a dependent can't deduct any.
+            coverage. Someone who can be claimed as a dependent, or who wasn't eligible for an HSA in any month of 2025, can't deduct any.
           </p>
           <p>
             Money taken out of an HSA is reported on Form 8889 too. What paid qualified medical expenses isn't taxed; anything else is taxed, with

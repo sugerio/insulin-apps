@@ -1021,10 +1021,47 @@ describe("spouses' HSAs: the family limit shared (Form 8889, lines 1 to 8)", () 
     expect(notes(input)).toMatch(/covered for only part of 2025/);
     // Sharing doesn't skip a spouse's own refusals: eligible for part of 2025, or coverage that changed (line 3).
     expect(new Evaluation(rules, input).line("p2", "F8889.13").status).toBe("missing");
-    expect(notes(input, 1)).toMatch(/eligibility for only part of 2025, or none of it/);
+    expect(notes(input, 1)).toMatch(/eligibility for only part of 2025 is figured/);
     const changed = couple("joint", { hsaCoverage: "changed" }, { hsaCoverage: "changed" });
     for (const person of ["p1", "p2"]) expect(new Evaluation(rules, changed).line(person, "F8889.13").status, person).toBe("missing");
     expect(notes(changed)).toMatch(/changed between self-only and family/);
+  });
+
+  it("shares nothing with a spouse eligible in no month of 2025, and a saved \"no\" is still part of the year (F2)", () => {
+    // Bea was never eligible, with only her payroll's $500 in box 12 of her W-2, code W. Filing separately with both returns
+    // here, Ari keeps the whole family limit: $8,550 on line 3 and his $1,000 at 55 on line 7 (SUG-7232, Q4 and Q6).
+    // Bea's limit is 0, so her $500 is an excess contribution.
+    const never = couple("separate", {}, { hasHsa: false, hsaContributions: "0", hsaAllYear: "none" });
+    expect(lines(never, ["US.hsaShared", "F8889.3", "F8889.6", "F8889.7", "F8889.8", "F8889.13"])).toEqual([
+      ["0", "8550", "8550", "1000", "9550", "3500"],
+      ["0", "0", "0", "0", "0", null],
+    ]);
+    expect(new Evaluation(rules, never).line("p2", "F8889.13").status).toBe("missing");
+    expect(notes(never, 1)).toMatch(/your employer's and your payroll's \(W-2 box 12, code W\) included, are an excess contribution \(Form 5329\)/);
+    expect(notes(never, 1)).not.toMatch(/claimed as a dependent/);
+    expect(notes(never)).not.toMatch(/HSA/);
+    expect(lines(couple("joint", {}, { hsaAllYear: "none" }), ["US.hsaShared", "F8889.8"])).toEqual([["0", "9550"], ["0", "0"]]);
+    // "no" is what was asked before "not in any month" was added, "only part of the year": sharing is refused as before.
+    expect(rules.questions.get("hsaAllYear")!.options).toEqual(["yes", "no", "none"]);
+    expect(rules.questions.get("hsaAllYear")!.optionLabels!.no).toBe("No, only part of the year");
+    const part = couple("separate", {}, { hasHsa: false, hsaContributions: "0", hsaAllYear: "no" });
+    expect(new Evaluation(rules, part).line("p1", "F8889.8").status).toBe("missing");
+    expect(notes(part)).toMatch(/covered for only part of 2025/);
+  });
+
+  it("gives someone eligible in no month of 2025 no limit and no $1,000 at 55, and refuses what went in as an excess contribution", () => {
+    // Ari (57, family coverage) was never eligible: lines 3 and 7 are 0, and his $3,500 with his employer's $1,500 is an
+    // excess, not a dependent's contribution. Bea, eligible, shares nothing with him and keeps her self-only $4,300.
+    const input = couple("joint", { hsaAllYear: "none" });
+    expect(lines(input, ["US.hsaShared", "F8889.3", "F8889.7", "F8889.8", "F8889.13"])).toEqual([
+      ["0", "0", "0", "0", null],
+      ["0", "4300", "0", "4300", "3000"],
+    ]);
+    expect(new Evaluation(rules, input).line("p1", "F8889.13").status).toBe("missing");
+    expect(notes(input)).toMatch(/are an excess contribution \(Form 5329\)/);
+    expect(notes(input)).not.toMatch(/claimed as a dependent/);
+    // Coverage that changed during the year doesn't matter when there was no month of eligibility.
+    expect(lines(couple("joint", { hsaAllYear: "none", hsaCoverage: "changed" }), ["F8889.3", "F8889.7"])[0]).toEqual(["0", "0"]);
   });
 
   it("filing separately with only one return here, asks whether the spouse was eligible too", () => {
@@ -1035,6 +1072,11 @@ describe("spouses' HSAs: the family limit shared (Form 8889, lines 1 to 8)", () 
     expect(new Evaluation(rules, separate({})).result().people[0]!.missing.map((each) => each.question)).not.toContain("spouseHsaAllYear");
     expect(new Evaluation(rules, separate({ spouseHsaFamily: true })).result().people[0]!.missing.map((each) => each.question)).toContain("spouseHsaAllYear");
     expect(new Evaluation(rules, separate({ spouseHsaFamily: false })).line("p1", "F8889.8").value?.toString()).toBe("4300");
+    // Eligible in no month of 2025, there is no limit to share: the spouse's HSA isn't asked about.
+    const never = separate({ hsaAllYear: "none" });
+    expect([...new Evaluation(rules, never).result().people[0]!.questions, ...new Evaluation(rules, never).result().people[0]!.missing.map((each) => each.question)]).not.toContain("spouseHsaFamily");
+    expect(new Evaluation(rules, never).line("p1", "F8889.8").value?.toString()).toBe("0");
+    expect(new Evaluation(rules, never).result().people[0]!.unhandled.join(" ")).toMatch(/are an excess contribution \(Form 5329\)/);
     // Self-only coverage, the spouse's family coverage: half the family limit, $4,275, or the share agreed.
     expect(new Evaluation(rules, separate({ spouseHsaFamily: true, spouseHsaAllYear: "yes", hsaAgreedSplit: false })).line("p1", "F8889.8").value?.toString()).toBe("4275");
     expect(new Evaluation(rules, separate({ spouseHsaFamily: true, spouseHsaAllYear: "yes", hsaAgreedSplit: true, hsaFamilyShare: "1000" })).line("p1", "F8889.8").value?.toString()).toBe("1000");
@@ -1102,6 +1144,16 @@ describe("one person's HSA: who has one, money taken out and the $1,000 at 55 (F
     const none = withBox12W(changed("hsa-payroll-only-single", { hasHsa: false, hsaCoverage: undefined, hsaAllYear: undefined }), "0");
     expect(person(none).questions.filter((id) => id.startsWith("hsa"))).toEqual([]);
     expect(lines(none, ["F8889.3", "F8889.8", "F8889.13"])).toEqual(["0", "0", "0"]);
+  });
+
+  it("gives someone eligible in no month of 2025 a limit of 0, and refuses their payroll's money as an excess contribution", () => {
+    const never = changed("hsa-payroll-only-single", { hsaAllYear: "none" });
+    expect(lines(never, ["F8889.3", "F8889.8"])).toEqual(["0", "0"]);
+    expect(status(never, "F8889.13")).toBe("missing");
+    expect(status(never, "F1040.11a")).toBe("missing");
+    expect(notes(never)).toMatch(/your employer's and your payroll's \(W-2 box 12, code W\) included, are an excess contribution \(Form 5329\)/);
+    // Part of the year keeps its own refusal.
+    expect(notes(changed("hsa-payroll-only-single", { hsaAllYear: "no" }))).toMatch(/HSA eligibility for only part of 2025 is figured with the Line 3 Limitation Chart/);
   });
 
   it("refuses employer contributions over the limit as an excess contribution, saying so (T1)", () => {

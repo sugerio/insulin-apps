@@ -987,6 +987,45 @@ describe("a joint return", () => {
     ]);
   });
 
+  it("takes HSA eligibility in no month of 2025: that spouse's payroll money is an excess, and the other keeps the whole limit", async () => {
+    const { alex, sam, year } = await couple();
+    let current = await json<TaxYear>(personal(year.revision, "separate", [{ personId: alex.id }, { personId: sam.id }]));
+    const done = { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, hasIraContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", hasValidSSN: true };
+    // Alex: family coverage and $5,000 of his own, over half the family limit. Sam: only her payroll's $500 (box 12 of her
+    // W-2, code W).
+    for (const [personId, wages, box12W] of [[alex.id, "90000", null], [sam.id, "60000", "500"]] as const) {
+      const boxes = { 1: wages, 2: "0", 4: "0", 5: wages, 6: (Number(wages) * 0.0145).toFixed(2), ...(box12W ? { "12W": box12W } : {}) };
+      current = await json<TaxYear>(server.call("POST", "/api/years/2025/slips", { body: { revision: current.revision, personId, type: "W2", issuer: "Globex", boxes } }), 201);
+    }
+    const hsa = { hsaContributions: "0", hsaDistributed: "no", hsaOtherCases: "no" };
+    current = await json<TaxYear>(
+      server.call("PUT", "/api/years/2025/answers", { body: { revision: current.revision, personId: alex.id, answers: { ...done, ...hsa, hasHsa: true, hsaContributions: "5000", hsaCoverage: "family", hsaAllYear: "yes", hsaAgreedSplit: false } } }),
+    );
+    // A choice that isn't one of the question's is refused; "none", not in any month, is one.
+    const refused = await server.call("PUT", "/api/years/2025/answers", { body: { revision: current.revision, personId: sam.id, answers: { hsaAllYear: "never" } } });
+    expect(refused.status).toBe(400);
+    expect(((await refused.json()) as { error: { issues: { path: string; message: string }[] } }).error.issues).toEqual([{ path: "answers.hsaAllYear", message: "Choose one of yes, no, none" }]);
+    const answer = (eligible: string) =>
+      json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: current.revision, personId: sam.id, answers: { ...done, ...hsa, hasHsa: false, hsaCoverage: "self", hsaAllYear: eligible } } }));
+    current = await answer("none");
+    const outcome = async () => {
+      const estimate = await json<Estimate>(server.call("GET", "/api/years/2025/estimate"));
+      const person = (id: string) => estimate.result.people.find((each) => each.personId === id)!;
+      const line = (id: string, line: string) => person(id).lines.find((each) => each.id === line)!;
+      return {
+        stored: estimate.input.answers[sam.id]!.hsaAllYear,
+        alex: [line(alex.id, "F1040.11a").value, line(alex.id, "F1040.11a").status],
+        sam: [line(sam.id, "F1040.11a").status, person(sam.id).unhandled.some((note) => note.includes("are an excess contribution (Form 5329)"))],
+        alexRefused: person(alex.id).unhandled.some((note) => note.includes("covered for only part of 2025")),
+      };
+    };
+    // Sam shares nothing: Alex has the whole $8,550 and deducts his $5,000; Sam's $500 is over her limit of 0.
+    expect(await outcome()).toEqual({ stored: "none", alex: ["85000", "complete"], sam: ["missing", true], alexRefused: false });
+    // "no", only part of the year, refuses sharing as before.
+    current = await answer("no");
+    expect(await outcome()).toMatchObject({ stored: "no", alex: [null, "missing"], alexRefused: true });
+  });
+
   it("works out both spouses' income on one return, and finishes when both are done", async () => {
     const { alex, sam, year } = await couple();
     let current = await json<TaxYear>(personal(year.revision, "joint", [{ personId: alex.id }, { personId: sam.id }]));

@@ -107,16 +107,18 @@ questions:
       self: Only you (self-only coverage)
       family: You and at least one other person (family coverage)
       changed: Only you for part of 2025, and more people for part of it
+  # "no" is part of the year, as it was asked before "none" was added: an answer saved then still reads the same.
   hsaAllYear:
     type: choice
     module: deductions
     parent: hasHsa
     askedWhen: { line: US.hsaPartI }
     ask: Were you eligible for an HSA on the first day of every month of 2025?
-    options: [yes, no]
+    options: [yes, no, none]
     optionLabels:
       yes: Yes, all 12 months
-      no: No, only part of the year or not at all
+      no: No, only part of the year
+      none: No, not in any month
     help: >-
       Eligible means covered by your high-deductible health plan, with no other health coverage (dental, vision and the
       like are fine), and not enrolled in Medicare.
@@ -255,19 +257,22 @@ lines:
     source: >-
       8889 instructions, Part I: you cannot deduct contributions if you are someone else's dependent for 2025 (Pub. 969:
       an eligible individual can't be claimed as a dependent on someone else's return)
+  # Someone eligible in no month of 2025 (hsaAllYear "none") isn't an eligible individual: they share nothing, and nor
+  # does their spouse with them. The coverage is read before the months, so the two are asked together.
   US.hsaShared:
     label: Both spouses eligible for an HSA, either with family coverage, sharing the family limit (1 for yes)
     formula: >-
       if(line.US.hsaEligible == 0, 0, if(line.US.joint == 0 and line.US.separate == 0, 0,
       if(family.partnerInYear,
-      if(spouse.line.US.hsaEligible == 1 and (answer.hsaCoverage == "family" or spouse.answer.hsaCoverage == "family"), 1, 0),
-      if(answer.spouseHsaFamily, 1, 0))))
+      if(spouse.line.US.hsaEligible == 1 and (answer.hsaCoverage == "family" or spouse.answer.hsaCoverage == "family")
+      and answer.hsaAllYear != "none" and spouse.answer.hsaAllYear != "none", 1, 0),
+      if(answer.hsaAllYear != "none" and answer.spouseHsaFamily, 1, 0))))
     source: >-
       8889 instructions, How To Complete Part I: if you and your spouse are both eligible individuals and either of you
       has an HDHP with family coverage, you both are treated as having only the family coverage plan; line 1: whether
       you file jointly or separately; line 6: when you and your spouse each have separate HSAs. Pub. 969: the rules for
-      married people apply only if both spouses are eligible. A spouse eligible without an HSA of their own isn't asked
-      about: this return keeps its own coverage's limit
+      married people apply only if both spouses are eligible, which someone eligible in no month of 2025 isn't. A spouse
+      eligible without an HSA of their own isn't asked about: this return keeps its own coverage's limit
   US.hsaFamily:
     label: Counts as having family coverage, Form 8889 line 1 (1 for yes)
     formula: 'if(line.US.hsaPartI == 0, 0, if(line.US.hsaShared == 1 or answer.hsaCoverage == "family", 1, 0))'
@@ -298,15 +303,17 @@ lines:
     formula: >-
       if(line.US.hsaPartI == 0, 0,
       if(answer.hsaCoverage == "changed" or answer.hsaAllYear != "yes",
+      if(answer.hsaAllYear == "none", 0,
       if(answer.hsaCoverage == "changed",
       unsupported("HSA coverage that changed between self-only and family during 2025 is figured with the Line 3 Limitation Chart, which this app doesn't work out"),
-      unsupported("HSA eligibility for only part of 2025, or none of it, is figured with the Line 3 Limitation Chart and the last-month rule, and what was put in while not eligible is an excess contribution (Form 5329), which this app doesn't work out")),
+      unsupported("HSA eligibility for only part of 2025 is figured with the Line 3 Limitation Chart and the last-month rule, and what was put in while not eligible is an excess contribution (Form 5329), which this app doesn't work out"))),
       if(line.US.hsaFamily == 1, param.hsaFamily, param.hsaSelfOnly) + if(person.age >= 55 and line.F8889.7 == 0, param.hsaCatchUp, 0)))
     source: >-
       Form 8889, line 3: $4,300 for self-only coverage, $8,550 for family coverage, eligible all of 2025 (no Archer
       MSA, line 4); 8889 instructions, line 3, rule 6: 55 or older at the end of 2025, unmarried or married with
       self-only coverage, adds $1,000 here (line 7 otherwise); rules 2 to 5: eligibility for part of the year, or a
-      change of coverage, uses the Line 3 Limitation Chart
+      change of coverage, uses the Line 3 Limitation Chart, whose limit counts only the months eligible: none of them
+      is 0, and anything put in is an excess contribution (line 13)
   F8889.6:
     label: Your share of the HSA limit
     formula: >-
@@ -323,10 +330,13 @@ lines:
       you and your spouse unless you both agree on a different allocation (8889 instructions, line 6); otherwise line 5
   F8889.7:
     label: Additional contribution at 55 or older, married with family coverage
-    formula: "if(person.age >= 55 and line.US.hsaFamily == 1 and (line.US.joint == 1 or line.US.separate == 1), param.hsaCatchUp, 0)"
+    formula: >-
+      if(person.age >= 55 and line.US.hsaFamily == 1 and (line.US.joint == 1 or line.US.separate == 1) and answer.hsaAllYear != "none",
+      param.hsaCatchUp, 0)
     source: >-
       8889 instructions, line 7 and the Note under line 3: $1,000 if 55 or older at the end of 2025, married, and you or
-      your spouse had family coverage, figured here and not on line 3; not allocable among spouses (line 3, rule 6)
+      your spouse had family coverage, figured here and not on line 3; not allocable among spouses (line 3, rule 6);
+      only for a month you were, or were considered to be, an eligible individual (line 7, item 1)
   F8889.8:
     label: HSA contribution limit
     formula: >-

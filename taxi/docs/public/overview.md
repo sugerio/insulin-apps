@@ -152,7 +152,7 @@ The US return covers:
   HSA on your return), with money taken out of it for qualified medical expenses on Form 8889, Part II. When both spouses can
   contribute and either has family coverage, they share the family limit, half each unless they agree on another
   split, filing jointly or separately (with only your return here, Deductions asks about your spouse's). Someone who
-  can be claimed as a dependent gets no HSA deduction.
+  can be claimed as a dependent, or wasn't eligible for an HSA in any month of 2025, gets no HSA deduction.
 - Tax: the IRS Tax Table under $100,000 and the Tax Computation Worksheet from $100,000, the capital gain rates, the
   alternative minimum tax (Form 6251, with private activity bond interest), the Additional Medicare Tax, the net
   investment income tax on interest, dividends and gains, and a credit for excess social security tax withheld by two
@@ -166,8 +166,9 @@ Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian mutual funds
 income from a country other than Canada, itemized deductions with Form 1116, a qualifying period of part of the year for
 Form 2555, a 1099-R code other than those above or a taxable amount the payer
 didn't figure, nondeductible IRA contributions (Form 8606), an exception to the 10% tax (Form 5329), HSA coverage for
-part of the year or coverage that changed between self-only and family, HSA contributions over the limit or by someone
-who can be claimed as a dependent (an excess contribution, Form 5329), HSA money not spent on qualified medical expenses,
+part of the year or coverage that changed between self-only and family, HSA contributions over the limit, by someone
+who wasn't eligible in any month of 2025 or by someone who can be claimed as a dependent (an excess contribution, Form
+5329), HSA money not spent on qualified medical expenses,
 the HSA cases Deductions asks about together (box 12, code W, with another year's contributions, money moved from an
 IRA, excess contributions from earlier years, a failed testing period), medical expenses paid from an HSA by a
 California itemizer, mortgage interest on more than $750,000 of debt, and noncash gifts over $500 (Form 8283). The app

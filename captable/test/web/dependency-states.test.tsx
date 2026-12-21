@@ -167,6 +167,8 @@ describe("dashboard and reference pages", () => {
       mock(api.routes.getTerminationPreview, { securityId: IDS.opt18, terminationDate: "2026-12-04", terminationType: "voluntary", vestingStopDate: "2026-12-04", vested: "50625", unvested: "89375", exercisable: "50625", repurchaseable: "0", contractualDeadline: "2027-03-04", isoDeadline: "2027-03-04" }),
       mock(api.routes.listDocuments, { items: [], nextCursor: null }),
       mock(api.routes.listOrgAudit, { items: [], nextCursor: null }),
+      // Answered, so the tax id's own "Try again" isn't the first one on the page by the time of the click.
+      mock(api.routes.getStakeholderTaxId, { taxId: null }),
     ]);
     expect(await screen.findByText(/Couldn't load the holdings, so the effects couldn't be computed/)).toBeTruthy();
     expect(screen.getByText(/^Couldn't load the holdings\./)).toBeTruthy();

@@ -1,141 +1,104 @@
 {
-  "about": "Married filing jointly, both HSA-eligible all year, one with family coverage (57) and one self-only (53): the $8,550 family limit split equally, the catch-up and employer contributions each spouse's own (A6)",
-  "input": {
-    "country": "us",
-    "year": 2025,
-    "people": [
-      {
-        "id": "p1",
-        "name": "Ari Lund",
-        "role": "self",
-        "birthDate": "1968-04-04",
-        "province": "FL",
-        "residentAllYear": true
-      },
-      {
-        "id": "p2",
-        "name": "Bea Lund",
-        "role": "spouse",
-        "birthDate": "1972-09-09",
-        "province": "FL",
-        "residentAllYear": true
-      }
-    ],
-    "family": {
-      "maritalStatus": "married",
-      "dependants": [],
-      "filingStatus": "joint"
-    },
-    "answers": {
-      "p1": {
-        "hasValidSSN": true,
-        "hasWages": true,
-        "hasInterest": false,
-        "hasTipsOrOvertime": false,
-        "canBeClaimed": false,
-        "isBlind": false,
-        "estimatedPayments": "0",
-        "hasCarLoan": false,
-        "hasSelfEmployment": false,
-        "hasStudentLoan": false,
-        "paidForEducation": false,
-        "hasDividends": false,
-        "hasBrokerSales": false,
-        "hasIraDistribution": false,
-        "hasPension": false,
-        "hasSocialSecurity": false,
-        "hasLossCarryover": false,
-        "hasHsa": true,
-        "hasIraContribution": false,
-        "hasItemized": false,
-        "hasOtherIncome": false,
-        "paidForCare": false,
-        "hsaContributions": "3500",
-        "hsaCoverage": "family",
-        "hsaAllYear": "yes",
-        "hsaNonMedical": "no",
-        "hsaAgreedSplit": false
-      },
-      "p2": {
-        "hasValidSSN": true,
-        "hasWages": true,
-        "hasInterest": false,
-        "hasTipsOrOvertime": false,
-        "canBeClaimed": false,
-        "isBlind": false,
-        "estimatedPayments": "0",
-        "hasCarLoan": false,
-        "hasSelfEmployment": false,
-        "hasStudentLoan": false,
-        "paidForEducation": false,
-        "hasDividends": false,
-        "hasBrokerSales": false,
-        "hasIraDistribution": false,
-        "hasPension": false,
-        "hasSocialSecurity": false,
-        "hasLossCarryover": false,
-        "hasHsa": true,
-        "hasIraContribution": false,
-        "hasItemized": false,
-        "hasOtherIncome": false,
-        "paidForCare": false,
-        "hsaContributions": "3000",
-        "hsaCoverage": "self",
-        "hsaAllYear": "yes",
-        "hsaNonMedical": "no",
-        "hsaAgreedSplit": false
-      }
-    },
-    "slips": [
-      {
-        "id": "p1-w2-0",
-        "person": "p1",
-        "type": "W2",
-        "issuer": "Delta Works",
-        "boxes": {
-          "1": "90000",
-          "2": "9000",
-          "4": "5580",
-          "5": "90000",
-          "6": "1305",
-          "12W": "1500"
-        }
-      },
-      {
-        "id": "p2-w2-0",
-        "person": "p2",
-        "type": "W2",
-        "issuer": "Lake Labs",
-        "boxes": {
-          "1": "60000",
-          "2": "5000",
-          "4": "3720",
-          "5": "60000",
-          "6": "870",
-          "12W": "500"
-        }
-      }
-    ]
-  },
-  "expected": {
-    "p1": {
-      "F8889.2": "3500",
-      "F8889.8": "5275",
-      "F8889.9": "1500",
-      "F8889.13": "3500",
-      "S1.13": "6500",
-      "F1040.11a": "143500",
-      "F1040.15": "112000",
-      "F1040.16": "14468",
-      "F1040.24": "14468",
-      "F1040.33": "14000",
-      "F1040.37": "468"
-    },
-    "p2": {
-      "F8889.2": "3000",
-      "F8889.8": "4275",
-      "F8889.9": "500",
-      "F8889.13": "3000"
-    }
-  }
+"about":"Married filing jointly, both HSA-eligible all year, one with family coverage (57) and one self-only (53): the $8,550 family limit split equally, the catch-up and employer contributions each spouse's own (A6)",
+"input":{
+"country":"us",
+"year":2025,
+"people":[
+{"id":"p1","name":"Ari Lund","role":"self","birthDate":"1968-04-04","province":"FL","residentAllYear":true},
+{"id":"p2","name":"Bea Lund","role":"spouse","birthDate":"1972-09-09","province":"FL","residentAllYear":true}
+],
+"family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
+"answers":{
+"p1":{
+"hasValidSSN":true,
+"hasWages":true,
+"hasInterest":false,
+"hasTipsOrOvertime":false,
+"canBeClaimed":false,
+"isBlind":false,
+"estimatedPayments":"0",
+"hasCarLoan":false,
+"hasSelfEmployment":false,
+"hasStudentLoan":false,
+"paidForEducation":false,
+"hasDividends":false,
+"hasBrokerSales":false,
+"hasIraDistribution":false,
+"hasPension":false,
+"hasSocialSecurity":false,
+"hasLossCarryover":false,
+"hasHsa":true,
+"hasIraContribution":false,
+"hasItemized":false,
+"hasOtherIncome":false,
+"paidForCare":false,
+"hsaContributions":"3500",
+"hsaCoverage":"family",
+"hsaAllYear":"yes",
+"hsaNonMedical":"no",
+"hsaAgreedSplit":false
+},
+"p2":{
+"hasValidSSN":true,
+"hasWages":true,
+"hasInterest":false,
+"hasTipsOrOvertime":false,
+"canBeClaimed":false,
+"isBlind":false,
+"estimatedPayments":"0",
+"hasCarLoan":false,
+"hasSelfEmployment":false,
+"hasStudentLoan":false,
+"paidForEducation":false,
+"hasDividends":false,
+"hasBrokerSales":false,
+"hasIraDistribution":false,
+"hasPension":false,
+"hasSocialSecurity":false,
+"hasLossCarryover":false,
+"hasHsa":true,
+"hasIraContribution":false,
+"hasItemized":false,
+"hasOtherIncome":false,
+"paidForCare":false,
+"hsaContributions":"3000",
+"hsaCoverage":"self",
+"hsaAllYear":"yes",
+"hsaNonMedical":"no",
+"hsaAgreedSplit":false
+}
+},
+"slips":[
+{
+"id":"p1-w2-0",
+"person":"p1",
+"type":"W2",
+"issuer":"Delta Works",
+"boxes":{"1":"90000","2":"9000","4":"5580","5":"90000","6":"1305","12W":"1500"}
+},
+{
+"id":"p2-w2-0",
+"person":"p2",
+"type":"W2",
+"issuer":"Lake Labs",
+"boxes":{"1":"60000","2":"5000","4":"3720","5":"60000","6":"870","12W":"500"}
+}
+]
+},
+"expected":{
+"p1":{
+"F8889.2":"3500",
+"F8889.8":"5275",
+"F8889.9":"1500",
+"F8889.13":"3500",
+"S1.13":"6500",
+"F1040.11a":"143500",
+"F1040.15":"112000",
+"F1040.16":"14468",
+"F1040.24":"14468",
+"F1040.33":"14000",
+"F1040.37":"468"
+},
+"p2":{"F8889.2":"3000","F8889.8":"4275","F8889.9":"500","F8889.13":"3000"}
+}
 }

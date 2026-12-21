@@ -1,162 +1,119 @@
 {
-  "about": "California, married filing separately, both returns here: both itemize on the California returns while both take the federal standard deduction (CA-8)",
-  "input": {
-    "country": "us",
-    "year": 2025,
-    "people": [
-      {
-        "id": "p1",
-        "name": "Ari Lund",
-        "role": "self",
-        "birthDate": "1975-05-05",
-        "province": "CA",
-        "residentAllYear": true
-      },
-      {
-        "id": "p2",
-        "name": "Bea Lund",
-        "role": "spouse",
-        "birthDate": "1977-07-07",
-        "province": "CA",
-        "residentAllYear": true
-      }
-    ],
-    "family": {
-      "maritalStatus": "married",
-      "dependants": [],
-      "filingStatus": "separate"
-    },
-    "answers": {
-      "p1": {
-        "hasValidSSN": true,
-        "hasWages": false,
-        "hasInterest": true,
-        "hasTipsOrOvertime": false,
-        "canBeClaimed": false,
-        "isBlind": false,
-        "estimatedPayments": "0",
-        "hasCarLoan": false,
-        "hasSelfEmployment": false,
-        "hasStudentLoan": false,
-        "paidForEducation": false,
-        "hasDividends": false,
-        "hasBrokerSales": false,
-        "hasIraDistribution": false,
-        "hasPension": false,
-        "hasSocialSecurity": false,
-        "hasLossCarryover": false,
-        "hasHsa": false,
-        "hasIraContribution": false,
-        "hasItemized": true,
-        "hasOtherIncome": false,
-        "paidForCare": false,
-        "livedInCaliforniaAllYear": true,
-        "caFullYearCoverage": true,
-        "caUseTax": "0",
-        "caPaidRent": false,
-        "caEstimatedPayments": "6000",
-        "itemMedical": "0",
-        "itemStateTax": "6000",
-        "itemRealEstateTax": "5000",
-        "itemPersonalPropertyTax": "0",
-        "itemMortgageOther": "0",
-        "itemCashGifts": "500",
-        "itemNoncashGifts": "0",
-        "mortgageQualifies": "yes"
-      },
-      "p2": {
-        "hasValidSSN": true,
-        "hasWages": false,
-        "hasInterest": true,
-        "hasTipsOrOvertime": false,
-        "canBeClaimed": false,
-        "isBlind": false,
-        "estimatedPayments": "0",
-        "hasCarLoan": false,
-        "hasSelfEmployment": false,
-        "hasStudentLoan": false,
-        "paidForEducation": false,
-        "hasDividends": false,
-        "hasBrokerSales": false,
-        "hasIraDistribution": false,
-        "hasPension": false,
-        "hasSocialSecurity": false,
-        "hasLossCarryover": false,
-        "hasHsa": false,
-        "hasIraContribution": false,
-        "hasItemized": true,
-        "hasOtherIncome": false,
-        "paidForCare": false,
-        "livedInCaliforniaAllYear": true,
-        "caFullYearCoverage": true,
-        "caUseTax": "0",
-        "caPaidRent": false,
-        "caEstimatedPayments": "0",
-        "itemMedical": "0",
-        "itemStateTax": "0",
-        "itemRealEstateTax": "0",
-        "itemPersonalPropertyTax": "0",
-        "itemMortgageOther": "0",
-        "itemCashGifts": "300",
-        "itemNoncashGifts": "0"
-      }
-    },
-    "slips": [
-      {
-        "id": "p1-int-0",
-        "person": "p1",
-        "type": "INT",
-        "issuer": "Shore Bank",
-        "boxes": {
-          "1": "120000"
-        }
-      },
-      {
-        "id": "p2-int-0",
-        "person": "p2",
-        "type": "INT",
-        "issuer": "Hill Credit Union",
-        "boxes": {
-          "1": "20000"
-        }
-      },
-      {
-        "id": "p1-1098-0",
-        "person": "p1",
-        "type": "F1098",
-        "issuer": "Coast Mortgage",
-        "boxes": {
-          "1": "6000",
-          "2": "300000"
-        }
-      }
-    ]
-  },
-  "expected": {
-    "p1": {
-      "US.itemizes": "0",
-      "SA.17": "17500",
-      "SCA.29": "11500",
-      "CAL.itemizes": "1",
-      "F540.18": "11500",
-      "F540.19": "108500",
-      "F540.31": "6529",
-      "F540.33": "6376",
-      "SP.21": "113500",
-      "SP.24": "3617",
-      "SP.26": "0",
-      "F540.111": "376"
-    },
-    "p2": {
-      "US.itemizes": "0",
-      "SA.17": "300",
-      "SCA.29": "300",
-      "CAL.itemizes": "1",
-      "F540.18": "300",
-      "F540.19": "19700",
-      "F540.31": "283",
-      "F540.33": "130",
-      "F540.111": "130"
-    }
-  }
+"about":"California, married filing separately, both returns here: both itemize on the California returns while both take the federal standard deduction (CA-8)",
+"input":{
+"country":"us",
+"year":2025,
+"people":[
+{"id":"p1","name":"Ari Lund","role":"self","birthDate":"1975-05-05","province":"CA","residentAllYear":true},
+{"id":"p2","name":"Bea Lund","role":"spouse","birthDate":"1977-07-07","province":"CA","residentAllYear":true}
+],
+"family":{"maritalStatus":"married","dependants":[],"filingStatus":"separate"},
+"answers":{
+"p1":{
+"hasValidSSN":true,
+"hasWages":false,
+"hasInterest":true,
+"hasTipsOrOvertime":false,
+"canBeClaimed":false,
+"isBlind":false,
+"estimatedPayments":"0",
+"hasCarLoan":false,
+"hasSelfEmployment":false,
+"hasStudentLoan":false,
+"paidForEducation":false,
+"hasDividends":false,
+"hasBrokerSales":false,
+"hasIraDistribution":false,
+"hasPension":false,
+"hasSocialSecurity":false,
+"hasLossCarryover":false,
+"hasHsa":false,
+"hasIraContribution":false,
+"hasItemized":true,
+"hasOtherIncome":false,
+"paidForCare":false,
+"livedInCaliforniaAllYear":true,
+"caFullYearCoverage":true,
+"caUseTax":"0",
+"caPaidRent":false,
+"caEstimatedPayments":"6000",
+"itemMedical":"0",
+"itemStateTax":"6000",
+"itemRealEstateTax":"5000",
+"itemPersonalPropertyTax":"0",
+"itemMortgageOther":"0",
+"itemCashGifts":"500",
+"itemNoncashGifts":"0",
+"mortgageQualifies":"yes"
+},
+"p2":{
+"hasValidSSN":true,
+"hasWages":false,
+"hasInterest":true,
+"hasTipsOrOvertime":false,
+"canBeClaimed":false,
+"isBlind":false,
+"estimatedPayments":"0",
+"hasCarLoan":false,
+"hasSelfEmployment":false,
+"hasStudentLoan":false,
+"paidForEducation":false,
+"hasDividends":false,
+"hasBrokerSales":false,
+"hasIraDistribution":false,
+"hasPension":false,
+"hasSocialSecurity":false,
+"hasLossCarryover":false,
+"hasHsa":false,
+"hasIraContribution":false,
+"hasItemized":true,
+"hasOtherIncome":false,
+"paidForCare":false,
+"livedInCaliforniaAllYear":true,
+"caFullYearCoverage":true,
+"caUseTax":"0",
+"caPaidRent":false,
+"caEstimatedPayments":"0",
+"itemMedical":"0",
+"itemStateTax":"0",
+"itemRealEstateTax":"0",
+"itemPersonalPropertyTax":"0",
+"itemMortgageOther":"0",
+"itemCashGifts":"300",
+"itemNoncashGifts":"0"
+}
+},
+"slips":[
+{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Shore Bank","boxes":{"1":"120000"}},
+{"id":"p2-int-0","person":"p2","type":"INT","issuer":"Hill Credit Union","boxes":{"1":"20000"}},
+{"id":"p1-1098-0","person":"p1","type":"F1098","issuer":"Coast Mortgage","boxes":{"1":"6000","2":"300000"}}
+]
+},
+"expected":{
+"p1":{
+"US.itemizes":"0",
+"SA.17":"17500",
+"SCA.29":"11500",
+"CAL.itemizes":"1",
+"F540.18":"11500",
+"F540.19":"108500",
+"F540.31":"6529",
+"F540.33":"6376",
+"SP.21":"113500",
+"SP.24":"3617",
+"SP.26":"0",
+"F540.111":"376"
+},
+"p2":{
+"US.itemizes":"0",
+"SA.17":"300",
+"SCA.29":"300",
+"CAL.itemizes":"1",
+"F540.18":"300",
+"F540.19":"19700",
+"F540.31":"283",
+"F540.33":"130",
+"F540.111":"130"
+}
+}
 }

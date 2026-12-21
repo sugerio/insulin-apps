@@ -1,11 +1,13 @@
-import { loadRuleSet, type RuleSet } from "../engine/rules.ts";
+import { loadRuleSet, type CompiledRules, type RuleSet } from "../engine/rules.ts";
+import { readStoredRules } from "../engine/stored.ts";
 import ca2025 from "./ca-2025.json" with { type: "json" };
 import ca2026 from "./ca-2026.json" with { type: "json" };
 import us2025 from "./us-2025.json" with { type: "json" };
 import type { Country } from "../people.ts";
 
-// The compiled rule sets the app ships, by country and year. They are generated from rules/<country>/<year>/ by
-// `npm run rules`; never edit the JSON by hand.
+// The compiled rule sets the app ships, by country and year, in their stored form (engine/stored.ts: a year that
+// extends another holds what it changes). They are generated from rules/<country>/<year>/ by `npm run rules`; never
+// edit the JSON by hand.
 
 const COMPILED: Record<Country, Record<number, unknown>> = { ca: { 2025: ca2025, 2026: ca2026 }, us: { 2025: us2025 } };
 
@@ -31,9 +33,20 @@ export function rulesFor(country: Country, year: number): RuleSet | undefined {
   const key = `${country}-${year}`;
   const known = loaded.get(key);
   if (known) return known;
-  const compiled = COMPILED[country]?.[year];
+  const compiled = compiledRulesFor(country, year);
   if (compiled === undefined) return undefined;
   const ruleSet = loadRuleSet(compiled);
   loaded.set(key, ruleSet);
   return ruleSet;
+}
+
+/** A country's year as `npm run rules` compiled it, read from its file and the years it extends, or undefined. */
+export function compiledRulesFor(country: Country, year: number): CompiledRules | undefined {
+  const stored = COMPILED[country]?.[year];
+  if (stored === undefined) return undefined;
+  return readStoredRules(stored, (base) => {
+    const compiled = compiledRulesFor(country, base);
+    if (!compiled) throw new Error(`${country}-${year} extends ${base}, which the app has no rules for`);
+    return compiled;
+  });
 }

@@ -1,20 +1,24 @@
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { compileRules, type SourceYear } from "../../src/app/shared/engine/compile.ts";
 import { RuleError } from "../../src/app/shared/engine/errors.ts";
-import { loadRuleSet } from "../../src/app/shared/engine/rules.ts";
-import { COMPILED_ROOT, compileNamed, ruleSetNames, serialize } from "../../scripts/rules-source.ts";
+import { loadRuleSet, type CompiledRules } from "../../src/app/shared/engine/rules.ts";
+import { readStoredRules, storeRules, storedContent } from "../../src/app/shared/engine/stored.ts";
+import type { Country } from "../../src/app/shared/people.ts";
+import { compiledRulesFor } from "../../src/app/shared/rules/index.ts";
+import { COMPILED_ROOT, RULES_ROOT, compileNamed, readYear, ruleSetNames, storedText } from "../../scripts/rules-source.ts";
 
 const hash = (text: string) => `h${text.length}`;
 
-/** A year folder in memory: its year.yaml, then the other files by name. */
-function year(value: number, extendsYear: number | null, files: Record<string, unknown>, result?: string[]): SourceYear {
+/** A year folder in memory: its year.yaml (with `manifest`'s fields), then the other files by name. */
+function year(value: number, extendsYear: number | null, files: Record<string, unknown>, manifest: Record<string, unknown> = {}): SourceYear {
   const dir = `rules/xx/${value}`;
   return {
     dir,
     files: [
-      { path: `${dir}/year.yaml`, data: { country: "xx", year: value, filingUnit: "person", extends: extendsYear, ...(result ? { result } : {}) } },
+      { path: `${dir}/year.yaml`, data: { country: "xx", year: value, filingUnit: "person", extends: extendsYear, ...manifest } },
       ...Object.entries(files).map(([name, data]) => ({ path: `${dir}/${name}`, data })),
     ],
   };
@@ -40,17 +44,39 @@ function compileError(chain: SourceYear[]): string {
   throw new Error("compiled");
 }
 
+/**
+ * Stores the last year of a chain as src/app/shared/rules/ stores it, on the compile of the year before it; checks that
+ * it reads back as its own compile, and returns what the file holds.
+ */
+function stored(chain: SourceYear[]): Record<string, unknown> {
+  const compiled = compileRules(chain, hash);
+  const before: CompiledRules | undefined = chain.length > 1 ? compileRules(chain.slice(0, -1), hash) : undefined;
+  const file = JSON.parse(JSON.stringify(storeRules(compiled, before))) as unknown;
+  const read = readStoredRules(file, (value) => {
+    expect(value).toBe(before?.year);
+    return before!;
+  });
+  expect(JSON.stringify(read)).toBe(JSON.stringify(compiled));
+  return storedContent(file);
+}
+
 describe("compiling rule files", () => {
   it("keeps the committed JSON in step with the YAML (run npm run rules)", () => {
     for (const name of ruleSetNames()) {
-      expect(serialize(compileNamed(name)), name).toBe(readFileSync(join(COMPILED_ROOT, `${name}.json`), "utf8"));
+      expect(storedText(name), name).toBe(readFileSync(join(COMPILED_ROOT, `${name}.json`), "utf8"));
     }
+  });
+
+  it("keeps every compiled file under the platform's limit of 1 MiB a file", () => {
+    const files = readdirSync(COMPILED_ROOT).filter((name) => name.endsWith(".json"));
+    expect(files.length).toBe(ruleSetNames().length);
+    for (const name of files) expect(statSync(join(COMPILED_ROOT, name)).size, name).toBeLessThan(1024 * 1024);
   });
 
   it("merges a year onto the one it extends: replaced, removed and new entries", () => {
     const compiled = compileRules(
       [
-        year(2025, null, { "a.yaml": base }, ["A.2"]),
+        year(2025, null, { "a.yaml": base }, { result: ["A.2"] }),
         year(2026, 2025, {
           "a.yaml": {
             params: { rate: { label: "Rate", value: 12, source: "2026" } },
@@ -187,6 +213,33 @@ describe("compiling rule files", () => {
     expect(compileError([year(2025, null, { "a.yaml": base }), year(2026, 2024, {})])).toContain("extends must be 2025");
   });
 
+  it("fails on a year that extends one with no folder, or years that extend each other in a circle", () => {
+    const root = mkdtempSync(join(tmpdir(), "taxi-rules-"));
+    const folder = (value: number, extendsYear: number | null) => {
+      mkdirSync(join(root, "xx", String(value)), { recursive: true });
+      writeFileSync(join(root, "xx", String(value), "year.yaml"), `country: xx\nyear: ${value}\nfilingUnit: person\nextends: ${extendsYear}\n`);
+    };
+    const failure = (name: string) => {
+      try {
+        compileNamed(name, root);
+      } catch (error) {
+        if (error instanceof RuleError) return error.message;
+        throw error;
+      }
+      throw new Error("compiled");
+    };
+    try {
+      folder(2026, 2025);
+      expect(failure("xx-2026")).toMatch(/xx\/2026\/year\.yaml: extends 2025, which has no folder \S*xx\/2025$/);
+      folder(2025, 2026);
+      expect(failure("xx-2026")).toMatch(/xx\/2025\/year\.yaml: extends 2026 in a circle \(2026 → 2025 → 2026\)$/);
+      folder(2025, 2025);
+      expect(failure("xx-2025")).toMatch(/xx\/2025\/year\.yaml: extends 2025 in a circle \(2025 → 2025\)$/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   describe("a later year's forms", () => {
     /** A one-page form with box 1, at its year's address, and its layout measured on a PDF with that SHA-256. */
     const form = (title: string, url: string, applies: string, line: string) => ({ title, url, applies, fields: { 1: line } });
@@ -235,5 +288,74 @@ describe("compiling rule files", () => {
         "rules/xx/2026/forms.yaml, formLayout.G: A year inherits no form layout, so it has none to remove",
       );
     });
+
+    it("stores the forms a year prints, and its forms not out by id, each read back as compiled", () => {
+      expect(stored([first]).forms).toEqual(JSON.parse(JSON.stringify(compileRules([first], hash).forms)));
+      expect(stored([first, year(2026, 2025, { "forms.yaml": F2026 })])).toMatchObject({ forms: { F: { sha256: "c".repeat(64) } }, formsNotOut: ["G"] });
+      expect(stored([first, year(2026, 2025, {})])).toMatchObject({ forms: {}, formsNotOut: ["F", "G"] });
+      // Two years on: F as the year between printed it, G as 2025 did.
+      expect(stored([first, year(2026, 2025, { "forms.yaml": F2026 }), year(2027, 2026, {})])).toMatchObject({ forms: {}, formsNotOut: ["F", "G"] });
+      expect(stored([first, year(2026, 2025, { "forms.yaml": { ...F2026, forms: { ...F2026.forms, G: null } } })])).not.toHaveProperty("formsNotOut");
+    });
+  });
+});
+
+describe("storing a rule set (src/app/shared/rules/<country>-<year>.json)", () => {
+  const first = year(2025, null, { "a.yaml": base }, {
+    result: ["A.1", "A.2"],
+    resultWhen: { "A.2": "line.A.1 > 0" },
+    outcome: "A.2",
+    balances: [{ name: "Tax", refund: "A.1", owing: "A.2" }],
+    residency: "Lived here all year",
+    reading: { documents: "Slips", notes: ["Box 1 is income"] },
+  });
+  const changes = {
+    "a.yaml": {
+      params: { rate: { label: "Rate", value: 12, source: "2026" } },
+      lines: { "A.3": { label: "Other", formula: "sum(S.box2)" } },
+    },
+    "b.yaml": { questions: { status: null } },
+  };
+
+  it("stores a year that extends nothing whole", () => {
+    expect(stored([first])).toEqual(JSON.parse(JSON.stringify(compileRules([first], hash))));
+  });
+
+  it("stores a year that extends another as what it changes: replaced and new entries, and null for each it removes", () => {
+    const later = stored([first, year(2026, 2025, changes)]);
+    expect(later).toMatchObject({ extends: 2025, country: "xx", year: 2026, filingUnit: "person" });
+    expect(later.params).toEqual({ rate: { label: "Rate", value: "12", source: "2026" } });
+    expect(later.lines).toEqual({ "A.3": { label: "Other", formula: "sum(S.box2)" } });
+    expect(later.questions).toEqual({ status: null });
+    expect([later.slips, later.hints]).toEqual([{}, {}]);
+  });
+
+  it("inherits the manifest of the year it extends, and stores what the year sets itself", () => {
+    const later = stored([first, year(2026, 2025, changes)]);
+    for (const field of ["result", "resultWhen", "outcome", "balances", "residency", "reading", "formsToAdd"]) expect(later, field).not.toHaveProperty(field);
+    const own = stored([first, year(2026, 2025, changes, { result: ["A.2", "A.1"], residency: "Lived here all 2026" })]);
+    expect([own.result, own.residency]).toEqual([["A.2", "A.1"], "Lived here all 2026"]);
+    expect(own).not.toHaveProperty("outcome");
+  });
+
+  it("keeps the version of the whole compile", () => {
+    const chain = [first, year(2026, 2025, changes)];
+    expect(stored(chain).version).toBe(compileRules(chain, hash).version);
+  });
+
+  it("reads every rule set the app ships back as its compile, a year that extends another from its own entries", () => {
+    for (const name of ruleSetNames()) {
+      const [country, value] = name.split("-") as [Country, string];
+      const compiled = JSON.stringify(compileNamed(name));
+      expect(JSON.stringify(compiledRulesFor(country, Number(value))), name).toBe(compiled);
+      expect(statSync(join(COMPILED_ROOT, `${name}.json`)).size, name).toBeLessThan(compiled.length);
+    }
+    const ca2026 = storedContent(JSON.parse(readFileSync(join(COMPILED_ROOT, "ca-2026.json"), "utf8")));
+    expect(ca2026.extends).toBe(2025);
+    const folder = readYear(join(RULES_ROOT, "ca", "2026")).files.map((file) => file.data as Record<string, object | undefined>);
+    for (const section of ["params", "lines", "questions", "slips", "hints"]) {
+      const own = new Set(folder.flatMap((data) => Object.keys(data[section] ?? {})));
+      expect(Object.keys(ca2026[section] as object).filter((id) => !own.has(id)), section).toEqual([]);
+    }
   });
 });

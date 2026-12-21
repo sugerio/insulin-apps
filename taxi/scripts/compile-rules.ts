@@ -1,10 +1,11 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { RuleError } from "../src/app/shared/engine/errors.ts";
-import { COMPILED_ROOT, compileNamed, ruleSetNames, serialize } from "./rules-source.ts";
+import { COMPILED_ROOT, ruleSetNames, storedText } from "./rules-source.ts";
 
 // npm run rules: checks the YAML rule files and writes src/app/shared/rules/<country>-<year>.json, the form the app
-// imports. With --check, writes nothing and fails when a JSON file is out of date (CI runs this through the tests).
+// imports (stored as src/app/shared/engine/stored.ts says: a year that extends another holds what it changes). With
+// --check, writes nothing and fails when a JSON file is out of date (CI runs this through the tests).
 
 const check = process.argv.includes("--check");
 let stale = 0;
@@ -12,7 +13,7 @@ for (const name of ruleSetNames()) {
   const target = join(COMPILED_ROOT, `${name}.json`);
   let text: string;
   try {
-    text = serialize(compileNamed(name));
+    text = storedText(name);
   } catch (error) {
     if (error instanceof RuleError) {
       console.error(`rules: ${error.message}`);

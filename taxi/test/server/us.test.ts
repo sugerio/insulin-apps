@@ -955,6 +955,38 @@ describe("a joint return", () => {
     ]);
   });
 
+  it("shares the family HSA limit between spouses, half each or as they agree, and doesn't take an answer to California's itemizing choice", async () => {
+    const { alex, sam, year } = await couple();
+    let current = await json<TaxYear>(personal(year.revision, "joint", [{ personId: alex.id }, { personId: sam.id }]));
+    const done = { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, hasIraContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", hasValidSSN: true };
+    for (const [personId, wages, coverage, contributions] of [[alex.id, "90000", "family", "5000"], [sam.id, "60000", "self", "2000"]] as const) {
+      current = await json<TaxYear>(
+        server.call("POST", "/api/years/2025/slips", { body: { revision: current.revision, personId, type: "W2", issuer: "Globex", boxes: { 1: wages, 2: "0", 4: "0", 5: wages, 6: (Number(wages) * 0.0145).toFixed(2) } } }),
+        201,
+      );
+      const hsa = { hasHsa: true, hsaContributions: contributions, hsaCoverage: coverage, hsaAllYear: "yes", hsaNonMedical: "no", hsaAgreedSplit: false };
+      current = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: current.revision, personId, answers: { ...done, ...hsa } } }));
+    }
+    const agi = async () => {
+      const estimate = await json<Estimate>(server.call("GET", "/api/years/2025/estimate"));
+      const line = estimate.result.people[0]!.lines.find((each) => each.id === "F1040.11a")!;
+      return [line.value, line.status, estimate.result.people[0]!.unhandled.some((note) => note.includes("excess contribution"))];
+    };
+    // Alex's family coverage makes both of them family: $8,550 shared, $4,275 each, and Alex's $5,000 is over it.
+    expect(await agi()).toEqual([null, "missing", true]);
+    // Agreed: $6,000 to Alex, and Sam has the rest, $2,550: both fit, $7,000 deducted from $150,000 of wages.
+    current = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: current.revision, personId: alex.id, answers: { hsaAgreedSplit: true, hsaFamilyShare: "6000" } } }));
+    expect(await agi()).toEqual(["143000", "complete", false]);
+    const stored = await json<Estimate>(server.call("GET", "/api/years/2025/estimate"));
+    expect([stored.input.answers[alex.id]!.hsaFamilyShare, stored.input.answers[sam.id]!.hsaAgreedSplit]).toEqual(["6000", false]);
+    // California's choice is the app's, like the federal one.
+    const refused = await server.call("PUT", "/api/years/2025/answers", { body: { revision: current.revision, personId: alex.id, answers: { caItemizeTogether: "itemize" } } });
+    expect(refused.status).toBe(400);
+    expect(((await refused.json()) as { error: { issues: { path: string; message: string }[] } }).error.issues).toEqual([
+      { path: "answers.caItemizeTogether", message: "The app makes this choice: it works out the year each way and keeps the better one" },
+    ]);
+  });
+
   it("works out both spouses' income on one return, and finishes when both are done", async () => {
     const { alex, sam, year } = await couple();
     let current = await json<TaxYear>(personal(year.revision, "joint", [{ personId: alex.id }, { personId: sam.id }]));

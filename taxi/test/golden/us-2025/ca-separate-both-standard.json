@@ -1,0 +1,157 @@
+{
+  "about": "California, married filing separately, both returns here, income from separate property only (CA-8, standard)",
+  "input": {
+    "country": "us",
+    "year": 2025,
+    "people": [
+      {
+        "id": "p1",
+        "name": "Ari Lund",
+        "role": "self",
+        "birthDate": "1975-05-05",
+        "province": "CA",
+        "residentAllYear": true
+      },
+      {
+        "id": "p2",
+        "name": "Bea Lund",
+        "role": "spouse",
+        "birthDate": "1977-07-07",
+        "province": "CA",
+        "residentAllYear": true
+      }
+    ],
+    "family": {
+      "maritalStatus": "married",
+      "dependants": [],
+      "filingStatus": "separate"
+    },
+    "answers": {
+      "p1": {
+        "hasValidSSN": true,
+        "hasWages": false,
+        "hasInterest": true,
+        "hasTipsOrOvertime": false,
+        "canBeClaimed": false,
+        "isBlind": false,
+        "estimatedPayments": "0",
+        "hasCarLoan": false,
+        "hasSelfEmployment": false,
+        "hasStudentLoan": false,
+        "paidForEducation": false,
+        "hasDividends": false,
+        "hasBrokerSales": false,
+        "hasIraDistribution": false,
+        "hasPension": false,
+        "hasSocialSecurity": false,
+        "hasLossCarryover": false,
+        "hasHsa": false,
+        "hasIraContribution": false,
+        "hasItemized": true,
+        "hasOtherIncome": false,
+        "paidForCare": false,
+        "livedInCaliforniaAllYear": true,
+        "caFullYearCoverage": true,
+        "caUseTax": "0",
+        "caPaidRent": false,
+        "caEstimatedPayments": "6000",
+        "itemMedical": "0",
+        "itemStateTax": "6000",
+        "itemRealEstateTax": "2500",
+        "itemPersonalPropertyTax": "0",
+        "itemMortgageOther": "0",
+        "itemCashGifts": "500",
+        "itemNoncashGifts": "0",
+        "mortgageQualifies": "yes",
+        "caItemizeTogether": "standard"
+      },
+      "p2": {
+        "hasValidSSN": true,
+        "hasWages": false,
+        "hasInterest": true,
+        "hasTipsOrOvertime": false,
+        "canBeClaimed": false,
+        "isBlind": false,
+        "estimatedPayments": "0",
+        "hasCarLoan": false,
+        "hasSelfEmployment": false,
+        "hasStudentLoan": false,
+        "paidForEducation": false,
+        "hasDividends": false,
+        "hasBrokerSales": false,
+        "hasIraDistribution": false,
+        "hasPension": false,
+        "hasSocialSecurity": false,
+        "hasLossCarryover": false,
+        "hasHsa": false,
+        "hasIraContribution": false,
+        "hasItemized": true,
+        "hasOtherIncome": false,
+        "paidForCare": false,
+        "livedInCaliforniaAllYear": true,
+        "caFullYearCoverage": true,
+        "caUseTax": "0",
+        "caPaidRent": false,
+        "caEstimatedPayments": "0",
+        "itemMedical": "0",
+        "itemStateTax": "0",
+        "itemRealEstateTax": "0",
+        "itemPersonalPropertyTax": "0",
+        "itemMortgageOther": "0",
+        "itemCashGifts": "300",
+        "itemNoncashGifts": "0",
+        "caItemizeTogether": "standard"
+      }
+    },
+    "slips": [
+      {
+        "id": "p1-int-0",
+        "person": "p1",
+        "type": "INT",
+        "issuer": "Shore Bank",
+        "boxes": {
+          "1": "120000"
+        }
+      },
+      {
+        "id": "p2-int-0",
+        "person": "p2",
+        "type": "INT",
+        "issuer": "Hill Credit Union",
+        "boxes": {
+          "1": "20000"
+        }
+      },
+      {
+        "id": "p1-1098-0",
+        "person": "p1",
+        "type": "F1098",
+        "issuer": "Coast Mortgage",
+        "boxes": {
+          "1": "6000",
+          "2": "300000"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "p1": {
+      "CAL.itemizes": "0",
+      "F540.18": "5706",
+      "F540.19": "114294",
+      "F540.31": "7068",
+      "F540.33": "6915",
+      "SP.24": "4072",
+      "SP.26": "0",
+      "F540.111": "915"
+    },
+    "p2": {
+      "CAL.itemizes": "0",
+      "F540.18": "5706",
+      "F540.19": "14294",
+      "F540.31": "175",
+      "F540.33": "22",
+      "F540.111": "22"
+    }
+  }
+}

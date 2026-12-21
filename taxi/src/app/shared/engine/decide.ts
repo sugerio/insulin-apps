@@ -3,9 +3,9 @@ import { Evaluation, type EngineInput } from "./evaluate.ts";
 import type { Question, RuleSet } from "./rules.ts";
 
 // The choices the app makes for the year by working it out each way (`best` decisions): for a married couple on a US
-// return filing separately, both itemizing or both taking the standard deduction, federally and on New York's
-// returns. Each option of each decision the year's outcome reads is tried, and the year keeps the one whose returns
-// come out best together. When no option does better, or the outcome can't be worked out yet, the decision keeps its
+// return filing separately, both itemizing or both taking the standard deduction, federally and on California's and New
+// York's returns. Each option of each decision the year's outcome reads is tried, and the year keeps the one whose
+// returns come out best together. When no option does better, or the outcome can't be worked out yet, the decision keeps its
 // default. A best decision is never answered: an answer given to one is set aside.
 
 /** The year evaluated with the app's best decisions made: its `input` holds them as answers. */

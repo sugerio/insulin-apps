@@ -262,7 +262,13 @@ describe("a state's notes on the worksheet (`notes`)", () => {
       mkdirSync(join(year, "..", "2031", "states", "aa"));
       write(join(year, "..", "2031", "states", "aa", "state.yaml"), { states: { AA: aster } });
     });
-    expect(loadRuleSet(compileNamed("xx-2031", removed)).states.map((state) => [state.code, state.notes.length])).toEqual([
+    const removedFiles = Object.fromEntries(
+      [...storedTexts("xx-2030", removed), ...storedTexts("xx-2031", removed)].map(([name, text]) => [name, JSON.parse(text) as unknown]),
+    );
+    expect(Object.keys(removedFiles)).toEqual(["xx-2030", "xx-2030-aa", "xx-2030-bb", "xx-2031", "xx-2031-aa", "xx-2031-bb"]);
+    const compiled = compileNamed("xx-2031", removed);
+    expect(JSON.stringify(rulesFromFiles(removedFiles, "xx", 2031))).toBe(JSON.stringify(compiled));
+    expect(loadRuleSet(compiled).states.map((state) => [state.code, state.notes.length])).toEqual([
       ["AA", 0],
       ["BB", 1],
     ]);

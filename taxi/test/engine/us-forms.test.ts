@@ -799,18 +799,28 @@ describe("2025 US forms", () => {
 
   /**
    * ca-foster-youth as a joint return with Kai Diaz, 22, who has no W-2: Jay (the person preparing, the first name on
-   * Form 540) and Kai each say whether they were in California foster care at 13 or older (`null`: Jay isn't asked, as
-   * someone over 25 isn't). Either can be born on another day.
+   * Form 540) and Kai each say whether they were in California foster care at 13 or older (`null`: not asked, as someone
+   * over 25 isn't). Either can be born on another day.
    */
-  function fosterCouple(you: boolean | null, spouse: boolean, born: { you?: string; spouse?: string } = {}): Golden["input"] {
+  function fosterCouple(you: boolean | null, spouse: boolean | null, born: { you?: string; spouse?: string } = {}): Golden["input"] {
     const couple = structuredClone(golden("ca-foster-youth").input);
     couple.people.push({ id: "p2", name: "Kai Diaz", role: "spouse", birthDate: born.spouse ?? "2003-08-08", province: "CA", residentAllYear: true });
     if (born.you) couple.people[0]!.birthDate = born.you;
     couple.family = { maritalStatus: "married", dependants: [], filingStatus: "joint" };
     const { caFullYearCoverage: _coverage, caUseTax: _useTax, caPaidRent: _rent, fosterYouth: _foster, ...theirs } = couple.answers.p1!;
     couple.answers.p1 = you === null ? { ...theirs, caFullYearCoverage: _coverage!, caUseTax: _useTax!, caPaidRent: _rent! } : { ...couple.answers.p1!, fosterYouth: you };
-    couple.answers.p2 = { ...theirs, hasWages: false, fosterYouth: spouse };
+    couple.answers.p2 = spouse === null ? { ...theirs, hasWages: false } : { ...theirs, hasWages: false, fosterYouth: spouse };
     return couple;
+  }
+
+  /** Who claims the Foster Youth Tax Credit on the person preparing's return (california.yaml), each line's value and status. */
+  const CLAIMS = ["CAL.fosterYouthSelf", "CAL.fosterYouthSpouse", "CAL.fosterYouthBoth"];
+  function claims(input: Golden["input"]): string[] {
+    const evaluation = new Evaluation(rules, input);
+    return CLAIMS.map((id) => {
+      const line = evaluation.line("p1", id);
+      return `${line.value?.toString()} ${line.status}`;
+    });
   }
 
   it("marks FTB 3514's line 31 for each person who claims the Foster Youth Tax Credit, and leaves lines 32 and 33 to them", () => {
@@ -826,9 +836,13 @@ describe("2025 US forms", () => {
       ["joint, the spouse claims; the person preparing, 30, isn't asked", fosterCouple(null, true, { you: "1995-01-01" }), [undefined, "X", "14000", "1189", "1189"]],
       ["joint, both claim", fosterCouple(true, true), ["X", "X", "14000", "2378", "2378"]],
       ["joint, both say yes, but the spouse is 26", fosterCouple(true, true, { spouse: "1999-08-08" }), ["X", undefined, "14000", "1189", "1189"]],
+      ["joint, the person preparing claims; the spouse, 30, isn't asked", fosterCouple(true, null, { spouse: "1995-08-08" }), ["X", undefined, "14000", "1189", "1189"]],
     ] as const) {
       const f3514 = formOf(print(input), "F3514");
       expect(PART_IX.map((key) => at(f3514, key)), about).toEqual(marked);
+      // The boxes come from the one line of who claims it that is 1, worked out in full.
+      const which = marked[0] && marked[1] ? 2 : marked[0] ? 0 : 1;
+      expect(claims(input), about).toEqual(CLAIMS.map((_, index) => `${index === which ? 1 : 0} complete`));
       // Form 540 lists the person preparing first, and the spouse on the line below it.
       const f540 = formOf(print(input), "F540");
       expect(["firstName", "spouseFirstName"].map((key) => at(f540, key)), about).toEqual(input.people.length === 2 ? ["Jay", "Kai"] : ["Jay", undefined]);
@@ -844,6 +858,7 @@ describe("2025 US forms", () => {
     ] as const) {
       const f3514 = formOf(print(input), "F3514");
       expect(PART_IX.map((key) => at(f3514, key)), about).toEqual(Array(5).fill(undefined));
+      expect(claims(input), about).toEqual(["0 complete", "0 complete", "0 complete"]);
     }
     // Filing separately, neither spouse gets the California EITC, so neither gets the Foster Youth Tax Credit: no FTB 3514
     // is printed on either return.

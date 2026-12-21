@@ -21,6 +21,9 @@ const HOUR = 3_600_000
 
 const always: TickBudget = { left: () => true }
 
+/** The nth of many staff, with a platform id (a v4 UUID). */
+const staffId = (n: number) => `20000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+
 function tick(l: LedgerHarness, env: MembersEnv, budget: TickBudget = always) {
   return runTick({ db: l.db, env, config: l.config, now: () => l.clock.time, budget })
 }
@@ -263,7 +266,7 @@ describe('member events on the tick', () => {
     // 250 more people held, 50 of whom left while the cursor was too old.
     const statements = []
     for (let n = 0; n < 250; n += 1) {
-      const id = `user-${String(n).padStart(3, '0')}`
+      const id = staffId(n)
       statements.push(l.db.prepare(
         `INSERT INTO seen_members (org_id, user_id, email, display_name, app_role, org_role, first_seen_at, last_seen_at, access_changed_at, left_at)
          VALUES (?, ?, ?, NULL, 'EDITOR', 'APPS', ?, ?, ?, NULL)`,
@@ -287,14 +290,43 @@ describe('member events on the tick', () => {
     expect(checked).toHaveLength(253)
     expect(new Set(checked).size).toBe(253)
     expect(batches).toEqual([100, 100, 53])
-    expect(await count(l.db, "SELECT COUNT(*) AS n FROM seen_members WHERE user_id LIKE 'user-%' AND left_at IS NOT NULL")).toBe(50)
+    expect(await count(l.db, "SELECT COUNT(*) AS n FROM seen_members WHERE user_id LIKE '20000000-%' AND left_at IS NOT NULL")).toBe(50)
     expect(await count(l.db, "SELECT COUNT(*) AS n FROM audit_events WHERE action = 'member.left'")).toBe(51)
     // The cursor the resync took is where events go on from.
     const cursor = JSON.parse((await l.db.prepare("SELECT cursor FROM job_cursors WHERE job = 'member-events' AND org_id = ''").first<string>('cursor'))!)
     expect(cursor).toEqual({ since: '0', resync: null })
-    platform.emit({ type: 'left', user: 'user-001' })
+    platform.emit({ type: 'left', user: staffId(1) })
     await tick(l, platform.env)
     expect(platform.eventCalls.at(-1)).toBe('0')
-    expect(await count(l.db, "SELECT COUNT(*) AS n FROM seen_members WHERE user_id = 'user-001' AND left_at IS NOT NULL")).toBe(1)
+    expect(await count(l.db, 'SELECT COUNT(*) AS n FROM seen_members WHERE user_id = ? AND left_at IS NOT NULL', staffId(1))).toBe(1)
+  })
+
+  it("goes on past ids the platform never issues, such as those of a company restored from another deployment's archive", async () => {
+    const l = await ledgerHarness()
+    const platform = memberPlatform()
+    platform.staffStay()
+    await seen(l, ADMIN_PERSON)
+    // An archive keeps its visits and its bound approved-staff entries; ids from other identities aren't UUIDs, and
+    // the platform's member status refuses a batch that holds one.
+    await l.db.batch([
+      l.db.prepare('INSERT INTO portal_visits (org_id, user_id, email, first_visit_at, privacy_notice_document_id, left_at) VALUES (?, ?, ?, ?, NULL, NULL)')
+        .bind(l.orgId, 'restored-holder', 'restored.holder@example.test', l.clock.time),
+      l.db.prepare("INSERT INTO approved_staff (org_id, email, app_role, org_role, user_id, created_at, updated_at) VALUES (?, ?, 'ADMIN', 'ADMIN', ?, ?, ?)")
+        .bind(l.orgId, 'restored.admin@example.test', 'restored-admin', l.clock.time, l.clock.time),
+    ])
+    // The first run resyncs everyone held, and finishes.
+    expect((await tick(l, platform.env)).jobs['member-events']).toEqual({ status: 'ok' })
+    const checked = platform.statusCalls.flatMap((call) => call.ids)
+    expect(checked).toContain(ADMIN_USER_ID)
+    expect(checked).not.toContain('restored-holder')
+    expect(checked).not.toContain('restored-admin')
+    const cursor = JSON.parse((await l.db.prepare("SELECT cursor FROM job_cursors WHERE job = 'member-events' AND org_id = ''").first<string>('cursor'))!)
+    expect(cursor).toEqual({ since: '0', resync: null })
+    // Such an id can't be a member here: its visit ends, as for an id the platform doesn't know.
+    expect(await count(l.db, "SELECT COUNT(*) AS n FROM portal_visits WHERE user_id = 'restored-holder' AND left_at IS NOT NULL")).toBe(1)
+    // And the events after it reach everyone.
+    platform.emit({ type: 'left', user: ADMIN_USER_ID })
+    expect((await tick(l, platform.env)).jobs['member-events']).toEqual({ status: 'ok' })
+    expect(await count(l.db, 'SELECT COUNT(*) AS n FROM seen_members WHERE user_id = ? AND left_at IS NOT NULL', ADMIN_USER_ID)).toBe(1)
   })
 })

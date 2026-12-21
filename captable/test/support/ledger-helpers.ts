@@ -54,10 +54,14 @@ export const READER: Identity = consoleHeaders({
   userId: READER_USER_ID, role: 'EDITOR', permissions: 'captable.view', email: READER_EMAIL, name: 'Reader Example',
 })
 
-/** A console USER/VIEWER: holder access only while the e-mail matches a stakeholder's own address. */
+/**
+ * A console USER/VIEWER: holder access only while the e-mail matches a stakeholder's own address. Its id is a v4 UUID
+ * made from the address, as the platform's ids are UUIDs (its member status refuses anything else).
+ */
 export function holderIdentity(email: string, overrides: Partial<ConsoleIdentity> = {}): Identity {
+  const hash = engine.sha256Hex(email.toLowerCase())
   return consoleHeaders({
-    userId: `holder-${engine.sha256Hex(email.toLowerCase()).slice(0, 12)}`,
+    userId: `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(12, 15)}-8${hash.slice(15, 18)}-${hash.slice(18, 30)}`,
     role: 'VIEWER', email, name: 'Holder Example', ...overrides,
   })
 }

@@ -596,7 +596,9 @@ once an hour, a request.
    skipped. The first run, and a run after a 410 (a cursor older than the platform's 90 days of events), resyncs: a
    fresh cursor, saved with a mark; then everyone a company has an id for (people seen, holders who visited, and bound
    entries of the approved staff list) checked with member status (`POST SUGER_MEMBER_STATUS_URL`, 100 ids a request), saving its
-   progress with each batch's changes; then events again from the saved cursor. Without both URLs and
+   progress with each batch's changes; then events again from the saved cursor. Only the platform's ids (v4 UUIDs) are
+   sent, as it refuses a batch holding anything else: an id of another shape, which a company restored from an archive
+   can hold, counts as one the platform doesn't know (not a member). Without both URLs and
    `SUGER_APP_TOKEN` nothing syncs.
 4. **Daily checks** (`daily-checks`): the day's checkpoint and a verification (see [Verification](#verification)) for
    every active company, frozen ones included, at most 3 a tick. A failure also queues a system alert to the app admins

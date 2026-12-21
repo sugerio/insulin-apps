@@ -167,6 +167,8 @@ const JOB = "member-events";
 const PAGES_PER_TICK = 20;
 /** Ids one member-status request carries (the platform's limit). */
 const STATUS_BATCH = 100;
+/** The platform's user ids: random (version 4) UUIDs, the only ids its member status accepts. */
+const PLATFORM_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 /** A user id, as Cap Table stores one. */
 const isUserId = (value: unknown): value is string => typeof value === "string" && value.length >= 3 && value.length <= 80;
 
@@ -341,7 +343,10 @@ async function continueResync(ctx: SyncContext, state: SyncState): Promise<{ don
     const orgId = results[0]!.org_id;
     const batch = results.filter((row) => row.org_id === orgId);
     const ids = batch.map((row) => row.user_id);
-    const answer = await callMembers(ctx.env, "status", { body: { org: batch[0]!.console_organization_id, ids } });
+    // Only the platform's own ids are asked about: it refuses a whole batch holding anything else, and a company restored
+    // from an archive can hold ids from other identities. Such an id is checked as one the platform doesn't know.
+    const platformIds = ids.filter((id) => PLATFORM_ID.test(id));
+    const answer = await callMembers(ctx.env, "status", { body: { org: batch[0]!.console_organization_id, ids: platformIds } });
     const now = ctx.now();
     const statements: D1PreparedStatement[] = [];
     const recheck: string[] = [];

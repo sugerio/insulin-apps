@@ -8,6 +8,7 @@ import { CONSOLE_ORGANIZATION_ID } from './server-harness.ts'
 
 const EVENTS_URL = 'https://apps.example.test/__insulin/member-events'
 const STATUS_URL = 'https://apps.example.test/__insulin/members/status'
+const PLATFORM_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 
 interface StatusMember {
   id: string; type: 'person' | null; status: 'member' | 'left' | 'gone'; appRole?: string; orgRole?: string; standing?: string; permissions?: string[]
@@ -30,7 +31,9 @@ export function memberPlatform() {
       if (url.href.startsWith(STATUS_URL)) {
         const body = JSON.parse(String(init.body)) as { org: string; ids: string[] }
         statusCalls.push(body)
-        if (body.ids.length > 100) return Response.json({ error: 'invalid_request' }, { status: 400 })
+        // As the gateway (members/endpoints.ts): more than 100 ids, or one that isn't a platform id (a v4 UUID), refuses
+        // the whole batch.
+        if (body.ids.length > 100 || !body.ids.every((id) => PLATFORM_ID.test(id))) return Response.json({ error: 'invalid_request' }, { status: 400 })
         return Response.json({
           org: body.org, standing: state.orgStanding, owners: [],
           members: body.ids.map((id) => members.get(id) ?? { id, type: null, status: 'gone' }),

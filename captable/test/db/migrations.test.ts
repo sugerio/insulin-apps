@@ -50,7 +50,6 @@ describe('the migrations', () => {
     const dropped = new Set(migrations
       .flatMap((migration) => [...migration.sql.matchAll(/DROP INDEX (?:IF EXISTS )?`?(\w+)`?/g)])
       .map((match) => match[1]))
-    // A trigger a later migration drops and creates again (0007 replaces stakeholder_emails_rules) is one object.
     const declared = [...new Set(migrations
       .flatMap((migration) => [...migration.sql.matchAll(/CREATE (?:UNIQUE )?(TABLE|INDEX|TRIGGER) (?:IF NOT EXISTS )?`?(\w+)`?/g)])
       .filter((match) => match[1] !== 'INDEX' || !dropped.has(match[2]))
@@ -62,13 +61,18 @@ describe('the migrations', () => {
       .sort()
     expect(created).toEqual(declared)
     expect(declared.filter((object) => object.startsWith('table '))).toHaveLength(69)
-    expect(declared.filter((object) => object.startsWith('trigger '))).toHaveLength(147)
+    expect(declared.filter((object) => object.startsWith('trigger '))).toHaveLength(148)
+  })
+
+  // A deployed database runs between the drop and the new trigger without either, so a rule is added as a new trigger.
+  it('never drop a trigger', () => {
+    expect(readMigrations().filter((migration) => /\bDROP\s+TRIGGER\b/i.test(migration.sql)).map((migration) => migration.tag)).toEqual([])
   })
 
   it('can replay the company-sequence triggers after a partial migration attempt', async () => {
     const migration = readMigrations().find(({ tag }) => tag === '0004_require_company_sequences')!
     for (const statement of migration.sql.split('--> statement-breakpoint')) await db.prepare(statement).run()
-    expect((await rows<MasterRow>("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE type = 'trigger'"))).toHaveLength(147)
+    expect((await rows<MasterRow>("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE type = 'trigger'"))).toHaveLength(148)
   })
 
   it('make the saved payment instructions of each company its first active version, decided by whoever saved them', async () => {

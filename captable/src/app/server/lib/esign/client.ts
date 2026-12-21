@@ -209,10 +209,12 @@ async function errorOf(response: Response): Promise<{ code: string; fields: stri
   return { code: "unexpected_response", fields: [] };
 }
 
-export function esignClient(config: EsignClientConfig, fetcher: EsignFetch, store: EsignTokenStore, now: () => number): EsignClient {
+export function esignClient(
+  config: EsignClientConfig, fetcher: EsignFetch, store: EsignTokenStore, now: () => number, timeoutMs = TIMEOUT_MS,
+): EsignClient {
   async function call(input: string, init: RequestInit): Promise<Response> {
     try {
-      return await fetcher(input, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
+      return await fetcher(input, { ...init, signal: AbortSignal.timeout(timeoutMs) });
     } catch (error) {
       log("esign_unreachable", { path: new URL(input).pathname, name: (error as Error).name });
       throw new EsignError(0, "unavailable", "Esign can't be reached");

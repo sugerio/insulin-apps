@@ -194,12 +194,15 @@ export async function useTransfer(c: Context<AppEnv>, deps: AppDeps, app: Hono<A
   if (claimed.meta.changes !== 1) return invalid()
 
   const config = c.get('config')
+  // No more than the person had when they asked, nor than they have now.
+  const held = member.permissions
+  const permissions = held === null ? row.permissions : row.permissions.split(' ').filter((permission) => held.includes(permission)).join(' ')
   const headers = new Headers({
     'x-suger-user-id': row.user_id,
     'x-suger-organization-id': company.console_organization_id,
     'x-suger-app-id': appId,
     'x-suger-app-role': member.appRole,
-    'x-suger-app-permissions': row.permissions,
+    'x-suger-app-permissions': permissions,
     'x-suger-access-via': 'mcp',
     ...(person.email ? { 'x-suger-user-email': encodeURIComponent(person.email) } : {}),
     ...(person.display_name ? { 'x-suger-user-name': encodeURIComponent(person.display_name) } : {}),

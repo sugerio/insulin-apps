@@ -253,10 +253,10 @@ admins can create OAuth clients for other systems on Cap Table's **API access** 
   what waits for its person's signature. A grant an agent or OAuth client sent is never marked executed by Cap Table
   when it is signed: a person marks it executed. Nor can it set portal access or outside
   counsel, add a leaver's future sign-in address, attest a disability, or make an ISO's attestations or record a grant
-  as already executed. No agent or OAuth client sends or receives a whole tax id: entering or importing tax ids,
-  exporting Form 3921 for IRIS, the tax settings and a holder's consent stay in the browser too, while an Admin's
-  agent can read the Tax forms page's figures and prepare, issue and record the IRIS steps. Cap Table answers with the
-  reason, and doesn't list these in what the connection can call.
+  as already executed. No agent or OAuth client sends or receives a whole tax id, or issues or files a tax form:
+  entering or importing tax ids, the tax settings, a holder's consent, and preparing, issuing, correcting, filing and
+  marking Form 3921 stay in the browser too, while an Admin's agent can read the Tax forms page's figures. Cap Table
+  answers with the reason, and doesn't list these in what the connection can call.
 - **An agent sends and fetches files through one-time links.** Its tools carry no files, so it asks Cap Table for a
   link to one download (a document, a report or a snapshot) or one upload, and its own HTTP tool uses it. Cap Table
   checks the link as the route it stands for, when it is issued and again when it is used: once, within 15 minutes,

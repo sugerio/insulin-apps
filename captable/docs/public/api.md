@@ -152,8 +152,8 @@ The **Access** column uses these names:
 | POST | `/api/orgs/{orgId}/payment-instructions/{id}/reject` | Reject another app admin's proposal (`version`, `note`); in a browser only | Admin |
 | POST | `/api/orgs/{orgId}/payment-instructions/{id}/withdraw` | Withdraw your own proposal (`version`); in a browser only | Admin |
 | GET | `/api/orgs/{orgId}/esign/connection` | The company's connection to Esign: its OAuth client (never the secret), whether sending is on, and its last test | Admin |
-| PUT | `/api/orgs/{orgId}/esign/connection` | Save the Esign OAuth client (`version`, `clientId`, `clientSecret` the first time, `enabled`, `confirmation` `CONFIRM`), tested with Esign first; every app admin is told; in a browser only | Admin |
-| POST | `/api/orgs/{orgId}/esign/connection/test` | Ask Esign who the saved client is; a test that passes restarts a stopped connection; in a browser only | Admin |
+| PUT | `/api/orgs/{orgId}/esign/connection` | Save the Esign OAuth client (`version`, `clientId`, `clientSecret` the first time, `enabled`, `confirmation` `CONFIRM`), tested with Esign first; every app admin is told; works while frozen; in a browser only | Admin |
+| POST | `/api/orgs/{orgId}/esign/connection/test` | Ask Esign who the saved client is; a test that passes restarts a stopped connection; works while frozen; in a browser only | Admin |
 | GET | `/api/orgs/{orgId}/esign/templates` | The signing templates: each one's pages, boxes by signer and pre-filled boxes (`includeArchived=true` for archived ones too), and whether e-signature is ready to place boxes | Read |
 | POST | `/api/orgs/{orgId}/esign/editor-sessions` | Open Esign's box editor on a PDF of the company's documents (`documentId`), on a template (`templateId`) or on a packet not yet sent (`packetId`), for 2 hours; in a browser only | Record changes |
 | POST | `/api/orgs/{orgId}/esign/templates` | Keep the boxes saved in the editor as a new template (`sessionId`, `name`); in a browser only | Record changes |
@@ -351,23 +351,23 @@ first byte. Query: `format`, `asOf`, `asKnownAt`, `from`, `to` and `includePii`.
 ### Tax forms
 
 Form 3921 for each ISO exercise: tax ids, Copy B for employees, and the CSV for the IRS's IRIS Taxpayer Portal. Every
-endpoint is for app admins. No endpoint returns a whole tax id; those that take or export one work in a browser only.
+endpoint is for app admins. No endpoint returns a whole tax id, and every one that writes works in a browser only.
 
 | Method | Path | Summary | Access |
 |---|---|---|---|
 | GET | `/api/orgs/{orgId}/tax-forms?taxYear=` | A tax year's Forms 3921: drafts, issued forms and corrections, their checks, the IRIS uploads and the corrections list | Admin |
-| POST | `/api/orgs/{orgId}/tax-forms/prepare` | Write or refresh the year's drafts from the ledger (`taxYear`): one per ISO portion of an unreversed exercise within the ISO deadline | Admin |
-| POST | `/api/orgs/{orgId}/tax-forms/issue` | Issue the drafts that pass their checks (`taxYear`, `confirmation`: the year), 50 a call: each gets its Copy B, and goes out electronically or on paper | Admin |
-| POST | `/api/orgs/{orgId}/tax-forms/{id}/correct` | Issue a CORRECTED form from the ledger now (`version`), with the same account number; zero amounts when its exercise was reversed | Admin |
-| POST | `/api/orgs/{orgId}/tax-forms/{id}/mailed` | Record that a paper Copy B was mailed (`version`) | Admin |
+| POST | `/api/orgs/{orgId}/tax-forms/prepare` | Write or refresh the year's drafts from the ledger (`taxYear`): one per ISO portion of an unreversed exercise within the ISO deadline; in a browser only | Admin |
+| POST | `/api/orgs/{orgId}/tax-forms/issue` | Issue the drafts that pass their checks (`taxYear`, `confirmation`: the year), 50 a call: each gets its Copy B, and goes out electronically or on paper; in a browser only | Admin |
+| POST | `/api/orgs/{orgId}/tax-forms/{id}/correct` | Issue a CORRECTED form from the ledger now (`version`), with the same account number; zero amounts when its exercise was reversed; in a browser only | Admin |
+| POST | `/api/orgs/{orgId}/tax-forms/{id}/mailed` | Record that a paper Copy B was mailed (`version`); in a browser only | Admin |
 | GET | `/api/orgs/{orgId}/tax-forms/print-pack?taxYear=` | One PDF of the year's paper Copy Bs not mailed yet (or of the forms `ids` names), for mailing | Admin |
 | POST | `/api/orgs/{orgId}/tax-forms/export` | The year's originals as the IRS's Form 3921 CSV for IRIS, with whole tax ids (`taxYear`, `confirmation`, `templateHeader`: the header row of the IRS's template, which must match); never kept; in a browser only | Admin |
-| POST | `/api/orgs/{orgId}/tax-form-uploads/{id}/status` | Record an IRIS upload's step (`version`, `state`, `note`; `receiptId` once submitted; `records` in error or rejected) | Admin |
-| POST | `/api/orgs/{orgId}/tax-forms/{id}/submit-correction` | Record a filed form's correction as submitted in the IRIS portal (`receiptId`, `note`) | Admin |
-| POST | `/api/orgs/{orgId}/tax-form-uploads/{uploadId}/records/{id}/settle` | Settle a form IRIS accepted with errors, when it needs no change (`note`) | Admin |
-| POST | `/api/orgs/{orgId}/tax-years/mark` | Mark a tax year as handled outside Cap Table (`taxYear`, `confirmation`, `note`): its drafts go, and the ledger's list of its forms is kept | Admin |
-| POST | `/api/orgs/{orgId}/tax-years/accept` | Accept the ledger's current list for a marked year, once the differences are filed outside (`taxYear`, `confirmation`, `note`) | Admin |
-| POST | `/api/orgs/{orgId}/tax-years/clear` | Clear a year's mark (`taxYear`, `confirmation`): Prepare, Issue and Export then run for it | Admin |
+| POST | `/api/orgs/{orgId}/tax-form-uploads/{id}/status` | Record an IRIS upload's step (`version`, `state`, `note`; `receiptId` once submitted; `records` in error or rejected); in a browser only | Admin |
+| POST | `/api/orgs/{orgId}/tax-forms/{id}/submit-correction` | Record a filed form's correction as submitted in the IRIS portal (`receiptId`, `note`); in a browser only | Admin |
+| POST | `/api/orgs/{orgId}/tax-form-uploads/{uploadId}/records/{id}/settle` | Settle a form IRIS accepted with errors, when it needs no change (`note`); in a browser only | Admin |
+| POST | `/api/orgs/{orgId}/tax-years/mark` | Mark a tax year as handled outside Cap Table (`taxYear`, `confirmation`, `note`): its drafts go, and the ledger's list of its forms is kept; in a browser only | Admin |
+| POST | `/api/orgs/{orgId}/tax-years/accept` | Accept the ledger's current list for a marked year, once the differences are filed outside (`taxYear`, `confirmation`, `note`); in a browser only | Admin |
+| POST | `/api/orgs/{orgId}/tax-years/clear` | Clear a year's mark (`taxYear`, `confirmation`): Prepare, Issue and Export then run for it; in a browser only | Admin |
 | GET | `/api/orgs/{orgId}/tax-settings` | Box 6's corporation and the consent disclosure, with its version and SHA-256 | Admin |
 | PUT | `/api/orgs/{orgId}/tax-settings` | Save Box 6's corporation (only when it isn't the company) and the disclosure holders consent to (`version`, `box6`, `disclosure`); in a browser only | Admin |
 | GET | `/api/orgs/{orgId}/stakeholders/{id}/tax-id` | A stakeholder's tax id: its kind and last four digits, never more | Admin |

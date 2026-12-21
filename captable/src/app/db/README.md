@@ -86,6 +86,13 @@ This writes an empty `migrations/<NNNN>_<what_it_does>.sql` and its journal entr
 Never edit a generated migration or the journal. To remove a migration that has not been published, run
 `npx drizzle-kit drop`. Run `npm run build` and `npm test` before committing.
 
+## Snapshots
+
+`meta/` keeps the snapshots from the newest published migration on (`0005_snapshot.json` and later), not the older
+ones. drizzle-kit diffs the schema against the newest snapshot only, and `drizzle-kit drop` of an unpublished migration
+falls back to the snapshot before it, so an older one is never read again; the eight together took 2 MB of the app's
+10 MiB of stored source. Once a release has published a migration, the snapshots before its own can go too.
+
 ## When a publish fails while migrating
 
 Publishing applies pending migrations with `drizzle-kit migrate` over D1's HTTP API, which sends one request per

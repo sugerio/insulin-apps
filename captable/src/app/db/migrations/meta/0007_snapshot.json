@@ -1,6 +1,6 @@
 {
-  "id": "2bba11b3-d5e9-4afc-9867-f54d749d8a58",
-  "prevId": "ccb4ec44-7bef-40a5-85e8-21f089c0f089",
+  "id": "f913d1bc-3355-4490-8eba-88d2801217ea",
+  "prevId": "414f302f-db30-4a68-b566-b151a181fef9",
   "version": "6",
   "dialect": "sqlite",
   "tables": {
@@ -9155,6 +9155,13 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
+          "autoincrement": false
+        },
+        "replaced_at": {
+          "name": "replaced_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
           "autoincrement": false
         },
         "version": {

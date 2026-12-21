@@ -2505,8 +2505,9 @@ export const companyTaxSettings = sqliteTable(
 
 // A holder's tax id (SSN or ITIN), one current row per stakeholder: sealed under CAPTABLE_SEAL_KEY (lib/seal.ts, use
 // `tax-id`) with the company and the stakeholder as associated data, its key's version and fingerprint, and its last
-// four digits, the only part any read shows. Who set it and how: an app admin, a CSV import or the holder. Housekeeping
-// deletes it four years after the last tax year a form was issued on with it, unless a draft needs it.
+// four digits, the only part any read shows. Who set it and how: an app admin, a CSV import or the holder; and when an
+// earlier number on file was last replaced by another (null until then), which is how an issued form knows its tax id
+// changed. Housekeeping deletes it four years after the last tax year a form was issued on with it, unless a draft needs it.
 export const stakeholderTaxIds = sqliteTable(
   'stakeholder_tax_ids',
   {
@@ -2522,6 +2523,7 @@ export const stakeholderTaxIds = sqliteTable(
     source: text('source').notNull(),
     setBy: text('set_by').references(() => users.id),
     setAt: integer('set_at').notNull(),
+    replacedAt: integer('replaced_at'),
     version: integer('version').notNull(),
   },
   (t) => [

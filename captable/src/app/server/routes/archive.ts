@@ -320,6 +320,35 @@ async function peopleToWrite(db: D1Database, row: ImportRow, step: api.ArchiveSt
   return skip
 }
 
+/**
+ * The references that name another row by its id alone: a merged holder's survivor and the command that merged it, a
+ * command's receipt, and a delivery attempt's message. The database's foreign keys only ask that such a row exists, in
+ * any company; an import also asks that it is the importing company's, written by an earlier step or this one.
+ */
+const ID_REFERENCES = archive.FOREIGN_KEYS.filter(([, columns, target]) => columns.length === 1 && target !== 'users')
+
+async function checkReferences(db: D1Database, row: ImportRow, step: api.ArchiveStep): Promise<void> {
+  const named = new Map<string, Set<string>>()
+  const written = new Map<string, Set<string>>()
+  const add = (map: Map<string, Set<string>>, table: string, id: string) => map.set(table, (map.get(table) ?? new Set()).add(id))
+  for (const op of step.ops) {
+    if (op.op === 'insert' && typeof op.row.id === 'string') add(written, op.table, op.row.id)
+    const values = op.op === 'insert' ? op.row : op.set
+    for (const [table, [column], target] of ID_REFERENCES) {
+      const value = table === op.table ? values[column!] : null
+      if (value !== null && value !== undefined) add(named, target, String(value))
+    }
+  }
+  for (const [target, ids] of named) {
+    const elsewhere = [...ids].filter((id) => !written.get(target)?.has(id))
+    if (elsewhere.length === 0) continue
+    const company = target === 'idempotency_keys' ? 'scope' : 'org_id'
+    const found = await db.prepare(`SELECT COUNT(*) AS n FROM ${target} WHERE ${company} = ? AND id IN (SELECT value FROM json_each(?))`)
+      .bind(row.org_id, JSON.stringify(elsewhere)).first<{ n: number }>()
+    if ((found?.n ?? 0) !== elsewhere.length) throw violation('ARCHIVE_STEP_REFUSED', `A row names a ${target} row that isn't this company's`)
+  }
+}
+
 /** Reads a document's bytes, up to 10 MiB. */
 async function readBytes(request: Request): Promise<Uint8Array<ArrayBuffer>> {
   if (!request.body) return new Uint8Array()
@@ -512,6 +541,7 @@ export function archiveImportRoutes(deps: AppDeps): Hono<AppEnv> {
     }
     const consoleOrganizationId = c.get('auth').consoleOrganizationId
     const skip = await peopleToWrite(db, row, step)
+    await checkReferences(db, row, step)
     const statements = step.ops.flatMap((op) => (skip.has(op) ? [] : opStatements(db, row, op, consoleOrganizationId)))
     const now = deps.now()
     try {

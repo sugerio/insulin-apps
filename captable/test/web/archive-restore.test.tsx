@@ -105,6 +105,12 @@ describe("restoring a company from an archive", () => {
     expect(screen.queryByLabelText("Archive file")).toBeNull();
   });
 
+  it("is open to an app admin whose organization already has a company, which the server refuses if it holds records", async () => {
+    renderRoute("/setup?start=archive", me("owner"), server().handlers);
+    expect(await screen.findByRole("heading", { name: "Restore from a Cap Table archive" })).toBeTruthy();
+    expect(await screen.findByLabelText("Archive file")).toBeTruthy();
+  });
+
   it("restores a picked archive with its own ids, and opens System once it arrives", async () => {
     const { handlers, session, finishing } = server();
     const { router, callsTo } = renderRoute("/setup?start=archive", session, handlers);

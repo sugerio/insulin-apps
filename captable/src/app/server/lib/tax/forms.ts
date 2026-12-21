@@ -58,6 +58,8 @@ export interface FreshForm {
   resultingSecurityId: string;
   content: FormContent;
   tinLast4: string | null;
+  /** When the recipient's tax id was last set to another number. */
+  tinReplacedAt: number | null;
   nonUs: boolean;
   checks: (typeof api.TAX_FORM_CHECKS)[number][];
 }
@@ -80,6 +82,7 @@ export interface TaxInputs {
   box6: FormContent["boxes"]["box6"];
   stakeholders: Map<string, { name: string; address: api.Address | null }>;
   tinLast4: Map<string, string>;
+  tinReplacedAt: Map<string, number | null>;
 }
 
 /** The company, Box 6, the stakeholders' names and addresses, and the last four digits of their tax ids. */
@@ -87,13 +90,14 @@ export async function taxInputs(db: D1Database, org: TaxInputs["org"]): Promise<
   const settings = await db.prepare("SELECT box6 FROM company_tax_settings WHERE org_id = ?").bind(org.id).first<{ box6: string | null }>();
   const { results: people } = await db.prepare("SELECT id, display_name, legal_name, address FROM stakeholders WHERE org_id = ?")
     .bind(org.id).all<{ id: string; display_name: string; legal_name: string | null; address: string | null }>();
-  const { results: tins } = await db.prepare("SELECT stakeholder_id, last4 FROM stakeholder_tax_ids WHERE org_id = ?")
-    .bind(org.id).all<{ stakeholder_id: string; last4: string }>();
+  const { results: tins } = await db.prepare("SELECT stakeholder_id, last4, replaced_at FROM stakeholder_tax_ids WHERE org_id = ?")
+    .bind(org.id).all<{ stakeholder_id: string; last4: string; replaced_at: number | null }>();
   return {
     org,
     box6: settings?.box6 ? JSON.parse(settings.box6) as FormContent["boxes"]["box6"] : null,
     stakeholders: new Map(people.map((row) => [row.id, { name: row.legal_name ?? row.display_name, address: parseAddress(row.address) }])),
     tinLast4: new Map(tins.map((row) => [row.stakeholder_id, row.last4])),
+    tinReplacedAt: new Map(tins.map((row) => [row.stakeholder_id, row.replaced_at])),
   };
 }
 
@@ -138,6 +142,7 @@ export function freshForms(state: engine.LedgerState, taxYear: number, inputs: T
       resultingSecurityId: record.resultingSecurityId,
       content,
       tinLast4,
+      tinReplacedAt: inputs.tinReplacedAt.get(record.stakeholderId) ?? null,
       nonUs: record.nonUsHolder,
       checks,
     };
@@ -167,9 +172,18 @@ function correctable(content: FormContent, tinLast4: string | null) {
   };
 }
 
-/** Whether an issued form still says what the ledger and the holder's details say now. */
+/** Whether an issued form's recipient has had their tax id replaced by another number since the form was issued. */
+export function tinChangedSince(row: Pick<RecordRow, "issued_at">, tinReplacedAt: number | null): boolean {
+  return row.issued_at !== null && tinReplacedAt !== null && tinReplacedAt > row.issued_at;
+}
+
+/**
+ * Whether an issued form still says what the ledger and the holder's details say now. A tax id no longer on file was
+ * cleared by housekeeping or left out of a restore: the form still carries the one it was issued with.
+ */
 export function sameForm(row: RecordRow, fresh: FreshForm): boolean {
-  return JSON.stringify(correctable(contentOf(row), row.tin_last4)) === JSON.stringify(correctable(fresh.content, fresh.tinLast4));
+  return JSON.stringify(correctable(contentOf(row), row.tin_last4)) === JSON.stringify(correctable(fresh.content, fresh.tinLast4 ?? row.tin_last4))
+    && !tinChangedSince(row, fresh.tinReplacedAt);
 }
 
 export function contentOf(row: RecordRow): FormContent {

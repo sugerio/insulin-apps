@@ -59,7 +59,13 @@ export function refuseLongCompound(sql: string): void {
   }
 }
 
-/** `database`, refusing what D1 refuses beyond the preview's stand-in: a compound SELECT over D1's limit. */
+/** Values one D1 statement binds at most; node:sqlite takes 32,766. */
+export const D1_BOUND_PARAMETERS = 100
+
+/**
+ * `database`, refusing what D1 refuses beyond the preview's stand-in: a compound SELECT over D1's limit, and a
+ * statement that binds more values than D1 takes, when it runs (alone or in a batch).
+ */
 export function withD1Limits(database: LocalD1): LocalD1 {
   const prepare = database.prepare.bind(database)
   const checked = new Set<string>()
@@ -69,6 +75,11 @@ export function withD1Limits(database: LocalD1): LocalD1 {
       checked.add(query)
     }
     return prepare(query)
+  }
+  const run = database.run.bind(database)
+  database.run = (statement) => {
+    if (statement.params.length > D1_BOUND_PARAMETERS) throw new Error('D1_ERROR: too many SQL variables: SQLITE_ERROR')
+    return run(statement)
   }
   return database
 }

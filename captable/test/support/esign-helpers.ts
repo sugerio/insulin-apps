@@ -51,14 +51,18 @@ export async function pdf(pages: number, options: { useObjectStreams?: boolean }
 }
 
 /** A document of the company with its file, as an upload leaves it. */
-export async function addFile(l: LedgerHarness, bytes: Uint8Array, options: { filename?: string; contentType?: string; byteSize?: number; archived?: boolean } = {}): Promise<string> {
+export async function addFile(
+  l: LedgerHarness, bytes: Uint8Array,
+  options: { filename?: string; contentType?: string; byteSize?: number; archived?: boolean; kind?: string; source?: string; folderId?: string } = {},
+): Promise<string> {
   const id = crypto.randomUUID()
   const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array(bytes)))].map((byte) => byte.toString(16).padStart(2, '0')).join('')
   await l.db.prepare(
-    `INSERT INTO documents (id, org_id, filename, content_type, byte_size, sha256, kind, source, created_at, updated_at, archived_at)
-     VALUES (?, ?, ?, ?, ?, ?, 'GRANT_AGREEMENT', 'upload', ?, ?, ?)`,
+    `INSERT INTO documents (id, org_id, filename, content_type, byte_size, sha256, kind, source, created_at, updated_at, archived_at, collection_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(id, l.orgId, options.filename ?? 'Notice of grant.pdf', options.contentType ?? 'application/pdf', options.byteSize ?? bytes.byteLength, digest,
-    l.clock.time, l.clock.time, options.archived ? l.clock.time : null).run()
+    options.kind ?? 'GRANT_AGREEMENT', options.source ?? 'upload', l.clock.time, l.clock.time, options.archived ? l.clock.time : null,
+    options.folderId ?? null).run()
   await new DocumentStore(l.db).put(l.orgId, id, bytes)
   return id
 }

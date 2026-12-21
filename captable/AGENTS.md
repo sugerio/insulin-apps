@@ -89,7 +89,8 @@ particular:
   `prompt`, `print`, `beforeunload` or top-level navigation. Downloads use `<a download>`. No fonts, scripts or images
   from CDNs. `localStorage` only for disposable UI preferences.
 - **Stored source:** at most 2,000 files, 1 MiB each and 10 MiB in total, UTF-8 text only. Never commit binary fixtures:
-  build XLSX or PDF test inputs in code.
+  build XLSX or PDF test inputs in code. drizzle's snapshots before the newest published migration are left out for
+  this ([src/app/db/README.md](src/app/db/README.md#snapshots)).
 - **Dependencies:** npm and `package-lock.json` only, exact versions from registry.npmjs.org, pure JavaScript that runs
   in both Cloudflare Workers and the browser-hosted preview, no install scripts. Add one only when you must.
 

@@ -627,7 +627,8 @@ freeze is lifted on the System page.
 
 - **Writes:** the route guard refuses every non-`GET` route of a frozen company with 403 `org_read_only`, and writes an
   `access.denied` audit row. Only the routes marked `whileFrozen` in the route table go through: lifting the freeze,
-  verifying the ledger and previewing vesting, which change no records.
+  verifying the ledger and previewing vesting, which change no records, and saving or testing the Esign connection, so
+  a leaked secret is replaced under the freeze.
 - **Scheduled work:** due work skips a frozen company, on the dashboard and on the tick, and resumes after the freeze is
   lifted; the daily checks still run. Its mail waits in the outbox until the freeze is lifted.
 - **Reads** are unchanged, and the web app shows the freeze in place of the edit buttons.
@@ -730,7 +731,9 @@ Insulin organization (`src/app/server/lib/esign/`, `routes/esign-connection.ts`)
   whether the editor can open. A template is archived, never deleted (a trigger refuses it), and keeps a `version`.
 - **The editor** is Esign's own page, framed in a dialog. Opening it (`POST /api/orgs/:orgId/esign/editor-sessions`,
   on a PDF of the company's documents or on a template) checks the PDF first (`pdf-lib`: a PDF of at most 5 MB and 100
-  pages, readable and not encrypted, else `ESIGN_DOCUMENT_NOT_PDF`), then opens an Esign template-editing session with
+  pages, readable and not encrypted, else `ESIGN_DOCUMENT_NOT_PDF`; never one only app admins open, as the template,
+  a packet's review and the signed copies show its pages to all the company's staff: `ESIGN_DOCUMENT_RESTRICTED` for an
+  app admin, not found for others), then opens an Esign template-editing session with
   the two roles, the pre-fill names, and Cap Table's origin (`https://captable.<host>`, from the same host as the
   addresses) as the only parent allowed to talk to the editor, and stages the PDF. A template whose Esign copy is gone
   can't be moved (`ESIGN_TEMPLATE_NOT_EDITABLE`). The session (`esign_editor_sessions`) is the caller's, for 2 hours,
@@ -781,8 +784,9 @@ Insulin organization (`src/app/server/lib/esign/`, `routes/esign-connection.ts`)
   request), linking to Cap Table's `/signing` page, never to Esign. It is a holder message, held by the holder-mail
   hold like the others.
 - **Following an envelope.** The tick's `esign` job checks the 10 open envelopes checked longest ago, of companies
-  whose connection is on and that aren't frozen, through each company's client (`lib/esign/tick.ts`); **Check now**
-  (`POST …/esign/envelopes/:id/refresh`) checks one. A check records each signer's progress and tells the next signer;
+  whose connection is on and that aren't frozen, through each company's client (`lib/esign/tick.ts`). It passes over a
+  company whose client can't be used, and stops at the first call Esign doesn't answer within 8 seconds, so the later
+  jobs keep their time. **Check now** (`POST …/esign/envelopes/:id/refresh`) checks one. A check records each signer's progress and tells the next signer;
   a failed read is kept on the envelope (`check_error`). An envelope voided, declined or expired in Esign cancels its
   signature requests with the reason. A completed one is kept only with Esign's managed seal (`KEY_TSA`; a local test
   seal only from a local Esign on loopback http) and a signing time for each signer, from Esign's audit trail or its
@@ -819,8 +823,9 @@ Cap Table prepares, issues and files Form 3921 for each ISO exercise (`src/app/s
 `routes/tax-ids.ts`, the **Compliance & Tax › Tax forms** page and the holder's **My portfolio › Tax forms**). The
 engine finds the population and Boxes 1 to 5 (`form3921Records`, `shared/engine/compliance.ts`) and the deadlines
 (`form3921Deadlines`); this part adds tax ids, consent, Copy B and Copy A. Everything is an app admin's, except a holder's own tax id and
-consent; editors and readers see none of it. Entering, importing and exporting tax ids, the tax settings and consent
-happen in a browser only (`api.BROWSER_ONLY_ROUTES`), so no AI agent or API client sends or receives a whole tax id.
+consent; editors and readers see none of it. Every Form 3921 write happens in a browser only (`api.BROWSER_ONLY_ROUTES`):
+tax ids, the tax settings, consent, and preparing, issuing, correcting, filing and marking a year. So no AI agent or
+API client sends or receives a whole tax id, or issues or files a form.
 
 - **The forms.** One per ISO portion of an unreversed exercise in the tax year, within the ISO deadline, whatever the
   holder's residence; NSO exercises get none. A form names the company (name, address, EIN), the employee (name,
@@ -843,7 +848,10 @@ happen in a browser only (`api.BROWSER_ONLY_ROUTES`), so no AI agent or API clie
   kept, or the holder in the portal). Every read shows the last four digits only; a whole tax id leaves the app only in
   the IRIS export. Each change is audited without the value. Housekeeping deletes a tax id once four years have passed
   since the last tax year it was issued on, or the last marked year whose list named its holder, unless a draft needs
-  it, and re-seals those under an older key. Archive exports leave the table out.
+  it, and re-seals those under an older key. An issued form needs a correction for its tax id only when another
+  number replaced the one on file after it was issued (`replaced_at`) or the last four digits differ: a tax id cleared
+  since, or entered again after that, after a restore or over one the key no longer opens, isn't a change, though a
+  different number with the same last four digits entered then goes unnoticed. Archive exports leave the table out.
 - **Copy B** is a PDF (`pdf-lib`), a substitute statement under IRS Publication 1179: the boxes in order, the
   employee's instructions, the employee's tax id truncated to its last four digits and the company's EIN in full. It is
   a frozen `FORM_3921` document linked to the stakeholder as `TAX_FORM`; each record names its own, so a `FORM_3921`
@@ -899,9 +907,10 @@ which the archive holds.
   a SHA-256) for 10 minutes, which the page renews each minute, and freezes the company for its reason `export`. The
   page reads every table in pages of 5,000 rows in key order, and each document once by SHA-256, checking its length
   and hash. `…/export/finish` refuses when anything moved since the lease began (the ledger head, a table's count, or a
-  person's audited change; the rows only Cap Table writes, such as people seen and mail, may move), audits the export
-  with the manifest's SHA-256, and ends the lease. A failure ends the lease at once; a closed page's lease lapses, or
-  another app admin ends it.
+  person's audited change; the rows only Cap Table writes, such as people seen and mail, may move, and so may the audit
+  rows of what the freeze allows that changes no archived record: downloads, exports, signing pages, file links and the
+  Esign connection), audits the export with the manifest's SHA-256, and ends the lease. A failure ends the lease at
+  once; a closed page's lease lapses, or another app admin ends it.
 - **The plan** (`buildPlan`) orders every row as an insert in its final state, by a topological sort with a heap (time,
   then table, then key): foreign keys, the triggers' own preconditions (a signature request after its envelope, payment
   instructions after their proposal) and the ledger's chain. A row a trigger would refuse to insert in its final state

@@ -79,18 +79,11 @@ WHEN (NEW.purpose IS NOT NULL AND NEW.purpose NOT IN ('sign_in', 'notices', 'bot
   OR (NEW.added_reason = 'recovery' AND NEW.usable_from IS NULL)
 BEGIN SELECT RAISE(ABORT, 'invalid stakeholder e-mail purpose, verification or recovery'); END;
 --> statement-breakpoint
-DROP TRIGGER IF EXISTS stakeholder_emails_rules;
---> statement-breakpoint
-CREATE TRIGGER IF NOT EXISTS stakeholder_emails_rules BEFORE UPDATE ON stakeholder_emails
+-- Beside 0001's stakeholder_emails_rules, which stays as it is: the columns 0006 added.
+CREATE TRIGGER IF NOT EXISTS stakeholder_emails_added_rules BEFORE UPDATE ON stakeholder_emails
 BEGIN
-  SELECT RAISE(ABORT, 'a removed e-mail cannot change') WHERE OLD.removed_at IS NOT NULL;
   SELECT RAISE(ABORT, 'remove the e-mail and add a new one instead of editing it')
-  WHERE NEW.email IS NOT OLD.email OR NEW.kind IS NOT OLD.kind OR NEW.org_id IS NOT OLD.org_id
-     OR NEW.purpose IS NOT OLD.purpose OR NEW.added_reason IS NOT OLD.added_reason
-     OR (NEW.stakeholder_id IS NOT OLD.stakeholder_id AND NOT EXISTS (
-       SELECT 1 FROM stakeholders s WHERE s.org_id = OLD.org_id
-         AND s.id = OLD.stakeholder_id AND s.merged_into_id = NEW.stakeholder_id
-     ));
+  WHERE NEW.purpose IS NOT OLD.purpose OR NEW.added_reason IS NOT OLD.added_reason;
   SELECT RAISE(ABORT, 'verification is recorded once')
   WHERE (OLD.verified_at IS NOT NULL AND (NEW.verified_at IS NOT OLD.verified_at OR NEW.verified_via IS NOT OLD.verified_via))
      OR ((NEW.verified_at IS NULL) <> (NEW.verified_via IS NULL))

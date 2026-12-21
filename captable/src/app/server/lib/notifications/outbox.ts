@@ -48,6 +48,9 @@ interface ClaimedRow {
 /** Sends counted against the limits: every attempt that reached the relay, or still might. A 429 isn't a send. */
 const COUNTED = "(a.outcome IS NULL OR a.outcome <> 'deferred')";
 
+/** A company being restored from an archive: its rows stay as the archive has them until it arrives. */
+const NOT_IMPORTING = "org_id NOT IN (SELECT id FROM orgs WHERE status = 'importing')";
+
 /** The conditions under which a company's mail may go now: active, not frozen, not paused, under the counts. */
 function mayGoSql(now: string): string {
   return `EXISTS (SELECT 1 FROM orgs o WHERE o.id = notifications.org_id AND o.status = 'active' AND ${notFrozenSql("o", now)}
@@ -133,7 +136,7 @@ async function defer(db: D1Database, row: ClaimedRow, now: number, retryAfterMs:
     recipient
       ? db.prepare(
         `UPDATE notifications SET next_attempt_at = ?2, updated_at = ?3
-         WHERE to_email = ?1 AND status = 'queued' AND COALESCE(next_attempt_at, 0) < ?2`,
+         WHERE to_email = ?1 AND status = 'queued' AND COALESCE(next_attempt_at, 0) < ?2 AND ${NOT_IMPORTING}`,
       ).bind(row.to_email, until, now)
       : db.prepare(
         `INSERT INTO job_cursors (job, org_id, lease_until, updated_at) VALUES ('outbox-pause', ?1, ?2, ?3)
@@ -203,12 +206,12 @@ async function finalizeSpentLeases(db: D1Database, now: number): Promise<void> {
     db.prepare(
       `UPDATE notification_attempts SET finished_at = ?1, outcome = 'unknown', error = 'transient:expired_lease'
        WHERE finished_at IS NULL AND notification_id IN (
-         SELECT id FROM notifications WHERE status = 'sending' AND lease_until < ?1 AND attempts >= ${MAX_ATTEMPTS})`,
+         SELECT id FROM notifications WHERE status = 'sending' AND lease_until < ?1 AND attempts >= ${MAX_ATTEMPTS} AND ${NOT_IMPORTING})`,
     ).bind(now),
     db.prepare(
       `UPDATE notifications SET status = 'failed', lease_token = NULL, lease_until = NULL, last_error = 'transient:expired_lease',
          next_attempt_at = NULL, updated_at = ?1
-       WHERE status = 'sending' AND lease_until < ?1 AND attempts >= ${MAX_ATTEMPTS}`,
+       WHERE status = 'sending' AND lease_until < ?1 AND attempts >= ${MAX_ATTEMPTS} AND ${NOT_IMPORTING}`,
     ).bind(now),
   ]);
 }

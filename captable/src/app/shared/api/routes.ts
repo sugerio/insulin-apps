@@ -672,6 +672,8 @@ export const routes = {
     summary: "Save the company's Esign OAuth client, tested first; every app admin is told",
     auth: "admin",
     adminOnly: true,
+    // A leaked secret is replaced under the incident freeze.
+    whileFrozen: true,
     body: jsonBody(saveEsignConnectionRequestSchema),
     response: json(esignConnectionSchema),
     version: true,
@@ -685,6 +687,7 @@ export const routes = {
     summary: "Ask Esign who the saved client is; a passing test restarts a stopped connection",
     auth: "admin",
     adminOnly: true,
+    whileFrozen: true,
     response: json(esignConnectionSchema),
     violations: ["ESIGN_UNAVAILABLE", "ESIGN_NOT_SET_UP", "ESIGN_SECRET_UNREADABLE"],
   }),
@@ -710,8 +713,8 @@ export const routes = {
     response: created(esignEditorSessionSchema),
     errors: ["self_dealing"],
     violations: [
-      "ESIGN_UNAVAILABLE", "ESIGN_NOT_SET_UP", "ESIGN_STOPPED", "ESIGN_SECRET_UNREADABLE", "ESIGN_DOCUMENT_NOT_PDF", "ESIGN_TEMPLATE_NOT_EDITABLE",
-      "ESIGN_EDITOR_REFUSED", "ESIGN_PACKET_NOT_OPEN",
+      "ESIGN_UNAVAILABLE", "ESIGN_NOT_SET_UP", "ESIGN_STOPPED", "ESIGN_SECRET_UNREADABLE", "ESIGN_DOCUMENT_NOT_PDF", "ESIGN_DOCUMENT_RESTRICTED",
+      "ESIGN_TEMPLATE_NOT_EDITABLE", "ESIGN_EDITOR_REFUSED", "ESIGN_PACKET_NOT_OPEN",
     ],
   }),
   createEsignTemplate: defineRoute({
@@ -756,8 +759,9 @@ export const routes = {
     errors: ["self_dealing"],
     violations: [
       "ESIGN_UNAVAILABLE", "ESIGN_NOT_SET_UP", "ESIGN_STOPPED", "ESIGN_SECRET_UNREADABLE", "SECURITY_NOT_OUTSTANDING", "NOT_EXECUTION_PENDING",
-      "ESIGN_DOCUMENT_NOT_LINKED", "ESIGN_DOCUMENT_NOT_PDF", "ESIGN_TEMPLATE_NOT_FOUND", "ESIGN_PACKET_TOO_LARGE", "ESIGN_TEMPLATE_PAGES",
-      "ESIGN_SIGNATURE_BOX_MISSING", "ESIGN_BOXES_INVALID", "ESIGN_PREFILL_REFUSED", "ESIGN_SIGNING_DISABLED", "ESIGN_ENVELOPE_OPEN",
+      "ESIGN_DOCUMENT_NOT_LINKED", "ESIGN_DOCUMENT_NOT_PDF", "ESIGN_DOCUMENT_RESTRICTED", "ESIGN_TEMPLATE_NOT_FOUND", "ESIGN_PACKET_TOO_LARGE",
+      "ESIGN_TEMPLATE_PAGES", "ESIGN_SIGNATURE_BOX_MISSING", "ESIGN_BOXES_INVALID", "ESIGN_PREFILL_REFUSED", "ESIGN_SIGNING_DISABLED",
+      "ESIGN_ENVELOPE_OPEN",
     ],
   }),
   reviewEsignPacket: defineRoute({

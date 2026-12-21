@@ -16,6 +16,18 @@ export async function isAdminsOnlyDocument(db: D1Database, row: Pick<DocumentRow
     .bind(row.org_id, row.id).first() !== null;
 }
 
+/**
+ * Among the company's people, what only app admins open: the documents above, and a Form 3921 Copy B Cap Table issued,
+ * which carries the holder's tax id, as only app admins see tax ids. Its holder still opens it. Over `documents d`.
+ */
+export const STAFF_HIDDEN_DOCUMENT_SQL = `(${ADMINS_ONLY_DOCUMENT_SQL} OR (d.kind = 'FORM_3921' AND d.source = 'generated'))`;
+
+/** Whether only app admins among the company's people may open the document (`STAFF_HIDDEN_DOCUMENT_SQL`). */
+export async function isStaffHiddenDocument(db: D1Database, row: Pick<DocumentRow, "org_id" | "id">): Promise<boolean> {
+  return await db.prepare(`SELECT 1 FROM documents d WHERE d.org_id = ? AND d.id = ? AND ${STAFF_HIDDEN_DOCUMENT_SQL}`)
+    .bind(row.org_id, row.id).first() !== null;
+}
+
 /** Resolves only live relationships that terminate at a holder. Non-holder links never grant portal access. */
 export async function resolvedDocumentHoldersByDocument(
   db: D1Database,

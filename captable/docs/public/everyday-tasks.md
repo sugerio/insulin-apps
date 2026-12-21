@@ -406,6 +406,9 @@ Each valuation shows a status: **presumptively valid**, **expiring soon** (60 da
   batch, and the files in a folder the import restricted) shows **App admins only**: other people with Cap Table access
   and holders never see it. An app admin can revoke a file's import link, once, with a reason; it then shows like any
   other document.
+- A Form 3921 Copy B that Cap Table issued shows the holder's tax id, so only app admins and that holder see it.
+- A file only app admins see never goes into a signing template or a packet: Esign shows its pages to everyone who
+  reviews or signs it.
 
 ### Set up the holder view
 

@@ -292,21 +292,30 @@ async function startResync(ctx: SyncContext): Promise<boolean> {
   return true;
 }
 
-interface StatusEntry { id?: unknown; type?: unknown; status?: unknown; appRole?: unknown; orgRole?: unknown }
+interface StatusEntry { id?: unknown; type?: unknown; status?: unknown; appRole?: unknown; orgRole?: unknown; permissions?: unknown; standing?: unknown }
 
 /**
- * One person's standing now, from member status: their roles while they are a member of the organization (a person,
- * not an API client), null once they aren't. Throws when the deploy has no member endpoints or the platform doesn't
- * answer: a caller refuses then rather than guess (a one-time file link, routes/transfers.ts).
+ * One person's standing now, from member status: their roles, and their permissions when the platform lists them,
+ * while they are a member of the organization (a person, not an API client) with an active account in an active
+ * organization; null otherwise. Member status still counts a suspended account or organization as a member, since the
+ * gateway enforces suspension on the requests it signs in, so a caller acting on a person's earlier request checks it
+ * here. Throws when the deploy has no member endpoints or the platform doesn't answer: a caller refuses then rather
+ * than guess (a one-time file link, routes/transfers.ts).
  */
-export async function currentMember(env: MembersEnv, consoleOrganizationId: string, userId: string): Promise<{ appRole: AppRole; orgRole: OrgRole | null } | null> {
+export async function currentMember(
+  env: MembersEnv, consoleOrganizationId: string, userId: string,
+): Promise<{ appRole: AppRole; orgRole: OrgRole | null; permissions: string[] | null } | null> {
   const answer = await callMembers(env, "status", { body: { org: consoleOrganizationId, ids: [userId] } });
   if (answer.status === 404) return null;
   if (answer.status !== 200) throw new Error(`Member status answered ${answer.status}`);
+  if (answer.body.standing !== "active") return null;
   const members = (Array.isArray(answer.body.members) ? answer.body.members : []) as StatusEntry[];
   const entry = members.find((candidate) => candidate.id === userId);
-  if (entry?.status !== "member" || entry.type !== "person") return null;
-  return { appRole: appRoleOf(entry.appRole), orgRole: orgRoleOf(entry.orgRole) };
+  if (entry?.status !== "member" || entry.type !== "person" || entry.standing !== "active") return null;
+  const permissions = Array.isArray(entry.permissions)
+    ? entry.permissions.filter((permission): permission is string => typeof permission === "string")
+    : null;
+  return { appRole: appRoleOf(entry.appRole), orgRole: orgRoleOf(entry.orgRole), permissions };
 }
 
 /**
@@ -352,11 +361,11 @@ async function continueResync(ctx: SyncContext, state: SyncState): Promise<{ don
     } else {
       const members = (Array.isArray(answer.body.members) ? answer.body.members : []) as StatusEntry[];
       const { results: seen } = await db.prepare(
-        `SELECT user_id, app_role, org_role, left_at FROM seen_members WHERE org_id = ? AND user_id IN (${ids.map(() => "?").join(", ")})`,
-      ).bind(orgId, ...ids).all<{ user_id: string; app_role: AppRole; org_role: OrgRole | null; left_at: number | null }>();
+        "SELECT user_id, app_role, org_role, left_at FROM seen_members WHERE org_id = ? AND user_id IN (SELECT value FROM json_each(?))",
+      ).bind(orgId, JSON.stringify(ids)).all<{ user_id: string; app_role: AppRole; org_role: OrgRole | null; left_at: number | null }>();
       const { results: visits } = await db.prepare(
-        `SELECT user_id, left_at FROM portal_visits WHERE org_id = ? AND user_id IN (${ids.map(() => "?").join(", ")})`,
-      ).bind(orgId, ...ids).all<{ user_id: string; left_at: number | null }>();
+        "SELECT user_id, left_at FROM portal_visits WHERE org_id = ? AND user_id IN (SELECT value FROM json_each(?))",
+      ).bind(orgId, JSON.stringify(ids)).all<{ user_id: string; left_at: number | null }>();
       for (const id of ids) {
         const entry = members.find((candidate) => candidate.id === id);
         const row = seen.find((candidate) => candidate.user_id === id);

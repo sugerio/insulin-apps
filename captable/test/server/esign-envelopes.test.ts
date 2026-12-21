@@ -3,9 +3,10 @@ import type { api } from '../../src/app/shared/index.ts'
 import { verifyManifest } from '../../src/app/server/lib/documents/freeze.ts'
 import { getLinks } from '../../src/app/server/lib/documents/model.ts'
 import type { DocumentRow } from '../../src/app/server/lib/documents/types.ts'
-import { runTick } from '../../src/app/server/lib/jobs/tick.ts'
+import { ESIGN_ENVELOPES_PER_TICK, ESIGN_TICK_TIMEOUT_MS, esignTick } from '../../src/app/server/lib/esign/tick.ts'
+import { runTick, TICK_BUDGET_MS } from '../../src/app/server/lib/jobs/tick.ts'
 import { renderNotification } from '../../src/app/server/lib/notifications/templates.ts'
-import { consoleHeaders } from '../support/server-harness.ts'
+import { appRequestWithDatabase, consoleHeaders } from '../support/server-harness.ts'
 import { ledgerHarness, type LedgerHarness } from '../support/ledger-helpers.ts'
 import { holderIdentity } from '../support/read-helpers.ts'
 import { ESIGN_ORIGIN, FakeEsign } from '../support/fake-esign.ts'
@@ -417,6 +418,89 @@ describe('the tick', () => {
     await tick(s)
     expect(await s.l.db.prepare('SELECT status FROM esign_envelopes WHERE id = ?').bind(envelope.id).first()).toEqual({ status: 'COMPLETED' })
     expect(await executionStatus(s)).toBe('executed')
+  })
+
+  it("checks other companies' envelopes while one company's saved secret doesn't open", async () => {
+    const s = await setup()
+    const envelope = await sent(s)
+    await s.esign.complete(envelope.envelopeId, s.l.clock.time + HOUR)
+    // Another company of the database, its connection copied from this one's, so its secret (sealed for this company)
+    // doesn't open there; it has more open envelopes than a tick checks, each first in the tick's order.
+    const owner = consoleHeaders({ userId: 'console-user-2', organizationId: 'console-org-2', email: 'second.owner@example.test', name: 'Second Owner' })
+    const created = await appRequestWithDatabase(s.l.db, '/api/orgs', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orgKey: 'second-example', legalName: 'Second Example, Inc.', displayName: 'Second Example', timezone: 'UTC' }),
+    }, owner)
+    expect(created.status, await created.clone().text()).toBe(201)
+    const other = (await created.json() as { id: string }).id
+    const copy = async (table: string, where: string, values: unknown[], change: Record<string, unknown>) => {
+      const row = { ...(await s.l.db.prepare(`SELECT * FROM ${table} WHERE ${where}`).bind(...values).first<Record<string, unknown>>())!, ...change }
+      const names = Object.keys(row)
+      await s.l.db.prepare(`INSERT INTO ${table} (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`).bind(...Object.values(row)).run()
+    }
+    await copy('esign_connections', 'org_id = ?', [s.l.orgId], { org_id: other })
+    // The copies name grants and documents the other company lacks: nothing reads them, since its secret never opens.
+    await s.l.db.exec('PRAGMA foreign_keys = OFF')
+    for (let n = 0; n <= ESIGN_ENVELOPES_PER_TICK; n += 1) {
+      await copy('esign_envelopes', 'id = ?', [envelope.id], {
+        id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`, org_id: other, security_id: crypto.randomUUID(), envelope_id: `other-envelope-${n}`, checked_at: null,
+      })
+    }
+    await s.l.db.exec('PRAGMA foreign_keys = ON')
+    await tick(s)
+    expect(await s.l.db.prepare('SELECT status FROM esign_envelopes WHERE id = ?').bind(envelope.id).first()).toEqual({ status: 'COMPLETED' })
+    expect(await executionStatus(s)).toBe('executed')
+  })
+
+  it("checks each envelope once a tick while it passes over a company whose secret doesn't open", async () => {
+    const s = await setup()
+    const envelope = await sent(s)
+    await s.l.db.prepare('UPDATE esign_envelopes SET checked_at = NULL, version = version + 1 WHERE id = ?').bind(envelope.id).run()
+    const owner = consoleHeaders({ userId: 'console-user-2', organizationId: 'console-org-2', email: 'second.owner@example.test', name: 'Second Owner' })
+    const created = await appRequestWithDatabase(s.l.db, '/api/orgs', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orgKey: 'second-example', legalName: 'Second Example, Inc.', displayName: 'Second Example', timezone: 'UTC' }),
+    }, owner)
+    const other = (await created.json() as { id: string }).id
+    const copy = async (table: string, where: string, values: unknown[], change: Record<string, unknown>) => {
+      const row = { ...(await s.l.db.prepare(`SELECT * FROM ${table} WHERE ${where}`).bind(...values).first<Record<string, unknown>>())!, ...change }
+      const names = Object.keys(row)
+      await s.l.db.prepare(`INSERT INTO ${table} (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`).bind(...Object.values(row)).run()
+    }
+    // The other company's envelopes come after this one in the tick's order, in the same first slice.
+    await copy('esign_connections', 'org_id = ?', [s.l.orgId], { org_id: other })
+    await s.l.db.exec('PRAGMA foreign_keys = OFF')
+    for (let n = 0; n < 2; n += 1) {
+      await copy('esign_envelopes', 'id = ?', [envelope.id], { id: crypto.randomUUID(), org_id: other, security_id: crypto.randomUUID(), envelope_id: `other-envelope-${n}`, checked_at: 1 })
+    }
+    await s.l.db.exec('PRAGMA foreign_keys = ON')
+    const before = s.esign.calls.length
+    await tick(s)
+    expect(s.esign.calls.slice(before).filter((call) => call.method === 'GET' && call.path.includes(envelope.envelopeId))).toHaveLength(1)
+  })
+
+  it("stops checking envelopes for the tick at the first call Esign doesn't answer in time", async () => {
+    const s = await setup()
+    const envelope = await sent(s)
+    await s.l.db.exec('PRAGMA foreign_keys = OFF')
+    const row = (await s.l.db.prepare('SELECT * FROM esign_envelopes WHERE id = ?').bind(envelope.id).first<Record<string, unknown>>())!
+    const second = { ...row, id: crypto.randomUUID(), security_id: crypto.randomUUID(), envelope_id: 'second-envelope' }
+    await s.l.db.prepare(`INSERT INTO esign_envelopes (${Object.keys(second).join(', ')}) VALUES (${Object.keys(second).map(() => '?').join(', ')})`).bind(...Object.values(second)).run()
+    await s.l.db.exec('PRAGMA foreign_keys = ON')
+    // Esign takes the request and never answers: each call waits for its timeout.
+    let calls = 0
+    const hanging = (_input: string, init: RequestInit = {}) => {
+      calls += 1
+      return new Promise<Response>((_resolve, reject) => init.signal?.addEventListener('abort', () => reject(init.signal!.reason)))
+    }
+    // The test clock stands still; performance.now() doesn't.
+    const started = performance.now()
+    const outcome = await esignTick({ db: s.l.db, env: { ...s.esign.env(), ESIGN_FETCH: hanging }, config: s.l.config, now: () => s.l.clock.time, left: () => true, timeoutMs: 50 })
+    expect(calls).toBe(1)
+    expect(outcome).toMatchObject({ ran: 1, failed: true, cutOff: false })
+    expect(performance.now() - started).toBeLessThan(5_000)
+    // The tick's own timeout leaves most of its budget to the jobs after this one.
+    expect(ESIGN_TICK_TIMEOUT_MS).toBeLessThanOrEqual(TICK_BUDGET_MS / 2)
   })
 
   it('executes a signed envelope that waited for a freeze to end', async () => {

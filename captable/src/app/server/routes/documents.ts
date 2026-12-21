@@ -16,7 +16,8 @@ import {
 } from "../lib/documents/types.ts";
 import { bufferUpload, UnsupportedDocumentTypeError } from "../lib/documents/upload.ts";
 import {
-  ADMINS_ONLY_DOCUMENT_SQL, evaluateHolderDocumentAccess, isAdminsOnlyDocument, listHolderDocuments, resolvedDocumentHolders,
+  evaluateHolderDocumentAccess, isAdminsOnlyDocument, isStaffHiddenDocument, listHolderDocuments, resolvedDocumentHolders,
+  STAFF_HIDDEN_DOCUMENT_SQL,
 } from "../lib/documents/visibility.ts";
 import { BodyTooLargeError, ApiError, clientIp, forbidden, notFound, readJson, userAgent } from "../lib/http.ts";
 import { runLimited } from "../lib/rate-limits.ts";
@@ -225,11 +226,11 @@ function appAdmin(c: Context<AppEnv>): boolean {
 
 /**
  * The document, or 404 when it doesn't exist or only app admins open it (an import's own kinds, import evidence, a
- * restricted folder) and the caller isn't one: to anyone else it doesn't exist.
+ * restricted folder, an issued Copy B) and the caller isn't one: to anyone else it doesn't exist.
  */
 async function readableDocument(c: Context<AppEnv>, orgId: string, id: string): Promise<DocumentRow> {
   const row = await getDocument(c.env.DB, orgId, id);
-  if (!row || (!appAdmin(c) && await isAdminsOnlyDocument(c.env.DB, row))) throw notFound("Document not found");
+  if (!row || (!appAdmin(c) && await isStaffHiddenDocument(c.env.DB, row))) throw notFound("Document not found");
   return row;
 }
 
@@ -457,7 +458,7 @@ export function documentRoutes(deps: AppDeps) {
     }
     const conditions = ["d.org_id = ?", "(? = 1 OR d.archived_at IS NULL)"];
     const bindings: unknown[] = [orgId, includeArchived ? 1 : 0];
-    if (!appAdmin(c)) conditions.push(`NOT ${ADMINS_ONLY_DOCUMENT_SQL}`);
+    if (!appAdmin(c)) conditions.push(`NOT ${STAFF_HIDDEN_DOCUMENT_SQL}`);
     if (collectionId) { conditions.push("d.collection_id = ?"); bindings.push(collectionId); }
     if (kind) { conditions.push("d.kind = ?"); bindings.push(kind); }
     if (cursor) {
@@ -503,7 +504,7 @@ export function documentRoutes(deps: AppDeps) {
        WHERE d.org_id = ?) SELECT d.id, d.version_label AS versionLabel, d.created_at AS createdAt,
        d.supersedes_document_id AS supersedesDocumentId FROM documents d
        WHERE d.org_id = ? AND (d.id IN (SELECT id FROM chain) OR d.supersedes_document_id = ?)
-         AND (? = 1 OR d.id = ? OR NOT ${ADMINS_ONLY_DOCUMENT_SQL}) ORDER BY d.created_at, d.id`,
+         AND (? = 1 OR d.id = ? OR NOT ${STAFF_HIDDEN_DOCUMENT_SQL}) ORDER BY d.created_at, d.id`,
     ).bind(row.id, orgId, orgId, row.id, appAdmin(c) ? 1 : 0, row.id).all();
     const links = await getLinks(c.env.DB, orgId, row.id);
     return c.json({ ...await documentAnswer(c, row, links, grant.pii), versions });

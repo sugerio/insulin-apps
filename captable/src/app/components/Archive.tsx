@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 import { api, archive } from "#shared";
 import { Button } from "@/components/ui/button.tsx";
 import { Progress } from "@/components/ui/progress.tsx";
@@ -144,7 +145,8 @@ export function ArchiveCard() {
             <p className="text-sm text-muted-foreground">
               The archive is a zip file with every record and document of the company, made in this browser. While it is made, the company is
               frozen: nothing can be changed and no mail is sent. Keep it encrypted, as it holds everything; holders' tax ids and the Esign
-              connection stay out of it. Restore one from the first-run page of an organization with no company, or with an empty one.
+              connection stay out of it. Restore one from the first-run page of an organization with no company, or, while this company
+              holds nothing yet, <Link className="font-medium text-foreground underline underline-offset-4" to="/setup?start=archive">restore one here</Link>.
             </p>
             {running ? <TaskProgress label="Export progress" step={step} /> : null}
             {problem ? <Banner kind="danger" title="The export stopped">{problem} The freeze is lifted; export again.</Banner> : null}

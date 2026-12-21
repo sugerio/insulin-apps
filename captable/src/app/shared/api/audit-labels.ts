@@ -1,6 +1,6 @@
 // Plain words for audit actions whose events don't carry their own `details.summary`: the actions a company brought in
-// from the internal app (sign-in, e-signature, imports, held e-mail, operations) as well as Cap Table's own. The server's
-// dashboard line and the web app's activity both read them; an action not listed reads as its name in words.
+// from the earlier Cap Table (sign-in, e-signature, imports, held e-mail, operations) as well as Cap Table's own. The
+// server's dashboard line and the web app's activity both read them; an action not listed reads as its name in words.
 
 export const AUDIT_ACTION_LABELS: Readonly<Record<string, string>> = {
   "access.admin_link_created": "Admin link created",

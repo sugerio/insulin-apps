@@ -310,12 +310,23 @@ describe('an export lease', () => {
     expect(await count(l.db, "SELECT COUNT(*) AS n FROM audit_events WHERE org_id = ? AND action = 'company.export_ended' AND result = 'error'", l.orgId)).toBe(1)
     expect(await count(l.db, 'SELECT COUNT(*) AS n FROM export_leases')).toBe(0)
 
-    // A refused write is audited while frozen; it moved nothing.
+    // A refused write is audited while frozen, and so is a person's download, which the freeze allows: neither moved anything.
+    const document = await upload(l, 'Board consent')
     lease = await ok<api.StartExportResponse>(await send('POST', base, l.sa), 201)
     const org = await ok<api.Org>(await send('GET', l.path(''), l.rw))
     expect((await send('PATCH', l.path(''), l.rw, { version: org.version, displayName: 'Acme Moved' })).status).toBe(403)
+    expect((await send('GET', l.path(`/documents/${document.id}/download`), l.ro)).status).toBe(200)
+    expect(await count(l.db, "SELECT COUNT(*) AS n FROM audit_events WHERE org_id = ? AND action = 'document.download'", l.orgId)).toBe(1)
     await ok(await send('POST', `${base}/finish`, l.sa, { leaseId: lease.leaseId, token: lease.token, manifestSha256: 'a'.repeat(64) }))
     expect(await count(l.db, "SELECT COUNT(*) AS n FROM audit_events WHERE org_id = ? AND action = 'company.exported'", l.orgId)).toBe(1)
+
+    // A person's audited change that moved no count still fails it.
+    lease = await ok<api.StartExportResponse>(await send('POST', base, l.sa), 201)
+    await l.db.prepare("INSERT INTO audit_events (occurred_at, org_id, org_seq, actor_user_id, auth_method, action, result) VALUES (?, ?, (SELECT MAX(org_seq) + 1 FROM audit_events WHERE org_id = ?), ?, 'console', 'stakeholder.update', 'success')")
+      .bind(ACME_NOW, l.orgId, l.orgId, l.rw['x-suger-user-id']).run()
+    const changed = await send('POST', `${base}/finish`, l.sa, { leaseId: lease.leaseId, token: lease.token, manifestSha256: 'a'.repeat(64) })
+    expect(changed.status).toBe(409)
+    expect(JSON.stringify(await changed.json())).toContain('Records changed while exporting (an audited change)')
   })
 })
 
@@ -343,12 +354,22 @@ describe('an archive import', () => {
       [{ ...owned, row: { ...owned.row, version: 'one' } }, 'wrong type'],
       [{ op: 'update', table: 'stakeholders', key: { id: l.id('S04') }, expect: {}, set: { display_name: 'Someone Else' } }, 'names the state'],
       [{ op: 'update', table: 'stakeholders', key: { id: l.id('S04') }, expect: { version: 1 }, set: { org_id: l.orgId } }, 'keeps its key and company'],
+      // D1's limits, which a step under 256 KiB can reach: bound values here, statements below.
+      [{
+        op: 'update', table: 'stakeholders', key: { id: l.id('S04') }, set: { display_name: 'Someone Else' },
+        expect: Object.fromEntries(Array.from({ length: 99 }, (_, index) => [`column_${index}`, 1])),
+      }, 'binds more than 100 values'],
     ]
     for (const [op, message] of refusals) {
       const refused = await target.send('POST', steps, l.sa, { n: 1, ops: [op] })
       expect(refused.status, message).toBe(422)
       expect(errorOf(await refused.json()).violations, message).toContainEqual(expect.objectContaining({ code: 'ARCHIVE_STEP_REFUSED', message: expect.stringContaining(message) }))
     }
+    const crowded = await target.send('POST', steps, l.sa, { n: 1, ops: Array.from({ length: 50 }, () => owned) })
+    expect(crowded.status).toBe(422)
+    expect(errorOf(await crowded.json()).violations).toContainEqual(expect.objectContaining({
+      code: 'ARCHIVE_STEP_REFUSED', message: 'Step 1 needs more than 50 statements, the limit for one step',
+    }))
     // A row the database refuses fails its whole step: nothing of it is written.
     const broken = await target.send('POST', steps, l.sa, { n: 1, ops: [...first.ops, { ...owned, row: { ...owned.row } }] })
     expect(broken.status).toBe(422)
@@ -387,6 +408,36 @@ describe('an archive import', () => {
     expect(tampered).toBeGreaterThan(0)
     expect(done, JSON.stringify(done.finish)).toMatchObject({ status: 'arrived' })
     expect(await client.open()).toBeNull()
+  })
+
+  it('keeps a reference that names a row by its id alone inside the importing company', async () => {
+    const l = await richCompany()
+    const { zip } = await exportCompany(sendTo(l.db), l.orgId, l.sa)
+    const other: Identity = consoleHeaders({ userId: 'console-user-2', organizationId: 'console-org-2', email: 'second.owner@example.test', name: 'Second Owner' })
+    const send = sendTo(l.db)
+    await ok(await send('GET', '/api/me', other))
+    const prepared = archive.prepareImport(await archive.readArchive(zip), 'remap', ACME_NOW + 1)
+    const created = await ok<api.ArchiveImport>(await send('POST', '/api/archive-imports', other, prepared.request), 201)
+    const message = await l.db.prepare('SELECT id FROM notifications WHERE org_id = ? LIMIT 1').bind(l.orgId).first<{ id: string }>()
+    expect(message).not.toBeNull()
+
+    // A delivery attempt naming the original company's message, which is read by its message alone.
+    const attempt: api.ArchiveOp = {
+      op: 'insert', table: 'notification_attempts',
+      row: { notification_id: message!.id, org_id: created.orgId, attempt_no: 1, lease_token: 'synthetic-lease', started_at: ACME_NOW, finished_at: ACME_NOW, outcome: 'sent' },
+    }
+    const refused = await send('POST', `/api/archive-imports/${created.id}/steps`, other, { n: 1, ops: [attempt] })
+    expect(refused.status).toBe(422)
+    expect(errorOf(await refused.json()).violations).toContainEqual(expect.objectContaining({
+      code: 'ARCHIVE_STEP_REFUSED', message: expect.stringContaining('names a notifications row that isn\'t this company\'s'),
+    }))
+    expect(await count(l.db, 'SELECT COUNT(*) AS n FROM notification_attempts WHERE org_id = ?', created.orgId)).toBe(0)
+
+    // The restore's own references, the merged holder's among them, stay inside it.
+    const client = importClient(send, other)
+    const done = await archive.runImport(client, prepared, await client.open())
+    expect(done, JSON.stringify(done.finish)).toMatchObject({ status: 'arrived', idMode: 'remap' })
+    expect(await count(l.db, 'SELECT COUNT(*) AS n FROM stakeholders WHERE org_id = ? AND merged_into_id IS NOT NULL', done.orgId)).toBe(1)
   })
 
   it('finds a company unlike its archive at Finish, and is abandoned by its typed name; a retry remaps', async () => {

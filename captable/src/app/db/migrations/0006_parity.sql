@@ -632,6 +632,7 @@ CREATE TABLE `stakeholder_tax_ids` (
 	`source` text NOT NULL,
 	`set_by` text,
 	`set_at` integer NOT NULL,
+	`replaced_at` integer,
 	`version` integer NOT NULL,
 	PRIMARY KEY(`org_id`, `stakeholder_id`),
 	FOREIGN KEY (`org_id`) REFERENCES `orgs`(`id`) ON UPDATE no action ON DELETE no action,

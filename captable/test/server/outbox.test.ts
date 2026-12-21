@@ -5,7 +5,7 @@ import { adminNotices } from '../../src/app/server/lib/notifications/admins.ts'
 import { COMPANY_SENDS_PER_DAY, MAX_ATTEMPTS, ORG_SENDS_PER_MINUTE, sweepOutbox } from '../../src/app/server/lib/notifications/outbox.ts'
 import { prepareNotification } from '../../src/app/server/lib/notifications/queue.ts'
 import type { MailEnv } from '../../src/app/server/lib/notifications/relay.ts'
-import { consoleHeaders } from '../support/server-harness.ts'
+import { appRequestWithDatabase, consoleHeaders } from '../support/server-harness.ts'
 import { ADMIN_EMAIL, ADMIN_USER_ID, CONSOLE_ORGANIZATION_ID, count, getJson, ledgerHarness, OWNER_EMAIL, type LedgerHarness } from '../support/ledger-helpers.ts'
 
 // The outbox (lib/notifications): a message is a row written in the batch of the change it tells someone about, sent
@@ -367,6 +367,45 @@ describe('housekeeping', () => {
     l.clock.time += 2 * 86_400_000
     await tick(l, {})
     expect(await row(l, id)).toMatchObject({ status: 'sent', params: '{}' })
+  })
+
+  it('leaves a company being imported as its archive has it, whatever the jobs do to other companies', async () => {
+    const l = await ledgerHarness()
+    const owner = consoleHeaders({ userId: 'console-user-2', organizationId: 'console-org-2', email: 'second.owner@example.test', name: 'Second Owner' })
+    const created = await appRequestWithDatabase(l.db, '/api/orgs', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orgKey: 'second-example', legalName: 'Second Example, Inc.', displayName: 'Second Example', timezone: 'UTC' }),
+    }, owner)
+    expect(created.status, await created.clone().text()).toBe(201)
+    const importing = (await created.json() as { id: string }).id
+    const queueIn = async (orgId: string, to: string) => {
+      const { id, statement } = prepareNotification(l.db, l.clock.time, {
+        orgId, type: 'holder.email_changed', toEmail: to, dedupeKey: `${orgId}:${to}`,
+        params: { organization: 'Second Example', change: 'added', changedEmail: 'holder.new@example.test' },
+      })
+      await l.db.batch([statement])
+      return id
+    }
+    // The archive's rows: a message sent long ago, one whose lease lapsed on its last try, and one queued to a person
+    // another company's mail is about to wait for.
+    const old = await queueIn(importing, 'old.holder@example.test')
+    await l.db.prepare("UPDATE notifications SET status = 'sending', attempts = 1, lease_token = 'lease-1', lease_until = ?1, updated_at = ?1 WHERE id = ?2").bind(l.clock.time, old).run()
+    await l.db.prepare("UPDATE notifications SET status = 'sent', sent_at = ?1, lease_token = NULL, lease_until = NULL, updated_at = ?1 WHERE id = ?2").bind(l.clock.time, old).run()
+    const lapsed = await queueIn(importing, 'lapsed.holder@example.test')
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+      await l.db.prepare("UPDATE notifications SET status = 'sending', attempts = ?1, lease_token = ?2, lease_until = ?3, updated_at = ?3 WHERE id = ?4")
+        .bind(attempt, `lease-${attempt}`, l.clock.time, lapsed).run()
+    }
+    const waiting = await queueIn(importing, 'busy@example.test')
+    await l.db.prepare("UPDATE orgs SET status = 'importing', version = version + 1 WHERE id = ?").bind(importing).run()
+    const before = await Promise.all([old, lapsed, waiting].map((id) => row(l, id)))
+
+    l.clock.time += 366 * 86_400_000
+    const relay = fakeRelay((call) => (call.to === 'busy@example.test' ? tooMany(3600) : new Response(null, { status: 202 })))
+    await emailChanged(l, 'busy@example.test')
+    await tick(l, relay.env)
+    expect(relay.calls.map((call) => call.to)).toEqual(['busy@example.test'])
+    expect(await Promise.all([old, lapsed, waiting].map((id) => row(l, id)))).toEqual(before)
   })
 
   it('leaves a restored company as its archive had it until the company is released', async () => {

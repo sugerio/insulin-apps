@@ -228,6 +228,35 @@ describe('one-time file links for AI apps', () => {
     expect(await count(l.db, "SELECT COUNT(*) AS n FROM rate_counters WHERE scope = 'export'")).toBeGreaterThan(0)
   })
 
+  it('works only for an active account in an active organization, with no more than member status lists now', async () => {
+    const l = await ledgerHarness()
+    const link = await issued(l, viaAi(l.rw), await uploadSpec(l))
+    const send = { body: PDF, headers: { 'Content-Length': String(PDF.byteLength) } }
+    const documents = await count(l.db, 'SELECT COUNT(*) AS n FROM documents')
+
+    // Member status still counts a suspended account or organization as a member, as the gateway enforces suspension
+    // on the requests it signs in; a link used later is refused, and stays usable.
+    const suspended = staff()
+    suspended.member(ADMIN_USER_ID, 'ADMIN', 'ADMIN', { standing: 'suspended' })
+    expect((await use(l, link, suspended.env, send)).status).toBe(403)
+    const paused = staff()
+    paused.state.orgStanding = 'suspended'
+    expect((await use(l, link, paused.env, send)).status).toBe(403)
+    expect(await transferRow(l, link.id)).toMatchObject({ used_at: null })
+    expect(await audits(l, 'transfer.refused')).toEqual([
+      expect.objectContaining({ result: 'denied', reason: 'not_a_member' }),
+      expect.objectContaining({ result: 'denied', reason: 'not_a_member' }),
+    ])
+
+    // Narrowed to viewing since the link was issued: the upload goes through as View-only, and the route refuses it.
+    const narrowed = staff()
+    narrowed.member(ADMIN_USER_ID, 'EDITOR', 'MEMBER', { permissions: ['captable.view'] })
+    const refused = await use(l, link, narrowed.env, send)
+    expect(refused.status, await refused.clone().text()).toBe(403)
+    expect(await count(l.db, 'SELECT COUNT(*) AS n FROM documents')).toBe(documents)
+    expect(await transferRow(l, link.id)).toMatchObject({ outcome: 'refused' })
+  })
+
   it('refuses a wrong token or an expired link with the same answer, without spending it', async () => {
     const l = await ledgerHarness()
     const platform = staff()

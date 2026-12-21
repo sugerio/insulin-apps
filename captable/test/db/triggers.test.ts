@@ -319,6 +319,25 @@ describe('guarded statements (batch_assertions)', () => {
   })
 })
 
+describe('stakeholder e-mails', () => {
+  beforeEach(async () => {
+    await run("INSERT INTO stakeholder_emails (id, org_id, stakeholder_id, email, kind, purpose, added_reason, created_at) VALUES ('em_1', ?, ?, 'freya@example.test', 'self', 'both', 'admin', ?)", ORG, FREYA, T0)
+  })
+
+  it('are removed and added again, never edited', async () => {
+    await expect(run("UPDATE stakeholder_emails SET email = 'other@example.test' WHERE id = 'em_1'")).rejects.toThrow('instead of editing it')
+    await expect(run("UPDATE stakeholder_emails SET purpose = 'notices' WHERE id = 'em_1'")).rejects.toThrow('instead of editing it')
+    await expect(run("UPDATE stakeholder_emails SET added_reason = 'holder' WHERE id = 'em_1'")).rejects.toThrow('instead of editing it')
+    await run("UPDATE stakeholder_emails SET removed_at = ?, removed_by = ? WHERE id = 'em_1'", T0, ADMIN)
+    await expect(run("UPDATE stakeholder_emails SET contact_name = 'Freya' WHERE id = 'em_1'")).rejects.toThrow('a removed e-mail cannot change')
+  })
+
+  it('record their verification once', async () => {
+    await run("UPDATE stakeholder_emails SET verified_at = ?, verified_via = 'saml' WHERE id = 'em_1'", T0)
+    await expect(run("UPDATE stakeholder_emails SET verified_at = ? WHERE id = 'em_1'", T0 + 1)).rejects.toThrow('verification is recorded once')
+  })
+})
+
 describe('document bytes (document_blobs)', () => {
   const chunk = (index: number, bytes: Uint8Array, document = 'doc_consent') =>
     db

@@ -19,6 +19,8 @@ export interface TaxIdRow {
   source: "admin" | "csv" | "holder";
   set_by: string | null;
   set_at: number;
+  /** When a number on file was last replaced by another; null since the first entry. */
+  replaced_at: number | null;
   version: number;
 }
 
@@ -50,14 +52,24 @@ export async function taxIdStatement(
 ): Promise<D1PreparedStatement> {
   const digits = api.normalizedTin(input.tin);
   const sealed = await seal(ring, "tax-id", subject(input.orgId, input.stakeholderId), digits);
+  // Only another number replacing one on file is a change, which is how an issued form knows its tax id changed
+  // (forms.ts, tinChangedSince): the last four digits alone miss a correction to the others. The same number entered
+  // again keeps its times. A first entry, also after housekeeping cleared one or a restore left it out, replaced none;
+  // nor did one entered over a value the key no longer opens, which is as unknown as a missing one.
+  const current = await db.prepare("SELECT * FROM stakeholder_tax_ids WHERE org_id = ? AND stakeholder_id = ?")
+    .bind(input.orgId, input.stakeholderId).first<TaxIdRow>();
+  const opened = current === null ? null : await openTaxId(ring, current).catch(() => null);
+  const same = opened !== null && current!.kind === input.kind && opened === digits;
+  const replacedAt = current === null ? null : opened === null || same ? current.replaced_at : input.now;
   return db.prepare(
-    `INSERT INTO stakeholder_tax_ids (org_id, stakeholder_id, kind, ciphertext, key_version, key_fingerprint, last4, source, set_by, set_at, version)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+    `INSERT INTO stakeholder_tax_ids (org_id, stakeholder_id, kind, ciphertext, key_version, key_fingerprint, last4, source, set_by, set_at, replaced_at, version)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
      ON CONFLICT (org_id, stakeholder_id) DO UPDATE SET kind = excluded.kind, ciphertext = excluded.ciphertext,
        key_version = excluded.key_version, key_fingerprint = excluded.key_fingerprint, last4 = excluded.last4,
-       source = excluded.source, set_by = excluded.set_by, set_at = excluded.set_at, version = stakeholder_tax_ids.version + 1`,
+       source = excluded.source, set_by = excluded.set_by, set_at = excluded.set_at, replaced_at = excluded.replaced_at,
+       version = stakeholder_tax_ids.version + 1`,
   ).bind(input.orgId, input.stakeholderId, input.kind, sealed.ciphertext, sealed.keyVersion, sealed.keyFingerprint, digits.slice(5),
-    input.source, input.userId, input.now);
+    input.source, input.userId, same ? current!.set_at : input.now, replacedAt);
 }
 
 /** A row as reads show it: the kind and the last four digits. */

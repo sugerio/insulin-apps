@@ -3,7 +3,7 @@ import { Hono, type Context } from 'hono'
 import { isSelfDealing } from '../lib/access/self-dealing.ts'
 import { insertAudit, type AuditEntry } from '../lib/audit.ts'
 import { sha256Hex } from '../lib/crypto.ts'
-import { ApiError, clientIp, notFound, readJson, userAgent } from '../lib/http.ts'
+import { ApiError, clientIp, forbidden, notFound, readJson, userAgent } from '../lib/http.ts'
 import { commitIdempotent, prepareIdempotency } from '../lib/idempotency.ts'
 import { refuseFrozenCompany } from '../middleware/route-guard.ts'
 import { taxIdJson, taxIdRing, taxIdStatement, tinRequestDigest, type TaxIdRow } from '../lib/tax/tax-ids.ts'
@@ -184,24 +184,39 @@ function matchesIn(c: Context<AppEnv>, orgId: string): string[] {
   return ids
 }
 
+/**
+ * The holder's own records among their matches: an individual's, by the address that is theirs. A record they sign in
+ * for as its contact or representative is someone else's, whose tax id and consent aren't theirs to give.
+ */
+async function ownRecordsIn(c: Context<AppEnv>, orgId: string): Promise<string[]> {
+  const ids = matchesIn(c, orgId)
+  const { results } = await c.env.DB.prepare(
+    `SELECT DISTINCT s.id FROM stakeholder_emails se JOIN stakeholders s ON s.org_id = se.org_id AND s.id = se.stakeholder_id
+     WHERE se.org_id = ? AND lower(se.email) = lower(?) AND se.kind = 'self' AND se.removed_at IS NULL AND s.kind = 'individual'
+       AND s.id IN (SELECT value FROM json_each(?))`,
+  ).bind(orgId, c.get('auth').user.email, JSON.stringify(ids)).all<{ id: string }>()
+  if (results.length === 0) throw forbidden('Only a holder enters their own tax details: the company records them for the holders you represent')
+  return results.map((row) => row.id)
+}
+
 export function portalTaxRoutes(deps: AppDeps) {
   const routes = new Hono<AppEnv>()
 
   routes.get('/orgs/:orgId/tax', async (c) => {
     if (!c.get('config').portalEnabled) throw notFound()
     const orgId = c.req.param('orgId')!
-    const ids = matchesIn(c, orgId)
-    const marks = ids.map(() => '?').join(', ')
-    const tin = await c.env.DB.prepare(`SELECT kind, last4 FROM stakeholder_tax_ids WHERE org_id = ? AND stakeholder_id IN (${marks}) ORDER BY set_at DESC LIMIT 1`)
-      .bind(orgId, ...ids).first<{ kind: api.TaxIdKind; last4: string }>()
+    // One JSON value for every record they match, which may be more than D1 binds.
+    const ids = JSON.stringify(matchesIn(c, orgId))
+    const tin = await c.env.DB.prepare(`SELECT kind, last4 FROM stakeholder_tax_ids WHERE org_id = ? AND stakeholder_id IN (SELECT value FROM json_each(?)) ORDER BY set_at DESC LIMIT 1`)
+      .bind(orgId, ids).first<{ kind: api.TaxIdKind; last4: string }>()
     const settings = await taxSettings(c.env.DB, orgId)
     const consent = await c.env.DB.prepare(
-      `SELECT action, disclosure_version, disclosure_sha256, created_at FROM tax_form_consents WHERE org_id = ? AND stakeholder_id IN (${marks}) ORDER BY created_at DESC, rowid DESC LIMIT 1`,
-    ).bind(orgId, ...ids).first<{ action: 'consent' | 'withdraw'; disclosure_version: string | null; disclosure_sha256: string | null; created_at: number }>()
+      `SELECT action, disclosure_version, disclosure_sha256, created_at FROM tax_form_consents WHERE org_id = ? AND stakeholder_id IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC, rowid DESC LIMIT 1`,
+    ).bind(orgId, ids).first<{ action: 'consent' | 'withdraw'; disclosure_version: string | null; disclosure_sha256: string | null; created_at: number }>()
     const { results: forms } = await c.env.DB.prepare(
       `SELECT id, tax_year, corrects_id, copy_b_document_id, issued_at FROM tax_form_records
-       WHERE org_id = ? AND stakeholder_id IN (${marks}) AND status IN ('issued', 'superseded') ORDER BY tax_year DESC, issued_at DESC`,
-    ).bind(orgId, ...ids).all<{ id: string; tax_year: number; corrects_id: string | null; copy_b_document_id: string | null; issued_at: number | null }>()
+       WHERE org_id = ? AND stakeholder_id IN (SELECT value FROM json_each(?)) AND status IN ('issued', 'superseded') ORDER BY tax_year DESC, issued_at DESC`,
+    ).bind(orgId, ids).all<{ id: string; tax_year: number; corrects_id: string | null; copy_b_document_id: string | null; issued_at: number | null }>()
     return c.json(api.portalTaxSchema.parse({
       taxId: tin ? { kind: tin.kind, last4: tin.last4 } : null,
       disclosure: settings.disclosure,
@@ -216,7 +231,7 @@ export function portalTaxRoutes(deps: AppDeps) {
   routes.put('/orgs/:orgId/tax-id', async (c) => {
     if (!c.get('config').portalEnabled) throw notFound()
     const orgId = c.req.param('orgId')!
-    const ids = matchesIn(c, orgId)
+    const ids = await ownRecordsIn(c, orgId)
     await refuseFrozenCompany(c, deps, orgId)
     const body = await readJson(c, api.setTaxIdRequestSchema)
     const ring = await taxIdRing(c.env.CAPTABLE_SEAL_KEY)
@@ -239,7 +254,7 @@ export function portalTaxRoutes(deps: AppDeps) {
   routes.post('/orgs/:orgId/tax-consent', async (c) => {
     if (!c.get('config').portalEnabled) throw notFound()
     const orgId = c.req.param('orgId')!
-    const ids = matchesIn(c, orgId)
+    const ids = await ownRecordsIn(c, orgId)
     await refuseFrozenCompany(c, deps, orgId)
     const body = await readJson(c, api.taxConsentRequestSchema)
     const settings = await taxSettings(c.env.DB, orgId)

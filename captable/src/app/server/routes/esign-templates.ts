@@ -2,6 +2,7 @@ import { api } from '#shared'
 import { Hono, type Context } from 'hono'
 import { sha256Hex } from '../lib/crypto.ts'
 import { DocumentStore } from '../lib/documents/store.ts'
+import { STAFF_HIDDEN_DOCUMENT_SQL } from '../lib/documents/visibility.ts'
 import { bytesToHex } from '../lib/encoding.ts'
 import { assertSignable, BoxesRefused, boxesFromEsign, esignFields, packetBoxes, parseBoxes, type Party } from '../lib/esign/boxes.ts'
 import { EsignError, type EsignClient } from '../lib/esign/client.ts'
@@ -46,19 +47,24 @@ interface DocumentFile { id: string; filename: string; sha256: string; bytes: Ui
 
 /**
  * A PDF of the company, not archived, small enough for Esign, with its bytes. For a packet, only one attached (and not
- * detached) to the grant or to its plan.
+ * detached) to the grant or to its plan. Never one only app admins open: a template, a packet's review and the signed
+ * copies show its pages to all the company's staff. Others don't learn it exists.
  */
 async function pdfOf(c: Context<AppEnv>, orgId: string, documentId: string, attachedTo?: { securityId: string; stockPlanId: string | null }): Promise<DocumentFile> {
   const db = c.env.DB
   const row = await db.prepare(
-    `SELECT id, filename, content_type, byte_size, sha256 FROM documents d WHERE org_id = ?1 AND id = ?2 AND archived_at IS NULL
+    `SELECT id, filename, content_type, byte_size, sha256, ${STAFF_HIDDEN_DOCUMENT_SQL} AS hidden FROM documents d WHERE org_id = ?1 AND id = ?2 AND archived_at IS NULL
      AND (?3 IS NULL OR EXISTS (SELECT 1 FROM document_links l WHERE l.org_id = d.org_id AND l.document_id = d.id AND l.revoked_at IS NULL
        AND (l.security_id = ?3 OR (?4 IS NOT NULL AND l.stock_plan_id = ?4))))`,
   ).bind(orgId, documentId, attachedTo?.securityId ?? null, attachedTo?.stockPlanId ?? null)
-    .first<{ id: string; filename: string; content_type: string; byte_size: number; sha256: string }>()
+    .first<{ id: string; filename: string; content_type: string; byte_size: number; sha256: string; hidden: number }>()
   if (!row) {
     if (attachedTo) violation('ESIGN_DOCUMENT_NOT_LINKED', 'Choose documents attached to the grant or to its plan')
     throw notFound('Document not found')
+  }
+  if (row.hidden === 1) {
+    if (!c.get('auth').appAdmin) throw notFound('Document not found')
+    violation('ESIGN_DOCUMENT_RESTRICTED', `${row.filename} opens for app admins only, and Esign shows its pages to everyone who reviews or signs it: choose a document all the company's staff may open`)
   }
   if (row.content_type !== 'application/pdf' || row.byte_size > api.ESIGN_MAX_PDF_BYTES) {
     violation('ESIGN_DOCUMENT_NOT_PDF', `${row.filename} isn't a PDF of at most 5 MB: Esign signs PDFs only`)

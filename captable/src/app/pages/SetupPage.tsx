@@ -96,11 +96,11 @@ export function SetupPage() {
   // Set once an import is committed: the app then switches to the new company, and the import's result stays on screen
   // until the admin leaves it (Back included).
   const [imported, setImported] = useState(false);
-  // Set once a restore arrives: the page itself then opens System, where the restored company is released.
-  const [restored, setRestored] = useState(false);
   const start = params.get("start");
   const importing = start === "pulley" || start === "spreadsheet";
-  if (me.company !== null && !(imported && importing) && !(restored && start === "archive")) return <Navigate to="/" replace />;
+  // A restore also replaces a company that holds nothing yet; the server refuses one that holds records.
+  const restoring = start === "archive" && me.appAdmin;
+  if (me.company !== null && !(imported && importing) && !restoring) return <Navigate to="/" replace />;
   if (!canSetUpCompany(me)) {
     return (
       <SetupCard>
@@ -113,7 +113,7 @@ export function SetupPage() {
   }
   if (start === "empty") return <SetupForm />;
   if (importing) return <SetupImport source={STARTS[start]} onImported={() => setImported(true)} />;
-  if (start === "archive" && me.appAdmin) return <SetupRestore onRestored={() => setRestored(true)} />;
+  if (restoring) return <SetupRestore />;
   return <SetupChoices restore={me.appAdmin} />;
 }
 
@@ -174,11 +174,11 @@ function SetupImport({ source, onImported }: { source: ImportSource; onImported:
 }
 
 /** The restore as the first run's page: the zip is read in this browser, then written to the company step by step. */
-function SetupRestore({ onRestored }: { onRestored: () => void }) {
+function SetupRestore() {
   const { refresh } = useAuth();
   const navigate = useNavigate();
+  // The restored company arrives while this page is open: it then opens System, where the company is released.
   const arrived = (orgId: string) => {
-    onRestored();
     void refresh().then(() => navigate(`${resolveNavPath(api.SYSTEM_HREF, orgId)}#archive`, { replace: true }));
   };
   return (

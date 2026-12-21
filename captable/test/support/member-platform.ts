@@ -9,7 +9,9 @@ import { CONSOLE_ORGANIZATION_ID } from './server-harness.ts'
 const EVENTS_URL = 'https://apps.example.test/__insulin/member-events'
 const STATUS_URL = 'https://apps.example.test/__insulin/members/status'
 
-interface StatusMember { id: string; type: 'person' | null; status: 'member' | 'left' | 'gone'; appRole?: string; orgRole?: string }
+interface StatusMember {
+  id: string; type: 'person' | null; status: 'member' | 'left' | 'gone'; appRole?: string; orgRole?: string; standing?: string; permissions?: string[]
+}
 
 /** A stand-in for the platform's member events and member status, for one organization. */
 export function memberPlatform() {
@@ -17,7 +19,7 @@ export function memberPlatform() {
   const members = new Map<string, StatusMember>()
   const statusCalls: { org: string; ids: string[] }[] = []
   const eventCalls: (string | null)[] = []
-  const state = { expired: false }
+  const state = { expired: false, orgStanding: 'active' }
   const env: MembersEnv = {
     SUGER_MEMBER_EVENTS_URL: EVENTS_URL,
     SUGER_MEMBER_STATUS_URL: STATUS_URL,
@@ -30,7 +32,7 @@ export function memberPlatform() {
         statusCalls.push(body)
         if (body.ids.length > 100) return Response.json({ error: 'invalid_request' }, { status: 400 })
         return Response.json({
-          org: body.org, standing: 'active', owners: [],
+          org: body.org, standing: state.orgStanding, owners: [],
           members: body.ids.map((id) => members.get(id) ?? { id, type: null, status: 'gone' }),
         })
       }
@@ -47,8 +49,9 @@ export function memberPlatform() {
     emit(event: Record<string, unknown>) {
       events.push({ id: String(events.length + 1), org: CONSOLE_ORGANIZATION_ID, at: '2026-10-20T20:00:00.000Z', ...event })
     },
-    member(id: string, appRole: string, orgRole: string) {
-      members.set(id, { id, type: 'person', status: 'member', appRole, orgRole })
+    /** A member with an active account, unless `extra` says otherwise; `permissions` as for an app with a catalog. */
+    member(id: string, appRole: string, orgRole: string, extra: Pick<StatusMember, 'standing' | 'permissions'> = {}) {
+      members.set(id, { id, type: 'person', status: 'member', appRole, orgRole, standing: 'active', ...extra })
     },
     /** The harness's three staff, still members as their requests showed them. */
     staffStay() {

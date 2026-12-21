@@ -46,6 +46,10 @@ export const BROWSER_ONLY_ROUTES: Readonly<Record<string, readonly string[]>> = 
   "The consent disclosure is the company's counsel's text, and a holder's consent to it their own act: both happen in a browser.": [
     "saveTaxSettings", "saveTaxConsent",
   ],
+  "Form 3921 is prepared, issued, corrected and filed in a browser: no AI or API client issues or files a holder's tax form.": [
+    "prepareTaxForms", "issueTaxForms", "correctTaxForm", "recordTaxFormMailed", "recordTaxFormUpload",
+    "submitTaxFormCorrection", "settleTaxFormError", "markTaxYear", "acceptTaxYear", "clearTaxYear",
+  ],
   "A company's archive holds all of its records: it is exported and restored in a browser, never through an AI app or API client.": [
     "startExport", "renewExport", "endExport", "exportRows", "exportDocument", "finishExport",
     "preflightArchiveImport", "createArchiveImport", "writeArchiveStep", "putArchiveDocument", "finishArchiveImport",

@@ -5,7 +5,7 @@ import { mailOrganization } from "./templates.ts";
 const DIGEST_ROWS = 30;
 
 /**
- * The daily delivery-failure digest (N18) for a company-local date: when messages have failed for good, each app
+ * The daily delivery-failure digest for a company-local date: when messages have failed for good, each app
  * admin seen gets one message listing them, the newest first, to resend from Company › System. Returns the statements
  * to commit and the new rows' ids; nothing when nothing failed.
  */

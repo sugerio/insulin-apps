@@ -207,8 +207,8 @@ each organization, so that Insulin Apps can watch usage and plan capacity.
   see [the API](/docs/captable/api)).
 - **The incident freeze.** An Admin can freeze a company's records from **Company › System** while looking into an
   incident. While frozen, nobody records changes, through the app, AI apps or the API (each attempt is refused and
-  recorded); due items wait and no mail is sent. Reading, verification and lifting the freeze still work, and the
-  daily checks go on. A banner at the top of every page says the records are frozen.
+  recorded); due items wait and no mail is sent. Reading, verification, lifting the freeze and replacing the Esign
+  connection's client still work, and the daily checks go on. A banner at the top of every page says the records are frozen.
 - **The holder view switch.** An Admin can turn every holder's view off from **Company › System**, and on again.
   While it's off, holders are told the holder view is off; admins still preview, and nothing else changes.
 - **Sealed values.** The Esign client's secret is kept sealed under Cap Table's credential key. **Company › System**

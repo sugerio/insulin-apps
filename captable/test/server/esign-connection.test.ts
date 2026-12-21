@@ -148,6 +148,19 @@ describe('the e-signature connection', () => {
     expect(await stale.json()).toMatchObject({ error: { code: 'conflict', reason: 'stale_version' } })
   })
 
+  it('is replaced and tested while the company is frozen for an incident, such as a leaked secret', async () => {
+    const l = await ledgerHarness()
+    const esign = new FakeEsign()
+    expect((await call(l, esign.env(), 'PUT', '/esign/connection', l.sa, SAVE)).status).toBe(200)
+    const org = await (await l.api('GET', l.path(''), l.sa)).json() as api.Org
+    const frozen = await l.api('POST', l.path('/kill-switches'), l.sa, { version: org.version, incidentReadOnly: true }, { 'Idempotency-Key': 'freeze-for-a-leaked-secret' })
+    expect(frozen.status, await frozen.clone().text()).toBe(200)
+    const saved = await connection(l, esign.env())
+    const replaced = await call(l, esign.env(), 'PUT', '/esign/connection', l.sa, { ...SAVE, version: saved.version })
+    expect(replaced.status, await replaced.clone().text()).toBe(200)
+    expect((await call(l, esign.env(), 'POST', '/esign/connection/test', l.sa)).status).toBe(200)
+  })
+
   it('keeps one token until 5 minutes before it ends, replaces one Esign refuses, and stops when the platform refuses the client', async () => {
     const l = await ledgerHarness()
     const esign = new FakeEsign()

@@ -217,8 +217,8 @@ async function dailyChecks(ctx: TickContext) {
  * never recorded, after two days; and the sealed values:
  * a missing or malformed key ring alerts the companies that keep one, and values under an older key are re-sealed.
  */
-/** Companies restored from an archive and not yet released: housekeeping leaves their rows as the archive had them. */
-const ARRIVED_SQL = "SELECT org_id FROM archive_imports WHERE status = 'arrived'";
+/** Companies being restored from an archive, or restored and not yet released: housekeeping leaves their rows as the archive has them. */
+const RESTORING_SQL = "SELECT id FROM orgs WHERE status = 'importing' UNION SELECT org_id FROM archive_imports WHERE status = 'arrived'";
 
 async function housekeeping(ctx: TickContext) {
   const now = ctx.now();
@@ -231,14 +231,14 @@ async function housekeeping(ctx: TickContext) {
     ctx.db.prepare(
       `UPDATE notifications SET params = '{}' WHERE id IN (
          SELECT id FROM notifications WHERE status IN ('sent', 'cancelled') AND imported_at IS NULL AND params <> '{}'
-           AND updated_at < ? AND org_id NOT IN (${ARRIVED_SQL}) ORDER BY updated_at, id LIMIT ?
+           AND updated_at < ? AND org_id NOT IN (${RESTORING_SQL}) ORDER BY updated_at, id LIMIT ?
        )`,
     ).bind(now - ONE_YEAR_MS, BLANKED_PER_TICK),
     ctx.db.prepare("DELETE FROM job_cursors WHERE job = 'outbox-pause' AND lease_until < ?").bind(now - ONE_DAY_MS),
     // A send to Esign that never got recorded: after two days, a retry of it asks Esign afresh.
     ctx.db.prepare(
       `DELETE FROM esign_send_attempts WHERE rowid IN (
-         SELECT rowid FROM esign_send_attempts WHERE created_at < ? AND org_id NOT IN (${ARRIVED_SQL}) ORDER BY created_at, rowid LIMIT ?
+         SELECT rowid FROM esign_send_attempts WHERE created_at < ? AND org_id NOT IN (${RESTORING_SQL}) ORDER BY created_at, rowid LIMIT ?
        )`,
     ).bind(now - 2 * ONE_DAY_MS, SEND_ATTEMPTS_PER_TICK),
     // A one-time file link lasts 15 minutes; a day on, only the audit log remembers it.

@@ -18,7 +18,7 @@ import { getOrgRow, orgLocalDate, type OrgRow } from '../lib/read/org.ts'
 import { copyBPdf, printPack, type CopyBContent } from '../lib/tax/copy-b.ts'
 import {
   accountNumber, chainViews, contentOf, correctionState, exportable, filed, freshForms, keptList, loadYear, needsCorrection,
-  sameForm, stateToday, taxInputs, zeroedContent,
+  sameForm, stateToday, taxInputs, tinChangedSince, zeroedContent,
   type ChainView, type FormContent, type FreshForm, type RecordRow, type UploadRow, type YearData,
 } from '../lib/tax/forms.ts'
 import { headerMismatch, irisCsv, type IrisRow } from '../lib/tax/iris.ts'
@@ -78,6 +78,16 @@ function refuseMarked(ctx: YearContext) {
   if (ctx.data.mark) {
     throw violation('TAX_YEAR_MARKED', `Tax year ${ctx.taxYear} is marked as handled outside Cap Table (${ctx.data.mark.note}): clear the mark first`)
   }
+}
+
+/** Drafts are written only while their year is unmarked: a mark made meanwhile dropped them, and stands. */
+const unmarked = (db: D1Database, orgId: string, taxYear: number) =>
+  db.prepare('INSERT INTO batch_assertions (ok) SELECT NOT EXISTS (SELECT 1 FROM tax_year_marks WHERE org_id = ? AND tax_year = ?)').bind(orgId, taxYear)
+
+/** A write the year's mark raced is refused as the mark's; any other failure is thrown as it is. */
+async function refuseIfMarkedMeanwhile(c: Context<AppEnv>, deps: AppDeps, taxYear: number, error: unknown): Promise<never> {
+  refuseMarked(await yearContext(c, deps, taxYear))
+  throw error
 }
 
 const checksOf = (row: RecordRow) => JSON.parse(row.checks) as (typeof api.TAX_FORM_CHECKS)[number][]
@@ -377,11 +387,12 @@ export function taxFormRoutes(deps: AppDeps) {
     const result = answer(body.taxYear, drafts.created + drafts.refreshed + drafts.removed)
     const replay = await commitIdempotent(c.env.DB, mutation, [
       activeOrg(c.env.DB, orgId),
+      unmarked(c.env.DB, orgId, body.taxYear),
       ...drafts.statements,
       insertAudit(c.env.DB, audit(c, ctx.now, orgId, 'tax_forms.prepared', 'org', orgId, {
         taxYear: body.taxYear, created: drafts.created, refreshed: drafts.refreshed, removed: drafts.removed,
       })),
-    ], 200, result, ctx.now)
+    ], 200, result, ctx.now).catch((error: unknown) => refuseIfMarkedMeanwhile(c, deps, body.taxYear, error))
     return replay ?? c.json(result)
   })
 
@@ -396,7 +407,8 @@ export function taxFormRoutes(deps: AppDeps) {
     // What is issued is what the ledger says now: the drafts are refreshed first.
     const drafts = await draftStatements(db, ctx)
     if (drafts.statements.length > 0) {
-      await db.batch([activeOrg(db, orgId), ...drafts.statements])
+      await db.batch([activeOrg(db, orgId), unmarked(db, orgId, body.taxYear), ...drafts.statements])
+        .catch((error: unknown) => refuseIfMarkedMeanwhile(c, deps, body.taxYear, error))
       ctx = await yearContext(c, deps, body.taxYear)
     }
     const pending = ctx.views.filter((view) => view.head.status === 'draft')
@@ -557,8 +569,13 @@ export function taxFormRoutes(deps: AppDeps) {
     for (const record of originals) {
       const tin = byStakeholder.get(record.stakeholder_id)
       const name = contentOf(record).recipient.name
-      // The form went out with the tax id it names: a changed or missing one needs a correction first, never a guess.
-      if (!tin || tin.last4 !== record.tin_last4) {
+      // The form went out with the tax id it names: a changed one needs a correction first, a missing one entering again;
+      // never a guess.
+      if (!tin) {
+        problems.push(`${record.account_number} (${name}): no tax id is on file for them, so enter it again`)
+        continue
+      }
+      if (tin.last4 !== record.tin_last4 || tinChangedSince(record, tin.replaced_at)) {
         problems.push(`${record.account_number} (${name}): its tax id changed since it was issued, so correct it first`)
         continue
       }

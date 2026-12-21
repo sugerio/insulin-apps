@@ -12,6 +12,7 @@ import { addFile, call, connect, FIELDS, json, newTemplate, openEditor, pdf, rec
 // uploaded to Esign as one template. Its boxes may be reviewed in Esign's editor until it is sent, within a day.
 
 const ADMIN_MCP = consoleHeaders({ userId: '10000000-0000-4000-8000-00000000a003', role: 'ADMIN', email: 'admin@example.test', name: 'Admin Example', via: 'mcp' })
+const EDITOR = consoleHeaders({ userId: 'packet-editor', role: 'EDITOR', email: 'packet.editor@example.test', name: 'Editor Example' })
 const DAY = 24 * 3_600_000
 
 /** Acme with OPT-2 waiting for `status`'s signatures. */
@@ -180,6 +181,21 @@ describe('preparing a packet', () => {
     ])
     expect((await prepare(l, esign, [{ documentId: notice, templateId: null }, { documentId: notice, templateId: null }])).status).toBe(400)
     expect(uploads(esign)).toEqual([])
+  })
+
+  it('sends no PDF attached to the grant that only app admins open: its review and signed copies are open to all staff', async () => {
+    const { l, esign, notice, template } = await packetSetup()
+    const folder = crypto.randomUUID()
+    await l.db.prepare(
+      "INSERT INTO document_collections (id, org_id, kind, name, source, created_at, updated_at, restricted_to_admins) VALUES (?, ?, 'FOLDER', 'Board only', 'app', 1, 1, 1)",
+    ).bind(folder, l.orgId).run()
+    const restricted = await addFile(l, await pdf(1), { filename: 'Board consent.pdf', folderId: folder })
+    await attach(l, restricted, { securityId: l.id('OPT-2') })
+    const documents = [{ documentId: notice, templateId: template.id }, { documentId: restricted, templateId: null }]
+    expect((await prepare(l, esign, documents, { identity: EDITOR })).status).toBe(404)
+    expect((await refusal(await prepare(l, esign, documents))).slice(0, 3)).toEqual([422, 'invariant_violation', ['ESIGN_DOCUMENT_RESTRICTED']])
+    expect(uploads(esign)).toEqual([])
+    expect(await l.db.prepare('SELECT COUNT(*) AS n FROM esign_packets').first('n')).toBe(0)
   })
 
   it('refuses a packet over Esign\'s pages or size, boxes Esign refuses, and Esign that can\'t sign yet', async () => {

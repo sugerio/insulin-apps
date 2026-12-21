@@ -51,7 +51,8 @@ organization sets up or imports its own company independently.
 
 An app admin restores a company from its archive (see
 [The company archive](/docs/captable/everyday-tasks#the-company-archive)) into an organization with no company yet, or
-with an empty one. Choose **Restore from a Cap Table archive**, then:
+with an empty one. Choose **Restore from a Cap Table archive** on the first-run page, or, in an empty company, **restore
+one here** on **Company › System**, then:
 
 1. **Pick the archive's zip file.** Your browser opens it and checks every table and document against its manifest,
    then shows the company's name, when it was exported, and how many stakeholders, securities and documents it holds.

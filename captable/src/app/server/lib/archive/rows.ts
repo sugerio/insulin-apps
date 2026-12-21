@@ -68,6 +68,16 @@ export async function exportSnapshot(db: D1Database, orgId: string): Promise<api
  */
 export const SYSTEM_TABLES = new Set(["audit_events", "seen_members", "portal_visits", "notifications", "notification_attempts", "users"]);
 
+/**
+ * What people may do while a company is frozen that is audited but changes no record an archive holds: a refusal, a
+ * download, a report or snapshot exported, a signing page opened, a one-time file link issued or used (an upload
+ * through one is refused), and the Esign connection, which archives leave out.
+ */
+const UNARCHIVED_ACTIONS = [
+  "access.denied", "document.download", "esign.signing_opened", "transfer.issued", "transfer.used", "transfer.refused",
+  "esign.connection_saved", "esign.connection_tested",
+];
+
 /** Why records may have moved since `snapshot`: a ledger head, a table's count, or a person's audited change. */
 export async function movedSince(db: D1Database, orgId: string, snapshot: api.ExportSnapshot): Promise<string | null> {
   const now = await exportSnapshot(db, orgId);
@@ -76,7 +86,8 @@ export async function movedSince(db: D1Database, orgId: string, snapshot: api.Ex
     if (!SYSTEM_TABLES.has(table) && now.counts[table] !== count) return table;
   }
   const changed = await db.prepare(
-    `SELECT COUNT(*) AS n FROM audit_events WHERE org_id = ? AND org_seq > ? AND actor_kind = 'user' AND action <> 'access.denied'`,
-  ).bind(orgId, snapshot.auditOrgSeq).first<number>("n");
+    `SELECT COUNT(*) AS n FROM audit_events WHERE org_id = ? AND org_seq > ? AND actor_kind = 'user'
+       AND action NOT IN (SELECT value FROM json_each(?)) AND action NOT LIKE 'export.%'`,
+  ).bind(orgId, snapshot.auditOrgSeq, JSON.stringify(UNARCHIVED_ACTIONS)).first<number>("n");
   return changed ? "an audited change" : null;
 }

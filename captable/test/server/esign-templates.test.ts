@@ -11,6 +11,7 @@ import { addFile, call, connect, FIELDS, json, newTemplate, openEditor, pdf, rec
 // fills from the grant, on a page the document has.
 
 const ADMIN_MCP = consoleHeaders({ userId: 'admin-user', role: 'ADMIN', email: 'admin@example.test', name: 'Admin Example', via: 'mcp' })
+const EDITOR = consoleHeaders({ userId: 'esign-editor', role: 'EDITOR', email: 'esign.editor@example.test', name: 'Editor Example' })
 const APP_ORIGIN = 'https://captable.apps.example.test'
 
 async function audits(l: LedgerHarness) {
@@ -218,6 +219,30 @@ describe('signing templates', () => {
     await l.db.prepare("UPDATE esign_connections SET stopped_at = ?, stopped_reason = 'invalid_client' WHERE org_id = ?").bind(l.clock.time, l.orgId).run()
     expect((await refusal(await open({ documentId }))).slice(0, 3)).toEqual([422, 'invariant_violation', ['ESIGN_STOPPED']])
     expect(await json(await call(l, esign.env(), 'GET', '/esign/templates'), 200)).toEqual({ esignReady: false, items: [] })
+  })
+
+  it('opens no PDF in the editor that only app admins open: Esign would show its pages to all who use the template', async () => {
+    const l = await ledgerHarness()
+    const esign = new FakeEsign()
+    await connect(l, esign)
+    const folder = crypto.randomUUID()
+    await l.db.prepare(
+      "INSERT INTO document_collections (id, org_id, kind, name, source, created_at, updated_at, restricted_to_admins) VALUES (?, ?, 'FOLDER', 'Board only', 'app', 1, 1, 1)",
+    ).bind(folder, l.orgId).run()
+    const restricted = await addFile(l, await pdf(1), { filename: 'Board minutes.pdf', folderId: folder })
+    const copyB = await addFile(l, await pdf(1), { filename: 'Form 3921 Copy B.pdf', kind: 'FORM_3921', source: 'generated' })
+
+    for (const documentId of [restricted, copyB]) {
+      expect((await call(l, esign.env(), 'POST', '/esign/editor-sessions', EDITOR, { documentId })).status).toBe(404)
+    }
+    // An app admin is told why: a template, its packets and their signed copies are open to all the company's staff.
+    for (const [documentId, filename] of [[restricted, 'Board minutes.pdf'], [copyB, 'Form 3921 Copy B.pdf']]) {
+      expect(await refusal(await call(l, esign.env(), 'POST', '/esign/editor-sessions', l.rw, { documentId }))).toEqual([
+        422, 'invariant_violation', ['ESIGN_DOCUMENT_RESTRICTED'],
+        `${filename} opens for app admins only, and Esign shows its pages to everyone who reviews or signs it: choose a document all the company's staff may open`,
+      ])
+    }
+    expect(esign.sessions.size).toBe(0)
   })
 
   it('is made and changed in a browser, by those who record changes', async () => {

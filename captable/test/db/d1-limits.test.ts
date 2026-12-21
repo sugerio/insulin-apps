@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { type LocalD1, openLocalD1 } from '../../src/local-d1.ts'
-import { withD1Limits } from './helpers.ts'
+import { D1_BOUND_PARAMETERS, withD1Limits } from './helpers.ts'
 
 // The test database refuses what D1 refuses beyond the preview's stand-in (test/db/helpers.ts), so a query only
 // production would refuse fails in the tests first: D1's SQLite takes a compound SELECT of at most 5 terms, where
-// node:sqlite takes 500.
+// node:sqlite takes 500, and a statement binds at most 100 values.
 
 let db: LocalD1
 beforeEach(async () => {
@@ -30,5 +30,16 @@ describe('a compound SELECT on the test database', () => {
     expect(() => db.prepare(`SELECT n FROM (${terms(6)})`)).toThrow('too many terms in compound SELECT')
     const quoted = `SELECT length('UNION UNION UNION UNION UNION') AS "union union" -- UNION UNION\n /* UNION */ UNION ALL ${terms(4)}`
     expect((await db.prepare(quoted).all()).results).toHaveLength(5)
+  })
+})
+
+describe('bound values on the test database', () => {
+  it('takes 100 in a statement and refuses 101 when it runs, alone or in a batch', async () => {
+    const marks = (count: number) => `SELECT ${Array.from({ length: count }, () => '?').join(' + ')} AS n`
+    const values = (count: number) => Array.from({ length: count }, () => 1)
+    expect(await db.prepare(marks(D1_BOUND_PARAMETERS)).bind(...values(D1_BOUND_PARAMETERS)).first('n')).toBe(100)
+    const over = db.prepare(marks(101)).bind(...values(101))
+    await expect(over.all()).rejects.toThrow('D1_ERROR: too many SQL variables')
+    await expect(db.batch([db.prepare('SELECT 1'), over])).rejects.toThrow('too many SQL variables')
   })
 })

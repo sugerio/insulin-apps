@@ -1,8 +1,9 @@
 import { inflateSync } from 'node:zlib'
 import { PDFDocument } from 'pdf-lib'
 import { describe, expect, it } from 'vitest'
-import { api } from '../../src/app/shared/index.ts'
-import { recordExercise } from '../shared/engine/fixtures/acme.ts'
+import { api, engine } from '../../src/app/shared/index.ts'
+import { recordExercise, WINDOWS, type Acme } from '../shared/engine/fixtures/acme.ts'
+import { usd } from '../shared/engine/fixtures/builder.ts'
 import { IRIS_3921_COLUMNS } from '../../src/app/server/lib/tax/iris.ts'
 import { alertUnreadableTaxIds, clearExpiredTaxIds, resealTaxIds } from '../../src/app/server/lib/tax/housekeeping.ts'
 import { resealTaxId, type TaxIdRow } from '../../src/app/server/lib/tax/tax-ids.ts'
@@ -12,7 +13,7 @@ import { sealedValues } from '../../src/app/server/lib/sealed-values.ts'
 import { appRequestWithDatabase, consoleHeaders } from '../support/server-harness.ts'
 import { TEST_SEAL_KEY } from '../support/fake-esign.ts'
 import {
-  checkContract, count, holderIdentity, ledgerHarness, linkAdmin, type Identity, type LedgerHarness,
+  batchIncludesSql, batchRaceInjector, checkContract, count, holderIdentity, ledgerHarness, linkAdmin, type Identity, type LedgerHarness,
 } from '../support/ledger-helpers.ts'
 
 // Form 3921 (routes/tax-forms.ts): Prepare writes a tax year's drafts from the ledger, Issue fixes the ones that pass
@@ -185,6 +186,71 @@ describe('Form 3921 drafts', () => {
   })
 })
 
+describe('Form 3921 for a split and a net exercise', () => {
+  /** An exercise recorded with its portions and lots as the Exercise flow records them, each portion its own lot. */
+  function exercise(acme: Acme, label: string, option: string, holder: string, date: string, strike: string, quantity: string,
+    portions: { portion: 'ISO' | 'NSO'; quantity: string; reason?: 'ISO_LIMIT' }[], lots: { iso: string; nso: string }, withheld?: string) {
+    const { b, id, cls, plan } = acme
+    b.command(label, (c) => {
+      const ids = portions.map((_, n) => c.security(`${label}:${n}`, { family: 'STOCK', subtype: 'COMMON', stakeholderId: id(holder), stockClassId: cls.CS, stockPlanId: plan, parentSecurityId: id(option) }))
+      const cost = usd(engine.Dec.from(quantity).mul(strike).toString())
+      c.tx('TX_EQUITY_COMPENSATION_EXERCISE', date, {
+        security_id: id(option), quantity, resulting_security_ids: ids,
+        x_exercise_price: usd(strike), x_exercise_cost: cost,
+        x_fmv: { price_per_share: usd('0.95'), valuation_id: null, source: 'MANUAL', source_note: 'Board determination' },
+        x_portions: portions.map((p, n) => ({ portion: p.portion, quantity: p.quantity, security_id: ids[n]!, ...(p.reason ? { reason: p.reason } : {}) })),
+        x_lots_consumed: lots,
+        ...(withheld ? { x_withheld_quantity: withheld } : { x_payment: { amount: cost, received_on: date, method: 'ACH', reference: `EX-${label}`, payer_is_holder: true } }),
+        x_tax: { treatment: 'W2' },
+      })
+      portions.forEach((p, n) => c.tx('TX_STOCK_ISSUANCE', date, {
+        security_id: ids[n]!, custom_id: `${label}-${n}`, stakeholder_id: id(holder), stock_class_id: cls.CS, stock_plan_id: plan,
+        share_price: usd(strike), quantity: p.quantity, x_origin: 'EXERCISE', x_source_security_id: id(option), x_portion: p.portion,
+      }))
+    }, { source: 'app', type: 'exercise-option' })
+  }
+
+  it('give the split exercise its ISO portion only, and the net exercise the ISO shares the holder received', async () => {
+    let built: Acme | undefined
+    const l = await ledgerHarness({
+      emails: { S04: HOLDER_EMAIL },
+      extend: (acme) => {
+        built = acme
+        // 300,000 ISOs at $0.50, all exercisable at grant: $150,000 in 2024, so 200,000 are ISO lots and 100,000 NSO by
+        // the $100,000 limit.
+        const { b, id, cls, plan } = acme
+        b.stakeholder('S42', 'employee', { countryOfResidence: 'US' })
+        b.command('grant:OPT-58', (c) => {
+          const lot = c.security('OPT-58', { family: 'EQUITY_COMPENSATION', subtype: 'OPTION_ISO', stakeholderId: id('S42'), stockClassId: cls.CS, stockPlanId: plan, parentSecurityId: null })
+          c.tx('TX_EQUITY_COMPENSATION_ISSUANCE', '2024-01-10', {
+            security_id: lot, custom_id: 'OPT-58', stakeholder_id: id('S42'), stock_plan_id: plan, stock_class_id: cls.CS,
+            compensation_type: 'OPTION_ISO', quantity: '300000', exercise_price: usd('0.5'), early_exercisable: false,
+            expiration_date: '2034-01-10', termination_exercise_windows: WINDOWS, board_approval_date: '2024-01-10',
+            x_fmv: { price_per_share: usd('0.5'), valuation_id: null, source: 'MANUAL', source_note: 'Board determination' },
+            x_iso_attestations: { employee_at_grant: true, ten_percent_holder: false },
+          })
+        }, { source: 'app', type: 'grant-equity-compensation' })
+        // 210,000 exercised: the 200,000 ISO lots first, then 10,000 NSO over the limit.
+        exercise(acme, 'exercise:split', 'OPT-58', 'S42', '2026-06-01', '0.5', '210000',
+          [{ portion: 'ISO', quantity: '200000' }, { portion: 'NSO', quantity: '10000', reason: 'ISO_LIMIT' }], { iso: '200000', nso: '10000' })
+        // A net exercise of 5,000 ISO lots, 1,000 of them withheld: 4,000 ISO shares received.
+        exercise(acme, 'exercise:net', 'OPT-16', 'S04', '2026-09-15', '0.18', '5000', [{ portion: 'ISO', quantity: '4000' }], { iso: '5000', nso: '0' }, '1000')
+      },
+    })
+    // The ledger takes both as recorded: no lot claimed that the grant lacks, none left unexplained.
+    const replayed = engine.replay(built!.b.reference, built!.b.transactions, { asOf: '2026-12-31' })
+    expect(engine.checkInvariants(replayed)).toEqual([])
+    await prepare(l)
+    const drafts = await forms(l)
+    expect(drafts.forms.map((form) => [form.stakeholderId, form.boxes])).toEqual([
+      [l.id('S23'), S23_BOXES],
+      [l.id('S04'), S04_BOXES],
+      [l.id('S42'), { grantDate: '2024-01-10', exerciseDate: '2026-06-01', exercisePrice: '0.5', fmv: '0.95', shares: '200000', box6: null }],
+      [l.id('S04'), { grantDate: '2024-03-15', exerciseDate: '2026-09-15', exercisePrice: '0.18', fmv: '0.95', shares: '4000', box6: null }],
+    ])
+  })
+})
+
 describe('tax ids', () => {
   it('come three ways, are sealed with the last four digits beside them, and never show more', async () => {
     const l = await harness()
@@ -241,6 +307,41 @@ describe('tax ids', () => {
       const dump = JSON.stringify((await l.db.prepare(`SELECT * FROM "${name}"`).all()).results)
       for (const value of whole) expect(dump.includes(value), `${name} holds a whole tax id`).toBe(false)
     }
+  })
+
+  it("go only on the holder's own record: one they sign in for as a contact gets neither their tax id nor their consent", async () => {
+    const l = await harness()
+    // The holder is also S21's contact, and signs in for it.
+    await l.db.prepare("INSERT INTO stakeholder_emails (id, org_id, stakeholder_id, email, kind, purpose, created_at) VALUES (?, ?, ?, ?, 'contact', 'both', ?)")
+      .bind(crypto.randomUUID(), l.orgId, l.id('S21'), HOLDER_EMAIL, l.clock.time).run()
+    expect(await ok(call(l, 'PUT', `/api/portal/orgs/${l.orgId}/tax-id`, HOLDER, { kind: 'SSN', tin: TIN.S04 }))).toEqual({ taxId: { kind: 'SSN', last4: '6701' } })
+    expect((await l.db.prepare('SELECT stakeholder_id FROM stakeholder_tax_ids WHERE org_id = ?').bind(l.orgId).all()).results).toEqual([{ stakeholder_id: l.id('S04') }])
+    const settings = await ok<api.TaxSettings>(call(l, 'PUT', '/tax-settings', l.sa, { version: 0, box6: null, disclosure: { text: 'You agree to receive Form 3921 electronically.', version: '2026-1' } }))
+    await ok(call(l, 'POST', `/api/portal/orgs/${l.orgId}/tax-consent`, HOLDER, { action: 'consent', disclosureSha256: settings.disclosure!.sha256 }))
+    expect((await l.db.prepare('SELECT stakeholder_id FROM tax_form_consents WHERE org_id = ?').bind(l.orgId).all()).results).toEqual([{ stakeholder_id: l.id('S04') }])
+
+    // A person who is only another holder's contact has none of their own to enter.
+    await l.db.prepare("UPDATE stakeholder_emails SET removed_at = ?, removed_by = ? WHERE org_id = ? AND stakeholder_id = ? AND kind = 'self'")
+      .bind(l.clock.time, l.sa['x-suger-user-id'], l.orgId, l.id('S04')).run()
+    expect(await refusal(call(l, 'PUT', `/api/portal/orgs/${l.orgId}/tax-id`, HOLDER, { kind: 'SSN', tin: TIN.S21 }))).toMatchObject({ status: 403, code: 'forbidden' })
+  })
+
+  it('read for a person who signs in for more than a hundred records', async () => {
+    const l = await harness()
+    await ok(call(l, 'PUT', `/api/portal/orgs/${l.orgId}/tax-id`, HOLDER, { kind: 'SSN', tin: TIN.S04 }))
+    // The holder is also the contact of 100 other records, each open to them: 101 matches, more than D1 binds.
+    const columns = (await l.db.prepare("SELECT name FROM pragma_table_info('stakeholders')").all<{ name: string }>()).results.map((row) => row.name)
+    const copied = columns.map((column) => column === 'id' ? '?1' : column === 'display_name' ? "display_name || ' ' || ?2" : column === 'portal_access' ? "'open'" : column === 'pulley_id' ? 'NULL' : column)
+    for (let n = 0; n < 100; n += 1) {
+      const id = crypto.randomUUID()
+      await l.db.batch([
+        l.db.prepare(`INSERT INTO stakeholders (${columns.join(', ')}) SELECT ${copied.join(', ')} FROM stakeholders WHERE org_id = ?3 AND id = ?4`).bind(id, n, l.orgId, l.id('S21')),
+        l.db.prepare("INSERT INTO stakeholder_emails (id, org_id, stakeholder_id, email, kind, purpose, created_at) VALUES (?, ?, ?, ?, 'contact', 'both', ?)")
+          .bind(crypto.randomUUID(), l.orgId, id, HOLDER_EMAIL, l.clock.time),
+      ])
+    }
+    const portal = await ok<api.PortalTax>(call(l, 'GET', `/api/portal/orgs/${l.orgId}/tax`, HOLDER))
+    expect(portal.taxId).toEqual({ kind: 'SSN', last4: '6701' })
   })
 
   it('open only on their own row, and refuse an admin their own record', async () => {
@@ -300,6 +401,14 @@ describe('the credential key and tax ids', () => {
     expect(await refusal(call(l, 'POST', '/tax-forms/export', l.sa, { taxYear: YEAR, confirmation: '2026', templateHeader: HEADER }, { CAPTABLE_SEAL_KEY: reused })))
       .toMatchObject({ status: 422, code: 'invariant_violation' })
     expect((await l.db.prepare('SELECT COUNT(*) AS n FROM stakeholder_tax_ids WHERE org_id = ? AND key_version = 2').bind(l.orgId).first<{ n: number }>())!.n).toBe(3)
+
+    // Entered again, as the alert asks: the same numbers change no form issued with them.
+    l.clock.time += 60_000
+    for (const [label, tin] of [['S04', TIN.S04], ['S21', '123-45-6713']] as const) {
+      await ok(call(l, 'PUT', `/stakeholders/${l.id(label)}/tax-id`, l.sa, { kind: 'SSN', tin }, { CAPTABLE_SEAL_KEY: reused }))
+    }
+    const year = await forms(l)
+    expect([...byHolder(year, l, 'S04'), ...byHolder(year, l, 'S21')].map((form) => form.needsCorrection)).toEqual([null, null, null])
   })
 })
 
@@ -543,10 +652,29 @@ describe('the IRIS export', () => {
     const refused = await refusal(exportCsv(l))
     expect(refused).toMatchObject({ status: 422, violations: ['TAX_ID_UNREADABLE'] })
     expect(refused.details[0]).toContain('changed since it was issued')
-    // A tax id deleted since is the same: never a guess.
+    // A tax id deleted since is never a guess either: it is entered again first.
     await l.db.prepare('DELETE FROM stakeholder_tax_ids WHERE stakeholder_id = ?').bind(l.id('S21')).run()
-    expect((await refusal(exportCsv(l))).violations).toEqual(['TAX_ID_UNREADABLE', 'TAX_ID_UNREADABLE'])
+    const both = await refusal(exportCsv(l))
+    expect(both.violations).toEqual(['TAX_ID_UNREADABLE', 'TAX_ID_UNREADABLE'])
+    expect(both.details).toContainEqual(expect.stringContaining('Synthetic Holder S21): no tax id is on file for them, so enter it again'))
     expect(await count(l.db, 'SELECT COUNT(*) AS n FROM tax_form_uploads WHERE org_id = ?', l.orgId)).toBe(0)
+  })
+
+  it('takes a tax id corrected before its last four digits as a change, and the same number entered again as none', async () => {
+    const l = await harness()
+    await readyYear(l)
+    await issue(l)
+    l.clock.time += 60_000
+    await setTin(l, 'S23')
+    expect((await refusal(correct(l, current(await forms(l), l, 'S23')))).violations).toEqual(['TAX_FORM_UNCHANGED'])
+    l.clock.time += 60_000
+    await setTin(l, 'S23', '223-45-6702')
+    const refused = await refusal(exportCsv(l))
+    expect(refused).toMatchObject({ status: 422, violations: ['TAX_ID_UNREADABLE'] })
+    expect(refused.details[0]).toContain('changed since it was issued')
+    const corrected = await correct(l, current(await forms(l), l, 'S23'))
+    expect(corrected.status, await corrected.clone().text()).toBe(200)
+    expect((await exportCsv(l)).status).toBe(200)
   })
 
   it('files only what IRIS accepted, and sends rejected and not-uploaded forms again as originals', async () => {
@@ -778,6 +906,32 @@ describe('a tax year handled outside Cap Table', () => {
   })
 })
 
+describe('a tax year marked while it is prepared or issued', () => {
+  it('stays marked: neither writes a draft for it, and nothing is issued', async () => {
+    const l = await harness()
+    await readyYear(l)
+    const year = { taxYear: YEAR, confirmation: '2026' }
+    for (const [path, body] of [['/tax-forms/issue', year], ['/tax-forms/prepare', { taxYear: YEAR }]] as const) {
+      // S21's draft is written again first; another app admin marks the year just before that write.
+      await l.db.prepare('DELETE FROM tax_form_records WHERE org_id = ? AND stakeholder_id = ?').bind(l.orgId, l.id('S21')).run()
+      const race = batchRaceInjector(l.db)
+      race.arm(async () => {
+        await ok(call(l, 'POST', '/tax-years/mark', l.rw, { ...year, note: 'Filed by the earlier provider' }))
+      }, (statements) => batchIncludesSql(statements, 'INSERT OR IGNORE INTO tax_form_records'))
+      const raced = appRequestWithDatabase(race.binding, l.path(path), {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+      }, l.sa, ENV)
+      expect(await refusal(raced), path).toMatchObject({ status: 422, violations: ['TAX_YEAR_MARKED'] })
+      expect(race.injections()).toBe(1)
+      expect(await count(l.db, 'SELECT COUNT(*) AS n FROM tax_form_records WHERE org_id = ? AND tax_year = ?', l.orgId, YEAR), path).toBe(0)
+      expect(await count(l.db, "SELECT COUNT(*) AS n FROM documents WHERE org_id = ? AND kind = 'FORM_3921'", l.orgId)).toBe(0)
+      expect(await count(l.db, "SELECT COUNT(*) AS n FROM notifications WHERE org_id = ? AND type = 'tax_form.ready'", l.orgId)).toBe(0)
+      await ok(call(l, 'POST', '/tax-years/clear', l.sa, year))
+      await prepare(l)
+    }
+  })
+})
+
 describe('tax id housekeeping', () => {
   it("clears a tax id four years after the last year it was on a form, not the day before, and not while a draft needs it", async () => {
     const l = await harness()
@@ -803,13 +957,48 @@ describe('tax id housekeeping', () => {
     ).bind(crypto.randomUUID(), l.orgId, l.id('S04'), crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID(), l.clock.time).run()
     expect(await clearExpiredTaxIds(l.db, Date.UTC(2031, 0, 1, 20))).toBe(2)
     expect((await left()).sort()).toEqual([l.id('S04'), l.id('S05')].sort())
+    // The forms issued with the tax ids cleared since still say what they said: none asks for a correction.
+    const year = await forms(l)
+    expect([current(year, l, 'S21'), current(year, l, 'S23')].map((form) => [form.status, form.needsCorrection])).toEqual([['issued', null], ['issued', null]])
+    expect((await ok<api.DashboardResponse>(call(l, 'GET', '/dashboard', l.ro))).needsAttention.some((item) => item.kind === 'TAX_FORM_CORRECTION')).toBe(false)
     expect((await audits(l, 'tax_id.cleared')).map((row) => [row.target, row.details.lastTaxYear])).toEqual([
       [l.id('S20'), 2025], ...[[l.id('S21'), YEAR], [l.id('S23'), YEAR]].sort(([a], [b]) => (a! < b! ? -1 : 1)),
     ])
+    // Entered again later, as after a restore: the same number changes nothing, and the form is still sent as issued.
+    l.clock.time += 60_000
+    await setTin(l, 'S23')
+    const again = await forms(l)
+    expect(current(again, l, 'S23').needsCorrection).toBeNull()
+    expect((await refusal(correct(l, current(again, l, 'S23')))).violations).toEqual(['TAX_FORM_UNCHANGED'])
+    // Another number asks for a correction, and holds the export until there is one.
+    await setTin(l, 'S21', '223-45-6799')
+    expect(current(await forms(l), l, 'S21').needsCorrection).toBe('details_changed')
+    const held = await refusal(exportCsv(l))
+    expect(held.violations).toEqual(['TAX_ID_UNREADABLE'])
+    expect(held.details[0]).toContain('S21')
   })
 })
 
 describe('who may file', () => {
+  it("shows an issued Copy B, which carries the holder's tax id, to app admins and its holder alone", async () => {
+    const l = await harness()
+    await readyYear(l)
+    await ok(call(l, 'PUT', '/tax-settings', l.sa, { version: 0, box6: null, disclosure: { text: 'You agree to receive Form 3921 electronically.', version: '2026-1' } }))
+    await issue(l)
+    const copyB = current(await forms(l), l, 'S04').copyBDocumentId!
+    const listed = async (identity: Identity) => (await ok<{ items: { id: string }[] }>(call(l, 'GET', '/documents', identity))).items.map((item) => item.id)
+    expect(await listed(l.sa)).toContain(copyB)
+    for (const identity of [l.ro, EDITOR]) {
+      expect(await listed(identity)).not.toContain(copyB)
+      expect((await call(l, 'GET', `/documents/${copyB}`, identity)).status).toBe(404)
+      expect((await call(l, 'GET', `/documents/${copyB}/download`, identity)).status).toBe(404)
+    }
+    // Nor can an editor archive it or hide it from its holder.
+    expect((await call(l, 'PATCH', `/documents/${copyB}`, EDITOR, { version: 1, archived: true })).status).toBe(404)
+    expect((await call(l, 'POST', `/documents/${copyB}/holder-visibility`, EDITOR, { version: 1, visible: false })).status).toBe(404)
+    expect((await call(l, 'GET', `/api/portal/documents/${copyB}/download`, HOLDER)).status).toBe(200)
+  })
+
   it('lets only app admins write, a holder only their own tax id and consent, and nobody while frozen', async () => {
     const l = await harness()
     await readyYear(l)
@@ -824,6 +1013,18 @@ describe('who may file', () => {
     const viaAi = { ...l.sa, 'x-suger-access-via': 'mcp' }
     expect(await refusal(call(l, 'PUT', `/stakeholders/${l.id('S04')}/tax-id`, viaAi, { kind: 'SSN', tin: TIN.S04 }))).toMatchObject({ status: 403, message: api.browserOnlyReason('setStakeholderTaxId') })
     expect(await refusal(call(l, 'POST', '/tax-forms/export', viaAi, { taxYear: YEAR, confirmation: '2026', templateHeader: HEADER }))).toMatchObject({ status: 403, message: api.browserOnlyReason('exportTaxForms') })
+    // So does every other Form 3921 write: preparing, issuing, correcting, filing and marking a year.
+    for (const [method, path, body, id] of [
+      ['POST', '/tax-forms/prepare', { taxYear: YEAR }, 'prepareTaxForms'],
+      ['POST', '/tax-forms/issue', { taxYear: YEAR, confirmation: '2026' }, 'issueTaxForms'],
+      ['POST', `/tax-forms/${crypto.randomUUID()}/correct`, { version: 1 }, 'correctTaxForm'],
+      ['POST', '/tax-years/mark', { taxYear: YEAR, confirmation: '2026', note: 'Filed by hand' }, 'markTaxYear'],
+    ] as const) {
+      expect(await refusal(call(l, method, path, viaAi, body)), id).toMatchObject({ status: 403, message: api.browserOnlyReason(id) })
+    }
+    for (const id of ['recordTaxFormMailed', 'recordTaxFormUpload', 'submitTaxFormCorrection', 'settleTaxFormError', 'acceptTaxYear', 'clearTaxYear']) {
+      expect(api.browserOnlyReason(id), id).not.toBeNull()
+    }
 
     const org = await ok<api.Org>(call(l, 'GET', ''))
     await ok(call(l, 'POST', '/kill-switches', l.sa, { version: org.version, incidentReadOnly: true }))

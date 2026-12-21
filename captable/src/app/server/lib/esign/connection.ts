@@ -190,7 +190,7 @@ export type EsignReadiness =
   | { state: "unavailable" | "not_set_up" | "disabled" | "stopped" | "secret_unreadable" };
 
 /** The saved connection, ready to call Esign: set up, enabled, not stopped, and its secret readable. */
-export async function esignReadiness(db: D1Database, env: EsignEnv, orgId: string, now: () => number): Promise<EsignReadiness> {
+export async function esignReadiness(db: D1Database, env: EsignEnv, orgId: string, now: () => number, timeoutMs?: number): Promise<EsignReadiness> {
   const addresses = esignAddresses(env);
   if (!addresses) return { state: "unavailable" };
   const row = await connectionRow(db, orgId);
@@ -207,7 +207,7 @@ export async function esignReadiness(db: D1Database, env: EsignEnv, orgId: strin
   return {
     // A local Esign (loopback http, as in development) seals with a local test key; only it may.
     state: "ready", row, origin: addresses.origin, appOrigin: addresses.appOrigin, local: addresses.origin.startsWith("http:"),
-    client: esignClient(config, env.ESIGN_FETCH ?? fetch, rowTokenStore(db, ring, row, now), now),
+    client: esignClient(config, env.ESIGN_FETCH ?? fetch, rowTokenStore(db, ring, row, now), now, timeoutMs),
   };
 }
 

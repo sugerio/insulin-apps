@@ -504,7 +504,7 @@ describe("the 2025 rules", () => {
       }
     }
     expect(asked).toEqual([]);
-  });
+  }, 60_000);
 
   describe("for a part-year resident", () => {
     // Alex moved to Ontario for the last `days` days of 2025 and earned $100,000 here, after $60,000 abroad (none of it

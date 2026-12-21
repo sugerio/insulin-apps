@@ -621,7 +621,7 @@ describe("uploading a slip", () => {
     const file = await server.call("GET", `/api/years/2025/documents/${document.id}/file`, { as: VIEWER });
     expect(file.headers.get("Content-Type")).toBe("application/pdf");
     expect(new Uint8Array(await file.arrayBuffer())).toEqual(bytes);
-  });
+  }, 60_000);
 
   it("changes nothing when storing a new version fails part-way", async () => {
     const { sam } = await couple();

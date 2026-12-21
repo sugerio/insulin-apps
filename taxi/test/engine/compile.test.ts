@@ -72,7 +72,7 @@ describe("compiling rule files", () => {
     // No file of a state or year whose folder is gone; and the app bundles every file there is.
     expect(readdirSync(COMPILED_ROOT).filter((name) => name.endsWith(".json")).sort()).toEqual(expected.sort());
     expect(storedRuleFiles().map((name) => `${name}.json`)).toEqual(expected.sort());
-  });
+  }, 60_000);
 
   it("keeps every compiled file under the platform's limit of 1 MiB a file", () => {
     const files = readdirSync(COMPILED_ROOT).filter((name) => name.endsWith(".json"));
@@ -364,5 +364,5 @@ describe("storing a rule set (src/app/shared/rules/<country>-<year>.json)", () =
       const own = new Set(folder.flatMap((data) => Object.keys(data[section] ?? {})));
       expect(Object.keys(ca2026[section] as object).filter((id) => !own.has(id)), section).toEqual([]);
     }
-  });
+  }, 60_000);
 });

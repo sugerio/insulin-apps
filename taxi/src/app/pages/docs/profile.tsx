@@ -175,7 +175,8 @@ export const profile: DocTopic = {
           <p>
             Filing separately, a couple either both itemize deductions or both take the standard deduction. When your spouse's return is
             prepared here too, the app works out your two returns both ways and keeps whichever costs the two of you less. When it isn't,
-            Personal info asks whether your spouse itemizes.
+            Personal info asks whether your spouse itemizes. California has the same rule for its own returns, apart from the federal choice:
+            a California resident filing separately is asked whether their spouse itemizes on their California return.
           </p>
         </>
       ),

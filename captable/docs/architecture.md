@@ -547,9 +547,10 @@ A new company is set up by importing Pulley's standard reports or the app's own 
   fictional company Acme Robotics).
 - `test/server`: requests go through the app (`test/support/server-harness.ts`) against a fresh database built from the
   real migrations, with console identities supplied the way the platform supplies them, and production same-origin
-  enforcement.
-- `test/db`: the schema against the migrations, trigger behaviour, retry safety of the custom migration, and the trigger
-  check.
+  enforcement. The test database refuses a compound SELECT of more than 5 terms, as D1 does and `node:sqlite` doesn't
+  (`test/db/helpers.ts`).
+- `test/db`: the schema against the migrations, an upgrade from the schema before this release, with its data, trigger
+  behaviour, retry safety of the custom migration, the trigger check, and the test database's D1 limit.
 - `test/import`: synthetic Pulley workbooks and templates built in code (the repository stores text only, so no binary
   fixtures).
 - `test/web`: the React app, including a walk through every admin page with each request held back or failing, and a
@@ -560,9 +561,16 @@ A new company is set up by importing Pulley's standard reports or the app's own 
   harness's own lockfile), and drives it with console identity headers and synthetic data: health, a missing identity,
   setup, the SPA fallback, a refused cross-origin write, an empty company, the template download, an import preview and
   commit, the cap table, the dashboard, a matching holder's view, ledger verification, a refused second import, a
-  chunked document upload and download, an editor's download and an unmatched viewer's refusal. It catches what Node's
-  SQLite can't, such as D1's limits on compound queries. CI runs it after the app job: `node smoke.mjs` there
-  (`--skip-build` reuses the last build).
+  chunked document upload and download, an editor's download, an unmatched viewer's refusal, and a 10 MiB document.
+  Then, against stand-ins on a local server for the platform's mail relay and token endpoint and for Esign
+  (`apps/captable-stand-ins.mjs`, reached as `localhost` and `esign.localhost`), with a test key ring as
+  `CAPTABLE_SEAL_KEY`: a grant sent for signature (the connection saved and tested, a template, a packet, the
+  envelope), the tick sending the signing link through the relay and, once everyone signed, bringing the signed
+  agreement back; and the company archive exported, an import abandoned by name, and the archive restored with new ids
+  and with its own, each arriving frozen, its ledger verified and its 10 MiB document whole, then released. The archive
+  is read and written with the browser's own code (`src/app/shared/archive/`, which Node runs from its TypeScript). It
+  catches what Node's SQLite can't, such as D1's limits on compound queries. CI runs it after the app job:
+  `node smoke.mjs` there (`--skip-build` reuses the last build).
 
 ## The tick
 

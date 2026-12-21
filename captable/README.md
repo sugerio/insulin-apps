@@ -202,9 +202,11 @@ CI runs all of them.
 `.github/scripts/workerd-smoke/` at the repository root runs the production build the way Cloudflare does. It builds the app,
 applies its migrations to a local D1 database, starts it with `wrangler dev --local`, and drives the main paths with
 synthetic data and console identities: health, identity and setup, an import from the spreadsheet template, the cap
-table and dashboard, a holder's view, ledger verification and a chunked document upload and download. It always stops
-the worker and removes its scratch files, and prints the worker's log if a check fails. CI runs it after the app's
-checks.
+table and dashboard, a holder's view, ledger verification, and document uploads and downloads up to 10 MiB. Against
+local stand-ins for the platform's mail relay and token endpoint and for Esign, it sends a grant for signature, runs the
+tick that sends the signing link and brings the signed agreement back, and exports the company archive, abandons an
+import and restores the archive both ways. It always stops the worker and the stand-ins and removes its scratch files,
+and prints the worker's log if a check fails. CI runs it after the app's checks.
 
 ```bash
 npm ci                          # here, in captable/: the build uses the app's dependencies

@@ -9,15 +9,18 @@ const PEOPLE_COLUMNS = archive.FOREIGN_KEYS
   .filter(([table, , refTable]) => refTable === "users" && archive.archiveTable(table) !== undefined)
   .map(([table, columns]) => [table, columns[0]!] as const);
 
-/** The ids of the people a company's rows name, as a subquery over `?1`, the company. */
-const PEOPLE_SQL = PEOPLE_COLUMNS
-  .map(([table, column]) => `SELECT ${column} FROM ${table} WHERE ${table === "orgs" ? "id" : "org_id"} = ?1 AND ${column} IS NOT NULL`)
-  .join(" UNION ");
+/**
+ * The condition that picks the people a company's rows name, over `?1`, the company: one subquery per column, never
+ * one compound SELECT of them all, which D1's SQLite refuses beyond 5 terms.
+ */
+const PEOPLE_WHERE = PEOPLE_COLUMNS
+  .map(([table, column]) => `id IN (SELECT ${column} FROM ${table} WHERE ${table === "orgs" ? "id" : "org_id"} = ?1 AND ${column} IS NOT NULL)`)
+  .join(" OR ");
 
 /** The condition that picks a company's rows of `table`, over `?1`. */
 export function companyRowsWhere(table: string): string {
   if (table === "orgs") return "id = ?1";
-  if (table === "users") return `id IN (${PEOPLE_SQL})`;
+  if (table === "users") return `(${PEOPLE_WHERE})`;
   if (table === "idempotency_keys") return "scope = ?1";
   return "org_id = ?1";
 }
@@ -39,14 +42,11 @@ export async function companyRowsPage(
   return { rows, next };
 }
 
-/** Each archived table's count of the company's rows. */
+/** Each archived table's count of the company's rows, read in one batch (one snapshot), a statement per table. */
 export async function companyCounts(db: D1Database, orgId: string): Promise<Record<string, number>> {
-  const { results } = await db.prepare(
-    archive.ARCHIVE_TABLES
-      .map((table) => `SELECT '${table.name}' AS name, COUNT(*) AS n FROM ${table.name} WHERE ${companyRowsWhere(table.name)}`)
-      .join(" UNION ALL "),
-  ).bind(orgId).all<{ name: string; n: number }>();
-  return Object.fromEntries(results.map((row) => [row.name, row.n]));
+  const results = await db.batch<{ n: number }>(archive.ARCHIVE_TABLES.map((table) =>
+    db.prepare(`SELECT COUNT(*) AS n FROM ${table.name} WHERE ${companyRowsWhere(table.name)}`).bind(orgId)));
+  return Object.fromEntries(archive.ARCHIVE_TABLES.map((table, index) => [table.name, results[index]?.results[0]?.n ?? 0]));
 }
 
 /** What an export reads at its start: the ledger head, the highest audit sequence and each table's count. */

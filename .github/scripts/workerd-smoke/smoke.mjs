@@ -2,7 +2,9 @@
 // starts it in workerd with `wrangler dev --local`, and runs the app's own checks (apps/<app>.mjs) with synthetic data.
 // An app with an engine (.github/hosting/DESIGN.md §8.7) runs with its in-memory stub engine
 // (<engine>/src/stub/worker.ts) as a second Worker in the same `wrangler dev`, bound as SUGER_ENGINE, as the deploy
-// binds the real one.
+// binds the real one. An app's checks may start stand-ins for what it reaches outside its Worker (`standIns`, such as
+// the platform's mail relay): local servers that start before the Worker, whose `appVars` the Worker is given beside
+// the platform's variables, and which stop with it.
 //
 //   node smoke.mjs [--app captable] [--skip-build]     # --skip-build reuses the last build
 import { createServer } from 'node:net'
@@ -32,6 +34,7 @@ const COMPATIBILITY_DATE = '2026-10-13'
 let worker
 let workerLog = ''
 let scratch
+let standIns
 const passed = []
 
 function command(program, args, options = {}) {
@@ -101,9 +104,9 @@ async function stopWorker() {
 /**
  * The app's config, as the deploy writes it in what matters here: Nitro's generated config with absolute paths, a
  * local D1 with the app's migrations, and the platform's variables and bindings (SUGER_ENGINE for an app with an
- * engine; no gateway, so no SUGER_GATEWAY or its URLs).
+ * engine; no gateway, so no SUGER_GATEWAY or its URLs), with the variables of the app's stand-ins.
  */
-function appConfig(app, generated, appDirectory) {
+function appConfig(app, generated, appDirectory, appVars = {}) {
   const output = join(appDirectory, '.output')
   const platform = platformAppBindings({ app })
   return {
@@ -116,7 +119,7 @@ function appConfig(app, generated, appDirectory) {
       database_id: randomUUID(),
       migrations_dir: join(appDirectory, 'src', 'app', 'db', 'migrations'),
     }],
-    vars: { SUGER_ACCESS_MODE: 'console', ...platform.vars },
+    vars: { SUGER_ACCESS_MODE: 'console', ...platform.vars, ...appVars },
     ...(platform.services.length ? { services: platform.services } : {}),
   }
 }
@@ -154,9 +157,13 @@ async function run() {
   }
 
   const generated = JSON.parse(await readFile(join(appDirectory, '.output', 'server', 'wrangler.json'), 'utf8'))
+  if (checks.standIns) {
+    standIns = await checks.standIns()
+    passed.push('stand-ins started')
+  }
   const configPath = join(scratch, 'wrangler.json')
   const statePath = join(scratch, 'state')
-  await writeFile(configPath, `${JSON.stringify(appConfig(app, generated, appDirectory), null, 2)}\n`)
+  await writeFile(configPath, `${JSON.stringify(appConfig(app, generated, appDirectory, standIns?.appVars), null, 2)}\n`)
   const configs = ['--config', configPath]
   if (app.engine) {
     const enginePath = join(scratch, 'engine.wrangler.json')
@@ -175,12 +182,16 @@ async function run() {
   worker.stderr.on('data', (chunk) => { workerLog += chunk })
   await waitUntilReady(base, checks.ready)
 
-  await checks.default({ base, response, json })
+  await checks.default({ base, response, json, standIns })
 }
 
 try {
   await run()
-  console.log(`workerd smoke of ${appName} passed (${passed.length} checks)\n${passed.map((label) => `  ✓ ${label}`).join('\n')}`)
+  // A check made many times (each page of a table, each step of an import) is listed once, with how often it passed.
+  const counts = new Map()
+  for (const label of passed) counts.set(label, (counts.get(label) ?? 0) + 1)
+  const lines = [...counts].map(([label, count]) => `  ✓ ${label}${count > 1 ? ` (×${count})` : ''}`)
+  console.log(`workerd smoke of ${appName} passed (${passed.length} checks)\n${lines.join('\n')}`)
 } catch (error) {
   // Workerd can flush the request log just after fetch resolves; include it in the failure report.
   await new Promise((accept) => setTimeout(accept, 250))
@@ -189,5 +200,6 @@ try {
   process.exitCode = 1
 } finally {
   await stopWorker()
+  await standIns?.close()
   if (scratch) await rm(scratch, { recursive: true, force: true })
 }

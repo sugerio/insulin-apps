@@ -6,6 +6,7 @@ import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { after, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import {
+  appSecretValues,
   appToken,
   assertNoSiteEnvSecret,
   buildAppConfig,
@@ -804,6 +805,15 @@ test("an app's credential key comes from the environment's secrets only; a varia
   await refuse(environment({ ALPHA_APP_SEAL_KEY: ring }, { ALPHA_APP_SEAL_KEY: '' }), asVariable)
   await refuse(environment({}), /alpha-app's credential key ALPHA_APP_SEAL_KEY \(insulin\.credentialKey\) is not set as a secret of the environment/)
   await refuse(environment({ ALPHA_APP_SEAL_KEY: '' }), /is not set as a secret of the environment/)
+})
+
+test("Cap Table keeps its Esign client sealed under CAPTABLE_SEAL_KEY, which reaches its Worker as a secret and is needed to deploy it", async () => {
+  const captable = (await listApps()).find(({ name }) => name === 'captable')
+  assert.equal(captable.credentialKey, 'CAPTABLE_SEAL_KEY')
+  const ring = `v1:${Buffer.alloc(32, 3).toString('base64')}`
+  assert.deepEqual(appSecretValues(captable, { APP_SECRETS_JSON: JSON.stringify({ CAPTABLE_SEAL_KEY: ring }) }), { values: { CAPTABLE_SEAL_KEY: ring }, missing: [] })
+  assert.throws(() => appSecretValues(captable, {}), /captable's credential key CAPTABLE_SEAL_KEY \(insulin\.credentialKey\) is not set as a secret of the environment/)
+  assert.throws(() => appSecretValues(captable, { APP_SECRETS_JSON: JSON.stringify({ CAPTABLE_SEAL_KEY: ring }), APP_VARS_JSON: JSON.stringify({ CAPTABLE_SEAL_KEY: ring }) }), /is also a variable of the environment/)
 })
 
 test('the app token is a stable HMAC of the app name under the key, as the gateway derives it', () => {

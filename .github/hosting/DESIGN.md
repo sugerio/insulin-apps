@@ -1038,7 +1038,9 @@ so the mail relay, usage reports, limits and member endpoints work locally, and 
 limit catalogs go to the gateway's local D1 after its migrations. An app with an engine runs with its stub engine
 (`<engine>/src/stub/worker.ts`) beside it as `insulin-apps-<app>-engine`, bound as `SUGER_ENGINE`. The workerd smoke
 test (`.github/scripts/workerd-smoke/smoke.mjs --app <app>`) runs one app's production build the same way, with its
-stub engine and without a gateway.
+stub engine and without a gateway. An app's checks there may start stand-ins for what it reaches outside its Worker
+(its `standIns`: Cap Table's are the mail relay, the token endpoint and Esign on one local server), whose variables
+the Worker is given beside the platform's.
 
 ## 11. The operator console
 

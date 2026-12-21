@@ -322,6 +322,34 @@ CREATE TABLE `esign_templates` (
 --> statement-breakpoint
 CREATE INDEX `esign_templates_org` ON `esign_templates` (`org_id`,`archived_at`,`name`);--> statement-breakpoint
 CREATE UNIQUE INDEX `esign_templates_org_id_id_unique` ON `esign_templates` (`org_id`,`id`);--> statement-breakpoint
+CREATE TABLE `file_transfers` (
+	`id` text PRIMARY KEY NOT NULL,
+	`org_id` text NOT NULL,
+	`user_id` text NOT NULL,
+	`direction` text NOT NULL,
+	`path` text NOT NULL,
+	`query` text NOT NULL,
+	`headers` text NOT NULL,
+	`byte_size` integer,
+	`permissions` text NOT NULL,
+	`token_hash` text,
+	`created_at` integer NOT NULL,
+	`expires_at` integer NOT NULL,
+	`used_at` integer,
+	`outcome` text,
+	FOREIGN KEY (`org_id`) REFERENCES `orgs`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "file_transfers_direction_check" CHECK(direction IN ('download', 'upload')),
+	CONSTRAINT "file_transfers_path_check" CHECK(length(path) BETWEEN 1 AND 500 AND path LIKE '/api/orgs/%'),
+	CONSTRAINT "file_transfers_query_check" CHECK(json_valid(query) AND json_type(query) = 'object'),
+	CONSTRAINT "file_transfers_headers_check" CHECK(json_valid(headers) AND json_type(headers) = 'object'),
+	CONSTRAINT "file_transfers_byte_size_check" CHECK((direction = 'upload') = (byte_size IS NOT NULL) AND (byte_size IS NULL OR byte_size BETWEEN 1 AND 10485760)),
+	CONSTRAINT "file_transfers_token_check" CHECK((used_at IS NULL) = (token_hash IS NOT NULL) AND (token_hash IS NULL OR length(token_hash) = 64)),
+	CONSTRAINT "file_transfers_expires_check" CHECK(expires_at > created_at),
+	CONSTRAINT "file_transfers_outcome_check" CHECK(outcome IS NULL OR (used_at IS NOT NULL AND outcome IN ('completed', 'refused')))
+);
+--> statement-breakpoint
+CREATE INDEX `file_transfers_expires` ON `file_transfers` (`expires_at`);--> statement-breakpoint
 CREATE TABLE `job_cursors` (
 	`job` text NOT NULL,
 	`org_id` text DEFAULT '' NOT NULL,

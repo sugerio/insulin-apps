@@ -33,9 +33,11 @@ import {
   documentPageSchema,
   documentSchema,
   holderVisibilityRequestSchema,
+  issueTransferRequestSchema,
   patchCollectionRequestSchema,
   patchDocumentRequestSchema,
   revokeLinkRequestSchema,
+  transferSchema,
 } from "./documents.ts";
 import {
   type CommandName,
@@ -1712,6 +1714,22 @@ export const routes = {
     permission: "For RO admins a download counts as an export too (10 a minute, 100 an hour)",
     response: file(DOCUMENT_CONTENT_TYPES, downloadResponseHeadersSchema),
     errors: ["rate_limited"],
+  }),
+  issueTransfer: defineRoute({
+    id: "issueTransfer",
+    method: "POST",
+    path: "/api/orgs/:orgId/transfers",
+    section: "Documents",
+    summary: "A one-time link for an AI app to send or fetch one file (a document, a report, a snapshot's full JSON): used once, within 15 minutes, with the token in X-Transfer-Token",
+    auth: "admin",
+    access: READ_ROLES,
+    whileFrozen: true,
+    permission: "AI apps only. Checked as the route it stands for, when issued and again when used; an upload needs RW access, and the person must still be a member",
+    body: jsonBody(issueTransferRequestSchema),
+    response: created(transferSchema),
+    // A replayed answer would hand back a token already spent, or one meant for another call.
+    idempotency: "none",
+    errors: ["self_dealing"],
   }),
   listCollections: defineRoute({
     id: "listCollections",

@@ -25,6 +25,7 @@ import { esignConnectionRoutes } from './routes/esign-connection.ts'
 import { esignTemplateRoutes } from './routes/esign-templates.ts'
 import { esignEnvelopeRoutes } from './routes/esign-envelopes.ts'
 import { signingRoutes } from './routes/signing.ts'
+import { transferRoutes, useTransfer } from './routes/transfers.ts'
 import type { AppDeps, AppEnv } from './types.ts'
 
 export function createDeps(options: Partial<AppDeps> = {}): AppDeps {
@@ -35,8 +36,10 @@ export function createDeps(options: Partial<AppDeps> = {}): AppDeps {
   }
 }
 
+// A preview writes nothing; a one-time file link is checked, when issued and used, as the route it stands for, so a
+// View-only person may ask for a download link.
 function isReadOnlyMutation(method: string, path: string): boolean {
-  return method === 'POST' && /^\/api\/orgs\/[^/]+\/vesting-terms\/preview$/.test(path)
+  return method === 'POST' && /^\/api\/orgs\/[^/]+\/(?:vesting-terms\/preview|transfers)$/.test(path)
 }
 
 export function createApp(options: Partial<AppDeps> & { enforceSameOrigin?: boolean } = {}) {
@@ -61,6 +64,11 @@ export function createApp(options: Partial<AppDeps> & { enforceSameOrigin?: bool
     const result = await runTick({ db: c.env.DB, env: c.env, config: c.get('config'), now: deps.now, budget: deps.tickBudget() })
     return c.json(result)
   })
+
+  // A one-time file link, from an AI app's own HTTP tool (routes/transfers.ts): a public path (package.json
+  // `insulin.publicPaths`), so it carries no identity and no Origin, and comes before both checks. Its token stands for
+  // one call of a route, which goes through this app again, as the person who asked for the link.
+  app.all('/api/transfers/:id', (c) => useTransfer(c, deps, app))
 
   if (options.enforceSameOrigin ?? !import.meta.env.DEV) {
     app.use('/api/*', requireSameOrigin())
@@ -124,6 +132,7 @@ export function createApp(options: Partial<AppDeps> & { enforceSameOrigin?: bool
   app.route('/api/orgs/:orgId', esignEnvelopeRoutes(deps))
   app.route('/api/orgs/:orgId/stakeholders', stakeholderRoutes(deps))
   app.route('/api/orgs/:orgId', documentRoutes(deps))
+  app.route('/api/orgs/:orgId', transferRoutes(deps))
   app.route('/api/orgs/:orgId', paymentInstructionRoutes(deps))
   app.route('/api/orgs/:orgId', commandRoutes(deps))
   app.route('/api/orgs/:orgId', ledgerWriteRoutes(deps))

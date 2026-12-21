@@ -1,6 +1,6 @@
 {
-  "id": "23a0109b-8c19-4163-b58c-96998cd4ba4f",
-  "prevId": "4a2287f9-f028-438a-bac4-7755ac222791",
+  "id": "cba19129-a3cb-406e-be30-bfd7e63b7bf8",
+  "prevId": "3c1ee77e-82db-47ed-ab36-f6ec4f6a20f0",
   "version": "6",
   "dialect": "sqlite",
   "tables": {
@@ -4991,6 +4991,182 @@
         "expiry_runs_confirmed_together_check": {
           "name": "expiry_runs_confirmed_together_check",
           "value": "(confirmed_at IS NULL) = (confirmed_by IS NULL)"
+        }
+      }
+    },
+    "file_transfers": {
+      "name": "file_transfers",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "direction": {
+          "name": "direction",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "path": {
+          "name": "path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "query": {
+          "name": "query",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "headers": {
+          "name": "headers",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "byte_size": {
+          "name": "byte_size",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "permissions": {
+          "name": "permissions",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "outcome": {
+          "name": "outcome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "file_transfers_expires": {
+          "name": "file_transfers_expires",
+          "columns": [
+            "expires_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "file_transfers_org_id_orgs_id_fk": {
+          "name": "file_transfers_org_id_orgs_id_fk",
+          "tableFrom": "file_transfers",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "tableTo": "orgs",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "file_transfers_user_id_users_id_fk": {
+          "name": "file_transfers_user_id_users_id_fk",
+          "tableFrom": "file_transfers",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "users",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "file_transfers_direction_check": {
+          "name": "file_transfers_direction_check",
+          "value": "direction IN ('download', 'upload')"
+        },
+        "file_transfers_path_check": {
+          "name": "file_transfers_path_check",
+          "value": "length(path) BETWEEN 1 AND 500 AND path LIKE '/api/orgs/%'"
+        },
+        "file_transfers_query_check": {
+          "name": "file_transfers_query_check",
+          "value": "json_valid(query) AND json_type(query) = 'object'"
+        },
+        "file_transfers_headers_check": {
+          "name": "file_transfers_headers_check",
+          "value": "json_valid(headers) AND json_type(headers) = 'object'"
+        },
+        "file_transfers_byte_size_check": {
+          "name": "file_transfers_byte_size_check",
+          "value": "(direction = 'upload') = (byte_size IS NOT NULL) AND (byte_size IS NULL OR byte_size BETWEEN 1 AND 10485760)"
+        },
+        "file_transfers_token_check": {
+          "name": "file_transfers_token_check",
+          "value": "(used_at IS NULL) = (token_hash IS NOT NULL) AND (token_hash IS NULL OR length(token_hash) = 64)"
+        },
+        "file_transfers_expires_check": {
+          "name": "file_transfers_expires_check",
+          "value": "expires_at > created_at"
+        },
+        "file_transfers_outcome_check": {
+          "name": "file_transfers_outcome_check",
+          "value": "outcome IS NULL OR (used_at IS NOT NULL AND outcome IN ('completed', 'refused'))"
         }
       }
     },

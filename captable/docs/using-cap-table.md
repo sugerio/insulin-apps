@@ -475,7 +475,9 @@ can't change once the first record is in.
   changes to it, so nobody approves their own transactions.
 - **Making changes needs an e-mail address** on your profile.
 - **AI agents and API clients** (on insulinapps.com) act with the role and permissions of the person who connected
-  them, or the role the client was given; their changes are in the history like anyone else's.
+  them, or the role the client was given; their changes are in the history like anyone else's. An agent sends or
+  fetches a file through a one-time link it asks for, which works once, within 15 minutes, and is checked like the
+  upload or download itself.
 - **Numbers are exact.** Quantities and amounts are never rounded behind your back; percentages and money are rounded
   only for display.
 - **Dates are calendar dates** in the company's time zone.

@@ -298,6 +298,7 @@ holder-mail hold keeps it back.
 | POST | `/api/orgs/{orgId}/documents/{id}/holder-visibility` | Show or hide a document in the holder view | Record changes |
 | POST | `/api/orgs/{orgId}/documents/{id}/versions` | Upload a new version; the old one stays | Record changes |
 | GET | `/api/orgs/{orgId}/documents/{id}/download` | Download the file (recorded in the audit log) | Read |
+| POST | `/api/orgs/{orgId}/transfers` | A one-time link for an AI agent to send or fetch one file; see [Files through AI agents](#files-through-ai-agents) | Read (AI agents only) |
 | GET | `/api/orgs/{orgId}/collections` | Folders | Read |
 | POST | `/api/orgs/{orgId}/collections` | Create a folder | Record changes |
 | PATCH | `/api/orgs/{orgId}/collections/{id}` | Rename, move or archive a folder | Record changes |
@@ -365,8 +366,41 @@ the answer is 409 `stale_version`.
 
 ### What MCP can't send
 
-The MCP `change` tool sends JSON bodies only. Uploading a document (a raw file body) and running an import (a multipart
-form) need an OAuth client or the browser.
+The MCP `change` tool sends JSON bodies only, and answers are cut at 200 KB. A file goes through a one-time link instead
+(below). Running an import (a multipart form) needs an OAuth client or the browser.
+
+### Files through AI agents
+
+An AI agent asks for a one-time link with `change`, then sends or fetches the file with its own HTTP tool, such as
+`curl`, so the file never passes through the conversation. OAuth clients don't need links: they call the routes
+directly.
+
+1. `POST /api/orgs/{orgId}/transfers` with a direction and the route the link stands for:
+   - `{"direction": "download", "path": "/api/orgs/{orgId}/documents/{id}/download"}`, or a report
+     (`/api/orgs/{orgId}/reports/{reportKey}` with its `query`, such as `{"format": "csv"}`), or a snapshot's full JSON
+     (`/api/orgs/{orgId}/snapshots/{id}/full`);
+   - `{"direction": "upload", "path": "/api/orgs/{orgId}/documents", "filename", "contentType", "byteSize", "sha256",
+     "kind"}`, with `collectionId` and a `link` (`{type, id, role}`) if the upload would carry them. For a new version,
+     the path is `/api/orgs/{orgId}/documents/{id}/versions`.
+
+   Cap Table checks what you could do through that route now: the document or folder is one you may see, an upload
+   needs **Record changes**, isn't about your own holdings, is at most 10 MiB and isn't an import-only kind. The answer
+   is `{id, url, method, token, expiresAt, headers, curl}`: the link, `GET` or `PUT`, the token, when it lapses (15
+   minutes on), the header to send the token in, and a `curl` command that does it, with `<file>` for the file's path.
+2. Send `GET` (a download) or `PUT` (an upload, the file as the body with its `Content-Length`) to the `url`, with the
+   token in `X-Transfer-Token`. The link works once. Cap Table checks that you are still a member of the organization,
+   then makes the call as you, with the same checks as the route itself: a file that doesn't match its SHA-256 is
+   refused, an upload is refused while the company is frozen, and a download counts against your download limits.
+
+A link that doesn't exist, was used, has lapsed or has another token gets the same 401. The audit log records each
+link issued, used or refused.
+
+```bash
+# The link's answer gave the URL and token. Fetch the file once:
+curl --fail -sS -o consent.pdf -H "X-Transfer-Token: $TOKEN" "$URL"
+# Or send one:
+curl --fail-with-body -sS -T consent.pdf -H "X-Transfer-Token: $TOKEN" "$URL"
+```
 
 ## Errors
 
@@ -451,5 +485,6 @@ holdings once they have an Insulin Apps account with that address and the Viewer
 `GET /api/health` answers without any identity, for monitoring. `POST /api/scheduled` is the platform's own call every
 five minutes, which sends the hourly usage counts (see
 [How it works](/docs/captable/how-it-works#usage-counts-sent-to-insulin-apps)); it refuses any request that carries an
-identity, so no agent or OAuth client can call it, and it isn't in the catalog. The platform's own paths
-(`/api/__suger/*`) are never reachable with a token.
+identity, so no agent or OAuth client can call it, and it isn't in the catalog. `/api/transfers/{id}` takes only a
+one-time link's token (see [Files through AI agents](#files-through-ai-agents)), and isn't in the catalog either. The
+platform's own paths (`/api/__suger/*`) are never reachable with a token.

@@ -115,7 +115,8 @@ describe('the API catalog for AI agents and API clients', () => {
     harness = await readHarness({ emails: { S04: 'holder@example.test' } })
     const read = (await catalog(custom('captable.view'))).endpoints
     expect(read.length).toBeGreaterThan(10)
-    expect(read.every((endpoint) => endpoint.method === 'GET' || endpoint.path.endsWith('/vesting-terms/preview'))).toBe(true)
+    expect(read.every((endpoint) => endpoint.method === 'GET' || endpoint.path.endsWith('/vesting-terms/preview') || endpoint.path.endsWith('/transfers'))).toBe(true)
+    expect(has(read, 'POST', '/api/orgs/{orgId}/transfers')).toBe(true)
     expect(has(read, 'POST', '/api/orgs/{orgId}/stakeholders')).toBe(false)
 
     const holder = (await catalog(holderIdentity('holder@example.test'))).endpoints

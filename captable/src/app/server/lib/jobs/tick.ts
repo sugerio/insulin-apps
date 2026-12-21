@@ -40,6 +40,8 @@ const BLANKED_PER_TICK = 500;
 const RATE_WINDOWS_PER_TICK = 5_000;
 /** Esign's send attempts housekeeping deletes per tick, two days after they were kept. */
 const SEND_ATTEMPTS_PER_TICK = 500;
+/** One-time file links housekeeping deletes per tick, a day after they expired. */
+const FILE_TRANSFERS_PER_TICK = 500;
 /** Companies whose delivery digest one tick writes. */
 const DIGEST_COMPANIES_PER_TICK = 3;
 const ONE_DAY_MS = 86_400_000;
@@ -235,6 +237,12 @@ async function housekeeping(ctx: TickContext) {
          SELECT rowid FROM esign_send_attempts WHERE created_at < ? ORDER BY created_at, rowid LIMIT ?
        )`,
     ).bind(now - 2 * ONE_DAY_MS, SEND_ATTEMPTS_PER_TICK),
+    // A one-time file link lasts 15 minutes; a day on, only the audit log remembers it.
+    ctx.db.prepare(
+      `DELETE FROM file_transfers WHERE rowid IN (
+         SELECT rowid FROM file_transfers WHERE expires_at < ? ORDER BY expires_at, rowid LIMIT ?
+       )`,
+    ).bind(now - ONE_DAY_MS, FILE_TRANSFERS_PER_TICK),
     // Download and export windows last an hour at most; two days on, nothing reads them.
     ctx.db.prepare(
       `DELETE FROM rate_counters WHERE rowid IN (

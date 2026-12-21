@@ -52,7 +52,9 @@ src/app/server/app.ts      createApp()                     middleware, then the 
 3. `handleAppRequest` opens the database with `openAppD1()` from `#platform` (the Worker's `DB` binding, or the local
    file) and hands the request to the Hono app.
 4. The middleware, in order: security headers; `GET /api/health`, which needs no identity, and `POST /api/scheduled`, the
-   platform's tick, which must carry none (see [The tick](#the-tick)); outside the dev
+   platform's tick, which must carry none (see [The tick](#the-tick)); a one-time file link for an AI agent,
+   `/api/transfers/:id` (`routes/transfers.ts`), on Cap Table's one public path, which carries only its token and sends
+   the call it stands for through the app again as the person who asked for it, their role from member status; outside the dev
    server, a same-origin check on state-changing requests (the AppBuilder preview relays requests from another origin,
    so the dev server skips it); the identity (below), which answers 401 without one and refuses changes from someone
    who records changes but whose profile has no e-mail address; then the access each route family needs; then the

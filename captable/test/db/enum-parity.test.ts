@@ -105,6 +105,7 @@ const DATABASE_ONLY: [string, readonly string[]][] = [
   ['esign_envelopes.parties', ['holder', 'company', 'holder,company']],
   ['esign_executions.status', ['executed', 'refused']],
   ['rate_counters.scope', ['download', 'export']],
+  ['file_transfers.direction', ['download', 'upload']],
 ]
 
 describe("the contracts mirror the schema's CHECK lists", () => {

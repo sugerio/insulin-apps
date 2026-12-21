@@ -610,7 +610,7 @@ still limits what its codes allow. The gateway's own paths always win over a pub
 The app authenticates these requests itself, with its own short-lived codes (an e-mailed one-time code, a code in the
 link a member generated), and they reach only what those codes are for. A public path is never a way around sign-in
 for the app's members, with one narrow exception: a one-time link for one file, which a signed-in member's AI app
-asked for through Connect AI (§5.2), because the AI app's tools can't carry a file. Cap Table's `/transfers/` is one.
+asked for through Connect AI (§5.2), because the AI app's tools can't carry a file. Cap Table's `/api/transfers/` is one.
 The app issues it only on that member's own request, it works once and for at most 15 minutes, and when it is used the
 app checks again that the member is still active with the role it needs (§8.9) and applies the same rules as its own
 routes. Nothing else on a public path stands in for a member's sign-in.

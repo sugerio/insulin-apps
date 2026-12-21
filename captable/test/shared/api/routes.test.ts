@@ -38,12 +38,13 @@ describe("the pruned route table", () => {
     if (route.auth !== "admin") return expect(route.access).toEqual([]);
     // Who may sign is read only by whoever sends: it lists the holder's addresses.
     if (route.id === "listEsignSigners") return expect(route.access).toEqual(["admin_rw"]);
-    if ((route.method === "GET" || route.id === "previewVesting") && !route.path.startsWith("/api/import/")) expect(route.access).toEqual(["admin_rw", "admin_ro"]);
+    // A one-time file link: a View-only person may ask for a download link; an upload link needs RW access when issued.
+    if ((route.method === "GET" || route.id === "previewVesting" || route.id === "issueTransfer") && !route.path.startsWith("/api/import/")) expect(route.access).toEqual(["admin_rw", "admin_ro"]);
     else expect(route.access).toEqual(["admin_rw"]);
   });
 
   it.each(entries)("%s requires idempotency for mutations", (_key, route) => {
-    if (route.method === "GET" || route.id === "previewVesting" || route.id === "processDue" || route.id === "previewImport" || route.id === "openSigningView") expect(route.idempotency).toBe("none");
+    if (route.method === "GET" || route.id === "previewVesting" || route.id === "processDue" || route.id === "previewImport" || route.id === "openSigningView" || route.id === "issueTransfer") expect(route.idempotency).toBe("none");
     else if (route.body.kind === "json" && route.body.dryRunSchema !== undefined) {
       expect(route.idempotency).toBe("required_unless_dry_run");
     } else expect(route.idempotency).toBe("required");

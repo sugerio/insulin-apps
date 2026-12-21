@@ -295,6 +295,21 @@ async function startResync(ctx: SyncContext): Promise<boolean> {
 interface StatusEntry { id?: unknown; type?: unknown; status?: unknown; appRole?: unknown; orgRole?: unknown }
 
 /**
+ * One person's standing now, from member status: their roles while they are a member of the organization (a person,
+ * not an API client), null once they aren't. Throws when the deploy has no member endpoints or the platform doesn't
+ * answer: a caller refuses then rather than guess (a one-time file link, routes/transfers.ts).
+ */
+export async function currentMember(env: MembersEnv, consoleOrganizationId: string, userId: string): Promise<{ appRole: AppRole; orgRole: OrgRole | null } | null> {
+  const answer = await callMembers(env, "status", { body: { org: consoleOrganizationId, ids: [userId] } });
+  if (answer.status === 404) return null;
+  if (answer.status !== 200) throw new Error(`Member status answered ${answer.status}`);
+  const members = (Array.isArray(answer.body.members) ? answer.body.members : []) as StatusEntry[];
+  const entry = members.find((candidate) => candidate.id === userId);
+  if (entry?.status !== "member" || entry.type !== "person") return null;
+  return { appRole: appRoleOf(entry.appRole), orgRole: orgRoleOf(entry.orgRole) };
+}
+
+/**
  * Checks the next people with member status, 100 at a time per company, saving progress with each batch's changes,
  * until everyone is checked (true: the mark is cleared) or the tick runs out of time or the platform fails (false).
  */

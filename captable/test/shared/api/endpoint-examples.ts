@@ -30,6 +30,7 @@ import {
   ORG_ID,
   SNAPSHOT_ID,
   PAYMENT_OLD_ID,
+  TRANSFER_ID,
   PAYMENT_PROPOSAL_ID,
   OTHER_COMMAND_ID,
   OTHER_DOCUMENT_ID,
@@ -1254,6 +1255,20 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
   setHolderVisibility: { params: documentParams, body: { version: 3, visible: true }, response: document },
   uploadDocumentVersion: { params: documentParams, headers: { ...uploadHeaders, "x-link-target": undefined, "x-link-id": undefined, "x-link-role": undefined }, response: { ...document, id: OTHER_DOCUMENT_ID, supersedesDocumentId: DOCUMENT_ID } },
   downloadDocument: { params: documentParams, responseHeaders: downloadHeaders },
+  issueTransfer: {
+    params: orgParams,
+    body: { direction: "download", path: `/api/orgs/${ORG_ID}/documents/${DOCUMENT_ID}/download` },
+    response: {
+      id: TRANSFER_ID, url: `https://captable.example.test/api/transfers/${TRANSFER_ID}`, method: "GET", token: "a".repeat(64), expiresAt: T,
+      headers: { "X-Transfer-Token": "a".repeat(64) },
+      curl: `curl --fail -sS -o <file> -H 'X-Transfer-Token: ${"a".repeat(64)}' 'https://captable.example.test/api/transfers/${TRANSFER_ID}'`,
+    },
+    invalid: [
+      { body: { direction: "download", path: "/api/me" } },
+      { body: { direction: "upload", path: `/api/orgs/${ORG_ID}/documents`, filename: "Consent.pdf", contentType: "application/pdf", byteSize: 10 * 1024 * 1024 + 1, sha256: "a".repeat(64), kind: "board_consent" } },
+      { response: { method: "POST" } },
+    ],
+  },
   listCollections: { params: orgParams, response: { items: [collection] } },
   createCollection: { params: orgParams, body: { name: "Board consents" }, response: collection, invalid: [{ body: { name: "" } }] },
   patchCollection: { params: { orgId: ORG_ID, id: COLLECTION_ID }, body: { version: 1, archived: true }, response: { ...collection, archivedAt: T, version: 2 } },

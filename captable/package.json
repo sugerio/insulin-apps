@@ -49,6 +49,7 @@
       { "key": "my-documents", "label": "Documents", "icon": "folder", "path": "/portfolio/documents", "group": "My equity", "role": "VIEWER", "maxRole": "VIEWER" }
     ],
     "scheduled": "/api/scheduled",
+    "publicPaths": ["/api/transfers/"],
     "mailSender": "captable",
     "credentialKey": "CAPTABLE_SEAL_KEY"
   },

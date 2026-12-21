@@ -1188,6 +1188,46 @@ export const documentUploadChunks = sqliteTable(
   ],
 )
 
+// One-time links for files through AI apps (server/routes/transfers.ts): a person, through Connect AI, asks for one to
+// send or fetch one file, as one call of a route they could make themselves (`path`, with its `query`, or the upload's
+// `headers` and `byte_size`), with no more than the permissions they had then. A link works once, within 15 minutes:
+// only its token's SHA-256 is kept, cleared when the link is used, and `outcome` says whether the call went through.
+// Housekeeping deletes rows a day after they expire; archive exports leave the table out.
+export const fileTransfers = sqliteTable(
+  'file_transfers',
+  {
+    id: text('id').primaryKey(),
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id),
+    direction: text('direction').notNull(),
+    path: text('path').notNull(),
+    query: text('query').notNull(),
+    headers: text('headers').notNull(),
+    byteSize: integer('byte_size'),
+    permissions: text('permissions').notNull(),
+    tokenHash: text('token_hash'),
+    createdAt: integer('created_at').notNull(),
+    expiresAt: integer('expires_at').notNull(),
+    usedAt: integer('used_at'),
+    outcome: text('outcome'),
+  },
+  (t) => [
+    check('file_transfers_direction_check', sql`direction IN ('download', 'upload')`),
+    check('file_transfers_path_check', sql`length(path) BETWEEN 1 AND 500 AND path LIKE '/api/orgs/%'`),
+    check('file_transfers_query_check', sql`json_valid(query) AND json_type(query) = 'object'`),
+    check('file_transfers_headers_check', sql`json_valid(headers) AND json_type(headers) = 'object'`),
+    check('file_transfers_byte_size_check', sql`(direction = 'upload') = (byte_size IS NOT NULL) AND (byte_size IS NULL OR byte_size BETWEEN 1 AND 10485760)`),
+    check('file_transfers_token_check', sql`(used_at IS NULL) = (token_hash IS NOT NULL) AND (token_hash IS NULL OR length(token_hash) = 64)`),
+    check('file_transfers_expires_check', sql`expires_at > created_at`),
+    check('file_transfers_outcome_check', sql`outcome IS NULL OR (used_at IS NOT NULL AND outcome IN ('completed', 'refused'))`),
+    index('file_transfers_expires').on(t.expiresAt),
+  ],
+)
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Records and workflows
 

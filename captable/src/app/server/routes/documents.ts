@@ -121,10 +121,12 @@ function parseFilename(value: string): string {
   }
 }
 
-function parseOptionalLink(c: Context<AppEnv>): { id: string; role: DocumentLinkRole; target: LinkTarget } | null {
-  const targetType = c.req.header("X-Link-Target");
-  const targetId = c.req.header("X-Link-Id");
-  const role = c.req.header("X-Link-Role");
+type HeaderOf = (name: string) => string | undefined;
+
+function parseOptionalLink(header: HeaderOf): { id: string; role: DocumentLinkRole; target: LinkTarget } | null {
+  const targetType = header("X-Link-Target");
+  const targetId = header("X-Link-Id");
+  const role = header("X-Link-Role");
   if (!targetType && !targetId && !role) return null;
   const target = { type: targetType, id: targetId };
   if (!isLinkTarget(target)) throw new ApiError("validation_failed", "X-Link-Target is invalid");
@@ -269,21 +271,80 @@ function decodeCursor(value: string | undefined): [number, string] | null {
   } catch { throw new ApiError("validation_failed", "cursor is invalid"); }
 }
 
+/** What an upload's headers ask for. */
+interface UploadRequest {
+  filename: string;
+  kind: DocumentKind;
+  sha256: string;
+  collectionId: string | null;
+  link: { id: string; role: DocumentLinkRole; target: LinkTarget } | null;
+}
+
+/** An upload's headers, read as the upload routes read them; a kind only an import records is refused, audited. */
+async function readUploadRequest(c: Context<AppEnv>, deps: AppDeps, header: HeaderOf): Promise<UploadRequest> {
+  const required = (name: string) => {
+    const value = header(name);
+    if (!value) throw new ApiError("validation_failed", `${name} is required`);
+    return value;
+  };
+  const filename = parseFilename(required("X-Filename"));
+  const kind = required("X-Document-Kind");
+  if (!isDocumentKind(kind)) throw new ApiError("validation_failed", "X-Document-Kind is invalid");
+  if (MIGRATION_ONLY_KINDS.has(kind)) {
+    return deny(c, deps, "migration_only_kind", "Only an import records import archives and reconciliation reports");
+  }
+  const sha256 = required("X-Content-SHA256");
+  if (!/^[0-9a-f]{64}$/.test(sha256)) throw new ApiError("validation_failed", "X-Content-SHA256 must be lowercase hexadecimal");
+  const collectionId = header("X-Collection-Id") ?? null;
+  if (collectionId && !uuid.safeParse(collectionId).success) throw new ApiError("validation_failed", "X-Collection-Id is invalid");
+  return { filename, kind, sha256, collectionId, link: parseOptionalLink(header) };
+}
+
+/**
+ * What an upload must pass before its bytes are read: the document it supersedes and the folder are ones the caller
+ * may see, the record it links to exists, and it isn't about the caller's own holdings. Returns the linked holder.
+ */
+async function checkUploadTargets(
+  c: Context<AppEnv>, deps: AppDeps, orgId: string, upload: UploadRequest, supersedesDocumentId: string | null,
+): Promise<string | null> {
+  if (supersedesDocumentId) await readableDocument(c, orgId, supersedesDocumentId);
+  if (upload.collectionId && !await visibleFolder(c, orgId, upload.collectionId)) throw notFound("Collection not found");
+  if (upload.link && !await targetExists(c.env.DB, orgId, upload.link.target)) throw notFound("Link target not found");
+  const linkedHolder = upload.link ? await targetHolder(c.env.DB, orgId, upload.link.target) : null;
+  await assertNotOwnDocument(c, deps, orgId, [
+    linkedHolder, ...(supersedesDocumentId ? await resolvedDocumentHolders(c.env.DB, { org_id: orgId, id: supersedesDocumentId }) : []),
+  ]);
+  return linkedHolder;
+}
+
+/**
+ * Whether the caller could make this upload now, checked as the upload routes check it before reading the bytes:
+ * what a one-time upload link (routes/transfers.ts) is checked against when it is issued.
+ */
+export async function checkUpload(
+  c: Context<AppEnv>, deps: AppDeps, orgId: string, header: HeaderOf, supersedesDocumentId: string | null,
+): Promise<void> {
+  await adminGrant(c, deps, orgId, true);
+  await checkUploadTargets(c, deps, orgId, await readUploadRequest(c, deps, header), supersedesDocumentId);
+}
+
+/**
+ * The document a download serves, after the download route's checks: the caller sees it, and a View-only person
+ * without personal data sees no files. Also what a one-time download link is checked against when it is issued.
+ */
+export async function checkDownload(c: Context<AppEnv>, deps: AppDeps, orgId: string, id: string): Promise<{ row: DocumentRow; viewOnly: boolean }> {
+  const grant = await adminGrant(c, deps, orgId, false);
+  const row = await readableDocument(c, orgId, id);
+  if (grant.access === "admin_ro" && !grant.pii) return deny(c, deps, "pii_access_required", "This document may contain personal data");
+  return { row, viewOnly: grant.access === "admin_ro" };
+}
+
 async function uploadDocument(c: Context<AppEnv>, deps: AppDeps, supersedesDocumentId: string | null): Promise<Response> {
   const orgId = c.req.param("orgId")!;
   const grant = await adminGrant(c, deps, orgId, true);
   const auth = c.get("auth");
-  const filename = parseFilename(requiredHeader(c, "X-Filename"));
-  const kindHeader = requiredHeader(c, "X-Document-Kind");
-  if (!isDocumentKind(kindHeader)) throw new ApiError("validation_failed", "X-Document-Kind is invalid");
-  if (MIGRATION_ONLY_KINDS.has(kindHeader)) {
-    return deny(c, deps, "migration_only_kind", "Only an import records import archives and reconciliation reports");
-  }
-  const expectedSha = requiredHeader(c, "X-Content-SHA256");
-  if (!/^[0-9a-f]{64}$/.test(expectedSha)) throw new ApiError("validation_failed", "X-Content-SHA256 must be lowercase hexadecimal");
-  const collectionId = c.req.header("X-Collection-Id") ?? null;
-  if (collectionId && !uuid.safeParse(collectionId).success) throw new ApiError("validation_failed", "X-Collection-Id is invalid");
-  const optionalLink = parseOptionalLink(c);
+  const request = await readUploadRequest(c, deps, (name) => c.req.header(name));
+  const { filename, kind: kindHeader, sha256: expectedSha, collectionId, link: optionalLink } = request;
   const route = supersedesDocumentId
     ? "POST /api/orgs/:orgId/documents/:id/versions" : "POST /api/orgs/:orgId/documents";
   const linkHash = optionalLink ? {
@@ -291,13 +352,7 @@ async function uploadDocument(c: Context<AppEnv>, deps: AppDeps, supersedesDocum
   } : null;
   const started = await beginMutation(c, deps, orgId, route, [expectedSha, filename, kindHeader, collectionId, linkHash]);
   if (started instanceof Response) return started;
-  if (supersedesDocumentId) await readableDocument(c, orgId, supersedesDocumentId);
-  if (collectionId && !await visibleFolder(c, orgId, collectionId)) throw notFound("Collection not found");
-  if (optionalLink && !await targetExists(c.env.DB, orgId, optionalLink.target)) throw notFound("Link target not found");
-  const linkedHolder = optionalLink ? await targetHolder(c.env.DB, orgId, optionalLink.target) : null;
-  await assertNotOwnDocument(c, deps, orgId, [
-    linkedHolder, ...(supersedesDocumentId ? await resolvedDocumentHolders(c.env.DB, { org_id: orgId, id: supersedesDocumentId }) : []),
-  ]);
+  const linkedHolder = await checkUploadTargets(c, deps, orgId, request, supersedesDocumentId);
 
   let upload;
   try { upload = await bufferUpload(c.req.raw); }
@@ -697,12 +752,9 @@ export function documentRoutes(deps: AppDeps) {
   });
 
   routes.get("/documents/:id/download", async (c) => {
-    const orgId = c.req.param("orgId")!;
-    const grant = await adminGrant(c, deps, orgId, false);
-    const row = await readableDocument(c, orgId, c.req.param("id")!);
-    if (grant.access === "admin_ro" && !grant.pii) return deny(c, deps, "pii_access_required", "This document may contain personal data");
+    const { row, viewOnly } = await checkDownload(c, deps, c.req.param("orgId")!, c.req.param("id")!);
     // A View-only person's download counts as an export too.
-    return download(c, deps, row, { download: true, export: grant.access === "admin_ro" });
+    return download(c, deps, row, { download: true, export: viewOnly });
   });
 
   routes.get("/collections", async (c) => {

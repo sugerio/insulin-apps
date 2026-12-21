@@ -247,6 +247,11 @@ admins can create OAuth clients for other systems on Cap Table's **API access** 
   when it is signed: a person marks it executed. Nor can it set portal access or outside
   counsel, add a leaver's future sign-in address, attest a disability, or make an ISO's attestations or record a grant
   as already executed. Cap Table answers with the reason, and doesn't list these in what the connection can call.
+- **An agent sends and fetches files through one-time links.** Its tools carry no files, so it asks Cap Table for a
+  link to one download (a document, a report or a snapshot) or one upload, and its own HTTP tool uses it. Cap Table
+  checks the link as the route it stands for, when it is issued and again when it is used: once, within 15 minutes,
+  while the person is still a member, and never with more than their access had when they asked. The audit log records
+  each link issued, used or refused.
 - **Their changes are in the history** under the person's or the OAuth client's name, like any other change.
 
 See [AI agents](/docs/platform/ai-agents), [API access with OAuth clients](/docs/platform/api-and-service-accounts) and

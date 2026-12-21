@@ -1,0 +1,12 @@
+# A synthetic year for the tests (../../README.md): a federal return with one tax, and two states in folders of their
+# own, states/aa/ (Aster) and states/bb/ (Birch). Nothing here names a state: each state's folder adds its own result
+# lines and balance after these.
+country: xx
+year: 2030
+filingUnit: person
+extends: null
+result: [F.1, F.tax, F.refund, F.owing]
+outcome: F.net
+balances:
+  - { name: Federal, refund: F.refund, owing: F.owing }
+residency: Lived in the country all year

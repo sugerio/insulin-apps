@@ -3,7 +3,7 @@ import { Dec } from "./decimal.ts";
 import { RuleError } from "./errors.ts";
 import { percentToDecimal } from "./formula.ts";
 import { DEPENDANT_FACTS, HINT_KINDS, MODULES, PERSONAL_FACTS, loadRuleSet, type CompiledRules } from "./rules.ts";
-import { formNotOut } from "./stored.ts";
+import { assembleRules, formNotOut, type StatePart } from "./stored.ts";
 
 // Compiles a year's rule files into the JSON the app imports. A year is a folder of YAML files: `year.yaml` names the
 // country, the year, the filing unit and the year it extends; the other files hold entries (params, lines, questions,
@@ -16,6 +16,14 @@ import { formNotOut } from "./stored.ts";
 // year's version isn't out, or isn't measured yet, and a return they apply to names them; `null` drops one its
 // publisher no longer has. The compiler checks everything the engine relies on, so a broken rule file fails the build
 // instead of a return.
+//
+// `states` are the state returns a US year prepares (sourceState). A state's rules can have a folder of their own in a
+// year, `states/<code>/`, holding its entry under `states` and its other entries and layouts; a file there may declare
+// no other state. The year compiled keeps its state folders apart: each is compiled to a part of its own, stored in a
+// file of its own (stored.ts), and the year is assembled from its own files and those parts, by code, so adding a state
+// changes no other file. An earlier year's state folders are merged like its other files. A state's result lines and
+// balance come after the year's own (year.yaml's); year.yaml may list them too only as the state does (2025's
+// California and New York were in year.yaml before states had entries), and they are the state's.
 //
 // This module reads parsed YAML, not files: scripts/compile-rules.ts does the reading, and the tests call it directly.
 
@@ -32,7 +40,7 @@ export interface SourceYear {
 }
 
 const MANIFEST = "year.yaml";
-const SECTIONS = ["params", "lines", "questions", "slips", "hints", "forms", "formLayout", "formsToAdd"] as const;
+const SECTIONS = ["params", "lines", "questions", "slips", "hints", "states", "forms", "formLayout", "formsToAdd"] as const;
 type Section = (typeof SECTIONS)[number];
 
 const sourceNumber = z.union([z.number(), z.string()]);
@@ -207,6 +215,34 @@ const sourceLayout = z.strictObject({
 
 const sourceFormToAdd = z.strictObject({ form: z.string().min(1), why: z.string().min(1), applies: z.string().min(1) });
 
+/**
+ * A state return Taxi prepares with the federal one, by its two-letter code (`states.IL`; rules.ts StateReturn): its
+ * name, the line that says a return has it (`files`), its form and its part-year and nonresident form, its result
+ * lines, with when each shows (`resultWhen`), and its balance, which come after the year's own (year.yaml's `result`,
+ * `resultWhen` and `balances`), by code; the line hints and decisions add for it (`outcome`: its refund less the
+ * amount owed, when year.yaml's outcome line doesn't count it already, added on each return that shows its balance, as
+ * its refund's `resultWhen` says); and what Finish and the worksheet say of it.
+ */
+const sourceState = z.strictObject({
+  name: z.string().min(1),
+  files: z.string().min(1),
+  form: z.string().min(1),
+  partYearForm: z.string().min(1),
+  result: z.array(z.string().min(1)).min(1),
+  resultWhen: z.record(z.string(), z.string().min(1)).optional(),
+  balance: z.strictObject({ refund: z.string().min(1), owing: z.string().min(1) }),
+  outcome: z.string().min(1).optional(),
+  /** The lines the worksheet sums the state's return up with, after its refund or amount owed. */
+  worksheet: z.array(z.string().min(1)),
+  /** What Finish says of the state's forms, printed after the federal ones. */
+  finish: z.string().min(1),
+  /** What is left to fill in by hand on the state's forms, filing alone and filing jointly. */
+  toDo: z.strictObject({ alone: z.string().min(1), joint: z.string().min(1) }),
+  /** Where to mail it, and how to file it online. */
+  mail: z.string().min(1),
+});
+type SourceState = z.infer<typeof sourceState>;
+
 const manifestSchema = z.strictObject({
   country: z.string().regex(/^[a-z]{2}$/),
   year: z.number().int(),
@@ -230,15 +266,42 @@ const entriesSchema = z.strictObject({
   questions: z.record(z.string(), sourceQuestion.nullable()).optional(),
   slips: z.record(z.string(), sourceSlip.nullable()).optional(),
   hints: z.record(z.string(), sourceHint.nullable()).optional(),
+  states: z.record(z.string().regex(/^[A-Z]{2}$/, "A state is named by its two-letter code, in capitals"), sourceState.nullable()).optional(),
   forms: z.record(z.string(), sourceForm.nullable()).optional(),
   formLayout: z.record(z.string(), sourceLayout.nullable()).optional(),
   formsToAdd: z.record(z.string(), sourceFormToAdd.nullable()).optional(),
 });
 
+type Merged = Record<Section, Record<string, unknown>>;
+const noEntries = (): Merged => ({ params: {}, lines: {}, questions: {}, slips: {}, hints: {}, states: {}, forms: {}, formLayout: {}, formsToAdd: {} });
+
 /** Compiles a chain of years, oldest first; the last is the year compiled. `hash` makes the version from the content. */
 export function compileRules(chain: SourceYear[], hash: (text: string) => string): CompiledRules {
+  return compileStored(chain, hash).compiled;
+}
+
+/**
+ * Compiles a chain of years as src/app/shared/rules/ stores its last (stored.ts): that year without its own state
+ * folders (`base`), and each state folder's part, by code (`parts`); `compiled` is the two assembled (assembleRules),
+ * the same as compileRules.
+ */
+export function compileStored(chain: SourceYear[], hash: (text: string) => string): { compiled: CompiledRules; base: CompiledRules; parts: StatePart[] } {
+  const { base, parts, where } = compileYear(chain, hash);
+  const compiled = assembleRules(base, parts);
+  // Loading runs every check the engine relies on: formulas parse, names exist, types agree, no cycles.
+  loadRuleSet(compiled, where);
+  return { compiled, base, parts };
+}
+
+/** The state of a file in a state's folder (`rules/us/2026/states/il/lines.yaml` is IL's), or undefined. */
+function stateFolder(dir: string, path: string): string | undefined {
+  const prefix = `${dir}/states/`;
+  return path.startsWith(prefix) ? path.slice(prefix.length).split("/")[0]!.toUpperCase() : undefined;
+}
+
+function compileYear(chain: SourceYear[], hash: (text: string) => string): { base: CompiledRules; parts: StatePart[]; where: (entry: string) => string } {
   if (chain.length === 0) throw new Error("No rule folder to compile");
-  const merged: Record<Section, Record<string, unknown>> = { params: {}, lines: {}, questions: {}, slips: {}, hints: {}, forms: {}, formLayout: {}, formsToAdd: {} };
+  const merged = noEntries();
   const origin = new Map<string, string>();
   let manifest: z.infer<typeof manifestSchema> | undefined;
   let result: string[] | undefined;
@@ -252,9 +315,12 @@ export function compileRules(chain: SourceYear[], hash: (text: string) => string
   let own = new Set<string>();
   const earlierUrls = new Map<string, number>();
   const earlierPdfs = new Map<string, number>();
+  // The last year's state folders, kept apart from the rest of the year: each one's entries, by code.
+  const folders = new Map<string, Merged>();
 
   chain.forEach((year, index) => {
-    const manifestFile = year.files.find((file) => file.path.endsWith(`/${MANIFEST}`));
+    const last = index === chain.length - 1;
+    const manifestFile = year.files.find((file) => file.path === `${year.dir}/${MANIFEST}`);
     if (!manifestFile) throw new RuleError({ file: `${year.dir}/${MANIFEST}` }, "Every year folder has a year.yaml");
     const parsedManifest = parse(manifestSchema, manifestFile);
     const previous = chain[index - 1];
@@ -281,9 +347,24 @@ export function compileRules(chain: SourceYear[], hash: (text: string) => string
     reading = parsedManifest.reading ?? reading;
 
     const seen = new Map<string, string>();
+    const stateFolders = new Set<string>();
+    const declared = new Set<string>();
     for (const file of year.files) {
       if (file === manifestFile) continue;
       const entries = parse(entriesSchema, file);
+      // A state's folder holds that state's files: its own entry under `states`, and its lines, forms and the rest.
+      const state = stateFolder(year.dir, file.path);
+      if (state !== undefined) {
+        stateFolders.add(state);
+        for (const [code, entry] of Object.entries(entries.states ?? {})) {
+          const at = { file: file.path, entry: `states.${code}` };
+          if (code !== state) throw new RuleError(at, `A file in states/${state.toLowerCase()}/ declares that state only (states.${state})`);
+          if (entry === null) throw new RuleError(at, "A state's folder declares its state; a state is removed outside it (states.yaml)");
+          declared.add(code);
+        }
+      }
+      // The last year's state folders are its parts, each stored apart; an earlier year's are merged like its other files.
+      const target = state !== undefined && last ? (folders.get(state) ?? folders.set(state, noEntries()).get(state)!) : merged;
       for (const section of SECTIONS) {
         for (const [id, entry] of Object.entries(entries[section] ?? {})) {
           const key = `${section}.${id}`;
@@ -293,15 +374,65 @@ export function compileRules(chain: SourceYear[], hash: (text: string) => string
           if (entry === null) {
             if (section === "formLayout") throw new RuleError({ file: file.path, entry: key }, "A year inherits no form layout, so it has none to remove");
             if (!(id in merged[section])) throw new RuleError({ file: file.path, entry: key }, "Removes an entry that no earlier year has");
-            delete merged[section][id];
-            origin.delete(key);
+            if (target === merged) {
+              delete merged[section][id];
+              origin.delete(key);
+            } else target[section][id] = null;
           } else {
-            merged[section][id] = entry;
+            target[section][id] = entry;
             origin.set(key, file.path);
-            if (section === "forms") own.add(id);
+            if (section === "forms" && target === merged) own.add(id);
           }
         }
       }
+    }
+    for (const state of stateFolders) {
+      if (!declared.has(state)) throw new RuleError({ file: `${year.dir}/states/${state.toLowerCase()}` }, `A state's folder declares its state: states.${state}, with its name, result and balance`);
+    }
+
+    // The state returns as this year has them: no result line is two states', and no two states have one name.
+    const statesNow: Record<string, SourceState> = { ...(merged.states as Record<string, SourceState>) };
+    for (const [code, folder] of folders) statesNow[code] = folder.states[code] as SourceState;
+    const lineOwner = new Map<string, string>();
+    const nameOwner = new Map<string, string>();
+    for (const [code, state] of Object.entries(statesNow)) {
+      const at = { file: origin.get(`states.${code}`) ?? manifestFile.path, entry: `states.${code}` };
+      for (const id of state.result) {
+        const other = lineOwner.get(id);
+        if (other !== undefined) throw new RuleError(at, `${id} is in the result of states.${other} too: a result line is one state's`);
+        lineOwner.set(id, code);
+      }
+      for (const id of Object.keys(state.resultWhen ?? {})) if (!state.result.includes(id)) throw new RuleError(at, `resultWhen names ${id}, which isn't a line of its result`);
+      const other = nameOwner.get(state.name);
+      if (other !== undefined) throw new RuleError(at, `states.${other} is ${state.name} too`);
+      nameOwner.set(state.name, code);
+    }
+    // A result line or balance that year.yaml has as well as a state (2025's California and New York were in year.yaml
+    // before states had files of their own) must say the same there: it is the state's, and leaves year.yaml's own.
+    for (const id of result ?? []) {
+      const code = lineOwner.get(id);
+      if (code === undefined) continue;
+      if (resultWhen?.[id] !== statesNow[code]!.resultWhen?.[id]) {
+        throw new RuleError({ file: manifestFile.path, entry: `resultWhen.${id}` }, `${id} is a result line of states.${code}, shown when its resultWhen says: say the same here, or leave it to the state`);
+      }
+    }
+    for (const balance of balances ?? []) {
+      const code = nameOwner.get(balance.name);
+      if (code === undefined) continue;
+      const stateBalance = statesNow[code]!.balance;
+      if (balance.refund !== stateBalance.refund || balance.owing !== stateBalance.owing) {
+        throw new RuleError({ file: manifestFile.path, entry: `balances.${balance.name}` }, `${balance.name} is the balance of states.${code}: say the same here, or leave it to the state`);
+      }
+    }
+    if (result) result = result.filter((id) => !lineOwner.has(id));
+    if (resultWhen) resultWhen = Object.fromEntries(Object.entries(resultWhen).filter(([id]) => !lineOwner.has(id)));
+    if (balances) balances = balances.filter((balance) => !nameOwner.has(balance.name));
+    // Errors about a state's result lines and balance name its file.
+    for (const [code, state] of Object.entries(statesNow)) {
+      const file = origin.get(`states.${code}`);
+      if (file === undefined) continue;
+      for (const id of state.result) origin.set(`resultWhen.${id}`, file);
+      origin.set(`balances.${state.name}`, file);
     }
   });
 
@@ -309,24 +440,73 @@ export function compileRules(chain: SourceYear[], hash: (text: string) => string
   const decimal = (entry: string, value: string | number) => toDecimalText(value, (message) => {
     throw new RuleError({ file: where(entry), entry }, message);
   });
+  /** Each kind of entry as compiled. */
+  const compileParam = (param: z.infer<typeof sourceParam>, id: string) => ({
+    label: param.label,
+    value: Array.isArray(param.value)
+      ? param.value.map((row) => ({
+          upTo: row.upTo === undefined ? null : decimal(`params.${id}`, row.upTo),
+          rate: decimal(`params.${id}`, row.rate),
+          ...(row.base === undefined ? {} : { base: decimal(`params.${id}`, row.base) }),
+        }))
+      : decimal(`params.${id}`, param.value),
+    source: param.source,
+  });
+  const compileQuestion = (question: z.infer<typeof sourceQuestion>, id: string) => {
+    const { default: fallback, ...rest } = question;
+    if (fallback === undefined) return rest;
+    return { ...rest, default: typeof fallback === "boolean" || question.type === "choice" ? fallback : decimal(`questions.${id}`, fallback) };
+  };
+  const compileSlip = (slip: z.infer<typeof sourceSlip>) => ({
+    ...slip,
+    informational: (slip.informational ?? []).map(String),
+    counts: (slip.counts ?? []).map(String),
+    codes: Object.fromEntries(Object.entries(slip.codes ?? {}).map(([box, codes]) => [box, codes.map(String)])),
+    receipt: slip.receipt ?? false,
+    printedYears: slip.printedYears ?? [0],
+  });
+  /** A form printed this year, placed by the layouts given: never on an earlier year's PDF (its address or SHA-256). */
+  const compileForm = (form: z.infer<typeof sourceForm>, id: string, layouts: Record<string, z.infer<typeof sourceLayout>>) => {
+    const fail = (message: string): never => {
+      throw new RuleError({ file: where(`forms.${id}`), entry: `forms.${id}` }, message);
+    };
+    for (const url of [form.url, ...(form.french ? [form.french.url] : [])]) {
+      const earlier = earlierUrls.get(url);
+      if (earlier !== undefined) fail(`${url} is the ${earlier} form's address: a year prints only on its own year's PDF`);
+    }
+    const placed = placeForm(form, layouts[form.layout ?? id], fail);
+    if (!form.french) return placed;
+    // The French version has the same fields, in the same order, each at its place on that version's PDF.
+    const french = placeForm({ ...form, ...form.french }, layouts[`${id}-fr`], (message) => fail(`French version: ${message}`));
+    return {
+      ...placed,
+      french: {
+        title: french.title,
+        url: french.url,
+        sha256: french.sha256,
+        pages: french.pages,
+        places: french.fields.map(({ page, x, y, plain, width, cell }) => ({ page, x, y, ...(plain ? { plain } : {}), ...(width === undefined ? {} : { width }), ...(cell === undefined ? {} : { cell }) })),
+        tables: french.tables.map((table) => table.parts),
+      },
+    };
+  };
+  const checkLayouts = (layouts: Record<string, unknown>) => {
+    for (const [id, layout] of Object.entries(layouts as Record<string, z.infer<typeof sourceLayout>>)) {
+      const earlier = earlierPdfs.get(layout.sha256);
+      if (earlier !== undefined) {
+        throw new RuleError({ file: where(`formLayout.${id}`), entry: `formLayout.${id}` }, `Measured on the ${earlier} PDF (the same SHA-256): measure this year's form with npm run form-layout`);
+      }
+    }
+  };
 
   // The forms this year prints, each on its own year's PDF; the others the year before printed aren't out yet.
+  const layouts = merged.formLayout as Record<string, z.infer<typeof sourceLayout>>;
+  checkLayouts(layouts);
   const allForms = Object.entries(merged.forms as Record<string, z.infer<typeof sourceForm>>);
   const printed = allForms.filter(([id]) => own.has(id));
   const notOut = allForms.filter(([id]) => !own.has(id));
-  for (const [id, form] of printed) {
-    for (const url of [form.url, ...(form.french ? [form.french.url] : [])]) {
-      const earlier = earlierUrls.get(url);
-      if (earlier !== undefined) throw new RuleError({ file: where(`forms.${id}`), entry: `forms.${id}` }, `${url} is the ${earlier} form's address: a year prints only on its own year's PDF`);
-    }
-  }
-  for (const [id, layout] of Object.entries(merged.formLayout as Record<string, z.infer<typeof sourceLayout>>)) {
-    const earlier = earlierPdfs.get(layout.sha256);
-    if (earlier !== undefined) {
-      throw new RuleError({ file: where(`formLayout.${id}`), entry: `formLayout.${id}` }, `Measured on the ${earlier} PDF (the same SHA-256): measure this year's form with npm run form-layout`);
-    }
-  }
   for (const [id] of notOut) origin.set(`formsNotOut.${id}`, origin.get(`forms.${id}`)!);
+  const states = merged.states as Record<string, SourceState>;
 
   const content: Omit<CompiledRules, "version"> = {
     country: manifest!.country,
@@ -334,64 +514,52 @@ export function compileRules(chain: SourceYear[], hash: (text: string) => string
     filingUnit: manifest!.filingUnit,
     result: result ?? [],
     resultWhen: resultWhen ?? {},
-    params: mapValues(merged.params as Record<string, z.infer<typeof sourceParam>>, (param, id) => ({
-      label: param.label,
-      value: Array.isArray(param.value)
-        ? param.value.map((row) => ({
-            upTo: row.upTo === undefined ? null : decimal(`params.${id}`, row.upTo),
-            rate: decimal(`params.${id}`, row.rate),
-            ...(row.base === undefined ? {} : { base: decimal(`params.${id}`, row.base) }),
-          }))
-        : decimal(`params.${id}`, param.value),
-      source: param.source,
-    })),
+    params: mapValues(merged.params as Record<string, z.infer<typeof sourceParam>>, compileParam),
     lines: merged.lines as CompiledRules["lines"],
-    questions: mapValues(merged.questions as Record<string, z.infer<typeof sourceQuestion>>, (question, id) => {
-      const { default: fallback, ...rest } = question;
-      if (fallback === undefined) return rest;
-      return { ...rest, default: typeof fallback === "boolean" || question.type === "choice" ? fallback : decimal(`questions.${id}`, fallback) };
-    }) as CompiledRules["questions"],
-    slips: mapValues(merged.slips as Record<string, z.infer<typeof sourceSlip>>, (slip) => ({
-      ...slip,
-      informational: (slip.informational ?? []).map(String),
-      counts: (slip.counts ?? []).map(String),
-      codes: Object.fromEntries(Object.entries(slip.codes ?? {}).map(([box, codes]) => [box, codes.map(String)])),
-      receipt: slip.receipt ?? false,
-      printedYears: slip.printedYears ?? [0],
-    })),
+    questions: mapValues(merged.questions as Record<string, z.infer<typeof sourceQuestion>>, compileQuestion) as CompiledRules["questions"],
+    slips: mapValues(merged.slips as Record<string, z.infer<typeof sourceSlip>>, compileSlip),
     hints: merged.hints as CompiledRules["hints"],
-    forms: mapValues(Object.fromEntries(printed), (form, id) => {
-      const layouts = merged.formLayout as Record<string, z.infer<typeof sourceLayout>>;
-      const fail = (message: string): never => {
-        throw new RuleError({ file: where(`forms.${id}`), entry: `forms.${id}` }, message);
-      };
-      const placed = placeForm(form, layouts[form.layout ?? id], fail);
-      if (!form.french) return placed;
-      // The French version has the same fields, in the same order, each at its place on that version's PDF.
-      const french = placeForm({ ...form, ...form.french }, layouts[`${id}-fr`], (message) => fail(`French version: ${message}`));
-      return {
-        ...placed,
-        french: {
-          title: french.title,
-          url: french.url,
-          sha256: french.sha256,
-          pages: french.pages,
-          places: french.fields.map(({ page, x, y, plain, width, cell }) => ({ page, x, y, ...(plain ? { plain } : {}), ...(width === undefined ? {} : { width }), ...(cell === undefined ? {} : { cell }) })),
-          tables: french.tables.map((table) => table.parts),
-        },
-      };
-    }),
+    forms: mapValues(Object.fromEntries(printed), (form, id) => compileForm(form, id, layouts)),
     formsToAdd: Object.entries(merged.formsToAdd as Record<string, z.infer<typeof sourceFormToAdd>>).map(([id, each]) => ({ id, ...each })),
     ...(notOut.length === 0 ? {} : { formsNotOut: notOut.map(([id, form]) => formNotOut(id, form)) }),
     ...(outcome === undefined ? {} : { outcome }),
     balances: balances ?? [],
     ...(residency === undefined ? {} : { residency }),
     ...(reading === undefined ? {} : { reading }),
+    ...(Object.keys(states).length === 0 ? {} : { states }),
   };
-  const compiled: CompiledRules = { ...content, version: hash(JSON.stringify(content)) };
-  // Loading runs every check the engine relies on: formulas parse, names exist, types agree, no cycles.
-  loadRuleSet(compiled, where);
-  return compiled;
+  const base: CompiledRules = { ...content, version: hash(JSON.stringify(content)) };
+
+  // Each state folder of the year: its entries, compiled; the forms it prints, placed by the year's layouts and its
+  // own (a state's folder measures its own forms only); and the year's forms not out that it prints or removes.
+  const notOutIds = new Set(notOut.map(([id]) => id));
+  const parts = [...folders]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([code, folder]): StatePart => {
+      const forms = Object.entries(folder.forms as Record<string, z.infer<typeof sourceForm> | null>);
+      const mine = new Set(forms.flatMap(([id, form]) => (form === null ? [] : [id, `${id}-fr`, ...(form.layout ? [form.layout] : [])])));
+      for (const id of Object.keys(folder.formLayout)) {
+        if (!mine.has(id)) throw new RuleError({ file: where(`formLayout.${id}`), entry: `formLayout.${id}` }, `A state's folder measures its own forms only: no form of states.${code} is ${id}`);
+      }
+      checkLayouts(folder.formLayout);
+      const placedBy = { ...layouts, ...(folder.formLayout as Record<string, z.infer<typeof sourceLayout>>) };
+      const changes = <T, U>(entries: Record<string, unknown>, fn: (entry: T, id: string) => U) =>
+        mapValues(entries as Record<string, T | null>, (entry, id) => (entry === null ? null : fn(entry, id)));
+      const part = {
+        state: code,
+        params: changes(folder.params, compileParam),
+        lines: folder.lines,
+        questions: changes(folder.questions, compileQuestion),
+        slips: changes(folder.slips, compileSlip),
+        hints: folder.hints,
+        states: folder.states,
+        formsToAdd: folder.formsToAdd,
+        forms: Object.fromEntries(forms.flatMap(([id, form]) => (form === null ? [] : [[id, compileForm(form, id, placedBy)]]))),
+        notOut: forms.map(([id]) => id).filter((id) => notOutIds.has(id)),
+      };
+      return { ...part, version: hash(JSON.stringify(part)) } as StatePart;
+    });
+  return { base, parts, where };
 }
 
 /** A form's fields placed where form-layout.yaml measured them; each kind of field goes in its kind of place. */

@@ -1,0 +1,12 @@
+# Aster's Form AA-1; npm run form-layout writes its layout beside it, in form-layout.yaml.
+forms:
+  AA1:
+    title: Form AA-1, Aster resident return
+    url: https://revenue.aster.example.test/2030/aa-1.pdf
+    applies: "line.AA.files == 1"
+    fields:
+      names: { text: returnNames }
+      "1": line.F.1
+      "2": line.AA.tax
+      "3": line.AA.refund
+      "4": line.AA.owing

@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { parse } from "yaml";
-import { compileRules, type SourceYear } from "../src/app/shared/engine/compile.ts";
+import { compileRules, compileStored, type SourceYear } from "../src/app/shared/engine/compile.ts";
 import { RuleError } from "../src/app/shared/engine/errors.ts";
-import type { CompiledRules } from "../src/app/shared/engine/rules.ts";
-import { readStoredRules, storeRules } from "../src/app/shared/engine/stored.ts";
+import { loadRuleSet, type CompiledRules, type RuleSet } from "../src/app/shared/engine/rules.ts";
+import { rulesFromFiles, storeRules, storeStatePart } from "../src/app/shared/engine/stored.ts";
 
 // Reads rule folders from disk for the compiler: rules/<country>/<year>/*.yaml, following `extends` back to the first
 // year, and writes what the app stores: the compiled rule sets and the golden cases. Used by scripts/compile-rules.ts,
@@ -28,15 +28,44 @@ export function ruleSetNames(): string[] {
     .sort();
 }
 
+/**
+ * A year's folder: its own YAML files, then each state's folder under `states/` (rules/us/2026/states/il/), by its
+ * code, with that state's files (compile.ts says what a state's folder holds). Any other folder is refused, so no rule
+ * file goes unread.
+ */
 export function readYear(dir: string): SourceYear {
-  const files = readdirSync(dir)
-    .filter((name) => name.endsWith(".yaml"))
+  const at = relative(APP_ROOT, dir);
+  const yamlIn = (folder: string) =>
+    readdirSync(folder, { withFileTypes: true })
+      .filter((entry) => entry.isFile() && entry.name.endsWith(".yaml"))
+      .map((entry) => entry.name)
+      .sort()
+      .map((name) => {
+        const path = join(folder, name);
+        return { path: relative(APP_ROOT, path), data: parse(readFileSync(path, "utf8")) as unknown };
+      });
+  const folders = readdirSync(dir, { withFileTypes: true }).filter((entry) => entry.isDirectory());
+  for (const folder of folders) {
+    if (folder.name !== "states") throw new RuleError({ file: `${at}/${folder.name}` }, "A year's folder holds its YAML files and a states/ folder, nothing else");
+  }
+  const states = folders.length === 0 ? [] : readdirSync(join(dir, "states"), { withFileTypes: true });
+  for (const state of states) {
+    if (!state.isDirectory() || !/^[a-z]{2}$/.test(state.name)) {
+      throw new RuleError({ file: `${at}/states/${state.name}` }, "states/ holds a folder for each state, named by its code in lower case (states/il/)");
+    }
+  }
+  const stateFiles = states
+    .map((state) => state.name)
     .sort()
-    .map((name) => {
-      const path = join(dir, name);
-      return { path: relative(APP_ROOT, path), data: parse(readFileSync(path, "utf8")) as unknown };
+    .flatMap((code) => {
+      const folder = join(dir, "states", code);
+      const inside = readdirSync(folder, { withFileTypes: true }).find((entry) => entry.isDirectory());
+      if (inside) throw new RuleError({ file: `${at}/states/${code}/${inside.name}` }, "A state's folder holds its YAML files, no other folder");
+      const files = yamlIn(folder);
+      if (files.length === 0) throw new RuleError({ file: `${at}/states/${code}` }, `A state's folder declares its state: states.${code.toUpperCase()}, with its name, result and balance`);
+      return files;
     });
-  return { dir: relative(APP_ROOT, dir), files };
+  return { dir: at, files: [...yamlIn(dir), ...stateFiles] };
 }
 
 /**
@@ -49,14 +78,14 @@ export function readChain(name: string, root = RULES_ROOT): SourceYear[] {
   let next: number | null = Number(year);
   while (next !== null) {
     const dir = join(root, country!, String(next));
-    const from = chain[0]?.files.find((file) => file.path.endsWith("/year.yaml"))?.path ?? relative(APP_ROOT, dir);
+    const from = chain[0]?.files.find((file) => file.path === `${chain[0]!.dir}/year.yaml`)?.path ?? relative(APP_ROOT, dir);
     if (!existsSync(dir)) throw new RuleError({ file: from }, chain.length > 0 ? `extends ${next}, which has no folder ${relative(APP_ROOT, dir)}` : "No such rule folder");
     if (chain.some((each) => each.dir === relative(APP_ROOT, dir))) {
       throw new RuleError({ file: from }, `extends ${next} in a circle (${[...chain.map((each) => each.dir.split("/").at(-1)).reverse(), next].join(" → ")})`);
     }
     const source = readYear(dir);
     chain.unshift(source);
-    const manifest = source.files.find((file) => file.path.endsWith("/year.yaml"))?.data as { extends?: number | null } | undefined;
+    const manifest = source.files.find((file) => file.path === `${source.dir}/year.yaml`)?.data as { extends?: number | null } | undefined;
     next = manifest?.extends ?? null;
   }
   return chain;
@@ -70,18 +99,37 @@ export function compileNamed(name: string, root = RULES_ROOT): CompiledRules {
 }
 
 /**
- * The text of `ca-2026.json`: the rule set in the form the app stores it (src/app/shared/engine/stored.ts), as compact
- * JSON, checked to read back as its compile. Each file stays under the platform's limit of 1 MiB a file.
+ * The files of `us-2026` as the app stores them (src/app/shared/engine/stored.ts), each as compact JSON, by name: the
+ * year's own, `us-2026`, then a file for each of its state folders, `us-2026-il`. They are checked to read back as the
+ * year's compile. Each file stays under the platform's limit of 1 MiB a file.
  */
-export function storedText(name: string, root = RULES_ROOT): string {
+export function storedTexts(name: string, root = RULES_ROOT): Map<string, string> {
   const chain = readChain(name, root);
-  const compiled = compileRules(chain, version);
-  const base = chain.length > 1 ? compileRules(chain.slice(0, -1), version) : undefined;
-  const stored = storeRules(compiled, base);
-  if (JSON.stringify(readStoredRules(stored, () => base!)) !== JSON.stringify(compiled)) {
+  const { compiled, base, parts } = compileStored(chain, version);
+  const before = chain.length > 1 ? compileRules(chain.slice(0, -1), version) : undefined;
+  const texts = new Map([[name, `${JSON.stringify(storeRules(base, before))}\n`]]);
+  for (const part of parts) texts.set(`${name}-${part.state.toLowerCase()}`, `${JSON.stringify(storeStatePart(part))}\n`);
+  const files = Object.fromEntries([...texts].map(([file, text]) => [file, JSON.parse(text) as unknown]));
+  const [country, year] = name.split("-") as [string, string];
+  const read = rulesFromFiles({ ...files, ...(before ? { [`${country}-${before.year}`]: storeRules(before) } : {}) }, country, Number(year));
+  if (JSON.stringify(read) !== JSON.stringify(compiled)) {
     throw new Error(`${name}: the stored rule set doesn't read back as compiled (src/app/shared/engine/stored.ts)`);
   }
-  return `${JSON.stringify(stored)}\n`;
+  return texts;
+}
+
+/**
+ * The rules for a country's year from the files in src/app/shared/rules/, for the scripts Node runs: the app reads the
+ * same files through Vite's import.meta.glob (src/app/shared/rules/index.ts), which Node doesn't have.
+ */
+export function storedRulesFor(country: string, year: number): RuleSet | undefined {
+  const files = Object.fromEntries(
+    readdirSync(COMPILED_ROOT)
+      .filter((file) => file.endsWith(".json"))
+      .map((file) => [file.slice(0, -".json".length), JSON.parse(readFileSync(join(COMPILED_ROOT, file), "utf8")) as unknown]),
+  );
+  const compiled = rulesFromFiles(files, country, year);
+  return compiled && loadRuleSet(compiled);
 }
 
 /** Every golden case, as its path under test/golden/: `ca-2025/ab-couple.json`. */
@@ -110,4 +158,22 @@ function lines(value: unknown, prefix: string): string {
         .filter(([, item]) => item !== undefined)
         .map(([key, item]) => `${JSON.stringify(key)}:${lines(item, `${JSON.stringify(key)}:`)}`);
   return Array.isArray(value) ? `[\n${members.join(",\n")}\n]` : `{\n${members.join(",\n")}\n}`;
+}
+
+/**
+ * Where npm run form-layout writes the layout of a year's form, by the form's id (`IL1040`, or `TP1-fr` for a French
+ * version): beside the form's entry, so a state's form is measured into its own folder
+ * (rules/us/2026/states/il/form-layout.yaml) and any other form into the year's form-layout.yaml; with the form's address,
+ * which says who publishes it.
+ */
+export function formLayoutTarget(yearDir: string): (form: string) => { file: string; url: string | undefined } {
+  const at = new Map<string, { folder: string; url: string | undefined }>();
+  for (const file of readYear(yearDir).files) {
+    const forms = (file.data as { forms?: Record<string, { url?: string } | null> } | null)?.forms ?? {};
+    for (const [id, form] of Object.entries(forms)) if (form) at.set(id, { folder: dirname(join(APP_ROOT, file.path)), url: form.url });
+  }
+  return (form) => {
+    const found = at.get(form.replace(/-fr$/, ""));
+    return { file: join(found?.folder ?? yearDir, "form-layout.yaml"), url: found?.url };
+  };
 }

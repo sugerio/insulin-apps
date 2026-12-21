@@ -1,0 +1,29 @@
+# The synthetic federal return: income, a tax at a flat rate, and the refund or amount owed.
+params:
+  federalRate: { label: Federal rate, value: 10%, source: "Synthetic: a test fixture" }
+questions:
+  wages: { type: money, ask: Wages, module: income }
+  withheld: { type: money, ask: Federal tax withheld, module: income }
+lines:
+  F.1: { label: Total income, formula: "answer.wages" }
+  F.tax: { label: Federal tax, formula: "round(line.F.1 * param.federalRate, 2)" }
+  F.refund: { label: Federal refund, formula: "max(0, answer.withheld - line.F.tax)" }
+  F.owing: { label: Federal amount owed, formula: "max(0, line.F.tax - answer.withheld)" }
+  F.net: { label: Refund less the amount owed, formula: "line.F.refund - line.F.owing" }
+forms:
+  F1:
+    title: Form F-1, Synthetic federal return
+    url: https://forms.example.test/2030/f1.pdf
+    applies: "true"
+    fields:
+      names: { text: returnNames }
+      "1": line.F.1
+      "2": line.F.tax
+      "3": line.F.refund
+      "4": line.F.owing
+formLayout:
+  F1:
+    sha256: "1111111111111111111111111111111111111111111111111111111111111111"
+    pages: 1
+    rows: { "1": [1, 500, 700], "2": [1, 500, 680], "3": [1, 500, 660], "4": [1, 500, 640] }
+    text: { names: [1, 72, 740, 300] }

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { Evaluation, type Explanation } from "../src/app/shared/engine/evaluate.ts";
-import { rulesFor } from "../src/app/shared/rules/index.ts";
+import { storedRulesFor } from "./rules-source.ts";
 
 // npm run rules:try -- <file.json>: evaluates a year's returns and prints each return's result lines, why each one is what
 // it is, and what is estimated, missing or not handled. The file is an engine input, or a golden case (whose
@@ -13,7 +13,7 @@ if (!file) {
 }
 const json = JSON.parse(readFileSync(file, "utf8")) as { input?: unknown; year?: number };
 const input = (json.input ?? json) as { year: number; people: { id: string; name: string }[] };
-const rules = rulesFor(((input as { country?: "ca" | "us" }).country ?? "ca"), input.year);
+const rules = storedRulesFor((input as { country?: "ca" | "us" }).country ?? "ca", input.year);
 if (!rules) {
   console.error(`No rules for ${input.year}`);
   process.exit(1);

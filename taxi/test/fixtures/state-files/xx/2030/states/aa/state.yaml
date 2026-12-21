@@ -1,0 +1,30 @@
+# Aster, a fictional state (../../../../README.md): its return, Form AA-1, taxes the federal income at a flat rate.
+states:
+  AA:
+    name: Aster
+    files: AA.files
+    form: Form AA-1
+    partYearForm: Form AA-1NR
+    result: [AA.tax, AA.refund, AA.owing]
+    resultWhen:
+      AA.tax: &asterReturn "line.AA.files == 1"
+      AA.refund: *asterReturn
+      AA.owing: *asterReturn
+    balance: { refund: AA.refund, owing: AA.owing }
+    outcome: AA.net
+    worksheet: [AA.tax]
+    finish: After them comes Aster's Form AA-1 for {year}; sign it and mail it to the Aster Department of Revenue.
+    toDo:
+      alone: "Aster: Form AA-1 comes after the federal forms. Still to do by hand: your identification number; then sign it."
+      joint: "Aster: Form AA-1 comes after the federal forms. Still to do by hand: both identification numbers; then sign it (both of you)."
+    mail: Mail Form AA-1 to the Aster Department of Revenue, PO Box 100, Aster City AA 00001 (an invented address).
+params:
+  asterRate: { label: Aster rate, value: 5%, source: "Synthetic: a test fixture" }
+questions:
+  asterWithheld: { type: money, ask: Aster tax withheld, module: income }
+lines:
+  AA.files: { label: An Aster return is filed with this one (1 for yes), formula: 'if(person.province == "AA", 1, 0)' }
+  AA.tax: { label: Aster tax, formula: "if(line.AA.files == 1, round(line.F.1 * param.asterRate, 2), 0)" }
+  AA.refund: { label: Aster refund, formula: "if(line.AA.files == 1, max(0, answer.asterWithheld - line.AA.tax), 0)" }
+  AA.owing: { label: Aster amount owed, formula: "if(line.AA.files == 1, max(0, line.AA.tax - answer.asterWithheld), 0)" }
+  AA.net: { label: Aster refund less the amount owed, formula: "line.AA.refund - line.AA.owing" }

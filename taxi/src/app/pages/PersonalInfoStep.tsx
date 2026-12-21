@@ -4,13 +4,13 @@ import {
   NO_INCOME_TAX_STATES,
   PROVINCES,
   SUPPORTED_PROVINCES,
-  SUPPORTED_STATES,
   OUTSIDE_US,
   US_STATES,
   US_STATE_NAMES,
   canPrepare,
   isIssueOf,
   maritalStatusesFor,
+  preparedStates,
   routes,
   type Country,
   type FilingStatus,
@@ -264,6 +264,8 @@ function YearFacts({
   // The questions about each person on the return that it reads, once the estimate says which.
   const estimate = useEstimate();
   const rules = rulesFor(year.country, year.year)!;
+  // The states whose return is prepared here too, from the year's rules.
+  const prepared = year.country === "us" ? preparedStates(rules) : [];
   // The year's dependants, as the engine had them: their answers, and whose return claims each (the person preparing's
   // unless said).
   const yearDependants = estimate.status === "ready" ? estimate.data.input.family.dependants : [];
@@ -523,6 +525,7 @@ function YearFacts({
 
       <AdultCard
         country={year.country}
+        prepared={prepared}
         title={others.length > 0 ? `Where you lived: ${owner.name}` : undefined}
         draft={factsOf(owner.id)}
         editable={!locked}
@@ -540,6 +543,7 @@ function YearFacts({
         <AdultCard
           key={member.id}
           country={year.country}
+          prepared={prepared}
           title={`Where you lived: ${member.name}`}
           draft={factsOf(member.id)}
           editable={!locked}
@@ -642,11 +646,12 @@ function YearFacts({
 
 /**
  * The province (or, on a US return, the state) and residency, then `children`: the questions for someone who didn't live
- * in Canada all year, or a US return's questions about the person. A state other than California gets the federal
- * return only, and says so.
+ * in Canada all year, or a US return's questions about the person. A state whose return the year doesn't prepare
+ * (`prepared`, from the year's rules) gets the federal return only, and says so.
  */
 function AdultCard({
   country,
+  prepared,
   title,
   draft,
   editable,
@@ -654,6 +659,7 @@ function AdultCard({
   children,
 }: {
   country: Country;
+  prepared: readonly UsState[];
   title?: string;
   draft: AdultDraft;
   editable: boolean;
@@ -662,7 +668,7 @@ function AdultCard({
 }) {
   const id = useId();
   const others = PROVINCES.filter((province) => !SUPPORTED_PROVINCES.includes(province));
-  const federalOnly = US_STATES.filter((state) => !SUPPORTED_STATES.includes(state));
+  const federalOnly = US_STATES.filter((state) => !prepared.includes(state));
   const abroad = country === "us" && draft.province === OUTSIDE_US;
   const state = country === "us" && draft.province !== null && !abroad ? (draft.province as UsState) : null;
   return (
@@ -709,13 +715,15 @@ function AdultCard({
               disabled={!editable}
             >
               <NativeSelectOption value="">Choose…</NativeSelectOption>
-              <NativeSelectOptGroup label="State return prepared here too">
-                {SUPPORTED_STATES.map((each) => (
-                  <NativeSelectOption key={each} value={each}>
-                    {US_STATE_NAMES[each]}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelectOptGroup>
+              {prepared.length > 0 ? (
+                <NativeSelectOptGroup label="State return prepared here too">
+                  {prepared.map((each) => (
+                    <NativeSelectOption key={each} value={each}>
+                      {US_STATE_NAMES[each]}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelectOptGroup>
+              ) : null}
               <NativeSelectOptGroup label="Federal return only">
                 {federalOnly.map((each) => (
                   <NativeSelectOption key={each} value={each}>
@@ -732,7 +740,7 @@ function AdultCard({
                 No state return. Income asks about your income from Canada, and the return gives the foreign tax credit for Canadian tax (Form
                 1116).
               </p>
-            ) : state !== null && !SUPPORTED_STATES.includes(state) ? (
+            ) : state !== null && !prepared.includes(state) ? (
               <p className="text-xs text-muted-foreground">
                 {NO_INCOME_TAX_STATES.includes(state)
                   ? `${US_STATE_NAMES[state]} has no state income tax return for wages and interest. Taxi prepares your federal return.`

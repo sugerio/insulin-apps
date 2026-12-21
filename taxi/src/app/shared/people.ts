@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { RuleSet } from "./engine/rules.ts";
 import { isOpen, openYears } from "./rules/index.ts";
 
 // The people and their tax years, as the browser, the server and API clients see them. The people (the profile)
@@ -124,8 +125,13 @@ export const US_STATE_NAMES: Record<UsState, string> = {
   PA: "Pennsylvania", RI: "Rhode Island", SC: "South Carolina", SD: "South Dakota", TN: "Tennessee", TX: "Texas", UT: "Utah",
   VT: "Vermont", VA: "Virginia", WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming",
 };
-/** The states whose return this app prepares with the federal one: California (Form 540) and New York (Form IT-201). */
-export const SUPPORTED_STATES: readonly UsState[] = ["CA", "NY"];
+/**
+ * The states whose return this app prepares with a US year's federal one, from the year's rules (rules.ts `states`:
+ * for 2025, California's Form 540 and New York's Form IT-201): every other state gets the federal return only.
+ */
+export function preparedStates(rules: Pick<RuleSet, "states"> | undefined): UsState[] {
+  return (rules?.states ?? []).flatMap((state) => (US_STATES.includes(state.code as UsState) ? [state.code as UsState] : []));
+}
 /**
  * The states with no income tax return for wages and interest in 2025 (New Hampshire's tax on interest and dividends
  * ended with 2024; Washington taxes only large capital gains, on its own return).

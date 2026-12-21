@@ -1,5 +1,5 @@
 import "./setup.ts";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { api } from "#shared";
 import { IDS, SECURITIES, dashboard, securitiesStatus, securityList, stakeholderList, uuid } from "./support/acme.ts";
@@ -190,8 +190,10 @@ describe("Send for signature", () => {
   it("opens from ?send=1 once it can be sent, and otherwise leaves the grant's page", async () => {
     let view = renderPage(`securities/${IDS.opt49}?send=1`, handlers(), { role: "admin_rw" });
     expect(await screen.findByRole("dialog", { name: "Send OPT-49 for signature" })).toBeTruthy();
+    // Unmount the first page before the second: emptying the body under a mounted root fails on a busy runner, when
+    // its late renders reach nodes that are gone.
+    cleanup();
     view.router.dispose();
-    document.body.innerHTML = "";
     view = renderPage(`securities/${IDS.opt49}?send=1`, handlers({ ready: false }), { role: "admin_rw" });
     await waitFor(() => expect(view.router.state.location.search).toBe(""));
     expect(view.router.state.location.pathname).toBe(`${base}/securities/${IDS.opt49}`);

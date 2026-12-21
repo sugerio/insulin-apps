@@ -9,14 +9,14 @@ import { clickWhenEnabled, holdRequests, pageSave, renderApp } from "./support.t
 // The requests of Income, Deductions and Credits: a save, an upload in a card, a slip saved in its card. The form starts
 // again whenever the year changes, so what a request does to the page mustn't depend on the form that sent it.
 
-/** Alex alone, single, in Ontario, step 1 saved; with a T4 when asked. */
-async function seed(server: TestServer, { slip = false } = {}) {
+/** Alex alone, single, in Ontario (or the province given), step 1 saved; with a T4 when asked. */
+async function seed(server: TestServer, { slip = false, province = "ON" } = {}) {
   const alex = (await (await server.call("POST", "/api/people", { as: OWNER, body: { name: "Alex Martin", relationship: "self", birthDate: "1985-04-02" } })).json()) as Person;
   await server.call("POST", "/api/years", { as: OWNER, body: { year: 2025, people: [alex.id] } });
   const year = (await (
     await server.call("PUT", "/api/years/2025/personal-info", {
       as: OWNER,
-      body: { revision: 1, maritalStatus: "single", adults: [{ personId: alex.id, province: "ON", residentAllYear: true }] },
+      body: { revision: 1, maritalStatus: "single", adults: [{ personId: alex.id, province, residentAllYear: true }] },
     })
   ).json()) as TaxYear;
   if (slip) {
@@ -463,5 +463,44 @@ describe("a step's requests", () => {
       ]);
       expect(screen.queryByText("Someone else changed this year")).toBeNull();
     });
+  });
+});
+
+describe("crypto-assets on Income", () => {
+  const disposed = "Add You sold, traded, spent or gave away crypto-assets in 2025";
+  const held = "Add You owned, received or used crypto-assets in 2025";
+
+  it("asks everyone about selling, trading, spending or giving them away, and no one outside Quebec about holding them", async () => {
+    await renderApp("/returns/2025/income", { seed: (s) => seed(s) });
+    const add = await screen.findByRole("region", { name: "Add to your return" });
+    expect(within(add).getByRole("button", { name: disposed })).toBeTruthy();
+    expect(within(add).queryByRole("button", { name: held })).toBeNull();
+  });
+
+  it("asks a resident of Quebec about holding them only while no disposition is on the return", async () => {
+    const { server } = await renderApp("/returns/2025/income", { seed: (s) => seed(s, { province: "QC" }) });
+    const add = await screen.findByRole("region", { name: "Add to your return" });
+    expect(within(add).getByRole("button", { name: held })).toBeTruthy();
+    fireEvent.click(within(add).getByRole("button", { name: disposed }));
+    await clickWhenEnabled(pageSave);
+    await waitFor(async () => expect(await answersOf(server)).toMatchObject({ cryptoDisposed: true }));
+    await waitFor(() => expect(within(screen.getByRole("region", { name: "Add to your return" })).queryByRole("button", { name: held })).toBeNull());
+  });
+
+  it("no longer asks about holding them once a disposition is on the return, even after a yes", async () => {
+    const { server } = await renderApp("/returns/2025/income", {
+      seed: async (s) => {
+        await seed(s, { province: "QC" });
+        const year = (await (await s.call("GET", "/api/years/2025", { as: OWNER })).json()) as TaxYear;
+        await s.call("PUT", "/api/years/2025/answers", { as: OWNER, body: { revision: year.revision, personId: year.adults[0]!.personId, answers: { cryptoHeld: true } } });
+      },
+    });
+    // The yes is on the return, until a disposition is added.
+    expect(await within(await screen.findByRole("region", { name: "On your return" })).findByText("You owned, received or used crypto-assets in 2025")).toBeTruthy();
+    fireEvent.click(within(screen.getByRole("region", { name: "Add to your return" })).getByRole("button", { name: disposed }));
+    await clickWhenEnabled(pageSave);
+    await waitFor(async () => expect(await answersOf(server)).toMatchObject({ cryptoDisposed: true }));
+    await waitFor(() => expect(screen.queryByText("You owned, received or used crypto-assets in 2025")).toBeNull());
+    expect(screen.queryByRole("button", { name: held })).toBeNull();
   });
 });

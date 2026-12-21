@@ -3474,3 +3474,35 @@ formsToAdd:
     form: Schedule D, Solidarity Tax Credit (Revenu Québec)
     why: "with your TP-1, to get the solidarity tax credit: Revenu Québec works it out from this schedule"
     applies: 'person.province == "QC"'
+  # Revenu Québec's Cryptoasset Return, for a resident of Quebec who owned, received, used or disposed of crypto-assets
+  # (TP-1.G-V (2025), line 24, p. 17). A disposition is refused too (federal.yaml SCOPE.crypto); cryptoHeld is read
+  # only when cryptoDisposed is no, so with a disposition it is never asked.
+  TP21439:
+    form: Form TP-21.4.39-V, Cryptoasset Return (Revenu Québec)
+    why: "because you owned, received, used or disposed of crypto-assets in {year}: Revenu Québec requires it with your TP-1. Taxi doesn't fill it in"
+    applies: 'person.province == "QC" and (answer.cryptoDisposed or answer.cryptoHeld)'
+  # No SIN, TTN or ITN (figures, SUG-4226 §8.3, decisions 1 and 2): a paper return with no number, a cover letter and a
+  # certified copy of a proof of identity. CRA, "Social Insurance Number (SIN)" (2026-01-20) and "Newcomers to Canada
+  # and the CRA" (2026-08-03); Form T1261 (2025), pp. 1 to 3, named only as a pointer: it is never a form to add. A
+  # resident of Quebec reads "your federal return": the letter is the CRA's, not a Revenu Québec procedure.
+  NOSIN:
+    form: A cover letter, and a certified copy of a proof of identity
+    why: "because you have no SIN: leave the SIN box blank on your return, and include a cover letter explaining why you don't have a SIN or can't get one, and a certified copy of a proof of identity such as a passport. If you can get a SIN, you apply to Service Canada. If Service Canada can't issue you one, the CRA may give you a temporary tax number. The CRA's application for an individual tax number for non-residents is Form T1261: it is mailed separately from this return, and its instructions say who may apply"
+    applies: 'answer.sinStatus == "none" and person.province != "QC"'
+  NOSINQC:
+    form: A cover letter, and a certified copy of a proof of identity
+    why: "because you have no SIN: leave the SIN box blank on your federal return, and include a cover letter explaining why you don't have a SIN or can't get one, and a certified copy of a proof of identity such as a passport. If you can get a SIN, you apply to Service Canada. If Service Canada can't issue you one, the CRA may give you a temporary tax number. The CRA's application for an individual tax number for non-residents is Form T1261: it is mailed separately from this return, and its instructions say who may apply"
+    applies: 'answer.sinStatus == "none" and person.province == "QC"'
+
+# What Finish and the worksheet say about filing that names no form to add. Each applies when its formula is yes; one
+# with `worksheet: false` is for the person and stays on Finish, as it doesn't go with the return.
+notes:
+  # A TTN or an ITN is written where the return asks for the SIN (CRA, "Social Insurance Number (SIN)").
+  TTNITN:
+    text: Write your TTN or ITN where the return asks for your SIN
+    applies: 'answer.sinStatus == "ttnItn"'
+    worksheet: false
+  # TP-1.G-V (2025), line 11, "Special cases", p. 15, in its own words: nothing more of Revenu Québec's is said.
+  NOSINTP1:
+    text: "For your TP-1, Revenu Québec's guide says: if you don't have a SIN, apply for one from Service Canada; if you applied but haven't received it by the time you file, enclose a note with your return"
+    applies: 'answer.sinStatus == "none" and person.province == "QC"'

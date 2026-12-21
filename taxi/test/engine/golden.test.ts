@@ -9,19 +9,24 @@ import { goldenText } from "../../scripts/rules-source.ts";
 // Golden cases: an input and the expected lines, one JSON file each under test/golden/<country>-<year>/. A new
 // year or a new case adds files here, not test code. Every expected line must match to the cent, and be complete, and
 // every line of the rules must be non-zero in at least one golden case, so no line goes untested. Each file is stored
-// in the golden form (`goldenText`, scripts/rules-source.ts), which `npm run golden` writes.
+// in the golden form (`goldenText`, scripts/rules-source.ts), which `npm run golden` writes. A case of something the
+// app doesn't prepare (`refused`) gives each return's messages, and its expected lines may be null: not worked out.
 
 const ROOT = resolve(import.meta.dirname, "../golden");
 
 interface Golden {
   about: string;
   input: { year: number; family?: { dependants?: { id: string }[] } };
-  expected: Record<string, Record<string, string>>;
+  expected: Record<string, Record<string, string | null>>;
+  /** What each return says this app doesn't prepare (unsupported() reasons): it isn't printed. */
+  refused?: Record<string, string[]>;
 }
 
 /** Lines no golden case makes non-zero, and why that is fine. Every other line must be non-zero in at least one. */
 const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.departure": "property deemed sold on leaving Canada is not handled: the line is zero or says so",
+  "SCOPE.died": "a return for someone who has died is not prepared: the line is zero or says so (died-*.json)",
+  "SCOPE.crypto": "crypto-assets sold, traded, spent or given away are not worked out: the line is zero or says so (crypto-*.json)",
   "QC.scope": "the Quebec return's cases this app doesn't handle: the line is zero or says so",
   "QCD.check": "Schedule D answers that don't fit together: the line is zero or says so",
   // United States: each SCOPE line is zero, or says what isn't handled (test/engine/us-scope.test.ts checks each says so).
@@ -92,8 +97,15 @@ for (const folder of readdirSync(ROOT, { withFileTypes: true }).filter((entry) =
         for (const [personId, lines] of Object.entries(golden.expected)) {
           const actual = Object.fromEntries(Object.keys(lines).map((id) => [id, evaluation.line(personId, id).value?.toString() ?? null]));
           expect(actual).toEqual(lines);
-          for (const id of Object.keys(lines)) expect(evaluation.line(personId, id).status, id).toBe("complete");
+          for (const [id, value] of Object.entries(lines)) if (value !== null) expect(evaluation.line(personId, id).status, id).toBe("complete");
         }
+        const result = evaluation.result();
+        for (const [personId, refused] of Object.entries(golden.refused ?? {})) {
+          expect(result.people.find((person) => person.personId === personId)?.unhandled, personId).toEqual(refused);
+        }
+        // A case with lines that aren't worked out says why.
+        const unworked = Object.entries(golden.expected).filter(([, lines]) => Object.values(lines).includes(null)).map(([personId]) => personId);
+        for (const personId of unworked) expect(golden.refused?.[personId]?.length ?? 0, personId).toBeGreaterThan(0);
       });
     }
 

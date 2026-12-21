@@ -311,7 +311,9 @@ function ModuleForm({
   const putOn = (question: Question) => !reached.has(question.id) && partsOf(question).some((part) => reached.has(part.id));
   const items: Item[] = [...rules.questions.values()]
     .filter((question) => question.module === module && question.parent === undefined)
-    .filter((question) => isAsked(question, reached, question.id in given) || putOn(question))
+    // Only what the return reads: an answer to a question it no longer reads (holding crypto-assets, once a disposition
+    // is on the return or the person has left Quebec) changes nothing, so the question isn't asked again.
+    .filter((question) => isAsked(question, reached) || putOn(question))
     .map((question) => ({ question, kind: kindOf(question, partsOf(question)) }));
   const parts = items.filter((item) => item.kind === "group").flatMap((item) => partsOf(item.question));
 

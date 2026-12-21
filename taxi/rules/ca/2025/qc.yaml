@@ -268,9 +268,17 @@ lines:
   # tuition credit, never leave out income.
   #
   # A slip box the federal return reads whose amount no TP-1 line reads is refused, naming the TP-1 line it belongs on.
+  # A death and a disposition of crypto-assets are refused on the federal return too (federal.yaml SCOPE.died and
+  # SCOPE.crypto), with the same words.
   QC.scope:
     label: Quebec return cases this app doesn't handle
     formula: >-
+      if(answer.died == "inYear",
+      unsupported("A final return for someone who died in {year} isn't prepared by this app yet. It reports income to the date of death and property the person is deemed to have disposed of at death, may come with optional returns, and is mailed by the legal representative. Revenu Québec's TP-1 then has “Succession” after the name and the date of death on line 20"),
+      if(answer.died == "afterYear",
+      unsupported("A {year} return for someone who has since died isn't prepared by this app yet. Their legal representative files it, and when the death came on or before the return's usual due date, it is due six months after the death. Revenu Québec's TP-1 then has “Succession” after the name and the date of death on line 20"),
+      if(answer.cryptoDisposed,
+      unsupported("Selling, trading, spending or giving away crypto-assets may result in a disposition, which gives a capital gain or loss, or business income or a business loss. This app doesn't work them out yet"),
       if(not person.residentAllYear,
       unsupported("A Quebec return for a year you moved to or from Canada isn't handled by this app yet"),
       if(countIssuers(T4.box14) > countIssuers(RL1.boxA),
@@ -321,7 +329,7 @@ lines:
       if(answer.hasForeignIncome, unsupported("Foreign income on the Quebec return (the foreign tax credit, Schedule E) isn't handled by this app yet"),
       if(sum(T4AOAS.box21) > 0, unsupported("Net federal supplements on the Quebec return (lines 148 and 295) aren't handled by this app yet"),
       if(sum(T4AOAS.box20) > 0, unsupported("An Old Age Security overpayment recovered (box 20 of the T4A(OAS)) on the Quebec return isn't handled by this app yet"),
-      if(answer.hasMovingExpenses, unsupported("Moving expenses on the Quebec return (form TP-348-V) aren't handled by this app yet"), 0)))))))))))))))))))))))))))
+      if(answer.hasMovingExpenses, unsupported("Moving expenses on the Quebec return (form TP-348-V) aren't handled by this app yet"), 0))))))))))))))))))))))))))))))
 
   # Page 2 – contributions (not added into income)
   TP1.97:

@@ -1,4 +1,4 @@
-import { COUNTRY_ADJECTIVES, NO_INCOME_TAX_STATES, OUTSIDE_US, PROVINCE_NAMES, US_STATE_NAMES, abroadDeadline, filesJointly, filingDeadline, formatDate, formsNotOut, formsToAdd, isAdult, printBlockers, returnsOf, type Province, type Slip, type TaxYear, type UsState } from "#shared";
+import { COUNTRY_ADJECTIVES, NO_INCOME_TAX_STATES, OUTSIDE_US, PROVINCE_NAMES, US_STATE_NAMES, abroadDeadline, filesJointly, filingDeadline, formatDate, formsNotOut, formsToAdd, isAdult, notesOf, printBlockers, returnsOf, type Province, type Slip, type TaxYear, type UsState } from "#shared";
 import { Dec } from "../../shared/engine/decimal.ts";
 import { decide } from "../../shared/engine/decide.ts";
 import type { Evaluation } from "../../shared/engine/evaluate.ts";
@@ -155,6 +155,7 @@ export async function printReturn(
       name: person.name,
       slips: workspace.slips.filter((slip) => slip.personId === personId),
       answers: workspace.answers[personId] ?? {},
+      asked: result.questions,
       hints: applied.map(({ hint, effect }) => ({ hint, effect })),
       forms: filled.map((each) => each.form),
       notOut: formsNotOut(rules, evaluation, personId),
@@ -202,6 +203,8 @@ interface WorksheetInput {
   name: string;
   slips: Slip[];
   answers: Record<string, string | boolean>;
+  /** The questions the return asks (PersonResult.questions): an answer to any other changes nothing, so isn't listed. */
+  asked: string[];
   hints: { hint: string; effect: string | null }[];
   forms: FormSpec[];
   /** The forms the return needs that aren't out yet for its year, by agency: they aren't printed. */
@@ -252,6 +255,7 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, view: TaxYear, inpu
     ],
   }));
   const toAdd: WorksheetRow[] = [...statements, ...copies, ...formsToAdd(rules, evaluation, input.personId).map(({ form, why }) => ({ text: form, notes: [why] }))];
+  const notes: WorksheetRow[] = notesOf(rules, evaluation, input.personId, "worksheet").map((text) => ({ text }));
   const otherForms = toAdd.length > 0 ? 'the forms under "Forms to fill in yourself", below, and any other form not listed above' : "any form not listed above";
   const byHand = byHandRows(input.tooLong);
   const tooLong = byHand.length > 0 ? 'each entry under "Still to do by hand", below, too long for its box on the form; ' : "";
@@ -284,8 +288,11 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, view: TaxYear, inpu
     };
   });
 
+  // Only the answers the return reads, and never one about an identifying number (Question.identifier): what it leads
+  // to is under "Forms to fill in yourself" and "Notes on filing".
+  const asked = new Set(input.asked);
   const answers: WorksheetRow[] = [...rules.questions.values()]
-    .filter((question) => question.id in input.answers)
+    .filter((question) => question.id in input.answers && asked.has(question.id) && !question.identifier)
     .map((question) => answerRow(rules, question, input.answers[question.id]!));
 
   const hints: WorksheetRow[] = input.hints.flatMap(({ hint, effect }) => {
@@ -311,6 +318,7 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, view: TaxYear, inpu
       { heading: "Result", rows: result },
       ...(byHand.length > 0 ? [{ heading: "Still to do by hand", rows: byHand }] : []),
       ...(toAdd.length > 0 ? [{ heading: "Forms to fill in yourself", rows: toAdd }] : []),
+      ...(notes.length > 0 ? [{ heading: "Notes on filing", rows: notes }] : []),
       { heading: "Slips, receipts and notices", rows: slips.length > 0 ? slips : [{ text: "None." }] },
       { heading: "Answers", rows: answers },
       ...(hints.length > 0 ? [{ heading: "Hints applied", rows: hints }] : []),
@@ -364,6 +372,13 @@ function byHandRows(tooLong: TooLong[]): WorksheetRow[] {
   }));
 }
 
+/**
+ * The person's number on a Canadian return, as the worksheet asks it to be written by hand: right whether they have a
+ * SIN, another number from the CRA or neither, and never saying which (Question.identifier).
+ */
+const SIN_BY_HAND = "your social insurance number (or the tax number the CRA gave you instead, or nothing if you have neither)";
+const SPOUSE_SIN_BY_HAND = "your spouse's or partner's social insurance number (or the tax number the CRA gave them instead, or nothing if they have neither)";
+
 /** A Canadian return's worksheet text: how to file (a resident of Quebec files two returns), and the result. */
 function canadaWorksheet(
   rules: RuleSet,
@@ -402,7 +417,7 @@ function canadaWorksheet(
       ? [
           `Prepared with Taxi on ${prepared}. Taxi doesn't file returns. As a resident of Quebec you file two returns, and both are here, filled in with what Taxi knows: first the federal return on the CRA's forms, then your Quebec return on Revenu Québec's TP-1 and its schedules: ${formNames}.`,
           "Filled in for you: in Step 1 of the T1, your name, date of birth, marital status and province, and your spouse's or partner's first name and net income; on pages 1 and 2 of the TP-1, your name and date of birth, whether you had a spouse, and your spouse's name, date of birth and net income; on both returns and on each schedule and form above, every row Taxi works out. A row left blank is one Taxi doesn't know or that doesn't apply to you.",
-          `Still to do by hand before you file on paper: ${tooLong}on both returns, your social insurance number, mailing address and your spouse's or partner's social insurance number; on the T1, your email address, language and the other Step 1 questions; on the TP-1, your sex, language of communication and the other questions on page 1; any blank row of a schedule that applies to you (such as each child's details on Schedule C); and ${otherForms}. Keep your slips and receipts; the CRA and Revenu Québec may ask for them.`,
+          `Still to do by hand before you file on paper: ${tooLong}on both returns, ${SIN_BY_HAND}, your mailing address and ${SPOUSE_SIN_BY_HAND}; on the T1, your email address, language and the other Step 1 questions; on the TP-1, your sex, language of communication and the other questions on page 1; any blank row of a schedule that applies to you (such as each child's details on Schedule C); and ${otherForms}. Keep your slips and receipts; the CRA and Revenu Québec may ask for them.`,
           "Mail the two returns in two parts, each signed: the federal return (the T1 for residents of Quebec, with its schedules and forms) to the CRA, at your tax centre; the TP-1, with its schedules, to Revenu Québec.",
           "To file online: copy the amounts into tax software certified for NETFILE and for Revenu Québec's NetFile Québec, and file both returns there.",
           "Every line Taxi works out is listed below with how it was worked out.",
@@ -410,7 +425,7 @@ function canadaWorksheet(
       : [
           `Prepared with Taxi on ${prepared}. Taxi doesn't file returns. Before this worksheet are the CRA's own forms, filled in with what Taxi knows: ${formNames}.`,
           "Filled in for you: in Step 1 of the T1, your name, date of birth, marital status and province of residence, and your spouse's or partner's first name and net income; on the T1 and on each schedule and form above, every row Taxi works out. A row left blank is one Taxi doesn't know or that doesn't apply to you.",
-          `Still to do by hand before you file on paper: ${tooLong}in Step 1 of the T1, your social insurance number, mailing address, email address and language, your spouse's or partner's social insurance number, and the other questions (Elections Canada, income exempt under the Indian Act, the organ donor registry); any blank row of a schedule that applies to you (such as each dependant's details, or each property's address); and ${otherForms} (such as Schedule 7 for RRSP contributions, Form T1135, or a provincial form such as ON428-A). Then sign the T1 and mail it with the other forms to your tax centre. Keep your slips and receipts; the CRA may ask for them.`,
+          `Still to do by hand before you file on paper: ${tooLong}in Step 1 of the T1, ${SIN_BY_HAND}, your mailing address, email address and language, ${SPOUSE_SIN_BY_HAND}, and the other questions (Elections Canada, income exempt under the Indian Act, the organ donor registry); any blank row of a schedule that applies to you (such as each dependant's details, or each property's address); and ${otherForms} (such as Schedule 7 for RRSP contributions, Form T1135, or a provincial form such as ON428-A). Then sign the T1 and mail it with the other forms to your tax centre. Keep your slips and receipts; the CRA may ask for them.`,
           "To file online: copy the amounts into NETFILE-certified tax software and file there.",
           "Every line Taxi works out is listed below with how it was worked out.",
         ],

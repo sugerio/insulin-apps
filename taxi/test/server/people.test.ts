@@ -202,7 +202,7 @@ describe("changing who is in a year", () => {
 });
 
 describe("the year's facts", () => {
-  it("are done once the status and each adult's province and residency are saved", async () => {
+  it("are done once the status, each adult's province and residency, and the questions about each adult are saved", async () => {
     const { alex, sam, year } = await marriedCouple();
     expect(year.issues.map((issue) => issue.code)).toEqual(["no_marital_status", "no_province", "no_residency", "no_province", "no_residency"]);
     const saved = await json<TaxYear>(
@@ -215,7 +215,13 @@ describe("the year's facts", () => {
     );
     expect(saved.revision).toBe(2);
     expect(saved.issues).toEqual([]);
-    expect(saved.returns[0]!.steps.personal).toBe("done");
+    // Then the questions about each adult: whether they have died, and whether they have a SIN.
+    expect(saved.returns[0]!.steps.personal).toBe("todo");
+    let current = saved;
+    for (const person of [alex, sam]) {
+      current = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: current.revision, personId: person.id, answers: { died: "no", sinStatus: "sin" } } }));
+    }
+    expect(current.returns.map((each) => each.steps.personal)).toEqual(["done", "done"]);
   });
 
   it("follow the Profile: married or common-law with a spouse, the other four without", async () => {
@@ -252,7 +258,8 @@ describe("the year's facts", () => {
     );
     // Every province is handled, Quebec with its own return (TP-1): no issue names it.
     expect(saved.issues).toEqual([]);
-    expect(saved.returns[0]!.steps.personal).toBe("done");
+    const answered = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: saved.revision, personId: alex.id, answers: { died: "no", sinStatus: "sin" } } }));
+    expect(answered.returns[0]!.steps.personal).toBe("done");
   });
 
   it("refuse a stale revision and keep the stored facts", async () => {

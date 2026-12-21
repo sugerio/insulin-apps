@@ -134,6 +134,20 @@ export const profile: DocTopic = {
       ),
     },
     {
+      id: "ca-questions",
+      title: "About each adult (a Canadian year)",
+      body: (
+        <p>
+          Personal info also asks two things about each adult on a Canadian return. Whether the person has died, in the year or after it but
+          before this return was filed: the app doesn't prepare a return for someone who has died yet, so the return says so and its forms aren't
+          printed (see <DocLink to="tax-basics" section="someone-who-died">A return for someone who has died</DocLink>). And whether they have a
+          social insurance number (SIN), a temporary tax number (TTN) or an individual tax number (ITN) from the CRA instead, or none of these
+          yet. It never asks for the number: you write it on the paper return, and the answer isn't listed on the worksheet. With none, Finish
+          and the worksheet name what goes with the return (see <DocLink to="tax-basics" section="no-sin">Filing without a SIN</DocLink>).
+        </p>
+      ),
+    },
+    {
       id: "state-and-residency",
       title: "State and residency (a US year)",
       body: (

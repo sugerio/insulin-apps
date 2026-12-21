@@ -216,6 +216,20 @@ describe("step 1 of a year", () => {
     expect(screen.getByRole("link", { name: "Add a spouse or partner" }).getAttribute("href")).toBe(`/profile?back=${encodeURIComponent(back)}`);
     fireEvent.change(screen.getByLabelText("Province on December 31"), { target: { value: "BC" } });
     fireEvent.click(screen.getByRole("radio", { name: "Yes" }));
+    // The questions about the person, once the estimate says the return reads them: whether they have died, and
+    // whether they have a SIN, never the number.
+    const died = (await screen.findByLabelText("The person this return is for has died")) as HTMLSelectElement;
+    expect([...died.options].map((option) => option.text)).toEqual(["Choose…", "No", "Yes, in 2025", "Yes, in 2026, before this 2025 return was filed"]);
+    const sin = screen.getByLabelText("Your social insurance number (SIN)") as HTMLSelectElement;
+    expect([...sin.options].map((option) => option.text)).toEqual([
+      "Choose…",
+      "You have a SIN",
+      "You have a temporary tax number (TTN) or an individual tax number (ITN) from the CRA instead",
+      "You have none of these yet",
+    ]);
+    expect(screen.getByText("Taxi doesn't ask for the number or keep it: you write it on the paper return.")).toBeTruthy();
+    fireEvent.change(died, { target: { value: "no" } });
+    fireEvent.change(sin, { target: { value: "sin" } });
     // Saving waits for the answers (the estimate), which the facts above don't.
     await clickWhenEnabled(() => screen.getByRole("button", { name: "Save and continue" }));
     await waitFor(() => expect(router.state.location.pathname).toBe(`/returns/2025-ca/${alex!.id}/upload`));

@@ -123,6 +123,12 @@ export interface Question {
   best?: boolean;
   /** Asked about each dependant in the year (dependant.answer.<id>), not about an adult. */
   dependant?: boolean;
+  /**
+   * About a number that identifies the person (whether they have a SIN, or which number they have instead), never the
+   * number itself. The answer is never listed on the worksheet, and neither it nor anything worked out from it goes in
+   * a log line, a usage count or AI reading: only what it leads to shows (a form to add, a note).
+   */
+  identifier?: boolean;
   options?: string[];
   /** For a count: the most it can be, where the year sets one (12 months, 365 days). */
   max?: number;
@@ -350,6 +356,17 @@ export interface FormToAdd {
 }
 
 /**
+ * Something to know about filing a return that names no form to add (forms.yaml `notes`), shown on Finish and, unless
+ * `worksheet` is false, on the worksheet: a note about what goes with the return prints, one for the person only doesn't.
+ */
+export interface Note {
+  id: string;
+  text: string;
+  applies: Formula;
+  worksheet: boolean;
+}
+
+/**
  * A form of the year this one extends that this year doesn't print yet (compile.ts `formsNotOut`): this year's version
  * isn't out, or isn't measured yet. A return it applies to names it, by the agency that publishes it (`site`).
  */
@@ -398,6 +415,8 @@ export interface RuleSet {
   forms: Map<string, FormSpec>;
   /** The forms a return can need that aren't printed, in the order they're attached. */
   formsToAdd: FormToAdd[];
+  /** What Finish and the worksheet say about filing that names no form to add, in order. */
+  notes: Note[];
   /** The forms of the year this one extends that it doesn't print yet, in their order. */
   formsNotOut: FormNotOut[];
   /** The line a hint's what-if compares, added up over the year's returns: the refund less the balance owing. */
@@ -573,6 +592,7 @@ export const compiledRulesSchema = z.strictObject({
       decision: z.boolean().optional(),
       best: z.boolean().optional(),
       dependant: z.boolean().optional(),
+      identifier: z.boolean().optional(),
       options: z.array(z.string()).optional(),
       parent: z.string().optional(),
       askedWhen: z.union([z.strictObject({ question: z.string(), options: z.array(z.string()) }), z.strictObject({ line: z.string() })]).optional(),
@@ -679,6 +699,7 @@ export const compiledRulesSchema = z.strictObject({
     }),
   ),
   formsToAdd: z.array(z.strictObject({ id: z.string(), form: z.string(), why: z.string(), applies: z.string() })),
+  notes: z.array(z.strictObject({ id: z.string(), text: z.string(), applies: z.string(), worksheet: z.boolean().optional() })).optional(),
   formsNotOut: z.array(z.strictObject({ id: z.string(), title: z.string(), site: z.string(), applies: z.string() })).optional(),
   slips: z.record(
     z.string(),
@@ -866,6 +887,10 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     formsToAdd: compiled.formsToAdd.map((each) => {
       const entry = `formsToAdd.${each.id}`;
       return { id: each.id, form: text(entry, each.form), why: text(entry, each.why), applies: parse(entry, each.applies) };
+    }),
+    notes: (compiled.notes ?? []).map((each) => {
+      const entry = `notes.${each.id}`;
+      return { id: each.id, text: text(entry, each.text), applies: parse(entry, each.applies), worksheet: each.worksheet ?? true };
     }),
     formsNotOut: (compiled.formsNotOut ?? []).map((each) => {
       const entry = `formsNotOut.${each.id}`;
@@ -1135,6 +1160,8 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     if (question.suggest !== undefined && (question.type !== "money" || !ruleSet.lines.has(question.suggest))) {
       fail(entry, "A question's suggest must be a line, on an amount");
     }
+    // The answer says whether there is a number, or which kind: the number itself is never asked or kept.
+    if (question.identifier && question.type !== "boolean" && question.type !== "choice") fail(entry, "An identifier question is a yes/no or a choice, never the number");
     if (question.default !== undefined) {
       const ok =
         isNumberQuestion(question.type)
@@ -1235,6 +1262,8 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     for (const change of hint.change) {
       const question = ruleSet.questions.get(change.question);
       if (!question) return fail(entry, `No question ${change.question}`);
+      // A hint's decision keeps the answers it changed (hint_decisions): never one about an identifying number.
+      if (question.identifier) fail(entry, `A hint never changes ${change.question}, an answer about an identifying number`);
       const want = isNumberQuestion(question.type) ? "number" : question.type === "boolean" ? "boolean" : "string";
       if (formulaType(ruleSet, change.formula, at, reads) !== want) fail(entry, `The change to ${change.question} must be a ${want === "boolean" ? "yes/no value" : want}`);
     }
@@ -1332,6 +1361,10 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
 
   for (const each of ruleSet.formsToAdd) {
     const at = (message: string, column?: number) => fail(`formsToAdd.${each.id}`, message, column);
+    if (formulaType(ruleSet, each.applies, at, new Set()) !== "boolean") at("applies must be a yes/no value");
+  }
+  for (const each of ruleSet.notes) {
+    const at = (message: string, column?: number) => fail(`notes.${each.id}`, message, column);
     if (formulaType(ruleSet, each.applies, at, new Set()) !== "boolean") at("applies must be a yes/no value");
   }
   for (const each of ruleSet.formsNotOut) {

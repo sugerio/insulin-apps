@@ -106,6 +106,88 @@ export const taxBasics: DocTopic = {
       ),
     },
     {
+      id: "someone-who-died",
+      title: "A return for someone who has died",
+      body: (
+        <>
+          <p>
+            A final return is filed for everyone who dies. It reports their income, and the increase in value of their property, up to the date
+            of death: their capital property is considered disposed of just before death at its fair market value. Property that goes to a spouse
+            or common-law partner generally passes at its cost, unless the legal representative chooses otherwise. Up to three optional returns
+            can be filed too, none of them required. The legal representative files the final return on paper, mailed to the tax centre, and
+            signs it. The CRA's due dates for a final return for a death in 2025:
+          </p>
+          <ul className="list-disc pl-5">
+            <li>a death from January 1 to October 31, 2025: April 30, 2026;</li>
+            <li>a death from November 1 to December 31, 2025: six months after the death, on the same day of the month;</li>
+            <li>
+              when the person or their cohabiting spouse or common-law partner ran a business: June 15, 2026 for a death from January 1 to
+              December 15, 2025, and six months after the death for one from December 16 to 31.
+            </li>
+          </ul>
+          <p>
+            A balance owing is due by the payment date, which isn't always the filing date. A return for the year before the death that wasn't
+            filed yet is filed by the legal representative too: when the death came on or before its usual due date, it is due six months after
+            the death. On Revenu Québec's TP-1, "Succession" follows the person's name, and the date of death goes on line 20.
+          </p>
+          <InApp>
+            Personal info asks whether each adult has died, in the year or after it, before this return was filed. The app doesn't prepare either
+            return yet: Finish says so, and the forms aren't printed.
+          </InApp>
+        </>
+      ),
+    },
+    {
+      id: "crypto-assets",
+      title: "Crypto-assets",
+      body: (
+        <>
+          <p>
+            Selling crypto-assets, trading or exchanging them for money or for other crypto-assets, using them to buy goods or services, and
+            giving them away may each result in a disposition, and other situations can too. A disposition gives a capital gain or loss, or
+            business income or a business loss, depending on whether the activity is a business. Crypto-assets received as payment for goods or
+            services you sold are a barter transaction: their value is income of your business. In Quebec, everyone who owned, received, used or
+            disposed of crypto-assets in the year files Revenu Québec's Cryptoasset Return (form TP-21.4.39-V) with the TP-1.
+          </p>
+          <InApp>
+            Income asks whether you sold, traded, spent or gave away crypto-assets: the app doesn't work out a disposition yet, so Finish says so
+            and the forms aren't printed. Crypto-assets received as payment go under self-employment. A resident of Quebec who disposed of none
+            is asked whether they owned, received or used any: for a yes, Finish and the worksheet name form TP-21.4.39-V to fill in yourself,
+            and the return still prints.
+          </InApp>
+        </>
+      ),
+    },
+    {
+      id: "no-sin",
+      title: "Filing without a SIN",
+      body: (
+        <>
+          <p>
+            The CRA accepts a paper return from someone who has no social insurance number (SIN): the SIN box is left blank, and the return goes
+            with a cover letter explaining why there is no SIN or why one can't be obtained, and a certified copy of a proof of identity, such as
+            a passport. Someone who can get a SIN applies to Service Canada. When Service Canada can't issue one, the CRA may give a temporary
+            tax number (TTN). A TTN or an individual tax number (ITN) is written where the return asks for the SIN.
+          </p>
+          <p>
+            Form T1261 is the CRA's application for an individual tax number (ITN) for non-residents. It is mailed on its own, with certified
+            copies of identity documents, to the CRA's ITN Unit in Sudbury (allow six to eight weeks); only a section 216 return is sent with it.
+            Its instructions say who may apply.
+          </p>
+          <p>
+            For the TP-1, Revenu Québec's guide says: if you don't have a SIN, apply for one from Service Canada; if you applied but haven't
+            received it by the time you file, enclose a note with your return.
+          </p>
+          <InApp>
+            Personal info asks whether you have a SIN, a TTN or an ITN from the CRA instead, or none of these yet, and never the number: you write
+            it on the paper return, and the answer isn't listed on the worksheet. With none, Finish and the worksheet name the cover letter and
+            the certified proof of identity to send with the return (for a resident of Quebec, with the federal return), and Revenu Québec's words
+            for the TP-1. With a TTN or an ITN, Finish says where it goes.
+          </InApp>
+        </>
+      ),
+    },
+    {
       id: "us-income",
       title: "Income from the United States",
       body: (

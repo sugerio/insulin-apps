@@ -72,6 +72,18 @@ describe("the in-app Docs", () => {
     expect(screen.getByRole("article").textContent).toMatch(/or who wasn't eligible for an HSA in any month of 2025, can't deduct any/);
   });
 
+  it("say how a Canadian return is filed without a SIN, pointing to Form T1261 without its list of who may apply", async () => {
+    await renderApp("/docs/tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "Canadian tax basics" });
+    const text = screen.getByRole("article").textContent ?? "";
+    expect(text).toMatch(/The CRA accepts a paper return from someone who has no social insurance number \(SIN\): the SIN box is left blank/);
+    expect(text).toMatch(/Form T1261 is the CRA's application for an individual tax number \(ITN\) for non-residents\. .* Its instructions say who may apply\./);
+    // Nothing about anyone's status: not T1261's examples, nor permits or immigration.
+    expect(document.getElementById("no-sin")!.closest("section")!.textContent).not.toMatch(/permit|immigra|student|eligib|status/i);
+    expect(screen.getByRole("heading", { name: "A return for someone who has died" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Crypto-assets" })).toBeTruthy();
+  });
+
   it("answers an unknown topic with page not found", async () => {
     await renderApp("/docs/nothing-here");
     expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();

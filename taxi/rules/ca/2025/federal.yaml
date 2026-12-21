@@ -1044,7 +1044,7 @@ lines:
       line.T1.10100 + line.T1.10400 + line.T1.11300 + line.T1.11400 + line.T1.11500 + line.T1.11600 + line.T1.11900 + line.T1.12000
       + line.T1.12100 + line.T1.12500 + line.T1.12600 + line.T1.12700 + line.T1.12800 + line.T1.12900 + line.T1.12905 + line.T1.12906
       + line.T1.13000 + line.T1.13010 + line.T1.13500 + line.T1.13700 + line.T1.13900 + line.T1.14100 + line.T1.14300 + line.T1.14700
-      + line.SCOPE.departure
+      + line.SCOPE.departure + line.SCOPE.died + line.SCOPE.crypto
 
   # Leaving Canada: property other than Canadian real estate and registered plans is deemed sold on the day you left.
   SCOPE.departure:
@@ -1052,6 +1052,28 @@ lines:
     formula: >-
       if(person.residentAllYear, 0, if(answer.departureProperty,
       unsupported("Leaving Canada with shares, funds or other property (the deemed disposition, Forms T1243 and T1161) isn't handled by this app yet"), 0))
+
+  # Someone who has died (figures, SUG-4226 §6.3): a final return, or a return for the year before the death filed by
+  # the legal representative, isn't prepared. A resident of Quebec is told of the TP-1 too, with the words of qc.yaml's
+  # QC.scope. Sources: CRA, "What returns you need to file" and "Filing and payment due dates" (2026-01-20); IN-117-V
+  # (2025) §1.3.2 and §2.1.
+  SCOPE.died:
+    label: A return for someone who has died
+    formula: >-
+      if(answer.died == "inYear", if(person.province == "QC",
+      unsupported("A final return for someone who died in {year} isn't prepared by this app yet. It reports income to the date of death and property the person is deemed to have disposed of at death, may come with optional returns, and is mailed by the legal representative. Revenu Québec's TP-1 then has “Succession” after the name and the date of death on line 20"),
+      unsupported("A final return for someone who died in {year} isn't prepared by this app yet. It reports income to the date of death and property the person is deemed to have disposed of at death, may come with optional returns, and is mailed by the legal representative")),
+      if(answer.died == "afterYear", if(person.province == "QC",
+      unsupported("A {year} return for someone who has since died isn't prepared by this app yet. Their legal representative files it, and when the death came on or before the return's usual due date, it is due six months after the death. Revenu Québec's TP-1 then has “Succession” after the name and the date of death on line 20"),
+      unsupported("A {year} return for someone who has since died isn't prepared by this app yet. Their legal representative files it, and when the death came on or before the return's usual due date, it is due six months after the death")), 0))
+  # Crypto-assets sold, traded, spent or given away (figures §7.3): a disposition gives a capital gain or loss, or
+  # business income or a loss, which isn't worked out. CRA, "Reporting income from crypto-asset transactions"
+  # (2025-12-02).
+  SCOPE.crypto:
+    label: Crypto-assets sold, traded, spent or given away
+    formula: >-
+      if(answer.cryptoDisposed,
+      unsupported("Selling, trading, spending or giving away crypto-assets may result in a disposition, which gives a capital gain or loss, or business income or a business loss. This app doesn't work them out yet"), 0)
 
   # Step 3 – Net income
   T1.20700:

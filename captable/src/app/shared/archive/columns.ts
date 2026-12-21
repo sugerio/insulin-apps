@@ -46,7 +46,6 @@ const COLUMNS: Readonly<Record<string, string>> = {
   esign_send_attempts: "id:t org_id:t packet_id:t request_sha256:t request:t expires_on:t created_at:i",
   notifications: "id:t org_id:t type:t to_email:t to_name:t template_version:i params:t dedupe_key:t message_id:t related_type:t related_id:t status:t held_reason:t attempts:i next_attempt_at:i lease_token:t lease_until:i last_error:t sent_at:i released_by:t released_at:i imported_at:i created_at:i updated_at:i",
   notification_attempts: "notification_id:t org_id:t attempt_no:i lease_token:t started_at:i finished_at:i outcome:t error:t provider_message_id:t",
-  seen_members: "org_id:t user_id:t email:t display_name:t app_role:t org_role:t first_seen_at:i last_seen_at:i access_changed_at:i left_at:i",
   portal_visits: "org_id:t user_id:t email:t first_visit_at:i privacy_notice_document_id:t left_at:i",
   approved_staff_lists: "org_id:t version:i updated_by:t updated_at:i",
   approved_staff: "org_id:t email:t app_role:t org_role:t user_id:t created_at:i updated_at:i",

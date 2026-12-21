@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { api } from '../../src/app/shared/index.ts'
 import {
-  ADMIN_USER_ID, addEmail, commit, getJson, holderIdentity, ledgerHarness, type LedgerHarness,
+  ACME_NOW, ADMIN_USER_ID, addEmail, commit, getJson, holderIdentity, ledgerHarness, type LedgerHarness,
 } from '../support/ledger-helpers.ts'
 
 // The hand-over of a leaver's sign-in. While the company has e-mail domains, an individual's company address stops
@@ -31,6 +31,15 @@ async function notices(l: LedgerHarness, type: string): Promise<string[]> {
   return (rows.results as { to_email: string; params: string }[]).map((row) => {
     const params = JSON.parse(row.params) as { change?: string; changedEmail?: string }
     return params.change ? `${params.change} ${params.changedEmail} → ${row.to_email}` : row.to_email
+  })
+}
+
+/** Each exit summary's recipient, and the address it says they keep signing in with. */
+async function summaries(l: LedgerHarness): Promise<string[]> {
+  const rows = await l.db.prepare("SELECT to_email, params FROM notifications WHERE type = 'stakeholder.exit_summary' ORDER BY to_email").all()
+  return (rows.results as { to_email: string; params: string }[]).map((row) => {
+    const params = JSON.parse(row.params) as { personalSignInEmail?: string }
+    return `${row.to_email}: ${params.personalSignInEmail ?? 'no personal address'}`
   })
 }
 
@@ -72,6 +81,29 @@ describe('the termination hand-over', () => {
     expect(await matches(l, 's10.home@example.test')).toEqual([l.id('S10')])
   })
 
+  it('names in the exit summary the address they keep signing in with', async () => {
+    const added = await ledgerHarness({ emails: { S10: 's10@acme.test' }, settings: DOMAINS })
+    await commit(added, added.rw, 'terminate-stakeholder', terminationBody(added, 'S10', { futureAccessEmail: 's10.home@example.test' }))
+    expect(await summaries(added)).toEqual(['s10.home@example.test: s10.home@example.test', 's10@acme.test: s10.home@example.test'])
+
+    // One already on the record: their own, not a contact's added before it, nor the company address they lose.
+    const kept = await ledgerHarness({ emails: { S10: 's10@acme.test' }, settings: DOMAINS })
+    await kept.db.prepare(
+      `INSERT INTO stakeholder_emails (id, org_id, stakeholder_id, email, kind, contact_name, purpose, created_at)
+       VALUES (?, ?, ?, 'contact@example.test', 'contact', 'Synthetic Contact', 'both', ?)`,
+    ).bind(crypto.randomUUID(), kept.orgId, kept.id('S10'), ACME_NOW - 60_000).run()
+    await addEmail(kept.db, kept.orgId, kept.id('S10'), 's10.home@example.test')
+    await commit(kept, kept.rw, 'terminate-stakeholder', terminationBody(kept, 'S10'))
+    const lines = await summaries(kept)
+    expect(lines).toContain('s10.home@example.test: s10.home@example.test')
+    expect(lines.filter((line) => !line.endsWith(': s10.home@example.test'))).toEqual([])
+
+    // None: the summary says no personal address is on record.
+    const none = await ledgerHarness({ emails: { S10: 's10@acme.test' }, settings: DOMAINS })
+    await commit(none, none.rw, 'terminate-stakeholder', terminationBody(none, 'S10'))
+    expect(await summaries(none)).toEqual(['s10@acme.test: no personal address'])
+  })
+
   it('warns when the company address is the last that signs in, and refuses a company or a second personal address', async () => {
     const l = await ledgerHarness({ emails: { S10: 's10@acme.test' }, settings: DOMAINS })
     expect(await codes(await dryRun(l, terminationBody(l, 'S10')), 'warnings')).toEqual(['NO_PERSONAL_SIGN_IN_EMAIL'])
@@ -110,6 +142,7 @@ describe('the termination hand-over', () => {
     const due = await l.api('POST', l.path('/process-due'), l.sa)
     expect(await due.json()).toMatchObject({ appliedTerminations: 1, failures: 0 })
     expect((await liveEmails(l, 'S14')).map((row) => row.email)).toEqual(['s14.home@example.test'])
+    expect(await summaries(l)).toEqual(['s14.home@example.test: s14.home@example.test', 's14@acme.test: s14.home@example.test'])
     // Removed as the admin who scheduled it.
     expect(await audits(l)).toEqual([`stakeholder_email.added termination ${ADMIN_USER_ID}`, `stakeholder_email.removed termination ${ADMIN_USER_ID}`])
     expect(await notices(l, 'holder.email_changed')).toHaveLength(4)

@@ -276,15 +276,16 @@ describe("the System page", () => {
     expect(realCalls(callsTo(api.routes.resendNotification)).map((call) => call.params)).toEqual([{ orgId: ORG_ID, id: FAILED[0]!.id }]);
   });
 
-  it("while frozen, offers no write buttons elsewhere", async () => {
+  it("while frozen, offers no write buttons elsewhere but the E-signature card's", async () => {
     renderPage("company", [mock(api.routes.getPaymentInstructions, { active: null, proposed: null, history: [] }), mock(api.routes.listSignatories, { items: [] }), mock(api.routes.listEsignTemplates, { esignReady: false, items: [] }), mock(api.routes.getEsignConnection, {
       status: "connected", origin: "http://localhost:3001", clientId: "sa_example", secret: { setAt: Date.UTC(2026, 9, 2, 17), setBy: "Avery Example" }, enabled: true, stopped: null, lastTest: null,
       updatedAt: Date.UTC(2026, 9, 2, 17), updatedBy: "Avery Example", version: 1,
     })], { orgOverrides: [{}, { incident: { readOnly: true } }] });
     expect(await screen.findByText("Decimals for share quantities")).toBeTruthy();
     expect(await screen.findByText("sa_example")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Edit the e-signature connection" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Test the e-signature connection" })).toBeNull();
+    // The connection can be changed under the freeze, so a leaked secret is replaced without lifting it.
+    expect(screen.getByRole("button", { name: "Edit the e-signature connection" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Test the e-signature connection" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Edit the display decimals" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Edit when due items are processed" })).toBeNull();
   });

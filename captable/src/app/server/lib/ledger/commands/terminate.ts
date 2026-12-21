@@ -114,6 +114,7 @@ async function planExitSummary(
         ...(contractual ? { contractualDeadline: contractual } : {}),
         ...(iso ? { isoDeadline: iso } : {}),
         ...(signatureNeeded.length > 0 ? { signatureNeeded } : {}),
+        ...(handover.signsInAfter !== null ? { personalSignInEmail: handover.signsInAfter } : {}),
       },
       dedupeKey: `exit-summary:${plan.commandId}:${email}`,
       relatedType: "command",
@@ -132,10 +133,14 @@ interface LiveEmail {
   invited_at: number | null;
 }
 
-/** What the hand-over changes: the address added, and the addresses removed (lower-case). */
+/**
+ * What the hand-over changes: the address added, and the addresses removed (lower-case). And the holder's own address
+ * that signs in once the termination takes effect, which the exit summary names: the one added, or else one on file.
+ */
 interface Handover {
   added: string | null;
   removed: string[];
+  signsInAfter: string | null;
 }
 
 /**
@@ -181,8 +186,10 @@ async function planHandover(
     plan.warnings.push({ code: "NO_PERSONAL_SIGN_IN_EMAIL", message: "Their company address stops signing in and no other address would: add their personal address so they can still see their holdings" });
   }
 
+  const onFile = live.find((row) => row.kind === "self" && !company.includes(row) && canSignIn(domains, stakeholder.kind, row))?.email ?? null;
+
   const actor = mode.kind === "apply" ? mode.createdBy : ctx.actor.userId;
-  if (actor === null || (added === null && leaving.length === 0)) return { added: null, removed: [] };
+  if (actor === null || (added === null && leaving.length === 0)) return { added: null, removed: [], signsInAfter: onFile };
   const audit = (action: string, emailId: string) => auditInsert({
     occurredAt: ctx.now, orgId: ctx.org.id, actorKind: ctx.actor.kind, actorUserId: actor, actorEmail: ctx.actor.email,
     authMethod: ctx.actor.authMethod, action, targetType: "stakeholder_email", targetId: emailId, result: "success",
@@ -234,7 +241,7 @@ async function planHandover(
       else plan.notifications.push(notice);
     }
   }
-  return { added, removed: leaving.map((row) => row.email) };
+  return { added, removed: leaving.map((row) => row.email), signsInAfter: added ?? onFile };
 }
 
 /**

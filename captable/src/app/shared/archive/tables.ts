@@ -61,7 +61,6 @@ export const ARCHIVE_TABLES: readonly ArchiveTable[] = [
   { name: "esign_send_attempts", sortKey: ["id"] },
   { name: "notifications", sortKey: ["id"] },
   { name: "notification_attempts", sortKey: ["notification_id", "attempt_no"] },
-  { name: "seen_members", sortKey: ["org_id", "user_id"] },
   { name: "portal_visits", sortKey: ["org_id", "user_id"] },
   { name: "approved_staff_lists", sortKey: ["org_id"] },
   { name: "approved_staff", sortKey: ["org_id", "email"] },
@@ -93,6 +92,7 @@ export const EXCLUDED_TABLES: Readonly<Record<string, string>> = {
   ledger_verifications: "The restored company verifies its ledger again.",
   export_leases: "An export's own lease.",
   archive_imports: "An import's own progress.",
+  seen_members: "The people seen with staff access, whom admin notices go to: a restored company, which may be in another organization, learns its own as they sign in.",
 };
 
 /** Columns an import sets itself, whatever the archive holds: the platform organization the company belongs to. */

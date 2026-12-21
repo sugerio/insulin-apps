@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
+import { Button } from "@/components/ui/button.tsx";
 import { api } from "#shared";
 import { apiRequest, newIdempotencyKey } from "../api/request.ts";
 import { WriteButton } from "../components/Actions.tsx";
@@ -337,14 +338,20 @@ function EsignSection() {
       setTesting(false);
     }
   };
+  // Offered while the company is frozen too, as the server allows, so a leaked secret is replaced without lifting the
+  // freeze. Only app admins see the section.
   const actions = data ? (
     <div className="flex gap-1">
       {data.version > 0 ? (
-        <WriteButton label={testing ? "Testing…" : "Test"} size="sm" adminOnly ariaLabel="Test the e-signature connection"
-          disabledReason={testing ? "Testing the connection" : undefined} onClick={() => void runTest()} />
+        <Button type="button" variant="ghost" size="sm" aria-label="Test the e-signature connection" disabled={testing}
+          title={testing ? "Testing the connection" : undefined} onClick={() => void runTest()}>
+          {testing ? "Testing…" : "Test"}
+        </Button>
       ) : null}
-      <WriteButton label={data.version > 0 ? "Edit" : "Connect"} size="sm" adminOnly
-        ariaLabel={data.version > 0 ? "Edit the e-signature connection" : "Connect e-signature"} onClick={() => setEditing(true)} />
+      <Button type="button" variant="ghost" size="sm" aria-label={data.version > 0 ? "Edit the e-signature connection" : "Connect e-signature"}
+        onClick={() => setEditing(true)}>
+        {data.version > 0 ? "Edit" : "Connect"}
+      </Button>
     </div>
   ) : null;
   return (

@@ -528,7 +528,8 @@ App admins only, on **Company › System › Company archive**, in a browser. Se
   file (**Continue the restore**), or is abandoned.
 - A restored company arrives frozen, with the holder-mail hold on. Check it, then **Release the company** (typing its
   name): the freeze ends, and mail stays held until the hold is turned off under Mail. **Abandon it** (typing its name)
-  archives the restored company instead.
+  archives the restored company instead. A restored company learns its app admins as they open it: admin notices go
+  only to those seen since the restore, never to the people of the company it came from.
 
 ## Rules worth knowing
 

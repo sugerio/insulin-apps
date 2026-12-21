@@ -63,10 +63,10 @@ export async function exportSnapshot(db: D1Database, orgId: string): Promise<api
 }
 
 /**
- * Tables that may change while a company is frozen, by the app itself: who was seen and visited, the alerts queued, the
- * audit log (refusals and member events), and the people rows behind them. An export's end doesn't compare them.
+ * Tables that may change while a company is frozen, by the app itself: who visited, the alerts queued, the audit log
+ * (refusals and member events), and the people rows behind them. An export's end doesn't compare them.
  */
-export const SYSTEM_TABLES = new Set(["audit_events", "seen_members", "portal_visits", "notifications", "notification_attempts", "users"]);
+export const SYSTEM_TABLES = new Set(["audit_events", "portal_visits", "notifications", "notification_attempts", "users"]);
 
 /**
  * What people may do while a company is frozen that is audited but changes no record an archive holds: a refusal, a

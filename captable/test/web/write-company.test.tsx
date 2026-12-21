@@ -573,6 +573,28 @@ describe("e-signature", () => {
     expect(callsTo(api.routes.testEsignConnection)[0]!.headers.get("Idempotency-Key")).toBeTruthy();
   }, 60_000);
 
+  it("can still be changed and tested while the company is frozen, so a leaked secret is replaced without lifting the freeze", async () => {
+    const save = mock(api.routes.saveEsignConnection, { ...CONNECTED, version: 2 });
+    const test = mock(api.routes.testEsignConnection, CONNECTED);
+    const { callsTo } = renderPage("company", [save, test, mock(api.routes.getEsignConnection, CONNECTED), mock(api.routes.getPaymentInstructions, NO_PAYMENT), mock(api.routes.listSignatories, { items: [] }), mock(api.routes.listEsignTemplates, { esignReady: false, items: [] })], { role: "admin_rw", orgOverrides: [{ frozen: "incident" }] });
+    const card = (await screen.findByRole("heading", { name: "E-signature" })).closest("section, .card") as HTMLElement;
+    expect(await within(card).findByText("Connected")).toBeTruthy();
+    // The other settings can't be changed while frozen.
+    expect(screen.queryByRole("button", { name: "Edit the company profile" })).toBeNull();
+    fireEvent.click(within(card).getByRole("button", { name: "Test the e-signature connection" }));
+    expect(await screen.findByText("Esign answered: the connection works")).toBeTruthy();
+    expect(callsTo(api.routes.testEsignConnection)).toHaveLength(1);
+    fireEvent.click(within(card).getByRole("button", { name: "Edit the e-signature connection" }));
+    const dialog = await screen.findByRole("dialog", { name: "Change the e-signature connection" });
+    type(/^Client secret/, "cs_synthetic_replacement");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    await within(dialog).findByLabelText("Review");
+    fireEvent.change(within(dialog).getByLabelText(/to confirm/), { target: { value: "CONFIRM" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save connection" }));
+    await waitFor(() => expect(callsTo(api.routes.saveEsignConnection)).toHaveLength(1));
+    expect(callsTo(api.routes.saveEsignConnection)[0]!.body).toMatchObject({ version: 1, clientId: "sa_example", clientSecret: "cs_synthetic_replacement" });
+  }, 60_000);
+
   it("isn't shown to someone who isn't an app admin", async () => {
     const { callsTo } = renderPage("company", companyHandlers(), { role: "editor" });
     const sections = await screen.findByRole("navigation", { name: "Settings sections" });

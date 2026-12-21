@@ -631,7 +631,8 @@ freeze is lifted on the System page.
   a leaked secret is replaced under the freeze.
 - **Scheduled work:** due work skips a frozen company, on the dashboard and on the tick, and resumes after the freeze is
   lifted; the daily checks still run. Its mail waits in the outbox until the freeze is lifted.
-- **Reads** are unchanged, and the web app shows the freeze in place of the edit buttons.
+- **Reads** are unchanged, and the web app shows the freeze in place of the edit buttons, but keeps the E-signature
+  card's Edit and Test.
 
 ## Mail
 
@@ -897,7 +898,8 @@ which the archive holds.
   the canonical JSON of a row, sorted by its key, without `console_organization_id` and without a generated integer
   key), `documents/<sha256>` for each document's bytes, and `plan.jsonl`. `EXCLUDED_TABLES` says why each other table
   stays out: holders' tax ids, the Esign connection, the database's own counters and cursors, and what a restore makes
-  again. A test fails when a table is in neither list, or when a foreign key points out of the archive.
+  again, such as the people seen with staff access, so a company restored in another organization never sends admin
+  notices to the source's people. A test fails when a table is in neither list, or when a foreign key points out of the archive.
 - **The manifest** names the source (`export`, or `converter` for an archive made from the earlier Cap Table), the
   company's id, when it was exported, the newest migration (`ARCHIVE_SCHEMA`: a restore refuses a newer one), the
   ledger head and the last audit row it holds, and for each table its rows and a chained digest:
@@ -907,7 +909,7 @@ which the archive holds.
   a SHA-256) for 10 minutes, which the page renews each minute, and freezes the company for its reason `export`. The
   page reads every table in pages of 5,000 rows in key order, and each document once by SHA-256, checking its length
   and hash. `…/export/finish` refuses when anything moved since the lease began (the ledger head, a table's count, or a
-  person's audited change; the rows only Cap Table writes, such as people seen and mail, may move, and so may the audit
+  person's audited change; the rows only Cap Table writes, such as visits and mail, may move, and so may the audit
   rows of what the freeze allows that changes no archived record: downloads, exports, signing pages, file links and the
   Esign connection), audits the export with the manifest's SHA-256, and ends the lease. A failure ends the lease at
   once; a closed page's lease lapses, or another app admin ends it.

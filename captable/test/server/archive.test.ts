@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { unzipSync } from 'fflate'
 import { api, archive } from '../../src/app/shared/index.ts'
 import { companyRowsPage } from '../../src/app/server/lib/archive/rows.ts'
+import { seenAdminEmails } from '../../src/app/server/lib/notifications/admins.ts'
 import { ledgerCache } from '../../src/app/server/lib/read/ledger.ts'
 import { openMigratedDatabase } from '../db/helpers.ts'
 import { recordExercise } from '../shared/engine/fixtures/acme.ts'
@@ -241,6 +242,11 @@ describe('the company archive', () => {
     const restored = await ok<api.DashboardResponse>(await send('GET', `/api/orgs/${done.orgId}/dashboard`, other))
     expect(restored.company).toEqual(original.company)
     expect(restored.topStakeholders.map((row) => [row.name, row.fullyDiluted])).toEqual(original.topStakeholders.map((row) => [row.name, row.fullyDiluted]))
+    // The people the original has seen aren't the restored company's: its admin notices go to its own app admins once
+    // they are seen.
+    expect(await seenAdminEmails(l.db, l.orgId)).toContain(OWNER_EMAIL)
+    await ok(await send('GET', `/api/orgs/${done.orgId}`, other))
+    expect(await seenAdminEmails(l.db, done.orgId)).toEqual(['second.owner@example.test'])
     // The original is untouched and not frozen.
     expect((await ok<api.Org>(await send('GET', `/api/orgs/${l.orgId}`, l.sa))).frozen).toBeNull()
     expect(await count(l.db, "SELECT COUNT(*) AS n FROM orgs WHERE console_organization_id = ? AND status = 'active'", CONSOLE_ORGANIZATION_ID)).toBe(1)

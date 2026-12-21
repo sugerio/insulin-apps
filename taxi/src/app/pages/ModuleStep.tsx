@@ -99,7 +99,8 @@ interface Requests {
    * Runs one request, which may make several calls; the form is locked until it ends. `answered` keeps the year each
    * call answered with: the last one is applied when the request ends, even if a later call failed, so the next save
    * isn't refused as stale. With `thenNext`, a request that succeeded goes on to the next step. Answers whether every
-   * call succeeded.
+   * call succeeded. One asked for while another runs sends nothing and answers false: a second click before the page
+   * has rendered the first's lock (a double click) would send the same revision again, and be refused as stale.
    */
   run: (calls: (answered: (year: TaxYear) => TaxYear) => Promise<void>, options?: { thenNext?: boolean }) => Promise<boolean>;
   /** A request refused before it was sent. */
@@ -147,6 +148,8 @@ export function ModuleStep({ module }: { module: ReturnModule }) {
   const draft = useRef<Draft>({ added: {}, amounts: {} });
   const [note, setNote] = useState<string | null>(null);
   const [request, setRequest] = useState<RequestState>({ status: "idle" });
+  // Whether a request is running, known at once: `request` says so only from the next render.
+  const running = useRef(false);
   const [edited, setEdited] = useState<ReadonlySet<string>>(new Set());
   const slipValues = useRef<Record<string, SlipValues>>({});
   const [slipErrors, setSlipErrors] = useState<Record<string, unknown>>({});
@@ -177,6 +180,8 @@ export function ModuleStep({ module }: { module: ReturnModule }) {
     edited,
     edit: (path) => setEdited((current) => (current.has(path) ? current : new Set(current).add(path))),
     async run(calls, { thenNext = false } = {}) {
+      if (running.current) return false;
+      running.current = true;
       const last: { year: TaxYear | null } = { year: null };
       setRequest({ status: "working" });
       setEdited(new Set());
@@ -191,6 +196,8 @@ export function ModuleStep({ module }: { module: ReturnModule }) {
         setRequest({ status: "error", error });
         if (last.year) replace(last.year);
         return false;
+      } finally {
+        running.current = false;
       }
     },
     fail: (error) => setRequest({ status: "error", error }),

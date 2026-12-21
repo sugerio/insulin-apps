@@ -802,6 +802,69 @@ Insulin organization (`src/app/server/lib/esign/`, `routes/esign-connection.ts`)
   counts only for that request id. Cap Table then keeps the template with one idempotency key per dialog, so a retried
   keep is the same request.
 
+## Form 3921
+
+Cap Table prepares, issues and files Form 3921 for each ISO exercise (`src/app/server/lib/tax/`, `routes/tax-forms.ts`,
+`routes/tax-ids.ts`, the **Compliance & Tax › Tax forms** page and the holder's **My portfolio › Tax forms**). The
+engine finds the population and Boxes 1 to 5 (`form3921Records`, `shared/engine/compliance.ts`) and the deadlines
+(`form3921Deadlines`); this part adds tax ids, consent, Copy B and Copy A. Everything is an app admin's, except a holder's own tax id and
+consent; editors and readers see none of it. Entering, importing and exporting tax ids, the tax settings and consent
+happen in a browser only (`api.BROWSER_ONLY_ROUTES`), so no AI agent or API client sends or receives a whole tax id.
+
+- **The forms.** One per ISO portion of an unreversed exercise in the tax year, within the ISO deadline, whatever the
+  holder's residence; NSO exercises get none. A form names the company (name, address, EIN), the employee (name,
+  address, the last four digits of the tax id), an account number, and Boxes 1 to 6. Box 5 is the ISO shares the
+  employee received, without shares withheld in a net exercise. Box 6 is a company tax setting, used only when the
+  stock is another corporation's (a parent's), and blank otherwise. The account number (the tax year and 16 hex digits of
+  the exercise and share lot it is for: 20 characters, unique in the company) stays the same through corrections. Each form lists its checks: a missing tax id,
+  address, FMV or exercise price, a missing company EIN or address, and a non-US holder, for handling by hand with
+  counsel. A form with a check stays a draft; none is left out silently.
+- **Records** (`tax_form_records`, migration 0006). *Prepare* writes a draft per form from the engine and refreshes the
+  drafts until they are issued; *Issue* (typing the year) issues the drafts that pass their checks, 50 a call, each with
+  its Copy B. An issued record never changes (triggers refuse it). *Correct* writes a new issued record that supersedes
+  it, with the same account number and a CORRECTED Copy B: when the ledger's boxes, the holder's name or tax id changed
+  since issue (an address alone doesn't need one), when IRIS found errors, or with zero amounts when the exercise was
+  reversed. A form and its corrections are a chain, *filed* while IRIS's latest result for one of its records is
+  accepted. A tax id changed after issue keeps the form out of the export until it is corrected.
+- **Tax ids** (`stakeholder_tax_ids`, migration 0006): one row per stakeholder, the kind (SSN or ITIN), the value
+  sealed (`tax-id`, see [Sealed values](#identity-and-roles)), its last four digits, and who entered it (an app admin on
+  the stakeholder's page, an app admin's CSV import, which the browser parses and sends 200 rows a call with no file
+  kept, or the holder in the portal). Every read shows the last four digits only; a whole tax id leaves the app only in
+  the IRIS export. Each change is audited without the value. Housekeeping deletes a tax id once four years have passed
+  since the last tax year it was issued on, or the last marked year whose list named its holder, unless a draft needs
+  it, and re-seals those under an older key. Archive exports leave the table out.
+- **Copy B** is a PDF (`pdf-lib`), a substitute statement under IRS Publication 1179: the boxes in order, the
+  employee's instructions, the employee's tax id truncated to its last four digits and the company's EIN in full. It is
+  a frozen `FORM_3921` document linked to the stakeholder as `TAX_FORM`; each record names its own, so a `FORM_3921`
+  uploaded by hand is never taken for an issued one. Holders who consented get the `tax_form.ready` e-mail, with no
+  amount or tax id in it; for the others, the print pack is one PDF of the year's paper forms not yet mailed, and the
+  admin records each mailing.
+- **Consent** (`tax_form_consents`, append-only). The company's disclosure (a tax setting in `company_tax_settings`,
+  which counsel approves; the page offers a template) has a version, and its SHA-256 over the version and the text.
+  A holder consents to the disclosure they read, naming its hash, or withdraws. Only a consent to the disclosure set now
+  counts, so a changed text sends paper until the holder consents again. With no disclosure, nothing is asked and every
+  form goes on paper.
+- **Copy A, through the IRIS Taxpayer Portal.** *Export for IRIS* (typing the year, with the header row of the IRS's
+  CSV template, which the browser reads from the downloaded file) makes a CSV of the chains not yet filed, with whole
+  tax ids, in the template's column order. It is made on request, never stored, and audited with its count
+  (`tax_forms.exported`). The column map lives in code, and the export refuses when the template's header differs, so
+  a new season's layout is caught before an upload. A zeroed form of a chain never filed goes nowhere. A filed chain's
+  pending correction is on the corrections list instead, for the portal's correction flow.
+- **Uploads** (`tax_form_uploads`, `tax_form_upload_records`). The admin records each IRIS step with a note: not
+  uploaded (only before a receipt id), submitted (with the receipt id), then accepted, accepted with errors or partly
+  accepted (marking the records in error or rejected), or rejected. A later status replaces an earlier one, while no
+  later upload holds the same chains; the audit keeps every step. Accepted makes a chain filed; an error is corrected
+  or settled with a note; anything rejected or not uploaded goes back to the next export or the corrections list. A new
+  export waits while an earlier one has no status, and a chain's correction while its earlier submission waits.
+- **A year handled outside Cap Table.** An app admin marks a year with nothing issued or uploaded, typing it, with a
+  note (`tax_year_marks`): its drafts are dropped and the engine's list of its forms, without tax ids, is kept to
+  compare. Prepare, Issue and Export refuse for it. When the engine's list later differs, *Needs attention* says so,
+  until the admin accepts the current list; clearing the mark lets the year run in Cap Table again.
+- **Needs attention** (app admins) lists the issued forms that need a CORRECTED one, a marked year whose list changed,
+  and tax ids the key ring can't open; each leads to the Tax forms page. The page itself shows drafts to prepare, drafts
+  with checks, and uploads waiting for IRIS's status.
+- **Not built:** Form 3922, state filings, IRIS's application-to-application channel and the TCC application.
+
 ## The hourly usage report
 
 The platform can't read the app's database, so Cap Table reports its usage itself (`src/app/server/lib/usage-metrics.ts`):

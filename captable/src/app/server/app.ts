@@ -22,6 +22,8 @@ import { orgAdminLinkRoutes } from './routes/admin.ts'
 import { importRoutes } from './routes/imports.ts'
 import { signatoryRoutes } from './routes/signatories.ts'
 import { esignConnectionRoutes } from './routes/esign-connection.ts'
+import { taxFormRoutes } from './routes/tax-forms.ts'
+import { portalTaxRoutes, taxIdRoutes } from './routes/tax-ids.ts'
 import { esignTemplateRoutes } from './routes/esign-templates.ts'
 import { esignEnvelopeRoutes } from './routes/esign-envelopes.ts'
 import { signingRoutes } from './routes/signing.ts'
@@ -133,6 +135,8 @@ export function createApp(options: Partial<AppDeps> & { enforceSameOrigin?: bool
   app.route('/api/orgs/:orgId/stakeholders', stakeholderRoutes(deps))
   app.route('/api/orgs/:orgId', documentRoutes(deps))
   app.route('/api/orgs/:orgId', transferRoutes(deps))
+  app.route('/api/orgs/:orgId', taxIdRoutes(deps))
+  app.route('/api/orgs/:orgId', taxFormRoutes(deps))
   app.route('/api/orgs/:orgId', paymentInstructionRoutes(deps))
   app.route('/api/orgs/:orgId', commandRoutes(deps))
   app.route('/api/orgs/:orgId', ledgerWriteRoutes(deps))
@@ -140,6 +144,7 @@ export function createApp(options: Partial<AppDeps> & { enforceSameOrigin?: bool
   app.route('/api/orgs/:orgId', reportRoutes(deps))
   app.route('/api/portal', portalDocumentRoutes(deps))
   app.route('/api/portal', portalRoutes(deps))
+  app.route('/api/portal', portalTaxRoutes(deps))
   app.route('/api/admin', ledgerAdminRoutes(deps))
   app.all('/api/*', () => { throw notFound('Unknown API route') })
 

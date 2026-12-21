@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "3c1ee77e-82db-47ed-ab36-f6ec4f6a20f0",
+  "id": "15ae3f20-45f2-4ca6-8732-d34391ef224a",
   "prevId": "e7993961-f548-465a-aec8-d26c61ba6ee4",
   "tables": {
     "admin_stakeholder_links": {
@@ -1313,6 +1313,116 @@
         "commands_reversal_by_user_with_note_check": {
           "name": "commands_reversal_by_user_with_note_check",
           "value": "reverses_command_id IS NULL OR (note IS NOT NULL AND actor_kind = 'user')"
+        }
+      }
+    },
+    "company_tax_settings": {
+      "name": "company_tax_settings",
+      "columns": {
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "box6": {
+          "name": "box6",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "disclosure_text": {
+          "name": "disclosure_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "disclosure_version": {
+          "name": "disclosure_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "disclosure_sha256": {
+          "name": "disclosure_sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "company_tax_settings_org_id_orgs_id_fk": {
+          "name": "company_tax_settings_org_id_orgs_id_fk",
+          "tableFrom": "company_tax_settings",
+          "tableTo": "orgs",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "company_tax_settings_updated_by_users_id_fk": {
+          "name": "company_tax_settings_updated_by_users_id_fk",
+          "tableFrom": "company_tax_settings",
+          "tableTo": "users",
+          "columnsFrom": [
+            "updated_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "company_tax_settings_box6_check": {
+          "name": "company_tax_settings_box6_check",
+          "value": "box6 IS NULL OR (json_valid(box6) AND json_type(box6) = 'object')"
+        },
+        "company_tax_settings_disclosure_check": {
+          "name": "company_tax_settings_disclosure_check",
+          "value": "(disclosure_text IS NULL) = (disclosure_version IS NULL) AND (disclosure_text IS NULL) = (disclosure_sha256 IS NULL)"
+        },
+        "company_tax_settings_disclosure_text_check": {
+          "name": "company_tax_settings_disclosure_text_check",
+          "value": "disclosure_text IS NULL OR length(disclosure_text) BETWEEN 1 AND 20000"
+        },
+        "company_tax_settings_version_check": {
+          "name": "company_tax_settings_version_check",
+          "value": "version >= 1"
         }
       }
     },
@@ -8608,6 +8718,164 @@
         }
       }
     },
+    "stakeholder_tax_ids": {
+      "name": "stakeholder_tax_ids",
+      "columns": {
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "stakeholder_id": {
+          "name": "stakeholder_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ciphertext": {
+          "name": "ciphertext",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "key_version": {
+          "name": "key_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "key_fingerprint": {
+          "name": "key_fingerprint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "last4": {
+          "name": "last4",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "set_by": {
+          "name": "set_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "set_at": {
+          "name": "set_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "stakeholder_tax_ids_org_id_orgs_id_fk": {
+          "name": "stakeholder_tax_ids_org_id_orgs_id_fk",
+          "tableFrom": "stakeholder_tax_ids",
+          "tableTo": "orgs",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "stakeholder_tax_ids_set_by_users_id_fk": {
+          "name": "stakeholder_tax_ids_set_by_users_id_fk",
+          "tableFrom": "stakeholder_tax_ids",
+          "tableTo": "users",
+          "columnsFrom": [
+            "set_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "stakeholder_tax_ids_org_id_stakeholder_id_stakeholders_org_id_id_fk": {
+          "name": "stakeholder_tax_ids_org_id_stakeholder_id_stakeholders_org_id_id_fk",
+          "tableFrom": "stakeholder_tax_ids",
+          "tableTo": "stakeholders",
+          "columnsFrom": [
+            "org_id",
+            "stakeholder_id"
+          ],
+          "columnsTo": [
+            "org_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "stakeholder_tax_ids_org_id_stakeholder_id_pk": {
+          "columns": [
+            "org_id",
+            "stakeholder_id"
+          ],
+          "name": "stakeholder_tax_ids_org_id_stakeholder_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "stakeholder_tax_ids_kind_check": {
+          "name": "stakeholder_tax_ids_kind_check",
+          "value": "kind IN ('SSN', 'ITIN')"
+        },
+        "stakeholder_tax_ids_source_check": {
+          "name": "stakeholder_tax_ids_source_check",
+          "value": "source IN ('admin', 'csv', 'holder')"
+        },
+        "stakeholder_tax_ids_last4_check": {
+          "name": "stakeholder_tax_ids_last4_check",
+          "value": "length(last4) = 4 AND last4 NOT GLOB '*[^0-9]*'"
+        },
+        "stakeholder_tax_ids_key_version_check": {
+          "name": "stakeholder_tax_ids_key_version_check",
+          "value": "key_version >= 1"
+        },
+        "stakeholder_tax_ids_version_check": {
+          "name": "stakeholder_tax_ids_version_check",
+          "value": "version >= 1"
+        }
+      }
+    },
     "stakeholders": {
       "name": "stakeholders",
       "columns": {
@@ -9301,6 +9569,970 @@
         "stock_plans_expiration_date_check": {
           "name": "stock_plans_expiration_date_check",
           "value": "date(expiration_date) IS expiration_date"
+        }
+      }
+    },
+    "tax_form_consents": {
+      "name": "tax_form_consents",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "stakeholder_id": {
+          "name": "stakeholder_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "disclosure_version": {
+          "name": "disclosure_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "disclosure_sha256": {
+          "name": "disclosure_sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "tax_form_consents_stakeholder": {
+          "name": "tax_form_consents_stakeholder",
+          "columns": [
+            "org_id",
+            "stakeholder_id",
+            "created_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "tax_form_consents_org_id_orgs_id_fk": {
+          "name": "tax_form_consents_org_id_orgs_id_fk",
+          "tableFrom": "tax_form_consents",
+          "tableTo": "orgs",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "tax_form_consents_user_id_users_id_fk": {
+          "name": "tax_form_consents_user_id_users_id_fk",
+          "tableFrom": "tax_form_consents",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "tax_form_consents_org_id_stakeholder_id_stakeholders_org_id_id_fk": {
+          "name": "tax_form_consents_org_id_stakeholder_id_stakeholders_org_id_id_fk",
+          "tableFrom": "tax_form_consents",
+          "tableTo": "stakeholders",
+          "columnsFrom": [
+            "org_id",
+            "stakeholder_id"
+          ],
+          "columnsTo": [
+            "org_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "tax_form_consents_action_check": {
+          "name": "tax_form_consents_action_check",
+          "value": "action IN ('consent', 'withdraw')"
+        },
+        "tax_form_consents_disclosure_check": {
+          "name": "tax_form_consents_disclosure_check",
+          "value": "(action = 'consent') = (disclosure_sha256 IS NOT NULL) AND (disclosure_version IS NULL) = (disclosure_sha256 IS NULL)"
+        }
+      }
+    },
+    "tax_form_records": {
+      "name": "tax_form_records",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tax_year": {
+          "name": "tax_year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "stakeholder_id": {
+          "name": "stakeholder_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "exercise_transaction_id": {
+          "name": "exercise_transaction_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "command_id": {
+          "name": "command_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "option_security_id": {
+          "name": "option_security_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "resulting_security_id": {
+          "name": "resulting_security_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "account_number": {
+          "name": "account_number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "corrects_id": {
+          "name": "corrects_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "zeroed": {
+          "name": "zeroed",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "content": {
+          "name": "content",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tin_last4": {
+          "name": "tin_last4",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "non_us": {
+          "name": "non_us",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "checks": {
+          "name": "checks",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "copy_b_document_id": {
+          "name": "copy_b_document_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "delivery": {
+          "name": "delivery",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "notified_at": {
+          "name": "notified_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "mailed_at": {
+          "name": "mailed_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "mailed_by": {
+          "name": "mailed_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "issued_at": {
+          "name": "issued_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "issued_by": {
+          "name": "issued_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "tax_form_records_one_chain": {
+          "name": "tax_form_records_one_chain",
+          "columns": [
+            "org_id",
+            "exercise_transaction_id",
+            "resulting_security_id"
+          ],
+          "isUnique": true,
+          "where": "corrects_id IS NULL"
+        },
+        "tax_form_records_account_number": {
+          "name": "tax_form_records_account_number",
+          "columns": [
+            "org_id",
+            "account_number"
+          ],
+          "isUnique": true,
+          "where": "corrects_id IS NULL"
+        },
+        "tax_form_records_one_correction": {
+          "name": "tax_form_records_one_correction",
+          "columns": [
+            "org_id",
+            "corrects_id"
+          ],
+          "isUnique": true,
+          "where": "corrects_id IS NOT NULL"
+        },
+        "tax_form_records_year": {
+          "name": "tax_form_records_year",
+          "columns": [
+            "org_id",
+            "tax_year"
+          ],
+          "isUnique": false
+        },
+        "tax_form_records_org_id_id_unique": {
+          "name": "tax_form_records_org_id_id_unique",
+          "columns": [
+            "org_id",
+            "id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "tax_form_records_org_id_orgs_id_fk": {
+          "name": "tax_form_records_org_id_orgs_id_fk",
+          "tableFrom": "tax_form_records",
+          "tableTo": "orgs",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "tax_form_records_mailed_by_users_id_fk": {
+          "name": "tax_form_records_mailed_by_users_id_fk",
+          "tableFrom": "tax_form_records",
+          "tableTo": "users",
+          "columnsFrom": [
+            "mailed_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "tax_form_records_issued_by_users_id_fk": {
+          "name": "tax_form_records_issued_by_users_id_fk",
+          "tableFrom": "tax_form_records",
+          "tableTo": "users",
+          "columnsFrom": [
+            "issued_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "tax_form_records_org_id_stakeholder_id_stakeholders_org_id_id_fk": {
+          "name": "tax_form_records_org_id_stakeholder_id_stakeholders_org_id_id_fk",
+          "tableFrom": "tax_form_records",
+          "tableTo": "stakeholders",
+          "columnsFrom": [
+            "org_id",
+            "stakeholder_id"
+          ],
+          "columnsTo": [
+            "org_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "tax_form_records_org_id_corrects_id_tax_form_records_org_id_id_fk": {
+          "name": "tax_form_records_org_id_corrects_id_tax_form_records_org_id_id_fk",
+          "tableFrom": "tax_form_records",
+          "tableTo": "tax_form_records",
+          "columnsFrom": [
+            "org_id",
+            "corrects_id"
+          ],
+          "columnsTo": [
+            "org_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "tax_form_records_org_id_copy_b_document_id_documents_org_id_id_fk": {
+          "name": "tax_form_records_org_id_copy_b_document_id_documents_org_id_id_fk",
+          "tableFrom": "tax_form_records",
+          "tableTo": "documents",
+          "columnsFrom": [
+            "org_id",
+            "copy_b_document_id"
+          ],
+          "columnsTo": [
+            "org_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "tax_form_records_status_check": {
+          "name": "tax_form_records_status_check",
+          "value": "status IN ('draft', 'issued', 'superseded')"
+        },
+        "tax_form_records_account_number_check": {
+          "name": "tax_form_records_account_number_check",
+          "value": "length(account_number) BETWEEN 1 AND 20 AND account_number NOT GLOB '*[^0-9A-Za-z]*'"
+        },
+        "tax_form_records_content_check": {
+          "name": "tax_form_records_content_check",
+          "value": "json_valid(content) AND json_type(content) = 'object'"
+        },
+        "tax_form_records_checks_check": {
+          "name": "tax_form_records_checks_check",
+          "value": "json_valid(checks) AND json_type(checks) = 'array'"
+        },
+        "tax_form_records_zeroed_check": {
+          "name": "tax_form_records_zeroed_check",
+          "value": "zeroed IN (0, 1) AND (zeroed = 0 OR corrects_id IS NOT NULL)"
+        },
+        "tax_form_records_non_us_check": {
+          "name": "tax_form_records_non_us_check",
+          "value": "non_us IN (0, 1)"
+        },
+        "tax_form_records_draft_check": {
+          "name": "tax_form_records_draft_check",
+          "value": "(status = 'draft') = (issued_at IS NULL) AND (status = 'draft') = (copy_b_document_id IS NULL) AND (status = 'draft') = (delivery IS NULL)"
+        },
+        "tax_form_records_draft_head_check": {
+          "name": "tax_form_records_draft_head_check",
+          "value": "status <> 'draft' OR corrects_id IS NULL"
+        },
+        "tax_form_records_delivery_check": {
+          "name": "tax_form_records_delivery_check",
+          "value": "delivery IS NULL OR delivery IN ('electronic', 'paper')"
+        },
+        "tax_form_records_mailed_check": {
+          "name": "tax_form_records_mailed_check",
+          "value": "(mailed_at IS NULL) = (mailed_by IS NULL) AND (mailed_at IS NULL OR delivery = 'paper')"
+        },
+        "tax_form_records_version_check": {
+          "name": "tax_form_records_version_check",
+          "value": "version >= 1"
+        }
+      }
+    },
+    "tax_form_upload_records": {
+      "name": "tax_form_upload_records",
+      "columns": {
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "upload_id": {
+          "name": "upload_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "record_id": {
+          "name": "record_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "result": {
+          "name": "result",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "settled_note": {
+          "name": "settled_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "settled_by": {
+          "name": "settled_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "settled_at": {
+          "name": "settled_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "tax_form_upload_records_record": {
+          "name": "tax_form_upload_records_record",
+          "columns": [
+            "org_id",
+            "record_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "tax_form_upload_records_org_id_orgs_id_fk": {
+          "name": "tax_form_upload_records_org_id_orgs_id_fk",
+          "tableFrom": "tax_form_upload_records",
+          "tableTo": "orgs",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "tax_form_upload_records_settled_by_users_id_fk": {
+          "name": "tax_form_upload_records_settled_by_users_id_fk",
+          "tableFrom": "tax_form_upload_records",
+          "tableTo": "users",
+          "columnsFrom": [
+            "settled_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "tax_form_upload_records_org_id_upload_id_tax_form_uploads_org_id_id_fk": {
+          "name": "tax_form_upload_records_org_id_upload_id_tax_form_uploads_org_id_id_fk",
+          "tableFrom": "tax_form_upload_records",
+          "tableTo": "tax_form_uploads",
+          "columnsFrom": [
+            "org_id",
+            "upload_id"
+          ],
+          "columnsTo": [
+            "org_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "tax_form_upload_records_org_id_record_id_tax_form_records_org_id_id_fk": {
+          "name": "tax_form_upload_records_org_id_record_id_tax_form_records_org_id_id_fk",
+          "tableFrom": "tax_form_upload_records",
+          "tableTo": "tax_form_records",
+          "columnsFrom": [
+            "org_id",
+            "record_id"
+          ],
+          "columnsTo": [
+            "org_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "tax_form_upload_records_upload_id_record_id_pk": {
+          "columns": [
+            "upload_id",
+            "record_id"
+          ],
+          "name": "tax_form_upload_records_upload_id_record_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "tax_form_upload_records_result_check": {
+          "name": "tax_form_upload_records_result_check",
+          "value": "result IN ('pending', 'accepted', 'error', 'rejected', 'not_uploaded')"
+        },
+        "tax_form_upload_records_settled_check": {
+          "name": "tax_form_upload_records_settled_check",
+          "value": "(settled_at IS NULL) = (settled_note IS NULL) AND (settled_at IS NULL) = (settled_by IS NULL) AND (settled_at IS NULL OR result = 'error')"
+        }
+      }
+    },
+    "tax_form_uploads": {
+      "name": "tax_form_uploads",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tax_year": {
+          "name": "tax_year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "record_count": {
+          "name": "record_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "receipt_id": {
+          "name": "receipt_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "tax_form_uploads_year": {
+          "name": "tax_form_uploads_year",
+          "columns": [
+            "org_id",
+            "tax_year"
+          ],
+          "isUnique": false
+        },
+        "tax_form_uploads_org_id_id_unique": {
+          "name": "tax_form_uploads_org_id_id_unique",
+          "columns": [
+            "org_id",
+            "id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "tax_form_uploads_org_id_orgs_id_fk": {
+          "name": "tax_form_uploads_org_id_orgs_id_fk",
+          "tableFrom": "tax_form_uploads",
+          "tableTo": "orgs",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "tax_form_uploads_created_by_users_id_fk": {
+          "name": "tax_form_uploads_created_by_users_id_fk",
+          "tableFrom": "tax_form_uploads",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "tax_form_uploads_updated_by_users_id_fk": {
+          "name": "tax_form_uploads_updated_by_users_id_fk",
+          "tableFrom": "tax_form_uploads",
+          "tableTo": "users",
+          "columnsFrom": [
+            "updated_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "tax_form_uploads_kind_check": {
+          "name": "tax_form_uploads_kind_check",
+          "value": "kind IN ('export', 'correction')"
+        },
+        "tax_form_uploads_state_check": {
+          "name": "tax_form_uploads_state_check",
+          "value": "state IN ('pending', 'not_uploaded', 'submitted', 'accepted', 'accepted_with_errors', 'partly_accepted', 'rejected')"
+        },
+        "tax_form_uploads_receipt_check": {
+          "name": "tax_form_uploads_receipt_check",
+          "value": "(state IN ('pending', 'not_uploaded')) = (receipt_id IS NULL)"
+        },
+        "tax_form_uploads_count_check": {
+          "name": "tax_form_uploads_count_check",
+          "value": "record_count >= 1 AND (kind = 'export' OR record_count = 1)"
+        },
+        "tax_form_uploads_version_check": {
+          "name": "tax_form_uploads_version_check",
+          "value": "version >= 1"
+        }
+      }
+    },
+    "tax_year_marks": {
+      "name": "tax_year_marks",
+      "columns": {
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tax_year": {
+          "name": "tax_year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kept": {
+          "name": "kept",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "named_holders": {
+          "name": "named_holders",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "marked_by": {
+          "name": "marked_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "marked_at": {
+          "name": "marked_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "accepted_by": {
+          "name": "accepted_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "accepted_at": {
+          "name": "accepted_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "accepted_note": {
+          "name": "accepted_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "tax_year_marks_org_id_orgs_id_fk": {
+          "name": "tax_year_marks_org_id_orgs_id_fk",
+          "tableFrom": "tax_year_marks",
+          "tableTo": "orgs",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "tax_year_marks_marked_by_users_id_fk": {
+          "name": "tax_year_marks_marked_by_users_id_fk",
+          "tableFrom": "tax_year_marks",
+          "tableTo": "users",
+          "columnsFrom": [
+            "marked_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "tax_year_marks_accepted_by_users_id_fk": {
+          "name": "tax_year_marks_accepted_by_users_id_fk",
+          "tableFrom": "tax_year_marks",
+          "tableTo": "users",
+          "columnsFrom": [
+            "accepted_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "tax_year_marks_org_id_tax_year_pk": {
+          "columns": [
+            "org_id",
+            "tax_year"
+          ],
+          "name": "tax_year_marks_org_id_tax_year_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "tax_year_marks_note_check": {
+          "name": "tax_year_marks_note_check",
+          "value": "length(note) BETWEEN 1 AND 1000"
+        },
+        "tax_year_marks_kept_check": {
+          "name": "tax_year_marks_kept_check",
+          "value": "json_valid(kept) AND json_type(kept) = 'array'"
+        },
+        "tax_year_marks_named_check": {
+          "name": "tax_year_marks_named_check",
+          "value": "json_valid(named_holders) AND json_type(named_holders) = 'array'"
+        },
+        "tax_year_marks_accepted_check": {
+          "name": "tax_year_marks_accepted_check",
+          "value": "(accepted_at IS NULL) = (accepted_note IS NULL)"
+        },
+        "tax_year_marks_version_check": {
+          "name": "tax_year_marks_version_check",
+          "value": "version >= 1"
         }
       }
     },

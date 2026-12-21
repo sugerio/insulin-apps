@@ -4,6 +4,7 @@ import { unapprovedCount } from "../access/approved-staff.ts";
 import { holderWindow } from "../access/holder-window.ts";
 import { signInNowSql } from "../access/stakeholder-email.ts";
 import { esignAttention } from "../esign/connection.ts";
+import { taxAttention } from "../tax/attention.ts";
 import { signedWith, type EnvelopeRow } from "../esign/envelopes.ts";
 import { dec, decOrNull, echo, ratio, type ReadContext } from "./context.ts";
 import { pendingExpiryRuns } from "./expiry-runs.ts";
@@ -346,6 +347,7 @@ export async function dashboard(ctx: ReadContext, state: engine.LedgerState, sea
   const accessEnding = await holderWindowsEnding(ctx, state);
   const signInLost = await signInLostCount(ctx, state);
   const esign = await esignAttention(ctx.db, ctx.org.id, sealKey);
+  const tax = await taxAttention(ctx.db, ctx.org, state, sealKey);
   const isoSoon = status.optionsFromTerminated.filter((row) => row.isoDaysLeft !== null && row.isoDaysLeft >= 0 && row.isoDaysLeft <= 30);
   const repurchaseSoon = status.unvestedSharesFromTerminated.filter((row) => row.status === "closing_soon");
   // A window that lapsed or was never recorded needs counsel's answer, not a countdown: its own line, while there is one.
@@ -393,6 +395,18 @@ export async function dashboard(ctx: ReadContext, state: engine.LedgerState, sea
     ...(esign.stopped ? [{ kind: "ESIGN_STOPPED" as const, count: 1, dueDate: null, href: "/company#esign" }] : []),
     // While a value Cap Table keeps sealed no longer opens (its key gone or changed): never read as empty.
     ...(esign.unreadable ? [{ kind: "SEALED_VALUE_UNREADABLE" as const, count: 1, dueDate: null, href: "/company#esign" }] : []),
+    // While an issued Form 3921 needs a CORRECTED one: its exercise was reversed or changed, its holder's details
+    // changed, or IRIS found errors not settled yet.
+    ...(tax.corrections.count > 0
+      ? [{ kind: "TAX_FORM_CORRECTION" as const, count: tax.corrections.count, dueDate: null, href: `${api.TAX_FORMS_HREF}?year=${tax.corrections.taxYear}` }]
+      : []),
+    // While the ledger's list for a year handled outside Cap Table differs from the one kept: a correction or a new
+    // form is due outside, then an app admin accepts the current list.
+    ...(tax.changedYears.length > 0
+      ? [{ kind: "TAX_YEAR_CHANGED" as const, count: tax.changedYears.length, dueDate: null, href: `${api.TAX_FORMS_HREF}?year=${tax.changedYears[0]}` }]
+      : []),
+    // While holders' tax ids don't open with the credential key: never read as empty.
+    ...(tax.unreadableTaxIds > 0 ? [{ kind: "TAX_IDS_UNREADABLE" as const, count: tax.unreadableTaxIds, dueDate: null, href: api.TAX_FORMS_HREF }] : []),
   ];
   const labels = new ActorLabels(ctx);
   const { results: audit } = await ctx.db.prepare(

@@ -27,7 +27,7 @@ navigation opens it, and `https://captable.insulinapps.com/settings/users` leads
 | Who | Sections |
 |---|---|
 | Admins, Editors, and custom roles that view or manage the cap table | Under **Essentials**: Dashboard, Cap Table, Compliance & Tax, Hire and Retain, Stakeholders, Company and Certificates (with their pages in the second column), and **+ New** for those who record changes |
-| Viewers who hold equity (the holder view) | Under **My equity**: Portfolio, How to exercise and Documents |
+| Viewers who hold equity (the holder view) | Under **My equity**: Portfolio, How to exercise, Documents and Tax forms |
 | Everyone, before setup too | **Docs** and **Settings** (People, Integrations, API access and Connect AI on Insulin Apps), the organization switcher, and their name and role |
 
 The navigation follows what each person can use; it isn't what protects the data. Cap Table checks every request on
@@ -96,6 +96,8 @@ anyone else:
 - proposing, confirming, rejecting and withdrawing a change to the payment instructions (only app admins see the
   account numbers and IBANs unmasked);
 - connecting the company to Esign for e-signature, and testing that connection (only app admins see it);
+- everything on **Compliance & Tax › Tax forms** (only app admins see it): stakeholders' tax ids, entered or imported,
+  the tax settings and the consent disclosure, and preparing, issuing, correcting, exporting and filing Form 3921;
 - confirming an expiry run, and turning on automatic expiry (anyone who records changes can switch it back to
   report-only);
 - **Company › System**: freezing the company's records for an incident and lifting the freeze, turning the holder view
@@ -145,6 +147,9 @@ With the Viewer role (or a custom role with **See own holdings**), they see:
   the amount due.
 - **Documents:** their own documents, newest first and searchable, each with the grants or shares it belongs to, and the
   company resources.
+- **Tax forms:** their Forms 3921, to download; their tax id, which they can enter or replace (shown afterwards by its
+  last four digits only); and, when the company offers it, their consent to getting tax forms electronically, which
+  they can withdraw at any time. The admin's preview doesn't show this page's contents.
 - **Docs:** what they see and how to read it, how exercising works, and the basics of equity.
 
 ![The holder view of a fictional employee: their options, vesting progress and upcoming vesting dates](/docs/assets/screenshots/captable-holder-view.png "What a Viewer sees: their own holdings, and nothing else")
@@ -246,7 +251,10 @@ admins can create OAuth clients for other systems on Cap Table's **API access** 
   what waits for its person's signature. A grant an agent or OAuth client sent is never marked executed by Cap Table
   when it is signed: a person marks it executed. Nor can it set portal access or outside
   counsel, add a leaver's future sign-in address, attest a disability, or make an ISO's attestations or record a grant
-  as already executed. Cap Table answers with the reason, and doesn't list these in what the connection can call.
+  as already executed. No agent or OAuth client sends or receives a whole tax id: entering or importing tax ids,
+  exporting Form 3921 for IRIS, the tax settings and a holder's consent stay in the browser too, while an Admin's
+  agent can read the Tax forms page's figures and prepare, issue and record the IRIS steps. Cap Table answers with the
+  reason, and doesn't list these in what the connection can call.
 - **An agent sends and fetches files through one-time links.** Its tools carry no files, so it asks Cap Table for a
   link to one download (a document, a report or a snapshot) or one upload, and its own HTTP tool uses it. Cap Table
   checks the link as the route it stands for, when it is issued and again when it is used: once, within 15 minutes,

@@ -276,6 +276,22 @@ export const VIOLATION_CODES = [
   "ESIGN_RECIPIENT_REFUSED",
   "ESIGN_SIGNING_ENDED",
   "ESIGN_NOT_YOUR_TURN",
+  // Form 3921: a year handled outside refuses Prepare, Issue and Export; issued forms change only by correction; IRIS
+  // uploads follow their recorded steps, and no form is in two at once
+  "TAX_YEAR_MARKED",
+  "TAX_YEAR_NOT_MARKED",
+  "TAX_YEAR_HAS_FORMS",
+  "TAX_FORMS_NOT_PREPARED",
+  "TAX_FORM_UNCHANGED",
+  "TAX_FORM_CHECKS",
+  "TAX_TEMPLATE_MISMATCH",
+  "TAX_UPLOAD_WAITING",
+  "TAX_EXPORT_EMPTY",
+  "TAX_ID_UNREADABLE",
+  "TAX_UPLOAD_STEP",
+  "TAX_UPLOAD_LATER_HOLDS",
+  "TAX_CORRECTION_NOT_LISTED",
+  "TAX_ERROR_NOT_OPEN",
 ] as const;
 
 /** Warning codes named by the API contract. */

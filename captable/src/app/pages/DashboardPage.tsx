@@ -59,6 +59,9 @@ const DEFAULT_HREFS: Record<NeedsKind, string> = {
   SIGN_IN_LOST: "stakeholders",
   ESIGN_STOPPED: "company#esign",
   SEALED_VALUE_UNREADABLE: "company#esign",
+  TAX_FORM_CORRECTION: "compliance/tax-forms",
+  TAX_YEAR_CHANGED: "compliance/tax-forms",
+  TAX_IDS_UNREADABLE: "compliance/tax-forms",
 };
 
 /**
@@ -67,7 +70,7 @@ const DEFAULT_HREFS: Record<NeedsKind, string> = {
  * closing and holders who lost their sign-in follow when the server reports them.
  */
 const ALWAYS: readonly NeedsKind[] = ["EXECUTION_PENDING", "SCHEDULED_TERMINATION", "ISO_DEADLINE_SOON", "REPURCHASE_WINDOW_CLOSING", "VALUATION_STATUS"];
-const OPTIONAL: readonly NeedsKind[] = ["ESIGN_SIGNED", "LEDGER_CHECK_FAILED", "SEALED_VALUE_UNREADABLE", "ESIGN_STOPPED", "UNAPPROVED_ACCESS", "NO_ADMIN_SEEN", "HELD_EMAILS", "REPURCHASE_UNRESOLVED", "EXPIRY_RUN_TO_CONFIRM", "ACCESS_EXPIRING", "SIGN_IN_LOST"];
+const OPTIONAL: readonly NeedsKind[] = ["ESIGN_SIGNED", "LEDGER_CHECK_FAILED", "SEALED_VALUE_UNREADABLE", "TAX_IDS_UNREADABLE", "TAX_FORM_CORRECTION", "TAX_YEAR_CHANGED", "ESIGN_STOPPED", "UNAPPROVED_ACCESS", "NO_ADMIN_SEEN", "HELD_EMAILS", "REPURCHASE_UNRESOLVED", "EXPIRY_RUN_TO_CONFIRM", "ACCESS_EXPIRING", "SIGN_IN_LOST"];
 
 /** How the execution-pending line names each family it counts (singular, plural). */
 const FAMILY_NOUNS: Record<api.SecurityFamily, readonly [string, string]> = {
@@ -202,6 +205,15 @@ function attentionLines(workspace: Workspace, dashboard: api.DashboardResponse, 
       case "SEALED_VALUE_UNREADABLE":
         // Present while the Esign client's secret no longer opens: its key is gone or changed.
         return { kind, to, count: null, label: "Sealed secret", text: "The Esign client's secret can't be opened: an app admin enters it again", tone: "bad" };
+      case "TAX_FORM_CORRECTION":
+        // Present while an issued Form 3921 no longer matches the ledger, or IRIS found errors: Tax forms leads to Correct.
+        return { kind, to, count, label: "Form 3921 to correct", text: `${plural(count, "issued form")} to correct, or settle with a note`, tone: "warn" };
+      case "TAX_YEAR_CHANGED":
+        // Present while a year handled outside Cap Table changed since its list was kept.
+        return { kind, to, count, label: "Tax year changed", text: `${plural(count, "tax year")} handled outside Cap Table changed since it was marked: file the change outside, then accept the list`, tone: "warn" };
+      case "TAX_IDS_UNREADABLE":
+        // Present while holders' tax ids don't open: their key is gone or changed.
+        return { kind, to, count, label: "Tax ids", text: `${plural(count, "tax id")} can't be opened with Cap Table's key: ask the operator, or enter them again`, tone: "bad" };
     }
   });
 }
@@ -223,6 +235,9 @@ const ATTENTION_LABELS: Record<NeedsKind, string> = {
   SIGN_IN_LOST: "Holders who lost their sign-in",
   ESIGN_STOPPED: "E-signature stopped",
   SEALED_VALUE_UNREADABLE: "Sealed secret",
+  TAX_FORM_CORRECTION: "Form 3921 to correct",
+  TAX_YEAR_CHANGED: "Tax year changed",
+  TAX_IDS_UNREADABLE: "Tax ids",
 };
 
 const IN_PROGRESS = [

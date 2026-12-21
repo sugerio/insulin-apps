@@ -38,6 +38,23 @@ const valuationDetail = api.valuationDetailSchema.parse({
   grants: [{ securityId: IDS.opt49, displayId: "OPT-49", stakeholderId: IDS.daniel, grantDate: "2026-09-04", exercisePrice: "0.95" }],
 });
 
+// One draft held by a check and one issued paper form, under a disclosure (the Tax forms page).
+const taxForms = api.taxFormsResponseSchema.parse({
+  taxYear: 2026, deadlines: { copyB: "2027-02-01", copyAElectronic: "2027-03-31" }, mark: null, unprepared: 1,
+  forms: [
+    { status: "draft", stakeholderId: IDS.nadia, stakeholderName: "Nadia Pereira-Stone", accountNumber: "3921-2026-0001", tinLast4: null, checks: ["MISSING_TIN"], delivery: null, issuedAt: null, copyBDocumentId: null, version: 1 },
+    { status: "issued", stakeholderId: IDS.daniel, stakeholderName: "Daniel Achterberg", accountNumber: "3921-2026-0002", tinLast4: "6701", checks: [], delivery: "paper", issuedAt: Date.UTC(2026, 9, 3, 17), copyBDocumentId: uuid(10, 40), version: 2 },
+  ].map((form, index) => ({
+    id: uuid(40, index + 1), taxYear: 2026, exerciseTransactionId: uuid(17, index + 1), correctsId: null, zeroed: false,
+    boxes: { grantDate: "2023-04-14", exerciseDate: "2026-03-20", exercisePrice: "0.1", fmv: "0.95", shares: "50000", box6: null },
+    recipientAddress: { line1: "1 Example Way", city: "Oakland", region: "CA", postalCode: "94607", country: "US" },
+    notifiedAt: null, mailedAt: null, filing: "not_filed", needsCorrection: null, ...form,
+  })),
+  uploads: [], corrections: [],
+  settings: { box6: null, disclosure: { text: "Form 3921 by e-mail, or on paper if you ask.", version: "2026-1", sha256: "ab".repeat(32) }, version: 1 },
+  consents: 1,
+});
+
 const stakeholderDetail = (id: string) => STAKEHOLDER_DETAILS[id] ?? apiError(404, "not_found", "Not found");
 
 export function allRoutes(): MockHandler[] {
@@ -111,5 +128,7 @@ export function allRoutes(): MockHandler[] {
     ...securityHandlers.filter((handler) => ![api.routes.getStakeholder, api.routes.listDocuments, api.routes.getStockPlan, api.routes.getStockClass].includes(handler.route as never)),
     mock(api.routes.getStockPlan, stockPlan()),
     mock(api.routes.getStockClass, (req: MockRequest) => (req.params.id === IDS.seed ? SEED_CLASS : stockClass())),
+    mock(api.routes.getStakeholderTaxId, { taxId: { kind: "SSN", last4: "6701", source: "admin", setAt: Date.UTC(2026, 9, 2, 17) } }),
+    mock(api.routes.getTaxForms, taxForms),
   ];
 }

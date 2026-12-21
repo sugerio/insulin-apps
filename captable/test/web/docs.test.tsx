@@ -97,7 +97,7 @@ describe("the Docs entry, for every role", () => {
     const primary = await screen.findByRole("navigation", { name: "Primary" });
     expect(screen.getByRole("button", { name: new RegExp(label) })).toBeTruthy();
     expect(await screen.findByText("My equity")).toBeTruthy();
-    expect(primaryLinks()).toEqual(["Portfolio", "How to exercise", "Documents", "Docs"]);
+    expect(primaryLinks()).toEqual(["Portfolio", "How to exercise", "Documents", "Tax forms", "Docs"]);
     const entry = within(primary).getByRole("link", { name: "Docs" });
     expect(entry.getAttribute("href")).toBe(`${PORTFOLIO}/docs`);
     fireEvent.click(entry);

@@ -324,6 +324,32 @@ first byte. Query: `format`, `asOf`, `asKnownAt`, `from`, `to` and `includePii`.
 | GET | `/api/orgs/{orgId}/snapshots/{id}` | A snapshot's summary: as-of date, ledger position and head hash, engine version, document | Read |
 | GET | `/api/orgs/{orgId}/snapshots/{id}/full` | The snapshot's full JSON, checked against its SHA-256; an export, recorded in the audit log and counted against the export limits | Read |
 
+### Tax forms
+
+Form 3921 for each ISO exercise: tax ids, Copy B for employees, and the CSV for the IRS's IRIS Taxpayer Portal. Every
+endpoint is for app admins. No endpoint returns a whole tax id; those that take or export one work in a browser only.
+
+| Method | Path | Summary | Access |
+|---|---|---|---|
+| GET | `/api/orgs/{orgId}/tax-forms?taxYear=` | A tax year's Forms 3921: drafts, issued forms and corrections, their checks, the IRIS uploads and the corrections list | Admin |
+| POST | `/api/orgs/{orgId}/tax-forms/prepare` | Write or refresh the year's drafts from the ledger (`taxYear`): one per ISO portion of an unreversed exercise within the ISO deadline | Admin |
+| POST | `/api/orgs/{orgId}/tax-forms/issue` | Issue the drafts that pass their checks (`taxYear`, `confirmation`: the year), 50 a call: each gets its Copy B, and goes out electronically or on paper | Admin |
+| POST | `/api/orgs/{orgId}/tax-forms/{id}/correct` | Issue a CORRECTED form from the ledger now (`version`), with the same account number; zero amounts when its exercise was reversed | Admin |
+| POST | `/api/orgs/{orgId}/tax-forms/{id}/mailed` | Record that a paper Copy B was mailed (`version`) | Admin |
+| GET | `/api/orgs/{orgId}/tax-forms/print-pack?taxYear=` | One PDF of the year's paper Copy Bs not mailed yet (or of the forms `ids` names), for mailing | Admin |
+| POST | `/api/orgs/{orgId}/tax-forms/export` | The year's originals as the IRS's Form 3921 CSV for IRIS, with whole tax ids (`taxYear`, `confirmation`, `templateHeader`: the header row of the IRS's template, which must match); never kept; in a browser only | Admin |
+| POST | `/api/orgs/{orgId}/tax-form-uploads/{id}/status` | Record an IRIS upload's step (`version`, `state`, `note`; `receiptId` once submitted; `records` in error or rejected) | Admin |
+| POST | `/api/orgs/{orgId}/tax-forms/{id}/submit-correction` | Record a filed form's correction as submitted in the IRIS portal (`receiptId`, `note`) | Admin |
+| POST | `/api/orgs/{orgId}/tax-form-uploads/{uploadId}/records/{id}/settle` | Settle a form IRIS accepted with errors, when it needs no change (`note`) | Admin |
+| POST | `/api/orgs/{orgId}/tax-years/mark` | Mark a tax year as handled outside Cap Table (`taxYear`, `confirmation`, `note`): its drafts go, and the ledger's list of its forms is kept | Admin |
+| POST | `/api/orgs/{orgId}/tax-years/accept` | Accept the ledger's current list for a marked year, once the differences are filed outside (`taxYear`, `confirmation`, `note`) | Admin |
+| POST | `/api/orgs/{orgId}/tax-years/clear` | Clear a year's mark (`taxYear`, `confirmation`): Prepare, Issue and Export then run for it | Admin |
+| GET | `/api/orgs/{orgId}/tax-settings` | Box 6's corporation and the consent disclosure, with its version and SHA-256 | Admin |
+| PUT | `/api/orgs/{orgId}/tax-settings` | Save Box 6's corporation (only when it isn't the company) and the disclosure holders consent to (`version`, `box6`, `disclosure`); in a browser only | Admin |
+| GET | `/api/orgs/{orgId}/stakeholders/{id}/tax-id` | A stakeholder's tax id: its kind and last four digits, never more | Admin |
+| PUT | `/api/orgs/{orgId}/stakeholders/{id}/tax-id` | Save a stakeholder's SSN or ITIN (`kind`, `tin`), sealed; the answer and the audit show its last four digits only; in a browser only | Admin |
+| POST | `/api/orgs/{orgId}/tax-ids/import` | Save tax ids, and optionally addresses, from up to 200 rows the browser read from a CSV; bad rows are refused by line; in a browser only | Admin |
+
 ### Holder view
 
 | Method | Path | Summary | Access |
@@ -334,6 +360,9 @@ first byte. Query: `format`, `asOf`, `asKnownAt`, `from`, `to` and `includePii`.
 | GET | `/api/portal/orgs/{orgId}/how-to-exercise` | How to exercise: text, notice form, payment instructions, company contact | Holder |
 | POST | `/api/portal/orgs/{orgId}/visits` | Record the caller's visit; the first answers the privacy notice to show (browser only) | Holder |
 | GET | `/api/portal/documents/{id}/download` | Download a document the caller may see | Holder |
+| GET | `/api/portal/orgs/{orgId}/tax` | The caller's tax page: their tax id's last four digits, the consent disclosure and their answer, and their Forms 3921 | Holder |
+| PUT | `/api/portal/orgs/{orgId}/tax-id` | Save the caller's own SSN or ITIN (`kind`, `tin`), sealed; in a browser only | Holder |
+| POST | `/api/portal/orgs/{orgId}/tax-consent` | Consent to tax statements electronically under the disclosure shown (`action`: `consent`, `disclosureSha256`), or withdraw (`action`: `withdraw`); in a browser only | Holder |
 
 Holder responses contain only the caller's own records: no cap table, no other holders and no ownership percentages.
 

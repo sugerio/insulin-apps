@@ -40,6 +40,12 @@ export const BROWSER_ONLY_ROUTES: Readonly<Record<string, readonly string[]>> = 
   "A holder's first visit, when they are shown the privacy notice, happens in a browser.": [
     "recordPortalVisit",
   ],
+  "Tax ids are entered, imported and exported for IRIS in a browser: no AI or API client sends or receives a whole SSN or ITIN.": [
+    "setStakeholderTaxId", "importTaxIds", "exportTaxForms", "setPortalTaxId",
+  ],
+  "The consent disclosure is the company's counsel's text, and a holder's consent to it their own act: both happen in a browser.": [
+    "saveTaxSettings", "saveTaxConsent",
+  ],
 };
 
 const REASON_BY_ROUTE = new Map(Object.entries(BROWSER_ONLY_ROUTES).flatMap(([reason, ids]) => ids.map((id) => [id, reason] as const)));

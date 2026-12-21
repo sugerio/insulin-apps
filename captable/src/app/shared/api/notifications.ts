@@ -18,6 +18,7 @@ export const NOTIFICATION_TYPES = [
   "ops.esign_changed",
   "esign.signing_link",
   "payment_instructions.changed",
+  "tax_form.ready",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -38,6 +39,7 @@ export const HOLDER_NOTIFICATION_TYPES: readonly NotificationType[] = [
   "exercise.recorded",
   "ledger.correction_notice",
   "esign.signing_link",
+  "tax_form.ready",
 ];
 
 export const NOTIFICATION_LABELS: Record<NotificationType | (typeof HISTORY_NOTIFICATION_TYPES)[number], string> = {
@@ -51,6 +53,7 @@ export const NOTIFICATION_LABELS: Record<NotificationType | (typeof HISTORY_NOTI
   "ops.esign_changed": "E-signature connection changed",
   "esign.signing_link": "Signing request",
   "payment_instructions.changed": "Payment instructions changed",
+  "tax_form.ready": "Tax form ready",
   "auth.sign_in_link": "Sign-in link",
   "auth.sign_in_use_google": "Sign in with Google",
   "portal.invitation": "Invitation",

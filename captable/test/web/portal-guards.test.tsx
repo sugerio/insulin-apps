@@ -45,7 +45,7 @@ describe("holder access", () => {
     expect(await screen.findByText(/You can exercise 60,000 vested options/)).toBeTruthy();
     expect(screen.getByText(consoleRole === "USER" ? "User" : "Viewer")).toBeTruthy();
     const nav = screen.getByRole("navigation", { name: "Primary" });
-    expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual(["Portfolio", "How to exercise", "Documents", "Docs"]);
+    expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual(["Portfolio", "How to exercise", "Documents", "Tax forms", "Docs"]);
     expect(within(nav).getByRole("link", { name: "Portfolio" }).getAttribute("aria-current")).toBe("page");
     expect(within(nav).queryByRole("link", { name: "Dashboard" })).toBeNull();
     expect(screen.queryByRole("button", { name: /New/ })).toBeNull();

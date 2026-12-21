@@ -54,6 +54,23 @@ CREATE TABLE `cap_table_snapshots` (
 --> statement-breakpoint
 CREATE UNIQUE INDEX `cap_table_snapshots_document` ON `cap_table_snapshots` (`org_id`,`document_id`);--> statement-breakpoint
 CREATE INDEX `cap_table_snapshots_created` ON `cap_table_snapshots` (`org_id`,`created_at`);--> statement-breakpoint
+CREATE TABLE `company_tax_settings` (
+	`org_id` text PRIMARY KEY NOT NULL,
+	`box6` text,
+	`disclosure_text` text,
+	`disclosure_version` text,
+	`disclosure_sha256` text,
+	`version` integer NOT NULL,
+	`updated_by` text,
+	`updated_at` integer NOT NULL,
+	FOREIGN KEY (`org_id`) REFERENCES `orgs`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`updated_by`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "company_tax_settings_box6_check" CHECK(box6 IS NULL OR (json_valid(box6) AND json_type(box6) = 'object')),
+	CONSTRAINT "company_tax_settings_disclosure_check" CHECK((disclosure_text IS NULL) = (disclosure_version IS NULL) AND (disclosure_text IS NULL) = (disclosure_sha256 IS NULL)),
+	CONSTRAINT "company_tax_settings_disclosure_text_check" CHECK(disclosure_text IS NULL OR length(disclosure_text) BETWEEN 1 AND 20000),
+	CONSTRAINT "company_tax_settings_version_check" CHECK(version >= 1)
+);
+--> statement-breakpoint
 CREATE TABLE `document_import_links` (
 	`id` text PRIMARY KEY NOT NULL,
 	`org_id` text NOT NULL,
@@ -546,6 +563,163 @@ CREATE TABLE `seen_members` (
 );
 --> statement-breakpoint
 CREATE INDEX `seen_members_role` ON `seen_members` (`org_id`,`app_role`);--> statement-breakpoint
+CREATE TABLE `stakeholder_tax_ids` (
+	`org_id` text NOT NULL,
+	`stakeholder_id` text NOT NULL,
+	`kind` text NOT NULL,
+	`ciphertext` text NOT NULL,
+	`key_version` integer NOT NULL,
+	`key_fingerprint` text NOT NULL,
+	`last4` text NOT NULL,
+	`source` text NOT NULL,
+	`set_by` text,
+	`set_at` integer NOT NULL,
+	`version` integer NOT NULL,
+	PRIMARY KEY(`org_id`, `stakeholder_id`),
+	FOREIGN KEY (`org_id`) REFERENCES `orgs`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`set_by`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`org_id`,`stakeholder_id`) REFERENCES `stakeholders`(`org_id`,`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "stakeholder_tax_ids_kind_check" CHECK(kind IN ('SSN', 'ITIN')),
+	CONSTRAINT "stakeholder_tax_ids_source_check" CHECK(source IN ('admin', 'csv', 'holder')),
+	CONSTRAINT "stakeholder_tax_ids_last4_check" CHECK(length(last4) = 4 AND last4 NOT GLOB '*[^0-9]*'),
+	CONSTRAINT "stakeholder_tax_ids_key_version_check" CHECK(key_version >= 1),
+	CONSTRAINT "stakeholder_tax_ids_version_check" CHECK(version >= 1)
+);
+--> statement-breakpoint
+CREATE TABLE `tax_form_consents` (
+	`id` text PRIMARY KEY NOT NULL,
+	`org_id` text NOT NULL,
+	`stakeholder_id` text NOT NULL,
+	`action` text NOT NULL,
+	`disclosure_version` text,
+	`disclosure_sha256` text,
+	`user_id` text NOT NULL,
+	`created_at` integer NOT NULL,
+	FOREIGN KEY (`org_id`) REFERENCES `orgs`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`org_id`,`stakeholder_id`) REFERENCES `stakeholders`(`org_id`,`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "tax_form_consents_action_check" CHECK(action IN ('consent', 'withdraw')),
+	CONSTRAINT "tax_form_consents_disclosure_check" CHECK((action = 'consent') = (disclosure_sha256 IS NOT NULL) AND (disclosure_version IS NULL) = (disclosure_sha256 IS NULL))
+);
+--> statement-breakpoint
+CREATE INDEX `tax_form_consents_stakeholder` ON `tax_form_consents` (`org_id`,`stakeholder_id`,`created_at`);--> statement-breakpoint
+CREATE TABLE `tax_form_records` (
+	`id` text PRIMARY KEY NOT NULL,
+	`org_id` text NOT NULL,
+	`tax_year` integer NOT NULL,
+	`stakeholder_id` text NOT NULL,
+	`exercise_transaction_id` text NOT NULL,
+	`command_id` text NOT NULL,
+	`option_security_id` text NOT NULL,
+	`resulting_security_id` text NOT NULL,
+	`account_number` text NOT NULL,
+	`status` text NOT NULL,
+	`corrects_id` text,
+	`zeroed` integer NOT NULL,
+	`content` text NOT NULL,
+	`tin_last4` text,
+	`non_us` integer NOT NULL,
+	`checks` text NOT NULL,
+	`copy_b_document_id` text,
+	`delivery` text,
+	`notified_at` integer,
+	`mailed_at` integer,
+	`mailed_by` text,
+	`created_at` integer NOT NULL,
+	`issued_at` integer,
+	`issued_by` text,
+	`version` integer NOT NULL,
+	FOREIGN KEY (`org_id`) REFERENCES `orgs`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`mailed_by`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`issued_by`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`org_id`,`stakeholder_id`) REFERENCES `stakeholders`(`org_id`,`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`org_id`,`corrects_id`) REFERENCES `tax_form_records`(`org_id`,`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`org_id`,`copy_b_document_id`) REFERENCES `documents`(`org_id`,`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "tax_form_records_status_check" CHECK(status IN ('draft', 'issued', 'superseded')),
+	CONSTRAINT "tax_form_records_account_number_check" CHECK(length(account_number) BETWEEN 1 AND 20 AND account_number NOT GLOB '*[^0-9A-Za-z]*'),
+	CONSTRAINT "tax_form_records_content_check" CHECK(json_valid(content) AND json_type(content) = 'object'),
+	CONSTRAINT "tax_form_records_checks_check" CHECK(json_valid(checks) AND json_type(checks) = 'array'),
+	CONSTRAINT "tax_form_records_zeroed_check" CHECK(zeroed IN (0, 1) AND (zeroed = 0 OR corrects_id IS NOT NULL)),
+	CONSTRAINT "tax_form_records_non_us_check" CHECK(non_us IN (0, 1)),
+	CONSTRAINT "tax_form_records_draft_check" CHECK((status = 'draft') = (issued_at IS NULL) AND (status = 'draft') = (copy_b_document_id IS NULL) AND (status = 'draft') = (delivery IS NULL)),
+	CONSTRAINT "tax_form_records_draft_head_check" CHECK(status <> 'draft' OR corrects_id IS NULL),
+	CONSTRAINT "tax_form_records_delivery_check" CHECK(delivery IS NULL OR delivery IN ('electronic', 'paper')),
+	CONSTRAINT "tax_form_records_mailed_check" CHECK((mailed_at IS NULL) = (mailed_by IS NULL) AND (mailed_at IS NULL OR delivery = 'paper')),
+	CONSTRAINT "tax_form_records_version_check" CHECK(version >= 1)
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `tax_form_records_one_chain` ON `tax_form_records` (`org_id`,`exercise_transaction_id`,`resulting_security_id`) WHERE corrects_id IS NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX `tax_form_records_account_number` ON `tax_form_records` (`org_id`,`account_number`) WHERE corrects_id IS NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX `tax_form_records_one_correction` ON `tax_form_records` (`org_id`,`corrects_id`) WHERE corrects_id IS NOT NULL;--> statement-breakpoint
+CREATE INDEX `tax_form_records_year` ON `tax_form_records` (`org_id`,`tax_year`);--> statement-breakpoint
+CREATE UNIQUE INDEX `tax_form_records_org_id_id_unique` ON `tax_form_records` (`org_id`,`id`);--> statement-breakpoint
+CREATE TABLE `tax_form_upload_records` (
+	`org_id` text NOT NULL,
+	`upload_id` text NOT NULL,
+	`record_id` text NOT NULL,
+	`result` text NOT NULL,
+	`settled_note` text,
+	`settled_by` text,
+	`settled_at` integer,
+	PRIMARY KEY(`upload_id`, `record_id`),
+	FOREIGN KEY (`org_id`) REFERENCES `orgs`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`settled_by`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`org_id`,`upload_id`) REFERENCES `tax_form_uploads`(`org_id`,`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`org_id`,`record_id`) REFERENCES `tax_form_records`(`org_id`,`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "tax_form_upload_records_result_check" CHECK(result IN ('pending', 'accepted', 'error', 'rejected', 'not_uploaded')),
+	CONSTRAINT "tax_form_upload_records_settled_check" CHECK((settled_at IS NULL) = (settled_note IS NULL) AND (settled_at IS NULL) = (settled_by IS NULL) AND (settled_at IS NULL OR result = 'error'))
+);
+--> statement-breakpoint
+CREATE INDEX `tax_form_upload_records_record` ON `tax_form_upload_records` (`org_id`,`record_id`);--> statement-breakpoint
+CREATE TABLE `tax_form_uploads` (
+	`id` text PRIMARY KEY NOT NULL,
+	`org_id` text NOT NULL,
+	`tax_year` integer NOT NULL,
+	`kind` text NOT NULL,
+	`record_count` integer NOT NULL,
+	`state` text NOT NULL,
+	`receipt_id` text,
+	`note` text,
+	`created_by` text,
+	`created_at` integer NOT NULL,
+	`updated_by` text,
+	`updated_at` integer NOT NULL,
+	`version` integer NOT NULL,
+	FOREIGN KEY (`org_id`) REFERENCES `orgs`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`created_by`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`updated_by`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "tax_form_uploads_kind_check" CHECK(kind IN ('export', 'correction')),
+	CONSTRAINT "tax_form_uploads_state_check" CHECK(state IN ('pending', 'not_uploaded', 'submitted', 'accepted', 'accepted_with_errors', 'partly_accepted', 'rejected')),
+	CONSTRAINT "tax_form_uploads_receipt_check" CHECK((state IN ('pending', 'not_uploaded')) = (receipt_id IS NULL)),
+	CONSTRAINT "tax_form_uploads_count_check" CHECK(record_count >= 1 AND (kind = 'export' OR record_count = 1)),
+	CONSTRAINT "tax_form_uploads_version_check" CHECK(version >= 1)
+);
+--> statement-breakpoint
+CREATE INDEX `tax_form_uploads_year` ON `tax_form_uploads` (`org_id`,`tax_year`);--> statement-breakpoint
+CREATE UNIQUE INDEX `tax_form_uploads_org_id_id_unique` ON `tax_form_uploads` (`org_id`,`id`);--> statement-breakpoint
+CREATE TABLE `tax_year_marks` (
+	`org_id` text NOT NULL,
+	`tax_year` integer NOT NULL,
+	`note` text NOT NULL,
+	`kept` text NOT NULL,
+	`named_holders` text NOT NULL,
+	`marked_by` text,
+	`marked_at` integer NOT NULL,
+	`accepted_by` text,
+	`accepted_at` integer,
+	`accepted_note` text,
+	`version` integer NOT NULL,
+	PRIMARY KEY(`org_id`, `tax_year`),
+	FOREIGN KEY (`org_id`) REFERENCES `orgs`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`marked_by`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`accepted_by`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "tax_year_marks_note_check" CHECK(length(note) BETWEEN 1 AND 1000),
+	CONSTRAINT "tax_year_marks_kept_check" CHECK(json_valid(kept) AND json_type(kept) = 'array'),
+	CONSTRAINT "tax_year_marks_named_check" CHECK(json_valid(named_holders) AND json_type(named_holders) = 'array'),
+	CONSTRAINT "tax_year_marks_accepted_check" CHECK((accepted_at IS NULL) = (accepted_note IS NULL)),
+	CONSTRAINT "tax_year_marks_version_check" CHECK(version >= 1)
+);
+--> statement-breakpoint
 ALTER TABLE `document_collections` ADD `import_batch_id` text;--> statement-breakpoint
 ALTER TABLE `document_collections` ADD `restricted_to_admins` integer DEFAULT 0 NOT NULL;--> statement-breakpoint
 ALTER TABLE `documents` ADD `frozen_at` integer;--> statement-breakpoint

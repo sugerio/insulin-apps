@@ -22,7 +22,7 @@ export const forStakeholders: DocTopic = {
             of your Insulin console account as your own address.
           </p>
           <ul>
-            <li><b>Where things are.</b> The navigation lists <b>Portfolio</b>, <b>How to exercise</b> and <b>Documents</b> under <b>My equity</b>, then <b>Docs</b> and <b>Settings</b>; your name and role are at the bottom.</li>
+            <li><b>Where things are.</b> The navigation lists <b>Portfolio</b>, <b>How to exercise</b>, <b>Documents</b> and <b>Tax forms</b> under <b>My equity</b>, then <b>Docs</b> and <b>Settings</b>; your name and role are at the bottom.</li>
             <li><b>Portfolio</b> is your home page: a summary of your shares, options, warrants and SAFEs, your vesting status and upcoming vesting dates, a short explanation of vesting and exercising, a table of your grants and shares with each one's status, how many options you can exercise now and a <b>How to exercise</b> link, and the company resources. A SAFE shows its terms, and once it has converted, the shares it became.</li>
             <li><b>Awaiting signatures.</b> A grant that isn't signed yet says whose signature is missing: <b>Awaiting your signature</b>, <b>Awaiting the company's signature</b> or <b>Awaiting signatures</b> (both).</li>
             <li><b>Agreements to sign.</b> When the company sends you an agreement to sign and it's your turn, a banner on Portfolio says so, and <b>Review and sign</b> opens <b>Signing</b>. You sign there, inside Cap Table, on Esign's signing page: Esign e-mails you a code to confirm it's you, then you fill in every box marked for you. You sign at the address you sign in with; if the company sent it to another of your addresses, sign in with that one. Once everyone has signed, the company keeps the signed copy with your grant.</li>
@@ -97,6 +97,19 @@ export const forStakeholders: DocTopic = {
           <li><b>My documents</b> are the documents the company has shared with you, such as your grant agreements, stock purchase agreements, notices of exercise and certificates, newest first, each with the grants or shares it belongs to. Search by name, kind or grant. A document that also concerns other holders is never shown here.</li>
           <li><b>Company resources</b> are for every holder, such as the equity plan, the notice of exercise form and the company's privacy notice.</li>
           <li>Choose a document's name to save a copy. If a document you expect isn't there, ask the company.</li>
+        </ul>
+      ),
+    },
+    {
+      id: "tax-forms",
+      title: "Your tax forms",
+      body: (
+        <ul>
+          <li><b>Form 3921</b> reports an exercise of incentive stock options (ISOs). The company furnishes one for each ISO exercise by January 31 of the next year; it lists the grant and exercise dates, the exercise price, the fair market value and the shares you received. Keep it with your tax records. An NSO exercise gets none.</li>
+          <li><b>Tax forms</b>, under My equity, lists yours to download. A <b>CORRECTED</b> one replaces an earlier form with the same account number.</li>
+          <li><b>Your tax id.</b> The company needs your SSN or ITIN for the form. Enter it on Tax forms, or give it to the company. After it is saved, Cap Table shows only its last four digits, and deletes it four years after the last tax year it was used on.</li>
+          <li><b>Electronically or on paper.</b> When the company offers it, you can consent to getting your tax forms electronically: you read the company's disclosure, then Cap Table e-mails you when a form is ready (the e-mail holds no amounts or tax id). Otherwise, or after you withdraw, the company mails them to the address on your record. If the company changes its disclosure, you get paper until you consent again.</li>
+          <li>Cap Table doesn't give tax advice: ask a tax adviser how the form affects your return.</li>
         </ul>
       ),
     },

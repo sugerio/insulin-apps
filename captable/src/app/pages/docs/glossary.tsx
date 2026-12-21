@@ -40,6 +40,7 @@ const TERMS: readonly (readonly [term: string, definition: ReactNode])[] = [
   ["Expiration date", "The date after which an option or a warrant can no longer be exercised."],
   ["Expiry run", "The options and warrants whose deadline has passed, listed by Process due items for someone who records changes to review and confirm, until expiry is switched to automatic."],
   ["Fair market value (FMV)", "What a share is worth on a given date. For a private US company, it usually comes from a 409A valuation."],
+  ["Form 3921", "The IRS form a company furnishes to an employee for each exercise of incentive stock options (ISOs) in a year, by January 31 of the next year, and files with the IRS. Copy B is the employee's. In Cap Table: Compliance & Tax › Tax forms, for app admins; holders find theirs under Tax forms."],
   ["Fully diluted", "A way of counting shares that also counts shares that could be issued later; agreements define it in different ways. In Cap Table: outstanding shares as converted into common (except a share class marked to be left out), outstanding options and warrants as if exercised, and the shares still available in the equity plans. SAFEs count only once they convert."],
   ["Grant", "An award of options to a holder under an equity plan, with its quantity, exercise price, vesting and other terms."],
   ["Grant date", "The date a grant is made, usually the date the board approves it."],

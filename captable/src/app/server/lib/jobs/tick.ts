@@ -9,6 +9,7 @@ import { parseCheckCursor, recordVerification, verifyCompany, writeCheckpoint } 
 import { orgLocalDate } from "../read/org.ts";
 import { reportUsage, type MetricsEnv, type UsageReportOutcome } from "../usage-metrics.ts";
 import { alertRingProblem, resealValues } from "../sealed-values.ts";
+import { alertUnreadableTaxIds, clearExpiredTaxIds, resealTaxIds } from "../tax/housekeeping.ts";
 import type { EsignEnv } from "../esign/connection.ts";
 import { esignTick } from "../esign/tick.ts";
 import { adminNotices } from "../notifications/admins.ts";
@@ -252,6 +253,11 @@ async function housekeeping(ctx: TickContext) {
   ]);
   await alertRingProblem(ctx.db, ctx.env.CAPTABLE_SEAL_KEY, now);
   await resealValues(ctx.db, ctx.env.CAPTABLE_SEAL_KEY);
+  // Holders' tax ids: deleted four years after their last tax year, re-sealed under the current key, and a company
+  // whose tax ids don't open told once a day.
+  await clearExpiredTaxIds(ctx.db, now);
+  await resealTaxIds(ctx.db, ctx.env.CAPTABLE_SEAL_KEY);
+  await alertUnreadableTaxIds(ctx.db, ctx.env.CAPTABLE_SEAL_KEY, now);
   return { ran: 0, cutOff: false, failed: false };
 }
 

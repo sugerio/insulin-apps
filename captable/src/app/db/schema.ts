@@ -2391,3 +2391,238 @@ export const esignEditorSessions = sqliteTable(
     foreignKey({ columns: [t.orgId, t.packetId], foreignColumns: [esignPackets.orgId, esignPackets.id] }),
   ],
 )
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Form 3921 (server/routes/tax-forms.ts; docs/architecture.md, Form 3921)
+
+// The company's tax settings: Box 6's corporation, only when it isn't the company (the transferor's name, address and
+// EIN come from `orgs`), and the disclosure holders consent to before their statements come electronically, which the
+// company's counsel approves. Without a disclosure no consent is asked, and every form goes on paper.
+export const companyTaxSettings = sqliteTable(
+  'company_tax_settings',
+  {
+    orgId: text('org_id')
+      .primaryKey()
+      .references(() => orgs.id),
+    box6: text('box6'),
+    disclosureText: text('disclosure_text'),
+    disclosureVersion: text('disclosure_version'),
+    disclosureSha256: text('disclosure_sha256'),
+    version: integer('version').notNull(),
+    updatedBy: text('updated_by').references(() => users.id),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (t) => [
+    check('company_tax_settings_box6_check', sql`box6 IS NULL OR (json_valid(box6) AND json_type(box6) = 'object')`),
+    check('company_tax_settings_disclosure_check', sql`(disclosure_text IS NULL) = (disclosure_version IS NULL) AND (disclosure_text IS NULL) = (disclosure_sha256 IS NULL)`),
+    check('company_tax_settings_disclosure_text_check', sql`disclosure_text IS NULL OR length(disclosure_text) BETWEEN 1 AND 20000`),
+    check('company_tax_settings_version_check', sql`version >= 1`),
+  ],
+)
+
+// A holder's tax id (SSN or ITIN), one current row per stakeholder: sealed under CAPTABLE_SEAL_KEY (lib/seal.ts, use
+// `tax-id`) with the company and the stakeholder as associated data, its key's version and fingerprint, and its last
+// four digits, the only part any read shows. Who set it and how: an app admin, a CSV import or the holder. Housekeeping
+// deletes it four years after the last tax year a form was issued on with it, unless a draft needs it.
+export const stakeholderTaxIds = sqliteTable(
+  'stakeholder_tax_ids',
+  {
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    stakeholderId: text('stakeholder_id').notNull(),
+    kind: text('kind').notNull(),
+    ciphertext: text('ciphertext').notNull(),
+    keyVersion: integer('key_version').notNull(),
+    keyFingerprint: text('key_fingerprint').notNull(),
+    last4: text('last4').notNull(),
+    source: text('source').notNull(),
+    setBy: text('set_by').references(() => users.id),
+    setAt: integer('set_at').notNull(),
+    version: integer('version').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.orgId, t.stakeholderId] }),
+    check('stakeholder_tax_ids_kind_check', sql`kind IN ('SSN', 'ITIN')`),
+    check('stakeholder_tax_ids_source_check', sql`source IN ('admin', 'csv', 'holder')`),
+    check('stakeholder_tax_ids_last4_check', sql`length(last4) = 4 AND last4 NOT GLOB '*[^0-9]*'`),
+    check('stakeholder_tax_ids_key_version_check', sql`key_version >= 1`),
+    check('stakeholder_tax_ids_version_check', sql`version >= 1`),
+    foreignKey({ columns: [t.orgId, t.stakeholderId], foreignColumns: [stakeholders.orgId, stakeholders.id] }),
+  ],
+)
+
+// A holder's consent to electronic statements, or its withdrawal, append-only: the disclosure's version and SHA-256 as
+// the holder saw it, the person and the time. The latest row is the holder's answer.
+export const taxFormConsents = sqliteTable(
+  'tax_form_consents',
+  {
+    id: text('id').primaryKey(),
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    stakeholderId: text('stakeholder_id').notNull(),
+    action: text('action').notNull(),
+    disclosureVersion: text('disclosure_version'),
+    disclosureSha256: text('disclosure_sha256'),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: integer('created_at').notNull(),
+  },
+  (t) => [
+    check('tax_form_consents_action_check', sql`action IN ('consent', 'withdraw')`),
+    check('tax_form_consents_disclosure_check', sql`(action = 'consent') = (disclosure_sha256 IS NOT NULL) AND (disclosure_version IS NULL) = (disclosure_sha256 IS NULL)`),
+    index('tax_form_consents_stakeholder').on(t.orgId, t.stakeholderId, t.createdAt),
+    foreignKey({ columns: [t.orgId, t.stakeholderId], foreignColumns: [stakeholders.orgId, stakeholders.id] }),
+  ],
+)
+
+// One Form 3921 per ISO portion of an exercise in a tax year: a draft Prepare writes and refreshes from the engine, then
+// issued (its content never changes again), then superseded by its correction, which names it and keeps its account
+// number. A form and its corrections are a chain whose head names no record (`corrects_id` null); one chain per ISO
+// portion, one account number per chain. `content` holds what the form says: the transferor, the recipient's name and
+// address, and Boxes 1 to 6; `checks`, what stops a draft from being issued. A zeroed correction is the IRS's remedy
+// for a form issued in error (its exercise reversed). Copy B is a frozen FORM_3921 document linked to the stakeholder.
+export const taxFormRecords = sqliteTable(
+  'tax_form_records',
+  {
+    id: text('id').primaryKey(),
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    taxYear: integer('tax_year').notNull(),
+    stakeholderId: text('stakeholder_id').notNull(),
+    exerciseTransactionId: text('exercise_transaction_id').notNull(),
+    commandId: text('command_id').notNull(),
+    optionSecurityId: text('option_security_id').notNull(),
+    resultingSecurityId: text('resulting_security_id').notNull(),
+    accountNumber: text('account_number').notNull(),
+    status: text('status').notNull(),
+    correctsId: text('corrects_id'),
+    zeroed: integer('zeroed').notNull(),
+    content: text('content').notNull(),
+    tinLast4: text('tin_last4'),
+    nonUs: integer('non_us').notNull(),
+    checks: text('checks').notNull(),
+    copyBDocumentId: text('copy_b_document_id'),
+    delivery: text('delivery'),
+    notifiedAt: integer('notified_at'),
+    mailedAt: integer('mailed_at'),
+    mailedBy: text('mailed_by').references(() => users.id),
+    createdAt: integer('created_at').notNull(),
+    issuedAt: integer('issued_at'),
+    issuedBy: text('issued_by').references(() => users.id),
+    version: integer('version').notNull(),
+  },
+  (t) => [
+    unique('tax_form_records_org_id_id_unique').on(t.orgId, t.id),
+    check('tax_form_records_status_check', sql`status IN ('draft', 'issued', 'superseded')`),
+    check('tax_form_records_account_number_check', sql`length(account_number) BETWEEN 1 AND 20 AND account_number NOT GLOB '*[^0-9A-Za-z]*'`),
+    check('tax_form_records_content_check', sql`json_valid(content) AND json_type(content) = 'object'`),
+    check('tax_form_records_checks_check', sql`json_valid(checks) AND json_type(checks) = 'array'`),
+    check('tax_form_records_zeroed_check', sql`zeroed IN (0, 1) AND (zeroed = 0 OR corrects_id IS NOT NULL)`),
+    check('tax_form_records_non_us_check', sql`non_us IN (0, 1)`),
+    check('tax_form_records_draft_check', sql`(status = 'draft') = (issued_at IS NULL) AND (status = 'draft') = (copy_b_document_id IS NULL) AND (status = 'draft') = (delivery IS NULL)`),
+    check('tax_form_records_draft_head_check', sql`status <> 'draft' OR corrects_id IS NULL`),
+    check('tax_form_records_delivery_check', sql`delivery IS NULL OR delivery IN ('electronic', 'paper')`),
+    check('tax_form_records_mailed_check', sql`(mailed_at IS NULL) = (mailed_by IS NULL) AND (mailed_at IS NULL OR delivery = 'paper')`),
+    check('tax_form_records_version_check', sql`version >= 1`),
+    uniqueIndex('tax_form_records_one_chain').on(t.orgId, t.exerciseTransactionId, t.resultingSecurityId).where(sql`corrects_id IS NULL`),
+    uniqueIndex('tax_form_records_account_number').on(t.orgId, t.accountNumber).where(sql`corrects_id IS NULL`),
+    uniqueIndex('tax_form_records_one_correction').on(t.orgId, t.correctsId).where(sql`corrects_id IS NOT NULL`),
+    index('tax_form_records_year').on(t.orgId, t.taxYear),
+    foreignKey({ columns: [t.orgId, t.stakeholderId], foreignColumns: [stakeholders.orgId, stakeholders.id] }),
+    foreignKey({ columns: [t.orgId, t.correctsId], foreignColumns: [t.orgId, t.id] }),
+    foreignKey({ columns: [t.orgId, t.copyBDocumentId], foreignColumns: [documents.orgId, documents.id] }),
+  ],
+)
+
+// One upload to IRIS: an export of a year's originals, or one correction, entered in the IRIS portal by an app admin,
+// who records each step: not uploaded (only before a receipt id), submitted with IRIS's receipt id, then IRIS's status.
+// The audit keeps every step; `state` is the latest.
+export const taxFormUploads = sqliteTable(
+  'tax_form_uploads',
+  {
+    id: text('id').primaryKey(),
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    taxYear: integer('tax_year').notNull(),
+    kind: text('kind').notNull(),
+    recordCount: integer('record_count').notNull(),
+    state: text('state').notNull(),
+    receiptId: text('receipt_id'),
+    note: text('note'),
+    createdBy: text('created_by').references(() => users.id),
+    createdAt: integer('created_at').notNull(),
+    updatedBy: text('updated_by').references(() => users.id),
+    updatedAt: integer('updated_at').notNull(),
+    version: integer('version').notNull(),
+  },
+  (t) => [
+    unique('tax_form_uploads_org_id_id_unique').on(t.orgId, t.id),
+    check('tax_form_uploads_kind_check', sql`kind IN ('export', 'correction')`),
+    check('tax_form_uploads_state_check', sql`state IN ('pending', 'not_uploaded', 'submitted', 'accepted', 'accepted_with_errors', 'partly_accepted', 'rejected')`),
+    check('tax_form_uploads_receipt_check', sql`(state IN ('pending', 'not_uploaded')) = (receipt_id IS NULL)`),
+    check('tax_form_uploads_count_check', sql`record_count >= 1 AND (kind = 'export' OR record_count = 1)`),
+    check('tax_form_uploads_version_check', sql`version >= 1`),
+    index('tax_form_uploads_year').on(t.orgId, t.taxYear),
+  ],
+)
+
+// The records an upload held, and IRIS's result for each: pending until IRIS answers, then accepted, accepted with an
+// error (still filed; settled with a note or by a correction), rejected, or not uploaded.
+export const taxFormUploadRecords = sqliteTable(
+  'tax_form_upload_records',
+  {
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    uploadId: text('upload_id').notNull(),
+    recordId: text('record_id').notNull(),
+    result: text('result').notNull(),
+    settledNote: text('settled_note'),
+    settledBy: text('settled_by').references(() => users.id),
+    settledAt: integer('settled_at'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.uploadId, t.recordId] }),
+    check('tax_form_upload_records_result_check', sql`result IN ('pending', 'accepted', 'error', 'rejected', 'not_uploaded')`),
+    check('tax_form_upload_records_settled_check', sql`(settled_at IS NULL) = (settled_note IS NULL) AND (settled_at IS NULL) = (settled_by IS NULL) AND (settled_at IS NULL OR result = 'error')`),
+    index('tax_form_upload_records_record').on(t.orgId, t.recordId),
+    foreignKey({ columns: [t.orgId, t.uploadId], foreignColumns: [taxFormUploads.orgId, taxFormUploads.id] }),
+    foreignKey({ columns: [t.orgId, t.recordId], foreignColumns: [taxFormRecords.orgId, taxFormRecords.id] }),
+  ],
+)
+
+// A tax year an app admin marked as handled outside Cap Table (after the fallback): the engine's list of the year's forms
+// at the time, without tax ids (`kept`), which an app admin later replaces by accepting the current list, and every
+// holder any kept list named, for the clock that deletes their tax ids. Prepare, Issue and Export refuse the year while
+// it is marked; clearing the mark deletes the row.
+export const taxYearMarks = sqliteTable(
+  'tax_year_marks',
+  {
+    orgId: text('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    taxYear: integer('tax_year').notNull(),
+    note: text('note').notNull(),
+    kept: text('kept').notNull(),
+    namedHolders: text('named_holders').notNull(),
+    markedBy: text('marked_by').references(() => users.id),
+    markedAt: integer('marked_at').notNull(),
+    acceptedBy: text('accepted_by').references(() => users.id),
+    acceptedAt: integer('accepted_at'),
+    acceptedNote: text('accepted_note'),
+    version: integer('version').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.orgId, t.taxYear] }),
+    check('tax_year_marks_note_check', sql`length(note) BETWEEN 1 AND 1000`),
+    check('tax_year_marks_kept_check', sql`json_valid(kept) AND json_type(kept) = 'array'`),
+    check('tax_year_marks_named_check', sql`json_valid(named_holders) AND json_type(named_holders) = 'array'`),
+    check('tax_year_marks_accepted_check', sql`(accepted_at IS NULL) = (accepted_note IS NULL)`),
+    check('tax_year_marks_version_check', sql`version >= 1`),
+  ],
+)

@@ -22,6 +22,7 @@ import {
   AddEmailDialog, ChangeEmailDialog, MergeStakeholderDialog, OutsideCounselDialog, PortalAccessDialog, RemoveEmailDialog, WaiveDelayDialog,
 } from "../components/flows/StakeholderDialogs.tsx";
 import { stakeholderLinkIntent, UploadDocumentDialog } from "../components/flows/DocumentDialogs.tsx";
+import { TaxIdDialog } from "../components/flows/TaxDialogs.tsx";
 import { usePii } from "../components/Pii.tsx";
 import { isPositive, sumDecimals } from "../lib/decimal.ts";
 import { DASH, formatDate } from "../lib/format.ts";
@@ -219,6 +220,7 @@ function StakeholderBody({ stakeholder, holdings, vesting, onChanged }: BodyProp
         <EmailList stakeholder={stakeholder} readOnly={stakeholder.mergedInto !== null}
           onAdd={() => setDialog({ kind: "addEmail" })} onRemove={(email) => setDialog({ kind: "removeEmail", email })}
           onChange={(email) => setDialog({ kind: "changeEmail", email })} onWaive={(email) => setDialog({ kind: "waiveDelay", email })} />
+        {workspace.appAdminRole && !institution && stakeholder.mergedInto === null ? <TaxIdSection stakeholder={stakeholder} /> : null}
       </Card>
       {scheduled ? <ScheduledTermination stakeholder={stakeholder} scheduled={scheduled} holdings={holdings} /> : null}
       <Card>
@@ -291,6 +293,34 @@ function StakeholderBody({ stakeholder, holdings, vesting, onChanged }: BodyProp
           onDone={() => { closeDialog(); setDocumentsGeneration((value) => value + 1); }} />
       ) : null}
     </OwnRecordScope>
+  );
+}
+
+/**
+ * The stakeholder's tax id for Form 3921, for app admins: its kind and last four digits, and Set tax id. The number is
+ * typed once, sealed by the server and never shown again; an admin's own record is theirs to enter in My portfolio.
+ */
+function TaxIdSection({ stakeholder }: { stakeholder: Pick<api.StakeholderDetail, "id" | "displayName"> }) {
+  const { orgId, format } = useWorkspace();
+  const taxId = useResource((signal) => apiRequest(api.routes.getStakeholderTaxId, { params: { orgId, id: stakeholder.id }, signal }), [orgId, stakeholder.id]);
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <SectionTitle>Tax id (Form 3921)</SectionTitle>
+      <Pending resource={taxId} what="the tax id" inline>
+        {({ taxId: saved }) => (
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <span>{saved ? `${saved.kind} ending in ${saved.last4} · entered ${saved.source === "holder" ? "by the holder" : saved.source === "csv" ? "by import" : "by an app admin"} on ${format.date(format.localDate(saved.setAt))}` : "None entered"}</span>
+            <WriteButton size="sm" kind="secondary" adminOnly label={saved ? "Replace tax id" : "Enter tax id"} onClick={() => setOpen(true)} />
+          </div>
+        )}
+      </Pending>
+      {open ? (
+        <TaxIdDialog title={`Tax id of ${stakeholder.displayName}`} whose={`${stakeholder.displayName}'s`}
+          send={(body, key) => apiRequest(api.routes.setStakeholderTaxId, { params: { orgId, id: stakeholder.id }, body, idempotencyKey: key })}
+          onClose={() => setOpen(false)} onDone={() => { setOpen(false); taxId.reload(); }} />
+      ) : null}
+    </>
   );
 }
 

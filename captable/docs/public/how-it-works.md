@@ -220,8 +220,9 @@ each organization, so that Insulin Apps can watch usage and plan capacity.
 
 - **What Cap Table sends to holders,** at each of their addresses that gets notices: an exit summary when they leave (their last
   vesting date, their exercise deadlines, and any option still waiting for their signature), a notice when an exercise
-  is recorded, a short correction notice when either of those is reversed, and a notice when a sign-in e-mail is added
-  or removed, to the old addresses and the new one.
+  is recorded, a short correction notice when either of those is reversed, a notice that their Form 3921 is ready (only
+  to holders who consented to electronic tax forms; it holds no amounts or tax id), and a notice when a sign-in e-mail
+  is added or removed, to the old addresses and the new one.
 - **What Cap Table sends to Admins:** a system alert when a daily check finds a problem, once a day a list of the
   mail that couldn't be delivered, and a notice when someone holds staff access the approved staff list doesn't allow
   (see [Roles and access](/docs/captable/roles-and-access)). Anything else, tell people yourself.

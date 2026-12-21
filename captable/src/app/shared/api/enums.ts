@@ -542,7 +542,12 @@ export const NEEDS_ATTENTION_KINDS = [
   "SIGN_IN_LOST",
   "ESIGN_STOPPED",
   "SEALED_VALUE_UNREADABLE",
+  "TAX_FORM_CORRECTION",
+  "TAX_YEAR_CHANGED",
+  "TAX_IDS_UNREADABLE",
 ] as const;
+/** The Tax forms page (app admins only), where the Form 3921 lines lead. */
+export const TAX_FORMS_HREF = "/compliance/tax-forms";
 /** Where a failed ledger check, held mail and the outbox are read: the System page. */
 export const SYSTEM_HREF = "/system";
 /** Cap table tabs (the API contract). */

@@ -31,6 +31,9 @@ import {
   SNAPSHOT_ID,
   PAYMENT_OLD_ID,
   TRANSFER_ID,
+  TAX_FORM_ID,
+  TAX_UPLOAD_ID,
+  OTHER_TAX_FORM_ID,
   PAYMENT_PROPOSAL_ID,
   OTHER_COMMAND_ID,
   OTHER_DOCUMENT_ID,
@@ -483,6 +486,36 @@ const exerciseRequest = {
   importedFromPulley: true,
   createdAt: T - 200_000_000,
 };
+
+const taxSettingsExample = {
+  box6: null,
+  disclosure: { text: "You agree to receive your Form 3921 electronically. You may ask for paper at any time.", version: "2026-1", sha256: sha(41) },
+  version: 2,
+};
+const taxFormExample = {
+  id: TAX_FORM_ID, taxYear: 2026, status: "issued", stakeholderId: STAKEHOLDER_ID, stakeholderName: "Dana Example",
+  exerciseTransactionId: TX_ID, accountNumber: "20263F2A9C41D07B5E66", correctsId: null, zeroed: false,
+  boxes: { grantDate: "2023-03-01", exerciseDate: "2026-06-15", exercisePrice: "0.25", fmv: "1.10", shares: "4000", box6: null },
+  recipientAddress: address, tinLast4: "6789", checks: [], copyBDocumentId: DOCUMENT_ID, delivery: "paper", notifiedAt: null,
+  mailedAt: null, issuedAt: T, filing: "not_filed", needsCorrection: null, version: 2,
+};
+const taxFormsExample = {
+  taxYear: 2026,
+  deadlines: { copyB: "2027-02-01", copyAElectronic: "2027-03-31" },
+  mark: null,
+  unprepared: 0,
+  forms: [taxFormExample],
+  uploads: [{
+    id: TAX_UPLOAD_ID, taxYear: 2026, kind: "export", count: 1, state: "submitted", receiptId: "1095-12345-678", note: "Uploaded in IRIS",
+    createdBy: "Morgan Admin", createdAt: T, updatedBy: "Morgan Admin", updatedAt: T,
+    records: [{ recordId: TAX_FORM_ID, accountNumber: "20263F2A9C41D07B5E66", stakeholderName: "Dana Example", result: "pending", settledNote: null }],
+    version: 2,
+  }],
+  corrections: [],
+  settings: taxSettingsExample,
+  consents: 3,
+};
+const taxIdExample = { taxId: { kind: "SSN", last4: "6789", source: "admin", setAt: T } };
 
 export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
   getMe: {
@@ -1300,6 +1333,91 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
   },
   getSnapshot: { params: { orgId: ORG_ID, id: SNAPSHOT_ID }, response: snapshot, invalid: [{ response: { ...snapshot, sha256: "not-a-hash" } }] },
   getSnapshotFull: { params: { orgId: ORG_ID, id: SNAPSHOT_ID }, responseHeaders: attachmentHeaders("AcmeRobotics_Snapshot_2026-11-30_00000000.json", "application/json") },
+  getStakeholderTaxId: {
+    params: { orgId: ORG_ID, id: STAKEHOLDER_ID },
+    response: taxIdExample,
+    invalid: [{ response: { taxId: { ...taxIdExample.taxId, tin: "123-45-6789" } } }, { response: { taxId: { ...taxIdExample.taxId, last4: "678" } } }],
+  },
+  setStakeholderTaxId: {
+    params: { orgId: ORG_ID, id: STAKEHOLDER_ID },
+    body: { kind: "SSN", tin: "123-45-6789" },
+    response: taxIdExample,
+    invalid: [{ body: { kind: "SSN", tin: "12345678" } }, { body: { kind: "ITIN", tin: "123-45-6789" } }, { body: { kind: "EIN", tin: "123456789" } }, { body: { kind: "SSN", tin: "666-12-3456" } }],
+  },
+  importTaxIds: {
+    params: orgParams,
+    body: { rows: [{ line: 2, stakeholder: "dana@example.test", kind: "SSN", tin: "123-45-6789", address }, { line: 3, stakeholder: STAKEHOLDER_ID, kind: "itin", tin: "912-70-1234" }] },
+    response: { saved: 2, addressesSaved: 1, refused: [{ line: 4, message: "Enter 9 digits" }] },
+    invalid: [{ body: { rows: [] } }, { body: { rows: [{ line: 0, stakeholder: "dana@example.test", kind: "SSN", tin: "123456789" }] } }, { body: { file: "a.csv" } }],
+  },
+  getTaxSettings: { params: orgParams, response: taxSettingsExample, invalid: [{ response: { ...taxSettingsExample, disclosure: { text: "x", version: "1", sha256: "nope" } } }] },
+  saveTaxSettings: {
+    params: orgParams,
+    body: { version: 1, box6: null, disclosure: { text: taxSettingsExample.disclosure.text, version: "2026-1" } },
+    response: taxSettingsExample,
+    invalid: [
+      { body: { version: 1, box6: { name: "Parent Example Corp.", address, ein: "123456789" }, disclosure: null } },
+      { body: { version: 1, box6: null, disclosure: { text: " ", version: "1" } } },
+    ],
+  },
+  getTaxForms: {
+    params: orgParams,
+    query: { taxYear: "2026" },
+    response: taxFormsExample,
+    invalid: [{ query: { taxYear: "26" } }, { response: { ...taxFormsExample, forms: [{ ...taxFormExample, tin: "123456789" }] } }, { response: { ...taxFormsExample, forms: [{ ...taxFormExample, status: "filed" }] } }],
+  },
+  prepareTaxForms: { params: orgParams, body: { taxYear: 2026 }, response: { taxYear: 2026, changed: 4 }, invalid: [{ body: { taxYear: "2026" } }] },
+  issueTaxForms: {
+    params: orgParams,
+    body: { taxYear: 2026, confirmation: "2026" },
+    response: { taxYear: 2026, changed: 4, remaining: 0 },
+    invalid: [{ body: { taxYear: 2026, confirmation: "2025" } }, { body: { taxYear: 2026 } }],
+  },
+  correctTaxForm: { params: { orgId: ORG_ID, id: TAX_FORM_ID }, body: { version: 2 }, response: { taxYear: 2026, changed: 1 }, invalid: [{ body: { version: 0 } }] },
+  recordTaxFormMailed: { params: { orgId: ORG_ID, id: TAX_FORM_ID }, body: { version: 2 }, response: { taxYear: 2026, changed: 1 } },
+  downloadTaxFormPrintPack: {
+    params: orgParams,
+    query: { taxYear: "2026", ids: `${TAX_FORM_ID},${OTHER_TAX_FORM_ID}` },
+    responseHeaders: attachmentHeaders("Form 3921 2026 print pack.pdf", "application/pdf"),
+    invalid: [{ query: { taxYear: "next" } }],
+  },
+  exportTaxForms: {
+    params: orgParams,
+    body: { taxYear: 2026, confirmation: "2026", templateHeader: "Tax Year,Account Number,Transferor TIN" },
+    responseHeaders: attachmentHeaders("Form 3921 2026 IRIS.csv", "text/csv"),
+    invalid: [{ body: { taxYear: 2026, confirmation: "2026" } }, { body: { taxYear: 2026, confirmation: "yes", templateHeader: "Tax Year" } }],
+  },
+  recordTaxFormUpload: {
+    params: { orgId: ORG_ID, id: TAX_UPLOAD_ID },
+    body: { version: 2, state: "accepted_with_errors", note: "IRIS listed one error", records: [{ recordId: TAX_FORM_ID, result: "error" }] },
+    response: { taxYear: 2026, changed: 1 },
+    invalid: [{ body: { version: 2, state: "pending", note: "Back" } }, { body: { version: 2, state: "accepted", note: "" } }, { body: { version: 2, state: "rejected", note: "No", records: [{ recordId: TAX_FORM_ID, result: "accepted" }] } }],
+  },
+  submitTaxFormCorrection: {
+    params: { orgId: ORG_ID, id: TAX_FORM_ID },
+    body: { receiptId: "1095-12345-999", note: "Entered in the IRIS correction flow" },
+    response: { taxYear: 2026, changed: 1 },
+    invalid: [{ body: { note: "Entered" } }],
+  },
+  settleTaxFormError: {
+    params: { orgId: ORG_ID, uploadId: TAX_UPLOAD_ID, id: TAX_FORM_ID },
+    body: { note: "The name control matches the SSA's record; no change needed" },
+    response: { taxYear: 2026, changed: 1 },
+    invalid: [{ body: { note: "" } }],
+  },
+  markTaxYear: {
+    params: orgParams,
+    body: { taxYear: 2026, confirmation: "2026", note: "Copy B and Copy A made by hand from the earlier reports" },
+    response: { taxYear: 2026, changed: 3 },
+    invalid: [{ body: { taxYear: 2026, confirmation: "2026", note: "" } }, { body: { taxYear: 2026, confirmation: "2027", note: "By hand" } }],
+  },
+  acceptTaxYear: {
+    params: orgParams,
+    body: { taxYear: 2026, confirmation: "2026", note: "CORRECTED form filed outside for the reversed exercise" },
+    response: { taxYear: 2026, changed: 2 },
+    invalid: [{ body: { taxYear: 2026, note: "Filed" } }],
+  },
+  clearTaxYear: { params: orgParams, body: { taxYear: 2026, confirmation: "2026" }, response: { taxYear: 2026, changed: 1 }, invalid: [{ body: { taxYear: 2026, confirmation: "" } }] },
   getPortalOverview: {
     query: { asOf: "2026-12-10" },
     response: portalOverview,
@@ -1330,6 +1448,28 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
       { response: { text: "", noticeForm: null, paymentInstructions: null, companyContact: null } },
       { response: { text: "", noticeForm: null, privacyNotice: { ...portalDocument, id: OTHER_DOCUMENT_ID, scope: "company", counselApprovedBy: "Example LLP" }, paymentInstructions: null, companyContact: null } },
     ],
+  },
+  getPortalTax: {
+    params: orgParams,
+    response: {
+      taxId: { kind: "SSN", last4: "6789" },
+      disclosure: taxSettingsExample.disclosure,
+      consent: { given: true, at: T, disclosureVersion: "2026-1", current: true },
+      forms: [{ id: TAX_FORM_ID, taxYear: 2026, corrected: false, documentId: DOCUMENT_ID, issuedAt: T }],
+    },
+    invalid: [{ response: { taxId: { kind: "SSN", last4: "6789", tin: "123456789" }, disclosure: null, consent: null, forms: [] } }],
+  },
+  setPortalTaxId: {
+    params: orgParams,
+    body: { kind: "ITIN", tin: "912-70-1234" },
+    response: { taxId: { kind: "ITIN", last4: "1234" } },
+    invalid: [{ body: { kind: "ITIN", tin: "912-40-1234" } }],
+  },
+  saveTaxConsent: {
+    params: orgParams,
+    body: { action: "consent", disclosureSha256: sha(41) },
+    response: { given: true, at: T, disclosureVersion: "2026-1" },
+    invalid: [{ body: { action: "consent" } }, { body: { action: "withdraw", disclosureSha256: sha(41) } }],
   },
   recordPortalVisit: {
     params: orgParams,

@@ -35,6 +35,12 @@ async function refuseWhileFrozen(c: Context<AppEnv>, deps: AppDeps): Promise<voi
   const auth = c.get("auth");
   // A company the caller can't see is the handler's 404, never a hint that it is frozen.
   if (!orgId || !auth.orgAccess.has(orgId)) return;
+  await refuseFrozenCompany(c, deps, orgId);
+}
+
+/** 403 `org_read_only`, audited, while the company is frozen: for a holder's own writes too, which name it in the portal's path. */
+export async function refuseFrozenCompany(c: Context<AppEnv>, deps: AppDeps, orgId: string): Promise<void> {
+  const auth = c.get("auth");
   const reason = await companyFreeze(c.env.DB, orgId);
   if (!reason) return;
   await insertAudit(c.env.DB, {

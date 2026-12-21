@@ -71,8 +71,8 @@ export const notificationParamSchemas = {
   "ops.system_alert": z.strictObject({
     organization,
     // The daily ledger check failed; the platform refused the company's Esign client (nothing is sent for signature
-    // until an app admin enters it again); or a sealed value didn't open with Cap Table's key.
-    kind: z.enum(["ledger_verification_failed", "esign_stopped", "sealed_value_unreadable", "seal_key_invalid"]),
+    // until an app admin enters it again); a sealed value didn't open with Cap Table's key; or holders' tax ids didn't.
+    kind: z.enum(["ledger_verification_failed", "esign_stopped", "sealed_value_unreadable", "seal_key_invalid", "tax_ids_unreadable"]),
     date: isoDate,
   }),
   "ops.access_changed": z.strictObject({
@@ -98,6 +98,13 @@ export const notificationParamSchemas = {
     organization,
     proposedBy: label(200),
     confirmedBy: label(200),
+  }),
+  // A holder who consented to electronic statements has a Form 3921 (or a corrected one) to open in My portfolio: the
+  // tax year only, never an amount or a tax id.
+  "tax_form.ready": z.strictObject({
+    organization,
+    taxYear: z.number().int().min(2000).max(2100),
+    corrected: z.boolean(),
   }),
 } as const satisfies Record<api.NotificationType, z.ZodType>;
 
@@ -168,6 +175,21 @@ function contentFor(type: api.NotificationType, raw: unknown): Content {
         contactLine: true,
       };
     }
+    case "tax_form.ready": {
+      const p = checkParams(type, raw);
+      return {
+        subject: p.corrected ? `Your corrected ${p.organization} Form 3921 for ${p.taxYear}` : `Your ${p.organization} Form 3921 for ${p.taxYear}`,
+        paragraphs: [
+          p.corrected
+            ? `A corrected Form 3921 for tax year ${p.taxYear} is ready. It replaces the one you had.`
+            : `Your Form 3921 for tax year ${p.taxYear} is ready.`,
+          "Sign in to open it in My portfolio, under Tax. You agreed to receive it electronically; you can ask for paper instead there.",
+          NO_BANK_DETAILS,
+        ],
+        action: { label: "Open your tax forms", path: "/portfolio/tax" },
+        contactLine: true,
+      };
+    }
     case "ledger.correction_notice": {
       const p = checkParams(type, raw);
       return {
@@ -217,10 +239,20 @@ function contentFor(type: api.NotificationType, raw: unknown): Content {
         return {
           subject: `${p.organization}: Cap Table's credential key is missing or malformed`,
           paragraphs: [
-            `On ${p.date} Cap Table found its credential key missing or malformed, so it can't open the values it keeps sealed for ${p.organization}, such as the Esign client's secret, and nothing is sent for signature.`,
+            `On ${p.date} Cap Table found its credential key missing or malformed, so it can't open the values it keeps sealed for ${p.organization}, such as the Esign client's secret and holders' tax ids, and nothing is sent for signature.`,
             "Ask the operator to set the key again: the same keys, each as v<n>:<key>, separated by commas.",
           ],
           action: { label: "Open Company › System", path: "/system" },
+        };
+      }
+      if (p.kind === "tax_ids_unreadable") {
+        return {
+          subject: `${p.organization}: holders' tax ids can't be opened`,
+          paragraphs: [
+            `On ${p.date} Cap Table found tax ids it keeps sealed for ${p.organization} that its credential key can't open: the key they were sealed with is missing or changed.`,
+            "They are never read as empty, and the IRIS export refuses until they open. Ask the operator to put the key back in Cap Table's credential key, or enter those tax ids again.",
+          ],
+          action: { label: "Open Tax forms", path: "/compliance/tax-forms" },
         };
       }
       if (p.kind === "sealed_value_unreadable") {

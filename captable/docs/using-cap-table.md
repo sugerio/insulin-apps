@@ -16,6 +16,7 @@ To set up a company in the first place, see [Importing your cap table](importing
 - [Cancellations and expiry](#cancellations-and-expiry)
 - [Terminations](#terminations)
 - [409A valuations](#409a-valuations)
+- [Form 3921](#form-3921)
 - [Certificates](#certificates)
 - [Documents](#documents)
 - [Reports and exports](#reports-and-exports)
@@ -37,19 +38,21 @@ the header above each page shows where you are (section › page). The company w
   stakeholders, recent activity, and **Needs attention**: securities awaiting signatures (by kind: option grants, share
   issuances), scheduled terminations, ISO deadlines within 30 days, repurchase windows closing within 30 days,
   repurchase windows lapsed or not recorded, the state of your 409A valuation, expiry runs to confirm, former holders
-  whose holder view closes within 30 days, and e-signature when it has stopped or its secret can't be opened. While nothing is recorded yet, it offers **Import the cap table** instead.
+  whose holder view closes within 30 days, and e-signature when it has stopped or its secret can't be opened; for app
+  admins also Forms 3921 to correct, a year handled outside Cap Table whose forms changed, and tax ids that can't be
+  opened. While nothing is recorded yet, it offers **Import the cap table** instead.
 - **Cap Table:** ownership by stakeholder, and a tab for each kind of security (shares, options, SAFEs, warrants). Pick
   any date under **As of** to see the cap table as it stood that day, and **Download** it as a spreadsheet. Beside it:
   **Share Classes**, **Equity Plans**, **Securities Status** (lists that need attention) and **Vesting** (the vesting
   schedules in use).
-- **Compliance & Tax:** your 409A valuations, the 83(b) elections on record, and checks of records that may need
-  counsel's attention.
+- **Compliance & Tax:** your 409A valuations, the 83(b) elections on record, checks of records that may need
+  counsel's attention, and for app admins the Forms 3921 (**Tax forms**).
 - **Hire and Retain:** **Exercise Requests**, **Equity Plans** and **Stakeholder Portal** (what holders see).
 - **Stakeholders.**
 - **Company:** **Profile & Settings**, **Documents**, **Reports** and **Recent Activity**.
 - **Certificates**, with **Legends** and **Terms**.
 
-Holders see **Portfolio**, **How to exercise** and **Documents**, under **My equity**. Then, for everyone:
+Holders see **Portfolio**, **How to exercise**, **Documents** and **Tax forms**, under **My equity**. Then, for everyone:
 
 - **Docs:** how to use Cap Table, what holders see, and the basics of equity (vesting, ISOs and NSOs, 409A valuations,
   SAFEs, dilution and more), with a glossary. The setup page links to it as **Learn about cap tables**.
@@ -300,7 +303,7 @@ another of their addresses; **Stakeholders** shows when, with a **Sign-in left**
 **Compliance & Tax** has three tabs: **409A Valuations**, **83(b) elections** (the elections on record, with each lot's
 status) and **Checks** (gaps worth closing, often with counsel: the company's EIN and address, securities imported
 without a board approval date, a 409A in effect without the board's adoption, and restricted shares with no 83(b)
-record). On **409A Valuations**:
+record). App admins also see **Tax forms** (below). On **409A Valuations**:
 
 - **Record FMV** records a valuation: the provider, the effective date, the expiration date (twelve months later unless
   you change it), the fair market value per share class (common at least), and the report (PDF).
@@ -311,6 +314,39 @@ record). On **409A Valuations**:
   confirmation** to record that the provider or counsel confirmed the old one still holds. A flag raised by mistake can be
   reversed.
 - A recorded valuation is never edited. If one is wrong, record a corrected valuation, or **Void valuation**.
+
+## Form 3921
+
+**Compliance & Tax › Tax forms** (app admins only) makes Form 3921 for each ISO exercise: Copy B for the employee by
+January 31, and Copy A for the IRS through the IRIS Taxpayer Portal by March 31. Pick the tax year at the top.
+
+1. **Tax ids.** Enter each employee's SSN or ITIN on their stakeholder page (**Enter tax id**), or **Import tax ids**
+   from a CSV with the columns `stakeholder` (e-mail or id), `kind` and `tin`, and optionally the address columns. Your
+   browser reads the file and sends its rows; the file isn't kept. Holders can also enter their own, under **My
+   portfolio › Tax forms**. Afterwards Cap Table shows only the last four digits.
+2. **Tax settings.** Set Box 6 only when the stock is another corporation's (a parent's). To deliver Copy B
+   electronically, set the consent disclosure your counsel approved (a template is offered) and name its version;
+   holders consent to it in their portfolio. Changing the text needs their consent again. Without a disclosure, every
+   Copy B goes on paper.
+3. **Prepare** writes a draft per form from the ledger. Each draft lists its checks (a missing tax id, address, FMV or
+   exercise price, the company's EIN or address, a non-US holder to handle with counsel). Fix them and prepare again.
+4. **Issue** (typing the year) issues the drafts that pass their checks, each with its Copy B: holders who consented
+   get an e-mail, and the others' Copy B is in the **Print pack**. Record each mailing with **Mailed**.
+5. **Export for IRIS** (typing the year) needs the Form 3921 CSV template you download from the IRIS portal each
+   season: Cap Table checks its header row, then saves the CSV of the forms not yet filed, with whole tax ids. Upload it
+   in the IRIS portal under the company's TCC, delete it once the upload is done, and never upload it to Cap Table as a
+   document. Then record each step with **Record status**: submitted with the receipt id, then IRIS's answer.
+6. **Corrections.** An issued form never changes. When its exercise changes or is reversed, the holder's name or tax id
+   changes, or IRIS finds an error, the form shows what happened and **Correct** issues a CORRECTED form with the same
+   account number (zero amounts for a reversed exercise). A correction of a form already filed is entered in the IRIS
+   portal by hand: it is listed under **Corrections for the IRIS portal** until you record its receipt id.
+
+A tax year whose forms were made outside Cap Table (by hand, say) can be **marked as handled outside**, before anything
+is issued for it. Cap Table keeps its list of that year's forms, and *Needs attention* says when the ledger's list
+changes, so the difference is corrected outside too.
+
+Cap Table deletes a tax id four years after the last tax year it was used on. This is not tax advice: the company's
+accountant or counsel reviews Copy B and the consent text before the first issue.
 
 ## Certificates
 
@@ -402,8 +438,9 @@ They then see their shares, options, warrants and SAFEs (each SAFE with its stat
 became); vesting progress and upcoming vesting dates; for each option what they can exercise now and until when, and
 whose signature a grant still awaits; each holding's facts (board approval, acceleration, a vesting summary, holding
 start, how shares are held, the 83(b) election and any repurchase right); the **How to exercise** page, with the exact
-cost of a number of options; their documents (searchable, with the grant each belongs to) and the company resources; and
-**Docs**, which opens for them on a topic
+cost of a number of options; their documents (searchable, with the grant each belongs to) and the company resources;
+their Forms 3921, their tax id (which they can enter) and their consent to electronic tax forms; and **Docs**, which
+opens for them on a topic
 written for holders. They never see the cap table, other holders or ownership percentages. One person can be matched to
 more than one stakeholder (for example someone who also manages an investing entity); they see all of them.
 

@@ -94,6 +94,12 @@ const MIRRORED: [string, readonly string[]][] = [
   ['seen_members.app_role', api.STAFF_APP_ROLES],
   ['approved_staff.app_role', api.STAFF_APP_ROLES],
   ['esign_envelopes.status', api.ESIGN_ENVELOPE_STATUSES],
+  ['stakeholder_tax_ids.kind', api.TAX_ID_KINDS],
+  ['stakeholder_tax_ids.source', api.TAX_ID_SOURCES],
+  ['tax_form_records.status', api.TAX_FORM_STATUSES],
+  ['tax_form_uploads.kind', api.TAX_FORM_UPLOAD_KINDS],
+  ['tax_form_uploads.state', api.TAX_FORM_UPLOAD_STATES],
+  ['tax_form_upload_records.result', api.TAX_FORM_RECORD_RESULTS],
 ]
 
 /** Enum CHECKs no contract mirrors: bookkeeping the API never exposes. */
@@ -106,6 +112,7 @@ const DATABASE_ONLY: [string, readonly string[]][] = [
   ['esign_executions.status', ['executed', 'refused']],
   ['rate_counters.scope', ['download', 'export']],
   ['file_transfers.direction', ['download', 'upload']],
+  ['tax_form_consents.action', ['consent', 'withdraw']],
 ]
 
 describe("the contracts mirror the schema's CHECK lists", () => {

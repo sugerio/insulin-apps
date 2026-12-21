@@ -210,12 +210,29 @@ export const everydayTasks: DocTopic = {
       title: "409A valuations",
       body: (
         <ul>
-          <li><b>Compliance &amp; Tax</b> has three tabs: <b>409A Valuations</b>, <b>83(b) elections</b> (the elections on record, with each lot's status) and <b>Checks</b> (gaps worth closing, often with counsel: the company's EIN and address, securities imported without a board approval date, a 409A in effect without the board's adoption, and restricted shares with no 83(b) record).</li>
+          <li><b>Compliance &amp; Tax</b> has three tabs: <b>409A Valuations</b>, <b>83(b) elections</b> (the elections on record, with each lot's status) and <b>Checks</b> (gaps worth closing, often with counsel: the company's EIN and address, securities imported without a board approval date, a 409A in effect without the board's adoption, and restricted shares with no 83(b) record). App admins also see <b>Tax forms</b>.</li>
           <li><b>Record FMV</b> (on <b>409A Valuations</b>) records a valuation: the provider, the effective date, the expiration date (twelve months later unless you change it), the fair market value per share class, and the report.</li>
           <li>Each valuation shows a status: <b>presumptively valid</b>, <b>expiring soon</b> (60 days or less left), <b>review required</b>, <b>superseded</b> (a later valuation took effect) or <b>expired</b>.</li>
           <li><b>Flag a material event</b>, such as a new financing, with its date and a description. The valuation then needs review, and new grants are blocked until you record a new valuation or record the provider's or counsel's written confirmation that the old one still holds.</li>
           <li>A recorded valuation is never edited. If one is wrong, record a corrected valuation, or void it.</li>
         </ul>
+      ),
+    },
+    {
+      id: "form-3921",
+      title: "Form 3921",
+      body: (
+        <>
+          <p><b>Compliance &amp; Tax › Tax forms</b> (app admins only) makes Form 3921 for each ISO exercise: Copy B for the employee by January 31, and Copy A for the IRS through the IRIS Taxpayer Portal by March 31.</p>
+          <ul>
+            <li><b>Tax ids:</b> enter each employee's SSN or ITIN on their stakeholder page, or <b>Import tax ids</b> from a CSV (<code>stakeholder</code>, <code>kind</code>, <code>tin</code>, and optionally the address columns), which your browser reads without uploading the file. Holders can enter their own under Tax forms. Only the last four digits are shown afterwards.</li>
+            <li><b>Tax settings:</b> Box 6, only when the stock is another corporation's; and the consent disclosure your counsel approved, to deliver Copy B electronically. Without one, every Copy B goes on paper.</li>
+            <li><b>Prepare</b> writes the drafts from the ledger, each with its checks (a missing tax id, address, FMV or exercise price, the company's EIN or address, a non-US holder). <b>Issue</b>, typing the year, issues those that pass, each with its Copy B: an e-mail to holders who consented, the <b>Print pack</b> for the rest.</li>
+            <li><b>Export for IRIS</b>, typing the year and choosing the season's CSV template from the IRIS portal, saves the CSV to upload under your company's TCC. Delete it after the upload, and never upload it here as a document. Record each IRIS step with <b>Record status</b>.</li>
+            <li>An issued form never changes: <b>Correct</b> issues a CORRECTED one with the same account number. A correction of a filed form is entered in the IRIS portal, then recorded here.</li>
+            <li>A year whose forms were made outside Cap Table can be <b>marked as handled outside</b> before anything is issued for it; Needs attention then says when its forms change.</li>
+          </ul>
+        </>
       ),
     },
     {

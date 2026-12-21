@@ -302,3 +302,80 @@ CREATE TRIGGER IF NOT EXISTS payment_instructions_confirmed_update BEFORE UPDATE
 WHEN NOT EXISTS (SELECT 1 FROM payment_instruction_proposals p WHERE p.org_id = NEW.org_id AND p.status = 'ACTIVE'
                  AND p.details = NEW.details AND p.decided_by = NEW.updated_by AND p.decided_at = NEW.updated_at)
 BEGIN SELECT RAISE(ABORT, 'payment instructions change only by confirming a proposal'); END;
+--> statement-breakpoint
+-- Form 3921: an issued form never changes. A draft becomes issued once; an issued form becomes superseded only when its
+-- correction is written, and its delivery is recorded once. Only drafts are deleted (Prepare drops one whose exercise
+-- went). A correction is issued when written, corrects the chain's issued record, and keeps its form, year, recipient
+-- and account number.
+CREATE TRIGGER IF NOT EXISTS tax_form_records_version BEFORE UPDATE ON tax_form_records WHEN NEW.version IS NOT OLD.version + 1
+BEGIN SELECT RAISE(ABORT, 'stale version'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS tax_form_records_issued_immutable BEFORE UPDATE ON tax_form_records WHEN OLD.status <> 'draft'
+BEGIN
+  SELECT RAISE(ABORT, 'an issued Form 3921 never changes; correct it')
+  WHERE NEW.org_id IS NOT OLD.org_id OR NEW.id IS NOT OLD.id OR NEW.tax_year IS NOT OLD.tax_year
+     OR NEW.stakeholder_id IS NOT OLD.stakeholder_id OR NEW.exercise_transaction_id IS NOT OLD.exercise_transaction_id
+     OR NEW.command_id IS NOT OLD.command_id OR NEW.option_security_id IS NOT OLD.option_security_id
+     OR NEW.resulting_security_id IS NOT OLD.resulting_security_id OR NEW.account_number IS NOT OLD.account_number
+     OR NEW.corrects_id IS NOT OLD.corrects_id OR NEW.zeroed IS NOT OLD.zeroed OR NEW.content IS NOT OLD.content
+     OR NEW.tin_last4 IS NOT OLD.tin_last4 OR NEW.non_us IS NOT OLD.non_us OR NEW.checks IS NOT OLD.checks
+     OR NEW.copy_b_document_id IS NOT OLD.copy_b_document_id OR NEW.delivery IS NOT OLD.delivery
+     OR NEW.created_at IS NOT OLD.created_at OR NEW.issued_at IS NOT OLD.issued_at OR NEW.issued_by IS NOT OLD.issued_by
+     OR (OLD.notified_at IS NOT NULL AND NEW.notified_at IS NOT OLD.notified_at)
+     OR (OLD.mailed_at IS NOT NULL AND (NEW.mailed_at IS NOT OLD.mailed_at OR NEW.mailed_by IS NOT OLD.mailed_by));
+  SELECT RAISE(ABORT, 'illegal Form 3921 transition')
+  WHERE NOT (NEW.status = OLD.status OR (OLD.status = 'issued' AND NEW.status = 'superseded'));
+END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS tax_form_records_draft_transition BEFORE UPDATE OF status ON tax_form_records WHEN OLD.status = 'draft'
+BEGIN SELECT RAISE(ABORT, 'illegal Form 3921 transition') WHERE NEW.status NOT IN ('draft', 'issued'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS tax_form_records_drafts_only_deleted BEFORE DELETE ON tax_form_records WHEN OLD.status <> 'draft'
+BEGIN SELECT RAISE(ABORT, 'an issued Form 3921 is never deleted'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS tax_form_records_correction BEFORE INSERT ON tax_form_records WHEN NEW.corrects_id IS NOT NULL
+BEGIN
+  SELECT RAISE(ABORT, 'a Form 3921 correction is issued, and keeps the form it corrects')
+  WHERE NEW.status <> 'issued' OR NOT EXISTS (
+    SELECT 1 FROM tax_form_records r WHERE r.org_id = NEW.org_id AND r.id = NEW.corrects_id AND r.status = 'issued'
+      AND r.tax_year = NEW.tax_year AND r.stakeholder_id = NEW.stakeholder_id
+      AND r.exercise_transaction_id = NEW.exercise_transaction_id AND r.resulting_security_id = NEW.resulting_security_id
+      AND r.account_number = NEW.account_number);
+END;
+--> statement-breakpoint
+-- Consent to electronic statements is append-only: the latest row is the holder's answer.
+CREATE TRIGGER IF NOT EXISTS tax_form_consents_no_update BEFORE UPDATE ON tax_form_consents
+BEGIN SELECT RAISE(ABORT, 'consent rows are append-only'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS tax_form_consents_no_delete BEFORE DELETE ON tax_form_consents
+BEGIN SELECT RAISE(ABORT, 'consent rows are append-only'); END;
+--> statement-breakpoint
+-- An IRIS upload and the records it held stay: a later status replaces the state, and the audit keeps each step.
+CREATE TRIGGER IF NOT EXISTS tax_form_uploads_version BEFORE UPDATE ON tax_form_uploads WHEN NEW.version IS NOT OLD.version + 1
+BEGIN SELECT RAISE(ABORT, 'stale version'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS tax_form_uploads_fixed BEFORE UPDATE ON tax_form_uploads
+BEGIN
+  SELECT RAISE(ABORT, 'an IRIS upload keeps what it held')
+  WHERE NEW.org_id IS NOT OLD.org_id OR NEW.id IS NOT OLD.id OR NEW.tax_year IS NOT OLD.tax_year OR NEW.kind IS NOT OLD.kind
+     OR NEW.record_count IS NOT OLD.record_count OR NEW.created_by IS NOT OLD.created_by OR NEW.created_at IS NOT OLD.created_at
+     OR (OLD.receipt_id IS NOT NULL AND NEW.receipt_id IS NOT OLD.receipt_id);
+END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS tax_form_uploads_no_delete BEFORE DELETE ON tax_form_uploads
+BEGIN SELECT RAISE(ABORT, 'IRIS uploads are never deleted'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS tax_form_upload_records_fixed BEFORE UPDATE OF org_id, upload_id, record_id ON tax_form_upload_records
+BEGIN SELECT RAISE(ABORT, 'an IRIS upload keeps what it held'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS tax_form_upload_records_no_delete BEFORE DELETE ON tax_form_upload_records
+BEGIN SELECT RAISE(ABORT, 'IRIS uploads are never deleted'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS stakeholder_tax_ids_version BEFORE UPDATE ON stakeholder_tax_ids WHEN NEW.version IS NOT OLD.version + 1
+BEGIN SELECT RAISE(ABORT, 'stale version'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS company_tax_settings_version BEFORE UPDATE ON company_tax_settings WHEN NEW.version IS NOT OLD.version + 1
+BEGIN SELECT RAISE(ABORT, 'stale version'); END;
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS tax_year_marks_version BEFORE UPDATE ON tax_year_marks WHEN NEW.version IS NOT OLD.version + 1
+BEGIN SELECT RAISE(ABORT, 'stale version'); END;

@@ -1,0 +1,125 @@
+{
+  "about": "Single, Ohio, itemizes: state and local tax withheld on a W-2 (boxes 17 and 19) and state tax withheld on a pension's 1099-R (box 14) on Schedule A line 5a (A5)",
+  "input": {
+    "country": "us",
+    "year": 2025,
+    "people": [
+      {
+        "id": "p1",
+        "name": "Robin Vale",
+        "role": "self",
+        "birthDate": "1964-06-06",
+        "province": "OH",
+        "residentAllYear": true
+      }
+    ],
+    "family": {
+      "maritalStatus": "single",
+      "dependants": []
+    },
+    "answers": {
+      "p1": {
+        "hasValidSSN": true,
+        "hasWages": true,
+        "hasInterest": false,
+        "hasTipsOrOvertime": false,
+        "canBeClaimed": false,
+        "isBlind": false,
+        "estimatedPayments": "0",
+        "hasCarLoan": false,
+        "hasSelfEmployment": false,
+        "hasStudentLoan": false,
+        "paidForEducation": false,
+        "hasDividends": false,
+        "hasBrokerSales": false,
+        "hasIraDistribution": false,
+        "hasPension": true,
+        "hasSocialSecurity": false,
+        "hasLossCarryover": false,
+        "hasHsa": false,
+        "hasIraContribution": false,
+        "hasItemized": true,
+        "hasOtherIncome": false,
+        "paidForCare": false,
+        "indirectRollover": false,
+        "itemMedical": "0",
+        "itemStateTax": "300",
+        "itemRealEstateTax": "4200",
+        "itemPersonalPropertyTax": "0",
+        "itemMortgageOther": "0",
+        "itemCashGifts": "1000",
+        "itemNoncashGifts": "0",
+        "mortgageQualifies": "yes"
+      }
+    },
+    "slips": [
+      {
+        "id": "p1-w2-0",
+        "person": "p1",
+        "type": "W2",
+        "issuer": "Buckeye Tools",
+        "boxes": {
+          "1": "70000",
+          "2": "7000",
+          "4": "4340",
+          "5": "70000",
+          "6": "1015",
+          "15": "OH",
+          "16": "70000",
+          "17": "1900",
+          "18": "70000",
+          "19": "1750"
+        }
+      },
+      {
+        "id": "p1-r-0",
+        "person": "p1",
+        "type": "R",
+        "issuer": "Mill Pension Plan",
+        "boxes": {
+          "1": "30000",
+          "4": "3000",
+          "7": "7",
+          "14": "900",
+          "15": "OH",
+          "2A": "30000"
+        }
+      },
+      {
+        "id": "p1-1098-0",
+        "person": "p1",
+        "type": "F1098",
+        "issuer": "Lake Mortgage",
+        "boxes": {
+          "1": "9000",
+          "2": "250000"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "p1": {
+      "F1040.9": "100000",
+      "F1040.11a": "100000",
+      "US.ownIncomeTaxes": "4850",
+      "SA.5a": "4850",
+      "SA.5b": "4200",
+      "SA.5d": "9050",
+      "SA.5e": "9050",
+      "SA.7": "9050",
+      "SA.10": "9000",
+      "SA.14": "1000",
+      "SA.17": "19050",
+      "US.itemizes": "1",
+      "F1040.12e": "19050",
+      "F1040.15": "80950",
+      "F1040.16": "12729",
+      "F1040.24": "12729",
+      "F1040.25a": "7000",
+      "F1040.25b": "3000",
+      "F1040.33": "10000",
+      "F1040.34": "0",
+      "F1040.37": "2729"
+    }
+  }
+}

@@ -337,9 +337,15 @@ params:
     source: "Instructions, line 29: not more than $20,000"
     value: 20000
   nys529Limit:
-    label: Most New York 529 college savings program contributions subtracted for each account owner
-    source: "Instructions, line 30: up to $5,000 for each account owner ($10,000 filing jointly when both are owners)"
+    label: Most New York 529 college savings program contributions subtracted, not filing jointly
+    source: >-
+      Instructions, line 30 worksheet, line 1: cannot exceed $5,000 for an individual, head of household, married
+      taxpayers filing separately, or qualifying surviving spouse
     value: 5000
+  nys529LimitJoint:
+    label: Most New York 529 college savings program contributions subtracted on a joint return
+    source: "Instructions, line 30 worksheet, line 1: or $10,000 for married taxpayers filing a joint return"
+    value: 10000
 
   # Itemized deductions (Form IT-196)
   nysMedicalFloor:
@@ -821,7 +827,8 @@ questions:
     ask: Contributions to a New York 529 college savings account you own
     help: >-
       What you put in 2025 into a New York's 529 College Savings Program account you are the owner of. New York
-      subtracts up to $5,000 for each owner (Form IT-201, line 30). Enter 0 if none.
+      subtracts up to $5,000, or $10,000 on a joint return whichever of you put it in (Form IT-201, line 30). Enter 0
+      if none.
     default: 0
   nyBusinessZone:
     type: choice
@@ -1004,11 +1011,16 @@ lines:
     label: Pension and annuity income exclusion
     formula: "round(line.NYS.ownPensionExclusion + if(line.US.joint == 1, spouse.line.NYS.ownPensionExclusion, 0), 0)"
   NYS.own529:
-    label: This person's New York 529 college savings program deduction
-    formula: "min(answer.ny529, param.nys529Limit)"
+    label: This person's New York 529 college savings program contributions
+    formula: "answer.ny529"
   IT201.30:
     label: New York's 529 college savings program deduction
-    formula: "round(line.NYS.own529 + if(line.US.joint == 1, spouse.line.NYS.own529, 0), 0)"
+    formula: >-
+      round(if(line.US.joint == 1, min(line.NYS.own529 + spouse.line.NYS.own529, param.nys529LimitJoint),
+      min(line.NYS.own529, param.nys529Limit)), 0)
+    source: >-
+      Instructions, line 30 worksheet, line 1: the contributions you made as an account owner, up to $5,000, or $10,000
+      on a joint return on the two spouses' contributions together, whichever of them made them
   IT201.32:
     label: New York subtractions
     formula: "line.IT201.26 + line.IT201.27 + line.IT201.28 + line.IT201.29 + line.IT201.30"

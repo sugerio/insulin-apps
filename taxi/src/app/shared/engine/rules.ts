@@ -462,7 +462,8 @@ export interface Balance {
  * line that says a return has it (`files`, 1 for yes), its form and its part-year and nonresident form, its result
  * lines and its balance (which the year's `result`, `resultWhen` and `balances` add after their own), the line hints
  * add for it (`outcome`, when the year's outcome line doesn't count it, on each return that shows its balance), the
- * lines the worksheet sums it up with, and what Finish and the worksheet say about filing it.
+ * lines the worksheet sums it up with, and what Finish and the worksheet say about filing it, with the worksheet's notes
+ * for some returns only.
  */
 export interface StateReturn {
   /** The state's two-letter code: `CA`. */
@@ -481,6 +482,8 @@ export interface StateReturn {
   finish: string;
   /** What is left to do by hand on the state's forms, filing alone and filing jointly. */
   toDo: { alone: string; joint: string };
+  /** What only some returns have left to do: each note's text, said after `toDo` on a return where its line is 1. */
+  notes: { line: string; text: string }[];
   /** Where and how to file it. */
   mail: string;
 }
@@ -616,6 +619,7 @@ export const compiledRulesSchema = z.strictObject({
         worksheet: z.array(z.string()),
         finish: z.string(),
         toDo: z.strictObject({ alone: z.string(), joint: z.string() }),
+        notes: z.array(z.strictObject({ line: z.string(), text: z.string() })).optional(),
         mail: z.string(),
       }),
     )
@@ -840,6 +844,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
       ...(outcome === undefined ? {} : { outcome }),
       finish: text(entry, state.finish),
       toDo: { alone: text(entry, state.toDo.alone), joint: text(entry, state.toDo.joint) },
+      notes: (state.notes ?? []).map((note) => ({ line: note.line, text: text(entry, note.text) })),
       mail: text(entry, state.mail),
     };
   });
@@ -1207,7 +1212,7 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
   }
   for (const state of ruleSet.states) {
     const entry = `states.${state.code}`;
-    for (const id of [state.files, ...state.worksheet, ...(state.outcome === undefined ? [] : [state.outcome])]) {
+    for (const id of [state.files, ...state.worksheet, ...(state.outcome === undefined ? [] : [state.outcome]), ...state.notes.map((note) => note.line)]) {
       if (!ruleSet.lines.has(id)) fail(entry, `No line ${id}`);
     }
     // Hints and decisions count a state's refund and amount owed once: in the year's outcome line (2025's RESULT.net

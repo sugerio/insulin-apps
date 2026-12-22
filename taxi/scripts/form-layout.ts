@@ -356,6 +356,10 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
     "27digits": { field: "3514_Form_3011", label: "Line 27 . Enter digits after decimal point", count: true },
     "37digits": { field: "3514_Form_4007", label: "Line 37 . Enter digits after decimal point", count: true },
     "38digits": { field: "3514_Form_4009", label: "Line 38 . Enter digits after decimal point", count: true },
+    // Part IX, line 31: who claims the Foster Youth Tax Credit, a box for each. Lines 32 and 33 (the name in foster care,
+    // and each claimant's consent) aren't named: Taxi leaves them to the person.
+    "31a": { field: "3514_Form_3016 CB", label: "a. Primary Taxpayer: My name is the first name listed on this return" },
+    "31b": { field: "3514_Form_3017 CB", label: "b. Spouse/Registered Domestic Partner: My name is listed as the spouse" },
     ...columns("firstName", "First name", ["3514_Form_1008", "3514_Form_1016", "3514_Form_1024"]),
     ...columns("lastName", "Last Name", ["3514_Form_1009", "3514_Form_1017", "3514_Form_1025"]),
   },

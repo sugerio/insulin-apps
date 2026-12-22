@@ -223,8 +223,13 @@ left under Before you file, and the download is refused.
   point printed on the form. Lines 26, 27, 37 and 38 of form FTB 3514 are decimals too, with the decimal point printed
   on the form: the whole part goes in the box before it (0 when under 1) and the two digits after the point in the box
   after it, so 15.70 is written 15 and 70. Form 540 gets the names, the filing status, the exemption boxes and up to
-  three dependents. The worksheet says where to mail Form 540 (apart from the federal return) and what is left to fill
-  in.
+  three dependents. On form FTB 3514's Part IX, the Foster Youth Tax Credit, Taxi checks line 31's box for each person
+  who claims the credit: a (Primary Taxpayer) for the person preparing, whose name Form 540 lists first, and b
+  (Spouse/RDP) for the spouse on a joint return. It never fills in line 32 (a name in foster care different from the
+  one on the return) or line 33 (each claimant's own consent for the California Department of Social Services to
+  confirm their eligibility to the Franchise Tax Board, or else a letter from a county or state agency, or other proof,
+  attached to the return). The worksheet says where to mail Form 540 (apart from the federal return) and what is left
+  to fill in, Part IX's lines 32 and 33 included when there is a Foster Youth Tax Credit.
 - A New York return prints after the federal forms on the Department of Taxation and Finance's own forms: Form IT-201,
   then Form IT-196 when the New York return itemizes, Forms IT-213, IT-215, IT-216, IT-270 and IT-272 when their credit
   applies, and Form IT-2 (and Form IT-1099-R for a 1099-R with New York tax withheld) last. Taxi downloads them from

@@ -19,7 +19,7 @@ questions:
     module: income
     slip: T4
     ask: Employment income
-    help: A T4 from each employer you worked for in 2025.
+    help: A T4 from each employer you worked for in {year}.
   hasRl1:
     type: boolean
     module: income
@@ -131,7 +131,7 @@ questions:
     module: income
     parent: hasSelfEmployment
     ask: Gross income
-    help: What you were paid in 2025, without GST/HST you collected.
+    help: What you were paid in {year}, without GST/HST you collected.
   selfEmploymentExpenses:
     type: money
     module: income
@@ -161,21 +161,21 @@ questions:
     module: income
     parent: hasSelfEmployment
     askedWhen: { question: businessCcaClass, options: [class1, class8, class10, class10_1, class50] }
-    ask: Undepreciated capital cost at the start of 2025
-    help: The class's balance at the end of 2024, from last year's form (Area A, last column). 0 for property first bought in 2025.
+    ask: Undepreciated capital cost at the start of {year}
+    help: The class's balance at the end of {lastYear}, from last year's form (Area A, last column). 0 for property first bought in {year}.
   businessCcaAdditions:
     type: money
     module: income
     parent: hasSelfEmployment
     askedWhen: { question: businessCcaClass, options: [class1, class8, class10, class10_1, class50] }
-    ask: Property bought and put in use in 2025
+    ask: Property bought and put in use in {year}
     help: Its cost. For a class 10.1 car, at most $38,000 plus GST/HST and PST.
   businessCcaDispositions:
     type: money
     module: income
     parent: hasSelfEmployment
     askedWhen: { question: businessCcaClass, options: [class1, class8, class10, class10_1, class50] }
-    ask: Property of the class sold in 2025
+    ask: Property of the class sold in {year}
     help: What you got for it, up to what it cost you. If you sold everything in the class, the terminal loss isn't worked out here.
   businessCcaPersonalUse:
     type: percent
@@ -229,21 +229,21 @@ questions:
     module: income
     parent: hasRentalIncome
     askedWhen: { question: rentalCcaClass, options: [class1, class3, class8] }
-    ask: Undepreciated capital cost at the start of 2025
-    help: The class's balance at the end of 2024, from last year's Form T776 (Area A, last column). 0 for property first bought in 2025.
+    ask: Undepreciated capital cost at the start of {year}
+    help: The class's balance at the end of {lastYear}, from last year's Form T776 (Area A, last column). 0 for property first bought in {year}.
   rentalCcaAdditions:
     type: money
     module: income
     parent: hasRentalIncome
     askedWhen: { question: rentalCcaClass, options: [class1, class3, class8] }
-    ask: Property bought and put in use in 2025
+    ask: Property bought and put in use in {year}
     help: Its cost, the rental part only. Not the land, which isn't depreciated.
   rentalCcaDispositions:
     type: money
     module: income
     parent: hasRentalIncome
     askedWhen: { question: rentalCcaClass, options: [class1, class3, class8] }
-    ask: Property of the class sold in 2025
+    ask: Property of the class sold in {year}
     help: What you got for the building (not the land), up to what it cost you. If you sold everything in the class, the terminal loss isn't worked out here.
   rentalCcaLimit:
     type: money
@@ -258,7 +258,7 @@ questions:
     ask: Income from outside Canada
     help: >-
       Interest, dividends or employment income earned abroad, such as wages for work in the United States, in Canadian
-      dollars (for US dollars received through the year, multiply by 1.3978, the Bank of Canada's 2025 average). Foreign
+      dollars (for US dollars received through the year, multiply by 1.3978, the Bank of Canada's {year} average). Foreign
       tax paid on it gives a foreign tax credit (Form T2209). With your US return here too, Income offers its amounts.
     default: false
   foreignInvestmentIncome:
@@ -285,14 +285,14 @@ questions:
     type: boolean
     module: income
     ask: Property outside Canada that cost more than $100,000
-    help: Foreign bank accounts, shares or real estate (not a home you use) that cost more than $100,000 in total at any time in 2025.
+    help: Foreign bank accounts, shares or real estate (not a home you use) that cost more than $100,000 in total at any time in {year}.
     note: File Form T1135, Foreign Income Verification Statement, with your return. It reports the property; it doesn't change your tax. This app doesn't prepare it.
     default: false
   soldProperty:
     type: boolean
     module: income
     ask: Sold your home or other real estate
-    help: The sale of a home, cottage or rental property in 2025 (Schedule 3; Form T2091(IND) for a home).
+    help: The sale of a home, cottage or rental property in {year} (Schedule 3; Form T2091(IND) for a home).
     default: false
   propertyUse:
     type: choice
@@ -330,7 +330,7 @@ questions:
     parent: soldProperty
     askedWhen: { question: propertyUse, options: [principal_residence_some_years] }
     ask: Years you owned it
-    help: The tax years, from the year you bought it to 2025, counting both (Form T2091(IND), line 7).
+    help: The tax years, from the year you bought it to {year}, counting both (Form T2091(IND), line 7).
   propertyYearsDesignated:
     type: count
     module: income
@@ -344,7 +344,7 @@ questions:
     module: income
     slip: T4RSP
     ask: RRSP withdrawals
-    help: A T4RSP from each plan you took money out of in 2025.
+    help: A T4RSP from each plan you took money out of in {year}.
   hasBenefitsStatement:
     type: boolean
     module: income
@@ -362,7 +362,7 @@ questions:
     module: income
     slip: T4FHSA
     ask: First home savings account (FHSA)
-    help: A T4FHSA from each FHSA you contributed to or withdrew from in 2025.
+    help: A T4FHSA from each FHSA you contributed to or withdrew from in {year}.
   hasSupportReceived:
     type: boolean
     module: income
@@ -373,7 +373,7 @@ questions:
     type: money
     module: income
     parent: hasSupportReceived
-    ask: Total support received in 2025
+    ask: Total support received in {year}
   childSupportReceived:
     type: money
     module: income
@@ -387,16 +387,16 @@ questions:
     module: deductions
     receipts: RRSP
     suggest: SUGGEST.rrspDeduction
-    ask: RRSP contributions to deduct for 2025
-    help: Contributions from March 4, 2025 to March 2, 2026, up to your limit on last year's notice of assessment.
+    ask: RRSP contributions to deduct for {year}
+    help: Contributions from March 4, {year} to March 2, {nextYear}, up to your limit on last year's notice of assessment.
     default: 0
   fhsaDeduction:
     type: money
     module: deductions
     receipts: T4FHSA
     suggest: SUGGEST.fhsaDeduction
-    ask: FHSA contributions to deduct for 2025
-    help: Contributions in 2025 (box 18 of your T4FHSA), and any from earlier years you haven't deducted yet. You can also leave some for a later year.
+    ask: FHSA contributions to deduct for {year}
+    help: Contributions in {year} (box 18 of your T4FHSA), and any from earlier years you haven't deducted yet. You can also leave some for a later year.
     default: 0
   hasWorkFromHome:
     type: boolean
@@ -408,7 +408,7 @@ questions:
     type: money
     module: deductions
     parent: hasWorkFromHome
-    ask: Home expenses for 2025
+    ask: Home expenses for {year}
     help: Electricity, heat, water, home internet, maintenance and rent for your whole home. Mortgage interest and property tax don't count.
   homeOfficeShare:
     type: percent
@@ -460,7 +460,7 @@ questions:
   childCareSpouseUnable:
     type: boolean
     module: deductions
-    ask: Your spouse or partner couldn't care for the children for part of 2025
+    ask: Your spouse or partner couldn't care for the children for part of {year}
     help: "They went to school, were confined for 2 weeks or more by an infirmity, or in prison, or you lived apart 90 days or more and reconciled (Form T778, Part C). Then you, with the higher net income, can claim part of the child care."
     default: false
   childCareSpouseWeeks:
@@ -495,7 +495,7 @@ questions:
     module: deductions
     parent: hasMovingExpenses
     ask: Income earned at the new location
-    help: Employment or self-employment income from the new job or business in 2025, less its deductions (union dues, CPP).
+    help: Employment or self-employment income from the new job or business in {year}, less its deductions (union dues, CPP).
 
   hasSupportPaid:
     type: boolean
@@ -507,7 +507,7 @@ questions:
     type: money
     module: deductions
     parent: hasSupportPaid
-    ask: Total support paid in 2025
+    ask: Total support paid in {year}
   childSupportPaid:
     type: money
     module: deductions
@@ -548,14 +548,14 @@ questions:
     type: boolean
     module: deductions
     ask: Lived in the North
-    help: You lived in Yukon, the Northwest Territories or Nunavut for at least six months in a row, starting or ending in 2025. All three are a prescribed northern zone (Form T2222, northern residents deductions).
+    help: You lived in Yukon, the Northwest Territories or Nunavut for at least six months in a row, starting or ending in {year}. All three are a prescribed northern zone (Form T2222, northern residents deductions).
     default: false
   northernDays:
     type: count
     max: 365
     module: deductions
     parent: hasNorthernResidence
-    ask: Days you lived there in 2025
+    ask: Days you lived there in {year}
   northernHome:
     type: choice
     module: deductions
@@ -644,7 +644,7 @@ questions:
     type: boolean
     module: credits
     ask: Volunteer firefighter or search and rescue
-    help: At least 200 hours of eligible volunteer service in 2025.
+    help: At least 200 hours of eligible volunteer service in {year}.
     default: false
   volunteerKind:
     type: choice
@@ -659,7 +659,7 @@ questions:
     type: money
     module: credits
     ask: Home buyers' amount
-    help: Up to $10,000 when you or your spouse bought a first home in 2025, or a home for a person with a disability. A couple shares the $10,000.
+    help: Up to $10,000 when you or your spouse bought a first home in {year}, or a home for a person with a disability. A couple shares the $10,000.
     default: 0
   homeAccessibility:
     type: money
@@ -671,7 +671,7 @@ questions:
     type: boolean
     module: credits
     ask: Adoption expenses
-    help: For an adoption completed in 2025.
+    help: For an adoption completed in {year}.
     default: false
   adoptionExpenses:
     type: money
@@ -688,7 +688,7 @@ questions:
     type: money
     module: credits
     ask: Interest paid on student loans
-    help: On loans under the Canada Student Loans Act or a provincial student loan program, for 2025 and up to five earlier years not claimed.
+    help: On loans under the Canada Student Loans Act or a provincial student loan program, for {year} and up to five earlier years not claimed.
     default: 0
   childTuitionTransfer:
     type: money
@@ -739,13 +739,13 @@ questions:
     type: boolean
     module: credits
     ask: Rented the home you lived in
-    help: A home you rented and lived in during 2025. Some provincial credits depend on the rent and on how many months you rented.
+    help: A home you rented and lived in during {year}. Some provincial credits depend on the rent and on how many months you rented.
     default: false
   rentPaid:
     type: money
     module: credits
     parent: hasRentedHome
-    ask: Rent paid in 2025
+    ask: Rent paid in {year}
     help: For the home you lived in, not counting any part a roommate or someone else paid.
   rentMonths:
     type: count
@@ -753,24 +753,24 @@ questions:
     module: credits
     parent: hasRentedHome
     ask: Months you paid rent
-    help: Months of 2025 you rented and lived in it. Don't count months you paid rent to a relative, or for a campsite or a mobile home pad.
+    help: Months of {year} you rented and lived in it. Don't count months you paid rent to a relative, or for a campsite or a mobile home pad.
   propertyTaxPaid:
     type: money
     module: credits
-    ask: Property tax paid on your home for 2025
+    ask: Property tax paid on your home for {year}
     help: Municipal and school taxes on the home you owned and lived in.
     default: 0
   paidSchoolTaxes:
     type: boolean
     module: credits
     ask: School taxes on a home you owned and lived in
-    help: The school taxes on your 2025 property tax statement. A couple enters them on one return.
+    help: The school taxes on your {year} property tax statement. A couple enters them on one return.
     default: false
   schoolTaxes:
     type: money
     module: credits
     parent: paidSchoolTaxes
-    ask: School taxes for 2025
+    ask: School taxes for {year}
     help: The gross school taxes, before the homeowners affordability tax credit advance was taken off.
   schoolTaxAdvance:
     type: money
@@ -783,13 +783,13 @@ questions:
     max: 365
     module: credits
     parent: paidSchoolTaxes
-    ask: Days in 2025 you owned it and lived in it
+    ask: Days in {year} you owned it and lived in it
     help: 365 for the whole year.
   publicTransitPaid:
     type: money
     module: credits
     ask: Public transit paid as a senior
-    help: Passes, tickets and fares for local public transit you used in 2025, at the senior fare where there is one, less any amount paid back to you. Ontario gives 15% of up to $3,000 if you were 65 or older on December 31, 2024.
+    help: Passes, tickets and fares for local public transit you used in {year}, at the senior fare where there is one, less any amount paid back to you. Ontario gives 15% of up to $3,000 if you were 65 or older on December 31, {lastYear}.
     default: 0
   teacherSupplies:
     type: money
@@ -814,27 +814,27 @@ questions:
     module: credits
     slip: RL19
     ask: Quebec tax credits paid in advance (RL-19)
-    help: An RL-19 from Revenu Québec, for the work premium, childcare or home-support credits paid to you during 2025.
+    help: An RL-19 from Revenu Québec, for the work premium, childcare or home-support credits paid to you during {year}.
   trainingCreditLimit:
     type: money
     module: credits
     receipts: NOA
     suggest: SUGGEST.trainingCreditLimit
-    ask: Canada training credit limit from your 2024 notice of assessment
-    help: Half your 2025 tuition is refunded, up to this limit.
+    ask: Canada training credit limit from your {lastYear} notice of assessment
+    help: Half your {year} tuition is refunded, up to this limit.
     default: 0
   instalmentsPaid:
     type: money
     module: credits
     ask: Tax paid by instalments
-    help: Instalments you paid to the CRA for 2025.
+    help: Instalments you paid to the CRA for {year}.
     default: 0
   hasTuition:
     type: boolean
     module: credits
     slip: T2202
     ask: Tuition at a college or university
-    help: A T2202 from each school, for 2025.
+    help: A T2202 from each school, for {year}.
   hasRl8:
     type: boolean
     module: credits
@@ -846,14 +846,14 @@ questions:
     module: credits
     receipts: NOA
     suggest: SUGGEST.unusedTuition
-    ask: Unused federal tuition from your 2024 notice of assessment
+    ask: Unused federal tuition from your {lastYear} notice of assessment
     default: 0
   unusedProvincialTuition:
     type: money
     module: credits
     receipts: NOA
-    ask: Unused provincial or territorial tuition from your 2024 notice of assessment
-    help: The unused tuition and education amounts your notice shows for your province or territory, apart from the federal amount. If you lived in another one at the end of 2024, enter your unused federal amount. In Quebec, the unused tuition or examination fees on your 2024 notice of assessment from Revenu Québec (line 48 of Schedule T).
+    ask: Unused provincial or territorial tuition from your {lastYear} notice of assessment
+    help: The unused tuition and education amounts your notice shows for your province or territory, apart from the federal amount. If you lived in another one at the end of {lastYear}, enter your unused federal amount. In Quebec, the unused tuition or examination fees on your {lastYear} notice of assessment from Revenu Québec (line 48 of Schedule T).
     default: 0
   tuitionTransfer:
     type: money
@@ -872,7 +872,7 @@ questions:
     type: money
     module: credits
     ask: Physical activity fees to claim on this return
-    help: Fees paid in 2025 to register you, your spouse or your children in a program of physical activity, or for membership in an eligible organization. In Newfoundland and Labrador your family can claim up to $2,000 in all; in Manitoba up to $500 for each person (you or your spouse under 25, each child under 18). Claim on one return or split between yours and your spouse's.
+    help: Fees paid in {year} to register you, your spouse or your children in a program of physical activity, or for membership in an eligible organization. In Newfoundland and Labrador your family can claim up to $2,000 in all; in Manitoba up to $500 for each person (you or your spouse under 25, each child under 18). Claim on one return or split between yours and your spouse's.
     default: 0
   donations:
     type: money
@@ -884,13 +884,13 @@ questions:
   dependantNetIncome:
     type: money
     module: credits
-    ask: Your eligible dependant's 2025 net income
-    help: The net world income for 2025 of the child you claim the amount for an eligible dependant for (line 23600 of their return, if they file one, plus any income while they didn't live in Canada). The amount goes down by it. Enter 0 if they had no income.
+    ask: Your eligible dependant's {year} net income
+    help: The net world income for {year} of the child you claim the amount for an eligible dependant for (line 23600 of their return, if they file one, plus any income while they didn't live in Canada). The amount goes down by it. Enter 0 if they had no income.
   childActivityFees:
     type: money
     module: credits
     ask: Children's sports, arts and activity fees
-    help: Registration or membership fees paid in 2025 for your children's sports, arts, cultural or recreational programs, less any reimbursement. For each child, count at most your province's limit ($300 in Saskatchewan, or $400 for a child with the disability tax credit; $500 in Nova Scotia and in Quebec, for a child born from 2009 to 2019; $1,000 in Prince Edward Island). A couple can split them; enter only what you claim on this return.
+    help: Registration or membership fees paid in {year} for your children's sports, arts, cultural or recreational programs, less any reimbursement. For each child, count at most your province's limit ($300 in Saskatchewan, or $400 for a child with the disability tax credit; $500 in Nova Scotia and in Quebec, for a child born from 2009 to 2019; $1,000 in Prince Edward Island). A couple can split them; enter only what you claim on this return.
     default: 0
   homeRenovationExpenses:
     type: money
@@ -902,19 +902,19 @@ questions:
     type: money
     module: credits
     ask: Fertility or surrogacy treatment expenses
-    help: Fertility treatment, fertility preservation or surrogacy costs paid in 2025, not covered by insurance, also entered with your medical expenses. Ontario, Saskatchewan and Yukon each have a credit for them, with their own rules on what counts. In Ontario and Saskatchewan only one spouse can claim it; in Yukon each spouse claims what they paid.
+    help: Fertility treatment, fertility preservation or surrogacy costs paid in {year}, not covered by insurance, also entered with your medical expenses. Ontario, Saskatchewan and Yukon each have a credit for them, with their own rules on what counts. In Ontario and Saskatchewan only one spouse can claim it; in Yukon each spouse claims what they paid.
     default: 0
   childFitnessFees:
     type: money
     module: credits
     ask: Children's fitness fees
-    help: Fees you paid in 2025 for a program of physical activity for a child under 16, such as a sports team or a swimming class (Form YT479). Up to $1,000 for each child.
+    help: Fees you paid in {year} for a program of physical activity for a child under 16, such as a sports team or a swimming class (Form YT479). Up to $1,000 for each child.
     default: 0
   childArtsFees:
     type: money
     module: credits
     ask: Children's arts and learning program fees
-    help: Fees paid in 2025 for your children's arts, cultural, nature, learning or developmental programs, such as music or dance lessons, that aren't sports or physical activity, less any reimbursement. Count at most $500 for each child under 16. A couple can split them; enter only what you claim on this return.
+    help: Fees paid in {year} for your children's arts, cultural, nature, learning or developmental programs, such as music or dance lessons, that aren't sports or physical activity, less any reimbursement. Count at most $500 for each child under 16. A couple can split them; enter only what you claim on this return.
     default: 0
 
   # Quebec: what the Quebec return (TP-1) needs besides the federal answers. Only a Quebec return reads them.
@@ -922,7 +922,7 @@ questions:
     type: boolean
     module: credits
     ask: Lived alone all year (Quebec)
-    help: All of 2025 in a home you kept, alone or only with people under 18 or your children who were full-time students. It gives the amount for a person living alone (Schedule B) and counts for the solidarity tax credit (Schedule D).
+    help: All of {year} in a home you kept, alone or only with people under 18 or your children who were full-time students. It gives the amount for a person living alone (Schedule B) and counts for the solidarity tax credit (Schedule D).
     default: false
   hasRl31:
     type: boolean
@@ -994,7 +994,7 @@ questions:
     max: 12
     module: credits
     parent: hasHomeSupport
-    ask: Months you paid this rent in 2025
+    ask: Months you paid this rent in {year}
   homeSupportServices:
     type: money
     module: credits
@@ -1017,38 +1017,38 @@ questions:
     type: money
     module: credits
     ask: Tax paid by instalments to Revenu Québec
-    help: Instalments you paid to Revenu Québec for 2025. Instalments paid to the CRA are a separate question.
+    help: Instalments you paid to Revenu Québec for {year}. Instalments paid to the CRA are a separate question.
     default: 0
 
   # About the person (Personal info)
   spouseNetIncome:
     type: money
     module: about
-    ask: Your spouse's or partner's 2025 net income
-    help: Their net world income for all of 2025, whether or not they lived in Canada all year (line 23600 of their return, plus any income from outside Canada while they didn't live here). Their return isn't prepared here, but some of your credits depend on it.
+    ask: Your spouse's or partner's {year} net income
+    help: Their net world income for all of {year}, whether or not they lived in Canada all year (line 23600 of their return, plus any income from outside Canada while they didn't live here). Their return isn't prepared here, but some of your credits depend on it.
   # When you moved to or from Canada in 2025: asked if both spouses moved and both returns are prepared here.
   spouseSameDays:
     type: boolean
     module: about
-    ask: Did your spouse or partner live in Canada on the same days as you in 2025?
+    ask: Did your spouse or partner live in Canada on the same days as you in {year}?
     help: Yes if you arrived or left together. Their net income for your days in Canada is then worked out from their return.
   # When you moved: asked unless the answer above works it out, also of a spouse whose return isn't prepared here.
   spouseIncomeWhileResident:
     type: money
     module: about
-    ask: Your spouse's or partner's net world income for the days you lived in Canada in 2025
-    help: All their net income in that part of 2025, from inside and outside Canada, in Canadian dollars. Your spouse amount and similar credits go down by it.
+    ask: Your spouse's or partner's net world income for the days you lived in Canada in {year}
+    help: All their net income in that part of {year}, from inside and outside Canada, in Canadian dollars. Your spouse amount and similar credits go down by it.
 
   daysResident:
     type: count
     max: 365
     module: about
-    ask: Days you lived in Canada in 2025
+    ask: Days you lived in Canada in {year}
     help: From the day you arrived, or up to the day you left, counting that day. 365 if you lived here all year.
   nonResidentIncome:
     type: money
     module: about
-    ask: Your world income for the part of 2025 you didn't live in Canada
+    ask: Your world income for the part of {year} you didn't live in Canada
     help: All the income you had while you weren't a resident, from anywhere, in Canadian dollars. 0 if none (your personal amounts are then reduced by the days in Canada).
   nonResidentCanadianIncome:
     type: money
@@ -1059,7 +1059,7 @@ questions:
     type: boolean
     module: income
     ask: You left Canada owning shares, funds or other property
-    help: Only if you left Canada in 2025. Property other than Canadian real estate, a business in Canada, pensions and registered plans (RRSP, TFSA, FHSA) is treated as sold the day you left.
+    help: Only if you left Canada in {year}. Property other than Canadian real estate, a business in Canada, pensions and registered plans (RRSP, TFSA, FHSA) is treated as sold the day you left.
     default: false
 
   # What this app doesn't prepare, or names (figures, SUG-4226 §6 to §8): each question is asked only where its answer

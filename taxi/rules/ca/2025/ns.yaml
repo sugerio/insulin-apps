@@ -332,7 +332,7 @@ lines:
   NS428.86:
     label: Nova Scotia political contribution tax credit
     formula: "min(param.nsPoliticalMax, round(answer.provincialPoliticalContributions * param.nsPoliticalRate, 2))"
-    source: "NS428 line 86: 75% of contributions made in 2025 (line 62100), up to $750"
+    source: "NS428 line 86: 75% of contributions made in {year} (line 62100), up to $750"
   NS428.87:
     label: Nova Scotia tax after the political contribution tax credit
     formula: "max(0, line.NS428.85 - line.NS428.86)"
@@ -347,11 +347,11 @@ lines:
 
   # Schedule NS(S11) – Nova Scotia tuition and education amounts (the student's own)
   NSS11.1:
-    label: Unused Nova Scotia tuition and education amounts from your 2024 notice of assessment
+    label: Unused Nova Scotia tuition and education amounts from your {lastYear} notice of assessment
     formula: 'if(person.province == "AB", 0, answer.unusedProvincialTuition)'
     source: "None for a spouse in Alberta, whose own return doesn't carry unused provincial tuition forward (Schedule NS(S2) reads this schedule for them)"
   NSS11.5:
-    label: 2025 Nova Scotia tuition and education amounts
+    label: "{year} Nova Scotia tuition and education amounts"
     formula: >-
       line.S11.8 + min(12, sum(T2202.box24)) * param.nsEducationPartTime
       + min(12, sum(T2202.box25)) * param.nsEducationFullTime
@@ -363,13 +363,13 @@ lines:
       - line.NS428.32)
     source: "NS(S11) lines 7 to 9: taxable income, or above $30,507 Nova Scotia tax on it ÷ 8.79%, less NS428 line 32"
   NSS11.10:
-    label: Unused amounts claimed for 2025
+    label: Unused amounts claimed for {year}
     formula: "min(line.NSS11.1, line.NSS11.9)"
   NSS11.12:
-    label: 2025 amounts claimed
+    label: "{year} amounts claimed"
     formula: "min(line.NSS11.5, line.NSS11.9 - line.NSS11.10)"
   NSS11.13:
-    label: Nova Scotia tuition and education amounts claimed for 2025
+    label: Nova Scotia tuition and education amounts claimed for {year}
     formula: "line.NSS11.10 + line.NSS11.12"
   NSS11.19:
     label: Nova Scotia tuition and education amounts you can transfer

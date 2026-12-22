@@ -277,7 +277,7 @@ lines:
     label: Alberta tax after the foreign tax credit
     formula: "max(0, line.AB428.66 - line.AB428.69)"
   AB428.71:
-    label: Alberta political contributions made in 2025
+    label: Alberta political contributions made in {year}
     formula: "answer.provincialPoliticalContributions"
     source: "AB428 line 71 (60030)"
   AB428.72:

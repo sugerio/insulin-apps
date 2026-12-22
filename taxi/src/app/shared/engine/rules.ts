@@ -27,7 +27,8 @@ import { parseFormula, references, type Formula } from "./formula.ts";
 //   family.maritalStatus, family.partnerInYear, family.childrenUnder18, family.childrenUnder19
 //                                 the year's marital status, whether the spouse's return is prepared too, and the
 //                                 number of dependants under 18 (or 19) at the end of the year; also childrenUnder6,
-//                                 childrenUnder7 and childrenUnder17, and family.dependants, the dependants of any age
+//                                 childrenUnder7, childrenUnder15 and childrenUnder17, and family.dependants, the
+//                                 dependants of any age
 //   family.childMonthsUnder6      for each dependant under 18, the months on whose first day they were born and under 6
 //                                 (a list: sum, min)
 //   spouse.<any of the above but param>   the same, for the spouse
@@ -478,8 +479,9 @@ export interface RuleSet {
 /**
  * A rule text with `{year}`, `{nextYear}` and `{lastYear}` written as the years they name for a tax year: "March 2,
  * {nextYear}" is "March 2, 2027" in 2026. The rule files write them in every text a person reads (a question's ask,
- * help, note and option labels, a hint, an unsupported() reason, a label, a slip type, a form's words, AI reading's
- * notes), so a year that extends another, keeping its texts, says its own year. loadRuleSet writes them in.
+ * help, note and option labels, a hint, an unsupported() reason, a label, a line's or a param's source, which the
+ * worksheet and the explanations show, a slip type, a form's words, AI reading's notes), so a year that extends another,
+ * keeping its texts, says its own year. loadRuleSet writes them in.
  */
 export function withYears(text: string, year: number): string {
   const years: Record<string, number> = { year, nextYear: year + 1, lastYear: year - 1 };
@@ -828,7 +830,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
             ...(row.base === undefined ? {} : { base: Dec.from(row.base) }),
           }));
     if (Array.isArray(value)) checkBrackets(value, (message) => fail(`params.${id}`, message));
-    params.set(id, { id, label: text(`params.${id}`, param.label), value, source: param.source });
+    params.set(id, { id, label: text(`params.${id}`, param.label), value, source: text(`params.${id}`, param.source) });
   }
   /** A formula, its unsupported() reasons with their years written in (only text values can hold braces). */
   const parse = (entry: string, source: string): Formula => {
@@ -858,7 +860,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
       label: text(`lines.${id}`, line.label),
       text: shown(line.formula),
       formula,
-      ...(line.source === undefined ? {} : { source: line.source }),
+      ...(line.source === undefined ? {} : { source: text(`lines.${id}`, line.source) }),
       ...(line.module === undefined ? {} : { module: line.module }),
       ...(line.each === undefined ? {} : { each: line.each }),
     });
@@ -1673,9 +1675,9 @@ function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => ne
       if (spouse) return fail(`${name}: the family facts are the same for both spouses; write family.${rest.join(".")}`);
       if (rest.length === 1 && (rest[0] === "maritalStatus" || rest[0] === "filingStatus")) return "string";
       if (rest.length === 1 && rest[0] === "partnerInYear") return "boolean";
-      if (rest.length === 1 && ["dependants", "childrenUnder6", "childrenUnder7", "childrenUnder17", "childrenUnder18", "childrenUnder19"].includes(rest[0]!)) return "number";
+      if (rest.length === 1 && ["dependants", "childrenUnder6", "childrenUnder7", "childrenUnder15", "childrenUnder17", "childrenUnder18", "childrenUnder19"].includes(rest[0]!)) return "number";
       if (rest.length === 1 && rest[0] === "childMonthsUnder6") return "list";
-      return fail(`${name}: family has maritalStatus, filingStatus, partnerInYear, dependants, childrenUnder6, childrenUnder7, childrenUnder17, childrenUnder18, childrenUnder19 and childMonthsUnder6`);
+      return fail(`${name}: family has maritalStatus, filingStatus, partnerInYear, dependants, childrenUnder6, childrenUnder7, childrenUnder15, childrenUnder17, childrenUnder18, childrenUnder19 and childMonthsUnder6`);
     case "person":
       if (rest.length === 1 && (rest[0] === "age" || rest[0] === "ageDayBefore" || rest[0] === "birthMonth")) return "number";
       if (rest.length === 1 && (rest[0] === "province" || rest[0] === "role")) return "string";

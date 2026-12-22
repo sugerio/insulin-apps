@@ -140,3 +140,16 @@ params:
     label: Adjusted family income where the reduction starts to go down, otherwise
     source: "Provisional (not published for 2026 yet; confirm on the 2026 NL428, low-income reduction): NL ITA s. 21.1(2)(b) \"$18,547\", substituted by S.N.L. 2014, c. 12, s. 2, in force January 1, 2014 (s. 4(2)). Indexed from 2015 by NL CPI (s. 6.1(2), (3)(a)): 2025 23,927.689 (prints 23,928 ✓), 2026 × 1.011 = 24,190.894 → 24,191"
     value: 24191
+
+lines:
+  # An unsupported() reason is a text, which can't quote a param: the 2025 line quotes 2025's limit. For 2026, the same
+  # line, its formula unchanged, with 2026's limit in the reason.
+  # NL428 line 58330 with 2026's most Newfoundland and Labrador adoption expenses for each child, $15,099 (nlAdoptionMax:
+  # NL-FIN).
+  NL428.34:
+    label: Newfoundland and Labrador adoption expenses
+    formula: >-
+      if(answer.hasAdoption, if(answer.adoptedChildren > 1 and answer.adoptionExpenses > param.nlAdoptionMax,
+      unsupported("Newfoundland and Labrador adoption expenses over $15,099 for more than one child are claimed child by child, which this app doesn't handle yet"),
+      min(answer.adoptionExpenses, param.nlAdoptionMax)), 0)
+    source: "NL428 line 58330: the expenses of line 31300, up to $15,099 for each child for 2026 (nlAdoptionMax: NL-FIN, \"Adoption Expenses 2026 $15,099\")"

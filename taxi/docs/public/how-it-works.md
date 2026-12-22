@@ -158,7 +158,8 @@ year Taxi has rules for isn't offered until it is open for that country, once al
 federal return, and each state, province and territory Taxi prepares. Until then Returns doesn't offer it in that
 country, starting it is refused, and every path that names it is refused: while the year is open in the other
 country, saying Taxi doesn't prepare that year's returns there yet, and while it is open in neither, naming the years
-Taxi prepares. Today 2025 is open for Canada and the United States.
+Taxi prepares. Today 2025 is open for Canada and the United States, and 2026 for Canada: the federal return, every
+province and territory, and Quebec's TP-1. The United States' 2026 isn't open yet.
 
 A year's rules extend the year before's and list only what changed, except its forms: a year prints only the forms it
 lists itself, each checked against its own year's PDF by its SHA-256, and never on an earlier year's PDF. The agencies
@@ -166,7 +167,14 @@ put out a year's forms from December to February. While a form the return needs 
 says the return isn't ready to file and names each such form by agency (the IRS, California's Franchise Tax Board, New
 York's Department of Taxation and Finance, the CRA, Revenu Québec). The download then holds the forms that are out,
 filled in, and the worksheet, which names the missing forms first; with none out, it is the worksheet alone. Don't file
-until every form is out.
+until every form is out. None of the 2026 Canadian forms is out yet: a 2026 Canadian return is worked out with the 2026
+rules, every result line explained, and Finish and the worksheet name the forms not out yet by agency (the CRA's T1, its
+schedules and the provincial and territorial forms; Revenu Québec's TP-1 and its schedules). A finished 2026 return
+downloads the worksheet alone, with no form, until they are out. What a 2025 Canadian return can't do it can't do for
+2026 either (a return for someone who has died, a disposition of crypto-assets), in the 2026 return's own words, and a
+person without a SIN gets the same cover letter, proof of identity and pointer to Form T1261. Where a 2026 return needs
+an amount the CRA hasn't published for 2026 yet, such as the Canada workers benefit's for a resident of Quebec, Alberta
+or Nunavut with a lower income, it says so and can't be finished until it is.
 
 ## The CRA's forms
 
@@ -311,5 +319,5 @@ document.
 - Not handled and not asked: electing to stop CPP contributions (Form CPT30), a CPP disability pension (which changes
   the months of CPP), and business, investment, mining and similar tax credits.
 - When the rules meet a case they don't handle, the number is shown as missing with the reason, never guessed.
-- The 2025 tax year, for Canada and the United States. A new year opens one country at a time (see "Tax years and their
-  forms", above).
+- The 2025 tax year, for Canada and the United States, and the 2026 tax year for Canada, whose forms aren't out yet. A
+  new year opens one country at a time (see "Tax years and their forms", above).

@@ -1,5 +1,5 @@
 {
-"about":"A couple in Alberta: a designer who bought computers in 2026 (class 50, written off in full) and claims less than the most allowed; a commission salesperson who sold a class 10.1 car (the half-year rule on sale). Synthetic data.",
+"about":"A couple in Alberta: a designer who bought computers in 2026 (class 50, written off in full) and claims less than the most allowed; a commission salesperson who sold a class 10.1 car (the half-year rule on sale). The computers are taken as available for use before September 15, 2026. Synthetic data.",
 "input":{
 "year":2026,
 "people":[
@@ -89,7 +89,6 @@
 "qcChildTransfer":"0",
 "qcChildTuitionTransfer":"0",
 "qcInstalmentsPaid":"0",
-"qcMunicipalPoliticalContributions":"0",
 "died":"no",
 "cryptoDisposed":false,
 "sinStatus":"sin"
@@ -175,7 +174,6 @@
 "qcChildTransfer":"0",
 "qcChildTuitionTransfer":"0",
 "qcInstalmentsPaid":"0",
-"qcMunicipalPoliticalContributions":"0",
 "died":"no",
 "cryptoDisposed":false,
 "sinStatus":"sin"

@@ -1,0 +1,224 @@
+# Quebec for 2026: what changes from rules/ca/2025/qc.yaml (the TP-1), which this year extends. The 2026 TP-1, its
+# guide (TP-1.G-V), schedules and work charts aren't published yet (Revenu Québec publishes them in January): a line
+# number below is 2025's until they are, and a factor marked "to confirm" is computed from published figures and is
+# confirmed on its 2026 form before that form prints. Each value names its source. The short names in a source are
+# these documents (read 2026-12-13, Taxi Tax Analyst's figures for SUG-4233):
+#   MFQ26: Ministère des Finances du Québec, Paramètres du régime d'imposition des particuliers pour l'année
+#     d'imposition 2026 (November 2025), section 1 (indexation 2.05%), Tableau 3 (pages 9 to 11, columns 2025 and
+#     2026), Tableau 5 (page 13).
+#     https://cdn-contenu.quebec.ca/cdn-contenu/adm/min/finances/publications-adm/parametres/AUTFR_RegimeImpot2026.pdf
+#     Its 2027 edition (December 2026, Tableau 3, column 2026) shows every 2026 value used here, unchanged:
+#     https://cdn-contenu.quebec.ca/cdn-contenu/adm/min/finances/publications-adm/parametres/AUTFR_RegimeImpot2027.pdf
+#   RQF: Revenu Québec, TP-1015.F-V (2026-01), Formulas for Calculating Source Deductions and Employer Contributions,
+#     p. 6 (deduction for workers) and p. 7 (QPP and QPIP).
+#     https://www.revenuquebec.ca/documents/en/formulaires/tp/TP-1015.F-V(2026-01).pdf
+#   RRQ: Retraite Québec, "Work and contributions" (2026): QPP base rate 5.3% for workers (10.6% self-employed), first
+#     additional 1% (2%), second additional 4% (8%); maximum pensionable earnings $74,600, additional $85,000.
+#     https://www.retraitequebec.gouv.qc.ca/en/programs/quebec-pension-plan/work-contributions
+#   RQAP: Québec.ca, "Taux de cotisations au Régime québécois d'assurance parentale" (2026: salariés 0,430 %, maximum
+#     442,90 $; travailleurs autonomes 0,764 %, maximum 786,92 $) and "Revenu maximal assurable" (103 000 $ pour 2026).
+#     https://www.quebec.ca/entreprises-et-travailleurs-autonomes/administrer-gerer/embauche-gestion-personnel/assurance-parentale/revenu-maximal-assurable
+#   BUL258: Ministère des Finances du Québec, Bulletin d'information 2025-8 (November 25, 2025): p. 4 the QPP base
+#     rate for 2026, p. 6 the QPIP rates, p. 11 the health services fund deduction of farming, forestry and fishing
+#     income for 2026 and 2027 (announced; Bill 6 of the 43rd Legislature, 3rd session, s. 104, not enacted).
+#     https://cdn-contenu.quebec.ca/cdn-contenu/adm/min/finances/publications-adm/Bulletins/FR/BULFR_2025-8.pdf
+#   BUL262: Ministère des Finances du Québec, Bulletin d'information 2026-2 (April 17, 2026): a refundable tax credit
+#     for access to property from 2026 (announced; no bill found).
+#     https://cdn-contenu.quebec.ca/cdn-contenu/adm/min/finances/publications-adm/Bulletins/FR/BULFR_2026-2.pdf
+#   LI: Taxation Act (RLRQ c. I-3), LégisQuébec, s. 776 (the municipal political contribution credit, "pour une année
+#     d'imposition antérieure à l'année d'imposition 2026"; S.Q. 2025, c. 35, s. 59).
+#     https://www.legisquebec.gouv.qc.ca/fr/document/lc/I-3
+#   B2526: Ministère des Finances du Québec, Budget 2025-2026, Renseignements additionnels sur les mesures fiscales,
+#     A.67 (the municipal political contribution credit "aboli pour toute contribution effectuée à compter de l'année
+#     d'imposition 2026").
+#     https://cdn-contenu.quebec.ca/cdn-contenu/adm/min/finances/publications-adm/Budget/2526/Budget2526_RenseignementsAdd.pdf
+# Every other value is 2025's: a rate or amount the Taxation Act fixes and doesn't index (not among MFQ26's indexed
+# parameters, and no 2025-2026 or 2026-2027 budget, fall update or bulletin changes it).
+
+params:
+  qcTaxBrackets:
+    label: Quebec tax brackets
+    source: "MFQ26 Tableau 3, the tops of the first, second and third brackets of taxable income: 53,255 → 54,345, 106,495 → 108,680, 129,590 → 132,245 (rates unchanged, Taxation Act s. 750). Bases: 54,345 × 14% = 7,608.30; + 54,335 × 19% = 17,931.95; + 23,565 × 24% = 23,587.55"
+    value:
+      - { upTo: 54345, rate: 14%, base: 0 }
+      - { upTo: 108680, rate: 19%, base: 7608.30 }
+      - { upTo: 132245, rate: 24%, base: 17931.95 }
+      - { rate: 25.75%, base: 23587.55 }
+  qcBasicPersonalAmount:
+    label: Quebec basic personal amount
+    source: "MFQ26 Tableau 3, Montant personnel de base: 18,571 → 18,952"
+    value: 18952
+  qcImpairmentAmount:
+    label: Amount for a severe and prolonged impairment
+    source: "MFQ26 Tableau 3, Montant pour déficience grave et prolongée des fonctions mentales ou physiques: 4,123 → 4,208"
+    value: 4208
+  qcWorkerDeductionMax:
+    label: Deduction for workers, most
+    source: "MFQ26 Tableau 3, Montant maximal de la déduction pour les travailleurs: 1,420 → 1,450; RQF p. 6 (\"The maximum deduction for workers is $1,450 for 2026\")"
+    value: 1450
+  qcDonationTopThreshold:
+    label: Taxable income above which donations get the top Quebec rate
+    source: "Work Chart 395, line 4: line 299 minus the top of the third bracket, MFQ26 Tableau 3: 129,590 → 132,245"
+    value: 132245
+  # The municipal political contribution credit (line 414) is abolished for contributions made from 2026: LI s. 776,
+  # B2526 A.67. Line 414 and its question go below.
+  qcPoliticalMax: null
+  qcPoliticalFirst: null
+  qcPoliticalFirstRate: null
+  qcPoliticalRate: null
+  qcTuitionMinimum:
+    label: Tuition fees for {year} must exceed
+    source: "Schedule T, line 40.6 (2025 form): tuition or examination fees paid for the year, if they exceed $100 (a fixed amount, not indexed)"
+    value: 100
+
+  # QPP and QPIP (Schedules U and R)
+  qppEmployeeRate:
+    label: QPP base and first additional contribution rate, employee
+    source: "RQF p. 7: \"Contribution rate (base contribution rate of 5.30% and first additional contribution rate of 1%) 6.30%\"; RRQ; BUL258 p. 4"
+    value: 6.3%
+  qppSelfEmployedRate:
+    label: QPP base and first additional contribution rate, self-employed
+    source: "RRQ: 10.6% base and 2% first additional = 12.6%; BUL258 p. 4 (\"le taux de cotisation de base du RRQ applicable pour l'année 2026 est fixé à 10,6 %\")"
+    value: 12.6%
+  qppMaxPensionable:
+    label: QPP maximum pensionable earnings
+    source: "RQF p. 7: \"Maximum pensionable earnings $74,600\"; RRQ"
+    value: 74600
+  qppAdditionalMaxPensionable:
+    label: QPP additional maximum pensionable earnings
+    source: "RQF p. 7: \"Additional maximum pensionable earnings $85,000\"; RRQ"
+    value: 85000
+  qppMaxEmployee:
+    label: Most QPP base and first additional contributions, employee
+    source: "RQF p. 7: \"Employee's maximum contribution $4,479.30\" = (74,600 − 3,500) × 6.3%"
+    value: 4479.30
+  qppMaxEmployeeTotal:
+    label: Most QPP contributions of an employee, lines 98 and 98.2
+    source: "4,479.30 plus the second additional contribution's maximum, RQF p. 7 \"$416\" = (85,000 − 74,600) × 4%: 4,895.30 (guide, line 452)"
+    value: 4895.30
+  qppFirstShare:
+    label: First additional share of the employee QPP contribution
+    source: "Schedule U, lines 11, 103 and 105: 1% ÷ 6.3% = 0.158730 (2025 printed 0.156250 = 1 ÷ 6.4). Computed: to confirm on the 2026 Schedule U, line 11"
+    value: 0.158730
+  qppHalfBaseShare:
+    label: Deductible share of the self-employed QPP base contribution
+    source: "Schedule U, line 101: 5.3% ÷ 12.6% = 0.420635 (2025 printed 0.421875 = 5.4 ÷ 12.8). Computed: to confirm on the 2026 Schedule U, line 101"
+    value: 0.420635
+  qpipEmployeeRate:
+    label: QPIP premium rate, employee
+    source: "RQF p. 7: \"Employee's premium rate 0.430%\"; RQAP; BUL258 p. 6"
+    value: 0.430%
+  qpipSelfEmployedRate:
+    label: QPIP premium rate, self-employed
+    source: "RQAP: travailleurs autonomes 0,764 %; BUL258 p. 6"
+    value: 0.764%
+  qpipMaxInsurable:
+    label: QPIP maximum insurable earnings
+    source: "RQF p. 7: \"Maximum insurable earnings $103,000\"; RQAP (103 000 $ pour 2026)"
+    value: 103000
+  qpipMaxEmployee:
+    label: Most QPIP premium of an employee
+    source: "RQAP: salariés, maximum 442,90 $ (103,000 × 0.430%)"
+    value: 442.90
+  qpipMaxSelfEmployed:
+    label: Most QPIP premium on self-employment
+    source: "RQAP: travailleurs autonomes, maximum 786,92 $ (103,000 × 0.764%)"
+    value: 786.92
+  qpipDeductionRate:
+    label: Deductible share of the QPIP premium on self-employment
+    source: "Schedule R, line 26: (0.764 − 0.430) ÷ 0.764 = 43.717% (2025 printed 43.736%). Computed: to confirm on the 2026 Schedule R, line 26"
+    value: 43.717%
+
+questions:
+  # Line 414 is abolished (LI s. 776): nothing asks for municipal political contributions from 2026.
+  qcMunicipalPoliticalContributions: null
+
+lines:
+  # Two measures Quebec announced for 2026 that its 2026 forms will show, which this app doesn't work out yet: the
+  # return waits instead of leaving them out. Recheck both when the 2026 TP-1 and Schedule F are out.
+  # - The health services fund (Schedule F): for 2026 and 2027, an individual's net business income from farming or
+  #   fishing is deducted from the income subject to the contribution (BUL258 p. 11 and note 18).
+  # - The refundable tax credit for access to property: 100% of the first $5,000 of transfer duties and 25% of the
+  #   next $3,500 for a first home, or a home for a person with a disability, acquired after December 31, 2025
+  #   (BUL262). The federal home buyers' amount (line 31270) is the sign of such a purchase. Quebec's first-time home
+  #   buyers' credit (TP-1 line 396), not built in 2025 either, goes with it.
+  QC.newMeasures:
+    label: Quebec measures for 2026 this app doesn't handle yet
+    formula: >-
+      if(answer.hasSelfEmployment and (answer.selfEmploymentKind == "farming" or answer.selfEmploymentKind == "fishing"),
+      unsupported("For 2026 and 2027, Quebec deducts net income from a farming or fishing business from the income on which the contribution to the health services fund is paid (Schedule F). This app doesn't work it out on the Quebec return yet"),
+      if(answer.homeBuyers > 0 or (family.partnerInYear and line.HH.partner == 1 and spouse.answer.homeBuyers > 0),
+      unsupported("Quebec's refundable tax credit for the transfer duties on a first home, or on a home for a person with a disability, bought from January 1, 2026, and its first-time home buyers' credit (line 396), aren't handled on the Quebec return by this app yet"),
+      0))
+    source: "BUL258 p. 11 (Schedule F, line 68); BUL262 (a new line of the 2026 TP-1); TP-1 line 396"
+  TP1.199:
+    label: Total income
+    formula: >-
+      line.TP1.101 + line.TP1.110 + line.TP1.111 + line.TP1.114 + line.TP1.119 + line.TP1.122 + line.TP1.123 + line.TP1.128
+      + line.TP1.130 + line.TP1.139 + line.TP1.142 + line.TP1.147 + line.TP1.154 + line.TP1.164 + line.QC.scope
+      + line.QC.newMeasures
+    source: "TP-1 line 199: lines 101 and 105 through 164 (QC.scope and QC.newMeasures add 0, or say what isn't handled)"
+  TP1.201:
+    label: Deduction for workers
+    formula: "min(param.qcWorkerDeductionMax, round(line.QC.work * param.qcWorkerDeductionRate, 2))"
+    source: "Work Chart 201: 6% of eligible work income, maximum $1,450"
+  TP1.245:
+    label: Deduction for retirement income transferred to your spouse
+    formula: >-
+      if(line.QC.couple == 1 and person.age >= 65, min(line.T1.21000, round(line.QCQ.20 * 50%, 2)), 0)
+    source: "Schedule Q, line 22: up to 50% of line 20, for a person born before 1962. The app transfers what the federal T1032 splits (line 21000)"
+  TP1.376:
+    label: Amount for a severe and prolonged impairment
+    formula: "if(answer.hasDisability and person.age >= 18, param.qcImpairmentAmount, 0)"
+    source: "TP-1 line 376: $4,208 at 18 or older (the same certificate as the federal disability amount)"
+  TP1.385:
+    label: Interest paid on a student loan
+    formula: "answer.studentLoanInterest"
+    source: "Schedule M, line 52: interest paid in 2026 (the same amount as on federal line 31900)"
+  TP1.393:
+    label: Donations and gifts
+    formula: >-
+      if(line.QC.couple == 1 and spouse.answer.claimSpouseDonations, 0, line.QC.ownDonations)
+      + if(family.partnerInYear and answer.claimSpouseDonations and line.HH.partner == 1,
+      if(line.QC.couple == 1, spouse.line.QC.ownDonations, spouse.line.OWN.donations), 0)
+    source: >-
+      Work Chart 395, line 1: monetary donations made in 2026. Whoever claims both spouses' donations on the federal
+      return claims them here too. A spouse outside Quebec has no TP-1 to claim on: their receipts are the ones on
+      their federal return, and yours stay on yours
+  TP1.395:
+    label: Tax credits for donations and gifts
+    formula: >-
+      round(min(line.TP1.393, param.qcDonationLowLimit) * param.qcDonationLowRate, 2)
+      + round(min(max(0, line.TP1.393 - param.qcDonationLowLimit), max(0, line.TP1.299 - param.qcDonationTopThreshold)) * param.qcDonationTopRate, 2)
+      + round(max(0, max(0, line.TP1.393 - param.qcDonationLowLimit) - max(0, line.TP1.299 - param.qcDonationTopThreshold)) * param.qcDonationHighRate, 2)
+    source: "Work Chart 395, lines 2 to 12: 20% of the first $200; 25.75% of the rest up to taxable income over $132,245; 24% of what remains"
+  TP1.446:
+    label: Contribution to the health services fund
+    formula: >-
+      if(line.QCF.70 <= param.hsfThreshold, 0, if(line.QCF.70 <= param.hsfSecondThreshold,
+      min(param.hsfFirstMax, round((line.QCF.70 - param.hsfThreshold) * param.hsfRate, 2)),
+      min(param.hsfMax, param.hsfFirstMax + round((line.QCF.70 - param.hsfSecondThreshold) * param.hsfRate, 2))))
+    source: "Schedule F, Part B: 1% of income over $18,500 (at most $150), or $150 plus 1% over $64,355 (at most $1,000)"
+  TP1.449:
+    label: Prescription drug insurance exemption code (box 449)
+    formula: >-
+      if(line.QCK.62 >= 12, 14, if(line.HH.partner == 0 and line.TP1.275 <= param.drugIncomeSingle, 32,
+      if(line.HH.partner == 1 and line.QC.family <= param.drugIncomeCouple, 34, 0)))
+    source: "Schedule K, situations 14 (a group plan all year), 32 (no spouse and line 275 of $20,360 or less) and 34 (family income of $33,010 or less); 0 when the premium is payable"
+  TP1.452:
+    label: QPP overpayment
+    formula: >-
+      if(line.QCU.33 > 0, max(0, line.TP1.98 + line.TP1.98_2 - param.qppMaxEmployeeTotal),
+      max(0, line.TP1.98 + line.TP1.98_2 - round(line.QCU.14_4 * param.qppEmployeeRate, 2) - line.QCU.21))
+    source: "Guide, line 452: the contributions deducted (lines 98 and 98.2 together) less all those required on the pensionable salary (Schedule U lines 17.2 and 21), so an over-deducted base contribution pays a second additional contribution no employer deducted; with self-employment, the part over $4,895.30"
+  TP1.457:
+    label: QPIP overpayment
+    formula: >-
+      if(line.QCR.14 + line.QCR.12 < param.qpipMinimum, line.TP1.97,
+      max(0, line.TP1.97 - min(param.qpipMaxEmployee, round(min(line.QCR.14, param.qpipMaxInsurable) * param.qpipEmployeeRate, 2))))
+    source: "Guide, line 457: the premiums deducted (line 97) less 0.430% of the insurable salary up to $103,000; all of line 97 when employment and business income are less than $2,000"
+  TP1.414: null
+  TP1.425:
+    label: Dividend tax credit
+    formula: "line.TP1.415"
+    source: "TP-1 line 425: lines 415 through 424 (line 414, the municipal political contribution credit, is abolished from 2026: LI s. 776)"

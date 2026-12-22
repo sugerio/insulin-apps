@@ -250,7 +250,7 @@ lines:
     label: Northwest Territories tax after the foreign tax credit
     formula: "max(0, line.NT428.59 - line.NT428.62)"
   NT428.62550:
-    label: Northwest Territories political contributions made in 2025
+    label: Northwest Territories political contributions made in {year}
     formula: "answer.provincialPoliticalContributions"
   NT428.65:
     label: Northwest Territories political contribution tax credit
@@ -266,11 +266,11 @@ lines:
   # Schedule NT(S11) – Northwest Territories tuition and education amounts (the student's own). A month counts once:
   # full-time months first, up to 12 in all.
   NTS11.1:
-    label: Unused Northwest Territories tuition and education from your 2024 notice of assessment
+    label: Unused Northwest Territories tuition and education from your {lastYear} notice of assessment
     formula: 'if(person.province == "AB", 0, answer.unusedProvincialTuition)'
     source: "None for a spouse in Alberta, whose own return doesn't carry unused provincial tuition forward (Schedule NT(S2) reads this schedule for them)"
   NTS11.5:
-    label: Tuition and education amounts for 2025
+    label: Tuition and education amounts for {year}
     formula: >-
       line.S11.8 + min(12, sum(T2202.box25)) * param.ntEducationFullTime
       + min(12 - min(12, sum(T2202.box25)), sum(T2202.box24)) * param.ntEducationPartTime
@@ -280,13 +280,13 @@ lines:
     formula: "max(0, if(line.T1.26000 <= param.ntFirstBracketTop, line.T1.26000, round(line.NT428.8 / param.ntCreditRate, 2)) - line.NT428.31)"
     source: "NT(S11) lines 7 to 9: taxable income, or above $51,964, NT428 line 8 ÷ 5.9%, less NT428 line 31"
   NTS11.10:
-    label: Unused Northwest Territories tuition and education claimed for 2025
+    label: Unused Northwest Territories tuition and education claimed for {year}
     formula: "min(line.NTS11.1, line.NTS11.9)"
   NTS11.12:
-    label: 2025 Northwest Territories tuition and education claimed
+    label: "{year} Northwest Territories tuition and education claimed"
     formula: "min(line.NTS11.5, line.NTS11.9 - line.NTS11.10)"
   NTS11.13:
-    label: Northwest Territories tuition and education amounts claimed for 2025
+    label: Northwest Territories tuition and education amounts claimed for {year}
     formula: "line.NTS11.10 + line.NTS11.12"
   NTS11.19:
     label: Northwest Territories tuition and education you can transfer

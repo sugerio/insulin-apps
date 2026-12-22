@@ -59,12 +59,15 @@ export const gettingStarted: DocTopic = {
             return.
           </p>
           <p>
-            <b>Tax years:</b> Taxi prepares 2025 returns, for Canada and for the United States. A new tax year opens one country at a time, once
-            all of its rules for that country are in: until then <b>Returns</b> doesn't offer it there. Each year prints only on its own year's
-            forms, never on an earlier year's. The agencies put out a year's forms from December to February, so while some of the forms your
-            return needs aren't out yet, <b>Finish</b> says it isn't ready to file and names each one by agency (the IRS, California's Franchise
-            Tax Board, New York's Department of Taxation and Finance, the CRA, Revenu Québec), and the download holds the forms that are out and
-            the worksheet. Don't file until every form is out.
+            <b>Tax years:</b> Taxi prepares 2025 returns, for Canada and for the United States, and 2026 Canadian returns: the T1 with every
+            province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident. A new tax year opens one country at a time, once
+            all of its rules for that country are in: until then <b>Returns</b> doesn't offer it there, as for the United States' 2026. Each year
+            prints only on its own year's forms, never on an earlier year's. The agencies put out a year's forms from December to February, so
+            while some of the forms your return needs aren't out yet, <b>Finish</b> says it isn't ready to file and names each one by agency (the
+            IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the CRA, Revenu Québec), and the download holds
+            the forms that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms) aren't
+            out yet: a 2026 return is worked out like a 2025 one, but Finish names its forms as not out yet, and the download is the worksheet
+            alone until they are. Don't file until every form is out. See <DocLink to="tax-basics" section="canadian-2026">2026 Canadian returns</DocLink>.
           </p>
         </>
       ),

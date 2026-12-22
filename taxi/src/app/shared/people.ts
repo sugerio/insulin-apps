@@ -23,7 +23,9 @@ export const COUNTRY_NAMES: Record<Country, string> = { ca: "Canada", us: "Unite
  * engine, and it opens one country at a time, so a year can be open for one country and not the other.
  */
 export const SUPPORTED_YEARS: readonly number[] = [...new Set(COUNTRIES.flatMap(openYears))].sort((a, b) => a - b);
-const supportedMessage = `Only ${SUPPORTED_YEARS.join(" and ")} ${SUPPORTED_YEARS.length === 1 ? "is" : "are"} supported`;
+/** The supported years in words: "2025", "2025 and 2026", "2025, 2026 and 2027". */
+const yearsInWords = SUPPORTED_YEARS.length <= 1 ? SUPPORTED_YEARS.join("") : `${SUPPORTED_YEARS.slice(0, -1).join(", ")} and ${SUPPORTED_YEARS.at(-1)}`;
+const supportedMessage = `Only ${yearsInWords} ${SUPPORTED_YEARS.length === 1 ? "is" : "are"} supported`;
 export const yearSchema = z.coerce.number().int().refine((year) => COUNTRIES.some((country) => isOpen(country, year)), { message: supportedMessage });
 
 /**

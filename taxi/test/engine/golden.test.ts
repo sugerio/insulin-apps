@@ -29,6 +29,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.crypto": "crypto-assets sold, traded, spent or given away are not worked out: the line is zero or says so (crypto-*.json)",
   "QC.scope": "the Quebec return's cases this app doesn't handle: the line is zero or says so",
   "QCD.check": "Schedule D answers that don't fit together: the line is zero or says so",
+  "QC.newMeasures": "Quebec's measures for 2026 this app doesn't handle yet (farming or fishing income and the health services fund, the transfer duties credit): zero, or says so (test/engine/qc-2026.test.ts)",
   // United States: each SCOPE line is zero, or says what isn't handled (test/engine/us-scope.test.ts checks each says so).
   "SCOPE.return": "situations the US return doesn't handle yet: zero, or says so",
   "SCOPE.residency": "a nonresident or dual-status alien: zero, or says so",
@@ -73,12 +74,7 @@ const ALWAYS_ZERO: Record<string, string> = {
  * Lines a year's golden cases don't test yet, by folder, and why. Each goes with the build that brings the year's cases
  * for them.
  */
-const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
-  "ca-2026": {
-    lines: /^(TP1|QC[A-Z]?)\./,
-    why: "Quebec's own return (the TP-1) is built for 2026 with Quebec's 2026 rules: until then the ca-2026 cases list a Quebec resident's T1 lines only",
-  },
-};
+const NOT_YET: Record<string, { lines: RegExp; why: string }> = {};
 
 for (const folder of readdirSync(ROOT, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name)) {
   const [country, year] = folder.split("-") as [Country, string];

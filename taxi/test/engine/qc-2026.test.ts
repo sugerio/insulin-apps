@@ -1,0 +1,105 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { printBlockers } from "#shared";
+import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { rulesFor } from "../../src/app/shared/rules/index.ts";
+
+// Quebec's 2026 TP-1 (rules/ca/2026/qc.yaml and qc-credits.yaml, extending 2025's): what changes beyond its figures,
+// which the golden cases (test/golden/ca-2026/) check to the cent. Taxi Tax Analyst's figures for SUG-4233, section 2.
+
+const rules = rulesFor("ca", 2026)!;
+const previous = rulesFor("ca", 2025)!;
+const GUARD = resolve(import.meta.dirname, "ca-2026-cwb-guard");
+const golden = (name: string) => structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/ca-2026/${name}.json`), "utf8")) as { input: EngineInput }).input);
+
+/** What keeps a return from printing. */
+function blockers(evaluation: Evaluation, input: EngineInput, personId: string): string[] {
+  const person = evaluation.result().people.find((each) => each.personId === personId)!;
+  return printBlockers({ rules, issues: [], answers: input.answers as Record<string, Record<string, string | boolean>>, slips: [] }, person).map((each) => each.text);
+}
+
+/** The TP-1 isn't worked out, the return says why, and it doesn't print; the federal return still is. */
+function refusesTheTp1(input: EngineInput, personId: string, why: string) {
+  const evaluation = new Evaluation(rules, input);
+  expect(evaluation.line(personId, "TP1.199").status).toBe("missing");
+  expect(evaluation.line(personId, "TP1.478").status).toBe("missing");
+  expect(evaluation.result().people.find((each) => each.personId === personId)!.unhandled.join(" ")).toContain(why);
+  expect(blockers(evaluation, input, personId).join(" ")).toContain(why);
+  expect(evaluation.line(personId, "T1.48400").status).toBe("complete");
+}
+
+const FARMING = "For 2026 and 2027, Quebec deducts net income from a farming or fishing business";
+const HOME = "Quebec's refundable tax credit for the transfer duties on a first home";
+
+describe("Quebec's 2026 TP-1", () => {
+  it("has no line 414: the municipal political contribution credit is abolished from 2026 (Taxation Act s. 776)", () => {
+    expect(rules.lines.has("TP1.414")).toBe(false);
+    expect(rules.questions.has("qcMunicipalPoliticalContributions")).toBe(false);
+    expect(rules.params.has("qcPoliticalMax")).toBe(false);
+    expect(rules.lines.get("TP1.425")!.text).toBe("line.TP1.415");
+    // 2025 keeps it.
+    expect(previous.lines.has("TP1.414")).toBe(true);
+    expect(previous.questions.has("qcMunicipalPoliticalContributions")).toBe(true);
+  });
+
+  it("counts a child under 14 at some time in the year for childcare (born after 2011), where 2025 counted one under 16", () => {
+    const input = golden("qc-childcare-under-14");
+    // Children born 2020 and 2011: only the first counts in 2026.
+    expect(new Evaluation(rules, input).line("p1", "QCC.50").value?.toString()).toBe("12525");
+    // The same family a year earlier (born 2019 and 2010): both counted, at 2025's limits.
+    const earlier = structuredClone(input);
+    earlier.year = 2025;
+    for (const dependant of earlier.family.dependants) dependant.birthDate = `${Number(dependant.birthDate.slice(0, 4)) - 1}${dependant.birthDate.slice(4)}`;
+    for (const person of earlier.people) person.birthDate = `${Number(person.birthDate.slice(0, 4)) - 1}${person.birthDate.slice(4)}`;
+    for (const answers of Object.values(earlier.answers)) for (const id of Object.keys(answers)) if (!previous.questions.has(id)) delete answers[id];
+    expect(new Evaluation(previous, earlier).line("p1", "QCC.50").value?.toString()).toBe(String(12275 + 6180));
+  });
+
+  it("refuses farming or fishing self-employment, whose net income Quebec deducts from the health services fund's for 2026 and 2027", () => {
+    for (const kind of ["farming", "fishing"]) {
+      const input = golden("self-employed-qc");
+      input.answers.p1 = { ...input.answers.p1, selfEmploymentKind: kind };
+      refusesTheTp1(input, "p1", FARMING);
+    }
+    // A professional's isn't refused (self-employed-qc's own answer).
+    const professional = new Evaluation(rules, golden("self-employed-qc"));
+    expect(professional.line("p1", "QC.newMeasures")).toMatchObject({ status: "complete" });
+    expect(professional.line("p1", "QC.newMeasures").value?.toString()).toBe("0");
+  });
+
+  it("refuses a home bought with the federal home buyers' amount, by either spouse: the new transfer duties credit and line 396 aren't handled", () => {
+    const single = golden("single-employee-qc");
+    single.answers.p1 = { ...single.answers.p1, homeBuyers: "10000" };
+    refusesTheTp1(single, "p1", HOME);
+
+    // The spouse claims it: both TP-1s wait, as the credit can be either's.
+    const couple = golden("couple-kids-qc");
+    couple.answers.p2 = { ...couple.answers.p2, homeBuyers: "10000" };
+    refusesTheTp1(couple, "p1", HOME);
+    refusesTheTp1(couple, "p2", HOME);
+
+    // Ontario's return reads none of it.
+    const ontario = golden("single-employee-on");
+    ontario.answers.p1 = { ...ontario.answers.p1, homeBuyers: "10000" };
+    const evaluation = new Evaluation(rules, ontario);
+    expect(evaluation.line("p1", "T1.48400").status).toBe("complete");
+    expect(blockers(evaluation, ontario, "p1").join(" ")).not.toContain(HOME);
+  });
+});
+
+describe("the TP-1 of the three Quebec scenarios the 2026 CWB guard refuses", () => {
+  // Their federal return waits for the 2026 Schedule 5005-S6 (ca-2026.test.ts); their TP-1 is worked out all the same,
+  // to the cent (SUG-4233's golden cases).
+  for (const file of readdirSync(GUARD).filter((name) => name.endsWith(".json"))) {
+    const scenario = JSON.parse(readFileSync(join(GUARD, file), "utf8")) as { input: EngineInput; expected?: Record<string, Record<string, string>> };
+    if (!scenario.expected) continue;
+    it(file, () => {
+      const evaluation = new Evaluation(rules, scenario.input);
+      for (const [personId, lines] of Object.entries(scenario.expected!)) {
+        expect(Object.fromEntries(Object.keys(lines).map((id) => [id, evaluation.line(personId, id).value?.toString() ?? null]))).toEqual(lines);
+        for (const id of Object.keys(lines)) expect(evaluation.line(personId, id).status, id).toBe("complete");
+      }
+    });
+  }
+});

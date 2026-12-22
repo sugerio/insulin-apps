@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { ChevronRight, FileUp, PencilLine, Plus } from "lucide-react";
-import { OUTSIDE_US, canPrepare, isAsked, leftInModule, routes, yearName, type Country, type Estimate, type Slip, type SlipList, type Step, type TaxYear } from "#shared";
+import { OUTSIDE_US, canPrepare, fullStop, isAsked, leftInModule, routes, yearName, type Country, type Estimate, type Slip, type SlipList, type Step, type TaxYear } from "#shared";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.tsx";
@@ -612,7 +612,8 @@ function ModuleForm({
             {unanswered.length > 0 ? (
               <span>
                 Not answered yet:{" "}
-                <GoToList items={unanswered.map((item) => ({ id: item.question, text: item.ask }))} onGo={(id) => pointing.point(id, isChoice(id) ? [id] : [])} />.{" "}
+                <GoToList items={unanswered.map((item) => ({ id: item.question, text: item.ask }))} onGo={(id) => pointing.point(id, isChoice(id) ? [id] : [])} />
+                {fullStop(unanswered.at(-1)!.ask)}{" "}
                 {editable ? "Add what applies below, then choose Save and continue: what you don't add is saved as none, but a choice must be made." : null}
               </span>
             ) : null}

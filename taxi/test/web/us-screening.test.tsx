@@ -24,6 +24,8 @@ interface Seed {
   answers?: Record<string, string | boolean>;
   /** A spouse in the Profile, with their return prepared here (`inYear`) or not. */
   spouse?: { inYear: boolean; province?: string; answers?: Record<string, string | boolean> };
+  /** Questions of the person preparing left unanswered. */
+  unanswered?: string[];
 }
 
 /** A US 2025 year with one W-2 each, every question answered as `seed` says and the slips confirmed. */
@@ -42,7 +44,9 @@ async function seedYear(server: TestServer, seed: Seed): Promise<Person> {
   });
   for (const [index, each] of adults.entries()) {
     year = await call("POST", "/api/years/2025/slips", { revision: year.revision, personId: each.id, type: "W2", issuer: index ? "Initech" : "Acme Tools", boxes: { 1: "40000", 2: "3500", 4: "2480", 5: "40000", 6: "580" } });
-    year = await call("PUT", "/api/years/2025/answers", { revision: year.revision, personId: each.id, answers: { ...NONE, ...(index ? seed.spouse?.answers : seed.answers) } });
+    const answers: Record<string, string | boolean> = { ...NONE, ...(index ? seed.spouse?.answers : seed.answers) };
+    for (const question of index ? [] : (seed.unanswered ?? [])) delete answers[question];
+    year = await call("PUT", "/api/years/2025/answers", { revision: year.revision, personId: each.id, answers });
   }
   await call("POST", "/api/years/2025/slips/confirm", { revision: year.revision });
   return alex;
@@ -113,5 +117,20 @@ describe("the 2025 US screening on Finish", () => {
     const { forms, download } = await finishOf({ maritalStatus: "single", answers: { hasMarketplace: true, marketplaceAdvance: "no" } });
     expect(within(forms).getByRole("list", { name: "Notes on filing" }).textContent).toMatch(/^This return doesn't claim the premium tax credit for the Marketplace coverage/);
     await waitFor(() => expect(download()).not.toBeNull());
+  });
+
+  it("ends Form 1040's digital asset question with its own question mark, on Finish and on Income", async () => {
+    // Its words are the form's, and end in "?": "…a digital asset)?." took a full stop after them (the e2e run's bug B1).
+    let alex: Person | undefined;
+    const { router } = await renderApp("/returns", { seed: async (s) => void (alex = await seedYear(s, { maritalStatus: "single", unanswered: ["digitalAssets"] })) });
+    await screen.findByText("United States. File by April 15, 2026.");
+    await router.navigate(`/returns/2025/${alex!.id}/finish`);
+    const before = await screen.findByRole("region", { name: "Before you file" });
+    expect(before.textContent).toMatch(/Needed: At any time during 2025, did you: .*a digital asset \(or a financial interest in a digital asset\)\?/);
+    expect(before.textContent).not.toMatch(/\?\./);
+    await router.navigate(`/returns/2025/${alex!.id}/income`);
+    const banner = (await screen.findByText("To finish this step")).closest("[role=status]")!;
+    expect(banner.textContent).toMatch(/Not answered yet: At any time during 2025, did you: .*a digital asset\)\? Add what applies below/);
+    expect(banner.textContent).not.toMatch(/\?\./);
   });
 });

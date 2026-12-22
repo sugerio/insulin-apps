@@ -46,6 +46,16 @@ export interface DependantAnswers {
 
 const SLIP_MODULES = ["income", "deductions", "credits"] as const;
 
+/**
+ * The full stop after words that end a sentence: none after their own ".", "?" or "!" (Form 1040's digital asset
+ * question, whose words are the form's).
+ */
+export function fullStop(words: string): string {
+  return /[.?!]$/.test(words) ? "" : ".";
+}
+
+const ended = (ask: string): string => `${ask}${fullStop(ask)}`;
+
 export function printBlockers(
   year: PrintYear,
   person: PersonResult,
@@ -57,8 +67,8 @@ export function printBlockers(
     ...year.issues.filter((issue) => isIssueOf(issue, person.personId)).map((issue) => ({ text: issue.message, issue: issue.code })),
     ...(own.toConfirm > 0 ? [{ text: toConfirmText(own.toConfirm), confirm: true as const }] : []),
     ...own.waiting.map((item) => ({ text: `Waiting for a slip: ${item.text}.`, question: item.question })),
-    ...person.missing.map((item) => ({ text: `Needed: ${item.ask}.`, question: item.question })),
-    ...person.estimates.map((item) => ({ text: `Not answered yet: ${item.ask}.`, question: item.question, unanswered: true as const })),
+    ...person.missing.map((item) => ({ text: `Needed: ${ended(item.ask)}`, question: item.question })),
+    ...person.estimates.map((item) => ({ text: `Not answered yet: ${ended(item.ask)}`, question: item.question, unanswered: true as const })),
     ...person.unhandled.map((note) => ({ text: note })),
   ];
   const incomplete = person.lines.some((line) => line.status !== "complete");
@@ -81,16 +91,16 @@ export function printBlockers(
     // or a note may (a spouse's Form W-7, and the address it is mailed to).
     if (incomplete || spouse.joint) {
       blockers.push(
-        ...spouse.result.missing.map((item) => ({ text: `${on} needed: ${item.ask}.`, question: item.question, personId: theirs })),
-        ...spouse.result.estimates.map((item) => ({ text: `${on} not answered yet: ${item.ask}.`, question: item.question, unanswered: true as const, personId: theirs })),
+        ...spouse.result.missing.map((item) => ({ text: `${on} needed: ${ended(item.ask)}`, question: item.question, personId: theirs })),
+        ...spouse.result.estimates.map((item) => ({ text: `${on} not answered yet: ${ended(item.ask)}`, question: item.question, unanswered: true as const, personId: theirs })),
       );
     }
   }
   // The questions about the dependants this return claims, by the dependant (asked on Personal info).
   for (const { name, result } of dependants) {
     blockers.push(
-      ...result.missing.map((item) => ({ text: `${name}: needed: ${item.ask}.`, question: item.question })),
-      ...result.estimates.map((item) => ({ text: `${name}: not answered yet: ${item.ask}.`, question: item.question, unanswered: true as const })),
+      ...result.missing.map((item) => ({ text: `${name}: needed: ${ended(item.ask)}`, question: item.question })),
+      ...result.estimates.map((item) => ({ text: `${name}: not answered yet: ${ended(item.ask)}`, question: item.question, unanswered: true as const })),
     );
   }
   // A line can still be incomplete without a reason above (a value the rules can't work out): never print it.

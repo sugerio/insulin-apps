@@ -25,6 +25,8 @@ interface Golden {
 /** Lines no golden case makes non-zero, and why that is fine. Every other line must be non-zero in at least one. */
 const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.departure": "property deemed sold on leaving Canada is not handled: the line is zero or says so",
+  "SCOPE.died": "a return for someone who has died is not prepared, in Canada or the United States: the line is zero or says so (died-*.json)",
+  "SCOPE.crypto": "crypto-assets sold, traded, spent or given away are not worked out: the line is zero or says so (crypto-*.json)",
   "QC.scope": "the Quebec return's cases this app doesn't handle: the line is zero or says so",
   "QCD.check": "Schedule D answers that don't fit together: the line is zero or says so",
   // United States: each SCOPE line is zero, or says what isn't handled (test/engine/us-scope.test.ts checks each says so).
@@ -43,7 +45,6 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.communityProperty": "community property this app doesn't divide (Form 8958): zero, or says so (cp-*.json)",
   "US.cpMarried": "a married person's community property questions: zero, or says so (cp-*.json)",
   "US.cpPartnerScope": "a registered domestic partner with a home in California, Nevada or Washington: zero, or says so (cp-registered-partner-*.json)",
-  "SCOPE.died": "a return for someone who has died: zero, or says so (died-*.json)",
   "SCOPE.marketplace": "advance payments of the premium tax credit (Form 8962): zero, or says so (marketplace-advance.json)",
   "SCOPE.digitalAssets": "digital assets sold, or received as income other than wages or business income: zero, or says so (digital-assets-*.json)",
   "SCOPE.foreign": "living outside the United States, what isn't handled (Canadian funds and pensions, another country's income): zero, or says so (test/engine/us-abroad.test.ts)",

@@ -3,6 +3,8 @@ import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import { officialForms, type FormSource } from "../../src/app/server/lib/forms.ts";
+import { Evaluation } from "../../src/app/shared/engine/evaluate.ts";
+import { formsToAdd, notesOf } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { inkOf } from "../support/pdf.ts";
 import { VIEWER, startServer, type TestServer } from "../support/server.ts";
@@ -102,8 +104,8 @@ async function pagesOf(bytes: ArrayBuffer) {
 
 const download = (personId: string, as?: typeof VIEWER, query = "") => server.call("GET", `/api/years/2025/returns/${personId}/forms${query}`, as ? { as } : {});
 
-/** Camille, single in Quebec, with a T4 and an RL-1 for the same pay: the return is finished. */
-async function camilleInQuebec(): Promise<Person> {
+/** Camille, single in Quebec, with a T4 and an RL-1 for the same pay: the return is finished, with these answers. */
+async function camilleInQuebec(answers: Record<string, string | boolean> = {}): Promise<Person> {
   const camille = await json<Person>(server.call("POST", "/api/people", { body: { name: "Camille Roy", relationship: "self", birthDate: "1991-03-14" } }), 201);
   await json<TaxYear>(server.call("POST", "/api/years", { body: { year: 2025, people: [camille.id] } }), 201);
   let year = await json<TaxYear>(
@@ -121,7 +123,7 @@ async function camilleInQuebec(): Promise<Person> {
     }),
     201,
   );
-  await finish(camille, year.revision);
+  await finish(camille, year.revision, answers);
   return camille;
 }
 
@@ -449,3 +451,130 @@ describe("downloading the forms from canada.ca and revenuquebec.ca", () => {
     expect(refused.error).toMatchObject({ code: "unavailable", message: expect.stringMatching(/canada\.ca didn't answer in time/) });
   });
 });
+
+/** The worksheet's text, its rows' wrapped lines joined: the pages after the forms. */
+async function worksheetOf(bytes: ArrayBuffer): Promise<string> {
+  const pages = await pagesOf(bytes);
+  const start = pages.findIndex((page) => page.some((item) => item.text.includes("return worksheet")));
+  return pages
+    .slice(start)
+    .flatMap((page) => page.map((item) => item.text))
+    .join(" ")
+    .replace(/\s+/g, " ");
+}
+const LETTER = "A cover letter, and a certified copy of a proof of identity";
+const TP1_NOTE =
+  "For your TP-1, Revenu Québec's guide says: if you don't have a SIN, apply for one from Service Canada; if you applied but haven't received it by the time you file, enclose a note with your return";
+const BY_HAND = "your social insurance number (or the tax number the CRA gave you instead, or nothing if you have neither)";
+const SPOUSE_BY_HAND = "your spouse's or partner's social insurance number (or the tax number the CRA gave them instead, or nothing if they have neither)";
+const TP1_BY_HAND = "your social insurance number, if you have one, and your spouse's or partner's, if they have one";
+/** What Finish names for a return, as the page works it out from the estimate. */
+async function finishOf(personId: string): Promise<{ toAdd: string[]; notes: string[] }> {
+  const estimate = await json<Estimate>(server.call("GET", "/api/years/2025/estimate"));
+  const evaluation = new Evaluation(rules, estimate.input);
+  return { toAdd: formsToAdd(rules, evaluation, personId).map((each) => each.form), notes: notesOf(rules, evaluation, personId, "finish") };
+}
+
+describe("what the 2025 Canadian return names for a person without a SIN", () => {
+  it("names the letter and a certified proof of identity on Finish and the worksheet, with Form T1261 only in its pointer sentence", async () => {
+    server = await startServer({ forms: standIn() });
+    const { alex, revision } = await alexWithT4();
+    await finish(alex, revision, { sinStatus: "none" });
+    expect(await finishOf(alex.id)).toEqual({ toAdd: [LETTER], notes: [] });
+    const sheet = await worksheetOf(await (await download(alex.id)).arrayBuffer());
+    expect(sheet).toContain(`Forms to fill in yourself ${LETTER} because you have no SIN: leave the SIN box blank on your return, and include a cover letter`);
+    expect(sheet.match(/T1261/g)).toEqual(["T1261"]);
+    expect(sheet).toContain("The CRA's application for an individual tax number for non-residents is Form T1261: it is mailed separately from this return, and its instructions say who may apply");
+    // The answer itself is never listed: the other new answer is.
+    expect(sheet).not.toMatch(/Your social insurance number \(SIN\)|You have a SIN|You have none of these yet|temporary tax number \(TTN\)/);
+    expect(sheet).toContain("The person this return is for has died No");
+    // What is still to do by hand names the number in words right for every answer.
+    expect(sheet).toContain(`in Step 1 of the T1, ${BY_HAND}, your mailing address, email address and language, ${SPOUSE_BY_HAND}, and`);
+  });
+
+  it("in Quebec, says the letter is for the federal return and prints line 11 of Revenu Québec's guide", async () => {
+    server = await startServer({ forms: standIn() });
+    const camille = await camilleInQuebec({ sinStatus: "none" });
+    expect(await finishOf(camille.id)).toEqual({ toAdd: [LETTER, "Schedule D, Solidarity Tax Credit (Revenu Québec)"].sort(byRules), notes: [TP1_NOTE] });
+    const sheet = await worksheetOf(await (await download(camille.id)).arrayBuffer());
+    expect(sheet).toContain(`${LETTER} because you have no SIN: leave the SIN box blank on your federal return`);
+    expect(sheet).toContain(`Notes on filing ${TP1_NOTE}`);
+    // The CRA's number is the T1's only: on the TP-1, the SIN if there is one.
+    expect(sheet).toContain(
+      `on both returns, your mailing address; on the T1, ${BY_HAND}, ${SPOUSE_BY_HAND}, your email address, language and the other Step 1 questions; on the TP-1, ${TP1_BY_HAND}, your sex,`,
+    );
+    expect(sheet.match(/tax number the CRA gave/g)).toHaveLength(2);
+    expect(sheet).not.toMatch(/Your social insurance number \(SIN\)|You have none of these yet/);
+  });
+
+  it("in Quebec, says a TTN or ITN goes on the federal return, on Finish only", async () => {
+    server = await startServer({ forms: standIn() });
+    const camille = await camilleInQuebec({ sinStatus: "ttnItn" });
+    expect((await finishOf(camille.id)).notes).toEqual(["Write your TTN or ITN where your federal return asks for your SIN"]);
+    const sheet = await worksheetOf(await (await download(camille.id)).arrayBuffer());
+    expect(sheet).not.toMatch(/TTN or ITN|Notes on filing|cover letter|You have a temporary tax number/);
+  });
+
+  it("shows the TTN or ITN note on Finish only, and with a SIN neither the letter nor a note", async () => {
+    server = await startServer({ forms: standIn() });
+    const { alex, revision } = await alexWithT4();
+    let year = await finish(alex, revision, { sinStatus: "ttnItn" });
+    expect(await finishOf(alex.id)).toEqual({ toAdd: [], notes: ["Write your TTN or ITN where the return asks for your SIN"] });
+    let sheet = await worksheetOf(await (await download(alex.id)).arrayBuffer());
+    expect(sheet).not.toMatch(/TTN or ITN|Notes on filing|cover letter|You have a temporary tax number/);
+    year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: alex.id, answers: { sinStatus: "sin" } } }));
+    expect(await finishOf(alex.id)).toEqual({ toAdd: [], notes: [] });
+    sheet = await worksheetOf(await (await download(alex.id)).arrayBuffer());
+    expect(sheet).not.toMatch(/TTN or ITN|Notes on filing|cover letter|Forms to fill in yourself|You have a SIN/);
+  });
+});
+
+describe("crypto-assets on the 2025 Canadian return", () => {
+  it("names Revenu Québec's Cryptoasset Return for a resident of Quebec who only held them, and prints the return", async () => {
+    server = await startServer({ forms: standIn() });
+    const camille = await camilleInQuebec({ cryptoHeld: true });
+    expect((await finishOf(camille.id)).toAdd).toContain("Form TP-21.4.39-V, Cryptoasset Return (Revenu Québec)");
+    const printed = await download(camille.id);
+    expect(printed.status).toBe(200);
+    expect(await worksheetOf(await printed.arrayBuffer())).toContain(
+      "Form TP-21.4.39-V, Cryptoasset Return (Revenu Québec) because you owned, received, used or disposed of crypto-assets in 2025: Revenu Québec requires it with your TP-1",
+    );
+  });
+
+  it("refuses to print a disposition, names the form, and no longer asks about holding them", async () => {
+    server = await startServer({ forms: standIn() });
+    const camille = await camilleInQuebec({ cryptoDisposed: true });
+    const refused = await json<{ error: { message: string } }>(download(camille.id), 409);
+    expect(refused.error.message).toContain("Selling, trading, spending or giving away crypto-assets may result in a disposition");
+    expect((await finishOf(camille.id)).toAdd).toContain("Form TP-21.4.39-V, Cryptoasset Return (Revenu Québec)");
+    const estimate = await json<Estimate>(server.call("GET", "/api/years/2025/estimate"));
+    expect(estimate.result.people[0]!.questions).not.toContain("cryptoHeld");
+  });
+
+  it("prints the same pages with an answer to a question that no longer applies", async () => {
+    server = await startServer({ forms: standIn() });
+    const { alex, revision } = await alexWithT4();
+    const year = await finish(alex, revision);
+    const before = await worksheetOf(await (await download(alex.id)).arrayBuffer());
+    // As if left from a year in Quebec: holding crypto-assets isn't asked in Ontario.
+    await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: alex.id, answers: { cryptoHeld: true } } }));
+    const after = await worksheetOf(await (await download(alex.id)).arrayBuffer());
+    expect(after).toBe(before);
+    expect(after).not.toMatch(/TP-21\.4\.39-V|owned, received or used/);
+  });
+});
+
+describe("the worksheet's answers", () => {
+  it("lists an answer the T1 prints though no line reads it", async () => {
+    server = await startServer({ forms: standIn() });
+    const { alex, revision } = await alexWithT4();
+    await finish(alex, revision, { hasForeignProperty: true });
+    expect(await worksheetOf(await (await download(alex.id)).arrayBuffer())).toContain("Yes Property outside Canada that cost more than $100,000");
+  });
+});
+
+/** Forms to add in the rules' order. */
+function byRules(a: string, b: string): number {
+  const order = rules.formsToAdd.map((each) => each.form);
+  return order.indexOf(a) - order.indexOf(b);
+}

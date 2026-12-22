@@ -1062,6 +1062,52 @@ questions:
     help: Only if you left Canada in 2025. Property other than Canadian real estate, a business in Canada, pensions and registered plans (RRSP, TFSA, FHSA) is treated as sold the day you left.
     default: false
 
+  # What this app doesn't prepare, or names (figures, SUG-4226 §6 to §8): each question is asked only where its answer
+  # changes the return. Their option keys mean the same in any year; the words come from {year} and {nextYear}.
+  # A death in the year, or after it before this return was filed: refused (federal.yaml SCOPE.died; qc.yaml QC.scope).
+  died:
+    type: choice
+    module: about
+    ask: The person this return is for has died
+    help: Only for someone who died before this return was filed.
+    options: [no, inYear, afterYear]
+    optionLabels:
+      no: "No"
+      inYear: Yes, in {year}
+      afterYear: Yes, in {nextYear}, before this {year} return was filed
+    default: "no"
+  # A disposition of crypto-assets is refused (SCOPE.crypto). Crypto-assets received as payment for goods or services
+  # are income of the business, under hasSelfEmployment (CRA, "Reporting income from crypto-asset transactions").
+  cryptoDisposed:
+    type: boolean
+    module: income
+    ask: You sold, traded, spent or gave away crypto-assets in {year}
+    help: Crypto-assets received as payment for goods or services you sold are business income, entered under self-employment.
+    default: false
+  # Revenu Québec's Cryptoasset Return (TP-1.G-V (2025), line 24): asked of a resident of Quebec only, and only when
+  # cryptoDisposed is no, as it then names the form without refusing the return (forms.yaml formsToAdd.TP21439).
+  cryptoHeld:
+    type: boolean
+    module: income
+    ask: You owned, received or used crypto-assets in {year}
+    help: Revenu Québec asks everyone who did to file its Cryptoasset Return (form TP-21.4.39-V) with the TP-1.
+    default: false
+  # Only whether the person has a SIN, or another number from the CRA instead: never the number, which they write on
+  # the paper return. Never listed on the worksheet (identifier); what it leads to is (forms.yaml formsToAdd.NOSIN and
+  # NOSINQC, notes.NOSINTP1). Taxi never chooses between a TTN and an ITN for the person.
+  sinStatus:
+    type: choice
+    module: about
+    identifier: true
+    ask: Your social insurance number (SIN)
+    help: "Taxi doesn't ask for the number or keep it: you write it on the paper return."
+    options: [sin, ttnItn, none]
+    optionLabels:
+      sin: You have a SIN
+      ttnItn: You have a temporary tax number (TTN) or an individual tax number (ITN) from the CRA instead
+      none: You have none of these yet
+    default: sin
+
   # Decisions between spouses: which return claims what either spouse may claim. Changed by accepting a hint
   # (hints.yaml); each spouse claims their own until then.
   claimSpouseDonations:

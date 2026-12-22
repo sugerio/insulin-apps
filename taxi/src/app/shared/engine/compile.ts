@@ -213,7 +213,8 @@ const sourceLayout = z.strictObject({
   printed: z.array(z.string()).optional(),
   plain: z.array(z.string()).optional(),
   text: z.record(z.string(), z.tuple([z.number().int().min(1), z.number(), z.number(), z.number()])).optional(),
-  combs: z.record(z.string(), z.tuple([z.number().int().min(1), z.number(), z.number(), z.number()])).optional(),
+  /** One character per cell: page, x, y, the cell width, and a fill-in form's comb's number of cells (its MaxLen). */
+  combs: z.record(z.string(), z.tuple([z.number().int().min(1), z.number(), z.number(), z.number(), z.number().int().min(1).optional()])).optional(),
   ticks: z.record(z.string(), z.tuple([z.number().int().min(1), z.number(), z.number()])).optional(),
 });
 
@@ -544,7 +545,15 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
         url: french.url,
         sha256: french.sha256,
         pages: french.pages,
-        places: french.fields.map(({ page, x, y, plain, width, cell }) => ({ page, x, y, ...(plain ? { plain } : {}), ...(width === undefined ? {} : { width }), ...(cell === undefined ? {} : { cell }) })),
+        places: french.fields.map(({ page, x, y, plain, width, cell, cells }) => ({
+          page,
+          x,
+          y,
+          ...(plain ? { plain } : {}),
+          ...(width === undefined ? {} : { width }),
+          ...(cell === undefined ? {} : { cell }),
+          ...(cells === undefined ? {} : { cells }),
+        })),
         tables: french.tables.map((table) => table.parts),
       },
     };
@@ -647,7 +656,8 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
       const spec = typeof field === "string" ? { value: field } : field;
       if ("text" in spec) {
         const place = layout!.text?.[key] ?? layout!.combs?.[key] ?? fail(`The form has no text box or date boxes ${key} (form-layout.yaml)`);
-        const [page, x, y, size] = place;
+        const [page, x, y, size, cells] = place;
+        if (cells !== undefined) fail(`${key} is a comb of ${cells} cells, for a count's digits: text isn't written in it`);
         return { key, kind: "text", page, x, y, value: spec.text, ...(key in (layout!.text ?? {}) ? { width: size } : { cell: size }), ...(spec.when === undefined ? {} : { when: spec.when }) };
       }
       if ("write" in spec) {
@@ -663,7 +673,11 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
       const comb = "count" in spec && !(key in layout!.rows) ? layout!.combs?.[key] : undefined;
       const [page, x, y] = comb ?? box(key);
       if ("count" in spec) {
-        // In a row of one-character boxes (FTB 3506's decimals), one digit per box.
+        // In a row of one-character boxes (FTB 3506's decimals), one digit per box, and never more digits than the
+        // comb has cells (its MaxLen, when the layout measured one): the fill refuses a value that has more.
+        const cells = comb?.[4];
+        const digits = "digits" in spec ? spec.digits : undefined;
+        if (cells !== undefined && digits !== undefined && digits > cells) fail(`Row ${key} is written with ${digits} digits, but its comb has ${cells} cells`);
         return {
           key,
           kind: "count",
@@ -672,8 +686,9 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
           y,
           value: spec.count,
           ...(spec.when === undefined ? {} : { when: spec.when }),
-          ...("digits" in spec && spec.digits ? { digits: spec.digits } : {}),
+          ...(digits ? { digits } : {}),
           ...(comb ? { cell: comb[3] } : {}),
+          ...(cells === undefined ? {} : { cells }),
         };
       }
       // A box with no cents line (x is its right end) gets the amount with its decimal point.
@@ -730,6 +745,7 @@ function placeDependants(
         const text = layout.text?.[key];
         const comb = layout.combs?.[key];
         const [page, x, y, size] = text ?? comb ?? fail(`The form has no text box or boxes ${key} (form-layout.yaml)`);
+        if (!text && comb?.[4] !== undefined) fail(`${key} is a comb of ${comb[4]} cells, for a count's digits: text isn't written in it`);
         if ("text" in spec) fields.push({ key, column, kind: "text", page, x, y, value: spec.text, ...(text ? { width: size } : { cell: size }) });
         else fields.push({ key, column, kind: "choice", page, x, y, value: spec.choice, labels: spec.labels, width: size });
         continue;

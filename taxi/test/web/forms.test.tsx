@@ -8,11 +8,18 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { OWNER, VIEWER, type TestServer } from "../support/server.ts";
 import { catchDownloads, holdRequests, renderApp } from "./support.tsx";
 
-/** Alex, single in Ontario (or Quebec), with a T4; `finished` answers what the return assumes and confirms the slip. */
+/**
+ * Alex, single in Ontario (or Quebec), with a T4; `finished` answers what the return assumes (or as `answers` say)
+ * and confirms the slip.
+ */
 async function seed(
   server: TestServer,
   finished: boolean,
-  { province = "ON", residentAllYear = true }: { province?: "ON" | "QC"; residentAllYear?: boolean | null } = {},
+  {
+    province = "ON",
+    residentAllYear = true,
+    answers: given = {},
+  }: { province?: "ON" | "QC"; residentAllYear?: boolean | null; answers?: Record<string, string | boolean> } = {},
 ): Promise<void> {
   const call = async <T,>(method: string, path: string, body: unknown) => (await (await server.call(method, path, { as: OWNER, body })).json()) as T;
   const alex = await call<Person>("POST", "/api/people", { name: "Alex Martin", relationship: "self", birthDate: "1985-04-02" });
@@ -24,7 +31,7 @@ async function seed(
   }
   if (!finished) return;
   const estimate = (await (await server.call("GET", "/api/years/2025/estimate", { as: OWNER })).json()) as Estimate;
-  const answers = Object.fromEntries(estimate.result.people[0]!.estimates.map((item) => [item.question, item.assumed]));
+  const answers = { ...Object.fromEntries(estimate.result.people[0]!.estimates.map((item) => [item.question, item.assumed])), ...given };
   year = await call<TaxYear>("PUT", "/api/years/2025/answers", { revision: year.revision, personId: alex.id, answers });
   await call("POST", "/api/years/2025/slips/confirm", { revision: year.revision, personId: alex.id });
 }
@@ -133,5 +140,63 @@ describe("the forms on Finish", () => {
     const item = within(before).getByText("Say whether Alex Martin lived in Canada all year.").closest("li")!;
     expect(within(item).getByRole("link", { name: "Go to the step" }).getAttribute("href")).toBe(router.state.location.pathname.replace(/finish$/, "personal"));
     expect(within(screen.getByRole("region", { name: "Your forms" })).queryByRole("button", { name: "Download the forms (PDF)" })).toBeNull();
+  });
+});
+
+describe("what the 2025 Canadian return can't do, on Finish", () => {
+  /** Finish's message for each answer this app doesn't prepare, and that nothing can be downloaded. */
+  async function refused(answers: Record<string, string | boolean>, province: "ON" | "QC" = "ON"): Promise<string[]> {
+    await renderApp("/returns/2025/finish", { seed: (s) => seed(s, true, { province, answers }), server: { forms: standIn() } });
+    const before = await screen.findByRole("region", { name: "Before you file" });
+    const forms = screen.getByRole("region", { name: "Your forms" });
+    expect(within(forms).queryByRole("button", { name: "Download the forms (PDF)" })).toBeNull();
+    expect(within(forms).getByText("Finish the items under Before you file, above, to download them.")).toBeTruthy();
+    return within(before).getAllByRole("listitem").map((item) => item.textContent ?? "");
+  }
+
+  it("says a final return for someone who died in the year isn't prepared, and doesn't print it", async () => {
+    expect(await refused({ died: "inYear" })).toEqual([
+      "A final return for someone who died in 2025 isn't prepared by this app yet. It reports income to the date of death and property the person is deemed to have disposed of at death, may come with optional returns, and is mailed by the legal representative",
+    ]);
+  });
+
+  it("says a return for someone who died after the year isn't prepared, naming line 20 of the TP-1 in Quebec", async () => {
+    expect(await refused({ died: "afterYear" }, "QC")).toEqual([
+      "A 2025 return for someone who has since died isn't prepared by this app yet. Their legal representative files it, and when the death came on or before the return's usual due date, it is due six months after the death. Revenu Québec's TP-1 then has “Succession” after the name and the date of death on line 20",
+    ]);
+  });
+
+  it("says a disposition of crypto-assets isn't worked out, and doesn't print it", async () => {
+    expect(await refused({ cryptoDisposed: true })).toEqual([
+      "Selling, trading, spending or giving away crypto-assets may result in a disposition, which gives a capital gain or loss, or business income or a business loss. This app doesn't work them out yet",
+    ]);
+  });
+
+  it("names the letter for someone without a SIN, and notes a TTN or ITN, without blocking the download", async () => {
+    await renderApp("/returns/2025/finish", { seed: (s) => seed(s, true, { answers: { sinStatus: "none" } }), server: { forms: standIn() } });
+    const forms = await screen.findByRole("region", { name: "Your forms" });
+    const toAdd = within(forms).getByRole("list", { name: "Forms to fill in yourself" });
+    expect(within(toAdd).getByText(/^A cover letter, and a certified copy of a proof of identity: because you have no SIN: leave the SIN box blank on your return,/)).toBeTruthy();
+    expect(within(forms).queryByRole("list", { name: "Notes on filing" })).toBeNull();
+    expect(within(forms).getByRole("button", { name: "Download the forms (PDF)" })).toBeTruthy();
+  });
+
+  it("notes where a TTN or ITN goes", async () => {
+    await renderApp("/returns/2025/finish", { seed: (s) => seed(s, true, { answers: { sinStatus: "ttnItn" } }), server: { forms: standIn() } });
+    const forms = await screen.findByRole("region", { name: "Your forms" });
+    const notes = within(forms).getByRole("list", { name: "Notes on filing" });
+    expect(within(notes).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Write your TTN or ITN where the return asks for your SIN."]);
+    expect(within(forms).queryByRole("list", { name: "Forms to fill in yourself" })).toBeNull();
+    expect(within(forms).getByRole("button", { name: "Download the forms (PDF)" })).toBeTruthy();
+  });
+
+  it("in Quebec, puts a TTN or ITN on the federal return only", async () => {
+    await renderApp("/returns/2025/finish", { seed: (s) => seed(s, true, { province: "QC", answers: { sinStatus: "ttnItn" } }), server: { forms: standIn() } });
+    const forms = await screen.findByRole("region", { name: "Your forms" });
+    const notes = within(forms).getByRole("list", { name: "Notes on filing" });
+    expect(within(notes).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Write your TTN or ITN where your federal return asks for your SIN."]);
+    expect(forms.textContent).toContain(
+      "By hand, add on the T1 your social insurance number (or the tax number the CRA gave you instead, or nothing if you have neither), on the TP-1 your social insurance number if you have one, and on both your address and the other answers on the first pages.",
+    );
   });
 });

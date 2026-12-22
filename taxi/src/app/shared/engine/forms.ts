@@ -143,8 +143,17 @@ export function fillForms(rules: RuleSet, evaluation: Evaluation, personId: stri
       } else if (field.kind === "count") {
         // A decimal's digits (Form 8863's 0.429) keep their zeros: 1.000 is 1 and 000.
         const cell = field.cell === undefined ? {} : { cell: field.cell };
-        if (field.digits !== undefined && value instanceof Dec) marks.push({ kind: "count", key, page, x, y, text: value.roundTo(0, "HALF_UP").toString().padStart(field.digits, "0"), ...cell });
-        else if (value instanceof Dec && !value.isZero()) marks.push({ kind: "count", key, page, x, y, text: value.roundTo(0, "HALF_UP").toString(), ...cell });
+        const text =
+          field.digits !== undefined && value instanceof Dec
+            ? value.roundTo(0, "HALF_UP").toString().padStart(field.digits, "0")
+            : value instanceof Dec && !value.isZero()
+              ? value.roundTo(0, "HALF_UP").toString()
+              : null;
+        // A comb holds one digit per cell: a value with more digits than it has cells is refused, never cut to fit.
+        if (text !== null && field.cells !== undefined && text.length > field.cells) {
+          throw new Error(`${form.id}, ${key}: ${text} has ${text.length} digits, but the form's comb has ${field.cells} cells`);
+        }
+        if (text !== null) marks.push({ kind: "count", key, page, x, y, text, ...cell });
       } else if (field.kind === "amount") {
         place(key, page, x, y, value instanceof Dec ? value : null, field.zero, field.plain, field.decimals, field.fixed);
       }

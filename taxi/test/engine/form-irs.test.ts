@@ -90,10 +90,11 @@ describe("an IRS form's layout", () => {
     expect(measureIrsForm(fields, { "7": { field: "3506 - 1053", label: "Enter the decimal amount", comb: true } }, ftb)).toEqual({
       rows: { "8": [1, 561.8, 117.1], "p2:7": [2, 572.1, 212.5], "p2:8": [2, 572.1, 189.5] },
       plain: ["8", "p2:7", "p2:8"],
-      combs: { "7": [1, 544.6, 129.7, 15.7] },
+      // A comb keeps its number of cells, its MaxLen: a count with more digits isn't written in it.
+      combs: { "7": [1, 544.6, 129.7, 15.7, 2] },
     });
-    // Unnamed, the worksheet's line 7 is the only amount field of that number: it took line 7's place.
-    expect(measureIrsForm(fields, {}, ftb).rows["7"]).toEqual([2, 572.1, 212.5]);
+    // Unnamed, the worksheet's line 7 would be the only amount field of that number and take line 7's place: refused.
+    expect(() => measureIrsForm(fields, {}, ftb)).toThrow(/^Line 7: 3506 - 2028 on page 2 .* took the row "7"/);
     // Two of them on the later page are ambiguous, as any repeated line is: neither is a row.
     const twice = [...fields, field("3506 - 2099", "Line 7 . Another amount.", { page: 2, x: 300, y: 209.75, width: 84 })];
     expect(Object.keys(measureIrsForm(twice, { "7": { field: "3506 - 1053", label: "Enter the decimal amount", comb: true } }, ftb).rows)).toEqual(["8", "p2:8"]);
@@ -118,6 +119,127 @@ describe("an IRS form's layout", () => {
     expect(measureIrsForm(twice, { "26": { field: "f2_17[0]", label: "Estimated tax" } }).rows).toEqual({ "26": [1, 575.5, 332.8] });
     expect(() => measureIrsForm(twice, { "26": { field: "f2_18[0]", label: "Estimated tax" } })).toThrow('26: f2_18[0] is "26. Amount.", not "Estimated tax"');
     expect(() => measureIrsForm(twice, { x: { field: "f9_99[0]", label: "x" } })).toThrow("x: the form has no field f9_99[0]");
+  });
+
+  describe("a field left out of the rows", () => {
+    // FTB 3506 as it is: Side 1's Part III lines 7 and 9 are a printed decimal point and a comb of two cells, lines 8 and
+    // 10 amounts; Side 2's worksheet for 2024 expenses numbers its own lines from 1, with a line 7, 8 and 9 of its own.
+    const F3506 = [
+      field("3506 - 1053", "Line 7 . Enter the decimal amount shown in the chart of the instructions for line 7 .", { right: false, comb: true, maxLength: 2, x: 544.6, y: 127.4, width: 31.4, height: 11 }),
+      field("3506 - 1054", "Line 8 . Multiply line 6 by the decimal amount on line 7 .", { x: 481.5, y: 114.6, width: 80.8, height: 11.5 }),
+      field("3506 - 1055", "Line 9 . Enter the decimal amount shown in the chart of the instructions for line 9 .", { right: false, comb: true, maxLength: 2, x: 544.3, y: 103.5, width: 32.2, height: 11 }),
+      field("3506 - 1056", "Line 10 . Multiply line 8 by the decimal amount on line 9 .", { x: 481.5, y: 90.3, width: 80.8, height: 11.5 }),
+      field("3506 - 2028", "Line 7 . Compare your and your spouse’s earned income for 2024 and enter the smaller amount.", { page: 2, x: 488.6, y: 209.75, width: 84 }),
+      field("3506 - 2029", "Line 8 . If filing a joint tax return, compare the amounts on line 3, line 6, and line 7.", { page: 2, x: 488.6, y: 186.7, width: 84 }),
+      field("3506 - 2030", "Line 9 . Enter the decimal amount based on the federal adjusted gross income for 2024.", { page: 2, x: 488.6, y: 175, width: 84 }),
+    ];
+    const ftb = { lineOf: ftbLineOf, pagePrefix: true, skipAmbiguous: true };
+    const PART_III = {
+      "7": { field: "3506 - 1053", label: "Line 7 . Enter the decimal amount", comb: true as const },
+      "9": { field: "3506 - 1055", label: "Line 9 . Enter the decimal amount", comb: true as const },
+    };
+
+    it("refuses a later page's field taking a line number that an unnamed comb on an earlier page has (incident SUG-5507)", () => {
+      expect(() => measureIrsForm(F3506, {}, ftb)).toThrow(
+        'Line 7: 3506 - 2028 on page 2 ("Line 7 . Compare your and your spouse’s earned income for 2024 and enter the smaller amount.") took the row "7", ' +
+          'but 3506 - 1053 on page 1 ("Line 7 . Enter the decimal amount shown in the chart of the instructions for line 7 .") has line 7 too ' +
+          "and was left out of the rows: it is a comb of 2 one-character cells. " +
+          "Name the place meant for line 7 in IRS_PLACES (scripts/form-layout.ts), so that page 2's field is p2:7, " +
+          "or exempt 3506 - 1053 in IRS_EXEMPT there, saying why its line 7 isn't this one.",
+      );
+      // Naming only line 7 still leaves line 9's.
+      expect(() => measureIrsForm(F3506, { "7": PART_III["7"] }, ftb)).toThrow(/^Line 9: 3506 - 2030 on page 2 .* but 3506 - 1055 on page 1 /);
+    });
+
+    it("places the worksheet's lines at p2:7 and p2:9 once Part III's combs are named, each comb with its cells", () => {
+      expect(measureIrsForm(F3506, PART_III, ftb)).toEqual({
+        rows: { "8": [1, 561.8, 117.1], "10": [1, 561.8, 92.8], "p2:7": [2, 572.1, 212.5], "p2:8": [2, 572.1, 189.5], "p2:9": [2, 572.1, 177.8] },
+        plain: ["8", "10", "p2:7", "p2:8", "p2:9"],
+        combs: { "7": [1, 544.6, 129.7, 15.7, 2], "9": [1, 544.3, 105.8, 16.1, 2] },
+      });
+    });
+
+    it("refuses the same of a text field that isn't set to the right, on an FTB form and on an IRS one", () => {
+      const ftbFields = [
+        field("a", "Line 5 . Describe the property.", { right: false, x: 40, width: 300 }),
+        field("b", "Line 5 . Enter the amount from Side 1, line 5.", { page: 2 }),
+      ];
+      expect(() => measureIrsForm(ftbFields, {}, ftb)).toThrow(
+        'Line 5: b on page 2 ("Line 5 . Enter the amount from Side 1, line 5.") took the row "5", but a on page 1 ("Line 5 . Describe the property.") has line 5 too ' +
+          "and was left out of the rows: its text isn't set to the right, so it isn't an amount. " +
+          "Name the place meant for line 5 in IRS_PLACES (scripts/form-layout.ts), so that page 2's field is p2:5, or exempt a in IRS_EXEMPT there, saying why its line 5 isn't this one.",
+      );
+      const irsFields = [field("f1_9[0]", "5. Description of the property.", { right: false, x: 40, width: 300 }), field("f2_1[0]", "Page 2. 5. Amount.", { page: 2 })];
+      expect(() => measureIrsForm(irsFields)).toThrow(
+        'Line 5: f2_1[0] on page 2 ("Page 2. 5. Amount.") took the row "5", but f1_9[0] on page 1 ("5. Description of the property.") has line 5 too ' +
+          "and was left out of the rows: its text isn't set to the right, so it isn't an amount. " +
+          "Name the place meant for line 5 in IRS_PLACES (scripts/form-layout.ts), or exempt f1_9[0] in IRS_EXEMPT there, saying why its line 5 isn't this one.",
+      );
+    });
+
+    it("keeps a field left out on the row's own page or a later one, one with no line number, and a named one", () => {
+      const fields = [
+        // A social security number: a comb whose label names no line.
+        field("ssn", "Your social security number.", { right: false, comb: true, maxLength: 9 }),
+        // Line 4's description beside its amount, on the same page.
+        field("d4", "4. Description.", { right: false, x: 40, width: 300 }),
+        field("a4", "4. Amount."),
+        // Line 6's amount on page 1, and a comb of that number on page 2.
+        field("a6", "6. Amount.", { y: 300 }),
+        field("c6", "6. Code.", { page: 2, right: false, comb: true, maxLength: 3 }),
+        // A named place with line 2's number, and line 2's amount on a later page.
+        field("n2", "2. Name of the business.", { right: false, x: 40, width: 300 }),
+        field("a2", "2. Gross receipts.", { page: 2 }),
+      ];
+      expect(measureIrsForm(fields, { business: { field: "n2", label: "Name of the business" } })).toEqual({
+        rows: { "2": [2, 575.5, 332.8], "4": [1, 575.5, 332.8], "6": [1, 575.5, 302.8] },
+        plain: ["2", "4", "6"],
+        text: { business: [1, 42, 332.8, 296] },
+      });
+      // On an FTB form, a later page's line goes to p<page>: when the first page has an amount of that number too.
+      const ftbFields = [field("a", "Line 3 . Amount."), field("b", "Line 3 . Description.", { right: false }), field("c", "Line 3 . Amount.", { page: 2 })];
+      expect(measureIrsForm(ftbFields, {}, ftb).rows).toEqual({ "3": [1, 575.5, 332.8], "p2:3": [2, 575.5, 332.8] });
+    });
+
+    it("lets a field documented in IRS_EXEMPT share its line number with a later page's row, and refuses one that isn't needed", () => {
+      const exempt = { "3506 - 1053": "Line 7's comb is the worksheet's line 7", "3506 - 1055": "Line 9's comb is the worksheet's line 9" };
+      expect(measureIrsForm(F3506, {}, { ...ftb, exempt }).rows).toMatchObject({ "7": [2, 572.1, 212.5], "9": [2, 572.1, 177.8] });
+      expect(() => measureIrsForm(F3506, PART_III, { ...ftb, exempt })).toThrow(
+        "IRS_EXEMPT names 3506 - 1053, which isn't a field left out of the rows whose line number a later page's row takes: remove it",
+      );
+      expect(() => measureIrsForm(F3506, {}, { ...ftb, exempt: { ...exempt, "3506 - 9999": "no such field" } })).toThrow(
+        "IRS_EXEMPT names 3506 - 9999, which isn't a field left out of the rows",
+      );
+      expect(() => measureIrsForm(F3506, {}, { ...ftb, exempt: { ...exempt, "3506 - 1055": " " } })).toThrow("IRS_EXEMPT names 3506 - 1055 without saying why");
+    });
+
+    it("refuses the same on a New York form, whose fields are named by their line", () => {
+      const fields = [field("Line 9_text", "line9", { right: false, comb: true, maxLength: 4 }), field("Line9", "Line9", { page: 2 })];
+      expect(() => measureIrsForm(fields, {}, { lineOf: nyLineOf })).toThrow(
+        'Line 9: Line9 on page 2 ("Line9") took the row "9", but Line 9_text on page 1 ("line9") has line 9 too and was left out of the rows: it is a comb of 4 one-character cells.',
+      );
+    });
+
+    it("refuses a named comb whose number of cells isn't a whole number above zero", () => {
+      const comb = (maxLength: number | undefined) => [field("c", "Line 7 . Decimal.", { right: false, comb: true, maxLength })];
+      expect(measureIrsForm(comb(3), { "7": { field: "c", label: "Decimal", comb: true } }, ftb).combs).toEqual({ "7": [1, 504, 332.8, 24, 3] });
+      for (const maxLength of [undefined, 0, 1.5]) {
+        expect(() => measureIrsForm(comb(maxLength), { "7": { field: "c", label: "Decimal", comb: true } }, ftb)).toThrow("7: c isn't a row of one-character boxes");
+      }
+    });
+
+    it("refuses a comb named as anything but a comb, which would lose its cells, unless it is a text box on purpose", () => {
+      const comb = (place: Partial<IrsField>) => [field("c", "Line 7 . Decimal.", { right: false, comb: true, maxLength: 2, ...place })];
+      const refused = "7: c is a comb of 2 one-character cells: name it with comb: true (or text: true, for text that always fits its cells)";
+      expect(() => measureIrsForm(comb({}), { "7": { field: "c", label: "Decimal", count: true } }, ftb)).toThrow(refused);
+      expect(() => measureIrsForm(comb({ right: true }), { "7": { field: "c", label: "Decimal" } }, ftb)).toThrow(refused);
+      expect(() => measureIrsForm(comb({}), { "7": { field: "c", label: "Decimal" } }, ftb)).toThrow(refused);
+      // IT-2's box 15b, a W-2's state: two letters in two cells, written as text in the box.
+      const state = comb({ x: 176.5, width: 23 });
+      expect(measureIrsForm(state, { "15b@1": { field: "c", label: "Decimal", text: true } }, ftb).text).toEqual({ "15b@1": [1, 178.5, 332.8, 19] });
+      expect(measureIrsForm(comb({ right: true, x: 176.5, width: 23 }), { "15b@1": { field: "c", label: "Decimal", text: true } }, ftb).text).toEqual({ "15b@1": [1, 178.5, 332.8, 19] });
+      expect(() => measureIrsForm([field("t", "Line 7 . Name.", { right: false })], { name: { field: "t", label: "Name", text: true } }, ftb)).toThrow("name: text is only for a comb named as a text box");
+    });
   });
 
   it("finds the line a New York field's name names", () => {

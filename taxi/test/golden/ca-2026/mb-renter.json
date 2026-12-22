@@ -81,7 +81,10 @@
 "qcInstalmentsPaid":"0",
 "qcMunicipalPoliticalContributions":"0",
 "rentPaid":"15600",
-"rentMonths":"12"
+"rentMonths":"12",
+"died":"no",
+"cryptoDisposed":false,
+"sinStatus":"sin"
 }
 },
 "slips":[

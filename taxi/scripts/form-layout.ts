@@ -335,6 +335,9 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
   SCA540: {
     names: { field: "540ca_form - 1000", label: "Name or names as shown" },
     notItemizedFederal: { field: "540ca_form - 5000 CB", label: "did NOT itemize" },
+    // Part II's line 22, the total of lines 19 to 21 (page 6). Part I's Section B has a line 22 too, on page 3, with no
+    // column: a text box reserved for future use, which isn't a row.
+    "22": { field: "540ca_form - 6027", label: "Line 22. Add line 19 through line 21" },
   },
   SP540: {
     names: { field: "540P-1001", label: "Name or names as shown" },
@@ -398,7 +401,8 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
     standard: { field: "34Deduction#1", label: "34Deduction" },
     itemized: { field: "34Deduction#2", label: "34Deduction" },
   },
-  // Form IT-2: two W-2 records, the second's fields named with "2_" before them.
+  // Form IT-2: two W-2 records, the second's fields named with "2_" before them. Box 15b, the W-2's other state, is a
+  // comb of two cells written as text: box 15 holds a state's two letters (its codes in slips.yaml).
   IT2: Object.fromEntries(
     ["", "2_"].flatMap((prefix, index) =>
       [
@@ -415,7 +419,7 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
         ["18a", "Box_18a"],
         ["19a", "Box_19a"],
         ["20a", "Box_20a"],
-      ].map(([key, field]) => [`${key}@${index + 1}`, { field: `${prefix}${field}`, label: `${prefix}${field}` }]),
+      ].map(([key, field]) => [`${key}@${index + 1}`, { field: `${prefix}${field}`, label: `${prefix}${field}`, ...(key === "15b" ? { text: true as const } : {}) }]),
     ),
   ),
   // Form IT-1099-R: three records, the second's fields named with "2" after them and the third's (on page 2) with "3".
@@ -498,6 +502,14 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
 };
 
 /**
+ * The fields of an IRS, FTB or New York form that aren't amount rows (an unnamed comb, a text box not set to the
+ * right) but whose line number a later page's row may still take, each with why that row isn't the field's line: by
+ * form, then field. Without one, measureIrsForm refuses such a row (incident SUG-5507). Name the place meant in
+ * IRS_PLACES instead wherever that settles it; an exemption no row needs is refused. None today.
+ */
+const IRS_EXEMPT: Record<string, Record<string, string>> = {};
+
+/**
  * The French versions' places found by a label, in French; a place found by its line number is the same in both. On
  * Schedule J, "autonome" is the English "non-dependent".
  */
@@ -555,11 +567,11 @@ for (const spec of specs) {
     shapes.push(...shapesOf(page, await pdfPage.getOperatorList()));
   }
   const measured = publishedOn(form, "irs.gov")
-    ? measureIrsForm(await readIrsFields(new Uint8Array(bytes)), IRS_PLACES[form])
+    ? measureIrsForm(await readIrsFields(new Uint8Array(bytes)), IRS_PLACES[form], { exempt: IRS_EXEMPT[form] })
     : publishedOn(form, "ftb.ca.gov")
-      ? measureIrsForm(await readFtbFields(new Uint8Array(bytes)), IRS_PLACES[form], { lineOf: ftbLineOf, pagePrefix: true, skipAmbiguous: true })
+      ? measureIrsForm(await readFtbFields(new Uint8Array(bytes)), IRS_PLACES[form], { lineOf: ftbLineOf, pagePrefix: true, skipAmbiguous: true, exempt: IRS_EXEMPT[form] })
       : publishedOn(form, "tax.ny.gov")
-        ? measureIrsForm(await readNyFields(new Uint8Array(bytes)), IRS_PLACES[form], { lineOf: nyLineOf })
+        ? measureIrsForm(await readNyFields(new Uint8Array(bytes)), IRS_PLACES[form], { lineOf: nyLineOf, exempt: IRS_EXEMPT[form] })
         : (publishedOn(form, "revenuquebec.ca") ? measureRqForm : measureForm)(items, shapes, placesOf(form));
   layoutsIn(targetOf(form).file)[form] = { sha256: createHash("sha256").update(bytes).digest("hex"), pages: doc.numPages, ...measured };
   console.log(`form-layout: ${form}: ${doc.numPages} pages, ${Object.keys(measured.rows).length} rows, ${Object.keys(measured.columns ?? {}).length} rows with columns`);

@@ -35,17 +35,26 @@ function questionsOfEachReturn(): Map<string, Set<string>> {
   const byFile = new Map<string, Set<string>>();
   for (const file of readYear(join(RULES_ROOT, "ca/2025")).files) {
     const read = new Set<string>();
-    for (const { formula } of Object.values((file.data as { lines?: Record<string, { formula: unknown }> }).lines ?? {})) {
-      for (const [, id] of String(formula).matchAll(/(?<![\w.])answer\.(\w+)/g)) read.add(id!);
+    const readFrom = (formula: unknown, into: Set<string>) => {
+      for (const [, id] of String(formula).matchAll(/(?<![\w.])answer\.(\w+)/g)) into.add(id!);
       for (const [, slip] of String(formula).matchAll(/(?<![\w.])([A-Z][A-Z0-9]*)\.box\w+/g)) {
-        for (const question of rules.questions.values()) if (question.slip === slip) read.add(question.id);
+        for (const question of rules.questions.values()) if (question.slip === slip) into.add(question.id);
       }
-    }
+    };
+    const data = file.data as { lines?: Record<string, { formula: unknown }>; formsToAdd?: Record<string, { applies: unknown }>; notes?: Record<string, { applies: unknown }> };
+    for (const { formula } of Object.values(data.lines ?? {})) readFrom(formula, read);
     byFile.set(basename(file.path, ".yaml"), read);
+    // A form to add or a note asks the questions it applies to as well: one province's (`person.province == "QC"`)
+    // only on that province's return.
+    for (const { applies } of [...Object.values(data.formsToAdd ?? {}), ...Object.values(data.notes ?? {})]) {
+      const province = /person\.province == "([A-Z]{2})"/.exec(String(applies))?.[1];
+      const key = province ? `forms-${province}` : "forms";
+      readFrom(applies, byFile.get(key) ?? byFile.set(key, new Set()).get(key)!);
+    }
   }
   const files = (jurisdiction: string) => (jurisdiction === "QC" ? ["qc", "qc-credits"] : [jurisdiction.toLowerCase()]);
   return new Map(
-    JURISDICTIONS.map((jurisdiction) => [jurisdiction, new Set(["federal", ...files(jurisdiction)].flatMap((file) => [...byFile.get(file)!]))]),
+    JURISDICTIONS.map((jurisdiction) => [jurisdiction, new Set(["federal", "forms", `forms-${jurisdiction}`, ...files(jurisdiction)].flatMap((file) => [...(byFile.get(file) ?? [])]))]),
   );
 }
 

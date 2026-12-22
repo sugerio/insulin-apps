@@ -98,6 +98,15 @@ works it out from the spouse's return) and, if not, the spouse's net world incom
 spouse's return isn't prepared here, it asks the spouse's net world income for the year, and for the person's days too
 if the person moved. Credits that depend on family income use both spouses' net incomes for the year.
 
+## About each adult (a Canadian year)
+
+Personal info also asks two things about each adult on a Canadian return. Whether the person has died, in the year or
+after it but before this return was filed: Taxi doesn't prepare a return for someone who has died yet, so the return
+says so and its forms aren't printed. And whether they have a social insurance number (SIN), a temporary tax number
+(TTN) or an individual tax number (ITN) from the CRA instead, or none of these yet. It never asks for the number: you
+write it on the paper return, and the answer isn't listed on the worksheet. With none, Finish and the worksheet name
+what goes with the return (see [Canadian tax basics](/docs/taxi/tax-basics#filing-without-a-sin)).
+
 ## State and residency (a US year)
 
 On each return, choose the state the person lived in on December 31 (or the District of Columbia), and say whether

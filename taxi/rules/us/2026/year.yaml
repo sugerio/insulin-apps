@@ -1,0 +1,24 @@
+# The 2026 United States federal rules: only what changes from 2025, which this year extends. Each number names its
+# source; check it there before changing it. The figures are Rev. Proc. 2025-32's 2026 inflation adjustments and the
+# amounts P.L. 119-21 writes into the Code for 2026 (Figures: US federal 2026). The law's other changes for 2026 (the
+# care credit's rate, the charitable gifts, the limit on itemized deductions, Schedule 3-A and the rest) come with the
+# next build, and until then a 2026 return is worked out with 2025's formulas. Many 2026 forms are still drafts: a source
+# marked "draft" is checked again on the final form. Compiling this year doesn't open it (src/app/shared/rules/index.ts).
+#
+# The short names in a source are these documents:
+#   Rev. Proc. 2025-32: the 2026 inflation adjustments, as modified by P.L. 119-21. https://www.irs.gov/pub/irs-drop/rp-25-32.pdf
+#   P.L. 119-21: 139 Stat. 72 (July 4, 2025). https://www.govinfo.gov/content/pkg/PLAW-119publ21/pdf/PLAW-119publ21.pdf
+#   Notice 2025-67: the 2026 retirement plan limits. https://www.irs.gov/pub/irs-drop/n-25-67.pdf
+#   Rev. Proc. 2025-19: the 2026 HSA limits. https://www.irs.gov/pub/irs-drop/rp-25-19.pdf
+#   Final 2026 forms, at https://www.irs.gov/pub/irs-pdf/: Form 1040 (f1040.pdf), Schedule SE (f1040sse.pdf), Form 2555
+#     (f2555.pdf), Form 6251 (f6251.pdf, posted 2026-12-17), Form 8889 (f8889.pdf).
+#   Drafts, at https://www.irs.gov/pub/irs-dft/: the 2026 Instructions for Form 1040 (i1040gi--dft.pdf, Nov 24, 2026, with
+#     the Tax Table and the EIC Table), Schedule A and its instructions (f1040sa--dft.pdf, i1040sca--dft.pdf), Form 2441
+#     (f2441--dft.pdf), the Instructions for Form 6251 (i6251--dft.pdf), Form 8995 (f8995--dft.pdf) and the Instructions
+#     for Form 1116 (i1116--dft.pdf).
+country: us
+year: 2026
+filingUnit: person
+extends: 2025
+
+# The result lines, the balances, the outcome line and what AI reading is told are 2025's.

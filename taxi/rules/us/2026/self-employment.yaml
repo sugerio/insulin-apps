@@ -1,0 +1,40 @@
+# Self-employment and the QBI deduction for 2026: what changes from rules/us/2025/self-employment.yaml (year.yaml names
+# the sources). The QBI threshold now differs for married filing separately by $25.
+params:
+  socialSecurityWageBase:
+    label: Most wages and self-employment earnings subject to social security tax
+    source: "Schedule SE (2026), line 7: $184,500 for 2026"
+    value: 184500
+  qbiThreshold:
+    label: Taxable income before the QBI deduction up to which Form 8995 is used
+    source: "Rev. Proc. 2025-32 §4.26: $201,750; draft 2026 Form 8995, and the draft 2026 Instructions, line 13b"
+    value: 201750
+  qbiThresholdSeparate:
+    label: Taxable income before the QBI deduction up to which Form 8995 is used, Married filing separately
+    source: "Rev. Proc. 2025-32 §4.26: $201,775 if married filing separately; draft 2026 Form 8995"
+    value: 201775
+  qbiThresholdJoint:
+    label: Taxable income before the QBI deduction up to which Form 8995 is used, Married filing jointly
+    source: "Rev. Proc. 2025-32 §4.26: $403,500 if married filing jointly; draft 2026 Form 8995"
+    value: 403500
+
+lines:
+  # 2025's, quoting 2026's thresholds.
+  F8995.15:
+    label: Qualified business income deduction
+    formula: >-
+      if(line.F8995.10 == 0, 0, if(line.F8995.11 > if(line.US.joint == 1, param.qbiThresholdJoint, if(line.US.separate == 1, param.qbiThresholdSeparate, param.qbiThreshold)),
+      unsupported("Taxable income over $201,750 ($201,775 married filing separately, $403,500 jointly) with business income or REIT dividends: the deduction is figured on Form 8995-A, which this app doesn't prepare yet"),
+      min(line.F8995.10, line.F8995.14)))
+    source: "Form 8995, line 15: the smaller of lines 10 and 14"
+
+questions:
+  # 2025's, without 2025's standard mileage rate (70 cents), which the figures for 2026 don't give.
+  businessCar:
+    type: money
+    module: income
+    parent: hasSelfEmployment
+    ask: Car and truck expenses
+    help: >-
+      The business part only: the IRS's standard mileage rate for {year} times your business miles, or the business
+      share of your actual costs, plus parking and tolls.

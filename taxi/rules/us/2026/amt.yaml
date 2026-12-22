@@ -1,0 +1,58 @@
+# The alternative minimum tax for 2026: what changes from rules/us/2025/amt.yaml. Every figure is P.L. 119-21 sec. 70107
+# with Rev. Proc. 2025-32 §4.10, and the final 2026 Form 6251 (posted 2026-12-17) says the same (year.yaml names them).
+params:
+  amtExemptionSingle:
+    label: AMT exemption, single or head of household
+    source: "Rev. Proc. 2025-32 §4.10; Form 6251 (2026), line 5: $90,100 if line 4 is not over $500,000"
+    value: 90100
+  amtExemptionJoint:
+    label: AMT exemption, married filing jointly or qualifying surviving spouse
+    source: "Rev. Proc. 2025-32 §4.10; Form 6251 (2026), line 5: $140,200 if line 4 is not over $1,000,000"
+    value: 140200
+  amtExemptionSeparate:
+    label: AMT exemption, married filing separately
+    source: "Rev. Proc. 2025-32 §4.10; Form 6251 (2026), line 5: $70,100 if line 4 is not over $500,000"
+    value: 70100
+  amtPhaseOutSingle:
+    label: AMTI over which the exemption is reduced, single, head of household or married filing separately
+    source: "Rev. Proc. 2025-32 §4.10; IRC 55(d)(4)(A)(ii) as amended by P.L. 119-21 sec. 70107: $500,000"
+    value: 500000
+  amtPhaseOutJoint:
+    label: AMTI over which the exemption is reduced, married filing jointly or qualifying surviving spouse
+    source: "Rev. Proc. 2025-32 §4.10; IRC 55(d)(4)(A)(ii) as amended: $1,000,000, not indexed before 2027 (IRC 55(d)(4)(B))"
+    value: 1000000
+  amtPhaseOutRate:
+    label: Reduction of the exemption for each dollar of AMTI over the threshold
+    source: "IRC 55(d)(4)(A)(ii)(IV), added by P.L. 119-21 sec. 70107(c): 50%; draft 2026 Instructions for Form 6251, Exemption Worksheet, line 5"
+    value: 50%
+  amtBracket:
+    label: Amount taxed at 26% before the 28% rate
+    source: "Rev. Proc. 2025-32 §4.10; Form 6251 (2026), line 7: $244,500 or less ($122,250 if married filing separately) at 26%"
+    value: 244500
+  amtBracketSeparate:
+    label: Amount taxed at 26% before the 28% rate, married filing separately
+    source: "Rev. Proc. 2025-32 §4.10; Form 6251 (2026), line 7: $122,250 if married filing separately"
+    value: 122250
+  amtBracketAdjust:
+    label: Subtracted after 28% above the 26% band
+    source: "Form 6251 (2026), line 7: multiply by 28% and subtract $4,890 ($2,445 if married filing separately), 2% of $244,500"
+    value: 4890
+  amtBracketAdjustSeparate:
+    label: Subtracted after 28% above the 26% band, married filing separately
+    source: "Form 6251 (2026), line 7: $2,445 if married filing separately"
+    value: 2445
+  amtSeparateAddBack:
+    label: Line 4 over which a separate return adds back part of the exemption
+    source: "Form 6251 (2026), line 4: \"If married filing separately and line 4 is more than $640,200, see instructions\""
+    value: 640200
+
+lines:
+  # 2025's, and a separate return over $640,200 refused: Form 6251's instructions add part of the exemption back to
+  # line 4 there, which this app doesn't work out.
+  F6251.4:
+    label: Alternative minimum taxable income
+    formula: >-
+      line.F6251.1b + line.F6251.2a + line.F6251.2g
+      + if(line.US.separate == 1, if(line.F6251.1b + line.F6251.2a + line.F6251.2g > param.amtSeparateAddBack,
+      unsupported("Married filing separately with alternative minimum taxable income over $640,200: Form 6251 adds part of the exemption back on line 4, which this app doesn't work out"), 0), 0)
+    source: "Form 6251 (2026), line 4: the total of lines 1b through 3; if married filing separately and more than $640,200, see instructions"

@@ -1,0 +1,6 @@
+# The foreign earned income exclusion for 2026: what changes from rules/us/2025/feie.yaml (year.yaml names the sources).
+params:
+  feieMax:
+    label: Maximum foreign earned income exclusion
+    source: "Rev. Proc. 2025-32 §4.39; Form 2555 (2026), line 37: $132,900"
+    value: 132900

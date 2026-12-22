@@ -1,0 +1,39 @@
+# Living outside the United States in 2026: what changes from rules/us/2025/foreign.yaml.
+params:
+  # Not inherited from 2025: the IRS posts a year's yearly average exchange rate only after the year ends (IRS, Yearly
+  # Average Currency Exchange Rates, which lists 2021 to 2025). Until 2026's is here, what the US return fills in from
+  # the Canadian one says the rate isn't out (src/app/shared/crossBorder.ts).
+  irsCadPerUsd: null
+
+questions:
+  # 2025's, without 2025's rate: the help says which rate converts the amounts, and that it isn't out yet.
+  hasCanadianIncome:
+    type: boolean
+    module: income
+    ask: Income from Canada
+    help: >-
+      Wages from a Canadian employer (box 14 of your T4 slips), and interest or dividends paid in Canada (your T5
+      slips), including in a TFSA or RESP, which the United States taxes. Enter them in US dollars, converted at the
+      IRS's {year} yearly average rate for Canada, which the IRS posts after the year ends (Yearly Average Currency
+      Exchange Rates).
+    default: false
+  canadianWages:
+    type: money
+    module: income
+    parent: hasCanadianIncome
+    ask: Wages from a Canadian employer, in US dollars
+    help: Box 14 of your T4 slips (box A of your RL-1 slips in Quebec), converted at the IRS's {year} yearly average rate. They are wages on Form 1040, line 1a.
+  canadianInterest:
+    type: money
+    module: income
+    parent: hasCanadianIncome
+    ask: Interest paid in Canada, in US dollars
+    help: Box 13 of your T5 slips and the interest in a TFSA or RESP, converted at the IRS's {year} yearly average rate. Enter 0 if you have none.
+  canadianDividends:
+    type: money
+    module: income
+    parent: hasCanadianIncome
+    ask: Dividends paid in Canada, in US dollars
+    help: >-
+      The actual amount of dividends from Canadian corporations (boxes 10 and 24 of your T5 slips, not the taxable
+      amounts), converted at the IRS's {year} yearly average rate. Enter 0 if you have none.

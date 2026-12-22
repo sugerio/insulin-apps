@@ -19,6 +19,10 @@ params:
     label: Line 5 of the Qualified Dividends and Capital Gain Tax Worksheet up to which the adjustment exception applies
     source: "i1116, Adjustment exception: $197,300 (single, head of household, married filing separately)"
     value: 197300
+  ftcExceptionLimitHead:
+    label: The same, head of household
+    source: "i1116, Adjustment exception: $197,300 (single, head of household, married filing separately)"
+    value: 197300
   ftcExceptionLimitJoint:
     label: The same, married filing jointly or qualifying surviving spouse
     source: "i1116, Adjustment exception: $394,600 (married filing jointly or qualifying surviving spouse)"
@@ -39,7 +43,7 @@ questions:
     parent: hasCanadianIncome
     ask: Canadian income tax on those wages, in US dollars
     help: >-
-      The part of the federal and provincial income tax of your 2025 Canadian return (lines 42000 and 42800, or for
+      The part of the federal and provincial income tax of your {year} Canadian return (lines 42000 and 42800, or for
       Quebec the TP-1's tax) that is on these wages, divided by 1.398. Not CPP, QPP, EI or QPIP premiums. The credit is
       taken for the tax of the year it is for (accrued), which binds later years too. Enter 0 if none.
   canadianInvestmentTax:
@@ -48,7 +52,7 @@ questions:
     parent: hasCanadianIncome
     ask: Canadian income tax on that interest and those dividends, in US dollars
     help: >-
-      The part of your 2025 Canadian income tax that is on the interest and dividends above, divided by 1.398. Enter 0
+      The part of your {year} Canadian income tax that is on the interest and dividends above, divided by 1.398. Enter 0
       if none.
   w2WagesWorkInCanada:
     type: money
@@ -267,6 +271,6 @@ lines:
       + if(line.S1.21 + line.S1A.30 > 0, if(line.F1116P.3d + line.F1116G.3d > param.ftcInterestLimit,
       unsupported("Student loan or car loan interest with more than $5,000 of foreign income is apportioned by the asset method (Form 1116, line 4b), which this app doesn't do"), 0), 0)
       + if(line.QDW.applies == 1, if(line.QDW.5 > 0 and line.QDW.23 < line.US.regularTax
-      and (line.QDW.5 > if(line.US.jointRates == 1, param.ftcExceptionLimitJoint, param.ftcExceptionLimit) or line.US.canadianQualified >= param.ftcExceptionDividends),
+      and (line.QDW.5 > if(line.US.jointRates == 1, param.ftcExceptionLimitJoint, if(line.US.hoh == 1, param.ftcExceptionLimitHead, param.ftcExceptionLimit)) or line.US.canadianQualified >= param.ftcExceptionDividends),
       unsupported("Qualified dividends or capital gains outside the adjustment exception are adjusted on Form 1116 (line 16, and line 18 by the Worksheet for Line 18), which this app doesn't do"), 0), 0)
       + if(line.F1040.17 > 0, unsupported("The alternative minimum tax with Form 1116 needs a Form 1116 for the AMT, which this app doesn't prepare"), 0))

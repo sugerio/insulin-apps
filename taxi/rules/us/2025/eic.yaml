@@ -4,7 +4,7 @@
 params:
   eicRateInNoChild:
     label: Earned income credit rate as it rises, no qualifying child
-    source: "The 2025 EIC Table: 7.65% of the row's middle up to the earned income amount (Instructions, pages 49 to 60; IRC 32(b))"
+    source: "The {year} EIC Table: 7.65% of the row's middle up to the earned income amount (Instructions, pages 49 to 60; IRC 32(b))"
     value: 7.65%
   eicMaxNoChild:
     label: Largest earned income credit, no qualifying child
@@ -16,7 +16,7 @@ params:
     value: 8490
   eicRateOutNoChild:
     label: Earned income credit phase-out rate, no qualifying child
-    source: "The 2025 EIC Table: 7.65% of the row's middle over the phase-out start"
+    source: "The {year} EIC Table: 7.65% of the row's middle over the phase-out start"
     value: 7.65%
   eicStartNoChild:
     label: Income from which the earned income credit goes down, no qualifying child
@@ -36,7 +36,7 @@ params:
     value: 26214
   eicRateInOneChild:
     label: Earned income credit rate as it rises, one qualifying child
-    source: "The 2025 EIC Table: 34% of the row's middle up to the earned income amount (Instructions, pages 49 to 60; IRC 32(b))"
+    source: "The {year} EIC Table: 34% of the row's middle up to the earned income amount (Instructions, pages 49 to 60; IRC 32(b))"
     value: 34%
   eicMaxOneChild:
     label: Largest earned income credit, one qualifying child
@@ -48,7 +48,7 @@ params:
     value: 12730
   eicRateOutOneChild:
     label: Earned income credit phase-out rate, one qualifying child
-    source: "The 2025 EIC Table: 15.98% of the row's middle over the phase-out start"
+    source: "The {year} EIC Table: 15.98% of the row's middle over the phase-out start"
     value: 15.98%
   eicStartOneChild:
     label: Income from which the earned income credit goes down, one qualifying child
@@ -68,7 +68,7 @@ params:
     value: 57554
   eicRateInTwoChildren:
     label: Earned income credit rate as it rises, two qualifying children
-    source: "The 2025 EIC Table: 40% of the row's middle up to the earned income amount (Instructions, pages 49 to 60; IRC 32(b))"
+    source: "The {year} EIC Table: 40% of the row's middle up to the earned income amount (Instructions, pages 49 to 60; IRC 32(b))"
     value: 40%
   eicMaxTwoChildren:
     label: Largest earned income credit, two qualifying children
@@ -80,7 +80,7 @@ params:
     value: 17880
   eicRateOutTwoChildren:
     label: Earned income credit phase-out rate, two qualifying children
-    source: "The 2025 EIC Table: 21.06% of the row's middle over the phase-out start"
+    source: "The {year} EIC Table: 21.06% of the row's middle over the phase-out start"
     value: 21.06%
   eicStartTwoChildren:
     label: Income from which the earned income credit goes down, two qualifying children
@@ -100,7 +100,7 @@ params:
     value: 64430
   eicRateInThreeChildren:
     label: Earned income credit rate as it rises, three or more qualifying children
-    source: "The 2025 EIC Table: 45% of the row's middle up to the earned income amount (Instructions, pages 49 to 60; IRC 32(b))"
+    source: "The {year} EIC Table: 45% of the row's middle up to the earned income amount (Instructions, pages 49 to 60; IRC 32(b))"
     value: 45%
   eicMaxThreeChildren:
     label: Largest earned income credit, three or more qualifying children
@@ -112,7 +112,7 @@ params:
     value: 17880
   eicRateOutThreeChildren:
     label: Earned income credit phase-out rate, three or more qualifying children
-    source: "The 2025 EIC Table: 21.06% of the row's middle over the phase-out start"
+    source: "The {year} EIC Table: 21.06% of the row's middle over the phase-out start"
     value: 21.06%
   eicStartThreeChildren:
     label: Income from which the earned income credit goes down, three or more qualifying children
@@ -139,8 +139,8 @@ questions:
   livedApartLastSixMonths:
     type: boolean
     module: about
-    ask: You and your spouse lived apart for the last 6 months of 2025
-    help: Filing separately, you can get the earned income credit (with a qualifying child) or the credit for child care only if you didn't share a home with your spouse for the last 6 months of 2025.
+    ask: You and your spouse lived apart for the last 6 months of {year}
+    help: Filing separately, you can get the earned income credit (with a qualifying child) or the credit for child care only if you didn't share a home with your spouse for the last 6 months of {year}.
 
 lines:
   # A qualifying child for the EIC: relationship, age and a home with you for more than half of 2025; unlike a
@@ -178,7 +178,7 @@ lines:
     label: Income from which there is no earned income credit
     formula: "if(line.US.eicKids == 0, if(line.US.joint == 1, param.eicLimitNoChildJoint, param.eicLimitNoChild), if(line.US.eicKids == 1, if(line.US.joint == 1, param.eicLimitOneChildJoint, param.eicLimitOneChild), if(line.US.eicKids == 2, if(line.US.joint == 1, param.eicLimitTwoChildrenJoint, param.eicLimitTwoChildren), if(line.US.joint == 1, param.eicLimitThreeChildrenJoint, param.eicLimitThreeChildren))))"
   US.eicAge:
-    label: People on the return 25 to 64 at the end of 2025
+    label: People on the return 25 to 64 at the end of {year}
     formula: "if(person.ageDayBefore >= 25 and person.age < 65, 1, 0) + if(line.US.joint == 1, if(spouse.person.ageDayBefore >= 25 and spouse.person.age < 65, 1, 0), 0)"
     source: >-
       Instructions, line 27a, Step 4: at least 25 but under 65 at the end of 2025 (you, or your spouse filing jointly),

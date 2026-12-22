@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Person, ReadResult, SlipList, TaxYear, YearList } from "#shared";
 import type { ReadOutcome, SlipReader } from "../../src/app/server/lib/reader.ts";
+import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 
 // A profile with Canada's and the United States' returns for the same year: two years of their own, each named by its
@@ -153,7 +154,10 @@ describe("both countries' returns for one year", () => {
 });
 
 describe("a year open for one country only", () => {
-  it("offers and starts Canada's 2026, and refuses the United States' 2026, which isn't open", async () => {
+  it("offers and starts Canada's 2026, and refuses the United States' 2026, which is compiled but isn't open", async () => {
+    // The United States' 2026 rules are compiled (rules/us/2026/, its figures) and its golden cases run, but its law's
+    // changes and its states come first: it isn't offered or started.
+    expect(rulesFor("us", 2026)?.year).toBe(2026);
     expect((await json<YearList>(server.call("GET", "/api/years"))).supported).toEqual([
       { country: "ca", years: [2025, 2026] },
       { country: "us", years: [2025] },

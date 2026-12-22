@@ -44,6 +44,10 @@ params:
     label: Taxable income before the QBI deduction up to which Form 8995 is used
     source: "Instructions, line 13a: $197,300"
     value: 197300
+  qbiThresholdSeparate:
+    label: Taxable income before the QBI deduction up to which Form 8995 is used, Married filing separately
+    source: "Instructions, line 13a: $197,300 (married filing separately as single)"
+    value: 197300
   qbiThresholdJoint:
     label: Taxable income before the QBI deduction up to which Form 8995 is used, Married filing jointly
     source: "Instructions, line 13a: $394,600 if married filing jointly"
@@ -82,7 +86,7 @@ questions:
     receipts: NEC
     ask: Business income not on a 1099-NEC
     help: >-
-      Each Form 1099-NEC you add is counted. Enter everything else the business was paid in 2025: cash, cards, payment
+      Each Form 1099-NEC you add is counted. Enter everything else the business was paid in {year}: cash, cards, payment
       apps and platforms (a Form 1099-K), checks. Leave out sales tax you collected.
   businessAdvertising:
     type: money
@@ -95,7 +99,7 @@ questions:
     parent: hasSelfEmployment
     ask: Car and truck expenses
     help: >-
-      The business part only: the standard mileage rate (70 cents a mile for 2025) times your business miles, or the
+      The business part only: the standard mileage rate (70 cents a mile for {year}) times your business miles, or the
       business share of your actual costs, plus parking and tolls.
   businessContractLabor:
     type: money
@@ -329,7 +333,7 @@ lines:
   F8995.15:
     label: Qualified business income deduction
     formula: >-
-      if(line.F8995.10 == 0, 0, if(line.F8995.11 > if(line.US.joint == 1, param.qbiThresholdJoint, param.qbiThreshold),
+      if(line.F8995.10 == 0, 0, if(line.F8995.11 > if(line.US.joint == 1, param.qbiThresholdJoint, if(line.US.separate == 1, param.qbiThresholdSeparate, param.qbiThreshold)),
       unsupported("Taxable income over $197,300 ($394,600 jointly) with business income or REIT dividends: the deduction is figured on Form 8995-A, which this app doesn't prepare yet"),
       min(line.F8995.10, line.F8995.14)))
     source: "Form 8995, line 15: the smaller of lines 10 and 14"

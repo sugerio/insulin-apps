@@ -19,8 +19,8 @@ params:
     source: "Form 2555 (2025), line 37: $130,000 (Rev. Proc. 2024-40)"
     value: 130000
   feieDays:
-    label: Days in the qualifying period that fall in 2025, for a qualifying period of all of 2025
-    source: "Form 2555, line 38: the number of days in your qualifying period that fall within your 2025 tax year (365)"
+    label: Days in the qualifying period that fall in {year}, for a qualifying period of all of {year}
+    source: "Form 2555, line 38: the number of days in your qualifying period that fall within your {year} tax year (365)"
     value: 365
 
 questions:
@@ -39,15 +39,15 @@ questions:
   foreignBonaFide:
     type: boolean
     module: income
-    ask: You were a bona fide resident of Canada for all of 2025
+    ask: You were a bona fide resident of Canada for all of {year}
     help: >-
-      Your home was in Canada for an uninterrupted period that includes all of 2025, and you didn't tell the Canadian
+      Your home was in Canada for an uninterrupted period that includes all of {year}, and you didn't tell the Canadian
       authorities you aren't a resident (Form 2555, Part II).
   foreignPresence330:
     type: boolean
     module: income
-    ask: You were in Canada or another foreign country at least 330 full days of 2025
-    help: The physical presence test (Form 2555, Part III), with 2025 as its 12-month period.
+    ask: You were in Canada or another foreign country at least 330 full days of {year}
+    help: The physical presence test (Form 2555, Part III), with {year} as its 12-month period.
 
 lines:
   US.ownForeignEarned:
@@ -57,7 +57,7 @@ lines:
     label: This person claims the foreign earned income exclusion (1 for yes)
     formula: "if(line.US.ownForeignEarned > 0, if(answer.claimForeignExclusion, 1, 0), 0)"
   US.ownFeieQualifies:
-    label: This person's qualifying period is all of 2025 (1 for yes)
+    label: This person's qualifying period is all of {year} (1 for yes)
     formula: "if(line.US.ownFeie == 0, 0, if(answer.foreignBonaFide, 1, if(answer.foreignPresence330, 1, 0)))"
     source: "Form 2555, Parts II and III: the bona fide residence test or the physical presence test"
   F2555.19:
@@ -77,12 +77,12 @@ lines:
     label: Maximum foreign earned income exclusion
     formula: "if(line.US.ownFeie == 1, param.feieMax, 0)"
   F2555.38:
-    label: Days of the qualifying period in 2025
+    label: Days of the qualifying period in {year}
     formula: "if(line.US.ownFeie == 1, param.feieDays, 0)"
   F2555.39:
     label: Part of the year qualifying
     formula: "if(line.US.ownFeie == 1, 1, 0)"
-    source: "Form 2555, line 39: 1.000 when line 38 is the number of days in 2025"
+    source: "Form 2555, line 39: 1.000 when line 38 is the number of days in {year}"
   F2555.40:
     label: Exclusion for the qualifying period
     formula: "line.F2555.37 * line.F2555.39"
@@ -149,7 +149,7 @@ lines:
     label: The foreign earned income exclusion, what this app doesn't work out for this person
     formula: >-
       if(line.US.ownFeie == 1, if(line.US.ownFeieQualifies == 1, 0,
-      unsupported("A qualifying period of only part of 2025 prorates the foreign earned income exclusion by its days (Form 2555, lines 38 and 39), which this app doesn't work out")), 0)
+      unsupported("A qualifying period of only part of {year} prorates the foreign earned income exclusion by its days (Form 2555, lines 38 and 39), which this app doesn't work out")), 0)
   SCOPE.feie:
     label: The foreign earned income exclusion, what this app doesn't work out
     formula: >-

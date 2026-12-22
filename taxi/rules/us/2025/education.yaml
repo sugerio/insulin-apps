@@ -17,7 +17,7 @@ slips:
     name: 1098-T
     about: >-
       From a college, university or other eligible school: the tuition and required fees it was paid for the student in
-      2025, and the scholarships or grants it handled
+      {year}, and the scholarships or grants it handled
     boxes:
       1: Payments received for qualified tuition and related expenses
       4: Adjustments made for a prior year
@@ -29,7 +29,7 @@ slips:
   F1098E:
     title: Form 1098-E Student Loan Interest Statement
     name: 1098-E
-    about: From a lender, the interest it received in 2025 on a student loan
+    about: From a lender, the interest it received in {year} on a student loan
     boxes:
       1: Student loan interest received by lender
 
@@ -100,7 +100,7 @@ questions:
   paidForEducation:
     type: boolean
     module: about
-    ask: You paid for college or other higher education in 2025, for yourself or for a dependant
+    ask: You paid for college or other higher education in {year}, for yourself or for a dependant
     help: >-
       Tuition and required fees for a university, college, vocational school or other school after high school that
       can take part in federal student aid. A Form 1098-T from the school shows what it received. It can give you the
@@ -110,9 +110,9 @@ questions:
   educationExpenses:
     type: money
     module: about
-    ask: Your own qualified education expenses in 2025
+    ask: Your own qualified education expenses in {year}
     help: >-
-      Tuition and the fees and course materials the school requires, that you paid in 2025 for your own courses, less
+      Tuition and the fees and course materials the school requires, that you paid in {year} for your own courses, less
       tax-free scholarships, grants and employer education aid. Start from box 1 of your Form 1098-T, less box 5. Not
       room and board, insurance, medical expenses or transportation. Enter 0 if you weren't a student.
     suggest: US.tuitionStatements
@@ -127,24 +127,24 @@ questions:
     help: &aotcConditions >-
       The American opportunity credit is larger and partly refundable, but all of these must be true: the courses lead
       to a degree or other recognized credential; the student was enrolled at least half-time for at least one academic
-      period that began in 2025; the student hadn't completed the first 4 years of college before 2025; the credit
+      period that began in {year}; the student hadn't completed the first 4 years of college before {year}; the credit
       wasn't claimed for the student for 4 earlier years; and the student has no felony drug conviction. Otherwise,
       the lifetime learning credit counts any course at an eligible school, even one to improve job skills.
   parentAlive:
     type: boolean
     module: about
-    ask: At least one of your parents was alive at the end of 2025
+    ask: At least one of your parents was alive at the end of {year}
     help: >-
       With the American opportunity credit, someone under 24 who isn't filing jointly may get no refundable part of it
       (Form 8863, line 7).
   fullTimeStudentSelf:
     type: boolean
     module: about
-    ask: You were a full-time student in at least 5 months of 2025
+    ask: You were a full-time student in at least 5 months of {year}
   earnedUnderHalfSupport:
     type: boolean
     module: about
-    ask: Your earned income was less than half of your support in 2025
+    ask: Your earned income was less than half of your support in {year}
     help: >-
       Earned income is wages and self-employment income. Support is food, housing, clothing, medical care, education
       and the like, paid by you, your parents and others. A scholarship isn't support if you were a full-time student.
@@ -154,9 +154,9 @@ questions:
     type: money
     module: about
     dependant: true
-    ask: Qualified education expenses you paid for them in 2025
+    ask: Qualified education expenses you paid for them in {year}
     help: >-
-      Tuition and the fees and course materials the school requires, paid in 2025 by you or by them, less tax-free
+      Tuition and the fees and course materials the school requires, paid in {year} by you or by them, less tax-free
       scholarships, grants and employer education aid. Start from box 1 of their Form 1098-T, less box 5. Not room and
       board. Enter 0 if they weren't a student after high school.
   studentCredit:
@@ -176,7 +176,7 @@ questions:
     module: deductions
     ask: Interest on a student loan
     help: >-
-      Interest you paid in 2025 on a loan taken out only to pay higher education expenses for you, your spouse or your
+      Interest you paid in {year} on a loan taken out only to pay higher education expenses for you, your spouse or your
       dependant (Schedule 1, line 21). Your lender's Form 1098-E shows it. Filing separately, or if someone can claim
       you as a dependent, you can't deduct it.
     default: false
@@ -187,7 +187,7 @@ questions:
     receipts: F1098E
     ask: Student loan interest not on a Form 1098-E
     help: >-
-      Uploaded Forms 1098-E are added. Enter interest you paid in 2025 that isn't on one (a lender sends it only for $600
+      Uploaded Forms 1098-E are added. Enter interest you paid in {year} that isn't on one (a lender sends it only for $600
       or more): the interest only, not the payments of the loan itself.
 
 lines:
@@ -220,7 +220,7 @@ lines:
   US.ownStudentExpenses:
     label: This person's own adjusted qualified education expenses
     formula: "if(line.US.educationAsked == 0, 0, if(answer.paidForEducation, answer.educationExpenses, 0))"
-    source: "8863 instructions, Adjusted Qualified Education Expenses Worksheet: expenses paid in 2025, less tax-free educational assistance"
+    source: "8863 instructions, Adjusted Qualified Education Expenses Worksheet: expenses paid in {year}, less tax-free educational assistance"
   US.tuitionStatements:
     label: Payments on this person's Forms 1098-T, less scholarships and refunds
     formula: "max(0, sum(F1098T.box1) - sum(F1098T.box5) - sum(F1098T.box10))"
@@ -248,7 +248,7 @@ lines:
     formula: "if(dependant.age < 14, 0, if(line.DEP.dependent == 1, dependant.answer.studentExpenses, 0))"
     source: >-
       8863 instructions, Who Can Claim an Education Credit: expenses for a dependent you claim, paid by you or by the
-      dependent. They aren't asked for a child under 14 at the end of 2025, who isn't likely to be in college
+      dependent. They aren't asked for a child under 14 at the end of {year}, who isn't likely to be in college
   DEP.aotcStudent:
     each: dependant
     label: This dependant takes the American opportunity credit (1 for yes)
@@ -325,7 +325,7 @@ lines:
       if(answer.fullTimeStudentSelf, if(answer.earnedUnderHalfSupport, 1, 0), 0))), 0))))
     source: >-
       8863 instructions, line 7: you were under 18; or 18, or a full-time student under 24, with earned income less
-      than half of your support; at least one of your parents was alive at the end of 2025; and you aren't filing
+      than half of your support; at least one of your parents was alive at the end of {year}; and you aren't filing
       jointly. That is IRC §25A(i), a child to whom the kiddie tax (§1(g)) applies, so the ages are Form 8615's,
       reached on the day before the birthday: born on January 1, 2008, you are 18; on January 1, 2002, 24 (Form 8615
       instructions, "Certain January 1 birthdays")

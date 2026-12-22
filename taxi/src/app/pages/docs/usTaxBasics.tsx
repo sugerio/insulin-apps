@@ -362,9 +362,9 @@ export const usTaxBasics: DocTopic = {
             start the year for both countries on Returns. On the US return, choose Outside the United States for the state: Income asks about your
             Canadian wages, interest and dividends and the Canadian tax on them, and the return gives the foreign tax credit on Form 1116 (passive
             and general categories, printed filled in), or the exclusion on Form 2555 if you choose it. Finish shows a hint when the other way
-            would cost less this year: on a joint return, for each spouse's wages. Income offers each return's amounts from the other (Use these amounts),
-            converted at the IRS's yearly average for the year, which the IRS posts after the year ends: until it is out, the panel brings
-            nothing over and says why. A spouse who isn't a U.S. citizen or resident
+            would cost less this year: on a joint return, for each spouse's wages. Income offers each return's amounts from the other (Use these amounts).
+            On the US return they are converted at the IRS's yearly average for the year, which the IRS posts after the year ends: until it is
+            out, the panel brings nothing over and says why. A spouse who isn't a U.S. citizen or resident
             lets you file as head of household with a qualifying person. Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian funds,
             self-employment abroad and income from a third country aren't worked out: the return says so.
           </InApp>

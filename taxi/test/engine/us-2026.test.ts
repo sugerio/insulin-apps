@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { Formula } from "../../src/app/shared/engine/formula.ts";
-import { isOpen, openYears, rulesFor, storedRuleFiles } from "../../src/app/shared/rules/index.ts";
+import { compiledRulesFor, isOpen, openYears, rulesFor, storedRuleFiles } from "../../src/app/shared/rules/index.ts";
 
 // The 2026 US federal rules (rules/us/2026/, extending 2025) against the figures of SUG-4230 (Figures: US federal
 // 2026): each figure that changes, every row of the IRS's draft 2026 Tax Table and EIC Table, what the return says it
@@ -111,6 +111,23 @@ describe("the 2026 US rules", () => {
     for (const id of others) expect(value(id), id).toBe(rules2025.params.get(id)!.value.toString());
     expect([...rules2025.params.keys()].filter((id) => !rules.params.has(id))).toEqual(["irsCadPerUsd"]);
     expect(["qbiThresholdSeparate", "ftcExceptionLimitHead"].map((id) => rules2025.params.get(id)!.value.toString())).toEqual(["197300", "197300"]);
+  });
+
+  it("ask with 2026's figures where 2025's questions quote 2025's, each question otherwise 2025's", () => {
+    // Inherited word for word, these would name 2025's family HSA limit, which F8889.6 then refuses as a split that
+    // doesn't add up to 2026's, and 2025's most excluded foreign earned income.
+    const quoted = [
+      ["hsaAgreedSplit", "share one limit of $8,550: half each ($4,275)", "share one limit of $8,750: half each ($4,375)"],
+      ["hsaFamilyShare", "Your share of the $8,550 family limit", "Your share of the $8,750 family limit"],
+      ["claimForeignExclusion", "leaves up to $130,000 of wages", "leaves up to $132,900 of wages"],
+    ] as const;
+    const words = (ruleSet: typeof rules, id: string) => `${ruleSet.questions.get(id)!.ask} | ${ruleSet.questions.get(id)!.help}`;
+    const rest = (year: number, id: string) => ({ ...compiledRulesFor("us", year)!.questions[id]!, ask: "", help: "" });
+    for (const [id, before, after] of quoted) {
+      expect(words(rules2025, id), id).toContain(before);
+      expect(words(rules, id), id).toBe(words(rules2025, id).replace(before, after));
+      expect(rest(2026, id), id).toEqual(rest(2025, id));
+    }
   });
 
   it("give the draft 2026 Tax Table's tax for every row, at both ends, single, jointly, separately and head of household", () => {

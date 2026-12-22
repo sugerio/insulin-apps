@@ -4,3 +4,18 @@ params:
     label: Maximum foreign earned income exclusion
     source: "Rev. Proc. 2025-32 §4.39; Form 2555 (2026), line 37: $132,900"
     value: 132900
+
+questions:
+  # 2025's, quoting 2026's maximum exclusion.
+  claimForeignExclusion:
+    type: boolean
+    module: income
+    ask: Exclude your Canadian wages from US income (Form 2555), instead of crediting Canada's tax on them
+    help: >-
+      The foreign earned income exclusion leaves up to $132,900 of wages you earned in Canada out of your US income,
+      instead of the foreign tax credit for the Canadian tax on them (Form 1116). It stays chosen for later years: after
+      revoking it you can't choose it again for five years without the IRS's consent. While you claim it there is no
+      earned income credit or additional child tax credit, and the excluded wages don't count for an IRA. Canadian tax is
+      usually higher than US tax, so most U.S. citizens in Canada take the credit; a hint on Finish shows when excluding
+      would cost you less this year. The excluded wages also don't count as earned income for the child care credit. The
+      housing exclusion isn't worked out by this app.

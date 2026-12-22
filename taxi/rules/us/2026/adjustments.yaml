@@ -71,3 +71,22 @@ lines:
       Notice 2025-67 and the IRA Deduction Worksheet, lines 1 and 2: $81,000 single or head of household (and filing
       separately having lived apart all year), $129,000 jointly or as a qualifying surviving spouse, $242,000 jointly for
       someone not covered whose spouse is, and $0 filing separately having lived together
+
+questions:
+  # 2025's, quoting 2026's family limit.
+  hsaAgreedSplit:
+    type: boolean
+    module: deductions
+    ask: You and your spouse agreed on another split of your family HSA limit
+    help: >-
+      You are both eligible for an HSA and one of you has family coverage, so you both count as having family coverage
+      and share one limit of $8,750: half each ($4,375) unless you both agree on another split, even nothing to one of
+      you (Form 8889, line 6). Each of you adds your own $1,000 at 55 or older, and your employer's contributions count
+      against your own share.
+    default: false
+  hsaFamilyShare:
+    type: money
+    module: deductions
+    parent: hsaAgreedSplit
+    ask: Your share of the $8,750 family limit
+    help: The part of the family limit the two of you agreed is yours (Form 8889, line 6). Your spouse's share is the rest.

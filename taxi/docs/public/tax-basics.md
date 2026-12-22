@@ -273,8 +273,8 @@ Income asks about your Canadian wages, interest and dividends and the Canadian t
 foreign tax credit on Form 1116 (passive and general categories, printed filled in), or the exclusion on Form 2555 if you
 choose it. Finish shows a hint when the other way would cost less this year: on a joint return, for each spouse's wages.
 Income offers each return's amounts from the other
-(**Use these amounts**), converted at the IRS's yearly average for the year, which the IRS posts after the year ends:
-until it is out, the panel brings nothing over and says why. A spouse who isn't a U.S. citizen or resident lets you file as head of household with a
+(**Use these amounts**). On the US return they are converted at the IRS's yearly average for the year, which the IRS
+posts after the year ends: until it is out, the panel brings nothing over and says why. A spouse who isn't a U.S. citizen or resident lets you file as head of household with a
 qualifying person. Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian funds, self-employment abroad and
 income from a third country aren't worked out: the return says so. A Canadian who isn't a U.S. citizen or resident and
 earns US income files Form 1040-NR, which Taxi doesn't prepare.

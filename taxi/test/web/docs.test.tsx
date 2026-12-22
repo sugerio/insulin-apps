@@ -103,6 +103,8 @@ describe("the in-app Docs", () => {
     expect(text).toMatch(/leave out the RL-24 of a child who was 14 or older all of 2026/);
     expect(text).toMatch(/Home-support services for seniors \(Schedule J\):\s*the credit is 40% of the eligible expenses/);
     expect(text).toMatch(/the download is the worksheet alone until they are/);
+    expect(text).toMatch(/Two measures Quebec announced for 2026 aren't worked out yet, so the TP-1 says so and can't be finished: net income from a farming or fishing business/);
+    expect(text).toMatch(/the transfer duties on a first home \(with Quebec's first-time home buyers' credit\), when you or your spouse claim the federal home buyers' amount/);
   });
 
   it("answers an unknown topic with page not found", async () => {

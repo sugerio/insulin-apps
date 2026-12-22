@@ -133,9 +133,12 @@ export const taxBasics: DocTopic = {
             that isn't out by agency (the CRA, Revenu Québec), and the download is the worksheet alone until they are. Taxi adds each form once it
             is out; don't file before. Taxi counts every RL-24 you add for childcare, so leave out the RL-24 of a child who was 14 or older all
             of 2026. What a 2025 return can't do, a 2026 one can't either (a return for someone who has died, crypto-assets sold, traded, spent
-            or given away), and someone without a SIN is told what to send the same way. Where the return needs a 2026 amount the CRA hasn't
-            published yet, such as the Canada workers benefit's for a resident of Quebec, Alberta or Nunavut with a lower income, it says so and
-            can't be finished until it is.
+            or given away), and someone without a SIN is told what to send the same way. Two measures Quebec announced for 2026 aren't worked
+            out yet, so the TP-1 says so and can't be finished: net income from a farming or fishing business, which Quebec leaves out of the
+            income on which the health services fund contribution is paid for 2026 and 2027, and the new refundable credit for the transfer
+            duties on a first home (with Quebec's first-time home buyers' credit), when you or your spouse claim the federal home buyers'
+            amount. Where the return needs a 2026 amount the CRA hasn't published yet, such as the Canada workers benefit's for a resident of
+            Quebec, Alberta or Nunavut with a lower income, it says so and can't be finished until it is.
           </InApp>
         </>
       ),

@@ -1498,9 +1498,11 @@ lines:
     label: A qualifying person under 4 for the New York City care credit (1 for yes)
     formula: "if(dependant.age < param.nycCareAge, line.DEP.careQualifies, 0)"
     source: "IT-216-I, Line 23 (page 5): the qualifying persons under 4 on December 31 listed on line 3"
+  # Line 24 reads it on every New York City return with federal AGI of $30,000 or less: without care paid, no one is
+  # asked whether a child can care for themselves.
   NYS.nycCareChildren:
     label: Qualifying persons under 4
-    formula: "sum(dependants.DEP.nycCareChild)"
+    formula: "if(line.US.paidForCare == 0, 0, sum(dependants.DEP.nycCareChild))"
   # Line 23 adds the line 3, column C entries of the persons under 4, in whole dollars as each is written there, under
   # the same conditions as line 3a: so it is never more than line 3a, and all of it when every qualifying person is
   # under 4. Only a New York City resident whose federal AGI is $30,000 or less completes it, as for line 24.

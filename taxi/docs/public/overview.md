@@ -227,14 +227,14 @@ then print it again: Form 8889 now has Part II.
 
 **A 2025 US return with child care printed earlier.** Taxi used to count care paid through a dependent care account in
 New York's Form IT-216 line 3 and in each person's amount on line 2 of Form 2441, to leave out 2024 benefits used in
-2025's grace period when your W-2s had no box 10, and to leave out a child under 13 who can't care for themselves when
-you could be claimed as someone else's dependent. If you printed a 2025 return with Form 2441 before this changed and
-you had dependent care benefits (box 10 of a W-2), 2024 benefits used in 2025's grace period, or a child who can't care
-for themselves while you could be claimed, answer the new questions on each person's card and print it again: the care
-credit (Form 2441, Schedule 3 line 2), your income (Form 1040, line 1e), New York's credits on Form IT-216 (lines 14,
-24 and 25, and line 64 of Form IT-201) and California's on FTB 3506 can change. If you already mailed it and they
-differ, a return already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or California's Form 540
-with Schedule X), which Taxi doesn't prepare.
+2025's grace period when your W-2s had no box 10, and to leave out a child 13 or under who can't care for themselves
+when you could be claimed as someone else's dependent. If you printed a 2025 return before this changed and you had
+dependent care benefits (box 10 of a W-2), 2024 benefits used in 2025's grace period, or a child who can't care for
+themselves while you could be claimed, answer the new questions on each person's card and print it again, even if it had
+no Form 2441 then: the care credit (Form 2441, Schedule 3 line 2), your income (Form 1040, line 1e), New York's credits
+on Form IT-216 (lines 14, 24 and 25, and line 64 of Form IT-201) and California's on FTB 3506 can change. If you already
+mailed it and they differ, a return already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or
+California's Form 540 with Schedule X), which Taxi doesn't prepare.
 
 ### California
 

@@ -101,6 +101,21 @@ describe("the 2025 care credit with a dependent care account (SUG-8394)", () => 
     expect(rules.questions.get("careExpenses")!.help).toMatch(/turned 13 in 2025 and can care for themselves, only care before their birthday/);
   });
 
+  it("doesn't ask whether a child can care for themselves when you paid for no care, in New York City too", () => {
+    // A New York City return with federal AGI of $30,000 or less and a child under 4 works out line 24: with no care paid,
+    // it holds no question about the child, so the return still prints.
+    const input = golden("ny-nyc-hoh-care");
+    input.answers.p1!.paidForCare = false;
+    delete input.family.dependants[0]!.answers!.careExpenses;
+    delete input.family.dependants[0]!.answers!.cantCareForSelf;
+    const result = new Evaluation(rules, input).result();
+    expect(result.dependants[0]!.questions).not.toContain("cantCareForSelf");
+    expect(result.dependants[0]!.estimates).toEqual([]);
+    expect(result.people[0]!.estimates).toEqual([]);
+    expect(result.people[0]!.lines.filter((line) => line.status !== "complete")).toEqual([]);
+    expect(new Evaluation(rules, input).line("p1", "IT216.24").value?.toString()).toBe("0");
+  });
+
   it("asks for the 2024 carryover with no box 10, and reaches Part III by it alone", () => {
     const input = golden("ny-hoh-carryover-no-box10");
     const result = new Evaluation(rules, input).result();

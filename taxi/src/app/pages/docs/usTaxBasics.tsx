@@ -232,13 +232,13 @@ export const usTaxBasics: DocTopic = {
             says so, as it can't tell whose earned income they are.
           </p>
           <InApp>
-            Taxi used to count the care a dependent care account paid in New York's line 3 and in each person's amount on Form 2441,
-            to leave out 2024 benefits used in 2025's grace period when your W-2s had no box 10, and to leave out a child under 13 who
-            can't care for themselves when you could be claimed as someone else's dependent. If you printed a 2025 return with Form 2441
-            before this changed and any of these was yours, answer the new questions on each person's card and print it again: the care
-            credit, your income on Form 1040 line 1e, New York's Form IT-216 and California's FTB 3506 can change. If you already mailed
-            it and they differ, a return already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or California's Form
-            540 with Schedule X), which Taxi doesn't prepare.
+            Taxi used to count the care a dependent care account paid in New York's line 3 and in each person's amount on Form 2441, to
+            leave out 2024 benefits used in 2025's grace period when your W-2s had no box 10, and to leave out a child 13 or under who
+            can't care for themselves when you could be claimed as someone else's dependent. If you printed a 2025 return before this
+            changed and any of these was yours, answer the new questions on each person's card and print it again, even if it had no
+            Form 2441 then: the care credit, your income on Form 1040 line 1e, New York's Form IT-216 and California's FTB 3506 can
+            change. If you already mailed it and they differ, a return already filed is corrected with Form 1040-X (and New York's Form
+            IT-201-X, or California's Form 540 with Schedule X), which Taxi doesn't prepare.
           </InApp>
         </>
       ),

@@ -38,7 +38,8 @@ export interface IrsField {
  * A place named in the layout script: the field, and a piece of its label. A text field can hold a whole number
  * (`count`, ending at the box's right end), a field with `cells` is the first of a row of one-character boxes (a
  * year of birth), and a `comb` is one field of one-character cells (the two digits after FTB 3506's printed decimal
- * point): both are written one character per box.
+ * point): both are written one character per box. A comb named with `text` is a text box instead, for text that never
+ * has more characters than the comb has cells (IT-2's box 15b: a W-2's state, two letters in two cells).
  */
 export interface IrsPlace {
   field: string;
@@ -46,6 +47,7 @@ export interface IrsPlace {
   count?: true;
   cells?: string[];
   comb?: true;
+  text?: true;
 }
 
 /** Each field of an IRS fill-in PDF, with its label from the form's XFA part. */
@@ -253,11 +255,17 @@ const round = (value: number) => Math.round(value * 10) / 10;
  * An IRS form's layout: each amount row by its line number (`rows`, all `plain`: the IRS's boxes have no cents line),
  * and each named place (`places`) by its field. Two amount fields with the same line number are refused unless one is named; a named field whose label doesn't
  * hold the piece given is refused.
+ *
+ * Only an unnamed text field set to the right is an amount row. The other unnamed text fields (a comb, a description)
+ * are left out, but a later page's amount must not take the line number one of them has on an earlier page: FTB 3506's
+ * Side 1 lines 7 and 9, combs left out, gave their numbers to the worksheet's lines 7 and 9 on Side 2, and the decimals
+ * were printed there (incident SUG-5507). Such a row is refused, unless a place names the line or `exempt` names the
+ * field left out, with why (IRS_EXEMPT in form-layout.ts); an exemption nothing needs is refused too.
  */
 export function measureIrsForm(
   fields: IrsField[],
   places: Record<string, IrsPlace> = {},
-  options: { lineOf?: (label: string) => string | null; pagePrefix?: boolean; skipAmbiguous?: boolean } = {},
+  options: { lineOf?: (label: string) => string | null; pagePrefix?: boolean; skipAmbiguous?: boolean; exempt?: Record<string, string> } = {},
 ): Measured {
   const lineFor = options.lineOf ?? lineOf;
   const byName = new Map(fields.map((field) => [field.name, field]));
@@ -268,22 +276,33 @@ export function measureIrsForm(
   const counts = new Set<string>();
   const rows: Record<string, Point> = {};
   const text: Record<string, [number, number, number, number]> = {};
-  const combs: Record<string, [number, number, number, number]> = {};
+  const combs: NonNullable<Measured["combs"]> = {};
   const ticks: Record<string, Point> = {};
   const fieldOf = (key: string, name: string) => byName.get(name) ?? fail(`${key}: the form has no field ${name}`);
   for (const [key, place] of Object.entries(places)) {
     const field = fieldOf(key, place.field);
     if (!field.label.toLowerCase().includes(place.label.toLowerCase())) fail(`${key}: ${place.field} is "${field.label}", not "${place.label}"`);
     named.add(place.field);
-    if (place.cells) {
+    // A comb is named as one (`comb`), so its cells are kept, or as the first of a row of boxes (`cells`), or as a text
+    // box on purpose (`text`, for text that never has more characters than its cells): any other way, a value of more
+    // characters than it has cells would be written past them.
+    if (field.comb && !place.comb && !place.cells && !place.text) {
+      fail(`${key}: ${place.field} is a comb of ${field.maxLength ?? "unknown"} one-character cells: name it with comb: true (or text: true, for text that always fits its cells)`);
+    }
+    if (place.text && (!field.comb || place.comb || place.cells || place.count)) fail(`${key}: text is only for a comb named as a text box`);
+    if (place.text) {
+      text[key] = [field.page, round(field.x + 2), BASELINE(field), round(field.width - 4)];
+    } else if (place.cells) {
       // One character per box: the cells are the boxes' spacing, centred on each box.
       const boxes = [field, ...place.cells.map((name) => fieldOf(key, name))];
       for (const box of boxes) named.add(box.name);
       const cell = (boxes.at(-1)!.x - field.x) / (boxes.length - 1);
       combs[key] = [field.page, round(field.x + field.width / 2 - cell / 2), BASELINE(field), round(cell)];
     } else if (place.comb) {
-      if (!field.comb || !field.maxLength) fail(`${key}: ${place.field} isn't a row of one-character boxes`);
-      combs[key] = [field.page, round(field.x), BASELINE(field), round(field.width / field.maxLength!)];
+      // Its cells, the comb's MaxLen, go in the layout: a count with more digits than that is never written in it.
+      const cells = field.maxLength;
+      if (!field.comb || cells === undefined || !Number.isInteger(cells) || cells < 1) fail(`${key}: ${place.field} isn't a row of one-character boxes`);
+      combs[key] = [field.page, round(field.x), BASELINE(field), round(field.width / cells!), cells!];
     } else if (field.kind === "tick") {
       ticks[key] = [field.page, round(field.x + field.width / 2), round(field.y + field.height / 2)];
     } else if (field.right || place.count) {
@@ -294,10 +313,14 @@ export function measureIrsForm(
     }
   }
   const numbered = new Map<string, IrsField[]>();
+  // The unnamed text fields that aren't amounts, with the line number their label names and why they aren't.
+  const leftOut: { field: IrsField; line: string; why: string }[] = [];
   for (const field of fields) {
-    if (named.has(field.name) || field.kind !== "text" || !field.right || field.comb) continue;
+    if (named.has(field.name) || field.kind !== "text") continue;
     const line = lineFor(field.label);
-    if (line !== null) numbered.set(line, [...(numbered.get(line) ?? []), field]);
+    if (line === null) continue;
+    if (field.right && !field.comb) numbered.set(line, [...(numbered.get(line) ?? []), field]);
+    else leftOut.push({ field, line, why: field.comb ? `it is a comb of ${field.maxLength ?? "unknown"} one-character cells` : "its text isn't set to the right, so it isn't an amount" });
   }
   for (const [line, found] of [...numbered]) {
     // A line a place names is that place, not a row too. An FTB form numbers each part from 1 (Schedule P's Part III,
@@ -317,6 +340,8 @@ export function measureIrsForm(
       for (const field of later) numbered.set(`p${field.page}:${line}`, [field]);
     }
   }
+  // The rows found by a bare line number, by it.
+  const bare = new Map<string, IrsField>();
   for (const [line, found] of numbered) {
     // A later page's line a place names (`p2:7`) is that place, as above.
     if (line in places) continue;
@@ -327,6 +352,29 @@ export function measureIrsForm(
     }
     const field = found[0]!;
     rows[line] = [field.page, round(field.x + field.width - 0.5), BASELINE(field)];
+    if (!/^p\d+:/.test(line)) bare.set(line, field);
+  }
+  // A line's bare key (no `p<page>:`) on a later page than a field left out with that line number: the row may be that
+  // field's line, not the later page's.
+  const exempt = options.exempt ?? {};
+  for (const [name, why] of Object.entries(exempt)) if (!why.trim()) fail(`IRS_EXEMPT names ${name} without saying why`);
+  const exempted = new Set<string>();
+  for (const [line, field] of [...bare].sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true }))) {
+    for (const each of leftOut) {
+      if (each.line !== line || each.field.page >= field.page) continue;
+      if (Object.hasOwn(exempt, each.field.name)) {
+        exempted.add(each.field.name);
+        continue;
+      }
+      fail(
+        `Line ${line}: ${field.name} on page ${field.page} ("${field.label}") took the row "${line}", but ${each.field.name} on page ${each.field.page} ("${each.field.label}") ` +
+          `has line ${line} too and was left out of the rows: ${each.why}. Name the place meant for line ${line} in IRS_PLACES (scripts/form-layout.ts)` +
+          `${options.pagePrefix ? `, so that page ${field.page}'s field is p${field.page}:${line}` : ""}, or exempt ${each.field.name} in IRS_EXEMPT there, saying why its line ${line} isn't this one.`,
+      );
+    }
+  }
+  for (const name of Object.keys(exempt)) {
+    if (!exempted.has(name)) fail(`IRS_EXEMPT names ${name}, which isn't a field left out of the rows whose line number a later page's row takes: remove it`);
   }
   const sorted = <T>(record: Record<string, T>) => Object.fromEntries(Object.entries(record).sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true })));
   return {

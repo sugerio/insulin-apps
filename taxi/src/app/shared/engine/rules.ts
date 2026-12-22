@@ -228,12 +228,12 @@ interface FieldPlace {
  * box with no such line; `zero` writes 0.00 where the CRA asks for an amount even when it is zero; a ratio in a plain box
  * is rounded to `decimals`, and written with all of them, zeros included, when `fixed`), a whole number (x is
  * where its box ends; with `digits`, written with that many digits, zeros included, even when it is zero; in a row of
- * one-character boxes of `cell` width, x is where they start), a tick (x and y are the box's centre) and a personal
- * fact as text (x is where it starts; a date's boxes have a cell width).
+ * one-character boxes of `cell` width, x is where they start, and a comb's `cells` are the most digits it holds), a tick
+ * (x and y are the box's centre) and a personal fact as text (x is where it starts; a date's boxes have a cell width).
  */
 export type FormField =
   | (FieldPlace & { kind: "amount"; formula: Formula; text: string; zero: boolean; plain: boolean; decimals?: number; fixed?: true })
-  | (FieldPlace & { kind: "count"; formula: Formula; text: string; digits?: number; cell?: number })
+  | (FieldPlace & { kind: "count"; formula: Formula; text: string; digits?: number; cell?: number; cells?: number })
   | (FieldPlace & { kind: "tick"; formula: Formula; text: string })
   | (FieldPlace & { kind: "text"; fact: PersonalFact; width?: number; cell?: number })
   | (FieldPlace & { kind: "write"; text: string; width?: number });
@@ -519,6 +519,8 @@ const compiledFieldSchema = z.strictObject({
   cell: z.number().optional(),
   /** A count written with this many digits, zeros included. */
   digits: z.number().int().min(1).optional(),
+  /** A count in a comb: its number of cells (MaxLen). A value with more digits isn't written. */
+  cells: z.number().int().min(1).optional(),
   /** An amount that is a ratio, written with this many decimals. */
   decimals: z.number().int().min(1).optional(),
   /** A ratio written with all its decimals, zeros included. */
@@ -668,6 +670,7 @@ export const compiledRulesSchema = z.strictObject({
               plain: z.boolean().optional(),
               width: z.number().optional(),
               cell: z.number().optional(),
+              cells: z.number().int().min(1).optional(),
             }),
           ),
           tables: z.array(z.array(tablePartSchema)),
@@ -910,7 +913,16 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
                 ...(field.fixed ? { fixed: true as const } : {}),
               };
             }
-            if (field.kind === "count") return { ...place, kind: "count", ...formula, ...(field.digits === undefined ? {} : { digits: field.digits }), ...(field.cell === undefined ? {} : { cell: field.cell }) };
+            if (field.kind === "count") {
+              return {
+                ...place,
+                kind: "count",
+                ...formula,
+                ...(field.digits === undefined ? {} : { digits: field.digits }),
+                ...(field.cell === undefined ? {} : { cell: field.cell }),
+                ...(field.cells === undefined ? {} : { cells: field.cells }),
+              };
+            }
             return { ...place, kind: field.kind, ...formula };
           }),
           ...(form.dependants === undefined
@@ -975,12 +987,12 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
             sha256: french.sha256,
             pages: french.pages,
             fields: spec.fields.map((field, index): FormField => {
-              const { page, x, y, plain, width, cell } = french.places[index]!;
+              const { page, x, y, plain, width, cell, cells } = french.places[index]!;
               const placed = { ...field, page, x, y };
               if (placed.kind === "amount") return { ...placed, plain: plain ?? false };
               if (placed.kind === "count") {
-                const { cell: _cell, ...count } = placed;
-                return { ...count, ...(cell === undefined ? {} : { cell }) };
+                const { cell: _cell, cells: _cells, ...count } = placed;
+                return { ...count, ...(cell === undefined ? {} : { cell }), ...(cells === undefined ? {} : { cells }) };
               }
               if (placed.kind !== "text") return placed;
               const { width: _width, cell: _cell, ...text } = placed;

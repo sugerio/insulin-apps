@@ -3,8 +3,9 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { compileRules } from "../../src/app/shared/engine/compile.ts";
 import { Dec } from "../../src/app/shared/engine/decimal.ts";
-import { Evaluation } from "../../src/app/shared/engine/evaluate.ts";
+import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { fillForms, formAmount, formNumber, personalFacts, splitName, type AmountStyle } from "../../src/app/shared/engine/forms.ts";
+import { loadRuleSet } from "../../src/app/shared/engine/rules.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { PROVINCE_NAMES, type Province } from "../../src/app/shared/people.ts";
 
@@ -529,6 +530,66 @@ describe("form rules", () => {
     expect(() => compile({ fields: { surname: { text: "lastName" } } })).toThrow(/no text box or date boxes surname/);
   });
 
+  describe("a count in a comb (FTB 3506's decimals)", () => {
+    // Two one-character cells after a decimal point printed on the form: the layout measured their number, the comb's
+    // MaxLen, with them.
+    const comb = (cells?: number) => [1, 500, 600, 15, ...(cells === undefined ? [] : [cells])];
+    const decimal = (field: object, cells?: number, form: object = {}, layouts: object = {}) =>
+      compile({ fields: { decimal: field }, ...form }, { combs: { born: [1, 333, 531, 12], decimal: comb(cells) } }, layouts);
+    const DIGITS = { count: "answer.amount * 100", digits: 2 };
+
+    it("keeps the comb's cells with the count, and refuses a count of more digits than that", () => {
+      expect(decimal(DIGITS, 2).forms.F1!.fields).toEqual([{ key: "decimal", kind: "count", page: 1, x: 500, y: 600, value: DIGITS.count, digits: 2, cell: 15, cells: 2 }]);
+      expect(() => decimal({ ...DIGITS, digits: 3 }, 2)).toThrow("Row decimal is written with 3 digits, but its comb has 2 cells");
+      // A comb measured from a form's drawing (a date's boxes) has no number of cells: nothing to check.
+      expect(decimal({ ...DIGITS, digits: 3 }).forms.F1!.fields[0]).not.toHaveProperty("cells");
+      expect(() => decimal(DIGITS, 0)).toThrow(/combs/);
+      // A French version's comb has cells of its own.
+      const french = { french: { title: "F (fr)", url: "https://example.com/f-fr.pdf" } };
+      const frenchLayout = (cells: number) => ({ "F1-fr": { sha256: "b".repeat(64), pages: 1, rows: {}, combs: { decimal: [1, 480, 590, 14, cells] } } });
+      const compiled = decimal(DIGITS, 2, french, frenchLayout(3));
+      expect(compiled.forms.F1!.french!.places).toEqual([{ page: 1, x: 480, y: 590, cell: 14, cells: 3 }]);
+      expect(loadRuleSet(compiled).forms.get("F1")!.french!.fields[0]).toMatchObject({ kind: "count", x: 480, cell: 14, cells: 3 });
+      expect(() => decimal({ ...DIGITS, digits: 3 }, 3, french, frenchLayout(2))).toThrow("French version: Row decimal is written with 3 digits, but its comb has 2 cells");
+    });
+
+    it("writes a digit in each cell, zeros kept, and refuses a value with more digits than cells, never cutting it", () => {
+      const fill = (compiled: ReturnType<typeof compile>, amount: string, language: "en" | "fr" = "en") => {
+        const rules = loadRuleSet(compiled);
+        const input: EngineInput = {
+          year: 2025,
+          people: [{ id: "a", name: "Alex Ray", role: "self", birthDate: "1980-01-01", province: null }],
+          family: { maritalStatus: "single", dependants: [] },
+          answers: { a: { amount } },
+          slips: [],
+        };
+        const evaluation = new Evaluation(rules, input);
+        return fillForms(rules, evaluation, "a", personalFacts(evaluation.input, "a"), language)[0]!.marks;
+      };
+      const two = decimal(DIGITS, 2);
+      // An exact fit (.35); .20, its zero after the 2 kept; .05, its zero before the 5 kept.
+      expect(fill(two, "0.35")).toEqual([{ kind: "count", key: "decimal", page: 1, x: 500, y: 600, text: "35", cell: 15 }]);
+      expect(fill(two, "0.2")).toEqual([{ kind: "count", key: "decimal", page: 1, x: 500, y: 600, text: "20", cell: 15 }]);
+      expect(fill(two, "0.05")).toEqual([{ kind: "count", key: "decimal", page: 1, x: 500, y: 600, text: "05", cell: 15 }]);
+      // 1.00 is three digits for two cells: refused, never written as 10 or 00.
+      expect(() => fill(two, "1")).toThrow("F1, decimal: 100 has 3 digits, but the form's comb has 2 cells");
+      // A count with no digits is checked the same way.
+      const noDigits = decimal({ count: DIGITS.count }, 2);
+      expect(fill(noDigits, "0.05")).toEqual([{ kind: "count", key: "decimal", page: 1, x: 500, y: 600, text: "5", cell: 15 }]);
+      expect(() => fill(noDigits, "1.5")).toThrow("F1, decimal: 150 has 3 digits, but the form's comb has 2 cells");
+      // The French version's comb holds its own number of cells.
+      const french = decimal(DIGITS, 3, { french: { title: "F (fr)", url: "https://example.com/f-fr.pdf" } }, {
+        "F1-fr": { sha256: "b".repeat(64), pages: 1, rows: {}, combs: { decimal: [1, 480, 590, 14, 2] } },
+      });
+      expect(fill(french, "1")).toEqual([{ kind: "count", key: "decimal", page: 1, x: 500, y: 600, text: "100", cell: 15 }]);
+      expect(() => fill(french, "1", "fr")).toThrow("F1, decimal: 100 has 3 digits, but the form's comb has 2 cells");
+    });
+
+    it("refuses text in a comb that has a number of cells (a table of dependants too, below)", () => {
+      expect(() => compile({ fields: { decimal: { text: "firstName" } } }, { combs: { decimal: comb(2) } })).toThrow("decimal is a comb of 2 cells, for a count's digits: text isn't written in it");
+    });
+  });
+
   it("refuses a row the form doesn't have, one with a printed amount, a wrong table, and a formula that isn't a number", () => {
     expect(() => compile({ fields: { "9": "line.R.net" } })).toThrow(/no row 9/);
     expect(() => compile({ fields: { "3": "line.R.net" } })).toThrow(/already has an amount printed/);
@@ -603,6 +664,15 @@ describe("form rules", () => {
         ["cost@2", "amount"],
       ]);
       expect(compiled.formsToAdd).toEqual([{ id: "B", form: "Schedule B", why: "for interest", applies: "line.R.net > 1" }]);
+    });
+
+    it("refuses a dependant's text in a comb that has a number of cells", () => {
+      expect(() => compileTable({ which: "true", columns: 1, fields: { born: { text: "birthYear" } } }, { combs: { "born@1": [1, 200, 700, 12, 4] } })).toThrow(
+        "born@1 is a comb of 4 cells, for a count's digits: text isn't written in it",
+      );
+      expect(compileTable({ which: "true", columns: 1, fields: { born: { text: "birthYear" } } }, { combs: { "born@1": [1, 200, 700, 12] } }).forms.F1!.dependants!.fields).toMatchObject([
+        { key: "born@1", kind: "text", cell: 12 },
+      ]);
     });
 
     it("works a field out from the dependant's side, and its condition from the return's", () => {

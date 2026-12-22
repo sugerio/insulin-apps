@@ -66,8 +66,11 @@ export interface Measured {
   plain?: string[];
   /** Text: page, where the text starts, its baseline, and the room it has. */
   text?: Record<string, [page: number, x: number, y: number, width: number]>;
-  /** A date in boxes: page, the first cell's left edge, the baseline, and the cell width. */
-  combs?: Record<string, [page: number, x: number, y: number, cell: number]>;
+  /**
+   * One character per box (a date, or a decimal's digits after FTB 3506's printed point): page, the first cell's left
+   * edge, the baseline, and the cell width; a fill-in form's comb also has its number of cells (its MaxLen).
+   */
+  combs?: Record<string, [page: number, x: number, y: number, cell: number, cells?: number]>;
   /** The centre of a tick box. */
   ticks?: Record<string, Point>;
 }

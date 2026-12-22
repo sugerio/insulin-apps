@@ -72,7 +72,9 @@ uploaded slips read by AI (or typed in), income, deductions, credits, the result
   one column for each dependant, and a table of slips (`slips`) one for each slip (New York's Form IT-2 has a record for
   each W-2). California's forms (ftb.ca.gov) are placed the same way, from each field's tooltip ("Line 13.", "Line 2b.
   Column B."), and New York's (tax.ny.gov) from each field's name ("Line33"); both are in whole dollars with the cents
-  printed (`wholeDollars`).
+  printed (`wholeDollars`). A field that isn't an amount (a box of one-character cells, a box for words) keeps its line
+  number: an amount on a later page that would take it is refused until the script names the place meant
+  (`IRS_PLACES`) or documents an exemption (`IRS_EXEMPT`), and a box of cells holds no more digits than it has cells.
 - **Sharing.** Your profile is yours; on the Sharing page you share it by e-mail address as Admin (prepares and shares),
   Editor (prepares) or Viewer (sees everything, changes nothing), change a role or remove someone, and the person is
   told by e-mail. A profile shared with you opens from the switcher at the top of the navigation, and you can leave it.

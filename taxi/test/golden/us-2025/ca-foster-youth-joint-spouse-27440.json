@@ -37,7 +37,12 @@
 "caFullYearCoverage":true,
 "caUseTax":"0",
 "caPaidRent":false,
-"fosterYouth":false
+"fosterYouth":false,
+"partnerNotMarried":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false,
+"earlierMarriageInCommunityState":false
 },
 "p2":{
 "hasWages":true,
@@ -63,7 +68,9 @@
 "hasValidSSN":true,
 "livedInCaliforniaAllYear":true,
 "caEstimatedPayments":"0",
-"fosterYouth":true
+"fosterYouth":true,
+"digitalAssets":false,
+"died":"no"
 }
 },
 "slips":[

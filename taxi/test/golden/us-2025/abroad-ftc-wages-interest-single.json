@@ -47,7 +47,11 @@
 "canadianInvestmentTax":"300",
 "iraContribution":"2000",
 "coveredByPlan":false,
-"claimForeignExclusion":false
+"claimForeignExclusion":false,
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false
 }
 },
 "slips":[]

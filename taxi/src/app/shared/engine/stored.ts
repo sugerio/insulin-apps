@@ -56,6 +56,7 @@ const FIELDS: { [Field in keyof CompiledRules]-?: "own" | "entries" | "someEntri
   residency: "changed",
   reading: "changed",
   states: "someEntries",
+  otherStates: "someEntries",
   version: "own",
 };
 

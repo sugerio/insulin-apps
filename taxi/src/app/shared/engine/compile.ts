@@ -40,7 +40,7 @@ export interface SourceYear {
 }
 
 const MANIFEST = "year.yaml";
-const SECTIONS = ["params", "lines", "questions", "slips", "hints", "states", "forms", "formLayout", "formsToAdd", "notes"] as const;
+const SECTIONS = ["params", "lines", "questions", "slips", "hints", "states", "forms", "formLayout", "formsToAdd", "notes", "otherStates"] as const;
 type Section = (typeof SECTIONS)[number];
 
 const sourceNumber = z.union([z.number(), z.string()]);
@@ -218,9 +218,32 @@ const sourceLayout = z.strictObject({
   ticks: z.record(z.string(), z.tuple([z.number().int().min(1), z.number(), z.number()])).optional(),
 });
 
-const sourceFormToAdd = z.strictObject({ form: z.string().min(1), why: z.string().min(1), applies: z.string().min(1) });
-/** Something to know about filing that names no form to add: on Finish, and on the worksheet unless `worksheet` is false. */
-const sourceNote = z.strictObject({ text: z.string().min(1), applies: z.string().min(1), worksheet: z.boolean().optional() });
+/**
+ * A form a return needs that isn't printed. With `each: dependant`, one for each dependant the return claims whose
+ * `applies` is yes, worked out from the dependant's side, and `{name}` in its words is the dependant's name; its `when`,
+ * from the return's side, must be yes first. `more` are sentences added to `why` when their `when`, from the return's
+ * side, is yes.
+ */
+const sourceFormToAdd = z.strictObject({
+  form: z.string().min(1),
+  why: z.string().min(1),
+  applies: z.string().min(1),
+  each: z.literal("dependant").optional(),
+  when: z.string().min(1).optional(),
+  more: z.array(z.strictObject({ when: z.string().min(1), text: z.string().min(1) })).min(1).optional(),
+});
+/**
+ * Something to know about filing that names no form to add: on Finish, and on the worksheet unless `worksheet` is false.
+ * `each: dependant` and `when` as for a form to add; `mail: true` is where to mail the return instead of the usual address.
+ */
+const sourceNote = z.strictObject({
+  text: z.string().min(1),
+  applies: z.string().min(1),
+  worksheet: z.boolean().optional(),
+  each: z.literal("dependant").optional(),
+  when: z.string().min(1).optional(),
+  mail: z.literal(true).optional(),
+});
 
 /**
  * A state return Taxi prepares with the federal one, by its two-letter code (`states.IL`; rules.ts StateReturn): its
@@ -253,6 +276,27 @@ const sourceState = z.strictObject({
 });
 type SourceState = z.infer<typeof sourceState>;
 
+/**
+ * A US state as another state's W-2 shows it (`otherStates.OH`; rules.ts OtherState): whether it taxes the wages a
+ * nonresident earns there (`wages`: `none`, `taxed`, or `dc`, which taxes no nonresident's), the residents of
+ * other states it doesn't tax on wages under an agreement (`reciprocity`), the form that gets its tax withheld back
+ * (`refund`) and the certificate that stops it (`certificate`), and a sentence its agreement adds, for every state's
+ * residents (`also`) or one's (`alsoFor`). As a resident's state: the form its own return claims a credit for tax
+ * paid to another state on (`credit`), and the states whose own nonresident return takes that credit instead
+ * (`creditOnTheirs`). Finish and the worksheet say what that means (shared/print.ts otherStateWages).
+ */
+const sourceOtherState = z.strictObject({
+  wages: z.enum(["none", "taxed", "dc"]),
+  reciprocity: z.array(z.string().regex(/^[A-Z]{2}$/)).min(1).optional(),
+  refund: z.string().min(1).optional(),
+  certificate: z.string().min(1).optional(),
+  also: z.string().min(1).optional(),
+  alsoFor: z.record(z.string().regex(/^[A-Z]{2}$/), z.string().min(1)).optional(),
+  credit: z.string().min(1).optional(),
+  creditOnTheirs: z.array(z.string().regex(/^[A-Z]{2}$/)).min(1).optional(),
+  source: z.string().min(1, "Every state names its source"),
+});
+
 const manifestSchema = z.strictObject({
   country: z.string().regex(/^[a-z]{2}$/),
   year: z.number().int(),
@@ -281,10 +325,11 @@ const entriesSchema = z.strictObject({
   formLayout: z.record(z.string(), sourceLayout.nullable()).optional(),
   formsToAdd: z.record(z.string(), sourceFormToAdd.nullable()).optional(),
   notes: z.record(z.string(), sourceNote.nullable()).optional(),
+  otherStates: z.record(z.string().regex(/^[A-Z]{2}$/, "A state is named by its two-letter code, in capitals"), sourceOtherState.nullable()).optional(),
 });
 
 type Merged = Record<Section, Record<string, unknown>>;
-const noEntries = (): Merged => ({ params: {}, lines: {}, questions: {}, slips: {}, hints: {}, states: {}, forms: {}, formLayout: {}, formsToAdd: {}, notes: {} });
+const noEntries = (): Merged => ({ params: {}, lines: {}, questions: {}, slips: {}, hints: {}, states: {}, forms: {}, formLayout: {}, formsToAdd: {}, notes: {}, otherStates: {} });
 
 /** Compiles a chain of years, oldest first; the last is the year compiled. `hash` makes the version from the content. */
 export function compileRules(chain: SourceYear[], hash: (text: string) => string): CompiledRules {
@@ -377,6 +422,9 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
       // The last year's state folders are its parts, each stored apart; an earlier year's are merged like its other files.
       const target = state !== undefined && last ? (folders.get(state) ?? folders.set(state, noEntries()).get(state)!) : merged;
       if (state !== undefined && Object.keys(entries.notes ?? {}).length > 0) throw new RuleError({ file: file.path, entry: "notes" }, "A state's folder has no notes: the year's forms.yaml holds them");
+      if (state !== undefined && Object.keys(entries.otherStates ?? {}).length > 0) {
+        throw new RuleError({ file: file.path, entry: "otherStates" }, "A state's folder has no otherStates: the year's other-states.yaml holds them");
+      }
       for (const section of SECTIONS) {
         for (const [id, entry] of Object.entries(entries[section] ?? {})) {
           const key = `${section}.${id}`;
@@ -548,6 +596,7 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
     ...(residency === undefined ? {} : { residency }),
     ...(reading === undefined ? {} : { reading }),
     ...(Object.keys(states).length === 0 ? {} : { states }),
+    ...(Object.keys(merged.otherStates).length === 0 ? {} : { otherStates: merged.otherStates as NonNullable<CompiledRules["otherStates"]> }),
   };
   const base: CompiledRules = { ...content, version: hash(JSON.stringify(content)) };
 

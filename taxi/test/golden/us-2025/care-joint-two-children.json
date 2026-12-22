@@ -68,7 +68,12 @@
 "priorYearCare":false,
 "spouseNeedsCare":false,
 "hasValidSSN":true,
-"studentOrDisabledMonths":"0"
+"studentOrDisabledMonths":"0",
+"partnerNotMarried":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false,
+"earlierMarriageInCommunityState":false
 },
 "p2":{
 "hasWages":true,
@@ -92,7 +97,9 @@
 "hasItemized":false,
 "hasOtherIncome":false,
 "hasValidSSN":true,
-"studentOrDisabledMonths":"0"
+"studentOrDisabledMonths":"0",
+"digitalAssets":false,
+"died":"no"
 }
 },
 "slips":[

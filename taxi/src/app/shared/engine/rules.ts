@@ -353,6 +353,15 @@ export interface FormToAdd {
   form: string;
   why: string;
   applies: Formula;
+  /**
+   * `dependant`: one for each dependant the return claims whose `applies`, from the dependant's side, is yes; `{name}`
+   * in its words is the dependant's name.
+   */
+  each?: "dependant";
+  /** With `each: dependant`: what must be yes first, from the return's side (that it claims dependants at all). */
+  when?: Formula;
+  /** Sentences added to `why`, each when its `when`, from the return's side, is yes. */
+  more: { when: Formula; text: string }[];
 }
 
 /**
@@ -364,6 +373,30 @@ export interface Note {
   text: string;
   applies: Formula;
   worksheet: boolean;
+  /** `dependant`: one for each dependant the return claims, as for a form to add, with its `when`. */
+  each?: "dependant";
+  when?: Formula;
+  /** Where to mail the return, instead of the usual address: Finish and the worksheet say it in the mailing line's place. */
+  mail: boolean;
+}
+
+/**
+ * A US state as a W-2 from it shows it to a resident of another (compile.ts sourceOtherState): whether it taxes the wages
+ * a nonresident earns there, the states whose residents it doesn't tax on wages, the form that gets its tax withheld
+ * back and the certificate that stops it, what its agreement adds; and, as the resident's state, where its own return
+ * claims a credit for tax paid to another state, and the states whose nonresident return takes that credit instead.
+ */
+export interface OtherState {
+  code: string;
+  wages: "none" | "taxed" | "dc";
+  reciprocity: string[];
+  refund?: string;
+  certificate?: string;
+  also?: string;
+  alsoFor: Record<string, string>;
+  credit?: string;
+  creditOnTheirs: string[];
+  source: string;
 }
 
 /**
@@ -431,6 +464,8 @@ export interface RuleSet {
    * `balances`, after the year's own.
    */
   states: StateReturn[];
+  /** How each US state treats the wages another state's resident earns there, by code (other-states.yaml). */
+  otherStates: Map<string, OtherState>;
   /** What person.residentAllYear means, as an explanation names it. */
   residency: string;
   /**
@@ -625,6 +660,23 @@ export const compiledRulesSchema = z.strictObject({
   balances: z.array(z.strictObject({ name: z.string(), refund: z.string(), owing: z.string() })),
   residency: z.string().optional(),
   reading: z.strictObject({ documents: z.string(), notes: z.array(z.string()) }).optional(),
+  /** How each US state treats wages another state's resident earns there (OtherState), by code. */
+  otherStates: z
+    .record(
+      z.string().regex(/^[A-Z]{2}$/),
+      z.strictObject({
+        wages: z.enum(["none", "taxed", "dc"]),
+        reciprocity: z.array(z.string()).optional(),
+        refund: z.string().optional(),
+        certificate: z.string().optional(),
+        also: z.string().optional(),
+        alsoFor: z.record(z.string(), z.string()).optional(),
+        credit: z.string().optional(),
+        creditOnTheirs: z.array(z.string()).optional(),
+        source: z.string(),
+      }),
+    )
+    .optional(),
   /** The state returns, by code (StateReturn): `result`, `resultWhen` and `balances` above are the year's own. */
   states: z
     .record(
@@ -705,8 +757,30 @@ export const compiledRulesSchema = z.strictObject({
       ),
     }),
   ),
-  formsToAdd: z.array(z.strictObject({ id: z.string(), form: z.string(), why: z.string(), applies: z.string() })),
-  notes: z.array(z.strictObject({ id: z.string(), text: z.string(), applies: z.string(), worksheet: z.boolean().optional() })).optional(),
+  formsToAdd: z.array(
+    z.strictObject({
+      id: z.string(),
+      form: z.string(),
+      why: z.string(),
+      applies: z.string(),
+      each: z.literal("dependant").optional(),
+      when: z.string().optional(),
+      more: z.array(z.strictObject({ when: z.string(), text: z.string() })).optional(),
+    }),
+  ),
+  notes: z
+    .array(
+      z.strictObject({
+        id: z.string(),
+        text: z.string(),
+        applies: z.string(),
+        worksheet: z.boolean().optional(),
+        each: z.literal("dependant").optional(),
+        when: z.string().optional(),
+        mail: z.literal(true).optional(),
+      }),
+    )
+    .optional(),
   formsNotOut: z.array(z.strictObject({ id: z.string(), title: z.string(), site: z.string(), applies: z.string() })).optional(),
   slips: z.record(
     z.string(),
@@ -732,9 +806,10 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     throw new RuleError({ file: where(entry), entry, column }, message);
   };
   /** A text a person reads, with its years written in (`withYears`); any other name in braces is a mistake. */
-  const text = (entry: string, value: string): string => {
+  const text = (entry: string, value: string, named = false): string => {
     const written = withYears(value, compiled.year);
-    const unknown = /\{[A-Za-z_]\w*\}/.exec(written);
+    // A form to add or a note for each dependant names them: {name} is written in when it is shown.
+    const unknown = /\{[A-Za-z_]\w*\}/.exec(named ? written.replaceAll("{name}", "") : written);
     if (unknown) fail(entry, `${unknown[0]} isn't a year: write {year}, {nextYear} or {lastYear}`);
     return written;
   };
@@ -894,11 +969,28 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     hints,
     formsToAdd: compiled.formsToAdd.map((each) => {
       const entry = `formsToAdd.${each.id}`;
-      return { id: each.id, form: text(entry, each.form), why: text(entry, each.why), applies: parse(entry, each.applies) };
+      const named = each.each === "dependant";
+      return {
+        id: each.id,
+        form: text(entry, each.form, named),
+        why: text(entry, each.why, named),
+        applies: parse(entry, each.applies),
+        ...(each.each === undefined ? {} : { each: each.each }),
+        ...(each.when === undefined ? {} : { when: parse(entry, each.when) }),
+        more: (each.more ?? []).map((part) => ({ when: parse(entry, part.when), text: text(entry, part.text, named) })),
+      };
     }),
     notes: (compiled.notes ?? []).map((each) => {
       const entry = `notes.${each.id}`;
-      return { id: each.id, text: text(entry, each.text), applies: parse(entry, each.applies), worksheet: each.worksheet ?? true };
+      return {
+        id: each.id,
+        text: text(entry, each.text, each.each === "dependant"),
+        applies: parse(entry, each.applies),
+        worksheet: each.worksheet ?? true,
+        ...(each.each === undefined ? {} : { each: each.each }),
+        ...(each.when === undefined ? {} : { when: parse(entry, each.when) }),
+        mail: each.mail ?? false,
+      };
     }),
     formsNotOut: (compiled.formsNotOut ?? []).map((each) => {
       const entry = `formsNotOut.${each.id}`;
@@ -1032,6 +1124,27 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     ...(compiled.outcome === undefined ? {} : { outcome: compiled.outcome }),
     balances: [...compiled.balances, ...states.map((state) => ({ name: state.name, ...state.balance }))],
     states,
+    otherStates: new Map(
+      Object.entries(compiled.otherStates ?? {}).map(([code, each]) => {
+        const entry = `otherStates.${code}`;
+        const said = (value: string | undefined) => (value === undefined ? {} : { value: text(entry, value) });
+        return [
+          code,
+          {
+            code,
+            wages: each.wages,
+            reciprocity: each.reciprocity ?? [],
+            ...(each.refund === undefined ? {} : { refund: said(each.refund).value }),
+            ...(each.certificate === undefined ? {} : { certificate: said(each.certificate).value }),
+            ...(each.also === undefined ? {} : { also: said(each.also).value }),
+            alsoFor: Object.fromEntries(Object.entries(each.alsoFor ?? {}).map(([state, sentence]) => [state, text(entry, sentence)])),
+            ...(each.credit === undefined ? {} : { credit: said(each.credit).value }),
+            creditOnTheirs: each.creditOnTheirs ?? [],
+            source: each.source,
+          },
+        ];
+      }),
+    ),
     residency: text("residency", compiled.residency ?? "Lived in the country all year"),
     reading: compiled.reading
       ? { documents: text("reading", compiled.reading.documents), notes: compiled.reading.notes.map((note) => text("reading", note)) }
@@ -1376,17 +1489,40 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     }
   }
 
+  // A form to add or a note for each dependant is worked out from the dependant's side; its `when` and its added
+  // sentences from the return's.
+  const checkWhen = (each: { each?: "dependant"; when?: Formula }, at: (message: string) => never) => {
+    if (each.when === undefined) return;
+    if (each.each !== "dependant") at("Only a form to add or a note for each dependant has a when: write it in applies");
+    if (formulaType(ruleSet, each.when, at, new Set()) !== "boolean") at("when must be a yes/no value");
+  };
   for (const each of ruleSet.formsToAdd) {
     const at = (message: string, column?: number) => fail(`formsToAdd.${each.id}`, message, column);
-    if (formulaType(ruleSet, each.applies, at, new Set()) !== "boolean") at("applies must be a yes/no value");
+    if (formulaType(ruleSet, each.applies, at, new Set(), each.each ?? "person") !== "boolean") at("applies must be a yes/no value");
+    checkWhen(each, at);
+    for (const part of each.more) if (formulaType(ruleSet, part.when, at, new Set()) !== "boolean") at("A sentence's when must be a yes/no value");
   }
   for (const each of ruleSet.notes) {
     const at = (message: string, column?: number) => fail(`notes.${each.id}`, message, column);
-    if (formulaType(ruleSet, each.applies, at, new Set()) !== "boolean") at("applies must be a yes/no value");
+    if (formulaType(ruleSet, each.applies, at, new Set(), each.each ?? "person") !== "boolean") at("applies must be a yes/no value");
+    checkWhen(each, at);
+    if (each.mail && (each.each !== undefined || !each.worksheet)) at("A note on where to mail the return is the return's, and goes on the worksheet");
   }
   for (const each of ruleSet.formsNotOut) {
     const at = (message: string, column?: number) => fail(`formsNotOut.${each.id}`, message, column);
     if (formulaType(ruleSet, each.applies, at, new Set()) !== "boolean") at("applies must be a yes/no value");
+  }
+
+  // Another state's wages: every state named is one, an agreement says how to get the tax withheld back and stop it, and
+  // DC says how to get it back.
+  for (const each of ruleSet.otherStates.values()) {
+    const entry = `otherStates.${each.code}`;
+    for (const code of [...each.reciprocity, ...Object.keys(each.alsoFor), ...each.creditOnTheirs]) if (!ruleSet.otherStates.has(code)) fail(entry, `No otherStates.${code}`);
+    if (each.reciprocity.length > 0 && (each.wages !== "taxed" || each.refund === undefined || each.certificate === undefined)) {
+      fail(entry, "A state with an agreement taxes wages, and names the form that gets its tax withheld back and the certificate that stops it");
+    }
+    if (each.wages === "dc" && each.refund === undefined) fail(entry, "DC names the form that gets its tax withheld back");
+    if (each.wages === "none" && (each.refund !== undefined || each.reciprocity.length > 0)) fail(entry, "A state with no tax on wages has no agreement or refund");
   }
 
   // Depth-first search for a cycle; the message lists it.

@@ -18,7 +18,8 @@
 "supportedByYou":true,
 "paidOwnSupport":false,
 "filedJointReturn":false,
-"citizenOrResident":true
+"citizenOrResident":true,
+"hasSSN":true
 }
 }
 ]
@@ -46,7 +47,12 @@
 "hasItemized":false,
 "hasOtherIncome":false,
 "paidForCare":false,
-"paidHalfOfHome":true
+"paidHalfOfHome":true,
+"hasValidSSN":true,
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false
 }
 },
 "slips":[

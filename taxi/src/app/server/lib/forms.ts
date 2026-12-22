@@ -1,4 +1,4 @@
-import { COUNTRY_ADJECTIVES, NO_INCOME_TAX_STATES, OUTSIDE_US, PROVINCE_NAMES, US_STATE_NAMES, abroadDeadline, filesJointly, filingDeadline, formatDate, formsNotOut, formsToAdd, isAdult, isAsked, notesOf, printBlockers, returnsOf, type Province, type Slip, type TaxYear, type UsState } from "#shared";
+import { COUNTRY_ADJECTIVES, NO_INCOME_TAX_STATES, OUTSIDE_US, PROVINCE_NAMES, US_STATE_NAMES, abroadDeadline, filesJointly, filingDeadline, formatDate, formsNotOut, formsToAdd, isAdult, isAsked, mailOf, notesOf, otherStateWages, printBlockers, returnsOf, type Province, type Slip, type TaxYear, type UsState } from "#shared";
 import { Dec } from "../../shared/engine/decimal.ts";
 import { decide } from "../../shared/engine/decide.ts";
 import type { Evaluation } from "../../shared/engine/evaluate.ts";
@@ -268,6 +268,9 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, view: TaxYear, inpu
           tooLong,
           joint: filesJointly(view),
           state: evaluation.input.people.find((each) => each.id === input.personId)?.province ?? null,
+          spouseState: filesJointly(view) ? (evaluation.input.people.find((each) => each.id !== input.personId)?.province ?? null) : null,
+          replaced: otherStateWages(rules, evaluation, input.personId).replaced.map((id) => (id === input.personId ? "self" : "spouse")),
+          mail: mailOf(rules, evaluation, input.personId),
         })
       : canadaWorksheet(rules, evaluation, line, input.personId, { prepared, formNames, otherForms, tooLong });
   // Some forms not out yet: the worksheet says so first, instead of naming the forms before it as the whole return, and
@@ -437,6 +440,12 @@ function canadaWorksheet(
 }
 
 /**
+ * The numbers a US return asks for, as the worksheet asks them to be written by hand: right whether a person has a social
+ * security number, an ITIN or ATIN in its place, or none yet, and never saying which (Question.identifier).
+ */
+const NUMBERS_BY_HAND = "the social security numbers, or the ITIN or ATIN in their place, of those who have one";
+
+/**
  * What a state's return has left to do by hand, as the worksheet says it: the state's `toDo`, filing alone or jointly,
  * then each of its notes whose line is 1 on this return (California's on FTB 3514's Part IX, with the Foster Youth Tax
  * Credit).
@@ -454,7 +463,17 @@ export function stateToDo(state: StateReturn, joint: boolean, line: (id: string)
 function usWorksheet(
   rules: RuleSet,
   line: (id: string) => Dec | null,
-  { prepared, formNames, otherForms, tooLong, joint, state }: WorksheetText & { joint: boolean; state: string | null },
+  {
+    prepared,
+    formNames,
+    otherForms,
+    tooLong,
+    joint,
+    state,
+    spouseState,
+    replaced,
+    mail,
+  }: WorksheetText & { joint: boolean; state: string | null; spouseState: string | null; replaced: ("self" | "spouse")[]; mail: string | null },
 ): { intro: string[]; result: WorksheetRow[] } {
   const named = (id: string) => `${rules.lines.get(id)!.label} (line ${id.split(".")[1]})`;
   const carLoan = line("S1A.30")?.gt(Dec.ZERO) ?? false;
@@ -480,26 +499,43 @@ function usWorksheet(
   }
   const abroad = state === OUTSIDE_US;
   const due = formatDate(filingDeadline("us", rules.year));
-  const otherState = abroad
-    ? [
-        `You lived outside the United States on December 31: there is no state return. Living outside the United States on ${due}, and your main place of work is outside the United States too, you have until ${formatDate(abroadDeadline(rules.year))} to file and pay (attach a statement saying so); interest on tax owed still runs from ${due}. Working in the United States, the return is due ${due}.`,
-      ]
-    : state === null || states.length > 0 || !(state in US_STATE_NAMES) || rules.states.some((each) => each.code === state)
-      ? []
-      : [
-          NO_INCOME_TAX_STATES.includes(state as UsState)
-            ? `${US_STATE_NAMES[state as UsState]} has no state income tax return for wages and interest.`
-            : `Taxi prepares your federal return only: file your ${US_STATE_NAMES[state as UsState]} return with other software.`,
-        ];
+  const otherState = [
+    ...(abroad
+      ? [
+          `You lived outside the United States on December 31: there is no state return. Living outside the United States on ${due}, and your main place of work is outside the United States too, you have until ${formatDate(abroadDeadline(rules.year))} to file and pay (attach a statement saying so); interest on tax owed still runs from ${due}. Working in the United States, the return is due ${due}.`,
+        ]
+      : []),
+    // Each spouse's own state on a joint return, unless Taxi prepares its return, or the nonresident return of a state a
+    // W-2 shows wages in takes its place (otherStateWages). Spouses in the same state have one.
+    ...[
+      { who: "self" as const, province: state },
+      ...(joint && spouseState !== state ? [{ who: "spouse" as const, province: spouseState }] : []),
+    ].flatMap(({ who, province }) =>
+      province === null || !(province in US_STATE_NAMES) || rules.states.some((each) => each.code === province) || replaced.includes(who)
+        ? []
+        : [
+            NO_INCOME_TAX_STATES.includes(province as UsState)
+              ? `${US_STATE_NAMES[province as UsState]} has no state income tax return for wages and interest.`
+              : who === "self"
+                ? `Taxi prepares your federal return only: file your ${US_STATE_NAMES[province as UsState]} return with other software.`
+                : `Taxi doesn't prepare your spouse's ${US_STATE_NAMES[province as UsState]} return: file it with other software.`,
+          ],
+    ),
+  ];
   return {
     intro: [
       `Prepared with Taxi on ${prepared}. Taxi doesn't file returns. Before this worksheet are the IRS's own forms, filled in with what Taxi knows: ${formNames}.`,
       `Filled in for you: on Form 1040, ${joint ? "your names" : "your name"}, your filing status, each dependent's name and relationship with the boxes that apply, and every line Taxi works out; on each schedule and form above, the names on the return and every row Taxi works out. A row left blank is one Taxi doesn't know or that doesn't apply to you.`,
-      `Still to do by hand before you file on paper: ${tooLong}the social security numbers (${joint ? "yours, your spouse's" : "yours"} and each dependent's or child's) on Form 1040 and at the top of each schedule and form; your address; the questions Taxi doesn't ask (the presidential election campaign fund, digital assets, whether your main home was in the U.S., and "And in the U.S." for each dependent); your bank details if you want the refund deposited; on Form 2441, each care provider's name, address and identifying number (Part I);${carLoan ? " on Schedule 1-A, line 22, the vehicle identification number (VIN) of each car whose loan interest you deduct;" : ""}${business ? " on Schedule C, the business's description, code, name, address and accounting method, the questions at the top, Part IV about your vehicle if you deduct car expenses, and what your other expenses are in Part V; on Form 8995, each business's name;" : ""}${education ? " on page 2 of Form 8863, the student's social security number, each school's name, address and EIN with the Form 1098-T questions (line 22), and lines 23 to 26 for a student with the lifetime learning credit;" : ""}${foreignCredit ? " on each Form 1116, the Canadian tax in Canadian dollars (Part II, column p);" : ""}${exclusion ? " on Form 2555, Parts I to III: your foreign address and occupation, your employer, your tax home, and the dates of your bona fide residence in Canada (or of your days abroad);" : ""} and ${otherForms}. Then sign and date Form 1040${joint ? " (both of you)" : ""}, and attach Copy B of each Form W-2. Keep your forms and records; the IRS may ask for them.`,
-      abroad
-        ? "Mail the return to the IRS address for someone living in a foreign country on irs.gov/WhereToFile: it is different when you send a payment with it."
-        : "Mail the return to the IRS address for your state on irs.gov/WhereToFile: it is different when you send a payment with it.",
-      "To file online: copy the amounts into IRS e-file software (irs.gov/efile) and file there.",
+      `Still to do by hand before you file on paper: ${tooLong}${NUMBERS_BY_HAND} (${joint ? "yours, your spouse's" : "yours"} and each dependent's or child's) on Form 1040 and at the top of each schedule and form; your address; the questions Taxi doesn't ask (the presidential election campaign fund, whether your main home was in the U.S., and "And in the U.S." for each dependent); your bank details if you want the refund deposited; on Form 2441, each care provider's name, address and identifying number (Part I);${carLoan ? " on Schedule 1-A, line 22, the vehicle identification number (VIN) of each car whose loan interest you deduct;" : ""}${business ? " on Schedule C, the business's description, code, name, address and accounting method, the questions at the top, Part IV about your vehicle if you deduct car expenses, and what your other expenses are in Part V; on Form 8995, each business's name;" : ""}${education ? " on page 2 of Form 8863, the student's social security number, each school's name, address and EIN with the Form 1098-T questions (line 22), and lines 23 to 26 for a student with the lifetime learning credit;" : ""}${foreignCredit ? " on each Form 1116, the Canadian tax in Canadian dollars (Part II, column p);" : ""}${exclusion ? " on Form 2555, Parts I to III: your foreign address and occupation, your employer, your tax home, and the dates of your bona fide residence in Canada (or of your days abroad);" : ""} and ${otherForms}. Then sign and date Form 1040${joint ? " (both of you)" : ""}, and attach Copy B of each Form W-2. Keep your forms and records; the IRS may ask for them.`,
+      // A return mailed with Form W-7 goes to the ITIN Operation, not to the usual address, and only on paper.
+      ...(mail !== null
+        ? [`${mail}.`]
+        : [
+            abroad
+              ? "Mail the return to the IRS address for someone living in a foreign country on irs.gov/WhereToFile: it is different when you send a payment with it."
+              : "Mail the return to the IRS address for your state on irs.gov/WhereToFile: it is different when you send a payment with it.",
+            "To file online: copy the amounts into IRS e-file software (irs.gov/efile) and file there.",
+          ]),
       ...states.flatMap((each) => [...stateToDo(each, joint, line), each.mail]),
       ...otherState,
       "Every line Taxi works out is listed below with how it was worked out.",

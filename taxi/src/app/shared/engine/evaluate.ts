@@ -269,7 +269,15 @@ export class Evaluation {
       // A form to add or a note changes the return too: the questions they read are asked, as a result line's are.
       for (const each of [...this.rules.formsToAdd, ...this.rules.notes]) {
         const reads: string[] = [];
-        this.formula(each.applies, person.id, reads, []);
+        // One for each dependant is worked out from the dependant's side, once its `when` holds on the return's; its
+        // added sentences, from the return's, only where it applies.
+        const applies =
+          each.each === "dependant"
+            ? each.when === undefined || this.formula(each.when, person.id, reads, []).value === true
+              ? this.dependantsOf(person.id).map((dependant) => this.formula(each.applies, dependant.id, reads, []).value === true)
+              : []
+            : [this.formula(each.applies, person.id, reads, []).value === true];
+        if (applies.includes(true)) for (const part of "more" in each ? each.more : []) this.formula(part.when, person.id, reads, []);
         for (const key of reads) walk(key);
       }
       return { person, lines };

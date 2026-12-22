@@ -57,6 +57,11 @@ export const usTaxBasics: DocTopic = {
             Whether you are married on December 31, and who lives with you, decide which ones you can use. Filing jointly, a married couple files
             one return with both incomes. It usually costs less: filing separately gives up several credits and deductions.
           </p>
+          <p>
+            Registered domestic partners, partners in a civil union and common-law partners in Canada who never married each other aren't
+            married to each other for the federal return, wherever they live, so they can't file jointly or as married filing separately
+            with each other.
+          </p>
           <InApp>
             a married couple chooses on Personal info. Finish shows a hint when the other choice would cost the two of you less, worked out from
             what you entered.
@@ -241,12 +246,17 @@ export const usTaxBasics: DocTopic = {
             limit on a dependent's exemption from the day before the birthday too: born on January 1, you count a year older.
           </p>
           <p>
-            Married couples in California, a community property state, usually file jointly: filing separately splits the income you earned
-            together between you (Form 8958). Filing separate California returns, both spouses itemize or both take the California standard
-            deduction, even if one of them itemizes less than their standard deduction, whatever they do on their federal returns.
+            Married couples in California, a community property state, can file jointly or separately. Filing separately, income either of
+            you has while your home is there may be community income, divided with deductions and tax withheld between your two returns on
+            Form 8958 (IRS Publication 555). Registered domestic partners aren't spouses for the federal return and can't file jointly with
+            each other there, but partners with a home in California, Nevada or Washington may divide community income on Form 8958 in the
+            same way. California's own return generally treats registered domestic partners as married/RDP. Filing separate California
+            returns, both spouses itemize or both take the California standard deduction, even if one of them itemizes less than their
+            standard deduction, whatever they do on their federal returns.
           </p>
           <InApp>
-            a separate return in California isn't finished yet, as the app doesn't prepare Form 8958: the return says so. Its California
+            a separate return in California isn't finished yet, nor the return of a registered domestic partner with a home in California, Nevada
+            or Washington, as the app doesn't prepare Form 8958: the return says so. Its California
             deduction already follows this rule: with both separate returns here, the app takes whichever deducts more for the two of you
             together (once both returns can be worked out, it works out your California returns both ways and keeps whichever costs the two of
             you less); with only yours, Personal info asks whether your spouse itemizes on their California return.
@@ -363,12 +373,97 @@ export const usTaxBasics: DocTopic = {
       id: "ssn",
       title: "The social security number",
       body: (
-        <p>
-          Each person on the return, and each dependant, needs a social security number or another taxpayer identification number. Some credits and
-          deductions need a social security number valid for work, issued by the due date of the return (including extensions): an ITIN isn't
-          one, and neither is a card marked "Not Valid for Employment". Taxi never asks for the number: you write it on the paper return. See also{" "}
-          <DocLink to="glossary">the glossary</DocLink>.
-        </p>
+        <>
+          <p>
+            Each person on the return, and each dependant, needs a social security number or another taxpayer identification number. Some credits and
+            deductions need a social security number valid for work, issued by the due date of the return (including extensions): an ITIN isn't
+            one, and neither is a card marked "Not Valid for Employment". Taxi never asks for the number: you write it on the paper return. See also{" "}
+            <DocLink to="glossary">the glossary</DocLink>.
+          </p>
+          <p>
+            If you don't have and can't get a social security number, you can file with an IRS individual taxpayer identification number
+            (ITIN). If you don't have one yet, you apply with Form W-7. It is attached to the front of your paper return, and the whole
+            package is mailed to the IRS's ITIN Operation in Austin, Texas, instead of the usual address. You can also apply in person at
+            some IRS offices, or through an IRS acceptance agent.
+          </p>
+          <p>
+            An ITIN that isn't used on a federal return for three years in a row expires, and is renewed with Form W-7 sent with the return.
+            The credit for other dependents needs a social security number, an ITIN or an adoption taxpayer identification number (ATIN) for
+            the dependant, and a social security number or an ITIN for you (and your spouse, filing jointly), issued by the return's due
+            date; an ITIN applied for by then counts once the IRS issues it. The child tax credit needs a social security number valid for
+            work for the child and for you; filing jointly, one of you is enough, and the other needs a social security number or an ITIN.
+          </p>
+          <InApp>
+            when someone on the return, or a dependant, has no social security number valid for employment, Personal info asks which number
+            the IRS knows them by instead: a social security number that isn't valid for employment, an ITIN, an expired ITIN renewed with
+            Form W-7, none yet (applying with Form W-7), an ATIN for a dependant, or none of these. It never asks for the number or keeps
+            it: you write it on the return. Finish and the worksheet name Form W-7 for each person applying or renewing, with the ITIN
+            Operation's address in place of the usual one, and the return's credits follow the rules above. Which number a person has is
+            never listed on the worksheet.
+          </InApp>
+        </>
+      ),
+    },
+    {
+      id: "died",
+      title: "Someone who has died",
+      body: (
+        <>
+          <p>
+            A return for someone who has died before it was filed has the Deceased box and the date of death on Form 1040, and is signed by
+            whoever files it for them: a surviving spouse, a personal representative, or both. Form 1310 isn't needed when a surviving
+            spouse files a joint return, or when a court-appointed or certified personal representative files the original return with a
+            copy of the court certificate attached. Otherwise, the person claiming the refund attaches it to the return.
+          </p>
+          <InApp>personal info asks of each adult whether they have died, in the year or after it, before the return was filed: the app doesn't prepare such a return yet, and says so.</InApp>
+        </>
+      ),
+    },
+    {
+      id: "marketplace",
+      title: "Marketplace health coverage (Form 1095-A)",
+      body: (
+        <>
+          <p>
+            Health coverage from the Marketplace comes with Form 1095-A. When advance payments of the premium tax credit were made for it
+            (Part III, column C), the return must include Form 8962, which reconciles them. Without them, Form 8962 is needed only to take
+            the credit. If someone claims you as a dependent, they file Form 8962 for your coverage.
+          </p>
+          <InApp>credits asks about Marketplace coverage, except of someone who can be claimed as a dependent. With advance payments, the return says it must include Form 8962, which the app doesn't prepare yet; without them, the return doesn't claim the credit and says so, and it prints.</InApp>
+        </>
+      ),
+    },
+    {
+      id: "digital-assets",
+      title: "Digital assets",
+      body: (
+        <>
+          <p>
+            Page 1 of Form 1040 asks whether, at any time in the year, you received a digital asset (as a reward, award, or payment for
+            property or services) or sold, exchanged or otherwise disposed of one. Digital assets include cryptocurrencies, stablecoins and
+            NFTs. Only holding them, moving them between your own wallets or accounts, or buying them with dollars doesn't count, and the
+            question is never left unanswered. A sale or exchange goes on Form 8949 and Schedule D; income such as staking, mining or a hard
+            fork goes on Schedule 1, line 8v; digital assets paid as wages are already in box 1 of the W-2, and those received in a business
+            are business income. One given as a gift may need Form 709, the gift tax return, which isn't part of the income tax return.
+          </p>
+          <InApp>income asks the question in the form's words, and Form 1040 shows your answer. When it is Yes, it asks what happened: a sale or other disposal, and staking, mining, a hard fork, a reward or an award outside a business, aren't worked out yet and the return says so; a gift names Form 709; wages and business income are already where you enter them.</InApp>
+        </>
+      ),
+    },
+    {
+      id: "other-state-wages",
+      title: "Wages in another state",
+      body: (
+        <>
+          <p>
+            A W-2 names the state its wages were reported to (box 15). A state without a tax on wages has no return for them. Most other
+            states tax the wages a nonresident earns there, each with its own rules on who must file, and that state's nonresident return is
+            where its tax withheld (box 17) is settled; your own state's return may give a credit for tax paid to it. Some neighbouring
+            states agree not to tax each other's residents' wages, with conditions, and DC taxes no nonresident's wages: their tax withheld
+            is got back on their own form.
+          </p>
+          <InApp>for a W-2 reported to another state than yours on December 31, Finish and the worksheet name that state's nonresident return as one you may need, or say what an agreement between the two states means and which form gets its tax withheld back. On a joint return, each spouse's own state counts.</InApp>
+        </>
       ),
     },
   ],

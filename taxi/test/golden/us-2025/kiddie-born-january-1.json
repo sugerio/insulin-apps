@@ -28,7 +28,11 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
-"paidForCare":false
+"paidForCare":false,
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false
 }
 },
 "slips":[

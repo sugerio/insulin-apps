@@ -35,7 +35,11 @@
 "caUseTax":"0",
 "caPaidRent":false,
 "caEstimatedPayments":"0",
-"caBondInterest":"500"
+"caBondInterest":"500",
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false
 }
 },
 "slips":[

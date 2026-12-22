@@ -41,7 +41,11 @@
 "hsaAllYear":"yes",
 "hsaDistributed":"no",
 "hsaEarnings":"85",
-"hsaOtherCases":"no"
+"hsaOtherCases":"no",
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false
 }
 },
 "slips":[

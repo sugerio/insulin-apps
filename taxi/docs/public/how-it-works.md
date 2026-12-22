@@ -195,13 +195,15 @@ left under Before you file, and the download is refused.
   never asks for a social insurance number, an address or bank details, so those boxes stay blank.
 - A couple's returns read each other (the spouse amount reads the other's net income), so what is left on the other
   person's Personal info, their slips not confirmed or missing, and what the app doesn't handle on their return hold
-  this return's forms too, as does a question left on their return that a line of this one waits on. Finish names each
-  under the other person, with a link to it.
+  this return's forms too, as does a question left on their return that a line of this one waits on. On a joint return,
+  every question left on the spouse's part holds the forms, even one no line reads (which number the spouse has, which
+  decides Form W-7 and where the return is mailed). Finish names each under the other person, with a link to it.
 - A row Taxi doesn't know (a dependant's details, each expense category, a property's address) is left blank. The
-  worksheet lists the slips, the answers, the hints applied and every line with its formula. Each answer or amount is
-  on the right, beside its question; one too long to fit there goes on a line of its own under the question (on more
-  than one line if it needs them), never over it. A question and its answer go on the same page, unless together they
-  are longer than a page.
+  worksheet lists the slips, the answers to the questions the return asks (never one about which number a person has,
+  nor about a registered domestic partnership, a partner who isn't a spouse or an earlier marriage), the hints applied
+  and every line with its formula. Each answer or amount is on the right, beside its question; one too long to fit
+  there goes on a line of its own under the question (on more than one line if it needs them), never over it. A
+  question and its answer go on the same page, unless together they are longer than a page.
 - A US return prints on the IRS's own forms: Form 1040, then each schedule and form the return uses, in the order the
   IRS asks them attached (Schedules 1, 1-A, 2, 3, A, C, D and SE, Form 1116 for each category, Forms 2441, 6251 and
   2555, Schedule EIC, Schedule 8812, and Forms 8863, 8889, 8995, 8959 and 8960). On a joint return each spouse with a business gets their own Schedule C
@@ -210,7 +212,8 @@ left under Before you file, and the download is refused.
   the worksheet asks for a copy for each other student. Lines 6 and 17 of Form 8863 are decimals: the digit before the
   point and the three after it are written in their own boxes.
   Taxi downloads them from irs.gov the first time, and checks each file the same way. Form 1040 gets the names, the
-  filing status, the standard deduction boxes, and each dependent's name, relationship and boxes (four at most; the
+  filing status, the digital asset answer (Yes on a joint return when either of you answered Yes), the standard deduction
+  boxes, and each dependent's name, relationship and boxes (four at most; the
   worksheet lists the others for the statement the IRS asks for). Each schedule gets the names on the return. On a
   joint return there is one PDF, the person preparing's. The social security numbers, the address and the questions
   Taxi doesn't ask stay blank, as do the care providers on Form 2441.

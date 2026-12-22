@@ -38,7 +38,12 @@
 "hsaNonMedical":"no",
 "hsaAgreedSplit":false,
 "hsaDistributed":"no",
-"hsaOtherCases":"no"
+"hsaOtherCases":"no",
+"partnerNotMarried":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false,
+"earlierMarriageInCommunityState":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -69,7 +74,9 @@
 "hsaNonMedical":"no",
 "hsaAgreedSplit":false,
 "hsaDistributed":"no",
-"hsaOtherCases":"no"
+"hsaOtherCases":"no",
+"digitalAssets":false,
+"died":"no"
 }
 },
 "slips":[

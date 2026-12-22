@@ -31,7 +31,12 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
-"paidForCare":false
+"paidForCare":false,
+"partnerNotMarried":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false,
+"earlierMarriageInCommunityState":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -55,7 +60,9 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
-"paidForCare":false
+"paidForCare":false,
+"digitalAssets":false,
+"died":"no"
 }
 },
 "slips":[

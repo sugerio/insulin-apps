@@ -41,7 +41,12 @@
 "businessMeals":"800",
 "businessUtilities":"600",
 "businessOtherExpenses":"0",
-"paidForCare":false
+"paidForCare":false,
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"hasValidSSN":true,
+"died":"no",
+"hasMarketplace":false
 }
 },
 "slips":[

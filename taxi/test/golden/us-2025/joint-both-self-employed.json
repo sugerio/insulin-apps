@@ -44,7 +44,13 @@
 "businessMeals":"0",
 "businessUtilities":"0",
 "businessOtherExpenses":"0",
-"paidForCare":false
+"paidForCare":false,
+"partnerNotMarried":false,
+"digitalAssets":false,
+"hasValidSSN":true,
+"died":"no",
+"hasMarketplace":false,
+"earlierMarriageInCommunityState":false
 },
 "p2":{
 "hasWages":false,
@@ -80,7 +86,10 @@
 "businessTravel":"0",
 "businessMeals":"0",
 "businessUtilities":"0",
-"businessOtherExpenses":"0"
+"businessOtherExpenses":"0",
+"digitalAssets":false,
+"hasValidSSN":true,
+"died":"no"
 }
 },
 "slips":[

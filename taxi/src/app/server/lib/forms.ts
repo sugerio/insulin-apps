@@ -489,26 +489,29 @@ function usWorksheet(
   }
   const abroad = state === OUTSIDE_US;
   const due = formatDate(filingDeadline("us", rules.year));
-  const otherState = abroad
-    ? [
-        `You lived outside the United States on December 31: there is no state return. Living outside the United States on ${due}, and your main place of work is outside the United States too, you have until ${formatDate(abroadDeadline(rules.year))} to file and pay (attach a statement saying so); interest on tax owed still runs from ${due}. Working in the United States, the return is due ${due}.`,
-      ]
-    : // Each spouse's own state on a joint return, unless Taxi prepares its return, or the nonresident return of a state a
-      // W-2 shows wages in takes its place (otherStateWages). Spouses in the same state have one.
-      [
-        { who: "self" as const, province: state },
-        ...(joint && spouseState !== state ? [{ who: "spouse" as const, province: spouseState }] : []),
-      ].flatMap(({ who, province }) =>
-        province === null || !(province in US_STATE_NAMES) || rules.states.some((each) => each.code === province) || replaced.includes(who)
-          ? []
-          : [
-              NO_INCOME_TAX_STATES.includes(province as UsState)
-                ? `${US_STATE_NAMES[province as UsState]} has no state income tax return for wages and interest.`
-                : who === "self"
-                  ? `Taxi prepares your federal return only: file your ${US_STATE_NAMES[province as UsState]} return with other software.`
-                  : `Taxi doesn't prepare your spouse's ${US_STATE_NAMES[province as UsState]} return: file it with other software.`,
-            ],
-      );
+  const otherState = [
+    ...(abroad
+      ? [
+          `You lived outside the United States on December 31: there is no state return. Living outside the United States on ${due}, and your main place of work is outside the United States too, you have until ${formatDate(abroadDeadline(rules.year))} to file and pay (attach a statement saying so); interest on tax owed still runs from ${due}. Working in the United States, the return is due ${due}.`,
+        ]
+      : []),
+    // Each spouse's own state on a joint return, unless Taxi prepares its return, or the nonresident return of a state a
+    // W-2 shows wages in takes its place (otherStateWages). Spouses in the same state have one.
+    ...[
+      { who: "self" as const, province: state },
+      ...(joint && spouseState !== state ? [{ who: "spouse" as const, province: spouseState }] : []),
+    ].flatMap(({ who, province }) =>
+      province === null || !(province in US_STATE_NAMES) || rules.states.some((each) => each.code === province) || replaced.includes(who)
+        ? []
+        : [
+            NO_INCOME_TAX_STATES.includes(province as UsState)
+              ? `${US_STATE_NAMES[province as UsState]} has no state income tax return for wages and interest.`
+              : who === "self"
+                ? `Taxi prepares your federal return only: file your ${US_STATE_NAMES[province as UsState]} return with other software.`
+                : `Taxi doesn't prepare your spouse's ${US_STATE_NAMES[province as UsState]} return: file it with other software.`,
+          ],
+    ),
+  ];
   return {
     intro: [
       `Prepared with Taxi on ${prepared}. Taxi doesn't file returns. Before this worksheet are the IRS's own forms, filled in with what Taxi knows: ${formNames}.`,

@@ -1,8 +1,8 @@
-import { COUNTRY_ADJECTIVES, NO_INCOME_TAX_STATES, OUTSIDE_US, PROVINCE_NAMES, US_STATE_NAMES, abroadDeadline, filesJointly, filingDeadline, formatDate, formsNotOut, formsToAdd, isAdult, isAsked, notesOf, printBlockers, returnsOf, type Province, type Slip, type TaxYear, type UsState } from "#shared";
+import { COUNTRY_ADJECTIVES, NO_INCOME_TAX_STATES, OUTSIDE_US, PROVINCE_NAMES, US_STATE_NAMES, abroadDeadline, filesJointly, filingDeadline, formatDate, formsNotOut, formsToAdd, isAdult, notesOf, printBlockers, returnsOf, type Province, type Slip, type TaxYear, type UsState } from "#shared";
 import { Dec } from "../../shared/engine/decimal.ts";
 import { decide } from "../../shared/engine/decide.ts";
 import type { Evaluation } from "../../shared/engine/evaluate.ts";
-import { fillForms, personalFacts } from "../../shared/engine/forms.ts";
+import { fillForms, personalFacts, type FilledForm, type PersonalFacts } from "../../shared/engine/forms.ts";
 import { documentName, type FormLanguage, type FormSpec, type PersonalFact, type Question, type RuleSet, type StateReturn } from "../../shared/engine/rules.ts";
 import { rulesFor } from "../../shared/rules/index.ts";
 import { buildReturnPdf, type TooLong, type Worksheet, type WorksheetRow } from "./forms-pdf.ts";
@@ -139,9 +139,6 @@ export async function printReturn(
     provinceName: (code) => PROVINCE_NAMES[code as Province] ?? code,
     joint: filesJointly(view),
   });
-  const filled = fillForms(rules, evaluation, personId, facts, language);
-  const forms = [];
-  for (const each of filled) forms.push({ filled: each, template: await formTemplate(db, each.form, source, now) });
   const person = view.people.find((each) => each.id === personId)!;
   const accepted = await db
     .prepare("SELECT person_id, hint, decision, effect, previous FROM hint_decisions WHERE org_id = ? AND tax_year_id = ? AND person_id = ? AND decision = 'accepted' ORDER BY decided_at")
@@ -149,22 +146,74 @@ export async function printReturn(
     .all<{ person_id: string; hint: string; decision: "accepted"; effect: string | null; previous: string }>();
   // Only the savings that still hold: one whose answers were changed since isn't applied any more.
   const applied = accepted.results.length > 0 ? stillApplied(accepted.results, hintsOf(view, workspace), workspace.answers) : [];
+  const printed = printedReturn(rules, evaluation, {
+    year: view,
+    joint: filesJointly(view),
+    personId,
+    name: person.name,
+    facts,
+    language,
+    slips: workspace.slips.filter((slip) => slip.personId === personId),
+    people: members.map((id) => ({ personId: id, name: view.people.find((each) => each.id === id)!.name, answers: workspace.answers[id] ?? {} })),
+    hints: applied.map(({ hint, effect }) => ({ hint, effect })),
+    now,
+  });
+  const forms = [];
+  for (const each of printed.filled) forms.push({ filled: each, template: await formTemplate(db, each.form, source, now) });
+  return { bytes: new Uint8Array(await buildReturnPdf(forms, printed.worksheet)), name: `Taxi ${year.year} ${COUNTRY_ADJECTIVES[view.country]} return - ${person.name}.pdf` };
+}
+
+/** What a return prints besides the year's evaluation: whose it is, and what the worksheet lists of the year as stored. */
+export interface PrintInput {
+  year: Pick<TaxYear, "year" | "country">;
+  /** A US married couple filing jointly: the return is the person preparing's, with the spouse on it. */
+  joint: boolean;
+  personId: string;
+  name: string;
+  facts: PersonalFacts;
+  language: FormLanguage;
+  /** The person's slips. */
+  slips: Slip[];
+  /** The people on the return (the person, and their spouse on a joint return), each with their answers as stored. */
+  people: { personId: string; name: string; answers: Record<string, string | boolean> }[];
+  /** The hints applied that still hold, with what each saves. */
+  hints: { hint: string; effect: string | null }[];
+  now: number;
+}
+
+/**
+ * A finished return as it prints, from the year's evaluation: its forms filled in, and its worksheet once the texts too
+ * long for their boxes are known. What its printing reads is noted (its result lines, its forms, and the worksheet's
+ * forms to add, notes and lines), so the worksheet lists the answers this return reads and not those only the other
+ * return of a couple reads.
+ */
+export function printedReturn(rules: RuleSet, evaluation: Evaluation, input: PrintInput): { filled: FilledForm[]; worksheet: (tooLong: TooLong[]) => Worksheet } {
+  const { personId } = input;
+  const read = evaluation.reading();
+  const filled = read.during(() => {
+    for (const id of evaluation.resultOf(personId)) evaluation.line(personId, id);
+    return fillForms(rules, evaluation, personId, input.facts, input.language);
+  });
   const worksheet = (tooLong: TooLong[]) =>
-    worksheetOf(rules, evaluation, view, {
-      personId,
-      name: person.name,
-      slips: workspace.slips.filter((slip) => slip.personId === personId),
-      answers: workspace.answers[personId] ?? {},
-      asked: result.questions,
-      hints: applied.map(({ hint, effect }) => ({ hint, effect })),
-      forms: filled.map((each) => each.form),
-      notOut: formsNotOut(rules, evaluation, personId),
-      left: filled.flatMap((each) => (each.left.length > 0 ? [{ form: each.form, names: each.left }] : [])),
-      slipsLeft: filled.flatMap((each) => (each.slipsLeft.length > 0 ? [{ form: each.form, names: each.slipsLeft }] : [])),
-      tooLong,
-      now,
-    });
-  return { bytes: new Uint8Array(await buildReturnPdf(forms, worksheet)), name: `Taxi ${year.year} ${COUNTRY_ADJECTIVES[view.country]} return - ${person.name}.pdf` };
+    read.during(() =>
+      worksheetOf(rules, evaluation, {
+        year: input.year,
+        joint: input.joint,
+        personId,
+        name: input.name,
+        slips: input.slips,
+        people: input.people,
+        read,
+        hints: input.hints,
+        forms: filled.map((each) => each.form),
+        notOut: formsNotOut(rules, evaluation, personId),
+        left: filled.flatMap((each) => (each.left.length > 0 ? [{ form: each.form, names: each.left }] : [])),
+        slipsLeft: filled.flatMap((each) => (each.slipsLeft.length > 0 ? [{ form: each.form, names: each.slipsLeft }] : [])),
+        tooLong,
+        now: input.now,
+      }),
+    );
+  return { filled, worksheet };
 }
 
 /** Where the copies of the official forms are kept: not anyone's profile, as they are the same public forms for all. */
@@ -199,12 +248,14 @@ async function sha256Of(bytes: Uint8Array): Promise<string> {
 }
 
 interface WorksheetInput {
+  year: Pick<TaxYear, "year" | "country">;
+  joint: boolean;
   personId: string;
   name: string;
   slips: Slip[];
-  answers: Record<string, string | boolean>;
-  /** The questions the return asks (PersonResult.questions): an answer to any other changes nothing, so isn't listed. */
-  asked: string[];
+  people: PrintInput["people"];
+  /** What the return's printing reads (Evaluation.reading). */
+  read: Pick<ReturnType<Evaluation["reading"]>, "answers">;
   hints: { hint: string; effect: string | null }[];
   forms: FormSpec[];
   /** The forms the return needs that aren't out yet for its year, by agency: they aren't printed. */
@@ -236,7 +287,7 @@ export function answerRow(rules: RuleSet, question: Question, value: string | bo
 }
 
 /** The worksheet: how to file, the result, what went in (slips, answers, applied hints), and every line worked out. */
-function worksheetOf(rules: RuleSet, evaluation: Evaluation, view: TaxYear, input: WorksheetInput): Worksheet {
+function worksheetOf(rules: RuleSet, evaluation: Evaluation, input: WorksheetInput): Worksheet {
   const line = (id: string) => evaluation.line(input.personId, id).value;
   const prepared = new Date(input.now).toISOString().slice(0, 10);
   const formNames = input.forms.map((form) => form.title).join("; ");
@@ -266,7 +317,7 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, view: TaxYear, inpu
           formNames,
           otherForms,
           tooLong,
-          joint: filesJointly(view),
+          joint: input.joint,
           state: evaluation.input.people.find((each) => each.id === input.personId)?.province ?? null,
         })
       : canadaWorksheet(rules, evaluation, line, input.personId, { prepared, formNames, otherForms, tooLong });
@@ -274,9 +325,9 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, view: TaxYear, inpu
   // keeps only its last paragraph (every line below): the others tell how to file, and name forms the PDF doesn't hold.
   if (input.notOut.length > 0) {
     intro.splice(0, intro.length - 1, [
-      `Prepared with Taxi on ${prepared}. Taxi doesn't file returns. Not ready to file yet: these ${view.year} forms aren't out yet, so Taxi doesn't print them: they are listed under "Forms not out yet", below.`,
+      `Prepared with Taxi on ${prepared}. Taxi doesn't file returns. Not ready to file yet: these ${input.year.year} forms aren't out yet, so Taxi doesn't print them: they are listed under "Forms not out yet", below.`,
       formNames ? `Before this worksheet are the forms that are out, filled in with what Taxi knows: ${formNames}.` : "None of this return's forms is out yet, so none comes before this worksheet.",
-      `Don't file until every form is out: Taxi adds each one once its agency puts out its ${view.year} version, and this worksheet shows every amount until then.`,
+      `Don't file until every form is out: Taxi adds each one once its agency puts out its ${input.year.year} version, and this worksheet shows every amount until then.`,
     ].join(" "));
   }
   const notOut: WorksheetRow[] = input.notOut.flatMap(({ agency, forms }) => forms.map((form) => ({ text: `${agency}: ${form}` })));
@@ -287,14 +338,6 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, view: TaxYear, inpu
       notes: Object.entries(slip.boxes).map(([box, amount]) => `${type?.receipt ? "" : `Box ${box} `}${type?.boxes[box] ?? ""}: ${type?.counts.includes(box) || type?.codes[box] ? amount : money(Dec.from(amount))}`),
     };
   });
-
-  // Only the answers the return asks for (one with a note always is, as a printed form reads it: T1135's tick), and
-  // never one about an identifying number (Question.identifier): what it leads to is under "Forms to fill in yourself"
-  // and "Notes on filing".
-  const asked = new Set(input.asked);
-  const answers: WorksheetRow[] = [...rules.questions.values()]
-    .filter((question) => question.id in input.answers && isAsked(question, asked) && !question.identifier)
-    .map((question) => answerRow(rules, question, input.answers[question.id]!));
 
   const hints: WorksheetRow[] = input.hints.flatMap(({ hint, effect }) => {
     const spec = rules.hints.get(hint);
@@ -311,8 +354,23 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, view: TaxYear, inpu
       return [{ text: `${each.id}  ${each.label}`, amount: money(value), notes: [`= ${each.text}`, ...(each.source ? [each.source] : [])] }];
     });
 
+  // The answers this return's printing read, and no other, once its lines, forms and notes are all worked out: one kept
+  // on the year that nothing here read (another state's or province's, one behind a condition that is no, or one only
+  // the other return of a couple reads) changes nothing printed. Those of each person on the return, by name on a joint
+  // return: an answer read as `spouse.answer.X` is the spouse's. Never one about an identifying number
+  // (Question.identifier): what it leads to is under "Forms to fill in yourself" and "Notes on filing". Nor a best
+  // decision's, the app's choice: decide() sets a stored one aside.
+  const answers = input.people.map(({ personId, name, answers: stored }) => ({
+    heading: input.people.length > 1 ? `${name}'s answers this return uses` : "Answers this return uses",
+    rows: input.read
+      .answers(personId)
+      .map((id) => rules.questions.get(id)!)
+      .filter((question) => question.id in stored && !question.identifier && !question.best)
+      .map((question) => answerRow(rules, question, stored[question.id]!)),
+  }));
+
   return {
-    title: `${input.name}: ${view.year} ${COUNTRY_ADJECTIVES[view.country]} return worksheet`,
+    title: `${input.name}: ${input.year.year} ${COUNTRY_ADJECTIVES[input.year.country]} return worksheet`,
     intro,
     sections: [
       ...(notOut.length > 0 ? [{ heading: "Forms not out yet", rows: notOut }] : []),
@@ -321,7 +379,7 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, view: TaxYear, inpu
       ...(toAdd.length > 0 ? [{ heading: "Forms to fill in yourself", rows: toAdd }] : []),
       ...(notes.length > 0 ? [{ heading: "Notes on filing", rows: notes }] : []),
       { heading: "Slips, receipts and notices", rows: slips.length > 0 ? slips : [{ text: "None." }] },
-      { heading: "Answers", rows: answers },
+      ...answers,
       ...(hints.length > 0 ? [{ heading: "Hints applied", rows: hints }] : []),
       { heading: "How each line is worked out", rows: lines },
     ],

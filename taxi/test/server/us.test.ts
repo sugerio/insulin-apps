@@ -669,7 +669,7 @@ describe("printing a US return", () => {
     const forms = rules.forms.get("F1040")!.pages + rules.forms.get("IT201")!.pages + rules.forms.get("IT2")!.pages;
     const items = pages.slice(forms).flat();
     // "Ye" is one of Helvetica's kerning pairs: kerned, "Yes" measures 14.25 points at 9, but it is drawn 15.51 wide.
-    const answers = items.slice(items.findIndex((item) => item.text === "Answers"), items.findIndex((item) => item.text === "How each line is worked out"));
+    const answers = items.slice(items.findIndex((item) => item.text === "Answers this return uses"), items.findIndex((item) => item.text === "How each line is worked out"));
     const yes = answers.filter((item) => item.text === "Yes");
     expect(yes.length).toBeGreaterThan(0);
     for (const item of yes) expect(item.x + item.width).toBeCloseTo(612 - 54, 2);

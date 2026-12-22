@@ -285,11 +285,11 @@ lines:
   # Schedule NU(S11) – Nunavut tuition, education and textbook amounts (the student's own). A month counts once:
   # full-time months first, up to 12 in all.
   NUS11.1:
-    label: Unused Nunavut tuition, education and textbook amounts from your 2024 notice of assessment
+    label: Unused Nunavut tuition, education and textbook amounts from your {lastYear} notice of assessment
     formula: 'if(person.province == "AB", 0, answer.unusedProvincialTuition)'
     source: "None for a spouse in Alberta, whose own return doesn't carry unused provincial tuition forward (Schedule NU(S2) reads this schedule for them)"
   NUS11.9:
-    label: Tuition, education and textbook amounts for 2025
+    label: Tuition, education and textbook amounts for {year}
     formula: >-
       line.S11.8 + min(12, sum(T2202.box25)) * (param.nuEducationFullTime + param.nuTextbookFullTime)
       + min(12 - min(12, sum(T2202.box25)), sum(T2202.box24)) * (param.nuEducationPartTime + param.nuTextbookPartTime)
@@ -299,13 +299,13 @@ lines:
     formula: "max(0, if(line.T1.26000 <= param.nuFirstBracketTop, line.T1.26000, round(line.NU428.8 / param.nuCreditRate, 2)) - line.NU428.32)"
     source: "NU(S11) lines 11 to 13: taxable income, or above $54,707, NU428 line 8 ÷ 4%, less NU428 line 32"
   NUS11.14:
-    label: Unused Nunavut amounts claimed for 2025
+    label: Unused Nunavut amounts claimed for {year}
     formula: "min(line.NUS11.1, line.NUS11.13)"
   NUS11.16:
-    label: 2025 Nunavut tuition, education and textbook amounts claimed
+    label: "{year} Nunavut tuition, education and textbook amounts claimed"
     formula: "min(line.NUS11.9, line.NUS11.13 - line.NUS11.14)"
   NUS11.17:
-    label: Nunavut tuition, education and textbook amounts claimed for 2025
+    label: Nunavut tuition, education and textbook amounts claimed for {year}
     formula: "line.NUS11.14 + line.NUS11.16"
   NUS11.23:
     label: Nunavut tuition, education and textbook amounts you can transfer
@@ -354,7 +354,7 @@ lines:
     formula: "line.NU479.8 + line.NU479.13"
     source: "NU479 line 14 (63990)"
   NU479.63991:
-    label: Nunavut political contributions made in 2025
+    label: Nunavut political contributions made in {year}
     formula: "answer.provincialPoliticalContributions"
   NU479.16:
     label: Political contribution amount

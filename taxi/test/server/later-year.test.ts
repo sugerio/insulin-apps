@@ -57,7 +57,7 @@ describe("a year opened for one country", () => {
     const jordan = await addPerson("Jordan Lee", "self");
     const list = await json<YearList>(server.call("GET", "/api/years"));
     expect(list.supported).toEqual([
-      { country: "ca", years: [2025] },
+      { country: "ca", years: [2025, 2026] },
       { country: "us", years: [2025, LATER] },
     ]);
     const us = await json<TaxYear>(start(LATER, "us", [jordan.id]), 201);
@@ -71,7 +71,7 @@ describe("a year opened for one country", () => {
     expect(refused.error.issues).toEqual([{ path: "year", message: `Taxi doesn't prepare ${LATER} Canadian returns yet` }]);
     // A year open for no country, as before.
     const never = await json<{ error: { issues: { path: string; message: string }[] } }>(start(2031, "us", [jordan.id]), 400);
-    expect(never.error.issues).toEqual([{ path: "year", message: `Only 2025 and ${LATER} are supported` }]);
+    expect(never.error.issues).toEqual([{ path: "year", message: `Only 2025, 2026 and ${LATER} are supported` }]);
     expect((await json<YearList>(server.call("GET", "/api/years"))).years.map((year) => year.key)).toEqual([`${LATER}-us`]);
   });
 
@@ -89,7 +89,7 @@ describe("a year opened for one country", () => {
       }
     }
     // A year open for neither country names nothing, as before.
-    expect((await json<{ error: { message: string } }>(server.call("GET", "/api/years/2031-us"), 404)).error.message).toBe(`Only 2025 and ${LATER} are supported`);
+    expect((await json<{ error: { message: string } }>(server.call("GET", "/api/years/2031-us"), 404)).error.message).toBe(`Only 2025, 2026 and ${LATER} are supported`);
     // A write with a valid body is refused too, before it changes anything.
     const write = await json<{ error: { message: string } }>(
       server.call("PUT", `/api/years/${LATER}/answers`, { body: { revision: 1, personId: jordan.id, answers: { hasWages: true } } }),

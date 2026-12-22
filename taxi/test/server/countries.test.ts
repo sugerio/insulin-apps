@@ -152,13 +152,22 @@ describe("both countries' returns for one year", () => {
   });
 });
 
-describe("a year whose rules are compiled but not open", () => {
-  it("doesn't offer Canada's 2026, or start it", async () => {
+describe("a year open for one country only", () => {
+  it("offers and starts Canada's 2026, and refuses the United States' 2026, which isn't open", async () => {
     expect((await json<YearList>(server.call("GET", "/api/years"))).supported).toEqual([
-      { country: "ca", years: [2025] },
+      { country: "ca", years: [2025, 2026] },
       { country: "us", years: [2025] },
     ]);
     const jordan = await addPerson("Jordan Lee", "self");
-    expect((await server.call("POST", "/api/years", { body: { year: 2026, country: "ca", people: [jordan.id] } })).status).toBe(400);
+    const ca = await json<TaxYear>(server.call("POST", "/api/years", { body: { year: 2026, country: "ca", people: [jordan.id] } }), 201);
+    expect(ca.key).toBe("2026-ca");
+    // No other country's 2026 to name.
+    expect(ca.otherKey).toBeNull();
+    const refused = await json<{ error: { issues: { path: string; message: string }[] } }>(
+      server.call("POST", "/api/years", { body: { year: 2026, country: "us", people: [jordan.id] } }),
+      400,
+    );
+    expect(refused.error.issues).toEqual([{ path: "year", message: "Taxi doesn't prepare 2026 US returns yet" }]);
+    expect((await json<{ error: { message: string } }>(server.call("GET", "/api/years/2026-us"), 404)).error.message).toBe("Taxi doesn't prepare 2026 US returns yet");
   });
 });

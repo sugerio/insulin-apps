@@ -97,6 +97,26 @@ describe("the in-app Docs", () => {
     expect(screen.getByRole("heading", { name: "Crypto-assets" })).toBeTruthy();
   });
 
+  it("say Taxi prepares 2026 Canadian returns, whose forms aren't out yet", async () => {
+    await renderApp("/docs/getting-started");
+    const years = (await screen.findAllByText(/^Tax years:/, { selector: "b" }))[0]!.closest("p")!.textContent ?? "";
+    expect(years).toMatch(/Taxi prepares 2025 returns, for Canada and for the United States, and 2026 Canadian returns: the T1 with every province's and territory's forms, and Revenu Québec's TP-1/);
+    expect(years).toMatch(/a 2026 return is worked out like a 2025 one, but Finish names its forms as not out yet, and the download is the worksheet alone until they are/);
+  });
+
+  it("say on Canadian tax basics what changes in Quebec for 2026, and what a 2026 return does in Taxi", async () => {
+    await renderApp("/docs/tax-basics");
+    const section = (await screen.findByRole("heading", { level: 2, name: "2026 Canadian returns" })).closest("section")!;
+    const text = section.textContent ?? "";
+    expect(text).toMatch(/\(line 414\) is abolished from 2026/);
+    expect(text).toMatch(/a child who was under 14 at any time in the year, no longer under 16/);
+    expect(text).toMatch(/leave out the RL-24 of a child who was 14 or older all of 2026/);
+    expect(text).toMatch(/Home-support services for seniors \(Schedule J\):\s*the credit is 40% of the eligible expenses/);
+    expect(text).toMatch(/the download is the worksheet alone until they are/);
+    expect(text).toMatch(/Two measures Quebec announced for 2026 aren't worked out yet, so the TP-1 says so and can't be finished: net income from a farming or fishing business/);
+    expect(text).toMatch(/the transfer duties on a first home \(with Quebec's first-time home buyers' credit\), when you or your spouse claim the federal home buyers' amount/);
+  });
+
   it("answers an unknown topic with page not found", async () => {
     await renderApp("/docs/nothing-here");
     expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();

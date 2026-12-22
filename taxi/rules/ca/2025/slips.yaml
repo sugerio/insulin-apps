@@ -302,37 +302,37 @@ slips:
   # amounts can be read and stored like a slip's boxes.
   RRSP:
     title: RRSP contribution receipt
-    about: Contributions to a registered retirement savings plan, from the plan's issuer, for March 4, 2025 to March 2, 2026 (contributions from January 1 to March 3, 2025 belong to the 2024 return)
+    about: Contributions to a registered retirement savings plan, from the plan's issuer, for March 4, {year} to March 2, {nextYear} (contributions from January 1 to March 3, {year} belong to the {lastYear} return)
     receipt: true
     printedYears: [0, 1]
     boxes:
-      1: Contributions from March 4 to December 31, 2025
-      2: Contributions from January 1 to March 2, 2026
+      1: Contributions from March 4 to December 31, {year}
+      2: Contributions from January 1 to March 2, {nextYear}
   DONATION:
     title: Official donation receipt
-    about: A receipt for income tax purposes from a registered charity or other qualified donee, for a gift made in 2025
+    about: A receipt for income tax purposes from a registered charity or other qualified donee, for a gift made in {year}
     receipt: true
     boxes:
       1: Eligible amount of the gift
   CHILDCARE:
     title: Child care receipt
-    about: A receipt from a daycare, day camp, school program or caregiver for looking after a child in 2025
+    about: A receipt from a daycare, day camp, school program or caregiver for looking after a child in {year}
     receipt: true
     boxes:
       1: Amount paid
   MEDICAL:
     title: Medical expense receipt
-    about: A receipt for medical or dental care, prescriptions or devices paid for in 2025, for you, your spouse or your children
+    about: A receipt for medical or dental care, prescriptions or devices paid for in {year}, for you, your spouse or your children
     receipt: true
     boxes:
       1: Amount paid
   NOA:
-    title: Notice of assessment for 2024
-    about: The CRA's notice of assessment for last year's (2024) return, which carries the RRSP deduction limit and the amounts to carry forward to 2025
+    title: Notice of assessment for {lastYear}
+    about: The CRA's notice of assessment for last year's ({lastYear}) return, which carries the RRSP deduction limit and the amounts to carry forward to {year}
     receipt: true
     printedYears: [-1]
     boxes:
-      1: RRSP deduction limit for 2025
-      2: Unused RRSP contributions available to deduct for 2025
-      3: Unused federal tuition, education and textbook amounts available for 2025
-      4: Canada training credit limit for 2025
+      1: RRSP deduction limit for {year}
+      2: Unused RRSP contributions available to deduct for {year}
+      3: Unused federal tuition, education and textbook amounts available for {year}
+      4: Canada training credit limit for {year}

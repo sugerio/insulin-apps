@@ -1,5 +1,5 @@
 {
-"about":"A couple in British Columbia: one is a consultant with a work truck (class 10 capital cost allowance, a quarter personal use) who sold a condo after 8 months (a flipped property, business income); the other works part-time and was a student, so the higher-income spouse claims part of the child care (Form T778, Part C). One child has the disability tax credit ($11,000 limit). Synthetic data.",
+"about":"A couple in British Columbia: one is a consultant with a work truck (class 10 capital cost allowance, a quarter personal use, the truck taken as available for use before September 15, 2026) who sold a condo after 8 months (a flipped property, business income); the other works part-time and was a student, so the higher-income spouse claims part of the child care (Form T778, Part C). One child has the disability tax credit ($11,000 limit). Synthetic data.",
 "input":{
 "year":2026,
 "people":[
@@ -99,7 +99,6 @@
 "qcChildTransfer":"0",
 "qcChildTuitionTransfer":"0",
 "qcInstalmentsPaid":"0",
-"qcMunicipalPoliticalContributions":"0",
 "died":"no",
 "cryptoDisposed":false,
 "sinStatus":"sin"
@@ -179,7 +178,6 @@
 "qcChildTransfer":"0",
 "qcChildTuitionTransfer":"0",
 "qcInstalmentsPaid":"0",
-"qcMunicipalPoliticalContributions":"0",
 "died":"no",
 "cryptoDisposed":false,
 "sinStatus":"sin"

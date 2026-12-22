@@ -103,7 +103,7 @@ params:
     source: "Schedule T, line 45: line 44.1 × 8%"
     value: 8%
   qcTuitionMinimum:
-    label: Tuition fees for 2025 must exceed
+    label: Tuition fees for {year} must exceed
     source: "Schedule T, line 40.6: tuition or examination fees paid for 2025 (if they exceed $100)"
     value: 100
   qcCapitalGainsInclusionRate:

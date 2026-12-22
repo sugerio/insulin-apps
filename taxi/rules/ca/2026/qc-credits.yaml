@@ -1,0 +1,318 @@
+# Quebec for 2026: what changes from rules/ca/2025/qc-credits.yaml (the TP-1's schedules and refundable credits), which
+# this year extends. The 2026 schedules and work charts aren't published yet: a line number below is 2025's until they
+# are, and a value marked "to confirm" is computed from published figures and is confirmed on its 2026 form before that
+# form prints. Each value names its source; MFQ26 is in rules/ca/2026/qc.yaml, and these too:
+#   BUL269: Ministère des Finances du Québec, Bulletin d'information 2026-9 (December 10, 2026), section 1.3.2, p. 17
+#     ("pour l'année civile 2026, la prime maximale payable est de 777,50 $ par adulte"), Tableau 1 (the 2026
+#     exemptions), notes 46 and 47 (the rates).
+#     https://cdn-contenu.quebec.ca/cdn-contenu/adm/min/finances/publications-adm/Bulletins/FR/BULFR_2026-9.pdf
+#   RAMQ: the public plan's premium for July 2026 to June 2027, $789: Québec.ca news release of 2026-06-30 ("passe de
+#     766 $ à 789 $ … en vigueur du 1er juillet 2026 au 30 juin 2027"), and the Act respecting prescription drug
+#     insurance (RLRQ c. A-29.01), s. 23 ("Il est d'au plus 789 $ par personne admissible").
+#     https://www.quebec.ca/nouvelles/actualites/details/ajustement-des-tarifs-pour-les-personnes-couvertes-par-le-regime-public-dassurance-medicaments-71515
+#   LI: Taxation Act (RLRQ c. I-3), LégisQuébec: s. 1029.8.61.5 (home support: "v. 40%, lorsque l'année d'imposition
+#     est une année postérieure à l'année 2025"), s. 1029.8.67 (childcare: "l'enfant est soit âgé de moins de 14
+#     ans", S.Q. 2025, c. 27, s. 132), s. 1029.8.61.104 (senior assistance).
+#     https://www.legisquebec.gouv.qc.ca/fr/document/lc/I-3
+#   B2122: Ministère des Finances du Québec, Budget 2021-2022, Renseignements additionnels, p. A.32, Tableau A.4 (the
+#     home-support rate: 39% in 2025, 40% in 2026).
+#     https://web.archive.org/web/20210515200133/http://www.budget.finances.gouv.qc.ca/budget/2021-2022/fr/documents/Budget2122_RenseignementsAdd.pdf
+
+params:
+  # Schedule B
+  qcAgeIncomeThreshold:
+    label: Family income above which the Schedule B amounts go down
+    source: "MFQ26 Tableau 3, Seuil de réduction du crédit d'impôt pour personne vivant seule, en raison de l'âge et pour revenus de retraite: 42,090 → 42,955"
+    value: 42955
+  qcLivingAloneAmount:
+    label: Amount for a person living alone
+    source: "MFQ26 Tableau 3, Montant pour personne vivant seule – Montant de base: 2,128 → 2,172"
+    value: 2172
+  qcAgeAmount:
+    label: Age amount, for each spouse born before 1962
+    source: "MFQ26 Tableau 3, Montant en raison de l'âge: 3,906 → 3,986"
+    value: 3986
+  qcRetirementMax:
+    label: Most amount for retirement income
+    source: "MFQ26 Tableau 3, Montant pour revenus de retraite: 3,470 → 3,541"
+    value: 3541
+  qcMedicalRefundMax:
+    label: Most refundable medical credit
+    source: "MFQ26 Tableau 3, Crédit d'impôt pour frais médicaux – Montant maximal: 1,466 → 1,496"
+    value: 1496
+  qcMedicalRefundThreshold:
+    label: Family income above which the refundable medical credit goes down
+    source: "MFQ26 Tableau 3, Crédit d'impôt pour frais médicaux – Seuil de réduction: 28,335 → 28,915"
+    value: 28915
+  qcMedicalRefundMinWork:
+    label: Work income needed for the refundable medical credit
+    source: "MFQ26 Tableau 3, Crédit d'impôt pour frais médicaux – Montant minimal de revenu de travail: 3,750 → 3,825"
+    value: 3825
+
+  # Schedule C: a child counts when under 14 at some time in the year (LI s. 1029.8.67), so born after 2011
+  qcChildCareUnder7:
+    label: Childcare expense limit for a child born after 2019
+    source: "MFQ26 Tableau 3, Plafond des frais pour les enfants de moins de 7 ans: 12,275 → 12,525"
+    value: 12525
+  qcChildCare7to16:
+    label: Childcare expense limit for a child born after 2011
+    source: "MFQ26 Tableau 3, Plafond des frais pour les autres enfants: 6,180 → 6,305"
+    value: 6305
+  qcChildCareRates:
+    label: Childcare credit rate by family income
+    source: "MFQ26 Tableau 5, année 2026: 78% up to $25,305, 75% to $44,620, 74% to $46,270, 73% to $47,935, 72% to $49,565, 71% to $51,225, 70% to $122,290, and 67%"
+    value:
+      - { upTo: 25305, rate: 78% }
+      - { upTo: 44620, rate: 75% }
+      - { upTo: 46270, rate: 74% }
+      - { upTo: 47935, rate: 73% }
+      - { upTo: 49565, rate: 72% }
+      - { upTo: 51225, rate: 71% }
+      - { upTo: 122290, rate: 70% }
+      - { rate: 67% }
+
+  # Schedule F
+  hsfThreshold:
+    label: Health services fund, income with no contribution
+    source: "MFQ26 Tableau 3, Cotisation au Fonds des services de santé – Seuil maximal de la première tranche de revenu: 18,130 → 18,500"
+    value: 18500
+  hsfSecondThreshold:
+    label: Health services fund, top of the first column
+    source: "MFQ26 Tableau 3, Cotisation au Fonds des services de santé – Seuil maximal de la deuxième tranche de revenu: 63,060 → 64,355"
+    value: 64355
+
+  # Schedule J and Work Chart 458
+  homeSupportRate:
+    label: Home-support credit rate
+    source: "LI s. 1029.8.61.5 (\"40%, lorsque l'année d'imposition est une année postérieure à l'année 2025\"); B2122 A.32, Tableau A.4"
+    value: 40%
+  homeSupportThreshold:
+    label: Family income above which the home-support credit goes down
+    source: "MFQ26 Tableau 3, Seuils de réduction du crédit d'impôt remboursable pour maintien à domicile des aînés – Premier seuil: 71,010 → 72,465"
+    value: 72465
+  homeSupportSecondThreshold:
+    label: Family income above which the home-support credit goes down faster
+    source: "MFQ26 Tableau 3, … Second seuil de réduction: 115,035 → 117,395"
+    value: 117395
+  seniorCreditAge:
+    label: Age for the home-support and senior assistance credits
+    source: "Guide, lines 458 and 463 (2025): 70 or older on December 31 of the year (a fixed age)"
+    value: 70
+
+  # Schedule K: the 2026 exemptions and rates (BUL269), and the premium of July 2026 to June 2027 (RAMQ)
+  drugIncomeSingle:
+    label: Drug insurance income deduction without a spouse
+    source: "BUL269 Tableau 1: 1 adulte, aucun enfant 20 360 (Schedule K, line 41 and situation 32)"
+    value: 20360
+  drugIncomeCouple:
+    label: Drug insurance income deduction with a spouse
+    source: "BUL269 Tableau 1: 2 adultes, aucun enfant 33 010 (Schedule K, line 41 and situation 34)"
+    value: 33010
+  drugChildCouple:
+    label: Drug insurance deduction for one dependent child, with a spouse
+    source: "BUL269 Tableau 1: 2 adultes, 1 enfant 37 315, less 33,010 = 4,305 (Schedule K, line 42)"
+    value: 4305
+  drugChildrenCouple:
+    label: Drug insurance deduction for more than one dependent child, with a spouse
+    source: "BUL269 Tableau 1: 2 adultes, 2 enfants ou plus 41 295, less 33,010 = 8,285 (Schedule K, line 42)"
+    value: 8285
+  drugChildSingle:
+    label: Drug insurance deduction for one dependent child, without a spouse
+    source: "BUL269 Tableau 1: 1 adulte, 1 enfant 33 010, less 20,360 = 12,650 (Schedule K, line 44)"
+    value: 12650
+  drugChildrenSingle:
+    label: Drug insurance deduction for more than one dependent child, without a spouse
+    source: "BUL269 Tableau 1: 1 adulte, 2 enfants ou plus 37 315, less 20,360 = 16,955 (Schedule K, line 44)"
+    value: 16955
+  drugTableTop:
+    label: Income above which the drug premium is the most
+    source: "Computed: the couple's column reaches $789 at 5,000 + (789 − 202.50) ÷ 6.06% = 14,678.22, so 14,679 (2025 printed 14,669 for 14,668.93). To confirm on the 2026 Schedule K, Part C"
+    value: 14679
+  drugPremiumMax:
+    label: Most drug insurance premium for a year
+    source: "RAMQ: the premium of July 2026 to June 2027, $789, which Schedule K's full-year table caps at (Part C, line 83; 2025's: $766). To confirm on the 2026 Schedule K"
+    value: 789
+  drugRateSingleLow:
+    label: Drug premium rate without a spouse, column A
+    source: "BUL269 note 46: 8,07 % dans le cas d'une personne seule (Schedule K, line 80)"
+    value: 8.07%
+  drugRateSingleHigh:
+    label: Drug premium rate without a spouse, column B
+    source: "BUL269 note 47: 12,11 % dans le cas d'une personne seule (Schedule K, line 80)"
+    value: 12.11%
+  drugBaseSingle:
+    label: Drug premium without a spouse at $5,000
+    source: "Computed: 5,000 × 8.07% = 403.50 (Schedule K, line 82)"
+    value: 403.50
+  drugRateCoupleLow:
+    label: Drug premium rate with a spouse, column A
+    source: "BUL269 note 46: 4,05 % dans le cas d'une personne vivant en couple (Schedule K, line 80)"
+    value: 4.05%
+  drugRateCoupleHigh:
+    label: Drug premium rate with a spouse, column B
+    source: "BUL269 note 47: 6,06 % (Schedule K, line 80)"
+    value: 6.06%
+  drugBaseCouple:
+    label: Drug premium with a spouse at $5,000
+    source: "Computed: 5,000 × 4.05% = 202.50 (Schedule K, line 82)"
+    value: 202.50
+  # Line 87's maximum is the year's own, so its name no longer holds a year.
+  drugMax2025: null
+  drugMaxYear:
+    label: Most drug insurance premium for the year
+    source: "BUL269 p. 17: \"pour l'année civile 2026, la prime maximale payable est de 777,50 $ par adulte\" (766 ÷ 2 + 789 ÷ 2; Schedule K, line 87)"
+    value: 777.50
+  drugMonthlyFirstHalf:
+    label: Drug premium for each month from January to June
+    source: "The premium of July 2025 to June 2026, 766 ÷ 12 = 63.83 (RAMQ; Schedule K, line 88)"
+    value: 63.83
+  drugMonthlySecondHalf:
+    label: Drug premium for each month from July to December
+    source: "The premium of July 2026 to June 2027, 789 ÷ 12 = 65.75 (RAMQ; Schedule K, line 88)"
+    value: 65.75
+
+  # Schedule P (MFQ26 section 3 and Tableau 3: the work premium's thresholds are revalorized, note 3)
+  workPremiumCapCouple:
+    label: Work premium, most work income counted for a couple
+    source: "MFQ26 Tableau 3, Prime au travail générale, Seuils de réduction – Couple: 19,534 → 19,828"
+    value: 19828
+  workPremiumCapSingle:
+    label: Work premium, most work income counted without a spouse
+    source: "MFQ26 Tableau 3, Prime au travail générale, Seuils de réduction – Un adulte: 12,620 → 12,808"
+    value: 12808
+  adaptedWorkPremiumCapCouple:
+    label: Adapted work premium, most work income counted for a couple
+    source: "MFQ26 Tableau 3, Prime au travail adaptée, Seuils de réduction – Couple: 26,946 → 27,370"
+    value: 27370
+  adaptedWorkPremiumCapSingle:
+    label: Adapted work premium, most work income counted without a spouse
+    source: "MFQ26 Tableau 3, Prime au travail adaptée, Seuils de réduction – Un adulte: 17,798 → 18,072"
+    value: 18072
+  workPremiumMaxFamilyCouple:
+    label: Family income from which a couple gets no work premium
+    source: "MFQ26 Tableau 3, Allocation famille, Seuils de réduction – Couple: 59,369 → 60,398 (section 3: the work premium is nil from there) = 19,828 + 4,057.00 ÷ 10%"
+    value: 60398
+
+  # Line 462, point 25, and line 463
+  childActivitiesMaxIncome:
+    label: Most family income for the children's activities credit
+    source: "MFQ26 Tableau 3, Revenu familial maximal pour bénéficier du crédit d'impôt pour les activités des jeunes: 168,470 → 171,925"
+    value: 171925
+  seniorAssistanceRate:
+    label: Senior assistance credit reduction rate
+    source: "MFQ26 Tableau 3, Montant pour le soutien des aînés – Taux de réduction: 5,40 → 5,47 (revalorized each year, note 2). Taxi Lead decided 5.47% (SUG-4233, Q1), where LI s. 1029.8.61.104's truncation would give 5.46%: to confirm on the 2026 line 463 work chart"
+    value: 5.47%
+  seniorAssistanceThresholdCouple:
+    label: Family income above which the senior assistance credit goes down, with a spouse
+    source: "MFQ26 Tableau 3, Montant pour le soutien des aînés – Seuil de réduction pour un couple: 45,270 → 46,200"
+    value: 46200
+  seniorAssistanceThresholdSingle:
+    label: Family income above which the senior assistance credit goes down, without a spouse
+    source: "MFQ26 Tableau 3, … Seuil de réduction pour une personne seule: 27,835 → 28,405"
+    value: 28405
+
+lines:
+  QCB.22:
+    label: Age amount
+    formula: "if(person.age >= 65, param.qcAgeAmount, 0)"
+    source: "Schedule B, line 22: born before January 1, 1962"
+  QCB.23:
+    label: Age amount of your spouse
+    formula: "if(line.HH.partner == 1 and family.partnerInYear, if(spouse.person.age >= 65, param.qcAgeAmount, 0), 0)"
+    source: "Schedule B, line 23: your spouse born before January 1, 1962"
+  QCB.27:
+    label: Amount for retirement income
+    formula: "min(param.qcRetirementMax, round(max(0, line.TP1.122 + line.TP1.123 - line.TP1.245) * param.qcRetirementFactor, 2))"
+    source: "Schedule B, work chart, lines 1 to 9: lines 122 and 123 less line 245, × 1.25, maximum $3,541"
+  QCB.44:
+    label: Refundable medical credit before reduction
+    formula: "min(param.qcMedicalRefundMax, round((line.TP1.381 + line.T1.21500) * param.qcMedicalRefundRate, 2))"
+    source: "Schedule B, lines 41 to 44: line 40 and the disability supports deduction (as on federal line 21500), × 25%, maximum $1,496"
+  QCB.48:
+    label: Reduction of the refundable medical credit
+    formula: "round(max(0, line.QC.family - param.qcMedicalRefundThreshold) * param.qcMedicalRefundReductionRate, 2)"
+    source: "Schedule B, lines 45 to 48: 5% of family income over $28,915"
+  QCB.50:
+    label: Refundable tax credit for medical expenses
+    formula: "if(person.residentAllYear and person.age >= 18 and line.QC.work >= param.qcMedicalRefundMinWork, max(0, line.QCB.44 - line.QCB.48), 0)"
+    source: "Schedule B, Part D, line 50: resident all year, 18 or older, with work income of $3,825 or more"
+  QCC.own:
+    label: Childcare expenses this return paid
+    formula: >-
+      if(family.childrenUnder15 > 0, max(0, sum(RL24.boxE) + answer.qcChildCareReceipts - sum(RL1.box201) - sum(RL5.boxJ)), 0)
+    source: "Schedule C, lines 26.1 to 41: box E of the RL-24 slips and the receipts without one, less the allowance in box 201 of the RL-1 or box J of the RL-5, when a child was under 14 at some time in the year (Taxation Act s. 1029.8.67, as amended by S.Q. 2025, c. 27, s. 132: under 16 before 2026), that is, born after 2011"
+  QCC.50:
+    label: Childcare expense limit
+    formula: "param.qcChildCareUnder7 * family.childrenUnder7 + param.qcChildCare7to16 * (family.childrenUnder15 - family.childrenUnder7)"
+    source: "Schedule C, lines 44 to 50: $12,525 for each child born after 2019 and $6,305 for each other child born after 2011 (the $16,800 limit for a child with an impairment isn't handled)"
+  QCJ.88:
+    label: Home-support credit before reduction
+    formula: "round(line.QCJ.75 * param.homeSupportRate, 2)"
+    source: "Schedule J, line 88: line 87 × 40%"
+  QCJ.89:
+    label: Reduction based on family income
+    formula: >-
+      round(max(0, min(line.QC.family, param.homeSupportSecondThreshold) - param.homeSupportThreshold) * param.homeSupportReductionRate, 2)
+      + round(max(0, line.QC.family - param.homeSupportSecondThreshold) * param.homeSupportSecondReductionRate, 2)
+    source: "Work Chart 458, lines 10 to 16: 3% of family income from $72,465 to $117,395, and 7% above"
+  QCK.89:
+    label: Most premium for those months
+    formula: "param.drugMaxYear - round(param.drugMonthlyFirstHalf * line.QCK.60, 2) - round(param.drugMonthlySecondHalf * line.QCK.61, 2)"
+    source: "Schedule K, lines 87 to 89: $777.50 less $63.83 a month from January to June and $65.75 a month from July to December"
+  QCR.24:
+    label: QPIP premium on self-employment
+    formula: >-
+      if(line.QCR.12 + line.QCR.14 < param.qpipMinimum, 0,
+      min(param.qpipMaxSelfEmployed, round(min(line.QCR.12, line.QCR.20) * param.qpipSelfEmployedRate, 2)))
+    source: "Schedule R, lines 22 and 24: 0.764%, maximum $786.92; none when business and employment income are less than $2,000"
+  QCR.26:
+    label: Deduction for the QPIP premium
+    formula: "round(line.QCR.24 * param.qpipDeductionRate, 2)"
+    source: "Schedule R, line 26: line 24 × 43.717%"
+  QCU.11:
+    label: First additional part of the QPP contribution
+    formula: "round(min(line.TP1.98, param.qppMaxEmployee) * param.qppFirstShare, 2)"
+    source: "Schedule U, lines 10 and 11: line 98 (maximum $4,479.30) × 0.158730"
+  QCU.21:
+    label: Second additional contributions required
+    formula: "round(min(max(0, line.TP1.98_1 - param.qppMaxPensionable), param.qppAdditionalMaxPensionable - param.qppMaxPensionable) * param.qppSecondRate, 2)"
+    source: "Schedule U, lines 18.5 to 21: 4% of pensionable salary between $74,600 and $85,000"
+  QCU.40:
+    label: Earnings your employee contributions cover, with the exemption
+    formula: "round((line.TP1.98 + line.TP1.98_2) / param.qppEmployeeRate, 2) + param.qppExemption"
+    source: "Schedule U, lines 34 to 40: lines 98 and 98.2 ÷ 6.3%, plus $3,500"
+  QCU.48:
+    label: QPP base and first additional contribution on self-employment
+    formula: "round(min(line.QCU.43, max(0, param.qppMaxPensionable - line.QCU.40)) * param.qppSelfEmployedRate, 2)"
+    source: "Schedule U, lines 44 to 48: 12.6%, up to the maximum pensionable earnings the employee contributions leave"
+  QCU.94:
+    label: QPP contribution on self-employment, before the limit
+    formula: >-
+      line.QCU.48 + round(min(max(0, line.QCU.33 + min(line.TP1.98_1, line.QCU.40) - param.qppMaxPensionable),
+      param.qppAdditionalMaxPensionable - param.qppMaxPensionable, line.QCU.33) * param.qppSecondSelfEmployedRate, 2)
+    source: "Schedule U, lines 75 to 94: line 48 plus 8% of the self-employment earnings between $74,600 and $85,000 (line 92)"
+  QCU.101:
+    label: Deduction for half the base contribution on self-employment
+    formula: "round(line.QCU.48 * param.qppHalfBaseShare, 2)"
+    source: "Schedule U, lines 100 and 101: line 48 × 0.420635"
+  QCU.103:
+    label: Deduction for the first additional contribution on self-employment
+    formula: "round(line.QCU.48 * param.qppFirstShare, 2)"
+    source: "Schedule U, lines 102 and 103: line 48 × 0.158730"
+  QC.childActivities:
+    label: Tax credit for children's activities
+    formula: >-
+      if(family.childrenUnder17 - family.childrenUnder6 > 0 and line.QC.family <= param.childActivitiesMaxIncome,
+      round(min(answer.childActivityFees, param.childActivitiesMaxFees * (family.childrenUnder17 - family.childrenUnder6))
+      * param.childActivitiesRate, 2), 0)
+    source: "Guide, line 462, point 25: 20% of fees up to $500 for each child born from 2010 to 2020, with family income of $171,925 or less (the extra for a child with an impairment isn't handled)"
+  QC.seniorAssistance:
+    label: Senior assistance tax credit
+    formula: >-
+      if(line.QC.couple == 1 and person.role == "spouse", 0,
+      max(0, param.seniorAssistanceMax * (if(person.age >= param.seniorCreditAge, 1, 0) + if(line.QC.couple == 1,
+      if(spouse.person.age >= param.seniorCreditAge, 1, 0), 0))
+      - if(person.age >= param.seniorCreditAge or (line.QC.couple == 1 and spouse.person.age >= param.seniorCreditAge),
+      round(max(0, line.QC.family - if(line.HH.partner == 1, param.seniorAssistanceThresholdCouple, param.seniorAssistanceThresholdSingle))
+      * param.seniorAssistanceRate, 2), 0)))
+    source: "Guide, line 463: $2,000 for each eligible person 70 or older, less 5.47% of family income over $46,200 (with a spouse) or $28,405. A couple's credit is claimed on the return of the person preparing"

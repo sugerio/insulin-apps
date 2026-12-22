@@ -106,6 +106,44 @@ export const taxBasics: DocTopic = {
       ),
     },
     {
+      id: "canadian-2026",
+      title: "2026 Canadian returns",
+      body: (
+        <>
+          <p>
+            A 2026 return is filed the same way as a 2025 one, with 2026's rules and amounts. The CRA and Revenu Québec put out the 2026 forms (the T1,
+            the TP-1 and the provincial and territorial forms) from December 2026 to February 2027. Among Quebec's changes for 2026, on the TP-1:
+          </p>
+          <ul>
+            <li>
+              <b>Municipal political contributions:</b> the tax credit for contributions to authorized municipal political parties and candidates
+              (line 414) is abolished from 2026. A contribution made in 2026 gives no credit.
+            </li>
+            <li>
+              <b>Childcare expenses (Schedule C):</b> the credit counts the childcare of a child who was under 14 at any time in the year, no longer
+              under 16. The childcare of an older child generally doesn't count.
+            </li>
+            <li>
+              <b>Home-support services for seniors (Schedule J):</b> the credit is 40% of the eligible expenses, up to a yearly limit (39% for 2025).
+            </li>
+          </ul>
+          <InApp>
+            <b>Returns</b> offers 2026 for Canada: the T1 with every province's and territory's forms, and the TP-1 for a Quebec resident. A 2026
+            return is worked out with the 2026 rules, but its forms aren't out yet: <b>Finish</b> says it isn't ready to file and names each form that
+            isn't out by agency (the CRA, Revenu Québec), and the download is the worksheet alone until they are. Taxi adds each form once it is out;
+            don't file before. Taxi counts every RL-24 you add for childcare, so leave out the RL-24 of a child who was 14 or older all of 2026 (Taxi
+            doesn't handle the childcare of an older child with an infirmity, which still counts). What a 2025 return can't do, a 2026 one can't
+            either (a return for someone who has died, crypto-assets sold, traded, spent or given away), and someone without a SIN is told what to
+            send the same way. Two measures Quebec announced for 2026 aren't worked out yet, so the TP-1 says so and can't be finished: net income
+            from a farming or fishing business, which Quebec leaves out of the income on which the health services fund contribution is paid for 2026
+            and 2027, and the new refundable credit for the transfer duties on a first home (with Quebec's first-time home buyers' credit), when you
+            or your spouse claim the federal home buyers' amount. Where the return needs a 2026 amount the CRA hasn't published yet, such as the
+            Canada workers benefit's for a resident of Quebec, Alberta or Nunavut with a lower income, it says so and can't be finished until it is.
+          </InApp>
+        </>
+      ),
+    },
+    {
       id: "someone-who-died",
       title: "A return for someone who has died",
       body: (

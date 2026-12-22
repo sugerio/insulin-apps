@@ -12,7 +12,7 @@
 
 params:
   bocCadPerUsd:
-    label: Canadian dollars to one US dollar, the Bank of Canada's 2025 annual average
+    label: Canadian dollars to one US dollar, the Bank of Canada's {year} annual average
     source: "Bank of Canada, Annual Exchange Rates, US dollar, 2025: 1.3978 (the CRA accepts the year's average rate for income received through the year)"
     value: 1.3978
   taxBrackets:
@@ -174,9 +174,9 @@ params:
     source: "canada.ca, Participating in your FHSAs: $8,000 a year, and up to $8,000 of unused room carried forward"
     value: 16000
   daysInYear:
-    label: Days in 2025
+    label: Days in {year}
     value: 365
-    source: "2025 isn't a leap year"
+    source: "{year} isn't a leap year"
   nonResidentCanadaShare:
     label: Share of world income from Canada that keeps the full personal amounts
     value: 90%
@@ -312,12 +312,12 @@ params:
     source: "Guide T4002, \"Class 50 (55%)\": computer hardware and systems software"
     value: 55%
   ccaRiipFactor:
-    label: Extra share of 2025 additions allowed under the reaccelerated investment incentive
+    label: Extra share of {year} additions allowed under the reaccelerated investment incentive
     source: "T2125 and T776 Area A, note 8, and Guide T4002, column 17 (proposed changes the CRA applies for 2025): 1/2 for the remaining reaccelerated investment incentive properties (acquired after 2024). Class 50 has 9/11, in its formula"
     value: 50%
   ccaHalfYearOnSale:
     label: Share of a sold class 10.1 vehicle's balance that gets capital cost allowance
-    source: "Guide T4002, column 19: the half-year rule on sale, 50% of column 2, for a class 10.1 vehicle owned at the end of 2024"
+    source: "Guide T4002, column 19: the half-year rule on sale, 50% of column 2, for a class 10.1 vehicle owned at the end of {lastYear}"
     value: 50%
   foreignPropertyTaxRate:
     label: Most foreign tax on property income that counts for the credit
@@ -336,8 +336,8 @@ params:
     source: "Form T2222, Step 2, line 12: 20% of net income"
     value: 20%
   northernDaysMax:
-    label: Days in 2025
-    source: "Form T2222, Step 2, line 1: the days you lived in a prescribed zone in 2025"
+    label: Days in {year}
+    source: "Form T2222, Step 2, line 1: the days you lived in a prescribed zone in {year}"
     value: 365
   capitalGainsInclusionRate:
     label: Capital gains inclusion rate
@@ -361,7 +361,7 @@ params:
     value: 8601
   volunteerAmount:
     label: Volunteer firefighters' or search and rescue volunteers' amount
-    source: "canada.ca/line-31220: $6,000 for 2025, for at least 200 hours of eligible volunteer service"
+    source: "canada.ca/line-31220: $6,000 for {year}, for at least 200 hours of eligible volunteer service"
     value: 6000
   homeBuyersMax:
     label: Most home buyers' amount
@@ -749,13 +749,13 @@ lines:
   HH.spouseNetIncome:
     label: Your spouse's or partner's net income
     formula: "if(line.HH.partner == 1, if(family.partnerInYear, spouse.line.T1.23600, answer.spouseNetIncome), 0)"
-    source: "Line 23600 of their return when both returns are prepared here; otherwise your answer, their net world income for 2025"
+    source: "Line 23600 of their return when both returns are prepared here; otherwise your answer, their net world income for {year}"
   HH.spouseWorldIncome:
-    label: Your spouse's or partner's net world income for 2025
+    label: Your spouse's or partner's net world income for {year}
     formula: >-
       if(line.HH.partner == 1, if(family.partnerInYear, spouse.line.T1.23600 + if(spouse.person.residentAllYear, 0,
       max(0, spouse.answer.nonResidentIncome - spouse.answer.nonResidentCanadianIncome)), answer.spouseNetIncome), 0)
-    source: "T1, Step 1, and canada.ca, Completing your return for newcomers: their net world income for 2025 whatever their residency: line 23600 of their return, plus their income from outside Canada while not resident (the Canadian part is on line 23600 already); otherwise from your answer"
+    source: "T1, Step 1, and canada.ca, Completing your return for newcomers: their net world income for {year} whatever their residency: line 23600 of their return, plus their income from outside Canada while not resident (the Canadian part is on line 23600 already); otherwise from your answer"
   HH.spouseIncomeForCredits:
     label: Your spouse's or partner's net income while you lived in Canada
     formula: >-
@@ -764,7 +764,7 @@ lines:
       max(0, spouse.line.T1.23600 - spouse.answer.nonResidentCanadianIncome),
       min(answer.spouseIncomeWhileResident, line.HH.spouseWorldIncome)),
       line.HH.spouseWorldIncome)
-    source: "Their net income for the days you lived in Canada: their world income for 2025 if that was all year; on the same days as theirs, their line 23600 less their Canadian income from before they arrived or after they left; otherwise your answer, which can't be more than their world income for the year (asked too when their return isn't prepared here)"
+    source: "Their net income for the days you lived in Canada: their world income for {year} if that was all year; on the same days as theirs, their line 23600 less their Canadian income from before they arrived or after they left; otherwise your answer, which can't be more than their world income for the year (asked too when their return isn't prepared here)"
 
   # Step 2 – Total income
   T1.10100:
@@ -847,13 +847,13 @@ lines:
     formula: "answer.rentalUccStart + answer.rentalCcaAdditions - answer.rentalCcaDispositions"
     source: "Form T776, Area A, column 7: column 2 plus column 3 minus column 5"
   T776A.17:
-    label: Rental class, adjustment for 2025 additions
+    label: Rental class, adjustment for {year} additions
     formula: "round(max(0, answer.rentalCcaAdditions - answer.rentalCcaDispositions) * param.ccaRiipFactor, 2)"
     source: "Form T776, Area A, column 17 and note 8: additions less the dispositions that reduce them (column 16), times 1/2"
   T776A.19:
     label: Rental class, base amount for capital cost allowance
     formula: "line.T776A.7 + line.T776A.17"
-    source: "Form T776, Area A, column 19: column 13 (column 7, with no immediate expensing) plus column 17. Column 18 is zero: no 2025 addition is under the half-year rule"
+    source: "Form T776, Area A, column 19: column 13 (column 7, with no immediate expensing) plus column 17. Column 18 is zero: no {year} addition is under the half-year rule"
   T776A.20:
     label: Rental class, capital cost allowance rate
     formula: >-
@@ -985,7 +985,7 @@ lines:
     formula: "answer.businessUccStart + answer.businessCcaAdditions - answer.businessCcaDispositions"
     source: "Form T2125, Area A, column 7: column 2 plus column 3 minus column 5"
   T2125A.17:
-    label: Business class, adjustment for 2025 additions
+    label: Business class, adjustment for {year} additions
     formula: >-
       if(answer.businessCcaClass == "class50", round(max(0, answer.businessCcaAdditions - answer.businessCcaDispositions) * 9 / 11, 2),
       round(max(0, answer.businessCcaAdditions - answer.businessCcaDispositions) * param.ccaRiipFactor, 2))
@@ -995,7 +995,7 @@ lines:
     formula: >-
       if(answer.businessCcaClass == "class10_1" and answer.businessCcaDispositions > 0,
       round(answer.businessUccStart * param.ccaHalfYearOnSale, 2), line.T2125A.7 + line.T2125A.17)
-    source: "Form T2125, Area A, column 19: column 13 (column 7, with no immediate expensing) plus column 17. For a class 10.1 car sold in 2025, half of column 2 (Guide T4002)"
+    source: "Form T2125, Area A, column 19: column 13 (column 7, with no immediate expensing) plus column 17. For a class 10.1 car sold in {year}, half of column 2 (Guide T4002)"
   T2125A.20:
     label: Business class, capital cost allowance rate
     formula: >-
@@ -1160,7 +1160,7 @@ lines:
       param.childCareDisabled * if(answer.hasChildCare, answer.childCareDisabledUnder7 + answer.childCareDisabled7to16 + answer.childCareDisabledOlder,
       if(line.SPOUSES.together == 1, if(spouse.answer.hasChildCare, spouse.answer.childCareDisabledUnder7 + spouse.answer.childCareDisabled7to16
       + spouse.answer.childCareDisabledOlder, 0), 0))
-    source: "Form T778, Part B, line 2 (67960): $11,000 for each child the disability amount can be claimed for, born in 2025 or earlier"
+    source: "Form T778, Part B, line 2 (67960): $11,000 for each child the disability amount can be claimed for, born in {year} or earlier"
   T778.3:
     label: Basic limit for children born from 2009 to 2018, and older infirm children
     formula: >-
@@ -1319,12 +1319,12 @@ lines:
 
   # Part 2 – the number of months, and the year's limits for that many months (the monthly proration table).
   CPP.months:
-    label: Months CPP or QPP applied in 2025
+    label: Months CPP or QPP applied in {year}
     formula: >-
       if(person.province == "QC", if(person.age <= 17 or person.age >= 73, 0, if(person.age == 18, 12 - person.birthMonth, 12)),
       if(person.age <= 17 or person.age >= 71, 0,
       if(person.age == 18, 12 - person.birthMonth, if(person.age == 70, person.birthMonth, 12))))
-    source: "Schedule 8, Part 2, line A: the months after the month you turned 18 (a), up to and including the month you turned 70 (f), none when 70 or older all year (g). In Quebec, 5005-S8 Part 1, line A: the months after the month you turned 18 (a), none when 73 or older at the end of 2025 (c)"
+    source: "Schedule 8, Part 2, line A: the months after the month you turned 18 (a), up to and including the month you turned 70 (f), none when 70 or older all year (g). In Quebec, 5005-S8 Part 1, line A: the months after the month you turned 18 (a), none when 73 or older at the end of {year} (c)"
   CPP.ympe:
     label: Your maximum pensionable earnings
     formula: "round(param.cppMaxPensionableEarnings * line.CPP.months / 12, 2)"
@@ -1519,7 +1519,7 @@ lines:
   # are a prescribed northern zone (Zone A). The prescribed zones of the provinces are lists of places, so it isn't
   # asked there. The travel deduction (Step 3) and board and lodging at a special work site (line 4) aren't handled.
   NRD.days:
-    label: Days you lived in a northern zone in 2025
+    label: Days you lived in a northern zone in {year}
     formula: >-
       if(person.province == "YT" or person.province == "NT" or person.province == "NU",
       if(answer.hasNorthernResidence, min(param.northernDaysMax, answer.northernDays), 0), 0)
@@ -1581,7 +1581,7 @@ lines:
   # changes. The other credits count only what was paid or earned while resident, which the slips and answers already
   # are.
   RES.days:
-    label: Days you lived in Canada in 2025
+    label: Days you lived in Canada in {year}
     formula: "if(person.residentAllYear, param.daysInYear, min(param.daysInYear, answer.daysResident))"
   RES.full:
     label: Full personal amounts while not resident (1 for yes)
@@ -2252,11 +2252,11 @@ lines:
 
   # Schedule 11 – Federal tuition amount (the student's own; transfers come with couples)
   S11.8:
-    label: Tuition fees for 2025
+    label: Tuition fees for {year}
     formula: "sum(T2202.box26) - line.T1.45350"
     source: "Schedule 11 lines 1 to 8: eligible fees from T2202 box 26, less the Canada training credit claimed"
   S11.9:
-    label: Unused federal tuition from your 2024 notice of assessment
+    label: Unused federal tuition from your {lastYear} notice of assessment
     formula: "answer.unusedTuition"
   S11.11:
     label: Income the tuition amount can reduce to zero tax
@@ -2266,10 +2266,10 @@ lines:
     label: Room left after other credits
     formula: "max(0, line.S11.11 - line.T1.T101)"
   S11.14:
-    label: Unused tuition claimed for 2025
+    label: Unused tuition claimed for {year}
     formula: "min(line.S11.9, line.S11.13)"
   S11.16:
-    label: 2025 tuition claimed
+    label: "{year} tuition claimed"
     formula: "min(line.S11.8, line.S11.13 - line.S11.14)"
   S11.17:
     label: Federal tuition amount
@@ -2292,18 +2292,18 @@ lines:
   # Starting amounts worked out from receipts and last year's notice of assessment, for the person to check: not lines
   # of the return. The RRSP deduction is the contributions (with unused ones from earlier years) up to the limit.
   SUGGEST.rrspDeduction:
-    label: RRSP contributions you can deduct for 2025
+    label: RRSP contributions you can deduct for {year}
     formula: "if(sum(NOA.box1) > 0, min(sum(RRSP.box1) + sum(RRSP.box2) + sum(NOA.box2), sum(NOA.box1)), sum(RRSP.box1) + sum(RRSP.box2) + sum(NOA.box2))"
-    source: "RRSP receipts, and the unused contributions and deduction limit on your 2024 notice of assessment"
+    source: "RRSP receipts, and the unused contributions and deduction limit on your {lastYear} notice of assessment"
   SUGGEST.fhsaDeduction:
-    label: FHSA contributions you can deduct for 2025
+    label: FHSA contributions you can deduct for {year}
     formula: "sum(T4FHSA.box18)"
-    source: "Box 18 of your T4FHSA slips: contributions in 2025. Transfers from an RRSP aren't deductible; contributions you didn't deduct in earlier years can be added"
+    source: "Box 18 of your T4FHSA slips: contributions in {year}. Transfers from an RRSP aren't deductible; contributions you didn't deduct in earlier years can be added"
   SUGGEST.trainingCreditLimit:
     label: Canada training credit limit
     formula: "sum(NOA.box4)"
-    source: "Your 2024 notice of assessment"
+    source: "Your {lastYear} notice of assessment"
   SUGGEST.unusedTuition:
     label: Unused federal tuition carried forward
     formula: "sum(NOA.box3)"
-    source: "Your 2024 notice of assessment"
+    source: "Your {lastYear} notice of assessment"

@@ -354,7 +354,7 @@ lines:
     formula: "if(line.HH.partner == 1, max(0, line.NB428.86 - line.NB428.67), 0)"
     source: "NB428 lines 88 to 90, for a spouse or common-law partner"
   NB428.91:
-    label: New Brunswick political contributions made in 2025
+    label: New Brunswick political contributions made in {year}
     formula: "answer.provincialPoliticalContributions"
     source: "NB428 line 61550"
   NB428.92:
@@ -371,11 +371,11 @@ lines:
 
   # Schedule NB(S11) – New Brunswick tuition and education amounts (the student's own)
   NBS11.1:
-    label: Unused New Brunswick tuition from your 2024 notice of assessment
+    label: Unused New Brunswick tuition from your {lastYear} notice of assessment
     formula: 'if(person.province == "AB", 0, answer.unusedProvincialTuition)'
     source: "None for a spouse in Alberta, whose own return doesn't carry unused provincial tuition forward (Schedule NB(S2) reads this schedule for them)"
   NBS11.2:
-    label: Tuition fees for 2025
+    label: Tuition fees for {year}
     formula: "line.S11.8"
     source: "NB(S11) line 2: line 8 of your federal Schedule 11"
   NBS11.4:
@@ -387,13 +387,13 @@ lines:
     formula: "max(0, line.NBS11.4 - line.NB428.33)"
     source: "NB(S11) lines 5 and 6: less NB428 line 33"
   NBS11.7:
-    label: Unused tuition claimed for 2025
+    label: Unused tuition claimed for {year}
     formula: "min(line.NBS11.1, line.NBS11.6)"
   NBS11.9:
-    label: 2025 tuition claimed
+    label: "{year} tuition claimed"
     formula: "min(line.NBS11.2, line.NBS11.6 - line.NBS11.7)"
   NBS11.10:
-    label: New Brunswick tuition and education amounts claimed for 2025
+    label: New Brunswick tuition and education amounts claimed for {year}
     formula: "line.NBS11.7 + line.NBS11.9"
   NBS11.16:
     label: New Brunswick tuition you can transfer

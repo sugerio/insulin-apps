@@ -3,7 +3,7 @@ import { compileRules, type SourceYear } from "../../src/app/shared/engine/compi
 import { RuleError } from "../../src/app/shared/engine/errors.ts";
 import { Evaluation } from "../../src/app/shared/engine/evaluate.ts";
 import { loadRuleSet, type RuleSet } from "../../src/app/shared/engine/rules.ts";
-import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { openYears, rulesFor } from "../../src/app/shared/rules/index.ts";
 
 // `{year}`, `{nextYear}` and `{lastYear}` in a rule text a person reads are the years of the rule set they're read in,
 // as in year.yaml's reading notes: a year that extends another, and keeps its texts, says its own year.
@@ -152,16 +152,21 @@ describe("the year in rule texts", () => {
     expect(error({ status: { ...texts.questions.status, options: ["single", "married", "{year}"] } })).toBe("rules/xx/2025/a.yaml, questions.status: An option is a value: write {year} in its optionLabels");
   });
 
-  it("leaves no name in braces in the texts of the rules the app ships", () => {
+  it("leaves no name in braces in the texts of the rules of every year the app offers", () => {
     for (const country of ["ca", "us"] as const) {
-      const rules = rulesFor(country, 2025)!;
-      const shown = [
-        ...[...rules.questions.values()].flatMap((question) => [question.ask, question.help, question.note, ...Object.values(question.optionLabels ?? {})]),
-        ...[...rules.hints.values()].flatMap((hint) => [hint.title, hint.text, hint.amount?.label, hint.effectLabel]),
-        ...[...rules.slips.values()].flatMap((slip) => [slip.title, slip.about, ...Object.values(slip.boxes)]),
-        ...rules.reading.notes,
-      ];
-      expect(shown.filter((text) => text?.includes("{")), country).toEqual([]);
+      for (const year of openYears(country)) {
+        const rules = rulesFor(country, year)!;
+        const shown = [
+          ...[...rules.questions.values()].flatMap((question) => [question.ask, question.help, question.note, ...Object.values(question.optionLabels ?? {})]),
+          ...[...rules.hints.values()].flatMap((hint) => [hint.title, hint.text, hint.amount?.label, hint.effectLabel]),
+          ...[...rules.slips.values()].flatMap((slip) => [slip.title, slip.about, ...Object.values(slip.boxes)]),
+          ...rules.reading.notes,
+        ];
+        expect(shown.filter((text) => text?.includes("{")), `${country}-${year}`).toEqual([]);
+      }
     }
+    // Canada's 2026 is one of them, and says its own year.
+    expect(openYears("ca")).toContain(2026);
+    expect(rulesFor("ca", 2026)!.questions.get("died")!.optionLabels!.inYear).toBe("Yes, in 2026");
   });
 });

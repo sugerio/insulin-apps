@@ -528,6 +528,8 @@ export class Evaluation {
         return { value: childrenUnder(6), status: "complete", label: "Dependants under 6 at the end of the year", reads: [] };
       case "childrenUnder7":
         return { value: childrenUnder(7), status: "complete", label: "Dependants under 7 at the end of the year", reads: [] };
+      case "childrenUnder15":
+        return { value: childrenUnder(15), status: "complete", label: "Dependants under 15 at the end of the year", reads: [] };
       case "childrenUnder17":
         return { value: childrenUnder(17), status: "complete", label: "Dependants under 17 at the end of the year", reads: [] };
       case "childrenUnder18":

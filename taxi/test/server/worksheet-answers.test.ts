@@ -311,14 +311,33 @@ describe("the worksheet's answers across the rules", () => {
 
   it("lists, on each golden case's return that prints, every answer of the people on it that its printing read, and no other", () => {
     // What a return's printing reads, seen as an evaluation that has worked out nothing else works each value out: not
-    // from the worksheet's own filter, so an answer the filter leaves out (or lists unread) shows up.
-    const prototype = Evaluation.prototype as unknown as { compute(this: Evaluation, key: string): unknown };
-    const compute = prototype.compute;
+    // from the worksheet's own filter, so an answer the filter leaves out (or lists unread) shows up. The worksheet's walk
+    // of what was read (reading().answers) isn't counted: it reaches only values the printing worked out, so a value the
+    // walk works out itself is one the printing never read, which fails the check.
+    const prototype = Evaluation.prototype as unknown as { compute(this: Evaluation, key: string): unknown; reading: Evaluation["reading"] };
+    const { compute, reading } = prototype;
     const reads = new WeakMap<Evaluation, Set<string>>();
+    const walked = new WeakMap<Evaluation, Set<string>>();
+    let walking = false;
     prototype.compute = function (this: Evaluation, key: string) {
-      if (!reads.has(this)) reads.set(this, new Set());
-      reads.get(this)!.add(key);
+      const into = walking ? walked : reads;
+      if (!into.has(this)) into.set(this, new Set());
+      into.get(this)!.add(key);
       return compute.call(this, key);
+    };
+    prototype.reading = function (this: Evaluation) {
+      const read = reading.call(this);
+      return {
+        ...read,
+        answers: (personId: string) => {
+          walking = true;
+          try {
+            return read.answers(personId);
+          } finally {
+            walking = false;
+          }
+        },
+      };
     };
     let printed = 0;
     let joint = 0;
@@ -336,6 +355,7 @@ describe("the worksheet's answers across the rules", () => {
           printed += 1;
           if (jointly) joint += 1;
           const seen = reads.get(fresh)!;
+          expect([...(walked.get(fresh) ?? [])], `${name}, ${person.id}: worked out by the worksheet's walk, not its printing`).toEqual([]);
           // Each person's answers that the printing read: never an identifying number's (Question.identifier), and never
           // a best decision's, which is the app's choice (decide sets a stored one aside).
           const expected = people.map((each) =>
@@ -350,6 +370,7 @@ describe("the worksheet's answers across the rules", () => {
       }
     } finally {
       prototype.compute = compute;
+      prototype.reading = reading;
     }
     // Every folder has returns that print, joint ones included.
     expect(printed).toBeGreaterThan(300);

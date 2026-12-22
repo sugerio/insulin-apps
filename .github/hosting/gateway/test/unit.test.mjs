@@ -216,7 +216,20 @@ test('sealed secrets open only with the same key and purpose, and derived secret
   assert.equal(await unseal(key, 'totp', sealed), 'JBSWY3DPEHPK3PXP')
   assert.equal(await unseal(key, 'integration', sealed), null, 'another purpose')
   assert.equal(await unseal(new Uint8Array(32).fill(2), 'totp', sealed), null, 'another key')
-  assert.equal(await unseal(key, 'totp', `${sealed.slice(0, -2)}AA`), null, 'tampered')
+  // Tampering flips a bit of the ciphertext's first byte or of the tag's last. Writing AA over the last two characters
+  // changed no byte of a value that already ended in AA, as about 1 seal in 1,024 does, such as this one.
+  const endsInAA = 'v1.yZA8DrHQxDSzCXTq.QVgcCMwD8wp6ZIa5ayBsAyrIGpreYNUmoSMVGq1qaAA'
+  assert.equal(await unseal(key, 'totp', endsInAA), 'JBSWY3DPEHPK3PXP')
+  for (const value of [sealed, endsInAA]) {
+    const [version, ivText, dataText] = value.split('.')
+    const data = [...fromBase64url(dataText)]
+    for (const index of [0, data.length - 1]) {
+      const changed = data.map((byte, at) => (at === index ? byte ^ 1 : byte))
+      const tampered = `${version}.${ivText}.${base64url(new Uint8Array(changed))}`
+      assert.notDeepEqual([...fromBase64url(tampered.split('.')[2])], data, 'the tampered value holds other bytes')
+      assert.equal(await unseal(key, 'totp', tampered), null, `tampered at byte ${index}`)
+    }
+  }
   assert.equal(await unseal(key, 'totp', 'plain text'), null)
   assert.equal(await derivedSecret(key, 'app-token', 'captable'), await derivedSecret(key, 'app-token', 'captable'))
   assert.notEqual(await derivedSecret(key, 'app-token', 'captable'), await derivedSecret(key, 'app-token', 'ledger'))

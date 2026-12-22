@@ -18,9 +18,11 @@ uploaded slips read by AI (or typed in), income, deductions, credits, the result
 
 ## What it does today
 
-- **Tax years.** Start a year (2025). You and your spouse or partner each have a return; the app shows one person at a
-  time, with a switcher to the other (on a US joint return too: each spouse's steps show their own content, and the
-  result is the joint return's). Each return has seven steps: personal info, upload documents, income,
+- **Tax years.** Start a year: 2025, for Canada or the United States, or 2026 for Canada (its T1, TP-1 and provincial
+  forms aren't out yet, so a 2026 return is worked out and Finish names those forms, and it downloads the worksheet
+  alone until they are). You and your spouse or partner each have a return; the app shows one person at a time, with a
+  switcher to the other (on a US joint return too: each spouse's steps show their own content, and the result is the
+  joint return's). Each return has seven steps: personal info, upload documents, income,
   deductions, credits, confirm, finish. The steps run in a row above each page, with the return's estimate above them.
 - **The profile.** Add yourself, your spouse or common-law partner, and your children and other dependants, with
   their birth dates, on the Profile page. Starting a year asks who is in it (only you, to begin with; change it later on
@@ -83,7 +85,7 @@ uploaded slips read by AI (or typed in), income, deductions, credits, the result
 
 ## Who it's for
 
-Residents of every Canadian province and territory, for the 2025 tax year, including people who moved to or from Canada
+Residents of every Canadian province and territory, for the 2025 and 2026 tax years, including people who moved to or from Canada
 during the year, except in Quebec. A resident of Quebec gets both returns: the federal return (5005-R) and Revenu
 Québec's TP-1, from the RL slips. The returns cover employment, pension, benefit, investment, self-employment (with
 farming and fishing), rental and foreign income, the sale of real estate, the usual deductions (RRSP, FHSA, pension

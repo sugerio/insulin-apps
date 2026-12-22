@@ -33,7 +33,11 @@
 "hsaCoverage":"self",
 "hsaAllYear":"yes",
 "hsaDistributed":"no",
-"hsaOtherCases":"no"
+"hsaOtherCases":"no",
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false
 }
 },
 "slips":[

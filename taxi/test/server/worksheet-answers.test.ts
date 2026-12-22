@@ -103,6 +103,17 @@ describe("the worksheet's answers on a US return", () => {
     hasPension: false,
     hasSocialSecurity: false,
     hasOtherIncome: false,
+    died: "no",
+    digitalAssets: false,
+    hasMarketplace: false,
+    livedInCommunityState: false,
+    spouseLivedInCommunityState: false,
+    heldCommunityProperty: false,
+    // Which number a person has, and the partnership questions: never listed (Question.identifier).
+    registeredPartnerInCommunityState: false,
+    partnerNotMarried: false,
+    earlierMarriageInCommunityState: false,
+    hasValidSSN: true,
     hasHsa: false,
     hasIraContribution: false,
     hasItemized: false,
@@ -165,11 +176,14 @@ describe("the worksheet's answers on a US return", () => {
 
   it("lists each spouse's answers on a joint return under their name, each only as the return reads it", async () => {
     // Sam's New York answer is left from an earlier run; the joint California return reads Sam's California answer
-    // (as spouse.answer.livedInCaliforniaAllYear), which is Sam's.
+    // (as spouse.answer.livedInCaliforniaAllYear), which is Sam's. Sam has an ITIN, which the return reads (the credits
+    // that need a number) but never lists, as it doesn't list either spouse's partnership answers.
     const { alex } = await finished("CA", { ...CALIFORNIA, caFullYearCoverage: true, caUseTax: "0", caPaidRent: false, livedInNewYorkAllYear: true }, {
       ...CALIFORNIA,
       isBlind: true,
       livedInNewYorkAllYear: true,
+      hasValidSSN: false,
+      tin: "itin",
     });
     const sections = await printedAnswers(await download("2025-us", alex.id));
     expect([...sections.keys()]).toEqual(["Alex Rivera's answers this return uses", "Sam Rivera's answers this return uses"]);
@@ -179,7 +193,14 @@ describe("the worksheet's answers on a US return", () => {
     expect(alexs).toContain("No You are blind");
     expect(sams).toContain("Yes You lived in California all of 2025");
     expect(sams).toContain("Yes You are blind");
-    for (const each of [alexs, sams]) expect(each).not.toContain("New York");
+    expect(alexs).toContain("Yes You have a social security number valid for employment");
+    expect(sams).toContain("No You have a social security number valid for employment");
+    for (const each of [alexs, sams]) {
+      expect(each).not.toContain("New York");
+      expect(each).not.toContain("The number the IRS knows you by");
+      expect(each).not.toContain("registered domestic partner");
+      expect(each).not.toContain("not married to each other");
+    }
   });
 });
 

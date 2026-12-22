@@ -199,8 +199,23 @@ describe("2025 US hints", () => {
     expect(evaluation.line("p2", "RESULT.net").value!.toString()).toBe("0");
   });
 
+  // The community property questions a return of the other filing status asks (rules/us/2025/community-property.yaml):
+  // a joint return asks whether either spouse had another marriage that ended in the year, a separate one where each
+  // spouse's home was. Each has no usual answer, so a filing status is compared only once they are answered.
+  const answeredFor = (input: EngineInput, filingStatus: "joint" | "separate"): EngineInput => {
+    const cp = filingStatus === "joint" ? { p1: { earlierMarriageInCommunityState: false } } : Object.fromEntries(input.people.map((person) => [person.id, { livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false }]));
+    return { ...input, answers: Object.fromEntries(Object.entries(input.answers).map(([id, given]) => [id, { ...given, ...(cp as Record<string, object>)[id] }])) };
+  };
+
+  it("doesn't compare a filing status whose own community property questions aren't answered yet", () => {
+    // Filing separately, nothing asks whether either spouse had another marriage that ended in 2025: filed jointly, that
+    // is unanswered, so the joint return can't be worked out, and filing jointly isn't compared.
+    expect(findHints(us, golden("married-filing-separately")).map((hint) => hint.id)).not.toContain("fileJointly");
+    expect(findHints(us, answeredFor(golden("married-filing-separately"), "joint")).map((hint) => hint.id)).toContain("fileJointly");
+  });
+
   it("tells a couple filing separately what filing jointly saves, worked out as the year filed jointly", () => {
-    const input = golden("married-filing-separately");
+    const input = answeredFor(golden("married-filing-separately"), "joint");
     const joint = { ...input, family: { ...input.family, filingStatus: "joint" } };
     // $5,112 jointly, against $3,198 and $135 separately (the golden cases).
     expect(net(joint) - net(input)).toBe(1779);
@@ -220,7 +235,7 @@ describe("2025 US hints", () => {
   });
 
   it("compares filing jointly with separate returns that both itemize or neither does", () => {
-    const input = golden("joint-same-couple");
+    const input = answeredFor(golden("joint-same-couple"), "separate");
     const items = { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0" };
     const medical: EngineInput = {
       ...input,

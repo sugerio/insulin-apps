@@ -64,7 +64,15 @@
 "hasForeignAssets8938":false,
 "canadianWagesTax":"3500",
 "canadianInvestmentTax":"100",
-"claimForeignExclusion":false
+"claimForeignExclusion":false,
+"partnerNotMarried":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false,
+"livedInCommunityState":false,
+"spouseLivedInCommunityState":false,
+"heldCommunityProperty":false,
+"registeredPartnerInCommunityState":false
 }
 },
 "slips":[]

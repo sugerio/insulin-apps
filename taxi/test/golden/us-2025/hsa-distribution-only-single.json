@@ -33,7 +33,11 @@
 "hsaDistributed":"yes",
 "hsaDistributions":"2400",
 "hsaNonMedical":"no",
-"hsaOtherCases":"no"
+"hsaOtherCases":"no",
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false
 }
 },
 "slips":[

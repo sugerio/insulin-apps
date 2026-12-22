@@ -38,7 +38,13 @@
 "coveredByPlan":false,
 "paidForCare":false,
 "hsaDistributed":"no",
-"hsaOtherCases":"no"
+"hsaOtherCases":"no",
+"partnerNotMarried":false,
+"digitalAssets":false,
+"hasValidSSN":true,
+"died":"no",
+"hasMarketplace":false,
+"earlierMarriageInCommunityState":false
 },
 "p2":{
 "hasWages":true,
@@ -61,7 +67,10 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
-"coveredByPlan":true
+"coveredByPlan":true,
+"digitalAssets":false,
+"hasValidSSN":true,
+"died":"no"
 }
 },
 "slips":[

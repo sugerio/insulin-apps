@@ -142,8 +142,10 @@ export const gettingStarted: DocTopic = {
               what is left on the other person's Personal info or slips, as each return reads the other. When nothing is left before filing,{" "}
               <b>Download the forms</b> saves one PDF: the CRA's T1, the schedules and forms your return uses and the provincial forms, filled in
               with your name, date of birth, marital status, province and amounts, and a worksheet that shows how each amount was worked out
-              and lists the answers your return uses (not one it doesn't read, such as an answer kept from a year in another province),
-              with each answer or amount on the right of its question, or under it when it is too long to fit beside it. A name too long for its
+              and lists the answers your return uses (on a US joint return, each spouse's under their name). It doesn't list one your return
+              doesn't read, such as an answer kept from a year in another province, which the steps still show so you can change or clear it,
+              nor one about which number a person has, a registered domestic partnership, a partner who isn't a spouse or an earlier marriage.
+              Each answer or amount is on the right of its question, or under it when it is too long to fit beside it. A name too long for its
               box, even written smaller (never below 8 points), is left blank and listed on the worksheet under{" "}
               <b>Still to do by hand</b>, for you to write in. The
               first time, Taxi downloads each official form, so it says it is preparing them; if they can't be printed (canada.ca doesn't answer,

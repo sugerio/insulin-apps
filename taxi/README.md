@@ -117,9 +117,13 @@ prepared. A U.S. citizen living in Canada (the state "Outside the United States"
 Canadian wages, interest and dividends in US dollars, and gets the foreign tax credit for the Canadian tax on Form 1116
 (`ftc.yaml`: general and passive categories, the high-tax kickout, printed) or the foreign earned income exclusion on
 Form 2555 (`feie.yaml`, with the Foreign Earned Income Tax Worksheet and info hints comparing the two); a spouse who is a
-nonresident alien allows head of household. With both countries' 2025 in the profile, Income offers each return's
-foreign income from the other (`src/app/shared/crossBorder.ts`). Allocated tips, a household employee, Form 8949 adjustments, other income, married filing separately in a
-community property state, a part-year California or New York resident, and abroad: Canadian pensions, RRSP, RRIF, CPP
+nonresident alien allows head of household. Someone without a social security number valid for employment says which
+number the IRS knows them by (never the number): Finish names Form W-7 for an ITIN applied for or renewed, with the
+ITIN Operation's address. A W-2 from another state names its nonresident return, or what an agreement between the two
+states means (`rules/us/2025/other-states.yaml`). With both countries' 2025 in the profile, Income offers each return's
+foreign income from the other (`src/app/shared/crossBorder.ts`). Allocated tips, a household employee, Form 8949 adjustments, other income, community property (Form 8958), a
+return for someone who has died, Marketplace coverage with advance payments (Form 8962), digital assets sold or received
+from staking or mining, a part-year California or New York resident, and abroad: Canadian pensions, RRSP, RRIF, CPP
 and OAS, Canadian funds (PFICs), self-employment, a third country's income, itemized deductions with Form 1116 and a
 part-year Form 2555 say so when they apply.
 

@@ -1,0 +1,177 @@
+# Community property (figures, SUG-7313, an addendum to SUG-4226). In Arizona, California, Idaho, Louisiana, Nevada,
+# New Mexico, Texas, Washington and Wisconsin, income a married couple, or registered domestic partners in California,
+# Nevada or Washington, has while their permanent legal home (domicile) is there may be community income, which separate
+# returns divide on Form 8958 (Pub. 555, Rev. December 2024). This app doesn't prepare Form 8958, so a return that may
+# need it is refused, with one message per case (SCOPE.communityProperty).
+#
+# The facts Taxi has come first (a state on December 31: Taxi's own word for the domicile it can't see), then the
+# questions, each only where its answer can still change the return (SUG-7313 §3.1):
+# - married, filing separately or as head of household considered unmarried (family.filingStatus "separate"): the state
+#   on December 31 (M1), the spouse's, when both returns are here (M3s), then Q4, Q1, the spouse's own Q1, Q2, Q6, Q3;
+# - married, filing jointly: Q4, then Q5;
+# - divorced or legally separated: Q1, Q2, Q6, Q3;
+# - single or widowed: Q3.
+# No question has a default: unanswered, it is neither yes nor no, and the return waits (§3.8). The spouse's rules read
+# the spouse's state and answers, never the spouse's SCOPE line, so there is no cycle. Q3, Q4 and Q5 are never listed on
+# the worksheet (identifier, as an answer about a number is): a partnership answer is the person's own, and a yes
+# refuses the return anyway. No answer goes in a log, a usage count or AI reading. Taxi asks only about these nine
+# states: community property under another country's law isn't checked (SUG-7313 D3).
+
+questions:
+  # Q1: the person's own permanent legal home, at some time in the year while married (§3.2).
+  livedInCommunityState:
+    type: boolean
+    module: about
+    ask: >-
+      Your permanent legal home was in Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington or
+      Wisconsin at some time in {year} while you were married
+    help: >-
+      Your permanent legal home is the place you treat as home and mean to return to when you are away, even if you lived
+      elsewhere for a time. In these nine states, income a married couple has while their home is there may be community
+      income (IRS Publication 555). Count the time while you were married, up to a final divorce or annulment. That
+      includes time after a legal separation, which the federal return treats as unmarried, unless your community
+      property had ended by then: a decree or an agreement can end it, and in some states a permanent separation does. If
+      your marriage ended before {year}, answer No.
+  # Q2: the spouse's or a former spouse's permanent legal home (§3.3). With the spouse's return here, the current spouse
+  # is decided by their state and their own Q1, and this asks about a former spouse from earlier in the year.
+  spouseLivedInCommunityState:
+    type: boolean
+    module: about
+    ask: >-
+      Your spouse or former spouse had their permanent legal home in Arizona, California, Idaho, Louisiana, Nevada, New
+      Mexico, Texas, Washington or Wisconsin at some time in {year} while you were married
+    help: >-
+      Even if yours was elsewhere: when spouses have homes in different states, each state's law may give them community
+      income (IRS Publication 555). Count the time as for the question before. With your spouse's return prepared here,
+      answer for a former spouse from earlier in {year}.
+  # Q6: income from a pension or property from a time when the home was in one of the nine, or from real estate in one
+  # of them (§3.7). Each separate return asks it and refuses only on its own answer: it is never read across returns.
+  heldCommunityProperty:
+    type: boolean
+    module: about
+    ask: >-
+      In {year}, while you were married, you or your spouse had income from a pension earned, or property acquired other
+      than by gift or inheritance (or made community property by agreement), during your marriage at a time when your or
+      your spouse's permanent legal home was in Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas,
+      Washington or Wisconsin; from real estate in one of those states acquired that way during your marriage; or from
+      any real estate in Idaho, Louisiana, Texas or Wisconsin
+    help: >-
+      Property acquired then may still be community property after you moved, and real estate in these states may be
+      community property wherever your home was. In Idaho, Louisiana, Texas and Wisconsin, income from most separate
+      property is community income, so count any real estate there (IRS Publication 555). Count, for example, interest,
+      dividends, rent or a gain from an account, shares or a home acquired then, and a pension for work done then. If you
+      can't tell whether property acquired then is separate, count it. Otherwise, a gift or inheritance one of you
+      received is generally separate property, and so are an IRA and a Coverdell education savings account: leave them
+      out. Count the time while you were married as for your permanent legal home above: if your marriage ended, or your
+      community property had ended, before {year}, answer No. Divorced or legally separated: your spouse is the one you
+      were married to in {year}.
+  # Q3: a registered domestic partner with a home in California, Nevada or Washington (§3.4). Asked of a filer who isn't
+  # married, and on a separate return after Q1, Q2 and Q6 (a partnership that ended in the year before a marriage);
+  # never on a joint return, where Q5 asks about an earlier partnership.
+  registeredPartnerInCommunityState:
+    type: boolean
+    module: about
+    identifier: true
+    ask: At some time in {year}, you were a registered domestic partner while you or your partner had a permanent legal home in California, Nevada or Washington
+    help: >-
+      Registered domestic partners with a home there may have community income, as spouses do (IRS Publication 555). What
+      counts is where each of you had your permanent legal home, not where the partnership was registered. Registered
+      domestic partners aren't married to each other for the federal return. Married now? Count a partnership in {year}
+      before your marriage, with your spouse or with someone else.
+  # Q4: a spouse or partner in the Profile who wasn't married to the filer on December 31 (§3.5). Asked once per couple,
+  # on the person preparing's return; the spouse's return reads it.
+  partnerNotMarried:
+    type: boolean
+    module: about
+    identifier: true
+    ask: On December 31, {year}, you and the spouse or partner in your Profile were not married to each other
+    help: >-
+      For the federal return, only a marriage makes someone your spouse, wherever you live. Answer Yes if, for example,
+      the two of you were registered domestic partners, in a civil union or a similar relationship, or common-law
+      partners in Canada who never married each other. Partners who aren't married to each other can't file jointly or as
+      married filing separately with each other. Answer No if you were married to each other on December 31, also by a
+      common-law marriage that began in a US state that recognizes it, or by marrying after first registering as
+      partners.
+  # Q5: on a joint return, another marriage or partnership of either spouse that ended in the year (§3.6). Asked once
+  # per couple, on the person preparing's return.
+  earlierMarriageInCommunityState:
+    type: boolean
+    module: about
+    identifier: true
+    ask: >-
+      You or your spouse had another marriage or registered domestic partnership that ended in {year}, and at some time
+      during it, one of the two people in it had their permanent legal home in Arizona, California, Idaho, Louisiana,
+      Nevada, New Mexico, Texas, Washington or Wisconsin (for a registered domestic partnership: California, Nevada or
+      Washington)
+    help: >-
+      A marriage or partnership ends with a final divorce or dissolution, an annulment, or a death. Income from {year}
+      before it ended may be community income, part of it the former spouse's or partner's and part of theirs yours (IRS
+      Publication 555). Count any time during it, even years before {year}. If it ended before {year}, answer No.
+
+lines:
+  # Replaces "filing separately in a community property state", which tested only the state on December 31 (SUG-7313
+  # §2.1): a move in the year, a spouse in one of the nine and registered domestic partners passed with no message.
+  SCOPE.communityProperty:
+    label: Community property this app doesn't divide (Form 8958)
+    formula: >-
+      if(family.maritalStatus == "married",
+      if(family.filingStatus == "separate" and line.US.cpState == 1,
+      unsupported("Filing separately while you live in a community property state (Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington or Wisconsin), some of your and your spouse's income, deductions and tax withheld may have to be divided between the two of you on Form 8958 (IRS Publication 555). This app doesn't prepare Form 8958 yet"),
+      if(family.filingStatus == "separate" and family.partnerInYear, if(spouse.line.US.cpState == 1,
+      unsupported("With your spouse living in a community property state, some of your and your spouse's income, deductions and tax withheld may have to be divided between the two of you on Form 8958 (IRS Publication 555). This app doesn't prepare Form 8958 yet"),
+      line.US.cpMarried), line.US.cpMarried)),
+      if(family.maritalStatus == "divorced" or family.maritalStatus == "separated",
+      if(answer.livedInCommunityState,
+      unsupported("Your permanent legal home was in a community property state while you were married in {year}, so some income, deductions and tax withheld from that time, yours and your spouse's or former spouse's, may have to be divided between the two of you on Form 8958 (IRS Publication 555). This app doesn't prepare Form 8958 yet"),
+      if(answer.spouseLivedInCommunityState,
+      unsupported("The permanent legal home of your spouse or former spouse was in a community property state while you were married in {year}, so some income, deductions and tax withheld from that time, yours and theirs, may have to be divided between the two of you on Form 8958 (IRS Publication 555). This app doesn't prepare Form 8958 yet"),
+      if(answer.heldCommunityProperty, unsupported("Income in {year}, while you were married, from a pension earned or property acquired during your marriage at a time when your or your spouse's permanent legal home was in a community property state, or from real estate in one of those states, may be community income. Some of yours and your spouse's or former spouse's may then have to be divided between the two of you on Form 8958 (IRS Publication 555). This app doesn't prepare Form 8958 yet"),
+      line.US.cpPartnerScope))),
+      line.US.cpPartnerScope))
+    source: >-
+      Pub. 555 (Rev. December 2024), Introduction, Domicile, Community or Separate Property and Income, Registered Domestic
+      Partnerships, End of the Community and Separate Return Preparation, pp. 2-10; Form 8958 (Rev. November 2023); Pub. 501
+      (2025), Definition of marriage, p. 6; Instructions, Married Filing Separately, p. 14, and Community Property States,
+      p. 23
+  US.cpState:
+    label: This person's state on December 31 is a community property state (1 for yes)
+    formula: >-
+      if(person.province == "AZ" or person.province == "CA" or person.province == "ID" or person.province == "LA" or person.province == "NV"
+      or person.province == "NM" or person.province == "TX" or person.province == "WA" or person.province == "WI", 1, 0)
+    source: "Pub. 555 (Rev. December 2024), Introduction, p. 2: the nine community property states"
+  US.cpPartners:
+    label: The couple weren't married to each other on December 31 (1 for yes)
+    formula: 'if(person.role == "self", if(answer.partnerNotMarried, 1, 0), if(spouse.answer.partnerNotMarried, 1, 0))'
+    source: >-
+      26 CFR 301.7701-18: only an individual lawfully married to another is a spouse; a registered domestic partnership,
+      civil union or similar relationship not denominated as a marriage isn't one, regardless of domicile
+  US.cpEarlier:
+    label: Either spouse had another marriage or registered domestic partnership that ended in the year, with a home in a community property state during it (1 for yes)
+    formula: 'if(person.role == "self", if(answer.earlierMarriageInCommunityState, 1, 0), if(spouse.answer.earlierMarriageInCommunityState, 1, 0))'
+    source: "Pub. 555 (Rev. December 2024), End of the Community, pp. 9-10: each spouse is taxed on half the community income for the part of the year before the community ends"
+  US.cpPartnerScope:
+    label: A registered domestic partner with a home in California, Nevada or Washington
+    formula: >-
+      if(answer.registeredPartnerInCommunityState, if(person.province == "CA",
+      unsupported("Registered domestic partners with a home in California, Nevada or Washington may have community income, as spouses there do: some of your and your partner's income, deductions and tax withheld may have to be divided between the two of you on Form 8958 (IRS Publication 555). This app doesn't prepare Form 8958 yet. If you were still registered domestic partners on December 31, {year}, California's return may have to be filed as married/RDP, which this app doesn't prepare for registered domestic partners yet"),
+      unsupported("Registered domestic partners with a home in California, Nevada or Washington may have community income, as spouses there do: some of your and your partner's income, deductions and tax withheld may have to be divided between the two of you on Form 8958 (IRS Publication 555). This app doesn't prepare Form 8958 yet")), 0)
+    source: >-
+      Pub. 555 (Rev. December 2024), Registered Domestic Partnerships, p. 4; 2025 California 540 Personal Income Tax
+      Booklet, Filing Status, p. 4
+  US.cpMarried:
+    label: A married person's community property questions
+    formula: >-
+      if(line.US.cpPartners == 1,
+      unsupported("You and the spouse or partner in your Profile weren't married to each other on December 31, {year}. For the federal return, only a marriage makes two people spouses, wherever they live, so the two of you can't file jointly or as married filing separately with each other (IRS Publication 501). This app doesn't yet prepare a US return for someone whose partner is added as their spouse but isn't married to them. Registered domestic partners with a home in California, Nevada or Washington may also have community income to divide on Form 8958 (IRS Publication 555)"),
+      if(family.filingStatus == "joint", if(line.US.cpEarlier == 1,
+      unsupported("A marriage or registered domestic partnership that ended in {year}, with a permanent legal home in a community property state at some time during it, may leave community income from {year} before it ended: some of yours or your spouse's may be the former spouse's or partner's, and some of theirs yours (IRS Publication 555). This app doesn't work that division out yet"), 0),
+      if(answer.livedInCommunityState,
+      unsupported("Your permanent legal home was in a community property state while you were married in {year}, so some income, deductions and tax withheld from that time, yours and your spouse's, may have to be divided between the two of you on Form 8958 (IRS Publication 555). This app doesn't prepare Form 8958 yet"),
+      if(family.partnerInYear and spouse.answer.livedInCommunityState,
+      unsupported("Your spouse's permanent legal home, or a former spouse's, was in a community property state while you were married in {year}, so some income, deductions and tax withheld from that time, yours and theirs, may have to be divided on Form 8958 (IRS Publication 555). This app doesn't prepare Form 8958 yet"),
+      if(answer.spouseLivedInCommunityState,
+      unsupported("Your spouse's permanent legal home, or a former spouse's, was in a community property state while you were married in {year}, so some income, deductions and tax withheld from that time, yours and theirs, may have to be divided on Form 8958 (IRS Publication 555). This app doesn't prepare Form 8958 yet"),
+      if(answer.heldCommunityProperty,
+      unsupported("Income in {year}, while you were married, from a pension earned or property acquired during your marriage at a time when your or your spouse's permanent legal home was in a community property state, or from real estate in one of those states, may be community income. Some of yours and your spouse's or former spouse's may then have to be divided between the two of you on Form 8958 (IRS Publication 555). This app doesn't prepare Form 8958 yet"),
+      line.US.cpPartnerScope))))))
+    source: "Pub. 555 (Rev. December 2024), pp. 2-10; Pub. 501 (2025), Definition of marriage, p. 6; 26 U.S.C. 879(a)"

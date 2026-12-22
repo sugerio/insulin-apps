@@ -456,6 +456,7 @@ const TP1_NOTE =
   "For your TP-1, Revenu Québec's guide says: if you don't have a SIN, apply for one from Service Canada; if you applied but haven't received it by the time you file, enclose a note with your return";
 const BY_HAND = "your social insurance number (or the tax number the CRA gave you instead, or nothing if you have neither)";
 const SPOUSE_BY_HAND = "your spouse's or partner's social insurance number (or the tax number the CRA gave them instead, or nothing if they have neither)";
+const TP1_BY_HAND = "your social insurance number, if you have one, and your spouse's or partner's, if they have one";
 /** What Finish names for a return, as the page works it out from the estimate. */
 async function finishOf(personId: string): Promise<{ toAdd: string[]; notes: string[] }> {
   const estimate = await json<Estimate>(server.call("GET", "/api/years/2025/estimate"));
@@ -487,8 +488,20 @@ describe("what the 2025 Canadian return names for a person without a SIN", () =>
     const sheet = await worksheetOf(await (await download(camille.id)).arrayBuffer());
     expect(sheet).toContain(`${LETTER} because you have no SIN: leave the SIN box blank on your federal return`);
     expect(sheet).toContain(`Notes on filing ${TP1_NOTE}`);
-    expect(sheet).toContain(`on both returns, ${BY_HAND}, your mailing address and ${SPOUSE_BY_HAND};`);
+    // The CRA's number is the T1's only: on the TP-1, the SIN if there is one.
+    expect(sheet).toContain(
+      `on both returns, your mailing address; on the T1, ${BY_HAND}, ${SPOUSE_BY_HAND}, your email address, language and the other Step 1 questions; on the TP-1, ${TP1_BY_HAND}, your sex,`,
+    );
+    expect(sheet.match(/tax number the CRA gave/g)).toHaveLength(2);
     expect(sheet).not.toMatch(/Your social insurance number \(SIN\)|You have none of these yet/);
+  });
+
+  it("in Quebec, says a TTN or ITN goes on the federal return, on Finish only", async () => {
+    server = await startServer({ forms: standIn() });
+    const camille = await camilleInQuebec({ sinStatus: "ttnItn" });
+    expect((await finishOf(camille.id)).notes).toEqual(["Write your TTN or ITN where your federal return asks for your SIN"]);
+    const sheet = await worksheetOf(await (await download(camille.id)).arrayBuffer());
+    expect(sheet).not.toMatch(/TTN or ITN|Notes on filing|cover letter|You have a temporary tax number/);
   });
 
   it("shows the TTN or ITN note on Finish only, and with a SIN neither the letter nor a note", async () => {

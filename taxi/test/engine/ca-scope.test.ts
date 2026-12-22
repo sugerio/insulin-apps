@@ -155,6 +155,11 @@ describe("a person without a SIN", () => {
     expect(notesOf(rules, other, "p1", "finish")).toEqual(["Write your TTN or ITN where the return asks for your SIN"]);
     expect(notesOf(rules, other, "p1", "worksheet")).toEqual([]);
     expect(forms(other)).not.toContain(LETTER);
+    // In Quebec, only the federal return: no source says the TP-1 takes the CRA's number.
+    const quebec = employee("QC", { sinStatus: "ttnItn" });
+    expect(notesOf(rules, quebec, "p1", "finish")).toEqual(["Write your TTN or ITN where your federal return asks for your SIN"]);
+    expect(notesOf(rules, quebec, "p1", "worksheet")).toEqual([]);
+    expect(forms(quebec)).not.toContain(LETTER);
     for (const province of ["ON", "QC"] as const) {
       const sin = employee(province, { sinStatus: "sin" });
       expect([forms(sin).filter((form) => form === LETTER), notesOf(rules, sin, "p1", "finish")], province).toEqual([[], []]);

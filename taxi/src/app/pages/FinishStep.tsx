@@ -247,10 +247,11 @@ function Download({
       ) : quebec ? (
         <p className="text-xs text-muted-foreground">
           Both of your returns, filled in with what Taxi knows: the CRA's T1 for residents of Quebec with the schedules and forms it uses, then Revenu
-          Québec's TP-1 with its schedules, and a worksheet that shows how each amount was worked out. Add your social insurance number (or the tax
-          number the CRA gave you instead, or nothing if you have neither), address and the other answers on the first pages by hand. Mail them in two
-          parts, each signed: the federal return to the CRA, the TP-1 to Revenu Québec. Or copy the amounts into tax software certified for both. Revenu
-          Québec's forms can be printed in French; the CRA's forms and the worksheet stay in English.
+          Québec's TP-1 with its schedules, and a worksheet that shows how each amount was worked out. By hand, add on the T1 your social insurance
+          number (or the tax number the CRA gave you instead, or nothing if you have neither), on the TP-1 your social insurance number if you have one,
+          and on both your address and the other answers on the first pages. Mail them in two parts, each signed: the federal return to the CRA, the
+          TP-1 to Revenu Québec. Or copy the amounts into tax software certified for both. Revenu Québec's forms can be printed in French; the CRA's forms
+          and the worksheet stay in English.
         </p>
       ) : (
         <p className="text-xs text-muted-foreground">

@@ -3498,10 +3498,15 @@ formsToAdd:
 # What Finish and the worksheet say about filing that names no form to add. Each applies when its formula is yes; one
 # with `worksheet: false` is for the person and stays on Finish, as it doesn't go with the return.
 notes:
-  # A TTN or an ITN is written where the return asks for the SIN (CRA, "Social Insurance Number (SIN)").
+  # A TTN or an ITN is written where the return asks for the SIN (CRA, "Social Insurance Number (SIN)"). In Quebec, the
+  # federal return's only: no source read says the TP-1 takes the CRA's number (Taxi Lead's decision, SUG-8020).
   TTNITN:
     text: Write your TTN or ITN where the return asks for your SIN
-    applies: 'answer.sinStatus == "ttnItn"'
+    applies: 'answer.sinStatus == "ttnItn" and person.province != "QC"'
+    worksheet: false
+  TTNITNQC:
+    text: Write your TTN or ITN where your federal return asks for your SIN
+    applies: 'answer.sinStatus == "ttnItn" and person.province == "QC"'
     worksheet: false
   # TP-1.G-V (2025), line 11, "Special cases", p. 15, in its own words: nothing more of Revenu Québec's is said.
   NOSINTP1:

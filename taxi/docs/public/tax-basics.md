@@ -94,7 +94,7 @@ The CRA accepts a paper return from someone who has no social insurance number (
 the return goes with a cover letter explaining why there is no SIN or why one can't be obtained, and a certified copy
 of a proof of identity, such as a passport. Someone who can get a SIN applies to Service Canada. When Service Canada
 can't issue one, the CRA may give a temporary tax number (TTN). A TTN or an individual tax number (ITN) is written where
-the return asks for the SIN.
+the federal return asks for the SIN.
 
 Form T1261 is the CRA's application for an individual tax number (ITN) for non-residents. It is mailed on its own, with
 certified copies of identity documents, to the CRA's ITN Unit in Sudbury (allow six to eight weeks); only a section 216

@@ -78,6 +78,9 @@ describe("the in-app Docs", () => {
     const text = screen.getByRole("article").textContent ?? "";
     expect(text).toMatch(/The CRA accepts a paper return from someone who has no social insurance number \(SIN\): the SIN box is left blank/);
     expect(text).toMatch(/Form T1261 is the CRA's application for an individual tax number \(ITN\) for non-residents\. .* Its instructions say who may apply\./);
+    // The CRA's number goes on the federal return: no source says the TP-1 takes it.
+    expect(text).toMatch(/A TTN or an individual tax number \(ITN\) is written where the federal return asks for the SIN\./);
+    expect(text).not.toMatch(/where the return asks/);
     // Nothing about anyone's status: not T1261's examples, nor permits or immigration.
     expect(document.getElementById("no-sin")!.closest("section")!.textContent).not.toMatch(/permit|immigra|student|eligib|status/i);
     expect(screen.getByRole("heading", { name: "A return for someone who has died" })).toBeTruthy();

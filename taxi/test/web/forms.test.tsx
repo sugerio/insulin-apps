@@ -189,4 +189,14 @@ describe("what the 2025 Canadian return can't do, on Finish", () => {
     expect(within(forms).queryByRole("list", { name: "Forms to fill in yourself" })).toBeNull();
     expect(within(forms).getByRole("button", { name: "Download the forms (PDF)" })).toBeTruthy();
   });
+
+  it("in Quebec, puts a TTN or ITN on the federal return only", async () => {
+    await renderApp("/returns/2025/finish", { seed: (s) => seed(s, true, { province: "QC", answers: { sinStatus: "ttnItn" } }), server: { forms: standIn() } });
+    const forms = await screen.findByRole("region", { name: "Your forms" });
+    const notes = within(forms).getByRole("list", { name: "Notes on filing" });
+    expect(within(notes).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Write your TTN or ITN where your federal return asks for your SIN."]);
+    expect(forms.textContent).toContain(
+      "By hand, add on the T1 your social insurance number (or the tax number the CRA gave you instead, or nothing if you have neither), on the TP-1 your social insurance number if you have one, and on both your address and the other answers on the first pages.",
+    );
+  });
 });

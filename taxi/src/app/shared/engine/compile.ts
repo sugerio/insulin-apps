@@ -227,7 +227,8 @@ const sourceNote = z.strictObject({ text: z.string().min(1), applies: z.string()
  * lines, with when each shows (`resultWhen`), and its balance, which come after the year's own (year.yaml's `result`,
  * `resultWhen` and `balances`), by code; the line hints and decisions add for it (`outcome`: its refund less the
  * amount owed, when year.yaml's outcome line doesn't count it already, added on each return that shows its balance, as
- * its refund's `resultWhen` says); and what Finish and the worksheet say of it.
+ * its refund's `resultWhen` says); and what Finish and the worksheet say of it, with the worksheet's notes for some
+ * returns only (`notes`, each on the returns where its line is 1, as `files` says a return has the state).
  */
 const sourceState = z.strictObject({
   name: z.string().min(1),
@@ -244,6 +245,8 @@ const sourceState = z.strictObject({
   finish: z.string().min(1),
   /** What is left to fill in by hand on the state's forms, filing alone and filing jointly. */
   toDo: z.strictObject({ alone: z.string().min(1), joint: z.string().min(1) }),
+  /** What only some returns have left to do, each said after `toDo` on a return where its line is 1. */
+  notes: z.array(z.strictObject({ line: z.string().min(1), text: z.string().min(1) })).min(1).optional(),
   /** Where to mail it, and how to file it online. */
   mail: z.string().min(1),
 });

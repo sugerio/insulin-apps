@@ -156,22 +156,25 @@ describe("printing a US return", () => {
 
   /**
    * A finished US year: Alex alone, or Alex and Sam filing jointly; each with a W-2 and every answer given. Alex's name,
-   * employer, wages, other answers and other slips, and children with their answers, can be given.
+   * birth date, employer, wages, other answers and other slips, Sam's birth date, wages and other answers, and children
+   * with their answers, can be given.
    */
   async function finished(
     joint: boolean,
     state = "FL",
     {
       name = "Alex Rivera",
+      birthDate = "1984-02-02",
       employer = "Acme Tools",
       wages = "40000",
       answers = {} as Record<string, string | boolean>,
       slips = [] as { type: string; issuer: string; boxes: Record<string, string> }[],
       children = [] as { name: string; birthDate: string; answers: Record<string, string | boolean> }[],
+      spouse = {} as { birthDate?: string; wages?: string; answers?: Record<string, string | boolean> },
     } = {},
   ) {
-    const alex = await addPerson(name, "self", "1984-02-02");
-    const sam = joint ? await addPerson("Sam Rivera", "spouse", "1986-06-06") : undefined;
+    const alex = await addPerson(name, "self", birthDate);
+    const sam = joint ? await addPerson("Sam Rivera", "spouse", spouse.birthDate ?? "1986-06-06") : undefined;
     const adults = [alex, ...(sam ? [sam] : [])];
     const kids = [];
     for (const child of children) kids.push({ person: await addPerson(child.name, "child", child.birthDate), answers: child.answers });
@@ -188,7 +191,7 @@ describe("printing a US return", () => {
       }),
     );
     for (const [index, each] of adults.entries()) {
-      const w2 = W2(each.id, index ? "Initech" : employer, index ? "30000" : wages);
+      const w2 = W2(each.id, index ? "Initech" : employer, index ? (spouse.wages ?? "30000") : wages);
       const boxes =
         state === "CA"
           ? { ...w2.boxes, 15: "CA", 16: w2.boxes[1], 17: "1500" }
@@ -213,7 +216,7 @@ describe("printing a US return", () => {
               ...(index === 0 ? { nySalesTax: "0" } : {}),
             }
           : {};
-      const own = index ? {} : answers;
+      const own = index ? (spouse.answers ?? {}) : answers;
       year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: each.id, answers: { ...ANSWERS, ...california, ...newYork, ...own } } }));
     }
     for (const kid of kids) {
@@ -404,6 +407,8 @@ describe("printing a US return", () => {
     const worksheet = pages.slice(start + f540.pages).flat().map((item) => item.text).join(" ");
     expect(worksheet).toContain("California: Refund or no amount due (Form 540, line 115)");
     expect(worksheet).toContain("PO Box 942840");
+    // No Foster Youth Tax Credit: nothing to say about FTB 3514's Part IX.
+    expect(worksheet).not.toContain("Part IX");
     // ftb.ca.gov refuses a User-Agent with "https://" in it (canada.ca needs one): it gets the contact without it.
     expect(userAgentFor(f540.url)).toMatch(/Taxi\/\d.*\+taxi\.insulinapps\.com\)$/);
     expect(userAgentFor(rules.forms.get("F1040")!.url)).toContain("+https://");
@@ -836,6 +841,108 @@ describe("printing a US return", () => {
         expect(items.map((item) => item.text).join(" ")).not.toContain(".");
       });
     }
+  }
+
+  /** ca-foster-youth's input: alone, or filing jointly with Kai Diaz, 22, with no W-2; each says whether they were in foster care. */
+  function fosterYouths(you: boolean, spouse: boolean | null): EngineInput {
+    const { input } = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2025/ca-foster-youth.json"), "utf8")) as { input: EngineInput };
+    if (spouse === null) return input;
+    input.people.push({ id: "p2", name: "Kai Diaz", role: "spouse", birthDate: "2003-08-08", province: "CA", residentAllYear: true });
+    input.family = { maritalStatus: "married", dependants: [], filingStatus: "joint" };
+    const { caFullYearCoverage: _coverage, caUseTax: _useTax, caPaidRent: _rent, ...theirs } = input.answers.p1!;
+    input.answers.p1 = { ...input.answers.p1!, fosterYouth: you };
+    input.answers.p2 = { ...theirs, hasWages: false, fosterYouth: spouse };
+    return input;
+  }
+
+  // FTB 3514's line 31, "Who is claiming the FYTC?", on Side 3 (FTB 3514 2025, the layout's PDF): box a (Primary
+  // Taxpayer) from x 372.03 to 388.69 and y 189.4 to 206.4, box b (Spouse/RDP) the same from y 165.28 to 182.28. Line 32's
+  // boxes are below them on Side 3 (y 105.25 to 146.22), and line 33's at the top of Side 4 (x 372.5 to 389.16, y 645.5 to
+  // 662.5 and 573.4 to 590.4). The X is drawn as a return is printed, on blank pages.
+  for (const [about, you, spouse] of [
+    ["one claimant", true, null],
+    ["joint, the spouse claims", false, true],
+    ["joint, both claim", true, true],
+  ] as const) {
+    it(`prints the X of FTB 3514's line 31 inside FTB's box for each claimant, and nothing on lines 32 and 33 (${about})`, async () => {
+      const input = fosterYouths(you, spouse);
+      const evaluation = new Evaluation(rules, input);
+      const filled = fillForms(rules, evaluation, "p1", personalFacts(evaluation.input, "p1", { joint: spouse !== null })).find((each) => each.form.id === "F3514")!;
+      const template = await PDFDocument.create();
+      for (let index = 0; index < filled.form.pages; index += 1) template.addPage([612, 792]);
+      const bytes = await buildReturnPdf([{ filled, template: await template.save() }], () => ({ title: "Worksheet", intro: [], sections: [] }));
+      const pages = await pagesOf(bytes.slice().buffer);
+      const BOXES = { "31a": [372.03, 189.4, 388.69, 206.4], "31b": [372.03, 165.28, 388.69, 182.28] } as const;
+      // An X sits on its baseline, and Helvetica's capitals are about 0.72 of the size high (9 points).
+      const inside = (item: { x: number; y: number; width: number }, [x0, y0, x1, y1]: readonly number[]) =>
+        item.x >= x0! && item.x + item.width <= x1! && item.y >= y0! && item.y + 9 * 0.72 <= y1!;
+      const claimed = [...(you ? (["31a"] as const) : []), ...(spouse ? (["31b"] as const) : [])];
+      // Side 3 holds only line 31's marks: Parts VI to VIII are blank, and so is line 32.
+      const side3 = pages[2]!;
+      expect(side3.map((item) => item.text)).toEqual(claimed.map(() => "X"));
+      for (const key of claimed) expect(side3.filter((item) => inside(item, BOXES[key])), key).toHaveLength(1);
+      // Side 4 starts at line 34 (y 518.7): nothing on or above line 33's boxes.
+      expect(pages[3]!.filter((item) => item.y + 9 * 0.72 > 560)).toEqual([]);
+      expect(pages[3]!.map((item) => item.text)).toContain(spouse && you ? "2,378" : "1,189");
+    });
+  }
+
+  // What is left on FTB 3514's Part IX (3514 Booklet, Step 10): line 32, a name in foster care different from the
+  // return's; line 33, each claimant's own consent, or else a letter or other proof attached.
+  for (const [about, you, spouse, says] of [
+    [
+      "one claimant",
+      true,
+      null,
+      [
+        "California's Foster Youth Tax Credit (FTB 3514, Part IX): Taxi checked line 31a (Primary Taxpayer) for you.",
+        "Still to do by hand: on line 32, the first and last name you had while in foster care, only if it is different from the name on this return;",
+        "and check line 33a if you consent to the California Department of Social Services (CDSS) sharing limited information about you with the Franchise Tax Board to verify your eligibility for the credit (consent is optional, and you may only consent for yourself).",
+        "If you don't check it, attach to this return a letter issued by a county or state agency confirming your status as a foster youth at or after age 13, or other proof of that status.",
+      ],
+    ],
+    [
+      "joint, the spouse claims",
+      false,
+      true,
+      [
+        "Taxi checked line 31b (Spouse/RDP) for your spouse.",
+        "Still to do by hand: on line 32, in the Spouse/RDP column, the first and last name your spouse had while in foster care, only if it is different from the name on this return;",
+        "and your spouse checks line 33b if they consent to the California Department of Social Services (CDSS) sharing limited information about them with the Franchise Tax Board to verify their eligibility for the credit (consent is optional, and only your spouse may give it).",
+        "If your spouse doesn't check it, attach to this return a letter issued by a county or state agency confirming their status as a foster youth at or after age 13, or other proof of that status.",
+      ],
+    ],
+    [
+      "joint, both claim",
+      true,
+      true,
+      [
+        "Taxi checked line 31a (Primary Taxpayer) for you and line 31b (Spouse/RDP) for your spouse.",
+        "Still to do by hand: on line 32, in each of your columns, the first and last name each of you had while in foster care, only if it is different from the name on this return;",
+        "and on line 33, each of you checks your own box (33a for you, 33b for your spouse) if you consent to the California Department of Social Services (CDSS) sharing limited information about you with the Franchise Tax Board to verify your eligibility for the credit (consent is optional, and each of you may only consent for yourself).",
+        "For each of you who doesn't check it, attach to this return a letter issued by a county or state agency confirming that person's status as a foster youth at or after age 13, or other proof of that status.",
+      ],
+    ],
+    ["joint, neither claims", false, false, []],
+  ] as const) {
+    it(`says on the worksheet what is left on FTB 3514's Part IX, only with the Foster Youth Tax Credit (${about})`, async () => {
+      server.close();
+      server = await startServer({ now: () => 1_767_225_600_000, forms: standIn() });
+      // Alex, 22, with $14,000 of wages alone or $10,000 of the couple's $14,000; Sam, 23, the other $4,000.
+      const { alex } = await finished(spouse !== null, "CA", {
+        birthDate: "2003-07-07",
+        wages: spouse === null ? "14000" : "10000",
+        answers: { fosterYouth: you },
+        spouse: { birthDate: "2002-08-08", wages: "4000", answers: { fosterYouth: spouse ?? false } },
+      });
+      const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);
+      expect(response.status, await response.clone().text()).toBe(200);
+      const text = (await pagesOf(await response.arrayBuffer())).flat().map((item) => item.text).join(" ").replace(/\s+/g, " ");
+      // The worksheet lists line 39, after its amount, when there is a credit: $1,189 for each claimant.
+      expect(text.includes(`${you && spouse ? "$2,378.00" : "$1,189.00"} F3514.39 Foster Youth Tax Credit`), about).toBe(says.length > 0);
+      for (const sentence of says) expect(text).toContain(sentence);
+      if (says.length === 0) expect(text).not.toContain("Part IX");
+    });
   }
 });
 

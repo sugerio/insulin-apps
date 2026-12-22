@@ -1061,6 +1061,14 @@ forms:
       "27": { value: "floor(line.CAL.youngReduction, 1)", when: *youngReduced, zero: true }
       27digits: { count: "(line.CAL.youngReduction - floor(line.CAL.youngReduction, 1)) * 100", digits: 2, when: *youngReduced }
       "28": line.F3514.28
+      # Part IX, line 31: who claims the Foster Youth Tax Credit (3514 Booklet, Step 10: "you each must check the box
+      # that applies to you"). 31a is the primary taxpayer, "the first name listed on this return": the person preparing,
+      # whose name Form 540 lists first; 31b the spouse on a joint return. Both come from the lines of who claims it
+      # (california.yaml), which give the worksheet its note too. Line 32 (a name in foster care different from the
+      # return's) and line 33 (each claimant's own consent, or else proof attached) stay for the person to fill in, and
+      # the worksheet says so.
+      31a: { tick: "line.CAL.fosterYouthSelf == 1 or line.CAL.fosterYouthBoth == 1" }
+      31b: { tick: "line.CAL.fosterYouthSpouse == 1 or line.CAL.fosterYouthBoth == 1" }
       "34": { value: line.F3514.19, when: "line.F3514.39 > 0" }
       "35": { value: "line.CAL.fosterYouths * param.calYoungChildCredit", when: "line.F3514.39 > 0" }
       "36": { value: "line.F3514.19 - param.calYoungChildThreshold", when: &fosterReduced "line.F3514.39 > 0 and line.F3514.19 > param.calYoungChildThreshold" }
@@ -1306,7 +1314,10 @@ forms:
       "11": line.IT216.11
       "12": line.IT216.11
       13agi: line.IT201.33
-      "13": line.IT216.13
+      # "Use the New York State child and dependent care credit limitation table in the instructions to determine the
+      # decimal to be entered on this line", in a box with no printed point: the table's three places (IT-216-I, page 7),
+      # 1.100 and 1.000 too. Line 14 multiplies by all three.
+      "13": { value: line.IT216.13, decimals: 3, fixed: true }
       "14": line.IT216.14
       "23": line.IT216.23
       "24": line.IT216.24

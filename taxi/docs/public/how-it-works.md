@@ -223,8 +223,13 @@ left under Before you file, and the download is refused.
   point printed on the form. Lines 26, 27, 37 and 38 of form FTB 3514 are decimals too, with the decimal point printed
   on the form: the whole part goes in the box before it (0 when under 1) and the two digits after the point in the box
   after it, so 15.70 is written 15 and 70. Form 540 gets the names, the filing status, the exemption boxes and up to
-  three dependents. The worksheet says where to mail Form 540 (apart from the federal return) and what is left to fill
-  in.
+  three dependents. On form FTB 3514's Part IX, the Foster Youth Tax Credit, Taxi checks line 31's box for each person
+  who claims the credit: a (Primary Taxpayer) for the person preparing, whose name Form 540 lists first, and b
+  (Spouse/RDP) for the spouse on a joint return. It never fills in line 32 (a name in foster care different from the
+  one on the return) or line 33 (each claimant's own consent for the California Department of Social Services to
+  confirm their eligibility to the Franchise Tax Board, or else a letter from a county or state agency, or other proof,
+  attached to the return). The worksheet says where to mail Form 540 (apart from the federal return) and what is left
+  to fill in, Part IX's lines 32 and 33 included when there is a Foster Youth Tax Credit.
 - A New York return prints after the federal forms on the Department of Taxation and Finance's own forms: Form IT-201,
   then Form IT-196 when the New York return itemizes, Forms IT-213, IT-215, IT-216, IT-270 and IT-272 when their credit
   applies, and Form IT-2 (and Form IT-1099-R for a 1099-R with New York tax withheld) last. Taxi downloads them from
@@ -235,7 +240,9 @@ left under Before you file, and the download is refused.
   the filing status, items B and C, the months in New York City or Yonkers, and up to seven dependents. Form IT-216 gets
   the first three qualifying persons on line 3, each with what was paid for their care in whole dollars, and line 3a is
   the total of every qualifying person's whole-dollar amount; line 23, which only a New York City resident with federal
-  AGI of $30,000 or less fills in, is the total of those amounts for the persons under 4. Form IT-2 gets a
+  AGI of $30,000 or less fills in, is the total of those amounts for the persons under 4. Its line 13, the New York
+  State limitation decimal for the New York AGI, is written with the three decimals of the limitation table in
+  IT-216-I: 1.100, 1.099, 1.000 or 0.476, and line 14 multiplies by all three. Form IT-2 gets a
   record for each W-2, two to a form: the employer, boxes 1, 8, 10 and 11, and the state and local boxes. Form IT-1099-R
   gets a record for each 1099-R with New York tax withheld, three to a form: the payer, boxes 1, 2a and 7, and the state
   and local boxes (14 and 16 to 19). On both, each amount of a W-2 or 1099-R is written in whole dollars, as New York

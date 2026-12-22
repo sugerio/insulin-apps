@@ -2,8 +2,8 @@
 # Form IT-201 (new-york.yaml). Each state is an entry of `states`, by its code (compile.ts says what each field is):
 # its name, the line that says a return has it, its form, its part-year and nonresident form (which Taxi refuses), its
 # result lines with when each shows and its balance, the lines the worksheet sums it up with, and what Finish and the
-# worksheet say about filing it. The state picker on Personal info and those notes come from here; a state not here
-# gets the federal return only.
+# worksheet say about filing it, with the worksheet's notes for some returns only (`notes`, each said where its line is
+# 1). The state picker on Personal info and those notes come from here; a state not here gets the federal return only.
 #
 # California's and New York's result lines and balances were in year.yaml before states had files of their own, and are
 # there still: year.yaml must say the same as here (the compiler checks it), and they count as the state's. A later
@@ -45,6 +45,39 @@ states:
         hand: the SSNs or ITINs (yours, your spouse's and each dependent's), your address and county, your dates of
         birth, any contributions, the care providers on FTB 3506 and each child's details on FTB 3514 if you have them;
         then sign Form 540 (both of you) and attach Copy B of each W-2 that shows California wages.
+    # FTB 3514's Part IX on a return with the Foster Youth Tax Credit, in the 3514 Booklet's words (Step 10, lines 31 to
+    # 33): Taxi checks line 31's box for each claimant (forms.yaml, from the same lines). Line 32, a name in foster care
+    # different from the return's, and line 33, each claimant's own consent, or else a letter or other proof attached,
+    # are left to them.
+    notes:
+      - line: CAL.fosterYouthSelf
+        text: >-
+          California's Foster Youth Tax Credit (FTB 3514, Part IX): Taxi checked line 31a (Primary Taxpayer) for you.
+          Still to do by hand: on line 32, the first and last name you had while in foster care, only if it is different
+          from the name on this return; and check line 33a if you consent to the California Department of Social
+          Services (CDSS) sharing limited information about you with the Franchise Tax Board to verify your eligibility
+          for the credit (consent is optional, and you may only consent for yourself). If you don't check it, attach to
+          this return a letter issued by a county or state agency confirming your status as a foster youth at or after
+          age 13, or other proof of that status.
+      - line: CAL.fosterYouthSpouse
+        text: >-
+          California's Foster Youth Tax Credit (FTB 3514, Part IX): Taxi checked line 31b (Spouse/RDP) for your spouse.
+          Still to do by hand: on line 32, in the Spouse/RDP column, the first and last name your spouse had while in
+          foster care, only if it is different from the name on this return; and your spouse checks line 33b if they
+          consent to the California Department of Social Services (CDSS) sharing limited information about them with
+          the Franchise Tax Board to verify their eligibility for the credit (consent is optional, and only your spouse
+          may give it). If your spouse doesn't check it, attach to this return a letter issued by a county or state
+          agency confirming their status as a foster youth at or after age 13, or other proof of that status.
+      - line: CAL.fosterYouthBoth
+        text: >-
+          California's Foster Youth Tax Credit (FTB 3514, Part IX): Taxi checked line 31a (Primary Taxpayer) for you and
+          line 31b (Spouse/RDP) for your spouse. Still to do by hand: on line 32, in each of your columns, the first and
+          last name each of you had while in foster care, only if it is different from the name on this return; and on
+          line 33, each of you checks your own box (33a for you, 33b for your spouse) if you consent to the California
+          Department of Social Services (CDSS) sharing limited information about you with the Franchise Tax Board to
+          verify your eligibility for the credit (consent is optional, and each of you may only consent for yourself).
+          For each of you who doesn't check it, attach to this return a letter issued by a county or state agency
+          confirming that person's status as a foster youth at or after age 13, or other proof of that status.
     mail: >-
       Mail Form 540 to the Franchise Tax Board, separately from the federal return: with a payment, to PO Box 942867,
       Sacramento CA 94267-0001; otherwise to PO Box 942840, Sacramento CA 94240-0001. Or file it free online with

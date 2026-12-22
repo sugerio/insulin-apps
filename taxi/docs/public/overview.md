@@ -233,13 +233,21 @@ amount for: a part-year resident or a spouse in another state (Form 540NR), tax 
 without health coverage (form FTB 3853), and the Young Child Tax Credit with no California earned income (when W-2s
 show wages but none for California, it asks you to check their state boxes, 15 and 16). The California forms are
 printed after the federal ones, from ftb.ca.gov: Form 540, Schedule CA (540), Schedule P (540), FTB 3506 and FTB 3514.
+With the Foster Youth Tax Credit, Taxi checks line 31's box on FTB 3514 for each of you who claims it (a for you, the
+first name on Form 540; b for your spouse on a joint return). Line 32 and line 33 are yours: line 32 only if your name
+while in foster care was different from the one on the return, and line 33's box if you consent to the California
+Department of Social Services confirming your eligibility to the Franchise Tax Board (consent is optional, and each of
+you may only consent for yourself); without it, attach a letter from a county or state agency, or other proof,
+confirming that you were in foster care at or after age 13. The worksheet says so.
 
 **A 2025 California return printed earlier.** If Part III's lines 7 and 9 on Side 1 of your printed form FTB 3506 are
 blank, print it again: Taxi used to put those two decimals on Side 2, on lines 7 and 9 of the worksheet for 2024
 expenses. The credit itself (lines 8, 10 and 12) was right. If lines 26, 27, 37 or 38 of your printed form FTB 3514
 (the reduction of the Young Child and Foster Youth tax credits) show a decimal with a point of its own before the point
 printed on the form, and nothing in the box after that point (15.75 where Taxi now writes 15 and 75), print it again.
-This change is to how those lines are written; it doesn't change lines 28 and 39.
+This change is to how those lines are written; it doesn't change lines 28 and 39. If you claimed the Foster Youth Tax
+Credit, check Part IX of your FTB 3514 before you mail it: line 31's box for each of you who claims it, line 32 if a
+name in foster care was different, and line 33 or the proof.
 
 **A 2025 joint California return where both spouses claim the Foster Youth Tax Credit.** Taxi used to work out line 38
 of form FTB 3514 as twice one spouse's reduction, each cut to the cent, instead of line 37 times $43.42 cut once. With
@@ -317,6 +325,11 @@ before this changed, print it again: lines 3a and 23 can be a few dollars differ
 cents, and the care credits after them (lines 14, 24 and 25, and line 64 of Form IT-201) with them. If you already
 mailed it and those lines differ, a return already filed is corrected with Form IT-201-X, New York's amended resident
 return, which Taxi doesn't prepare.
+
+Line 13 of Form IT-216, the New York State limitation decimal for your New York AGI, is printed with the three decimals
+of the limitation table in the form's instructions: 1.100, 1.099, 1.000 or 0.476. If you printed a 2025 US return with
+New York's Form IT-216 before this changed, its line 13 is rounded to two decimals (1.10 for 1.099, 0.48 for 0.476, or
+1 for 1.000): print it again. The credit on line 14 doesn't change, as it was always worked out with all three.
 
 AI reads the US forms you upload: Forms W-2, 1099-INT, 1099-DIV, 1099-B (a broker's summary, one for each part of Form
 8949), 1099-R, 1099-NEC, SSA-1099, 1098, 1098-T and 1098-E, with their state boxes. Each one goes to the return of the person named on it. A 1098-E is added to the student loan interest. A 1098-T is not added to the

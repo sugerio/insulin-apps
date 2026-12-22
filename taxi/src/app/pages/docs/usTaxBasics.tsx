@@ -216,14 +216,19 @@ export const usTaxBasics: DocTopic = {
             Someone from 18 to 25 who was in California foster care at 13 or older, for a return that gets the California earned income tax
             credit, can also get the Foster Youth Tax Credit: $1,189 each, less $21.71 for every $100 of California earned income over $27,425.
             When both spouses claim it, form FTB 3514 works the reduction out once for the couple: line 37 times $43.42, cut (not rounded) to
-            the cent. What is left is rounded to the dollar, and is $1 if under $1.
+            the cent. What is left is rounded to the dollar, and is $1 if under $1. Line 31 of form FTB 3514 has a box for each person who
+            claims it, and Taxi checks it: a for you, the first name on Form 540; b for your spouse on a joint return. Line 32 is for a name in
+            foster care different from the one on the return, and line 33 for each claimant's own consent to the California Department of
+            Social Services confirming their eligibility to the FTB: it is optional, and without it you attach a letter from a county or state
+            agency, or other proof. Taxi leaves both to you, and the worksheet says so.
           </p>
           <InApp>
             If Part III's lines 7 and 9 on Side 1 of your printed form FTB 3506 are blank, print it again: Taxi used to put those two decimals
             on Side 2, on lines 7 and 9 of the worksheet for 2024 expenses. The credit itself (lines 8, 10 and 12) was right. If lines 26, 27,
             37 or 38 of your printed form FTB 3514 show a decimal with a point of its own before the point printed on the form, and nothing in
             the box after that point (15.75 where Taxi now writes 15 and 75), print it again. This change is to how those lines are written; it
-            doesn't change lines 28 and 39.
+            doesn't change lines 28 and 39. If you claimed the Foster Youth Tax Credit, check Part IX of your FTB 3514 before you mail it: line
+            31's box for each of you who claims it, line 32 if a name in foster care was different, and line 33 or the proof.
           </InApp>
           <InApp>
             If you printed a 2025 joint California return where both spouses claim the Foster Youth Tax Credit, check line 39 of form FTB 3514 and
@@ -312,6 +317,12 @@ export const usTaxBasics: DocTopic = {
             a few dollars different when two or more people's care had cents, and the care credits after them (lines 14, 24 and 25, and line 64
             of Form IT-201) with them. If you already mailed it and those lines differ, a return already filed is corrected
             with Form IT-201-X, New York's amended resident return, which Taxi doesn't prepare.
+          </InApp>
+          <InApp>
+            Line 13 of Form IT-216, the New York State limitation decimal for your New York AGI, is printed with the three decimals of the
+            limitation table in the form's instructions: 1.100, 1.099, 1.000 or 0.476. If you printed a 2025 US return with Form IT-216 before
+            this changed, its line 13 is rounded to two decimals (1.10 for 1.099, 0.48 for 0.476, or 1 for 1.000): print it again. The credit on
+            line 14 doesn't change, as it was always worked out with all three.
           </InApp>
         </>
       ),

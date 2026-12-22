@@ -1,4 +1,5 @@
-# Birch in 2031: a new exemption, and its 2031 form. Its entry replaces 2030's, with a new line on the worksheet.
+# Birch in 2031: a new exemption, and its 2031 form. Its entry replaces 2030's, with a new line on the worksheet and a
+# note on every Birch return, which 2030's entry didn't have.
 states:
   BB:
     name: Birch
@@ -18,6 +19,9 @@ states:
     toDo:
       alone: "Birch: Form BB-40 comes after the federal forms. Still to do by hand: your county; then sign it."
       joint: "Birch: Form BB-40 comes after the federal forms. Still to do by hand: your county; then sign it (both of you)."
+    notes:
+      - line: BB.files
+        text: "Birch: from {year}, write your county code beside your county on Form BB-40 (an invented rule)."
     mail: Mail Form BB-40 to the Birch Tax Office, PO Box 200, Birchton BB 00002 (an invented address).
 params:
   birchExemption: { label: Birch exemption, value: 1200, source: "Synthetic: a test fixture" }

@@ -229,6 +229,117 @@ describe("printing a US return", () => {
     return { alex, sam };
   }
 
+  describe("what the 2025 screening names and notes (SUG-4226, SUG-7313)", () => {
+    /** The worksheet's text, after the forms, and Form 1040's pages, of a finished return. */
+    async function printed(personId: string) {
+      const response = await server.call("GET", `/api/years/2025/returns/${personId}/forms`);
+      expect(response.status, await response.clone().text()).toBe(200);
+      const pages = await pagesOf(await response.arrayBuffer());
+      const f1040 = rules.forms.get("F1040")!;
+      const items = pages.slice(f1040.pages).flat();
+      const section = (heading: string, next: string) => items.slice(items.findIndex((item) => item.text === heading), items.findIndex((item) => item.text === next)).map((item) => item.text).join(" ");
+      return { pages, text: items.map((item) => item.text).join(" "), answers: section("Answers", "How each line is worked out") };
+    }
+    const W7 = "Form W-7, Application for IRS Individual Taxpayer Identification Number";
+    const ITIN_OPERATION = "Internal Revenue Service, ITIN Operation, P.O. Box 149342, Austin, TX 78714-9342";
+    const USUAL_MAIL = "Mail the return to the IRS address for your state on irs.gov/WhereToFile";
+
+    /** A new server, for another profile's finished year. */
+    const fresh = async () => {
+      server.close();
+      server = await startServer({ now: () => 1_767_225_600_000, forms: standIn() });
+    };
+    beforeEach(fresh);
+
+    it("names Form W-7 with the ITIN Operation's address instead of the usual one, and never lists the number's answer", async () => {
+      for (const [tin, why] of [
+        ["applying", "because you are applying for an ITIN: attach each Form W-7 to the front of this return"],
+        ["renewing", "because your ITIN has expired: attach Form W-7, marked as a renewal"],
+      ] as const) {
+        await fresh();
+        const { alex } = await finished(false, "FL", { name: `Alex ${tin}`, answers: { hasValidSSN: false, tin } });
+        const { text, answers } = await printed(alex.id);
+        expect(text, tin).toContain("Forms to fill in yourself");
+        expect(text.replace(/\s+/g, " "), tin).toContain(W7);
+        expect(text.replace(/\s+/g, " "), tin).toContain(why);
+        expect(text.replace(/\s+/g, " "), tin).toContain(ITIN_OPERATION);
+        expect(text, tin).not.toContain(USUAL_MAIL);
+        expect(text, tin).not.toContain("IRS e-file software");
+        expect(answers, tin).not.toContain("The number the IRS knows you by");
+        expect(answers, tin).toContain("You have a social security number valid for employment");
+        // The numbers to write by hand are named in words right for every answer.
+        expect(text.replace(/\s+/g, " ")).toContain("the social security numbers, or the ITIN or ATIN in their place, of those who have one");
+      }
+    });
+
+    it("prints no W-7 line for an ITIN, the usual mailing line, and none of the number's notes on the worksheet", async () => {
+      for (const tin of ["itin", "ssn", "none"]) {
+        await fresh();
+        const { alex } = await finished(false, "FL", { name: `Alex ${tin}`, answers: { hasValidSSN: false, tin } });
+        const { text, answers } = await printed(alex.id);
+        expect(text, tin).not.toContain("Form W-7");
+        expect(text, tin).toContain(USUAL_MAIL);
+        expect(text, tin).not.toContain("Notes on filing");
+        expect(text, tin).not.toContain("ITIN where the return asks");
+        expect(text, tin).not.toContain("isn't valid for employment");
+        expect(answers, tin).not.toContain("The number the IRS knows you by");
+      }
+    });
+
+    it("names Form W-7 for a spouse and a dependant on a joint return, each by who they are", async () => {
+      const { alex } = await finished(true, "FL", {
+        spouse: { answers: { hasValidSSN: false, tin: "applying" } },
+        children: [{ name: "Lia Rivera", birthDate: "2016-07-07", answers: { relationship: "child", monthsWithYou: "12", hasSSN: false, dependantTin: "renewing", paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true } }],
+        answers: { paidForCare: false },
+      });
+      const { text, answers } = await printed(alex.id);
+      const flat = text.replace(/\s+/g, " ");
+      expect(flat).toContain("because your spouse is applying for an ITIN");
+      expect(flat).toContain("because Lia Rivera's ITIN has expired");
+      expect(flat).toContain("The credit for other dependents on this return needs Lia Rivera's ITIN, and may not be allowed unless the IRS renews it");
+      expect(flat).toContain(ITIN_OPERATION);
+      expect(answers).not.toContain("The number the IRS knows");
+    });
+
+    it("prints the same return for a number answer left from before the person had a valid social security number", async () => {
+      const { alex } = await finished(false, "FL", { answers: { hasValidSSN: true } });
+      const before = await printed(alex.id);
+      const year = await json<TaxYear>(server.call("GET", "/api/years/2025"));
+      await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: alex.id, answers: { tin: "applying" } } }));
+      const after = await printed(alex.id);
+      expect(after.text).toBe(before.text);
+    });
+
+    it("ticks the digital-asset answer on Form 1040, page 1", async () => {
+      const f1040 = rules.forms.get("F1040")!;
+      const place = (key: string) => f1040.fields.find((field) => field.key === key)!;
+      const ticked = (pages: Awaited<ReturnType<typeof printed>>["pages"], key: string) =>
+        pages[place(key).page - 1]!.some((item) => item.text === "X" && Math.abs(item.y - (place(key).y - 9 * 0.36)) < 1 && Math.abs(item.x - place(key).x) < 12);
+      const { alex } = await finished(false, "FL", { name: "Alex Yes", answers: { digitalAssets: true, digitalAssetsDisposed: "no", digitalAssetsGift: "no", digitalAssetsWages: "yes", digitalAssetsBusiness: "no", digitalAssetsRewards: "no" } });
+      const yes = await printed(alex.id);
+      expect([ticked(yes.pages, "digitalAssetsYes"), ticked(yes.pages, "digitalAssetsNo")]).toEqual([true, false]);
+      expect(yes.text).toContain("Digital assets paid to you as wages are already in box 1 of your W-2");
+      await fresh();
+      const { alex: other } = await finished(false, "FL", { name: "Alex No" });
+      const no = await printed(other.id);
+      expect([ticked(no.pages, "digitalAssetsYes"), ticked(no.pages, "digitalAssetsNo")]).toEqual([false, true]);
+      // No longer among the questions Taxi doesn't ask.
+      expect(no.text.replace(/\s+/g, " ")).toContain("the questions Taxi doesn't ask (the presidential election campaign fund, whether your main home was in the U.S.");
+    });
+
+    it("never lists a registered domestic partner's or a partner's answer on the worksheet, and notes Marketplace coverage", async () => {
+      const { alex } = await finished(false, "FL", { answers: { hasMarketplace: true, marketplaceAdvance: "no" } });
+      const { text, answers } = await printed(alex.id);
+      expect(answers).not.toContain("registered domestic partner");
+      expect(text.replace(/\s+/g, " ")).toContain("This return doesn't claim the premium tax credit for the Marketplace coverage");
+      await fresh();
+      const { alex: joint } = await finished(true, "FL", { name: "Alex Joint" });
+      const couple = await printed(joint.id);
+      expect(couple.answers).not.toContain("not married to each other");
+      expect(couple.answers).not.toContain("another marriage or registered domestic partnership");
+    });
+  });
+
   it("prints a finished return on Form 1040, downloaded from irs.gov, then the US worksheet; the empty fields are gone", async () => {
     server.close();
     const source = standIn();

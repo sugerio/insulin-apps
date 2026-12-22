@@ -152,15 +152,16 @@ lines:
 
   # Digital assets (SUG-4226 §4.3): a sale, exchange or other disposal, and income that isn't wages or business income,
   # are refused. On a joint return, the spouse's answers too.
+  # The spouse's are read from this side, so the joint return says why it is refused.
   SCOPE.digitalAssets:
     label: Digital assets this app doesn't work out
-    formula: "line.US.ownDigitalAssetsScope + if(line.US.joint == 1, spouse.line.US.ownDigitalAssetsScope, 0)"
-  US.ownDigitalAssetsScope:
-    label: One person's digital assets this app doesn't work out
     formula: >-
       if(answer.digitalAssets,
       if(answer.digitalAssetsDisposed == "yes", unsupported("A sale, exchange or other disposal of a digital asset is reported on Form 8949 and Schedule D, or as business income for one held for sale to customers in a business, which this app doesn't work out yet"), 0)
       + if(answer.digitalAssetsRewards == "yes", unsupported("Income from digital assets that isn't wages or business income, such as staking, mining or a hard fork, goes on Schedule 1, line 8v, which this app doesn't work out yet"), 0), 0)
+      + if(line.US.joint == 1, if(spouse.answer.digitalAssets,
+      if(spouse.answer.digitalAssetsDisposed == "yes", unsupported("A sale, exchange or other disposal of a digital asset is reported on Form 8949 and Schedule D, or as business income for one held for sale to customers in a business, which this app doesn't work out yet"), 0)
+      + if(spouse.answer.digitalAssetsRewards == "yes", unsupported("Income from digital assets that isn't wages or business income, such as staking, mining or a hard fork, goes on Schedule 1, line 8v, which this app doesn't work out yet"), 0), 0), 0)
     source: >-
       Instructions, Digital Assets and How To Report Digital Asset Transactions, pp. 15-16, and Schedule 1, Line 8v, p.
       92: a disposal of a capital asset goes on Form 8949 and Schedule D; other ordinary income from digital assets, such

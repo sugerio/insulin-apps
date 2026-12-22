@@ -46,7 +46,6 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.died": "a return for someone who has died: zero, or says so (died-*.json)",
   "SCOPE.marketplace": "advance payments of the premium tax credit (Form 8962): zero, or says so (marketplace-advance.json)",
   "SCOPE.digitalAssets": "digital assets sold, or received as income other than wages or business income: zero, or says so (digital-assets-*.json)",
-  "US.ownDigitalAssetsScope": "one person's digital assets this app doesn't work out: zero, or says so (digital-assets-*.json)",
   "SCOPE.foreign": "living outside the United States, what isn't handled (Canadian funds and pensions, another country's income): zero, or says so (test/engine/us-abroad.test.ts)",
   "US.ownForeignScope": "one person's foreign situations this app doesn't work out: zero, or says so",
   "SCOPE.feie": "the foreign earned income exclusion cases this app doesn't work out (part of 2025, with qualified dividends or capital gains, the AMT): zero, or says so (test/engine/us-abroad.test.ts)",

@@ -1306,7 +1306,10 @@ forms:
       "11": line.IT216.11
       "12": line.IT216.11
       13agi: line.IT201.33
-      "13": line.IT216.13
+      # "Use the New York State child and dependent care credit limitation table in the instructions to determine the
+      # decimal to be entered on this line", in a box with no printed point: the table's three places (IT-216-I, page 7),
+      # 1.100 and 1.000 too. Line 14 multiplies by all three.
+      "13": { value: line.IT216.13, decimals: 3, fixed: true }
       "14": line.IT216.14
       "23": line.IT216.23
       "24": line.IT216.24

@@ -28,9 +28,6 @@ const KNOWN: Record<string, string> = {
   // Found by this test when it was added (SUG-6455), for Taxi Lead to triage.
   "IT216 10":
     "the decimal from IT-216-I's Table for line 10 (.35 to .20), in a box with no point printed: placed as an amount rounded to the cent, which it already is, and written with its point (0.31); its field doesn't declare decimals",
-  "IT216 13":
-    "New York's limitation decimal from IT-216-I's table (page 7), to three places (1.100 to 0.737), in a box with no point printed: placed as an amount rounded to the cent, so 1.099 is written 1.10 and 0.737 0.74, though line 14 is worked out with all three",
-  "IT270 5": "the credit's share, a decimal to the fourth place: SUG-6456 (PR #71) declares its decimals",
 };
 
 const ROOT = resolve(import.meta.dirname, "../golden");

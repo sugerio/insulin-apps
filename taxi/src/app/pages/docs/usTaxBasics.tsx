@@ -313,6 +313,12 @@ export const usTaxBasics: DocTopic = {
             of Form IT-201) with them. If you already mailed it and those lines differ, a return already filed is corrected
             with Form IT-201-X, New York's amended resident return, which Taxi doesn't prepare.
           </InApp>
+          <InApp>
+            Line 13 of Form IT-216, the New York State limitation decimal for your New York AGI, is printed with the three decimals of the
+            limitation table in the form's instructions: 1.100, 1.099, 1.000 or 0.476. If you printed a 2025 US return with Form IT-216 before
+            this changed, its line 13 is rounded to two decimals (1.10 for 1.099, 0.48 for 0.476, or 1 for 1.000): print it again. The credit on
+            line 14 doesn't change, as it was always worked out with all three.
+          </InApp>
         </>
       ),
     },

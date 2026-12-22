@@ -14,8 +14,7 @@ import { startServer, type TestServer } from "../support/server.ts";
 
 // The worksheet's answers are the answers the return read, and no other: an answer kept on the year from an earlier run
 // (another state's, another province's, or one behind a condition that is no) changes nothing on it, so isn't printed.
-// The steps still show such an answer, so it can be changed or cleared; only the printout leaves it out. Names, amounts
-// and employers are fictional.
+// Such an answer stays stored, and printing changes nothing stored. Names, amounts and employers are fictional.
 
 let server: TestServer | undefined;
 afterEach(() => {
@@ -163,7 +162,7 @@ describe("the worksheet's answers on a US return", () => {
     expect(answers).toContain("$0.00 Estimated tax payments");
     // Whether there were wages only asks for the W-2: the return reads the W-2's boxes, listed under the slips.
     expect(answers).not.toContain("Wages from an employer");
-    // The steps keep both answers, so they can be changed or cleared: printing changes nothing stored.
+    // Both answers stay stored: printing changes nothing stored.
     expect(await storedAnswers("2025-us", alex.id)).toMatchObject({ livedInCaliforniaAllYear: true, qualifiedTips: "500" });
   });
 

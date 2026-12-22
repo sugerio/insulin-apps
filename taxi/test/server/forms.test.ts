@@ -223,6 +223,17 @@ describe("printing a return", () => {
     expect(source.fetched).toEqual([t1.url, rules.forms.get("ON428")!.url]);
   });
 
+  it("lists on the worksheet an answer only the forms read: property outside Canada, ticked on the T1", async () => {
+    server = await startServer({ forms: standIn() });
+    const { alex, revision } = await alexWithT4();
+    await finish(alex, revision, { hasForeignProperty: true });
+    const response = await download(alex.id);
+    expect(response.status).toBe(200);
+    const pages = await pagesOf(await response.arrayBuffer());
+    const worksheet = pages.slice(rules.forms.get("T1")!.pages + rules.forms.get("ON428")!.pages).flat().map((item) => item.text);
+    expect(worksheet.slice(worksheet.indexOf("Answers"))).toContain("Property outside Canada that cost more than $100,000");
+  });
+
   it("names the spouse in Step 1 from the profile when their return isn't prepared here, with a net income of zero", async () => {
     server = await startServer({ forms: standIn() });
     const alex = await json<Person>(server.call("POST", "/api/people", { body: { name: "Alex Martin", relationship: "self", birthDate: "1985-04-02" } }), 201);

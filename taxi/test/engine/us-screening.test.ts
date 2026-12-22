@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
-import { formsToAdd, mailOf, notesOf } from "../../src/app/shared/print.ts";
+import { formsToAdd, mailOf, notesOf, printBlockers } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 
 // What the 2025 US return can't do yet, and the numbers its credits need (figures: SUG-4226 §1 to §4, SUG-7313 for
@@ -175,6 +175,30 @@ describe("the 2025 US screening", () => {
       // None of these notes is on the printed worksheet.
       for (const each of [kai, park, vega]) expect(each!.worksheet).toEqual([]);
     });
+
+    it("wait on a joint return for the spouse's number, though only the W-7 line and the mailing line read it", () => {
+      // No dependants, so no line reads Jamie's number: unanswered, the return must not print with the usual address.
+      const joint = withAnswers(golden("cp-texas-joint"), "p2", { hasValidSSN: false });
+      const [taylor, jamie] = new Evaluation(rules, joint).result().people;
+      expect(taylor!.lines.every((line) => line.status === "complete")).toBe(true);
+      const year = { rules, issues: [], answers: joint.answers as Record<string, Record<string, string | boolean>>, slips: [] };
+      expect(printBlockers(year, taylor!, { name: "Jamie Brooks", result: jamie!, joint: true })).toContainEqual({
+        text: "Jamie Brooks: needed: The number the IRS knows you by.",
+        question: "tin",
+        personId: "p2",
+      });
+    });
+
+    it("name no Form W-7 for a dependant, nor say anything of their number, on a return that can't claim dependants", () => {
+      // Someone who can be claimed as a dependent claims no one (US.claimsDependants): Tomas isn't on this return.
+      const claimable = withAnswers(golden("odc-dependant-applying"), "p1", { canBeClaimed: true });
+      const [rosa] = shown(claimable).people;
+      expect(rosa!.toAdd).toEqual([]);
+      expect(rosa!.mail).toBeNull();
+      const none = withAnswers(golden("odc-dependant-no-number"), "p1", { canBeClaimed: true });
+      expect(shown(none).people[0]!.finish).toEqual([]);
+      expect(new Evaluation(rules, claimable).result().dependants[0]!.questions).not.toContain("dependantTin");
+    });
   });
 
   describe("wages in another state", () => {
@@ -196,6 +220,8 @@ describe("the 2025 US screening", () => {
       ]);
       // A resident of a state with its own income tax that Taxi doesn't prepare: its return may give a credit.
       expect(working("GA", "AL", "0").toAdd[0]!.why).toMatch(/\. Your Georgia return may give a credit for tax paid to Alabama$/);
+      // DC taxes its residents too, though it taxes no nonresident's wages: its return takes the place of its line.
+      expect(working("DC", "PA", "300").toAdd[0]!.why).toMatch(/\. Your DC return may give a credit for tax paid to Pennsylvania$/);
       // Arizona taxes a Virginia resident's wages: no agreement, only an election not to withhold.
       expect(working("VA", "AZ", "200").toAdd.map((each) => each.form)).toEqual(["Arizona's nonresident return"]);
     });

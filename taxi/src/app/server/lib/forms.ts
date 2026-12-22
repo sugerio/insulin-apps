@@ -1,4 +1,4 @@
-import { COUNTRY_ADJECTIVES, NO_INCOME_TAX_STATES, OUTSIDE_US, PROVINCE_NAMES, US_STATE_NAMES, abroadDeadline, filesJointly, filingDeadline, formatDate, formsNotOut, formsToAdd, isAdult, mailOf, notesOf, otherStateWages, printBlockers, returnsOf, type Province, type Slip, type TaxYear, type UsState } from "#shared";
+import { COUNTRY_ADJECTIVES, NO_INCOME_TAX_STATES, OUTSIDE_US, PROVINCE_NAMES, US_STATE_NAMES, abroadDeadline, filesJointly, filingDeadline, formatDate, formsNotOut, formsToAdd, isAdult, isAsked, mailOf, notesOf, otherStateWages, printBlockers, returnsOf, type Province, type Slip, type TaxYear, type UsState } from "#shared";
 import { Dec } from "../../shared/engine/decimal.ts";
 import { decide } from "../../shared/engine/decide.ts";
 import type { Evaluation } from "../../shared/engine/evaluate.ts";
@@ -291,11 +291,12 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, view: TaxYear, inpu
     };
   });
 
-  // Only the answers the return reads, and never one about an identifying number (Question.identifier): what it leads
-  // to is under "Forms to fill in yourself" and "Notes on filing".
+  // Only the answers the return asks, as its pages do (a yes/no with a note is always asked: the forms may tick it), and
+  // never one about an identifying number (Question.identifier): what it leads to is under "Forms to fill in yourself"
+  // and "Notes on filing".
   const asked = new Set(input.asked);
   const answers: WorksheetRow[] = [...rules.questions.values()]
-    .filter((question) => question.id in input.answers && asked.has(question.id) && !question.identifier)
+    .filter((question) => question.id in input.answers && isAsked(question, asked) && !question.identifier)
     .map((question) => answerRow(rules, question, input.answers[question.id]!));
 
   const hints: WorksheetRow[] = input.hints.flatMap(({ hint, effect }) => {

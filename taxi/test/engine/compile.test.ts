@@ -402,6 +402,11 @@ describe("notes and identifier answers", () => {
   it("refuses a note that isn't yes/no, an identifier answer that is a number, and a hint that changes one", () => {
     expect(compileError([year(2025, null, { "rules.yaml": { ...withNote, notes: { N: { text: "t", applies: "line.A.1" } } } })])).toMatch(/applies must be a yes\/no value/);
     expect(compileError([year(2025, null, { "rules.yaml": { ...base, questions: { n: { type: "money", ask: "Number", identifier: true } } } })])).toMatch(/never the number/);
+    // A note's `when` is the return's condition before each dependant's `applies`: yes/no, and only for each dependant.
+    const note = (fields: Record<string, unknown>) => [year(2025, null, { "rules.yaml": { ...base, notes: { N: { text: "t", applies: "true", ...fields } } } })];
+    expect(() => compileRules(note({ each: "dependant", when: "line.A.1 > 0" }), hash)).not.toThrow();
+    expect(compileError(note({ when: "line.A.1 > 0" }))).toMatch(/Only a form to add or a note for each dependant has a when/);
+    expect(compileError(note({ each: "dependant", when: "line.A.1" }))).toMatch(/when must be a yes\/no value/);
     const hint = { kind: "saving", title: "T", text: "t", when: "true", change: { "answer.idStatus": '"none"' } };
     expect(compileError([year(2025, null, { "rules.yaml": { ...withNote, hints: { H: hint } } }, { outcome: "A.2" })])).toMatch(/A hint never changes idStatus/);
     // A state's folder has none, in the year compiled or in a year it extends.

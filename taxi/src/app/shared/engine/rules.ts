@@ -358,6 +358,8 @@ export interface FormToAdd {
    * in its words is the dependant's name.
    */
   each?: "dependant";
+  /** With `each: dependant`: what must be yes first, from the return's side (that it claims dependants at all). */
+  when?: Formula;
   /** Sentences added to `why`, each when its `when`, from the return's side, is yes. */
   more: { when: Formula; text: string }[];
 }
@@ -371,8 +373,9 @@ export interface Note {
   text: string;
   applies: Formula;
   worksheet: boolean;
-  /** `dependant`: one for each dependant the return claims, as for a form to add. */
+  /** `dependant`: one for each dependant the return claims, as for a form to add, with its `when`. */
   each?: "dependant";
+  when?: Formula;
   /** Where to mail the return, instead of the usual address: Finish and the worksheet say it in the mailing line's place. */
   mail: boolean;
 }
@@ -758,6 +761,7 @@ export const compiledRulesSchema = z.strictObject({
       why: z.string(),
       applies: z.string(),
       each: z.literal("dependant").optional(),
+      when: z.string().optional(),
       more: z.array(z.strictObject({ when: z.string(), text: z.string() })).optional(),
     }),
   ),
@@ -769,6 +773,7 @@ export const compiledRulesSchema = z.strictObject({
         applies: z.string(),
         worksheet: z.boolean().optional(),
         each: z.literal("dependant").optional(),
+        when: z.string().optional(),
         mail: z.literal(true).optional(),
       }),
     )
@@ -968,6 +973,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
         why: text(entry, each.why, named),
         applies: parse(entry, each.applies),
         ...(each.each === undefined ? {} : { each: each.each }),
+        ...(each.when === undefined ? {} : { when: parse(entry, each.when) }),
         more: (each.more ?? []).map((part) => ({ when: parse(entry, part.when), text: text(entry, part.text, named) })),
       };
     }),
@@ -979,6 +985,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
         applies: parse(entry, each.applies),
         worksheet: each.worksheet ?? true,
         ...(each.each === undefined ? {} : { each: each.each }),
+        ...(each.when === undefined ? {} : { when: parse(entry, each.when) }),
         mail: each.mail ?? false,
       };
     }),
@@ -1470,16 +1477,23 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     }
   }
 
-  // A form to add or a note for each dependant is worked out from the dependant's side; its added sentences from the
-  // return's.
+  // A form to add or a note for each dependant is worked out from the dependant's side; its `when` and its added
+  // sentences from the return's.
+  const checkWhen = (each: { each?: "dependant"; when?: Formula }, at: (message: string) => never) => {
+    if (each.when === undefined) return;
+    if (each.each !== "dependant") at("Only a form to add or a note for each dependant has a when: write it in applies");
+    if (formulaType(ruleSet, each.when, at, new Set()) !== "boolean") at("when must be a yes/no value");
+  };
   for (const each of ruleSet.formsToAdd) {
     const at = (message: string, column?: number) => fail(`formsToAdd.${each.id}`, message, column);
     if (formulaType(ruleSet, each.applies, at, new Set(), each.each ?? "person") !== "boolean") at("applies must be a yes/no value");
+    checkWhen(each, at);
     for (const part of each.more) if (formulaType(ruleSet, part.when, at, new Set()) !== "boolean") at("A sentence's when must be a yes/no value");
   }
   for (const each of ruleSet.notes) {
     const at = (message: string, column?: number) => fail(`notes.${each.id}`, message, column);
     if (formulaType(ruleSet, each.applies, at, new Set(), each.each ?? "person") !== "boolean") at("applies must be a yes/no value");
+    checkWhen(each, at);
     if (each.mail && (each.each !== undefined || !each.worksheet)) at("A note on where to mail the return is the return's, and goes on the worksheet");
   }
   for (const each of ruleSet.formsNotOut) {

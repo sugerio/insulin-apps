@@ -77,7 +77,9 @@ export function printBlockers(
       ...other.waiting.map((item) => ({ text: `${on} waiting for a slip: ${item.text}.`, question: item.question, personId: theirs })),
       ...spouse.result.unhandled.map((note) => ({ text: `${on} ${note}`, personId: theirs })),
     );
-    if (incomplete) {
+    // On a joint return the spouse's questions left are this return's too, even when no line reads them: a form to add
+    // or a note may (a spouse's Form W-7, and the address it is mailed to).
+    if (incomplete || spouse.joint) {
       blockers.push(
         ...spouse.result.missing.map((item) => ({ text: `${on} needed: ${item.ask}.`, question: item.question, personId: theirs })),
         ...spouse.result.estimates.map((item) => ({ text: `${on} not answered yet: ${item.ask}.`, question: item.question, unanswered: true as const, personId: theirs })),
@@ -127,8 +129,9 @@ function rulesFormsToAdd(rules: RuleSet, evaluation: Evaluation, personId: strin
  * Whom a form to add or a note is for on a person's return: the return (`null`) when its `applies` is yes, or, for one
  * for each dependant, each dependant the return claims whose `applies`, from their side, is yes, by their name.
  */
-function whoFor(evaluation: Evaluation, personId: string, each: { applies: Formula; each?: "dependant" }): (string | null)[] {
+function whoFor(evaluation: Evaluation, personId: string, each: { applies: Formula; each?: "dependant"; when?: Formula }): (string | null)[] {
   if (each.each !== "dependant") return evaluation.evaluate(personId, each.applies).value === true ? [null] : [];
+  if (each.when !== undefined && evaluation.evaluate(personId, each.when).value !== true) return [];
   return evaluation
     .dependantsOf(personId)
     .filter((dependant) => evaluation.evaluate(dependant.id, each.applies).value === true)
@@ -203,7 +206,8 @@ export function otherStateWages(rules: RuleSet, evaluation: Evaluation, personId
               : [
                   `${words.your} ${R} return includes these wages; ${home.creditOnTheirs.includes(code) ? `the credit is claimed on ${S}'s nonresident return, not on ${home.credit}` : `a credit for tax paid to ${S}, if one applies, is claimed on ${home.credit}`}`,
                 ]
-            : home?.wages === "taxed"
+            : // A state with an income tax of its own, DC's too, though it taxes no nonresident's wages.
+              home !== undefined && home.wages !== "none"
               ? [`${words.your} ${R} return may give a credit for tax paid to ${S}`]
               : [];
         found.toAdd.push({

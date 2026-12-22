@@ -1531,6 +1531,8 @@ formsToAdd:
       claimed for a tax benefit on this return, such as the credit for other dependents
     applies: 'if(line.DEP.dependent == 1, if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "applying"), false)'
     each: dependant
+    # A return that claims no dependants (someone who can be claimed) has none of theirs on it.
+    when: "line.US.claimsDependants == 1"
     more:
       - when: "line.S8812.6 > 0 and (line.S8812.14 > 0 or line.S8812.27 > 0)"
         text: >-
@@ -1545,6 +1547,8 @@ formsToAdd:
       on this return, such as the credit for other dependents
     applies: 'if(line.DEP.dependent == 1, if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "renewing"), false)'
     each: dependant
+    # A return that claims no dependants (someone who can be claimed) has none of theirs on it.
+    when: "line.US.claimsDependants == 1"
     more:
       - when: "line.S8812.6 > 0 and (line.S8812.14 > 0 or line.S8812.27 > 0)"
         text: >-
@@ -1610,7 +1614,7 @@ notes:
     applies: >-
       (if(answer.hasValidSSN, false, answer.tin == "applying" or answer.tin == "renewing"))
       or (line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "applying" or spouse.answer.tin == "renewing"))
-      or sum(dependants.DEP.w7) > 0
+      or (line.US.claimsDependants == 1 and sum(dependants.DEP.w7) > 0)
   # The number to write on the return, for each person whose `tin` (or a dependant's dependantTin) is an SSN not valid
   # for employment or an ITIN, and what having none means (SUG-4226 §1.3, decision 6: printing is allowed). Shown on
   # Finish only, never on the printed worksheet (the owner's condition 4 of 2026-12-19): only what goes with the return
@@ -1631,6 +1635,8 @@ notes:
     applies: 'if(line.DEP.dependent == 1, if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "ssn"), false)'
     worksheet: false
     each: dependant
+    # A return that claims no dependants (someone who can be claimed) has none of theirs on it.
+    when: "line.US.claimsDependants == 1"
   TINITIN:
     text: >-
       Write your ITIN where the return asks for a social security number
@@ -1647,6 +1653,8 @@ notes:
     applies: 'if(line.DEP.dependent == 1, if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "itin"), false)'
     worksheet: false
     each: dependant
+    # A return that claims no dependants (someone who can be claimed) has none of theirs on it.
+    when: "line.US.claimsDependants == 1"
   TINNONE:
     text: >-
       If you don't have a social security number and can't get one, the IRS asks you to apply for an ITIN with
@@ -1701,6 +1709,8 @@ notes:
     applies: 'if(line.DEP.dependent == 1, if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "none"), false)'
     worksheet: false
     each: dependant
+    # A return that claims no dependants (someone who can be claimed) has none of theirs on it.
+    when: "line.US.claimsDependants == 1"
   # Marketplace coverage without advance payments (SUG-4226 §3.3, decision 3): Form 8962 is needed only to take the
   # credit, so it isn't a form to add, and the return prints.
   MARKETPLACE:

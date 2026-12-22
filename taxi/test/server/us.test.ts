@@ -325,6 +325,12 @@ describe("printing a US return", () => {
       const { alex: other } = await finished(false, "FL", { name: "Alex No" });
       const no = await printed(other.id);
       expect([ticked(no.pages, "digitalAssetsYes"), ticked(no.pages, "digitalAssetsNo")]).toEqual([false, true]);
+      // On a joint return, Yes when either spouse answered Yes: here only the spouse.
+      await fresh();
+      const spouseOnly = { digitalAssets: true, digitalAssetsDisposed: "no", digitalAssetsGift: "no", digitalAssetsWages: "yes", digitalAssetsBusiness: "no", digitalAssetsRewards: "no" };
+      const { alex: joint } = await finished(true, "FL", { name: "Alex Joint", spouse: { answers: spouseOnly } });
+      const both = await printed(joint.id);
+      expect([ticked(both.pages, "digitalAssetsYes"), ticked(both.pages, "digitalAssetsNo")]).toEqual([true, false]);
       // No longer among the questions Taxi doesn't ask.
       expect(no.text.replace(/\s+/g, " ")).toContain("the questions Taxi doesn't ask (the presidential election campaign fund, whether your main home was in the U.S.");
     });
@@ -435,7 +441,7 @@ describe("printing a US return", () => {
     const boxes = { 1: "80000", 2: "4000", 4: "4960", 5: "80000", 6: "1160" };
     year = await json<TaxYear>(server.call("POST", "/api/years/2025/slips", { body: { revision: year.revision, personId: lee.id, type: "W2", issuer: "Delta Works", boxes } }), 201);
     year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: lee.id, answers: { ...ANSWERS, hasValidSSN: true } } }));
-    year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: kim.id, answers: { ...ANSWERS, hasWages: false, hasValidSSN: false } } }));
+    year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: kim.id, answers: { ...ANSWERS, hasWages: false, hasValidSSN: false, tin: "itin" } } }));
     year = await json<TaxYear>(server.call("POST", "/api/years/2025/slips/confirm", { body: { revision: year.revision } }));
     expect(year.returns[0]!.steps.finish).toBe("done");
 

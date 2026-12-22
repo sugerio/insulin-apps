@@ -213,7 +213,7 @@ lines:
     label: Yukon tax after the foreign tax credit
     formula: "max(0, line.YT428.57 - line.YT428.61)"
   YT428.63850:
-    label: Yukon political contributions made in 2025
+    label: Yukon political contributions made in {year}
     formula: "answer.provincialPoliticalContributions"
   YT428.78:
     label: Yukon political contribution tax credit
@@ -226,11 +226,11 @@ lines:
 
   # Schedule YT(S11) – Yukon tuition amounts (the student's own)
   YTS11.1:
-    label: Unused Yukon tuition from your 2024 notice of assessment
+    label: Unused Yukon tuition from your {lastYear} notice of assessment
     formula: 'if(person.province == "AB", 0, answer.unusedProvincialTuition)'
     source: "None for a spouse in Alberta, whose own return doesn't carry unused provincial tuition forward (Schedule YT(S2) reads this schedule for them)"
   YTS11.4:
-    label: Tuition fees for 2025
+    label: Tuition fees for {year}
     formula: "line.S11.8"
     source: "YT(S11) lines 2 to 4: lines 1 and 7 of your federal Schedule 11"
   YTS11.8:
@@ -238,13 +238,13 @@ lines:
     formula: "max(0, if(line.T1.26000 <= param.ytFirstBracketTop, line.T1.26000, round(line.YT428.8 / param.ytCreditRate, 2)) - line.YT428.28)"
     source: "YT(S11) lines 6 to 8: taxable income, or above $57,375, YT428 line 8 ÷ 6.4%, less YT428 line 28"
   YTS11.9:
-    label: Unused Yukon tuition claimed for 2025
+    label: Unused Yukon tuition claimed for {year}
     formula: "min(line.YTS11.1, line.YTS11.8)"
   YTS11.11:
-    label: 2025 Yukon tuition claimed
+    label: "{year} Yukon tuition claimed"
     formula: "min(line.YTS11.4, line.YTS11.8 - line.YTS11.9)"
   YTS11.12:
-    label: Yukon tuition amount claimed for 2025
+    label: Yukon tuition amount claimed for {year}
     formula: "line.YTS11.9 + line.YTS11.11"
   YTS11.18:
     label: Yukon tuition you can transfer

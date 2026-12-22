@@ -103,3 +103,12 @@ questions:
     ask: Home renovation expenses
     help: Renovations to the home you own and live in, in Saskatchewan, with the expenses incurred in {year} (Schedule SK(S12)), such as a kitchen, bathroom, roof, floors, deck or furnace. Not repairs, maintenance, furniture or appliances. Enter the family's expenses on one return.
     default: 0
+  # Quebec's credit for children's activities is for a child of 6 to 16 at the end of the year (QC.childActivities counts
+  # them by age, qc-credits.yaml; Guide, line 462, point 25), whose birth years move every year: born from 2010 to 2020
+  # for 2026, from 2009 to 2019 for 2025. The 2025 question with only those years changed.
+  childActivityFees:
+    type: money
+    module: credits
+    ask: Children's sports, arts and activity fees
+    help: Registration or membership fees paid in {year} for your children's sports, arts, cultural or recreational programs, less any reimbursement. For each child, count at most your province's limit ($300 in Saskatchewan, or $400 for a child with the disability tax credit; $500 in Nova Scotia and in Quebec, for a child born from 2010 to 2020; $1,000 in Prince Edward Island). A couple can split them; enter only what you claim on this return.
+    default: 0

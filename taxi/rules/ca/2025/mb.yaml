@@ -407,7 +407,7 @@ lines:
     formula: "max(0, line.MB428.8 - line.MB428.57 - line.MB428.62)"
     source: "MB428 lines 58 to 65"
   MB428.68:
-    label: Manitoba political contributions made in 2025
+    label: Manitoba political contributions made in {year}
     formula: "answer.provincialPoliticalContributions"
   MB428.69:
     label: Manitoba political contribution tax credit
@@ -519,7 +519,7 @@ lines:
 
   # Schedule MB(S11) – Manitoba tuition and education amounts (the student's own)
   MBS11.2:
-    label: Tuition fees for 2025
+    label: Tuition fees for {year}
     formula: "line.S11.8"
     source: "MB(S11) line 2: line 8 of the federal Schedule 11"
   MBS11.3:
@@ -531,7 +531,7 @@ lines:
     formula: "min(param.mbStudyMonthsMax, sum(T2202.box25)) * param.mbEducationFullTime"
     source: "MB(S11) line 4: months full-time (T2202 box 25, federal line 32020) times $400"
   MBS11.5:
-    label: Total 2025 tuition and education amounts
+    label: Total {year} tuition and education amounts
     formula: "line.MBS11.2 + line.MBS11.3 + line.MBS11.4"
   MBS11.7:
     label: Income the tuition amount can reduce to zero tax
@@ -542,13 +542,13 @@ lines:
     formula: "max(0, line.MBS11.7 - line.MB428.36)"
     source: "MB(S11) lines 8 and 9: less line 36 of Form MB428"
   MBS11.10:
-    label: Unused tuition and education amounts claimed for 2025
+    label: Unused tuition and education amounts claimed for {year}
     formula: 'min(if(person.province == "AB", 0, answer.unusedProvincialTuition), line.MBS11.9)'
     source: >-
       MB(S11) lines 1 and 10: the unused amounts on your 2024 notice of assessment. None for a spouse in Alberta, whose
       own return doesn't carry unused provincial tuition forward (Schedule MB(S2) reads this schedule for them)
   MBS11.12:
-    label: 2025 tuition and education amounts claimed
+    label: "{year} tuition and education amounts claimed"
     formula: "min(line.MBS11.5, line.MBS11.9 - line.MBS11.10)"
     source: "MB(S11) lines 11 and 12"
   MBS11.13:

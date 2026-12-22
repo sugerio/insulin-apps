@@ -87,3 +87,15 @@ params:
     label: Child care and attendant care that the Alberta disability supplement allows
     source: "Provisional (not published for 2026 yet; confirm on the 2026 Worksheet AB428): s. 13(2) \"$3524\" × 1.02 = 3,594.48 → 3,594"
     value: 3594
+
+lines:
+  # An unsupported() reason is a text, which can't quote a param: the 2025 line quotes 2025's limit. For 2026, the same
+  # line, its formula unchanged, with 2026's limit in the reason.
+  # AB428 line 31 with 2026's most Alberta adoption expenses for each child, $19,741 (abAdoptionMax: AB-B26 p. 130).
+  AB428.31:
+    label: Alberta adoption expenses
+    formula: >-
+      if(answer.hasAdoption, if(answer.adoptedChildren > 1 and answer.adoptionExpenses > param.abAdoptionMax,
+      unsupported("Alberta adoption expenses over $19,741 for more than one child are claimed child by child, which this app doesn't handle yet"),
+      min(answer.adoptionExpenses, param.abAdoptionMax)), 0)
+    source: "AB428 line 31 (58330): the line 31300 expenses, up to $19,741 for each child for 2026 (abAdoptionMax: AB-B26 p. 130, \"Adoption expenses 19,741\")"

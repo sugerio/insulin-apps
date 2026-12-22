@@ -93,3 +93,13 @@ params:
     label: Saskatchewan volunteer firefighters' or search and rescue volunteers' amount
     source: "2026: SK-Bill49 ss. 8–10 (ss. 19.3(2), 19.4(2), 19.5(2) \"$6,000\"), retroactive to Jan 1, 2026; SK-ITA (\"VFTC = AP x $6,000\"); SK-news-0323; SK-B26 p. 41 (beyond indexation) (\"doubling ... from $3,000 to $6,000, effective January 1, 2026\")"
     value: 6000
+
+lines:
+  # The amount for dependent children names their birth years, which move every year: for 2026, a child born in 2008 or
+  # later (skChildAmount). The 2025 line with only that year changed; its formula counts the children by age
+  # (family.childrenUnder19).
+  SK428.18:
+    label: Saskatchewan amount for dependent children born in 2008 or later
+    formula: >-
+      round((if(family.childrenUnder19 == 0, 0, if(line.SK.childClaimant == 1, param.skChildAmount * max(0, family.childrenUnder19 - if(line.SK428.16 > 0, 1, 0)), 0))) * line.RES.factor, 2)
+    source: "SK428 line 18 (58210): $8,358 a child for 2026 (skChildAmount), except a child claimed as an eligible dependant"

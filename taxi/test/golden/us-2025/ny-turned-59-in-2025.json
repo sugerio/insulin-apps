@@ -40,7 +40,12 @@
 "nySalesTax":"0",
 "nyGovernmentPension":"0",
 "nyRealPropertyCredit":false,
-"nyPensionAfter59":"6000"
+"nyPensionAfter59":"6000",
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"hasValidSSN":true,
+"died":"no",
+"hasMarketplace":false
 }
 },
 "slips":[

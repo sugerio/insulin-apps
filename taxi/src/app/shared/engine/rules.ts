@@ -353,6 +353,13 @@ export interface FormToAdd {
   form: string;
   why: string;
   applies: Formula;
+  /**
+   * `dependant`: one for each dependant the return claims whose `applies`, from the dependant's side, is yes; `{name}`
+   * in its words is the dependant's name.
+   */
+  each?: "dependant";
+  /** Sentences added to `why`, each when its `when`, from the return's side, is yes. */
+  more: { when: Formula; text: string }[];
 }
 
 /**
@@ -364,6 +371,10 @@ export interface Note {
   text: string;
   applies: Formula;
   worksheet: boolean;
+  /** `dependant`: one for each dependant the return claims, as for a form to add. */
+  each?: "dependant";
+  /** Where to mail the return, instead of the usual address: Finish and the worksheet say it in the mailing line's place. */
+  mail: boolean;
 }
 
 /**
@@ -702,8 +713,28 @@ export const compiledRulesSchema = z.strictObject({
       ),
     }),
   ),
-  formsToAdd: z.array(z.strictObject({ id: z.string(), form: z.string(), why: z.string(), applies: z.string() })),
-  notes: z.array(z.strictObject({ id: z.string(), text: z.string(), applies: z.string(), worksheet: z.boolean().optional() })).optional(),
+  formsToAdd: z.array(
+    z.strictObject({
+      id: z.string(),
+      form: z.string(),
+      why: z.string(),
+      applies: z.string(),
+      each: z.literal("dependant").optional(),
+      more: z.array(z.strictObject({ when: z.string(), text: z.string() })).optional(),
+    }),
+  ),
+  notes: z
+    .array(
+      z.strictObject({
+        id: z.string(),
+        text: z.string(),
+        applies: z.string(),
+        worksheet: z.boolean().optional(),
+        each: z.literal("dependant").optional(),
+        mail: z.literal(true).optional(),
+      }),
+    )
+    .optional(),
   formsNotOut: z.array(z.strictObject({ id: z.string(), title: z.string(), site: z.string(), applies: z.string() })).optional(),
   slips: z.record(
     z.string(),
@@ -729,9 +760,10 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     throw new RuleError({ file: where(entry), entry, column }, message);
   };
   /** A text a person reads, with its years written in (`withYears`); any other name in braces is a mistake. */
-  const text = (entry: string, value: string): string => {
+  const text = (entry: string, value: string, named = false): string => {
     const written = withYears(value, compiled.year);
-    const unknown = /\{[A-Za-z_]\w*\}/.exec(written);
+    // A form to add or a note for each dependant names them: {name} is written in when it is shown.
+    const unknown = /\{[A-Za-z_]\w*\}/.exec(named ? written.replaceAll("{name}", "") : written);
     if (unknown) fail(entry, `${unknown[0]} isn't a year: write {year}, {nextYear} or {lastYear}`);
     return written;
   };
@@ -891,11 +923,26 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     hints,
     formsToAdd: compiled.formsToAdd.map((each) => {
       const entry = `formsToAdd.${each.id}`;
-      return { id: each.id, form: text(entry, each.form), why: text(entry, each.why), applies: parse(entry, each.applies) };
+      const named = each.each === "dependant";
+      return {
+        id: each.id,
+        form: text(entry, each.form, named),
+        why: text(entry, each.why, named),
+        applies: parse(entry, each.applies),
+        ...(each.each === undefined ? {} : { each: each.each }),
+        more: (each.more ?? []).map((part) => ({ when: parse(entry, part.when), text: text(entry, part.text, named) })),
+      };
     }),
     notes: (compiled.notes ?? []).map((each) => {
       const entry = `notes.${each.id}`;
-      return { id: each.id, text: text(entry, each.text), applies: parse(entry, each.applies), worksheet: each.worksheet ?? true };
+      return {
+        id: each.id,
+        text: text(entry, each.text, each.each === "dependant"),
+        applies: parse(entry, each.applies),
+        worksheet: each.worksheet ?? true,
+        ...(each.each === undefined ? {} : { each: each.each }),
+        mail: each.mail ?? false,
+      };
     }),
     formsNotOut: (compiled.formsNotOut ?? []).map((each) => {
       const entry = `formsNotOut.${each.id}`;
@@ -1364,13 +1411,17 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     }
   }
 
+  // A form to add or a note for each dependant is worked out from the dependant's side; its added sentences from the
+  // return's.
   for (const each of ruleSet.formsToAdd) {
     const at = (message: string, column?: number) => fail(`formsToAdd.${each.id}`, message, column);
-    if (formulaType(ruleSet, each.applies, at, new Set()) !== "boolean") at("applies must be a yes/no value");
+    if (formulaType(ruleSet, each.applies, at, new Set(), each.each ?? "person") !== "boolean") at("applies must be a yes/no value");
+    for (const part of each.more) if (formulaType(ruleSet, part.when, at, new Set()) !== "boolean") at("A sentence's when must be a yes/no value");
   }
   for (const each of ruleSet.notes) {
     const at = (message: string, column?: number) => fail(`notes.${each.id}`, message, column);
-    if (formulaType(ruleSet, each.applies, at, new Set()) !== "boolean") at("applies must be a yes/no value");
+    if (formulaType(ruleSet, each.applies, at, new Set(), each.each ?? "person") !== "boolean") at("applies must be a yes/no value");
+    if (each.mail && (each.each !== undefined || !each.worksheet)) at("A note on where to mail the return is the return's, and goes on the worksheet");
   }
   for (const each of ruleSet.formsNotOut) {
     const at = (message: string, column?: number) => fail(`formsNotOut.${each.id}`, message, column);

@@ -37,7 +37,11 @@
 "paidHalfOfHome":false,
 "hasCanadianIncome":false,
 "hasForeignAccounts":true,
-"hasForeignAssets8938":true
+"hasForeignAssets8938":true,
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false
 }
 },
 "slips":[

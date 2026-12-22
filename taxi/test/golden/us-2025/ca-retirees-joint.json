@@ -38,7 +38,12 @@
 "caUseTax":"150",
 "caPaidRent":false,
 "caEstimatedPayments":"0",
-"caBondInterest":"1000"
+"caBondInterest":"1000",
+"partnerNotMarried":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false,
+"earlierMarriageInCommunityState":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -63,7 +68,9 @@
 "hasItemized":false,
 "hasOtherIncome":false,
 "livedInCaliforniaAllYear":true,
-"caEstimatedPayments":"0"
+"caEstimatedPayments":"0",
+"digitalAssets":false,
+"died":"no"
 }
 },
 "slips":[

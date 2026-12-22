@@ -92,6 +92,8 @@ formLayout:
       childTaxCredit@4: [ 1, 476, 384 ]
       claimSpouse: [ 2, 308.4, 738 ]
       claimYou: [ 2, 207.6, 738 ]
+      digitalAssetsNo: [ 1, 558.4, 501 ]
+      digitalAssetsYes: [ 1, 522.4, 501 ]
       disabled@1: [ 1, 202.4, 405 ]
       disabled@2: [ 1, 310.4, 405 ]
       disabled@3: [ 1, 418.4, 405 ]

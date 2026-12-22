@@ -117,6 +117,8 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
     hoh: { field: "c1_8[0]", label: "Head of household" },
     qss: { field: "c1_8[1]", label: "Qualifying surviving spouse" },
     livedApart: { field: "c1_32[0]", label: "lived apart from your spouse" },
+    digitalAssetsYes: { field: "c1_10[0]", label: "Digital Assets" },
+    digitalAssetsNo: { field: "c1_10[1]", label: "No." },
     moreDependants: { field: "Dependents_ReadOrder[0].c1_11[0]", label: "more than four dependents" },
     ...columns("firstName", "(1) First name", ["f1_31", "f1_32", "f1_33", "f1_34"].map((each) => `Table_Dependents[0].Row1[0].${each}[0]`)),
     ...columns("lastName", "(2) Last name", ["f1_35", "f1_36", "f1_37", "f1_38"].map((each) => `Table_Dependents[0].Row2[0].${each}[0]`)),

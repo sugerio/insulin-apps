@@ -1,4 +1,5 @@
 import type { Evaluation, PersonResult } from "./engine/evaluate.ts";
+import type { Formula } from "./engine/formula.ts";
 import { documentName, type RuleSet } from "./engine/rules.ts";
 import { isIssueOf, type Issue } from "./people.ts";
 import { leftInModule } from "./progress.ts";
@@ -109,15 +110,42 @@ const toConfirmText = (count: number) => `${count} ${count === 1 ? "slip is" : "
 
 /** The forms a person's return needs that aren't printed (forms.yaml `formsToAdd`), each with what it is for. */
 export function formsToAdd(rules: RuleSet, evaluation: Evaluation, personId: string): { form: string; why: string }[] {
-  return rules.formsToAdd.filter((each) => evaluation.evaluate(personId, each.applies).value === true).map(({ form, why }) => ({ form, why }));
+  return rules.formsToAdd.flatMap((each) =>
+    whoFor(evaluation, personId, each).map((name) => {
+      // Each sentence follows the one before it, as `why` is shown with its full stop after it.
+      const more = each.more.filter((part) => evaluation.evaluate(personId, part.when).value === true).map((part) => `. ${part.text}`);
+      return { form: named(each.form, name), why: named(`${each.why}${more.join("")}`, name) };
+    }),
+  );
 }
+
+/**
+ * Whom a form to add or a note is for on a person's return: the return (`null`) when its `applies` is yes, or, for one
+ * for each dependant, each dependant the return claims whose `applies`, from their side, is yes, by their name.
+ */
+function whoFor(evaluation: Evaluation, personId: string, each: { applies: Formula; each?: "dependant" }): (string | null)[] {
+  if (each.each !== "dependant") return evaluation.evaluate(personId, each.applies).value === true ? [null] : [];
+  return evaluation
+    .dependantsOf(personId)
+    .filter((dependant) => evaluation.evaluate(dependant.id, each.applies).value === true)
+    .map((dependant) => dependant.name);
+}
+
+const named = (text: string, name: string | null) => (name === null ? text : text.replaceAll("{name}", name));
 
 /**
  * What a person's return says about filing that names no form to add (forms.yaml `notes`), in the rules' order: on
  * Finish all of them, on the worksheet only those that go with the return (`worksheet`).
  */
 export function notesOf(rules: RuleSet, evaluation: Evaluation, personId: string, where: "finish" | "worksheet"): string[] {
-  return rules.notes.filter((each) => (where === "finish" || each.worksheet) && evaluation.evaluate(personId, each.applies).value === true).map((each) => each.text);
+  return rules.notes
+    .filter((each) => !each.mail && (where === "finish" || each.worksheet))
+    .flatMap((each) => whoFor(evaluation, personId, each).map((name) => named(each.text, name)));
+}
+
+/** Where a person's return is mailed instead of the usual address (a note with `mail`), or null for the usual one. */
+export function mailOf(rules: RuleSet, evaluation: Evaluation, personId: string): string | null {
+  return rules.notes.find((each) => each.mail && evaluation.evaluate(personId, each.applies).value === true)?.text ?? null;
 }
 
 /** The spouse's result, for printBlockers: the other adult of the year, when both returns are prepared here. */

@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { FileDown } from "lucide-react";
-import { OUTSIDE_US, abroadDeadline, balancesOf, filesJointly, filingDeadline, formatDate, formsNotOut, formsToAdd, notesOf, printBlockers, spouseOf, yearName, type Estimate, type FormLanguage, type SlipList, type Step } from "#shared";
+import { OUTSIDE_US, abroadDeadline, balancesOf, filesJointly, filingDeadline, formatDate, formsNotOut, formsToAdd, mailOf, notesOf, printBlockers, spouseOf, yearName, type Estimate, type FormLanguage, type SlipList, type Step } from "#shared";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
 import { Label } from "@/components/ui/label.tsx";
@@ -126,6 +126,7 @@ function Results({ estimate, slips }: { estimate: Estimate; slips: SlipList }) {
           states={rules.states.filter((state) => balances.some((balance) => balance.name === state.name)).map((state) => state.finish)}
           toAdd={formsToAdd(rules, evaluation, owner.id)}
           notes={notesOf(rules, evaluation, owner.id, "finish")}
+          mail={mailOf(rules, evaluation, owner.id)}
           notOut={formsNotOut(rules, evaluation, owner.id)}
           printed={[...rules.forms.values()].some((form) => evaluation.evaluate(owner.id, form.applies).value === true)}
           french={[...rules.forms.values()].some((form) => form.french !== undefined && evaluation.evaluate(owner.id, form.applies).value === true)}
@@ -174,6 +175,7 @@ function Download({
   states,
   toAdd,
   notes,
+  mail,
   notOut,
   printed,
   french,
@@ -190,6 +192,8 @@ function Download({
   states: string[];
   toAdd: { form: string; why: string }[];
   notes: string[];
+  /** Where the return is mailed instead of the usual address (a note with `mail`), or null. */
+  mail: string | null;
   /** The forms the return needs that aren't out yet for its year, by agency. */
   notOut: { agency: string; forms: string[] }[];
   /** Whether any of the return's forms is out: without one, the PDF is the worksheet alone. */
@@ -237,8 +241,10 @@ function Download({
       ) : country === "us" ? (
         <p className="text-xs text-muted-foreground">
           Form 1040 and the schedules and forms your return uses, filled in with what Taxi knows, and a worksheet that shows how each amount was worked
-          out. Add the social security numbers, your address and the other answers Taxi doesn't ask by hand. Attach Copy B of each W-2, sign Form 1040
-          and mail it to the IRS; or copy the amounts into IRS e-file software.
+          out. Add the social security numbers, your address and the other answers Taxi doesn't ask by hand.{" "}
+          {mail === null
+            ? "Attach Copy B of each W-2, sign Form 1040 and mail it to the IRS; or copy the amounts into IRS e-file software."
+            : `Attach Copy B of each W-2 and sign Form 1040. ${mail}.`}
           {states.map((text) => ` ${text}`).join("")}
           {abroad
             ? ` Living outside the United States on ${formatDate(filingDeadline("us", year))}, and your main place of work is outside the United States too, you have until ${formatDate(abroadDeadline(year))} to file and pay: attach a statement saying so. Interest on tax owed still runs from ${formatDate(filingDeadline("us", year))}.`
@@ -267,7 +273,7 @@ function Download({
           </p>
           <ul aria-label="Forms to fill in yourself" className="list-disc pl-5">
             {toAdd.map(({ form, why }) => (
-              <li key={form}>
+              <li key={`${form}: ${why}`}>
                 {form}: {why}.
               </li>
             ))}

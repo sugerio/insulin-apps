@@ -32,7 +32,12 @@
 "paidForCare":false,
 "parentAlive":true,
 "fullTimeStudentSelf":true,
-"earnedUnderHalfSupport":true
+"earnedUnderHalfSupport":true,
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"hasValidSSN":true,
+"died":"no",
+"hasMarketplace":false
 }
 },
 "slips":[

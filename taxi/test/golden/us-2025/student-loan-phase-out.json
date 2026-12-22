@@ -28,7 +28,12 @@
 "hasItemized":false,
 "hasOtherIncome":false,
 "studentLoanInterest":"600",
-"paidForCare":false
+"paidForCare":false,
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"hasValidSSN":true,
+"died":"no",
+"hasMarketplace":false
 }
 },
 "slips":[

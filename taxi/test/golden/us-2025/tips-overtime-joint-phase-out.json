@@ -33,7 +33,12 @@
 "qualifiedTips":"28000",
 "qualifiedOvertime":"0",
 "hasValidSSN":true,
-"paidForCare":false
+"paidForCare":false,
+"partnerNotMarried":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false,
+"earlierMarriageInCommunityState":false
 },
 "p2":{
 "hasWages":true,
@@ -60,7 +65,9 @@
 "qualifiedOvertime":"30000",
 "hasValidSSN":true,
 "carLoanInterest":"2500",
-"carLoanQualifies":"no"
+"carLoanQualifies":"no",
+"digitalAssets":false,
+"died":"no"
 }
 },
 "slips":[

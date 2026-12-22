@@ -1,0 +1,167 @@
+# What the return can't do yet, named instead of left out: someone who has died, Marketplace coverage with advance
+# payments of the premium tax credit (Form 8962), and digital assets sold or received as income outside wages and a
+# business. The rules and every word are Taxi Tax Analyst's figures (SUG-4226, §2 to §4, and decision 3), read from the
+# 2025 Instructions for Form 1040 ("Instructions"), Form 1310, Pub. 559, the 2025 Instructions for Form 8962 and Form
+# 1095-A (2025). Each question is asked only where its answer changes the return, and an answer to a question the return
+# no longer asks changes nothing. The option keys mean the same in any year: the words come from {year} and {nextYear}.
+# What these lead to that names no block is in forms.yaml (formsToAdd.DA709, notes.MARKETPLACE, notes.DAWAGES and the like).
+
+questions:
+  # Someone who has died before this return was filed, in the year or after it (SUG-4226 §2.2). Asked of each adult in
+  # the year, never of a dependant. It isn't spouseDiedIn2025, which a widowed person answers about a spouse who isn't
+  # in the year (federal.yaml SCOPE.widowed).
+  died:
+    type: choice
+    module: about
+    ask: The person this return is for has died
+    help: >-
+      Only for someone who died before this return was filed. Form 1310 isn't needed when a surviving spouse files a
+      joint return, or when a court-appointed or certified personal representative files the original return with a copy
+      of the court certificate attached. Otherwise, the person claiming the refund attaches it to the return.
+    options: [no, inYear, afterYear]
+    optionLabels:
+      no: "No"
+      inYear: Yes, in {year}
+      afterYear: Yes, in {nextYear}, before this {year} return was filed
+    default: "no"
+
+  # Marketplace coverage (SUG-4226 §3.2): asked once for the return, of the person preparing it on a joint return, and
+  # never of someone who can be claimed as a dependent (US.claimable), whose coverage is on that person's return.
+  hasMarketplace:
+    type: boolean
+    module: credits
+    ask: You, your spouse, a dependant, or someone you enrolled had health coverage from the Marketplace in {year} (Form 1095-A)
+    help: Count coverage someone else enrolled you in, too. They may have the Form 1095-A.
+    default: false
+  marketplaceAdvance:
+    type: choice
+    module: credits
+    parent: hasMarketplace
+    ask: >-
+      Advance payments of the premium tax credit were made for that coverage (an amount in Part III, column C of a Form
+      1095-A, yours or one someone else received)
+    help: >-
+      Column C is the advance payment made to the insurance company each month. Use a form marked CORRECTED instead of
+      the original; a form marked VOID doesn't count.
+    options: [no, yes]
+    optionLabels:
+      no: "No"
+      yes: "Yes"
+
+  # The digital-asset question on page 1 of Form 1040, in the form's words (SUG-4226 §4.1 and §4.2), asked of each
+  # adult: it has no default, as the instructions say not to leave it unanswered, and it prints on Form 1040, page 1
+  # (forms.yaml). What happened, when Yes, is five parts, each no or yes (a part of a group is a choice): two are refused (SCOPE.digitalAssets), one names Form
+  # 709 and two are notes.
+  digitalAssets:
+    type: boolean
+    module: income
+    ask: >-
+      At any time during {year}, did you: (a) receive (as a reward, award, or payment for property or services); or (b)
+      sell, exchange, or otherwise dispose of a digital asset (or a financial interest in a digital asset)?
+    help: >-
+      Digital assets include cryptocurrencies, stablecoins and NFTs. Only holding them, moving them between your own
+      wallets or accounts, or buying them with dollars doesn't count. If yes, say what happened in {year}.
+  digitalAssetsDisposed:
+    type: choice
+    module: income
+    parent: digitalAssets
+    ask: Sold, exchanged, spent or otherwise disposed of one
+    options: [no, yes]
+    optionLabels:
+      no: "No"
+      yes: "Yes"
+    default: "no"
+  digitalAssetsGift:
+    type: choice
+    module: income
+    parent: digitalAssets
+    ask: Gave one as a gift
+    options: [no, yes]
+    optionLabels:
+      no: "No"
+      yes: "Yes"
+    default: "no"
+  digitalAssetsWages:
+    type: choice
+    module: income
+    parent: digitalAssets
+    ask: Received one as wages on a W-2
+    options: [no, yes]
+    optionLabels:
+      no: "No"
+      yes: "Yes"
+    default: "no"
+  digitalAssetsBusiness:
+    type: choice
+    module: income
+    parent: digitalAssets
+    ask: Received one as payment for work you did as a contractor, or in a business you carry on
+    options: [no, yes]
+    optionLabels:
+      no: "No"
+      yes: "Yes"
+    default: "no"
+  digitalAssetsRewards:
+    type: choice
+    module: income
+    parent: digitalAssets
+    ask: Received one from staking, mining, a hard fork, a reward or an award, other than in a business you carry on
+    options: [no, yes]
+    optionLabels:
+      no: "No"
+      yes: "Yes"
+    default: "no"
+
+lines:
+  # Someone who has died (SUG-4226 §2.3). On a joint return, the spouse's death too: the return is theirs together.
+  SCOPE.died:
+    label: A return for someone who has died
+    formula: >-
+      if(answer.died == "no", 0,
+      unsupported("A return for someone who has died isn't prepared by this app yet. Form 1040 then has the Deceased box and the date of death, and is signed by whoever files it for them: a surviving spouse, a personal representative, or both. A refund on it may need Form 1310"))
+      + if(line.US.joint == 1, if(spouse.answer.died == "no", 0,
+      unsupported("A return for someone who has died isn't prepared by this app yet. Form 1040 then has the Deceased box and the date of death, and is signed by whoever files it for them: a surviving spouse, a personal representative, or both. A refund on it may need Form 1310")), 0)
+    source: >-
+      Instructions, Death of a Taxpayer, p. 12; Pub. 559 (2025), pp. 5-6; Form 1310 (Rev. December 2026), Who Must File:
+      not needed by a surviving spouse filing a joint return, or by a personal representative filing the original return
+      with the court certificate
+
+  # Marketplace coverage (SUG-4226 §3.3, decision 3): with advance payments, the return must include Form 8962, which
+  # isn't prepared; without them, Form 8962 is needed only to take the credit, so a note says so (forms.yaml
+  # notes.MARKETPLACE) and the return prints. Asked on the person preparing's return when filing jointly.
+  US.marketplace:
+    label: Marketplace coverage for this return's tax family, Form 1095-A (1 for yes)
+    formula: >-
+      if(line.US.claimable == 1, 0, if(line.US.joint == 1 and person.role != "self", if(spouse.answer.hasMarketplace, 1, 0),
+      if(answer.hasMarketplace, 1, 0)))
+    source: >-
+      Instructions for Form 8962 (2025), Who Must File, p. 3: someone claimed as a dependent doesn't file Form 8962 for
+      their coverage; the person who claims them does
+  US.marketplaceAdvance:
+    label: Advance payments of the premium tax credit were made for that coverage (1 for yes)
+    formula: >-
+      if(line.US.marketplace == 0, 0, if(line.US.joint == 1 and person.role != "self", if(spouse.answer.marketplaceAdvance == "yes", 1, 0),
+      if(answer.marketplaceAdvance == "yes", 1, 0)))
+    source: "Form 1095-A (2025), Instructions for Recipient: Form 8962 is required if any amount other than zero is shown in Part III, column C"
+  SCOPE.marketplace:
+    label: Advance payments of the premium tax credit (Form 8962)
+    formula: >-
+      if(line.US.marketplaceAdvance == 0, 0,
+      unsupported("Advance payments of the premium tax credit were made for Marketplace coverage, so this return must include Form 8962, which this app doesn't prepare yet"))
+    source: "Instructions for Form 8962 (2025), Who Must File, p. 3; Instructions, Requirement to reconcile advance payments of the premium tax credit, p. 8"
+
+  # Digital assets (SUG-4226 §4.3): a sale, exchange or other disposal, and income that isn't wages or business income,
+  # are refused. On a joint return, the spouse's answers too.
+  SCOPE.digitalAssets:
+    label: Digital assets this app doesn't work out
+    formula: "line.US.ownDigitalAssetsScope + if(line.US.joint == 1, spouse.line.US.ownDigitalAssetsScope, 0)"
+  US.ownDigitalAssetsScope:
+    label: One person's digital assets this app doesn't work out
+    formula: >-
+      if(answer.digitalAssets,
+      if(answer.digitalAssetsDisposed == "yes", unsupported("A sale, exchange or other disposal of a digital asset is reported on Form 8949 and Schedule D, or as business income for one held for sale to customers in a business, which this app doesn't work out yet"), 0)
+      + if(answer.digitalAssetsRewards == "yes", unsupported("Income from digital assets that isn't wages or business income, such as staking, mining or a hard fork, goes on Schedule 1, line 8v, which this app doesn't work out yet"), 0), 0)
+    source: >-
+      Instructions, Digital Assets and How To Report Digital Asset Transactions, pp. 15-16, and Schedule 1, Line 8v, p.
+      92: a disposal of a capital asset goes on Form 8949 and Schedule D; other ordinary income from digital assets, such
+      as forks, staking and mining, on Schedule 1, line 8v

@@ -31,8 +31,9 @@ forms:
     url: https://www.irs.gov/pub/irs-prior/f1040--2025.pdf
     applies: "true"
     fields:
-      # Page 1: the names and the filing status. The social security numbers, the address, the presidential campaign
-      # fund, the digital assets question and the home in the U.S. stay for the person to fill in.
+      # Page 1: the names, the filing status and the digital-asset question (screening.yaml digitalAssets: Yes on a joint
+      # return when either spouse answered Yes). The social security numbers, the address, the presidential campaign
+      # fund and the home in the U.S. stay for the person to fill in.
       firstName: { text: firstName }
       lastName: { text: lastName }
       spouseFirstName: { text: spouseFirstName, when: "line.US.joint == 1" }
@@ -44,6 +45,8 @@ forms:
       hoh: { tick: "line.US.hoh == 1" }
       qss: { tick: "line.US.qss == 1" }
       livedApart: { tick: "line.US.separate == 1 and answer.livedApartLastSixMonths" }
+      digitalAssetsYes: { tick: "answer.digitalAssets or (line.US.joint == 1 and spouse.answer.digitalAssets)" }
+      digitalAssetsNo: { tick: "not answer.digitalAssets and (line.US.joint == 0 or not spouse.answer.digitalAssets)" }
       # Income
       1a: line.F1040.1a
       1e: line.F1040.1e
@@ -126,8 +129,10 @@ forms:
         student: { tick: dependant.answer.fullTimeStudent }
         disabled: { tick: dependant.answer.disabled }
         childTaxCredit: { tick: "line.DEP.ctcChild == 1", when: "line.US.filerSSN == 1" }
-        otherDependents: { tick: "line.DEP.ctcChild == 0" }
-        childWithoutYourSSN: { tick: "line.DEP.ctcChild == 1", when: "line.US.filerSSN == 0", place: otherDependents }
+        # The credit for other dependents needs the dependant's SSN, ITIN or ATIN, and yours (and your spouse's filing
+        # jointly): Schedule 8812, line 6 (dependants.yaml S8812.6).
+        otherDependents: { tick: "line.DEP.ctcChild == 0 and line.DEP.hasTin == 1", when: "line.US.filersTin == 1" }
+        childWithoutYourSSN: { tick: "line.DEP.ctcChild == 1", when: "line.US.filerSSN == 0 and line.US.filersTin == 1", place: otherDependents }
 
   S1:
     title: Schedule 1 (Form 1040), Additional Income and Adjustments to Income
@@ -1425,6 +1430,126 @@ forms:
 # Forms a return needs that aren't printed, in the order they're attached: the worksheet and Finish name them, for the
 # person to fill in and file with the forms. Each applies when its formula is yes.
 formsToAdd:
+  # Form W-7 (figures, SUG-4226 §1.3, U1.4 to U1.10), one line for each person applying for an ITIN or renewing one with
+  # this return: you, your spouse on a joint return, and each dependant counted on it. It goes first, as it is attached
+  # to the front of the return. Its credit sentence says when a credit claimed needs the person's ITIN (decision 4): for
+  # the credits, an ITIN applied for or renewed counts like one the person has (US.hasTin, DEP.hasTin). The mailing line
+  # is notes.W7MAIL.
+  W7:
+    form: Form W-7, Application for IRS Individual Taxpayer Identification Number, for each person applying or renewing
+    why: >-
+      because you are applying for an ITIN: attach each Form W-7 to the front of this return, leave the social
+      security number blank for each person applying, and include the original documents, or copies certified by
+      the agency that issued them, that its instructions ask for. You can instead apply in person at an IRS
+      Taxpayer Assistance Center that offers ITIN service, or through an IRS acceptance agent
+    applies: 'if(answer.hasValidSSN, false, answer.tin == "applying")'
+    more:
+      - when: "(line.S8812.14 > 0 or line.S8812.27 > 0) and line.S8812.7 > 0 and not (line.US.joint == 1 and line.S8812.5 > 0)"
+        text: >-
+          The credit for other dependents on this return needs your ITIN. It counts as issued in time if this
+          application is made by the return's due date (with extensions) and the IRS issues the ITIN from it
+      - when: "(line.S8812.14 > 0 or line.S8812.27 > 0) and line.US.joint == 1 and line.S8812.5 > 0 and line.S8812.7 == 0"
+        text: >-
+          The child tax credit on this return needs your ITIN. It counts as issued in time if this application is
+          made by the return's due date (with extensions) and the IRS issues the ITIN from it
+      - when: "(line.S8812.14 > 0 or line.S8812.27 > 0) and line.US.joint == 1 and line.S8812.5 > 0 and line.S8812.7 > 0"
+        text: >-
+          The child tax credit and the credit for other dependents on this return need your ITIN. It counts as
+          issued in time if this application is made by the return's due date (with extensions) and the IRS issues
+          the ITIN from it
+  W7RENEW:
+    form: Form W-7, Application for IRS Individual Taxpayer Identification Number, for each person applying or renewing
+    why: >-
+      because your ITIN has expired: attach Form W-7, marked as a renewal, to the front of this return, which
+      shows the ITIN, with the documents its instructions ask for
+    applies: 'if(answer.hasValidSSN, false, answer.tin == "renewing")'
+    more:
+      - when: "(line.S8812.14 > 0 or line.S8812.27 > 0) and line.S8812.7 > 0 and not (line.US.joint == 1 and line.S8812.5 > 0)"
+        text: >-
+          The credit for other dependents on this return needs your ITIN, and may not be allowed unless the IRS
+          renews it
+      - when: "(line.S8812.14 > 0 or line.S8812.27 > 0) and line.US.joint == 1 and line.S8812.5 > 0 and line.S8812.7 == 0"
+        text: >-
+          The child tax credit on this return needs your ITIN, and may not be allowed unless the IRS renews it
+      - when: "(line.S8812.14 > 0 or line.S8812.27 > 0) and line.US.joint == 1 and line.S8812.5 > 0 and line.S8812.7 > 0"
+        text: >-
+          The child tax credit and the credit for other dependents on this return need your ITIN, and may not be
+          allowed unless the IRS renews it
+  W7SPOUSE:
+    form: Form W-7, Application for IRS Individual Taxpayer Identification Number, for each person applying or renewing
+    why: >-
+      because your spouse is applying for an ITIN: attach each Form W-7 to the front of this return, leave the
+      social security number blank for each person applying, and include the original documents, or copies
+      certified by the agency that issued them, that its instructions ask for. You can instead apply in person at
+      an IRS Taxpayer Assistance Center that offers ITIN service, or through an IRS acceptance agent. The IRS
+      issues or renews an ITIN for a spouse or dependant only when they file their own return, are on a joint
+      return, or are claimed for a tax benefit on this return, such as the credit for other dependents
+    applies: 'line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "applying")'
+    more:
+      - when: "(line.S8812.14 > 0 or line.S8812.27 > 0) and line.S8812.7 > 0 and not (line.US.joint == 1 and line.S8812.5 > 0)"
+        text: >-
+          The credit for other dependents on this return needs your spouse's ITIN. It counts as issued in time if
+          this application is made by the return's due date (with extensions) and the IRS issues the ITIN from it
+      - when: "(line.S8812.14 > 0 or line.S8812.27 > 0) and line.US.joint == 1 and line.S8812.5 > 0 and line.S8812.7 == 0"
+        text: >-
+          The child tax credit on this return needs your spouse's ITIN. It counts as issued in time if this
+          application is made by the return's due date (with extensions) and the IRS issues the ITIN from it
+      - when: "(line.S8812.14 > 0 or line.S8812.27 > 0) and line.US.joint == 1 and line.S8812.5 > 0 and line.S8812.7 > 0"
+        text: >-
+          The child tax credit and the credit for other dependents on this return need your spouse's ITIN. It
+          counts as issued in time if this application is made by the return's due date (with extensions) and the
+          IRS issues the ITIN from it
+  W7SPOUSERENEW:
+    form: Form W-7, Application for IRS Individual Taxpayer Identification Number, for each person applying or renewing
+    why: >-
+      because your spouse's ITIN has expired: attach Form W-7, marked as a renewal, to the front of this return,
+      which shows the ITIN, with the documents its instructions ask for. The IRS issues or renews an ITIN for a
+      spouse or dependant only when they file their own return, are on a joint return, or are claimed for a tax
+      benefit on this return, such as the credit for other dependents
+    applies: 'line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "renewing")'
+    more:
+      - when: "(line.S8812.14 > 0 or line.S8812.27 > 0) and line.S8812.7 > 0 and not (line.US.joint == 1 and line.S8812.5 > 0)"
+        text: >-
+          The credit for other dependents on this return needs your spouse's ITIN, and may not be allowed unless
+          the IRS renews it
+      - when: "(line.S8812.14 > 0 or line.S8812.27 > 0) and line.US.joint == 1 and line.S8812.5 > 0 and line.S8812.7 == 0"
+        text: >-
+          The child tax credit on this return needs your spouse's ITIN, and may not be allowed unless the IRS
+          renews it
+      - when: "(line.S8812.14 > 0 or line.S8812.27 > 0) and line.US.joint == 1 and line.S8812.5 > 0 and line.S8812.7 > 0"
+        text: >-
+          The child tax credit and the credit for other dependents on this return need your spouse's ITIN, and may
+          not be allowed unless the IRS renews it
+  W7DEP:
+    form: Form W-7, Application for IRS Individual Taxpayer Identification Number, for each person applying or renewing
+    why: >-
+      because {name} is applying for an ITIN: attach each Form W-7 to the front of this return, leave the social
+      security number blank for each person applying, and include the original documents, or copies certified by
+      the agency that issued them, that its instructions ask for. You can instead apply in person at an IRS
+      Taxpayer Assistance Center that offers ITIN service, or through an IRS acceptance agent. The IRS issues or
+      renews an ITIN for a spouse or dependant only when they file their own return, are on a joint return, or are
+      claimed for a tax benefit on this return, such as the credit for other dependents
+    applies: 'line.DEP.dependent == 1 and if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "applying")'
+    each: dependant
+    more:
+      - when: "line.S8812.6 > 0 and (line.S8812.14 > 0 or line.S8812.27 > 0)"
+        text: >-
+          The credit for other dependents on this return needs {name}'s ITIN. It counts as issued in time if this
+          application is made by the return's due date (with extensions) and the IRS issues the ITIN from it
+  W7DEPRENEW:
+    form: Form W-7, Application for IRS Individual Taxpayer Identification Number, for each person applying or renewing
+    why: >-
+      because {name}'s ITIN has expired: attach Form W-7, marked as a renewal, to the front of this return, which
+      shows the ITIN, with the documents its instructions ask for. The IRS issues or renews an ITIN for a spouse
+      or dependant only when they file their own return, are on a joint return, or are claimed for a tax benefit
+      on this return, such as the credit for other dependents
+    applies: 'line.DEP.dependent == 1 and if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "renewing")'
+    each: dependant
+    more:
+      - when: "line.S8812.6 > 0 and (line.S8812.14 > 0 or line.S8812.27 > 0)"
+        text: >-
+          The credit for other dependents on this return needs {name}'s ITIN, and may not be allowed unless the
+          IRS renews it
   SB:
     form: Schedule B (Form 1040), Interest and Ordinary Dividends
     why: >-
@@ -1465,3 +1590,141 @@ formsToAdd:
       because you claim more than three dependents: list each other dependent's name, SSN or ITIN and relationship to
       you, and attach it to Form 540
     applies: "line.CAL.files == 1 and line.F540.10box > 3"
+  # A digital asset given as a gift (SUG-4226 §4.3, U4.6): Form 709 may be needed, and isn't part of this return.
+  DA709:
+    form: Form 709, United States Gift (and Generation-Skipping Transfer) Tax Return
+    why: "because you gave a digital asset as a gift: you may need to file it. It isn't part of this return"
+    applies: 'answer.digitalAssets and answer.digitalAssetsGift == "yes"'
+  DA709SPOUSE:
+    form: Form 709, United States Gift (and Generation-Skipping Transfer) Tax Return
+    why: "because your spouse gave a digital asset as a gift: they may need to file it. It isn't part of this return"
+    applies: 'line.US.joint == 1 and spouse.answer.digitalAssets and spouse.answer.digitalAssetsGift == "yes"'
+
+notes:
+  # Where the return goes with Form W-7 (SUG-4226 §1.3, U1.6): to the ITIN Operation, not the usual address, on paper.
+  W7MAIL:
+    mail: true
+    text: >-
+      Mail the return, with each Form W-7 and its documents, to: Internal Revenue Service, ITIN Operation, P.O.
+      Box 149342, Austin, TX 78714-9342. Don't use the address on irs.gov/WhereToFile
+    applies: >-
+      (if(answer.hasValidSSN, false, answer.tin == "applying" or answer.tin == "renewing"))
+      or (line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "applying" or spouse.answer.tin == "renewing"))
+      or sum(dependants.DEP.w7) > 0
+  # The number to write on the return, for each person whose `tin` (or a dependant's dependantTin) is an SSN not valid
+  # for employment or an ITIN, and what having none means (SUG-4226 §1.3, decision 6: printing is allowed). Shown on
+  # Finish only, never on the printed worksheet (the owner's condition 4 of 2026-12-19): only what goes with the return
+  # prints. None of them says why someone has no number.
+  TINSSN:
+    text: >-
+      Use your social security number on the return, even though it isn't valid for employment
+    applies: 'if(answer.hasValidSSN, false, answer.tin == "ssn")'
+    worksheet: false
+  TINSSNSPOUSE:
+    text: >-
+      Use your spouse's social security number on the return, even though it isn't valid for employment
+    applies: 'line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "ssn")'
+    worksheet: false
+  TINSSNDEP:
+    text: >-
+      Use {name}'s social security number on the return, even though it isn't valid for employment
+    applies: 'line.DEP.dependent == 1 and if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "ssn")'
+    worksheet: false
+    each: dependant
+  TINITIN:
+    text: >-
+      Write your ITIN where the return asks for a social security number
+    applies: 'if(answer.hasValidSSN, false, answer.tin == "itin")'
+    worksheet: false
+  TINITINSPOUSE:
+    text: >-
+      Write your spouse's ITIN where the return asks for a social security number
+    applies: 'line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "itin")'
+    worksheet: false
+  TINITINDEP:
+    text: >-
+      Write {name}'s ITIN where the return asks for a social security number
+    applies: 'line.DEP.dependent == 1 and if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "itin")'
+    worksheet: false
+    each: dependant
+  TINNONE:
+    text: >-
+      If you don't have a social security number and can't get one, the IRS asks you to apply for an ITIN with
+      Form W-7, sent with this return. If you've applied for a social security number and are waiting for it,
+      don't apply for an ITIN
+    applies: 'if(answer.hasValidSSN, false, answer.tin == "none") and not (line.US.claimsDependants == 1 and sum(dependants.DEP.dependent) > 0)'
+    worksheet: false
+  TINNONEODC:
+    text: >-
+      If you don't have a social security number and can't get one, the IRS asks you to apply for an ITIN with
+      Form W-7, sent with this return. If you've applied for a social security number and are waiting for it,
+      don't apply for an ITIN. Without an SSN or ITIN for you, this return doesn't claim the credit for other
+      dependents
+    applies: 'if(answer.hasValidSSN, false, answer.tin == "none") and line.US.claimsDependants == 1 and sum(dependants.DEP.dependent) > 0 and not (line.US.joint == 1 and spouse.answer.hasValidSSN and sum(dependants.DEP.ctcChild) > 0)'
+    worksheet: false
+  TINNONECTC:
+    text: >-
+      If you don't have a social security number and can't get one, the IRS asks you to apply for an ITIN with
+      Form W-7, sent with this return. If you've applied for a social security number and are waiting for it,
+      don't apply for an ITIN. Without an SSN or ITIN for you, this return doesn't claim the child tax credit or
+      the credit for other dependents
+    applies: 'if(answer.hasValidSSN, false, answer.tin == "none") and line.US.claimsDependants == 1 and sum(dependants.DEP.dependent) > 0 and line.US.joint == 1 and spouse.answer.hasValidSSN and sum(dependants.DEP.ctcChild) > 0'
+    worksheet: false
+  TINNONESPOUSE:
+    text: >-
+      If your spouse doesn't have a social security number and can't get one, the IRS asks them to apply for an
+      ITIN with Form W-7, sent with this return, unless they have applied for a social security number and are
+      waiting for it
+    applies: 'line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "none") and not (line.US.claimsDependants == 1 and sum(dependants.DEP.dependent) > 0)'
+    worksheet: false
+  TINNONESPOUSEODC:
+    text: >-
+      If your spouse doesn't have a social security number and can't get one, the IRS asks them to apply for an
+      ITIN with Form W-7, sent with this return, unless they have applied for a social security number and are
+      waiting for it. Without an SSN or ITIN for your spouse, this return doesn't claim the credit for other
+      dependents
+    applies: 'line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "none") and line.US.claimsDependants == 1 and sum(dependants.DEP.dependent) > 0 and not (line.US.joint == 1 and answer.hasValidSSN and sum(dependants.DEP.ctcChild) > 0)'
+    worksheet: false
+  TINNONESPOUSECTC:
+    text: >-
+      If your spouse doesn't have a social security number and can't get one, the IRS asks them to apply for an
+      ITIN with Form W-7, sent with this return, unless they have applied for a social security number and are
+      waiting for it. Without an SSN or ITIN for your spouse, this return doesn't claim the child tax credit or
+      the credit for other dependents
+    applies: 'line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "none") and line.US.claimsDependants == 1 and sum(dependants.DEP.dependent) > 0 and line.US.joint == 1 and answer.hasValidSSN and sum(dependants.DEP.ctcChild) > 0'
+    worksheet: false
+  TINNONEDEP:
+    text: >-
+      {name} needs a social security number, an ITIN or an ATIN, issued by the return's due date (with
+      extensions), to count for the credit for other dependents. An ITIN applied for by then counts once the IRS
+      issues it. Without one, Taxi leaves {name} out of that credit
+    applies: 'line.DEP.dependent == 1 and if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "none")'
+    worksheet: false
+    each: dependant
+  # Marketplace coverage without advance payments (SUG-4226 §3.3, decision 3): Form 8962 is needed only to take the
+  # credit, so it isn't a form to add, and the return prints.
+  MARKETPLACE:
+    text: >-
+      This return doesn't claim the premium tax credit for the Marketplace coverage. Form 8962 is needed only to
+      take the credit, and this app doesn't prepare it yet. Taking the credit would change this return's amounts
+    applies: 'line.US.marketplace == 1 and line.US.marketplaceAdvance == 0'
+  # Digital assets received as wages or in a business (SUG-4226 §4.3): already in what the return has, or entered with
+  # the business. On a joint return, the spouse's too.
+  DAWAGES:
+    text: >-
+      Digital assets paid to you as wages are already in box 1 of your W-2
+    applies: 'answer.digitalAssets and answer.digitalAssetsWages == "yes"'
+  DAWAGESSPOUSE:
+    text: >-
+      Digital assets paid to your spouse as wages are already in box 1 of their W-2
+    applies: 'line.US.joint == 1 and spouse.answer.digitalAssets and spouse.answer.digitalAssetsWages == "yes"'
+  DABUSINESS:
+    text: >-
+      Digital assets you received in your business are business income: include them in what you enter for the
+      business on Income
+    applies: 'answer.digitalAssets and answer.digitalAssetsBusiness == "yes"'
+  DABUSINESSSPOUSE:
+    text: >-
+      Digital assets your spouse received in their business are business income: include them in what they enter
+      for the business on Income
+    applies: 'line.US.joint == 1 and spouse.answer.digitalAssets and spouse.answer.digitalAssetsBusiness == "yes"'

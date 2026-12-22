@@ -44,7 +44,10 @@
 "itemMortgageOther":"0",
 "itemCashGifts":"500",
 "itemNoncashGifts":"0",
-"mortgageQualifies":"yes"
+"mortgageQualifies":"yes",
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -80,7 +83,10 @@
 "itemPersonalPropertyTax":"0",
 "itemMortgageOther":"0",
 "itemCashGifts":"300",
-"itemNoncashGifts":"0"
+"itemNoncashGifts":"0",
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false
 }
 },
 "slips":[

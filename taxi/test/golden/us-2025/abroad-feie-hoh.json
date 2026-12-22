@@ -63,7 +63,11 @@
 "canadianQualifiedDividends":"0",
 "canadianInvestmentTax":"5000",
 "claimForeignExclusion":true,
-"foreignBonaFide":true
+"foreignBonaFide":true,
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false
 }
 },
 "slips":[]

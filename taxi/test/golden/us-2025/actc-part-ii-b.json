@@ -72,7 +72,11 @@
 "hasOtherIncome":false,
 "paidForCare":false,
 "paidHalfOfHome":true,
-"hasValidSSN":true
+"hasValidSSN":true,
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false
 }
 },
 "slips":[

@@ -217,9 +217,29 @@ const sourceLayout = z.strictObject({
   ticks: z.record(z.string(), z.tuple([z.number().int().min(1), z.number(), z.number()])).optional(),
 });
 
-const sourceFormToAdd = z.strictObject({ form: z.string().min(1), why: z.string().min(1), applies: z.string().min(1) });
-/** Something to know about filing that names no form to add: on Finish, and on the worksheet unless `worksheet` is false. */
-const sourceNote = z.strictObject({ text: z.string().min(1), applies: z.string().min(1), worksheet: z.boolean().optional() });
+/**
+ * A form a return needs that isn't printed. With `each: dependant`, one for each dependant the return claims whose
+ * `applies` is yes, worked out from the dependant's side, and `{name}` in its words is the dependant's name. `more` are
+ * sentences added to `why` when their `when`, from the return's side, is yes.
+ */
+const sourceFormToAdd = z.strictObject({
+  form: z.string().min(1),
+  why: z.string().min(1),
+  applies: z.string().min(1),
+  each: z.literal("dependant").optional(),
+  more: z.array(z.strictObject({ when: z.string().min(1), text: z.string().min(1) })).min(1).optional(),
+});
+/**
+ * Something to know about filing that names no form to add: on Finish, and on the worksheet unless `worksheet` is false.
+ * `each: dependant` as for a form to add; `mail: true` is where to mail the return instead of the usual address.
+ */
+const sourceNote = z.strictObject({
+  text: z.string().min(1),
+  applies: z.string().min(1),
+  worksheet: z.boolean().optional(),
+  each: z.literal("dependant").optional(),
+  mail: z.literal(true).optional(),
+});
 
 /**
  * A state return Taxi prepares with the federal one, by its two-letter code (`states.IL`; rules.ts StateReturn): its

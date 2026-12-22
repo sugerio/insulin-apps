@@ -39,7 +39,12 @@
 "hsaAgreedSplit":true,
 "hsaFamilyShare":"6000",
 "hsaDistributed":"no",
-"hsaOtherCases":"no"
+"hsaOtherCases":"no",
+"partnerNotMarried":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false,
+"earlierMarriageInCommunityState":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -71,7 +76,9 @@
 "hsaAgreedSplit":true,
 "hsaFamilyShare":"2550",
 "hsaDistributed":"no",
-"hsaOtherCases":"no"
+"hsaOtherCases":"no",
+"digitalAssets":false,
+"died":"no"
 }
 },
 "slips":[

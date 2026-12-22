@@ -37,7 +37,11 @@
 "itemMortgageOther":"0",
 "itemCashGifts":"1000",
 "itemNoncashGifts":"0",
-"mortgageQualifies":"yes"
+"mortgageQualifies":"yes",
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false
 }
 },
 "slips":[

@@ -5,7 +5,7 @@ import { formsNotOut, printBlockers } from "#shared";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { isOpen, openYears, rulesFor } from "../../src/app/shared/rules/index.ts";
 
-// Canada's 2026 rules (rules/ca/2026/, extending 2025): compiled but not open, the Canada workers benefit refused where
+// Canada's 2026 rules (rules/ca/2026/, extending 2025): compiled and open, the Canada workers benefit refused where
 // a province's 2026 amounts aren't published, the personal support workers credit refused, and Prince Edward Island's
 // return worked out with no 2026 PE428 to print it on. The golden cases (test/golden/ca-2026/) check the figures.
 
@@ -28,11 +28,13 @@ function blockers(evaluation: Evaluation, input: EngineInput, personId: string):
 }
 
 describe("Canada's 2026 rules", () => {
-  it("are compiled for 2026, and not offered: 2025 is Canada's only open year", () => {
+  it("are compiled for 2026, and offered beside 2025, for Canada only", () => {
     expect(rules.year).toBe(2026);
     expect(rules.country).toBe("ca");
-    expect(isOpen("ca", 2026)).toBe(false);
-    expect(openYears("ca")).toEqual([2025]);
+    expect(isOpen("ca", 2026)).toBe(true);
+    expect(openYears("ca")).toEqual([2025, 2026]);
+    expect(isOpen("ca", 2025)).toBe(true);
+    expect(isOpen("us", 2026)).toBe(false);
   });
 
   it("print on no form of their own: the 2025 forms are named as not out yet", () => {

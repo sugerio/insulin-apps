@@ -249,9 +249,13 @@ left under Before you file, and the download is refused.
   share of the New York City income tax elimination credit, is a decimal written to the fourth place, as the form asks:
   0.6686, or 1.0000 when the whole credit applies. Form IT-201 gets the names,
   the filing status, items B and C, the months in New York City or Yonkers, and up to seven dependents. Form IT-216 gets
-  the first three qualifying persons on line 3, each with what was paid for their care in whole dollars, and line 3a is
-  the total of every qualifying person's whole-dollar amount; line 23, which only a New York City resident with federal
-  AGI of $30,000 or less fills in, is the total of those amounts for the persons under 4. Its line 13, the New York
+  the first three qualifying persons on line 3 (those federal Form 2441 counts), each with what was paid for their care
+  less what a dependent care account paid, in whole dollars (0 for a person the account paid for in full), and line 3a
+  is the total of every qualifying person's whole-dollar amount; line 23, which only a New York City resident with federal
+  AGI of $30,000 or less fills in, is the total of those amounts for the persons under 4. Form 2441's line 2 gets each
+  person's care less their share of the excluded benefits (line 28), to the cent, so column (d) adds up to line 30, with
+  column (c) ticked for one 14 or older who can't care for themselves; Part III is printed whole, its zeros too, when
+  there are dependent care benefits for 2025 or carried over from 2024. Form IT-216's line 13, the New York
   State limitation decimal for the New York AGI, is written with the three decimals of the limitation table in
   IT-216-I: 1.100, 1.099, 1.000 or 0.476, and line 14 multiplies by all three. Form IT-2 gets a
   record for each W-2, two to a form: the employer, boxes 1, 8, 10 and 11, and the state and local boxes. Form IT-1099-R

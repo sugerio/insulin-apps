@@ -564,8 +564,8 @@ describe("printing a US return", () => {
       server.close();
       const source = standIn();
       server = await startServer({ now: () => 1_767_225_600_000, forms: source });
-      const care = { paidForCare: true, householdEmployer: false, priorYearCare: false, paidHalfOfHome: true, hasValidSSN: true, caCareInCalifornia: true };
-      const child = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, careExpenses: "3000" };
+      const care = { paidForCare: true, householdEmployer: false, priorYearCare: false, careBenefitsCarriedOver: "0", paidHalfOfHome: true, hasValidSSN: true, caCareInCalifornia: true };
+      const child = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, careExpenses: "3000", cantCareForSelf: false };
       const { alex } = await finished(false, "CA", { wages, answers: care, children: [{ name: "Leo Rivera", birthDate: "2020-02-02", answers: child }] });
       const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);
       expect(response.status, await response.clone().text()).toBe(200);

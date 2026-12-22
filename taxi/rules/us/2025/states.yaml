@@ -122,6 +122,16 @@ states:
         IT-213 and IT-215, each student's details and school on Form IT-272, the employers' and payers' addresses and
         identification numbers on Forms IT-2 and IT-1099-R, and any voluntary contributions (Form IT-227); then sign
         Form IT-201 (both of you). Don't send Forms W-2.
+    notes:
+      # IT-216-I, Worksheet 1, line 11: the plan's maximum is taken as $5,000 ($2,500), the most any plan may allow,
+      # since Taxi doesn't ask for it (the owner's reading Q2 (a) of 2026-12-22, SUG-6952). It matters only with a
+      # carryover, which can take the benefits over a plan's lower limit.
+      - line: NYS.carePlanLimit
+        text: >-
+          New York's child and dependent care credit (Form IT-216, Worksheet 1, line 11): Taxi took your employer's
+          dependent care plan's maximum as $5,000 ($2,500 if married filing separately), the most a plan may exclude.
+          If your plan's maximum is less than your 2025 benefits (box 10) and the 2024 benefits used in the grace period
+          together, use the plan's maximum on line 11 instead, which can change lines 3b, 5 and 14.
     mail: >-
       Mail Form IT-201 to the New York State Department of Taxation and Finance, separately from the federal return:
       with a payment (and Form IT-201-V), to State Processing Center, PO Box 15555, Albany NY 12212-5555; otherwise to

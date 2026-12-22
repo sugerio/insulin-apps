@@ -137,12 +137,12 @@ const sourceField = z.union([
  * A field of a form's table of dependants, by its place's name (each column's place is `<name>@<column>`, or
  * `<place>@<column>` for a second field written in the same place under another condition): an amount or `count` or
  * `tick` worked out for the dependant, one of the dependant's facts as `text`, or their answer to a choice question in
- * the form's words (`choice` and `labels`). `when` is about the return.
+ * the form's words (`choice` and `labels`). `when` is about the return; `zero` writes an amount of 0 too.
  */
 const dependantFieldExtras = { when: sourceFormula.optional(), place: z.string().min(1).optional() };
 const sourceDependantField = z.union([
   sourceFormula,
-  z.strictObject({ value: sourceFormula, ...dependantFieldExtras }),
+  z.strictObject({ value: sourceFormula, zero: z.boolean().optional(), ...dependantFieldExtras }),
   z.strictObject({ count: sourceFormula, ...dependantFieldExtras }),
   z.strictObject({ tick: sourceFormula, ...dependantFieldExtras }),
   z.strictObject({ text: z.enum(DEPENDANT_FACTS) }),
@@ -761,7 +761,8 @@ function placeDependants(
         continue;
       }
       const plain = (layout.plain ?? []).includes(key);
-      fields.push({ key, column, kind: "amount", page, x, y, value: spec.value, ...(spec.when === undefined ? {} : { when: spec.when }), ...(plain ? { plain } : {}) });
+      const zero = "zero" in spec && spec.zero === true;
+      fields.push({ key, column, kind: "amount", page, x, y, value: spec.value, ...(spec.when === undefined ? {} : { when: spec.when }), ...(zero ? { zero } : {}), ...(plain ? { plain } : {}) });
     }
   }
   const more = table.more === undefined ? undefined : (layout.ticks?.[table.more] ?? fail(`The form has no tick box ${table.more} (form-layout.yaml)`));

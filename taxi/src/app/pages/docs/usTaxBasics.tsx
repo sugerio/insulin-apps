@@ -6,7 +6,7 @@ import { DocLink, InApp, type DocTopic } from "./parts.tsx";
 export const usTaxBasics: DocTopic = {
   slug: "us-tax-basics",
   title: "US tax basics",
-  summary: "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, living in Canada, California's Form 540 and New York's Form IT-201, in plain words.",
+  summary: "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, California's Form 540 and New York's Form IT-201, in plain words.",
   group: "tax",
   generalInformation: "us",
   sections: [
@@ -198,6 +198,48 @@ export const usTaxBasics: DocTopic = {
             The alternative minimum tax (AMT) is a second way of working out the tax, with fewer deductions and tax-free interest from some bonds
             added back. You pay the larger of the two. Few people owe it.
           </p>
+        </>
+      ),
+    },
+    {
+      id: "child-care",
+      title: "Child and dependent care (Form 2441)",
+      body: (
+        <>
+          <p>
+            The credit for child and dependent care is 35% to 20% of up to $3,000 of care for one qualifying person ($6,000 for two or more), paid
+            so you (and your spouse, filing jointly) could work. A qualifying person is a child under 13 you can claim, or someone who can't care
+            for themselves and lived with you more than half the year, at any age. That one counts even when you could be claimed as someone
+            else's dependent, when a child under 13 who can care for themselves doesn't. Each person counts once.
+          </p>
+          <p>
+            Dependent care benefits from your employer (box 10 of a W-2), and 2024 benefits your plan let you use in 2025's grace period, are
+            excluded up to $5,000 and taxed above it (Form 2441, Part III); the credit counts only the care they didn't pay for. With either,
+            Taxi asks on each person's card how much of their care the account paid or reimbursed. With one person in care it offers the
+            smaller of their care and your benefits for 2025. It can't be more than their care, and Taxi warns you when the answers don't
+            add up to the benefits. Form 2441's line 2 shows each person's care less their share of the excluded benefits, so the column
+            adds up to line 30; when the answers add up to less, Taxi shares the benefits by each person's care.
+          </p>
+          <p>
+            New York's Form IT-216 leaves out all the care the account paid on line 3, as its instructions say, even the part of the benefits
+            that is taxed, and its Worksheet 1 counts your New York earned income with the taxed benefits. This is Taxi's reading: New
+            York's law makes its credit a share of the federal one, which only takes off the excluded benefits, so the two can differ when
+            some benefits are taxed or an earned income is low. Worksheet 1's line 11 takes your plan's maximum as $5,000 ($2,500 filing
+            separately): with 2024 benefits used in the grace period, the worksheet says to use your plan's maximum if it is less.
+          </p>
+          <p>
+            Filing jointly, 2024 benefits used in the grace period with no box 10 on either W-2, and partly taxed, aren't worked out: Taxi
+            says so, as it can't tell whose earned income they are.
+          </p>
+          <InApp>
+            Taxi used to count the care a dependent care account paid in New York's line 3 and in each person's amount on Form 2441,
+            to leave out 2024 benefits used in 2025's grace period when your W-2s had no box 10, and to leave out a child under 13 who
+            can't care for themselves when you could be claimed as someone else's dependent. If you printed a 2025 return with Form 2441
+            before this changed and any of these was yours, answer the new questions on each person's card and print it again: the care
+            credit, your income on Form 1040 line 1e, New York's Form IT-216 and California's FTB 3506 can change. If you already mailed
+            it and they differ, a return already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or California's Form
+            540 with Schedule X), which Taxi doesn't prepare.
+          </InApp>
         </>
       ),
     },

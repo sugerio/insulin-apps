@@ -21,7 +21,8 @@
 "paidOwnSupport":false,
 "filedJointReturn":false,
 "citizenOrResident":true,
-"careExpenses":"7000"
+"careExpenses":"7000",
+"cantCareForSelf":false
 }
 },
 {
@@ -35,7 +36,8 @@
 "paidOwnSupport":false,
 "filedJointReturn":false,
 "citizenOrResident":true,
-"careExpenses":"2000"
+"careExpenses":"2000",
+"cantCareForSelf":false
 }
 }
 ],
@@ -73,7 +75,8 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"careBenefitsCarriedOver":"0"
 },
 "p2":{
 "hasWages":true,

@@ -567,7 +567,7 @@ describe("2025 US forms", () => {
     // IT-216-I, Worksheet 1: line 15 is "the qualified expenses you incurred and paid in 2025, less any amount in line
     // 13" (the excluded benefits, federal Form 2441 line 25), and line 16 goes to line 3b. So 3b starts from the
     // expenses rounded once, even though line 3 rounds each person's and 3a adds them.
-    const withBenefits = (expenses: string[], benefits: string): Golden["input"] => {
+    const withBenefits = (expenses: string[], benefits: string, accountPaid: string): Golden["input"] => {
       const input = golden("ny-nyc-hoh-care").input;
       const ava = input.family.dependants![0]!;
       input.family.dependants = expenses.map((paid, index) => ({
@@ -575,19 +575,20 @@ describe("2025 US forms", () => {
         id: `d${index + 1}`,
         name: ["Ava Ruiz", "Ben Ruiz", "Cal Ruiz", "Dee Ruiz", "Eve Ruiz"][index]!,
         birthDate: `2022-0${index + 2}-02`,
-        answers: { ...ava.answers, careExpenses: paid },
+        answers: { ...ava.answers, careExpenses: paid, careAccountPaid: accountPaid },
       }));
       input.slips.find((slip) => slip.type === "W2")!.boxes["10"] = benefits;
       return input;
     };
-    // Two children under 4 at $2,500.50, $2,000 of benefits excluded: 3a is $2,501 + $2,501 = $5,002, and 3b is $5,001
-    // less $2,000 = $3,001, which sets line 5. Line 11 is $3,001 × .31 = $930 (federal AGI $22,000), line 14 $930 × 1.100
-    // = $1,023, line 24 $1,023 × .75 = $767 (every person under 4), and line 25 $1,790.
-    const it216 = formOf(print(withBenefits(["2500.50", "2500.50"], "2000")), "IT216");
-    expect(["3a", "3b", "5", "11", "14", "24", "25"].map((key) => at(it216, key))).toEqual(["5002", "3001", "3001", "930", "1023", "767", "1790"]);
+    // Two children under 4 at $2,500.50, $1,000 of each paid by the account, $2,000 of benefits excluded: column C is
+    // $1,501 + $1,501 = $3,002 on line 3a (IT-216-I leaves out what the account paid), and 3b is $5,001 less $2,000 =
+    // $3,001, which sets line 5. Line 11 is $3,001 × .31 = $930 (federal AGI $22,000), line 14 $930 × 1.100 = $1,023,
+    // line 24 $1,023 × .75 = $767 (every person under 4), and line 25 $1,790.
+    const it216 = formOf(print(withBenefits(["2500.50", "2500.50"], "2000", "1000")), "IT216");
+    expect(["3a", "3b", "5", "11", "14", "24", "25"].map((key) => at(it216, key))).toEqual(["3002", "3001", "3001", "930", "1023", "767", "1790"]);
     // Five at $800.50 with $5,000 of benefits: the benefits paid for all the care ($4,002.50, Form 2441 line 30 is 0),
-    // so 3b is $4,003 less $4,003, nothing, and there is no credit and no Form IT-216, though 3a is $4,005.
-    const covered = print(withBenefits(["800.50", "800.50", "800.50", "800.50", "800.50"], "5000"));
+    // so 3b is $4,003 less $4,003, nothing, and there is no credit and no Form IT-216 (3a is 0 too).
+    const covered = print(withBenefits(["800.50", "800.50", "800.50", "800.50", "800.50"], "5000", "800.50"));
     expect(covered.map((each) => each.form.id)).not.toContain("IT216");
     expect(at(formOf(covered, "IT201"), "64")).toBeUndefined();
   });

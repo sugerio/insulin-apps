@@ -136,8 +136,17 @@ The US return covers:
   can't care for themselves, so you could work. The care for each person is asked on their card. The credit is 35% to
   20% of up to $3,000 of care ($6,000 for two or more people), limited by the earned income of each spouse. It is
   taken before the child tax credit, so more of that one can be refunded. Dependent care benefits from an employer
-  (box 10 of the W-2) are excluded up to $5,000, and the rest is taxed as wages. Filing jointly, a spouse who was a
-  full-time student or couldn't care for themselves, and had no wages, counts as earning $250 ($500) a month.
+  (box 10 of the W-2) are excluded up to $5,000, and the rest is taxed as wages; so are 2024 benefits used in 2025's
+  grace period (Form 2441, line 13), asked once you paid for care, with or without box 10. With either, Taxi asks on
+  each person's card how much of their care the account paid or reimbursed (offering the smaller of their care and the
+  benefits when one person is in care): it can't be more than their care, and Taxi warns you when the answers don't add
+  up to the benefits. Line 2 of Form 2441 shows each person's care less their share of the excluded benefits (line 28),
+  so the column adds up to line 30; when the answers add up to less than line 28, Taxi shares it by each person's care.
+  A child who can't care for themselves is a qualifying person at any age, counted once, even when you could be claimed
+  as someone else's dependent; a child under 13 who can care for themselves isn't one then. Filing jointly, 2024
+  benefits used in the grace period with no box 10 on either W-2 and partly taxed aren't worked out: Taxi says so.
+  Filing jointly, a spouse who was a full-time student or couldn't care for themselves, and had no wages, counts as
+  earning $250 ($500) a month.
 - The education credits (Form 8863), for you, your spouse filing jointly, or a dependant 14 or older. You enter each
   student's tuition and required fees, less tax-free scholarships, and choose the credit. The American opportunity
   credit is all of the first $2,000 and 25% of the next $2,000 for each student, and 40% of it is refundable. The
@@ -215,6 +224,17 @@ paid (Deductions), take it out there first, or it counts twice: the return warns
 withheld, such as a 1099-G: Taxi doesn't count it for you. If you took money out of an HSA in 2025, add the HSA on
 Deductions if it isn't on your return (Taxi used to ask only about money you put in yourself), say what you took out,
 then print it again: Form 8889 now has Part II.
+
+**A 2025 US return with child care printed earlier.** Taxi used to count care paid through a dependent care account in
+New York's Form IT-216 line 3 and in each person's amount on line 2 of Form 2441, to leave out 2024 benefits used in
+2025's grace period when your W-2s had no box 10, and to leave out a child under 13 who can't care for themselves when
+you could be claimed as someone else's dependent. If you printed a 2025 return with Form 2441 before this changed and
+you had dependent care benefits (box 10 of a W-2), 2024 benefits used in 2025's grace period, or a child who can't care
+for themselves while you could be claimed, answer the new questions on each person's card and print it again: the care
+credit (Form 2441, Schedule 3 line 2), your income (Form 1040, line 1e), New York's credits on Form IT-216 (lines 14,
+24 and 25, and line 64 of Form IT-201) and California's on FTB 3506 can change. If you already mailed it and they
+differ, a return already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or California's Form 540
+with Schedule X), which Taxi doesn't prepare.
 
 ### California
 
@@ -355,6 +375,16 @@ Line 13 of Form IT-216, the New York State limitation decimal for your New York 
 of the limitation table in the form's instructions: 1.100, 1.099, 1.000 or 0.476. If you printed a 2025 US return with
 New York's Form IT-216 before this changed, its line 13 is rounded to two decimals (1.10 for 1.099, 0.48 for 0.476, or
 1 for 1.000): print it again. The credit on line 14 doesn't change, as it was always worked out with all three.
+
+**Care paid through a dependent care account, on Form IT-216.** Line 3, column C leaves out all the care a dependent
+care account paid for each person, as the instructions (IT-216-I) say, taxable benefits included, so line 3a and line
+23 do too. Line 3b follows IT-216-I's Worksheet 1: its line 13 is the smallest of the benefits or the care (federal
+line 17), your and your spouse's New York earned income (taxable benefits included) and line 11. This is Taxi's
+position: New York's law makes its credit a share of the federal credit, which takes off only the excluded benefits, so
+the two differ only when some benefits are taxed or an earned income is low. Line 11 is taken as $5,000 ($2,500 married
+filing separately), the most a plan may exclude: with 2024 benefits used in 2025's grace period, the worksheet says to use
+your plan's maximum instead if it is less. A child under 4 who can't care for themselves counts for New York City's
+credit (line 23), also when you could be claimed as someone else's dependent.
 
 AI reads the US forms you upload: Forms W-2, 1099-INT, 1099-DIV, 1099-B (a broker's summary, one for each part of Form
 8949), 1099-R, 1099-NEC, SSA-1099, 1098, 1098-T and 1098-E, with their state boxes. Each one goes to the return of the person named on it. A 1098-E is added to the student loan interest. A 1098-T is not added to the

@@ -1,4 +1,4 @@
-import { COUNTRY_ADJECTIVES, NO_INCOME_TAX_STATES, OUTSIDE_US, PROVINCE_NAMES, US_STATE_NAMES, abroadDeadline, filesJointly, filingDeadline, formatDate, formsNotOut, formsToAdd, isAdult, printBlockers, returnsOf, type Province, type Slip, type TaxYear, type UsState } from "#shared";
+import { COUNTRY_ADJECTIVES, NO_INCOME_TAX_STATES, OUTSIDE_US, PROVINCE_NAMES, US_STATE_NAMES, abroadDeadline, filesJointly, filingDeadline, formatDate, formsNotOut, formsToAdd, isAdult, notesOf, printBlockers, returnsOf, type Province, type Slip, type TaxYear, type UsState } from "#shared";
 import { Dec } from "../../shared/engine/decimal.ts";
 import { decide } from "../../shared/engine/decide.ts";
 import type { Evaluation } from "../../shared/engine/evaluate.ts";
@@ -155,6 +155,7 @@ export async function printReturn(
       name: person.name,
       slips: workspace.slips.filter((slip) => slip.personId === personId),
       answers: workspace.answers[personId] ?? {},
+      asked: result.questions,
       hints: applied.map(({ hint, effect }) => ({ hint, effect })),
       forms: filled.map((each) => each.form),
       notOut: formsNotOut(rules, evaluation, personId),
@@ -202,6 +203,8 @@ interface WorksheetInput {
   name: string;
   slips: Slip[];
   answers: Record<string, string | boolean>;
+  /** The questions the return asks (PersonResult.questions): an answer to any other changes nothing, so isn't listed. */
+  asked: string[];
   hints: { hint: string; effect: string | null }[];
   forms: FormSpec[];
   /** The forms the return needs that aren't out yet for its year, by agency: they aren't printed. */
@@ -252,6 +255,7 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, view: TaxYear, inpu
     ],
   }));
   const toAdd: WorksheetRow[] = [...statements, ...copies, ...formsToAdd(rules, evaluation, input.personId).map(({ form, why }) => ({ text: form, notes: [why] }))];
+  const notes: WorksheetRow[] = notesOf(rules, evaluation, input.personId, "worksheet").map((text) => ({ text }));
   const otherForms = toAdd.length > 0 ? 'the forms under "Forms to fill in yourself", below, and any other form not listed above' : "any form not listed above";
   const byHand = byHandRows(input.tooLong);
   const tooLong = byHand.length > 0 ? 'each entry under "Still to do by hand", below, too long for its box on the form; ' : "";
@@ -284,8 +288,11 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, view: TaxYear, inpu
     };
   });
 
+  // Only the answers the return reads, and never one about an identifying number (Question.identifier): what it leads
+  // to is under "Forms to fill in yourself" and "Notes on filing".
+  const asked = new Set(input.asked);
   const answers: WorksheetRow[] = [...rules.questions.values()]
-    .filter((question) => question.id in input.answers)
+    .filter((question) => question.id in input.answers && asked.has(question.id) && !question.identifier)
     .map((question) => answerRow(rules, question, input.answers[question.id]!));
 
   const hints: WorksheetRow[] = input.hints.flatMap(({ hint, effect }) => {
@@ -311,6 +318,7 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, view: TaxYear, inpu
       { heading: "Result", rows: result },
       ...(byHand.length > 0 ? [{ heading: "Still to do by hand", rows: byHand }] : []),
       ...(toAdd.length > 0 ? [{ heading: "Forms to fill in yourself", rows: toAdd }] : []),
+      ...(notes.length > 0 ? [{ heading: "Notes on filing", rows: notes }] : []),
       { heading: "Slips, receipts and notices", rows: slips.length > 0 ? slips : [{ text: "None." }] },
       { heading: "Answers", rows: answers },
       ...(hints.length > 0 ? [{ heading: "Hints applied", rows: hints }] : []),

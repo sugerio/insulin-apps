@@ -112,6 +112,14 @@ export function formsToAdd(rules: RuleSet, evaluation: Evaluation, personId: str
   return rules.formsToAdd.filter((each) => evaluation.evaluate(personId, each.applies).value === true).map(({ form, why }) => ({ form, why }));
 }
 
+/**
+ * What a person's return says about filing that names no form to add (forms.yaml `notes`), in the rules' order: on
+ * Finish all of them, on the worksheet only those that go with the return (`worksheet`).
+ */
+export function notesOf(rules: RuleSet, evaluation: Evaluation, personId: string, where: "finish" | "worksheet"): string[] {
+  return rules.notes.filter((each) => (where === "finish" || each.worksheet) && evaluation.evaluate(personId, each.applies).value === true).map((each) => each.text);
+}
+
 /** The spouse's result, for printBlockers: the other adult of the year, when both returns are prepared here. */
 export function spouseOf<T extends { personId: string }>(people: T[], personId: string): T | undefined {
   return people.find((each) => each.personId !== personId);

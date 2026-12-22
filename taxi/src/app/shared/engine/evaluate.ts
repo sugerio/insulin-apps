@@ -266,6 +266,12 @@ export class Evaluation {
         const node = this.node(key);
         return { id, label: this.rules.lines.get(id)!.label, value: display(node.value), status: node.status };
       });
+      // A form to add or a note changes the return too: the questions they read are asked, as a result line's are.
+      for (const each of [...this.rules.formsToAdd, ...this.rules.notes]) {
+        const reads: string[] = [];
+        this.formula(each.applies, person.id, reads, []);
+        for (const key of reads) walk(key);
+      }
       return { person, lines };
     });
     return {

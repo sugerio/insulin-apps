@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { FileDown } from "lucide-react";
-import { OUTSIDE_US, abroadDeadline, balancesOf, filesJointly, filingDeadline, formatDate, formsNotOut, formsToAdd, printBlockers, spouseOf, yearName, type Estimate, type FormLanguage, type SlipList, type Step } from "#shared";
+import { OUTSIDE_US, abroadDeadline, balancesOf, filesJointly, filingDeadline, formatDate, formsNotOut, formsToAdd, notesOf, printBlockers, spouseOf, yearName, type Estimate, type FormLanguage, type SlipList, type Step } from "#shared";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
 import { Label } from "@/components/ui/label.tsx";
@@ -125,6 +125,7 @@ function Results({ estimate, slips }: { estimate: Estimate; slips: SlipList }) {
           quebec={balances.some((balance) => balance.name === "Quebec")}
           states={rules.states.filter((state) => balances.some((balance) => balance.name === state.name)).map((state) => state.finish)}
           toAdd={formsToAdd(rules, evaluation, owner.id)}
+          notes={notesOf(rules, evaluation, owner.id, "finish")}
           notOut={formsNotOut(rules, evaluation, owner.id)}
           printed={[...rules.forms.values()].some((form) => evaluation.evaluate(owner.id, form.applies).value === true)}
           french={[...rules.forms.values()].some((form) => form.french !== undefined && evaluation.evaluate(owner.id, form.applies).value === true)}
@@ -159,7 +160,7 @@ function Headline({ title, refund, owing }: { title?: string; refund: string | n
 /**
  * The return on the CRA's forms (and, for a resident of Quebec, on Revenu Québec's TP-1 after them), or on the IRS's (and
  * for a resident of a state Taxi prepares a return for, the state's forms after them), with its worksheet: only a finished return can be printed. Revenu Québec's forms print in English or in French. `toAdd` are
- * the forms the return needs that aren't printed. `notOut` are the forms of its year that aren't out yet (a year
+ * the forms the return needs that aren't printed, and `notes` what to know about filing it that names no form. `notOut` are the forms of its year that aren't out yet (a year
  * prints only on its own forms): the PDF then holds the forms that are out, if any, and the worksheet. The PDF is fetched
  * here and saved, so the page can say it is being prepared (a first print downloads each official form) and why it
  * couldn't be.
@@ -172,6 +173,7 @@ function Download({
   quebec,
   states,
   toAdd,
+  notes,
   notOut,
   printed,
   french,
@@ -187,6 +189,7 @@ function Download({
   /** What Finish says of each state return printed after the federal forms (the rules' `states`, `finish`). */
   states: string[];
   toAdd: { form: string; why: string }[];
+  notes: string[];
   /** The forms the return needs that aren't out yet for its year, by agency. */
   notOut: { agency: string; forms: string[] }[];
   /** Whether any of the return's forms is out: without one, the PDF is the worksheet alone. */
@@ -267,6 +270,18 @@ function Download({
               <li key={form}>
                 {form}: {why}.
               </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {notes.length > 0 ? (
+        <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+          <p>
+            <span className="font-medium text-foreground">Notes on filing.</span>
+          </p>
+          <ul aria-label="Notes on filing" className="list-disc pl-5">
+            {notes.map((text) => (
+              <li key={text}>{text}.</li>
             ))}
           </ul>
         </div>

@@ -33,7 +33,11 @@
 "educationCredit":"aotc",
 "parentAlive":true,
 "fullTimeStudentSelf":true,
-"earnedUnderHalfSupport":true
+"earnedUnderHalfSupport":true,
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false
 }
 },
 "slips":[

@@ -30,7 +30,12 @@
 "qualifiedTips":"9000",
 "qualifiedOvertime":"0",
 "hasValidSSN":false,
-"paidForCare":false
+"paidForCare":false,
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"tin":"itin",
+"died":"no",
+"hasMarketplace":false
 }
 },
 "slips":[

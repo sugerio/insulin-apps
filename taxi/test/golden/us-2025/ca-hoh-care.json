@@ -55,7 +55,11 @@
 "caUseTax":"0",
 "caPaidRent":false,
 "caCareInCalifornia":true,
-"caEstimatedPayments":"0"
+"caEstimatedPayments":"0",
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false
 }
 },
 "slips":[

@@ -50,7 +50,11 @@
 "paidForCare":true,
 "householdEmployer":false,
 "priorYearCare":false,
-"hasValidSSN":true
+"hasValidSSN":true,
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false
 }
 },
 "slips":[

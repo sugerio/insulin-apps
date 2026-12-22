@@ -38,7 +38,11 @@
 "nyEstimatedPayments":"0",
 "nySalesTax":"0",
 "nyGovernmentPension":"0",
-"nyRealPropertyCredit":false
+"nyRealPropertyCredit":false,
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false
 }
 },
 "slips":[

@@ -48,7 +48,11 @@
 "spouseDiedIn2025":false,
 "spouseDiedIn2023Or2024":true,
 "paidHalfOfHome":true,
-"hasValidSSN":true
+"hasValidSSN":true,
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false
 }
 },
 "slips":[

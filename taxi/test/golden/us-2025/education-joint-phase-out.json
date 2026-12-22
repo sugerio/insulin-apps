@@ -69,7 +69,12 @@
 "hasOtherIncome":false,
 "educationExpenses":"0",
 "paidForCare":false,
-"hasValidSSN":true
+"hasValidSSN":true,
+"partnerNotMarried":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false,
+"earlierMarriageInCommunityState":false
 },
 "p2":{
 "hasWages":true,
@@ -95,7 +100,9 @@
 "studentLoanInterest":"1000",
 "educationExpenses":"8000",
 "educationCredit":"llc",
-"hasValidSSN":true
+"hasValidSSN":true,
+"digitalAssets":false,
+"died":"no"
 }
 },
 "slips":[

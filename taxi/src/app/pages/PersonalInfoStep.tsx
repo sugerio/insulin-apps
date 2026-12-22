@@ -278,8 +278,9 @@ function YearFacts({
     const result = estimate.status === "ready" ? estimate.data.result : null;
     const questions = result?.people.find((each) => each.personId === personId)?.questions ?? result?.dependants.find((each) => each.dependantId === personId)?.questions ?? [];
     const reached = new Set(questions);
-    const given = givenOf(personId);
-    return [...rules.questions.values()].filter((question) => question.module === "about" && question.id !== "claimedBy" && (reached.has(question.id) || question.id in given));
+    // Only what the return reads: an answer to a question it no longer reads (an ITIN once the person has a valid social
+    // security number) changes nothing, so the question isn't asked again.
+    return [...rules.questions.values()].filter((question) => question.module === "about" && question.id !== "claimedBy" && reached.has(question.id));
   };
   // Filing separately, each dependant is claimed on one spouse's return, which the person preparing chooses here.
   const choosesClaimer = year.country === "us" && year.filingStatus === "separate" && year.adults.length === 2;
@@ -486,6 +487,9 @@ function YearFacts({
               <Choice key={status} value={status} label={year.country === "us" && status === "separated" ? "Legally separated" : MARITAL_STATUS_LABELS[status]} />
             ))}
           </RadioGroup>
+          {/* Which of the app's choices fits an annulment: the US return treats Divorced and Single alike, and Divorced asks
+              about community property (rules/us/2025/community-property.yaml; SUG-7313, D5). */}
+          {year.country === "us" && !partner ? <p className="text-xs text-muted-foreground">A marriage that ended in {year.year} by an annulment: choose Divorced.</p> : null}
           {partner ? null : (
             <Link to={`/profile?back=${encodeURIComponent(stepPath(year.key, owner.id, "personal"))}`} className="text-sm underline underline-offset-2">
               Add a spouse or partner

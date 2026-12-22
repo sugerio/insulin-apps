@@ -1,6 +1,7 @@
 import type { Evaluation, PersonResult } from "./engine/evaluate.ts";
+import type { Formula } from "./engine/formula.ts";
 import { documentName, type RuleSet } from "./engine/rules.ts";
-import { isIssueOf, type Issue } from "./people.ts";
+import { OUTSIDE_US, US_STATE_NAMES, isIssueOf, type Issue, type UsState } from "./people.ts";
 import { leftInModule } from "./progress.ts";
 import type { Slip } from "./returns.ts";
 
@@ -45,6 +46,16 @@ export interface DependantAnswers {
 
 const SLIP_MODULES = ["income", "deductions", "credits"] as const;
 
+/**
+ * The full stop after words that end a sentence: none after their own ".", "?" or "!" (Form 1040's digital asset
+ * question, whose words are the form's).
+ */
+export function fullStop(words: string): string {
+  return /[.?!]$/.test(words) ? "" : ".";
+}
+
+const ended = (ask: string): string => `${ask}${fullStop(ask)}`;
+
 export function printBlockers(
   year: PrintYear,
   person: PersonResult,
@@ -56,8 +67,8 @@ export function printBlockers(
     ...year.issues.filter((issue) => isIssueOf(issue, person.personId)).map((issue) => ({ text: issue.message, issue: issue.code })),
     ...(own.toConfirm > 0 ? [{ text: toConfirmText(own.toConfirm), confirm: true as const }] : []),
     ...own.waiting.map((item) => ({ text: `Waiting for a slip: ${item.text}.`, question: item.question })),
-    ...person.missing.map((item) => ({ text: `Needed: ${item.ask}.`, question: item.question })),
-    ...person.estimates.map((item) => ({ text: `Not answered yet: ${item.ask}.`, question: item.question, unanswered: true as const })),
+    ...person.missing.map((item) => ({ text: `Needed: ${ended(item.ask)}`, question: item.question })),
+    ...person.estimates.map((item) => ({ text: `Not answered yet: ${ended(item.ask)}`, question: item.question, unanswered: true as const })),
     ...person.unhandled.map((note) => ({ text: note })),
   ];
   const incomplete = person.lines.some((line) => line.status !== "complete");
@@ -76,18 +87,20 @@ export function printBlockers(
       ...other.waiting.map((item) => ({ text: `${on} waiting for a slip: ${item.text}.`, question: item.question, personId: theirs })),
       ...spouse.result.unhandled.map((note) => ({ text: `${on} ${note}`, personId: theirs })),
     );
-    if (incomplete) {
+    // On a joint return the spouse's questions left are this return's too, even when no line reads them: a form to add
+    // or a note may (a spouse's Form W-7, and the address it is mailed to).
+    if (incomplete || spouse.joint) {
       blockers.push(
-        ...spouse.result.missing.map((item) => ({ text: `${on} needed: ${item.ask}.`, question: item.question, personId: theirs })),
-        ...spouse.result.estimates.map((item) => ({ text: `${on} not answered yet: ${item.ask}.`, question: item.question, unanswered: true as const, personId: theirs })),
+        ...spouse.result.missing.map((item) => ({ text: `${on} needed: ${ended(item.ask)}`, question: item.question, personId: theirs })),
+        ...spouse.result.estimates.map((item) => ({ text: `${on} not answered yet: ${ended(item.ask)}`, question: item.question, unanswered: true as const, personId: theirs })),
       );
     }
   }
   // The questions about the dependants this return claims, by the dependant (asked on Personal info).
   for (const { name, result } of dependants) {
     blockers.push(
-      ...result.missing.map((item) => ({ text: `${name}: needed: ${item.ask}.`, question: item.question })),
-      ...result.estimates.map((item) => ({ text: `${name}: not answered yet: ${item.ask}.`, question: item.question, unanswered: true as const })),
+      ...result.missing.map((item) => ({ text: `${name}: needed: ${ended(item.ask)}`, question: item.question })),
+      ...result.estimates.map((item) => ({ text: `${name}: not answered yet: ${ended(item.ask)}`, question: item.question, unanswered: true as const })),
     );
   }
   // A line can still be incomplete without a reason above (a value the rules can't work out): never print it.
@@ -109,15 +122,121 @@ const toConfirmText = (count: number) => `${count} ${count === 1 ? "slip is" : "
 
 /** The forms a person's return needs that aren't printed (forms.yaml `formsToAdd`), each with what it is for. */
 export function formsToAdd(rules: RuleSet, evaluation: Evaluation, personId: string): { form: string; why: string }[] {
-  return rules.formsToAdd.filter((each) => evaluation.evaluate(personId, each.applies).value === true).map(({ form, why }) => ({ form, why }));
+  return [...rulesFormsToAdd(rules, evaluation, personId), ...otherStateWages(rules, evaluation, personId).toAdd];
 }
+
+function rulesFormsToAdd(rules: RuleSet, evaluation: Evaluation, personId: string): { form: string; why: string }[] {
+  return rules.formsToAdd.flatMap((each) =>
+    whoFor(evaluation, personId, each).map((name) => {
+      // Each sentence follows the one before it, as `why` is shown with its full stop after it.
+      const more = each.more.filter((part) => evaluation.evaluate(personId, part.when).value === true).map((part) => `. ${part.text}`);
+      return { form: named(each.form, name), why: named(`${each.why}${more.join("")}`, name) };
+    }),
+  );
+}
+
+/**
+ * Whom a form to add or a note is for on a person's return: the return (`null`) when its `applies` is yes, or, for one
+ * for each dependant, each dependant the return claims whose `applies`, from their side, is yes, by their name.
+ */
+function whoFor(evaluation: Evaluation, personId: string, each: { applies: Formula; each?: "dependant"; when?: Formula }): (string | null)[] {
+  if (each.each !== "dependant") return evaluation.evaluate(personId, each.applies).value === true ? [null] : [];
+  if (each.when !== undefined && evaluation.evaluate(personId, each.when).value !== true) return [];
+  return evaluation
+    .dependantsOf(personId)
+    .filter((dependant) => evaluation.evaluate(dependant.id, each.applies).value === true)
+    .map((dependant) => dependant.name);
+}
+
+const named = (text: string, name: string | null) => (name === null ? text : text.replaceAll("{name}", name));
 
 /**
  * What a person's return says about filing that names no form to add (forms.yaml `notes`), in the rules' order: on
  * Finish all of them, on the worksheet only those that go with the return (`worksheet`).
  */
 export function notesOf(rules: RuleSet, evaluation: Evaluation, personId: string, where: "finish" | "worksheet"): string[] {
-  return rules.notes.filter((each) => (where === "finish" || each.worksheet) && evaluation.evaluate(personId, each.applies).value === true).map((each) => each.text);
+  return [
+    ...rules.notes.filter((each) => !each.mail && (where === "finish" || each.worksheet)).flatMap((each) => whoFor(evaluation, personId, each).map((name) => named(each.text, name))),
+    ...otherStateWages(rules, evaluation, personId).notes,
+  ];
+}
+
+/**
+ * What a W-2 with wages reported to another state than the person's on December 31 means for the return (figures,
+ * SUG-4226 §5.1), for each state once: nothing when that state doesn't tax wages; a note when it is DC, or has an
+ * agreement with the person's state, naming the form that gets its tax withheld back when there is some; otherwise its
+ * nonresident return, named as a form the return may need, with what the person's own state's return does about it.
+ * On a joint return, the spouse's W-2s too, each with the spouse's own state. `replaced` are the people whose "no
+ * state income tax return" or "federal return only" line that names its nonresident return takes the place of.
+ */
+export function otherStateWages(rules: RuleSet, evaluation: Evaluation, personId: string): { toAdd: { form: string; why: string }[]; notes: string[]; replaced: string[] } {
+  const found = { toAdd: [] as { form: string; why: string }[], notes: [] as string[], replaced: [] as string[] };
+  if (rules.otherStates.size === 0) return found;
+  const spouse = evaluation.spouse(personId);
+  const joint = spouse !== undefined && evaluation.line(personId, "US.joint").value?.toString() === "1";
+  const nameOf = (code: string) => (code === "DC" ? "DC" : (US_STATE_NAMES[code as UsState] ?? code));
+  const a = (name: string) => (/^[AEIO]/.test(name) ? "an" : "a");
+  for (const [who, own] of [[personId, true] as const, ...(joint ? [[spouse!, false] as const] : [])]) {
+    const resident = evaluation.input.people.find((each) => each.id === who)?.province ?? null;
+    if (resident === null || resident === OUTSIDE_US) continue;
+    const home = rules.otherStates.get(resident);
+    const R = nameOf(resident);
+    const words = own
+      ? { w2: "a W-2", may: "you may need", file: "you file", that: "you", qualify: "you qualify", employer: "your employer", give: "you give it", your: "Your", on: "" }
+      : { w2: "a W-2 of your spouse's", may: "your spouse may need", file: "your spouse files", that: "your spouse", qualify: "they qualify", employer: "their employer", give: "they give it", your: "Your spouse's", on: "Your spouse's W-2: " };
+    const w2s = evaluation.input.slips.filter((slip) => slip.person === who && slip.type === "W2" && slip.boxes["15"] !== undefined && slip.boxes["15"] !== resident);
+    for (const code of [...new Set(w2s.map((slip) => slip.boxes["15"]!))]) {
+      const state = rules.otherStates.get(code);
+      if (!state || state.wages === "none") continue;
+      const S = nameOf(code);
+      const withheld = w2s.filter((slip) => slip.boxes["15"] === code).some((slip) => Number(slip.boxes["17"] ?? "0") > 0);
+      if (state.wages === "dc") {
+        found.notes.push(
+          `${words.on}DC doesn't tax the wages of someone who wasn't a DC resident in ${rules.year}: not domiciled in DC, and without a home there for 183 days or more` +
+            (withheld ? `. If that was ${words.that}, to get back DC tax withheld on them (box 17 of the W-2), ${words.file} DC ${state.refund}, which Taxi doesn't prepare` : ""),
+        );
+      } else if (state.reciprocity.includes(resident)) {
+        found.notes.push(
+          [
+            `${words.on}Under the agreement between ${R} and ${S}, ${S} generally doesn't tax ${a(R)} ${R} resident's wages; conditions apply`,
+            ...(withheld
+              ? [`To get back ${S} tax withheld on them (box 17), ${words.file} ${S}'s ${state.refund}, which Taxi doesn't prepare. If ${words.qualify}, ${words.employer} can stop the withholding when ${words.give} ${S}'s ${state.certificate}`]
+              : []),
+            ...(state.also ? [state.also] : []),
+            ...(state.alsoFor[resident] ? [state.alsoFor[resident]] : []),
+          ].join(". "),
+        );
+      } else {
+        // A state Taxi prepares a return for (California's, New York's) takes these wages, and says where its credit is.
+        const prepared = rules.states.some((each) => each.code === resident);
+        const credit =
+          prepared && home?.credit !== undefined
+            ? withheld
+              ? []
+              : [
+                  `${words.your} ${R} return includes these wages; ${home.creditOnTheirs.includes(code) ? `the credit is claimed on ${S}'s nonresident return, not on ${home.credit}` : `a credit for tax paid to ${S}, if one applies, is claimed on ${home.credit}`}`,
+                ]
+            : // A state with an income tax of its own, DC's too, though it taxes no nonresident's wages.
+              home !== undefined && home.wages !== "none"
+              ? [`${words.your} ${R} return may give a credit for tax paid to ${S}`]
+              : [];
+        found.toAdd.push({
+          form: `${S}'s nonresident return${own ? "" : ", for your spouse"}`,
+          why: [
+            `because ${words.w2} shows wages reported to ${S}, which taxes wages a nonresident earned there: ${words.may} to file it, depending on ${S}'s rules, and it's where ${S} tax withheld (box 17) is settled. Taxi doesn't prepare it`,
+            ...credit,
+          ].join(". "),
+        });
+        if (!found.replaced.includes(who)) found.replaced.push(who);
+      }
+    }
+  }
+  return found;
+}
+
+/** Where a person's return is mailed instead of the usual address (a note with `mail`), or null for the usual one. */
+export function mailOf(rules: RuleSet, evaluation: Evaluation, personId: string): string | null {
+  return rules.notes.find((each) => each.mail && evaluation.evaluate(personId, each.applies).value === true)?.text ?? null;
 }
 
 /** The spouse's result, for printBlockers: the other adult of the year, when both returns are prepared here. */

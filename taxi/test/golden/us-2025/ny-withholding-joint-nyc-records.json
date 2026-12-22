@@ -41,7 +41,12 @@
 "nyEstimatedPayments":"0",
 "nySalesTax":"0",
 "nyGovernmentPension":"0",
-"nyRealPropertyCredit":false
+"nyRealPropertyCredit":false,
+"partnerNotMarried":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false,
+"earlierMarriageInCommunityState":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -77,7 +82,9 @@
 "nyGovernmentPension":"0",
 "nyRealPropertyCredit":false,
 "indirectRollover":false,
-"iraBasis":false
+"iraBasis":false,
+"digitalAssets":false,
+"died":"no"
 }
 },
 "slips":[

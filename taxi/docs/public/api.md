@@ -128,7 +128,8 @@ per return:
   yet, such as T4 slips where only some show box 26. A line those cases reach is `missing`.
 
 `result.rulesVersion` names the rules the result was computed with. Nothing is stored: each request computes again.
-Each entry of `result.people` also lists `questions`: every question its result lines read. The year's rules say what
+Each entry of `result.people` also lists `questions`: every question its result lines, forms to add and notes on filing
+read. The year's rules say what
 each question asks and its type (money as decimal text, yes/no, a choice); the slip types and their boxes come from
 the same rules. A slip's box must be one its type has, and an amount is dollars and cents such as `1234.56`.
 

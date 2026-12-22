@@ -32,7 +32,11 @@
 "caFullYearCoverage":true,
 "caUseTax":"30",
 "caPaidRent":false,
-"caEstimatedPayments":"0"
+"caEstimatedPayments":"0",
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"hasValidSSN":true,
+"died":"no"
 }
 },
 "slips":[

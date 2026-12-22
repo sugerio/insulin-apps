@@ -11,8 +11,9 @@ format of each file is in `src/app/shared/engine/compile.ts`, and `taxi/AGENTS.m
   AI reading is told.
 - Any other `.yaml` file holds entries, in any split: `params` (each figure with its official source), `lines`
   (formulas), `questions`, `slips`, `hints`, `forms` (what goes in each row of an official form), `formLayout` (where,
-  measured from the form's PDF by `npm run form-layout`; `form-layout.yaml`), `formsToAdd`, and `states` (below). A
-  year defines each entry once, wherever it is.
+  measured from the form's PDF by `npm run form-layout`; `form-layout.yaml`), `formsToAdd`, `notes` (what Finish and
+  the worksheet say about filing that names no form), `otherStates` (how each US state treats the wages a resident of
+  another earns there: `other-states.yaml`), and `states` (below). A year defines each entry once, wherever it is.
 - `states/<code>/`: a US state's own folder (below). Nothing else may be a folder.
 
 ## A US state's folder

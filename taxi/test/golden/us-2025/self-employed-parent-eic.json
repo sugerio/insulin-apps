@@ -60,7 +60,11 @@
 "businessOtherExpenses":"0",
 "paidForCare":false,
 "paidHalfOfHome":true,
-"hasValidSSN":true
+"hasValidSSN":true,
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false
 }
 },
 "slips":[{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Rideshare Co","boxes":{"1":"20000"}}]

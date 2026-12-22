@@ -101,6 +101,30 @@ describe("printBlockers", () => {
       { text: "Sam's return: T4 from Birch Ltd: box 40 isn't handled by this app", personId: "b" },
     ]);
   });
+  it("ends a question that has its own question mark with it, not with another full stop, wherever it is listed", () => {
+    // Form 1040's digital asset question ends in "?" (rules/us/2025/screening.yaml): "…a digital asset)?." was printed.
+    const ask = "Did you sell, exchange, or otherwise dispose of a digital asset (or a financial interest in a digital asset)?";
+    const own = result("a", {
+      missing: [{ question: "digitalAssets", ask }],
+      estimates: [{ question: "spouseHsaAllYear", ask: "Could your spouse contribute in every month of 2025?", assumed: false }],
+    });
+    const spouse = {
+      name: "Sam",
+      joint: true,
+      result: result("b", { missing: [{ question: "digitalAssets", ask }], estimates: [{ question: "hasWorkFromHome", ask: "Working from home", assumed: false }] }),
+    };
+    const dependants = [{ name: "Robin", result: { missing: [{ question: "hasSSN", ask: "Does Robin have a social security number?" }], estimates: [] } }];
+    expect(printBlockers(year([]), own, spouse, dependants).map((each) => each.text)).toEqual([
+      `Needed: ${ask}`,
+      "Not answered yet: Could your spouse contribute in every month of 2025?",
+      `Sam: needed: ${ask}`,
+      "Sam: not answered yet: Working from home.",
+      "Robin: needed: Does Robin have a social security number?",
+    ]);
+    // Not on a joint return, the spouse's questions are named by their return, the same way.
+    const waiting = result("a", { lines: [{ id: "T1.48400", label: "Refund", value: "100", status: "estimate" }] });
+    expect(printBlockers(year([]), waiting, { ...spouse, joint: false }).map((each) => each.text)).toEqual([`Sam's return: needed: ${ask}`, "Sam's return: not answered yet: Working from home."]);
+  });
 });
 
 describe("formsToAdd", () => {

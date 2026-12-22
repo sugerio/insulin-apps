@@ -1,0 +1,173 @@
+# Wages a W-2 reports to a state other than the person's on December 31 (box 15), and what Finish and the worksheet
+# say of them (figures, SUG-4226 §5, and its document state-wages-sources; shared/print.ts otherStateWages). Each state
+# is here, by its two-letter code, with how it treats the wages a nonresident earns there:
+# - `wages: none`: no income tax on wages, so nothing is said, and the person's own state's line stays;
+# - `wages: dc`: DC taxes no nonresident's wages (route 2): a note, naming Form D-40B when DC tax was withheld;
+# - `reciprocity`: the states whose residents it doesn't tax on wages under an agreement (route 3): a note, naming its
+#   refund form and its employer's certificate when its tax was withheld, with what the agreement adds (`also`,
+#   `alsoFor` one state's residents);
+# - otherwise `wages: taxed` (route 4): its nonresident return is named as one the person may need, in place of their
+#   own state's "no state income tax return" or "federal return only" line, with what their own state's return does
+#   about it: a credit it may give, or, for California and New York, whose returns Taxi prepares, the form it is claimed
+#   on (`credit`), or the states whose own nonresident return takes it (`creditOnTheirs`). With that state's tax
+#   withheld, California's and New York's own returns refuse it already (CALSCOPE.withholding, NYSCOPE.withholding).
+# Sources are 2025 editions unless noted; each state with no income tax on wages also matches NO_INCOME_TAX_STATES
+# (shared/people.ts). Every other state taxes the wages a nonresident earns there, with a filing threshold of its own
+# (Georgia, for one, asks no return of someone whose Georgia wages are no more than the lesser of 5% of all pay or
+# $5,000: IT-511 (2025), p. 13), hence "may need".
+
+otherStates:
+  AL: { wages: taxed, source: "SUG-4226 §5.2: a state that taxes the wages a nonresident earns there" }
+  AK: { wages: none, source: "Alaska Department of Revenue, https://tax.alaska.gov/programs/programs/index.aspx?10001" }
+  AZ:
+    wages: taxed
+    source: >-
+      Arizona Form WEC and Form 309 instructions (2025): CA, IN, OR and VA residents may elect no withholding, but the
+      wages stay taxable (Form 140NR with the Form 309 credit); Form 140NR instructions, p. 2
+  AR: { wages: taxed, source: "SUG-4226 §5.2: a state that taxes the wages a nonresident earns there" }
+  CA:
+    wages: taxed
+    credit: Schedule S
+    creditOnTheirs: [AZ, OR, VA]
+    source: >-
+      FTB Pub. 1031 (2025), section I: residents are taxed on all income; 2025 Schedule S instructions: the credit for
+      tax paid to another state, with a copy of that state's return; Arizona and Oregon aren't on its list, and Virginia
+      is there only for dual residents, so their credit is claimed on that state's nonresident return
+  CO: { wages: taxed, source: "SUG-4226 §5.2: a state that taxes the wages a nonresident earns there" }
+  CT: { wages: taxed, source: "SUG-4226 §5.2: a state that taxes the wages a nonresident earns there" }
+  DE: { wages: taxed, source: "SUG-4226 §5.2: a state that taxes the wages a nonresident earns there" }
+  DC:
+    wages: dc
+    refund: Form D-40B
+    source: >-
+      D-40 booklet (2025), p. 7 and p. 18 (Who is a Resident?); Form D-40B, p. 2: "Any non-resident of DC claiming a refund
+      of DC income tax withheld ... must file a D-40B"
+  FL: { wages: none, source: "Florida Department of Revenue, https://floridarevenue.com/faq/Pages/FAQDetails.aspx?FAQID=1466" }
+  GA: { wages: taxed, source: "Georgia IT-511 (2025), p. 13: a nonresident's Georgia wages, with its filing threshold" }
+  HI: { wages: taxed, source: "SUG-4226 §5.2: a state that taxes the wages a nonresident earns there" }
+  ID: { wages: taxed, source: "SUG-4226 §5.2: a state that taxes the wages a nonresident earns there" }
+  IL:
+    wages: taxed
+    reciprocity: [IA, KY, MI, WI]
+    certificate: Form IL-W-5-NR
+    refund: Form IL-1040 with Schedule NR
+    source: "IL-1040 and Schedule NR instructions (2025): wages only"
+  IN:
+    wages: taxed
+    reciprocity: [KY, MI, OH, PA, WI]
+    certificate: Form WH-47
+    refund: Form IT-40RNR
+    also: Indiana county tax may still apply
+    source: "Indiana Department of Revenue, Information Bulletin 28: county tax still applies"
+  IA:
+    wages: taxed
+    reciprocity: [IL]
+    certificate: Form 44-016
+    refund: Form IA 1040 with Form IA 126
+    source: "Iowa Department of Revenue, Iowa-Illinois reciprocal agreement: wages only"
+  KS: { wages: taxed, source: "SUG-4226 §5.2: a state that taxes the wages a nonresident earns there" }
+  KY:
+    wages: taxed
+    reciprocity: [IL, IN, MI, OH, VA, WV, WI]
+    certificate: Form K-4 (box 4)
+    refund: Form 740-NP-R
+    source: "Kentucky Form 740-NP-R (2025): a Virginia resident must commute daily; not if living in Kentucky more than 183 days"
+  LA: { wages: taxed, source: "SUG-4226 §5.2: a state that taxes the wages a nonresident earns there" }
+  ME: { wages: taxed, source: "SUG-4226 §5.2: a state that taxes the wages a nonresident earns there" }
+  MD:
+    wages: taxed
+    reciprocity: [DC, PA, VA, WV]
+    certificate: Form MW507
+    refund: Form 505 (tax withheld in error)
+    alsoFor:
+      PA: Maryland may still tax them at its county rate
+    source: >-
+      Maryland nonresident booklet (2025): DC, Pennsylvania and Virginia residents with no Maryland home for 183 days or
+      more; Pennsylvania residents owe the county rate
+  MA: { wages: taxed, source: "SUG-4226 §5.2: a state that taxes the wages a nonresident earns there" }
+  MI:
+    wages: taxed
+    reciprocity: [IL, IN, KY, MN, OH, WI]
+    certificate: Form MI-W4 (line 8b)
+    refund: Form MI-1040 with Schedule NR
+    source: "MI-1040 book (2025): wages only"
+  MN:
+    wages: taxed
+    reciprocity: [MI, ND]
+    certificate: Form MWR (each year)
+    refund: Form M1 with Schedule M1M (not Form M1NR)
+    source: "Minnesota Department of Revenue, Reciprocity, and the 2025 M1 instructions: returns home at least monthly"
+  MS: { wages: taxed, source: "SUG-4226 §5.2: a state that taxes the wages a nonresident earns there" }
+  MO: { wages: taxed, source: "SUG-4226 §5.2: a state that taxes the wages a nonresident earns there" }
+  MT:
+    wages: taxed
+    reciprocity: [ND]
+    certificate: Form MW-4 (line 5c)
+    refund: Form 2
+    source: "Montana Form 2 instructions (2025): wages only"
+  NE: { wages: taxed, source: "SUG-4226 §5.2: a state that taxes the wages a nonresident earns there" }
+  NV: { wages: none, source: "Nevada Department of Taxation, Income Tax in Nevada" }
+  NH: { wages: none, source: "New Hampshire: no tax on W-2 wages, and the Interest and Dividends Tax was repealed from 2025 (TIR 2025-001)" }
+  NJ:
+    wages: taxed
+    reciprocity: [PA]
+    certificate: Form NJ-165
+    refund: Form NJ-1040NR with the Statement of NJ Nonresidency
+    source: "NJ-1040NR instructions (2025), Pennsylvania Residents: compensation only"
+  NM: { wages: taxed, source: "SUG-4226 §5.2: a state that taxes the wages a nonresident earns there" }
+  NY:
+    wages: taxed
+    credit: Form IT-112-R
+    source: >-
+      New York residents are taxed on all income (DTF nonresident FAQs); the resident credit is on Form IT-112-R, filled
+      in from the return filed with the other state (IT-201-I (2025), line 41; IT-112-R-I (2025), Part 4)
+  NC: { wages: taxed, source: "SUG-4226 §5.2: a state that taxes the wages a nonresident earns there" }
+  ND:
+    wages: taxed
+    reciprocity: [MN, MT]
+    certificate: Form NDW-R (each year)
+    refund: Form ND-1 (item F)
+    source: "North Dakota individual income tax booklet (2025): Minnesota residents return home at least monthly"
+  OH:
+    wages: taxed
+    reciprocity: [IN, KY, MI, PA, WV]
+    certificate: Form IT 4 (Section III)
+    refund: Form IT 1040 (Schedule of Adjustments, line 14)
+    source: "Ohio IT 1040 booklet (2025): not pay from a business the person owns 20% or more of"
+  OK: { wages: taxed, source: "SUG-4226 §5.2: a state that taxes the wages a nonresident earns there" }
+  OR: { wages: taxed, source: "SUG-4226 §5.2: a state that taxes the wages a nonresident earns there" }
+  PA:
+    wages: taxed
+    reciprocity: [IN, MD, NJ, OH, VA, WV]
+    certificate: Form REV-419
+    refund: Form PA-40 (line 1a 0, the tax withheld on line 13)
+    source: "PA-40 instructions (2025): compensation only; local tax may still apply"
+  RI: { wages: taxed, source: "SUG-4226 §5.2: a state that taxes the wages a nonresident earns there" }
+  SC: { wages: taxed, source: "SUG-4226 §5.2: a state that taxes the wages a nonresident earns there" }
+  SD: { wages: none, source: "South Dakota Department of Revenue, https://dor.sd.gov/individuals/taxes/" }
+  TN: { wages: none, source: "Tennessee: the Hall tax was repealed from 2021, and there is no tax on earned income (GEN-34)" }
+  TX: { wages: none, source: "Texas Comptroller, Taxes of Texas (Dec. 2025), p. 4" }
+  UT: { wages: taxed, source: "SUG-4226 §5.2: a state that taxes the wages a nonresident earns there" }
+  VT: { wages: taxed, source: "SUG-4226 §5.2: a state that taxes the wages a nonresident earns there" }
+  VA:
+    wages: taxed
+    reciprocity: [DC, KY, MD, PA, WV]
+    certificate: Form VA-4 (line 3)
+    refund: Form 763-S
+    source: >-
+      Virginia Tax, Reciprocity, and the Form 763 instructions (2025): Kentucky and DC residents commute daily; Maryland,
+      Pennsylvania and West Virginia residents have no Virginia home over 183 days
+  WA: { wages: none, source: "Washington Department of Revenue, Income tax: no income tax; its capital gains tax is on long-term capital assets only" }
+  WV:
+    wages: taxed
+    reciprocity: [KY, MD, OH, PA, VA]
+    certificate: Form WV/IT-104NR
+    refund: Form IT-140 (Nonresident Special)
+    source: "IT-140 instructions (2025): Pennsylvania and Virginia residents spending more than 183 days in West Virginia are residents"
+  WI:
+    wages: taxed
+    reciprocity: [IL, IN, KY, MI]
+    certificate: Form W-220
+    refund: Form 1NPR
+    source: "Wisconsin Publication 121 and the Form 1NPR instructions (2025): wages only"
+  WY: { wages: none, source: "Wyoming, https://www.wyo.gov/about-wyoming, and W.S. 39-12-101" }

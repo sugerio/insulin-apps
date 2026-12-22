@@ -23,6 +23,16 @@ describe("the in-app Docs", () => {
     if (topic.generalInformation) expect(screen.getByText("General information, not advice")).toBeTruthy();
   });
 
+  it.each(DOC_TOPICS.map((topic) => [topic.slug, topic] as const))("keep the space before each link on the topic %s", async (slug, topic) => {
+    await renderApp(`/docs/${slug}`);
+    await screen.findByRole("heading", { level: 1, name: topic.title });
+    // JSX drops a space at the end of a line, so text that runs on to a link on the next line reads "SeeThe".
+    for (const link of screen.getByRole("article").querySelectorAll("a")) {
+      const before = link.previousSibling;
+      if (before?.nodeType === Node.TEXT_NODE) expect(`${before.textContent}|${link.textContent}`).not.toMatch(/[\w.,;:]\|/);
+    }
+  });
+
   it.each([
     ["tax-basics", /the CRA's own guides decide what applies/, /IRS/],
     ["us-tax-basics", /the IRS's own instructions decide what applies, and for a state return the state's/, /CRA/],

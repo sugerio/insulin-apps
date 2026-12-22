@@ -79,9 +79,14 @@ export const profile: DocTopic = {
             counts.
           </p>
           <p>
-            The choices follow the Profile. With a spouse or partner there, choose married or living common-law (in a US year, married), even if
-            their return isn't prepared this year. Without one, choose single, widowed, divorced or separated (in a US year, legally separated,
-            under a decree). If you add or remove a spouse later, the year asks for the status again.
+            The choices follow the Profile. With a spouse or partner there, choose married or living common-law (in a US year, married),
+            even if their return isn't prepared this year. In a US year, Personal info then asks whether the two of you weren't married to
+            each other on December 31: common-law partners in Canada who never married each other, registered domestic partners and partners
+            in a civil union aren't spouses of each other for the federal return, and Taxi doesn't prepare their US returns yet. Without
+            one, choose single, widowed, divorced or separated (in a US year, legally separated, under a decree). In a US year, if a
+            marriage ended in the year by an annulment, choose divorced, so the year asks about community property. An annulment may also
+            change earlier years' returns filed as married, which may need to be amended on Form 1040-X (IRS Publication 501); Taxi doesn't
+            prepare Form 1040-X. If you add or remove a spouse later, the year asks for the status again.
           </p>
           <p>
             In a Canadian year, the tax treats married and common-law couples the same; the T1 only has a separate box for each. The app doesn't
@@ -149,9 +154,25 @@ export const profile: DocTopic = {
             U.S. citizen living in Canada, chooses <b>Outside the United States</b>: there is no state return, and Income asks about their Canadian
             income (see <DocLink to="us-tax-basics" section="living-in-canada">living in Canada</DocLink>). Married to a spouse who wasn't a U.S.
             citizen or resident alien, they file separately, or as head of household with a qualifying person. A nonresident or dual-status
-            alien files Form 1040-NR, which the app doesn't prepare: answer No, and the return says so. Filing separately in a community property state (Arizona, California,
-            Idaho, Louisiana, Nevada, New Mexico, Texas, Washington or Wisconsin), each spouse reports half of the income earned together, which
-            the app doesn't work out: it says so on the return.
+            alien files Form 1040-NR, which the app doesn't prepare: answer No, and the return says so.
+          </p>
+          <p>
+            In a community property state (Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington and Wisconsin),
+            income a married couple has while their permanent legal home is there may be community income. Separate returns may then have to
+            divide it, with deductions and tax withheld, between the spouses on Form 8958. Taxi doesn't prepare Form 8958 yet, so Personal
+            info asks about it where it can change your return. Filing separately, it asks whether your home was in one of those states at
+            some time in the year while you were married, and whether your spouse's was (with both returns here, your spouse's own state and
+            answer count). It also asks whether you had income that year from a pension or property from a time when your home was there, or
+            from real estate in one of those states, and whether you were a registered domestic partner in the year while you or your
+            partner had a home in California, Nevada or Washington. Divorced or legally separated, it asks the same about you and your
+            former spouse. Filing jointly, it asks whether either of you had another marriage or registered domestic partnership that ended
+            in the year, with a home in one of those states at some time during it. With a spouse or partner added, it asks whether the two
+            of you weren't married to each other on December 31. Not married, it asks whether you were a registered domestic partner while
+            you or your partner had a home in California, Nevada or Washington, where partners may have community income too. Registered
+            domestic partners, partners in a civil union and common-law partners in Canada who never married each other aren't spouses of
+            each other for the federal return, so they can't file jointly or as married filing separately with each other. A Yes to any of
+            these means Taxi can't prepare the federal return yet, and it says so. Taxi asks only about these nine states. It doesn't check
+            community property under another country's law, which may also divide income between spouses' separate returns.
           </p>
         </>
       ),
@@ -165,6 +186,13 @@ export const profile: DocTopic = {
             Personal info then asks what the federal return reads about each person on it, and only that: for example, whether someone can
             claim you as a dependent, whether you are blind, whether you have a social security number valid for employment, and for some returns
             whether you paid over half the cost of keeping up your home. It never asks for the number itself.
+          </p>
+          <p>
+            Without a social security number valid for employment, it asks which number the IRS knows the person by instead (a social
+            security number that isn't valid for employment, an ITIN, one renewed or applied for with Form W-7, or none of these; for a
+            dependant, an ATIN too), never the number. It also asks whether each adult has died before the return was filed. See 
+            <DocLink to="us-tax-basics" section="ssn">The social security number</DocLink> and{" "}
+            <DocLink to="us-tax-basics" section="died">Someone who has died</DocLink>.
           </p>
           <p>
             Each dependant in the year has a card with the questions that decide who is a qualifying child or relative, such as their

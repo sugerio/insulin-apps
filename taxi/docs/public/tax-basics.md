@@ -85,6 +85,9 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
 - **Filing status.** Single, married filing jointly, married filing separately, head of household, or qualifying
   surviving spouse. Your status on December 31 and the people who live with you decide which ones you can use. Filing
   jointly, a married couple files one return with both incomes, and usually pays less.
+  Registered domestic partners, partners in a civil union and common-law partners in Canada who never married each other
+  aren't married to each other for the federal return, wherever they live, so they can't file jointly or as married
+  filing separately with each other.
 - **Forms you get.** A Form W-2 from each employer, by January 31. A Form 1099-INT from a bank that paid you $10 or
   more of interest, and a Form 1099-DIV for dividends. A Form 1099-B from a broker for what you sold. A Form 1099-R for
   money from an IRA or pension, and a Form SSA-1099 for social security benefits. A Form 1099-NEC from a business that
@@ -124,6 +127,45 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   identification number). Some credits and deductions need one valid for work, issued by the due date of the return
   (including extensions): an ITIN isn't one, and neither is a card marked "Not Valid for Employment". Taxi never asks for
   it: you write it on the paper return.
+  If you don't have and can't get a social security number, you can file with an IRS individual taxpayer identification
+  number (ITIN). If you don't have one yet, you apply with Form W-7. It is attached to the front of your paper return,
+  and the whole package is mailed to the IRS's ITIN Operation in Austin, Texas, instead of the usual address. You can
+  also apply in person at some IRS offices, or through an IRS acceptance agent. An ITIN that isn't used on a federal
+  return for three years in a row expires, and is renewed with Form W-7 sent with the return. The credit for other
+  dependents needs a social security number, an ITIN or an adoption taxpayer identification number (ATIN) for the
+  dependant, and a social security number or an ITIN for you (and your spouse, filing jointly), issued by the return's
+  due date; an ITIN applied for by then counts once the IRS issues it. The child tax credit needs a social security
+  number valid for work for the child and for you; filing jointly, one of you is enough, and the other needs a social
+  security number or an ITIN.
+- **Someone who has died.**
+  A return for someone who has died before it was filed has the Deceased box and the date of death on Form 1040, and is
+  signed by whoever files it for them: a surviving spouse, a personal representative, or both. Form 1310 isn't needed
+  when a surviving spouse files a joint return, or when a court-appointed or certified personal representative files the
+  original return with a copy of the court certificate attached. Otherwise, the person claiming the refund attaches it
+  to the return.
+- **Marketplace health coverage.**
+  Health coverage from the Marketplace comes with Form 1095-A. When advance payments of the premium tax credit were made
+  for it (Part III, column C), the return must include Form 8962, which reconciles them. Without them, Form 8962 is
+  needed only to take the credit. If someone claims you as a dependent, they file Form 8962 for your coverage.
+- **Digital assets.**
+  Page 1 of Form 1040 asks whether, at any time in the year, you received a digital asset (as a reward, award, or
+  payment for property or services) or sold, exchanged or otherwise disposed of one. Digital assets include
+  cryptocurrencies, stablecoins and NFTs. Only holding them, moving them between your own wallets or accounts, or buying
+  them with dollars doesn't count, and the question is never left unanswered. A sale or exchange goes on Form 8949 and
+  Schedule D; income such as staking, mining or a hard fork goes on Schedule 1, line 8v; digital assets paid as wages
+  are already in box 1 of the W-2, and those received in a business are business income. One given as a gift may need
+  Form 709, the gift tax return, which isn't part of the income tax return.
+- **Wages in another state.**
+  A W-2 names the state its wages were reported to (box 15). A state without a tax on wages has no return for them. Most
+  other states tax the wages a nonresident earns there, each with its own rules on who must file, and that state's
+  nonresident return is where its tax withheld (box 17) is settled; your own state's return may give a credit for tax
+  paid to it. Some neighbouring states agree not to tax each other's residents' wages, with conditions, and DC taxes no
+  nonresident's wages: their tax withheld is got back on their own form.
+- **Community property.**
+  In Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington and Wisconsin, income a married
+  couple, or registered domestic partners with a home in California, Nevada or Washington, has while their permanent
+  legal home is there may be community income, which separate returns may divide on Form 8958 (IRS Publication 555).
+  Taxi doesn't prepare Form 8958 yet: see [Profile and personal info](/docs/taxi/profile).
 
 ## Living in Canada: both returns
 

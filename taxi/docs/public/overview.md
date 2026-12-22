@@ -177,6 +177,18 @@ IRS's Form 1040 and the schedules and forms it uses (Schedules 1, 1-A, 2, 3, A, 
 2441, 6251, 2555, 8863, 8889, 8995, 8959 and 8960), filled in, then a worksheet. Schedule B (more than $1,500 of interest or
 dividends) is named on the worksheet for you to fill in.
 
+Taxi also asks, where the answer changes the return, so it can say what it doesn't do yet. A return for someone who has
+died, in the year or after it but before it was filed, isn't prepared. Marketplace coverage (Form 1095-A) with advance
+payments of the premium tax credit needs Form 8962, which Taxi doesn't prepare; without them, the return doesn't claim
+the credit, says so, and prints. The digital-asset question on page 1 of Form 1040 is asked, and printed: a sale or
+other disposal, and income such as staking or mining, aren't worked out yet; a gift names Form 709. Other income
+(unemployment, rent, alimony and the like) keeps the return from printing until Taxi works it out. A W-2 with wages
+reported to another state names that state's nonresident return as one you may need, or says what an agreement between
+the two states means. Someone without a social security number valid for employment says which number the IRS knows them
+by instead, never the number: Taxi names Form W-7 for each person applying for an ITIN or renewing one, with the ITIN
+Operation's address instead of the usual one, and the credit for other dependents and the child tax credit follow the
+numbers each needs.
+
 **A 2025 US return printed earlier.** Taxi used to count every age from the birthday, so it counted someone born on
 January 1 a year too young for the tests that count from the day before ("Ages" in
 [The US federal return](/docs/taxi/tax-basics#the-us-federal-return)). If you printed a 2025 US return before this
@@ -219,8 +231,16 @@ For a person who lived in California all year, Taxi also prepares Form 540, from
 - Payments: California tax withheld on each W-2 and 1099 whose state box says CA, and California estimated payments.
   The use tax is asked, as Form 540 can't leave it blank.
 
-Married filing separately in a community property state (California, Texas and seven others) needs Form 8958, which
-Taxi doesn't prepare: the federal return says so. On the California return, Taxi says so instead of giving a wrong
+Community property (California, Texas and seven other states) may divide a married couple's income, deductions and tax
+withheld between their separate returns on Form 8958, which Taxi doesn't prepare. The federal return says so when you
+file separately and your home or your spouse's was in one of those states at some time in the year while you were
+married, or you had income that year from a pension or property from such a time or from real estate there, and when you
+were divorced or legally separated after such a time that year. Filing jointly, it says so when either of you had
+another marriage or registered domestic partnership that ended in the year, with a home in one of those states during
+it. Registered domestic partners aren't spouses for the federal return, but those with a home in California, Nevada or
+Washington may divide community income in the same way, so the return says so for them too. California's return may have
+to be filed as married/RDP. Taxi asks only about these nine states. It doesn't check community property under another
+country's law, which may also divide income between spouses' separate returns. On the California return, Taxi says so instead of giving a wrong
 amount for: a part-year resident or a spouse in another state (Form 540NR), tax withheld for another state, a year
 without health coverage (form FTB 3853), and the Young Child Tax Credit with no California earned income (when W-2s
 show wages but none for California, it asks you to check their state boxes, 15 and 16). The California forms are
@@ -339,8 +359,9 @@ For each person: their name, their relationship to you and their birth date. For
 spouse in it means both returns are prepared together), the marital status on December 31, each adult's province (or
 US state) and whether they lived in the country all year, their slips and their answers. Every change records who made it and when.
 
-Taxi never asks for a social insurance number (SIN), a home address or bank details, and none of its fields holds
-them. You write those on the paper return when you sign it. An uploaded slip is kept as it was uploaded, so the SIN
+Taxi never asks for a social insurance number (SIN), a social security number, an ITIN or an ATIN, a home address
+or bank details, and none of its fields holds them: for a US year it stores only whether a person has a number, which
+kind, or that they are applying for one. You write those on the paper return when you sign it. An uploaded slip is kept as it was uploaded, so the SIN
 and address printed on it are in the file until you delete it or upload a new version that Taxi reads.
 
 ## On Insulin Apps

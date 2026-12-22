@@ -8,6 +8,10 @@
   "type": "module",
   "insulin": {
     "personal": true,
+    "storage": {
+      "maxFiles": 3000,
+      "maxMiB": 25
+    },
     "secrets": [
       "TAXI_ANTHROPIC_API_KEY"
     ],

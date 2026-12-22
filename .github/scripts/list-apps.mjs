@@ -74,6 +74,9 @@ export async function listApps(root = repositoryRoot) {
     const navigation = readNavigation(entry.name, manifest.insulin?.navigation)
     const { engine, engineApi } = readEngine(entry.name, manifest.insulin?.engine, manifest.insulin?.engineApi)
     const limits = readLimits(entry.name, manifest.insulin?.limits)
+    // Not sent to the gateway, but refused here as check-insulin-app.mjs refuses it, so a release can't carry a
+    // malformed allowance either.
+    readStorage(entry.name, manifest.insulin?.storage)
     const personal = readPersonal(entry.name, manifest.insulin?.personal, { permissions, clientSettings, limits })
     apps.push({ name: entry.name, title, summary, permissions, publicPaths, scheduled, clientSettings, navigation, secrets, credentialKey, mailSender, engine, engineApi, limits, personal })
   }
@@ -412,6 +415,35 @@ export function readLimits(app, raw) {
     throw new Error(`App ${JSON.stringify(app)}: ${problems.map((problem) => problem.replace(`${app}: `, '')).join('; ')}`)
   }
   return raw.map(({ key, label, unit, default: value }) => ({ key, label: label.trim(), unit, default: value }))
+}
+
+/**
+ * What the Insulin AppBuilder stores of an app: at most 2,000 files and 10 MiB in all (`DEFAULT_WORKSPACE_LIMITS` in
+ * sugerio/marketplace-service, services/ai/src/app/workspace/app-workspaces.ts). Every app keeps to it unless it
+ * declares `insulin.storage`, up to STORAGE_CEILING.
+ */
+export const STORAGE_DEFAULT = Object.freeze({ maxFiles: 2000, maxMiB: 10 })
+export const STORAGE_CEILING = Object.freeze({ maxFiles: 3000, maxMiB: 25 })
+
+/**
+ * An app's storage allowance, `insulin.storage` in its package.json: `{ maxFiles, maxMiB }`, each optional and a whole
+ * number from the AppBuilder's own limit (2,000 files, 10 MiB) up to 3,000 files and 25 MiB. Without it an app keeps
+ * the AppBuilder's limits. An app that stores more than 2,000 files or 10 MiB still passes the repository's checks and
+ * deploys from here, but can't be copied into the Insulin console until the AppBuilder allows that much. Each file
+ * stays at most 1 MiB. Raising an app's allowance is the owner's decision (AGENTS.md, rule 1).
+ */
+export function readStorage(app, raw) {
+  const at = `App ${JSON.stringify(app)}: insulin.storage`
+  if (raw === undefined) return { ...STORAGE_DEFAULT }
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) throw new Error(`${at} must be an object such as { "maxFiles": 3000, "maxMiB": 25 }`)
+  const { maxFiles = STORAGE_DEFAULT.maxFiles, maxMiB = STORAGE_DEFAULT.maxMiB, ...rest } = raw
+  if (Object.keys(rest).length) throw new Error(`${at} has unknown fields (${Object.keys(rest).join(', ')}): maxFiles and maxMiB only`)
+  for (const [field, value] of [['maxFiles', maxFiles], ['maxMiB', maxMiB]]) {
+    if (!Number.isSafeInteger(value) || value < STORAGE_DEFAULT[field] || value > STORAGE_CEILING[field]) {
+      throw new Error(`${at}.${field} must be a whole number from ${STORAGE_DEFAULT[field]} to ${STORAGE_CEILING[field]}`)
+    }
+  }
+  return { maxFiles, maxMiB }
 }
 
 /** The prefix an app's secret names must carry: its name upper-cased, with `-` as `_`. */

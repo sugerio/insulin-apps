@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path'
 import { after, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { limitsProblems } from '../hosting/gateway/scripts/limits-catalog.mjs'
-import { NAVIGATION_ICONS, listApps, navigationPathProblem, publicPathProblem, readClientSettings, readEngine, readLimits, readNavigation, readPersonal, scheduledProblem, validateAppName } from './list-apps.mjs'
+import { NAVIGATION_ICONS, listApps, navigationPathProblem, publicPathProblem, readClientSettings, readEngine, readLimits, readNavigation, readPersonal, readStorage, scheduledProblem, validateAppName } from './list-apps.mjs'
 
 const temporary = []
 after(async () => Promise.all(temporary.map((directory) => rm(directory, { recursive: true, force: true }))))
@@ -405,4 +405,32 @@ test("one rule for a limit catalog: list-apps.mjs refuses exactly what the gatew
     assert.equal(Boolean(refused), gateway.length > 0, `${JSON.stringify(raw).slice(0, 60)}: ${refused ?? 'accepted'} / ${gateway.join('; ') || 'accepted'}`)
     for (const problem of gateway) assert.ok(refused.includes(problem.replace(/^knowledge: /, '')), `${refused} names ${problem}`)
   }
+})
+
+test("an app's storage allowance: the AppBuilder's 2,000 files and 10 MiB unless insulin.storage allows more, up to 3,000 and 25 MiB", () => {
+  assert.deepEqual(readStorage('taxi', undefined), { maxFiles: 2000, maxMiB: 10 })
+  assert.deepEqual(readStorage('taxi', { maxFiles: 3000, maxMiB: 25 }), { maxFiles: 3000, maxMiB: 25 })
+  assert.deepEqual(readStorage('taxi', { maxMiB: 12 }), { maxFiles: 2000, maxMiB: 12 })
+  assert.deepEqual(readStorage('taxi', {}), { maxFiles: 2000, maxMiB: 10 })
+  for (const [raw, message] of [
+    [null, /insulin\.storage must be an object/],
+    [[], /insulin\.storage must be an object/],
+    ['25 MiB', /insulin\.storage must be an object/],
+    [{ maxMiB: 26 }, /insulin\.storage\.maxMiB must be a whole number from 10 to 25/],
+    [{ maxMiB: 9 }, /insulin\.storage\.maxMiB must be a whole number from 10 to 25/],
+    [{ maxMiB: 12.5 }, /insulin\.storage\.maxMiB must be a whole number/],
+    [{ maxMiB: '25' }, /insulin\.storage\.maxMiB must be a whole number/],
+    [{ maxFiles: 3001 }, /insulin\.storage\.maxFiles must be a whole number from 2000 to 3000/],
+    [{ maxFiles: 1999 }, /insulin\.storage\.maxFiles must be a whole number from 2000 to 3000/],
+    [{ maxFileBytes: 2097152 }, /insulin\.storage has unknown fields \(maxFileBytes\): maxFiles and maxMiB only/],
+  ]) {
+    assert.throws(() => readStorage('taxi', raw), message, JSON.stringify(raw))
+  }
+})
+
+test('listApps refuses a malformed insulin.storage, as the app check does, so a release can\'t carry one', async () => {
+  const broken = await repository({ broken: { insulin: { storage: { maxMiB: 40 } } } })
+  await assert.rejects(() => listApps(broken), /App "broken": insulin\.storage\.maxMiB must be a whole number from 10 to 25/)
+  const fine = await repository({ fine: { insulin: { storage: { maxFiles: 3000, maxMiB: 25 } } } })
+  assert.deepEqual((await listApps(fine)).map((app) => app.name), ['fine'])
 })

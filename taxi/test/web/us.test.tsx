@@ -23,7 +23,7 @@ async function seedFinishedUs(server: TestServer) {
   year = await call("PUT", "/api/years/2025/answers", {
     revision: year.revision,
     personId: alex.id,
-    answers: { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, hasHsa: false, hasIraContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0" },
+    answers: { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, hasHsa: false, hasIraContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0" },
   });
   await call("POST", "/api/years/2025/slips/confirm", { revision: year.revision });
   return alex;
@@ -265,7 +265,7 @@ describe("a joint return in the browser", () => {
         couple = await seedCouple(s, true);
         // Alex's part is done; Sam's isn't.
         const year = (await (await s.call("GET", "/api/years/2025")).json()) as TaxYear;
-        await s.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: couple.alex.id, answers: { canBeClaimed: false, isBlind: false, paidForEducation: false } } });
+        await s.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: couple.alex.id, answers: { canBeClaimed: false, isBlind: false, paidForEducation: false, died: "no", hasValidSSN: true, partnerNotMarried: false, earlierMarriageInCommunityState: false } } });
       },
     });
     const saveAndContinue = async () => {
@@ -284,6 +284,8 @@ describe("a joint return in the browser", () => {
     for (const ask of ["Someone can claim you as a dependent", "You are blind", "You paid for college or other higher education in 2025, for yourself or for a dependant"]) {
       fireEvent.click(within(await screen.findByRole("radiogroup", { name: ask })).getByRole("radio", { name: "No" }));
     }
+    fireEvent.click(within(await screen.findByRole("radiogroup", { name: "You have a social security number valid for employment" })).getByRole("radio", { name: "Yes" }));
+    fireEvent.change(await screen.findByRole("combobox", { name: "The person this return is for has died" }), { target: { value: "no" } });
     await saveAndContinue();
     await waitFor(() => expect(router.state.location.pathname).toBe(`/returns/2025-us/${couple!.sam.id}/upload`));
   });
@@ -333,7 +335,7 @@ describe("dependants in the browser", () => {
         await call("PUT", "/api/years/2025/answers", {
           revision: year.revision,
           personId: alex.id,
-          answers: { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, hasHsa: false, hasIraContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", paidHalfOfHome: true, hasValidSSN: true },
+          answers: { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", paidHalfOfHome: true, hasValidSSN: true },
         });
       },
     });
@@ -487,7 +489,7 @@ describe("a New Yorker filing separately without their spouse in the year", () =
           revision: year.revision,
           personId: alex.id,
           answers: {
-            hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, hasHsa: false, hasIraContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, hasValidSSN: true, estimatedPayments: "0",
+            hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, hasValidSSN: true, estimatedPayments: "0",
             livedInNewYorkAllYear: true, nySalesTax: "0", nyEstimatedPayments: "0", nyPublicRetirement: "0", nyOtherAdditions: false, nyOtherSubtractions: false, nyGovernmentPension: "0", ny529: "0",
           },
         });
@@ -543,7 +545,7 @@ describe("an HSA on Deductions (SUG-7232)", () => {
     year = await call("PUT", "/api/years/2025/answers", {
       revision: year.revision,
       personId: alex.id,
-      answers: { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, hasHsa: false, hasIraContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", hasValidSSN: true },
+      answers: { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", hasValidSSN: true },
     });
     await call("POST", "/api/years/2025/slips/confirm", { revision: year.revision });
     return alex;

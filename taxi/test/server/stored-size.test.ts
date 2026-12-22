@@ -2,13 +2,16 @@ import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// The platform stores at most 10 MiB of an app's files (and 2,000 files of 1 MiB each), as the pull request checks and
-// the release check with .github/scripts/check-insulin-app.mjs. Taxi keeps to a budget below it, so the pull request
-// that nears the limit fails here first, while there is still room to make the files smaller (taxi/AGENTS.md, "Where
-// things live": the stored forms of the rule sets and of the golden cases).
+// The Insulin AppBuilder stores at most 10 MiB and 2,000 files of an app, 1 MiB each. Taxi's package.json allows it
+// more, `insulin.storage`: 25 MiB and 3,000 files, the owner's decision of 2026-12-21, so every US state and Canadian
+// jurisdiction fits. The pull request checks and the release check that allowance with
+// .github/scripts/check-insulin-app.mjs. Taxi keeps to a budget below it, so the pull request that nears the allowance
+// fails here first, while there is still room to make the files smaller (taxi/AGENTS.md, "Where things live": the
+// stored forms of the rule sets and of the golden cases) or to bring a new measured forecast.
 
 const APP_ROOT = resolve(import.meta.dirname, "../..");
-const BUDGET_MIB = 9.5;
+const BUDGET_MIB = 24;
+const BUDGET_FILES = 2900;
 // What the platform never stores, so never counts, as check-insulin-app.mjs skips it.
 const SKIPPED_DIRS = ["node_modules", ".output", ".nitro", ".wrangler", "dist", ".tanstack", ".git"];
 const SKIPPED_PATHS = [".suger/data", ".suger/runtime"];
@@ -33,14 +36,31 @@ function storedSize(): { bytes: number; files: number } {
   return { bytes, files };
 }
 
+/** Taxi's allowance, `insulin.storage` in its package.json. */
+function allowance(): { maxFiles: number; maxMiB: number } {
+  const manifest = JSON.parse(readFileSync(join(APP_ROOT, "package.json"), "utf8"));
+  return manifest.insulin.storage;
+}
+
 describe("the files Taxi stores", () => {
-  it(`stay within Taxi's budget of ${BUDGET_MIB} MiB, under the platform's limit of 10 MiB`, () => {
+  it(`stay within Taxi's budget of ${BUDGET_MIB} MiB and ${BUDGET_FILES} files, under its allowance`, () => {
     const { bytes, files } = storedSize();
+    const { maxFiles, maxMiB } = allowance();
     const mib = (bytes / 1024 / 1024).toFixed(2);
     expect(
       bytes,
-      `Taxi stores ${mib} MiB in ${files} files, over its budget of ${BUDGET_MIB} MiB (the platform stores at most 10 MiB of an app): make the stored files smaller before adding more`,
+      `Taxi stores ${mib} MiB in ${files} files, over its budget of ${BUDGET_MIB} MiB (its allowance is ${maxMiB} MiB): make the stored files smaller before adding more`,
     ).toBeLessThanOrEqual(BUDGET_MIB * 1024 * 1024);
+    expect(
+      files,
+      `Taxi stores ${files} files, over its budget of ${BUDGET_FILES} (its allowance is ${maxFiles}): store fewer files before adding more`,
+    ).toBeLessThanOrEqual(BUDGET_FILES);
+  });
+
+  it("keep the budget under the allowance Taxi declares, 25 MiB and 3,000 files", () => {
+    expect(allowance()).toEqual({ maxFiles: 3000, maxMiB: 25 });
+    expect(BUDGET_MIB).toBeLessThan(allowance().maxMiB);
+    expect(BUDGET_FILES).toBeLessThan(allowance().maxFiles);
   });
 
   it("are counted as check-insulin-app.mjs counts them", () => {

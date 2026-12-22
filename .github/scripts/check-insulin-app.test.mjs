@@ -306,3 +306,50 @@ test("the engine's package has the scripts the app's pipeline runs: check (with 
   assert.match(await checkEngine((engine) => writeFile(join(engine, 'test', 'python', 'requirements.lock'), 'pypdf==6.21.4\n')),
     /test\/python\/requirements\.lock: pypdf==6\.21\.4 must carry --hash=sha256/)
 })
+
+/** Runs the checker on a throwaway app holding `manifest` and the files `add` writes, and returns its report. */
+async function checkStored(manifest, add) {
+  const root = await mkdtemp(join(tmpdir(), 'check-insulin-app-storage-'))
+  temporary.push(root)
+  const app = join(root, 'taxi')
+  await mkdir(app, { recursive: true })
+  await writeFile(join(app, 'package.json'), JSON.stringify(manifest))
+  await add(app)
+  return spawnSync(process.execPath, [script, app], { encoding: 'utf8' }).stderr
+}
+
+test("an app stores at most 10 MiB and 2,000 files, unless its insulin.storage allows more (up to 25 MiB and 3,000)", async () => {
+  // Every report below must come from a full run: the throwaway app lacks an app's other files, and the check says so.
+  const ran = /missing required file index\.html/
+  const passesSize = async (manifest, add, line) => {
+    const report = await checkStored(manifest, add)
+    assert.match(report, ran)
+    assert.doesNotMatch(report, line)
+  }
+  // Eleven text files of 1 MiB each, the most a file may be: over 10 MiB in all.
+  const elevenMiB = (app) => Promise.all(Array.from({ length: 11 }, (_, i) => writeFile(join(app, `big-${i}.txt`), 'a'.repeat(1024 * 1024))))
+  assert.match(await checkStored({}, elevenMiB), /bytes in total; the limit is 10485760\b/)
+  await passesSize({ insulin: { storage: { maxFiles: 3000, maxMiB: 25 } } }, elevenMiB, /bytes in total/)
+  // The allowance is the limit, not a way around it, and its lower bound is the platform's own.
+  assert.match(await checkStored({ insulin: { storage: { maxMiB: 11 } } }, elevenMiB), /bytes in total; the limit is 11534336\b/)
+  assert.match(await checkStored({ insulin: { storage: { maxMiB: 10 } } }, elevenMiB), /bytes in total; the limit is 10485760\b/)
+  await passesSize({ insulin: { storage: { maxMiB: 12 } } }, elevenMiB, /bytes in total/)
+
+  // 2,001 files and the manifest: over 2,000.
+  const manyFiles = async (app) => {
+    await mkdir(join(app, 'many'))
+    await Promise.all(Array.from({ length: 2001 }, (_, i) => writeFile(join(app, 'many', `${i}.txt`), 'x')))
+  }
+  assert.match(await checkStored({}, manyFiles), /2002 files; the limit is 2000\b/)
+  await passesSize({ insulin: { storage: { maxFiles: 3000 } } }, manyFiles, /files; the limit is/)
+  assert.match(await checkStored({ insulin: { storage: { maxFiles: 2001 } } }, manyFiles), /2002 files; the limit is 2001\b/)
+  await passesSize({ insulin: { storage: { maxFiles: 2002 } } }, manyFiles, /files; the limit is/)
+
+  // A malformed allowance is refused, and the app keeps the platform's limits.
+  const tooMuch = await checkStored({ insulin: { storage: { maxMiB: 26 } } }, elevenMiB)
+  assert.match(tooMuch, /insulin\.storage\.maxMiB must be a whole number from 10 to 25/)
+  assert.match(tooMuch, /bytes in total; the limit is 10485760\b/)
+  const tooMany = await checkStored({ insulin: { storage: { maxFiles: 5000 } } }, manyFiles)
+  assert.match(tooMany, /insulin\.storage\.maxFiles must be a whole number from 2000 to 3000/)
+  assert.match(tooMany, /2002 files; the limit is 2000\b/)
+})

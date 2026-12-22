@@ -378,6 +378,25 @@ export interface Note {
 }
 
 /**
+ * A US state as a W-2 from it shows it to a resident of another (compile.ts sourceOtherState): whether it taxes the wages
+ * a nonresident earns there, the states whose residents it doesn't tax on wages, the form that gets its tax withheld
+ * back and the certificate that stops it, what its agreement adds; and, as the resident's state, where its own return
+ * claims a credit for tax paid to another state, and the states whose nonresident return takes that credit instead.
+ */
+export interface OtherState {
+  code: string;
+  wages: "none" | "taxed" | "dc";
+  reciprocity: string[];
+  refund?: string;
+  certificate?: string;
+  also?: string;
+  alsoFor: Record<string, string>;
+  credit?: string;
+  creditOnTheirs: string[];
+  source: string;
+}
+
+/**
  * A form of the year this one extends that this year doesn't print yet (compile.ts `formsNotOut`): this year's version
  * isn't out, or isn't measured yet. A return it applies to names it, by the agency that publishes it (`site`).
  */
@@ -442,6 +461,8 @@ export interface RuleSet {
    * `balances`, after the year's own.
    */
   states: StateReturn[];
+  /** How each US state treats the wages another state's resident earns there, by code (other-states.yaml). */
+  otherStates: Map<string, OtherState>;
   /** What person.residentAllYear means, as an explanation names it. */
   residency: string;
   /**
@@ -634,6 +655,23 @@ export const compiledRulesSchema = z.strictObject({
   balances: z.array(z.strictObject({ name: z.string(), refund: z.string(), owing: z.string() })),
   residency: z.string().optional(),
   reading: z.strictObject({ documents: z.string(), notes: z.array(z.string()) }).optional(),
+  /** How each US state treats wages another state's resident earns there (OtherState), by code. */
+  otherStates: z
+    .record(
+      z.string().regex(/^[A-Z]{2}$/),
+      z.strictObject({
+        wages: z.enum(["none", "taxed", "dc"]),
+        reciprocity: z.array(z.string()).optional(),
+        refund: z.string().optional(),
+        certificate: z.string().optional(),
+        also: z.string().optional(),
+        alsoFor: z.record(z.string(), z.string()).optional(),
+        credit: z.string().optional(),
+        creditOnTheirs: z.array(z.string()).optional(),
+        source: z.string(),
+      }),
+    )
+    .optional(),
   /** The state returns, by code (StateReturn): `result`, `resultWhen` and `balances` above are the year's own. */
   states: z
     .record(
@@ -1067,6 +1105,27 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     ...(compiled.outcome === undefined ? {} : { outcome: compiled.outcome }),
     balances: [...compiled.balances, ...states.map((state) => ({ name: state.name, ...state.balance }))],
     states,
+    otherStates: new Map(
+      Object.entries(compiled.otherStates ?? {}).map(([code, each]) => {
+        const entry = `otherStates.${code}`;
+        const said = (value: string | undefined) => (value === undefined ? {} : { value: text(entry, value) });
+        return [
+          code,
+          {
+            code,
+            wages: each.wages,
+            reciprocity: each.reciprocity ?? [],
+            ...(each.refund === undefined ? {} : { refund: said(each.refund).value }),
+            ...(each.certificate === undefined ? {} : { certificate: said(each.certificate).value }),
+            ...(each.also === undefined ? {} : { also: said(each.also).value }),
+            alsoFor: Object.fromEntries(Object.entries(each.alsoFor ?? {}).map(([state, sentence]) => [state, text(entry, sentence)])),
+            ...(each.credit === undefined ? {} : { credit: said(each.credit).value }),
+            creditOnTheirs: each.creditOnTheirs ?? [],
+            source: each.source,
+          },
+        ];
+      }),
+    ),
     residency: text("residency", compiled.residency ?? "Lived in the country all year"),
     reading: compiled.reading
       ? { documents: text("reading", compiled.reading.documents), notes: compiled.reading.notes.map((note) => text("reading", note)) }
@@ -1426,6 +1485,18 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
   for (const each of ruleSet.formsNotOut) {
     const at = (message: string, column?: number) => fail(`formsNotOut.${each.id}`, message, column);
     if (formulaType(ruleSet, each.applies, at, new Set()) !== "boolean") at("applies must be a yes/no value");
+  }
+
+  // Another state's wages: every state named is one, an agreement says how to get the tax withheld back and stop it, and
+  // DC says how to get it back.
+  for (const each of ruleSet.otherStates.values()) {
+    const entry = `otherStates.${each.code}`;
+    for (const code of [...each.reciprocity, ...Object.keys(each.alsoFor), ...each.creditOnTheirs]) if (!ruleSet.otherStates.has(code)) fail(entry, `No otherStates.${code}`);
+    if (each.reciprocity.length > 0 && (each.wages !== "taxed" || each.refund === undefined || each.certificate === undefined)) {
+      fail(entry, "A state with an agreement taxes wages, and names the form that gets its tax withheld back and the certificate that stops it");
+    }
+    if (each.wages === "dc" && each.refund === undefined) fail(entry, "DC names the form that gets its tax withheld back");
+    if (each.wages === "none" && (each.refund !== undefined || each.reciprocity.length > 0)) fail(entry, "A state with no tax on wages has no agreement or refund");
   }
 
   // Depth-first search for a cycle; the message lists it.

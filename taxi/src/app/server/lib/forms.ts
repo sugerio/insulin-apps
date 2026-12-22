@@ -1,4 +1,4 @@
-import { COUNTRY_ADJECTIVES, NO_INCOME_TAX_STATES, OUTSIDE_US, PROVINCE_NAMES, US_STATE_NAMES, abroadDeadline, filesJointly, filingDeadline, formatDate, formsNotOut, formsToAdd, isAdult, mailOf, notesOf, printBlockers, returnsOf, type Province, type Slip, type TaxYear, type UsState } from "#shared";
+import { COUNTRY_ADJECTIVES, NO_INCOME_TAX_STATES, OUTSIDE_US, PROVINCE_NAMES, US_STATE_NAMES, abroadDeadline, filesJointly, filingDeadline, formatDate, formsNotOut, formsToAdd, isAdult, mailOf, notesOf, otherStateWages, printBlockers, returnsOf, type Province, type Slip, type TaxYear, type UsState } from "#shared";
 import { Dec } from "../../shared/engine/decimal.ts";
 import { decide } from "../../shared/engine/decide.ts";
 import type { Evaluation } from "../../shared/engine/evaluate.ts";
@@ -268,6 +268,8 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, view: TaxYear, inpu
           tooLong,
           joint: filesJointly(view),
           state: evaluation.input.people.find((each) => each.id === input.personId)?.province ?? null,
+          spouseState: filesJointly(view) ? (evaluation.input.people.find((each) => each.id !== input.personId)?.province ?? null) : null,
+          replaced: otherStateWages(rules, evaluation, input.personId).replaced.map((id) => (id === input.personId ? "self" : "spouse")),
           mail: mailOf(rules, evaluation, input.personId),
         })
       : canadaWorksheet(rules, evaluation, line, input.personId, { prepared, formNames, otherForms, tooLong });
@@ -451,7 +453,17 @@ export function stateToDo(state: StateReturn, joint: boolean, line: (id: string)
 function usWorksheet(
   rules: RuleSet,
   line: (id: string) => Dec | null,
-  { prepared, formNames, otherForms, tooLong, joint, state, mail }: WorksheetText & { joint: boolean; state: string | null; mail: string | null },
+  {
+    prepared,
+    formNames,
+    otherForms,
+    tooLong,
+    joint,
+    state,
+    spouseState,
+    replaced,
+    mail,
+  }: WorksheetText & { joint: boolean; state: string | null; spouseState: string | null; replaced: ("self" | "spouse")[]; mail: string | null },
 ): { intro: string[]; result: WorksheetRow[] } {
   const named = (id: string) => `${rules.lines.get(id)!.label} (line ${id.split(".")[1]})`;
   const carLoan = line("S1A.30")?.gt(Dec.ZERO) ?? false;
@@ -481,13 +493,22 @@ function usWorksheet(
     ? [
         `You lived outside the United States on December 31: there is no state return. Living outside the United States on ${due}, and your main place of work is outside the United States too, you have until ${formatDate(abroadDeadline(rules.year))} to file and pay (attach a statement saying so); interest on tax owed still runs from ${due}. Working in the United States, the return is due ${due}.`,
       ]
-    : state === null || states.length > 0 || !(state in US_STATE_NAMES) || rules.states.some((each) => each.code === state)
-      ? []
-      : [
-          NO_INCOME_TAX_STATES.includes(state as UsState)
-            ? `${US_STATE_NAMES[state as UsState]} has no state income tax return for wages and interest.`
-            : `Taxi prepares your federal return only: file your ${US_STATE_NAMES[state as UsState]} return with other software.`,
-        ];
+    : // Each spouse's own state on a joint return, unless Taxi prepares its return, or the nonresident return of a state a
+      // W-2 shows wages in takes its place (otherStateWages). Spouses in the same state have one.
+      [
+        { who: "self" as const, province: state },
+        ...(joint && spouseState !== state ? [{ who: "spouse" as const, province: spouseState }] : []),
+      ].flatMap(({ who, province }) =>
+        province === null || !(province in US_STATE_NAMES) || rules.states.some((each) => each.code === province) || replaced.includes(who)
+          ? []
+          : [
+              NO_INCOME_TAX_STATES.includes(province as UsState)
+                ? `${US_STATE_NAMES[province as UsState]} has no state income tax return for wages and interest.`
+                : who === "self"
+                  ? `Taxi prepares your federal return only: file your ${US_STATE_NAMES[province as UsState]} return with other software.`
+                  : `Taxi doesn't prepare your spouse's ${US_STATE_NAMES[province as UsState]} return: file it with other software.`,
+            ],
+      );
   return {
     intro: [
       `Prepared with Taxi on ${prepared}. Taxi doesn't file returns. Before this worksheet are the IRS's own forms, filled in with what Taxi knows: ${formNames}.`,

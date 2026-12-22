@@ -56,7 +56,8 @@ describe("the 2025 US screening", () => {
       expect(total(input), what).toBeNull();
       expect(refused(input), what).toMatch(message);
     }
-    for (const extra of [{ died: "no" }, { hasMarketplace: true, marketplaceAdvance: "no" }, { digitalAssets: true, digitalAssetsWages: "yes" }, { digitalAssets: true, digitalAssetsBusiness: "yes" }, { digitalAssets: true, digitalAssetsGift: "yes" }]) {
+    const handled: Record<string, string | boolean>[] = [{ died: "no" }, { hasMarketplace: true, marketplaceAdvance: "no" }, { digitalAssets: true, digitalAssetsWages: "yes" }, { digitalAssets: true, digitalAssetsBusiness: "yes" }, { digitalAssets: true, digitalAssetsGift: "yes" }];
+    for (const extra of handled) {
       expect(total(answers(extra)), JSON.stringify(extra)).toBe("1475");
       expect(refused(answers(extra))).toBe("");
     }
@@ -173,6 +174,65 @@ describe("the 2025 US screening", () => {
       expect(vega!.finish).toEqual([expect.stringMatching(/^Tomas Vega needs a social security number, an ITIN or an ATIN.*Without one, Taxi leaves Tomas Vega out of that credit$/)]);
       // None of these notes is on the printed worksheet.
       for (const each of [kai, park, vega]) expect(each!.worksheet).toEqual([]);
+    });
+  });
+
+  describe("wages in another state", () => {
+    /** One W-2 reported to `state`, with `withheld` of its tax in box 17, for a resident of `home`. */
+    const working = (home: string, state: string, withheld: string) => {
+      const input = answers({});
+      input.people[0] = { ...input.people[0]!, province: home };
+      input.slips = [{ ...input.slips[0]!, boxes: { ...input.slips[0]!.boxes, 15: state, 16: "30000", 17: withheld } }];
+      return shown(input).people[0]!;
+    };
+
+    it("name the other state's nonresident return where it taxes the wages, and its tax withheld is settled there", () => {
+      const texas = working("TX", "NY", "900");
+      expect(texas.toAdd).toEqual([
+        {
+          form: "New York's nonresident return",
+          why: "because a W-2 shows wages reported to New York, which taxes wages a nonresident earned there: you may need to file it, depending on New York's rules, and it's where New York tax withheld (box 17) is settled. Taxi doesn't prepare it",
+        },
+      ]);
+      // A resident of a state with its own income tax that Taxi doesn't prepare: its return may give a credit.
+      expect(working("GA", "AL", "0").toAdd[0]!.why).toMatch(/\. Your Georgia return may give a credit for tax paid to Alabama$/);
+      // Arizona taxes a Virginia resident's wages: no agreement, only an election not to withhold.
+      expect(working("VA", "AZ", "200").toAdd.map((each) => each.form)).toEqual(["Arizona's nonresident return"]);
+    });
+
+    it("note an agreement between the two states, naming its refund form only when its tax was withheld", () => {
+      const ohio = working("OH", "IN", "300");
+      expect(ohio.toAdd).toEqual([]);
+      expect(ohio.finish).toEqual([
+        "Under the agreement between Ohio and Indiana, Indiana generally doesn't tax an Ohio resident's wages; conditions apply. To get back Indiana tax withheld on them (box 17), you file Indiana's Form IT-40RNR, which Taxi doesn't prepare. If you qualify, your employer can stop the withholding when you give it Indiana's Form WH-47. Indiana county tax may still apply",
+      ]);
+      expect(ohio.worksheet).toEqual(ohio.finish);
+      expect(working("OH", "IN", "0").finish).toEqual(["Under the agreement between Ohio and Indiana, Indiana generally doesn't tax an Ohio resident's wages; conditions apply. Indiana county tax may still apply"]);
+      expect(working("PA", "MD", "0").finish).toEqual(["Under the agreement between Pennsylvania and Maryland, Maryland generally doesn't tax a Pennsylvania resident's wages; conditions apply. Maryland may still tax them at its county rate"]);
+      expect(working("VA", "DC", "500").finish).toEqual([
+        "DC doesn't tax the wages of someone who wasn't a DC resident in 2025: not domiciled in DC, and without a home there for 183 days or more. If that was you, to get back DC tax withheld on them (box 17 of the W-2), you file DC Form D-40B, which Taxi doesn't prepare",
+      ]);
+    });
+
+    it("say nothing of a state with no income tax on wages, nor of the person's own state", () => {
+      for (const [home, state] of [["FL", "TX"], ["OH", "OH"]] as const) {
+        const each = working(home, state, "0");
+        expect([each.toAdd, each.finish], `${home} ${state}`).toEqual([[], []]);
+      }
+    });
+
+    it("say where California's and New York's returns claim the credit for tax paid to the other state", () => {
+      expect(working("CA", "OR", "0").toAdd[0]!.why).toMatch(/\. Your California return includes these wages; the credit is claimed on Oregon's nonresident return, not on Schedule S$/);
+      expect(working("CA", "CO", "0").toAdd[0]!.why).toMatch(/\. Your California return includes these wages; a credit for tax paid to Colorado, if one applies, is claimed on Schedule S$/);
+      expect(working("NY", "NJ", "0").toAdd[0]!.why).toMatch(/\. Your New York return includes these wages; a credit for tax paid to New Jersey, if one applies, is claimed on Form IT-112-R$/);
+    });
+
+    it("name a spouse's on a joint return, with the spouse's own state", () => {
+      const input = golden("cp-texas-joint");
+      input.people[1] = { ...input.people[1]!, province: "OH" };
+      input.slips = input.slips.map((slip) => (slip.person === "p2" ? { ...slip, boxes: { ...slip.boxes, 15: "MI", 17: "0" } } : slip));
+      const [taylor] = shown(input).people;
+      expect(taylor!.finish).toEqual(["Your spouse's W-2: Under the agreement between Ohio and Michigan, Michigan generally doesn't tax an Ohio resident's wages; conditions apply"]);
     });
   });
 

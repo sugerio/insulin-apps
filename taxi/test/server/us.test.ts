@@ -172,7 +172,7 @@ describe("printing a US return", () => {
       answers = {} as Record<string, string | boolean>,
       slips = [] as { type: string; issuer: string; boxes: Record<string, string> }[],
       children = [] as { name: string; birthDate: string; answers: Record<string, string | boolean> }[],
-      spouse = {} as { birthDate?: string; wages?: string; answers?: Record<string, string | boolean> },
+      spouse = {} as { birthDate?: string; wages?: string; answers?: Record<string, string | boolean>; state?: string },
     } = {},
   ) {
     const alex = await addPerson(name, "self", birthDate);
@@ -188,14 +188,16 @@ describe("printing a US return", () => {
           revision: year.revision,
           maritalStatus: joint ? "married" : "single",
           ...(joint ? { filingStatus: "joint" } : {}),
-          adults: adults.map((each) => ({ personId: each.id, province: state, residentAllYear: true })),
+          adults: adults.map((each, index) => ({ personId: each.id, province: index ? (spouse.state ?? state) : state, residentAllYear: true })),
         },
       }),
     );
     for (const [index, each] of adults.entries()) {
       const w2 = W2(each.id, index ? "Initech" : employer, index ? (spouse.wages ?? "30000") : wages);
       const boxes =
-        state === "CA"
+        index && spouse.state
+          ? w2.boxes
+          : state === "CA"
           ? { ...w2.boxes, 15: "CA", 16: w2.boxes[1], 17: "1500" }
           : state === "NY"
             ? { ...w2.boxes, 15: "NY", 16: w2.boxes[1], 17: "1500", 18: w2.boxes[1], 19: "600", 20: "NYC" }
@@ -325,6 +327,21 @@ describe("printing a US return", () => {
       expect([ticked(no.pages, "digitalAssetsYes"), ticked(no.pages, "digitalAssetsNo")]).toEqual([false, true]);
       // No longer among the questions Taxi doesn't ask.
       expect(no.text.replace(/\s+/g, " ")).toContain("the questions Taxi doesn't ask (the presidential election campaign fund, whether your main home was in the U.S.");
+    });
+
+    it("names another state's nonresident return in place of the own state's line, and keeps each spouse's own state line", async () => {
+      const newYork = { type: "W2", issuer: "Hudson Works", boxes: { 1: "5000", 2: "0", 4: "0", 5: "5000", 6: "72.50", 15: "NY", 16: "5000", 17: "200" } };
+      const { alex } = await finished(false, "TX", { slips: [newYork] });
+      const texas = (await printed(alex.id)).text.replace(/\s+/g, " ");
+      expect(texas).toContain("New York's nonresident return");
+      expect(texas).toContain("because a W-2 shows wages reported to New York, which taxes wages a nonresident earned there: you may need to file it");
+      expect(texas).not.toContain("Texas has no state income tax return");
+      // A joint return of a Floridian and an Ohioan: each spouse's own state.
+      await fresh();
+      const { alex: joint } = await finished(true, "FL", { name: "Alex Joint", spouse: { state: "OH" } });
+      const both = (await printed(joint.id)).text.replace(/\s+/g, " ");
+      expect(both).toContain("Florida has no state income tax return for wages and interest.");
+      expect(both).toContain("Taxi doesn't prepare your spouse's Ohio return: file it with other software.");
     });
 
     it("never lists a registered domestic partner's or a partner's answer on the worksheet, and notes Marketplace coverage", async () => {

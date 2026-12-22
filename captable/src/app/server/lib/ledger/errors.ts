@@ -7,8 +7,8 @@ export interface ApiViolation {
   message: string;
   securityId?: string;
   effectiveDate?: string;
-  /** Present when a read-write administrator may override the block with the listed evidence. */
-  override?: { role: "admin_rw"; requires: string[] };
+  /** Present when an app admin may override the block with the listed evidence. */
+  override?: { role: "app_admin"; requires: string[] };
 }
 
 export interface ApiWarning {
@@ -106,7 +106,7 @@ const TRIGGER_MESSAGES: { text: string; failure: BatchFailure }[] = [
 ];
 
 /** Tables whose UNIQUE or PRIMARY KEY a concurrent command batch can collide on (the loser rolls back whole). */
-const RACE_TABLES = /(?:UNIQUE|PRIMARY KEY) constraint failed: (securities|command_dependencies|transactions|commands|scheduled_terminations|stakeholder_emails|document_links|payment_instructions|valuations|valuation_prices|valuation_events|expiry_runs)\./;
+const RACE_TABLES = /(?:UNIQUE|PRIMARY KEY) constraint failed: (securities|command_dependencies|transactions|commands|scheduled_terminations|stakeholder_emails|document_links|payment_instructions|payment_instruction_proposals|valuations|valuation_prices|valuation_events|expiry_runs)\./;
 
 /**
  * Maps a failed batch by its SQLite extended result code first and its text only

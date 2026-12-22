@@ -684,6 +684,7 @@ describe("reverse", () => {
     dependents: [],
     changes: [{ entity: "security", id: IDS.opt1, before: { displayId: "OPT-1", outstanding: "220000" }, after: { displayId: "OPT-1", outstanding: "250000" } }],
     workflowEffects: [], violations: [], blocked: false, diffSha256: DIFF_A, ledgerSeq: 412,
+    holderNotice: { original: null, recipients: 0 },
     ...overrides,
   });
 
@@ -700,8 +701,8 @@ describe("reverse", () => {
     expect(callsTo(api.routes.getReversalPreview)[0]!.params.id).toBe(EXERCISE);
     // The browser doesn't walk the timeline command by command: it reads the one the server named.
     expect(callsTo(api.routes.getCommand).map((call) => call.params.id)).toEqual([EXERCISE]);
-    // The app sends no e-mail: no correction notice is offered, whatever the preview says the original command sent.
-    expect(screen.queryByLabelText(/correction notice/)).toBeNull();
+    // The original command wrote no holder mail: no correction notice is offered.
+    expect(screen.queryByRole("checkbox", { name: /correction notice/ })).toBeNull();
     expect(within(panel).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Reverses: Share issuance (book entry) (Oct 20, 2026)", "Reverses: Exercise (Oct 20, 2026)"]);
     expect(screen.getByRole("region", { name: "OPT-1" }).textContent).toContain("Outstanding220,000→250,000");
     const button = screen.getByRole("button", { name: "Reverse" }) as HTMLButtonElement;
@@ -718,7 +719,25 @@ describe("reverse", () => {
     expect(await screen.findByText("Reversed — record exercise (OPT-1)")).toBeTruthy();
     const real = callsTo(api.routes.reverseCommand);
     expect(keysOf(real)[0]).toBe(keysOf(real)[1]);
-    expect(real[1]!.body).toEqual({ commandId: EXERCISE, note: "Recorded on the wrong grant", expectedLedgerSeq: 412, expectedDiffSha256: DIFF_A, confirmation: "OPT-1" });
+    expect(real[1]!.body).toEqual({ commandId: EXERCISE, note: "Recorded on the wrong grant", notifyHolder: false, expectedLedgerSeq: 412, expectedDiffSha256: DIFF_A, confirmation: "OPT-1" });
+  }, 60_000);
+
+  it("offers the correction notice where the original exercise notice went, sent unless unticked", async () => {
+    const preview = mock(api.routes.getReversalPreview, reversal({ holderNotice: { original: "exercise.recorded", recipients: 2 } }));
+    const reverse = commandRoute(api.routes.reverseCommand, { commit: result({ commandId: uuid(30, 7), dryRun: false }, true) });
+    const { callsTo } = renderPage(`securities/${IDS.opt1}`, handlers(reversible(EXERCISE), commands, preview, reverse));
+    await openReverse();
+    const notice = screen.getByRole("checkbox", { name: /Send a short correction notice to the 2 addresses that received the original exercise notice · held while holder mail is on hold/ });
+    expect(notice.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(notice);
+    expect(notice.getAttribute("aria-checked")).toBe("false");
+    type(/Reason/, "Recorded on the wrong grant");
+    fireEvent.change(screen.getByLabelText(/to confirm/), { target: { value: "OPT-1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Reverse" }));
+    await waitForCalls(() => callsTo(api.routes.reverseCommand), 1);
+    expect(callsTo(api.routes.reverseCommand)[0]!.body).toMatchObject({ notifyHolder: false });
+    // The preview isn't read again: the notice doesn't change what the reversal records.
+    expect(callsTo(api.routes.getReversalPreview)).toHaveLength(1);
   }, 60_000);
 
   it("gives focus to the Actions button again once a reversal is recorded and the page is read again", async () => {
@@ -1076,6 +1095,7 @@ describe("record repurchase", () => {
       commandId: REPURCHASE, commandType: "record-repurchase", importedFromPulley: false,
       inverse: [{ reversesTransactionId: uuid(19, 9), type: "TX_STOCK_ISSUANCE", effectiveDate: TODAY }, { reversesTransactionId: uuid(19, 8), type: "TX_STOCK_REPURCHASE", effectiveDate: TODAY }],
       dependents: [], changes: [], workflowEffects: [], violations: [], blocked: false, diffSha256: DIFF_A, ledgerSeq: 414,
+      holderNotice: { original: null, recipients: 0 },
     });
     const reverse = commandRoute(api.routes.reverseCommand, { commit: result({ commandId: uuid(30, 8), dryRun: false }, true) });
     const { callsTo } = renderPage(`securities/${BALANCE}`, handlers(detail, holder, command, preview, reverse));
@@ -1091,6 +1111,6 @@ describe("record repurchase", () => {
     fireEvent.change(screen.getByLabelText(/to confirm/), { target: { value: "CS-4" } });
     fireEvent.click(screen.getByRole("button", { name: "Reverse" }));
     await waitForCalls(() => callsTo(api.routes.reverseCommand), 1);
-    expect(callsTo(api.routes.reverseCommand)[0]!.body).toEqual({ commandId: REPURCHASE, note: "Recorded against the wrong lot", expectedLedgerSeq: 414, expectedDiffSha256: DIFF_A, confirmation: "CS-4" });
+    expect(callsTo(api.routes.reverseCommand)[0]!.body).toEqual({ commandId: REPURCHASE, note: "Recorded against the wrong lot", notifyHolder: false, expectedLedgerSeq: 414, expectedDiffSha256: DIFF_A, confirmation: "CS-4" });
   }, 60_000);
 });

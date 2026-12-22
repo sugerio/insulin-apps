@@ -12,7 +12,7 @@ import { base, renderPage } from "./support/render.tsx";
 
 type Me = api.MeResponse;
 
-// The company import wizard: the setup page's three ways in, the wizard's steps (source → upload → preview → import →
+// The company import wizard: the setup page's ways in, the wizard's steps (source → upload → preview → import →
 // done), its problems and totals, the disabled Import, re-uploads, a lost answer, the template download, who may use it
 // and when it isn't available. Every request and answer goes through the contract-checked fetch mock; the files are
 // synthetic in-memory Files (the server, not the browser, reads workbooks).
@@ -154,14 +154,15 @@ async function uploadAndCheck(files = [xlsx(RAW), xlsx(VESTING), xlsx(EXERCISED)
   await screen.findByRole("heading", { name: "Review the import" });
 }
 
-describe("the setup page's three ways in", () => {
-  it("offers an empty company, an import from Pulley, and an import from a spreadsheet with its template", async () => {
+describe("the setup page's ways in", () => {
+  it("offers an empty company, an import from Pulley, an import from a spreadsheet with its template, and an app admin a restore", async () => {
     const { session } = server();
     renderAt("/setup", session, []);
     const choices = await screen.findByRole("list", { name: "Ways to set up the company" });
     expect(within(choices).getAllByRole("heading").map((heading) => heading.textContent)).toEqual([
-      "Start with an empty company", "Import from Pulley", "Import from a spreadsheet",
+      "Start with an empty company", "Import from Pulley", "Import from a spreadsheet", "Restore from a Cap Table archive",
     ]);
+    expect(within(choices).getByRole("link", { name: "Restore from an archive" }).getAttribute("href")).toBe("/setup?start=archive");
     expect(within(choices).getByRole("link", { name: "Start with an empty company" }).getAttribute("href")).toBe("/setup?start=empty");
     expect(within(choices).getByRole("link", { name: "Import from Pulley" }).getAttribute("href")).toBe("/setup?start=pulley");
     expect(within(choices).getByRole("link", { name: "Import from a spreadsheet" }).getAttribute("href")).toBe("/setup?start=spreadsheet");

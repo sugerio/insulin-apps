@@ -84,18 +84,24 @@ const PEOPLE: Record<Role, { email: string; name: string; consoleRole: ConsoleRo
 export const COMPANY = { id: ORG_ID, displayName: "Acme Robotics", legalName: "Acme Robotics, Inc.", timezone: "America/Los_Angeles", currency: "USD", importSource: "pulley" as const };
 
 /** `/api/me` for a console user of the given role; `ownStakeholderId` is a stakeholder their e-mail matches. */
-export function me(role: Role, options: { ownStakeholderId?: string; preview?: boolean; company?: Me["company"] } = {}): Me {
+/** `ownStakeholderId`: a record the server refuses this admin as their own; `holds` also matches it as their holdings. */
+export function me(role: Role, options: { ownStakeholderId?: string; holds?: boolean; holderViewOff?: boolean; preview?: boolean; company?: Me["company"] } = {}): Me {
   const person = PEOPLE[role];
   return api.meResponseSchema.parse({
     user: { id: USER_ID, email: person.email, displayName: person.name },
     consoleRole: person.consoleRole,
     permissions: person.permissions,
     accessVia: "browser",
+    appAdmin: api.isAppAdmin(person.consoleRole, new Set(person.permissions)),
     preview: options.preview ?? false,
     company: options.company === undefined ? COMPANY : options.company,
     access: person.access,
     pii: person.pii,
-    portal: { matches: options.ownStakeholderId ? [{ orgId: ORG_ID, stakeholderId: options.ownStakeholderId, stakeholderName: person.name }] : [] },
+    ownStakeholderIds: options.ownStakeholderId ? [options.ownStakeholderId] : [],
+    portal: {
+      matches: options.ownStakeholderId && options.holds ? [{ orgId: ORG_ID, stakeholderId: options.ownStakeholderId, stakeholderName: person.name }] : [],
+      holderViewOff: options.holderViewOff ?? false,
+    },
     serverTime: AT,
   });
 }
@@ -112,7 +118,8 @@ export function org(overrides: Partial<api.Org> = {}, settings: Partial<api.OrgS
       companyContact: { name: "Equity team", email: "equity@acmerobotics.example" },
       ...settings,
     },
-    ledgerSeq: 412, ledgerHeadHash: HASH, version: 3,
+    // As the server says: the incident freeze, unless the test names another reason.
+    ledgerSeq: 412, ledgerHeadHash: HASH, frozen: settings.incident?.readOnly ? "incident" : null, version: 3,
     ...overrides,
   });
 }
@@ -124,8 +131,9 @@ const ECHO = { asOf: TODAY, asKnownAt: 412, ledgerSeq: 412, ledgerHeadHash: HASH
 
 function email(address: string, overrides: Partial<api.StakeholderEmail> = {}): api.StakeholderEmail {
   return {
-    id: uuid(11, address.length * 97 + address.charCodeAt(0)), email: address, kind: "self", contactName: null, contactRole: null,
-    authorizingDocumentId: null, addedBy: "Imported from Pulley", createdAt: Date.UTC(2026, 9, 1), removedAt: null,
+    id: uuid(11, address.length * 97 + address.charCodeAt(0)), email: address, kind: "self", purpose: "both", canSignIn: true,
+    contactName: null, contactRole: null, authorizingDocumentId: null, addedReason: null, usableFrom: null, invitedAt: null,
+    addedBy: "Imported from Pulley", createdAt: Date.UTC(2026, 9, 1), removedAt: null,
     ...overrides,
   };
 }
@@ -135,8 +143,8 @@ export function stakeholder(overrides: Partial<api.Stakeholder> & { id: string; 
     kind: "individual", legalName: overrides.displayName, relationship: "employee", issuerAssignedId: null,
     address: { line1: "120 Larkspur Ln", city: "Oakland", region: "CA", postalCode: "94610", country: "US" },
     phone: "+1 510 555 0100", countryOfResidence: "US", taxStatus: "us", hireDate: "2023-03-01", comments: null,
-    portalAccess: "auto", mergedInto: null, mergedRecords: [], portalState: "open", termination: null, scheduledTermination: null,
-    leaveOfAbsence: [], emails: [email(`${overrides.displayName.split(" ")[0]!.toLowerCase()}@mailbox.example`)],
+    portalAccess: "auto", outsideCounsel: false, mergedInto: null, mergedRecords: [], portalState: "open", access: { state: "not_invited", invitedAt: null, signInLostAt: null },
+    termination: null, scheduledTermination: null, leaveOfAbsence: [], emails: [email(`${overrides.displayName.split(" ")[0]!.toLowerCase()}@mailbox.example`)],
     totals: { issuedAndOutstanding: "0", fullyDiluted: "0", fullyDilutedPct: "0", capitalContribution: "0" },
     provenance: { importedFromPulley: true, pulleyId: null }, version: 1,
     ...overrides,
@@ -170,7 +178,7 @@ export const STAKEHOLDERS = {
     totals: { issuedAndOutstanding: "0", fullyDiluted: "60000", fullyDilutedPct: ratio(60000, 24312120), capitalContribution: "0" },
   }),
   rafael: stakeholder({
-    id: IDS.rafael, displayName: "Rafael Duarte", relationship: "ex_employee", portalAccess: "closed", portalState: "closed_by_admin",
+    id: IDS.rafael, displayName: "Rafael Duarte", relationship: "ex_employee", portalAccess: "closed", portalState: "closed_by_admin", access: { state: "closed", invitedAt: null, signInLostAt: null },
     termination: { date: "2024-10-31", type: "voluntary", vestingStopDate: "2024-10-31", commandId: uuid(9, 2) },
     emails: [email("rafael.duarte@mailbox.example")],
   }),
@@ -406,7 +414,7 @@ export function securitiesStatus(overrides: Partial<api.SecuritiesStatus> = {}):
   return api.securitiesStatusSchema.parse({
     executionPending: [{
       securityId: IDS.opt49, displayId: "OPT-49", stakeholderId: IDS.daniel, family: "EQUITY_COMPENSATION", issueDate: "2026-09-04", missing: "both", signatureRequestIds: [uuid(14, 1)],
-      pendingSigners: [{ role: "company", name: "Freya Lindqvist" }, { role: "holder", name: null }],
+      pendingSigners: [{ role: "company", name: "Freya Lindqvist", lastReminderAt: null }, { role: "holder", name: null, lastReminderAt: null }], esign: null,
     }],
     scheduledTerminations: [{ id: uuid(12, 1), stakeholderId: IDS.mateo, terminationDate: "2026-12-04", type: "voluntary", securitiesAffected: 1, unvestedToCancel: "89375", version: 1 }],
     unvestedSharesFromTerminated: [{ securityId: IDS.cs4, stakeholderId: IDS.desmond, unvested: "34500", repurchasePrice: "0.31", lastRepurchaseDate: "2026-12-14", status: "open" }],
@@ -503,7 +511,8 @@ export function document(overrides: Partial<api.Document> = {}): api.Document {
     id: IDS.doc1, filename: "Nov 2025 Valuation.pdf", contentType: "application/pdf", byteSize: 245_000, sha256: HASH, kind: "VALUATION_REPORT", source: "pulley",
     holderVisible: false, visibilityScope: "admins", collectionId: null, versionLabel: null, supersedesDocumentId: null, description: null,
     sourceCreatedAt: null, uploadedBy: null, createdAt: Date.UTC(2026, 9, 1),
-    archivedAt: null, links: [], importedFromPulley: true, version: 1,
+    archivedAt: null, frozenAt: null, frozenManifestSha256: null, importBatchId: null, adminsOnly: false,
+    links: [], importLinks: [], importedFromPulley: true, version: 1,
     ...overrides,
   });
 }

@@ -23,17 +23,21 @@ export const gettingStarted: DocTopic = {
             <li><b>The cap table, as of any date.</b> Issued and outstanding shares, fully diluted ownership, every share class and equity plan, and every holder's position, worked out from the full history for whichever date you pick.</li>
             <li><b>Stakeholders.</b> Founders, employees, advisors, investors and institutions, with their details and e-mail addresses.</li>
             <li><b>Option grants and vesting.</b> Record an approved grant from an equity plan, signed or still awaiting signatures. Cap Table works out the vesting, what can be exercised, and every deadline.</li>
+            <li><b>E-signature.</b> Send a grant's documents for signature through Esign: the holder and a company signatory sign inside Cap Table, and the signed copy is kept with the grant.</li>
             <li><b>Exercises, terminations, repurchases and cancellations.</b> Before anything is saved, a review shows exactly what will change.</li>
             <li><b>409A valuations, documents and reports.</b> Keep valuations and agreements with the records they belong to, and download the cap table and its records.</li>
+            <li><b>Form 3921.</b> For each ISO exercise, Cap Table prepares the form, delivers Copy B to the employee and makes the CSV for the IRS's IRIS portal.</li>
             <li><b>A view for every holder.</b> Employees, advisors and investors see their own holdings, and nobody else's.</li>
             <li><b>A permanent history.</b> Every change is recorded with who made it and when. A mistake is corrected by reversing the change, never by rewriting history.</li>
+            <li><b>The company archive.</b> An app admin exports the whole company into one file, the company's backup, which restores into another organization.</li>
           </ul>
           <h3>Good to know</h3>
           <ul>
             <li><b>Holdings come in when the company is set up.</b> Share classes, equity plans, issued shares, option grants, warrants and SAFEs are imported. After that, Cap Table records new option grants, exercises, terminations, repurchases and cancellations; it has no forms to add share classes or plans, or to issue shares.</li>
-            <li><b>No e-mail.</b> Cap Table doesn't send messages. Tell people yourself when something changes for them.</li>
-            <li><b>No signatures or payments.</b> Agreements are signed elsewhere and uploaded. Payments happen outside the app and are recorded in it.</li>
-            <li><b>Not a valuation, tax or legal service.</b> Cap Table records 409A valuations but doesn't perform them, and it doesn't file tax forms or give advice.</li>
+            <li><b>Little e-mail.</b> Cap Table e-mails holders about their exit, a recorded exercise, a correction of either, a Form 3921 ready (to those who consented) and a changed sign-in e-mail, and its Admins about its own problems. Tell people yourself about anything else.</li>
+            <li><b>No payments.</b> Payments happen outside the app and are recorded in it. Agreements are signed through Esign once an app admin connects it, or elsewhere and uploaded.</li>
+            <li><b>Not a valuation, tax or legal service.</b> Cap Table records 409A valuations but doesn't perform them. It prepares Form 3921 and its CSV, which you upload to the IRS's IRIS portal yourself; it doesn't file other tax forms or give advice.</li>
+            <li><b>Back it up yourself.</b> An app admin exports the company archive on Company › System at least once a month, and the company keeps it encrypted.</li>
             <li><b>Instruments it doesn't handle:</b> RSUs, SARs, phantom stock, convertible notes and profits interests.</li>
           </ul>
           <h3 id="usage-counts" tabIndex={-1}>Usage counts for Insulin Apps</h3>
@@ -69,11 +73,13 @@ export const gettingStarted: DocTopic = {
             ]}
           />
           <ul>
-            <li><b>Holders are matched by e-mail.</b> A Viewer sees a stakeholder record when it lists the e-mail address of their account as the person's own address (not as a contact for an institution). Capital letters don't matter. If someone sees no holdings, someone who manages the cap table adds their e-mail address to their stakeholder record.</li>
+            <li><b>Holders are matched by e-mail.</b> A Viewer sees a stakeholder record when it lists the e-mail address of their account as an address that signs in: by default the person's own address, not a contact for an institution. Capital letters don't matter. If someone sees no holdings, someone who manages the cap table adds their e-mail address to their stakeholder record. <b>Invite to Cap Table</b> on <b>Stakeholders</b> lists the addresses to invite on Insulin Apps, and the <b>Access</b> column shows who has signed in. A recovery address, for a holder who lost their mailbox, signs in a day after it's added.</li>
             <li><b>One person, several records.</b> Someone who holds equity personally and through, say, a trust sees every record that lists their address as its own.</li>
+            <li><b>Admins and editors who hold equity</b> also see their own holdings, under <b>My portfolio</b>, by the same rules as other holders.</li>
             <li><b>Making changes needs an e-mail address</b> on your profile, so that every change in the history names who made it.</li>
-            <li><b>Nobody records changes to their own holdings.</b> Cap Table refuses a change to a stakeholder, or to their holdings, when the record carries the e-mail address of the person making it. Someone else who manages the cap table has to record it.</li>
-            <li><b>Choose editors with care.</b> An editor changes the cap table just as an admin does. Give the role only to people you would trust with the whole cap table.</li>
+            <li><b>Nobody records changes to their own holdings.</b> Cap Table refuses a change to a stakeholder, or to their holdings, when the record carries the e-mail address of the person making it: editing the record, adding their own address to one, or a document about it too. Someone else who manages the cap table has to record it.</li>
+            <li><b>Some changes are for admins only:</b> reversals and merges, extending an exercise deadline, plan terms, reversing a scheduled termination, pricing a grant on counsel's memo without a 409A, a late repurchase, admin links, waiving a recovery address's wait, the company's e-mail domains, a holder's portal access, the holder window, the payment instructions, confirming an expiry run, turning on automatic expiry, and the System page (the incident freeze, the holder view switch, the holder-mail hold and held or failed mail, the approved staff list, and the ledger checks). Owners and admins of the organization, and people given Cap Table's Admin role, make them; editors and custom roles don't see them.</li>
+            <li><b>Choose editors with care.</b> Apart from those, an editor changes the cap table just as an admin does. Give the role only to people you would trust with the whole cap table.</li>
           </ul>
           <h3 id="custom-roles" tabIndex={-1}>Access to Cap Table only, and custom roles</h3>
           <p>
@@ -127,6 +133,7 @@ export const gettingStarted: DocTopic = {
             <li><b>Start with an empty company.</b> Enter the company's name, legal name, state and date of incorporation, time zone and fiscal year end. The time zone decides when "today" starts for vesting and deadlines. You can import into the company later, as long as nothing has been added to it yet.</li>
             <li><b>Import from Pulley.</b> Upload Pulley's standard reports.</li>
             <li><b>Import from a spreadsheet.</b> Download the Cap Table spreadsheet template, fill it in and upload it.</li>
+            <li><b>Restore from a Cap Table archive</b> (app admins only). Pick the zip that <b>Company › System</b> exported: your browser checks it, the company is written step by step and checked against the archive, and it arrives frozen until you release it on <b>Company › System</b>. Choose <b>Keep the archive's ids</b> for a database the company isn't in, or <b>Give it new ids</b> beside the company it came from. A page closed during a restore continues from the same file. See <DocLink to="everyday-tasks" section="archive">The company archive</DocLink>.</li>
           </ul>
           <p>Until a company is set up, everyone else sees a page saying that Cap Table isn't set up yet.</p>
           <p>

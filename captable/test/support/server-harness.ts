@@ -1,5 +1,6 @@
 import type { LocalD1 } from '../../src/local-d1.ts'
 import { createApp } from '../../src/app/server/app.ts'
+import type { AppEnv } from '../../src/app/server/types.ts'
 import { openMigratedDatabase } from '../db/helpers.ts'
 
 let testDatabase: D1Database | undefined
@@ -105,6 +106,7 @@ export async function appRequestWithDatabase(
   path: string,
   init: RequestInit = {},
   identity = consoleHeaders(),
+  env: Partial<AppEnv['Bindings']> = {},
 ): Promise<Response> {
   const method = init.method ?? 'GET'
   const headers = new Headers(init.headers)
@@ -114,7 +116,7 @@ export async function appRequestWithDatabase(
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase()) && !headers.has('Idempotency-Key')) {
     headers.set('Idempotency-Key', crypto.randomUUID())
   }
-  return await testApp.fetch(new Request(`http://app.test${path}`, { ...init, method, headers }), { DB: database })
+  return await testApp.fetch(new Request(`http://app.test${path}`, { ...init, method, headers }), { ...env, DB: database })
 }
 
 export function jsonRequest(path: string, method: string, body: unknown, identity = consoleHeaders()): Promise<Response> {

@@ -14,6 +14,7 @@ import { Icon } from "../components/Icon.tsx";
 import { HolderLink } from "../components/Links.tsx";
 import { useWorkspace, type Workspace } from "../components/OrgWorkspace.tsx";
 import { Card, Page, SectionTitle, SeeMore } from "../components/Page.tsx";
+import { SigningBanner } from "../components/SigningBanner.tsx";
 import { Timeline } from "../components/Timeline.tsx";
 import { useToast } from "../components/Toast.tsx";
 import { compareDecimals, formatFractionPercent, fractionOf, parseRatio, sumDecimals } from "../lib/decimal.ts";
@@ -43,17 +44,34 @@ interface AttentionLine {
 /** Where each line links when the server sends an org-relative path or none. */
 const DEFAULT_HREFS: Record<NeedsKind, string> = {
   EXECUTION_PENDING: "securities-status#exec",
+  ESIGN_SIGNED: "securities-status#exec",
   SCHEDULED_TERMINATION: "securities-status#sched",
   ISO_DEADLINE_SOON: "securities-status#term",
   REPURCHASE_WINDOW_CLOSING: "securities-status#rep",
   REPURCHASE_UNRESOLVED: "securities-status#rep",
   VALUATION_STATUS: "compliance/409a",
   EXPIRY_RUN_TO_CONFIRM: api.EXPIRY_RUNS_HREF,
+  LEDGER_CHECK_FAILED: api.SYSTEM_HREF,
+  HELD_EMAILS: api.SYSTEM_HREF,
+  NO_ADMIN_SEEN: api.SYSTEM_HREF,
+  UNAPPROVED_ACCESS: api.SYSTEM_HREF,
+  ACCESS_EXPIRING: "stakeholders",
+  SIGN_IN_LOST: "stakeholders",
+  ESIGN_STOPPED: "company#esign",
+  SEALED_VALUE_UNREADABLE: "company#esign",
+  TAX_FORM_CORRECTION: "compliance/tax-forms",
+  TAX_YEAR_CHANGED: "compliance/tax-forms",
+  TAX_IDS_UNREADABLE: "compliance/tax-forms",
+  ARCHIVE_EXPORT_DUE: api.SYSTEM_HREF,
 };
 
-/** The lines always shown; a lapsed or unrecorded repurchase window and an expiry run to confirm follow when the server reports them. */
+/**
+ * The lines always shown; agreements signed in Esign and not marked executed yet, a failed ledger check, unapproved
+ * access, held mail, no admin seen, a lapsed or unrecorded repurchase window, an expiry run to confirm, holder windows
+ * closing and holders who lost their sign-in follow when the server reports them.
+ */
 const ALWAYS: readonly NeedsKind[] = ["EXECUTION_PENDING", "SCHEDULED_TERMINATION", "ISO_DEADLINE_SOON", "REPURCHASE_WINDOW_CLOSING", "VALUATION_STATUS"];
-const OPTIONAL: readonly NeedsKind[] = ["REPURCHASE_UNRESOLVED", "EXPIRY_RUN_TO_CONFIRM"];
+const OPTIONAL: readonly NeedsKind[] = ["ESIGN_SIGNED", "ARCHIVE_EXPORT_DUE", "LEDGER_CHECK_FAILED", "SEALED_VALUE_UNREADABLE", "TAX_IDS_UNREADABLE", "TAX_FORM_CORRECTION", "TAX_YEAR_CHANGED", "ESIGN_STOPPED", "UNAPPROVED_ACCESS", "NO_ADMIN_SEEN", "HELD_EMAILS", "REPURCHASE_UNRESOLVED", "EXPIRY_RUN_TO_CONFIRM", "ACCESS_EXPIRING", "SIGN_IN_LOST"];
 
 /** How the execution-pending line names each family it counts (singular, plural). */
 const FAMILY_NOUNS: Record<api.SecurityFamily, readonly [string, string]> = {
@@ -141,6 +159,10 @@ function attentionLines(workspace: Workspace, dashboard: api.DashboardResponse, 
     switch (kind) {
       case "EXECUTION_PENDING":
         return { kind, to, count, label: "Execution pending", text: awaitingSignatures(item, count), tone: count ? "warn" : "ok" };
+      case "ESIGN_SIGNED":
+        // Present only while there is one: signed in Esign and not marked executed yet. Cap Table marks most within
+        // minutes; one sent by an AI app, or refused, waits for an admin.
+        return { kind, to, count, label: "Signed in Esign", text: `${plural(count, "agreement")} signed, not marked executed yet`, tone: "warn" };
       case "SCHEDULED_TERMINATION":
         return { kind, to, count, label: "Scheduled terminations", text: count ? `${plural(count, "termination")} scheduled${due ? ` · next ${due}` : ""}` : "None", tone: count ? "info" : "ok" };
       case "ISO_DEADLINE_SOON":
@@ -156,18 +178,71 @@ function attentionLines(workspace: Workspace, dashboard: api.DashboardResponse, 
         // Present only while a report-only run awaits confirmation; the count is those runs, and the link
         // (EXPIRY_RUNS_HREF) leads every admin to them.
         return { kind, to, count, label: "Expiry run to confirm", text: `${plural(count, "expiry run")} waiting for an admin${due ? ` · ${due}` : ""}`, tone: count ? "warn" : "ok" };
+      case "LEDGER_CHECK_FAILED":
+        // Present only while the newest verification failed; an app admin reads it on the System page.
+        return { kind, to, count: null, label: "Ledger check", text: "The last check found a problem: an app admin can see it under System", tone: "bad" };
+      case "HELD_EMAILS":
+        // Present while the holder-mail hold is on, or while mail stays held; an app admin releases or discards it under System.
+        return {
+          kind, to, count,
+          label: "Held e-mail",
+          text: count ? `${plural(count, "e-mail")} to holders held for an app admin to release or discard` : "Holder mail is on hold: an app admin turns it off under System",
+          tone: count ? "warn" : "info",
+        };
+      case "NO_ADMIN_SEEN":
+        return { kind, to, count: null, label: "Admin notices", text: "No app admin has used Cap Table in 30 days, so admin notices reach nobody", tone: "warn" };
+      case "UNAPPROVED_ACCESS":
+        // Present while someone holds staff access the approved staff list doesn't allow; an app admin sees who under System.
+        return { kind, to, count, label: "Unapproved access", text: `${plural(count, "person", "people")} with staff access the approved staff list doesn't allow`, tone: "bad" };
+      case "ACCESS_EXPIRING":
+        // Present while the holder window is on and some holder's closes within 30 days: their holdings are gone.
+        return { kind, to, count, label: "Holder access closing", text: `${plural(count, "former holder")} whose holder view closes within 30 days${due ? ` · first ${due}` : ""}`, tone: "info" };
+      case "SIGN_IN_LOST":
+        // Present while some holder's only sign-in has left: Stakeholders' "Sign-in left" filter lists them.
+        return { kind, to, count, label: "Holders who lost their sign-in", text: `${plural(count, "holder")} whose only sign-in left: add and invite another address`, tone: "warn" };
+      case "ESIGN_STOPPED":
+        // Present while the platform refuses the Esign client and sending is on: only app admins can fix it.
+        return { kind, to, count: null, label: "E-signature stopped", text: "The platform refused the Esign client: nothing is sent for signature until an app admin enters it again", tone: "bad" };
+      case "SEALED_VALUE_UNREADABLE":
+        // Present while the Esign client's secret no longer opens: its key is gone or changed.
+        return { kind, to, count: null, label: "Sealed secret", text: "The Esign client's secret can't be opened: an app admin enters it again", tone: "bad" };
+      case "TAX_FORM_CORRECTION":
+        // Present while an issued Form 3921 no longer matches the ledger, or IRIS found errors: Tax forms leads to Correct.
+        return { kind, to, count, label: "Form 3921 to correct", text: `${plural(count, "issued form")} to correct, or settle with a note`, tone: "warn" };
+      case "TAX_YEAR_CHANGED":
+        // Present while a year handled outside Cap Table changed since its list was kept.
+        return { kind, to, count, label: "Tax year changed", text: `${plural(count, "tax year")} handled outside Cap Table changed since it was marked: file the change outside, then accept the list`, tone: "warn" };
+      case "TAX_IDS_UNREADABLE":
+        // Present while holders' tax ids don't open: their key is gone or changed.
+        return { kind, to, count, label: "Tax ids", text: `${plural(count, "tax id")} can't be opened with Cap Table's key: ask the operator, or enter them again`, tone: "bad" };
+      case "ARCHIVE_EXPORT_DUE":
+        // Present for app admins when no archive export finished in 35 days: System › Company archive exports one.
+        return { kind, to, count: null, label: "Archive export", text: "No archive export in 35 days: export one from System and keep it encrypted", tone: "warn" };
     }
   });
 }
 
 const ATTENTION_LABELS: Record<NeedsKind, string> = {
   EXECUTION_PENDING: "Execution pending",
+  ESIGN_SIGNED: "Signed in Esign",
   SCHEDULED_TERMINATION: "Scheduled terminations",
   ISO_DEADLINE_SOON: "ISO deadlines within 30 days",
   REPURCHASE_WINDOW_CLOSING: "Repurchase windows closing within 30 days",
   REPURCHASE_UNRESOLVED: "Repurchase windows lapsed or not recorded",
   VALUATION_STATUS: "409A",
   EXPIRY_RUN_TO_CONFIRM: "Expiry run to confirm",
+  LEDGER_CHECK_FAILED: "Ledger check",
+  HELD_EMAILS: "Held e-mail",
+  NO_ADMIN_SEEN: "Admin notices",
+  UNAPPROVED_ACCESS: "Unapproved access",
+  ACCESS_EXPIRING: "Holder access closing",
+  SIGN_IN_LOST: "Holders who lost their sign-in",
+  ESIGN_STOPPED: "E-signature stopped",
+  SEALED_VALUE_UNREADABLE: "Sealed secret",
+  TAX_FORM_CORRECTION: "Form 3921 to correct",
+  TAX_YEAR_CHANGED: "Tax year changed",
+  TAX_IDS_UNREADABLE: "Tax ids",
+  ARCHIVE_EXPORT_DUE: "Archive export",
 };
 
 const IN_PROGRESS = [
@@ -207,6 +282,7 @@ export function DashboardPage() {
   return (
     <Page title="Dashboard" crumbs={[["Dashboard"]]}>
       <h1 className="sr-only">Dashboard</h1>
+      <SigningBanner />
       {workspace.canWrite && workspace.org.ledgerSeq === 0 ? <ImportInvite to={workspace.href("import")} /> : null}
       <ResourceView resource={dashboard}>
         {(data) => <DashboardBody data={data} valuation={valuationLine(valuations, today)} retryValuations={valuations.reload} onProcessed={dashboard.reload} />}

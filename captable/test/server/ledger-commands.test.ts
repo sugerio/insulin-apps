@@ -145,6 +145,7 @@ describe('terminate-stakeholder', () => {
       scheduledTermination: read.scheduledTermination,
       leaveOfAbsence: read.leaveOfAbsence,
       portalState: read.portalState,
+      access: read.access,
       emails: read.emails,
       totals: read.totals,
       provenance: { importedFromPulley: true, pulleyId: null },
@@ -165,8 +166,8 @@ describe('terminate-stakeholder', () => {
     expect((await dryRun(l, l.rw, 'terminate-stakeholder', terminationBody(l, 'S12', { accelerations: [{ securityId: l.id('OPT-1'), quantity: '1', reason: 'x', documentId: document }] }))).status).toBe(400)
     expect((await dryRun(l, l.rw, 'terminate-stakeholder', terminationBody(l, 'S99'))).status).toBe(404)
     expect((await dryRun(l, l.rw, 'terminate-stakeholder', { ...terminationBody(l, 'S10'), terminationType: 'quit' })).status).toBe(400)
-    // The removed future-access e-mail is no longer part of the command.
-    expect((await dryRun(l, l.rw, 'terminate-stakeholder', terminationBody(l, 'S10', { futureAccessEmail: 's10.home@example.test' }))).status).toBe(400)
+    // The leaver's personal address must be an address.
+    expect((await dryRun(l, l.rw, 'terminate-stakeholder', terminationBody(l, 'S10', { futureAccessEmail: 's10.home' }))).status).toBe(400)
     expect(await headSeq(l)).toBe(before)
     expect(await count(l.db, "SELECT COUNT(*) AS n FROM commands WHERE org_id = ? AND actor_kind = 'user' AND created_at >= ?", l.orgId, l.clock.time)).toBe(0)
   })
@@ -192,6 +193,16 @@ describe('terminate-stakeholder', () => {
     const dry = await dryRun(l, l.rw, 'terminate-stakeholder', terminationBody(l, 'S44'))
     expect(dry.status, JSON.stringify(dry.body)).toBe(200)
     expect(await violations(l, l.rw, 'terminate-stakeholder', terminationBody(l, 'S45'))).toContain('REPURCHASE_DEADLINE_NOT_RECORDED')
+    // Entered, it records the date; the agreement it comes from is linked when given, and an API client may leave it out.
+    const lot = await l.db.prepare("SELECT security_id FROM transactions WHERE org_id = ? AND type = 'TX_STOCK_ISSUANCE' AND stakeholder_id = ?")
+      .bind(l.orgId, l.id('S45')).first<string>('security_id')
+    await commit(l, l.rw, 'terminate-stakeholder', terminationBody(l, 'S45', {
+      repurchaseDeadlines: [{ securityId: lot, lastRepurchaseDate: '2027-01-20', documentId: null }],
+    }))
+    const recorded = await l.db.prepare("SELECT payload FROM transactions WHERE org_id = ? AND type = 'X_SECURITY_MODIFICATION' AND security_id = ?")
+      .bind(l.orgId, lot).first<string>('payload')
+    expect(JSON.parse(recorded!)).toEqual({ kind: 'REPURCHASE_DEADLINE', security_id: lot, last_repurchase_date: '2027-01-20' })
+    expect(await count(l.db, "SELECT COUNT(*) AS n FROM document_links WHERE org_id = ? AND security_id = ?", l.orgId, lot!)).toBe(0)
   })
 
   it('replays a retried key and refuses the key for a different request', async () => {
@@ -261,7 +272,7 @@ describe("correcting an ex-employee's relationship", () => {
     expect(corrected.status, await corrected.clone().text()).toBe(200)
     expect(await corrected.json()).toMatchObject({ relationship: 'employee', version: version + 1 })
     const audit = await l.db.prepare("SELECT details FROM audit_events WHERE action = 'stakeholder.updated' AND target_id = ?").bind(l.id('S10')).first<string>('details')
-    expect(JSON.parse(audit!)).toMatchObject({ fields: ['relationship'] })
+    expect(JSON.parse(audit!)).toEqual({ fields: { relationship: { from: 'ex_employee', to: 'employee' } } })
     // Still never set to ex_employee here: a termination does that.
     expect((await l.api('PATCH', l.path(`/stakeholders/${l.id('S10')}`), l.rw, { version: version + 1, relationship: 'ex_employee' })).status).toBe(400)
 
@@ -775,7 +786,7 @@ describe('record-repurchase', () => {
     const refused = await dryRun(l, l.rw, 'record-repurchase', late)
     expect(refused.status).toBe(422)
     expect(errorOf(refused.body).violations).toEqual(expect.arrayContaining([
-      expect.objectContaining({ code: 'REPURCHASE_AUTHORITY_REQUIRED', securityId: l.id('RS-1'), override: { role: 'admin_rw', requires: ['authorityDocumentId'] } }),
+      expect.objectContaining({ code: 'REPURCHASE_AUTHORITY_REQUIRED', securityId: l.id('RS-1'), override: { role: 'app_admin', requires: ['authorityDocumentId'] } }),
     ]))
     expect(await violations(l, l.sa, 'record-repurchase', late)).toEqual(expect.arrayContaining(['REPURCHASE_AUTHORITY_REQUIRED', 'REPURCHASE_AFTER_DEADLINE']))
     // The notice doesn't stand for counsel's authority: that is a document of its own.

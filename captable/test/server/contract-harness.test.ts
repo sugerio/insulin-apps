@@ -38,7 +38,7 @@ describe('contract response harness', () => {
     await expect(validateContractResponse(request, json({ items: [], leaked: true })))
       .rejects.toThrow(/unknown key\(s\): leaked/)
     await expect(validateContractResponse(request, json({
-      items: [{ id: crypto.randomUUID(), name: 'Signer', title: null, capabilities: [], active: true, importedFromPulley: false, leaked: true }],
+      items: [{ id: crypto.randomUUID(), name: 'Signer', title: null, email: null, capabilities: [], active: true, importedFromPulley: false, version: 1, leaked: true }],
     }))).rejects.toThrow(/items\.0\.leaked/)
   })
 

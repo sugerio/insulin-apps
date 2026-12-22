@@ -482,6 +482,49 @@ describe("2025 US forms", () => {
     }
   });
 
+  it("fills Form IT-216's line 13, New York's limitation decimal, to the three places of IT-216-I's table, 1.100 and 1.000 too", () => {
+    // ny-nyc-hoh-care, a head of household in New York City with $3,000 of care for a child of 2, with the wages changed:
+    // the New York AGI (Form IT-201, line 33) falls in the rows of IT-216-I's limitation table (page 7) up to $25,000
+    // (110%), $25,200 (109.9%), $50,000 (100%) and $65,000 (47.6%). Line 13 reads "Use the New York State child and
+    // dependent care credit limitation table in the instructions to determine the decimal to be entered on this line", in
+    // a box with no printed point (13 first number, 5 characters). Line 14 is line 11 (line 8, $3,000, times line 10,
+    // federal Form 2441's .30, .29, .22 and .20) times the three-place decimal, in whole dollars: $990, $956 (not 957 for
+    // 1.10), $660 and $286 (not 288 for 0.48), as before line 13 was printed to three places.
+    const withWages = (wages: string): Golden["input"] => {
+      const input = golden("ny-nyc-hoh-care").input;
+      const w2 = input.slips.find((slip) => slip.type === "W2")!;
+      for (const box of ["1", "5", "16", "18"]) w2.boxes[box] = wages;
+      return input;
+    };
+    for (const [wages, line10, line11, line13, line14] of [
+      ["24900", "0.3", "900", "1.1", "990"],
+      ["25100", "0.29", "870", "1.099", "956"],
+      ["40100", "0.22", "660", "1", "660"],
+      ["64900", "0.2", "600", "0.476", "286"],
+    ] as const) {
+      const input = withWages(wages);
+      // The New York AGI the wages reach, worked out: it is what picks the table's row.
+      expect(new Evaluation(rules, input).line("p1", "IT201.33").value?.toString(), `$${wages}`).toBe(wages);
+      const it216 = formOf(print(input), "IT216");
+      const place = it216.form.fields.find((field) => field.key === "13")!;
+      expect(["13agi", "10", "11", "12"].map((key) => at(it216, key)), `$${wages}`).toEqual([wages, line10, line11, line11]);
+      // Written with all three decimals, zeros included (forms-pdf.ts writes a `fixed` ratio with all its decimals).
+      expect(it216.amounts.find((amount) => amount.key === "13"), `$${wages}`).toEqual({
+        key: "13",
+        page: 2,
+        x: place.x,
+        y: place.y,
+        value: Dec.from(line13),
+        plain: true,
+        decimals: 3,
+        fixed: true,
+      });
+      // Line 14 is still line 12 times the three-place decimal, in whole dollars.
+      expect(at(it216, "14"), `$${wages}`).toBe(line14);
+      expect(at(it216, "14"), `$${wages}`).toBe(Dec.from(line11).mul(line13).roundTo(0, "HALF_UP").toString());
+    }
+  });
+
   it("fills Form IT-216's line 3 in whole dollars, each qualifying person's own, and line 3a as their total", () => {
     // ny-nyc-hoh-care, a head of household in New York City with $22,000 of wages, with children under 4 whose care was
     // paid with cents. Line 3 column C takes each person's expenses and line 3a is "Total of line 3, column C amounts.

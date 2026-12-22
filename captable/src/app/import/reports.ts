@@ -283,7 +283,8 @@ function findHeaderIndex(sheet: WorkbookSheet, requiredColumns: readonly string[
   });
 }
 
-function parseCsv(text: string): string[][] {
+/** A CSV's rows of cells: quoted fields, doubled quotes, CRLF or LF, and a leading byte order mark. */
+export function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = "";

@@ -28,7 +28,7 @@ type Me = api.MeResponse;
 const PORTFOLIO = `/portfolio/${ORG_ID}`;
 const DASHBOARD = `${base}/dashboard`;
 const WORKSPACE_KEYS = ["dashboard", "cap-table", "compliance", "hire-and-retain", "stakeholders", "company", "certificates"];
-const HOLDER_KEYS = ["portfolio", "how-to-exercise", "my-documents"];
+const HOLDER_KEYS = ["portfolio", "how-to-exercise", "my-documents", "my-tax-forms"];
 
 function dashboardHandlers(): MockHandler[] {
   return [mock(api.routes.getDashboard, dashboard()), mock(api.routes.listValuations, { items: VALUATIONS })];
@@ -265,7 +265,7 @@ describe("the shell", () => {
   it.each(["VIEWER", "USER"] as const)("gives a %s who holds equity only their own items, Docs and Settings", async (consoleRole) => {
     renderAt(PORTFOLIO, holderMe([NADIA], { consoleRole }), portalHandlers());
     await screen.findByRole("navigation", { name: "Primary" });
-    expect(primaryLinks()).toEqual(["Portfolio", "How to exercise", "Documents", "Docs"]);
+    expect(primaryLinks()).toEqual(["Portfolio", "How to exercise", "Documents", "Tax forms", "Docs"]);
     expect(within(primary()).getByText("My equity")).toBeTruthy();
     expect(within(primary()).getByRole("link", { name: "How to exercise" }).getAttribute("href")).toBe(`${PORTFOLIO}/how-to-exercise`);
     expect(within(primary()).getByRole("button", { name: "Settings" })).toBeTruthy();
@@ -628,7 +628,7 @@ describe("the navigation's app-root paths", () => {
     expect(router.state.location.hash).toBe("#latest");
   });
 
-  it.each([["/portfolio", PORTFOLIO], ["/portfolio/how-to-exercise", `${PORTFOLIO}/how-to-exercise`], ["/portfolio/documents", `${PORTFOLIO}/documents`]])(
+  it.each([["/portfolio", PORTFOLIO], ["/portfolio/how-to-exercise", `${PORTFOLIO}/how-to-exercise`], ["/portfolio/documents", `${PORTFOLIO}/documents`], ["/portfolio/tax", `${PORTFOLIO}/tax`]])(
     "send a holder from %s to their own page",
     async (path, target) => {
       const { router } = renderAt(path, holderMe([NADIA]), portalHandlers());

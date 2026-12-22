@@ -69,7 +69,8 @@ and with which role.
 for single sign-on.
 
 **Integration proxy**: the platform service that adds a stored credential to an app's request to an outside service, so
-the app never holds the secret.
+the app never holds the secret. A credential the proxy can't use, such as an OAuth client exchanged for a token, is
+the one exception: the app keeps it sealed under its own key.
 
 **Integrations page**: an app's settings page for its stored credentials, at
 `insulinapps.com/apps/<app>/settings/integrations`.
@@ -109,7 +110,8 @@ roles.
 **PKCE**: a check in the OAuth sign-in that ties the returned code to the program that asked for it.
 
 **Public path**: a page of an app that people without an account may open, such as Esign's signing page. It carries no
-identity; the app checks its own short-lived codes.
+identity; the app checks its own short-lived codes. The one use by members is a one-time link for one file that their
+AI app asked for, which works once within 15 minutes.
 
 **Recovery code**: one of ten single-use codes that sign you in when you can't use your authenticator app.
 

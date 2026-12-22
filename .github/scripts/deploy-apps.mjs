@@ -149,6 +149,10 @@ export function appToken(gatewaySecretKey, app) {
  * secrets (APP_SECRETS_JSON, `toJSON(secrets)`), else its variables (APP_VARS_JSON). Only declared names are read;
  * names that aren't set are returned in `missing`. The JSON is never logged, and a malformed one is reported without
  * its contents.
+ *
+ * The app's credential key (`insulin.credentialKey`, §8.3, §8.4) comes from the secrets only. A variable of its name,
+ * which anyone who can read the environment can read, fails the deploy even beside the secret, and so does a missing
+ * secret. Either error names the variable, never a value, and is thrown before anything is built or migrated.
  */
 export function appSecretValues(app, environment) {
   const read = (name) => {
@@ -170,6 +174,13 @@ export function appSecretValues(app, environment) {
     const value = [secrets[name], vars[name]].find((candidate) => typeof candidate === 'string' && candidate !== '')
     if (value === undefined) missing.push(name)
     else values[name] = value
+  }
+  if (app.credentialKey) {
+    const name = app.credentialKey
+    const where = `${app.name}'s credential key ${name} (insulin.credentialKey)`
+    if (Object.hasOwn(vars, name)) throw new Error(`${where} is also a variable of the environment, which anyone who can read the environment can read: delete the variable ${name}, and keep it as a secret only`)
+    if (typeof secrets[name] !== 'string' || secrets[name] === '') throw new Error(`${where} is not set as a secret of the environment`)
+    values[name] = secrets[name]
   }
   return { values, missing }
 }
@@ -323,13 +334,13 @@ export function sanitizeAppBaseConfig(baseConfig) {
 
 /**
  * An app's entry for the gateway (its SITE_APP_<NAME> variable), for the deploy and the local stack alike: what the
- * gateway needs (the permissions, public paths, scheduled path, client settings page and level 1 of the navigation),
- * never the names of an app's secrets, its engine or its limit catalog (that goes to the gateway's D1,
+ * gateway needs (the permissions, public paths, scheduled path, client settings page, mail sender and level 1 of the
+ * navigation), never the names of an app's secrets or its credential key, its engine or its limit catalog (that goes to the gateway's D1,
  * writeLimitCatalogs). Cloudflare holds a variable to 5 KB, so what the gateway works out for itself is left out too:
  * the binding (APP_<NAME>, from the name) and every field that is null, false or an empty list (no public paths, tick,
  * client settings page, permissions or navigation, and `personal` for an app that isn't).
  */
-export function siteAppEntry({ secrets: _secrets, engine: _engine, engineApi: _engineApi, limits: _limits, binding: _binding, ...app }, extra = {}) {
+export function siteAppEntry({ secrets: _secrets, credentialKey: _credentialKey, engine: _engine, engineApi: _engineApi, limits: _limits, binding: _binding, ...app }, extra = {}) {
   const entry = { ...app, navigation: gatewayNavigation(app.navigation ?? []), ...extra }
   // `personal` only when true: false is what the gateway assumes without it.
   return Object.fromEntries(Object.entries(entry).filter(([, value]) => value !== null && value !== undefined && value !== false && !(Array.isArray(value) && value.length === 0)))
@@ -346,6 +357,23 @@ export function siteAppVariable(appName) {
 /** The apps' entries as the gateway's variables, one each (siteAppVariable). */
 export function siteAppVariables(entries) {
   return Object.fromEntries(entries.map((entry) => [siteAppVariable(entry.name), entry]))
+}
+
+/**
+ * The addresses the gateway sends from (DESIGN.md §8.2): EMAIL_FROM's, for its own mail and every app without a mail
+ * sender, then each app's `insulin.mailSender` at EMAIL_FROM's domain. An app may not take EMAIL_FROM's own local part,
+ * so no app's mail reads as the gateway's sign-in and security mail.
+ */
+export function senderAddresses(apps, senderAddress) {
+  const at = senderAddress.lastIndexOf('@')
+  const [localPart, domain] = [senderAddress.slice(0, at), senderAddress.slice(at + 1)]
+  const own = apps.filter((app) => app.mailSender).map((app) => {
+    if (app.mailSender === localPart.toLowerCase()) {
+      throw new Error(`App ${JSON.stringify(app.name)}: insulin.mailSender ${JSON.stringify(app.mailSender)} is the local part of EMAIL_FROM, the gateway's own address`)
+    }
+    return `${app.mailSender}@${domain}`
+  })
+  return [senderAddress, ...own]
 }
 
 export function buildGatewayConfig({ root, apps, settings, databaseId }) {
@@ -384,7 +412,7 @@ export function buildGatewayConfig({ root, apps, settings, databaseId }) {
         migrations_dir: resolve(gatewayDirectory, 'migrations'),
       },
     ],
-    send_email: [{ name: 'EMAIL', allowed_sender_addresses: [settings.senderAddress] }],
+    send_email: [{ name: 'EMAIL', allowed_sender_addresses: senderAddresses(apps, settings.senderAddress) }],
     ratelimits: RATE_LIMITS,
     triggers: { crons: GATEWAY_CRONS },
     // The public docs' images (Workers Static Assets). run_worker_first sends every request to the gateway first, so
@@ -445,6 +473,9 @@ export async function deployApps({
 
   const release = releaseArguments(environment)
   const { apps, selectedApps } = await findApps(root, only)
+  // The gateway's senders, checked before anything is built, migrated or deployed. A deploy of apps alone has no
+  // EMAIL_FROM, so in a release the gateway's own deploy is the one a clash fails.
+  if (deployGateway) senderAddresses(apps, settings.senderAddress)
   const appsToDeploy = deployAppWorkers ? selectedApps : []
   if (engineImage && !(only && appsToDeploy[0]?.engine)) throw new Error('--engine-image needs --only and an app with an engine')
   // The apps whose limit catalogs the gateway step writes: those this deploy put in production. A deploy of the

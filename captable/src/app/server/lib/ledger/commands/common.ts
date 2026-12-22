@@ -1,5 +1,6 @@
 import { engine } from "#shared";
 import { isSelfDealing } from "../../access/self-dealing.ts";
+import { RECEIVES_NOTICES_SQL } from "../../access/stakeholder-email.ts";
 import { ApiError, notFound } from "../../http.ts";
 import { stateAt } from "../../read/ledger.ts";
 import type { ApiViolation } from "../errors.ts";
@@ -21,6 +22,7 @@ export function newPlan(ctx: CommandContext, name: string): CommandPlan {
     warnings: [],
     documents: [],
     workflow: [],
+    notifications: [],
     audit: { summary: name, targetType: "command", targetId: commandId },
     created: { securityIds: [], scheduledTerminationIds: [], vestingTermsIds: [] },
     extraChanges: [],
@@ -49,6 +51,7 @@ export function securityOr404(state: engine.LedgerState, securityId: string): en
 
 export interface StakeholderRow {
   id: string;
+  kind: "individual" | "institution";
   display_name: string;
   relationship: engine.Relationship;
   version: number;
@@ -58,10 +61,20 @@ export interface StakeholderRow {
 
 export async function stakeholderOr404(ctx: CommandContext, stakeholderId: string): Promise<StakeholderRow> {
   const row = await ctx.db.prepare(
-    "SELECT id, display_name, relationship, version, archived_at, merged_into_id FROM stakeholders WHERE org_id = ? AND id = ?",
+    "SELECT id, kind, display_name, relationship, version, archived_at, merged_into_id FROM stakeholders WHERE org_id = ? AND id = ?",
   ).bind(ctx.org.id, stakeholderId).first<StakeholderRow>();
   if (!row || row.archived_at !== null || row.merged_into_id !== null) throw notFound("Stakeholder not found");
   return row;
+}
+
+/** Where mail about a stakeholder's equity goes: their live addresses for notices (or both), oldest first. */
+export async function stakeholderAddresses(ctx: CommandContext, stakeholderId: string): Promise<string[]> {
+  const rows = await ctx.db.prepare(
+    `SELECT se.email FROM stakeholder_emails se
+     WHERE se.org_id = ? AND se.stakeholder_id = ? AND se.removed_at IS NULL AND ${RECEIVES_NOTICES_SQL}
+     ORDER BY se.created_at, se.id`,
+  ).bind(ctx.org.id, stakeholderId).all<{ email: string }>();
+  return [...new Set(rows.results.map((row) => row.email.toLowerCase()))];
 }
 
 /**

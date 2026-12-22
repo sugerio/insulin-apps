@@ -228,6 +228,25 @@ export class Client {
   }
 }
 
+/**
+ * Adds `count` confirmed accounts to `orgId` as Viewers, straight in the database (two statements whatever the count),
+ * for tests at the member limit. Their addresses are `member.<n>.<orgId>@example.test`.
+ */
+export async function fillMembers(harness, orgId, count) {
+  const now = Date.now()
+  const numbers = 'WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?2)'
+  await harness.sql(
+    `INSERT INTO users (id, email, name, email_verified_at, created_at, updated_at) ${numbers}
+     SELECT 'fill-' || ?1 || '-' || i, 'member.' || i || '.' || ?1 || '@example.test', 'Bulk Member', ?3, ?3, ?3 FROM n`,
+    orgId, count, now,
+  )
+  await harness.sql(
+    `INSERT INTO memberships (org_id, user_id, role, created_at, updated_at) ${numbers}
+     SELECT ?1, 'fill-' || ?1 || '-' || i, 'VIEWER', ?3, ?3 FROM n`,
+    orgId, count, now,
+  )
+}
+
 export async function startGateway(options = {}) {
   const harness = new Harness(options)
   await harness.start()

@@ -26,11 +26,11 @@ import { currentValuation } from "../lib/valuations.ts";
 // and address, securities whose board approval the import didn't record (the list counsel ratifies), a 409A in effect
 // without a board adoption date, and restricted shares with no 83(b) record. Nothing here writes or sends a reminder.
 
-type ComplianceTab = "409a" | "83b" | "checks";
+type ComplianceTab = "409a" | "83b" | "checks" | "tax-forms";
 
-/** The Compliance & Tax tabs, one route each. */
+/** The Compliance & Tax tabs, one route each; Tax forms for app admins only. */
 export function ComplianceTabs({ selected }: { selected: ComplianceTab }) {
-  const { href } = useWorkspace();
+  const { href, appAdminRole } = useWorkspace();
   return (
     <LinkTabs
       label="Compliance and tax"
@@ -39,12 +39,13 @@ export function ComplianceTabs({ selected }: { selected: ComplianceTab }) {
         { id: "409a", label: "409A Valuations", to: href("compliance/409a") },
         { id: "83b", label: "83(b) elections", to: href("compliance/83b") },
         { id: "checks", label: "Checks", to: href("compliance/checks") },
+        ...(appAdminRole ? [{ id: "tax-forms", label: "Tax forms", to: href("compliance/tax-forms") }] : []),
       ]}
     />
   );
 }
 
-function ComplianceShell({ selected, children }: { selected: ComplianceTab; children: ReactNode }) {
+export function ComplianceShell({ selected, children }: { selected: ComplianceTab; children: ReactNode }) {
   return (
     <Page title="Compliance & Tax" crumbs={[["Compliance & Tax"]]}>
       <Card>
@@ -57,7 +58,7 @@ function ComplianceShell({ selected, children }: { selected: ComplianceTab; chil
 }
 
 /** A resource's data, or its loading state, or its error with Try again: never a figure from a missing answer. */
-function Loaded<T>({ resource, what, children }: { resource: Resource<T>; what: string; children: (data: T) => ReactNode }) {
+export function Loaded<T>({ resource, what, children }: { resource: Resource<T>; what: string; children: (data: T) => ReactNode }) {
   if (resource.data !== undefined) return <>{children(resource.data)}</>;
   if (resource.error !== undefined) {
     return (

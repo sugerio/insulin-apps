@@ -479,9 +479,9 @@ export async function commandDetail(ctx: ReadContext, commandId: string): Promis
   });
 }
 
-/** A one-line description of an audit event for the dashboard (details.summary, else the action in words). */
+/** A one-line description of an audit event for the dashboard (details.summary, its action's label, or the action in words). */
 export function describeAudit(row: { action: string; details: string | null }): string {
   const details = json(row.details) as { summary?: unknown } | null;
   if (details && typeof details.summary === "string" && details.summary.trim() !== "") return details.summary;
-  return row.action.replace(/[._]/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+  return api.auditActionLabel(row.action) ?? row.action.replace(/[._]/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 }

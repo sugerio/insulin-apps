@@ -6,6 +6,7 @@ import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { after, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import {
+  appSecretValues,
   appToken,
   assertNoSiteEnvSecret,
   buildAppConfig,
@@ -694,6 +695,125 @@ test("an app's declared secrets come from the environment's secrets, then its va
     () => deployApps({ root, environment: { ...environment, APP_SECRETS_JSON: '{"ALPHA_APP_KMS_KEY": "kms-secret-value-1234"' }, dryRun: true, skipBuild: true, only: 'alpha-app' }),
     (error) => /APP_SECRETS_JSON is not valid JSON/.test(error.message) && !error.message.includes('kms-secret-value-1234'),
   )
+})
+
+/** Sets an app's `insulin` manifest in a fixture repository. */
+async function setManifest(root, app, insulin) {
+  const manifest = JSON.parse(await readFile(join(root, app, 'package.json'), 'utf8'))
+  manifest.insulin = insulin
+  await writeFile(join(root, app, 'package.json'), JSON.stringify(manifest))
+}
+
+/** The gateway's files a deploy that isn't a dry run looks for, in a fixture repository. */
+async function gatewayFiles(root) {
+  const gateway = join(root, '.github', 'hosting', 'gateway')
+  await mkdir(join(gateway, 'node_modules', '.bin'), { recursive: true })
+  await mkdir(join(gateway, 'src'), { recursive: true })
+  await mkdir(join(gateway, 'migrations'), { recursive: true })
+  await writeFile(join(gateway, 'node_modules', '.bin', 'wrangler'), '')
+  await writeFile(join(gateway, 'src', 'index.ts'), 'export default {}\n')
+  await writeFile(join(gateway, 'migrations', '0001_init.sql'), 'CREATE TABLE fixture (id TEXT PRIMARY KEY);\n')
+}
+
+test("an app's mail sender goes to the gateway, and the EMAIL binding allows it beside EMAIL_FROM's address", async () => {
+  const root = await fixtureRepository()
+  await setManifest(root, 'alpha-app', { mailSender: 'captable' })
+  const out = await tempDirectory('deploy-apps-mail-sender-')
+  await deployApps({ root, out, environment: settings(), dryRun: true, skipBuild: true, spawn: () => assert.fail('spawned') })
+  const gateway = JSON.parse(await readFile(join(out, 'gateway.wrangler.json'), 'utf8'))
+  assert.deepEqual(gateway.send_email, [{ name: 'EMAIL', allowed_sender_addresses: ['sender@example.com', 'captable@example.com'] }])
+  assert.equal(gateway.vars.SITE_APP_ALPHA_APP.mailSender, 'captable', 'the gateway sends the app\'s mail from it')
+  assert.equal('mailSender' in gateway.vars.SITE_APP_BETA, false, 'an app without one sends from EMAIL_FROM')
+
+  // Refused before anything is built, migrated or deployed, naming the reason.
+  const refuse = async (environment, message) => {
+    const commands = []
+    await assert.rejects(
+      () => deployApps({ root, environment, skipBuild: true, spawn: (command, args) => commands.push(args), fetchImpl: () => assert.fail('called Cloudflare') }),
+      message,
+    )
+    assert.deepEqual(commands, [], 'nothing ran')
+  }
+  await setManifest(root, 'alpha-app', { mailSender: 'sender' })
+  await refuse(settings(), /App "alpha-app": insulin\.mailSender "sender" is the local part of EMAIL_FROM, the gateway's own address/)
+  await refuse(settings({ EMAIL_FROM: 'Example Sender <Sender@example.com>' }), /is the local part of EMAIL_FROM/)
+  for (const bad of ['CapTable', 'c'.repeat(65)]) {
+    await setManifest(root, 'alpha-app', { mailSender: bad })
+    await refuse(settings(), /App "alpha-app": insulin\.mailSender must be 1 to 64 lowercase letters, digits or hyphens/)
+  }
+  await setManifest(root, 'alpha-app', { mailSender: 'notices' })
+  await setManifest(root, 'beta', { mailSender: 'notices' })
+  await refuse(settings(), /App "beta": insulin\.mailSender "notices" is already app "alpha-app"'s/)
+})
+
+test("an app's credential key comes from the environment's secrets only; a variable of its name, or no secret, fails the deploy before anything runs", async () => {
+  const key = Buffer.alloc(32, 9).toString('base64')
+  const ring = `v1:${Buffer.alloc(32, 3).toString('base64')}`
+  const root = await fixtureRepository()
+  await gatewayFiles(root)
+  await setManifest(root, 'alpha-app', { secrets: ['ALPHA_APP_REGION'], credentialKey: 'ALPHA_APP_SEAL_KEY' })
+  const environment = (secrets, vars = {}) => settings({ GATEWAY_SECRET_KEY: key, APP_SECRETS_JSON: JSON.stringify(secrets), APP_VARS_JSON: JSON.stringify({ ALPHA_APP_REGION: 'region-value-5678', ...vars }) })
+
+  // As a secret: it reaches the app's Worker as one, never the gateway's entry, and never a log.
+  const secretFiles = new Map()
+  const printed = []
+  const write = process.stdout.write
+  process.stdout.write = (chunk, ...rest) => { printed.push(String(chunk)); return true }
+  let result
+  try {
+    result = await deployApps({
+      root, environment: environment({ ALPHA_APP_SEAL_KEY: ring }), skipBuild: true, only: 'alpha-app', fetchImpl: cloudflareMock().fetch,
+      spawn: (command, args) => {
+        if (args[0] === 'deploy') secretFiles.set(basename(args[2]), JSON.parse(readFileSync(args[args.indexOf('--secrets-file') + 1], 'utf8')))
+        if (args[0] === 'd1' && args[1] === 'list') return { status: 0, stdout: JSON.stringify([{ name: 'insulin-apps-alpha-app', uuid: 'fixture-db' }]), stderr: '' }
+        // A command that prints the value: the runner hides it.
+        if (args[0] === 'd1' && args[1] === 'migrations') return { status: 0, stdout: `applied with ${ring}\n`, stderr: '' }
+        return { status: 0, stdout: '', stderr: '' }
+      },
+    })
+  } finally {
+    process.stdout.write = write
+  }
+  temporary.push(result.outputDirectory)
+  assert.deepEqual(secretFiles.get('alpha-app.wrangler.json'), {
+    ALPHA_APP_REGION: 'region-value-5678', ALPHA_APP_SEAL_KEY: ring, SUGER_APP_TOKEN: appToken(key, 'alpha-app'),
+  })
+  assert.ok(!printed.join('').includes(ring), 'the value joins the values the runner hides')
+  assert.match(printed.join(''), /applied with <redacted>/)
+  const planText = JSON.stringify(result.commands)
+  assert.ok(!planText.includes(ring), 'the plan never holds it')
+  const alpha = JSON.parse(readFileSync(join(result.outputDirectory, 'apps', 'alpha-app.wrangler.json'), 'utf8'))
+  assert.ok(!JSON.stringify(alpha).includes(ring), 'never a variable of the Worker')
+
+  const out = await tempDirectory('deploy-apps-credential-key-')
+  await deployApps({ root, out, environment: environment({ ALPHA_APP_SEAL_KEY: ring }), dryRun: true, skipBuild: true, spawn: () => assert.fail('spawned') })
+  const gateway = JSON.parse(await readFile(join(out, 'gateway.wrangler.json'), 'utf8'))
+  assert.equal('credentialKey' in gateway.vars.SITE_APP_ALPHA_APP, false, 'the gateway never learns its name')
+  assert.ok(!JSON.stringify(gateway).includes('ALPHA_APP_SEAL_KEY'))
+
+  const refuse = async (env, message) => {
+    const commands = []
+    await assert.rejects(
+      () => deployApps({ root, environment: env, skipBuild: true, only: 'alpha-app', spawn: (command, args) => commands.push(args), fetchImpl: () => assert.fail('called Cloudflare') }),
+      (error) => message.test(error.message) && !error.message.includes(ring) && !error.message.includes('variable-value-4321'),
+    )
+    assert.deepEqual(commands, [], 'nothing was built, migrated or deployed')
+  }
+  const asVariable = /alpha-app's credential key ALPHA_APP_SEAL_KEY \(insulin\.credentialKey\) is also a variable of the environment.*delete the variable ALPHA_APP_SEAL_KEY/
+  await refuse(environment({}, { ALPHA_APP_SEAL_KEY: 'variable-value-4321' }), asVariable)
+  await refuse(environment({ ALPHA_APP_SEAL_KEY: ring }, { ALPHA_APP_SEAL_KEY: 'variable-value-4321' }), asVariable)
+  await refuse(environment({ ALPHA_APP_SEAL_KEY: ring }, { ALPHA_APP_SEAL_KEY: '' }), asVariable)
+  await refuse(environment({}), /alpha-app's credential key ALPHA_APP_SEAL_KEY \(insulin\.credentialKey\) is not set as a secret of the environment/)
+  await refuse(environment({ ALPHA_APP_SEAL_KEY: '' }), /is not set as a secret of the environment/)
+})
+
+test("Cap Table keeps its Esign client sealed under CAPTABLE_SEAL_KEY, which reaches its Worker as a secret and is needed to deploy it", async () => {
+  const captable = (await listApps()).find(({ name }) => name === 'captable')
+  assert.equal(captable.credentialKey, 'CAPTABLE_SEAL_KEY')
+  const ring = `v1:${Buffer.alloc(32, 3).toString('base64')}`
+  assert.deepEqual(appSecretValues(captable, { APP_SECRETS_JSON: JSON.stringify({ CAPTABLE_SEAL_KEY: ring }) }), { values: { CAPTABLE_SEAL_KEY: ring }, missing: [] })
+  assert.throws(() => appSecretValues(captable, {}), /captable's credential key CAPTABLE_SEAL_KEY \(insulin\.credentialKey\) is not set as a secret of the environment/)
+  assert.throws(() => appSecretValues(captable, { APP_SECRETS_JSON: JSON.stringify({ CAPTABLE_SEAL_KEY: ring }), APP_VARS_JSON: JSON.stringify({ CAPTABLE_SEAL_KEY: ring }) }), /is also a variable of the environment/)
 })
 
 test('the app token is a stable HMAC of the app name under the key, as the gateway derives it', () => {

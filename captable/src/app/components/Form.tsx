@@ -49,7 +49,7 @@ function describedBy(id: string, hint: ReactNode, error: string | undefined): st
 interface TextFieldProps extends FieldShell {
   value: string;
   onChange: (value: string) => void;
-  type?: "text" | "email" | "date" | "tel";
+  type?: "text" | "email" | "date" | "tel" | "password";
   placeholder?: string;
   min?: string;
   max?: string;
@@ -60,9 +60,11 @@ interface TextFieldProps extends FieldShell {
   inputMode?: "decimal" | "numeric" | "email" | "text";
   autoComplete?: string;
   name?: string;
+  /** It holds an identifier, not prose (an id, a code): no autocorrect, capitals or spell check. */
+  identifier?: boolean;
 }
 
-export function TextField({ label, required, hint, error, className, value, onChange, type = "text", placeholder, min, max, disabled, prefix, suffix, inputMode, autoComplete = "off", name }: TextFieldProps) {
+export function TextField({ label, required, hint, error, className, value, onChange, type = "text", placeholder, min, max, disabled, prefix, suffix, inputMode, autoComplete = "off", name, identifier }: TextFieldProps) {
   const id = useId();
   const control = {
     id,
@@ -75,6 +77,7 @@ export function TextField({ label, required, hint, error, className, value, onCh
     disabled,
     inputMode,
     autoComplete,
+    ...(identifier ? { autoCorrect: "off", autoCapitalize: "none", spellCheck: false } : {}),
     "aria-required": required || undefined,
     "aria-invalid": error ? true : undefined,
     "aria-describedby": describedBy(id, hint, error),

@@ -1,8 +1,16 @@
 import { api, engine } from "#shared";
+import { ADMIN_SEEN_WITHIN_MS } from "../notifications/admins.ts";
+import { unapprovedCount } from "../access/approved-staff.ts";
+import { holderWindow } from "../access/holder-window.ts";
+import { signInNowSql } from "../access/stakeholder-email.ts";
+import { esignAttention } from "../esign/connection.ts";
+import { taxAttention } from "../tax/attention.ts";
+import { signedWith, type EnvelopeRow } from "../esign/envelopes.ts";
 import { dec, decOrNull, echo, ratio, type ReadContext } from "./context.ts";
 import { pendingExpiryRuns } from "./expiry-runs.ts";
 import { describeAudit, ActorLabels } from "./records.ts";
 import { repurchaseWindow, securityList, securityLookups } from "./securities.ts";
+import { signInLostCount } from "./stakeholders.ts";
 import { compareStockClasses } from "./structure.ts";
 import { loadValuations } from "./valuations.ts";
 
@@ -15,6 +23,25 @@ async function namesAndRows(ctx: ReadContext) {
   const { results } = await ctx.db.prepare("SELECT id, display_name, relationship, issuer_assigned_id FROM stakeholders WHERE org_id = ?")
     .bind(ctx.org.id).all<{ id: string; display_name: string; relationship: api.Stakeholder["relationship"]; issuer_assigned_id: string | null }>();
   return new Map(results.map((row) => [row.id, row]));
+}
+
+/**
+ * While the company's holder window is on: the last days of the windows that close within 30 days, of holders whose
+ * access follows it (`auto`, not outside counsel) and who have an address. Their holdings are gone; this is the notice
+ * to send them their tax documents, or to open their access.
+ */
+async function holderWindowsEnding(ctx: ReadContext, state: engine.LedgerState): Promise<string[]> {
+  if (!ctx.settings.access.holderWindow || ctx.settings.holderView.off) return [];
+  const { results } = await ctx.db.prepare(
+    `SELECT s.id FROM stakeholders s JOIN orgs o ON o.id = s.org_id
+     WHERE s.org_id = ?1 AND s.portal_access = 'auto' AND s.outside_counsel = 0 AND s.archived_at IS NULL AND s.merged_into_id IS NULL
+       AND EXISTS (SELECT 1 FROM stakeholder_emails se WHERE se.org_id = s.org_id AND se.stakeholder_id = s.id AND se.removed_at IS NULL AND ${signInNowSql("?2")})`,
+  ).bind(ctx.org.id, ctx.now).all<{ id: string }>();
+  const horizon = engine.addDays(ctx.today, 30);
+  return results.flatMap((row) => {
+    const window = holderWindow(state, row.id);
+    return !window.holding && window.lastDay !== null && window.lastDay >= ctx.today && window.lastDay <= horizon ? [window.lastDay] : [];
+  });
 }
 
 async function scheduledStakeholders(ctx: ReadContext): Promise<Set<string>> {
@@ -166,27 +193,45 @@ interface PendingSignatureRow {
   security_id: string;
   signer_role: api.SignatureRequest["signerRole"];
   signer_name: string | null;
+  last_reminder_at: number | null;
 }
 
 /**
  * Who still has to sign, by the ledger's execution status (Securities Status "Waiting on"): each missing side's pending
- * signature requests with the signer's name, or the side alone when no request names it (a grant
- * recorded in the app before every signature was in). A request for a side the ledger no longer waits for is left out,
- * so the list always agrees with "Missing". Never the signer's e-mail.
+ * signature requests with the signer's name and Pulley's last reminder, or the side alone when no request names it (a
+ * grant recorded in the app before every signature was in). A request for a side the ledger no longer waits for is left
+ * out, so the list always agrees with "Missing". Never the signer's e-mail.
  */
 function pendingSigners(status: string, rows: readonly PendingSignatureRow[]): api.SecuritiesStatus["executionPending"][number]["pendingSigners"] {
   return (MISSING_SIDES[status] ?? []).flatMap((side) => {
     const signers = rows.filter((row) => SIGNER_SIDE[row.signer_role] === side);
     return signers.length
-      ? signers.map((row) => ({ role: side, name: row.signer_name }))
-      : [{ role: side, name: null }];
+      ? signers.map((row) => ({ role: side, name: row.signer_name, lastReminderAt: row.last_reminder_at }))
+      : [{ role: side, name: null, lastReminderAt: null }];
   });
 }
 
+type EnvelopeSummary = Pick<EnvelopeRow, "id" | "security_id" | "status" | "parties" | "sent_at" | "expires_on">;
+
+/**
+ * The newest envelope of a security, as Securities Status shows it; none once a signed copy can't execute it any more
+ * (it doesn't bear the signature still missing).
+ */
+function envelopeOf(row: EnvelopeSummary | undefined, executionStatus: string): api.SecuritiesStatus["executionPending"][number]["esign"] {
+  if (!row || (row.status === "COMPLETED" && signedWith(row, executionStatus) === null)) return null;
+  return { id: row.id, status: row.status, sentAt: row.sent_at, expiresOn: row.expires_on };
+}
+
 export async function securitiesStatus(ctx: ReadContext, state: engine.LedgerState): Promise<api.SecuritiesStatus> {
+  // Requests sent through Esign show as the security's envelope (`esign`), not as more signers waiting.
   const { results: signatureRows } = await ctx.db.prepare(
-    "SELECT id, security_id, signer_role, signer_name FROM signature_requests WHERE org_id = ? AND status = 'PENDING' AND security_id IS NOT NULL ORDER BY created_at, id",
+    `SELECT id, security_id, signer_role, signer_name, last_reminder_at FROM signature_requests
+     WHERE org_id = ? AND status = 'PENDING' AND security_id IS NOT NULL AND esign_envelope_id IS NULL ORDER BY created_at, id`,
   ).bind(ctx.org.id).all<PendingSignatureRow>();
+  const { results: envelopeRows } = await ctx.db.prepare(
+    "SELECT id, security_id, status, parties, sent_at, expires_on FROM esign_envelopes WHERE org_id = ? ORDER BY sent_at, id",
+  ).bind(ctx.org.id).all<EnvelopeSummary>();
+  const newestEnvelope = new Map(envelopeRows.map((row) => [row.security_id, row]));
   const { results: scheduledRows } = await ctx.db.prepare(
     "SELECT id, stakeholder_id, termination_date, termination_type, vesting_stop_date, version FROM scheduled_terminations WHERE org_id = ? AND status = 'SCHEDULED' ORDER BY termination_date, id",
   ).bind(ctx.org.id).all<{ id: string; stakeholder_id: string; termination_date: string; termination_type: engine.TerminationType; vesting_stop_date: string; version: number }>();
@@ -213,6 +258,7 @@ export async function securitiesStatus(ctx: ReadContext, state: engine.LedgerSta
         missing,
         signatureRequestIds: requests.map((row) => row.id),
         pendingSigners: pendingSigners(security.executionStatus, requests),
+        esign: envelopeOf(newestEnvelope.get(id), security.executionStatus),
       });
     }
     if (security.termination !== null && family === "STOCK" && engine.hasVestingSchedule(security)) {
@@ -275,7 +321,7 @@ export async function securitiesStatus(ctx: ReadContext, state: engine.LedgerSta
 // ---------------------------------------------------------------------------
 // Dashboard (the API contract; the product rules)
 
-export async function dashboard(ctx: ReadContext, state: engine.LedgerState): Promise<api.DashboardResponse> {
+export async function dashboard(ctx: ReadContext, state: engine.LedgerState, sealKey?: string): Promise<api.DashboardResponse> {
   const metrics = engine.computeMetrics(state);
   const status = await securitiesStatus(ctx, state);
   const rows = await namesAndRows(ctx);
@@ -292,6 +338,19 @@ export async function dashboard(ctx: ReadContext, state: engine.LedgerState): Pr
   const inEffect = engine.valuationInEffect(valuations, ctx.today);
   const valuationStatus = inEffect ? engine.valuationStatus(inEffect, valuations, ctx.today) : null;
   const expiryRunsPending = await pendingExpiryRuns(ctx);
+  const lastCheck = await ctx.db.prepare("SELECT ok FROM ledger_verifications WHERE org_id = ? ORDER BY id DESC LIMIT 1").bind(ctx.org.id).first<number>("ok");
+  const mail = await ctx.db.prepare(
+    `SELECT (SELECT COUNT(*) FROM notifications WHERE org_id = ?1 AND status = 'held') AS held,
+       EXISTS (SELECT 1 FROM seen_members WHERE org_id = ?1 AND app_role = 'ADMIN' AND left_at IS NULL AND email IS NOT NULL AND last_seen_at > ?2) AS admin_seen`,
+  ).bind(ctx.org.id, ctx.now - ADMIN_SEEN_WITHIN_MS).first<{ held: number; admin_seen: number }>();
+  const unapprovedStaff = await unapprovedCount(ctx.db, ctx.org.id);
+  const accessEnding = await holderWindowsEnding(ctx, state);
+  const signInLost = await signInLostCount(ctx, state);
+  const esign = await esignAttention(ctx.db, ctx.org.id, sealKey);
+  const tax = await taxAttention(ctx.db, ctx.org, state, sealKey);
+  const lastExport = await ctx.db.prepare(
+    "SELECT MAX(occurred_at) AS at FROM audit_events WHERE org_id = ? AND action = 'company.exported'",
+  ).bind(ctx.org.id).first<number | null>("at");
   const isoSoon = status.optionsFromTerminated.filter((row) => row.isoDaysLeft !== null && row.isoDaysLeft >= 0 && row.isoDaysLeft <= 30);
   const repurchaseSoon = status.unvestedSharesFromTerminated.filter((row) => row.status === "closing_soon");
   // A window that lapsed or was never recorded needs counsel's answer, not a countdown: its own line, while there is one.
@@ -301,8 +360,12 @@ export async function dashboard(ctx: ReadContext, state: engine.LedgerState): Pr
   const pendingByFamily = (["EQUITY_COMPENSATION", "STOCK", "WARRANT", "CONVERTIBLE"] as const)
     .map((family) => ({ family, count: status.executionPending.filter((row) => row.family === family).length }))
     .filter((entry) => entry.count > 0);
+  // Signed in Esign, and not marked executed yet: by Cap Table within minutes, or by an admin (sent by an AI app, refused).
+  const esignSigned = status.executionPending.filter((row) => row.esign?.status === "COMPLETED");
   const needsAttention: api.DashboardResponse["needsAttention"] = [
     { kind: "EXECUTION_PENDING", count: status.executionPending.length, dueDate: null, href: "/securities-status#exec", byFamily: pendingByFamily },
+    // Only while there is one.
+    ...(esignSigned.length > 0 ? [{ kind: "ESIGN_SIGNED" as const, count: esignSigned.length, dueDate: null, href: "/securities-status#exec" }] : []),
     { kind: "SCHEDULED_TERMINATION", count: status.scheduledTerminations.length, dueDate: earliest(status.scheduledTerminations.map((r) => r.terminationDate)), href: "/securities-status#sched" },
     { kind: "ISO_DEADLINE_SOON", count: isoSoon.length, dueDate: earliest(isoSoon.map((r) => r.isoDeadline)), href: "/securities-status#term" },
     { kind: "REPURCHASE_WINDOW_CLOSING", count: repurchaseSoon.length, dueDate: earliest(repurchaseSoon.map((r) => r.lastRepurchaseDate)), href: "/securities-status#rep" },
@@ -318,6 +381,39 @@ export async function dashboard(ctx: ReadContext, state: engine.LedgerState): Pr
     },
     // Only while a report-only run awaits an administrator: the runs pending confirmation, on their page.
     ...(expiryRunsPending > 0 ? [{ kind: "EXPIRY_RUN_TO_CONFIRM" as const, count: expiryRunsPending, dueDate: null, href: api.EXPIRY_RUNS_HREF }] : []),
+    // Only while the newest verification, daily or on demand, failed: a later one that passes clears it.
+    ...(lastCheck === 0 ? [{ kind: "LEDGER_CHECK_FAILED" as const, count: 1, dueDate: null, href: api.SYSTEM_HREF }] : []),
+    // While the hold is on, and while anything stays held after it is lifted, until an app admin releases or discards it.
+    ...(ctx.settings.notifications.hold || (mail?.held ?? 0) > 0 ? [{ kind: "HELD_EMAILS" as const, count: mail?.held ?? 0, dueDate: null, href: api.SYSTEM_HREF }] : []),
+    // Admin notices go only to the app admins Cap Table has seen: with none lately, they reach nobody.
+    ...(mail && !mail.admin_seen ? [{ kind: "NO_ADMIN_SEEN" as const, count: 1, dueDate: null, href: api.SYSTEM_HREF }] : []),
+    // While someone not on the approved staff list, or above their entry, holds staff access: the check detects, and an
+    // organization admin changes the role in Insulin, or an app admin the list.
+    ...(unapprovedStaff > 0 ? [{ kind: "UNAPPROVED_ACCESS" as const, count: unapprovedStaff, dueDate: null, href: api.SYSTEM_HREF }] : []),
+    ...(accessEnding.length > 0 ? [{ kind: "ACCESS_EXPIRING" as const, count: accessEnding.length, dueDate: earliest(accessEnding), href: "/stakeholders" }] : []),
+    // While a holder's only sign-in has left (member events): an admin adds and invites another address, often a leaver's
+    // personal one, and the line clears once someone signs in at it.
+    ...(signInLost > 0 ? [{ kind: "SIGN_IN_LOST" as const, count: signInLost, dueDate: null, href: "/stakeholders" }] : []),
+    // While the platform refuses the company's Esign client and sending is on: an app admin enters it again or tests it.
+    ...(esign.stopped ? [{ kind: "ESIGN_STOPPED" as const, count: 1, dueDate: null, href: "/company#esign" }] : []),
+    // While a value Cap Table keeps sealed no longer opens (its key gone or changed): never read as empty.
+    ...(esign.unreadable ? [{ kind: "SEALED_VALUE_UNREADABLE" as const, count: 1, dueDate: null, href: "/company#esign" }] : []),
+    // While an issued Form 3921 needs a CORRECTED one: its exercise was reversed or changed, its holder's details
+    // changed, or IRIS found errors not settled yet.
+    ...(tax.corrections.count > 0
+      ? [{ kind: "TAX_FORM_CORRECTION" as const, count: tax.corrections.count, dueDate: null, href: `${api.TAX_FORMS_HREF}?year=${tax.corrections.taxYear}` }]
+      : []),
+    // While the ledger's list for a year handled outside Cap Table differs from the one kept: a correction or a new
+    // form is due outside, then an app admin accepts the current list.
+    ...(tax.changedYears.length > 0
+      ? [{ kind: "TAX_YEAR_CHANGED" as const, count: tax.changedYears.length, dueDate: null, href: `${api.TAX_FORMS_HREF}?year=${tax.changedYears[0]}` }]
+      : []),
+    // While holders' tax ids don't open with the credential key: never read as empty.
+    ...(tax.unreadableTaxIds > 0 ? [{ kind: "TAX_IDS_UNREADABLE" as const, count: tax.unreadableTaxIds, dueDate: null, href: api.TAX_FORMS_HREF }] : []),
+    // For app admins, when no archive export finished in 35 days (or since the company began): the monthly backup.
+    ...(ctx.viewer.appAdmin && ctx.now - (lastExport ?? ctx.org.created_at) > api.ARCHIVE_LIMITS.exportDueMs
+      ? [{ kind: "ARCHIVE_EXPORT_DUE" as const, count: 1, dueDate: null, href: api.SYSTEM_HREF }]
+      : []),
   ];
   const labels = new ActorLabels(ctx);
   const { results: audit } = await ctx.db.prepare(

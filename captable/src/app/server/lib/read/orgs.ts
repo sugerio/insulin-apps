@@ -1,10 +1,12 @@
 import { api } from "#shared";
+import { freezeFactsSql, freezeReason } from "../access/freeze.ts";
 import type { ResolvedOrg } from "../access/resolve.ts";
 import { log, notFound } from "../http.ts";
+import { maskEmail, type ReadContext } from "./context.ts";
 import { orgSettings, type OrgRow } from "./org.ts";
 
-/** The company record: profile, settings and ledger head. The EIN is shown only with PII access. */
-export function orgJson(row: OrgRow, head: { seq: number; head_hash: string | null } | null, fullAccess: boolean): api.Org {
+/** The company record: profile, settings, ledger head and freeze. The EIN is shown only with PII access. */
+export function orgJson(row: OrgRow, head: { seq: number; head_hash: string | null } | null, fullAccess: boolean, now: number): api.Org {
   let address: api.Org["address"] = null;
   if (row.address !== null) {
     try {
@@ -35,29 +37,30 @@ export function orgJson(row: OrgRow, head: { seq: number; head_hash: string | nu
     settings: orgSettings(row.settings),
     ledgerSeq: head?.seq ?? 0,
     ledgerHeadHash: head?.head_hash ?? null,
+    frozen: freezeReason({ settings: row.settings, export_lease_until: row.export_lease_until ?? null, arrival_pending: row.arrival_pending ?? 0 }, now),
     version: row.version,
   });
 }
 
-export async function orgDetail(db: D1Database, orgId: string, fullAccess: boolean): Promise<api.Org> {
+export async function orgDetail(db: D1Database, orgId: string, fullAccess: boolean, now: number): Promise<api.Org> {
   const row = await db.prepare(
-    `SELECT o.*,
+    `SELECT o.*, ${freezeFactsSql("o")},
        (SELECT source_system FROM import_runs r WHERE r.org_id = o.id AND r.status = 'committed'
         ORDER BY r.updated_at DESC LIMIT 1) AS import_source
      FROM orgs o WHERE o.id = ? AND o.status = 'active'`,
   ).bind(orgId).first<OrgRow>();
   if (!row) throw notFound("Organization not found");
   const head = await db.prepare("SELECT seq, head_hash FROM ledger_heads WHERE org_id = ?").bind(orgId).first<{ seq: number; head_hash: string | null }>();
-  return orgJson(row, head, fullAccess);
+  return orgJson(row, head, fullAccess, now);
 }
 
 /** `GET /api/orgs`: the caller's Insulin organization's active company, when they have access. */
-export async function orgList(db: D1Database, orgAccess: ReadonlyMap<string, ResolvedOrg>): Promise<api.OrgList> {
+export async function orgList(db: D1Database, orgAccess: ReadonlyMap<string, ResolvedOrg>, now: number): Promise<api.OrgList> {
   const ids = [...orgAccess.keys()];
   if (ids.length === 0) return { items: [] };
   const [orgs, heads] = await db.batch([
     db.prepare(
-      `SELECT o.*,
+      `SELECT o.*, ${freezeFactsSql("o")},
          (SELECT source_system FROM import_runs r WHERE r.org_id = o.id AND r.status = 'committed'
           ORDER BY r.updated_at DESC LIMIT 1) AS import_source
        FROM orgs o WHERE o.status = 'active' AND o.id IN (SELECT value FROM json_each(?))
@@ -70,18 +73,37 @@ export async function orgList(db: D1Database, orgAccess: ReadonlyMap<string, Res
     items: ((orgs?.results ?? []) as OrgRow[]).map((row) => orgJson(
       row,
       headOf.get(row.id) ?? null,
-      orgAccess.get(row.id)?.pii ?? false,
+      orgAccess.get(row.id)?.access === 'admin_rw',
+      now,
     )),
   });
 }
 
-interface SignatoryRow {
+export interface SignatoryRow {
   id: string;
   name: string;
   title: string | null;
+  email: string | null;
   capabilities: string;
   active: number;
   pulley_id: string | null;
+  version: number;
+}
+
+export const SIGNATORY_COLUMNS = "id, name, title, email, capabilities, active, pulley_id, version";
+
+/** A signatory as the API answers it: its e-mail masked for a viewer without personal data. */
+export function signatoryJson(row: SignatoryRow, pii: boolean): api.OrgSignatory {
+  return {
+    id: row.id,
+    name: row.name,
+    title: row.title,
+    email: row.email === null || pii ? row.email : maskEmail(row.email),
+    capabilities: capabilitiesOf(row),
+    active: row.active === 1,
+    importedFromPulley: row.pulley_id !== null,
+    version: row.version,
+  };
 }
 
 function capabilitiesOf(row: SignatoryRow): string[] {
@@ -95,23 +117,10 @@ function capabilitiesOf(row: SignatoryRow): string[] {
   }
 }
 
-/**
- * Company › Signatories: the imported officers whose names and titles appear on grants, certificates, SAFEs and
- * warrants. These historical records are view only.
- */
-export async function signatoryList(db: D1Database, orgId: string): Promise<api.OrgSignatoryList> {
-  const { results } = await db.prepare(
-    `SELECT id, name, title, capabilities, active, pulley_id FROM org_signatories
-     WHERE org_id = ? ORDER BY active DESC, name, id`,
-  ).bind(orgId).all<SignatoryRow>();
-  return {
-    items: results.map((row) => ({
-      id: row.id,
-      name: row.name,
-      title: row.title,
-      capabilities: capabilitiesOf(row),
-      active: row.active === 1,
-      importedFromPulley: row.pulley_id !== null,
-    })),
-  };
+/** Company › Signatories: the officers who sign for the company, active first. */
+export async function signatoryList(ctx: ReadContext): Promise<api.OrgSignatoryList> {
+  const { results } = await ctx.db.prepare(
+    `SELECT ${SIGNATORY_COLUMNS} FROM org_signatories WHERE org_id = ? ORDER BY active DESC, name, id`,
+  ).bind(ctx.org.id).all<SignatoryRow>();
+  return { items: results.map((row) => signatoryJson(row, ctx.viewer.pii)) };
 }

@@ -27,6 +27,7 @@ const preview = (overrides: Partial<api.CommandResult> = {}) => result({
   ],
   // The server's split for the exercise date: ISO lots first, with the share ID the lot will have.
   exercise: { date: "2026-10-20", isoAvailable: "231250", lots: { iso: "30000", nso: "0" }, portions: [{ portion: "ISO", quantity: "30000", reason: null, displayId: "CS-9" }] },
+  notifications: [{ type: "exercise.recorded", recipients: 1, held: true }],
   ...overrides,
 });
 const recorded = result({ ...preview(), commandId: uuid(30, 2), dryRun: false, ledgerSeq: 413 }, true);
@@ -44,8 +45,13 @@ function expectSentWithServerSplit(dryRun: MockRequest, real: MockRequest, split
 }
 
 const instructions = mock(api.routes.getPaymentInstructions, {
-  details: { bankName: "First Example Bank", beneficiaryName: "Acme Robotics, Inc.", beneficiaryAddress: "400 Harbor Way, Oakland, CA", accountNumber: "••••4321", routingNumber: "000000000", referenceFormat: "EX-<grant>-<initials>" },
-  updatedBy: "Rachel Ostrowski", updatedAt: Date.UTC(2026, 9, 2),
+  active: {
+    id: "00000000-0000-4000-8000-0000000000f1", status: "ACTIVE",
+    details: { bankName: "First Example Bank", beneficiaryName: "Acme Robotics, Inc.", beneficiaryAddress: "400 Harbor Way, Oakland, CA", accountNumber: "••••4321", routingNumber: "000000000", referenceFormat: "EX-<grant>-<initials>" },
+    proposedById: "admin-user", proposedBy: "Rachel Ostrowski", proposedAt: Date.UTC(2026, 9, 2), decidedBy: "Rachel Ostrowski", decidedAt: Date.UTC(2026, 9, 2), decisionNote: null, version: 2,
+  },
+  proposed: null,
+  history: [],
 });
 
 function handlers(exercise: MockHandler, details: Record<string, api.SecurityDetail> = DETAILS): MockHandler[] {
@@ -132,8 +138,8 @@ describe("record exercise", () => {
     expect(rows.slice(1)).toEqual(["ExerciseOct 20, 2026OPT-130,000", "Share issuance (book entry)Oct 20, 2026CS-930,000"]);
     expect(within(panel).getByRole("region", { name: "Company" }).textContent).toContain("Capital contribution$16,147,718.60→$16,150,718.60");
     expect(within(panel).getByRole("region", { name: "OPT-1" }).textContent).toContain("Outstanding250,000→220,000");
-    // The app sends no e-mail: the server's notice list isn't shown.
-    expect(within(panel).queryByText(/recipient/)).toBeNull();
+    // The holder hears of it once the hold is off; the preview says so.
+    expect(within(panel).getByRole("region", { name: "E-mails" }).textContent).toContain("Exercise recorded to 1 address · held while holder mail is on hold");
   }, 60_000);
 
   it("records the reviewed exercise with its seq, diff and key, then returns to the option", async () => {
@@ -176,9 +182,20 @@ describe("record exercise", () => {
     // After the ISO deadline every share is NSO, so the W-2 spread needs its withholding or a reason.
     type("Reason if $0", "Collected by payroll later");
     click("Review");
-    expect(await screen.findByText("An admin can extend the contractual deadline")).toBeTruthy();
+    expect(await screen.findByText("An app admin can extend the contractual deadline")).toBeTruthy();
     click("Extend exercise deadline");
     expect(await screen.findByRole("dialog", { name: "Extend the exercise deadline — OPT-1" })).toBeTruthy();
+  }, 60_000);
+
+  it("doesn't offer an editor the deadline extension, which only an app admin records", async () => {
+    const late = detailOf(security({ ...SECURITIES.opt1, deadlines: { contractual: "2026-10-01", iso: "2026-10-01", reason: "3 months after voluntary termination" } }));
+    const exercise = commandRoute(api.routes.exerciseOption, { preview: refused([{ code: "AFTER_CONTRACTUAL_DEADLINE", message: "The exercise date is after the contractual deadline" }]) });
+    renderPage(`securities/${IDS.opt1}/exercise`, handlers(exercise, { [IDS.opt1]: late }), { role: "editor" });
+    await fillExercise();
+    type("Reason if $0", "Collected by payroll later");
+    click("Review");
+    expect(await screen.findByText("An app admin can extend the contractual deadline")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Extend exercise deadline" })).toBeNull();
   }, 60_000);
 
   it("retries a lost answer with the same Idempotency-Key", async () => {

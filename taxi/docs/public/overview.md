@@ -318,6 +318,11 @@ cents, and the care credits after them (lines 14, 24 and 25, and line 64 of Form
 mailed it and those lines differ, a return already filed is corrected with Form IT-201-X, New York's amended resident
 return, which Taxi doesn't prepare.
 
+Line 13 of Form IT-216, the New York State limitation decimal for your New York AGI, is printed with the three decimals
+of the limitation table in the form's instructions: 1.100, 1.099, 1.000 or 0.476. If you printed a 2025 US return with
+New York's Form IT-216 before this changed, its line 13 is rounded to two decimals (1.10 for 1.099, 0.48 for 0.476, or
+1 for 1.000): print it again. The credit on line 14 doesn't change, as it was always worked out with all three.
+
 AI reads the US forms you upload: Forms W-2, 1099-INT, 1099-DIV, 1099-B (a broker's summary, one for each part of Form
 8949), 1099-R, 1099-NEC, SSA-1099, 1098, 1098-T and 1098-E, with their state boxes. Each one goes to the return of the person named on it. A 1098-E is added to the student loan interest. A 1098-T is not added to the
 credit as it is: its box 1, less boxes 5 and 10, is offered as the start of that person's education expenses on

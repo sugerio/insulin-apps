@@ -263,28 +263,6 @@ describe('due ledger work, processed on demand', () => {
     expect(second).toMatchObject({ expiredSecurities: 1, remainingExpirations: 0, failures: 0 })
   })
 
-  it('removes at most 100 staging chunks older than a day during due processing', async () => {
-    const l = await ledgerHarness()
-    const old = l.clock.time - 86_400_001
-    await l.db.batch(Array.from({ length: 101 }, (_, index) => l.db.prepare(
-      `INSERT INTO document_upload_chunks
-       (org_id, document_id, chunk_index, bytes, created_at, console_organization_id) VALUES (?, ?, ?, ?, ?, ?)`,
-    ).bind(l.orgId, 'old-staging', index, new Uint8Array([index % 251]), old, CONSOLE_ORGANIZATION_ID)))
-    await l.db.prepare(
-      `INSERT INTO document_upload_chunks
-       (org_id, document_id, chunk_index, bytes, created_at, console_organization_id) VALUES (?, ?, 0, ?, ?, ?)`,
-    ).bind(l.orgId, 'fresh-staging', new Uint8Array([1]), l.clock.time, CONSOLE_ORGANIZATION_ID).run()
-    await l.db.prepare(
-      `INSERT INTO document_upload_chunks
-       (org_id, document_id, chunk_index, bytes, created_at, console_organization_id) VALUES (?, ?, 0, ?, ?, ?)`,
-    ).bind(l.orgId, 'foreign-staging', new Uint8Array([1]), old, 'console-org-2').run()
-
-    await processDue(l)
-    expect(await count(l.db, "SELECT COUNT(*) AS n FROM document_upload_chunks WHERE document_id = 'old-staging'")).toBe(1)
-    expect(await count(l.db, "SELECT COUNT(*) AS n FROM document_upload_chunks WHERE document_id = 'fresh-staging'")).toBe(1)
-    expect(await count(l.db, "SELECT COUNT(*) AS n FROM document_upload_chunks WHERE document_id = 'foreign-staging'")).toBe(1)
-  })
-
   it("binds a confirmation's key to the run before its first expiry, so a retry resumes and nothing else can", async () => {
     const l = await ledgerHarness({ now: Date.UTC(2027, 0, 2, 17), extend: leaverS29 })
     expect(await processDue(l)).toMatchObject({ proposedExpirations: 2 })

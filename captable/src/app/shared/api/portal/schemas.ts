@@ -3,7 +3,8 @@ import { z } from "zod";
 import { periodSchema, terminationWindowSchema } from "../common.ts";
 import { documentKindSchema, ELECTION_83B_STATUSES, optionTypeSchema, REPURCHASE_WINDOW_STATUSES, securityFamilySchema } from "../enums.ts";
 import { paymentInstructionDetailsSchema } from "../orgs.ts";
-import { decimalSchema, displayIdSchema, epochMsSchema, isoDateSchema, uuidSchema } from "../primitives.ts";
+import { decimalSchema, displayIdSchema, epochMsSchema, isoDateSchema, sha256HexSchema, uuidSchema } from "../primitives.ts";
+import { taxIdKindSchema } from "../tax.ts";
 
 // The holder portal's allowlist (the API contract). Every portal response is built from these strict schemas and parsed
 // before it is sent, so an unexpected key fails the request (500) instead of leaking. They carry no fully diluted
@@ -194,6 +195,37 @@ export const howToExerciseSchema = z.strictObject({
 });
 export type HowToExercise = z.infer<typeof howToExerciseSchema>;
 
+/**
+ * `POST /api/portal/orgs/:orgId/visits`: the caller's visit, recorded once per company. On the first, the company's
+ * privacy notice to show then (null when it has none); on any later visit, never.
+ */
+export const portalVisitSchema = z.strictObject({ firstVisit: z.boolean(), privacyNotice: portalDocumentSchema.nullable() });
+export type PortalVisit = z.infer<typeof portalVisitSchema>;
+
+/** A tax id as the holder sees their own: its kind and last four digits, never more. */
+const portalTaxIdSchema = z.strictObject({ kind: taxIdKindSchema, last4: z.string().regex(/^\d{4}$/) });
+const portalDisclosureSchema = z.strictObject({ text: z.string(), version: z.string(), sha256: sha256HexSchema });
+
+/** `POST /api/portal/orgs/:orgId/tax-consent`: the holder's answer, as recorded. */
+export const taxConsentResponseSchema = z.strictObject({ given: z.boolean(), at: epochMsSchema, disclosureVersion: z.string() });
+
+/** `PUT /api/portal/orgs/:orgId/tax-id`: the holder's tax id as saved. */
+export const portalTaxIdResponseSchema = z.strictObject({ taxId: portalTaxIdSchema });
+
+/**
+ * `GET /api/portal/orgs/:orgId/tax`: the holder's own tax page for Form 3921: their tax id's last four digits, the
+ * company's consent disclosure (null until the company sets one: then every form comes on paper), their latest answer,
+ * and their forms, each with its Copy B to open.
+ */
+export const portalTaxSchema = z.strictObject({
+  taxId: portalTaxIdSchema.nullable(),
+  disclosure: portalDisclosureSchema.nullable(),
+  /** Their latest answer; `current` while it is a consent to the disclosure set now (a changed one needs a new consent). */
+  consent: taxConsentResponseSchema.extend({ current: z.boolean() }).nullable(),
+  forms: z.array(z.strictObject({ id: uuidSchema, taxYear: z.number().int(), corrected: z.boolean(), documentId: uuidSchema.nullable(), issuedAt: epochMsSchema.nullable() })),
+});
+export type PortalTax = z.infer<typeof portalTaxSchema>;
+
 /** Every portal response schema, for the allowlist contract test and the Worker's response check. */
 export const PORTAL_RESPONSE_SCHEMAS = {
   portalOverview: portalOverviewSchema,
@@ -201,4 +233,8 @@ export const PORTAL_RESPONSE_SCHEMAS = {
   portalSecurityDetail: portalSecurityDetailSchema,
   portalDocumentList: portalDocumentListSchema,
   howToExercise: howToExerciseSchema,
+  portalVisit: portalVisitSchema,
+  portalTax: portalTaxSchema,
+  portalTaxIdResponse: portalTaxIdResponseSchema,
+  taxConsentResponse: taxConsentResponseSchema,
 } as const;

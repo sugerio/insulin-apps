@@ -495,8 +495,8 @@ describe('company import routes', () => {
     })
     const orgId = (await created.json() as { id: string }).id
     await db.db.prepare(
-      `INSERT INTO payment_instructions (org_id, details, updated_by, updated_at)
-       VALUES (?, '{}', 'console-user-1', ?)`,
+      `INSERT INTO payment_instruction_proposals (org_id, id, details, status, proposed_by, proposed_at)
+       VALUES (?, '00000000-0000-4000-8000-0000000000aa', '{}', 'PROPOSED', 'console-user-1', ?)`,
     ).bind(orgId, NOW).run()
 
     const checked = await preview('template', [templateFile()])

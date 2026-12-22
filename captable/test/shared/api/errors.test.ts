@@ -31,7 +31,7 @@ describe("the error envelope", () => {
       body({ code: "not_found" }),
       body({ code: "conflict", reason: "stale_ledger" }),
       body({ code: "conflict", reason: "dependents_exist", dependents: [{ commandId: uid(9), type: "exercise-option", createdAt: 1 }] }),
-      body({ code: "invariant_violation", violations: [{ code: "NO_PRESUMPTIVELY_VALID_409A", message: "No valid 409A", override: { role: "admin_rw", requires: ["counselMemoDocumentId"] } }] }),
+      body({ code: "invariant_violation", violations: [{ code: "NO_PRESUMPTIVELY_VALID_409A", message: "No valid 409A", override: { role: "app_admin", requires: ["counselMemoDocumentId"] } }] }),
       body({ code: "warnings_unacknowledged", warnings: [{ code: "DUPLICATE_EMAIL", message: "Also used by another stakeholder" }] }),
       body({ code: "unavailable" }),
       body({ code: "internal" }),
@@ -49,7 +49,7 @@ describe("the error envelope", () => {
       body({ code: "warnings_unacknowledged" }),
       body({ code: "validation_failed" }),
       body({ code: "not_found", dependents: [{ commandId: uid(9), type: "x", createdAt: 1 }] }),
-      body({ code: "invariant_violation", violations: [{ code: "X", message: "m", override: { role: "admin_rw", requires: [] } }] }),
+      body({ code: "invariant_violation", violations: [{ code: "X", message: "m", override: { role: "app_admin", requires: [] } }] }),
       { message: "Refused" },
     ];
     for (const value of invalid) expect(apiErrorBodySchema.safeParse(value).success, JSON.stringify(value)).toBe(false);

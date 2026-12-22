@@ -89,7 +89,8 @@ particular:
   `prompt`, `print`, `beforeunload` or top-level navigation. Downloads use `<a download>`. No fonts, scripts or images
   from CDNs. `localStorage` only for disposable UI preferences.
 - **Stored source:** at most 2,000 files, 1 MiB each and 10 MiB in total, UTF-8 text only. Never commit binary fixtures:
-  build XLSX or PDF test inputs in code.
+  build XLSX or PDF test inputs in code. drizzle's snapshots before the newest published migration are left out for
+  this ([src/app/db/README.md](src/app/db/README.md#snapshots)).
 - **Dependencies:** npm and `package-lock.json` only, exact versions from registry.npmjs.org, pure JavaScript that runs
   in both Cloudflare Workers and the browser-hosted preview, no install scripts. Add one only when you must.
 
@@ -201,7 +202,12 @@ keeps the two equal. The organization's custom roles are built from them.
 - **No login of our own:** no sign-in screens, sessions, cookies or passwords. Use `getCurrentUser(request)` from
   `@fours/app/server`; never read the platform's identity headers directly. The exceptions are in
   `src/app/server/lib/identity.ts`: `readPlatformGrant`, which reads `x-suger-app-permissions` and `x-suger-access-via`
-  (use what it puts on the auth context), and `isScheduleTick`, which recognises the platform's tick. The fixed "Preview admin" exists only when `import.meta.env.DEV` is true.
+  (use what it puts on the auth context), and `isScheduleTick`, which recognises the platform's tick. One route carries
+  no identity at all: a one-time file link for an AI agent (`/api/transfers/<id>`, `server/routes/transfers.ts`), on the
+  app's one public path (`insulin.publicPaths`), which the gateway marks `x-suger-access-via: public`. Its token stands
+  for one call of a route the person who asked for it could make; the route builds that call's identity headers from
+  the stored link and member status, and sends it through the app again, so every check runs. Keep it that way: no
+  other route on the public path, the token kept only as its hash, claimed before any bytes move. The fixed "Preview admin" exists only when `import.meta.env.DEV` is true.
 - **One company per Insulin organization**, created by the first-run setup or by the import. `orgs.console_organization_id`
   is the opaque console organization id, and every pre-company record is scoped by it. A company is `active`, `importing`
   or `archived`; keep both the owner and `active` filters in every query that lists or resolves companies, so another

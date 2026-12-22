@@ -22,6 +22,16 @@ export function rolePermissions(role: ConsoleRole): readonly Permission[] {
   return role === 'USER' || role === 'VIEWER' ? HOLDER_PERMISSIONS : ALL_PERMISSIONS
 }
 
+/**
+ * An app admin: the platform sends `x-suger-app-role` ADMIN (the Insulin console may still send OWNER, which counts as
+ * ADMIN) to an organization's owners and admins and to people given the app's Admin role. No Cap Table permission is
+ * declared at ADMIN level, so a custom role never arrives as one. With `captable.manage`, an app admin holds the powers
+ * only they have (`adminOnly` routes and commands).
+ */
+export function isAppAdmin(role: ConsoleRole, permissions: ReadonlySet<Permission>): boolean {
+  return (role === 'ADMIN' || role === 'OWNER') && permissions.has('captable.manage')
+}
+
 /** How the request reached the app: the browser, an AI agent over MCP, or an API client with its own credentials. */
 export const accessViaSchema = z.enum(['browser', 'mcp', 'api'])
 export type AccessVia = z.infer<typeof accessViaSchema>
@@ -36,6 +46,8 @@ export const meResponseSchema = z.strictObject({
   /** The effective permissions: the role's, narrowed by the organization's custom role when it has one. */
   permissions: z.array(permissionSchema),
   accessVia: accessViaSchema,
+  /** An app admin (`isAppAdmin`): reversals, merges, signatories, held mail, the e-sign connection and the like. */
+  appAdmin: z.boolean(),
   preview: z.boolean(),
   company: z.strictObject({
     id: uuidSchema,
@@ -52,12 +64,20 @@ export const meResponseSchema = z.strictObject({
   companyExists: z.boolean().optional(),
   access: z.enum(['admin_rw', 'admin_ro', 'holder', 'none']),
   pii: z.boolean(),
+  /**
+   * For an admin, the records Cap Table refuses them as their own (403 self_dealing): each stakeholder with a live
+   * address or admin link of theirs, and its merge group. Empty for anyone else.
+   */
+  ownStakeholderIds: z.array(uuidSchema),
   portal: z.strictObject({
+    /** The records whose holdings the caller sees now ("My portfolio" for an admin who holds equity). */
     matches: z.array(z.strictObject({
       orgId: uuidSchema,
       stakeholderId: uuidSchema,
       stakeholderName: z.string(),
     })),
+    /** The company has turned its holder view off: nobody sees their holdings until an app admin turns it on. */
+    holderViewOff: z.boolean(),
   }),
   serverTime: epochMsSchema,
 })

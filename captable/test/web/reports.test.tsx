@@ -78,3 +78,69 @@ describe("reports", () => {
     expect((screen.getByRole("button", { name: "Download the audit log as CSV" }) as HTMLButtonElement).disabled).toBe(false);
   });
 });
+
+describe("snapshots", () => {
+  const snapshot = (n: number, overrides: Partial<api.Snapshot> = {}): api.Snapshot => ({
+    id: `00000000-0000-4000-8000-0000000005${String(n).padStart(2, "0")}`, kind: "MONTH_END", asOfDate: "2026-09-30", ledgerSeq: 40 + n,
+    ledgerHeadHash: "ab".repeat(32), engineVersion: "1.1.0", summary: {}, documentId: `00000000-0000-4000-8000-0000000006${String(n).padStart(2, "0")}`,
+    sha256: "cd".repeat(32), note: null, createdBy: "Morgan Ellis", createdAt: Date.UTC(2026, 9, 1, 17), ...overrides,
+  });
+
+  it("lists them with their documents, and downloads one's JSON as an export", async () => {
+    const createObjectURL = vi.fn(() => "blob:snapshot");
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const full = mock(api.routes.getSnapshotFull, () => new Response("{}", {
+      headers: { "Content-Type": "application/json", "Content-Disposition": "attachment; filename*=UTF-8''AcmeRobotics_Snapshot_2026-09-30_00000000.json", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store", "Content-Security-Policy": "sandbox; default-src 'none'" },
+    }));
+    const { callsTo } = renderPage("reports", [mock(api.routes.listSnapshots, { items: [snapshot(1, { note: "September close" })] }), full], { role: "admin_ro" });
+    const table = await screen.findByRole("table", { name: "Snapshots" });
+    const row = within(table).getAllByRole("row")[1]!;
+    expect(within(row).getByText("Month end")).toBeTruthy();
+    expect(within(row).getByText("September close")).toBeTruthy();
+    expect(within(row).getByRole("link", { name: "document" }).getAttribute("href")).toBe(`${base}/documents/${snapshot(1).documentId}`);
+    // View-only people read and download them, and take none.
+    expect(screen.queryByRole("button", { name: "Take snapshot" })).toBeNull();
+    fireEvent.click(within(row).getByRole("button", { name: /^Download the snapshot as of .* as JSON$/ }));
+    await waitFor(() => expect(click).toHaveBeenCalledOnce());
+    expect(callsTo(api.routes.getSnapshotFull)[0]!.params.id).toBe(snapshot(1).id);
+  });
+
+  it("says when a download would go over the export limit", async () => {
+    renderPage("reports", [
+      mock(api.routes.listSnapshots, { items: [snapshot(1)] }),
+      mock(api.routes.getSnapshotFull, () => apiError(429, "rate_limited", "Too many exports: each person has 10 a minute and 100 an hour. Try again once the window resets")),
+    ]);
+    fireEvent.click(await screen.findByRole("button", { name: /^Download the snapshot as of .* as JSON$/ }));
+    expect(await screen.findByText(/Too many exports: each person has 10 a minute and 100 an hour/)).toBeTruthy();
+  });
+
+  it("takes one as of a date up to today, with a kind and a note", async () => {
+    let items = [snapshot(1)];
+    const create = mock(api.routes.createSnapshot, (request: MockRequest) => {
+      const body = request.body as api.CreateSnapshotRequest;
+      const created = snapshot(2, { kind: body.kind, asOfDate: body.asOfDate, note: body.note ?? null });
+      items = [created, ...items];
+      return created;
+    });
+    const { callsTo } = renderPage("reports", [mock(api.routes.listSnapshots, () => ({ items })), create], { role: "admin_rw" });
+    fireEvent.click(await screen.findByRole("button", { name: "Take snapshot" }));
+    const dialog = await screen.findByRole("dialog", { name: "Take a snapshot" });
+    fireEvent.change(within(dialog).getByLabelText(/^As of/), { target: { value: "2099-01-01" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect(await within(dialog).findByText("Choose a date up to today.")).toBeTruthy();
+    expect(callsTo(api.routes.createSnapshot)).toHaveLength(0);
+    fireEvent.change(within(dialog).getByLabelText(/^As of/), { target: { value: "2026-09-30" } });
+    fireEvent.change(within(dialog).getByLabelText("Kind"), { target: { value: "YEAR_END" } });
+    fireEvent.change(within(dialog).getByLabelText("Note"), { target: { value: "For the auditors" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect(within(dialog).getByLabelText("Review").textContent).toContain("(year end), as the ledger records it now");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Take snapshot" }));
+    expect(await screen.findByText(/^Snapshot as of .* taken$/)).toBeTruthy();
+    expect(callsTo(api.routes.createSnapshot)[0]!.body).toEqual({ asOfDate: "2026-09-30", kind: "YEAR_END", note: "For the auditors" });
+    expect(callsTo(api.routes.createSnapshot)[0]!.headers.get("Idempotency-Key")).toBeTruthy();
+    const table = screen.getByRole("table", { name: "Snapshots" });
+    await waitFor(() => expect(within(table).getAllByRole("row")).toHaveLength(3));
+    expect(within(table).getByText("For the auditors")).toBeTruthy();
+  }, 60_000);
+});

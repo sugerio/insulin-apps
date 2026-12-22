@@ -97,7 +97,10 @@ describe('the API catalog for AI agents and API clients', () => {
   it('lists every endpoint for those who record changes, with placeholders, schemas and idempotency', async () => {
     harness = await readHarness()
     const { endpoints } = await catalog(harness.editor)
-    expect(endpoints.length).toBe(api.ROUTE_TABLE.filter((route) => route.auth !== 'holder').length - 1)
+    // All but the holder view, setting up a company, what stays in a browser, and what only an app admin may do.
+    const listed = api.ROUTE_TABLE.filter((route) => route.auth !== 'holder' && !route.adminOnly && api.browserOnlyReason(route.id) === null)
+    expect(endpoints.length).toBe(listed.length - 1)
+    expect((await catalog(harness.admin)).endpoints.length).toBe(listed.length - 1 + api.ROUTE_TABLE.filter((route) => route.adminOnly && api.browserOnlyReason(route.id) === null).length)
     expect(has(endpoints, 'POST', '/api/orgs'), 'the company exists, so setting one up is no longer offered').toBe(false)
     expect(endpoints.every((endpoint) => endpoint.path.startsWith('/api/') && !endpoint.path.includes(':'))).toBe(true)
     const create = endpoints.find((endpoint) => endpoint.method === 'POST' && endpoint.path === '/api/orgs/{orgId}/stakeholders')!
@@ -112,17 +115,19 @@ describe('the API catalog for AI agents and API clients', () => {
     harness = await readHarness({ emails: { S04: 'holder@example.test' } })
     const read = (await catalog(custom('captable.view'))).endpoints
     expect(read.length).toBeGreaterThan(10)
-    expect(read.every((endpoint) => endpoint.method === 'GET' || endpoint.path.endsWith('/vesting-terms/preview'))).toBe(true)
+    expect(read.every((endpoint) => endpoint.method === 'GET' || endpoint.path.endsWith('/vesting-terms/preview') || endpoint.path.endsWith('/transfers'))).toBe(true)
+    expect(has(read, 'POST', '/api/orgs/{orgId}/transfers')).toBe(true)
     expect(has(read, 'POST', '/api/orgs/{orgId}/stakeholders')).toBe(false)
 
     const holder = (await catalog(holderIdentity('holder@example.test'))).endpoints
     expect(holder.length).toBeGreaterThan(2)
-    expect(holder.every((endpoint) => endpoint.path.startsWith('/api/portal/') || ['/api/me', '/api/catalog'].includes(endpoint.path))).toBe(true)
+    expect(holder.every((endpoint) => endpoint.path.startsWith('/api/portal/') || ['/api/me', '/api/catalog', '/api/signing'].includes(endpoint.path))).toBe(true)
 
     const none = (await catalog(custom(''))).endpoints
-    expect(none.map((endpoint) => endpoint.path).sort()).toEqual(['/api/catalog', '/api/me'])
+    // Signing lists one's own agreements to sign; opening Esign's page stays in a browser.
+    expect(none.map((endpoint) => endpoint.path).sort()).toEqual(['/api/catalog', '/api/me', '/api/signing'])
     const unmatched = (await catalog(holderIdentity('nobody@example.test'))).endpoints
-    expect(unmatched.map((endpoint) => endpoint.path).sort(), 'a holder without a match has no portal').toEqual(['/api/catalog', '/api/me'])
+    expect(unmatched.map((endpoint) => endpoint.path).sort(), 'a holder without a match has no portal').toEqual(['/api/catalog', '/api/me', '/api/signing'])
   })
 
   it('offers setup and the import before the company exists, and sends someone without access to an existing one away', async () => {

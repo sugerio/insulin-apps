@@ -4,7 +4,8 @@ import type { AuthContext } from '../types.ts'
 
 /**
  * `GET /api/catalog`: the route table as data for AI agents and API clients (the hosting platform's MCP `endpoints`
- * tool shows it), limited to what the caller can use right now. Built once per level and isolate.
+ * tool shows it), limited to what the caller can use right now, and never what stays in a browser
+ * (shared/api/browser-only.ts). Built once per level, app-admin flag and isolate.
  */
 
 /** `setup`: someone who records changes, before the organization has a company (setup or an import comes first). */
@@ -21,7 +22,9 @@ export function catalogLevel(auth: Pick<AuthContext, 'orgAccess' | 'portalMatche
 const isCreateCompany = (route: api.AnyRoute) => route.method === 'POST' && route.path === '/api/orgs'
 const isImport = (route: api.AnyRoute) => route.path.startsWith('/api/import/')
 
-function callable(route: api.AnyRoute, level: CatalogLevel): boolean {
+function callable(route: api.AnyRoute, level: CatalogLevel, appAdmin: boolean): boolean {
+  // The catalog is for AI agents and API clients, who are refused what stays in a browser.
+  if (api.browserOnlyReason(route.id) !== null || (route.adminOnly && !appAdmin)) return false
   if (route.auth === 'identity') return true
   if (route.auth === 'holder') return level === 'holder'
   if (level === 'setup') return isCreateCompany(route) || isImport(route)
@@ -53,15 +56,17 @@ function endpointOf(route: api.AnyRoute): api.ApiCatalogEndpoint {
   }
 }
 
-const built = new Map<CatalogLevel, api.ApiCatalog>()
+const built = new Map<string, api.ApiCatalog>()
 
-export function apiCatalog(level: CatalogLevel): api.ApiCatalog {
-  let catalog = built.get(level)
+/** The catalog for a level; app-admin-only routes are listed only for an app admin. */
+export function apiCatalog(level: CatalogLevel, appAdmin: boolean): api.ApiCatalog {
+  const key = `${level}:${appAdmin}`
+  let catalog = built.get(key)
   if (!catalog) {
     catalog = api.apiCatalogSchema.parse({
-      endpoints: api.ROUTE_TABLE.filter((route) => callable(route, level)).map(endpointOf),
+      endpoints: api.ROUTE_TABLE.filter((route) => callable(route, level, appAdmin)).map(endpointOf),
     })
-    built.set(level, catalog)
+    built.set(key, catalog)
   }
   return catalog
 }

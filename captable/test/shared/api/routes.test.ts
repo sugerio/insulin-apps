@@ -30,18 +30,24 @@ describe("the pruned route table", () => {
     expect(route.path).toMatch(/^\/api\//);
     expect(Object.keys(shapeOf(route.params)).sort()).toEqual(pathParamNames(route.path).sort());
     if (route.path.startsWith("/api/portal/")) expect(route.auth).toBe("holder");
-    else if (route.path === "/api/me" || route.path === "/api/catalog") expect(route.auth).toBe("identity");
+    else if (route.path === "/api/me" || route.path === "/api/catalog" || route.path.startsWith("/api/signing")) expect(route.auth).toBe("identity");
     else expect(route.auth).toBe("admin");
   });
 
   it.each(entries)("%s grants read or write administrator access consistently", (_key, route) => {
     if (route.auth !== "admin") return expect(route.access).toEqual([]);
-    if ((route.method === "GET" || route.id === "previewVesting") && !route.path.startsWith("/api/import/")) expect(route.access).toEqual(["admin_rw", "admin_ro"]);
+    // Who may sign is read only by whoever sends: it lists the holder's addresses.
+    if (route.id === "listEsignSigners") return expect(route.access).toEqual(["admin_rw"]);
+    // A one-time file link: a View-only person may ask for a download link; an upload link needs RW access when issued.
+    if ((route.method === "GET" || route.id === "previewVesting" || route.id === "issueTransfer") && !route.path.startsWith("/api/import/")) expect(route.access).toEqual(["admin_rw", "admin_ro"]);
     else expect(route.access).toEqual(["admin_rw"]);
   });
 
   it.each(entries)("%s requires idempotency for mutations", (_key, route) => {
-    if (route.method === "GET" || route.id === "previewVesting" || route.id === "processDue" || route.id === "previewImport") expect(route.idempotency).toBe("none");
+    // The archive's writes repeat safely by their own state (a lease's token, a step's number and SHA-256, a
+    // status and version), and a stored answer would keep an export's token in idempotency_keys, which it exports.
+    if (route.section === "Company archive") expect(route.idempotency).toBe("none");
+    else if (route.method === "GET" || route.id === "previewVesting" || route.id === "processDue" || route.id === "previewImport" || route.id === "openSigningView" || route.id === "issueTransfer" || route.id === "exportTaxForms") expect(route.idempotency).toBe("none");
     else if (route.body.kind === "json" && route.body.dryRunSchema !== undefined) {
       expect(route.idempotency).toBe("required_unless_dry_run");
     } else expect(route.idempotency).toBe("required");

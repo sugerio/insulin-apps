@@ -2,10 +2,13 @@ import "./zod-config.ts";
 import { z } from "zod";
 import { addressSchema } from "./common.ts";
 import {
+  emailAddedReasonSchema,
   portalAccessSchema,
   portalStateSchema,
   relationshipSchema,
+  stakeholderAccessStateSchema,
   stakeholderEmailKindSchema,
+  stakeholderEmailPurposeSchema,
   stakeholderKindSchema,
   taxStatusSchema,
   terminationTypeSchema,
@@ -29,14 +32,23 @@ import {
 // Stakeholders and contact e-mails. Audit events are `stakeholder.*`; their details carry field names and
 // before/after values of non-personal fields only. Merge is an audited ledger identity fact; delete remains out of scope.
 
-/** An address on a stakeholder. Console identity is matched only against active `self` rows. */
+/**
+ * An address on a stakeholder. A member signs in as the stakeholder through an address whose purpose includes signing
+ * in, of any kind; an address in one of the company's e-mail domains only as an individual's own. `canSignIn` says
+ * whether this one may (its recovery delay aside), and `usableFrom` when a recovery address may first be used.
+ */
 export const stakeholderEmailSchema = z.object({
   id: uuidSchema,
   email: z.string(), // masked (a•••@example.test) for RO admins outside readOnlyPii
   kind: stakeholderEmailKindSchema,
+  purpose: stakeholderEmailPurposeSchema, // a row stored without one reads as `both` on a self row, `notices` elsewhere
+  canSignIn: z.boolean(),
   contactName: z.string().nullable(),
   contactRole: z.string().nullable(),
   authorizingDocumentId: uuidSchema.nullable(),
+  addedReason: emailAddedReasonSchema.nullable(),
+  usableFrom: epochMsSchema.nullable(),
+  invitedAt: epochMsSchema.nullable(),
   addedBy: z.string().nullable(),
   createdAt: epochMsSchema,
   removedAt: epochMsSchema.nullable(),
@@ -57,9 +69,16 @@ export const stakeholderSchema = z.object({
   hireDate: isoDateSchema.nullable(),
   comments: z.string().nullable(),
   portalAccess: portalAccessSchema,
+  outsideCounsel: z.boolean(),
   mergedInto: z.object({ id: uuidSchema, displayName: z.string(), commandId: uuidSchema }).nullable(),
   mergedRecords: z.array(z.object({ id: uuidSchema, displayName: z.string(), commandId: uuidSchema })),
   portalState: portalStateSchema, // computed on every read
+  /**
+   * The Access column: `invitedAt` is the latest invitation recorded on an address that signs in. `signInLostAt`: when
+   * the member who signed in at one of their addresses (live, or since removed) lost access to Cap Table, while no one
+   * signs in for them and their view is open; Needs attention counts these holders (`SIGN_IN_LOST`).
+   */
+  access: z.object({ state: stakeholderAccessStateSchema, invitedAt: epochMsSchema.nullable(), signInLostAt: epochMsSchema.nullable() }),
   termination: z
     .object({ date: isoDateSchema, type: terminationTypeSchema, vestingStopDate: isoDateSchema, commandId: uuidSchema })
     .nullable(), // from the ledger
@@ -83,6 +102,21 @@ export type Stakeholder = z.infer<typeof stakeholderSchema>;
 export const stakeholderListSchema = holdingsListSchema(stakeholderSchema);
 export type StakeholderList = z.infer<typeof stakeholderListSchema>;
 
+/** `POST …/stakeholders/invitations`: record that these holders are being invited to Cap Table on the platform. */
+export const inviteStakeholdersRequestSchema = z.strictObject({ stakeholderIds: z.array(uuidSchema).min(1).max(50) });
+export type InviteStakeholdersRequest = z.infer<typeof inviteStakeholdersRequestSchema>;
+
+/**
+ * The addresses to invite on the platform's people page, recorded as invited at `invitedAt`, and the holders left out:
+ * with no address that signs in, or with a view the company's rules keep closed.
+ */
+export const stakeholderInvitationsSchema = z.strictObject({
+  invitedAt: epochMsSchema,
+  invited: z.array(z.strictObject({ stakeholderId: uuidSchema, displayName: z.string(), emails: z.array(z.string()) })),
+  skipped: z.array(z.strictObject({ stakeholderId: uuidSchema, displayName: z.string(), reason: z.enum(["no_sign_in_email", "closed"]) })),
+});
+export type StakeholderInvitations = z.infer<typeof stakeholderInvitationsSchema>;
+
 /** `GET …/stakeholders/:id?asOf=`: the profile and holdings summary, plus the holder's exercises. */
 export const stakeholderDetailSchema = stakeholderSchema.extend({ ...holdingsEchoShape, exercises: z.array(exerciseRecordSchema) });
 export type StakeholderDetail = z.infer<typeof stakeholderDetailSchema>;
@@ -94,6 +128,8 @@ export type StakeholderHoldings = z.infer<typeof stakeholderHoldingsSchema>;
 const stakeholderEmailShape = {
   email: emailSchema,
   kind: stakeholderEmailKindSchema.default("self"),
+  // Omitted: stored without one, which reads as `both` on the stakeholder's own address and `notices` on any other.
+  purpose: stakeholderEmailPurposeSchema.optional(),
   contactName: z.string().max(200).optional(),
   contactRole: z.string().max(100).optional(),
   authorizingDocumentId: uuidSchema.optional(), // required for kind "representative"
@@ -111,15 +147,42 @@ export const stakeholderEmailRequestSchema = z.strictObject(stakeholderEmailShap
 export type StakeholderEmailRequest = z.output<typeof stakeholderEmailRequestSchema>;
 export type StakeholderEmailRequestInput = z.input<typeof stakeholderEmailRequestSchema>;
 
-export const addStakeholderEmailRequestSchema = z
-  .strictObject({ ...stakeholderEmailShape, acknowledge: acknowledgeSchema })
-  .refine(hasAuthorizingDocument, AUTHORIZING_DOCUMENT_ISSUE);
-export type AddStakeholderEmailRequest = z.output<typeof addStakeholderEmailRequestSchema>;
+/**
+ * A lost-mailbox recovery: how the admin checked, out of band, that the person is the holder. The address then waits
+ * 24 hours before it signs anyone in, unless an app admin waives the wait.
+ */
+const recoverySchema = z.strictObject({ evidenceNote: noteSchema });
 
 /**
- * `POST …/stakeholders/:id/emails`: add one plain stakeholder e-mail.
+ * `POST …/stakeholders/:id/emails`: add one address, plus `acknowledge` so an address another stakeholder already
+ * uses (warning DUPLICATE_EMAIL) can be confirmed by repeating the call.
  */
+export const addStakeholderEmailRequestSchema = z
+  .strictObject({ ...stakeholderEmailShape, recovery: recoverySchema.optional(), acknowledge: acknowledgeSchema })
+  .refine(hasAuthorizingDocument, AUTHORIZING_DOCUMENT_ISSUE);
+export type AddStakeholderEmailRequest = z.output<typeof addStakeholderEmailRequestSchema>;
+export type AddStakeholderEmailRequestInput = z.input<typeof addStakeholderEmailRequestSchema>;
+
+/** `POST …/stakeholders/:id/emails/:emailId/remove`. */
 export const removeStakeholderEmailRequestSchema = z.strictObject({ reason: noteSchema.optional() });
+
+/**
+ * `POST …/stakeholders/:id/emails/:emailId/change`: an individual's own address replaced by another in one step,
+ * keeping its purpose and invitation. While the company has e-mail domains, a company address is replaced by a
+ * company address and a personal one by a personal one.
+ */
+export const changeStakeholderEmailRequestSchema = z.strictObject({
+  email: emailSchema,
+  reason: noteSchema,
+  recovery: recoverySchema.optional(),
+  acknowledge: acknowledgeSchema,
+});
+export type ChangeStakeholderEmailRequest = z.output<typeof changeStakeholderEmailRequestSchema>;
+export type ChangeStakeholderEmailRequestInput = z.input<typeof changeStakeholderEmailRequestSchema>;
+
+/** `POST …/stakeholders/:id/emails/:emailId/waive-delay` (app admin): a recovery address signs in from now. */
+export const waiveEmailDelayRequestSchema = z.strictObject({ note: noteSchema });
+export type WaiveEmailDelayRequest = z.output<typeof waiveEmailDelayRequestSchema>;
 
 const stakeholderProfileShape = {
   kind: stakeholderKindSchema,
@@ -178,7 +241,10 @@ export const patchStakeholderRequestSchema = z
     // ex_employee is set by a termination, never here. An ex-employee's relationship changes here only when no
     // termination is recorded or scheduled (a record imported so); otherwise 409 state_changed: reverse it instead.
     relationship: relationshipSchema.exclude(["ex_employee"]).optional(),
+    // An app admin's override of the holder window; outside counsel are never `open`.
     portalAccess: portalAccessSchema.optional(),
+    // Outside counsel see their holdings only while they hold vested shares or vested options.
+    outsideCounsel: z.boolean().optional(),
   })
   .refine(({ version: _version, ...fields }) => Object.values(fields).some((value) => value !== undefined), "Nothing to update");
 export type PatchStakeholderRequest = z.output<typeof patchStakeholderRequestSchema>;

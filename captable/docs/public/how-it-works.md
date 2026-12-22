@@ -134,9 +134,10 @@ Vesting, exercise deadlines and expiries are worked out during the replay, not s
 - **The ISO/NSO split** applies the $100,000-a-year limit to a holder's ISO grants in the order they were granted.
 - **409A status** (presumptively valid, expiring soon, review required, superseded, expired) is worked out from each
   valuation's dates and any material event flagged.
-- **Due items.** Nothing is recorded on a timer. Scheduled terminations and expiries are recorded when someone who
-  records changes opens the dashboard or chooses **Process due items**. Each due item has a fixed key, so running it
-  twice never records it twice.
+- **Due items.** Scheduled terminations and expiries are recorded when someone who records changes opens the
+  dashboard or chooses **Process due items**, and, once a company turns it on, every day after 00:15 company time on
+  the platform's five-minute tick. Each due item has a fixed key, so running it twice never records it twice. Nothing
+  is processed while the company is frozen.
 
 ## The import
 
@@ -162,6 +163,12 @@ One copy of Cap Table serves every organization on Insulin Apps, and each organi
 - **Holders see only themselves.** The holder view answers only from the caller's own matched stakeholder records,
   through separate endpoints that return only allowed fields: no cap table, no other holders, no fully diluted
   percentages.
+- **And only while the company's rules allow.** Each request checks the holder window, outside counsel's vested
+  equity, an Admin's override and the holder view switch against the records as of the company's today, so a window
+  that ends closes the view that day, with nobody acting. See
+  [When a holder sees their holdings](/docs/captable/roles-and-access#when-a-holder-sees-their-holdings). An admin who
+  holds equity is matched by the same rules, and still can't change their own records.
+- **A holder's first visit is recorded,** once per person and company, with the privacy notice shown then.
 - **Identity comes from the platform.** Cap Table has no passwords or sessions of its own. Insulin Apps signs people
   in and tells Cap Table who is calling, in which organization and with which permissions. Those permissions can only
   narrow a role, never widen it.
@@ -190,8 +197,53 @@ each organization, so that Insulin Apps can watch usage and plan capacity.
   OAuth client names the client (`Insulin Apps MCP: <client>` or `Insulin Apps API: <account>`). Nothing in it can
   be edited or removed. The **Audit log** report downloads it as CSV.
 - **Ledger verification** re-checks a company's whole ledger from the raw records: every fingerprint, the unbroken
-  chain, every command's completeness, every reversal, and a full replay with every rule. Anyone who records changes
-  can run it through the API with `POST /api/admin/orgs/{orgId}/verify-ledger`. See [the API](/docs/captable/api).
+  chain, every command's completeness, every reversal, and a full replay with every rule. It also checks the daily
+  checkpoints and re-hashes a few stored documents.
+- **Daily checks.** Every day, Cap Table records a checkpoint of each company's ledger (its last entry and a
+  fingerprint of the audit rows written since the day before) and verifies the ledger, the checkpoints and a rotating
+  sample of documents. A check that finds a problem is written to the audit log and shows on the dashboard's Needs
+  attention card until a later check passes. An Admin reads the details on **Company › System**, and can verify the
+  ledger there at any time; anyone who records changes can through the API (`POST /api/admin/orgs/{orgId}/verify-ledger`;
+  see [the API](/docs/captable/api)).
+- **The incident freeze.** An Admin can freeze a company's records from **Company › System** while looking into an
+  incident. While frozen, nobody records changes, through the app, AI apps or the API (each attempt is refused and
+  recorded); due items wait and no mail is sent. Reading, verification, lifting the freeze and replacing the Esign
+  connection's client still work, and the daily checks go on. A banner at the top of every page says the records are frozen.
+- **The holder view switch.** An Admin can turn every holder's view off from **Company › System**, and on again.
+  While it's off, holders are told the holder view is off; admins still preview, and nothing else changes.
+- **Sealed values.** The Esign client's secret is kept sealed under Cap Table's credential key. **Company › System**
+  shows how many sealed values each version of the key holds; when the operator adds a newer version, Cap Table
+  re-seals the older values to it a few at a time. A value that can't be opened is never read as empty: the Admins are
+  told by e-mail, the dashboard's Needs attention says so, and an Admin enters it again.
+
+## Mail
+
+- **What Cap Table sends to holders,** at each of their addresses that gets notices: an exit summary when they leave (their last
+  vesting date, their exercise deadlines, and any option still waiting for their signature), a notice when an exercise
+  is recorded, a short correction notice when either of those is reversed, a notice that their Form 3921 is ready (only
+  to holders who consented to electronic tax forms; it holds no amounts or tax id), and a notice when a sign-in e-mail
+  is added or removed, to the old addresses and the new one.
+- **What Cap Table sends to Admins:** a system alert when a daily check finds a problem, once a day a list of the
+  mail that couldn't be delivered, and a notice when someone holds staff access the approved staff list doesn't allow
+  (see [Roles and access](/docs/captable/roles-and-access)). Anything else, tell people yourself.
+- **You choose before it goes.** The review before **Terminate** or **Record exercise** lists the mail the change will
+  send and to how many addresses. Untick **E-mail the exit summary** when recording a termination, or the correction
+  notice when reversing, to send none. **Resend exit summary** on a terminated stakeholder's page sends a failed one
+  again.
+- **Who it comes from.** Cap Table's own address, named after the organization ("Example Inc. via Cap Table").
+  Replies go to the company contact set in **Company › Profile & Settings**.
+- **What a message never holds.** Amounts, share numbers, prices, bank details or tax ids: only dates, ids, names and
+  links into Cap Table.
+- **Who gets the Admin notices.** Cap Table can't read the organization's member list, so it sends them to the people
+  it has seen using Cap Table as an Admin, and stops when the platform says someone left or is no longer an Admin. The
+  dashboard's Needs attention card warns when no Admin has used it for 30 days.
+- **The holder-mail hold.** On for a new company: mail to holders about their equity waits on **Company › System**
+  until an Admin turns the hold off and releases it, or discards it with a reason. Turn it off once the records are
+  right. Admin notices and the notice of a changed sign-in e-mail are never held.
+- **Limits and failures.** Cap Table sends at most 10 messages a minute for an organization, and stays under the
+  platform's daily limits. A message that fails is tried again after 10, 20, 40 and 80 minutes; one that still fails,
+  or that the platform refuses, is listed on **Company › System**, where an Admin can send it again.
+- **While the records are frozen,** mail waits, and goes once the freeze is lifted.
 
 ## Documents
 

@@ -22,9 +22,10 @@ export const forStakeholders: DocTopic = {
             of your Insulin console account as your own address.
           </p>
           <ul>
-            <li><b>Where things are.</b> The navigation lists <b>Portfolio</b>, <b>How to exercise</b> and <b>Documents</b> under <b>My equity</b>, then <b>Docs</b> and <b>Settings</b>; your name and role are at the bottom.</li>
+            <li><b>Where things are.</b> The navigation lists <b>Portfolio</b>, <b>How to exercise</b>, <b>Documents</b> and <b>Tax forms</b> under <b>My equity</b>, then <b>Docs</b> and <b>Settings</b>; your name and role are at the bottom.</li>
             <li><b>Portfolio</b> is your home page: a summary of your shares, options, warrants and SAFEs, your vesting status and upcoming vesting dates, a short explanation of vesting and exercising, a table of your grants and shares with each one's status, how many options you can exercise now and a <b>How to exercise</b> link, and the company resources. A SAFE shows its terms, and once it has converted, the shares it became.</li>
             <li><b>Awaiting signatures.</b> A grant that isn't signed yet says whose signature is missing: <b>Awaiting your signature</b>, <b>Awaiting the company's signature</b> or <b>Awaiting signatures</b> (both).</li>
+            <li><b>Agreements to sign.</b> When the company sends you an agreement to sign and it's your turn, a banner on Portfolio says so, and <b>Review and sign</b> opens <b>Signing</b>. You sign there, inside Cap Table, on Esign's signing page: Esign e-mails you a code to confirm it's you, then you fill in every box marked for you. You sign at the address you sign in with; if the company sent it to another of your addresses, sign in with that one. Once everyone has signed, the company keeps the signed copy with your grant.</li>
             <li><b>More than one record?</b> If you hold equity under more than one record (for example personally and through a trust), Portfolio lets you switch between them.</li>
             <li><b>If you have left the company,</b> a banner says how many vested options you can still exercise and until when, and when exercises start being taxed as NSOs if an ISO deadline applies.</li>
             <li><b>Something missing or wrong?</b> Only the company can change your records. If you see no holdings at all, ask the company to add the e-mail address you sign in with to your stakeholder record.</li>
@@ -100,13 +101,26 @@ export const forStakeholders: DocTopic = {
       ),
     },
     {
+      id: "tax-forms",
+      title: "Your tax forms",
+      body: (
+        <ul>
+          <li><b>Form 3921</b> reports an exercise of incentive stock options (ISOs). The company furnishes one for each ISO exercise by January 31 of the next year; it lists the grant and exercise dates, the exercise price, the fair market value and the shares you received. Keep it with your tax records. An NSO exercise gets none.</li>
+          <li><b>Tax forms</b>, under My equity, lists yours to download. A <b>CORRECTED</b> one replaces an earlier form with the same account number.</li>
+          <li><b>Your tax id.</b> The company needs your SSN or ITIN for the form. Enter it on Tax forms, or give it to the company. After it is saved, Cap Table shows only its last four digits, and deletes it four years after the last tax year it was used on.</li>
+          <li><b>Electronically or on paper.</b> When the company offers it, you can consent to getting your tax forms electronically: you read the company's disclosure, then Cap Table e-mails you when a form is ready (the e-mail holds no amounts or tax id). Otherwise, or after you withdraw, the company mails them to the address on your record. If the company changes its disclosure, you get paper until you consent again.</li>
+          <li>Cap Table doesn't give tax advice: ask a tax adviser how the form affects your return.</li>
+        </ul>
+      ),
+    },
+    {
       id: "who-to-contact",
       title: "Who to contact",
       body: (
         <>
           <p>
             The company contact is at the bottom of every page, after "Questions about your equity?". Contact them to exercise,
-            to correct your details, or if something looks wrong. Cap Table doesn't send e-mail, so check back here after a change.
+            to correct your details, or if something looks wrong. Cap Table e-mails you when you leave, when an exercise is recorded, when either is corrected, when a sign-in e-mail changes and when it's your turn to sign an agreement; for anything else, check back here.
           </p>
           <p>
             For advice about your own taxes, talk to a tax advisor: Cap Table and its docs give general information only.

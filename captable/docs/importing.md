@@ -42,7 +42,8 @@ There is nothing to install, no command line, and no keys or passwords to look a
 
 - **The first time someone who records changes opens Cap Table**, the setup page says "Choose how to start" and offers
   three ways: **Start with an empty company**, **Import from Pulley**, and **Import from a spreadsheet** (which also has
-  **Download the template**). Everyone else sees that Cap Table isn't set up yet, and is asked to wait for an owner or
+  **Download the template**). App admins also see **Restore from a Cap Table archive**, for a company exported from
+  another Cap Table (see [Using Cap Table](using-cap-table.md#the-company-archive)). Everyone else sees that Cap Table isn't set up yet, and is asked to wait for an owner or
   admin.
 - **Later**, while nothing is recorded, the dashboard of anyone who records changes shows "Nothing is recorded in this cap table
   yet" with **Import the cap table**. If the company already has stakeholders or recorded transactions, the import page

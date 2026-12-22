@@ -18,7 +18,8 @@ function doc(n: number, filename: string, overrides: Partial<api.Document> = {})
   return api.documentSchema.parse({
     id: uuid(10, n), filename, contentType: "application/pdf", byteSize: 98_304, sha256: "cd".repeat(32), kind: "OTHER", source: "upload",
     holderVisible: false, visibilityScope: "admins", collectionId: null, versionLabel: null, supersedesDocumentId: null, description: null, sourceCreatedAt: null,
-    uploadedBy: "Rachel Ostrowski", createdAt: AT + n, archivedAt: null, links: [], importedFromPulley: false, version: 1,
+    uploadedBy: "Rachel Ostrowski", createdAt: AT + n, archivedAt: null, frozenAt: null, frozenManifestSha256: null, importBatchId: null,
+    adminsOnly: false, links: [], importLinks: [], importedFromPulley: false, version: 1,
     ...overrides,
   });
 }
@@ -26,7 +27,7 @@ function doc(n: number, filename: string, overrides: Partial<api.Document> = {})
 const FAQ = doc(70, "Exercise FAQ 2026.pdf", { holderVisible: true, visibilityScope: "all_holders" });
 const PRIVACY = doc(71, "Privacy notice.pdf", { holderVisible: true, visibilityScope: "all_holders" });
 const PLAN = doc(72, "2023 Equity Incentive Plan.pdf", { kind: "PLAN_DOCUMENT" });
-const AGREEMENT = doc(73, "OPT-1 Option Agreement.pdf", { kind: "GRANT_AGREEMENT", holderVisible: true, visibilityScope: "holder", links: [{ id: uuid(25, 1), role: "AGREEMENT", targetType: "security", targetId: IDS.opt1, createdAt: AT, createdBy: null, revokedAt: null, revokeReason: null }] });
+const AGREEMENT = doc(73, "OPT-1 Option Agreement.pdf", { kind: "GRANT_AGREEMENT", holderVisible: true, visibilityScope: "holder", links: [{ id: uuid(25, 1), role: "AGREEMENT", targetType: "security", targetId: IDS.opt1, createdAt: AT, createdBy: null, capturedAtFreeze: false, revokedAt: null, revokeReason: null }] });
 const DOCUMENTS = [FAQ, PRIVACY, PLAN, AGREEMENT];
 
 const PORTAL = { howToExerciseText: "Send the notice of exercise to the equity team, then pay as shown below.", noticeFormDocumentId: null, privacyNoticeDocumentId: PRIVACY.id };

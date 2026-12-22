@@ -35,10 +35,11 @@ describe("the command envelope", () => {
 describe("terminate-stakeholder and schedule-termination", () => {
   const minimal = { stakeholderId: STAKEHOLDER_ID, terminationDate: "2026-12-04", terminationType: "with_cause" };
 
-  it("defaults to ex_employee and no extras", () => {
+  it("defaults to ex_employee, the exit summary sent, and no extras", () => {
     expect(terminateStakeholderDryRunSchema.parse(minimal)).toEqual({
       ...minimal,
       relationshipAfter: "ex_employee",
+      exitSummary: true,
       accelerations: [],
       deadlineExtensions: [],
       repurchaseDeadlines: [],

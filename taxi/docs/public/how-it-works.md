@@ -240,7 +240,9 @@ left under Before you file, and the download is refused.
   the filing status, items B and C, the months in New York City or Yonkers, and up to seven dependents. Form IT-216 gets
   the first three qualifying persons on line 3, each with what was paid for their care in whole dollars, and line 3a is
   the total of every qualifying person's whole-dollar amount; line 23, which only a New York City resident with federal
-  AGI of $30,000 or less fills in, is the total of those amounts for the persons under 4. Form IT-2 gets a
+  AGI of $30,000 or less fills in, is the total of those amounts for the persons under 4. Its line 13, the New York
+  State limitation decimal for the New York AGI, is written with the three decimals of the limitation table in
+  IT-216-I: 1.100, 1.099, 1.000 or 0.476, and line 14 multiplies by all three. Form IT-2 gets a
   record for each W-2, two to a form: the employer, boxes 1, 8, 10 and 11, and the state and local boxes. Form IT-1099-R
   gets a record for each 1099-R with New York tax withheld, three to a form: the payer, boxes 1, 2a and 7, and the state
   and local boxes (14 and 16 to 19). On both, each amount of a W-2 or 1099-R is written in whole dollars, as New York

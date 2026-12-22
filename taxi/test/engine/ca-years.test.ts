@@ -114,6 +114,26 @@ describe("the year in the Canadian rule texts", () => {
     expect(rules2026.questions.get("childActivityFees")!.help).toContain("for a child born from 2010 to 2020");
   });
 
+  it("writes the years in the source notes 2026 keeps from 2025, which the worksheet and the explanations show", () => {
+    // A line's or a param's source is printed beside its amount on the worksheet and under it in how it was worked
+    // out. A note that states a year of the return writes it as {year}, {nextYear} or {lastYear}; one that cites a
+    // document by its year (RC4018, "for 2024 and later years") keeps it.
+    const citations = ["lines.RES.full", "params.ccaRiipFactor", "params.peWellnessMaxPerChild"];
+    const compiled2025 = compiledRulesFor("ca", 2025)!;
+    const compiled2026 = compiledRulesFor("ca", 2026)!;
+    const later = loadRuleSet({ ...compiled2026, year: 2126 });
+    const kept = [
+      ...[...later.params.values()].filter((param) => compiled2026.params[param.id]!.source === compiled2025.params[param.id]?.source).map((param): [string, string] => [`params.${param.id}`, param.source]),
+      ...[...later.lines.values()].filter((line) => compiled2026.lines[line.id]!.source === compiled2025.lines[line.id]?.source).map((line): [string, string] => [`lines.${line.id}`, line.source ?? ""]),
+    ];
+    expect(kept.length).toBeGreaterThan(1000);
+    expect(kept.filter(([where, source]) => /\b202[45]\b/.test(source) && !citations.includes(where))).toEqual([]);
+    expect(rules2025.lines.get("ON479.14")!.source).toContain("65 or older on December 31, 2024 (66 or older at the end of 2025)");
+    expect(rules2026.lines.get("ON479.14")!.source).toContain("65 or older on December 31, 2025 (66 or older at the end of 2026)");
+    expect(rules2026.lines.get("SUGGEST.unusedTuition")!.source).toBe("Your 2025 notice of assessment");
+    expect(rules2026.params.get("mbChildAgeLimit")!.source).toContain("children born in 2008 or later (18 or younger at the end of 2026)");
+  });
+
   it("quotes each year's own limit when it refuses adoption expenses or net federal supplements", () => {
     const limits = { "T1.25000": "oasRecoveryThreshold", "T1.31300": "adoptionMax", "AB428.31": "abAdoptionMax", "ON428.23": "onAdoptionMax", "NL428.34": "nlAdoptionMax" };
     for (const rules of [rules2025, rules2026]) {

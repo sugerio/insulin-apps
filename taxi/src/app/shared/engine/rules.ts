@@ -444,8 +444,9 @@ export interface RuleSet {
 /**
  * A rule text with `{year}`, `{nextYear}` and `{lastYear}` written as the years they name for a tax year: "March 2,
  * {nextYear}" is "March 2, 2027" in 2026. The rule files write them in every text a person reads (a question's ask,
- * help, note and option labels, a hint, an unsupported() reason, a label, a slip type, a form's words, AI reading's
- * notes), so a year that extends another, keeping its texts, says its own year. loadRuleSet writes them in.
+ * help, note and option labels, a hint, an unsupported() reason, a label, a line's or a param's source, which the
+ * worksheet and the explanations show, a slip type, a form's words, AI reading's notes), so a year that extends another,
+ * keeping its texts, says its own year. loadRuleSet writes them in.
  */
 export function withYears(text: string, year: number): string {
   const years: Record<string, number> = { year, nextYear: year + 1, lastYear: year - 1 };
@@ -754,7 +755,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
             ...(row.base === undefined ? {} : { base: Dec.from(row.base) }),
           }));
     if (Array.isArray(value)) checkBrackets(value, (message) => fail(`params.${id}`, message));
-    params.set(id, { id, label: text(`params.${id}`, param.label), value, source: param.source });
+    params.set(id, { id, label: text(`params.${id}`, param.label), value, source: text(`params.${id}`, param.source) });
   }
   /** A formula, its unsupported() reasons with their years written in (only text values can hold braces). */
   const parse = (entry: string, source: string): Formula => {
@@ -784,7 +785,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
       label: text(`lines.${id}`, line.label),
       text: shown(line.formula),
       formula,
-      ...(line.source === undefined ? {} : { source: line.source }),
+      ...(line.source === undefined ? {} : { source: text(`lines.${id}`, line.source) }),
       ...(line.module === undefined ? {} : { module: line.module }),
       ...(line.each === undefined ? {} : { each: line.each }),
     });

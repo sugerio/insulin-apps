@@ -364,7 +364,7 @@ lines:
     label: Unused Saskatchewan tuition and education amounts claimed for {year}
     formula: 'min(if(person.province == "AB", 0, answer.unusedProvincialTuition), line.SKS11.4)'
     source: >-
-      SK(S11) lines 1 and 5: the unused amounts on your 2024 notice of assessment. None for a spouse in Alberta, whose
+      SK(S11) lines 1 and 5: the unused amounts on your {lastYear} notice of assessment. None for a spouse in Alberta, whose
       own return doesn't carry unused provincial tuition forward (Schedule SK(S2) reads this line for them)
 
   # Schedule SK(S2) – Saskatchewan amounts transferred from your spouse (read from their SK428, worked out under

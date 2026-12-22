@@ -408,7 +408,7 @@ lines:
     label: Unused tuition and education amounts claimed for {year}
     formula: 'min(if(person.province == "AB", 0, answer.unusedProvincialTuition), line.BCS11.6)'
     source: >-
-      BC(S11) lines 1 and 7: the unused amounts on your 2024 notice of assessment. None for a spouse in Alberta, whose
+      BC(S11) lines 1 and 7: the unused amounts on your {lastYear} notice of assessment. None for a spouse in Alberta, whose
       own return doesn't carry unused provincial tuition forward (Schedule BC(S2) reads this schedule for them)
   BCS11.9:
     label: "{year} tuition amount claimed"
@@ -447,7 +447,7 @@ lines:
   BC.renter:
     label: Rented a home in British Columbia long enough for the renter's tax credit (1 for yes)
     formula: "if(line.BC.eligible == 1 and line.RENT.months >= param.bcRenterMonths, 1, 0)"
-    source: "5010-PC, renter's tax credit: rented and lived in a rental unit for at least six months of 2025"
+    source: "5010-PC, renter's tax credit: rented and lived in a rental unit for at least six months of {year}"
   BC.claimsRentersCredit:
     label: This return claims the British Columbia renter's tax credit for the couple (1 for yes)
     formula: >-

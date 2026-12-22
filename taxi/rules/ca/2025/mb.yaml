@@ -545,7 +545,7 @@ lines:
     label: Unused tuition and education amounts claimed for {year}
     formula: 'min(if(person.province == "AB", 0, answer.unusedProvincialTuition), line.MBS11.9)'
     source: >-
-      MB(S11) lines 1 and 10: the unused amounts on your 2024 notice of assessment. None for a spouse in Alberta, whose
+      MB(S11) lines 1 and 10: the unused amounts on your {lastYear} notice of assessment. None for a spouse in Alberta, whose
       own return doesn't carry unused provincial tuition forward (Schedule MB(S2) reads this schedule for them)
   MBS11.12:
     label: "{year} tuition and education amounts claimed"

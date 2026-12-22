@@ -205,7 +205,7 @@ params:
       - { rate: 0% }
   onSeniorsCareAge:
     label: Age for the Ontario seniors care at home tax credit
-    source: "Ontario tax information (5006-PC), line 63095: you or your spouse 70 or older on December 31, 2025"
+    source: "Ontario tax information (5006-PC), line 63095: you or your spouse 70 or older on December 31, {year}"
     value: 70
   onSeniorsCareRate:
     label: Ontario seniors care at home tax credit rate
@@ -229,7 +229,7 @@ params:
     value: 65000
   onTransitAge:
     label: Age for the Ontario seniors' public transit tax credit, a year before
-    source: "Ontario tax information (5006-PC), line 63100: 65 or older on December 31, 2024"
+    source: "Ontario tax information (5006-PC), line 63100: 65 or older on December 31, {lastYear}"
     value: 65
   onTransitRate:
     label: Ontario seniors' public transit tax credit rate
@@ -598,7 +598,7 @@ lines:
   ON479.14:
     label: Ontario seniors' public transit tax credit
     formula: "if(person.age - 1 >= param.onTransitAge, round(min(answer.publicTransitPaid, param.onTransitMax) * param.onTransitRate, 2), 0)"
-    source: "ON479 line 14: 15% of up to $3,000 of transit payments, for someone 65 or older on December 31, 2024 (66 or older at the end of 2025)"
+    source: "ON479 line 14: 15% of up to $3,000 of transit payments, for someone 65 or older on December 31, {lastYear} (66 or older at the end of {year})"
   ON479.15:
     label: Ontario political contributions
     formula: "answer.provincialPoliticalContributions"

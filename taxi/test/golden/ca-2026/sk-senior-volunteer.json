@@ -81,7 +81,10 @@
 "qcInstalmentsPaid":"0",
 "qcMunicipalPoliticalContributions":"0",
 "hasOasPension":true,
-"volunteerKind":"firefighter"
+"volunteerKind":"firefighter",
+"died":"no",
+"cryptoDisposed":false,
+"sinStatus":"sin"
 }
 },
 "slips":[

@@ -40,7 +40,7 @@ export interface SourceYear {
 }
 
 const MANIFEST = "year.yaml";
-const SECTIONS = ["params", "lines", "questions", "slips", "hints", "states", "forms", "formLayout", "formsToAdd"] as const;
+const SECTIONS = ["params", "lines", "questions", "slips", "hints", "states", "forms", "formLayout", "formsToAdd", "notes"] as const;
 type Section = (typeof SECTIONS)[number];
 
 const sourceNumber = z.union([z.number(), z.string()]);
@@ -71,6 +71,8 @@ const sourceQuestion = z.strictObject({
   best: z.boolean().optional(),
   /** Asked about each dependant (read as dependant.answer.<id>), not about an adult. */
   dependant: z.boolean().optional(),
+  /** About a number that identifies the person, never the number: see Question.identifier in rules.ts. */
+  identifier: z.boolean().optional(),
   parent: z.string().min(1).optional(),
   askedWhen: z
     .union([z.strictObject({ question: z.string().min(1), options: z.array(z.string().min(1)).min(1) }), z.strictObject({ line: z.string().min(1) })])
@@ -216,6 +218,8 @@ const sourceLayout = z.strictObject({
 });
 
 const sourceFormToAdd = z.strictObject({ form: z.string().min(1), why: z.string().min(1), applies: z.string().min(1) });
+/** Something to know about filing that names no form to add: on Finish, and on the worksheet unless `worksheet` is false. */
+const sourceNote = z.strictObject({ text: z.string().min(1), applies: z.string().min(1), worksheet: z.boolean().optional() });
 
 /**
  * A state return Taxi prepares with the federal one, by its two-letter code (`states.IL`; rules.ts StateReturn): its
@@ -275,10 +279,11 @@ const entriesSchema = z.strictObject({
   forms: z.record(z.string(), sourceForm.nullable()).optional(),
   formLayout: z.record(z.string(), sourceLayout.nullable()).optional(),
   formsToAdd: z.record(z.string(), sourceFormToAdd.nullable()).optional(),
+  notes: z.record(z.string(), sourceNote.nullable()).optional(),
 });
 
 type Merged = Record<Section, Record<string, unknown>>;
-const noEntries = (): Merged => ({ params: {}, lines: {}, questions: {}, slips: {}, hints: {}, states: {}, forms: {}, formLayout: {}, formsToAdd: {} });
+const noEntries = (): Merged => ({ params: {}, lines: {}, questions: {}, slips: {}, hints: {}, states: {}, forms: {}, formLayout: {}, formsToAdd: {}, notes: {} });
 
 /** Compiles a chain of years, oldest first; the last is the year compiled. `hash` makes the version from the content. */
 export function compileRules(chain: SourceYear[], hash: (text: string) => string): CompiledRules {
@@ -370,6 +375,7 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
       }
       // The last year's state folders are its parts, each stored apart; an earlier year's are merged like its other files.
       const target = state !== undefined && last ? (folders.get(state) ?? folders.set(state, noEntries()).get(state)!) : merged;
+      if (state !== undefined && Object.keys(entries.notes ?? {}).length > 0) throw new RuleError({ file: file.path, entry: "notes" }, "A state's folder has no notes: the year's forms.yaml holds them");
       for (const section of SECTIONS) {
         for (const [id, entry] of Object.entries(entries[section] ?? {})) {
           const key = `${section}.${id}`;
@@ -526,6 +532,7 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
     hints: merged.hints as CompiledRules["hints"],
     forms: mapValues(Object.fromEntries(printed), (form, id) => compileForm(form, id, layouts)),
     formsToAdd: Object.entries(merged.formsToAdd as Record<string, z.infer<typeof sourceFormToAdd>>).map(([id, each]) => ({ id, ...each })),
+    ...(Object.keys(merged.notes).length === 0 ? {} : { notes: Object.entries(merged.notes as Record<string, z.infer<typeof sourceNote>>).map(([id, each]) => ({ id, ...each })) }),
     ...(notOut.length === 0 ? {} : { formsNotOut: notOut.map(([id, form]) => formNotOut(id, form)) }),
     ...(outcome === undefined ? {} : { outcome }),
     balances: balances ?? [],

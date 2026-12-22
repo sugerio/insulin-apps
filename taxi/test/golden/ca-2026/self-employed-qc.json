@@ -83,7 +83,11 @@
 "qcChildTransfer":"0",
 "qcChildTuitionTransfer":"0",
 "departureProperty":false,
-"qcMunicipalPoliticalContributions":"0"
+"qcMunicipalPoliticalContributions":"0",
+"died":"no",
+"cryptoDisposed":false,
+"sinStatus":"sin",
+"cryptoHeld":false
 }
 },
 "slips":[]

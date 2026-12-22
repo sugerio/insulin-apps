@@ -29,8 +29,10 @@ const TERMS: readonly (readonly [term: string, definition: ReactNode])[] = [
   ["Form 1099", "A US form a payer sends to report money it paid you other than wages: interest (1099-INT) or pay as a contractor (1099-NEC)."],
   ["Form IT-201", "New York State's resident income tax return, filed with the Department of Taxation and Finance. It starts from the federal AGI, and has the New York City and Yonkers taxes on it."],
   ["Form IT-2", "The form that lists each W-2 on a New York return, instead of sending the W-2s."],
+  ["Form T1261", <>The CRA's application for an individual tax number (ITN) for non-residents. It is mailed on its own, with certified copies of identity documents, to the CRA's ITN Unit in Sudbury (allow six to eight weeks); only a section 216 return is sent with it. Its instructions say who may apply. See <DocLink to="tax-basics" section="no-sin">Filing without a SIN</DocLink>.</>],
   ["Form W-2", "The US form an employer sends to report wages and the tax taken off your pay."],
   ["HSA", "A US health savings account, for people with a high-deductible health plan. Contributions are deducted (Form 8889)."],
+  ["Individual tax number (ITN)", <>A number the CRA gives a non-resident who needs one for their taxes and has no SIN: see Form T1261. Taxi never asks for it: you write it where your federal return asks for your SIN. See <DocLink to="tax-basics" section="no-sin">Filing without a SIN</DocLink>.</>],
   ["IRA", "A US individual retirement arrangement. Contributions to a traditional IRA can be deducted; money taken out is taxed (Form 1099-R)."],
   ["IRS", "The Internal Revenue Service, which runs US federal income tax."],
   ["Itemized deductions", "On a US return, the expenses listed on Schedule A (mortgage interest, state and local taxes, gifts, medical expenses), taken instead of the standard deduction when larger."],
@@ -48,6 +50,7 @@ const TERMS: readonly (readonly [term: string, definition: ReactNode])[] = [
   ["T4", "The slip that reports employment income and the tax, CPP and EI taken off your pay."],
   ["T5", "The slip that reports interest and dividends."],
   ["Tax year", "The calendar year a return covers, January 1 to December 31."],
+  ["Temporary tax number (TTN)", <>A number the CRA may give someone who files without a SIN when Service Canada can't issue one. Taxi never asks for it: you write it where your federal return asks for your SIN. See <DocLink to="tax-basics" section="no-sin">Filing without a SIN</DocLink>.</>],
 ];
 
 function sections(): DocSection[] {

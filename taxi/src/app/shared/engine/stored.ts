@@ -49,6 +49,7 @@ const FIELDS: { [Field in keyof CompiledRules]-?: "own" | "entries" | "someEntri
   hints: "entries",
   forms: "own",
   formsToAdd: "changed",
+  notes: "changed",
   formsNotOut: "notOut",
   outcome: "changed",
   balances: "changed",

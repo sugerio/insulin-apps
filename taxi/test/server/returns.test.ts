@@ -241,6 +241,9 @@ describe("the steps", () => {
     current = await put(current.revision, noneOf("credits"));
     expect(current.returns[0]!.steps.credits).toBe("done");
     current = await put(current.revision, { spouseNetIncome: "12000" });
+    // Personal info also asks whether the person has died, and whether they have a SIN.
+    expect(current.returns[0]!.steps.personal).toBe("todo");
+    current = await put(current.revision, { died: "no", sinStatus: "none" });
     expect(current.returns[0]!.steps.personal).toBe("done");
   });
 
@@ -301,6 +304,9 @@ describe("the steps", () => {
     expect([stepOf(current, alex.id, "confirm"), stepOf(current, sam.id, "confirm")]).toEqual(["done", "todo"]);
     const slips = (await json<SlipList>(server.call("GET", "/api/years/2025/slips"))).slips;
     expect(Object.fromEntries(slips.map((slip) => [slip.personId, slip.status]))).toEqual({ [alex.id]: "confirmed", [sam.id]: "unconfirmed" });
+    for (const person of [alex, sam]) {
+      current = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: current.revision, personId: person.id, answers: { died: "no", sinStatus: "sin" } } }));
+    }
     // Sam's province missing holds up only Sam's first step; a status missing would hold up both.
     current = await json<TaxYear>(
       server.call("PUT", "/api/years/2025/personal-info", { body: { revision: current.revision, maritalStatus: "married", adults: [{ personId: sam.id, province: null, residentAllYear: true }] } }),

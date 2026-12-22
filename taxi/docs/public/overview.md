@@ -45,8 +45,8 @@ income, what you earned and your expenses.
 > The forms are filled in with what Taxi knows: in Step 1 of the T1 your name, date of birth, marital status and
 > province, and your spouse's first name and net income; then every amount Taxi works out, on the T1, the schedules
 > and forms your return uses (such as Schedule 9 for donations), and the provincial forms. Add your social insurance
-> number, address and the other Step 1 answers by hand, then sign and mail it, or copy the amounts into
-> NETFILE-certified software.
+> number (or the tax number the CRA gave you instead, or nothing if you have neither), address and the other Step 1 answers by hand,
+> then sign and mail it, or copy the amounts into NETFILE-certified software.
 
 **Tax years.** Taxi prepares 2025 returns, for Canada and the United States. A new tax year opens one country at a
 time, once all of its rules for that country are in. Each year prints only on its own year's forms: while some of them
@@ -69,8 +69,16 @@ The returns cover:
   accessibility amounts, adoption, student loan interest, the Canada workers benefit, and the credits of each
   province and territory.
 
-Taxi doesn't handle a few rare cases, such as property that is treated as sold when you leave Canada, and business and
-investment tax credits. The app says so when a case it doesn't handle applies.
+Taxi doesn't prepare a return for someone who has died, whether a final return or a return for the year before the
+death, and doesn't work out crypto-assets sold, traded, spent or given away. It doesn't handle a few rare cases either,
+such as property that is treated as sold when you leave Canada, and business and investment tax credits. The app says
+so when a case it doesn't handle applies, and doesn't print that return. For a resident of Quebec who owned, received
+or used crypto-assets, Finish names Revenu Québec's Cryptoasset Return (form TP-21.4.39-V) to fill in yourself.
+
+Someone without a social insurance number can file too. Personal info asks whether you have a SIN, another number from
+the CRA instead, or neither, never the number. With neither, Finish and the worksheet name what the CRA asks to send
+with a paper return: a cover letter and a certified copy of a proof of identity (see
+[Canadian tax basics](/docs/taxi/tax-basics#filing-without-a-sin)).
 
 ## United States
 
@@ -337,7 +345,9 @@ and interest that is taxable without a 1099-INT.
 
 For each person: their name, their relationship to you and their birth date. For each tax year: who is in it (your
 spouse in it means both returns are prepared together), the marital status on December 31, each adult's province (or
-US state) and whether they lived in the country all year, their slips and their answers. Every change records who made it and when.
+US state) and whether they lived in the country all year, their slips and their answers. Every change records who made it and when. An answer never holds a number that
+identifies someone: on a Canadian return, Personal info asks only whether you have a SIN or another number from the CRA,
+and that answer isn't printed on the worksheet, logged or counted.
 
 Taxi never asks for a social insurance number (SIN), a home address or bank details, and none of its fields holds
 them. You write those on the paper return when you sign it. An uploaded slip is kept as it was uploaded, so the SIN

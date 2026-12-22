@@ -373,3 +373,42 @@ describe("storing a rule set (src/app/shared/rules/<country>-<year>.json)", () =
     }
   }, 60_000);
 });
+
+describe("notes and identifier answers", () => {
+  const withNote = {
+    ...base,
+    questions: { ...base.questions, idStatus: { type: "choice", ask: "Your number", identifier: true, options: ["have", "none"], default: "have" } },
+    notes: {
+      N: { text: "Write it in by {nextYear}", applies: 'answer.idStatus == "none"' },
+      F: { text: "For you only", applies: 'answer.idStatus == "have"', worksheet: false },
+    },
+  };
+
+  it("compiles a note with its years written in, on the worksheet unless it says not, and keeps it in a later year", () => {
+    const compiled = compileRules([year(2025, null, { "rules.yaml": withNote })], hash);
+    expect(compiled.notes).toEqual([
+      { id: "N", text: "Write it in by {nextYear}", applies: 'answer.idStatus == "none"' },
+      { id: "F", text: "For you only", applies: 'answer.idStatus == "have"', worksheet: false },
+    ]);
+    const rules = loadRuleSet(compiled);
+    expect(rules.notes.map(({ id, text, worksheet }) => [id, text, worksheet])).toEqual([["N", "Write it in by 2026", true], ["F", "For you only", false]]);
+    expect(rules.questions.get("idStatus")!.identifier).toBe(true);
+    // A later year inherits the notes, storing nothing of them.
+    expect(stored([year(2025, null, { "rules.yaml": withNote }), year(2026, 2025, {})])).not.toHaveProperty("notes");
+    // A year without notes has none in its compiled rules.
+    expect(compileRules([year(2025, null, { "rules.yaml": base })], hash)).not.toHaveProperty("notes");
+  });
+
+  it("refuses a note that isn't yes/no, an identifier answer that is a number, and a hint that changes one", () => {
+    expect(compileError([year(2025, null, { "rules.yaml": { ...withNote, notes: { N: { text: "t", applies: "line.A.1" } } } })])).toMatch(/applies must be a yes\/no value/);
+    expect(compileError([year(2025, null, { "rules.yaml": { ...base, questions: { n: { type: "money", ask: "Number", identifier: true } } } })])).toMatch(/never the number/);
+    const hint = { kind: "saving", title: "T", text: "t", when: "true", change: { "answer.idStatus": '"none"' } };
+    expect(compileError([year(2025, null, { "rules.yaml": { ...withNote, hints: { H: hint } } }, { outcome: "A.2" })])).toMatch(/A hint never changes idStatus/);
+    // A state's folder has none, in the year compiled or in a year it extends.
+    const stateFolder = (dir: string) => ({ path: `${dir}/states/zz/rules.yaml`, data: { notes: { N: { text: "t", applies: "true" } } } });
+    const first = year(2025, null, { "rules.yaml": base });
+    first.files.push(stateFolder(first.dir));
+    expect(compileError([first])).toMatch(/A state's folder has no notes/);
+    expect(compileError([first, year(2026, 2025, {})])).toMatch(/A state's folder has no notes/);
+  });
+});

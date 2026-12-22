@@ -361,7 +361,7 @@ lines:
     formula: "max(0, line.SKS11.2 - line.SK428.38)"
     source: "SK(S11) lines 3 and 4: less SK428 line 38"
   SKS11.5:
-    label: Unused Saskatchewan tuition and education amounts claimed for 2025
+    label: Unused Saskatchewan tuition and education amounts claimed for {year}
     formula: 'min(if(person.province == "AB", 0, answer.unusedProvincialTuition), line.SKS11.4)'
     source: >-
       SK(S11) lines 1 and 5: the unused amounts on your 2024 notice of assessment. None for a spouse in Alberta, whose

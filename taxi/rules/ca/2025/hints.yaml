@@ -69,20 +69,20 @@ hints:
     title: You can deduct your RRSP contributions in a later year
     text: >-
       Your taxable income is in the lowest federal bracket. You don't have to deduct all your RRSP contributions for
-      2025: what you don't deduct carries forward, and may save more in a year when your income is higher. To deduct
+      {year}: what you don't deduct carries forward, and may save more in a year when your income is higher. To deduct
       less, change the amount on Deductions.
     when: "answer.rrspDeduction > 0 and line.T1.26000 <= param.lowestBracketTop"
     change:
       answer.rrspDeduction: "0"
     effectLabel: Deducting it this year saves
     amount: "answer.rrspDeduction"
-    amountLabel: RRSP deduction for 2025
+    amountLabel: RRSP deduction for {year}
 
   fhsaNowOrLater:
     kind: info
     title: You can deduct your FHSA contributions in a later year
     text: >-
-      Your taxable income is in the lowest federal bracket. FHSA contributions you don't deduct for 2025 carry forward
+      Your taxable income is in the lowest federal bracket. FHSA contributions you don't deduct for {year} carry forward
       with no time limit, and may save more in a year when your income is higher. To deduct less, change the amount on
       Deductions.
     when: "answer.fhsaDeduction > 0 and line.T1.26000 <= param.lowestBracketTop"
@@ -90,14 +90,14 @@ hints:
       answer.fhsaDeduction: "0"
     effectLabel: Deducting it this year saves
     amount: "answer.fhsaDeduction"
-    amountLabel: FHSA deduction for 2025
+    amountLabel: FHSA deduction for {year}
 
   fhsaOverContribution:
     kind: warning
     title: Your FHSA contributions may be over your participation room
     text: >-
       Your FHSA participation room is $8,000 a year, plus at most $8,000 carried forward from last year, for
-      contributions and RRSP transfers together. Your contributions and transfers for 2025 are more than $16,000. The
+      contributions and RRSP transfers together. Your contributions and transfers for {year} are more than $16,000. The
       CRA charges a tax of 1% a month on an excess FHSA amount until it is removed, on form RC727. This app doesn't
       prepare that form.
     when: "sum(T4FHSA.box18) + sum(T4FHSA.box32) + sum(T4FHSA.box34) > param.fhsaRoomMax"
@@ -108,7 +108,7 @@ hints:
     kind: warning
     title: Your RRSP contributions may be over your limit
     text: >-
-      Your contributions are more than your RRSP deduction limit on your 2024 notice of assessment plus $2,000. The
+      Your contributions are more than your RRSP deduction limit on your {lastYear} notice of assessment plus $2,000. The
       CRA charges a tax of 1% a month on the excess until it is withdrawn, on form T1-OVP. This app doesn't prepare
       that form. Check your limit, and the contributions you made after your notice of assessment.
     when: "sum(NOA.box1) > 0 and sum(RRSP.box1) + sum(RRSP.box2) + sum(NOA.box2) > sum(NOA.box1) + param.rrspOverContributionAllowance"

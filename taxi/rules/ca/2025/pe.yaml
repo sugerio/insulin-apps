@@ -363,11 +363,11 @@ lines:
 
   # Schedule PE(S11) – Prince Edward Island tuition and education amounts (the student's own)
   PES11.1:
-    label: Unused Prince Edward Island tuition and education amounts from your 2024 notice of assessment
+    label: Unused Prince Edward Island tuition and education amounts from your {lastYear} notice of assessment
     formula: 'if(person.province == "AB", 0, answer.unusedProvincialTuition)'
     source: "None for a spouse in Alberta, whose own return doesn't carry unused provincial tuition forward (Schedule PE(S2) reads this schedule for them)"
   PES11.5:
-    label: 2025 Prince Edward Island tuition and education amounts
+    label: "{year} Prince Edward Island tuition and education amounts"
     formula: >-
       line.S11.8 + min(12, sum(T2202.box24)) * param.peEducationPartTime
       + min(12, sum(T2202.box25)) * param.peEducationFullTime
@@ -379,13 +379,13 @@ lines:
       - line.PE428.34)
     source: "PE(S11) lines 7 to 9: taxable income, or above $33,328 Prince Edward Island tax on it ÷ 9.5%, less PE428 line 34"
   PES11.10:
-    label: Unused amounts claimed for 2025
+    label: Unused amounts claimed for {year}
     formula: "min(line.PES11.1, line.PES11.9)"
   PES11.12:
-    label: 2025 amounts claimed
+    label: "{year} amounts claimed"
     formula: "min(line.PES11.5, line.PES11.9 - line.PES11.10)"
   PES11.13:
-    label: Prince Edward Island tuition and education amounts claimed for 2025
+    label: Prince Edward Island tuition and education amounts claimed for {year}
     formula: "line.PES11.10 + line.PES11.12"
   PES11.19:
     label: Prince Edward Island tuition and education amounts you can transfer

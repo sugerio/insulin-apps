@@ -213,7 +213,7 @@ params:
     source: "Schedule K, line 82: $196.50"
     value: 196.50
   drugMax2025:
-    label: Most drug insurance premium for 2025
+    label: Most drug insurance premium for {year}
     source: "Schedule K, line 87: $755"
     value: 755
   drugMonthlyFirstHalf:
@@ -422,7 +422,7 @@ lines:
   # what is printed on it; the dwelling number (RL-31 box A) and the roll number are copied onto the paper form and
   # never stored, like an address.
   QCD.12:
-    label: Lived alone in a dwelling throughout 2025 (1 for yes)
+    label: Lived alone in a dwelling throughout {year} (1 for yes)
     formula: "if(line.HH.partner == 0 and answer.qcLivedAlone, 1, 0)"
     source: "Schedule D, line 12"
   QCD.33:
@@ -665,7 +665,7 @@ lines:
 
   # Schedule T – tuition or examination fees (the student's own; 2012 and earlier fees at 20% aren't handled)
   QCT.41:
-    label: Tuition fees for 2025
+    label: Tuition fees for {year}
     formula: "if(sum(RL8.boxB) > param.qcTuitionMinimum, max(0, sum(RL8.boxB) - line.T1.45350), 0)"
     source: "Schedule T, lines 40.6 to 41: box B of the RL-8 slips, if more than $100, less the Canada training credit (federal line 45350)"
   QCT.44_1:

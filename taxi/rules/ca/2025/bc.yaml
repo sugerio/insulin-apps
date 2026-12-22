@@ -353,7 +353,7 @@ lines:
     formula: "max(0, line.BC428.72 - line.BC428.79)"
     source: "BC428 line 80. The logging tax credit (line 81) isn't handled, so line 82 is line 80"
   BC428.83:
-    label: British Columbia political contributions made in 2025
+    label: British Columbia political contributions made in {year}
     formula: "answer.provincialPoliticalContributions"
     source: "BC428 line 83 (60400)"
   BC428.84:
@@ -393,7 +393,7 @@ lines:
   # Schedule BC(S11) – British Columbia tuition amounts (the student's own). The 2025 schedule has a tuition amount for
   # the year (line 2, the federal Schedule 11 line 8) as well as the unused amounts carried forward; no education amount.
   BCS11.2:
-    label: British Columbia tuition fees for 2025
+    label: British Columbia tuition fees for {year}
     formula: "line.S11.8"
     source: "BC(S11) line 2 (59140): line 8 of the federal Schedule 11, already less the Canada training credit"
   BCS11.4:
@@ -405,17 +405,17 @@ lines:
     formula: "max(0, line.BCS11.4 - line.BC428.40)"
     source: "BC(S11) lines 5 and 6: less line 40 of Form BC428"
   BCS11.7:
-    label: Unused tuition and education amounts claimed for 2025
+    label: Unused tuition and education amounts claimed for {year}
     formula: 'min(if(person.province == "AB", 0, answer.unusedProvincialTuition), line.BCS11.6)'
     source: >-
       BC(S11) lines 1 and 7: the unused amounts on your 2024 notice of assessment. None for a spouse in Alberta, whose
       own return doesn't carry unused provincial tuition forward (Schedule BC(S2) reads this schedule for them)
   BCS11.9:
-    label: 2025 tuition amount claimed
+    label: "{year} tuition amount claimed"
     formula: "min(line.BCS11.2, line.BCS11.6 - line.BCS11.7)"
     source: "BC(S11) lines 8 and 9"
   BCS11.10:
-    label: British Columbia tuition and education amounts claimed for 2025
+    label: British Columbia tuition and education amounts claimed for {year}
     formula: "line.BCS11.7 + line.BCS11.9"
   BCS11.16:
     label: British Columbia tuition you can transfer

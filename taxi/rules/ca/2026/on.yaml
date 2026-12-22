@@ -138,3 +138,15 @@ params:
     label: Ontario political contributions that give the most credit
     source: "2026: ON-PCTC: \"33.33% on the portion between $1,698.08 and $3,863.33 in 2026\". My calculation gives 1,698.08 + (1,698.08 − 976.395) / 0.3333 = 3,863.35. Either way the first whole dollar at or above the maximum is 3,864. The 2025 analog: 3,792.25 → printed 3,793. (ON479 line 16 prints whole dollars, rounded up)"
     value: 3864
+
+lines:
+  # An unsupported() reason is a text, which can't quote a param: the 2025 line quotes 2025's limit. For 2026, the same
+  # line, its formula unchanged, with 2026's limit in the reason.
+  # ON428 line 23 with 2026's most Ontario adoption expenses for each child, $15,846 (onAdoptionMax: ON-DATA; ON-FES26).
+  ON428.23:
+    label: Ontario adoption expenses
+    formula: >-
+      if(answer.hasAdoption, if(answer.adoptedChildren > 1 and answer.adoptionExpenses > param.onAdoptionMax,
+      unsupported("Ontario adoption expenses over $15,846 for more than one child are claimed child by child, which this app doesn't handle yet"),
+      min(answer.adoptionExpenses, param.onAdoptionMax)), 0)
+    source: "ON428 line 23 (58330): the expenses of line 31300, up to $15,846 for each child for 2026 (onAdoptionMax: ON-DATA, \"Adoption Expenses, maximum 15846\"; ON-FES26)"

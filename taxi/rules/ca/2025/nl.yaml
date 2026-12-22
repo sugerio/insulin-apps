@@ -342,7 +342,7 @@ lines:
     label: Newfoundland and Labrador tax after the foreign tax credit
     formula: "max(0, line.NL428.70 - line.NL428.73)"
   NL428.75:
-    label: Newfoundland and Labrador political contributions made in 2025
+    label: Newfoundland and Labrador political contributions made in {year}
     formula: "answer.provincialPoliticalContributions"
     source: "NL428 line 61750"
   NL428.76:
@@ -407,11 +407,11 @@ lines:
 
   # Schedule NL(S11) – Newfoundland and Labrador tuition and education amounts (the student's own)
   NLS11.1:
-    label: Unused Newfoundland and Labrador tuition and education amounts from your 2024 notice of assessment
+    label: Unused Newfoundland and Labrador tuition and education amounts from your {lastYear} notice of assessment
     formula: 'if(person.province == "AB", 0, answer.unusedProvincialTuition)'
     source: "None for a spouse in Alberta, whose own return doesn't carry unused provincial tuition forward (Schedule NL(S2) reads this schedule for them)"
   NLS11.2:
-    label: Tuition fees for 2025
+    label: Tuition fees for {year}
     formula: "line.S11.8"
     source: "NL(S11) line 2: line 8 of your federal Schedule 11"
   NLS11.3:
@@ -423,7 +423,7 @@ lines:
     formula: "min(param.nlEducationMonthsMax, sum(T2202.box25)) * param.nlEducationFullTime"
     source: "NL(S11) line 4: months full-time (T2202 box 25, federal Schedule 11 line 32020) at $200"
   NLS11.5:
-    label: Total 2025 tuition and education amounts
+    label: Total {year} tuition and education amounts
     formula: "line.NLS11.2 + line.NLS11.3 + line.NLS11.4"
   NLS11.7:
     label: Income the tuition amount can reduce to zero tax
@@ -434,13 +434,13 @@ lines:
     formula: "max(0, line.NLS11.7 - line.NL428.42)"
     source: "NL(S11) lines 8 and 9: less NL428 line 42"
   NLS11.10:
-    label: Unused tuition and education amounts claimed for 2025
+    label: Unused tuition and education amounts claimed for {year}
     formula: "min(line.NLS11.1, line.NLS11.9)"
   NLS11.12:
-    label: 2025 tuition and education amounts claimed
+    label: "{year} tuition and education amounts claimed"
     formula: "min(line.NLS11.5, line.NLS11.9 - line.NLS11.10)"
   NLS11.13:
-    label: Newfoundland and Labrador tuition and education amounts claimed for 2025
+    label: Newfoundland and Labrador tuition and education amounts claimed for {year}
     formula: "line.NLS11.10 + line.NLS11.12"
   NLS11.19:
     label: Newfoundland and Labrador tuition and education amounts you can transfer

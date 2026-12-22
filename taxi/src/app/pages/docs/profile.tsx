@@ -190,7 +190,7 @@ export const profile: DocTopic = {
           <p>
             Without a social security number valid for employment, it asks which number the IRS knows the person by instead (a social
             security number that isn't valid for employment, an ITIN, one renewed or applied for with Form W-7, or none of these; for a
-            dependant, an ATIN too), never the number. It also asks whether each adult has died before the return was filed. See 
+            dependant, an ATIN too), never the number. It also asks whether each adult has died before the return was filed. See{" "}
             <DocLink to="us-tax-basics" section="ssn">The social security number</DocLink> and{" "}
             <DocLink to="us-tax-basics" section="died">Someone who has died</DocLink>.
           </p>

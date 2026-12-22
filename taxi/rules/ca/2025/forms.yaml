@@ -3476,11 +3476,12 @@ formsToAdd:
     applies: 'person.province == "QC"'
   # Revenu Québec's Cryptoasset Return, for a resident of Quebec who owned, received, used or disposed of crypto-assets
   # (TP-1.G-V (2025), line 24, p. 17). A disposition is refused too (federal.yaml SCOPE.crypto); cryptoHeld is read
-  # only when cryptoDisposed is no, so with a disposition it is never asked.
+  # only when cryptoDisposed is no, so with a disposition it is never asked, and only once the province is Quebec: `if`
+  # reads neither answer while the province isn't given, where `and` would go on to read them.
   TP21439:
     form: Form TP-21.4.39-V, Cryptoasset Return (Revenu Québec)
     why: "because you owned, received, used or disposed of crypto-assets in {year}: Revenu Québec requires it with your TP-1. Taxi doesn't fill it in"
-    applies: 'person.province == "QC" and (answer.cryptoDisposed or answer.cryptoHeld)'
+    applies: 'if(person.province == "QC", answer.cryptoDisposed or answer.cryptoHeld, false)'
   # No SIN, TTN or ITN (figures, SUG-4226 §8.3, decisions 1 and 2): a paper return with no number, a cover letter and a
   # certified copy of a proof of identity. CRA, "Social Insurance Number (SIN)" (2026-01-20) and "Newcomers to Canada
   # and the CRA" (2026-08-03); Form T1261 (2025), pp. 1 to 3, named only as a pointer: it is never a form to add. A

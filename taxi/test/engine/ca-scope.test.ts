@@ -107,6 +107,15 @@ describe("crypto-assets", () => {
     expect(personOf(evaluation).questions).not.toContain("cryptoHeld");
     expect(forms(employee("ON", { cryptoDisposed: true }))).not.toContain(TP21439);
   });
+
+  it("doesn't ask about holding them before the province is given", () => {
+    const input = structuredClone(golden("single-employee-on"));
+    input.people[0]!.province = null;
+    const person = personOf(new Evaluation(rules, input));
+    expect(person.questions).toContain("cryptoDisposed");
+    expect(person.questions).not.toContain("cryptoHeld");
+    expect(person.estimates.map((each) => each.question)).not.toContain("cryptoHeld");
+  });
 });
 
 describe("a person without a SIN", () => {

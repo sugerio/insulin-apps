@@ -540,6 +540,15 @@ describe("crypto-assets on the 2025 Canadian return", () => {
   });
 });
 
+describe("the worksheet's answers", () => {
+  it("lists an answer the T1 prints though no line reads it", async () => {
+    server = await startServer({ forms: standIn() });
+    const { alex, revision } = await alexWithT4();
+    await finish(alex, revision, { hasForeignProperty: true });
+    expect(await worksheetOf(await (await download(alex.id)).arrayBuffer())).toContain("Yes Property outside Canada that cost more than $100,000");
+  });
+});
+
 /** Forms to add in the rules' order. */
 function byRules(a: string, b: string): number {
   const order = rules.formsToAdd.map((each) => each.form);

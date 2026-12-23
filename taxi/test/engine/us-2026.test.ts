@@ -439,6 +439,24 @@ describe("the law's changes for 2026", () => {
     expect(rules.slips.get("R")!.boxes).not.toHaveProperty("7B");
   });
 
+  it("keeps a spouse's refused QBI deduction off the other separate return, below the 37% bracket", () => {
+    // Married filing separately with both returns here: p2's Section 199A dividends with taxable income over Form
+    // 8995's limit are refused. p1's choice to itemize reads p2's Schedule A, whose limit in the 37% bracket reads the
+    // QBI deduction, but p2's AGI is far below where that limit starts ($384,350), so p1's return is still worked out.
+    const input = answering(answering(golden("us-2026", "married-filing-separately").input, "p1", { earlierMarriageInCommunityState: false }), "p2", {
+      hasInterest: false, hasDividends: true,
+    });
+    input.slips = [
+      { id: "p1-w2-0", person: "p1", type: "W2", issuer: "Globex", boxes: { "1": "60000", "2": "6000", "5": "60000", "6": "870" } },
+      { id: "p2-w2-0", person: "p2", type: "W2", issuer: "Initech", boxes: { "1": "250000", "2": "50000", "5": "250000" } },
+      { id: "p2-div-0", person: "p2", type: "DIV", issuer: "Broker", boxes: { "1A": "500", "5": "100" } },
+    ] as EngineInput["slips"];
+    expect(person(input, "p2").unhandled.some((reason) => reason.includes("Form 8995-A")), "p2 refused on Form 8995").toBe(true);
+    expect([person(input).missing, person(input).unhandled]).toEqual([[], []]);
+    expect(value(input, "F1040.34")).not.toBeNull();
+    expect(value(input, "ITEMW.6", "p2")).toBe("0");
+  });
+
   it("reads a 2026 Form 1099-NEC's box 1a, and its boxes 1b to 1d change nothing", () => {
     const input = golden("us-2026", "freelancer-single").input;
     const nec = input.slips.find((each) => each.type === "NEC")!;

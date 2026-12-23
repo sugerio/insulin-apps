@@ -192,11 +192,14 @@ lines:
     label: Itemized deductions before the limit
     formula: "line.SA.4 + line.SA.7 + line.SA.10 + line.SA.15"
     source: "Draft instructions, Itemized Deduction Worksheet, line 1: Schedule A lines 4, 7, 10 and 15 (no casualty or other deductions, lines 16 and 17)"
+  # Lines 13a and 13b are read only when AGI is over the threshold, the only case where line 6 can be more than 0: a
+  # refused QBI deduction then stays off a spouse's separate return, whose choice to itemize reads this one's Schedule A.
   ITEMW.6:
     label: Taxable income plus the itemized deductions in the 37% bracket
     formula: >-
+      if(line.F1040.11a <= if(line.US.jointRates == 1, param.itemizedLimitStartJoint, if(line.US.separate == 1, param.itemizedLimitStartSeparate, param.itemizedLimitStart)), 0,
       max(0, line.F1040.11a - line.F1040.13a - line.F1040.13b
-      - if(line.US.jointRates == 1, param.itemizedLimitStartJoint, if(line.US.separate == 1, param.itemizedLimitStartSeparate, param.itemizedLimitStart)))
+      - if(line.US.jointRates == 1, param.itemizedLimitStartJoint, if(line.US.separate == 1, param.itemizedLimitStartSeparate, param.itemizedLimitStart))))
     source: >-
       Draft instructions, Itemized Deduction Worksheet, lines 2 to 6: Form 1040 line 11b less lines 13a and 13b, over
       $768,700 if married filing jointly or a qualifying surviving spouse, $384,350 if married filing separately and

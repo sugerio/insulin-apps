@@ -77,11 +77,15 @@ describe("Schedule 3-A's questions on Credits", () => {
   it("saves the rest without line 7, and Save and continue stays and goes to it", async () => {
     const { server, router, rosa } = await openCredits();
     await screen.findByLabelText(LINE_7);
+    const revision = async () => ((await (await server.call("GET", `/api/years/${KEY}`, { as: OWNER })).json()) as TaxYear).revision;
+    const before = await revision();
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(false));
-    await waitFor(async () => expect(await storedAnswers(server, rosa.id)).not.toHaveProperty("wantsPublicBenefit"));
+    // Saved: the year has a new revision, and line 7 is still unanswered.
+    await waitFor(async () => expect(await revision()).toBeGreaterThan(before));
+    expect(screen.queryByText("That didn't work")).toBeNull();
+    expect(await storedAnswers(server, rosa.id)).not.toHaveProperty("wantsPublicBenefit");
     // The step isn't done: it says what is left, and Save and continue goes to the choice instead of on.
-    fireEvent.click(screen.getByRole("button", { name: "Save and continue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Save and continue" }));
     expect(await screen.findByText("Choose one to finish this step.")).toBeTruthy();
     expect(router.state.location.pathname).toBe(`/returns/${KEY}/${rosa.id}/credits`);
     expect(within(screen.getByText("To finish this step").closest<HTMLElement>("[role=status]")!).getByRole("button", { name: LINE_7 })).toBeTruthy();

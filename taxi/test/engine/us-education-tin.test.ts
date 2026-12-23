@@ -53,6 +53,27 @@ describe("the 2025 education credits' numbers", () => {
     expect(finish(golden("education-aotc-student-no-tin"))[0]).toMatch(/^Tad Holt needs a social security number, an ITIN or an ATIN.*out of that credit$/);
   });
 
+  it("give no lifetime learning credit to a dependant with no number, and no American opportunity credit for your spouse's courses when you have none", () => {
+    const line = (input: EngineInput, id: string) => new Evaluation(rules, input).line("p1", id).value?.toString();
+    // education-aotc-student-no-tin with the lifetime learning credit chosen: the student's number is needed for both
+    // credits, so the return is C2's, refund and all.
+    const llc = golden("education-aotc-student-no-tin");
+    llc.family.dependants[0]!.answers = { ...llc.family.dependants[0]!.answers, studentCredit: "llc" };
+    expect(["F8863.10", "S3.3", "F1040.34"].map((id) => line(llc, id))).toEqual(["0", "0", "1275"]);
+    // education-joint-llc-spouse-student-no-tin the other way round: your spouse has a valid SSN and takes the American
+    // opportunity credit for her own courses, and you have no number, which the credit needs of both filers.
+    const joint = golden("education-joint-llc-spouse-student-no-tin");
+    joint.answers = {
+      ...joint.answers,
+      p1: { ...joint.answers.p1, hasValidSSN: false, tin: "none" },
+      p2: { ...Object.fromEntries(Object.entries(joint.answers.p2!).filter(([id]) => id !== "tin")), hasValidSSN: true, educationCredit: "aotc" },
+    };
+    expect(["F8863.1", "F1040.29", "S3.3", "F1040.34"].map((id) => line(joint, id))).toEqual(["0", "0", "0", "1054"]);
+    expect(education(finish(joint))).toEqual([
+      "Without a social security number or an ITIN for you, this return doesn't claim the American opportunity credit, or an education credit for your own courses",
+    ]);
+  });
+
   it("say nothing of the education credits where no credit is lost: the lifetime learning credit of a student with a number, or no number asked", () => {
     for (const name of ["education-llc-filer-no-tin-dependant", "education-aotc-child", "education-joint-phase-out", "education-unclaimable-filer-child-aotc"]) {
       expect(education(finish(golden(name))), name).toEqual([]);
@@ -125,6 +146,12 @@ describe("the 2025 education credits' numbers", () => {
     const odc = withTin("applying", { tin: "itin" });
     expect(odc.unhandled).toEqual([]);
     expect(odc.lines.find((line) => line.id === "S3.3")?.value?.toString()).toBe("1000");
+    // Over the income limit there is no lifetime learning credit to lose: the return is worked out, with none.
+    const over = structuredClone(input);
+    Object.assign(over.slips[0]!.boxes, { "1": "100000", "5": "100000" });
+    const overLimit = new Evaluation(rules, over);
+    expect(overLimit.result().people.find((each) => each.personId === "p1")!.unhandled).toEqual([]);
+    expect(overLimit.line("p1", "F8863.18").value?.toString()).toBe("0");
     // The American opportunity credit chosen instead: lost for the filer's number, and Taxi doesn't suggest the lifetime
     // learning credit, which would then be refused; with head of household status claimed for the student, it does.
     const aotc = (name: string) => {

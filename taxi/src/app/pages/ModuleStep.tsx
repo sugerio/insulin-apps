@@ -437,7 +437,7 @@ function ModuleForm({
     const shown = shownSlips();
     const changes = shown.flatMap((slip) => {
       const key = `slip:${slip.id}`;
-      const change = slipChange(slip, slipForms.values[key]);
+      const change = slipChange(slip, slipForms.values[key], rules.slips.get(slip.type));
       return change ? [{ slip, key, change }] : [];
     });
     const unchosen = thenContinue ? unchosenParts() : [];

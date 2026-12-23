@@ -312,8 +312,8 @@ export function agencyOf(site: string, rules?: Pick<RuleSet, "states">): string 
 /**
  * The forms a person's return needs that aren't out yet for its year (`formsNotOut`: a later year prints only its own
  * forms, never the year before's), by the agency that publishes them, in the rules' order, each title once. A state's
- * return the return has, of a state new in its year (none of its forms printed or named, by its `site`), names the
- * state's form (`form`) by its `agency`: a state's rules can come before its forms do.
+ * return the return has whose form (`form`, Form IL-1040) the year neither prints nor names (a state new in its year)
+ * names it by the state's `agency`: a state's rules can come before its forms do.
  */
 export function formsNotOut(rules: RuleSet, evaluation: Evaluation, personId: string): { agency: string; forms: string[] }[] {
   const byAgency = new Map<string, Set<string>>();
@@ -322,10 +322,11 @@ export function formsNotOut(rules: RuleSet, evaluation: Evaluation, personId: st
     if (evaluation.evaluate(personId, each.applies).value !== true) continue;
     add(agencyOf(each.site, rules), each.title);
   }
-  const onSite = (site: string, state: StateReturn) => site === state.site || site.endsWith(`.${state.site}`);
+  // A form's title starts with its name: "Form 540, California Resident Income Tax Return".
+  const isForm = (title: string, form: string) => title === form || title.startsWith(`${form},`);
   for (const state of statesOf(rules, evaluation, personId)) {
-    if (state.site === undefined || state.agency === undefined) continue;
-    const known = [...rules.forms.values()].some((form) => onSite(new URL(form.url).hostname, state)) || rules.formsNotOut.some((form) => onSite(form.site, state));
+    if (state.agency === undefined) continue;
+    const known = [...rules.forms.values(), ...rules.formsNotOut].some((form) => isForm(form.title, state.form));
     if (!known) add(state.agency, state.form);
   }
   return [...byAgency].map(([agency, forms]) => ({ agency, forms: [...forms] }));

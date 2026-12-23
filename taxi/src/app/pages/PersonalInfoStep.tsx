@@ -532,6 +532,7 @@ function YearFacts({
 
       <AdultCard
         country={year.country}
+        taxYear={year.year}
         prepared={prepared}
         title={others.length > 0 ? `Where you lived: ${owner.name}` : undefined}
         draft={factsOf(owner.id)}
@@ -550,6 +551,7 @@ function YearFacts({
         <AdultCard
           key={member.id}
           country={year.country}
+          taxYear={year.year}
           prepared={prepared}
           title={`Where you lived: ${member.name}`}
           draft={factsOf(member.id)}
@@ -658,6 +660,7 @@ function YearFacts({
  */
 function AdultCard({
   country,
+  taxYear,
   prepared,
   title,
   draft,
@@ -666,6 +669,7 @@ function AdultCard({
   children,
 }: {
   country: Country;
+  taxYear: number;
   prepared: readonly UsState[];
   title?: string;
   draft: AdultDraft;
@@ -750,7 +754,7 @@ function AdultCard({
             ) : state !== null && !prepared.includes(state) ? (
               <p className="text-xs text-muted-foreground">
                 {NO_INCOME_TAX_STATES.includes(state)
-                  ? `${US_STATE_NAMES[state]} has no state income tax return for wages and interest. Taxi prepares your federal return.${NO_INCOME_TAX_BUT[state] ? ` ${NO_INCOME_TAX_BUT[state]}` : ""}`
+                  ? `${US_STATE_NAMES[state]} has no state income tax return for wages and interest. Taxi prepares your federal return.${(NO_INCOME_TAX_BUT[state]?.from ?? Infinity) <= taxYear ? ` ${NO_INCOME_TAX_BUT[state]!.text}` : ""}`
                   : `Taxi prepares your federal return only. File your ${US_STATE_NAMES[state]} return with other software.`}
               </p>
             ) : null}

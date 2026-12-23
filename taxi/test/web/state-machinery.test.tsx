@@ -43,7 +43,7 @@ describe("a 2026 US year", () => {
     fireEvent.change(state, { target: { value: "WA" } });
     expect(
       screen.getByText(
-        "Washington has no state income tax return for wages and interest. Taxi prepares your federal return. Washington taxes long-term capital gains over a yearly deduction on a return of its own, which Taxi doesn't prepare: from 2026, Finish says when it is due.",
+        "Washington has no state income tax return for wages and interest. Taxi prepares your federal return. Washington taxes long-term capital gains over a yearly deduction on a return of its own, which Taxi doesn't prepare: Finish says when it is due.",
       ),
     ).toBeTruthy();
   });

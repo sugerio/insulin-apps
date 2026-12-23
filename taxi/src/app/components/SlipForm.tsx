@@ -153,13 +153,14 @@ export function OriginalFile({ year, documentId }: { year: string; documentId: s
 }
 
 /**
- * The boxes with an amount, as the API takes them: no `$`, separators or spaces, and empty boxes left out. A value with
- * a letter is a code or a name (a W-2's box 20: Lower Merion Twp), kept with single spaces.
+ * The boxes with an amount, as the API takes them: no `$`, separators or spaces, and empty boxes left out. A code box
+ * (`codeBoxes`, its slip type's `codes`) holds a code or a name (a W-2's box 20: Lower Merion Twp), kept with single
+ * spaces.
  */
-function filled(boxes: Record<string, string>): Record<string, string> {
+function filled(boxes: Record<string, string>, codeBoxes: readonly string[]): Record<string, string> {
   return Object.fromEntries(
     Object.entries(boxes)
-      .map(([box, amount]) => [box, /\p{L}/u.test(amount) ? amount.trim().replace(/\s+/g, " ") : normalizeAmount(amount)] as const)
+      .map(([box, amount]) => [box, codeBoxes.includes(box) ? amount.trim().replace(/\s+/g, " ") : normalizeAmount(amount)] as const)
       .filter(([, amount]) => amount !== ""),
   );
 }
@@ -167,16 +168,18 @@ function filled(boxes: Record<string, string>): Record<string, string> {
 /**
  * What a slip form's kept values change in the slip they were typed on: its issuer and boxes as a save sends them, or
  * null when they change nothing (or were typed on another version of it). The page's own Save sends these (Income).
+ * `slipType` is the slip's type in the year's rules.
  */
-export function slipChange(slip: Slip, values: SlipValues | undefined): { issuer: string; boxes: Record<string, string> } | null {
+export function slipChange(slip: Slip, values: SlipValues | undefined, slipType: SlipType | undefined): { issuer: string; boxes: Record<string, string> } | null {
+  const codeBoxes = Object.keys(slipType?.codes ?? {});
   if (!values || values.basis !== slip.updatedAt) return null;
-  if (values.issuer === slip.issuer && sameBoxes(values.boxes, slip.boxes)) return null;
-  return { issuer: values.issuer, boxes: filled(values.boxes) };
+  if (values.issuer === slip.issuer && sameBoxes(values.boxes, slip.boxes, codeBoxes)) return null;
+  return { issuer: values.issuer, boxes: filled(values.boxes, codeBoxes) };
 }
 
-function sameBoxes(a: Record<string, string>, b: Record<string, string>): boolean {
-  const left = Object.entries(filled(a));
-  const right = filled(b);
+function sameBoxes(a: Record<string, string>, b: Record<string, string>, codeBoxes: readonly string[]): boolean {
+  const left = Object.entries(filled(a, codeBoxes));
+  const right = filled(b, codeBoxes);
   return left.length === Object.keys(right).length && left.every(([box, amount]) => right[box] !== undefined && sameBoxValue(right[box], amount));
 }
 
@@ -248,7 +251,7 @@ export function SlipForm({
   // with the values, as the refusal is, so a form that starts again (or is opened again) doesn't show it there again.
   const [edited, setEdited] = useState<ReadonlySet<string>>(() => new Set(kept?.edited ?? []));
   const slipType: SlipType = types.find((each) => each.id === type)!;
-  const changed = !slip || issuer !== slip.issuer || !sameBoxes(boxes, slip.boxes);
+  const changed = !slip || issuer !== slip.issuer || !sameBoxes(boxes, slip.boxes, Object.keys(slipType.codes));
   // Locked while it is saved, by the page's request or by this form's own: the form closes once saved, and a change
   // typed meanwhile would be lost.
   const disabled = (host?.busy ?? false) || state.status === "saving";
@@ -278,7 +281,7 @@ export function SlipForm({
     // values the page keeps (whether or not it has any yet), so a form that starts again shows it too.
     setEdited(new Set());
     if (host) keep({ edited: [] });
-    const change = { issuer, boxes: filled(boxes) };
+    const change = { issuer, boxes: filled(boxes, Object.keys(slipType.codes)) };
     const send = (revision: number) =>
       slip
         ? apiRequest(routes.updateSlip, { params: { year: year.key, id: slip.id }, body: { revision, ...change } })

@@ -2,7 +2,6 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
-import { references } from "../../src/app/shared/engine/formula.ts";
 import type { RuleSet } from "../../src/app/shared/engine/rules.ts";
 import { balancesOf } from "../../src/app/shared/estimate.ts";
 import { agencyOf, formsNotOut, notesOf, printBlockers, stateJoint, statesOf } from "../../src/app/shared/print.ts";
@@ -157,9 +156,16 @@ describe("the shared state machinery for 2026", () => {
     const florida = new Evaluation(rules, single("FL"));
     expect(formsNotOut(rules, florida, "p1").map((each) => each.agency)).not.toContain("Zephyr Department of Revenue");
     // Once a form of its own is printed (on its site), it isn't named.
-    const federal = [...rules.forms.values()][0] ?? { ...rulesFor("us", 2025)!.forms.get("F1040")! };
-    const withForm: RuleSet = { ...rules, forms: new Map([...rules.forms, ["ZZ40", { ...federal, url: "https://revenue.zephyr.example.test/2026/zz-40.pdf" }]]) };
-    expect(formsNotOut(withForm, new Evaluation(withForm, single("ZZ")), "p1").map((each) => each.agency)).not.toContain("Zephyr Department of Revenue");
+    const federal = rulesFor("us", 2025)!.forms.get("F1040")!;
+    const printing = (title: string): RuleSet => ({
+      ...rules,
+      forms: new Map([...rules.forms, ["ZZ", { ...federal, title, url: "https://revenue.zephyr.example.test/2026/zz.pdf" }]]),
+    });
+    // A schedule of its own that is out doesn't take its form's place; its form, once out, isn't named.
+    const schedule = printing("Schedule ZZ-A, Zephyr additions");
+    expect(formsNotOut(schedule, new Evaluation(schedule, single("ZZ")), "p1")).toContainEqual({ agency: "Zephyr Department of Revenue", forms: ["Form ZZ-40"] });
+    const form = printing("Form ZZ-40, Zephyr resident return");
+    expect(formsNotOut(form, new Evaluation(form, single("ZZ")), "p1").map((each) => each.agency)).not.toContain("Zephyr Department of Revenue");
   });
 
   it("asks whether they lived in the state all year, and refuses a part-year resident or nonresident, the person's and the spouse's", () => {
@@ -321,30 +327,25 @@ describe("a 2026 W-2's box 20 with another locality", () => {
 });
 
 describe("every 2026 state with a folder of its own", () => {
-  it("adds the shared refusals to its return (line.ST.scope), as Zephyr does", () => {
+  /** Whether the state's return refuses a resident who didn't live there all year, in its own words (ST.scope). */
+  const refusesPartYear = (rules: RuleSet, code: string) => {
+    const state = rules.states.find((each) => each.code === code)!;
+    const boxes = { "1": "60000", "2": "6000", "4": "3720", "5": "60000", "6": "870", "15": code, "16": "60000", "17": "2500" };
+    const input = single(code, { answers: { livedInStateAllYear: false }, slips: [w2("w1", "p1", boxes)] });
+    return unhandled(rules, input).includes(`You didn't live in ${state.name} all of ${rules.year}: you file ${state.partYearForm}, which Taxi doesn't prepare`);
+  };
+
+  it("refuses on its return what the shared machinery refuses, and names its agency, as Zephyr does", () => {
     const zephyr = zephyrRules();
-    const reaches = (rules: RuleSet, from: string[], target: string) => {
-      const seen = new Set<string>();
-      const walk = (id: string): boolean => {
-        if (id === target) return true;
-        if (seen.has(id) || !rules.lines.has(id)) return false;
-        seen.add(id);
-        return references(rules.lines.get(id)!.formula).some((ref) => {
-          const path = ref.path[0] === "spouse" ? ref.path.slice(1) : ref.path;
-          return path[0] === "line" && walk(path.slice(1).join("."));
-        });
-      };
-      return from.some(walk);
-    };
-    expect(reaches(zephyr, zephyr.states.find((state) => state.code === "ZZ")!.result, "ST.scope")).toBe(true);
+    expect(refusesPartYear(zephyr, "ZZ")).toBe(true);
     for (const year of readdirSync(join(RULES_ROOT, "us")).filter((each) => Number(each) >= 2026)) {
       const folders = join(RULES_ROOT, "us", year, "states");
       if (!existsSync(folders)) continue;
       const rules = rulesFor("us", Number(year))!;
       for (const code of readdirSync(folders).map((each) => each.toUpperCase())) {
-        const state = rules.states.find((each) => each.code === code)!;
-        expect(reaches(rules, state.result, "ST.scope"), `${year} ${code}`).toBe(true);
-        expect(state.agency, `${year} ${code}: its agency and site, for its forms not out yet`).toBeDefined();
+        // Its scope line adds line.ST.scope, which its tax reads (rules/us/2026/state-returns.yaml).
+        expect(refusesPartYear(rules, code), `${year} ${code}`).toBe(true);
+        expect(rules.states.find((each) => each.code === code)!.agency, `${year} ${code}: its agency and site, for its forms not out yet`).toBeDefined();
       }
     }
   });

@@ -239,8 +239,13 @@ describe("printing a US return", () => {
       const pages = await pagesOf(await response.arrayBuffer());
       const f1040 = rules.forms.get("F1040")!;
       const items = pages.slice(f1040.pages).flat();
-      const section = (heading: string, next: string) => items.slice(items.findIndex((item) => item.text === heading), items.findIndex((item) => item.text === next)).map((item) => item.text).join(" ");
-      return { pages, text: items.map((item) => item.text).join(" "), answers: section("Answers", "How each line is worked out") };
+      const section = (heading: RegExp, next: string) => {
+        const start = items.findIndex((item) => heading.test(item.text));
+        expect(start, `${heading}`).toBeGreaterThan(-1);
+        return items.slice(start, items.findIndex((item) => item.text === next)).map((item) => item.text).join(" ");
+      };
+      // Every answer listed, from the first heading: "Answers this return uses", or on a joint return each person's.
+      return { pages, text: items.map((item) => item.text).join(" "), answers: section(/^(?:.+'s answers|Answers) this return uses$/, "How each line is worked out") };
     }
     const W7 = "Form W-7, Application for IRS Individual Taxpayer Identification Number";
     const ITIN_OPERATION = "Internal Revenue Service, ITIN Operation, P.O. Box 149342, Austin, TX 78714-9342";
@@ -805,7 +810,7 @@ describe("printing a US return", () => {
     const forms = rules.forms.get("F1040")!.pages + rules.forms.get("IT201")!.pages + rules.forms.get("IT2")!.pages;
     const items = pages.slice(forms).flat();
     // "Ye" is one of Helvetica's kerning pairs: kerned, "Yes" measures 14.25 points at 9, but it is drawn 15.51 wide.
-    const answers = items.slice(items.findIndex((item) => item.text === "Answers"), items.findIndex((item) => item.text === "How each line is worked out"));
+    const answers = items.slice(items.findIndex((item) => item.text === "Answers this return uses"), items.findIndex((item) => item.text === "How each line is worked out"));
     const yes = answers.filter((item) => item.text === "Yes");
     expect(yes.length).toBeGreaterThan(0);
     for (const item of yes) expect(item.x + item.width).toBeCloseTo(612 - 54, 2);

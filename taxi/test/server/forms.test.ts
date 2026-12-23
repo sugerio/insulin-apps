@@ -233,7 +233,7 @@ describe("printing a return", () => {
     expect(response.status).toBe(200);
     const pages = await pagesOf(await response.arrayBuffer());
     const worksheet = pages.slice(rules.forms.get("T1")!.pages + rules.forms.get("ON428")!.pages).flat().map((item) => item.text);
-    expect(worksheet.slice(worksheet.indexOf("Answers"))).toContain("Property outside Canada that cost more than $100,000");
+    expect(worksheet.slice(worksheet.indexOf("Answers this return uses"))).toContain("Property outside Canada that cost more than $100,000");
   });
 
   it("names the spouse in Step 1 from the profile when their return isn't prepared here, with a net income of zero", async () => {

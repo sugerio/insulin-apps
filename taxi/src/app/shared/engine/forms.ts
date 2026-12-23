@@ -1,6 +1,7 @@
 import { Dec } from "./decimal.ts";
 import type { EngineInput, Evaluation } from "./evaluate.ts";
-import { formIn, type DependantFact, type DependantTable, type FormLanguage, type FormSpec, type PersonalFact, type RuleSet, type SlipTable } from "./rules.ts";
+import type { Formula } from "./formula.ts";
+import { formIn, type DependantFact, type DependantField, type DependantTable, type FormLanguage, type FormSpec, type PersonalFact, type RuleSet, type SlipTable } from "./rules.ts";
 
 // What a return puts on each official form (forms.yaml), and where: the amounts and counts worked out by the same engine
 // as the return's lines, ticks from yes/no formulas, the name, birth date and province from the person's facts, and a
@@ -42,10 +43,20 @@ export interface FilledForm {
   language: FormLanguage;
   amounts: PlacedAmount[];
   marks: PlacedMark[];
-  /** The dependants its table of dependants has no room for, by name: they are listed on the worksheet. */
-  left: string[];
+  /** The dependants its table of dependants has no room for: they are listed on the worksheet. */
+  left: LeftOut[];
   /** The slips its table of slips has no room for, as "W-2 from <issuer>": they go on another copy of the form. */
   slipsLeft: string[];
+}
+
+/**
+ * A dependant a form's table has no room for: their name, and, when the table has a statement, what it gives for them
+ * in each of its columns, worked out as the table's fields are: text, an amount (null for a blank box), whether a box
+ * is ticked, or nothing for a column the person fills in.
+ */
+export interface LeftOut {
+  name: string;
+  details: { heading: string; text?: string; amount?: Dec | null; tick?: boolean }[];
 }
 
 /** The facts a form's text boxes can hold; null when the app doesn't know one (the box stays blank). */
@@ -196,42 +207,82 @@ const SPOUSE_FACT: Partial<Record<PersonalFact, PersonalFact>> = {
   birthDate: "spouseBirthDate",
 };
 
+/** What a field of a table of dependants writes for one of them: text, a tick, a count or an amount, or nothing. */
+type Written = { kind: "text"; text: string } | { kind: "count"; text: string } | { kind: "tick" } | { kind: "amount"; value: Dec } | null;
+
 /**
- * A form's table of dependants: each dependant of the return the table takes, one per column, each field worked out
- * from their side; the "more" box is ticked when they don't all fit. Returns the names of those left out.
+ * A form's table of dependants: each dependant of the return the table takes, in its order, one per column, each field
+ * worked out from their side; the "more" box is ticked when they don't all fit. Returns those left out when the form
+ * has a "more" box or a statement for them, with what the statement gives for each.
  */
-function fillDependants(table: DependantTable, evaluation: Evaluation, personId: string, amounts: PlacedAmount[], marks: PlacedMark[]): string[] {
+function fillDependants(table: DependantTable, evaluation: Evaluation, personId: string, amounts: PlacedAmount[], marks: PlacedMark[]): LeftOut[] {
   if (table.when && evaluation.evaluate(personId, table.when).value !== true) return [];
-  const listed = evaluation.dependantsOf(personId).filter((dependant) => evaluation.evaluate(dependant.id, table.which).value === true);
+  const taken = evaluation.dependantsOf(personId).filter((dependant) => evaluation.evaluate(dependant.id, table.which).value === true);
+  type Taken = (typeof taken)[number];
+  // Sorted in place of the year's order, equal ones keeping it (Array.prototype.sort is stable): the youngest first, by
+  // the latest birth date; or, only when they don't all fit, the highest amount first (one not worked out as 0).
+  const amountOf = (formula: Formula, dependant: Taken) => {
+    const { value } = evaluation.evaluate(dependant.id, formula);
+    return value instanceof Dec ? value : Dec.ZERO;
+  };
+  const order = table.order;
+  const listed =
+    order?.kind === "youngest"
+      ? [...taken].sort((one, two) => (one.birthDate === two.birthDate ? 0 : one.birthDate < two.birthDate ? 1 : -1))
+      : order?.kind === "highest" && taken.length > table.columns
+        ? taken
+            .map((dependant) => ({ dependant, amount: amountOf(order.formula, dependant) }))
+            .sort((one, two) => two.amount.cmp(one.amount))
+            .map(({ dependant }) => dependant)
+        : taken;
+  const writtenBy = (field: DependantField, dependant: Taken): Written => {
+    // A field's condition is about the return, not the dependant.
+    if (field.when && evaluation.evaluate(personId, field.when.formula).value !== true) return null;
+    if (field.kind === "text" || field.kind === "choice") {
+      const { first, last } = splitName(dependant.name);
+      const facts: Record<DependantFact, string> = { firstName: first, lastName: last, name: dependant.name.trim(), birthYear: dependant.birthDate.slice(0, 4) };
+      const answer = field.kind === "choice" ? dependant.answers?.[field.question] : undefined;
+      const text = field.kind === "text" ? facts[field.fact] : typeof answer === "string" ? field.labels[answer] : undefined;
+      return text ? { kind: "text", text } : null;
+    }
+    const { value, status } = evaluation.evaluate(dependant.id, field.formula);
+    if (field.kind === "tick") return value === true && status === "complete" ? { kind: "tick" } : null;
+    if (field.kind === "count") return value instanceof Dec && !value.isZero() ? { kind: "count", text: value.roundTo(0, "HALF_UP").toString() } : null;
+    if (field.kind !== "amount") return null;
+    return value instanceof Dec && (field.zero || !value.isZero()) ? { kind: "amount", value: value.roundTo(2, "HALF_UP") } : null;
+  };
   listed.slice(0, table.columns).forEach((dependant, index) => {
-    const { first, last } = splitName(dependant.name);
-    const facts: Record<DependantFact, string> = { firstName: first, lastName: last, name: dependant.name.trim(), birthYear: dependant.birthDate.slice(0, 4) };
     for (const field of table.fields) {
       if (field.column !== index + 1) continue;
-      // A field's condition is about the return, not the dependant.
-      if (field.when && evaluation.evaluate(personId, field.when.formula).value !== true) continue;
+      const written = writtenBy(field, dependant);
+      if (written === null) continue;
       const { key, page, x, y } = field;
-      if (field.kind === "text" || field.kind === "choice") {
-        const answer = field.kind === "choice" ? dependant.answers?.[field.question] : undefined;
-        const text = field.kind === "text" ? facts[field.fact] : typeof answer === "string" ? field.labels[answer] : undefined;
-        if (!text) continue;
-        const size = field.kind === "text" && field.cell !== undefined ? { cell: field.cell } : field.width === undefined ? {} : { width: field.width };
-        marks.push({ kind: "text", key, page, x, y, text, ...size });
-        continue;
-      }
-      const { value, status } = evaluation.evaluate(dependant.id, field.formula);
-      if (field.kind === "tick") {
-        if (value === true && status === "complete") marks.push({ kind: "tick", key, page, x, y });
-      } else if (field.kind === "count") {
-        if (value instanceof Dec && !value.isZero()) marks.push({ kind: "count", key, page, x, y, text: value.roundTo(0, "HALF_UP").toString() });
-      } else if (field.kind === "amount" && value instanceof Dec && (field.zero || !value.isZero())) {
-        amounts.push({ key, page, x, y, value: value.roundTo(2, "HALF_UP"), ...(field.plain ? { plain: true as const } : {}) });
+      if (written.kind === "text") {
+        const size = field.kind === "text" && field.cell !== undefined ? { cell: field.cell } : "width" in field && field.width !== undefined ? { width: field.width } : {};
+        marks.push({ kind: "text", key, page, x, y, text: written.text, ...size });
+      } else if (written.kind === "tick") {
+        marks.push({ kind: "tick", key, page, x, y });
+      } else if (written.kind === "count") {
+        marks.push({ kind: "count", key, page, x, y, text: written.text });
+      } else {
+        amounts.push({ key, page, x, y, value: written.value, ...(field.kind === "amount" && field.plain ? { plain: true as const } : {}) });
       }
     }
   });
-  if (listed.length <= table.columns || !table.more) return [];
-  marks.push({ kind: "tick", key: "more", ...table.more });
-  return listed.slice(table.columns).map((dependant) => dependant.name);
+  if (listed.length <= table.columns || (!table.more && !table.statement)) return [];
+  if (table.more) marks.push({ kind: "tick", key: "more", ...table.more });
+  // Each one left out, with each column of the statement worked out as the table's first column would write it.
+  return listed.slice(table.columns).map((dependant) => ({
+    name: dependant.name,
+    details: (table.statement?.columns ?? []).map(({ heading, field: key }) => {
+      const field = key === undefined ? undefined : table.fields.find((each) => each.column === 1 && each.key === key);
+      if (!field) return { heading };
+      const written = writtenBy(field, dependant);
+      if (field.kind === "tick") return { heading, tick: written !== null };
+      if (field.kind === "amount") return { heading, amount: written?.kind === "amount" ? written.value : null };
+      return { heading, text: written?.kind === "text" || written?.kind === "count" ? written.text : "" };
+    }),
+  }));
 }
 
 /**

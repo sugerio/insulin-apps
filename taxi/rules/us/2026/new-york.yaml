@@ -1,0 +1,9 @@
+# New York for 2026: its 2026 rules come with SUG-4238 (California and New York for 2026). Until then 2026 extends
+# rules/us/2025/new-york.yaml, and only this source, which names 2026's years, is written again.
+lines:
+  # 2025's, with a source that names 2026's years (its formula unchanged).
+  NYS.ownAge59Before:
+    label: This person was 59½ before {year} (1 for yes)
+    formula: "if(person.age >= 61, 1, if(person.age == 60 and person.birthMonth <= 6, 1, 0))"
+    source: >-
+      Instructions, line 29: 59½ before January 1, 2026 (born before July 1966)

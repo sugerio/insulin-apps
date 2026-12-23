@@ -5,10 +5,10 @@ import { rulesFor } from "./rules/index.ts";
 
 // Each return's foreign income answers, filled from the other country's return of the same year: a U.S. citizen living
 // in Canada files both, and each credits the other's tax. The amounts are worked out from the other return's estimate
-// (its engine input, as the server gave it), converted at the rate the receiving country's rules give: the IRS's 2025
-// yearly average for the US return (irsCadPerUsd), the Bank of Canada's for the Canadian one (bocCadPerUsd). A year's rules
-// hold the Bank of Canada's rate only once it is published (on the last business day of the year): until then nothing is
-// brought, and the page says why. Nothing is saved here: the page shows the amounts, with where each comes from, and saves
+// (its engine input, as the server gave it), converted at the rate the receiving country's rules give: the IRS's yearly
+// average for the US return (irsCadPerUsd), the Bank of Canada's for the Canadian one (bocCadPerUsd). A year's rules hold
+// each rate only once it is published (the Bank of Canada's on the last business day of the year, the IRS's after the
+// year ends): until then nothing is brought, and the page says why. Nothing is saved here: the page shows the amounts, with where each comes from, and saves
 // them when the person says so.
 
 /** One answer filled from the other return. */
@@ -44,11 +44,6 @@ function boxOf(input: EngineInput, personId: string, type: string, box: string):
   return Dec.sum(input.slips.filter((slip) => slip.person === personId && slip.type === type).map((slip) => Dec.from(slip.boxes[box] ?? "0")));
 }
 
-function rateOf(country: "ca" | "us", year: number, id: string): { value: Dec; source: string } {
-  const param = rulesFor(country, year)?.params.get(id);
-  if (!param || !(param.value instanceof Dec)) throw new Error(`No ${id} in the ${country} ${year} rules`);
-  return { value: param.value, source: param.source };
-}
 
 /**
  * The US return's income from Canada, from the person's Canadian return: wages (line 10100), T5 interest and actual
@@ -79,7 +74,18 @@ export function fromCanadianReturn(input: EngineInput, personId: string): FromOt
   // Canada taxes dividends at their grossed-up amount: the investment income's share of total income uses it.
   const investment = interest.add(line("T1.12000"));
   const share = (part: Dec) => (total.gt(Dec.ZERO) ? tax.mul(part).divideTo(total, 2, "HALF_UP") : Dec.ZERO);
-  const rate = rateOf("us", input.year, "irsCadPerUsd");
+  const published = rulesFor("us", input.year)?.params.get("irsCadPerUsd");
+  if (!(published?.value instanceof Dec)) {
+    return {
+      rate: null,
+      answers: {},
+      amounts: [],
+      notes: [],
+      complete: [...lines.values()].every((each) => each.complete),
+      unsupported: `The IRS's ${input.year} yearly average exchange rate for Canada isn't out yet (the IRS posts a year's average after the year ends), so your Canadian return's amounts can't be brought here in US dollars until it is.`,
+    };
+  }
+  const rate = { value: published.value, source: published.source };
   const usd = (cad: Dec) => cents(cad.divideTo(rate.value, 4, "HALF_UP"));
   const filled: FilledAmount[] = [
     { question: "canadianWages", label: "Wages from a Canadian employer", original: cents(wages).toString(), value: usd(wages).toString(), from: "Line 10100 of your Canadian return (box 14 of your T4 slips)" },

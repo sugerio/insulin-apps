@@ -50,11 +50,11 @@ slips:
   SSA:
     title: Form SSA-1099 Social Security Benefit Statement
     name: SSA-1099
-    about: The social security benefits paid to you in 2025, and any federal income tax withheld from them
+    about: The social security benefits paid to you in {year}, and any federal income tax withheld from them
     boxes:
-      3: Benefits paid in 2025
-      4: Benefits repaid to SSA in 2025
-      5: Net benefits for 2025
+      3: Benefits paid in {year}
+      4: Benefits repaid to SSA in {year}
+      5: Net benefits for {year}
       6: Voluntary federal income tax withheld
     # Box 5 is box 3 less box 4.
     informational: [3, 4]
@@ -139,10 +139,10 @@ questions:
   livedApartAllYear:
     type: boolean
     module: about
-    ask: You and your spouse lived apart all of 2025
+    ask: You and your spouse lived apart all of {year}
     help: >-
       Filing separately, more of your social security benefits are taxable if you lived with your spouse at any time in
-      2025 (Form 1040, line 6d), and the IRA deduction has a smaller limit.
+      {year} (Form 1040, line 6d), and the IRA deduction has a smaller limit.
 
 lines:
   # Lines 4a to 5b: the gross and taxable amounts, for distributions with a code this app works out.
@@ -232,9 +232,9 @@ lines:
     label: Income over the adjustments
     formula: "max(0, line.SSW.5 - line.SSW.6)"
   US.livedWithSpouse:
-    label: Married filing separately and lived with the spouse at some time in 2025 (1 for yes)
+    label: Married filing separately and lived with the spouse at some time in {year} (1 for yes)
     formula: "if(line.US.separate == 0, 0, if(line.SSW.1 == 0, 0, if(answer.livedApartAllYear, 0, 1)))"
-    source: "Instructions, line 6d: married filing separately, check the box if you lived apart from your spouse all of 2025"
+    source: "Instructions, line 6d: married filing separately, check the box if you lived apart from your spouse all of {year}"
   SSW.9:
     label: Income over the base amount
     formula: "max(0, line.SSW.7 - if(line.US.joint == 1, param.benefitsBaseJoint, param.benefitsBase))"

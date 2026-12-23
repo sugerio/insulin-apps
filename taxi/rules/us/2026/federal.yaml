@@ -1,0 +1,123 @@
+# Form 1040 for 2026: what changes from rules/us/2025/federal.yaml (year.yaml names the sources).
+params:
+  standardSingle:
+    label: Standard deduction, Single
+    source: "Rev. Proc. 2025-32 §4.14(1); Form 1040 (2026), line 12e: $16,100 for Single or Married filing separately"
+    value: 16100
+  standardSeparate:
+    label: Standard deduction, Married filing separately
+    source: "Rev. Proc. 2025-32 §4.14(1): $16,100 for Married filing separately"
+    value: 16100
+  standardJoint:
+    label: Standard deduction, Married filing jointly
+    source: "Rev. Proc. 2025-32 §4.14(1); Form 1040 (2026), line 12e: $32,200 for Married filing jointly or Qualifying surviving spouse"
+    value: 32200
+  standardHead:
+    label: Standard deduction, Head of household
+    source: "Rev. Proc. 2025-32 §4.14(1); Form 1040 (2026), line 12e: $24,150 for Head of household"
+    value: 24150
+  additionalUnmarried:
+    label: Additional standard deduction for each box on line 12d, unmarried
+    source: "Rev. Proc. 2025-32 §4.14(3): $2,050 for an unmarried individual; draft 2026 Instructions, Standard Deduction Worksheet for Dependents, line 4b"
+    value: 2050
+  additionalMarried:
+    label: Additional standard deduction for each box on line 12d, married
+    source: "Rev. Proc. 2025-32 §4.14(3): $1,650 for a married individual or a surviving spouse; draft 2026 Instructions, the same line"
+    value: 1650
+  bracketsSingle:
+    label: Tax brackets, Single
+    source: "Rev. Proc. 2025-32 §4.01, Table 3 (10% to $12,400; 12% to $50,400; 22% to $105,700; 24% to $201,775; 32% to $256,225; 35% to $640,600; 37% over $640,600)"
+    value:
+      - { upTo: 12400, rate: 10% }
+      - { upTo: 50400, rate: 12% }
+      - { upTo: 105700, rate: 22% }
+      - { upTo: 201775, rate: 24% }
+      - { upTo: 256225, rate: 32% }
+      - { upTo: 640600, rate: 35% }
+      - { rate: 37% }
+  bracketsSeparate:
+    label: Tax brackets, Married filing separately
+    source: "Rev. Proc. 2025-32 §4.01, Table 4 (as Single to $256,225; 35% to $384,350; 37% over $384,350)"
+    value:
+      - { upTo: 12400, rate: 10% }
+      - { upTo: 50400, rate: 12% }
+      - { upTo: 105700, rate: 22% }
+      - { upTo: 201775, rate: 24% }
+      - { upTo: 256225, rate: 32% }
+      - { upTo: 384350, rate: 35% }
+      - { rate: 37% }
+  bracketsJoint:
+    label: Tax brackets, Married filing jointly
+    source: "Rev. Proc. 2025-32 §4.01, Table 1 (10% to $24,800; 12% to $100,800; 22% to $211,400; 24% to $403,550; 32% to $512,450; 35% to $768,700; 37% over $768,700)"
+    value:
+      - { upTo: 24800, rate: 10% }
+      - { upTo: 100800, rate: 12% }
+      - { upTo: 211400, rate: 22% }
+      - { upTo: 403550, rate: 24% }
+      - { upTo: 512450, rate: 32% }
+      - { upTo: 768700, rate: 35% }
+      - { rate: 37% }
+  bracketsHead:
+    label: Tax brackets, Head of household
+    source: "Rev. Proc. 2025-32 §4.01, Table 2 (10% to $17,700; 12% to $67,450; 22% to $105,700; 24% to $201,750; 32% to $256,200; 35% to $640,600; 37% over $640,600)"
+    value:
+      - { upTo: 17700, rate: 10% }
+      - { upTo: 67450, rate: 12% }
+      - { upTo: 105700, rate: 22% }
+      - { upTo: 201750, rate: 24% }
+      - { upTo: 256200, rate: 32% }
+      - { upTo: 640600, rate: 35% }
+      - { rate: 37% }
+  socialSecurityMax:
+    label: Most social security tax withheld on {year} wages
+    source: "6.2% of the $184,500 wage base (Schedule SE (2026), line 7): $11,439.00; draft 2026 Instructions, Schedule 3, line 11"
+    value: 11439.00
+
+lines:
+  # 2025's, quoting 2026's maximum.
+  US.ownExcessSocialSecurity:
+    label: Social security tax withheld on this person's wages over the {year} maximum
+    formula: >-
+      if(max(W2.box4) > param.socialSecurityMax,
+      unsupported("An employer withheld more social security tax than the {year} maximum of $11,439.00; ask it to refund the excess"),
+      if(countIssuers(W2.box4) > 1, max(0, sum(W2.box4) - param.socialSecurityMax), 0))
+    source: "Draft 2026 Instructions, Schedule 3, line 11: with more than one employer, the tax withheld over $11,439.00, figured separately for you and your spouse"
+  # 2025's, with 2026's birth dates and years: these name years no placeholder writes.
+  US.ownBoxes:
+    label: This person's boxes on line 12d (born before January 2, 1962; blind)
+    formula: "if(person.ageDayBefore >= 65, 1, 0) + if(answer.isBlind, 1, 0)"
+    source: >-
+      Form 1040 (2026), line 12d, and the Standard Deduction Worksheet for Dependents: born before January 2, 1962,
+      2025's rule a year on ("If you were born on January 1, 1961, you are considered to be age 65 at the end of 2025",
+      2025 Instructions, p.9): an age reached on the day before the birthday. On a separate return the spouse's boxes,
+      which count only when the spouse had no income and files no return, aren't counted
+  US.qss:
+    label: Filing status is Qualifying surviving spouse (1 for yes)
+    formula: >-
+      if(family.maritalStatus == "widowed", if(answer.spouseDiedIn2025, 0, if(answer.spouseDiedIn2023Or2024,
+      if(line.US.claimsDependants == 0, 0, if(sum(dependants.DEP.qssChild) == 0, 0, if(answer.paidHalfOfHome, 1, 0))), 0)), 0)
+    source: "Instructions, Qualifying Surviving Spouse: spouse died in 2024 or 2025, a dependent child who lived with you all year, and you paid over half the cost of the home"
+  SCOPE.kiddie:
+    label: A child's investment income taxed at the parent's rate
+    formula: >-
+      if(line.US.joint == 1, 0, if(person.ageDayBefore < 24 and line.US.unearnedIncome > param.kiddieThreshold,
+      unsupported("Unearned income (interest, dividends, capital gains, pensions, taxable benefits) over $2,700 for someone under 24 may be taxed on Form 8615 (the kiddie tax), which this app doesn't prepare"), 0))
+    source: >-
+      Instructions, line 16, Form 8615: unearned income over $2,700 (Rev. Proc. 2025-32 §4.02); not for someone filing
+      a joint return. Its ages are reached on the day before the birthday: born on January 1, 2003, you are 24 at the
+      end of 2026 ("Certain January 1 birthdays", Form 8615 instructions)
+  # 2025's, with a source that quotes 2026's figures (its formula unchanged).
+  S1A.36a:
+    label: Enhanced deduction for seniors, for you
+    formula: "if(person.ageDayBefore >= 65, if(answer.hasValidSSN, if(line.US.separate == 1, 0, line.S1A.35), 0), 0)"
+    source: >-
+      Schedule 1-A (2026), line 42a: you have a valid social security number and were born before January 2, 1962 ("a
+      person is considered to reach age 65 on the day before the person's 65th birthday"). Married filing separately, no
+      deduction: "you must file a joint return with your spouse to claim this deduction"
+  S1A.36b:
+    label: Enhanced deduction for seniors, for your spouse
+    formula: "if(line.US.joint == 1, if(spouse.person.ageDayBefore >= 65, if(spouse.answer.hasValidSSN, line.S1A.35, 0), 0), 0)"
+    source: >-
+      Schedule 1-A (2026), line 42b: married filing jointly, your spouse has a valid social security number and was born
+      before January 2, 1962. Each spouse needs their own: "the spouse who is claiming the enhanced deduction for seniors
+      must have a valid SSN"

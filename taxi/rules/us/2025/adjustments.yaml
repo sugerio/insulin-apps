@@ -33,7 +33,7 @@ params:
     value: 8550
   hsaCatchUp:
     label: Additional HSA contribution at 55 or older
-    source: "8889 instructions, line 7: $1,000 if 55 or older at the end of 2025"
+    source: "8889 instructions, line 7: $1,000 if 55 or older at the end of {year}"
     value: 1000
   hsaSpouseShare:
     label: Each spouse's share of the family HSA limit, unless they agree otherwise
@@ -82,7 +82,7 @@ questions:
     module: deductions
     ask: A health savings account (HSA)
     help: >-
-      You had an HSA at any time in 2025, or opened one by April 15, 2026 for 2025: even if only your employer or your
+      You had an HSA at any time in {year}, or opened one by April 15, {nextYear} for {year}: even if only your employer or your
       payroll put money in, or you only took money out. A W-2 with an amount in box 12, code W, already says you have
       one (Form 8889).
     default: false
@@ -90,10 +90,10 @@ questions:
     type: money
     module: deductions
     parent: hasHsa
-    ask: HSA contributions you made yourself for 2025
+    ask: HSA contributions you made yourself for {year}
     help: >-
       Not through your employer's payroll: that is in box 12 of your W-2, code W, counts by itself and isn't deducted
-      again. Including what you add by April 15, 2026 for 2025 (your HSA's Form 5498-SA shows them), but not a rollover
+      again. Including what you add by April 15, {nextYear} for {year} (your HSA's Form 5498-SA shows them), but not a rollover
       or a transfer from another HSA. Enter 0 if none.
   # Asked once money went into the HSA for 2025, by anyone (Form 8889, Part I).
   hsaCoverage:
@@ -106,14 +106,14 @@ questions:
     optionLabels:
       self: Only you (self-only coverage)
       family: You and at least one other person (family coverage)
-      changed: Only you for part of 2025, and more people for part of it
+      changed: Only you for part of {year}, and more people for part of it
   # "no" is part of the year, as it was asked before "none" was added: an answer saved then still reads the same.
   hsaAllYear:
     type: choice
     module: deductions
     parent: hasHsa
     askedWhen: { line: US.hsaPartI }
-    ask: Were you eligible for an HSA on the first day of every month of 2025?
+    ask: Were you eligible for an HSA on the first day of every month of {year}?
     options: [yes, no, none]
     optionLabels:
       yes: Yes, all 12 months
@@ -126,7 +126,7 @@ questions:
     type: choice
     module: deductions
     parent: hasHsa
-    ask: You took money out of an HSA in 2025
+    ask: You took money out of an HSA in {year}
     options: [no, yes]
     optionLabels:
       no: No
@@ -138,7 +138,7 @@ questions:
     module: deductions
     parent: hasHsa
     askedWhen: { question: hsaDistributed, options: [yes] }
-    ask: What you took out of your HSAs in 2025
+    ask: What you took out of your HSAs in {year}
     help: The total of box 1 of your Forms 1099-SA for an HSA (box 5 says HSA).
   hsaNonMedical:
     type: choice
@@ -166,9 +166,9 @@ questions:
       no: None of these
       yes: Yes, one or more
     help: >-
-      Box 12 of your W-2, code W, includes contributions for 2024, or your employer put money in for 2025 during 2026;
+      Box 12 of your W-2, code W, includes contributions for {lastYear}, or your employer put money in for {year} during {nextYear};
       you moved money from an IRA into the HSA; contributions over the limit from earlier years are still in it; or you
-      put money in for 2024 under the last-month rule and weren't eligible all of 2025.
+      put money in for {lastYear} under the last-month rule and weren't eligible all of {year}.
     default: "no"
   # Asked only when both spouses are eligible and either has family coverage (US.hsaShared).
   hsaAgreedSplit:
@@ -193,7 +193,7 @@ questions:
     module: deductions
     ask: Your spouse has an HSA of their own too, and one of you had family coverage
     help: >-
-      Your spouse could contribute to an HSA in 2025 (covered by a high-deductible health plan, and not anyone's
+      Your spouse could contribute to an HSA in {year} (covered by a high-deductible health plan, and not anyone's
       dependent) and has an HSA of their own, and your plan or theirs covered more than one person. You then both count
       as having family coverage and share one family limit, even filing separately (Form 8889, lines 1 and 6). If your
       spouse has no HSA, answer no.
@@ -201,7 +201,7 @@ questions:
     type: choice
     module: deductions
     parent: spouseHsaFamily
-    ask: Could your spouse contribute in every month of 2025?
+    ask: Could your spouse contribute in every month of {year}?
     options: [yes, no]
     optionLabels:
       yes: Yes, all 12 months
@@ -211,26 +211,26 @@ questions:
     module: deductions
     ask: Contributions to a traditional IRA
     help: >-
-      Money you put into a traditional IRA for 2025, by April 15, 2026 (Schedule 1, line 20). Not a Roth IRA, and not a
+      Money you put into a traditional IRA for {year}, by April 15, {nextYear} (Schedule 1, line 20). Not a Roth IRA, and not a
       rollover.
     default: false
   iraContribution:
     type: money
     module: deductions
     parent: hasIraContribution
-    ask: Traditional IRA contributions for 2025
-    help: Your IRA's Form 5498 shows them, or your statements if you contributed in 2026.
+    ask: Traditional IRA contributions for {year}
+    help: Your IRA's Form 5498 shows them, or your statements if you contributed in {nextYear}.
   coveredByPlan:
     type: boolean
     module: deductions
-    ask: An employer's retirement plan covered you in 2025
+    ask: An employer's retirement plan covered you in {year}
     help: >-
       The "Retirement plan" box in box 13 of your W-2 is checked (a 401(k), 403(b), pension or the like). It can make
       your IRA deduction smaller.
   spouseCoveredByPlan:
     type: boolean
     module: deductions
-    ask: An employer's retirement plan covered your spouse in 2025
+    ask: An employer's retirement plan covered your spouse in {year}
     help: >-
       Filing separately, with your spouse's return not prepared here: the "Retirement plan" box in box 13 of their W-2
       is checked. It can make your IRA deduction smaller, unless you lived apart all year.
@@ -246,7 +246,7 @@ lines:
       plan included, are in Form W-2, box 12, code W; Pub. 969, Filing Form 8889: you must file the form even if only
       your employer made contributions to the HSA
   US.hsaPartI:
-    label: Money put into this person's HSA for 2025, by anyone (1 for yes)
+    label: Money put into this person's HSA for {year}, by anyone (1 for yes)
     formula: "if(line.F8889.9 > 0, 1, if(line.F8889.2 > 0, 1, 0))"
     source: >-
       8889 instructions, Who Must File: you, your employer or someone else made contributions to your HSA (Part I); a
@@ -255,7 +255,7 @@ lines:
     label: Eligible to deduct HSA contributions (1 for yes)
     formula: "if(line.US.hsaPartI == 1, if(answer.canBeClaimed, 0, 1), 0)"
     source: >-
-      8889 instructions, Part I: you cannot deduct contributions if you are someone else's dependent for 2025 (Pub. 969:
+      8889 instructions, Part I: you cannot deduct contributions if you are someone else's dependent for {year} (Pub. 969:
       an eligible individual can't be claimed as a dependent on someone else's return)
   # Someone eligible in no month of 2025 (hsaAllYear "none") isn't an eligible individual: they share nothing, and nor
   # does their spouse with them. The coverage is read before the months, so the two are asked together.
@@ -271,7 +271,7 @@ lines:
       8889 instructions, How To Complete Part I: if you and your spouse are both eligible individuals and either of you
       has an HDHP with family coverage, you both are treated as having only the family coverage plan; line 1: whether
       you file jointly or separately; line 6: when you and your spouse each have separate HSAs. Pub. 969: the rules for
-      married people apply only if both spouses are eligible, which someone eligible in no month of 2025 isn't. A spouse
+      married people apply only if both spouses are eligible, which someone eligible in no month of {year} isn't. A spouse
       eligible without an HSA of their own isn't asked about: this return keeps its own coverage's limit
   US.hsaFamily:
     label: Counts as having family coverage, Form 8889 line 1 (1 for yes)
@@ -286,7 +286,7 @@ lines:
     formula: >-
       if(line.US.hasHsa == 0, 0,
       if(answer.hsaOtherCases == "yes",
-      unsupported("Your HSA needs the Employer Contribution Worksheet (box 12, code W, with contributions for another year), line 10 (money moved from an IRA), Form 5329 (excess contributions from earlier years) or Part III (a contribution under the last-month rule without being eligible all of 2025) of Form 8889, which this app doesn't work out"),
+      unsupported("Your HSA needs the Employer Contribution Worksheet (box 12, code W, with contributions for another year), line 10 (money moved from an IRA), Form 5329 (excess contributions from earlier years) or Part III (a contribution under the last-month rule without being eligible all of {year}) of Form 8889, which this app doesn't work out"),
       line.F8889.14c - line.F8889.15))
     source: >-
       8889 instructions: the Employer Contribution Worksheet and line 10 (line 9), Prior Year Excess Contributions,
@@ -305,8 +305,8 @@ lines:
       if(answer.hsaCoverage == "changed" or answer.hsaAllYear != "yes",
       if(answer.hsaAllYear == "none", 0,
       if(answer.hsaCoverage == "changed",
-      unsupported("HSA coverage that changed between self-only and family during 2025 is figured with the Line 3 Limitation Chart, which this app doesn't work out"),
-      unsupported("HSA eligibility for only part of 2025 is figured with the Line 3 Limitation Chart and the last-month rule, and what was put in while not eligible is an excess contribution (Form 5329), which this app doesn't work out"))),
+      unsupported("HSA coverage that changed between self-only and family during {year} is figured with the Line 3 Limitation Chart, which this app doesn't work out"),
+      unsupported("HSA eligibility for only part of {year} is figured with the Line 3 Limitation Chart and the last-month rule, and what was put in while not eligible is an excess contribution (Form 5329), which this app doesn't work out"))),
       if(line.US.hsaFamily == 1, param.hsaFamily, param.hsaSelfOnly) + if(person.age >= 55 and line.F8889.7 == 0, param.hsaCatchUp, 0)))
     source: >-
       Form 8889, line 3: $4,300 for self-only coverage, $8,550 for family coverage, eligible all of 2025 (no Archer
@@ -334,7 +334,7 @@ lines:
       if(person.age >= 55 and line.US.hsaFamily == 1 and (line.US.joint == 1 or line.US.separate == 1) and answer.hsaAllYear != "none",
       param.hsaCatchUp, 0)
     source: >-
-      8889 instructions, line 7 and the Note under line 3: $1,000 if 55 or older at the end of 2025, married, and you or
+      8889 instructions, line 7 and the Note under line 3: $1,000 if 55 or older at the end of {year}, married, and you or
       your spouse had family coverage, figured here and not on line 3; not allocable among spouses (line 3, rule 6);
       only for a month you were, or were considered to be, an eligible individual (line 7, item 1)
   F8889.8:
@@ -343,7 +343,7 @@ lines:
       if(line.US.hsaPartI == 0, 0, if(line.US.hsaEligible == 0, 0,
       line.F8889.6 + line.F8889.7
       + if(line.US.hsaShared == 1, if(if(family.partnerInYear, spouse.answer.hsaAllYear != "yes", answer.spouseHsaAllYear != "yes"),
-      unsupported("Sharing the family HSA limit with a spouse covered for only part of 2025 is figured month by month, which this app doesn't work out"), 0), 0)))
+      unsupported("Sharing the family HSA limit with a spouse covered for only part of {year} is figured month by month, which this app doesn't work out"), 0), 0)))
     source: "Form 8889, lines 3 to 8: line 6 plus line 7; 0 for someone else's dependent (8889 instructions, Part I)"
   F8889.9:
     label: Employer contributions to your HSA
@@ -375,7 +375,7 @@ lines:
       if(line.US.hasHsa == 0, 0, if(answer.hsaDistributed != "yes", 0, if(answer.hsaNonMedical == "no", line.F8889.14c,
       unsupported("HSA money not spent on qualified medical expenses is taxed on Form 8889, Part II, with 20% more unless an exception applies, which this app doesn't work out yet, nor a rollover, an excess contribution taken back or an HSA inherited from someone other than a spouse"))))
     source: >-
-      8889 instructions, line 15: unreimbursed qualified medical expenses paid with distributions in 2025, for you, your
+      8889 instructions, line 15: unreimbursed qualified medical expenses paid with distributions in {year}, for you, your
       spouse and your dependants, incurred after the HSA was opened
   S1.13:
     label: Health savings account deduction
@@ -401,7 +401,7 @@ lines:
     formula: "if(person.age >= 50, param.iraLimitOlder, param.iraLimit)"
   # Married filing separately, a couple who lived apart all year uses the single amounts.
   US.iraSeparate:
-    label: Filing separately, having lived with the spouse at some time in 2025 (1 for yes)
+    label: Filing separately, having lived with the spouse at some time in {year} (1 for yes)
     formula: "if(line.US.separate == 1, if(answer.livedApartAllYear, 0, 1), 0)"
     source: "Instructions, IRA Deduction Worksheet, line 1: married filing separately and lived apart all year, the single amounts"
   US.iraSpouseCovered:

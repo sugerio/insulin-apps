@@ -6,12 +6,12 @@ questions:
     type: boolean
     module: about
     ask: Someone can claim you as a dependent
-    help: A parent or other person can claim you as a dependent on their 2025 return, even if they don't. Your standard deduction is then smaller (Form 1040, line 12a).
+    help: A parent or other person can claim you as a dependent on their {year} return, even if they don't. Your standard deduction is then smaller (Form 1040, line 12a).
     default: false
   claimedAsDependent:
     type: boolean
     module: about
-    ask: Someone claims you as a dependent on their 2025 return
+    ask: Someone claims you as a dependent on their {year} return
     help: >-
       They list you as a dependent on their return, not only could. They then take the education credits for your
       expenses, and you can't (Form 8863); if they don't claim you, you can.
@@ -19,7 +19,7 @@ questions:
     type: boolean
     module: about
     ask: You are blind
-    help: Totally or partly blind on December 31, 2025, as a doctor certifies (Form 1040, line 12d). It adds to your standard deduction.
+    help: Totally or partly blind on December 31, {year}, as a doctor certifies (Form 1040, line 12d). It adds to your standard deduction.
     default: false
   spouseItemizes:
     type: boolean
@@ -48,8 +48,8 @@ questions:
   spouseDiedIn2025:
     type: boolean
     module: about
-    ask: Your spouse died in 2025
-    help: A spouse who died during 2025 lets you file a joint return for 2025.
+    ask: Your spouse died in {year}
+    help: A spouse who died during {year} lets you file a joint return for {year}.
 
   # Income
   hasWages:
@@ -57,7 +57,7 @@ questions:
     module: income
     slip: W2
     ask: Wages from an employer
-    help: A Form W-2 from each employer you worked for in 2025.
+    help: A Form W-2 from each employer you worked for in {year}.
   hasInterest:
     type: boolean
     module: income
@@ -69,7 +69,7 @@ questions:
     module: income
     ask: Tips or overtime pay
     help: >-
-      Tips you received in a tipped job, or overtime pay for hours over 40 a week. For 2025 you can deduct qualified
+      Tips you received in a tipped job, or overtime pay for hours over 40 a week. For {year} you can deduct qualified
       tips and the "half" of time-and-a-half overtime on Schedule 1-A; filing separately, you can't.
     default: false
 
@@ -89,5 +89,5 @@ questions:
     type: money
     module: credits
     ask: Estimated tax payments
-    help: Estimated tax you paid for 2025, and any 2024 refund you applied to 2025 (Form 1040, line 26).
+    help: Estimated tax you paid for {year}, and any {lastYear} refund you applied to {year} (Form 1040, line 26).
     default: 0

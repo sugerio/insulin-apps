@@ -742,14 +742,14 @@ questions:
   livedInNewYorkAllYear:
     type: boolean
     module: about
-    ask: You lived in New York State all of 2025
+    ask: You lived in New York State all of {year}
     help: >-
-      New York was your home (your domicile) for the whole year. If you moved in or out during 2025, you file Form
+      New York was your home (your domicile) for the whole year. If you moved in or out during {year}, you file Form
       IT-203 as a part-year resident, which this app doesn't prepare.
   nyLocality:
     type: choice
     module: about
-    ask: Where you lived in New York in 2025
+    ask: Where you lived in New York in {year}
     options: [elsewhere, nyc, yonkers, partYear]
     optionLabels:
       elsewhere: Outside New York City and Yonkers, all year
@@ -758,18 +758,18 @@ questions:
       partYear: New York City or Yonkers for only part of the year
     help: >-
       New York City and Yonkers have their own income tax on the New York return. Someone who moved in or out of
-      either during 2025 files Form IT-360.1, which this app doesn't prepare.
+      either during {year} files Form IT-360.1, which this app doesn't prepare.
   spouseNyFederalAgi:
     type: money
     module: about
-    ask: Your spouse's federal adjusted gross income for 2025
+    ask: Your spouse's federal adjusted gross income for {year}
     help: >-
       Filing separately, with your spouse's return not prepared here: line 11 of their Form 1040. New York's household
       credit for married people filing separately is worked out on both spouses' federal AGI (Form IT-201, line 40).
   spouseNyDependents:
     type: count
     module: about
-    ask: Dependents your spouse claims on their own 2025 return
+    ask: Dependents your spouse claims on their own {year} return
     help: The household credit counts the people on both returns (Form IT-201, line 40). Enter 0 if they claim none.
   nyBondInterest:
     type: money
@@ -810,7 +810,7 @@ questions:
     module: income
     ask: Your taxable pension and IRA income received after you turned 59½
     help: >-
-      You turned 59½ during 2025, so New York excludes only the pension, annuity and IRA income paid to you after that
+      You turned 59½ during {year}, so New York excludes only the pension, annuity and IRA income paid to you after that
       day, up to $20,000 (Form IT-201, line 29). Leave out a pension from New York State, a local government or the
       federal government.
   nyOtherSubtractions:
@@ -826,7 +826,7 @@ questions:
     module: deductions
     ask: Contributions to a New York 529 college savings account you own
     help: >-
-      What you put in 2025 into a New York's 529 College Savings Program account you are the owner of. New York
+      What you put in {year} into a New York's 529 College Savings Program account you are the owner of. New York
       subtracts up to $5,000, or $10,000 on a joint return whichever of you put it in (Form IT-201, line 30). Enter 0
       if none.
     default: 0
@@ -855,7 +855,7 @@ questions:
   nyTuition:
     type: money
     module: credits
-    ask: Undergraduate tuition you paid for your own courses in 2025
+    ask: Undergraduate tuition you paid for your own courses in {year}
     help: >-
       Tuition only (not fees, books, room or board) for undergraduate courses at a college or university, less
       scholarships and grants that paid it. It gives the New York college tuition credit (Form IT-272). Enter 0 for
@@ -864,7 +864,7 @@ questions:
     type: money
     module: credits
     dependant: true
-    ask: Undergraduate tuition you paid for them in 2025
+    ask: Undergraduate tuition you paid for them in {year}
     help: >-
       Tuition only (not fees, books, room or board) for their undergraduate courses at a college or university, less
       scholarships and grants that paid it. It gives the New York college tuition credit (Form IT-272). Enter 0 for
@@ -872,7 +872,7 @@ questions:
   nyRealPropertyCredit:
     type: boolean
     module: credits
-    ask: You rented or owned your home in New York and lived there at least six months of 2025
+    ask: You rented or owned your home in New York and lived there at least six months of {year}
     help: >-
       With a household income of $18,000 or less, you may get the real property tax credit (Form IT-214), which this
       app doesn't prepare.
@@ -880,7 +880,7 @@ questions:
     type: money
     module: credits
     ask: New York estimated tax payments
-    help: New York State, New York City and Yonkers estimated tax you paid for 2025 (Form IT-2105), any 2024 New York refund you applied to 2025, and a payment with an extension (Form IT-370) (Form IT-201, line 75).
+    help: New York State, New York City and Yonkers estimated tax you paid for {year} (Form IT-2105), any {lastYear} New York refund you applied to {year}, and a payment with an extension (Form IT-370) (Form IT-201, line 75).
     default: 0
   nySalesTax:
     type: money
@@ -991,13 +991,13 @@ lines:
     formula: "round(line.NYS.ownTreasuryInterest + if(line.US.joint == 1, spouse.line.NYS.ownTreasuryInterest, 0), 0)"
     source: "Instructions, line 28: interest on bonds and other obligations of the U.S. government"
   NYS.ownAge59Before:
-    label: This person was 59½ before 2025 (1 for yes)
+    label: This person was 59½ before {year} (1 for yes)
     formula: "if(person.age >= 61, 1, if(person.age == 60 and person.birthMonth <= 6, 1, 0))"
     source: "Instructions, line 29: 59½ before January 1, 2025 (born before July 1965)"
   NYS.ownAge59During:
-    label: This person turned 59½ during 2025 (1 for yes)
+    label: This person turned 59½ during {year} (1 for yes)
     formula: "if(line.NYS.ownAge59Before == 1, 0, if(person.age == 60 or (person.age == 59 and person.birthMonth <= 6), 1, 0))"
-    source: "Instructions, line 29: if you became 59½ during 2025, only the amount you received after"
+    source: "Instructions, line 29: if you became 59½ during {year}, only the amount you received after"
   NYS.ownPensionExclusion:
     label: This person's pension and annuity income exclusion
     formula: >-
@@ -1449,7 +1449,7 @@ lines:
       earned income on lines 8 and 9 ("Earned income", page 2: IT-201 line 1, which includes taxable benefits), and
       line 11. A position, not federal line 25: Taxi follows IT-216-I's text (the owner's decision of 2026-12-22, Q1 (a))
   NYS.carePlanLimit:
-    label: Worksheet 1, line 11 takes the plan's limit as $5,000 ($2,500), with benefits carried over from 2024 (1 for yes)
+    label: Worksheet 1, line 11 takes the plan's limit as $5,000 ($2,500), with benefits carried over from {lastYear} (1 for yes)
     formula: "if(line.NYS.files == 1 and line.US.paidForCare == 1 and line.F2441.13 > 0, 1, 0)"
     source: >-
       IT-216-I, Worksheet 1, line 11: not more than the maximum amount allowed under your employer's dependent care
@@ -1464,7 +1464,7 @@ lines:
     label: The smallest of the expenses and the limits
     formula: "if(line.US.carePartIII == 1, min(line.IT216.3a, line.IT216.3b, line.NYS.careLimit), min(line.IT216.3a, line.NYS.careLimit))"
     source: >-
-      IT-216, line 5: the smallest of line 3a, line 3b (with dependent care benefits for 2025 or carried over from 2024:
+      IT-216, line 5: the smallest of line 3a, line 3b (with dependent care benefits for {year} or carried over from {lastYear}:
       IT-216-I, Line 3b, Worksheet 1 lines 1 and 2) and the limit for the qualifying persons
   IT216.6:
     label: Your earned income
@@ -1765,7 +1765,7 @@ lines:
   NYSCOPE.locality:
     label: A part-year New York City or Yonkers resident, or spouses living in different places
     formula: >-
-      if(answer.nyLocality == "partYear", unsupported("You lived in New York City or Yonkers for part of 2025: that tax is worked out on Form IT-360.1, which this app doesn't prepare"), 0)
+      if(answer.nyLocality == "partYear", unsupported("You lived in New York City or Yonkers for part of {year}: that tax is worked out on Form IT-360.1, which this app doesn't prepare"), 0)
       + if(line.US.joint == 1, if(spouse.answer.nyLocality == answer.nyLocality, 0,
       unsupported("You and your spouse lived in different places in New York: the New York City or Yonkers tax of one spouse is then worked out on a separate sheet, which this app doesn't do")), 0)
       + if(line.NYS.yonkers == 0 and line.NYS.ownYonkersWages + if(line.US.joint == 1, spouse.line.NYS.ownYonkersWages, 0) > 0,

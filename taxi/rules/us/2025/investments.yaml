@@ -130,10 +130,10 @@ questions:
   hasLossCarryover:
     type: boolean
     module: income
-    ask: A capital loss carried over from 2024
+    ask: A capital loss carried over from {lastYear}
     help: >-
       A capital loss larger than the $3,000 ($1,500 filing separately) you could deduct in an earlier year carries over.
-      Your 2024 Schedule D, or its Capital Loss Carryover Worksheet, shows it.
+      Your {lastYear} Schedule D, or its Capital Loss Carryover Worksheet, shows it.
     default: false
   shortLossCarryover:
     type: money
@@ -320,7 +320,7 @@ lines:
     formula: >-
       if(line.QDW.5 < 5, 2.5, if(line.QDW.5 < 15, 10, if(line.QDW.5 < 25, 20,
       if(line.QDW.5 < 3000, floor(line.QDW.5, 25) + 12.5, floor(line.QDW.5, 50) + 25))))
-    source: "2025 Tax Table, as US.tableRow"
+    source: "{year} Tax Table, as US.tableRow"
   QDW.22:
     label: Tax on line 5
     formula: >-

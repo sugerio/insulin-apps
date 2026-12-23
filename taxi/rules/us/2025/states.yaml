@@ -132,7 +132,7 @@ states:
         text: >-
           New York's child and dependent care credit (Form IT-216, Worksheet 1, line 11): Taxi took your employer's
           dependent care plan's maximum as $5,000 ($2,500 if married filing separately), the most a plan may exclude.
-          If your plan's maximum is less than your 2025 benefits (box 10) and the 2024 benefits used in the grace period
+          If your plan's maximum is less than your {year} benefits (box 10) and the {lastYear} benefits used in the grace period
           together, use the plan's maximum on line 11 instead, which can change lines 3b, 5 and 14.
     mail: >-
       Mail Form IT-201 to the New York State Department of Taxation and Finance, separately from the federal return:

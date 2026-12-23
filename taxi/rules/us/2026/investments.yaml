@@ -1,0 +1,32 @@
+# Qualified dividends and capital gains for 2026: what changes from rules/us/2025/investments.yaml. Every amount is Rev.
+# Proc. 2025-32 §4.03, with the draft 2026 Instructions' Qualified Dividends and Capital Gain Tax Worksheet, lines 6 and
+# 13 (year.yaml names the sources).
+params:
+  zeroRateTopSingle:
+    label: Taxable income up to which qualified dividends and capital gains are taxed at 0%, Single or Married filing separately
+    source: "Rev. Proc. 2025-32 §4.03; draft 2026 Instructions, Qualified Dividends and Capital Gain Tax Worksheet, line 6: $49,450 if single or married filing separately"
+    value: 49450
+  zeroRateTopJoint:
+    label: The same, Married filing jointly or Qualifying surviving spouse
+    source: "Rev. Proc. 2025-32 §4.03; draft 2026 Instructions, the same worksheet, line 6: $98,900 if married filing jointly or qualifying surviving spouse"
+    value: 98900
+  zeroRateTopHead:
+    label: The same, Head of household
+    source: "Rev. Proc. 2025-32 §4.03; draft 2026 Instructions, the same worksheet, line 6: $66,200 if head of household"
+    value: 66200
+  fifteenRateTopSingle:
+    label: Taxable income up to which qualified dividends and capital gains are taxed at 15%, Single
+    source: "Rev. Proc. 2025-32 §4.03; draft 2026 Instructions, the same worksheet, line 13: $545,500 if single"
+    value: 545500
+  fifteenRateTopSeparate:
+    label: The same, Married filing separately
+    source: "Rev. Proc. 2025-32 §4.03; draft 2026 Instructions, the same worksheet, line 13: $306,850 if married filing separately"
+    value: 306850
+  fifteenRateTopJoint:
+    label: The same, Married filing jointly or Qualifying surviving spouse
+    source: "Rev. Proc. 2025-32 §4.03; draft 2026 Instructions, the same worksheet, line 13: $613,700 if married filing jointly or qualifying surviving spouse"
+    value: 613700
+  fifteenRateTopHead:
+    label: The same, Head of household
+    source: "Rev. Proc. 2025-32 §4.03; draft 2026 Instructions, the same worksheet, line 13: $579,600 if head of household"
+    value: 579600

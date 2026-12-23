@@ -204,7 +204,7 @@ params:
     source: "3514 Booklet, Worksheet 1, line 13: more than $4,814, you cannot take the credit"
     value: 4814
   calEitcAge:
-    label: Age at the end of 2025 for the California EITC without a qualifying child
+    label: Age at the end of {year} for the California EITC without a qualifying child
     source: "3514 Booklet, Differences: an eligible individual without a qualifying child is 18 years or older"
     value: 18
   calEitcRateNoChild:
@@ -294,14 +294,14 @@ questions:
   livedInCaliforniaAllYear:
     type: boolean
     module: about
-    ask: You lived in California all of 2025
+    ask: You lived in California all of {year}
     help: >-
-      California was your home (your domicile) for the whole year. If you moved in or out during 2025, or lived in
+      California was your home (your domicile) for the whole year. If you moved in or out during {year}, or lived in
       another state for part of it, you file Form 540NR, which this app doesn't prepare.
   caFullYearCoverage:
     type: boolean
     module: about
-    ask: Everyone on your return had health coverage all of 2025
+    ask: Everyone on your return had health coverage all of {year}
     help: >-
       You, your spouse filing jointly, and anyone you claim had health insurance that counts as minimum essential
       coverage (from an employer, Covered California, Medi-Cal or Medicare Part A or C) in every month. Without it,
@@ -317,9 +317,9 @@ questions:
   hsaEarnings:
     type: money
     module: deductions
-    ask: What your HSA earned in 2025
+    ask: What your HSA earned in {year}
     help: >-
-      Interest, dividends and gains in your health savings account for 2025 (your HSA's statement shows them).
+      Interest, dividends and gains in your health savings account for {year} (your HSA's statement shows them).
       California doesn't treat an HSA as tax-free, so they are taxed, and the HSA deduction and your employer's
       contributions are added back (Schedule CA, lines 1h, 2 and 13).
   caCareInCalifornia:
@@ -330,9 +330,9 @@ questions:
   caPaidRent:
     type: boolean
     module: credits
-    ask: You rented your home in California for at least half of 2025
+    ask: You rented your home in California for at least half of {year}
     help: >-
-      You paid rent for at least six months of 2025 on your main home in California. You don't qualify if it was exempt
+      You paid rent for at least six months of {year} on your main home in California. You don't qualify if it was exempt
       from property tax (such as a dormitory or military barracks), if you or your spouse got the homeowner's property
       tax exemption, or if you lived for more than half the year with someone who can claim you as a dependent
       (Nonrefundable Renter's Credit Qualification Record).
@@ -340,7 +340,7 @@ questions:
     type: money
     module: credits
     ask: California estimated tax payments
-    help: California estimated tax you paid for 2025 (Form 540-ES), any 2024 California refund you applied to 2025, and a payment with an extension (Form 540, line 72).
+    help: California estimated tax you paid for {year} (Form 540-ES), any {lastYear} California refund you applied to {year}, and a payment with an extension (Form 540, line 72).
     default: 0
   caUseTax:
     type: money
@@ -462,7 +462,7 @@ lines:
     formula: "line.US.hasHsa"
     source: "The federal return: an HSA you say you have, or a W-2 with box 12, code W"
   CAL.ownHsaEarnings:
-    label: What this person's HSA earned in 2025
+    label: What this person's HSA earned in {year}
     formula: "if(line.CAL.ownHsa == 1, answer.hsaEarnings, 0)"
     source: "Schedule CA instructions, line 2, column C: interest or other earnings in an HSA are taxable in the year earned"
   CAL.ownEmployerHsa:

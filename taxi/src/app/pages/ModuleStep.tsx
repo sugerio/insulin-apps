@@ -406,24 +406,27 @@ function ModuleForm({
   const shownPartsOf = (question: Question) =>
     partsOf(question).filter((part) => partApplies(rules, part, (id) => amounts[id] ?? "", (line) => lineOnScreen(question, line)));
 
+  /**
+   * A choice as saved: the option made. A choice not made is left unanswered, so the step says so: never none. One
+   * stored and set back to "Choose…" is cleared (null), so the field and what is stored agree.
+   */
+  const choiceToSave = (id: string): [string, string | null][] => (amounts[id] ? [[id, amounts[id]!]] : id in given ? [[id, null]] : []);
+
   /** Every item of the module: on the return or not (none). A kind of income its slips already show isn't asked. */
   const answersToSave = () => ({
     [person.id]: Object.fromEntries(
-      items.flatMap(({ question, kind }): [string, string | boolean][] => {
+      items.flatMap(({ question, kind }): [string, string | boolean | null][] => {
         if (kind === "slip") return slipsOf(question.slip!).length > 0 ? [] : [[question.id, added[question.id] === true]];
         if (kind === "amount") return [[question.id, added[question.id] ? cleanAmount(amounts[question.id] ?? "") || "0" : "0"]];
-        // A choice not made is left unanswered, so the step says so: never none.
-        if (kind === "choice") return amounts[question.id] ? [[question.id, amounts[question.id]!]] : [];
+        if (kind === "choice") return choiceToSave(question.id);
         if (kind === "group" && added[question.id]) {
-          // Its parts are saved with it; a choice not made is left unanswered, so the step says so. A part that doesn't
-          // apply to the choice made isn't saved: the rules don't read it.
+          // Its parts are saved with it, a choice as choiceToSave says. A part that doesn't apply to the choice made
+          // isn't saved: the rules don't read it.
           return [
             [question.id, true],
-            ...shownPartsOf(question).flatMap((part): [string, string][] => {
-              const value = amounts[part.id] ?? "";
-              if (part.type === "choice") return value ? [[part.id, value]] : [];
-              return [[part.id, cleanAmount(value) || "0"]];
-            }),
+            ...shownPartsOf(question).flatMap((part): [string, string | null][] =>
+              part.type === "choice" ? choiceToSave(part.id) : [[part.id, cleanAmount(amounts[part.id] ?? "") || "0"]],
+            ),
           ];
         }
         return [[question.id, added[question.id] === true]];

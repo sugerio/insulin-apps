@@ -640,8 +640,18 @@ describe("a choice of a step's own (PR #92's review, SUG-4237)", () => {
     expect(screen.queryByText("That didn't work")).toBeNull();
     expect(await stored()).not.toHaveProperty("nyBusinessZone");
     // Chosen, it is saved as chosen.
-    fireEvent.change(await screen.findByLabelText(ask), { target: { value: "zone1" } });
+    const chosen = await screen.findByLabelText(ask);
+    fireEvent.change(chosen, { target: { value: "zone1" } });
     save();
     await waitFor(async () => expect(await stored()).toMatchObject({ nyBusinessZone: "zone1" }));
+    // Set back to "Choose…", it is cleared, not kept as it was (PR #92's e2e, T07). The first save is over once the
+    // form has started again from the year it saved (a new select), ready to change.
+    const field = () => screen.getByLabelText(ask) as HTMLSelectElement;
+    await waitFor(() => expect([field() !== chosen, field().disabled, field().value]).toEqual([true, false, "zone1"]));
+    const cleared = field();
+    fireEvent.change(cleared, { target: { value: "" } });
+    save();
+    await waitFor(async () => expect(await stored()).not.toHaveProperty("nyBusinessZone"));
+    await waitFor(() => expect([field() !== cleared, field().value]).toEqual([true, ""]));
   });
 });

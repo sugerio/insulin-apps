@@ -264,12 +264,12 @@ left under Before you file, and the download is refused.
   23, which only a New York City resident with federal AGI of $30,000 or less fills in, is the total of those amounts
   for the persons under 4. Form 2441's line 2 lists every qualifying person the form counts, and no one else: column
   (d) is each person's care less their share of the excluded benefits (line 28), to the cent, so it adds up to line 30,
-  with 0.00 for a person with no care paid or one the account paid for in full, and column (c) is ticked for one 14 or
-  older who can't care for themselves. With more than three, the form takes the three with the highest column (d)
-  (equal amounts in the order you entered them) and its box on line 2 is checked; the worksheet lists the others for
-  the statement the IRS asks for, with columns (a), (c) and (d), and says to put your name and SSN on it. Column (b),
-  the social security number, stays for you. Part III is printed whole, its zeros too, when there are dependent care
-  benefits for 2025 or carried over from 2024. Form IT-216's line 13, the New York
+  with 0.00 for a person with no care paid or one whose care their share of line 28 covers in full, and column (c) is
+  ticked for one 14 or older who can't care for themselves. With more than three, the form takes the three with the
+  highest column (d) (equal amounts in the order you entered them) and its box on line 2 is checked; the worksheet
+  lists the others for the statement the IRS asks for, with columns (a), (c) and (d), and says to put your name and
+  SSN on it. Column (b), the social security number, stays for you. Part III is printed whole, its zeros too, when
+  there are dependent care benefits for 2025 or carried over from 2024. Form IT-216's line 13, the New York
   State limitation decimal for the New York AGI, is written with the three decimals of the limitation table in
   IT-216-I: 1.100, 1.099, 1.000 or 0.476, and line 14 multiplies by all three. Form IT-2 gets a
   record for each W-2, two to a form: the employer, boxes 1, 8, 10 and 11, and the state and local boxes. Form IT-1099-R

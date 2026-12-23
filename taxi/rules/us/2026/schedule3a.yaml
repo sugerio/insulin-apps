@@ -1,0 +1,104 @@
+# Schedule 3-A (Form 1040), new for 2026: the federal public benefit. The refundable credits Taxi works out (the earned
+# income credit, the additional child tax credit and the refundable American opportunity credit; the refundable adoption
+# credit isn't worked out) over the income tax are a "federal public benefit" under PRWORA (8 U.S.C. 1611): the filer
+# keeps that part only if they, or their spouse on a joint return, are a U.S. citizen, U.S. national or qualified alien
+# on the day they file the return that first claims the credit for the year. Form 1040 line 32b takes back what isn't
+# kept, and the filer may decline it (line 7). Chengjun Yuan decided on SUG-4246 (Q1a) to ask lines 7 and 8 in the IRS's
+# words, only when line 6 is more than 0, and line 8 only after a Yes on line 7: the answer is stored as a yes or no,
+# and nothing further is asked. Neither has a default, so a return with line 6 over 0 isn't finished until both that
+# apply are answered: without the declaration the benefit isn't allowed (TD 10064, preamble, part F).
+#
+# On a joint return the two answers are the person preparing's, once for the return, and either spouse's status is
+# enough (26 CFR 1.32-4(b)(4)); on a separate return only the filer's own status counts. A §6013(g) or (h) election
+# changes nothing, and line 8 isn't hasValidSSN: an SSN valid for work doesn't make someone a qualified alien, and an ITIN
+# spouse on a joint return qualifies through the other spouse (TD 10064, preamble).
+#
+# The short names in a source are these documents:
+#   TD 10064: Treasury Decision 10064, the final regulations 26 CFR 1.23-2, 1.24-3, 1.25A-7 and 1.32-4 (Federal Register
+#     document 2026-26208, published 2026-12-23), which apply to taxable years ending on or after their publication, so
+#     2026 is the first year (each section's (g)). https://www.federalregister.gov/d/2026-26208
+#   Draft Schedule 3-A: the draft 2026 Schedule 3-A (f1040s3a--dft.pdf, created 6/24/26), and the draft 2026
+#     Instructions for Form 1040 (i1040gi--dft.pdf, Nov 24, 2026), Instructions for Schedule 3-A, at
+#     https://www.irs.gov/pub/irs-dft/. The final Schedule 3-A and Instructions for Form 1040 aren't posted yet.
+#   Form 1040 (2026): https://www.irs.gov/pub/irs-pdf/f1040.pdf, lines 32a to 32c.
+
+questions:
+  wantsPublicBenefit:
+    type: boolean
+    module: credits
+    ask: Do you want to receive your federal public benefit?
+    help: >-
+      Your federal public benefit is the part of your earned income credit, additional child tax credit and refundable
+      American opportunity credit that is more than your income tax (Schedule 3-A, line 6, shown above). Only a U.S.
+      citizen, U.S. national or qualified alien, or their spouse on a joint return, can keep it. Answer No if you don't
+      want to receive it: it is taken back on Form 1040 line 32b, and the rest of your refund doesn't change.
+  publicBenefitEligible:
+    type: boolean
+    module: credits
+    ask: Are you or your spouse a U.S. citizen, U.S. national, or qualified alien?
+    help: >-
+      As of the day you file this return. On a joint return, either spouse being one is enough; filing separately, or
+      if you aren't married, only you count. A social security number valid for work doesn't by itself make someone a
+      qualified alien. The IRS's Instructions for Schedule 3-A define "qualified alien" (Who Is Eligible To Receive a
+      Federal Public Benefit?): https://www.irs.gov/instructions/i1040gi. If the answer is No, the benefit is taken back
+      on Form 1040 line 32b.
+
+lines:
+  S3A.1a:
+    label: Earned income credit
+    formula: "line.F1040.27a"
+    source: "Draft Schedule 3-A, line 1a: Form 1040, line 27a"
+  S3A.1b:
+    label: Additional child tax credit
+    formula: "line.F1040.28"
+    source: "Draft Schedule 3-A, line 1b: Form 1040, line 28"
+  S3A.1c:
+    label: Refundable American opportunity credit
+    formula: "line.F1040.29"
+    source: "Draft Schedule 3-A, line 1c: Form 1040, line 29 (the refundable adoption credit, Form 1040 line 30, isn't worked out by this app)"
+  S3A.2:
+    label: Refundable credits that can be a federal public benefit
+    formula: "line.S3A.1a + line.S3A.1b + line.S3A.1c"
+    source: >-
+      Draft Schedule 3-A, line 2: lines 1a to 1d, which is Form 1040 line 32a less line 31 here (Schedule 3's
+      refundable credits aren't a federal public benefit); 26 CFR 1.32-4(c), 1.24-3, 1.25A-7 and 1.23-2 (TD 10064)
+  S3A.5:
+    label: Income tax the refundable credits are measured against
+    formula: "max(0, line.F1040.24 - line.F8959.7)"
+    source: >-
+      Draft Schedule 3-A, lines 3 to 5: Form 1040 line 24a less Schedule 2 line 20, the taxes that aren't income taxes
+      (subtitle A). Of the taxes this app works out, line 20 holds only the Additional Medicare Tax on wages (Form 8959
+      line 12, Schedule 2 line 17b); the self-employment tax, the 10% additional tax on early distributions, the net
+      investment income tax and the Additional Medicare Tax on self-employment income are in Schedule 2's Section A
+      (lines 4, 5, 6 and 11) and stay. Withholding and the other refundable credits never lower it (26 CFR 1.32-4(c),
+      1.23-2(f)(8))
+  S3A.6:
+    label: Federal public benefit (Schedule 3-A, line 6)
+    module: credits
+    formula: "max(0, line.S3A.2 - line.S3A.5)"
+    source: "Draft Schedule 3-A, line 6: line 2 less line 5, if zero or less enter -0- (and stop there)"
+  # Lines 7 and 8 are the person preparing's answers on a joint return, once for the return (the spouse's lines read
+  # them through spouse.). Line 8 is asked only after a Yes on line 7.
+  S3A.8:
+    label: Federal public benefit taken back (Schedule 3-A, line 8)
+    formula: >-
+      if(line.S3A.6 == 0, 0, if(if(person.role == "self" or line.US.joint == 0, answer.wantsPublicBenefit, spouse.answer.wantsPublicBenefit),
+      if(if(person.role == "self" or line.US.joint == 0, answer.publicBenefitEligible, spouse.answer.publicBenefitEligible), 0, line.S3A.6), 0))
+    source: >-
+      Draft Schedule 3-A, line 8: if you answered Yes on line 7 and No on line 8, enter the amount from line 6; if Yes
+      on line 8, enter -0-. After a No on line 7, line 8 is left blank (0 here)
+  F1040.32b:
+    label: Federal public benefit taken back (Schedule 3-A)
+    formula: >-
+      if(line.S3A.6 == 0, 0, if(if(person.role == "self" or line.US.joint == 0, answer.wantsPublicBenefit, spouse.answer.wantsPublicBenefit),
+      line.S3A.8, line.S3A.6))
+    source: >-
+      Form 1040 (2026), line 32b, and draft Schedule 3-A, line 7: a No on line 7 enters line 6 here; otherwise line 8
+  F1040.32c:
+    label: Other payments and refundable credits, less the federal public benefit taken back
+    formula: "line.F1040.32 - line.F1040.32b"
+    source: "Form 1040 (2026), line 32c: subtract line 32b from line 32a (line 32 in 2025, still F1040.32)"
+  F1040.33:
+    label: Total payments
+    formula: "line.F1040.25d + line.F1040.26 + line.F1040.32c"
+    source: "Form 1040 (2026), line 33: lines 25d, 26 and 32c"

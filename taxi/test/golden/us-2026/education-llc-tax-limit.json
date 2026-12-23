@@ -18,7 +18,8 @@
 "paidOwnSupport":false,
 "filedJointReturn":false,
 "citizenOrResident":true,
-"careExpenses":"3000"
+"careExpenses":"3000",
+"cantCareForSelf":false
 }
 }
 ]
@@ -53,7 +54,12 @@
 "paidHalfOfHome":true,
 "hasValidSSN":true,
 "wantsPublicBenefit":true,
-"publicBenefitEligible":true
+"publicBenefitEligible":true,
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false,
+"careBenefitsCarriedOver":"0"
 }
 },
 "slips":[

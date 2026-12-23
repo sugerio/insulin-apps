@@ -38,7 +38,13 @@
 "itemMortgageOther":"0",
 "itemCashGifts":"2600",
 "itemNoncashGifts":"0",
-"mortgageQualifies":"yes"
+"mortgageQualifies":"yes",
+"partnerNotMarried":false,
+"digitalAssets":false,
+"hasValidSSN":true,
+"died":"no",
+"hasMarketplace":false,
+"earlierMarriageInCommunityState":false
 },
 "p2":{
 "hasWages":false,
@@ -61,7 +67,10 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
-"paidForCare":false
+"paidForCare":false,
+"digitalAssets":false,
+"hasValidSSN":true,
+"died":"no"
 }
 },
 "slips":[

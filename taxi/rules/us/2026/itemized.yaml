@@ -1,5 +1,37 @@
-# Schedule A for 2026: the SALT limit's figures, from rules/us/2025/itemized.yaml (year.yaml names the sources). Its
-# formula is 2025's. The new floor on gifts, the limit in the top bracket and mortgage insurance come with the next build.
+# Schedule A for 2026, from rules/us/2025/itemized.yaml (year.yaml names the sources): the SALT limit's figures, and the
+# law's changes for 2026 (P.L. 119-21):
+# - mortgage insurance premiums are deductible again (line 8d, from box 5 of Form 1098; IRC 163(h)(3)(E), sec. 70108);
+# - gifts count only over 0.5% of AGI (line 15; IRC 170(b)(1)(I), sec. 70425);
+# - the itemized deductions are cut by 2/37 of the smaller of them and the amount taxable income plus them goes into
+#   the 37% bracket, at the IRS's 5.4% (line 18 and the Itemized Deduction Worksheet; IRC 68, sec. 70111);
+# - cash gifts give a deduction of up to $1,000 ($2,000 filing jointly) without itemizing (Form 1040 line 12f; IRC
+#   170(p), sec. 70424), so the gifts are asked of everyone and the return itemizes only when that deducts more.
+#
+# The ids keep 2025's meaning: SA.14 is still the gifts of lines 11 and 12 (2026's line 14 is the carryover, which this
+# app doesn't take), and SA.17 is the total, on 2026's line 18. Every percentage taken of an AGI of zero or less is 0,
+# as in 2025 (SUG-4943): the floor on gifts at such an AGI is 0, and any gift then is over the 60% limit and refused.
+#
+# The short names in a source are these documents:
+#   Draft Schedule A: the draft 2026 Schedule A (f1040sa--dft.pdf, created 12/9/26), and "the draft instructions" the
+#     draft 2026 Instructions for Schedule A (i1040sca--dft.pdf, Dec 8, 2026), at https://www.irs.gov/pub/irs-dft/.
+#   Draft Instructions: the draft 2026 Instructions for Form 1040 (i1040gi--dft.pdf, Nov 24, 2026), the same place.
+slips:
+  # 2025's, with box 5 no longer informational: it goes on line 8d.
+  F1098:
+    title: Form 1098 Mortgage Interest Statement
+    name: "1098"
+    about: From a lender, the interest and points you paid in {year} on a mortgage on your home
+    boxes:
+      1: Mortgage interest received from payer(s)/borrower(s)
+      2: Outstanding mortgage principal
+      4: Refund of overpaid interest
+      5: Mortgage insurance premiums
+      6: Points paid on purchase of principal residence
+      10: Other
+    # Box 2 checks the $750,000 limit. Box 10 is often the real estate taxes the lender paid, entered as such. A refund
+    # in box 4 isn't read: an amount in it says so.
+    informational: [10]
+
 params:
   saltCap:
     label: Most state and local taxes deducted
@@ -13,6 +45,68 @@ params:
     label: Modified AGI over which the state and local tax limit is reduced, Married filing separately
     source: "IRC 164(b)(7)(B)(ii)(II): $252,500 for 2026 if married filing separately (half the $505,000)"
     value: 252500
+  mortgageInsuranceStart:
+    label: AGI over which the mortgage insurance premiums deducted are reduced
+    source: "IRC 163(h)(3)(E)(ii) (P.L. 119-21 sec. 70108): $100,000 ($50,000 if married filing separately); draft instructions, line 8d, Mortgage Insurance Premiums Deduction Worksheet, line 3"
+    value: 100000
+  mortgageInsuranceStartSeparate:
+    label: AGI over which the mortgage insurance premiums deducted are reduced, Married filing separately
+    source: "IRC 163(h)(3)(E)(ii): $50,000 if married filing separately; draft instructions, Mortgage Insurance Premiums Deduction Worksheet, line 3"
+    value: 50000
+  mortgageInsuranceStepRate:
+    label: Share of the premiums taken off for each $1,000 ($500 married filing separately), or part of it, of AGI over the threshold
+    source: "IRC 163(h)(3)(E)(i): reduced (but not below zero) by 10 percent of the amount for each $1,000 ($500 if married filing separately), or fraction thereof, of AGI over the threshold; draft instructions, Mortgage Insurance Premiums Deduction Worksheet, lines 4 and 5"
+    value: 10%
+  giftFloor:
+    label: Share of AGI the gifts on Schedule A count only over
+    source: "IRC 170(b)(1)(I) (P.L. 119-21 sec. 70425): 0.5 percent of the contribution base; draft Schedule A, line 15, and the draft instructions, line 15 worksheet"
+    value: 0.5%
+  nonItemizerGifts:
+    label: Most cash gifts deducted without itemizing
+    source: "IRC 170(p) (P.L. 119-21 sec. 70424): $1,000 ($2,000 on a joint return); Form 1040 (2026), line 12f, and the draft Instructions, line 12f"
+    value: 1000
+  nonItemizerGiftsJoint:
+    label: Most cash gifts deducted without itemizing, Married filing jointly
+    source: "IRC 170(p): $2,000 in the case of a joint return; draft Instructions, line 12f"
+    value: 2000
+  itemizedLimitRate:
+    label: Share of the smaller of the itemized deductions and the income in the 37% bracket they are cut by
+    source: "IRC 68(a) (P.L. 119-21 sec. 70111): 2/37; the draft instructions, Itemized Deduction Worksheet, line 8, multiply by 5.4% (0.054), as Chengjun Yuan decided on SUG-4246 (Q3) unless the final instructions say 2/37"
+    value: 5.4%
+  itemizedLimitStart:
+    label: Taxable income plus the itemized deductions over which they are cut, Single or Head of household
+    source: "IRC 68(b): the start of the 37% bracket, $640,600 for Single and Head of household (Rev. Proc. 2025-32 §4.01, Tables 2 and 3); draft instructions, Itemized Deduction Worksheet, line 6"
+    value: 640600
+  itemizedLimitStartJoint:
+    label: Taxable income plus the itemized deductions over which they are cut, Married filing jointly or Qualifying surviving spouse
+    source: "IRC 68(b): $768,700 (Rev. Proc. 2025-32 §4.01, Table 1); draft instructions, Itemized Deduction Worksheet, line 6"
+    value: 768700
+  itemizedLimitStartSeparate:
+    label: Taxable income plus the itemized deductions over which they are cut, Married filing separately
+    source: "IRC 68(b): $384,350 (Rev. Proc. 2025-32 §4.01, Table 4); draft instructions, Itemized Deduction Worksheet, line 6"
+    value: 384350
+
+questions:
+  # 2025's, asked of everyone for the gifts too: from 2026 cash gifts give a deduction without itemizing.
+  hasItemized:
+    type: boolean
+    module: deductions
+    ask: Gifts to charity, or expenses you can itemize
+    help: >-
+      Gifts to charity, mortgage interest on your home, state and local taxes (income or property) and medical expenses
+      (Schedule A). The app takes them instead of the standard deduction when they are larger. If they aren't, gifts to
+      charity by cash, check or card still give a deduction of up to $1,000 ($2,000 filing jointly) on line 12f. The state
+      and local income tax withheld on the forms you enter (W-2, 1099-INT, 1099-DIV, 1099-NEC and 1099-R) is counted for you.
+    default: false
+  itemCashGifts:
+    type: money
+    module: deductions
+    parent: hasItemized
+    ask: Gifts to charity by cash, check or card
+    help: >-
+      To churches, schools, charities and other qualified organizations, with a receipt or bank record for each. Without
+      itemizing, up to $1,000 ($2,000 filing jointly) of them is deducted, but not gifts to a donor-advised fund or a
+      supporting organization: leave those out if you don't itemize.
 
 lines:
   # 2025's, with a source that quotes 2026's figures (its formula unchanged).
@@ -25,3 +119,128 @@ lines:
       Draft 2026 Schedule A instructions, State and Local Tax Deduction Worksheet, lines 1 to 10: $40,400 less 30% of
       modified AGI (here, line 11b) over $505,000 ($252,500 if married filing separately), at least $10,000, and half of
       that if married filing separately
+
+  # Mortgage insurance premiums (line 8d)
+  US.ownMortgageInsurance:
+    label: Mortgage insurance premiums on this person's Forms 1098
+    formula: "sum(F1098.box5)"
+    source: "Draft instructions, line 8d: Form 1098, box 5"
+  US.mortgageInsurance:
+    label: Mortgage insurance premiums on the return's Forms 1098
+    formula: "line.US.ownMortgageInsurance + if(line.US.joint == 1, spouse.line.US.ownMortgageInsurance, 0)"
+  SA.8d:
+    label: Mortgage insurance premiums
+    formula: >-
+      max(0, line.US.mortgageInsurance - round(line.US.mortgageInsurance * min(1, param.mortgageInsuranceStepRate
+      * if(line.US.separate == 1, (0 - floor(min(0, param.mortgageInsuranceStartSeparate - line.F1040.11a), 500)) / 500,
+      (0 - floor(min(0, param.mortgageInsuranceStart - line.F1040.11a), 1000)) / 1000)), 2))
+    source: >-
+      Draft Schedule A, line 8d, and the draft instructions' Mortgage Insurance Premiums Deduction Worksheet: the premiums
+      (line 1); AGI (line 2) over $100,000 ($50,000 if married filing separately), rounded up to a multiple of $1,000
+      ($500), is line 4; line 4 divided by $10,000 ($5,000), at most 1, is line 5; line 7 is line 1 less line 1 times
+      line 5. Nothing is deducted over $109,000 ($54,500). Premiums on a loan that doesn't qualify are refused with the
+      interest (line 8a)
+  SA.10:
+    label: Interest you paid
+    formula: "line.SA.8a + line.SA.8b + line.SA.8d"
+    source: "Draft Schedule A, lines 8e and 10: lines 8a, 8b and 8d (no points not on a Form 1098, line 8c; no investment interest, line 9)"
+
+  # Gifts to charity: the floor (line 15)
+  SA.11:
+    label: Gifts by cash or check
+    formula: >-
+      if(line.US.ownCashGifts + if(line.US.joint == 1, spouse.line.US.ownCashGifts, 0) > round(max(0, line.F1040.11a) * param.cashGiftLimit, 2),
+      unsupported("Cash gifts over 60% of AGI are limited and carried over, which this app doesn't work out"),
+      line.US.ownCashGifts + if(line.US.joint == 1, spouse.line.US.ownCashGifts, 0))
+    source: >-
+      Draft Schedule A, line 11. Cash gifts to most charities are limited to 60% of AGI; at an AGI of zero or less the
+      limit is 0, so any gift is over it and carried over (Pub. 526, Worksheet 2, line 12: "if any result is zero or
+      less, enter -0-")
+  SA.12:
+    label: Gifts other than by cash or check
+    formula: >-
+      if(line.US.ownNoncashGifts + if(line.US.joint == 1, spouse.line.US.ownNoncashGifts, 0) > param.noncashGiftForm,
+      unsupported("Noncash gifts over $500 need Form 8283, which this app doesn't prepare"),
+      if(line.US.ownNoncashGifts + if(line.US.joint == 1, spouse.line.US.ownNoncashGifts, 0) > round(max(0, line.F1040.11a) * param.noncashGiftLimit, 2),
+      unsupported("Noncash gifts over 20% of AGI may be limited, which this app doesn't work out"),
+      line.US.ownNoncashGifts + if(line.US.joint == 1, spouse.line.US.ownNoncashGifts, 0)))
+    source: "Draft Schedule A, line 12: over $500 needs Form 8283; this app works out gifts of property up to 20% of AGI, 0 at an AGI of zero or less"
+  SA.14:
+    label: Gifts to charity, before the floor
+    formula: "line.SA.11 + line.SA.12"
+    source: "Draft Schedule A, lines 11 and 12 (2026's line 14 is a carryover from an earlier year, which this app doesn't take; line 13 is reserved)"
+  SA.giftFloor:
+    label: 0.5% of AGI
+    formula: "round(max(0, line.F1040.11a) * param.giftFloor, 2)"
+    source: >-
+      Draft instructions, line 15 worksheet: 0.5% of the contribution base (AGI, line 11b), 0 at an AGI of zero or less,
+      as every percentage of an AGI is (SUG-4943)
+  SA.15:
+    label: Gifts to charity over 0.5% of AGI
+    formula: "max(0, line.SA.14 - line.SA.giftFloor)"
+    source: >-
+      Draft Schedule A, line 15: the gifts of lines 11, 12 and 14 over 0.5% of AGI (IRC 170(b)(1)(I)). The part under the
+      floor isn't carried over unless a percentage limit is also exceeded, which this app refuses (lines 11 and 12)
+
+  # The total and the limit in the 37% bracket (the Itemized Deduction Worksheet)
+  ITEMW.1:
+    label: Itemized deductions before the limit
+    formula: "line.SA.4 + line.SA.7 + line.SA.10 + line.SA.15"
+    source: "Draft instructions, Itemized Deduction Worksheet, line 1: Schedule A lines 4, 7, 10 and 15 (no casualty or other deductions, lines 16 and 17)"
+  ITEMW.6:
+    label: Taxable income plus the itemized deductions in the 37% bracket
+    formula: >-
+      max(0, line.F1040.11a - line.F1040.13a - line.F1040.13b
+      - if(line.US.jointRates == 1, param.itemizedLimitStartJoint, if(line.US.separate == 1, param.itemizedLimitStartSeparate, param.itemizedLimitStart)))
+    source: >-
+      Draft instructions, Itemized Deduction Worksheet, lines 2 to 6: Form 1040 line 11b less lines 13a and 13b, over
+      $768,700 if married filing jointly or a qualifying surviving spouse, $384,350 if married filing separately and
+      $640,600 otherwise (IRC 68(b))
+  ITEMW.8:
+    label: Itemized deductions taken off in the 37% bracket
+    formula: "round(min(line.ITEMW.1, line.ITEMW.6) * param.itemizedLimitRate, 2)"
+    source: "Draft instructions, Itemized Deduction Worksheet, lines 7 and 8: the smaller of lines 1 and 6, times 5.4%"
+  SA.17:
+    label: Total itemized deductions
+    formula: "line.ITEMW.1 - line.ITEMW.8"
+    source: "Draft Schedule A, line 18 (the total; 2026's line 17 is other itemized deductions): the Itemized Deduction Worksheet, line 9"
+
+  # Gifts without itemizing (Form 1040 line 12f), and whether to itemize.
+  US.nonItemizerGifts:
+    label: Cash gifts deducted if the return doesn't itemize
+    formula: >-
+      min(line.US.ownCashGifts + if(line.US.joint == 1, spouse.line.US.ownCashGifts, 0),
+      if(line.US.joint == 1, param.nonItemizerGiftsJoint, param.nonItemizerGifts))
+    source: >-
+      IRC 170(p) and the draft Instructions, line 12f: cash gifts to qualifying charities, at most $1,000 ($2,000 filing
+      jointly); not to a donor-advised fund or a supporting organization (the question says so), and with no carryover
+  F1040.12f:
+    label: Charitable contributions if you don't itemize
+    formula: "if(line.US.itemizes == 1, 0, line.US.nonItemizerGifts)"
+    source: "Form 1040 (2026), line 12f"
+  US.itemizes:
+    label: The return itemizes (1 for yes)
+    formula: >-
+      if(line.US.separate == 0, if(line.SA.17 > line.US.standard + line.US.nonItemizerGifts, 1, 0),
+      if(family.partnerInYear, if(answer.itemizeTogether == "itemize", 1, if(answer.itemizeTogether == "standard", 0,
+      if(line.SA.17 + spouse.line.SA.17 > line.US.standard + line.US.nonItemizerGifts + spouse.line.US.standard + spouse.line.US.nonItemizerGifts, 1, 0))),
+      if(line.US.considerUnmarried == 0 and answer.spouseItemizes, 1, if(line.SA.17 > line.US.standard + line.US.nonItemizerGifts, 1, 0))))
+    source: >-
+      Instructions, line 12e: the larger of the standard deduction and the itemized deductions; from 2026 the standard
+      deduction comes with up to $1,000 ($2,000 jointly) of cash gifts on line 12f, so the return itemizes only when that
+      deducts less. Filing separately, itemize if your spouse does (line 12b). With both spouses' returns prepared here,
+      both itemize or neither does, whichever costs the two of you less (itemizeTogether, the app's choice); until that
+      can be worked out, whichever deducts more together
+  # Whether the return would itemize with the deductions before the limit in the 37% bracket, for Form 8995's line 11
+  # (self-employment.yaml), which the limit itself reads through line 13b. It differs from US.itemizes only where the
+  # limit cuts the deductions, over $384,350 of taxable income, where Form 8995 is refused anyway.
+  US.itemizesBeforeLimit:
+    label: The return itemizes, with the deductions before the limit in the 37% bracket (1 for yes)
+    formula: >-
+      if(line.US.separate == 0, if(line.ITEMW.1 > line.US.standard + line.US.nonItemizerGifts, 1, 0),
+      if(family.partnerInYear, if(answer.itemizeTogether == "itemize", 1, if(answer.itemizeTogether == "standard", 0,
+      if(line.ITEMW.1 + spouse.line.ITEMW.1 > line.US.standard + line.US.nonItemizerGifts + spouse.line.US.standard + spouse.line.US.nonItemizerGifts, 1, 0))),
+      if(line.US.considerUnmarried == 0 and answer.spouseItemizes, 1, if(line.ITEMW.1 > line.US.standard + line.US.nonItemizerGifts, 1, 0))))
+    source: >-
+      Instructions for Form 8995 (draft 2026), line 11: taxable income figured with the itemized deductions before IRC
+      68's limit (P.L. 119-21 sec. 70111(b)), as US.itemizes decides with them

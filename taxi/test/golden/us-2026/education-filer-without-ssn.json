@@ -31,7 +31,12 @@
 "educationExpenses":"4000",
 "educationCredit":"aotc",
 "hasValidSSN":false,
-"fullTimeStudent":true
+"fullTimeStudent":true,
+"tin":"itin",
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false
 }
 },
 "slips":[

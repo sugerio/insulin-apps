@@ -60,7 +60,11 @@
 "paidForCare":false,
 "paidHalfOfHome":true,
 "hasValidSSN":true,
-"wantsPublicBenefit":false
+"wantsPublicBenefit":false,
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false
 }
 },
 "slips":[

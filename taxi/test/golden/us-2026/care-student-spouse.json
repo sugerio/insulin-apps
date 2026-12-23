@@ -21,7 +21,8 @@
 "paidOwnSupport":false,
 "filedJointReturn":false,
 "citizenOrResident":true,
-"careExpenses":"4000"
+"careExpenses":"4000",
+"cantCareForSelf":false
 }
 }
 ],
@@ -56,7 +57,13 @@
 "hasValidSSN":true,
 "studentOrDisabledMonths":"0",
 "wantsPublicBenefit":true,
-"publicBenefitEligible":true
+"publicBenefitEligible":true,
+"partnerNotMarried":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false,
+"earlierMarriageInCommunityState":false,
+"careBenefitsCarriedOver":"0"
 },
 "p2":{
 "hasWages":false,
@@ -80,7 +87,9 @@
 "hasItemized":false,
 "hasOtherIncome":false,
 "hasValidSSN":true,
-"studentOrDisabledMonths":"9"
+"studentOrDisabledMonths":"9",
+"digitalAssets":false,
+"died":"no"
 }
 },
 "slips":[

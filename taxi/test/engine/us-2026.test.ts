@@ -82,7 +82,7 @@ describe("the 2026 US rules", () => {
     expect(isOpen("us", 2025)).toBe(true);
   });
 
-  it("carry each 2026 figure of the Figures task (SUG-4230, §1), and 2025's where it doesn't change", () => {
+  it("carry each 2026 figure of the Figures task (SUG-4230, §1 and the law's changes of §2), and 2025's where it doesn't change", () => {
     const changed: Record<string, string> = {
       ...{ standardSingle: "16100", standardSeparate: "16100", standardJoint: "32200", standardHead: "24150", additionalUnmarried: "2050", additionalMarried: "1650", socialSecurityMax: "11439" },
       ...{ hsaSelfOnly: "4400", hsaFamily: "8750", iraLimit: "7500", iraLimitOlder: "8600", iraPhaseOutSingle: "81000", iraPhaseOutJoint: "129000", iraPhaseOutSpouseCovered: "242000" },
@@ -97,6 +97,12 @@ describe("the 2026 US rules", () => {
       ...{ eicMaxTwoChildren: "7316", eicEarnedAmountTwoChildren: "18290", eicStartTwoChildren: "23890", eicStartTwoChildrenJoint: "31160", eicLimitTwoChildren: "58629" },
       ...{ eicLimitTwoChildrenJoint: "65899", eicMaxThreeChildren: "8231", eicEarnedAmountThreeChildren: "18290", eicStartThreeChildren: "23890" },
       ...{ eicStartThreeChildrenJoint: "31160", eicLimitThreeChildren: "62974", eicLimitThreeChildrenJoint: "70244", amtSeparateAddBack: "640200" },
+      // The law's changes (§2): the care credit's rate, mortgage insurance, the gifts, the limit in the 37% bracket and
+      // the minimum QBI deduction.
+      ...{ careRateMax: "0.5", careRateFloor: "0.35", careRateSecondStart: "75000", careRateSecondStartJoint: "150000" },
+      ...{ mortgageInsuranceStart: "100000", mortgageInsuranceStartSeparate: "50000", mortgageInsuranceStepRate: "0.1", giftFloor: "0.005" },
+      ...{ nonItemizerGifts: "1000", nonItemizerGiftsJoint: "2000", itemizedLimitRate: "0.054", itemizedLimitStart: "640600" },
+      ...{ itemizedLimitStartJoint: "768700", itemizedLimitStartSeparate: "384350", qbiMinimum: "400", qbiMinimumIncome: "1000" },
     };
     const value = (id: string) => rules.params.get(id)!.value.toString();
     expect(Object.fromEntries(Object.keys(changed).map((id) => [id, value(id)]))).toEqual(changed);
@@ -270,9 +276,11 @@ describe("community property in 2026", () => {
       for (const person of after.people) {
         expect(person.missing, person.personId).toEqual([]);
         expect(person.unhandled, person.personId).toEqual((refused?.[person.personId] ?? []).map(yearOn));
+        // The same questions, in the order the formulas read them: from 2026 the limit on itemized deductions in the 37%
+        // bracket reads Schedule 1-A and the QBI deduction before the standard deduction, so the order moves.
         const asked = before.people.find((each) => each.personId === person.personId)!.questions;
         expect(asked.length, person.personId).toBeGreaterThan(0);
-        expect(person.questions, person.personId).toEqual(asked);
+        expect([...person.questions].sort(), person.personId).toEqual([...asked].sort());
       }
     });
   }

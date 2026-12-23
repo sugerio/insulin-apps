@@ -165,17 +165,24 @@ describe("the year in the US rule texts", () => {
     expect(rules2026.lines.get("US.cpState")!.source).toContain("Pub. 555 (Rev. December 2024)");
   });
 
-  it("changes no formula of a line 2026 writes again, but the refusal it adds to Form 6251 line 4", () => {
+  it("changes the formulas of the law's changes for 2026 only, and the refusal it adds to Form 6251 line 4", () => {
     // A line is written again in rules/us/2026/ for its words (a year, a figure, a birth date in its label, source or
-    // unsupported() reasons): what it works out is 2025's. Only F6251.4 adds a refusal (the separate return's add-back).
+    // unsupported() reasons), or for a change of the law for 2026 (Figures: US federal 2026, SUG-4230 §2). Every other
+    // line works out what 2025's does. F6251.4 also adds a refusal (the separate return's add-back).
     const written = readYear(join(RULES_ROOT, "us", "2026")).files.flatMap((file) => Object.keys((file.data as { lines?: Record<string, unknown> }).lines ?? {}));
     expect(written.length).toBeGreaterThan(20);
     const compiled2025 = compiledRulesFor("us", 2025)!;
     const compiled2026 = compiledRulesFor("us", 2026)!;
     const working = (formula: string) => formula.replace(/unsupported\(\s*"[^"]*"/g, "unsupported(\"\"");
-    const changed = written.filter((id) => working(compiled2026.lines[id]!.formula) !== working(compiled2025.lines[id]!.formula));
-    expect(changed).toEqual(["F6251.4"]);
-    const relabelled = written.filter((id) => compiled2026.lines[id]!.label !== compiled2025.lines[id]!.label);
-    expect(relabelled).toEqual(["US.ownBoxes"]);
+    const again = written.filter((id) => id in compiled2025.lines);
+    const changed = again.filter((id) => working(compiled2026.lines[id]!.formula) !== working(compiled2025.lines[id]!.formula));
+    expect(changed.sort()).toEqual(
+      [
+        ...["F6251.4", "F2441.8", "US.educationAllowed", "DEP.aotc30", "DEP.llc31", "F1040.13a", "F1040.14", "SA.10", "SA.11", "SA.12", "SA.17"],
+        ...["US.itemizes", "F1040.33", "F8995.11"],
+      ].sort(),
+    );
+    const relabelled = again.filter((id) => compiled2026.lines[id]!.label !== compiled2025.lines[id]!.label);
+    expect(relabelled).toEqual(["US.ownBoxes", "SA.14"]);
   });
 });

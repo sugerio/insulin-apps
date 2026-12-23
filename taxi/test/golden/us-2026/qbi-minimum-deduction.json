@@ -41,7 +41,12 @@
 "businessTravel":"0",
 "businessMeals":"0",
 "businessUtilities":"0",
-"businessOtherExpenses":"0"
+"businessOtherExpenses":"0",
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"hasValidSSN":true,
+"died":"no",
+"hasMarketplace":false
 }
 },
 "slips":[

@@ -61,7 +61,11 @@
 "paidHalfOfHome":true,
 "hasValidSSN":true,
 "wantsPublicBenefit":true,
-"publicBenefitEligible":true
+"publicBenefitEligible":true,
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false
 }
 },
 "slips":[

@@ -121,3 +121,15 @@ lines:
       Schedule 1-A (2026), line 42b: married filing jointly, your spouse has a valid social security number and was born
       before January 2, 1962. Each spouse needs their own: "the spouse who is claiming the enhanced deduction for seniors
       must have a valid SSN"
+
+  # The law's changes for 2026: the minimum QBI deduction (Form 8995 line 17, self-employment.yaml) and the cash gifts
+  # of those who don't itemize (line 12f, itemized.yaml). The ids keep their 2025 lines: F1040.13a (the QBI deduction)
+  # prints on 2026's line 13b, and F1040.13b (Schedule 1-A) on line 13a.
+  F1040.13a:
+    label: Qualified business income deduction
+    formula: "line.F8995.17"
+    source: "Form 1040 (2026), line 13b: Form 8995, line 17"
+  F1040.14:
+    label: Total deductions
+    formula: "line.F1040.12e + line.F1040.12f + line.F1040.13a + line.F1040.13b"
+    source: "Form 1040 (2026), line 14: lines 12e, 12f, 13a and 13b"

@@ -274,7 +274,7 @@ changes:
   refundable American opportunity credit that is more than your income tax is a "federal public benefit". Only a U.S.
   citizen, U.S. national or qualified alien keeps it (on a joint return, either spouse is enough; filing separately, only
   you count), as of the day you file the return. You can also decline it. What isn't kept is taken back on Form 1040
-  line 32b.
+  line 32b (the final regulations of December 2026, 26 CFR 1.23-2, 1.24-3, 1.25A-7 and 1.32-4).
 - **New boxes on the forms you get.** A Form 1099-NEC's box 1 is now 1a, with cash tips (1b) and overtime (1d) beside
   it, and a Form 1099-R's box 7 is now 7a (the codes), 7b (the IRA/SEP/SIMPLE box), 7c (a Trump account) and 7d.
 

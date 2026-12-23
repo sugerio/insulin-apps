@@ -254,7 +254,8 @@ left under Before you file, and the download is refused.
   0.6686, or 1.0000 when the whole credit applies. Form IT-201 gets the names,
   the filing status, items B and C, the months in New York City or Yonkers, and up to seven dependents. Form IT-216's
   line 3 lists every qualifying person federal Form 2441 counts, and no one else, youngest first (by the latest date of
-  birth; people born the same day in the order you entered them, Taxi's choice), in its five rows: column C is what
+  birth; people born the same day in the order Profile lists them, children before other dependants and then the order
+  you entered them, Taxi's choice), in its five rows: column C is what
   was paid for their care less what a dependent care account paid, in whole dollars, with 0 for a person with no care
   paid or one the account paid for in full, and column D's "Person with disability" is marked for one who can't care
   for themselves, at any age. With more than five, the worksheet lists the others for the separate sheet New York asks
@@ -266,7 +267,8 @@ left under Before you file, and the download is refused.
   (d) is each person's care less their share of the excluded benefits (line 28), to the cent, so it adds up to line 30,
   with 0.00 for a person with no care paid or one whose care their share of line 28 covers in full, and column (c) is
   ticked for one 14 or older who can't care for themselves. With more than three, the form takes the three with the
-  highest column (d) (equal amounts in the order you entered them) and its box on line 2 is checked; the worksheet
+  highest column (d) (equal amounts in the order Profile lists them: children before other dependants, the oldest first,
+  then the order you entered them) and its box on line 2 is checked; the worksheet
   lists the others for the statement the IRS asks for, with columns (a), (c) and (d), and says to put your name and
   SSN on it. Column (b), the social security number, stays for you. Part III is printed whole, its zeros too, when
   there are dependent care benefits for 2025 or carried over from 2024. Form IT-216's line 13, the New York

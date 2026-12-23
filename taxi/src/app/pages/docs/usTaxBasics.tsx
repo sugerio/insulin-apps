@@ -251,7 +251,8 @@ export const usTaxBasics: DocTopic = {
             IT-201-X, or California's Form 540 with Schedule X), which Taxi doesn't prepare.
           </InApp>
           <InApp>
-            Taxi used to list on Form 2441's line 2 and Form IT-216's line 3 only the people with care paid, in the order you entered them,
+            Taxi used to list on Form 2441's line 2 and Form IT-216's line 3 only the people with care paid, in the order Profile lists them
+            (children before other dependants, the oldest first),
             three at most on IT-216 with no mark in column D and no sheet for the others. If you printed a 2025 return before this changed
             and its Form 2441 or Form IT-216 had a qualifying person with no care paid, more than three qualifying persons, a person on
             IT-216 who can't care for themselves or two or more on it not listed youngest first, or, when you could be claimed as someone

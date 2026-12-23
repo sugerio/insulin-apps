@@ -240,7 +240,8 @@ mailed it and they differ, a return already filed is corrected with Form 1040-X 
 California's Form 540 with Schedule X), which Taxi doesn't prepare.
 
 **Form 2441's line 2 and New York's Form IT-216 line 3, printed earlier.** Taxi used to list on these lines only the
-people with care paid, in the order you entered them, three at most on Form IT-216 with no mark in column D, and to
+people with care paid, in the order Profile lists them (children before other dependants, the oldest first), three at
+most on Form IT-216 with no mark in column D, and to
 leave out of Form IT-216 anyone past the third, without a sheet. They now list every qualifying person in the forms'
 order and format (above, and under New York below). Print a 2025 US return again if you printed it before this changed
 and its Form 2441 or Form IT-216 had any of these: a qualifying person with no care paid; more than three qualifying
@@ -399,8 +400,9 @@ your plan's maximum instead if it is less. A child under 4 who can't care for th
 credit (line 23), also when you could be claimed as someone else's dependent.
 
 **Who Form IT-216's line 3 lists.** Every qualifying person federal Form 2441 counts, and no one else, youngest first
-as the instructions ask (by the latest date of birth; people born the same day stay in the order you entered them,
-which is Taxi's choice), in the form's five rows. Column C is each person's amount in whole dollars, with 0 for a person
+as the instructions ask (by the latest date of birth; people born the same day stay in the order Profile lists them,
+children before other dependants and then the order you entered them, which is Taxi's choice), in the form's five rows.
+Column C is each person's amount in whole dollars, with 0 for a person
 with no care paid or one the account paid for in full; column D's "Person with disability" is marked for a person who
 can't care for themselves, at any age. With more than five, the worksheet lists the others, still youngest first, for
 the separate sheet New York asks for: each one's columns A to D as the form would print them, with columns E and F for

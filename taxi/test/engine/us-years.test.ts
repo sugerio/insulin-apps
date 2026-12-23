@@ -165,9 +165,9 @@ describe("the year in the US rule texts", () => {
     expect(rules2026.lines.get("US.cpState")!.source).toContain("Pub. 555 (Rev. December 2024)");
   });
 
-  it("changes no formula of a line 2026 writes again, but the refusal it adds to Form 6251 line 4", () => {
+  it("changes no formula of a line 2026 writes again", () => {
     // A line is written again in rules/us/2026/ for its words (a year, a figure, a birth date in its label, source or
-    // unsupported() reasons): what it works out is 2025's. Only F6251.4 adds a refusal (the separate return's add-back).
+    // unsupported() reasons): what it works out is 2025's.
     // A line new in 2026 (the state machinery's, Washington's) isn't written again.
     const compiled2025 = compiledRulesFor("us", 2025)!;
     const written = readYear(join(RULES_ROOT, "us", "2026"))
@@ -177,8 +177,18 @@ describe("the year in the US rule texts", () => {
     const compiled2026 = compiledRulesFor("us", 2026)!;
     const working = (formula: string) => formula.replace(/unsupported\(\s*"[^"]*"/g, "unsupported(\"\"");
     const changed = written.filter((id) => working(compiled2026.lines[id]!.formula) !== working(compiled2025.lines[id]!.formula));
-    expect(changed).toEqual(["F6251.4"]);
+    expect(changed).toEqual([]);
     const relabelled = written.filter((id) => compiled2026.lines[id]!.label !== compiled2025.lines[id]!.label);
     expect(relabelled).toEqual(["US.ownBoxes"]);
+  });
+
+  it("refuses a separate return over each year's own Form 6251 line 4 figure, and names that figure", () => {
+    // 2025's line 4 refuses over $900,350 and 2026's over $640,200, each the figure its year's Form 6251 prints on line 4:
+    // the same formula with each year's amtSeparateAddBack, written again in 2026 for the figure in its reason.
+    expect([rules2025, rules2026].map((rules) => rules.params.get("amtSeparateAddBack")!.value.toString())).toEqual(["900350", "640200"]);
+    expect([rules2025, rules2026].map((rules) => reasons(rules.lines.get("F6251.4")!.formula))).toEqual([
+      ["Married filing separately with alternative minimum taxable income over $900,350: Form 6251 adds part of the exemption back on line 4, which this app doesn't work out"],
+      ["Married filing separately with alternative minimum taxable income over $640,200: Form 6251 adds part of the exemption back on line 4, which this app doesn't work out"],
+    ]);
   });
 });

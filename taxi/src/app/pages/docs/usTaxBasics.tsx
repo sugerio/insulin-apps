@@ -200,6 +200,13 @@ export const usTaxBasics: DocTopic = {
             The alternative minimum tax (AMT) is a second way of working out the tax, with fewer deductions and tax-free interest from some bonds
             added back. You pay the larger of the two. Few people owe it.
           </p>
+          <p>
+            Taxi works it out on Form 6251, but not for someone married filing separately whose alternative minimum taxable income (line 4)
+            is over $900,350 for 2025: the form then adds part of the exemption back, which Taxi doesn't work out yet, so it says so instead of
+            giving the tax. Taxi used to leave that add-back out, so the 2025 AMT it worked out in that case could be too low: if you printed
+            such a return before this changed, check Form 6251 line 4 against the IRS's instructions for it. A return already filed is
+            corrected with Form 1040-X, which Taxi doesn't prepare.
+          </p>
         </>
       ),
     },

@@ -31,7 +31,9 @@ import { rulesFor } from "../shared/rules/index.ts";
 // questions of that module in the year's rules (questions.yaml). "On your return" holds what the person has: a kind of
 // income or expense shown by a slip (the slips found, each opening into its boxes to change; a yes without one is
 // missing, to upload right there), an amount to enter, or something the app doesn't handle yet (named, never ignored).
-// "Add to your return" lists the rest of the module. Saving records what isn't on the return as none (no, or 0).
+// "Add to your return" lists the rest of the module. Saving records what isn't on the return as none (no, or 0). A
+// choice of the module's own (Schedule 3-A's lines 7 and 8, where a No declines a benefit) is on the return while the
+// return asks it, and is never saved until it is made.
 // "From your slips" shows the module's amounts the slips already claim (rule lines with this `module`).
 
 export type ReturnModule = "income" | "deductions" | "credits";
@@ -42,15 +44,18 @@ const MODULE_PAGES: Record<ReturnModule, { title: string; about: string; next: S
   credits: { title: "Credits", about: "Amounts that lower the tax on your income.", next: "confirm" },
 };
 
-/** slip: shown by its slips. amount: an amount to enter. group: yes/no, then its parts. fact: yes/no, with a note. */
-type ItemKind = "slip" | "amount" | "group" | "fact";
+/**
+ * slip: shown by its slips. amount: an amount to enter. group: yes/no, then its parts. fact: yes/no, with a note.
+ * choice: one of its options, to choose.
+ */
+type ItemKind = "slip" | "amount" | "group" | "fact" | "choice";
 interface Item {
   question: Question;
   kind: ItemKind;
 }
 
 const kindOf = (question: Question, parts: Question[]): ItemKind =>
-  question.type === "money" ? "amount" : question.slip ? "slip" : parts.length > 0 ? "group" : "fact";
+  question.type === "money" ? "amount" : question.type === "choice" ? "choice" : question.slip ? "slip" : parts.length > 0 ? "group" : "fact";
 
 /** A slip form in a card, by its key (`slip:<id>` for a slip's own, `new:<question>` for one adding a slip): its page host. */
 type HostOf = (key: string) => SlipFormHost;
@@ -322,6 +327,8 @@ function ModuleForm({
       items.map(({ question, kind }) => {
         const answer = given[question.id];
         if (kind === "slip") return [question.id, slipsOf(question.slip!).length > 0 || answer === true];
+        // A choice isn't something to add: it is on the return while the return asks it.
+        if (kind === "choice") return [question.id, true];
         if (kind === "amount") return [question.id, (typeof answer === "string" && Number(answer) !== 0) || receiptsOf(question).length > 0 || (answer === undefined && suggestionOf(question) !== null)];
         // A group with documents added to one of its parts (a 1099-NEC for the business) is on the return until it is
         // answered otherwise.
@@ -339,6 +346,8 @@ function ModuleForm({
           if (answer === undefined) return [question.id, suggestionOf(question) ?? ""];
           return [question.id, typeof answer === "string" && Number(answer) !== 0 ? answer : ""];
         }),
+      // A choice of the module's own: as chosen, or not chosen yet.
+      ...items.filter((item) => item.kind === "choice").map(({ question }) => [question.id, typeof given[question.id] === "string" ? given[question.id] : ""]),
       // A group's parts: an amount or percent as entered (0 shown empty), a choice as chosen; not answered yet, an
       // amount starts from what the documents show (the qualified tips from box 7 of the W-2).
       ...parts.map((part) => {
@@ -403,6 +412,8 @@ function ModuleForm({
       items.flatMap(({ question, kind }): [string, string | boolean][] => {
         if (kind === "slip") return slipsOf(question.slip!).length > 0 ? [] : [[question.id, added[question.id] === true]];
         if (kind === "amount") return [[question.id, added[question.id] ? cleanAmount(amounts[question.id] ?? "") || "0" : "0"]];
+        // A choice not made is left unanswered, so the step says so: never none.
+        if (kind === "choice") return amounts[question.id] ? [[question.id, amounts[question.id]!]] : [];
         if (kind === "group" && added[question.id]) {
           // Its parts are saved with it; a choice not made is left unanswered, so the step says so. A part that doesn't
           // apply to the choice made isn't saved: the rules don't read it.
@@ -473,9 +484,13 @@ function ModuleForm({
   /** The person's slips shown on this page: the slips of its kinds on the return, and their receipts. */
   const shownSlips = () => onReturn.flatMap(({ question, kind }) => itemSlips(question, kind)).filter((slip, index, all) => all.indexOf(slip) === index);
 
-  /** The choices of the groups on the return not made yet. */
+  /** The choices not made yet: the module's own, and those of the groups on the return. */
   const unchosenParts = () =>
-    onReturn.filter((item) => item.kind === "group").flatMap(({ question }) => shownPartsOf(question).filter((part) => part.type === "choice" && !amounts[part.id]).map((part) => part.id));
+    onReturn.flatMap(({ question, kind }) =>
+      kind === "choice"
+        ? amounts[question.id] ? [] : [question.id]
+        : kind === "group" ? shownPartsOf(question).filter((part) => part.type === "choice" && !amounts[part.id]).map((part) => part.id) : [],
+    );
 
   /** Goes to a question: its field, else its card or its button to add it, else its group's. */
   function goTo(id: string) {
@@ -591,7 +606,7 @@ function ModuleForm({
   });
   // The issues shown beside their field (an amount, a group's part, on the return); the banner says the others.
   const fields = new Set(
-    onReturn.flatMap(({ question, kind }) => (kind === "amount" ? [question.id] : kind === "group" ? partsOf(question).map((part) => part.id) : [])).map((id) => `answers.${id}`),
+    onReturn.flatMap(({ question, kind }) => (kind === "amount" || kind === "choice" ? [question.id] : kind === "group" ? partsOf(question).map((part) => part.id) : [])).map((id) => `answers.${id}`),
   );
   const { issueFor, unshown, inBanner } = fieldIssues(error, (path) => fields.has(path), requests.edited);
   // What keeps this step from done, as saved (the step's state in the row of steps says the same).
@@ -629,111 +644,126 @@ function ModuleForm({
       <section aria-label="On your return" className="flex flex-col gap-3">
         <h2 className="text-base font-semibold">On your return</h2>
         {onReturn.length === 0 ? <p className="text-sm text-muted-foreground">Nothing yet. Add what you have below.</p> : null}
-        {onReturn.map(({ question, kind }) => (
-          <ItemCard
-            key={question.id}
-            question={question}
-            kind={kind}
-            editable={editable}
-            busy={busy}
-            slips={itemSlips(question, kind)}
-            onRemove={kind === "group" && putOn(question) ? undefined : (its) => (its.length > 0 ? void removeItem(question, kind, its) : setAddedOf(question.id, false))}
-          >
-            {kind === "slip" ? (
-              <SlipItem
-                type={question.slip!}
-                slips={slipsOf(question.slip!)}
-                question={question}
-                closed={closed}
-                onToggle={onToggle}
-                onRemoveSlip={(slip) => void removeSlip(slip)}
-                editable={editable}
-                busy={busy}
-                onFile={(file) => void upload(file)}
-                hostOf={hostOf}
-                entering={slipForms.entering.has(question.id)}
-                onEntering={(open) => slipForms.setEntering(question.id, open)}
-              />
-            ) : kind === "amount" ? (
-              <AmountItem
-                question={question}
-                receipts={receiptsOf(question)}
-                suggestion={suggestionOf(question)}
-                value={amounts[question.id] ?? ""}
-                editable={editable}
-                busy={busy}
-                issue={issueFor(`answers.${question.id}`)}
-                onChange={(value) => setAmountOf(question.id, value)}
-                closed={closed}
-                onToggle={onToggle}
-                onRemoveSlip={(slip) => void removeSlip(slip)}
-                onFile={(file) => void upload(file)}
-                hostOf={hostOf}
-                entering={slipForms.entering.has(question.id)}
-                onEntering={(open) => slipForms.setEntering(question.id, open)}
-              />
-            ) : kind === "group" ? (
-              <div className="flex flex-col gap-4">
-                {shownPartsOf(question).map((part) =>
-                  part.type === "choice" ? (
-                    <ChoiceField
-                      key={part.id}
-                      question={part}
-                      value={amounts[part.id] ?? ""}
-                      disabled={!editable || busy}
-                      issue={issueFor(`answers.${part.id}`) ?? (pointing.toChoose.has(part.id) && !amounts[part.id] ? "Choose one to finish this step." : undefined)}
-                      onChange={(value) => setAmountOf(part.id, value)}
-                    />
-                  ) : part.receipts ? (
-                    <div key={part.id} id={fieldId(part.id)} tabIndex={-1} className="flex flex-col gap-1 outline-none">
-                      <p className="text-sm font-medium">{part.ask}</p>
-                      {part.help ? <p className="text-xs text-muted-foreground">{part.help}</p> : null}
-                      <AmountItem
+        {onReturn.map(({ question, kind }) =>
+          kind === "choice" ? (
+            // Asked, not added: no Remove, and the field itself, its question as its label, is what the banner goes to.
+            <Card key={question.id} size="sm">
+              <CardContent>
+                <ChoiceField
+                  question={question}
+                  value={amounts[question.id] ?? ""}
+                  disabled={!editable || busy}
+                  issue={issueFor(`answers.${question.id}`) ?? (pointing.toChoose.has(question.id) && !amounts[question.id] ? "Choose one to finish this step." : undefined)}
+                  onChange={(value) => setAmountOf(question.id, value)}
+                />
+              </CardContent>
+            </Card>
+          ) : (
+            <ItemCard
+              key={question.id}
+              question={question}
+              kind={kind}
+              editable={editable}
+              busy={busy}
+              slips={itemSlips(question, kind)}
+              onRemove={kind === "group" && putOn(question) ? undefined : (its) => (its.length > 0 ? void removeItem(question, kind, its) : setAddedOf(question.id, false))}
+            >
+              {kind === "slip" ? (
+                <SlipItem
+                  type={question.slip!}
+                  slips={slipsOf(question.slip!)}
+                  question={question}
+                  closed={closed}
+                  onToggle={onToggle}
+                  onRemoveSlip={(slip) => void removeSlip(slip)}
+                  editable={editable}
+                  busy={busy}
+                  onFile={(file) => void upload(file)}
+                  hostOf={hostOf}
+                  entering={slipForms.entering.has(question.id)}
+                  onEntering={(open) => slipForms.setEntering(question.id, open)}
+                />
+              ) : kind === "amount" ? (
+                <AmountItem
+                  question={question}
+                  receipts={receiptsOf(question)}
+                  suggestion={suggestionOf(question)}
+                  value={amounts[question.id] ?? ""}
+                  editable={editable}
+                  busy={busy}
+                  issue={issueFor(`answers.${question.id}`)}
+                  onChange={(value) => setAmountOf(question.id, value)}
+                  closed={closed}
+                  onToggle={onToggle}
+                  onRemoveSlip={(slip) => void removeSlip(slip)}
+                  onFile={(file) => void upload(file)}
+                  hostOf={hostOf}
+                  entering={slipForms.entering.has(question.id)}
+                  onEntering={(open) => slipForms.setEntering(question.id, open)}
+                />
+              ) : kind === "group" ? (
+                <div className="flex flex-col gap-4">
+                  {shownPartsOf(question).map((part) =>
+                    part.type === "choice" ? (
+                      <ChoiceField
+                        key={part.id}
                         question={part}
-                        receipts={receiptsOf(part)}
-                        suggestion={null}
-                        value={amounts[part.id] ?? ""}
-                        editable={editable}
-                        busy={busy}
-                        issue={issueFor(`answers.${part.id}`)}
-                        onChange={(value) => setAmountOf(part.id, value)}
-                        closed={closed}
-                        onToggle={onToggle}
-                        onRemoveSlip={(slip) => void removeSlip(slip)}
-                        onFile={(file) => void upload(file)}
-                        hostOf={hostOf}
-                        entering={slipForms.entering.has(part.id)}
-                        onEntering={(open) => slipForms.setEntering(part.id, open)}
-                      />
-                    </div>
-                  ) : (
-                    <div key={part.id} id={fieldId(part.id)} tabIndex={-1} className="flex flex-col gap-1 outline-none">
-                      <AmountField
-                        label={part.ask}
-                        help={part.help}
-                        unit={part.type === "percent" ? "%" : part.type === "count" ? "" : "$"}
-                        max={part.max}
                         value={amounts[part.id] ?? ""}
                         disabled={!editable || busy}
-                        issue={issueFor(`answers.${part.id}`)}
+                        issue={issueFor(`answers.${part.id}`) ?? (pointing.toChoose.has(part.id) && !amounts[part.id] ? "Choose one to finish this step." : undefined)}
                         onChange={(value) => setAmountOf(part.id, value)}
                       />
-                      <SuggestionNote
-                        suggestion={suggestionOf(part)}
-                        value={amounts[part.id] ?? ""}
-                        editable={editable}
-                        busy={busy}
-                        onChange={(value) => setAmountOf(part.id, value)}
-                      />
-                    </div>
-                  ),
-                )}
-              </div>
-            ) : question.note ? (
-              <p className="text-sm text-muted-foreground">{question.note}</p>
-            ) : null}
-          </ItemCard>
-        ))}
+                    ) : part.receipts ? (
+                      <div key={part.id} id={fieldId(part.id)} tabIndex={-1} className="flex flex-col gap-1 outline-none">
+                        <p className="text-sm font-medium">{part.ask}</p>
+                        {part.help ? <p className="text-xs text-muted-foreground">{part.help}</p> : null}
+                        <AmountItem
+                          question={part}
+                          receipts={receiptsOf(part)}
+                          suggestion={null}
+                          value={amounts[part.id] ?? ""}
+                          editable={editable}
+                          busy={busy}
+                          issue={issueFor(`answers.${part.id}`)}
+                          onChange={(value) => setAmountOf(part.id, value)}
+                          closed={closed}
+                          onToggle={onToggle}
+                          onRemoveSlip={(slip) => void removeSlip(slip)}
+                          onFile={(file) => void upload(file)}
+                          hostOf={hostOf}
+                          entering={slipForms.entering.has(part.id)}
+                          onEntering={(open) => slipForms.setEntering(part.id, open)}
+                        />
+                      </div>
+                    ) : (
+                      <div key={part.id} id={fieldId(part.id)} tabIndex={-1} className="flex flex-col gap-1 outline-none">
+                        <AmountField
+                          label={part.ask}
+                          help={part.help}
+                          unit={part.type === "percent" ? "%" : part.type === "count" ? "" : "$"}
+                          max={part.max}
+                          value={amounts[part.id] ?? ""}
+                          disabled={!editable || busy}
+                          issue={issueFor(`answers.${part.id}`)}
+                          onChange={(value) => setAmountOf(part.id, value)}
+                        />
+                        <SuggestionNote
+                          suggestion={suggestionOf(part)}
+                          value={amounts[part.id] ?? ""}
+                          editable={editable}
+                          busy={busy}
+                          onChange={(value) => setAmountOf(part.id, value)}
+                        />
+                      </div>
+                    ),
+                  )}
+                </div>
+              ) : question.note ? (
+                <p className="text-sm text-muted-foreground">{question.note}</p>
+              ) : null}
+            </ItemCard>
+          ),
+        )}
       </section>
 
       {editable && toAdd.length > 0 ? (

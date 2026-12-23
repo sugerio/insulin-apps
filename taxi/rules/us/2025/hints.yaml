@@ -151,7 +151,7 @@ hints:
     title: Check the care your dependent care account paid
     text: >-
       What you entered as paid or reimbursed by your dependent care account, on each person's card on Personal info,
-      doesn't add up to your dependent care benefits for 2025 (box 10 of your W-2s and 2024 benefits used in the grace
+      doesn't add up to your dependent care benefits for {year} (box 10 of your W-2s and {lastYear} benefits used in the grace
       period, less any you lost or carried forward), or to the care you paid, if that is less. Check it: Form 2441
       leaves it out of each person's care on line 2, and New York's Form IT-216 out of line 3. If it is right, leave it.
     when: >-

@@ -179,7 +179,7 @@ lines:
     each: dependant
     label: Care expenses for a qualifying person
     formula: "if(return.line.US.paidForCare == 0, 0, if(line.DEP.careQualifies == 1, dependant.answer.careExpenses, 0))"
-    source: "Form 2441, line 2: the qualified expenses incurred and paid in 2025 for each qualifying person, before the benefits of Part III"
+    source: "Form 2441, line 2: the qualified expenses incurred and paid in {year} for each qualifying person, before the benefits of Part III"
   # Never more than the care, so a share of line 28 never is either: an answer above it is refused (DEP.careAccountOver).
   DEP.careAccountPaid:
     each: dependant
@@ -196,7 +196,7 @@ lines:
     each: dependant
     label: Care paid by a dependent care account, with one person in care (a starting amount)
     formula: "if(countNonZero(return.dependants.DEP.careCounted) == 1, min(line.DEP.careCounted, return.line.F2441.15), 0)"
-    source: "Form 2441, lines 15 and 16: the benefits for 2025 pay for the care, up to the care; with one person in care, all of it is theirs"
+    source: "Form 2441, lines 15 and 16: the benefits for {year} pay for the care, up to the care; with one person in care, all of it is theirs"
   # Form 2441, line 2, column (d): each person's care less their share of line 28 (the excluded benefits; none are
   # deductible here), so that the column adds up to line 30. Every benefit excluded, the share is the care the account
   # paid for them. With less on line 28 (benefits taxed), the IRS doesn't say how line 28 is shared: Taxi shares it in
@@ -269,11 +269,11 @@ lines:
     label: Care paid by a dependent care account, for the qualifying persons
     formula: "sum(dependants.DEP.careAccountPaid)"
   US.carePartIII:
-    label: Part III applies, with dependent care benefits for 2025 or carried over from 2024 (1 for yes)
+    label: Part III applies, with dependent care benefits for {year} or carried over from {lastYear} (1 for yes)
     formula: "if(line.F2441.12 + line.F2441.13 > 0, 1, 0)"
     source: >-
-      2441 instructions, Purpose of Form: with dependent care benefits for 2025, Part III is completed before the credit;
-      Form 2441, line 13 is the 2024 benefits used in 2025's grace period, with or without line 12 (SUG-6953, A4)
+      2441 instructions, Purpose of Form: with dependent care benefits for {year}, Part III is completed before the credit;
+      Form 2441, line 13 is the {lastYear} benefits used in {year}'s grace period, with or without line 12 (SUG-6953, A4)
 
   # Earned income, figured for each spouse filing jointly. A spouse who was a full-time student or couldn't care for
   # themselves, and had no wages, is treated as earning $250 ($500) for each such month. With wages in such a month
@@ -302,7 +302,7 @@ lines:
     label: Your part of the taxable dependent care benefits
     formula: >-
       if(line.US.joint == 0, line.F2441.26, if(line.F2441.12 == 0, if(line.F2441.26 == 0, 0,
-      unsupported("Filing jointly, 2024 dependent care benefits used in 2025's grace period are partly taxable and neither of you has box 10 on a 2025 W-2, so this app can't tell whose earned income they are (Form 2441, lines 4 and 5)")),
+      unsupported("Filing jointly, {lastYear} dependent care benefits used in {year}'s grace period are partly taxable and neither of you has box 10 on a {year} W-2, so this app can't tell whose earned income they are (Form 2441, lines 4 and 5)")),
       round(line.F2441.26 * line.US.ownCareBenefits / line.F2441.12, 2)))
     source: >-
       Form 1040, line 1e is earned income (line 1z); filing jointly, it is shared by each spouse's box 10. With no box

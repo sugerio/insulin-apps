@@ -18,7 +18,9 @@
 "paidOwnSupport":false,
 "filedJointReturn":false,
 "citizenOrResident":true,
-"careExpenses":"8000"
+"careExpenses":"8000",
+"careAccountPaid":"7500",
+"cantCareForSelf":false
 }
 }
 ]

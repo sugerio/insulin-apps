@@ -91,10 +91,10 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
   "us-2026": {
     lines: only(
       // SUG-4237's cases: child and dependent care, federal and the states'
-      ...["DEP.careDisabled", "DEP.careDisabledExpenses", "US.careEarnedSpouse", "US.careTaxableSelf", "F1040.1e", "S3.2"],
+      ...["DEP.careDisabled", "US.careEarnedSpouse", "US.careTaxableSelf", "F1040.1e", "S3.2"],
       ...["F2441.3", "F2441.6", "F2441.9a", "F2441.11", "F2441.13", "F2441.14", "F2441.26", "F2441.31"],
       ...["F3506.3", "F3506.6", "F3506.8", "F3506.10", "F3506.12", "F540.40", "F540.62"],
-      ...["DEP.nyCareDisabledExpenses", "IT216.3b", "IT216.5", "IT216.8", "IT216.11", "IT216.14", "IT216.23", "IT216.24", "IT216.25"],
+      ...["IT216.3b", "IT216.5", "IT216.8", "IT216.11", "IT216.14", "IT216.23", "IT216.24", "IT216.25"],
       ...["NYS.nycCareShare", "IT201.48", "IT201.64"],
       // SUG-4237's cases: gifts, and the itemized and education cases that bring them
       ...["US.ownGifts", "US.ownCashGifts", "US.ownNoncashGifts", "SA.11", "SA.12", "SA.14", "IT196.7", "IT196.16", "IT196.17", "IT196.19"],
@@ -102,6 +102,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       // the us-2025 cases added after SUG-4230's figures
       ...["US.hsaShared", "F8889.14a", "F8889.14c", "F8889.15", "CAL.fosterYouthSpouse", "CAL.fosterYouthBoth", "DEP.w7"],
       ...["US.marketplace", "US.marketplaceAdvance", "US.cpPartners", "US.cpEarlier"],
+      // New York's plan limit with a carryover (SUG-8394), non-zero in us-2025's ny-hoh-carryover-* cases
+      "NYS.carePlanLimit",
     ),
     why: "SUG-4237's cases, and the 2026 counterparts of the us-2025 cases added after SUG-4230's figures",
   },

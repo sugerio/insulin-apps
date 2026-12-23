@@ -229,6 +229,20 @@ describe("what the 2026 US return says it doesn't handle", () => {
     expect(single.result().people[0]!.unhandled).toEqual([]);
     expect(single.line("p1", "F6251.4").value?.toString()).toBe("700000");
   });
+
+  it("refuses care a dependent care account paid over the person's care, as 2025 does: 2026 writes SCOPE.care again", () => {
+    // $8,000 of care for one child and $7,500 of box 10 benefits; the account's part is asked for the child (SUG-8394).
+    const paid = (careAccountPaid: string) => {
+      const input = golden("us-2026", "care-benefits-7500").input;
+      input.family.dependants[0]!.answers!.careAccountPaid = careAccountPaid;
+      return new Evaluation(rules, input).result().people[0]!;
+    };
+    expect(paid("8000").unhandled).toEqual([]);
+    expect(paid("8000.01").unhandled).toEqual([
+      "The care a dependent care account paid for someone can't be more than their care: check it on their card on Personal info",
+    ]);
+    expect(paid("8000.01").lines.find((line) => line.id === "F1040.24")!.value).toBeNull();
+  });
 });
 
 describe("community property in 2026", () => {

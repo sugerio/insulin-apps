@@ -1449,7 +1449,7 @@ lines:
       earned income on lines 8 and 9 ("Earned income", page 2: IT-201 line 1, which includes taxable benefits), and
       line 11. A position, not federal line 25: Taxi follows IT-216-I's text (the owner's decision of 2026-12-22, Q1 (a))
   NYS.carePlanLimit:
-    label: Worksheet 1, line 11 takes the plan's limit as $5,000 ($2,500), with benefits carried over from 2024 (1 for yes)
+    label: Worksheet 1, line 11 takes the plan's limit as $5,000 ($2,500), with benefits carried over from {lastYear} (1 for yes)
     formula: "if(line.NYS.files == 1 and line.US.paidForCare == 1 and line.F2441.13 > 0, 1, 0)"
     source: >-
       IT-216-I, Worksheet 1, line 11: not more than the maximum amount allowed under your employer's dependent care
@@ -1464,7 +1464,7 @@ lines:
     label: The smallest of the expenses and the limits
     formula: "if(line.US.carePartIII == 1, min(line.IT216.3a, line.IT216.3b, line.NYS.careLimit), min(line.IT216.3a, line.NYS.careLimit))"
     source: >-
-      IT-216, line 5: the smallest of line 3a, line 3b (with dependent care benefits for 2025 or carried over from 2024:
+      IT-216, line 5: the smallest of line 3a, line 3b (with dependent care benefits for {year} or carried over from {lastYear}:
       IT-216-I, Line 3b, Worksheet 1 lines 1 and 2) and the limit for the qualifying persons
   IT216.6:
     label: Your earned income

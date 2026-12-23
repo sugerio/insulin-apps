@@ -513,12 +513,14 @@ export const usTaxBasics: DocTopic = {
             and its refund or amount owed are on the summary and on <b>Finish</b>, and its forms print after the federal ones, with where to mail
             them. The state tax withheld on your W-2s (boxes 15 to 17) and the state boxes of your 1099s goes to the state you lived in on
             December 31. Taxi asks whether you lived in that state all year, and the return says what it doesn't prepare, and isn't printed,
-            when you or your spouse didn't (the state's part-year or nonresident return); when a W-2 or 1099 shows wages, or state tax withheld,
-            for another state, or names no state (the credit for tax paid to another state, and any reciprocity agreement); or when a couple
-            filing jointly lived in two states on December 31. When a state's filing requirement doesn't ask for your return, Finish says so: you
-            file it only to get back tax withheld. A state's form for the year can come out after its rules: <b>Finish</b> then names it as not out yet, by the
-            agency that publishes it, and the download holds the forms that are out and the worksheet. Box 20 of a W-2, the locality, is kept as
-            printed for any place (a Pennsylvania municipality or school district, say); Taxi works out New York City's and Yonkers' tax only.
+            when you or your spouse didn't (the state's part-year or nonresident return); when a W-2 or 1099 shows state tax withheld for another
+            state, or for no state named (the credit for tax paid to another state); or when a couple filing jointly lived in two states on
+            December 31. From 2026, the return of a state Taxi adds that year (California's and New York's 2026 rules are still 2025's) also
+            stops at a W-2 with wages for another state, or for no state named (and names any reciprocity agreement), and when the state's filing
+            requirement doesn't ask for your return, Finish says so: you file it only to get back tax withheld. A state's form for the year can
+            come out after its rules: <b>Finish</b> then names it as not out yet, by the agency that publishes it, and the download holds the forms
+            that are out and the worksheet. From 2026, box 20 of a W-2, the locality, is kept as printed for any place (a Pennsylvania municipality or school
+            district, say); Taxi works out New York City's and Yonkers' tax only.
           </InApp>
         </>
       ),

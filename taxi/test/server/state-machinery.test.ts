@@ -64,6 +64,12 @@ describe("a W-2's box 20 with another locality (2026)", () => {
     changed = await json<TaxYear>(server.call("PATCH", `/api/years/${key}/slips/${slip!.id}`, { body: { revision: changed.revision, boxes: { ...PHILADELPHIA_W2, 20: "yonkers" } } }));
     [slip] = (await json<SlipList>(server.call("GET", `/api/years/${key}/slips`))).slips;
     expect(slip!.boxes["20"]).toBe("YONKERS");
+    // New York City as a W-2 prints it in full is its code, which New York's return counts.
+    for (const printed of ["New York City", "ny  city"]) {
+      changed = await json<TaxYear>(server.call("PATCH", `/api/years/${key}/slips/${slip!.id}`, { body: { revision: changed.revision, boxes: { ...PHILADELPHIA_W2, 20: printed } } }));
+      [slip] = (await json<SlipList>(server.call("GET", `/api/years/${key}/slips`))).slips;
+      expect(slip!.boxes["20"], printed).toBe("NYC");
+    }
 
     // A name is letters, digits, spaces and a few marks; box 15 still holds a state's code only.
     const refused = await json<{ error: { issues: { path: string; message: string }[] } }>(

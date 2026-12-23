@@ -160,7 +160,8 @@ export class Evaluation {
       const type = rules.slips.get(slip.type)!;
       for (const [box, value] of Object.entries(slip.boxes)) {
         if (!(box in type.codes)) Dec.from(value);
-        else if (slipCode(type, box, value) !== value) throw new EngineError("ENGINE_INPUT", `Slip ${slip.id} box ${box} holds ${value}, not one of ${type.codes[box]!.join(", ")}`);
+        // A name kept before a later release made it one of a code's names (`aliases`) is still a name as kept.
+        else if (slipCode(type, box, value) !== value && slipCode({ ...type, aliases: {} }, box, value) !== value) throw new EngineError("ENGINE_INPUT", `Slip ${slip.id} box ${box} holds ${value}, not one of ${type.codes[box]!.join(", ")}`);
       }
     }
     for (const dependant of this.input.family.dependants) {

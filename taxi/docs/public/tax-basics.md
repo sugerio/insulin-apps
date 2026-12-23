@@ -250,8 +250,8 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   give a credit for tax paid to that state on the resident return, unless an agreement between the two states
   (reciprocity) leaves the wages to the state you live in. Each state has its own filing requirement, and its own rules
   for spouses: many follow the federal return, joint or separate. In Taxi, a state's return is a full-year resident's:
-  it says what it doesn't prepare, and doesn't print, for a part-year resident or nonresident, income another state
-  taxes, or a couple filing jointly who lived in two states. A state's form can come out after its rules: Finish names
+  it says what it doesn't prepare, and doesn't print, for a part-year resident or nonresident, state tax withheld for
+  another state, or a couple filing jointly who lived in two states. A state's form can come out after its rules: Finish names
   it as not out yet, by its agency. See [Taxi overview](/docs/taxi/overview#united-states).
 - **Washington's capital gains excise tax.**
   Washington has no income tax on wages and interest, but it taxes long-term capital gains on its own return, the

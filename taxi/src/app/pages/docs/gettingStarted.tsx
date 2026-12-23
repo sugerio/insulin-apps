@@ -46,7 +46,7 @@ export const gettingStarted: DocTopic = {
             City tax, the Empire State child credit and Form IT-2), each printed after the federal forms on the state's own forms and mailed apart
             (New York's amounts with a minus sign for a loss and no commas, as New York asks).
             For another state, it prepares the federal return only. A state's return is a full-year resident's: it says so, and isn't printed,
-            for a part-year resident or nonresident, income another state taxes, or a couple filing jointly who lived in two states. For a
+            for a part-year resident or nonresident, state tax withheld for another state, or a couple filing jointly who lived in two states. For a
             Washington resident, Finish says when Washington's capital gains excise tax return, which Taxi doesn't prepare, is due (from
             2026). It says on the return when something it doesn't handle yet applies. See{" "}
             <DocLink to="us-tax-basics" section="state-returns">US tax basics</DocLink>.

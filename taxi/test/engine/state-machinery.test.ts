@@ -2,11 +2,11 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
-import type { RuleSet } from "../../src/app/shared/engine/rules.ts";
+import { loadRuleSet, slipCode, type RuleSet } from "../../src/app/shared/engine/rules.ts";
 import { balancesOf } from "../../src/app/shared/estimate.ts";
 import { agencyOf, formsNotOut, notesOf, printBlockers, stateJoint, statesOf } from "../../src/app/shared/print.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
-import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { compiledRulesFor, rulesFor } from "../../src/app/shared/rules/index.ts";
 import { stateToDo } from "../../src/app/server/lib/forms.ts";
 import { APP_ROOT, RULES_ROOT } from "../../scripts/rules-source.ts";
 import { zephyrRules } from "../support/state-machinery.ts";
@@ -323,6 +323,32 @@ describe("a 2026 W-2's box 20 with another locality", () => {
     );
     // New York City's code: its tax, as before.
     expect(new Evaluation(rules, withLocality("NYC")).line("p1", "NYS.ownNycWithheld").value?.toString()).toBe("700");
+  });
+
+  it("reads New York City by the names a W-2 prints for it as its code, and only names as Taxi keeps them can be such names", () => {
+    const w2 = rulesFor("us", 2026)!.slips.get("W2")!;
+    expect(["New York City", " ny  city ", "NYC", "nyc", "Yonkers", "New York"].map((value) => slipCode(w2, "20", value))).toEqual(["NYC", "NYC", "NYC", "NYC", "YONKERS", "NEW YORK"]);
+    // 2025's box 20 holds its codes only.
+    expect(slipCode(rulesFor("us", 2025)!.slips.get("W2")!, "20", "New York City")).toBeNull();
+    const compiled = compiledRulesFor("us", 2026)!;
+    const withAliases = (aliases: Record<string, Record<string, string[]>>) => () => loadRuleSet({ ...compiled, slips: { ...compiled.slips, W2: { ...compiled.slips.W2!, aliases } } });
+    expect(withAliases({ 20: { NYC: ["New York City"] } })).toThrow("isn't a name in capitals with single spaces");
+    expect(withAliases({ 20: { BOSTON: ["CITY OF BOSTON"] } })).toThrow("box 20 has no code BOSTON");
+    expect(withAliases({ 15: { NY: ["NEW YORK"] } })).toThrow("list it in otherNames");
+  });
+
+  it("still works out a W-2 kept with a name its rules came to read as a code, and refuses a value not kept as Taxi keeps one", () => {
+    const rules = rulesFor("us", 2026)!;
+    const golden = JSON.parse(readFileSync(join(APP_ROOT, "test/golden/us-2026/ny-single-albany.json"), "utf8")) as { input: EngineInput };
+    const withLocality = (locality: string): EngineInput => ({
+      ...golden.input,
+      slips: golden.input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, 18: "60000", 19: "700", 20: locality } } : slip)),
+    });
+    // Saved before NEW YORK CITY was one of NYC's names: not New York City's tax until saved again, and New York says to check box 20.
+    const before = new Evaluation(rules, withLocality("NEW YORK CITY"));
+    expect(before.line("p1", "NYS.ownNycWithheld").value?.toString()).toBe("0");
+    expect(before.result().people[0]!.unhandled.join("\n")).toContain("check box 20 of each W-2");
+    expect(() => new Evaluation(rules, withLocality("nyc"))).toThrow("box 20 holds nyc");
   });
 });
 

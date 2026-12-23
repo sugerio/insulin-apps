@@ -159,6 +159,8 @@ export interface SlipType {
    * YONKERS), and any other place is kept as written, in capitals (`slipCode`), and matches no code.
    */
   otherNames: string[];
+  /** By box of those, the names a code also goes by, as printed (a W-2's box 20: NY CITY and NEW YORK CITY are NYC). */
+  aliases: Record<string, Record<string, string[]>>;
   /** A receipt or notice rather than a numbered slip: its "boxes" are amounts with no number printed beside them. */
   receipt: boolean;
   /** The years it may carry, relative to the tax year (0 the year itself; -1 last year's notice of assessment). */
@@ -449,15 +451,18 @@ export function documentName(slipType: SlipType | undefined, id: string): string
 /**
  * What a slip's code box holds for a value as typed or read, or null when it can't hold it: one of its codes; or, in a box
  * that holds other names too (`otherNames`, a W-2's box 20), the value in capitals with single spaces, so a code typed in
- * lower case is the code ("yonkers" is YONKERS), and any other name of up to 40 letters, digits, spaces and . , ' & / ( )
- * # - is kept as written (PHILADELPHIA, LOWER MERION TWP).
+ * lower case is the code ("yonkers" is YONKERS), a name the code also goes by is the code ("New York City" is NYC:
+ * `aliases`), and any other name of up to 40 letters, digits, spaces and . , ' & / ( ) # - is kept as written
+ * (PHILADELPHIA, LOWER MERION TWP).
  */
-export function slipCode(slipType: Pick<SlipType, "codes" | "otherNames">, box: string, value: string): string | null {
+export function slipCode(slipType: Pick<SlipType, "codes" | "otherNames" | "aliases">, box: string, value: string): string | null {
   const codes = slipType.codes[box];
   if (codes === undefined) return null;
   if (codes.includes(value)) return value;
   if (!slipType.otherNames.includes(box)) return null;
   const written = value.trim().replace(/\s+/g, " ").toUpperCase();
+  const alias = Object.entries(slipType.aliases[box] ?? {}).find(([, names]) => names.includes(written));
+  if (alias !== undefined) return alias[0];
   return codes.includes(written) || /^[\p{L}\p{N}][\p{L}\p{N} .,'&/()#-]{0,39}$/u.test(written) ? written : null;
 }
 
@@ -866,6 +871,7 @@ export const compiledRulesSchema = z.strictObject({
       counts: z.array(z.string()),
       codes: z.record(z.string(), z.array(z.string())).default({}),
       otherNames: z.array(z.string()).optional(),
+      aliases: z.record(z.string(), z.record(z.string(), z.array(z.string()))).optional(),
       receipt: z.boolean(),
       printedYears: z.array(z.number().int()).min(1),
       name: z.string().optional(),
@@ -960,7 +966,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     Object.entries(compiled.slips).map(([id, slip]) => {
       const entry = `slips.${id}`;
       const words = { title: text(entry, slip.title), about: text(entry, slip.about), boxes: texts(entry, slip.boxes), ...(slip.name === undefined ? {} : { name: text(entry, slip.name) }) };
-      return [id, { id, ...slip, otherNames: slip.otherNames ?? [], ...words } satisfies SlipType];
+      return [id, { id, ...slip, otherNames: slip.otherNames ?? [], aliases: slip.aliases ?? {}, ...words } satisfies SlipType];
     }),
   );
   const hints = new Map<string, Hint>();
@@ -998,6 +1004,14 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
       if (slip.counts.includes(box) || slip.informational.includes(box)) fail(`slips.${slip.id}`, `code box ${box} can't also be a count or informational`);
     }
     for (const box of slip.otherNames) if (!(box in slip.codes)) fail(`slips.${slip.id}`, `box ${box} holds other names too, so it is a code box: give it its codes`);
+    for (const [box, byCode] of Object.entries(slip.aliases)) {
+      if (!slip.otherNames.includes(box)) fail(`slips.${slip.id}`, `box ${box} has other names for its codes, so it holds other names too: list it in otherNames`);
+      for (const [code, names] of Object.entries(byCode)) {
+        if (!slip.codes[box]!.includes(code)) fail(`slips.${slip.id}`, `box ${box} has no code ${code}`);
+        // Written as slipCode keeps a name (capitals, single spaces), and not a code itself.
+        for (const name of names) if (slipCode({ ...slip, aliases: {} }, box, name) !== name || slip.codes[box]!.includes(name)) fail(`slips.${slip.id}`, `box ${box}: ${name} isn't a name in capitals with single spaces, or is a code`);
+      }
+    }
     usedBoxes.set(slip.id, new Set(slip.informational));
   }
   for (const line of lines.values()) {

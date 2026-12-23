@@ -101,16 +101,17 @@ the federal ones, with where to mail them. The state tax withheld on W-2s (boxes
 it doesn't prepare, and doesn't print the return, when:
 
 - you or your spouse didn't live in the state all year: the state's part-year or nonresident return;
-- a W-2 or 1099 shows wages, or state tax withheld, for another state, or names no state: the credit for tax paid to
-  another state on your state's return, and any reciprocity agreement between the two states. The other state's
-  nonresident return is named too, as above;
+- a W-2 or 1099 shows state tax withheld for another state, or for no state named: the credit for tax paid to another
+  state on your state's return. The other state's nonresident return is named too, as above;
 - a married couple filing jointly lived in two states on December 31.
 
-When a state's filing requirement doesn't ask for your return, Finish says so: you file it only to get back tax
-withheld. A state's form for the year can come out after its rules: Finish then names it as not out yet, by the agency
-that publishes it, and the download holds the forms that are out and the worksheet. Box 20 of a W-2, the locality, is
-kept as printed for any place (a Pennsylvania municipality or school district, say); Taxi works out the tax of New York
-City and Yonkers only.
+From 2026, the return of a state Taxi adds that year (California's and New York's 2026 rules are still 2025's) also
+stops at a W-2 with wages for another state, or for no state named, and names any reciprocity agreement between the
+two states; and when the state's filing requirement doesn't ask for your return, Finish says so: you file it only to
+get back tax withheld. A state's form for the year can come out after its rules: Finish then names it as not out yet,
+by the agency that publishes it, and the download holds the forms that are out and the worksheet. From 2026, box 20
+of a W-2, the locality, is kept as printed for any place (a Pennsylvania municipality or school district, say); Taxi
+works out the tax of New York City and Yonkers only.
 
 **Washington.** Washington has no income tax return for wages and interest, but taxes long-term capital gains over a
 yearly deduction on a return of its own, the capital gains excise tax return, which Taxi doesn't prepare. For a

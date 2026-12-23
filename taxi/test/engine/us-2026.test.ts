@@ -52,7 +52,7 @@ function oneW2(options: { taxable?: string; wages?: string; joint?: boolean; sep
         id: `d${index}`,
         name: `Kid ${index + 1}`,
         birthDate: "2015-01-01",
-        answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true },
+        answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false },
       })),
     },
     answers: {
@@ -242,6 +242,30 @@ describe("what the 2026 US return says it doesn't handle", () => {
       "The care a dependent care account paid for someone can't be more than their care: check it on their card on Personal info",
     ]);
     expect(paid("8000.01").lines.find((line) => line.id === "F1040.24")!.value).toBeNull();
+  });
+
+  it("limits a married head of household's excluded benefits to the spouse's earned income and $3,750 (Form 2441 lines 19 and 21)", () => {
+    // Figures, SUG-8992 §3.3 and §3.5: married to a nonresident alien who lives with them (not treated as unmarried under
+    // 21(e)(4)), head of household through their child of 11, $5,000 of care paid with $5,000 of box 10 benefits.
+    const marriedHoh = (careSpouseEarned: string) => {
+      const input = oneW2({ wages: "40000", separate: true, hoh: true, box10: "5000" });
+      input.answers.p1 = {
+        ...input.answers.p1,
+        spouseNonresidentAlien: true,
+        livedApartLastSixMonths: false,
+        paidForCare: true,
+        householdEmployer: false,
+        priorYearCare: false,
+        careBenefitsCarriedOver: "0",
+        careBenefitsForfeited: "0",
+        careSpouseEarned,
+      };
+      input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, releasedToOther: false, careExpenses: "5000", careAccountPaid: "5000", cantCareForSelf: false };
+      const evaluation = new Evaluation(rules, input);
+      return Object.fromEntries(["US.marriedHoh", "US.careUnmarried", "F2441.19", "F2441.21", "F2441.25", "F2441.26"].map((id) => [id, evaluation.line("p1", id).value?.toString() ?? null]));
+    };
+    expect(marriedHoh("0")).toMatchObject({ "US.marriedHoh": "1", "US.careUnmarried": "0", "F2441.19": "0", "F2441.25": "0", "F2441.26": "5000" });
+    expect(marriedHoh("20000")).toMatchObject({ "F2441.19": "20000", "F2441.21": "3750", "F2441.25": "3750", "F2441.26": "1250" });
   });
 });
 

@@ -424,7 +424,7 @@ describe("the explanation of a line", () => {
     expect(shown(/^Marital status on December 31/)).toEqual(["Marital status on December 31single"]);
     open(/^Lets you file as head of household, living with you \(1 for yes\), for each dependant/);
     open(/^Kit Rivera: Lets you file as head of household/);
-    open(/^Kit Rivera: A qualifying child \(1 for yes\)/);
+    open(/^Kit Rivera: Meets the qualifying child's tests other than the citizen test/);
     expect(shown(/^Kit Rivera: Paid over half of their own support in 2025/)).toEqual(["Kit Rivera: Paid over half of their own support in 2025no"]);
     open(/^Kit Rivera: Related as a qualifying child can be/);
     expect(shown(/^Kit Rivera: Their relationship to you/)).toEqual(["Kit Rivera: Their relationship to youSon, daughter, stepchild or adopted child"]);

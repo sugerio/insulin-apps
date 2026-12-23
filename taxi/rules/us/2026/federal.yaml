@@ -95,8 +95,12 @@ lines:
     label: Filing status is Qualifying surviving spouse (1 for yes)
     formula: >-
       if(family.maritalStatus == "widowed", if(answer.spouseDiedIn2025, 0, if(answer.spouseDiedIn2023Or2024,
-      if(line.US.claimsDependants == 0, 0, if(sum(dependants.DEP.qssChild) == 0, 0, if(answer.paidHalfOfHome, 1, 0))), 0)), 0)
-    source: "Instructions, Qualifying Surviving Spouse: spouse died in 2024 or 2025, a dependent child who lived with you all year, and you paid over half the cost of the home"
+      if(answer.couldFileJointlyYearOfDeath, if(sum(dependants.DEP.qssChild) == 0, 0, if(answer.paidHalfOfHome, 1, 0)), 0), 0)), 0)
+    source: >-
+      Draft 2026 Instructions, Qualifying Surviving Spouse: spouse died in 2024 or 2025, not remarried, a child or
+      stepchild who lived with you all year whom you can claim, or could but for their gross income ($5,300 or more),
+      their joint return or someone being able to claim you (DEP.qssChild), you paid over half the cost of the home, and
+      you could have filed a joint return for the year your spouse died
   SCOPE.kiddie:
     label: A child's investment income taxed at the parent's rate
     formula: >-

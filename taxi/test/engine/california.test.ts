@@ -79,7 +79,7 @@ function californian(options: {
         id: `d${index}`,
         name: `Kid ${index + 1}`,
         birthDate: options.childBirthDate ?? "2015-01-01",
-        answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true },
+        answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false },
       })),
     },
     answers: {

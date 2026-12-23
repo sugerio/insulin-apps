@@ -158,21 +158,43 @@ lines:
   US.hoh:
     label: Filing status is Head of household (1 for yes)
     formula: >-
-      if(family.maritalStatus == "married" and line.US.considerUnmarried == 0, 0, if(line.US.qss == 1, 0, if(line.US.claimsDependants == 0, 0,
+      if(family.maritalStatus == "married" and line.US.considerUnmarried == 0, 0, if(line.US.qss == 1, 0,
       if(sum(dependants.DEP.hohQualifying) > 0, if(answer.paidHalfOfHome, 1, if(sum(dependants.DEP.hohParent) > 0, 1, 0)),
-      if(sum(dependants.DEP.hohParent) > 0, 1, 0)))))
+      if(sum(dependants.DEP.hohParent) > 0, 1, 0))))
     source: >-
-      Instructions, Head of Household: unmarried, or considered unmarried with a spouse who was a nonresident alien
-      (foreign.yaml), and either Test 1 (over half the cost of the main home of your father or mother, your dependent,
-      who didn't have to live with you: DEP.hohParent) or Test 2 (over half the cost of your home, where a qualifying
-      person lived with you more than half the year: DEP.hohQualifying); it is never worse than Single or married
-      filing separately
+      Instructions, Head of Household: unmarried, or considered unmarried (foreign.yaml: married persons who live apart,
+      or a spouse who was a nonresident alien), and either Test 1 (over half the cost of the main home of your father or
+      mother, your dependent, who didn't have to live with you: DEP.hohParent) or Test 2 (over half the cost of your
+      home, where a qualifying person lived with you more than half the year: DEP.hohQualifying, which also takes the
+      qualifying child of someone who can be claimed, items 2 and 3); it is never worse than Single or married filing
+      separately
   US.qss:
     label: Filing status is Qualifying surviving spouse (1 for yes)
     formula: >-
       if(family.maritalStatus == "widowed", if(answer.spouseDiedIn2025, 0, if(answer.spouseDiedIn2023Or2024,
-      if(line.US.claimsDependants == 0, 0, if(sum(dependants.DEP.qssChild) == 0, 0, if(answer.paidHalfOfHome, 1, 0))), 0)), 0)
-    source: "Instructions, Qualifying Surviving Spouse: spouse died in 2023 or 2024, a dependent child who lived with you all year, and you paid over half the cost of the home"
+      if(answer.couldFileJointlyYearOfDeath, if(sum(dependants.DEP.qssChild) == 0, 0, if(answer.paidHalfOfHome, 1, 0)), 0), 0)), 0)
+    source: >-
+      Instructions, Qualifying Surviving Spouse: spouse died in 2023 or 2024, not remarried, a child or stepchild who
+      lived with you all year whom you can claim, or could but for their gross income, their joint return or someone
+      being able to claim you (DEP.qssChild), you paid over half the cost of the home, and you could have filed a joint
+      return for the year your spouse died
+  # Married and head of household (considered unmarried, foreign.yaml): the earned income credit and the credit for
+  # child care each have their own test of a married person living apart (eic.yaml, care.yaml), as "considered
+  # unmarried" is for head of household only (Pub. 501, Head of Household).
+  US.marriedHoh:
+    label: Married, filing as head of household (1 for yes)
+    formula: 'if(family.maritalStatus == "married", line.US.hoh, 0)'
+    source: "Pub. 501, Considered Unmarried: you may be considered unmarried for head of household but not for other purposes, such as the EIC"
+  # Married persons who live apart (IRC 7703(b)): a child who lets you (DEP.apartChild), your spouse not living in your
+  # home in any of the last 6 months (a spouse away only for a while still lives there), and over half the cost of your
+  # home. A separate return is foreign.yaml's test.
+  US.livingApart:
+    label: Considered unmarried as a married person who lived apart from their spouse (1 for yes)
+    formula: "if(sum(dependants.DEP.apartChild) == 0, 0, if(answer.livedApartLastSixMonths, if(answer.paidHalfOfHome, 1, 0), 0))"
+    source: >-
+      Instructions, Married persons who live apart: you lived apart from your spouse for the last 6 months of {year},
+      file a separate return, paid over half the cost of keeping up your home, and your home was your child's main home
+      for more than half of {year}; Pub. 501, Considered Unmarried. 26 USC §7703(b)
   US.jointRates:
     label: Joint return rates, Married filing jointly or Qualifying surviving spouse (1 for yes)
     formula: "if(line.US.joint == 1, 1, line.US.qss)"
@@ -277,7 +299,9 @@ lines:
   US.dependentStandard:
     label: Standard deduction for someone who can be claimed as a dependent, before line 12d's boxes
     formula: "min(line.US.basicStandard, max(param.dependentMinimum, line.US.earnedIncome + param.dependentEarnedAdd))"
-    source: "Instructions, Standard Deduction Worksheet for Dependents, lines 2 to 4"
+    source: >-
+      Instructions, Standard Deduction Worksheet for Dependents, lines 2 to 4: line 3 by filing status; a qualifying
+      surviving spouse, whom it doesn't list, takes Married filing jointly's (Form 1040, line 12e; 26 USC §63(c)(2)(A))
   US.standard:
     label: Standard deduction with line 12d's boxes
     formula: >-

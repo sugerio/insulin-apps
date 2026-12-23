@@ -334,6 +334,51 @@ describe("2025 US forms", () => {
     expect(["hoh", "qualifyingChildName", "firstName@1", "firstName@2"].map((key) => at(f1040both, key))).toEqual(["X", undefined, "Ben", undefined]);
   });
 
+  it("names in the entry space a qualifying surviving spouse's child who isn't their dependent, a child with no number, and a claimable filer's child (figures, SUG-8917 §5)", () => {
+    const page1 = (input: EngineInput) => {
+      const f1040 = formOf(print(input), "F1040");
+      return ["single", "separate", "hoh", "qss", "qualifyingChildName", "firstName@1"].map((key) => at(f1040, key));
+    };
+    // The son of 22 with $8,000 of income isn't a dependent: named, not listed.
+    expect(page1(golden("qss-child-gross-income").input)).toEqual([undefined, undefined, undefined, "X", "Rory Grant", undefined]);
+    // A dependent child qualifies: listed, and the entry space stays blank.
+    const listed = golden("qualifying-surviving-spouse").input;
+    expect(page1(listed).slice(3, 5)).toEqual(["X", undefined]);
+    expect(page1(listed)[5]).toBeDefined();
+    // A stepchild resident in Canada, a dependent with no number: not listed, named.
+    expect(page1(golden("hoh-canadian-stepchild").input)).toEqual([undefined, undefined, "X", undefined, "Riley Lee", undefined]);
+    // Someone who can be claimed lists no dependents; their unmarried qualifying child makes them head of household.
+    const claimable = golden("hoh-claimable-filer").input;
+    expect(page1(claimable).slice(0, 4)).toEqual([undefined, undefined, "X", undefined]);
+    expect(page1(claimable)[4]).toBe(claimable.family.dependants[0]!.name);
+    expect(page1(claimable)[5]).toBeUndefined();
+  });
+
+  it("ticks the box below Dependents for a married person who lived apart, filing separately or as head of household, and lists no child with no number", () => {
+    const page1 = (name: string) => {
+      const f1040 = formOf(print(golden(name).input), "F1040");
+      return ["separate", "hoh", "livedApart"].map((key) => at(f1040, key) === undefined ? "" : key).filter(Boolean);
+    };
+    expect(page1("hoh-married-lived-apart")).toEqual(["hoh", "livedApart"]);
+    expect(page1("hoh-married-apart-not-half-home")).toEqual(["separate", "livedApart"]);
+    expect(page1("hoh-married-not-apart")).toEqual(["separate"]);
+    expect(page1("hoh-canadian-stepchild")).toEqual(["hoh"]);
+    // The son with no number, none applied for: no Dependents row, and married filing separately.
+    const noNumber = formOf(print(golden("hoh-married-lived-apart-no-number").input), "F1040");
+    expect(["separate", "hoh", "qualifyingChildName", "firstName@1", "childTaxCredit@1", "otherDependents@1"].map((key) => at(noNumber, key))).toEqual([
+      "X",
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    // With an ITIN applied for on Form W-7, the same son is listed.
+    const applying = golden("hoh-married-lived-apart-no-number").input;
+    applying.family.dependants[0]!.answers!.dependantTin = "applying";
+    expect(at(formOf(print(applying), "F1040"), "firstName@1")).toBe(applying.family.dependants[0]!.name.split(" ")[0]);
+  });
+
   it("ticks the credit for other dependents for each child when the filer has no valid social security number", () => {
     const f1040 = formOf(print(golden("filer-without-ssn").input), "F1040");
     expect([at(f1040, "childTaxCredit@1"), at(f1040, "otherDependents@1")]).toEqual([undefined, "X"]);
@@ -488,8 +533,14 @@ describe("2025 US forms", () => {
     const parent = print(golden("care-parent-who-cant-care").input);
     expect([at(formOf(parent, "F2441"), "firstName@1"), at(formOf(parent, "F2441"), "disabled@1")]).toEqual(["Grace", "X"]);
     expect(at(formOf(parent, "F1040"), "firstName@1")).toBeUndefined();
-    // Filing separately while living apart: box A.
-    expect(at(formOf(print(golden("care-separate-living-apart").input), "F2441"), "livedApart")).toBe("X");
+    // Filing separately while living apart: box A, with a niece in care (married persons who live apart need a child of
+    // yours, so this return stays married filing separately). With the daughter, the return is head of household, and
+    // box A is for married filing separately only (figures, SUG-8992 §3.3).
+    const separate = golden("care-separate-living-apart").input;
+    expect(at(formOf(print(separate), "F2441"), "livedApart")).toBeUndefined();
+    separate.family.dependants[0]!.answers!.relationship = "descendant";
+    expect(at(formOf(print(separate), "F1040"), "separate")).toBe("X");
+    expect(at(formOf(print(separate), "F2441"), "livedApart")).toBe("X");
   });
 
   it("fills FTB 3506's decimals (lines 7 and 9) on Side 1, one digit per box after the printed point, and nothing on Side 2", () => {

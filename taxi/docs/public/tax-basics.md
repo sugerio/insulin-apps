@@ -195,6 +195,25 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   than half the year with someone else who could count them as a qualifying child; and about your child, whether you
   released them to their other parent. Finish names Form 8332, or the decree's pages, to attach. Taxi doesn't check the
   tie-breaker rules for a qualifying child someone else could also claim.
+  A dependent must be a U.S. citizen, U.S. national or U.S. resident alien, or a resident of Canada or Mexico (a child
+  adopted by a U.S. citizen or national who lived with them all year counts as a citizen); the child tax credit and the
+  credit for other dependents leave out a resident of Canada or Mexico. A dependent is listed on Form 1040 with their
+  social security number, ITIN or ATIN, or with Form W-7 attached when an ITIN is applied for; one with none isn't listed.
+  Your unmarried qualifying child makes you head of household even when they aren't your dependent (because someone can
+  claim you, they don't meet the citizen test, or they have no number), and a married one when you can claim them, or
+  can't only because someone can claim you; such a child is named on page 1 of Form 1040. A qualifying relative or a
+  parent must be your dependent, with a number. Married at the end of the year, you are considered unmarried for head of
+  household when your spouse was a nonresident alien at any time in the year and you file separately, wherever you live,
+  or when you file separately, lived apart from your spouse all of the last 6 months of the year (a spouse away only for a
+  while still lives with you), paid over half the cost of your home, and it was the main home for more than half the
+  year of your child, stepchild or foster child whom you can claim (with their number) or released to their other
+  parent. Being considered unmarried is for head of household only: the earned income credit and the credit for child
+  care each ask, of a married person, that you lived apart all of the last 6 months of the year. A qualifying surviving
+  spouse's child, or stepchild, must have lived with you all year and be your dependent, or would be but for their gross
+  income, their joint return or someone being able to claim you; you need their number, and you must have been able to
+  file jointly for the year your spouse died. In Taxi, a dependant's card asks whether someone who isn't a U.S. citizen,
+  national or resident alien lives in Canada or Mexico, and, only when it decides, whether a child was married at the
+  end of the year.
 - **Forms you get.** A Form W-2 from each employer, by January 31. A Form 1099-INT from a bank that paid you $10 or
   more of interest, and a Form 1099-DIV for dividends. A Form 1099-B from a broker for what you sold. A Form 1099-R for
   money from an IRA or pension, and a Form SSA-1099 for social security benefits. A Form 1099-NEC from a business that

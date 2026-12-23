@@ -1,0 +1,36 @@
+# Form 1116 for 2026: what changes from rules/us/2025/ftc.yaml (year.yaml names the sources). The adjustment exception's
+# limits are the start of the 32% bracket, which now differs for head of household by $25.
+params:
+  ftcExceptionLimit:
+    label: Line 5 of the Qualified Dividends and Capital Gain Tax Worksheet up to which the adjustment exception applies
+    source: "Draft 2026 Instructions for Form 1116, Adjustment exception, 1.b and 1.c: $201,775 (single, married filing separately)"
+    value: 201775
+  ftcExceptionLimitHead:
+    label: The same, head of household
+    source: "Draft 2026 Instructions for Form 1116, Adjustment exception, 1.d: $201,750 (head of household)"
+    value: 201750
+  ftcExceptionLimitJoint:
+    label: The same, married filing jointly or qualifying surviving spouse
+    source: "Draft 2026 Instructions for Form 1116, Adjustment exception, 1.a: $403,550 (married filing jointly or qualifying surviving spouse)"
+    value: 403550
+
+questions:
+  # 2025's, without 2025's rate (foreign.yaml).
+  canadianWagesTax:
+    type: money
+    module: income
+    parent: hasCanadianIncome
+    ask: Canadian income tax on those wages, in US dollars
+    help: >-
+      The part of the federal and provincial income tax of your {year} Canadian return (lines 42000 and 42800, or for
+      Quebec the TP-1's tax) that is on these wages, converted at the IRS's {year} yearly average rate. Not CPP, QPP, EI
+      or QPIP premiums. The credit is taken for the tax of the year it is for (accrued), which binds later years too.
+      Enter 0 if none.
+  canadianInvestmentTax:
+    type: money
+    module: income
+    parent: hasCanadianIncome
+    ask: Canadian income tax on that interest and those dividends, in US dollars
+    help: >-
+      The part of your {year} Canadian income tax that is on the interest and dividends above, converted at the IRS's
+      {year} yearly average rate. Enter 0 if none.

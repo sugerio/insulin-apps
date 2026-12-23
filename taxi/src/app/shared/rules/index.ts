@@ -22,8 +22,9 @@ const storedFiles = (): Readonly<Record<string, unknown>> =>
 // year can still lack its forms: until an agency puts out a year's forms, the year lists none of its own, and the year
 // before's are its `formsNotOut` (Finish and the worksheet name them, and the PDF holds the forms that are out and the
 // worksheet). Canada's 2026 is open with its federal, provincial and territorial rules and Quebec's (rules/ca/2026/,
-// with what it doesn't change from 2025), before its T1, TP-1 and provincial forms are out; the United States' 2026
-// isn't open.
+// with what it doesn't change from 2025), before its T1, TP-1 and provincial forms are out. The United States' 2026
+// is compiled with its 2026 figures (rules/us/2026/) but isn't open: the law's changes for 2026 and California's and
+// New York's 2026 rules come first.
 const OPEN: Record<Country, readonly number[]> = { ca: [2025, 2026], us: [2025] };
 const loaded = new Map<string, RuleSet>();
 

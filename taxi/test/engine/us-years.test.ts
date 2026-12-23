@@ -1,0 +1,181 @@
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import type { Formula } from "../../src/app/shared/engine/formula.ts";
+import { loadRuleSet, type RuleSet } from "../../src/app/shared/engine/rules.ts";
+import { compiledRulesFor, rulesFor } from "../../src/app/shared/rules/index.ts";
+import { RULES_ROOT, readYear } from "../../scripts/rules-source.ts";
+
+// The years in the US rule texts. rules/us/2026/ extends 2025 and keeps most of its texts, so a text a person reads
+// writes the rule set's years as {year}, {nextYear} and {lastYear} (withYears, engine/rules.ts): 2026 then says 2026
+// where 2025 says 2025. A text naming what moves by year in other ways (a birth date, an ITIN's three years, the two
+// years a qualifying surviving spouse's spouse died in) is written again in the 2026 file that overrides its entry.
+
+const rules2025 = rulesFor("us", 2025)!;
+const rules2026 = rulesFor("us", 2026)!;
+
+/** The unsupported() reasons of a formula. */
+function reasons(formula: Formula): string[] {
+  switch (formula.kind) {
+    case "call": {
+      const reason = formula.args[0];
+      return [...(formula.name === "unsupported" && reason?.kind === "string" ? [reason.value] : []), ...formula.args.flatMap(reasons)];
+    }
+    case "unary":
+      return reasons(formula.operand);
+    case "binary":
+      return [...reasons(formula.left), ...reasons(formula.right)];
+    default:
+      return [];
+  }
+}
+
+/** Every text a person reads in a loaded rule set, by where it is, with its years written in. */
+function personTexts(rules: RuleSet): [string, string][] {
+  const each = (where: string, values: (string | undefined)[]) =>
+    values.filter((text): text is string => text !== undefined).map((text): [string, string] => [where, text]);
+  return [
+    ...[...rules.params.values()].flatMap((param) => each(`params.${param.id}`, [param.label])),
+    ...[...rules.lines.values()].flatMap((line) => each(`lines.${line.id}`, [line.label, ...reasons(line.formula)])),
+    ...[...rules.questions.values()].flatMap((question) =>
+      each(`questions.${question.id}`, [question.ask, question.help, question.note, ...Object.values(question.optionLabels ?? {})]),
+    ),
+    ...[...rules.hints.values()].flatMap((hint) => each(`hints.${hint.id}`, [hint.title, hint.text, hint.amount?.label, hint.effectLabel])),
+    ...[...rules.slips.values()].flatMap((slip) => each(`slips.${slip.id}`, [slip.title, slip.about, slip.name, ...Object.values(slip.boxes)])),
+    ...rules.formsToAdd.flatMap((form) => each(`formsToAdd.${form.id}`, [form.form, form.why])),
+    ...rules.notes.flatMap((note) => each(`notes.${note.id}`, [note.text])),
+    ...rules.formsNotOut.flatMap((form) => each(`formsNotOut.${form.id}`, [form.title])),
+    ...each("residency", [rules.residency]),
+    ...each("reading", [rules.reading.documents, ...rules.reading.notes]),
+  ];
+}
+
+/** The text of a rule set at `where` (`questions.hasWages`), each kind of text joined in order. */
+const at = (rules: RuleSet, where: string) =>
+  personTexts(rules)
+    .filter(([place]) => place === where)
+    .map(([, text]) => text)
+    .join(" | ");
+
+/** Each year in a text a year on: 2025 is 2026, and 2024 is 2025. */
+const yearOn = (text: string) => text.replace(/\b20\d\d\b/g, (year) => String(Number(year) + 1));
+
+describe("the year in the US rule texts", () => {
+  it("reads 2026 in the 2026 rules where the 2025 rules read 2025, and 2025 for last year where they read 2024", () => {
+    const picks = [
+      "questions.hasWages", // A Form W-2 from each employer you worked for in {year}.
+      "questions.hasHsa", // … opened one by April 15, {nextYear} for {year} …
+      "questions.estimatedPayments", // … any {lastYear} refund you applied to {year} …
+      "questions.hasLossCarryover", // A capital loss carried over from {lastYear}
+      "questions.monthsWithYou", // a dependant's
+      "questions.priorYearCare",
+      "questions.livedInCaliforniaAllYear", // California's and New York's, until their 2026 rules (SUG-4238)
+      "questions.nyLocality",
+      "hints.estimatedTaxPenalty",
+      "slips.SSA",
+      "formsToAdd.FBAR",
+      "params.feieDays",
+      "lines.F2441.13", // Benefits carried over from {lastYear} …
+      "lines.F2441.14", // … carried forward to {nextYear}
+      "lines.SCOPE.widowed", // an unsupported() reason
+      "lines.US.ownFeieScope",
+      "lines.NYSCOPE.locality",
+    ];
+    for (const where of picks) {
+      const before = at(rules2025, where);
+      expect(before, where).toMatch(/\b202[456]\b/);
+      expect(at(rules2026, where), where).toBe(yearOn(before));
+    }
+    expect(rules2025.questions.get("hasWages")!.help).toBe("A Form W-2 from each employer you worked for in 2025.");
+    expect(rules2026.questions.get("hasWages")!.help).toBe("A Form W-2 from each employer you worked for in 2026.");
+    // The community property screen's texts were written with the year from the start (SUG-4241).
+    expect(rules2026.questions.get("partnerNotMarried")!.ask).toBe("On December 31, 2026, you and the spouse or partner in your Profile were not married to each other");
+  });
+
+  it("leaves no 2025, 2024 or 2023 written in a text of the 2026 rules but the years the law fixes and those 2026 writes itself", () => {
+    // Read a century on, every year a text writes as {year}, {nextYear} or {lastYear} moves with it: a text that still
+    // names 2025, 2024 or 2023 has it written in.
+    const later = loadRuleSet({ ...compiledRulesFor("us", 2026)!, year: 2126 });
+    const written = personTexts(later).filter(([, text]) => /\b202[345]\b/.test(text));
+    expect(written.map(([where]) => where).sort()).toEqual([
+      "questions.dependantTin", // an ITIN not used for 2023, 2024 or 2025 has expired
+      "questions.hasCarLoan", // a loan taken out after 2024 (Schedule 1-A, Part IV): the law's date
+      "questions.spouseDiedIn2023Or2024", // Your spouse died in 2024 or 2025
+      "questions.tin",
+    ]);
+    expect(at(later, "questions.hasCarLoan")).toContain("on a loan you took out after 2024 to buy a new car");
+    // In 2026 itself, a text that reads 2025 says last year.
+    expect(personTexts(rules2026).some(([, text]) => /\b2025\b/.test(text))).toBe(true);
+  });
+
+  it("names 2026's years where they move in other ways: an ITIN's three years, a surviving spouse's two, a birth date", () => {
+    for (const id of ["tin", "dependantTin"]) {
+      expect(rules2025.questions.get(id)!.help, id).toContain("An ITIN not used on a federal tax return for 2022, 2023 or 2024 has expired");
+      expect(rules2026.questions.get(id)!.help, id).toContain("An ITIN not used on a federal tax return for 2023, 2024 or 2025 has expired");
+    }
+    expect(rules2025.questions.get("spouseDiedIn2023Or2024")!.ask).toBe("Your spouse died in 2023 or 2024");
+    expect(rules2026.questions.get("spouseDiedIn2023Or2024")!.ask).toBe("Your spouse died in 2024 or 2025");
+    expect(rules2025.lines.get("US.ownBoxes")!.label).toBe("This person's boxes on line 12d (born before January 2, 1961; blind)");
+    expect(rules2026.lines.get("US.ownBoxes")!.label).toBe("This person's boxes on line 12d (born before January 2, 1962; blind)");
+    expect(rules2026.lines.get("US.eicAge")!.source).toContain("born after December 31, 1961, and before January 2, 2002");
+    expect(rules2026.lines.get("SCOPE.kiddie")!.source).toContain("born on January 1, 2003, you are 24 at the end of 2026");
+    expect(rules2026.lines.get("US.aotcNoRefund")!.source).toContain("born on January 1, 2009, you are 18; on January 1, 2003, 24");
+    expect(rules2026.lines.get("US.qss")!.source).toContain("spouse died in 2024 or 2025");
+  });
+
+  it("writes the years in the source notes 2026 keeps from 2025 where they state the year of the return", () => {
+    // A line's or a param's source is printed beside its amount on the worksheet and under it in how it was worked out.
+    // One that states a year of the return writes it as {year}; one that cites a document by its year keeps it.
+    const sources = [
+      ["lines.US.tableRow", "2026 Tax Table: rows of $5"],
+      ["lines.QDW.22row", "2026 Tax Table, as US.tableRow"],
+      ["lines.F8889.7", "$1,000 if 55 or older at the end of 2026"],
+      ["lines.DEP.ageTest", "under 19 at the end of 2026"],
+      ["lines.US.careAsked", "lived with you more than half of 2026"],
+      ["lines.US.ownIncomeTaxes", "withheld and paid in 2026"],
+      ["params.hsaCatchUp", "$1,000 if 55 or older at the end of 2026"],
+      ["params.feieDays", "fall within your 2026 tax year (365)"],
+      ["params.eicRateInOneChild", "The 2026 EIC Table: 34%"],
+    ] as const;
+    const source = (rules: RuleSet, where: string) => (where.startsWith("params.") ? rules.params.get(where.slice(7))!.source : rules.lines.get(where.slice(6))!.source!);
+    for (const [where, text] of sources) {
+      expect(source(rules2026, where), where).toContain(text);
+      expect(source(rules2025, where), where).toContain(text.replace("2026", "2025"));
+    }
+    // A source that quotes a figure 2026 changes, or a birth date, is written again in the 2026 file (its formula 2025's).
+    const rewritten = [
+      ["lines.F8889.3", "$4,300 for self-only coverage, $8,550 for family coverage, eligible all of 2025", "$4,400 for self-only coverage, $8,750 for family coverage, eligible all of 2026"],
+      ["lines.F8889.6", "(line 3, $8,550,", "(line 3, $8,750,"],
+      ["lines.US.iraPhaseOutStart", "$79,000 single", "$81,000 single"],
+      ["lines.DEP.qualifyingRelative", "gross income under $5,200", "gross income under $5,300"],
+      ["lines.DEP.careDependant", "gross income of $5,200 or more", "gross income of $5,300 or more"],
+      ["lines.F2441.21", "line 21: $5,000; $2,500", "line 21: $7,500; $3,750"],
+      ["lines.SA.saltLimit", "$40,000 less 30% of modified AGI", "$40,400 less 30% of"],
+      ["lines.S1A.36a", "born before January 2, 1961", "born before January 2, 1962"],
+      ["lines.S1A.36b", "before January 2, 1961", "before January 2, 1962"],
+      ["lines.US.eicTableEarned", "The 2025 EIC Table", "The draft 2026 EIC Table"],
+      ["lines.NYS.ownAge59Before", "59½ before January 1, 2025 (born before July 1965)", "59½ before January 1, 2026 (born before July 1966)"],
+    ] as const;
+    for (const [where, before, after] of rewritten) {
+      expect(source(rules2025, where), where).toContain(before);
+      expect(source(rules2026, where), where).toContain(after);
+      expect(compiledRulesFor("us", 2026)!.lines[where.slice(6)]!.formula, where).toBe(compiledRulesFor("us", 2025)!.lines[where.slice(6)]!.formula);
+    }
+    expect(source(rules2026, "lines.NYS.ownAge59During")).toBe("Instructions, line 29: if you became 59½ during 2026, only the amount you received after");
+    // Citations keep their year.
+    expect(rules2026.lines.get("US.cpState")!.source).toContain("Pub. 555 (Rev. December 2024)");
+  });
+
+  it("changes no formula of a line 2026 writes again, but the refusal it adds to Form 6251 line 4", () => {
+    // A line is written again in rules/us/2026/ for its words (a year, a figure, a birth date in its label, source or
+    // unsupported() reasons): what it works out is 2025's. Only F6251.4 adds a refusal (the separate return's add-back).
+    const written = readYear(join(RULES_ROOT, "us", "2026")).files.flatMap((file) => Object.keys((file.data as { lines?: Record<string, unknown> }).lines ?? {}));
+    expect(written.length).toBeGreaterThan(20);
+    const compiled2025 = compiledRulesFor("us", 2025)!;
+    const compiled2026 = compiledRulesFor("us", 2026)!;
+    const working = (formula: string) => formula.replace(/unsupported\(\s*"[^"]*"/g, "unsupported(\"\"");
+    const changed = written.filter((id) => working(compiled2026.lines[id]!.formula) !== working(compiled2025.lines[id]!.formula));
+    expect(changed).toEqual(["F6251.4"]);
+    const relabelled = written.filter((id) => compiled2026.lines[id]!.label !== compiled2025.lines[id]!.label);
+    expect(relabelled).toEqual(["US.ownBoxes"]);
+  });
+});

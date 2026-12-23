@@ -1,0 +1,27 @@
+# Schedule A for 2026: the SALT limit's figures, from rules/us/2025/itemized.yaml (year.yaml names the sources). Its
+# formula is 2025's. The new floor on gifts, the limit in the top bracket and mortgage insurance come with the next build.
+params:
+  saltCap:
+    label: Most state and local taxes deducted
+    source: "IRC 164(b)(7)(A)(ii) (P.L. 119-21 sec. 70120): $40,400 for 2026 (halved if married filing separately); draft 2026 Schedule A, line 5e, and its instructions, State and Local Tax Deduction Worksheet, line 1"
+    value: 40400
+  saltPhaseOutStart:
+    label: Modified AGI over which the state and local tax limit is reduced
+    source: "IRC 164(b)(7)(B)(ii)(II): $505,000 for 2026 ($252,500 if married filing separately); draft 2026 Schedule A instructions, State and Local Tax Deduction Worksheet, line 5"
+    value: 505000
+  saltPhaseOutStartSeparate:
+    label: Modified AGI over which the state and local tax limit is reduced, Married filing separately
+    source: "IRC 164(b)(7)(B)(ii)(II): $252,500 for 2026 if married filing separately (half the $505,000)"
+    value: 252500
+
+lines:
+  # 2025's, with a source that quotes 2026's figures (its formula unchanged).
+  SA.saltLimit:
+    label: Limit on state and local taxes
+    formula: >-
+      round(max(param.saltFloor, param.saltCap - round(max(0, line.F1040.11a + line.US.excludedForeign - if(line.US.separate == 1, param.saltPhaseOutStartSeparate, param.saltPhaseOutStart))
+      * param.saltPhaseOutRate, 2)) * if(line.US.separate == 1, param.saltHalfSeparate, 1), 2)
+    source: >-
+      Draft 2026 Schedule A instructions, State and Local Tax Deduction Worksheet, lines 1 to 10: $40,400 less 30% of
+      modified AGI (here, line 11b) over $505,000 ($252,500 if married filing separately), at least $10,000, and half of
+      that if married filing separately

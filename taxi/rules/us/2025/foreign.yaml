@@ -7,7 +7,7 @@
 
 params:
   irsCadPerUsd:
-    label: Canadian dollars to one US dollar, the IRS's 2025 yearly average
+    label: Canadian dollars to one US dollar, the IRS's {year} yearly average
     source: "IRS, Yearly Average Currency Exchange Rates, Canada, 2025: 1.398 (divide the Canadian dollar amount by it)"
     value: 1.398
 
@@ -15,7 +15,7 @@ questions:
   usHomeHalfYear:
     type: boolean
     module: about
-    ask: Your main home was in the United States for more than half of 2025
+    ask: Your main home was in the United States for more than half of {year}
     help: >-
       You lived outside the United States on December 31. The earned income credit needs a main home in the United
       States for more than half of the year (a member of the U.S. military stationed abroad counts as living in the
@@ -23,7 +23,7 @@ questions:
   spouseNonresidentAlien:
     type: boolean
     module: about
-    ask: Your spouse was neither a U.S. citizen nor a resident alien at any time in 2025
+    ask: Your spouse was neither a U.S. citizen nor a resident alien at any time in {year}
     help: >-
       Such as a Canadian spouse who doesn't live in the United States. You file separately, and your spouse files no US
       return: write "NRA" where Form 1040 asks for their social security number. With a qualifying person, you can file
@@ -36,7 +36,7 @@ questions:
     help: >-
       Wages from a Canadian employer (box 14 of your T4 slips), and interest or dividends paid in Canada (your T5
       slips), including in a TFSA or RESP, which the United States taxes. Enter them in US dollars: divide Canadian
-      dollars by 1.398, the IRS's 2025 yearly average rate.
+      dollars by 1.398, the IRS's {year} yearly average rate.
     default: false
   canadianWages:
     type: money
@@ -91,12 +91,12 @@ questions:
     ask: Bank or investment accounts outside the United States
     help: >-
       Accounts in Canada, an RRSP or TFSA included. Schedule B, Part III, asks about them, and when their total was over
-      $10,000 at any time in 2025 you also file FinCEN Form 114 (the FBAR) online, apart from your return.
+      $10,000 at any time in {year} you also file FinCEN Form 114 (the FBAR) online, apart from your return.
     default: false
   hasForeignAssets8938:
     type: boolean
     module: income
-    ask: Foreign accounts and assets worth more than $200,000 at the end of 2025, or $300,000 at any time
+    ask: Foreign accounts and assets worth more than $200,000 at the end of {year}, or $300,000 at any time
     help: >-
       Living outside the United States, $400,000 and $600,000 filing jointly (Form 8938 instructions). Form 8938 then
       lists them with your return.
@@ -122,11 +122,11 @@ lines:
   # The earned income credit needs a main home in the United States for more than half of the year: yours, and your
   # spouse's on a joint return.
   US.ownUsHome:
-    label: This person's main home was in the United States for more than half of 2025 (1 for yes)
+    label: This person's main home was in the United States for more than half of {year} (1 for yes)
     formula: "if(line.US.abroad == 1, if(answer.usHomeHalfYear, 1, 0), 1)"
     source: "Instructions, line 27a, Rule 13 (no qualifying child) and Rule 7 (a qualifying child lived with you in the United States)"
   US.usHome:
-    label: The main home was in the United States for more than half of 2025 (1 for yes)
+    label: The main home was in the United States for more than half of {year} (1 for yes)
     formula: "if(line.US.joint == 1, min(line.US.ownUsHome, spouse.line.US.ownUsHome), line.US.ownUsHome)"
   # Married to a nonresident alien at any time of the year, and not choosing to treat them as a resident (a joint
   # return), you are considered unmarried for head of household; otherwise you file separately. Asked of someone

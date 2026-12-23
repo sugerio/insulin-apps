@@ -75,14 +75,14 @@ questions:
     module: deductions
     ask: Interest on a loan for a new car
     help: >-
-      Interest you paid in 2025 on a loan you took out after 2024 to buy a new car, minivan, van, SUV, pickup truck or
+      Interest you paid in {year} on a loan you took out after 2024 to buy a new car, minivan, van, SUV, pickup truck or
       motorcycle (Schedule 1-A, Part IV). A lease doesn't count.
     default: false
   carLoanInterest:
     type: money
     module: deductions
     parent: hasCarLoan
-    ask: Interest you paid on the loan in 2025
+    ask: Interest you paid on the loan in {year}
     help: The interest only, not the payments of the loan itself. Your lender's statement shows it.
   carLoanQualifies:
     type: choice

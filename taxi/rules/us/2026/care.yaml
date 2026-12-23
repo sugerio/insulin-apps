@@ -1,0 +1,57 @@
+# Child and dependent care for 2026: the exclusion's new limit, from rules/us/2025/care.yaml (year.yaml names the
+# sources). The credit's new rate is a change of the law, which comes with the next build.
+params:
+  careBenefitsMax:
+    label: Most dependent care benefits that can be excluded
+    source: "IRC 129(a)(2)(A) as amended by P.L. 119-21 sec. 70404: $7,500 ($3,750 if married filing separately); draft 2026 Form 2441, line 21"
+    value: 7500
+  careBenefitsMaxSeparate:
+    label: Most dependent care benefits that can be excluded, married filing separately
+    source: "IRC 129(a)(2)(A) as amended by P.L. 119-21 sec. 70404: $3,750 if married filing separately; draft 2026 Form 2441, line 21"
+    value: 3750
+
+lines:
+  # 2025's, quoting 2026's limit.
+  US.ownCareBenefits:
+    label: Dependent care benefits on this person's Forms W-2, box 10
+    formula: >-
+      if(sum(W2.box10) > param.careBenefitsMax,
+      unsupported("Dependent care benefits over $7,500 in box 10 of a W-2: the part over the plan's limit is already in box 1, which this app doesn't separate"),
+      sum(W2.box10))
+    source: "2441 instructions, line 12: box 10 of Form W-2, less amounts over the plan's exclusion that are reported as wages in box 1"
+  # 2025's, with a source that quotes 2026's figures (its formula unchanged).
+  DEP.careDependant:
+    each: dependant
+    label: Your dependent, or would be but for their gross income or a joint return (1 for yes)
+    formula: >-
+      if(line.DEP.relatedChild == 1 and line.DEP.ageTest == 1 and not dependant.answer.paidOwnSupport and dependant.answer.citizenOrResident, 1,
+      if(dependant.answer.relationship == "none" and line.DEP.withYouAllYear == 0, 0,
+      if(dependant.answer.supportedByYou and dependant.answer.citizenOrResident, 1, 0)))
+    source: >-
+      2441 instructions, Qualifying Person(s), 3: a dependent, or one but for a gross income of $5,300 or more or a joint return
+  F2441.21:
+    label: Most benefits that can be excluded
+    formula: "if(line.US.separate == 1, if(line.US.careUnmarried == 1, param.careBenefitsMax, param.careBenefitsMaxSeparate), param.careBenefitsMax)"
+    source: >-
+      Draft 2026 Form 2441, line 21: $7,500; $3,750 filing separately with the spouse's earned income on line 19. A plan
+      with a lower limit isn't asked about
+  SCOPE.care:
+    label: Care this app doesn't handle yet
+    formula: >-
+      if(line.US.paidForCare == 0, 0,
+      if(answer.householdEmployer, unsupported("Household employment taxes for a household employee (Schedule H) aren't worked out by this app"), 0)
+      + if(answer.priorYearCare, unsupported("Care given in {lastYear} and paid for in {year} adds to the credit on Form 2441 line 9b (Worksheet A), which this app doesn't work out yet"), 0)
+      + if(sum(dependants.DEP.careAccountOver) > 0,
+      unsupported("The care a dependent care account paid for someone can't be more than their care: check it on their card on Personal info"), 0))
+    source: >-
+      Instructions for Schedule H: cash wages to one employee at or over the year's threshold, or $1,000 in a calendar
+      quarter; 2441 instructions, line 9b and Worksheet A. And care a dependent care account paid for someone, more than
+      their care (DEP.careAccountOver), which reads the answer for each qualifying person when Part III applies
+
+questions:
+  # 2025's, without 2025's Schedule H threshold ($2,800), which the figures for 2026 don't give.
+  householdEmployer:
+    type: boolean
+    module: about
+    ask: You paid a household employee, such as a nanny, enough in {year} to owe social security and Medicare taxes on their wages, or $1,000 or more in a calendar quarter of {lastYear} or {year}
+    help: Someone who works in your home and does the work the way you tell them. You may owe household employment taxes on Schedule H.

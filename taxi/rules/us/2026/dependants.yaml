@@ -1,0 +1,63 @@
+# Dependants for 2026: what changes from rules/us/2025/dependants.yaml (year.yaml names the sources).
+params:
+  relativeIncomeLimit:
+    label: Gross income a qualifying relative must stay under
+    source: "Rev. Proc. 2025-32 §4.23; draft 2026 Instructions, Who Qualifies as Your Dependent, Qualifying relative: gross income less than $5,300 in 2026"
+    value: 5300
+
+questions:
+  # 2025's, with 2026's years: an ITIN not used for three years in a row has expired, and a qualifying surviving spouse's
+  # spouse died in one of the two years before. These texts name years no placeholder writes.
+  dependantTin:
+    type: choice
+    module: about
+    dependant: true
+    identifier: true
+    ask: The number the IRS knows them by
+    help: >-
+      Taxi doesn't ask for the number or keep it: you write it on the return. An ITIN not used on a federal tax return for
+      2023, 2024 or 2025 has expired, and so has one issued before 2013 that was never renewed. It is renewed with Form
+      W-7 sent with the return.
+    options: [ssn, itin, renewing, applying, atin, none]
+    optionLabels:
+      ssn: A social security number that isn't valid for employment
+      itin: An ITIN (individual taxpayer identification number)
+      renewing: An ITIN that has expired, renewed with Form W-7 sent with this return
+      applying: "None yet: applying for an ITIN with Form W-7, sent with this return"
+      atin: An adoption taxpayer identification number (ATIN)
+      none: None of these
+  tin:
+    type: choice
+    module: about
+    identifier: true
+    ask: The number the IRS knows you by
+    help: >-
+      Taxi doesn't ask for the number or keep it: you write it on the return. An ITIN not used on a federal tax return for
+      2023, 2024 or 2025 has expired, and so has one issued before 2013 that was never renewed. It is renewed with Form
+      W-7 sent with the return.
+    options: [ssn, itin, renewing, applying, none]
+    optionLabels:
+      ssn: A social security number that isn't valid for employment
+      itin: An ITIN (individual taxpayer identification number)
+      renewing: An ITIN that has expired, renewed with Form W-7 sent with this return
+      applying: "None yet: applying for an ITIN with Form W-7, sent with this return"
+      none: None of these
+  # The id keeps its name: for 2026 it means a spouse who died in 2024 or 2025.
+  spouseDiedIn2023Or2024:
+    type: boolean
+    module: about
+    ask: Your spouse died in 2024 or 2025
+    help: With a dependent child who lived with you all year, you may file as a qualifying surviving spouse.
+
+lines:
+  # 2025's, with a source that quotes 2026's figures (its formula unchanged).
+  DEP.qualifyingRelative:
+    each: dependant
+    label: A qualifying relative (1 for yes)
+    formula: >-
+      if(line.DEP.qualifyingChild == 1, 0, if(dependant.answer.relationship == "none" and line.DEP.withYouAllYear == 0, 0,
+      if(dependant.answer.grossIncome < param.relativeIncomeLimit and dependant.answer.supportedByYou
+      and dependant.answer.citizenOrResident and not dependant.answer.filedJointReturn, 1, 0)))
+    source: >-
+      Instructions, Qualifying relative: related to you or lived with you all year, gross income under $5,300 (Rev. Proc.
+      2025-32 §4.23), and you paid over half of their support

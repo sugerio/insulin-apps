@@ -1,0 +1,134 @@
+# The earned income credit for 2026: what changes from rules/us/2025/eic.yaml. Every amount is Rev. Proc. 2025-32 §4.06,
+# and the draft 2026 EIC Table gives each one; the rates are IRC 32(b)(1), unchanged (year.yaml names the sources).
+params:
+  eicMaxNoChild:
+    label: Largest earned income credit, no qualifying child
+    source: "Rev. Proc. 2025-32 §4.06: $664, reached at $8,680 of earned income (the draft 2026 EIC Table)"
+    value: 664
+  eicEarnedAmountNoChild:
+    label: Earned income at which the credit is largest, no qualifying child
+    source: "Rev. Proc. 2025-32 §4.06: earned income amount $8,680; in the draft 2026 EIC Table the row with $8,680 in it already gives $664"
+    value: 8680
+  eicStartNoChild:
+    label: Income from which the earned income credit goes down, no qualifying child
+    source: "Rev. Proc. 2025-32 §4.06: threshold phaseout amount $10,860 ($18,140 if married filing jointly)"
+    value: 10860
+  eicStartNoChildJoint:
+    label: Income from which the earned income credit goes down, no qualifying child, Married filing jointly
+    source: "Rev. Proc. 2025-32 §4.06: threshold phaseout amount $18,140 if married filing jointly"
+    value: 18140
+  eicLimitNoChild:
+    label: Income from which there is no earned income credit, no qualifying child
+    source: "Rev. Proc. 2025-32 §4.06: completed phaseout amount $19,540"
+    value: 19540
+  eicLimitNoChildJoint:
+    label: Income from which there is no earned income credit, no qualifying child, Married filing jointly
+    source: "Rev. Proc. 2025-32 §4.06: completed phaseout amount $26,820 if married filing jointly"
+    value: 26820
+  eicMaxOneChild:
+    label: Largest earned income credit, one qualifying child
+    source: "Rev. Proc. 2025-32 §4.06: $4,427, reached at $13,020 of earned income (the draft 2026 EIC Table)"
+    value: 4427
+  eicEarnedAmountOneChild:
+    label: Earned income at which the credit is largest, one qualifying child
+    source: "Rev. Proc. 2025-32 §4.06: earned income amount $13,020; in the draft 2026 EIC Table the row with $13,020 in it already gives $4,427"
+    value: 13020
+  eicStartOneChild:
+    label: Income from which the earned income credit goes down, one qualifying child
+    source: "Rev. Proc. 2025-32 §4.06: threshold phaseout amount $23,890 ($31,160 if married filing jointly)"
+    value: 23890
+  eicStartOneChildJoint:
+    label: Income from which the earned income credit goes down, one qualifying child, Married filing jointly
+    source: "Rev. Proc. 2025-32 §4.06: threshold phaseout amount $31,160 if married filing jointly"
+    value: 31160
+  eicLimitOneChild:
+    label: Income from which there is no earned income credit, one qualifying child
+    source: "Rev. Proc. 2025-32 §4.06: completed phaseout amount $51,593"
+    value: 51593
+  eicLimitOneChildJoint:
+    label: Income from which there is no earned income credit, one qualifying child, Married filing jointly
+    source: "Rev. Proc. 2025-32 §4.06: completed phaseout amount $58,863 if married filing jointly"
+    value: 58863
+  eicMaxTwoChildren:
+    label: Largest earned income credit, two qualifying children
+    source: "Rev. Proc. 2025-32 §4.06: $7,316, reached at $18,290 of earned income (the draft 2026 EIC Table)"
+    value: 7316
+  eicEarnedAmountTwoChildren:
+    label: Earned income at which the credit is largest, two qualifying children
+    source: "Rev. Proc. 2025-32 §4.06: earned income amount $18,290; in the draft 2026 EIC Table the row with $18,290 in it already gives $7,316"
+    value: 18290
+  eicStartTwoChildren:
+    label: Income from which the earned income credit goes down, two qualifying children
+    source: "Rev. Proc. 2025-32 §4.06: threshold phaseout amount $23,890 ($31,160 if married filing jointly)"
+    value: 23890
+  eicStartTwoChildrenJoint:
+    label: Income from which the earned income credit goes down, two qualifying children, Married filing jointly
+    source: "Rev. Proc. 2025-32 §4.06: threshold phaseout amount $31,160 if married filing jointly"
+    value: 31160
+  eicLimitTwoChildren:
+    label: Income from which there is no earned income credit, two qualifying children
+    source: "Rev. Proc. 2025-32 §4.06: completed phaseout amount $58,629"
+    value: 58629
+  eicLimitTwoChildrenJoint:
+    label: Income from which there is no earned income credit, two qualifying children, Married filing jointly
+    source: "Rev. Proc. 2025-32 §4.06: completed phaseout amount $65,899 if married filing jointly"
+    value: 65899
+  eicMaxThreeChildren:
+    label: Largest earned income credit, three or more qualifying children
+    source: "Rev. Proc. 2025-32 §4.06: $8,231, reached at $18,290 of earned income (the draft 2026 EIC Table)"
+    value: 8231
+  eicEarnedAmountThreeChildren:
+    label: Earned income at which the credit is largest, three or more qualifying children
+    source: "Rev. Proc. 2025-32 §4.06: earned income amount $18,290; in the draft 2026 EIC Table the row with $18,290 in it already gives $8,231"
+    value: 18290
+  eicStartThreeChildren:
+    label: Income from which the earned income credit goes down, three or more qualifying children
+    source: "Rev. Proc. 2025-32 §4.06: threshold phaseout amount $23,890 ($31,160 if married filing jointly)"
+    value: 23890
+  eicStartThreeChildrenJoint:
+    label: Income from which the earned income credit goes down, three or more qualifying children, Married filing jointly
+    source: "Rev. Proc. 2025-32 §4.06: threshold phaseout amount $31,160 if married filing jointly"
+    value: 31160
+  eicLimitThreeChildren:
+    label: Income from which there is no earned income credit, three or more qualifying children
+    source: "Rev. Proc. 2025-32 §4.06: completed phaseout amount $62,974"
+    value: 62974
+  eicLimitThreeChildrenJoint:
+    label: Income from which there is no earned income credit, three or more qualifying children, Married filing jointly
+    source: "Rev. Proc. 2025-32 §4.06: completed phaseout amount $70,244 if married filing jointly"
+    value: 70244
+  eicInvestmentLimit:
+    label: Most investment income someone can have and get the earned income credit
+    source: "Rev. Proc. 2025-32 §4.06(2): more than $12,200 and you can't take the credit"
+    value: 12200
+
+lines:
+  # 2025's, with 2026's birth dates, which no placeholder writes.
+  US.eicAge:
+    label: People on the return 25 to 64 at the end of {year}
+    formula: "if(person.ageDayBefore >= 25 and person.age < 65, 1, 0) + if(line.US.joint == 1, if(spouse.person.ageDayBefore >= 25 and spouse.person.age < 65, 1, 0), 0)"
+    source: >-
+      Instructions, line 27a, Step 4: at least 25 but under 65 at the end of 2026 (you, or your spouse filing jointly),
+      born after December 31, 1961, and before January 2, 2002 (2025's rule a year on). Pub 596, Rule 11: 25 is reached
+      on the day before the 25th birthday, but 65 on the 65th birthday itself
+  # 2025's, with a source that quotes 2026's figures (its formula unchanged).
+  US.eicTableEarned:
+    label: Earned income credit from the EIC Table for earned income
+    formula: >-
+      if(line.US.earnedIncome < 1 or line.US.earnedIncome >= line.US.eicLimit, 0, round(max(0,
+      if(line.US.eicRowEndEarned > line.US.eicEarnedAmount, line.US.eicMax, min(line.US.eicRateIn * line.US.eicMiddleEarned, line.US.eicMax))
+      - if(line.US.eicRowEarned >= line.US.eicStart, line.US.eicRateOut * (line.US.eicMiddleEarned - line.US.eicStart), 0)), 0))
+    source: >-
+      The draft 2026 EIC Table (draft 2026 Instructions for Form 1040, Nov 24, 2026), checked row by row: each row's credit
+      is worked out on the middle of the row (of the narrower last row, by its limit), to the nearest dollar; the row with
+      the earned income amount gives the largest credit, and it goes down only from rows starting at the phase-out start
+  US.eicTableAGI:
+    label: Earned income credit from the EIC Table for adjusted gross income
+    formula: >-
+      if(line.F1040.11a < 1 or line.F1040.11a >= line.US.eicLimit, 0, round(max(0,
+      if(line.US.eicRowEndAGI > line.US.eicEarnedAmount, line.US.eicMax, min(line.US.eicRateIn * line.US.eicMiddleAGI, line.US.eicMax))
+      - if(line.US.eicRowAGI >= line.US.eicStart, line.US.eicRateOut * (line.US.eicMiddleAGI - line.US.eicStart), 0)), 0))
+    source: >-
+      The draft 2026 EIC Table (draft 2026 Instructions for Form 1040, Nov 24, 2026), checked row by row: each row's credit
+      is worked out on the middle of the row (of the narrower last row, by its limit), to the nearest dollar; the row with
+      the earned income amount gives the largest credit, and it goes down only from rows starting at the phase-out start

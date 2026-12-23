@@ -137,7 +137,7 @@ params:
     source: "Form 8960, line 17: 3.8%"
     value: 3.8%
   socialSecurityMax:
-    label: Most social security tax withheld on 2025 wages
+    label: Most social security tax withheld on {year} wages
     source: "Instructions, Schedule 3, line 11: 6.2% of the $176,100 wage base, $10,918.20"
     value: 10918.20
   kiddieThreshold:
@@ -214,10 +214,10 @@ lines:
       an age reached on the day before the birthday. On a separate return the spouse's boxes, which count only when the
       spouse had no income and files no return, aren't counted
   US.ownExcessSocialSecurity:
-    label: Social security tax withheld on this person's wages over the 2025 maximum
+    label: Social security tax withheld on this person's wages over the {year} maximum
     formula: >-
       if(max(W2.box4) > param.socialSecurityMax,
-      unsupported("An employer withheld more social security tax than the 2025 maximum of $10,918.20; ask it to refund the excess"),
+      unsupported("An employer withheld more social security tax than the {year} maximum of $10,918.20; ask it to refund the excess"),
       if(countIssuers(W2.box4) > 1, max(0, sum(W2.box4) - param.socialSecurityMax), 0))
     source: "Instructions, Schedule 3, line 11: with more than one employer, the tax withheld over $10,918.20, figured separately for you and your spouse"
 
@@ -342,7 +342,7 @@ lines:
       if(line.F1040.15 < 5, 2.5, if(line.F1040.15 < 15, 10, if(line.F1040.15 < 25, 20,
       if(line.F1040.15 < 3000, floor(line.F1040.15, 25) + 12.5, floor(line.F1040.15, 50) + 25))))
     source: >-
-      2025 Tax Table: rows of $5, $10 and $10, then $25 wide to $3,000 and $50 wide to $100,000. Each row's tax is the
+      {year} Tax Table: rows of $5, $10 and $10, then $25 wide to $3,000 and $50 wide to $100,000. Each row's tax is the
       tax on the middle of the row, to the nearest dollar ($3,000 to $3,050: $303)
   US.tableTax:
     label: Tax from the Tax Table
@@ -520,8 +520,8 @@ lines:
       unsupported("Your spouse wasn't a U.S. citizen or resident alien all year: filing jointly then takes an election to treat them as a resident, which this app doesn't handle")), 0)
   # Community property (SCOPE.communityProperty) is in community-property.yaml.
   SCOPE.widowed:
-    label: A spouse who died in 2025
-    formula: 'if(family.maritalStatus == "widowed", if(answer.spouseDiedIn2025, unsupported("Your spouse died in 2025, so you can file jointly for 2025; this app doesn''t prepare that return yet"), 0), 0)'
+    label: A spouse who died in {year}
+    formula: 'if(family.maritalStatus == "widowed", if(answer.spouseDiedIn2025, unsupported("Your spouse died in {year}, so you can file jointly for {year}; this app doesn''t prepare that return yet"), 0), 0)'
   SCOPE.kiddie:
     label: A child's investment income taxed at the parent's rate
     formula: >-

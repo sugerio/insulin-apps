@@ -45,10 +45,12 @@ params:
     value: 2500
 
 questions:
-  # Asked about you (Personal info)
+  # Asked about you (Personal info). No is the usual answer, so that until it is given the return is still worked out:
+  # whether 2024 benefits were used in 2025's grace period (Form 2441, line 13, and so Form 1040 line 1e) depends on it.
   paidForCare:
     type: boolean
     module: about
+    default: false
     ask: You paid for the care of a child under 13, or of a dependant who can't care for themselves, so you could work
     help: >-
       Day care, a babysitter, before- or after-school care or a day camp in {year}, so you (and your spouse, filing
@@ -79,12 +81,17 @@ questions:
     help: A spouse who can't dress, clean or feed themselves, or needs constant attention, and lived with you more than half of {year}.
 
   # Asked about each dependant
+  # Asked of a child under 13 too: a child who can't care for themselves qualifies at any age (Qualifying Person 3),
+  # which a filer who can be claimed as a dependent needs. No is the usual answer.
   cantCareForSelf:
     type: boolean
     module: about
     dependant: true
     ask: Not able to care for themselves
-    help: They can't dress, clean or feed themselves because of a physical or mental condition, or need constant attention to stay safe.
+    help: >-
+      They can't dress, clean or feed themselves because of a physical or mental condition, or need constant attention
+      to stay safe, while you paid for their care.
+    default: false
   careExpenses:
     type: money
     module: about
@@ -92,8 +99,20 @@ questions:
     ask: Care you paid for them in {year} so you could work
     help: >-
       Paid in {year} for care given in {year}, including what dependent care benefits from your employer paid. For a child
-      who turned 13 in {year}, only care before their birthday. Not food, clothing, school from kindergarten up, or
-      overnight camp.
+      who turned 13 in {year} and can care for themselves, only care before their birthday. Not food, clothing, school
+      from kindergarten up, or overnight camp.
+  # Asked for each qualifying person with care when Part III applies (box 10 benefits or a grace-period carryover): no
+  # slip says whose care the account paid. Form 2441's line 2 column (d) and New York's line 3 column C leave it out.
+  careAccountPaid:
+    type: money
+    module: about
+    dependant: true
+    ask: Of this care, the part your dependent care account paid or reimbursed
+    help: >-
+      Dependent care benefits from your employer (box 10 of your W-2s), or {lastYear} benefits used in {year}'s grace period,
+      that paid for this person's care. It can't be more than their care. With one person in care, it is usually the
+      smaller of their care and your benefits for {year}, which is offered.
+    suggest: DEP.careAccountSuggest
 
   # Dependent care benefits (Credits)
   careSpouseEarned:
@@ -127,11 +146,12 @@ lines:
     formula: "if(line.DEP.monthsWithYou >= 7, 1, 0)"
   DEP.careChild:
     each: dependant
-    label: A qualifying child under 13 for the care credit (1 for yes)
-    formula: "if(dependant.age <= 13, line.DEP.qualifyingChild, 0)"
+    label: A qualifying child under 13 for the care credit, who can care for themselves (1 for yes)
+    formula: "if(dependant.age <= 13, if(line.DEP.careDisabled == 1, 0, line.DEP.qualifyingChild), 0)"
     source: >-
       2441 instructions, Qualifying Person(s), 1: a qualifying child under 13 you can claim; a child who turned 13
-      during {year} qualifies for the part of the year before (the expenses asked are for that part)
+      during {year} qualifies for the part of the year before (the expenses asked are for that part). One who can't care
+      for themselves is a qualifying person under 3 instead (DEP.careDisabled), so each person counts once
   DEP.careDependant:
     each: dependant
     label: Your dependent, or would be but for their gross income or a joint return (1 for yes)
@@ -142,17 +162,65 @@ lines:
     source: "2441 instructions, Qualifying Person(s), 3: a dependent, or one but for a gross income of $5,200 or more or a joint return"
   DEP.careDisabled:
     each: dependant
-    label: A dependant over 13 who can't care for themselves, for the care credit (1 for yes)
-    formula: "if(dependant.age <= 13, 0, if(line.DEP.livedWithYou == 0, 0, if(dependant.answer.cantCareForSelf, line.DEP.careDependant, 0)))"
-    source: "2441 instructions, Qualifying Person(s), 3: not physically or mentally able to care for themselves, and lived with you more than half the year"
-  DEP.careChildExpenses:
+    label: A dependant of any age who can't care for themselves, for the care credit (1 for yes)
+    formula: "if(line.DEP.livedWithYou == 0, 0, if(dependant.answer.cantCareForSelf, line.DEP.careDependant, 0))"
+    source: >-
+      2441 instructions, Qualifying Person(s), 3: not physically or mentally able to care for themselves, and lived
+      with you more than half the year, at any age, even when you (or your spouse filing jointly) could be claimed as a
+      dependent (3c); 26 USC §21(b)(1)(B) sets no age; Pub. 503 (2025), Who Is a Qualifying Person
+  DEP.careQualifies:
     each: dependant
-    label: Care expenses for a qualifying child under 13
-    formula: "if(line.DEP.careChild == 1, dependant.answer.careExpenses, 0)"
-  DEP.careDisabledExpenses:
+    label: A qualifying person on Form 2441, line 2 (1 for yes)
+    formula: "if(line.DEP.careDisabled == 1, 1, if(return.line.US.claimsDependants == 1, line.DEP.careChild, 0))"
+    source: >-
+      Form 2441, line 2: a qualifying child under 13 needs you to be able to claim dependants; someone who can't care
+      for themselves counts even when you could be claimed yourself (2441 instructions, Qualifying Person(s), 3c)
+  DEP.careCounted:
     each: dependant
-    label: Care expenses for a dependant who can't care for themselves
-    formula: "if(line.DEP.careDisabled == 1, dependant.answer.careExpenses, 0)"
+    label: Care expenses for a qualifying person
+    formula: "if(return.line.US.paidForCare == 0, 0, if(line.DEP.careQualifies == 1, dependant.answer.careExpenses, 0))"
+    source: "Form 2441, line 2: the qualified expenses incurred and paid in 2025 for each qualifying person, before the benefits of Part III"
+  # Never more than the care, so a share of line 28 never is either: an answer above it is refused (DEP.careAccountOver).
+  DEP.careAccountPaid:
+    each: dependant
+    label: Of the care, the part a dependent care account paid or reimbursed
+    formula: "if(line.DEP.careCounted == 0, 0, if(return.line.US.carePartIII == 0, 0, min(dependant.answer.careAccountPaid, line.DEP.careCounted)))"
+    source: >-
+      2441 instructions, line 2, column (d): with Part III, the benefits of line 28 aren't in column (d); IT-216-I, Line
+      3 column C, item 4: expenses paid through a dependent care account aren't included
+  DEP.careAccountOver:
+    each: dependant
+    label: Care paid by a dependent care account, more than the care (1 for yes)
+    formula: "if(line.DEP.careCounted == 0, 0, if(return.line.US.carePartIII == 0, 0, if(dependant.answer.careAccountPaid > line.DEP.careCounted, 1, 0)))"
+  DEP.careAccountSuggest:
+    each: dependant
+    label: Care paid by a dependent care account, with one person in care (a starting amount)
+    formula: "if(countNonZero(return.dependants.DEP.careCounted) == 1, min(line.DEP.careCounted, return.line.F2441.15), 0)"
+    source: "Form 2441, lines 15 and 16: the benefits for 2025 pay for the care, up to the care; with one person in care, all of it is theirs"
+  # Form 2441, line 2, column (d): each person's care less their share of line 28 (the excluded benefits; none are
+  # deductible here), so that the column adds up to line 30. Every benefit excluded, the share is the care the account
+  # paid for them. With less on line 28 (benefits taxed), the IRS doesn't say how line 28 is shared: Taxi shares it in
+  # proportion to the care the account paid for each, to the cent, the last person taking what is left; and in
+  # proportion to each person's care when the answers add up to less than line 28. A share is never more than the
+  # person's care, so column (d) is never below 0.
+  DEP.careBenefitShare:
+    each: dependant
+    label: Share of the excluded dependent care benefits (Form 2441, line 28)
+    formula: >-
+      if(return.line.F2441.25 == 0, 0,
+      if(return.line.US.careAccountPaid >= return.line.F2441.25,
+      round(return.line.F2441.25 * (sumBefore(return.dependants.DEP.careAccountPaid) + line.DEP.careAccountPaid) / return.line.US.careAccountPaid, 2)
+      - round(return.line.F2441.25 * sumBefore(return.dependants.DEP.careAccountPaid) / return.line.US.careAccountPaid, 2),
+      round(return.line.F2441.25 * (sumBefore(return.dependants.DEP.careCounted) + line.DEP.careCounted) / return.line.US.careExpenses, 2)
+      - round(return.line.F2441.25 * sumBefore(return.dependants.DEP.careCounted) / return.line.US.careExpenses, 2)))
+    source: >-
+      2441 instructions, line 2, column (d): "If you completed Part III, don't include in column (d) any benefits shown on
+      line 28"; Form 2441, line 30: column (d)'s total. The split between persons is Taxi's (SUG-6953)
+  DEP.careNetExpenses:
+    each: dependant
+    label: Care expenses without the excluded benefits (Form 2441, line 2, column (d))
+    formula: "line.DEP.careCounted - line.DEP.careBenefitShare"
+    source: "Form 2441, line 2, column (d); with Part III, without the person's share of line 28"
 
   # Whether the form applies, and who counts
   US.ownCareBenefits:
@@ -162,10 +230,15 @@ lines:
       unsupported("Dependent care benefits over $5,000 in box 10 of a W-2: the part over the plan's limit is already in box 1, which this app doesn't separate"),
       sum(W2.box10))
     source: "2441 instructions, line 12: box 10 of Form W-2, less amounts over the plan's exclusion that are reported as wages in box 1"
+  # A dependant who didn't live with you can't be a qualifying person, but care you paid for them with 2024 benefits in
+  # 2025's grace period still goes on Part III, taxed: so a return with any dependant is asked, and Part III is reached
+  # by the carryover alone (line 13). A return with no dependant and no box 10 isn't asked.
   US.careAsked:
     label: The return may have care expenses or dependent care benefits (1 for yes)
-    formula: "if(sum(dependants.DEP.livedWithYou) > 0, 1, if(line.F2441.12 > 0, 1, 0))"
-    source: "2441 instructions, Qualifying Person(s): a qualifying person lived with you more than half of {year}"
+    formula: "if(count(dependants.DEP.livedWithYou) > 0, 1, if(line.F2441.12 > 0, 1, 0))"
+    source: >-
+      2441 instructions, Qualifying Person(s): a qualifying person lived with you more than half of {year}; Purpose of
+      Form: with dependent care benefits for {year}, Part III must be completed
   US.paidForCare:
     label: You paid for care so you could work (1 for yes)
     formula: "if(line.US.careAsked == 0, 0, if(answer.paidForCare, 1, 0))"
@@ -180,7 +253,7 @@ lines:
     label: Qualifying persons
     formula: >-
       if(line.US.paidForCare == 0, 0,
-      if(line.US.claimsDependants == 1, sum(dependants.DEP.careChild), 0) + sum(dependants.DEP.careDisabled)
+      sum(dependants.DEP.careQualifies)
       + if(line.US.joint == 1, if(answer.spouseNeedsCare,
       unsupported("Care for your spouse, who couldn't care for themselves, isn't worked out by this app yet (Form 2441)"), 0), 0))
     source: >-
@@ -188,10 +261,19 @@ lines:
       for themselves counts even when you could be claimed yourself (2441 instructions, Qualifying Person(s), 3c)
   US.careExpenses:
     label: Care expenses for the qualifying persons
-    formula: >-
-      if(line.US.paidForCare == 0, 0,
-      if(line.US.claimsDependants == 1, sum(dependants.DEP.careChildExpenses), 0) + sum(dependants.DEP.careDisabledExpenses))
-    source: "Form 2441, line 2, column (d), before the benefits of Part III are taken off (line 30)"
+    formula: "if(line.US.paidForCare == 0, 0, sum(dependants.DEP.careCounted))"
+    source: >-
+      Form 2441, line 2, column (d), before the benefits of Part III are taken off (line 30): the gross care, which
+      lines 16 and 30 (and New York's Worksheet 1, lines 6 and 15) read, each taking the benefits off once
+  US.careAccountPaid:
+    label: Care paid by a dependent care account, for the qualifying persons
+    formula: "sum(dependants.DEP.careAccountPaid)"
+  US.carePartIII:
+    label: Part III applies, with dependent care benefits for 2025 or carried over from 2024 (1 for yes)
+    formula: "if(line.F2441.12 + line.F2441.13 > 0, 1, 0)"
+    source: >-
+      2441 instructions, Purpose of Form: with dependent care benefits for 2025, Part III is completed before the credit;
+      Form 2441, line 13 is the 2024 benefits used in 2025's grace period, with or without line 12 (SUG-6953, A4)
 
   # Earned income, figured for each spouse filing jointly. A spouse who was a full-time student or couldn't care for
   # themselves, and had no wages, is treated as earning $250 ($500) for each such month. With wages in such a month
@@ -219,9 +301,12 @@ lines:
   US.careTaxableSelf:
     label: Your part of the taxable dependent care benefits
     formula: >-
-      if(line.US.joint == 0, line.F2441.26, if(line.F2441.12 == 0, 0,
+      if(line.US.joint == 0, line.F2441.26, if(line.F2441.12 == 0, if(line.F2441.26 == 0, 0,
+      unsupported("Filing jointly, 2024 dependent care benefits used in 2025's grace period are partly taxable and neither of you has box 10 on a 2025 W-2, so this app can't tell whose earned income they are (Form 2441, lines 4 and 5)")),
       round(line.F2441.26 * line.US.ownCareBenefits / line.F2441.12, 2)))
-    source: "Form 1040, line 1e is earned income (line 1z); filing jointly, it is shared by each spouse's box 10"
+    source: >-
+      Form 1040, line 1e is earned income (line 1z); filing jointly, it is shared by each spouse's box 10. With no box
+      10, whose plan the carryover was from isn't asked, so a taxable carryover is refused
 
   # Part III: dependent care benefits
   F2441.12:
@@ -230,7 +315,10 @@ lines:
     source: "Form 2441, line 12: box 10 of each Form W-2 (both spouses' filing jointly)"
   F2441.13:
     label: Benefits carried over from {lastYear} and used in the grace period
-    formula: "if(line.F2441.12 == 0, 0, answer.careBenefitsCarriedOver)"
+    formula: "if(line.F2441.12 > 0 or line.US.paidForCare == 1, answer.careBenefitsCarriedOver, 0)"
+    source: >-
+      Form 2441, line 13: "the amount, if any, you carried over from {lastYear} and used in {year} during the grace period",
+      whether or not there is a line 12; asked once you paid for care, or with box 10
   F2441.14:
     label: Benefits forfeited or carried forward to {nextYear}
     formula: "if(line.F2441.12 == 0, 0, answer.careBenefitsForfeited)"
@@ -290,7 +378,7 @@ lines:
   # Part II: the credit
   F2441.3:
     label: Expenses for the credit
-    formula: "if(line.F2441.12 > 0, line.F2441.31, min(line.US.careExpenses, line.F2441.27))"
+    formula: "if(line.US.carePartIII == 1, line.F2441.31, min(line.US.careExpenses, line.F2441.27))"
     source: "Form 2441, line 3: line 2, column (d), up to $3,000 ($6,000); line 31 when Part III is completed"
   F2441.4:
     label: Your earned income
@@ -342,7 +430,10 @@ lines:
     formula: >-
       if(line.US.paidForCare == 0, 0,
       if(answer.householdEmployer, unsupported("Household employment taxes for a household employee (Schedule H) aren't worked out by this app"), 0)
-      + if(answer.priorYearCare, unsupported("Care given in {lastYear} and paid for in {year} adds to the credit on Form 2441 line 9b (Worksheet A), which this app doesn't work out yet"), 0))
+      + if(answer.priorYearCare, unsupported("Care given in {lastYear} and paid for in {year} adds to the credit on Form 2441 line 9b (Worksheet A), which this app doesn't work out yet"), 0)
+      + if(sum(dependants.DEP.careAccountOver) > 0,
+      unsupported("The care a dependent care account paid for someone can't be more than their care: check it on their card on Personal info"), 0))
     source: >-
       Instructions for Schedule H (2025), lines A to C: cash wages of $2,800 to one employee, or $1,000 in a calendar
-      quarter; 2441 instructions, line 9b and Worksheet A
+      quarter; 2441 instructions, line 9b and Worksheet A. And care a dependent care account paid for someone, more than
+      their care (DEP.careAccountOver), which reads the answer for each qualifying person when Part III applies

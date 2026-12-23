@@ -401,7 +401,8 @@ describe("the explanation of a line", () => {
         let year = await call("POST", "/api/years", { year: 2025, country: "us", people: [alex.id, kit.id] });
         year = await call("PUT", "/api/years/2025/personal-info", { revision: year.revision, maritalStatus: "single", adults: [{ personId: alex.id, province: "FL", residentAllYear: true }] });
         year = await call("POST", "/api/years/2025/slips", { revision: year.revision, personId: alex.id, type: "W2", issuer: "City Clinic", boxes: { 1: "58000", 2: "1500", 4: "3596", 5: "58000", 6: "841" } });
-        year = await call("PUT", "/api/years/2025/answers", { revision: year.revision, personId: alex.id, answers: { hasWages: true, paidHalfOfHome: true, hasValidSSN: true } });
+        // Not paid for care: with a child, whether 2024 benefits were used in 2025's grace period (line 1e) depends on it.
+        year = await call("PUT", "/api/years/2025/answers", { revision: year.revision, personId: alex.id, answers: { hasWages: true, paidHalfOfHome: true, hasValidSSN: true, paidForCare: false } });
         await call("PUT", "/api/years/2025/answers", {
           revision: year.revision,
           personId: kit.id,

@@ -21,7 +21,9 @@
 "paidOwnSupport":false,
 "filedJointReturn":false,
 "citizenOrResident":true,
-"careExpenses":"5000"
+"careExpenses":"5000",
+"careAccountPaid":"3000",
+"cantCareForSelf":false
 }
 },
 {
@@ -35,7 +37,9 @@
 "paidOwnSupport":false,
 "filedJointReturn":false,
 "citizenOrResident":true,
-"careExpenses":"3000"
+"careExpenses":"3000",
+"careAccountPaid":"2000",
+"cantCareForSelf":false
 }
 }
 ],

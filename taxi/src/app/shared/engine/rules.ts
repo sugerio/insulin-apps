@@ -39,6 +39,12 @@ import { parseFormula, references, type Formula } from "./formula.ts";
 //   dependant.answer.<question>   an answer about the dependant (a question with `dependant: true`)
 //   line.<form>.<line>            another line worked out for the same dependant
 //   param.<name>, family.<fact>   as above
+//   return.line.<form>.<line>, return.dependants.<line>
+//                                 a line of the return the dependant is on (the return that claims them, the person
+//                                 preparing's when no one is named), and that return's list of a dependant line
+//   sumBefore(return.dependants.<line>)
+//                                 that line's total over the dependants before this one on the return, in the year's
+//                                 order: a split of a return's amount that adds up to it to the cent
 
 export const STATUSES = ["complete", "estimate", "missing"] as const;
 /** How sure a value is: `estimate` when a question's default stood in for an answer, `missing` when nothing could. */
@@ -247,13 +253,13 @@ export type FormField =
 
 /**
  * A field of a form's table of dependants, in the column (or row) of the table it is in: worked out for the dependant
- * written there, from their side (`dependant.`), like a line with `each: dependant`. Its `when` is about the return
- * instead (the filer's social security number): a dependant's side can't read the return's lines. Text is one of the
+ * written there, from their side (`dependant.`), like a line with `each: dependant`, and written as 0 when `zero` says
+ * so. Its `when` is about the return instead (the filer's social security number). Text is one of the
  * dependant's facts, or their answer to a choice question in the form's words (an answer with no words leaves the box
  * blank).
  */
 export type DependantField =
-  | (FieldPlace & { column: number; kind: "amount"; formula: Formula; text: string; plain: boolean })
+  | (FieldPlace & { column: number; kind: "amount"; formula: Formula; text: string; zero: boolean; plain: boolean })
   | (FieldPlace & { column: number; kind: "count" | "tick"; formula: Formula; text: string })
   | (FieldPlace & { column: number; kind: "text"; fact: DependantFact; width?: number; cell?: number })
   | (FieldPlace & { column: number; kind: "choice"; question: string; labels: Record<string, string>; width?: number });
@@ -1066,7 +1072,9 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
                     }
                     if (field.kind === "write") return fail(where, "A table of dependants writes their facts, not the form's words");
                     const formula = { formula: parse(where, field.value), text: field.value };
-                    return field.kind === "amount" ? { ...place, kind: "amount", ...formula, plain: field.plain ?? false } : { ...place, kind: field.kind, ...formula };
+                    return field.kind === "amount"
+                      ? { ...place, kind: "amount", ...formula, zero: field.zero ?? false, plain: field.plain ?? false }
+                      : { ...place, kind: field.kind, ...formula };
                   }),
                 },
               }),
@@ -1244,6 +1252,16 @@ const FUNCTIONS: Record<string, { args: [number, number]; check: (types: Type[],
   // The same amounts, each rounded to the dollar (half up) before they are added: the total of the whole-dollar
   // entries of a summary form that takes one record a slip (New York's IT-2 and IT-1099-R), not the slips' total rounded.
   sumRoundedWhere: { args: [3, 40], check: whereCheck },
+  // sumBefore(return.dependants.DEP.x), in a dependant's line: DEP.x's total over the dependants before this one on its
+  // return, in the year's order. A return's amount split in proportion to DEP.x as round(amount × (before + own) / total)
+  // less round(amount × before / total) adds up to the amount to the cent, the last one taking the remainder.
+  sumBefore: {
+    args: [1, 1],
+    check: (types, args) =>
+      types[0] === "list" && args[0]?.kind === "ref" && args[0].path[0] === "return" && args[0].path[1] === "dependants"
+        ? "number"
+        : "takes return.dependants.<line>, in a line for each dependant",
+  },
   // A case the rules know about but the app can't compute yet: the value is missing, and the text says why.
   unsupported: {
     args: [1, 1],
@@ -1291,6 +1309,10 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     }
     if (question.suggest !== undefined && (question.type !== "money" || !ruleSet.lines.has(question.suggest))) {
       fail(entry, "A question's suggest must be a line, on an amount");
+    }
+    // A question about each dependant starts from a line worked out for the dependant; an adult's, from one of theirs.
+    if (question.suggest !== undefined && (ruleSet.lines.get(question.suggest)!.each === "dependant") !== (question.dependant === true)) {
+      fail(entry, question.dependant ? "A question about each dependant suggests a line worked out for each dependant" : "An adult's question suggests a line of their return");
     }
     // The answer says whether there is a number, or which kind: the number itself is never asked or kept.
     if (question.identifier && question.type !== "boolean" && question.type !== "choice") fail(entry, "An identifier question is a yes/no or a choice, never the number");
@@ -1621,10 +1643,16 @@ function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => ne
   const name = path.join(".");
   const [head, ...rest] = path;
   // A dependant's line reads the dependant, its other lines, the params and the family facts; nothing of an adult's.
-  if (scope === "dependant" && !["dependant", "line", "param", "family"].includes(head ?? "")) {
-    return fail(`${name}: a line for each dependant reads dependant.<…>, its own lines, params and family facts`);
+  if (scope === "dependant" && !["dependant", "line", "param", "family", "return"].includes(head ?? "")) {
+    return fail(`${name}: a line for each dependant reads dependant.<…>, its own lines, params, family facts and return.<…>`);
   }
   switch (head) {
+    case "return": {
+      // The return the dependant is on: its lines and its list of a dependant line, read as that return reads them.
+      if (scope !== "dependant") return fail(`${name}: only a line with each: dependant reads return.<…>, the return the dependant is on`);
+      if (rest[0] !== "line" && rest[0] !== "dependants") return fail(`${name}: a dependant reads return.line.<…> and return.dependants.<…>`);
+      return refType(ruleSet, rest, fail, reads, false, "person");
+    }
     case "dependant": {
       if (scope !== "dependant") return fail(`${name}: only a line with each: dependant reads dependant.<…>; a return reads dependants.<line>`);
       if (rest.length === 1 && (rest[0] === "age" || rest[0] === "birthMonth")) return "number";

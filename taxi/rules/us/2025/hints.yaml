@@ -142,3 +142,20 @@ hints:
     when: >-
       (person.role == "self" or line.US.joint == 0) and ((answer.hasItemized and answer.itemStateTax > 0 and line.US.own1099IncomeTax > 0)
       or (line.US.joint == 1 and spouse.answer.hasItemized and spouse.answer.itemStateTax > 0 and spouse.line.US.own1099IncomeTax > 0))
+
+  # The care a dependent care account paid, asked for each qualifying person (care.yaml, careAccountPaid), usually adds up
+  # to the benefits for 2025 (Form 2441, line 15) or the care, whichever is less. It isn't refused when it doesn't:
+  # 2024 care reimbursed in 2025, or benefits paid to a provider for someone who isn't a qualifying person, can explain it.
+  careAccountTotal:
+    kind: warning
+    title: Check the care your dependent care account paid
+    text: >-
+      What you entered as paid or reimbursed by your dependent care account, on each person's card on Personal info,
+      doesn't add up to your dependent care benefits for 2025 (box 10 of your W-2s and 2024 benefits used in the grace
+      period, less any you lost or carried forward), or to the care you paid, if that is less. Check it: Form 2441
+      leaves it out of each person's care on line 2, and New York's Form IT-216 out of line 3. If it is right, leave it.
+    when: >-
+      (person.role == "self" or line.US.joint == 0) and line.US.paidForCare == 1 and line.US.carePartIII == 1
+      and line.US.careAccountPaid != min(line.F2441.15, line.US.careExpenses)
+    amount: "line.US.careAccountPaid"
+    amountLabel: The care the account paid, as entered

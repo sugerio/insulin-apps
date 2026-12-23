@@ -296,10 +296,12 @@ function YearFacts({
   };
   const claimedByQuestion = claimedByRule && { ...claimedByRule, optionLabels: Object.fromEntries((claimedByRule.options ?? []).map((option) => [option, claimerLabel(option)])) };
   const about = aboutOf(owner.id);
-  // An adult's amount can start from their documents (a 1098-T's payments for their own education expenses).
+  // An amount can start from documents: an adult's (a 1098-T's payments for their own education expenses), or a
+  // dependant's (the care a dependent care account paid, from box 10 of the W-2s).
   const evaluation = useMemo(() => (estimate.status === "ready" ? new Evaluation(rules, estimate.data.input) : null), [rules, estimate.status === "ready" ? estimate.data.input : null]);
   const suggestionOf = (question: (typeof about)[number], personId: string): string | null => {
-    if (!question.suggest || !evaluation || !year.adults.some((adult) => adult.personId === personId)) return null;
+    if (!question.suggest || !evaluation) return null;
+    if (!year.adults.some((adult) => adult.personId === personId) && !yearDependants.some((each) => each.id === personId)) return null;
     const { value } = evaluation.line(personId, question.suggest);
     return value && !value.isZero() ? value.toString() : null;
   };

@@ -461,7 +461,7 @@ forms:
   F2441:
     title: Form 2441, Child and Dependent Care Expenses
     url: https://www.irs.gov/pub/irs-prior/f2441--2025.pdf
-    applies: "line.F2441.11 > 0 or line.F2441.12 > 0"
+    applies: "line.F2441.11 > 0 or line.US.carePartIII == 1"
     fields:
       names: { text: returnNames }
       # A and B: filing separately as unmarried, and the deemed income of a spouse who was a student or disabled.
@@ -480,41 +480,46 @@ forms:
       9c: line.F2441.9a
       "10": { value: line.F2441.10, when: "line.US.paidForCare == 1" }
       "11": line.F2441.11
-      # Part III: dependent care benefits. Line 14 is printed in brackets on the form.
-      "12": line.F2441.12
-      "13": line.F2441.13
-      "14": line.F2441.14
-      "15": line.F2441.15
-      "16": { value: line.F2441.16, when: "line.F2441.12 > 0" }
-      "17": { value: line.F2441.17, when: "line.F2441.12 > 0" }
-      "18": { value: line.F2441.18, when: "line.F2441.12 > 0" }
-      "19": { value: line.F2441.19, when: "line.F2441.12 > 0" }
-      "20": { value: line.F2441.20, when: "line.F2441.12 > 0" }
-      "21": { value: line.F2441.21, when: "line.F2441.12 > 0" }
+      # Part III: dependent care benefits, for 2025 (line 12) or carried over from 2024 (line 13), either one alone;
+      # with it, every line is printed, its zeros too (line 12 with a carryover alone). Line 14 is printed in brackets
+      # on the form.
+      "12": { value: line.F2441.12, when: "line.US.carePartIII == 1", zero: true }
+      "13": { value: line.F2441.13, when: "line.US.carePartIII == 1", zero: true }
+      "14": { value: line.F2441.14, when: "line.US.carePartIII == 1", zero: true }
+      "15": { value: line.F2441.15, when: "line.US.carePartIII == 1", zero: true }
+      "16": { value: line.F2441.16, when: "line.US.carePartIII == 1", zero: true }
+      "17": { value: line.F2441.17, when: "line.US.carePartIII == 1", zero: true }
+      "18": { value: line.F2441.18, when: "line.US.carePartIII == 1", zero: true }
+      "19": { value: line.F2441.19, when: "line.US.carePartIII == 1", zero: true }
+      "20": { value: line.F2441.20, when: "line.US.carePartIII == 1", zero: true }
+      "21": { value: line.F2441.21, when: "line.US.carePartIII == 1" }
       # No benefits from a sole proprietorship or partnership: line 22 is No and 0, and none are deductible (24).
-      line22No: { tick: "line.F2441.12 > 0" }
-      "22": { value: "0", when: "line.F2441.12 > 0", zero: true }
-      "23": line.F2441.15
-      "24": { value: "0", when: "line.F2441.12 > 0", zero: true }
-      "25": line.F2441.25
-      "26": line.F2441.26
-      "27": { value: line.F2441.27, when: "line.F2441.12 > 0 and line.US.paidForCare == 1" }
-      "28": { value: line.F2441.25, when: "line.US.paidForCare == 1" }
-      "29": { value: line.F2441.29, when: "line.F2441.12 > 0 and line.US.paidForCare == 1" }
-      "30": { value: line.F2441.30, when: "line.F2441.12 > 0 and line.US.paidForCare == 1" }
-      "31": { value: line.F2441.31, when: "line.F2441.12 > 0 and line.US.paidForCare == 1" }
-    # Line 2: each qualifying person with care expenses, three on the form; with more, its box is ticked and the
-    # worksheet lists the others. Their social security numbers stay for the person to fill in.
+      line22No: { tick: "line.US.carePartIII == 1" }
+      "22": { value: "0", when: "line.US.carePartIII == 1", zero: true }
+      "23": { value: line.F2441.15, when: "line.US.carePartIII == 1", zero: true }
+      "24": { value: "0", when: "line.US.carePartIII == 1", zero: true }
+      "25": { value: line.F2441.25, when: "line.US.carePartIII == 1", zero: true }
+      "26": { value: line.F2441.26, when: "line.US.carePartIII == 1", zero: true }
+      "27": { value: line.F2441.27, when: "line.US.carePartIII == 1 and line.US.paidForCare == 1" }
+      "28": { value: line.F2441.25, when: "line.US.carePartIII == 1 and line.US.paidForCare == 1", zero: true }
+      "29": { value: line.F2441.29, when: "line.US.carePartIII == 1 and line.US.paidForCare == 1", zero: true }
+      "30": { value: line.F2441.30, when: "line.US.carePartIII == 1 and line.US.paidForCare == 1", zero: true }
+      "31": { value: line.F2441.31, when: "line.US.carePartIII == 1 and line.US.paidForCare == 1", zero: true }
+    # Line 2: each qualifying person with care expenses (those line 2 counts, as care.yaml's DEP.careQualifies), three
+    # on the form; with more, its box is ticked and the worksheet lists the others. Column (c) is ticked for a person
+    # over 12 when cared for who can't care for themselves: 14 or older on December 31 (one who turned 13 may have had
+    # care only before the birthday). Column (d) leaves out the person's share of line 28, and is 0 for a person the
+    # account paid for in full. Their social security numbers stay for the person to fill in.
     dependants:
       when: "line.US.paidForCare == 1"
-      which: "line.DEP.careChildExpenses + line.DEP.careDisabledExpenses > 0"
+      which: "line.DEP.careCounted > 0"
       columns: 3
       more: moreQualifying
       fields:
         firstName: { text: firstName }
         lastName: { text: lastName }
-        disabled: { tick: "line.DEP.careDisabled == 1" }
-        expenses: "line.DEP.careChildExpenses + line.DEP.careDisabledExpenses"
+        disabled: { tick: "line.DEP.careDisabled == 1 and dependant.age >= 14" }
+        expenses: { value: line.DEP.careNetExpenses, zero: true }
 
   # Form 6251: when there is an AMT to pay (line 7 more than line 10, 6251 instructions, Who Must File).
   F6251:
@@ -1309,7 +1314,7 @@ forms:
       names: { text: returnNames }
       "3": { count: line.F2441.2 }
       3a: line.IT216.3a
-      3b: { value: line.IT216.3b, when: "line.F2441.12 > 0" }
+      3b: { value: line.IT216.3b, when: "line.US.carePartIII == 1", zero: true }
       "5": line.IT216.5
       "6": line.IT216.6
       "7": line.IT216.7
@@ -1327,15 +1332,16 @@ forms:
       "23": line.IT216.23
       "24": line.IT216.24
       "25": line.IT216.25
-    # Line 3: the qualifying persons youngest first, with what was paid for each in whole dollars, which line 3a totals
-    # (the care providers on line 2, the SSN and date of birth stay for the person).
+    # Line 3: the qualifying persons federal Form 2441 counts, with care paid, and what was paid for each in whole dollars
+    # without what a dependent care account paid (0 for a person it paid for in full), which line 3a totals (the care
+    # providers on line 2, the SSN and date of birth stay for the person).
     dependants:
-      which: "line.DEP.careChildExpenses + line.DEP.careDisabledExpenses > 0"
+      which: "line.DEP.careCounted > 0"
       columns: 3
       fields:
         firstName: { text: firstName }
         lastName: { text: lastName }
-        expenses: "line.DEP.nyCareChildExpenses + line.DEP.nyCareDisabledExpenses"
+        expenses: { value: line.DEP.nyCareExpenses, zero: true }
 
   IT270:
     title: Form IT-270, New York City Income Tax Elimination Credit

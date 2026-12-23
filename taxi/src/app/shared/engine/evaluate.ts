@@ -382,8 +382,15 @@ export class Evaluation {
 
   // -------------------------------------------------------------------------
 
-  /** The node key of a name read from a person's side; `spouse.` moves to the spouse. */
+  /**
+   * The node key of a name read from a person's side; `spouse.` moves to the spouse, and a dependant's `return.` to the
+   * return the dependant is on (the person preparing's when no one is named).
+   */
   private key(personId: string, path: string[]): string {
+    if (path[0] === "return") {
+      const dependant = this.input.family.dependants.find((each) => each.id === personId);
+      return this.key(dependant?.claimedBy ?? this.selfId(), path.slice(1));
+    }
     if (path[0] === "spouse") {
       const other = this.spouseOf(personId);
       if (!other) return `${personId}:${path.join(".")}`;
@@ -634,6 +641,17 @@ export class Evaluation {
           const node = this.node(key);
           const issuers = new Set((node.items ?? []).filter((item) => !item.value.isZero()).map((item) => item.issuer!.trim().toLowerCase()));
           return { value: Dec.of(issuers.size), status: node.status };
+        }
+        if (formula.name === "sumBefore") {
+          // The return's list of a dependant line holds one value per dependant on it, in the year's order: the values
+          // before this dependant's are added up.
+          const path = (formula.args[0] as Extract<Formula, { kind: "ref" }>).path;
+          const key = this.key(personId, path);
+          reads.push(key);
+          const node = this.node(key);
+          if (node.value === null) return MISSING;
+          const index = node.reads.indexOf(`${personId}:line.${path.slice(2).join(".")}`);
+          return { value: Dec.sum((node.value as Dec[]).slice(0, Math.max(0, index))), status: node.status };
         }
         if (formula.name === "sumWhere" || formula.name === "countWhere" || formula.name === "sumRoundedWhere") {
           // The amount box's slips, kept when their code box holds one of the codes.

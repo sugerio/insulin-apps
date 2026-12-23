@@ -240,10 +240,16 @@ describe("the 2025 US rules", () => {
         answers: { relationship: "sibling", monthsWithYou: "12", paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, grossIncome: "9000", supportedByYou: true, disabled: false },
       });
       const paid = asked(input);
-      expect(paid.people[0]!.questions).not.toContain("careBenefitsCarriedOver");
-      expect(paid.dependants[0]!.questions).toContain("careExpenses");
-      expect(paid.dependants[0]!.questions).not.toContain("cantCareForSelf");
-      expect(paid.dependants[1]!.missing.map((item) => item.question)).toEqual(["cantCareForSelf"]);
+      // The 2024 benefits used in 2025's grace period are asked once you paid for care, with or without box 10 (Form
+      // 2441, line 13), and whether a child of 10 can care for themselves too (a child who can't qualifies at any age):
+      // both have the usual answer, none and no.
+      expect(paid.people[0]!.questions).toContain("careBenefitsCarriedOver");
+      expect(paid.people[0]!.estimates.map((item) => item.question)).toContain("careBenefitsCarriedOver");
+      expect(paid.dependants[0]!.questions).toEqual(expect.arrayContaining(["careExpenses", "cantCareForSelf"]));
+      expect(paid.dependants[0]!.estimates.map((item) => item.question)).toEqual(["cantCareForSelf"]);
+      expect(paid.dependants[1]!.estimates.map((item) => item.question)).toEqual(["cantCareForSelf"]);
+      // With no benefits, what an account paid isn't asked.
+      expect(paid.dependants[0]!.questions).not.toContain("careAccountPaid");
       // Filing jointly, whether each spouse was a student.
       const joint = asked(withCare({ wages: "50000", joint: true, dependants: 1 }));
       expect(joint.people[1]!.questions).toContain("studentOrDisabledMonths");

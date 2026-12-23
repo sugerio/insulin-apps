@@ -54,7 +54,8 @@
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"careBenefitsCarriedOver":"0"
 }
 },
 "slips":[

@@ -224,7 +224,7 @@ function fillDependants(table: DependantTable, evaluation: Evaluation, personId:
         if (value === true && status === "complete") marks.push({ kind: "tick", key, page, x, y });
       } else if (field.kind === "count") {
         if (value instanceof Dec && !value.isZero()) marks.push({ kind: "count", key, page, x, y, text: value.roundTo(0, "HALF_UP").toString() });
-      } else if (field.kind === "amount" && value instanceof Dec && !value.isZero()) {
+      } else if (field.kind === "amount" && value instanceof Dec && (field.zero || !value.isZero())) {
         amounts.push({ key, page, x, y, value: value.roundTo(2, "HALF_UP"), ...(field.plain ? { plain: true as const } : {}) });
       }
     }

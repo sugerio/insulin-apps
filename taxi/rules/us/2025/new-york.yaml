@@ -1418,33 +1418,54 @@ lines:
     source: "IT-216, line 5: 3,000, 6,000, 7,500, 8,500 or 9,000 for one to five or more qualifying persons"
   # Line 3, column C: each qualifying person's expenses in whole dollars, as New York asks on every form it takes (under
   # 50 cents dropped, 50 cents or more up to the next dollar); line 3a is their total, so it can differ from the total
-  # of the expenses with their cents rounded once.
-  DEP.nyCareChildExpenses:
+  # of the expenses with their cents rounded once. Column C leaves out all the care a dependent care account paid,
+  # taxable benefits included, as IT-216-I says (the owner's position Q1 (a) of 2026-12-22, SUG-6952): New York's
+  # credit is a share of the federal credit (Tax Law §606(c)(1)), which takes off only the excluded benefits.
+  DEP.nyCareExpenses:
     each: dependant
-    label: Care expenses for a qualifying child under 13, in whole dollars
-    formula: "round(line.DEP.careChildExpenses, 0)"
-    source: "IT-216-I, Line 3 column C: all qualified expenses paid for the person (page 3); IT-201-I, Entering whole dollar amounts (page 2)"
-  DEP.nyCareDisabledExpenses:
-    each: dependant
-    label: Care expenses for a dependant who can't care for themselves, in whole dollars
-    formula: "round(line.DEP.careDisabledExpenses, 0)"
-    source: "IT-216-I, Line 3 column C: all qualified expenses paid for the person (page 3); IT-201-I, Entering whole dollar amounts (page 2)"
+    label: Care expenses for a qualifying person, without what a dependent care account paid, in whole dollars
+    formula: "round(max(0, line.DEP.careCounted - line.DEP.careAccountPaid), 0)"
+    source: >-
+      IT-216-I, Line 3 column C (page 3): all qualified expenses paid for the person, but not "4. Expenses you paid
+      through a dependent care account"; Qualified expenses (page 2); IT-201-I, Entering whole dollar amounts (page 2)
   IT216.3a:
     label: Qualified expenses paid
-    formula: >-
-      if(line.US.paidForCare == 0, 0,
-      if(line.US.claimsDependants == 1, sum(dependants.DEP.nyCareChildExpenses), 0) + sum(dependants.DEP.nyCareDisabledExpenses))
-    source: "IT-216, line 3a: the total of line 3, column C, for the qualifying persons of federal Form 2441, line 2 (care.yaml's US.careExpenses)"
+    formula: "if(line.US.paidForCare == 0, 0, sum(dependants.DEP.nyCareExpenses))"
+    source: "IT-216, line 3a: the total of line 3, column C, for the qualifying persons of federal Form 2441, line 2 (care.yaml's DEP.careQualifies)"
+  # Worksheet 1, line 13: the smallest of line 7 (federal Form 2441, line 17), lines 8 and 9 (New York earned income,
+  # with taxable benefits: IT-216 lines 6 and 7) and line 11. Line 11 is "$5,000 ($2,500 …) plus any amount entered on
+  # line 2", but not more than the plan's maximum (IT-216-I, Line 11: "The maximum amount that can be excluded … is
+  # $5,000 ($2,500 if married filing separately)"): for a plan at that limit it is federal line 21, the owner's reading
+  # Q2 (a) of 2026-12-22 (SUG-6952). A plan with a lower limit isn't asked about: the worksheet says so (NYS.carePlanLimit).
+  NYS.careEarnedSpouse:
+    label: Your spouse's earned income, or yours (IT-216-I, Worksheet 1, line 9)
+    formula: "if(line.US.separate == 1 and line.US.careUnmarried == 0, round(line.F2441.19, 0), line.IT216.7)"
+    source: "IT-216-I, Worksheet 1, line 9: filing separately and not treated as unmarried, your spouse's earned income (as federal Form 2441, line 19)"
+  NYS.careExcluded:
+    label: Excluded benefits (IT-216-I, Worksheet 1, line 13)
+    formula: "round(max(0, min(line.F2441.17, line.IT216.6, line.NYS.careEarnedSpouse, line.F2441.21)), 0)"
+    source: >-
+      IT-216-I, Worksheet 1, lines 7 to 13: the smaller of the benefits and the expenses (federal line 17), New York
+      earned income on lines 8 and 9 ("Earned income", page 2: IT-201 line 1, which includes taxable benefits), and
+      line 11. A position, not federal line 25: Taxi follows IT-216-I's text (the owner's decision of 2026-12-22, Q1 (a))
+  NYS.carePlanLimit:
+    label: Worksheet 1, line 11 takes the plan's limit as $5,000 ($2,500), with benefits carried over from 2024 (1 for yes)
+    formula: "if(line.NYS.files == 1 and line.US.paidForCare == 1 and line.F2441.13 > 0, 1, 0)"
+    source: >-
+      IT-216-I, Worksheet 1, line 11: not more than the maximum amount allowed under your employer's dependent care
+      plan. Box 10 stays within the plan's limit; with a carryover the benefits can go over a plan limit below $5,000
   IT216.3b:
     label: Expenses left after excluded dependent care benefits
-    formula: "max(0, min(line.NYS.careLimit - round(line.F2441.25, 0), round(line.US.careExpenses, 0) - round(line.F2441.25, 0)))"
+    formula: "max(0, min(line.NYS.careLimit - line.NYS.careExcluded, round(line.US.careExpenses, 0) - line.NYS.careExcluded))"
     source: >-
-      IT-216-I, Worksheet 1, lines 12 to 16: the line 5 limit and the expenses paid (line 15, not line 3a), each less the
-      excluded benefits (federal Form 2441, line 25)
+      IT-216-I, Worksheet 1, lines 12 to 16: the line 5 limit and the expenses paid (line 15: the gross care, not line
+      3a), each less line 13 (NYS.careExcluded)
   IT216.5:
     label: The smallest of the expenses and the limits
-    formula: "if(line.F2441.12 > 0, min(line.IT216.3a, line.IT216.3b, line.NYS.careLimit), min(line.IT216.3a, line.NYS.careLimit))"
-    source: "IT-216, line 5: the smallest of line 3a, line 3b (with dependent care benefits) and the limit for the qualifying persons"
+    formula: "if(line.US.carePartIII == 1, min(line.IT216.3a, line.IT216.3b, line.NYS.careLimit), min(line.IT216.3a, line.NYS.careLimit))"
+    source: >-
+      IT-216, line 5: the smallest of line 3a, line 3b (with dependent care benefits for 2025 or carried over from 2024:
+      IT-216-I, Line 3b, Worksheet 1 lines 1 and 2) and the limit for the qualifying persons
   IT216.6:
     label: Your earned income
     formula: "round(line.F2441.4, 0)"
@@ -1468,27 +1489,32 @@ lines:
     label: New York State child and dependent care credit
     formula: >-
       if(line.US.careExpenses == 0, 0, if(line.F2441.2 == 0, 0, if(line.US.careUnmarried == 0, 0,
-      if(line.F2441.12 > 0 and line.IT216.3b <= 0, 0, round(line.IT216.11 * line.IT216.13, 0)))))
+      if(line.US.carePartIII == 1 and line.IT216.3b <= 0, 0, round(line.IT216.11 * line.IT216.13, 0)))))
     source: "IT-216, line 14: line 12 times line 13, for the qualifying persons and the conditions of federal Form 2441"
+  # Any qualifying person under 4: a qualifying child, or a child who can't care for themselves (who counts even for a
+  # filer who can be claimed as a dependent).
   DEP.nycCareChild:
     each: dependant
     label: A qualifying person under 4 for the New York City care credit (1 for yes)
-    formula: "if(dependant.age < param.nycCareAge, line.DEP.careChild, 0)"
+    formula: "if(dependant.age < param.nycCareAge, line.DEP.careQualifies, 0)"
+    source: "IT-216-I, Line 23 (page 5): the qualifying persons under 4 on December 31 listed on line 3"
+  # Line 24 reads it on every New York City return with federal AGI of $30,000 or less: without care paid, no one is
+  # asked whether a child can care for themselves.
   NYS.nycCareChildren:
     label: Qualifying persons under 4
-    formula: "if(line.US.claimsDependants == 1, sum(dependants.DEP.nycCareChild), 0)"
+    formula: "if(line.US.paidForCare == 0, 0, sum(dependants.DEP.nycCareChild))"
   # Line 23 adds the line 3, column C entries of the persons under 4, in whole dollars as each is written there, under
   # the same conditions as line 3a: so it is never more than line 3a, and all of it when every qualifying person is
   # under 4. Only a New York City resident whose federal AGI is $30,000 or less completes it, as for line 24.
   DEP.nycCareExpenses:
     each: dependant
     label: Care expenses for a qualifying person under 4, in whole dollars
-    formula: "if(line.DEP.nycCareChild == 1, line.DEP.nyCareChildExpenses, 0)"
+    formula: "if(line.DEP.nycCareChild == 1, line.DEP.nyCareExpenses, 0)"
   IT216.23:
     label: Expenses paid for children under 4
     formula: >-
       if(line.NYS.nyc == 0, 0, if(line.IT201.19 > param.nycCareAgiLimit, 0, if(line.US.paidForCare == 0, 0,
-      if(line.US.claimsDependants == 1, sum(dependants.DEP.nycCareExpenses), 0))))
+      sum(dependants.DEP.nycCareExpenses))))
     source: >-
       IT-216-I, Line 23 (page 5): the total qualified expenses paid for the qualifying persons under 4 on December 31 listed
       on line 3, for a New York City resident with federal AGI of $30,000 or less (IT-216, page 2, above line 23)

@@ -1,0 +1,50 @@
+# The 2026 hints, from rules/us/2025/hints.yaml: the two that file the year the other way, with what they say when that
+# would save only through Schedule 3-A's federal public benefit (schedule3a.yaml). A what-if counts lines 7 and 8 as No
+# while they have no answer, as Taxi Lead decided on SUG-4237 (card ee34e697, PR #92's review F2): where the saving
+# counted that way is under $1 but a Yes on both would save, the hint shows its `unanswered` words, with no amount and no
+# promise. The other hints are 2025's.
+
+hints:
+  fileJointly:
+    kind: info
+    title: Filing jointly would cost you less
+    text: >-
+      You and your spouse file separately. Filed jointly, as one return with both your incomes, the two of you would pay
+      less, as worked out from what you entered. Filing separately keeps each of you liable only for your own return,
+      but it gives up the earned income credit, the education credits, the student loan interest deduction and the tips
+      and overtime deductions, and most of the child care credit. To file jointly, choose it on Personal info.
+    when: 'person.role == "self" and line.US.separate == 1 and spouse.line.US.separate == 1'
+    filingStatus: joint
+    onlyIfSaving: true
+    effectLabel: Filing jointly saves
+    unanswered:
+      title: Filing jointly may raise your refund
+      text: >-
+        You and your spouse file separately. Filing jointly may raise your refund through Schedule 3-A, the federal
+        public benefit: the part of the earned income credit, the additional child tax credit and the refundable American
+        opportunity credit that is more than your tax, which you keep if you want it and one of you is a U.S. citizen,
+        U.S. national or qualified alien. Until you answer Schedule 3-A's questions for a joint return, Taxi doesn't count
+        that part, so it doesn't say how much filing jointly would save. Taxi asks about it if you switch: to file
+        jointly, choose it on Personal info.
+
+  fileSeparately:
+    kind: info
+    title: Filing separately would cost you less
+    text: >-
+      Filed separately, each of you with your own return, the two of you would pay less, as worked out from what you
+      entered, with both of you itemizing or both taking the standard deduction, whichever costs the two of you less,
+      and every dependant on your return. Each of you is then liable only for your own return. To file separately, choose it
+      on Personal info.
+    when: 'person.role == "self" and line.US.joint == 1'
+    filingStatus: separate
+    onlyIfSaving: true
+    effectLabel: Filing separately saves
+    unanswered:
+      title: Filing separately may raise your refund
+      text: >-
+        Filing separately, each of you with your own return, may raise your refund through Schedule 3-A, the federal
+        public benefit: the part of the earned income credit, the additional child tax credit and the refundable American
+        opportunity credit that is more than the tax, which each of you keeps on your own return if you want it and you
+        are a U.S. citizen, U.S. national or qualified alien. Until each of you answers Schedule 3-A's questions for a
+        separate return, Taxi doesn't count that part, so it doesn't say how much filing separately would save. Taxi asks
+        about it if you switch: to file separately, choose it on Personal info.

@@ -36,6 +36,7 @@
 "itemCashGifts":"0",
 "itemNoncashGifts":"0",
 "mortgageQualifies":"yes",
+"mortgageInsurancePrepaid":"no",
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
 "hasValidSSN":true,

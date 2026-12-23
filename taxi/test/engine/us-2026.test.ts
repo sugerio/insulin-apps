@@ -2,7 +2,9 @@ import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { findHints } from "../../src/app/shared/engine/hints.ts";
 import type { Formula } from "../../src/app/shared/engine/formula.ts";
+import { notesOf } from "../../src/app/shared/print.ts";
 import { partApplies } from "../../src/app/shared/progress.ts";
 import { compiledRulesFor, isOpen, openYears, rulesFor, storedRuleFiles } from "../../src/app/shared/rules/index.ts";
 
@@ -99,11 +101,12 @@ describe("the 2026 US rules", () => {
       ...{ eicLimitTwoChildrenJoint: "65899", eicMaxThreeChildren: "8231", eicEarnedAmountThreeChildren: "18290", eicStartThreeChildren: "23890" },
       ...{ eicStartThreeChildrenJoint: "31160", eicLimitThreeChildren: "62974", eicLimitThreeChildrenJoint: "70244", amtSeparateAddBack: "640200" },
       // The law's changes (§2): the care credit's rate, mortgage insurance, the gifts, the limit in the 37% bracket and
-      // the minimum QBI deduction.
+      // the minimum QBI deduction; and the 30% limit on gifts the guard checks (SUG-8677, §8.3).
       ...{ careRateMax: "0.5", careRateFloor: "0.35", careRateSecondStart: "75000", careRateSecondStartJoint: "150000" },
       ...{ mortgageInsuranceStart: "100000", mortgageInsuranceStartSeparate: "50000", mortgageInsuranceStepRate: "0.1", giftFloor: "0.005" },
       ...{ nonItemizerGifts: "1000", nonItemizerGiftsJoint: "2000", itemizedLimitRate: "0.054", itemizedLimitStart: "640600" },
       ...{ itemizedLimitStartJoint: "768700", itemizedLimitStartSeparate: "384350", qbiMinimum: "400", qbiMinimumIncome: "1000" },
+      ...{ secondCategoryGiftLimit: "0.3", secondCategoryGiftBase: "0.5", secondCategoryCashReduction: "0.1" },
     };
     const value = (id: string) => rules.params.get(id)!.value.toString();
     expect(Object.fromEntries(Object.keys(changed).map((id) => [id, value(id)]))).toEqual(changed);
@@ -559,5 +562,93 @@ describe("the law's changes for 2026", () => {
     Object.assign(nec.boxes, { "1B": "300", "1C": "101", "1D": "200" });
     expect(value(input, "SC.1")).toBe(before);
     expect(person(input).unhandled).toEqual([]);
+  });
+  it("counts Schedule 3-A's unanswered lines as No in a what-if, and says filing jointly may raise the refund, with no amount", () => {
+    // Alex, with $9,000 of wages, and Sam, with none, live together and file separately: neither gets the EIC. Filed
+    // jointly the EIC is $664 (the draft 2026 EIC Table, $9,000 to $9,050, married filing jointly, no children) and the
+    // tax 0, so all of it is Schedule 3-A's line 6. Lines 7 and 8 were never asked: counted as No, the $664 is taken
+    // back and filing jointly saves nothing; with a Yes on both it saves $664. The hint says so without an amount.
+    const base = oneW2({ wages: "9000", joint: true });
+    const separate: EngineInput = { ...base, family: { ...base.family, filingStatus: "separate" } };
+    expect([value(separate, "F1040.27a"), value(separate, "RESULT.net"), value(separate, "RESULT.net", "p2")]).toEqual(["0", "0", "0"]);
+    expect(value(base, "S3A.6")).toBe("664");
+    const fileJointly = (input: EngineInput) => findHints(rules, input).filter((hint) => hint.id === "fileJointly");
+    expect(fileJointly(separate)).toEqual([
+      expect.objectContaining({ personId: "p1", title: "Filing jointly may raise your refund", effect: null, effectLabel: "Filing jointly saves", change: [] }),
+    ]);
+    expect(fileJointly(separate)[0]!.text).toContain("Taxi asks about it if you switch");
+    // No answer is kept: the separate returns still ask nothing about Schedule 3-A.
+    expect([person(separate).missing, person(separate, "p2").missing]).toEqual([[], []]);
+    expect(separate.answers.p1).not.toHaveProperty("wantsPublicBenefit");
+    // Answers stored for a joint return are used: a Yes on both saves the $664, shown with the hint's own words.
+    const yes = answering(separate, "p1", { wantsPublicBenefit: "yes", publicBenefitEligibleJoint: "yes" });
+    expect(fileJointly(yes)).toEqual([expect.objectContaining({ title: "Filing jointly would cost you less", effect: "664" })]);
+    // A No stored on line 8 for a joint return is used too: filing jointly saves nothing, and no hint shows.
+    expect(fileJointly(answering(yes, "p1", { publicBenefitEligibleJoint: "no" }))).toEqual([]);
+    // The two lines are counted as No only in a what-if; each separate return's own line 8 is asked for itself.
+    for (const id of ["wantsPublicBenefit", "publicBenefitEligible", "publicBenefitEligibleJoint"]) expect(rules.questions.get(id)!.whatIf, id).toEqual({ counts: "no", atBest: "yes" });
+  });
+
+  it("asks whether box 5 holds premiums for after 2026 only with premiums in it, and refuses a Yes: Schedule A spreads them over the loan", () => {
+    const PREPAID = "Mortgage insurance premiums in box 5 of a Form 1098 for periods after 2026 are spread over the shorter of the loan's term and 84 months, which this app doesn't work out";
+    const question = rules.questions.get("mortgageInsurancePrepaid")!;
+    expect([question.type, question.options, question.default, question.parent, question.askedWhen]).toEqual(["choice", ["yes", "no"], undefined, "hasItemized", { line: "US.mortgageInsurance" }]);
+    expect(question.ask).toBe("Does box 5 of your Form 1098 include premiums for periods after 2026?");
+    expect(question.help).toContain("Department of Veterans Affairs or the Rural Housing Service");
+    // mortgage-insurance-premiums: $1,200 in box 5, none for after 2026; $600 is deducted at its AGI of $104,500.
+    const owner = golden("us-2026", "mortgage-insurance-premiums").input;
+    expect([owner.answers.p1!.mortgageInsurancePrepaid, value(owner, "SA.8d")]).toEqual(["no", "600"]);
+    // It has no default: the return isn't finished until it is answered.
+    const unanswered = without(owner, "p1", "mortgageInsurancePrepaid");
+    expect(person(unanswered).missing.map((each) => each.question)).toEqual(["mortgageInsurancePrepaid"]);
+    expect(value(unanswered, "SA.8d")).toBeNull();
+    const prepaid = answering(owner, "p1", { mortgageInsurancePrepaid: "yes" });
+    expect(person(prepaid).unhandled).toContain(PREPAID);
+    expect(value(prepaid, "SA.8d")).toBeNull();
+    // Without premiums in box 5 it isn't asked: itemized-joint's Form 1098 has interest only.
+    const interestOnly = golden("us-2026", "itemized-joint").input;
+    expect(partApplies(rules, question, () => "", (line) => value(interestOnly, line) !== "0")).toBe(false);
+    expect(person(interestOnly).questions).not.toContain("mortgageInsurancePrepaid");
+    // On a joint return the person preparing answers it for the spouse's Form 1098 too, and the spouse isn't asked.
+    interestOnly.slips.push({ id: "p2-m1098", person: "p2", type: "F1098", issuer: "Other Lender", boxes: { 1: "1000", 2: "50000", 5: "300" } });
+    expect(person(interestOnly).missing.map((each) => each.question)).toEqual(["mortgageInsurancePrepaid"]);
+    expect(person(interestOnly, "p2").missing).toEqual([]);
+    expect(person(answering(interestOnly, "p1", { mortgageInsurancePrepaid: "yes" })).unhandled).toContain(PREPAID);
+  });
+
+  it("says a gift over 60% of AGI carries over to later years, refused whether or not the return itemizes", () => {
+    // $1,500 of wages and $1,000 of cash gifts: the return takes the standard deduction, and the gift is still over its limit.
+    const input = answering(oneW2({ wages: "1500" }), "p1", { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "1000", itemNoncashGifts: "0", cashGiftsNot12f: "no" });
+    expect(person(input).unhandled).toContain("Cash gifts over 60% of AGI are limited, and what is over carries over to later years even if you don't itemize, which this app doesn't work out");
+    expect(value(input, "F1040.34")).toBeNull();
+  });
+
+  it("refuses gifts line 12f doesn't take, with noncash gifts, over 30% of AGI, or over 60% of AGI with the other cash gifts (IRC 170(b)(1)(B))", () => {
+    // $50,000 of wages: AGI $50,000, so 30% is $15,000, 50% is $25,000 and 10% is $5,000 (SUG-8677's figures, §8.3).
+    const LIMIT_30 = "Gifts line 12f doesn't take and gifts other than by cash, together over 30% of AGI (or over 60% of AGI with your other cash gifts), may be limited to 30% of AGI and carried over to later years, which this app doesn't work out";
+    const gifts = (cash: string, not12f: string, noncash: string) =>
+      answering(oneW2({ wages: "50000" }), "p1", { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: cash, itemNoncashGifts: noncash, ...(Number(not12f) > 0 ? { cashGiftsNot12f: "yes", itemCashGiftsNot12f: not12f } : { cashGiftsNot12f: "no" }) });
+    const refused = (input: EngineInput) => person(input).unhandled.includes(LIMIT_30);
+    // The 30% side: $15,000 of gifts line 12f doesn't take is at the limit, a cent more is over it. Schedule A takes
+    // all the gifts at the limit, $15,000 over the floor of $250.
+    expect([refused(gifts("15000", "15000", "0")), value(gifts("15000", "15000", "0"), "SA.14")]).toEqual([false, "15000"]);
+    expect(refused(gifts("15000.01", "15000.01", "0"))).toBe(true);
+    // The 50% side: $29,600 of cash gifts, $4,000 of them not on line 12f, and $400 of noncash: $25,000 less ($25,600
+    // less $5,000) leaves $4,400, which $4,000 and $400 reach exactly. A cent more of noncash is over it.
+    expect([refused(gifts("29600", "4000", "400")), value(gifts("29600", "4000", "400"), "SA.14")]).toEqual([false, "30000"]);
+    expect(refused(gifts("29600", "4000", "400.01"))).toBe(true);
+    // Cash gifts that line 12f takes are held to 60% alone: $30,000 isn't refused.
+    expect(refused(gifts("30000", "0", "0"))).toBe(false);
+    expect(person(gifts("30000", "0", "0")).unhandled).toEqual([]);
+  });
+
+  it("says on Finish that Taxi assumed Yes on Schedule C line G, material participation, on each Schedule C", () => {
+    const LINE_G = "On Schedule C, line G, tick Yes only if you materially participated in the business: Taxi assumed you did. If you didn't, Taxi can't prepare that business correctly, as the $400 minimum qualified business income deduction, Form 8960 and the passive activity loss rules all assume you did";
+    const LINE_G_SPOUSE = "On your spouse's Schedule C, line G, tick Yes only if your spouse materially participated in the business: Taxi assumed they did. If they didn't, Taxi can't prepare that business correctly, as the $400 minimum qualified business income deduction, Form 8960 and the passive activity loss rules all assume they did";
+    const finish = (input: EngineInput, personId = "p1") => notesOf(rules, new Evaluation(rules, input), personId, "finish");
+    expect(finish(golden("us-2026", "qbi-minimum-deduction").input)).toContain(LINE_G);
+    expect(finish(golden("us-2026", "charity-non-itemizer-single").input)).not.toContain(LINE_G);
+    const both = golden("us-2026", "joint-both-self-employed").input;
+    expect(finish(both)).toEqual(expect.arrayContaining([LINE_G, LINE_G_SPOUSE]));
   });
 });

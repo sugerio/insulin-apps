@@ -265,11 +265,15 @@ changes:
   cemetery, don't count there; Schedule A still counts them.
 - **Itemizing (Schedule A).** Gifts to charity count only for the part over 0.5% of your AGI. Mortgage insurance
   premiums (box 5 of Form 1098) are deductible again, less 10% for each $1,000 ($500 married filing separately), or part
-  of it, of AGI over $100,000 ($50,000), and none over $109,000 ($54,500). In the 37% bracket, the itemized deductions
-  are cut by 2/37 of the smaller of them and the income in that bracket (the IRS's worksheet multiplies by 5.4%); that
-  cut doesn't apply to the alternative minimum tax.
+  of it, of AGI over $100,000 ($50,000), and none over $109,000 ($54,500). Premiums paid for periods after 2026 are
+  spread over the loan's term or 84 months, whichever is shorter (not those for insurance from the Department of Veterans
+  Affairs or the Rural Housing Service). In the 37% bracket, the itemized deductions are cut by 2/37 of the smaller of
+  them and the income in that bracket (the IRS's worksheet multiplies by 5.4%); that cut doesn't apply to the
+  alternative minimum tax. Gifts over their limit (cash gifts over 60% of your AGI; gifts to the organizations line 12f
+  doesn't take, such as a private foundation or a fraternal lodge, over 30%) carry over to later years, even if you
+  don't itemize.
 - **Qualified business income deduction.** At least $400, with $1,000 or more of qualified business income from
-  businesses in which you materially participate.
+  businesses in which you materially participate (Schedule C, line G).
 - **Education credits.** The American opportunity and lifetime learning credits need a social security number valid
   for work, issued before the due date of the return, including extensions: yours (filing jointly, one of yours, even
   when the other spouse is the student) and a dependent student's own.
@@ -290,7 +294,14 @@ and the return can't be finished until they are answered. A change of filing sta
 about your status isn't listed on the worksheet. Taxi asks your gifts to charity once, under Deductions, and with cash
 gifts, whether any of them went to an organization line 12f doesn't take, and how much: that question has no default, so
 the return can't be finished until it is answered. Taxi takes the gifts on line 12f or Schedule A, whichever deducts
-more. A Form 1099-R from a Trump account (box 7c checked) isn't worked out.
+more. A Form 1099-R from a Trump account (box 7c checked) isn't worked out. With mortgage insurance premiums in box 5 of
+a Form 1098, Taxi asks whether any are for periods after 2026; it doesn't spread those, so a Yes isn't worked out, and
+premiums not on a Form 1098 aren't deducted. Gifts over 60% of your AGI aren't worked out, nor gifts line 12f doesn't
+take that, with your noncash gifts, may be over the 30% limit: Taxi doesn't carry gifts over. Finish says Taxi assumed
+you materially participated in each business on Schedule C (line G): tick Yes only if you did. While Schedule 3-A's
+questions aren't answered for the other filing status, the hint about filing jointly or separately, and the choice to
+itemize, count its refunded part as not kept: where only that part would make the other filing status cost less, the
+hint says it may raise your refund, with no amount, and Taxi asks the questions if you switch.
 
 ## Living in Canada: both returns
 

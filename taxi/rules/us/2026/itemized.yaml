@@ -9,6 +9,11 @@
 #   12f takes only cash gifts to an organization of IRC 170(b)(1)(A), not to a supporting organization or for a
 #   donor-advised fund, so that part of the cash gifts is asked apart; Schedule A still takes them all.
 #
+# Taxi Lead decided on SUG-4237 (card ee34e697): premiums in box 5 that are for periods after 2026 are refused, asked
+# as a yes or no only when box 5 has premiums (tax check M1); a gift over a limit is refused whether or not the return
+# itemizes, as it carries over (Treas. Reg. 1.170A-10(a)(2), SUG-4944); and a conservative guard holds the gifts line
+# 12f doesn't take, with the noncash gifts, to the 30% limit of IRC 170(b)(1)(B) (SUG-8677's figures, §8.3).
+#
 # The ids keep 2025's meaning: SA.14 is still the gifts of lines 11 and 12 (2026's line 14 is the carryover, which this
 # app doesn't take), and SA.17 is the total, on 2026's line 18. Every percentage this file takes of an AGI of zero or
 # less is 0, as SUG-4943 does for 2025's: the floor on gifts at such an AGI is 0, and any gift then is over the 60% limit
@@ -59,6 +64,18 @@ params:
   mortgageInsuranceStepRate:
     label: Share of the premiums taken off for each $1,000 ($500 married filing separately), or part of it, of AGI over the threshold
     source: "IRC 163(h)(3)(E)(i): reduced (but not below zero) by 10 percent of the amount for each $1,000 ($500 if married filing separately), or fraction thereof, of AGI over the threshold; draft instructions, Mortgage Insurance Premiums Deduction Worksheet, lines 4 and 5"
+    value: 10%
+  secondCategoryGiftLimit:
+    label: Share of AGI that gifts to a second-category organization, or for the use of an organization, are limited to
+    source: "IRC 170(b)(1)(B)(i) (P.L. 119-21 sec. 70425(b)(2)(B)): 30 percent of the contribution base (AGI); Pub. 526 (2025), p. 24, 30% limit; SUG-8677's figures, §8.3"
+    value: 30%
+  secondCategoryGiftBase:
+    label: Share of AGI the 30% limit is otherwise, less the gifts allowable under the 50% and 60% limits
+    source: "IRC 170(b)(1)(B)(ii): the excess of 50 percent of the contribution base over the contributions allowable under (A) and (G); SUG-8677's figures, §8.3"
+    value: 50%
+  secondCategoryCashReduction:
+    label: Share of AGI up to which the cash gifts under the 60% limit don't lower the 30% limit
+    source: "IRC 170(b)(1)(B)(ii) (P.L. 119-21 sec. 70425(b)(2)(B)): reduced by so much of the (G) contributions as doesn't exceed 10 percent of the contribution base; SUG-8677's figures, §8.3"
     value: 10%
   giftFloor:
     label: Share of AGI the gifts on Schedule A count only over
@@ -118,6 +135,26 @@ questions:
       Each loan was taken out to buy, build or improve the home it is secured by (your main home or a second home), and
       all of them together are $750,000 or less ($375,000 filing separately; $1,000,000 for loans before December 16,
       2017).
+  # Premiums in box 5 for periods after 2026 (prepaid) are spread over the shorter of the loan's stated term and 84
+  # months, beginning with the month the insurance was obtained, but for the Department of Veterans Affairs' and the Rural
+  # Housing Service's (draft instructions, line 8d, Prepaid mortgage insurance; IRC 163(h)(4)(F)). Taxi Lead decided on
+  # SUG-4237 to ask it only when box 5 has premiums, with no default, and to refuse a Yes; it stores no amount (the
+  # SUG-4212 rule). On a joint return the person preparing answers it for the return, as for mortgageQualifies.
+  mortgageInsurancePrepaid:
+    type: choice
+    module: deductions
+    parent: hasItemized
+    askedWhen: { line: US.mortgageInsurance }
+    ask: Does box 5 of your Form 1098 include premiums for periods after {year}?
+    options: [yes, no]
+    optionLabels:
+      yes: "Yes"
+      no: "No"
+    help: >-
+      Mortgage insurance premiums you paid in {year} for coverage after {year}, such as premiums paid up front when you
+      took out the loan. They are spread over the loan's term or 84 months, whichever is shorter, which Taxi doesn't work
+      out. Premiums for insurance from the Department of Veterans Affairs or the Rural Housing Service don't count here.
+      Taxi takes the premiums in box 5 only: premiums not on a Form 1098 aren't deducted.
   itemCashGifts:
     type: money
     module: deductions
@@ -187,16 +224,19 @@ lines:
       if(line.US.ownMortgageDebt + if(line.US.joint == 1, spouse.line.US.ownMortgageDebt, 0) > if(line.US.separate == 1, param.mortgageDebtLimitSeparate, param.mortgageDebtLimit)
       or answer.mortgageQualifies == "no",
       unsupported("Mortgage insurance premiums on a loan of more than $750,000, or on a loan not used to buy, build or improve the home, aren't worked out by this app"),
+      if(if(person.role == "self" or line.US.joint == 0, answer.mortgageInsurancePrepaid, spouse.answer.mortgageInsurancePrepaid) == "yes",
+      unsupported("Mortgage insurance premiums in box 5 of a Form 1098 for periods after {year} are spread over the shorter of the loan's term and 84 months, which this app doesn't work out"),
       max(0, line.US.mortgageInsurance - round(line.US.mortgageInsurance * min(1, param.mortgageInsuranceStepRate
       * if(line.US.separate == 1, (0 - floor(min(0, param.mortgageInsuranceStartSeparate - line.F1040.11a), 500)) / 500,
-      (0 - floor(min(0, param.mortgageInsuranceStart - line.F1040.11a), 1000)) / 1000)), 2))))
+      (0 - floor(min(0, param.mortgageInsuranceStart - line.F1040.11a), 1000)) / 1000)), 2)))))
     source: >-
       Draft Schedule A, line 8d, and the draft instructions' Mortgage Insurance Premiums Deduction Worksheet: the premiums
       (line 1); AGI (line 2) over $100,000 ($50,000 if married filing separately), rounded up to a multiple of $1,000
       ($500), is line 4; line 4 divided by $10,000 ($5,000), at most 1, is line 5; line 7 is line 1 less line 1 times
       line 5. Nothing is deducted over $109,000 ($54,500). Only premiums on acquisition debt qualify (IRC
       163(h)(3)(E)(i)): premiums on more than $750,000 ($375,000) of debt, or on a loan that doesn't qualify, are refused,
-      as the interest is on line 8a
+      as the interest is on line 8a. Prepaid premiums, allocated over the shorter of the loan's term and 84 months (draft
+      instructions, line 8d), are refused
   SA.10:
     label: Interest you paid
     formula: "line.SA.8a + line.SA.8b + line.SA.8d"
@@ -207,12 +247,14 @@ lines:
     label: Gifts by cash or check
     formula: >-
       if(line.US.ownCashGifts + if(line.US.joint == 1, spouse.line.US.ownCashGifts, 0) > round(max(0, line.F1040.11a) * param.cashGiftLimit, 2),
-      unsupported("Cash gifts over 60% of AGI are limited and carried over, which this app doesn't work out"),
+      unsupported("Cash gifts over 60% of AGI are limited, and what is over carries over to later years even if you don't itemize, which this app doesn't work out"),
       line.US.ownCashGifts + if(line.US.joint == 1, spouse.line.US.ownCashGifts, 0))
     source: >-
       Draft Schedule A, line 11. Cash gifts to most charities are limited to 60% of AGI; at an AGI of zero or less the
       limit is 0, so any gift is over it and carried over (Pub. 526, Worksheet 2, line 12: "if any result is zero or
-      less, enter -0-")
+      less, enter -0-"). What is over carries over to the next years even in a year with the standard deduction (Treas.
+      Reg. 1.170A-10(a)(2); SUG-4944), so a return over the limit is refused whether or not it itemizes, line 12f's too
+      (IRC 170(p) takes the deduction "which would be determined under this section")
   SA.12:
     label: Gifts other than by cash or check
     formula: >-
@@ -222,10 +264,28 @@ lines:
       unsupported("Noncash gifts over 20% of AGI may be limited, which this app doesn't work out"),
       line.US.ownNoncashGifts + if(line.US.joint == 1, spouse.line.US.ownNoncashGifts, 0)))
     source: "Draft Schedule A, line 12: over $500 needs Form 8283; this app works out gifts of property up to 20% of AGI, 0 at an AGI of zero or less"
+  # The 30% limit's guard (SUG-8677's figures, §8.3), with L the cash gifts line 12f doesn't take, N the noncash gifts,
+  # C all the cash gifts and B max(0, AGI): refused when L + N > min(30% × B, 50% × B − max(0, (C − L) − 10% × B)). It
+  # counts all of L and N as gifts under the 30% limit, so it may refuse a return whose L is only gifts to a donor-advised
+  # fund, but it never lets a gift over its limit through. It refuses nothing without L or N, and leaves cash gifts over
+  # 60% of B to SA.11's refusal. Its limits aren't rounded, so not even half a cent over one gets through.
   SA.14:
     label: Gifts to charity, before the floor
-    formula: "line.SA.11 + line.SA.12"
-    source: "Draft Schedule A, lines 11 and 12 (2026's line 14 is a carryover from an earlier year, which this app doesn't take; line 13 is reserved)"
+    formula: >-
+      if(line.US.ownCashGiftsNot12f + line.US.ownNoncashGifts + if(line.US.joint == 1, spouse.line.US.ownCashGiftsNot12f + spouse.line.US.ownNoncashGifts, 0) > 0
+      and line.US.ownCashGifts + if(line.US.joint == 1, spouse.line.US.ownCashGifts, 0) <= round(max(0, line.F1040.11a) * param.cashGiftLimit, 2)
+      and line.US.ownCashGiftsNot12f + line.US.ownNoncashGifts + if(line.US.joint == 1, spouse.line.US.ownCashGiftsNot12f + spouse.line.US.ownNoncashGifts, 0)
+      > min(max(0, line.F1040.11a) * param.secondCategoryGiftLimit, max(0, line.F1040.11a) * param.secondCategoryGiftBase
+      - max(0, line.US.ownCashGifts - line.US.ownCashGiftsNot12f + if(line.US.joint == 1, spouse.line.US.ownCashGifts - spouse.line.US.ownCashGiftsNot12f, 0)
+      - max(0, line.F1040.11a) * param.secondCategoryCashReduction)),
+      unsupported("Gifts line 12f doesn't take and gifts other than by cash, together over 30% of AGI (or over 60% of AGI with your other cash gifts), may be limited to 30% of AGI and carried over to later years, which this app doesn't work out"),
+      line.SA.11 + line.SA.12)
+    source: >-
+      Draft Schedule A, lines 11 and 12 (2026's line 14 is a carryover from an earlier year, which this app doesn't take;
+      line 13 is reserved). Gifts to a second-category organization (Pub. 526 (2025), p. 23), or for the use of any
+      organization, are limited to the lesser of 30% of AGI and 50% of AGI less the gifts under the 50% and 60% limits,
+      reduced by those 60% cash gifts up to 10% of AGI (IRC 170(b)(1)(B), as P.L. 119-21 sec. 70425(b)(2)(B) amends it):
+      refused when the gifts line 12f doesn't take, with the noncash gifts, may be over it
   SA.giftFloor:
     label: 0.5% of AGI
     formula: "round(max(0, line.F1040.11a) * param.giftFloor, 2)"

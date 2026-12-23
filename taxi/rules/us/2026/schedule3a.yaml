@@ -19,6 +19,12 @@
 # a person's immigration status: like the questions about an identifying number, it is never listed on the worksheet,
 # logged or counted (identifier).
 #
+# A what-if (the hints that file the year the other way, and the app's choice to itemize or not) can reach line 6 over 0
+# where lines 7 and 8 were never asked. Taxi Lead decided on SUG-4237 (card ee34e697, PR #92's review F2) that it counts
+# each of them as No while it has no answer (whatIf), so no saving rests on a status nobody stated; an answer stored for
+# the what-if's filing status is used, and none is ever inferred and kept. Where only a Yes on both would save, the hint
+# says so with no amount (hints.yaml).
+#
 # The short names in a source are these documents:
 #   TD 10064: Treasury Decision 10064, the final regulations 26 CFR 1.23-2, 1.24-3, 1.25A-7 and 1.32-4 (Federal Register
 #     document 2026-26208, published 2026-12-23), which apply to taxable years ending on or after their publication, so
@@ -32,6 +38,7 @@ questions:
   wantsPublicBenefit:
     type: choice
     module: credits
+    whatIf: { counts: no, atBest: yes }
     ask: Do you want to receive your federal public benefit?
     options: [yes, no]
     optionLabels:
@@ -45,6 +52,7 @@ questions:
   publicBenefitEligible:
     type: choice
     module: credits
+    whatIf: { counts: no, atBest: yes }
     identifier: true
     ask: Are you a U.S. citizen, U.S. national, or qualified alien?
     options: [yes, no]
@@ -60,6 +68,7 @@ questions:
   publicBenefitEligibleJoint:
     type: choice
     module: credits
+    whatIf: { counts: no, atBest: yes }
     identifier: true
     ask: Are you or your spouse a U.S. citizen, U.S. national, or qualified alien?
     options: [yes, no]

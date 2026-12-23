@@ -99,3 +99,21 @@ questions:
     help: >-
       The business part only: the IRS's standard mileage rate for {year} times your business miles, or the business
       share of your actual costs, plus parking and tolls.
+
+# Schedule C's line G, material participation. Taxi asks no question: the businesses its Schedule C prepares are one
+# person's, who materially participates when they do substantially all the work (26 CFR 1.469-5T(a)(2); tax check of
+# PR #92, L4). The $400 minimum QBI deduction (F8995.16), Form 8960 and the passive activity loss rules assume they do,
+# so Finish says it was assumed, for each Schedule C on the return (Taxi Lead on SUG-4237, card ee34e697).
+notes:
+  SCLINEG:
+    text: >-
+      On Schedule C, line G, tick Yes only if you materially participated in the business: Taxi assumed you did. If you
+      didn't, Taxi can't prepare that business correctly, as the $400 minimum qualified business income deduction, Form
+      8960 and the passive activity loss rules all assume you did
+    applies: "line.SC.1 > 0"
+  SCLINEGSPOUSE:
+    text: >-
+      On your spouse's Schedule C, line G, tick Yes only if your spouse materially participated in the business: Taxi
+      assumed they did. If they didn't, Taxi can't prepare that business correctly, as the $400 minimum qualified
+      business income deduction, Form 8960 and the passive activity loss rules all assume they did
+    applies: "line.US.joint == 1 and spouse.line.SC.1 > 0"

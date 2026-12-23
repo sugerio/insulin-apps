@@ -59,6 +59,7 @@
 "itemCashGifts":"0",
 "itemNoncashGifts":"0",
 "mortgageQualifies":"yes",
+"mortgageInsurancePrepaid":"no",
 "householdEmployer":false,
 "priorYearCare":false,
 "careBenefitsCarriedOver":"0",

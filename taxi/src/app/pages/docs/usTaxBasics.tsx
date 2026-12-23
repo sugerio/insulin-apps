@@ -527,8 +527,9 @@ export const usTaxBasics: DocTopic = {
             <li>
               <b>Gifts to charity without itemizing:</b> cash gifts to most charities, up to $1,000 ($2,000 filing jointly), are deducted on Form
               1040 line 12f with the standard deduction. Gifts that set up or add to a donor-advised fund, and gifts to a supporting organization,
-              a private foundation that isn't an operating foundation, a veterans' organization that isn't federally chartered, a fraternal
-              lodge or a nonprofit cemetery, don't count there; Schedule A still counts them.
+              a private foundation that isn't an operating foundation (unless it is a 50% limit organization, IRS Pub. 526), a veterans'
+              organization that isn't federally chartered, a fraternal lodge or a nonprofit cemetery, don't count there; Schedule A still
+              counts them.
             </li>
             <li>
               <b>Itemizing (Schedule A):</b> gifts to charity count only for the part over 0.5% of your AGI. Mortgage insurance premiums (box 5 of

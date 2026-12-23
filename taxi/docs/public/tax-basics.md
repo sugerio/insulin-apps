@@ -260,8 +260,9 @@ changes:
   ($4,000 jointly), to 20%. Up to $7,500 of dependent care benefits ($3,750 married filing separately) is tax free.
 - **Gifts to charity without itemizing.** Cash gifts to most charities, up to $1,000 ($2,000 filing jointly), are
   deducted on Form 1040 line 12f with the standard deduction. Gifts that set up or add to a donor-advised fund, and gifts
-  to a supporting organization, a private foundation that isn't an operating foundation, a veterans' organization that
-  isn't federally chartered, a fraternal lodge or a nonprofit cemetery, don't count there; Schedule A still counts them.
+  to a supporting organization, a private foundation that isn't an operating foundation (unless it is a 50% limit
+  organization, IRS Pub. 526), a veterans' organization that isn't federally chartered, a fraternal lodge or a nonprofit
+  cemetery, don't count there; Schedule A still counts them.
 - **Itemizing (Schedule A).** Gifts to charity count only for the part over 0.5% of your AGI. Mortgage insurance
   premiums (box 5 of Form 1098) are deductible again, less 10% for each $1,000 ($500 married filing separately), or part
   of it, of AGI over $100,000 ($50,000), and none over $109,000 ($54,500). In the 37% bracket, the itemized deductions

@@ -60,7 +60,7 @@
 "hasMarketplace":false
 }
 },
-"slips":[{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Agency","boxes":{"1":"110000"}}]
+"slips":[{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Agency","boxes":{"1A":"110000"}}]
 },
 "expected":{
 "p1":{

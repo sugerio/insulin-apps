@@ -57,7 +57,7 @@
 "issuer":"Acme Tools",
 "boxes":{"1":"30000","2":"2000","4":"1860","5":"30000","6":"435"}
 },
-{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Beta Labs","boxes":{"1":"1500"}}
+{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Beta Labs","boxes":{"1A":"1500"}}
 ]
 },
 "expected":{

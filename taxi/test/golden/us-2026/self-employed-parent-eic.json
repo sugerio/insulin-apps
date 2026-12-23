@@ -69,7 +69,7 @@
 "hasMarketplace":false
 }
 },
-"slips":[{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Rideshare Co","boxes":{"1":"20000"}}]
+"slips":[{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Rideshare Co","boxes":{"1A":"20000"}}]
 },
 "expected":{
 "p1":{

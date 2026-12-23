@@ -7,8 +7,8 @@ import { compiledRulesFor, isOpen, openYears, rulesFor, storedRuleFiles } from "
 
 // The 2026 US federal rules (rules/us/2026/, extending 2025) against the figures of SUG-4230 (Figures: US federal
 // 2026): each figure that changes, every row of the IRS's draft 2026 Tax Table and EIC Table, what the return says it
-// doesn't handle, and 2025's community property screen a year on. The year is compiled, not open: the law's changes
-// for 2026 (SUG-4237) and California's and New York's 2026 rules (SUG-4238) come first.
+// doesn't handle, 2025's community property screen a year on, and the law's changes for 2026 (SUG-4237). The year is
+// compiled, not open: California's and New York's 2026 rules (SUG-4238) come first.
 
 const rules = rulesFor("us", 2026)!;
 const rules2025 = rulesFor("us", 2025)!;
@@ -292,5 +292,136 @@ describe("community property in 2026", () => {
       expect(rules2025.questions.get(id)!.identifier, id).toBe(true);
     }
     for (const id of ["livedInCommunityState", "spouseLivedInCommunityState", "heldCommunityProperty"]) expect(rules.questions.get(id)!.identifier, id).toBeFalsy();
+  });
+});
+
+describe("the law's changes for 2026", () => {
+  // The golden cases (test/golden/us-2026/, SUG-4230 §4) match each change to the cent; these check what a case can't:
+  // which questions are asked, and what each refusal says.
+  const evaluate = (input: EngineInput) => new Evaluation(rules, input);
+  const person = (input: EngineInput, personId = "p1") => evaluate(input).result().people.find((each) => each.personId === personId)!;
+  const value = (input: EngineInput, id: string, personId = "p1") => evaluate(input).line(personId, id).value?.toString() ?? null;
+  const without = (input: EngineInput, personId: string, ...ids: string[]) => {
+    const copy = JSON.parse(JSON.stringify(input)) as EngineInput;
+    for (const id of ids) delete copy.answers[personId]![id];
+    return copy;
+  };
+  const answering = (input: EngineInput, personId: string, answers: Record<string, unknown>) => {
+    const copy = JSON.parse(JSON.stringify(input)) as EngineInput;
+    copy.answers[personId] = { ...copy.answers[personId], ...answers } as EngineInput["answers"][string];
+    return copy;
+  };
+  const LINE_7 = "Do you want to receive your federal public benefit?";
+  const LINE_8 = "Are you or your spouse a U.S. citizen, U.S. national, or qualified alien?";
+
+  it("asks Schedule 3-A's line 7 when line 6 is over 0, line 8 only after a Yes, and finishes the return only with them", () => {
+    const eligible = golden("us-2026", "public-benefit-eligible").input;
+    const unanswered = without(eligible, "p1", "wantsPublicBenefit", "publicBenefitEligible");
+    expect(person(unanswered).missing.map((each) => each.ask)).toEqual([LINE_7]);
+    expect(person(unanswered).questions).not.toContain("publicBenefitEligible");
+    // No answer, no benefit: the refund isn't worked out until line 7 is answered.
+    expect(value(unanswered, "F1040.34")).toBeNull();
+    const yesOnly = without(eligible, "p1", "publicBenefitEligible");
+    expect(person(yesOnly).missing.map((each) => each.ask)).toEqual([LINE_8]);
+    expect(value(yesOnly, "F1040.32b")).toBeNull();
+    expect(value(yesOnly, "F1040.34")).toBeNull();
+    // A No on line 7 asks nothing more, and takes line 6 back on line 32b.
+    const declined = answering(without(eligible, "p1", "publicBenefitEligible"), "p1", { wantsPublicBenefit: false });
+    expect(person(declined).missing).toEqual([]);
+    expect(person(declined).questions).not.toContain("publicBenefitEligible");
+    expect([value(declined, "S3A.6"), value(declined, "S3A.8"), value(declined, "F1040.32b")]).toEqual(["10452", "0", "10452"]);
+    // Neither has a default, and line 8 isn't the social security number's question.
+    expect(rules.questions.get("wantsPublicBenefit")!.default).toBeUndefined();
+    expect(rules.questions.get("publicBenefitEligible")!.default).toBeUndefined();
+    expect(rules.questions.get("publicBenefitEligible")!.ask).toBe(LINE_8);
+  });
+
+  it("asks neither when line 6 is 0", () => {
+    // An EIC of $2 against $343 of tax (eic-no-child-last-row), and a return with no refundable credit.
+    for (const name of ["eic-no-child-last-row", "charity-non-itemizer-single"]) {
+      const input = golden("us-2026", name).input;
+      expect(value(input, "S3A.6"), name).toBe("0");
+      expect(person(input).questions, name).not.toContain("wantsPublicBenefit");
+      expect(person(input).questions, name).not.toContain("publicBenefitEligible");
+    }
+  });
+
+  it("keeps line 8 apart from a social security number: a valid SSN with a No still takes the benefit back", () => {
+    const input = golden("us-2026", "public-benefit-not-eligible").input;
+    expect(input.answers.p1!.hasValidSSN).toBe(true);
+    expect([value(input, "S3A.8"), value(input, "F1040.32b"), value(input, "F1040.34")]).toEqual(["10452", "10452", "500"]);
+  });
+
+  it("asks a joint return once, on the person preparing's, whatever number the other spouse has", () => {
+    // Married filing jointly with line 6 over 0 (ca-joint-young-children), the spouse with an ITIN: one spouse being a
+    // citizen, national or qualified alien keeps the benefit for the whole return.
+    const joint = answering(golden("us-2026", "ca-joint-young-children").input, "p2", { hasValidSSN: false, tin: "itin" });
+    const line6 = value(joint, "S3A.6");
+    expect(Number(line6)).toBeGreaterThan(0);
+    expect(person(joint, "p2").questions).not.toContain("wantsPublicBenefit");
+    expect(person(joint, "p2").questions).not.toContain("publicBenefitEligible");
+    expect([value(joint, "S3A.8"), value(joint, "F1040.32b")]).toEqual(["0", "0"]);
+    expect(person(joint, "p2").missing).toEqual([]);
+    const no = answering(joint, "p1", { publicBenefitEligible: false });
+    expect([value(no, "S3A.8"), value(no, "F1040.32b")]).toEqual([line6, line6]);
+  });
+
+  it("asks each separate return its own: only the filer's status counts", () => {
+    // Married filing separately, living apart, with line 6 over 0 on p1's return (eic-separate-living-apart).
+    const separate = golden("us-2026", "eic-separate-living-apart").input;
+    expect(separate.family.filingStatus).toBe("separate");
+    expect(value(separate, "S3A.6")).toBe("6127");
+    const no = answering(separate, "p1", { publicBenefitEligible: false });
+    expect([value(no, "S3A.8"), value(no, "F1040.32b")]).toEqual(["6127", "6127"]);
+    // The other spouse's answers don't reach p1's return.
+    const otherSays = answering(answering(separate, "p2", { wantsPublicBenefit: true, publicBenefitEligible: true }), "p1", { publicBenefitEligible: false });
+    expect(value(otherSays, "F1040.32b")).toBe("6127");
+    expect(rules.questions.get("publicBenefitEligible")!.help).toContain("filing separately, or if you aren't married, only you count");
+  });
+
+  it("takes mortgage insurance premiums down by 10% for each $1,000 ($500 separately), or part, of AGI over $100,000 ($50,000)", () => {
+    const premiums = (agi: string, separate = false) => {
+      const input = golden("us-2026", "mortgage-insurance-premiums").input;
+      input.slips.find((slip) => slip.type === "W2")!.boxes["1"] = agi;
+      if (separate) Object.assign(input.family, { maritalStatus: "married", filingStatus: "separate" });
+      return value(separate ? answering(input, "p1", { partnerNotMarried: false, livedApartAllYear: true, spouseItemizes: true, spouseNonresidentAlien: false }) : input, "SA.8d");
+    };
+    // Nothing is left over $109,000 ($54,500): at $109,000 the $9,000 over takes 90% off.
+    expect([premiums("100000"), premiums("100000.01"), premiums("104500"), premiums("109000"), premiums("109000.01")]).toEqual(["1200", "1080", "600", "120", "0"]);
+    expect([premiums("50000", true), premiums("50000.01", true), premiums("54000", true), premiums("54500", true), premiums("54500.01", true)]).toEqual(["1200", "1080", "240", "120", "0"]);
+  });
+
+  it("counts gifts only over 0.5% of AGI, and the floor is 0 at an AGI of zero or less", () => {
+    const input = golden("us-2026", "charity-floor-itemized").input;
+    expect([value(input, "SA.14"), value(input, "SA.giftFloor"), value(input, "SA.15")]).toEqual(["2000", "750", "1250"]);
+    const floor = rules.lines.get("SA.giftFloor")!;
+    expect(floor.text).toContain("max(0, line.F1040.11a)");
+  });
+
+  it("names a Trump account's distribution, and a second code in box 7a, on the 2026 Form 1099-R", () => {
+    const base = golden("us-2026", "early-distribution").input;
+    const slip = base.slips.find((each) => each.type === "R" || each.type === "RIRA")!;
+    expect(Object.keys(slip.boxes)).toContain("7A");
+    const withBoxes = (boxes: Record<string, string>) => {
+      const input = JSON.parse(JSON.stringify(base)) as EngineInput;
+      Object.assign(input.slips.find((each) => each.id === slip.id)!.boxes, boxes);
+      return person(input).unhandled;
+    };
+    expect(withBoxes({ "7C": "X" })).toContain("A Form 1099-R is a distribution from a Trump account (box 7c checked), which this app doesn't work out");
+    expect(withBoxes({ "7A2": "D" })).toContain("A Form 1099-R has two codes in box 7a, which this app doesn't work out yet");
+    expect(reasons(rules.lines.get("US.ownRetirementScope")!.formula)).toContain(
+      "A Form 1099-R is a distribution from a Trump account (box 7c checked), which this app doesn't work out",
+    );
+    expect(rules.slips.get("R")!.boxes).not.toHaveProperty("7B");
+  });
+
+  it("reads a 2026 Form 1099-NEC's box 1a, and its boxes 1b to 1d change nothing", () => {
+    const input = golden("us-2026", "freelancer-single").input;
+    const nec = input.slips.find((each) => each.type === "NEC")!;
+    expect(nec.boxes).toHaveProperty("1A");
+    const before = value(input, "SC.1");
+    Object.assign(nec.boxes, { "1B": "300", "1C": "101", "1D": "200" });
+    expect(value(input, "SC.1")).toBe(before);
+    expect(person(input).unhandled).toEqual([]);
   });
 });

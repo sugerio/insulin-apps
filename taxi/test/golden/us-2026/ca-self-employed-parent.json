@@ -74,7 +74,7 @@
 "hasMarketplace":false
 }
 },
-"slips":[{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Studio","boxes":{"1":"24000","5":"200","6":"CA"}}]
+"slips":[{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Studio","boxes":{"5":"200","6":"CA","1A":"24000"}}]
 },
 "expected":{
 "p1":{

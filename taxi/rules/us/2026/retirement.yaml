@@ -1,0 +1,86 @@
+# Retirement income for 2026, from rules/us/2025/retirement.yaml: the 2026 Form 1099-R (f1099r.pdf, created 4/2/26, at
+# https://www.irs.gov/pub/irs-pdf/) splits box 7 into 7a (the distribution codes), 7b (the IRA/SEP/SIMPLE box), 7c (a
+# Trump account distribution) and 7d, and box 8 into 8a and 8b (Figures: US federal 2026, SUG-4230 §1, Slips). The codes
+# are read as 7A, and a second code as 7A2, a name no box has (2025's 7B is now the IRA/SEP/SIMPLE box, which still
+# decides between the two types). A distribution from a Trump account (7c checked, read as X) isn't worked out (P.L.
+# 119-21 sec. 70204, IRC 530A). The lines that read the codes are 2025's with 7A for 7 and 7A2 for 7B.
+
+slips:
+  RIRA:
+    title: Form 1099-R from an IRA (the IRA/SEP/SIMPLE box checked)
+    name: 1099-R (IRA)
+    about: A distribution from a traditional, Roth, SEP or SIMPLE IRA, with the IRA/SEP/SIMPLE box (7b) checked
+    boxes: &retirementBoxes
+      1: Gross distribution
+      2A: Taxable amount
+      4: Federal income tax withheld
+      5: Employee contributions/Designated Roth contributions or insurance premiums
+      7A: Distribution code(s)
+      7A2: Second distribution code in box 7a
+      7C: Trump account (X when checked)
+      14: State tax withheld
+      15: State
+      16: State distribution
+      17: Local tax withheld
+      18: Name of locality
+      19: Local distribution
+    # Box 15 is the state's code (the payer's state number after it isn't read); box 14, with it, is California's or
+    # New York's withholding (california.yaml, new-york.yaml). Box 18 is the locality when it is New York City or
+    # Yonkers, and box 17, with it, that city's withholding (new-york.yaml).
+    codes: &distributionCodes
+      7A: [1, 2, 3, 4, 5, 6, 7, 8, 9, A, B, C, D, E, F, G, H, J, K, L, M, N, P, Q, R, S, T, U, W, Y]
+      7A2: [1, 2, 3, 4, 5, 6, 7, 8, 9, A, B, C, D, E, F, G, H, J, K, L, M, N, P, Q, R, S, T, U, W, Y]
+      7C: [X]
+      18: [NYC, YONKERS]
+      15: [AL, AK, AZ, AR, CA, CO, CT, DE, DC, FL, GA, HI, ID, IL, IN, IA, KS, KY, LA, ME, MD, MA, MI, MN, MS, MO, MT, NE, NV, NH, NJ, NM, NY, NC, ND, OH, OK, OR, PA, RI, SC, SD, TN, TX, UT, VT, VA, WA, WV, WI, WY]
+    # Box 5 is the part already taxed, which box 2a leaves out; boxes 16 and 19 only say which distribution the state
+    # or local tax was withheld from.
+    informational: [5, 16, 19]
+  R:
+    title: Form 1099-R Distributions From Pensions, Annuities, Retirement Plans
+    name: 1099-R
+    about: >-
+      A pension, an annuity, or a distribution from a 401(k), 403(b) or other retirement plan, with the IRA/SEP/SIMPLE
+      box (7b) not checked
+    boxes: *retirementBoxes
+    codes: *distributionCodes
+    informational: [5, 16, 19]
+
+lines:
+  US.ownIraTaxable:
+    label: Taxable IRA distributions on this person's Forms 1099-R, box 2a
+    formula: 'sumWhere(RIRA.box2A, RIRA.box7A, "1", "2", "3", "4", "7")'
+    source: "Instructions, lines 4a and 4b: box 2a of each distribution not rolled over; a direct rollover (code G or H in box 7a) is 0"
+  US.ownPensionTaxable:
+    label: Taxable pensions and annuities on this person's Forms 1099-R, box 2a
+    formula: 'sumWhere(R.box2A, R.box7A, "1", "2", "3", "4", "7")'
+  US.ownIraRollover:
+    label: This person rolled an IRA distribution over directly (1 for yes)
+    formula: 'if(countWhere(RIRA.box1, RIRA.box7A, "G", "H") > 0, 1, 0)'
+  US.ownPensionRollover:
+    label: This person rolled a plan distribution over directly (1 for yes)
+    formula: 'if(countWhere(R.box1, R.box7A, "G", "H") > 0, 1, 0)'
+  US.ownEarlyDistribution:
+    label: Taxable early distributions (code 1) on this person's Forms 1099-R
+    formula: 'sumWhere(RIRA.box2A, RIRA.box7A, "1") + sumWhere(R.box2A, R.box7A, "1")'
+  US.ownRetirementScope:
+    label: This person's Forms 1099-R this app doesn't work out
+    formula: >-
+      if(countWhere(RIRA.box1, RIRA.box7C, "X") + countWhere(R.box1, R.box7C, "X") > 0,
+      unsupported("A Form 1099-R is a distribution from a Trump account (box 7c checked), which this app doesn't work out"),
+      if(count(RIRA.box1) + count(R.box1) > countWhere(RIRA.box1, RIRA.box7A, "1", "2", "3", "4", "7", "G", "H") + countWhere(R.box1, R.box7A, "1", "2", "3", "4", "7", "G", "H"),
+      unsupported("A Form 1099-R has a distribution code in box 7a this app doesn't work out yet (only 1, 2, 3, 4, 7, G and H), or none: check box 7a at Confirm"),
+      if(countWhere(RIRA.box1, RIRA.box7A2, "1", "2", "3", "4", "5", "6", "7", "8", "9", "A", "B", "C", "D", "E", "F", "G", "H", "J", "K", "L", "M", "N", "P", "Q", "R", "S", "T", "U", "W", "Y") + countWhere(R.box1, R.box7A2, "1", "2", "3", "4", "5", "6", "7", "8", "9", "A", "B", "C", "D", "E", "F", "G", "H", "J", "K", "L", "M", "N", "P", "Q", "R", "S", "T", "U", "W", "Y") > 0,
+      unsupported("A Form 1099-R has two codes in box 7a, which this app doesn't work out yet"),
+      if(countWhere(RIRA.box1, RIRA.box7A, "1", "2", "3", "4", "7") + countWhere(R.box1, R.box7A, "1", "2", "3", "4", "7")
+      > countWhere(RIRA.box2A, RIRA.box7A, "1", "2", "3", "4", "7") + countWhere(R.box2A, R.box7A, "1", "2", "3", "4", "7"),
+      unsupported("A Form 1099-R has no taxable amount in box 2a: enter it at Confirm (for a traditional IRA without nondeductible contributions, box 1). A pension's taxable part may need the Simplified Method, which this app doesn't work out"),
+      if(count(RIRA.box1) + count(R.box1) == 0, 0,
+      if(line.US.ownIraTaxable > 0 and answer.iraBasis,
+      unsupported("Nondeductible contributions make part of an IRA distribution tax free, figured on Form 8606, which this app doesn't prepare"),
+      if(answer.indirectRollover, unsupported("A rollover you made yourself within 60 days isn't worked out yet"),
+      if(line.US.ownEarlyDistribution > 0 and answer.earlyException,
+      unsupported("An exception to the 10% additional tax is claimed on Form 5329, which this app doesn't prepare"), 0))))))))
+    source: >-
+      Instructions, lines 4a to 5b and Schedule 2, line 5 (line 8 in 2025); a distribution from a Trump account (Form
+      1099-R (2026), box 7c; IRC 530A, P.L. 119-21 sec. 70204) isn't worked out

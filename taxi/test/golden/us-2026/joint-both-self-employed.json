@@ -100,7 +100,7 @@
 "issuer":"City Clinic",
 "boxes":{"1":"60000","2":"6000","3":"60000","4":"3720","5":"60000","6":"870"}
 },
-{"id":"p2-nec-0","person":"p2","type":"NEC","issuer":"Build Co","boxes":{"1":"40000"}}
+{"id":"p2-nec-0","person":"p2","type":"NEC","issuer":"Build Co","boxes":{"1A":"40000"}}
 ]
 },
 "expected":{

@@ -27,7 +27,38 @@ params:
     source: "IRC 199A(i)(2): aggregate qualified business income of at least $1,000 from active businesses in which the taxpayer materially participates; draft 2026 Form 8995, line 16"
     value: 1000
 
+slips:
+  # The 1099-NEC (Rev. 12-2026, f1099nec.pdf at https://www.irs.gov/pub/irs-pdf/): box 1 becomes 1a, read as 1A, with new
+  # boxes 1b (cash tips), 1c (the Treasury tipped occupation code) and 1d (overtime compensation). The deductions for
+  # qualified tips and overtime (Schedule 1-A) are still asked (qualifiedTips, qualifiedOvertime), so 1b to 1d change
+  # nothing here. Boxes 4 to 7 are 2025's.
+  NEC:
+    title: Form 1099-NEC Nonemployee Compensation
+    name: 1099-NEC
+    about: What a business paid you for work as a contractor or freelancer, not as its employee, and any federal income tax it withheld
+    boxes:
+      1A: Nonemployee compensation
+      1B: Cash tips
+      1C: Treasury tipped occupation code
+      1D: Overtime compensation
+      4: Federal income tax withheld
+      5: State tax withheld
+      6: State
+      7: State income
+    # Box 6 is the state's code (the payer's state number after it isn't read); box 5, with it, is California's
+    # withholding (california.yaml). Box 7 is in box 1a already.
+    codes:
+      6: [AL, AK, AZ, AR, CA, CO, CT, DE, DC, FL, GA, HI, ID, IL, IN, IA, KS, KY, LA, ME, MD, MA, MI, MN, MS, MO, MT, NE, NV, NH, NJ, NM, NY, NC, ND, OH, OK, OR, PA, RI, SC, SD, TN, TX, UT, VT, VA, WA, WV, WI, WY]
+    informational: [1B, 1C, 1D, 7]
+
 lines:
+  # 2025's, with box 1a for box 1.
+  SC.1:
+    label: Gross receipts
+    formula: >-
+      if(answer.hasSelfEmployment, answer.businessIncome + sum(NEC.box1A),
+      if(count(NEC.box1A) > 0, unsupported("A Form 1099-NEC is added, but no self-employment income: say you had it on Income, or remove the 1099-NEC"), 0))
+    source: "Schedule C, line 1: the 1099-NEC amounts (box 1a from 2026) and the business's other income"
   # 2025's, quoting 2026's thresholds.
   F8995.15:
     label: Qualified business income deduction

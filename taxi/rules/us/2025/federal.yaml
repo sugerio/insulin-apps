@@ -159,11 +159,14 @@ lines:
     label: Filing status is Head of household (1 for yes)
     formula: >-
       if(family.maritalStatus == "married" and line.US.considerUnmarried == 0, 0, if(line.US.qss == 1, 0, if(line.US.claimsDependants == 0, 0,
-      if(sum(dependants.DEP.hohQualifying) == 0, 0, if(answer.paidHalfOfHome, 1, 0)))))
+      if(sum(dependants.DEP.hohQualifying) > 0, if(answer.paidHalfOfHome, 1, if(sum(dependants.DEP.hohParent) > 0, 1, 0)),
+      if(sum(dependants.DEP.hohParent) > 0, 1, 0)))))
     source: >-
       Instructions, Head of Household: unmarried, or considered unmarried with a spouse who was a nonresident alien
-      (foreign.yaml), paid over half the cost of keeping up a home, with a qualifying person; it is never worse than Single
-      or married filing separately
+      (foreign.yaml), and either Test 1 (over half the cost of the main home of your father or mother, your dependent,
+      who didn't have to live with you: DEP.hohParent) or Test 2 (over half the cost of your home, where a qualifying
+      person lived with you more than half the year: DEP.hohQualifying); it is never worse than Single or married
+      filing separately
   US.qss:
     label: Filing status is Qualifying surviving spouse (1 for yes)
     formula: >-

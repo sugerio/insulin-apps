@@ -70,6 +70,44 @@ export const usTaxBasics: DocTopic = {
       ),
     },
     {
+      id: "dependents",
+      title: "Dependents and head of household",
+      body: (
+        <>
+          <p>
+            A dependent is a qualifying child (your child, stepchild, foster child, brother or sister, or a descendant of one, who lived with you
+            more than half the year and meets the age test) or a qualifying relative (someone related to you, or who lived with you all year,
+            with gross income under $5,200 for 2025, whose support you paid over half of). Someone who is another person's qualifying child is
+            never your qualifying relative, whether or not that person claims them, unless that person doesn't have to file a return and files
+            none, or files only to get back tax withheld or estimated tax paid.
+          </p>
+          <p>
+            Head of household needs, besides being unmarried, either a qualifying person who lived with you more than half the year in a home
+            whose cost you paid over half of, or your father or mother (by birth or adoption), your dependent, whose own home (or rest home) you
+            paid over half the cost of for the whole year: they don't have to live with you. A grandparent or stepparent qualifies you only by
+            living with you more than half the year. Medical bills you pay for a parent count toward their support, not toward the cost of their
+            home.
+          </p>
+          <p>
+            When a child's parents are divorced or separated, or lived apart all of the last 6 months of the year, the parent the child lived
+            with more nights (the custodial parent) can release the claim to the other parent, on Form 8332 or, for a decree or agreement that
+            took effect after 1984 and before 2009, in its pages. When the parents together paid over half of the child's support and had
+            custody of the child for more than half the year, only the other parent then claims the child as a dependent and for the child tax
+            credit or the credit for other dependents, attaching the release to their return every year. The release doesn't move head of
+            household, the earned income credit or the credit for child care: the custodial parent may still claim them, each under its own
+            tests, and a child who makes them head of household without being their dependent is named on page 1 of Form 1040.
+          </p>
+          <InApp>
+            Personal info asks about a parent who lived with you half the year or less whether they are your father or mother, and whether you
+            paid over half the cost of their home; about your child who lived with you half the year or less, whether their other parent
+            released them to you, and the release's conditions; whether a dependant lived more than half the year with someone else who could
+            count them as a qualifying child; and about your child, whether you released them to their other parent. Finish names Form 8332, or
+            the decree's pages, to attach. The app doesn't check the tie-breaker rules for a qualifying child someone else could also claim.
+          </InApp>
+        </>
+      ),
+    },
+    {
       id: "forms",
       title: "Forms you get",
       body: (

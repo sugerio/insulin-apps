@@ -112,8 +112,9 @@ const sourceFormula = z.string().min(1);
 /**
  * A form's field, by its row (or line code, or named place): an amount (a formula, or `value` with `when` and `zero`),
  * a whole number (`count`, with `digits` for the digits of a decimal written with their zeros, such as 075 of 0.075),
- * a tick (`tick`, a yes/no formula), a personal fact as text (`text`), or the form's own words (`write`, such as the
- * country a column of Form 1116 is for), when `when` is yes.
+ * a tick (`tick`, a yes/no formula), a personal fact as text (`text`), the form's own words (`write`, such as the
+ * country a column of Form 1116 is for), or the names of the return's dependants for whom a yes/no formula is yes from
+ * their side (`names`, such as Form 1040's head of household's child who isn't a dependent), when `when` is yes.
  */
 const sourceField = z.union([
   sourceFormula,
@@ -132,6 +133,7 @@ const sourceField = z.union([
   z.strictObject({ tick: sourceFormula }),
   z.strictObject({ text: z.enum(PERSONAL_FACTS), when: sourceFormula.optional() }),
   z.strictObject({ write: z.string().min(1), when: sourceFormula.optional() }),
+  z.strictObject({ names: sourceFormula, when: sourceFormula.optional() }),
 ]);
 /**
  * A field of a form's table of dependants, by its place's name (each column's place is `<name>@<column>`, or
@@ -679,6 +681,10 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
       if ("write" in spec) {
         const [page, x, y, width] = layout!.text?.[key] ?? fail(`The form has no text box ${key} (form-layout.yaml)`);
         return { key, kind: "write", page, x, y, value: spec.write, width, ...(spec.when === undefined ? {} : { when: spec.when }) };
+      }
+      if ("names" in spec) {
+        const [page, x, y, width] = layout!.text?.[key] ?? fail(`The form has no text box ${key} (form-layout.yaml)`);
+        return { key, kind: "names", page, x, y, value: spec.names, width, ...(spec.when === undefined ? {} : { when: spec.when }) };
       }
       if ("tick" in spec) {
         const [page, x, y] = layout!.ticks?.[key] ?? fail(`The form has no tick box ${key} (form-layout.yaml)`);

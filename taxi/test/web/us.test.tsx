@@ -361,6 +361,8 @@ describe("dependants in the browser", () => {
     answer("Paid over half of their own support in 2025", "No");
     answer("Files a joint return for 2025", "No");
     answer("A U.S. citizen, U.S. national or U.S. resident alien", "Yes");
+    // Your own child who lived with you: whether you released your claim to them to their other parent (Form 8332).
+    answer("You released your claim to them to their other parent for 2025", "No");
     // A child who lived with you: whether you paid for care so you could work.
     const yes = (question: string, choice: "Yes" | "No") =>
       fireEvent.click(within(screen.getByRole("radiogroup", { name: question })).getByRole("radio", { name: choice }));
@@ -406,7 +408,7 @@ describe("the explanation of a line", () => {
         await call("PUT", "/api/years/2025/answers", {
           revision: year.revision,
           personId: kit.id,
-          answers: { relationship: "child", monthsWithYou: "2", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true },
+          answers: { relationship: "child", monthsWithYou: "2", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false },
         });
       },
     });
@@ -420,7 +422,7 @@ describe("the explanation of a line", () => {
     // Its formula reads the marital status: before, every value but an answer was shown as money, and "single" threw.
     open(/^Filing status is Head of household \(1 for yes\)/);
     expect(shown(/^Marital status on December 31/)).toEqual(["Marital status on December 31single"]);
-    open(/^Lets you file as head of household \(1 for yes\), for each dependant/);
+    open(/^Lets you file as head of household, living with you \(1 for yes\), for each dependant/);
     open(/^Kit Rivera: Lets you file as head of household/);
     open(/^Kit Rivera: A qualifying child \(1 for yes\)/);
     expect(shown(/^Kit Rivera: Paid over half of their own support in 2025/)).toEqual(["Kit Rivera: Paid over half of their own support in 2025no"]);

@@ -54,7 +54,7 @@ function oneW2(options: {
         id: `d${index}`,
         name: `Kid ${index + 1}`,
         birthDate: "2015-01-01",
-        answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true },
+        answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false },
       })),
     },
     answers: {
@@ -321,7 +321,7 @@ describe("the 2025 US rules", () => {
       input.family.dependants[0] = { ...input.family.dependants[0]!, birthDate, answers };
       return new Evaluation(rules, input).result().dependants[0]!;
     };
-    const base = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true };
+    const base = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false };
     // A child of 10: no question about school or disability.
     const young = withChild("2015-01-01", base);
     expect(young.questions).toEqual(expect.arrayContaining(["relationship", "monthsWithYou", "hasSSN"]));
@@ -400,13 +400,14 @@ describe("the 2025 US rules", () => {
   });
 
   it("give the earned income credit without a qualifying child to a head of household too", () => {
-    // Head of household for a parent they support, who isn't a qualifying child for the EIC.
+    // Head of household for a mother they support, in a home of hers whose cost they paid over half of (Test 1), who
+    // isn't a qualifying child for the EIC.
     const input = oneW2({ wages: "10000", hoh: true });
     input.family.dependants[0] = {
       id: "d0",
       name: "Pat",
       birthDate: "1950-05-05",
-      answers: { relationship: "parent", monthsWithYou: "0", paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, grossIncome: "0", supportedByYou: true },
+      answers: { relationship: "parent", monthsWithYou: "0", paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, grossIncome: "0", supportedByYou: true, fatherOrMother: true, paidHalfOfParentHome: true },
     };
     const evaluation = new Evaluation(rules, input);
     expect(evaluation.line("p1", "US.hoh").value?.toString()).toBe("1");
@@ -1258,5 +1259,99 @@ describe("one person's HSA: who has one, money taken out and the $1,000 at 55 (F
       expect(notes(other), name).toMatch(/Employer Contribution Worksheet.*IRA.*earlier years.*last-month rule/);
     }
     expect(person(goldenInput("hsa-payroll-only-single")).questions).toContain("hsaOtherCases");
+  });
+});
+
+describe("head of household through a parent elsewhere, and a child of parents who live apart (SUG-8914 A4 and A5)", () => {
+  const evaluate = (input: EngineInput) => new Evaluation(rules, input);
+  const line = (input: EngineInput, id: string, who = "p1") => evaluate(input).line(who, id).value?.toString();
+
+  it("gives no dependent when the parents together paid half of their child's support or less (figures, SUG-8915: not a golden case)", () => {
+    const input = goldenInput("noncustodial-child-form-8332");
+    Object.assign(input.family.dependants[0]!.answers!, { supportedByYou: false, parentsSupport: false });
+    expect([line(input, "DEP.releasedToYou", "d1"), line(input, "DEP.dependent", "d1")]).toEqual(["0", "0"]);
+    expect([line(input, "F1040.19"), line(input, "F1040.34")]).toEqual(["0", "1165"]);
+    // With the parents' support over half, the release holds again, without you paying over half yourself.
+    Object.assign(input.family.dependants[0]!.answers!, { parentsSupport: true });
+    expect([line(input, "DEP.releasedToYou", "d1"), line(input, "F1040.19"), line(input, "F1040.34")]).toEqual(["1", "2200", "3365"]);
+  });
+
+  it("asks about a parent elsewhere whether they are your father or mother, then about the cost of their home, never your own home's", () => {
+    const parent = (answers: Record<string, string | boolean>, birthDate = "1950-05-05") => {
+      // Whether you paid over half the cost of your own home isn't answered: it is asked only when it decides.
+      const input = oneW2({ taxable: "40000", hoh: true });
+      delete input.answers.p1!.paidHalfOfHome;
+      input.family.dependants[0] = {
+        id: "d0",
+        name: "Pat",
+        birthDate,
+        answers: { relationship: "parent", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, grossIncome: "0", supportedByYou: true, ...answers },
+      };
+      const evaluation = evaluate(input);
+      return { result: evaluation.result(), hoh: evaluation.line("p1", "US.hoh").value?.toString() };
+    };
+    const missingOf = ({ result }: ReturnType<typeof parent>) => [...result.people[0]!.missing, ...result.dependants[0]!.missing].map((item) => item.question);
+    expect(missingOf(parent({ monthsWithYou: "0" }))).toEqual(["fatherOrMother"]);
+    expect(missingOf(parent({ monthsWithYou: "0", fatherOrMother: true }))).toEqual(["paidHalfOfParentHome"]);
+    expect(parent({ monthsWithYou: "0", fatherOrMother: true, paidHalfOfParentHome: true }).hoh).toBe("1");
+    expect(parent({ monthsWithYou: "0", fatherOrMother: true, paidHalfOfParentHome: false }).hoh).toBe("0");
+    // A grandparent or stepparent elsewhere: the cost of their home isn't asked, and they don't make you head of household.
+    const grandparent = parent({ monthsWithYou: "0", fatherOrMother: false });
+    expect([missingOf(grandparent), grandparent.hoh]).toEqual([[], "0"]);
+    // A parent with you more than half the year goes through your own home (Test 2): neither question is asked.
+    expect(missingOf(parent({ monthsWithYou: "8" }))).toEqual(["paidHalfOfHome"]);
+    // Until they are known to be your qualifying relative, neither your home nor theirs is asked about.
+    const noIncome = oneW2({ taxable: "40000", hoh: true });
+    delete noIncome.answers.p1!.paidHalfOfHome;
+    noIncome.family.dependants[0] = {
+      id: "d0",
+      name: "Pat",
+      birthDate: "1950-05-05",
+      answers: { relationship: "parent", monthsWithYou: "0", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, supportedByYou: true },
+    };
+    const income = evaluate(noIncome).result();
+    expect([...income.people[0]!.missing, ...income.dependants[0]!.missing].map((item) => item.question)).toEqual(["grossIncome"]);
+    // A parent is never asked about disability or someone else's qualifying child.
+    const questions = parent({ monthsWithYou: "0", fatherOrMother: true, paidHalfOfParentHome: false }).result.dependants[0]!.questions;
+    expect(questions).not.toContain("disabled");
+    expect(questions).not.toContain("livedWithOther");
+  });
+
+  it("asks your child who lived with you half the year or less about a release to you, and only then about its conditions", () => {
+    const child = (answers: Record<string, string | boolean>) => {
+      const input = oneW2({ taxable: "40000", hoh: true });
+      input.family.dependants[0] = {
+        id: "d0",
+        name: "Mia",
+        birthDate: "2017-04-04",
+        answers: { relationship: "child", monthsWithYou: "3", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, grossIncome: "0", ...answers },
+      };
+      return evaluate(input).result().dependants[0]!;
+    };
+    const missingOf = (answers: Record<string, string | boolean>) => child(answers).missing.map((item) => item.question);
+    expect(missingOf({ supportedByYou: true })).toEqual(["releasedToYou"]);
+    expect(missingOf({ supportedByYou: true, releasedToYou: "form8332" })).toEqual(["parentsApart", "parentsCustody"]);
+    // The parents' support is asked only when you didn't pay over half yourself.
+    expect(missingOf({ supportedByYou: false, releasedToYou: "form8332", parentsApart: true, parentsCustody: true })).toEqual(["parentsSupport"]);
+    expect(missingOf({ supportedByYou: true, releasedToYou: "form8332", parentsApart: true, parentsCustody: true })).toEqual([]);
+    expect(missingOf({ releasedToYou: "form8332", parentsApart: true, parentsCustody: true })).toEqual(["supportedByYou"]);
+    // No release: whether they are someone else's qualifying child, then (they aren't) whether you released them.
+    expect(missingOf({ supportedByYou: true, releasedToYou: "no" })).toEqual(["livedWithOther"]);
+    expect(missingOf({ supportedByYou: true, releasedToYou: "no", livedWithOther: "no" })).toEqual(["releasedToOther"]);
+    expect(missingOf({ supportedByYou: true, releasedToYou: "no", livedWithOther: "taxpayer" })).toEqual([]);
+    // A foster child is never asked about a release.
+    const foster = child({ relationship: "foster", supportedByYou: true, livedWithOther: "no" });
+    expect(foster.questions).not.toContain("releasedToYou");
+    expect(foster.questions).not.toContain("releasedToOther");
+  });
+
+  it("asks about your release only of your own qualifying child, and keeps head of household and the EIC when you released them", () => {
+    const input = goldenInput("custodial-parent-released");
+    expect([line(input, "US.hoh"), line(input, "DEP.dependent", "d1"), line(input, "S8812.4"), line(input, "F1040.27a")]).toEqual(["1", "0", "0", "3261"]);
+    delete input.family.dependants[0]!.answers!.releasedToOther;
+    expect(evaluate(input).result().dependants[0]!.missing.map((item) => item.question)).toEqual(["releasedToOther"]);
+    // A foster child who lived with you all year is your qualifying child, but not one you could release.
+    input.family.dependants[0]!.answers!.relationship = "foster";
+    expect(evaluate(input).result().dependants[0]!.questions).not.toContain("releasedToOther");
   });
 });

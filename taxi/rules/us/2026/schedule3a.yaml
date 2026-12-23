@@ -45,23 +45,21 @@ questions:
 
 lines:
   S3A.1a:
-    label: Earned income credit
-    formula: "line.F1040.27a"
-    source: "Draft Schedule 3-A, line 1a: Form 1040, line 27a"
+    label: Other payments and refundable credits (Form 1040, line 32a)
+    formula: "line.F1040.32"
+    source: "Draft Schedule 3-A, line 1a: Form 1040, line 32a (F1040.32, line 32 in 2025)"
   S3A.1b:
-    label: Additional child tax credit
-    formula: "line.F1040.28"
-    source: "Draft Schedule 3-A, line 1b: Form 1040, line 28"
-  S3A.1c:
-    label: Refundable American opportunity credit
-    formula: "line.F1040.29"
-    source: "Draft Schedule 3-A, line 1c: Form 1040, line 29 (the refundable adoption credit, Form 1040 line 30, isn't worked out by this app)"
+    label: Credits and payments from Schedule 3 (Form 1040, line 31)
+    formula: "line.F1040.31"
+    source: "Draft Schedule 3-A, line 1b: Form 1040, line 31"
   S3A.2:
     label: Refundable credits that can be a federal public benefit
-    formula: "line.S3A.1a + line.S3A.1b + line.S3A.1c"
+    formula: "line.S3A.1a - line.S3A.1b"
     source: >-
-      Draft Schedule 3-A, line 2: lines 1a to 1d, which is Form 1040 line 32a less line 31 here (Schedule 3's
-      refundable credits aren't a federal public benefit); 26 CFR 1.32-4(c), 1.24-3, 1.25A-7 and 1.23-2 (TD 10064)
+      Draft Schedule 3-A, line 2: line 1a less line 1b, the earned income credit, the additional child tax credit and
+      the refundable American opportunity and adoption credits of Form 1040 lines 27a to 30 (the adoption credit, line
+      30, isn't worked out by this app). Schedule 3's refundable credits aren't a federal public benefit; 26 CFR 1.32-4(c),
+      1.24-3, 1.25A-7 and 1.23-2 (TD 10064)
   S3A.5:
     label: Income tax the refundable credits are measured against
     formula: "max(0, line.F1040.24 - line.F8959.7)"
@@ -72,11 +70,16 @@ lines:
       investment income tax and the Additional Medicare Tax on self-employment income are in Schedule 2's Section A
       (lines 4, 5, 6 and 11) and stay. Withholding and the other refundable credits never lower it (26 CFR 1.32-4(c),
       1.23-2(f)(8))
+  # Without any of those credits there's no Schedule 3-A and nothing to take back, even in a return this app refuses,
+  # whose line 24a isn't worked out: line 33 still is (Form 1040 (2026): attach Schedule 3-A "If you entered an amount
+  # on line 27a, 28, 29, or 30"; draft Schedule 3-A: "Complete Schedule 3-A (Form 1040) only if you are claiming" them).
   S3A.6:
     label: Federal public benefit (Schedule 3-A, line 6)
     module: credits
-    formula: "max(0, line.S3A.2 - line.S3A.5)"
-    source: "Draft Schedule 3-A, line 6: line 2 less line 5, if zero or less enter -0- (and stop there)"
+    formula: "if(line.S3A.2 == 0, 0, max(0, line.S3A.2 - line.S3A.5))"
+    source: >-
+      Draft Schedule 3-A, line 6: line 2 less line 5, if zero or less enter -0- (and stop there); 0 when line 2 is, as
+      the schedule isn't completed then
   # Lines 7 and 8 are the person preparing's answers on a joint return, once for the return (the spouse's lines read
   # them through spouse.). Line 8 is asked only after a Yes on line 7.
   S3A.8:

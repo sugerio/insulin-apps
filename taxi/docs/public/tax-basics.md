@@ -258,18 +258,20 @@ changes:
 - **Child and dependent care credit.** The rate is 50% up to an AGI of $15,000, then one point less for each $2,000 (or
   part of it) over, down to 35%. Over $75,000 ($150,000 filing jointly) it goes down one more point for each $2,000
   ($4,000 jointly), to 20%. Up to $7,500 of dependent care benefits ($3,750 married filing separately) is tax free.
-- **Gifts to charity without itemizing.** Cash gifts to qualifying charities, up to $1,000 ($2,000 filing jointly), are
-  deducted on Form 1040 line 12f with the standard deduction. Gifts to a donor-advised fund or a supporting organization
-  don't count there.
+- **Gifts to charity without itemizing.** Cash gifts to most charities, up to $1,000 ($2,000 filing jointly), are
+  deducted on Form 1040 line 12f with the standard deduction. Gifts that set up or add to a donor-advised fund, and gifts
+  to a supporting organization, a private foundation that isn't an operating foundation, a veterans' organization that
+  isn't federally chartered, a fraternal lodge or a nonprofit cemetery, don't count there; Schedule A still counts them.
 - **Itemizing (Schedule A).** Gifts to charity count only for the part over 0.5% of your AGI. Mortgage insurance
   premiums (box 5 of Form 1098) are deductible again, less 10% for each $1,000 ($500 married filing separately), or part
   of it, of AGI over $100,000 ($50,000), and none over $109,000 ($54,500). In the 37% bracket, the itemized deductions
   are cut by 2/37 of the smaller of them and the income in that bracket (the IRS's worksheet multiplies by 5.4%); that
   cut doesn't apply to the alternative minimum tax.
 - **Qualified business income deduction.** At least $400, with $1,000 or more of qualified business income from
-  businesses you take an active part in.
+  businesses in which you materially participate.
 - **Education credits.** The American opportunity and lifetime learning credits need a social security number valid
-  for work, issued by the due date of the return: yours (filing jointly, one of yours) and the student's own.
+  for work, issued before the due date of the return, including extensions: yours (filing jointly, one of yours, even
+  when the other spouse is the student) and a dependent student's own.
 - **Schedule 3-A, the federal public benefit.** The part of your earned income credit, additional child tax credit and
   refundable American opportunity credit that is more than your income tax is a "federal public benefit". Only a U.S.
   citizen, U.S. national or qualified alien keeps it (on a joint return, either spouse is enough; filing separately, only
@@ -282,8 +284,10 @@ In Taxi, **Returns** doesn't offer 2026 for the United States yet. Once it does,
 changes. Taxi asks Schedule 3-A's two questions in the IRS's words on **Credits**, only when line 6 is more than 0: "Do
 you want to receive your federal public benefit?" and, after a Yes, "Are you or your spouse a U.S. citizen, U.S.
 national, or qualified alien?" (a social security number valid for work doesn't answer it). The return can't be
-finished until they are answered. Taxi asks your gifts to charity once, under Deductions, and takes them on line 12f or
-Schedule A, whichever deducts more. A Form 1099-R from a Trump account (box 7c checked) isn't worked out.
+finished until they are answered. Taxi asks your gifts to charity once, under Deductions, and with cash gifts, whether
+any of them went to an organization line 12f doesn't take, and how much: that question has no default, so the return
+can't be finished until it is answered. Taxi takes the gifts on line 12f or Schedule A, whichever deducts more. A Form
+1099-R from a Trump account (box 7c checked) isn't worked out.
 
 ## Living in Canada: both returns
 

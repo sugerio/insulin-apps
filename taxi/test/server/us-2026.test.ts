@@ -5,8 +5,8 @@ import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 
 // A 2026 US return printed, with the United States' 2026 opened for this test only (it isn't open: rules/index.ts):
-// none of its forms is out, so the PDF is the worksheet alone. Its "Answers" list leaves out the answers about who a
-// person is to their partner, as 2025's does (SUG-4241, condition 4): 2026 inherits those questions.
+// none of its forms is out, so the PDF is the worksheet alone. Its answers ("Answers this return uses") leave out the
+// answers about who a person is to their partner, as 2025's do (SUG-4241, condition 4): 2026 inherits those questions.
 
 vi.mock("../../src/app/shared/rules/index.ts", async (importActual) => {
   const actual = await importActual<typeof import("../../src/app/shared/rules/index.ts")>();
@@ -58,7 +58,10 @@ async function finished(joint: boolean): Promise<Person> {
   return alex;
 }
 
-/** The worksheet's text, and its "Answers" section. */
+/** A heading of the worksheet's answers: "Answers this return uses", or, on a joint return, each person's. */
+const ANSWERS_HEADING = /^(?:.+'s answers|Answers) this return uses$/;
+
+/** The worksheet's text, and its answers: from the first answers heading to "How each line is worked out". */
 async function printed(personId: string) {
   const response = await server.call("GET", `/api/years/2026-us/returns/${personId}/forms`);
   expect(response.status, await response.clone().text()).toBe(200);
@@ -67,7 +70,11 @@ async function printed(personId: string) {
   for (let page = 1; page <= doc.numPages; page += 1) {
     items.push(...(await (await doc.getPage(page)).getTextContent()).items.flatMap((item) => ("str" in item && item.str.trim() ? [item.str] : [])));
   }
-  const answers = items.slice(items.indexOf("Answers"), items.indexOf("How each line is worked out")).join(" ");
+  const [start, end] = [items.findIndex((item) => ANSWERS_HEADING.test(item)), items.indexOf("How each line is worked out")];
+  // Without its headings the section would be empty, and every "doesn't list" below would pass unread.
+  expect(start, "the worksheet's answers heading").toBeGreaterThanOrEqual(0);
+  expect(end, "the heading after the answers").toBeGreaterThan(start);
+  const answers = items.slice(start, end).join(" ");
   return { text: items.join(" ").replace(/\s+/g, " "), answers: answers.replace(/\s+/g, " ") };
 }
 

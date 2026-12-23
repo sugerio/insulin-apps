@@ -207,11 +207,15 @@ left under Before you file, and the download is refused.
   every question left on the spouse's part holds the forms, even one no line reads (which number the spouse has, which
   decides Form W-7 and where the return is mailed). Finish names each under the other person, with a link to it.
 - A row Taxi doesn't know (a dependant's details, each expense category, a property's address) is left blank. The
-  worksheet lists the slips, the answers to the questions the return asks (never one about which number a person has,
-  nor about a registered domestic partnership, a partner who isn't a spouse or an earlier marriage), the hints applied
-  and every line with its formula. Each answer or amount is on the right, beside its question; one too long to fit
-  there goes on a line of its own under the question (on more than one line if it needs them), never over it. A
-  question and its answer go on the same page, unless together they are longer than a page.
+  worksheet lists the slips, the answers the return uses ("Answers this return uses"; on a joint return, each spouse's
+  under their name), the hints applied and every line with its formula. It never lists an answer about which number a
+  person has, nor about a registered domestic partnership, a partner who isn't a spouse or an earlier marriage. Nor does
+  it list an answer the return doesn't read: one kept from an earlier run in another state or province, one under a
+  question answered no, or one only your spouse's or partner's own return reads. Each stays saved. The first two change
+  nothing, and the steps don't show them until a return asks their question again; the last changes the other return,
+  and your steps still show it. Each answer or amount is on the right, beside its question; one too long to fit there
+  goes on a line of its own under the question (on more than one line if it needs them), never over it. A question and
+  its answer go on the same page, unless together they are longer than a page.
 - A US return prints on the IRS's own forms: Form 1040, then each schedule and form the return uses, in the order the
   IRS asks them attached (Schedules 1, 1-A, 2, 3, A, C, D and SE, Form 1116 for each category, Forms 2441, 6251 and
   2555, Schedule EIC, Schedule 8812, and Forms 8863, 8889, 8995, 8959 and 8960). On a joint return each spouse with a business gets their own Schedule C

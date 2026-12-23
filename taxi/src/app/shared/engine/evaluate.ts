@@ -143,6 +143,8 @@ export class Evaluation {
   readonly input: EngineInput;
   private readonly nodes = new Map<string, Node>();
   private readonly inProgress = new Set<string>();
+  /** The keys asked for while a reading is under way (`reading().during`), one set for each, innermost last. */
+  private readonly recorders: Set<string>[] = [];
 
   constructor(rules: RuleSet, input: unknown) {
     this.rules = rules;
@@ -187,13 +189,17 @@ export class Evaluation {
 
   /** A line of a person's return. */
   line(personId: string, lineId: string): { value: Dec | null; status: Status } {
-    const node = this.node(this.key(personId, ["line", ...splitLine(lineId)]));
+    const key = this.key(personId, ["line", ...splitLine(lineId)]);
+    for (const recorder of this.recorders) recorder.add(key);
+    const node = this.node(key);
     return { value: node.value as Dec | null, status: node.status };
   }
 
   /** A formula (a hint's) worked out from a person's side; it reads the same values the return's lines do. */
   evaluate(personId: string, formula: Formula): { value: Dec | string | boolean | null; status: Status } {
-    const computed = this.formula(formula, personId, [], []);
+    const reads: string[] = [];
+    const computed = this.formula(formula, personId, reads, []);
+    for (const recorder of this.recorders) for (const key of reads) recorder.add(key);
     const value = computed.value;
     return { value: Array.isArray(value) ? null : (value as Dec | string | boolean | null), status: computed.status };
   }
@@ -226,6 +232,38 @@ export class Evaluation {
       }
     }
     return read;
+  }
+
+  /**
+   * A reading of this evaluation: what is asked of it (`line`, and `evaluate` with what calls it: the forms, the forms to
+   * add and notes, `resultOf`) while `during` runs some work, each time it does. `answers(personId)` gives the questions
+   * whose answer of that adult those values read, directly or through other values, whenever these were worked out, in
+   * the rules' order: an answer read as `spouse.answer.X` is the spouse's. `and`, `or` and `if` read only what decides
+   * them, so an answer behind a condition that is no isn't read. A printed return's answers are those its printing
+   * reads, not those the other return of a couple reads.
+   */
+  reading(): { during<T>(work: () => T): T; answers(personId: string): string[] } {
+    const asked = new Set<string>();
+    return {
+      during: <T>(work: () => T): T => {
+        this.recorders.push(asked);
+        try {
+          return work();
+        } finally {
+          this.recorders.pop();
+        }
+      },
+      answers: (personId) => {
+        const reached = new Set<string>();
+        const walk = (key: string) => {
+          if (reached.has(key)) return;
+          reached.add(key);
+          for (const next of this.node(key).reads) walk(next);
+        };
+        for (const key of asked) walk(key);
+        return [...this.rules.questions.keys()].filter((id) => reached.has(`${personId}:answer.${id}`));
+      },
+    };
   }
 
   /** The result lines a person's return shows: all of them but those whose `resultWhen` is no for this person. */

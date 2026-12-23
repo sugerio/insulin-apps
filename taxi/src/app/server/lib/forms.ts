@@ -2,10 +2,10 @@ import { COUNTRY_ADJECTIVES, NO_INCOME_TAX_STATES, OUTSIDE_US, PROVINCE_NAMES, U
 import { Dec } from "../../shared/engine/decimal.ts";
 import { decide } from "../../shared/engine/decide.ts";
 import type { Evaluation } from "../../shared/engine/evaluate.ts";
-import { fillForms, personalFacts, type FilledForm, type PersonalFacts } from "../../shared/engine/forms.ts";
+import { fillForms, formAmount, formNumber, personalFacts, type FilledForm, type LeftOut, type PersonalFacts } from "../../shared/engine/forms.ts";
 import { documentName, type FormLanguage, type FormSpec, type PersonalFact, type Question, type RuleSet, type StateReturn } from "../../shared/engine/rules.ts";
 import { rulesFor } from "../../shared/rules/index.ts";
-import { buildReturnPdf, type TooLong, type Worksheet, type WorksheetRow } from "./forms-pdf.ts";
+import { amountStyleOf, buildReturnPdf, type TooLong, type Worksheet, type WorksheetRow } from "./forms-pdf.ts";
 import { hintsOf, stillApplied } from "./hints.ts";
 import { ApiError, conflict, logError, notFound } from "./http.ts";
 import type { YearRef } from "./people.ts";
@@ -207,7 +207,7 @@ export function printedReturn(rules: RuleSet, evaluation: Evaluation, input: Pri
         hints: input.hints,
         forms: filled.map((each) => each.form),
         notOut: formsNotOut(rules, evaluation, personId),
-        left: filled.flatMap((each) => (each.left.length > 0 ? [{ form: each.form, names: each.left }] : [])),
+        left: filled.flatMap((each) => (each.left.length > 0 ? [{ form: each.form, people: each.left }] : [])),
         slipsLeft: filled.flatMap((each) => (each.slipsLeft.length > 0 ? [{ form: each.form, names: each.slipsLeft }] : [])),
         tooLong,
         now: input.now,
@@ -260,13 +260,29 @@ interface WorksheetInput {
   forms: FormSpec[];
   /** The forms the return needs that aren't out yet for its year, by agency: they aren't printed. */
   notOut: { agency: string; forms: string[] }[];
-  /** The dependants a form's table had no room for, by form. */
-  left: { form: FormSpec; names: string[] }[];
+  /** The dependants a form's table had no room for, by form, with what its statement gives for each. */
+  left: { form: FormSpec; people: LeftOut[] }[];
   /** A table of slips with no room for some (Form IT-2 has two W-2 records): they go on another copy of the form. */
   slipsLeft: { form: FormSpec; names: string[] }[];
   /** The texts too long for their boxes even at 8 points, left off the forms: to write in by hand. */
   tooLong: TooLong[];
   now: number;
+}
+
+/**
+ * What a statement's column gives for a dependant, as the worksheet lists it: the text, an amount as the form writes it
+ * (in whole dollars on a whole-dollar form, New York's: "0"; with its cents otherwise: "0.00"), X for a ticked box, and
+ * what to do with a box left blank or one only the person can fill in.
+ */
+function detailText(form: FormSpec, detail: LeftOut["details"][number]): string {
+  if (detail.tick !== undefined) return detail.tick ? "X" : "leave blank";
+  if (detail.text !== undefined) return detail.text || "leave blank";
+  if (detail.amount === undefined) return "fill in yourself";
+  if (detail.amount === null) return "leave blank";
+  const style = amountStyleOf(form.url);
+  if (form.wholeDollars && detail.amount.isInteger()) return formNumber(detail.amount, style);
+  const { dollars, cents } = formAmount(detail.amount, style);
+  return `${dollars}.${cents}`;
 }
 
 /** An answer as the worksheet lists it: its question, and the answer in words (an option's label, an amount). */
@@ -291,11 +307,18 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, input: WorksheetInp
   const line = (id: string) => evaluation.line(input.personId, id).value;
   const prepared = new Date(input.now).toISOString().slice(0, 10);
   const formNames = input.forms.map((form) => form.title).join("; ");
-  // A table of dependants with no room for some: the instructions ask for them on a statement attached to the form.
-  const statements: WorksheetRow[] = input.left.map(({ form, names }) => ({
-    text: `A statement with your other ${form.id === "F2441" ? "qualifying persons" : "dependents"}, attached to ${form.title.split(",")[0]}`,
-    notes: [`${form.title.split(",")[0]} has room for ${form.dependants!.columns}: list ${names.join(", ")} with the same details, as its instructions say`],
-  }));
+  // A table of dependants with no room for some: the instructions ask for them on a statement attached to the form, or on
+  // a separate sheet. With the table's statement, what it says, and each one's details to copy, as the form writes them.
+  const statements: WorksheetRow[] = input.left.map(({ form, people }) => {
+    const statement = form.dependants!.statement;
+    if (!statement) {
+      return {
+        text: `A statement with your other dependents, attached to ${form.title.split(",")[0]}`,
+        notes: [`${form.title.split(",")[0]} has room for ${form.dependants!.columns}: list ${people.map(({ name }) => name).join(", ")} with the same details, as its instructions say`],
+      };
+    }
+    return { text: statement.title, notes: [statement.note, ...people.map(({ name, details }) => `${name}: ${details.map((detail) => `${detail.heading}: ${detailText(form, detail)}`).join("; ")}`)] };
+  });
   // On a whole-dollar form (New York's), the amounts written by hand are rounded as Taxi rounds those it prints.
   const copies: WorksheetRow[] = input.slipsLeft.map(({ form, names }) => ({
     text: `Another ${form.title.split(",")[0]} for your other forms`,

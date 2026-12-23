@@ -677,6 +677,72 @@ describe("printing a US return", () => {
     expect(worksheet).toMatch(/Form IT-2 has room for 2: fill in another copy, the same way, for W-2 from (Acme Tools|Globex|Initrode), in whole dollars \(the form prints the cents\): leave out cents under 50, and round 50 cents or more up to the next dollar/);
   });
 
+  // Every qualifying person on Form IT-216's line 3 and Form 2441's line 2, in the forms' orders (SUG-8395): six children
+  // with care, entered out of age order, Bo and Di born the same day, Fay unable to care for herself, Cy and Fay with no
+  // care paid. IT-216 takes the five youngest and the worksheet gives Cy for the separate sheet; Form 2441 the three with
+  // the highest care, its box checked, and the worksheet gives the others for the statement.
+  it("prints every qualifying person on IT-216 line 3 and Form 2441 line 2, and the sheet and statement for the others", async () => {
+    server.close();
+    const source = standIn();
+    // A clock that moves on with each call: people are in the order they were added (created_at), which decides between
+    // Bo and Di, born the same day.
+    let clock = 1_767_225_600_000;
+    server = await startServer({ now: () => (clock += 1), forms: source });
+    const care = { paidForCare: true, householdEmployer: false, priorYearCare: false, careBenefitsCarriedOver: "0", paidHalfOfHome: true };
+    const child = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, cantCareForSelf: false };
+    const children = [
+      ["Ada Rivera", "2016-01-10", "2500"],
+      ["Bo Rivera", "2021-03-03", "2500"],
+      ["Cy Rivera", "2014-07-07", "0"],
+      ["Di Rivera", "2021-03-03", "2500"],
+      ["Ed Rivera", "2023-09-09", "4000"],
+      ["Fay Rivera", "2018-11-11", "0"],
+    ].map(([name, birthDate, paid]) => ({ name: name!, birthDate: birthDate!, answers: { ...child, careExpenses: paid!, cantCareForSelf: name === "Fay Rivera" } }));
+    const { alex } = await finished(false, "NY", { wages: "80000", answers: care, children });
+    const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);
+    expect(response.status, await response.clone().text()).toBe(200);
+    expect(response.headers.get("content-type")).toBe("application/pdf");
+    const pages = await textsOf(await response.arrayBuffer());
+    const startOf = (id: string) => {
+      const url = rules.forms.get(id)!.url;
+      expect(source.fetched).toContain(url);
+      return source.fetched.slice(0, source.fetched.indexOf(url)).reduce((sum, each) => sum + [...rules.forms.values()].find((form) => form.url === each)!.pages, 0);
+    };
+    /** What a form's page has at a table's place: the text on its row, ending at (an amount) or starting at it. */
+    const atPlace = (id: string, key: string) => {
+      const form = rules.forms.get(id)!;
+      const field = form.dependants!.fields.find((each) => each.key === key) ?? form.fields.find((each) => each.key === key)!;
+      const page = pages[startOf(id) + field.page - 1]!;
+      return page.filter((item) => Math.abs(item.y - field.y) < 4 && (field.kind === "tick" ? Math.abs(item.x + item.width / 2 - field.x) < 2 : field.kind === "text" ? Math.abs(item.x - field.x) < 1 : Math.abs(item.x + item.width - (field.x - 2.5)) < 1)).map((item) => item.text);
+    };
+    // IT-216: the five youngest, Bo before Di; Fay's 0 and her X in column D; the count of six.
+    expect([1, 2, 3, 4, 5].map((row) => [atPlace("IT216", `firstName@${row}`), atPlace("IT216", `expenses@${row}`), atPlace("IT216", `disabled@${row}`)])).toEqual([
+      [["Ed"], ["4000"], []],
+      [["Bo"], ["2500"], []],
+      [["Di"], ["2500"], []],
+      [["Fay"], ["0"], ["X"]],
+      [["Ada"], ["2500"], []],
+    ]);
+    expect(atPlace("IT216", "3")).toEqual(["6"]);
+    // Form 2441: Ed, then Ada and Bo of the three equal ones, in the order entered; the box for more than three checked.
+    expect([1, 2, 3].map((row) => [atPlace("F2441", `firstName@${row}`), atPlace("F2441", `expenses@${row}`)])).toEqual([
+      [["Ed"], ["4,000.00"]],
+      [["Ada"], ["2,500.00"]],
+      [["Bo"], ["2,500.00"]],
+    ]);
+    const more = rules.forms.get("F2441")!.dependants!.more!;
+    expect(pages[startOf("F2441") + more.page - 1]!.filter((item) => item.text === "X" && Math.abs(item.x + item.width / 2 - more.x) < 2 && Math.abs(item.y - more.y) < 4)).toHaveLength(1);
+    // The worksheet: the separate sheet with Cy, the statement with Di, Cy and Fay, and New York's columns E and F.
+    const worksheet = pages.slice(pages.findIndex((page) => page.some((item) => item.text.includes("2025 US return worksheet")))).flat().map((item) => item.text).join(" ").replace(/\s+/g, " ");
+    expect(worksheet).toContain("A separate sheet with your other qualifying persons, submitted with Form IT-216");
+    expect(worksheet).toContain("Cy Rivera: A, first name: Cy; B, last name: Rivera; C, qualified expenses paid: 0; D, person with disability: leave blank; E, social security number: fill in yourself; F, date of birth: fill in yourself");
+    expect(worksheet).toContain("A statement with your other qualifying persons, attached to Form 2441");
+    for (const [name, amount] of [["Di", "2,500.00"], ["Cy", "0.00"], ["Fay", "0.00"]]) {
+      expect(worksheet).toContain(`${name} Rivera: (a) first name: ${name}; (a) last name: Rivera; (b) social security number: fill in yourself; (c) over age 12 and disabled: leave blank; (d) qualified expenses: ${amount}`);
+    }
+    expect(worksheet).toContain("each qualifying person's social security number and date of birth (columns E and F, on the form and on any separate sheet)");
+  });
+
   /** A capital loss carried over from 2024, larger than the $3,000 a year can deduct: Form 1040, line 7a is -3,000. */
   const CARRYOVER = { hasLossCarryover: true, shortLossCarryover: "0", longLossCarryover: "5000" };
 

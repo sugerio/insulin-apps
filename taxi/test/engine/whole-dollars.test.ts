@@ -85,14 +85,15 @@ function withCents({ name, rules, input }: Case, seed: string): Case {
 function itemisedCare(): Case {
   const { input } = JSON.parse(readFileSync(join(ROOT, "us-2025/ny-nyc-hoh-care.json"), "utf8")) as { input: EngineInput };
   const ava = input.family.dependants[0]!;
-  input.family.dependants = ["1500.50", "1000.49", "499.99", "250.25"].map((paid, index) => ({
+  // Six: line 3's five rows, and one more for the separate sheet.
+  input.family.dependants = ["1500.50", "1000.49", "499.99", "250.25", "125.50", "60.49"].map((paid, index) => ({
     ...ava,
     id: `d${index + 1}`,
-    name: ["Ava Ruiz", "Ben Ruiz", "Cal Ruiz", "Dee Ruiz"][index]!,
+    name: ["Ava Ruiz", "Ben Ruiz", "Cal Ruiz", "Dee Ruiz", "Eve Ruiz", "Fin Ruiz"][index]!,
     birthDate: `2022-0${index + 2}-02`,
     answers: { ...ava.answers, careExpenses: paid },
   }));
-  return { name: "Form IT-216 with four children's care paid with cents", rules: rulesFor("us", 2025)!, input };
+  return { name: "Form IT-216 with six children's care paid with cents", rules: rulesFor("us", 2025)!, input };
 }
 
 type Path = "lines" | "counts" | "dependants" | "brackets" | "slips";

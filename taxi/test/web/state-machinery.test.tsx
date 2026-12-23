@@ -1,0 +1,70 @@
+import "./setup.ts";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import type { Person, SlipList, TaxYear } from "#shared";
+import type { TestServer } from "../support/server.ts";
+import { renderApp } from "./support.tsx";
+
+// The shared state machinery of 2026 in the browser (SUG-7132), with the United States' 2026 opened for this test only
+// (it isn't open: rules/index.ts), and the test state of test/fixtures/state-machinery/ in its rules by Vermont's code,
+// so Personal info's picker has a state of the year's own beside California and New York.
+
+vi.mock("../../src/app/shared/rules/index.ts", async (importActual) => {
+  const actual = await importActual<typeof import("../../src/app/shared/rules/index.ts")>();
+  const { zephyrRules } = await import("../support/state-machinery.ts");
+  const withState = zephyrRules("VT");
+  const openYears = (country: "ca" | "us") => [...actual.openYears(country), ...(country === "us" ? [2026] : [])];
+  return {
+    ...actual,
+    rulesFor: (country: "ca" | "us", year: number) => (country === "us" && year === 2026 ? withState : actual.rulesFor(country, year)),
+    openYears,
+    isOpen: (country: "ca" | "us", year: number) => openYears(country).includes(year),
+  };
+});
+
+/** Alex alone in 2026, in Pennsylvania on December 31. */
+async function seed(server: TestServer): Promise<Person> {
+  const alex = (await (await server.call("POST", "/api/people", { body: { name: "Alex Rivera", relationship: "self", birthDate: "1991-03-03" } })).json()) as Person;
+  const year = (await (await server.call("POST", "/api/years", { body: { year: 2026, country: "us", people: [alex.id] } })).json()) as TaxYear;
+  await server.call("PUT", "/api/years/2026-us/personal-info", { body: { revision: year.revision, maritalStatus: "single", adults: [{ personId: alex.id, province: "PA", residentAllYear: true }] } });
+  return alex;
+}
+
+describe("a 2026 US year", () => {
+  it("offers on Personal info the states whose return the year prepares, from its rules, and names Washington's own return", async () => {
+    await renderApp("/returns/2026-us", { seed: async (server) => void (await seed(server)) });
+    expect(await screen.findByRole("heading", { name: "Personal info" })).toBeTruthy();
+    const state = screen.getByLabelText("State on December 31") as HTMLSelectElement;
+    expect(within(state).getByRole("group", { name: "State return prepared here too" }).textContent).toBe("CaliforniaNew YorkVermont");
+    expect(within(within(state).getByRole("group", { name: "Federal return only" })).queryByRole("option", { name: "Vermont" })).toBeNull();
+    expect(screen.getByText("Taxi prepares your federal return only. File your Pennsylvania return with other software.")).toBeTruthy();
+    fireEvent.change(state, { target: { value: "VT" } });
+    expect(screen.queryByText(/Taxi prepares your federal return only/)).toBeNull();
+    fireEvent.change(state, { target: { value: "WA" } });
+    expect(
+      screen.getByText(
+        "Washington has no state income tax return for wages and interest. Taxi prepares your federal return. Washington taxes long-term capital gains over a yearly deduction on a return of its own, which Taxi doesn't prepare: from 2026, Finish says when it is due.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("saves a W-2 whose box 20 names another locality, typed in", async () => {
+    const { server } = await renderApp("/returns/2026-us/confirm", { seed: async (s) => void (await seed(s)) });
+    fireEvent.click(await screen.findByRole("button", { name: "Add a slip" }));
+    const form = screen.getByRole("form", { name: "Add a slip" });
+    fireEvent.change(within(form).getByLabelText("Slip"), { target: { value: "W2" } });
+    fireEvent.change(within(form).getByLabelText("Issued by"), { target: { value: "Example Works" } });
+    fireEvent.change(within(form).getByLabelText(/^Box 1 /), { target: { value: "50,000" } });
+    fireEvent.change(within(form).getByLabelText(/^Box 19 /), { target: { value: "1,875" } });
+    // Box 20 offers New York City's and Yonkers' codes, and takes any other place as printed.
+    const box20 = within(form).getByLabelText("Box 20 Locality name") as HTMLInputElement;
+    expect([...box20.list!.querySelectorAll("option")].map((option) => option.value)).toEqual(["NYC", "YONKERS"]);
+    fireEvent.change(box20, { target: { value: "Lower Merion Twp" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Add" }));
+    expect(await screen.findByText("W-2 · Example Works")).toBeTruthy();
+    await waitFor(async () => {
+      const slips = (await (await server.call("GET", "/api/years/2026-us/slips")).json()) as SlipList;
+      expect(slips.slips.map((slip) => slip.boxes)).toEqual([{ 1: "50000", 19: "1875", 20: "LOWER MERION TWP" }]);
+    });
+  });
+});

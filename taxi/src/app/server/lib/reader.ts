@@ -94,7 +94,11 @@ export function promptFor(context: ReadContext): string {
   const types = [...context.rules.slips.values()].map(
     (slip) =>
       `- ${slip.id}, ${slip.title}: ${slip.about}. Boxes: ${Object.entries(slip.boxes)
-        .map(([box, label]) => (slip.codes[box] ? `${box} (${label}; a code, one of ${slip.codes[box].join(", ")})` : `${box} (${label})`))
+        .map(([box, label]) =>
+          slip.codes[box]
+            ? `${box} (${label}; a code, one of ${slip.codes[box].join(", ")}${slip.otherNames.includes(box) ? ", or any other name as printed" : ""})`
+            : `${box} (${label})`,
+        )
         .join(", ")}.`,
   );
   return [

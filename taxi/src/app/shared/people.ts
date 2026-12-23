@@ -140,6 +140,13 @@ export function preparedStates(rules: Pick<RuleSet, "states"> | undefined): UsSt
  */
 export const NO_INCOME_TAX_STATES: readonly UsState[] = ["AK", "FL", "NV", "NH", "SD", "TN", "TX", "WA", "WY"];
 /**
+ * What Personal info adds for a state of NO_INCOME_TAX_STATES that has a return Taxi doesn't prepare: Washington's capital
+ * gains excise tax return, which Finish names when it is, or may be, due (rules/us/2026/washington.yaml).
+ */
+export const NO_INCOME_TAX_BUT: Partial<Record<UsState, string>> = {
+  WA: "Washington taxes long-term capital gains over a yearly deduction on a return of its own, which Taxi doesn't prepare: from 2026, Finish says when it is due.",
+};
+/**
  * A US year's "state" for a U.S. citizen or resident alien who lived outside the United States on December 31 (in
  * Canada, say): no state return (rules/us/2025/foreign.yaml).
  */

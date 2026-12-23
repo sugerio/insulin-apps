@@ -62,7 +62,27 @@ export function SlipBoxTable({
                 {issue ? <p className="text-xs text-destructive">{issue}</p> : null}
               </TableCell>
               <TableCell className="text-right tabular-nums">
-                {onChange && slipType.codes[box] ? (
+                {onChange && slipType.codes[box] && slipType.otherNames.includes(box) ? (
+                  // A box that holds other names too (a W-2's box 20, the locality): its codes to pick from, or any name.
+                  <>
+                    <Input
+                      id={`${id}-${box}`}
+                      className="h-8 text-right"
+                      list={`${id}-${box}-codes`}
+                      maxLength={40}
+                      value={boxes[box] ?? ""}
+                      onChange={(event) => onChange(box, event.target.value)}
+                      disabled={disabled}
+                      aria-label={`Box ${box} ${label}`}
+                      aria-invalid={issue ? true : undefined}
+                    />
+                    <datalist id={`${id}-${box}-codes`}>
+                      {slipType.codes[box]!.map((code) => (
+                        <option key={code} value={code} />
+                      ))}
+                    </datalist>
+                  </>
+                ) : onChange && slipType.codes[box] ? (
                   <NativeSelect
                     id={`${id}-${box}`}
                     className="h-8"
@@ -132,11 +152,14 @@ export function OriginalFile({ year, documentId }: { year: string; documentId: s
   );
 }
 
-/** The boxes with an amount, as the API takes them: no `$`, separators or spaces, and empty boxes left out. */
+/**
+ * The boxes with an amount, as the API takes them: no `$`, separators or spaces, and empty boxes left out. A value with
+ * a letter is a code or a name (a W-2's box 20: Lower Merion Twp), kept with single spaces.
+ */
 function filled(boxes: Record<string, string>): Record<string, string> {
   return Object.fromEntries(
     Object.entries(boxes)
-      .map(([box, amount]) => [box, normalizeAmount(amount)] as const)
+      .map(([box, amount]) => [box, /\p{L}/u.test(amount) ? amount.trim().replace(/\s+/g, " ") : normalizeAmount(amount)] as const)
       .filter(([, amount]) => amount !== ""),
   );
 }

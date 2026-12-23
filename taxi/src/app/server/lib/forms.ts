@@ -1,4 +1,4 @@
-import { COUNTRY_ADJECTIVES, NO_INCOME_TAX_STATES, OUTSIDE_US, PROVINCE_NAMES, US_STATE_NAMES, abroadDeadline, filesJointly, filingDeadline, formatDate, formsNotOut, formsToAdd, isAdult, mailOf, notesOf, otherStateWages, printBlockers, returnsOf, type Province, type Slip, type TaxYear, type UsState } from "#shared";
+import { COUNTRY_ADJECTIVES, NO_INCOME_TAX_STATES, OUTSIDE_US, PROVINCE_NAMES, US_STATE_NAMES, abroadDeadline, filesJointly, filingDeadline, formatDate, formsNotOut, formsToAdd, isAdult, mailOf, notesOf, otherStateWages, printBlockers, returnsOf, stateJoint, type Province, type Slip, type TaxYear, type UsState } from "#shared";
 import { Dec } from "../../shared/engine/decimal.ts";
 import { decide } from "../../shared/engine/decide.ts";
 import type { Evaluation } from "../../shared/engine/evaluate.ts";
@@ -594,7 +594,7 @@ function usWorksheet(
               : "Mail the return to the IRS address for your state on irs.gov/WhereToFile: it is different when you send a payment with it.",
             "To file online: copy the amounts into IRS e-file software (irs.gov/efile) and file there.",
           ]),
-      ...states.flatMap((each) => [...stateToDo(each, joint, line), each.mail]),
+      ...states.flatMap((each) => [...stateToDo(each, stateJoint(each, joint, line), line), each.mail]),
       ...otherState,
       "Every line Taxi works out is listed below with how it was worked out.",
     ],

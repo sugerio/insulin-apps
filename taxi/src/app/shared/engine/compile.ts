@@ -90,6 +90,8 @@ const sourceSlip = z.strictObject({
   counts: z.array(sourceNumber).optional(),
   /** Boxes that hold a code from the list (a 1099-R's box 7), each read only by sumWhere, sumRoundedWhere and countWhere. */
   codes: z.record(z.string(), z.array(sourceNumber)).optional(),
+  /** Code boxes that also hold any other name, as printed (a W-2's box 20, the locality): rules.ts SlipType.otherNames. */
+  otherNames: z.array(sourceNumber).optional(),
   receipt: z.boolean().optional(),
   printedYears: z.array(z.number().int()).optional(),
   name: z.string().min(1).optional(),
@@ -235,6 +237,8 @@ const sourceFormToAdd = z.strictObject({
 /**
  * Something to know about filing that names no form to add: on Finish, and on the worksheet unless `worksheet` is false.
  * `each: dependant` and `when` as for a form to add; `mail: true` is where to mail the return instead of the usual address.
+ * `more` are sentences added to `text` when their `when`, from the return's side, is yes, as for a form to add. In its
+ * words, `{line.<id>}` is the line's amount on the return and `{due}` the date the return is due (print.ts notesOf).
  */
 const sourceNote = z.strictObject({
   text: z.string().min(1),
@@ -242,6 +246,7 @@ const sourceNote = z.strictObject({
   worksheet: z.boolean().optional(),
   each: z.literal("dependant").optional(),
   when: z.string().min(1).optional(),
+  more: z.array(z.strictObject({ when: z.string().min(1), text: z.string().min(1) })).min(1).optional(),
   mail: z.literal(true).optional(),
 });
 
@@ -259,6 +264,17 @@ const sourceState = z.strictObject({
   files: z.string().min(1),
   form: z.string().min(1),
   partYearForm: z.string().min(1),
+  /** The form its return claims the credit for tax paid to another state on: an unsupported() reason names it ({stateCredit}). */
+  credit: z.string().min(1).optional(),
+  /** Who publishes its forms, and the website they are on (`tax.illinois.gov`): Finish names a form of it not out yet by them. */
+  agency: z.string().min(1).optional(),
+  site: z.string().min(1).optional(),
+  /**
+   * Hooks its own lines fill in: `joint`, 1 when its return of a married couple is a joint one (without it, as the federal
+   * return is filed); `required`, 1 when its filing requirement asks for this return (without it, always).
+   */
+  joint: z.string().min(1).optional(),
+  required: z.string().min(1).optional(),
   result: z.array(z.string().min(1)).min(1),
   resultWhen: z.record(z.string(), z.string().min(1)).optional(),
   balance: z.strictObject({ refund: z.string().min(1), owing: z.string().min(1) }),
@@ -517,11 +533,12 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
     if (fallback === undefined) return rest;
     return { ...rest, default: typeof fallback === "boolean" || question.type === "choice" ? fallback : decimal(`questions.${id}`, fallback) };
   };
-  const compileSlip = (slip: z.infer<typeof sourceSlip>) => ({
+  const compileSlip = ({ otherNames, ...slip }: z.infer<typeof sourceSlip>) => ({
     ...slip,
     informational: (slip.informational ?? []).map(String),
     counts: (slip.counts ?? []).map(String),
     codes: Object.fromEntries(Object.entries(slip.codes ?? {}).map(([box, codes]) => [box, codes.map(String)])),
+    ...(otherNames === undefined ? {} : { otherNames: otherNames.map(String) }),
     receipt: slip.receipt ?? false,
     printedYears: slip.printedYears ?? [0],
   });

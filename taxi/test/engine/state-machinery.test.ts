@@ -1,0 +1,351 @@
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { references } from "../../src/app/shared/engine/formula.ts";
+import type { RuleSet } from "../../src/app/shared/engine/rules.ts";
+import { balancesOf } from "../../src/app/shared/estimate.ts";
+import { agencyOf, formsNotOut, notesOf, printBlockers, stateJoint, statesOf } from "../../src/app/shared/print.ts";
+import type { Slip } from "../../src/app/shared/returns.ts";
+import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { stateToDo } from "../../src/app/server/lib/forms.ts";
+import { APP_ROOT, RULES_ROOT } from "../../scripts/rules-source.ts";
+import { zephyrRules } from "../support/state-machinery.ts";
+
+// The shared state machinery of 2026 (rules/us/2026/state-returns.yaml, SUG-7132): a state's return beside the federal
+// one, its withholding from the person's own forms, the hooks its file fills in (its filing requirement, and whether a
+// couple's return is joint), its form named by its agency while it isn't out, and what it refuses, said in the state's
+// own words. Zephyr (ZZ, test/fixtures/state-machinery/) is a fictional state put into a scratch copy of the 2026 rules,
+// as a real state's folder goes.
+
+const ANSWERS = {
+  hasWages: true,
+  hasInterest: false,
+  hasTipsOrOvertime: false,
+  canBeClaimed: false,
+  isBlind: false,
+  estimatedPayments: "0",
+  hasCarLoan: false,
+  hasSelfEmployment: false,
+  hasStudentLoan: false,
+  paidForEducation: false,
+  hasDividends: false,
+  hasBrokerSales: false,
+  hasIraDistribution: false,
+  hasPension: false,
+  hasSocialSecurity: false,
+  hasLossCarryover: false,
+  hasHsa: false,
+  hasIraContribution: false,
+  hasItemized: false,
+  hasOtherIncome: false,
+  paidForCare: false,
+  digitalAssets: false,
+  hasValidSSN: true,
+  died: "no",
+  livedInStateAllYear: true,
+};
+type Answers = Record<string, string | boolean>;
+type InputSlip = EngineInput["slips"][number];
+const w2 = (id: string, person: string, boxes: Record<string, string>): InputSlip => ({ id, person, type: "W2", issuer: "Example Works", boxes });
+
+/** One person living in `state` on December 31, with a W-2 of $60,000 whose state boxes are `stateBoxes`. */
+function single(state: string, { answers = {}, slips }: { answers?: Answers; slips?: InputSlip[] } = {}): EngineInput {
+  return {
+    country: "us",
+    year: 2026,
+    people: [{ id: "p1", name: "Robin Example", role: "self", birthDate: "1985-04-05", province: state, residentAllYear: true }],
+    family: { maritalStatus: "single", dependants: [] },
+    answers: { p1: { ...ANSWERS, hasMarketplace: false, registeredPartnerInCommunityState: false, ...answers } },
+    slips: slips ?? [w2("w1", "p1", { "1": "60000", "2": "6000", "4": "3720", "5": "60000", "6": "870", "15": "ZZ", "16": "60000", "17": "2500" })],
+  };
+}
+
+/** A married couple filing jointly, living in `states` on December 31, each with a W-2 for their own state. */
+function joint(states: [string, string], { answers = [{}, {}], slips }: { answers?: [Answers, Answers]; slips?: InputSlip[] } = {}): EngineInput {
+  return {
+    country: "us",
+    year: 2026,
+    people: [
+      { id: "p1", name: "Robin Example", role: "self", birthDate: "1985-04-05", province: states[0], residentAllYear: true },
+      { id: "p2", name: "Kai Example", role: "spouse", birthDate: "1986-07-08", province: states[1], residentAllYear: true },
+    ],
+    family: { maritalStatus: "married", dependants: [], filingStatus: "joint" },
+    answers: {
+      p1: { ...ANSWERS, hasMarketplace: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, ...answers[0] },
+      p2: { ...ANSWERS, ...answers[1] },
+    },
+    slips: slips ?? [
+      w2("w1", "p1", { "1": "60000", "2": "6000", "4": "3720", "5": "60000", "6": "870", "15": states[0], "16": "60000", "17": "2500" }),
+      w2("w2", "p2", { "1": "40000", "2": "3000", "4": "2480", "5": "40000", "6": "580", "15": states[1], "16": "40000", "17": "1200" }),
+    ],
+  };
+}
+
+/** Each slip of the input as a year holds it, confirmed: printBlockers reads them. */
+const confirmed = (input: EngineInput): Slip[] =>
+  input.slips.map((slip) => ({
+    id: slip.id,
+    personId: slip.person,
+    type: slip.type,
+    issuer: slip.issuer,
+    boxes: slip.boxes,
+    status: "confirmed",
+    source: "manual",
+    documentId: null,
+    unsure: [],
+    confirmedAt: 1,
+    updatedAt: 1,
+  }));
+
+/** What stands between each adult's return and its printing (Finish's "Before you file"), by person. */
+function blockers(rules: RuleSet, input: EngineInput): Record<string, string[]> {
+  const result = new Evaluation(rules, input).result();
+  const year = { rules, issues: [], answers: input.answers, slips: confirmed(input) };
+  const couple = input.family.filingStatus === "joint";
+  return Object.fromEntries(
+    result.people.map((person) => {
+      const other = result.people.find((each) => each.personId !== person.personId);
+      const spouse = other ? { name: "Spouse", result: other, joint: couple } : undefined;
+      return [person.personId, printBlockers(year, person, spouse).map((blocker) => blocker.text)];
+    }),
+  );
+}
+
+const unhandled = (rules: RuleSet, input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.unhandled;
+
+describe("the shared state machinery for 2026", () => {
+  const rules = zephyrRules();
+  const zephyr = rules.states.find((state) => state.code === "ZZ")!;
+
+  it("shows a full-year resident's state return beside the federal one, with its own state's withholding, and prints it", () => {
+    const input = single("ZZ", {
+      slips: [
+        w2("w1", "p1", { "1": "60000", "2": "6000", "4": "3720", "5": "60000", "6": "870", "15": "ZZ", "16": "60000", "17": "2500" }),
+        { id: "i1", person: "p1", type: "INT", issuer: "Example Bank", boxes: { "1": "1000", "15": "ZZ", "17": "40" } },
+      ],
+      answers: { hasInterest: true },
+    });
+    const evaluation = new Evaluation(rules, input);
+    const person = evaluation.result().people[0]!;
+    // Federal AGI $61,000: Zephyr's 4% is $2,440; withheld $2,500 (W-2 box 17) and $40 (1099-INT box 17), both for ZZ.
+    expect(Object.fromEntries(person.lines.filter((line) => line.id.startsWith("ZZ.")).map((line) => [line.id, line.value]))).toEqual({
+      "ZZ.tax": "2440",
+      "ZZ.payments": "2540",
+      "ZZ.refund": "100",
+      "ZZ.owing": "0",
+    });
+    expect(balancesOf(rules, person.lines).map((balance) => [balance.name, balance.refund.value, balance.owing.value])).toEqual([
+      ["Federal", expect.any(String), expect.any(String)],
+      ["Zephyr", "100", "0"],
+    ]);
+    expect(evaluation.line("p1", "ST.ownWages").value?.toString()).toBe("60000");
+    expect(evaluation.line("p1", "ST.ownWithheld").value?.toString()).toBe("2540");
+    expect(statesOf(rules, evaluation, "p1").map((state) => state.code)).toEqual(["ZZ"]);
+    expect(blockers(rules, input).p1).toEqual([]);
+    // A Florida resident with the same W-2 gets no Zephyr return, and none of its withholding.
+    const florida = new Evaluation(rules, single("FL"));
+    expect(balancesOf(rules, florida.result().people[0]!.lines).map((balance) => balance.name)).toEqual(["Federal"]);
+    expect(florida.line("p1", "ST.ownWithheld").value?.toString()).toBe("0");
+  });
+
+  it("names a state's form by its agency while it isn't out, and prints the rest", () => {
+    const evaluation = new Evaluation(rules, single("ZZ"));
+    expect(formsNotOut(rules, evaluation, "p1")).toContainEqual({ agency: "Zephyr Department of Revenue", forms: ["Form ZZ-40"] });
+    expect(agencyOf("revenue.zephyr.example.test", rules)).toBe("Zephyr Department of Revenue");
+    // Not for a return without Zephyr's.
+    const florida = new Evaluation(rules, single("FL"));
+    expect(formsNotOut(rules, florida, "p1").map((each) => each.agency)).not.toContain("Zephyr Department of Revenue");
+    // Once a form of its own is printed (on its site), it isn't named.
+    const federal = [...rules.forms.values()][0] ?? { ...rulesFor("us", 2025)!.forms.get("F1040")! };
+    const withForm: RuleSet = { ...rules, forms: new Map([...rules.forms, ["ZZ40", { ...federal, url: "https://revenue.zephyr.example.test/2026/zz-40.pdf" }]]) };
+    expect(formsNotOut(withForm, new Evaluation(withForm, single("ZZ")), "p1").map((each) => each.agency)).not.toContain("Zephyr Department of Revenue");
+  });
+
+  it("asks whether they lived in the state all year, and refuses a part-year resident or nonresident, the person's and the spouse's", () => {
+    const unanswered = single("ZZ");
+    delete unanswered.answers.p1!.livedInStateAllYear;
+    expect(new Evaluation(rules, unanswered).result().people[0]!.missing.map((each) => each.question)).toContain("livedInStateAllYear");
+
+    const moved = single("ZZ", { answers: { livedInStateAllYear: false } });
+    expect(unhandled(rules, moved)).toEqual(["You didn't live in Zephyr all of 2026: you file Form ZZ-40NR, which Taxi doesn't prepare"]);
+    expect(blockers(rules, moved).p1).toContain("You didn't live in Zephyr all of 2026: you file Form ZZ-40NR, which Taxi doesn't prepare");
+
+    const spouseMoved = joint(["ZZ", "ZZ"], { answers: [{}, { livedInStateAllYear: false }] });
+    const message = "Your spouse didn't live in Zephyr all of 2026: you file Form ZZ-40NR, which Taxi doesn't prepare";
+    expect(unhandled(rules, spouseMoved)).toEqual([message]);
+    // Printing stops for both: the joint return is the person preparing's, and the spouse's Finish shows it too.
+    const stopped = blockers(rules, spouseMoved);
+    expect(stopped.p1).toContain(message);
+    expect(stopped.p2).toContain(`Spouse: ${message}`);
+    // Both lived there all year: nothing refused, and nothing stops the printing.
+    expect(blockers(rules, joint(["ZZ", "ZZ"]))).toEqual({ p1: [], p2: [] });
+  });
+
+  it("refuses wages or state tax for another state, naming the credit and the state's agreements, on the person's forms and the spouse's", () => {
+    const tail = "Taxi doesn't work out the credit for tax paid to another state (Schedule ZZ-CR) on your Zephyr return, or what Zephyr's reciprocity agreements with other states change";
+    const own = `A form shows wages, or state tax withheld, for a state other than Zephyr, or doesn't say for which state: check box 15 of each W-2 (and the state box of each 1099) at Confirm. ${tail}`;
+    const theirs = `A form of your spouse's shows wages, or state tax withheld, for a state other than Zephyr, or doesn't say for which state: check box 15 of each W-2 (and the state box of each 1099) at Confirm. ${tail}`;
+    // Wisconsin wages on a second W-2.
+    const wisconsin = single("ZZ", {
+      slips: [
+        w2("w1", "p1", { "1": "40000", "2": "4000", "4": "2480", "5": "40000", "6": "580", "15": "ZZ", "16": "40000", "17": "1600" }),
+        w2("w2", "p1", { "1": "20000", "2": "2000", "4": "1240", "5": "20000", "6": "290", "15": "WI", "16": "20000" }),
+      ],
+    });
+    expect(unhandled(rules, wisconsin)).toEqual([own]);
+    expect(blockers(rules, wisconsin).p1).toContain(own);
+    // SUG-4241's notice of Wisconsin's agreement shows alongside.
+    expect(notesOf(rules, new Evaluation(rules, wisconsin), "p1", "finish").join("\n")).toContain("Wisconsin generally doesn't tax");
+    // Another state's tax withheld on a 1099, and state tax withheld for no state named.
+    const interest = single("ZZ", { answers: { hasInterest: true }, slips: [...single("ZZ").slips, { id: "i1", person: "p1", type: "INT", issuer: "Example Bank", boxes: { "1": "500", "15": "IL", "17": "20" } }] });
+    expect(unhandled(rules, interest)).toEqual([own]);
+    const unnamed = single("ZZ", { slips: [w2("w1", "p1", { "1": "60000", "2": "6000", "4": "3720", "5": "60000", "6": "870", "16": "60000", "17": "2500" })] });
+    expect(unhandled(rules, unnamed)).toEqual([own]);
+    // A second state's box 15 with neither wages nor tax in it refuses nothing.
+    const empty = single("ZZ", { slips: [...single("ZZ").slips, w2("w2", "p1", { "1": "100", "5": "100", "15": "WI" })] });
+    expect(unhandled(rules, empty)).toEqual([]);
+    // The spouse's forms, on a joint return: printing stops on both returns.
+    const spouseWages = joint(["ZZ", "ZZ"], {
+      slips: [
+        w2("w1", "p1", { "1": "60000", "2": "6000", "4": "3720", "5": "60000", "6": "870", "15": "ZZ", "16": "60000", "17": "2500" }),
+        w2("w2", "p2", { "1": "40000", "2": "3000", "4": "2480", "5": "40000", "6": "580", "15": "IL", "16": "40000", "17": "1900" }),
+      ],
+    });
+    expect(unhandled(rules, spouseWages)).toEqual([theirs]);
+    const stopped = blockers(rules, spouseWages);
+    expect(stopped.p1).toContain(theirs);
+    expect(stopped.p2).toContain(`Spouse: ${theirs}`);
+  });
+
+  it("refuses a joint return of spouses living in two states, whichever of them lives in the state, without asking about the year", () => {
+    const message =
+      "One of you lived in another state on December 31: with a joint federal return, your Zephyr return is then Form ZZ-40NR, or a return apart from your spouse's, which Taxi doesn't prepare";
+    for (const states of [["ZZ", "FL"], ["FL", "ZZ"]] as [string, string][]) {
+      const input = joint(states);
+      expect(unhandled(rules, input), states.join(" and ")).toEqual([message]);
+      const stopped = blockers(rules, input);
+      expect(stopped.p1).toContain(message);
+      expect(stopped.p2).toContain(`Spouse: ${message}`);
+      // Whether they lived there all year isn't asked: the return is refused either way.
+      for (const each of [0, 1]) delete input.answers[`p${each + 1}`]!.livedInStateAllYear;
+      expect(new Evaluation(rules, input).result().people[0]!.missing.map((each) => each.question)).not.toContain("livedInStateAllYear");
+    }
+  });
+
+  it("reads the hooks its file fills in: its filing requirement, and whether a couple's return is joint", () => {
+    // Under Zephyr's $10,000 threshold: prepared all the same, and said not to be required.
+    const low = single("ZZ", { slips: [w2("w1", "p1", { "1": "8000", "2": "0", "4": "496", "5": "8000", "6": "116", "15": "ZZ", "16": "8000", "17": "300" })] });
+    const notRequired = "Zephyr's filing requirement doesn't ask you to file Form ZZ-40 for 2026: Taxi prepared it all the same. File it to get back Zephyr tax withheld, or a refundable Zephyr credit, on it";
+    expect(notesOf(rules, new Evaluation(rules, low), "p1", "finish")).toContain(notRequired);
+    expect(notesOf(rules, new Evaluation(rules, low), "p1", "worksheet")).toContain(notRequired);
+    expect(notesOf(rules, new Evaluation(rules, single("ZZ")), "p1", "finish")).not.toContain(notRequired);
+    // Its own line says whether the couple's return is joint, and the worksheet's words follow it.
+    const couple = new Evaluation(rules, joint(["ZZ", "ZZ"]));
+    const line = (id: string) => couple.line("p1", id).value;
+    expect(stateJoint(zephyr, false, line)).toBe(true);
+    expect(stateToDo(zephyr, stateJoint(zephyr, false, line), line)).toEqual([zephyr.toDo.joint]);
+    const alone = new Evaluation(rules, single("ZZ"));
+    expect(stateJoint(zephyr, true, (id) => alone.line("p1", id).value)).toBe(false);
+  });
+});
+
+describe("Washington's capital gains excise tax (2026)", () => {
+  // SUG-7124's cases (test/golden/us-2026/wa-cgt-*.json): what Finish and the worksheet say of the return Taxi doesn't
+  // prepare, after the worksheet's "Washington has no state income tax return for wages and interest".
+  const rules = rulesFor("us", 2026)!;
+  const notes = (name: string) => {
+    const golden = JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput };
+    const evaluation = new Evaluation(rules, golden.input);
+    const [finish, worksheet] = [notesOf(rules, evaluation, "p1", "finish"), notesOf(rules, evaluation, "p1", "worksheet")];
+    expect(worksheet).toEqual(finish);
+    return finish.filter((note) => note.includes("Washington"));
+  };
+  const tail =
+    "Washington doesn't count gains from real estate, retirement accounts, timber, depreciable business property and a few other exempt assets, or from sales made while Washington wasn't your home. It deducts the gain on the sale of a family-owned small business, and qualifying charitable donations over $290,000 (up to $116,000). Its credits are for tax paid on the same gains to another state, or as Washington B&O tax. Taxi doesn't prepare that return: file it online with the Washington Department of Revenue (My DOR, at dor.wa.gov) by April 15, 2027, with a copy of this federal return, and pay the tax by then, even if you get an extension to file. The tax is 7% of your taxable Washington capital gains (what is left after the deduction), and 9.9% on the part of them over $1 million";
+
+  it("says the return is due over the deduction, for one person or a couple, and that Taxi doesn't prepare it", () => {
+    expect(notes("wa-cgt-single-above")).toEqual([
+      `Washington capital gains excise tax: your long-term capital gains are $290,001.00 (Schedule D, line 15), more than Washington's 2026 standard deduction of $290,000. A Washington capital gains excise tax return is due, unless what Washington doesn't count or lets you deduct brings the gains down to $290,000 or less, or its credits cancel the tax. ${tail}`,
+    ]);
+    expect(notes("wa-cgt-joint-above")).toEqual([
+      `Washington capital gains excise tax: your and your spouse's long-term capital gains are $300,000.00 (Schedule D, line 15), more than Washington's 2026 standard deduction of $290,000, which is one for the two of you. A joint Washington capital gains excise tax return is due, unless what Washington doesn't count or lets you deduct brings the gains down to $290,000 or less, or its credits cancel the tax. ${tail}`,
+    ]);
+    for (const name of ["wa-cgt-short-term-loss", "wa-cgt-distributions-only"]) expect(notes(name)[0], name).toMatch(/^Washington capital gains excise tax: your long-term capital gains are \$(300,000|295,000)\.00 \(Schedule D, line 15\)/);
+  });
+
+  it("says it may be due with a carryover, or a spouse in another state, naming the amount and why", () => {
+    const counted = "If, counted that way, the gains are more than $290,000, the return is due, unless what Washington doesn't count or lets you deduct brings them down to $290,000 or less, or its credits cancel the tax";
+    const elsewhere = "One of you lived in another state on December 31. Washington counts the gains from sales made while Washington was the seller's home, and doesn't subtract losses from other sales";
+    expect(notes("wa-cgt-carryover-may-be-due")).toEqual([
+      `Washington capital gains excise tax: a Washington capital gains excise tax return may be due. Your long-term capital gains are $320,000.00 before the $40,000.00 loss carried over from earlier years (Schedule D, lines 15 and 14), more than Washington's 2026 standard deduction of $290,000. Washington doesn't subtract a loss carried over from a sale made before 2022, or from a sale that was exempt or made while Washington wasn't your home. ${counted}. ${tail}`,
+    ]);
+    expect(notes("wa-cgt-joint-spouse-elsewhere")).toEqual([
+      `Washington capital gains excise tax: a Washington capital gains excise tax return may be due. Your long-term capital gains are $310,000.00 (Schedule D, line 15), more than Washington's 2026 standard deduction of $290,000, which is one for the two of you. ${elsewhere}. ${counted}. ${tail}`,
+    ]);
+    expect(notes("wa-cgt-joint-spouse-elsewhere-loss")).toEqual([
+      `Washington capital gains excise tax: a Washington capital gains excise tax return may be due. The long-term capital gains of the one of you who lived in Washington are $400,000.00, before any loss of the other, more than Washington's 2026 standard deduction of $290,000, which is one for the two of you. ${elsewhere}. ${counted}. ${tail}`,
+    ]);
+  });
+
+  it("says what Washington counts when the gains aren't over the deduction, and nothing outside Washington", () => {
+    const under =
+      "Washington's capital gains excise tax return is due when the long-term capital gains it counts are more than $290,000 for 2026 (one deduction for a married couple or state registered domestic partners), and those on your Schedule D aren't. Washington counts only sales made while it was your home, and doesn't subtract losses from sales made before you moved there";
+    expect(notes("wa-cgt-single-at-deduction")).toEqual([under]);
+    expect(notes("wa-cgt-single-below")).toEqual([under]);
+    expect(notes("wa-cgt-florida-not-washington")).toEqual([]);
+    // No long-term gains or losses at all: nothing about it.
+    const golden = JSON.parse(readFileSync(join(APP_ROOT, "test/golden/us-2026/wa-cgt-single-below.json"), "utf8")) as { input: EngineInput };
+    const wagesOnly = { ...golden.input, answers: { p1: { ...golden.input.answers.p1, hasBrokerSales: false } }, slips: golden.input.slips.filter((slip) => slip.type === "W2") };
+    expect(notesOf(rules, new Evaluation(rules, wagesOnly), "p1", "finish").filter((note) => note.includes("Washington"))).toEqual([]);
+  });
+});
+
+describe("a 2026 W-2's box 20 with another locality", () => {
+  it("is New York City or Yonkers to New York's return only when it says so", () => {
+    const rules = rulesFor("us", 2026)!;
+    const golden = JSON.parse(readFileSync(join(APP_ROOT, "test/golden/us-2026/ny-single-albany.json"), "utf8")) as { input: EngineInput };
+    const withLocality = (locality: string): EngineInput => ({
+      ...golden.input,
+      slips: golden.input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, 18: "60000", 19: "700", 20: locality } } : slip)),
+    });
+    // Another place: neither city's tax, and New York says it doesn't handle it, as before.
+    const elsewhere = new Evaluation(rules, withLocality("PHILADELPHIA"));
+    expect(["NYS.ownNycWithheld", "NYS.ownYonkersWithheld", "NYS.ownOtherLocalTax"].map((id) => elsewhere.line("p1", id).value?.toString())).toEqual(["0", "0", "700"]);
+    expect(elsewhere.result().people[0]!.unhandled).toContain(
+      "A form shows local tax withheld for a place other than New York City or Yonkers, or doesn't name the place: check box 20 of each W-2 (and box 18 of each 1099-R) at Confirm",
+    );
+    // New York City's code: its tax, as before.
+    expect(new Evaluation(rules, withLocality("NYC")).line("p1", "NYS.ownNycWithheld").value?.toString()).toBe("700");
+  });
+});
+
+describe("every 2026 state with a folder of its own", () => {
+  it("adds the shared refusals to its return (line.ST.scope), as Zephyr does", () => {
+    const zephyr = zephyrRules();
+    const reaches = (rules: RuleSet, from: string[], target: string) => {
+      const seen = new Set<string>();
+      const walk = (id: string): boolean => {
+        if (id === target) return true;
+        if (seen.has(id) || !rules.lines.has(id)) return false;
+        seen.add(id);
+        return references(rules.lines.get(id)!.formula).some((ref) => {
+          const path = ref.path[0] === "spouse" ? ref.path.slice(1) : ref.path;
+          return path[0] === "line" && walk(path.slice(1).join("."));
+        });
+      };
+      return from.some(walk);
+    };
+    expect(reaches(zephyr, zephyr.states.find((state) => state.code === "ZZ")!.result, "ST.scope")).toBe(true);
+    for (const year of readdirSync(join(RULES_ROOT, "us")).filter((each) => Number(each) >= 2026)) {
+      const folders = join(RULES_ROOT, "us", year, "states");
+      if (!existsSync(folders)) continue;
+      const rules = rulesFor("us", Number(year))!;
+      for (const code of readdirSync(folders).map((each) => each.toUpperCase())) {
+        const state = rules.states.find((each) => each.code === code)!;
+        expect(reaches(rules, state.result, "ST.scope"), `${year} ${code}`).toBe(true);
+        expect(state.agency, `${year} ${code}: its agency and site, for its forms not out yet`).toBeDefined();
+      }
+    }
+  });
+});

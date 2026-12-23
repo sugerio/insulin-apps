@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import {
+  NO_INCOME_TAX_BUT,
   NO_INCOME_TAX_STATES,
   PROVINCES,
   SUPPORTED_PROVINCES,
@@ -749,7 +750,7 @@ function AdultCard({
             ) : state !== null && !prepared.includes(state) ? (
               <p className="text-xs text-muted-foreground">
                 {NO_INCOME_TAX_STATES.includes(state)
-                  ? `${US_STATE_NAMES[state]} has no state income tax return for wages and interest. Taxi prepares your federal return.`
+                  ? `${US_STATE_NAMES[state]} has no state income tax return for wages and interest. Taxi prepares your federal return.${NO_INCOME_TAX_BUT[state] ? ` ${NO_INCOME_TAX_BUT[state]}` : ""}`
                   : `Taxi prepares your federal return only. File your ${US_STATE_NAMES[state]} return with other software.`}
               </p>
             ) : null}

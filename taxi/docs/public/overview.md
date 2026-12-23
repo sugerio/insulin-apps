@@ -142,7 +142,10 @@ The US return covers:
   benefits when one person is in care): it can't be more than their care, and Taxi warns you when the answers don't add
   up to the benefits. Line 2 of Form 2441 shows each person's care less their share of the excluded benefits (line 28),
   so the column adds up to line 30; when the answers add up to less than line 28, Taxi shares it by each person's care.
-  A child who can't care for themselves is a qualifying person at any age, counted once, even when you could be claimed
+  Line 2 lists every qualifying person the credit counts, and no one else, with 0.00 for one with no care paid (as the
+  instructions' "-0-"); with more than three, the form takes the three with the highest care in column (d), its box is
+  checked, and the worksheet gives the others' name, column (c) and amount for the statement to attach, with your name
+  and SSN on it. A child who can't care for themselves is a qualifying person at any age, counted once, even when you could be claimed
   as someone else's dependent; a child under 13 who can care for themselves isn't one then. Filing jointly, 2024
   benefits used in the grace period with no box 10 on either W-2 and partly taxed aren't worked out: Taxi says so.
   Filing jointly, a spouse who was a full-time student or couldn't care for themselves, and had no wages, counts as
@@ -235,6 +238,15 @@ no Form 2441 then: the care credit (Form 2441, Schedule 3 line 2), your income (
 on Form IT-216 (lines 14, 24 and 25, and line 64 of Form IT-201) and California's on FTB 3506 can change. If you already
 mailed it and they differ, a return already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or
 California's Form 540 with Schedule X), which Taxi doesn't prepare.
+
+**Form 2441's line 2 and New York's Form IT-216 line 3, printed earlier.** Taxi used to list on these lines only the
+people with care paid, in the order you entered them, three at most on Form IT-216 with no mark in column D, and to
+leave out of Form IT-216 anyone past the third, without a sheet. They now list every qualifying person in the forms'
+order and format (above, and under New York below). Print a 2025 US return again if you printed it before this changed
+and its Form 2441 or Form IT-216 had any of these: a qualifying person with no care paid; more than three qualifying
+persons; on Form IT-216, a person who can't care for themselves, or two or more people not listed youngest first; or,
+when you could be claimed as someone else's dependent, a child listed who can care for themselves and wasn't counted. The credits and every amount stay the same:
+only the lists, and the sheet or statement for the people past the form's rows, change.
 
 ### California
 
@@ -385,6 +397,16 @@ the two differ only when some benefits are taxed or an earned income is low. Lin
 filing separately), the most a plan may exclude: with 2024 benefits used in 2025's grace period, the worksheet says to use
 your plan's maximum instead if it is less. A child under 4 who can't care for themselves counts for New York City's
 credit (line 23), also when you could be claimed as someone else's dependent.
+
+**Who Form IT-216's line 3 lists.** Every qualifying person federal Form 2441 counts, and no one else, youngest first
+as the instructions ask (by the latest date of birth; people born the same day stay in the order you entered them,
+which is Taxi's choice), in the form's five rows. Column C is each person's amount in whole dollars, with 0 for a person
+with no care paid or one the account paid for in full; column D's "Person with disability" is marked for a person who
+can't care for themselves, at any age. With more than five, the worksheet lists the others, still youngest first, for
+the separate sheet New York asks for: each one's columns A to D as the form would print them, with columns E and F for
+you. Write your name and SSN on the sheet and submit it with Form IT-216; line 3's count and line 3a already include
+them. Columns E and F (each person's social security number and date of birth) stay for you to fill in, on the form and
+on the sheet.
 
 AI reads the US forms you upload: Forms W-2, 1099-INT, 1099-DIV, 1099-B (a broker's summary, one for each part of Form
 8949), 1099-R, 1099-NEC, SSA-1099, 1098, 1098-T and 1098-E, with their state boxes. Each one goes to the return of the person named on it. A 1098-E is added to the student loan interest. A 1098-T is not added to the

@@ -505,14 +505,19 @@ forms:
       "29": { value: line.F2441.29, when: "line.US.carePartIII == 1 and line.US.paidForCare == 1", zero: true }
       "30": { value: line.F2441.30, when: "line.US.carePartIII == 1 and line.US.paidForCare == 1", zero: true }
       "31": { value: line.F2441.31, when: "line.US.carePartIII == 1 and line.US.paidForCare == 1", zero: true }
-    # Line 2: each qualifying person with care expenses (those line 2 counts, as care.yaml's DEP.careQualifies), three
-    # on the form; with more, its box is ticked and the worksheet lists the others. Column (c) is ticked for a person
-    # over 12 when cared for who can't care for themselves: 14 or older on December 31 (one who turned 13 may have had
-    # care only before the birthday). Column (d) leaves out the person's share of line 28, and is 0 for a person the
-    # account paid for in full. Their social security numbers stay for the person to fill in.
+    # Line 2: "Complete columns (a) through (d) for each qualifying person" (2441 instructions, line 2): every person line
+    # 2 counts (care.yaml's DEP.careQualifies, which F2441.2 adds up), with care paid or not, and no one else. Column (d)
+    # leaves out the person's share of line 28, and is 0 (-0-) for a person with no care ("-0- for the 11-year-old
+    # child") or one the account paid for in full. Column (c) is ticked for a person over 12 when cared for who can't
+    # care for themselves: 14 or older on December 31 (one who turned 13 may have had care only before the birthday).
+    # Three on the form; with more, "check the box on line 2 and attach a statement", the form's rows taking "the three
+    # people with the highest qualifying expenses" (column (d); equal ones in the year's order), and the worksheet
+    # gives the others' columns (a), (c) and (d) for the statement. Column (b), the social security number, stays for
+    # the person, on the form and on the statement.
     dependants:
       when: "line.US.paidForCare == 1"
-      which: "line.DEP.careCounted > 0"
+      which: "line.DEP.careQualifies == 1"
+      order: { highest: line.DEP.careNetExpenses }
       columns: 3
       more: moreQualifying
       fields:
@@ -520,6 +525,19 @@ forms:
         lastName: { text: lastName }
         disabled: { tick: "line.DEP.careDisabled == 1 and dependant.age >= 14" }
         expenses: { value: line.DEP.careNetExpenses, zero: true }
+      statement:
+        title: A statement with your other qualifying persons, attached to Form 2441
+        note: >-
+          Form 2441's line 2 has room for three qualifying persons: Taxi listed the three with the highest qualifying
+          expenses and checked the box on line 2. On a statement attached to your return, give the same information for
+          each of the others, below, and put your name and social security number on it. The credit Taxi worked out
+          already counts them.
+        columns:
+          - { heading: "(a) first name", field: firstName }
+          - { heading: "(a) last name", field: lastName }
+          - { heading: "(b) social security number" }
+          - { heading: "(c) over age 12 and disabled", field: disabled }
+          - { heading: "(d) qualified expenses", field: expenses }
 
   # Form 6251: when there is an AMT to pay (line 7 more than line 10, 6251 instructions, Who Must File).
   F6251:
@@ -1332,16 +1350,40 @@ forms:
       "23": line.IT216.23
       "24": line.IT216.24
       "25": line.IT216.25
-    # Line 3: the qualifying persons federal Form 2441 counts, with care paid, and what was paid for each in whole dollars
-    # without what a dependent care account paid (0 for a person it paid for in full), which line 3a totals (the care
-    # providers on line 2, the SSN and date of birth stay for the person).
+    # Line 3: "Complete columns A through F for each qualifying person. List the qualifying persons in order from youngest
+    # to oldest" (IT-216-I, page 3): every person federal Form 2441 counts (care.yaml's DEP.careQualifies, which line 3's
+    # count, F2441.2, adds up), with care paid or not, and no one else; the youngest first by the latest birth date (born
+    # the same day, in the year's order: Taxi's choice). Column C is what was paid for each in whole dollars without what
+    # a dependent care account paid, which line 3a totals: "enter 0 for qualifying persons with no expenses", and for one
+    # the account paid for in full. Column D's "Person with disability" is marked for one who can't care for themselves,
+    # at any age. Five on the form; with more, "list the required information for all additional qualifying persons in
+    # the same format on a separate sheet of paper" (the form has no box for it), which the worksheet gives. Columns E
+    # and F, the SSN and date of birth, stay for the person, on the form and on the sheet (states.yaml's toDo), as do the
+    # care providers on line 2.
     dependants:
-      which: "line.DEP.careCounted > 0"
-      columns: 3
+      when: "line.US.paidForCare == 1"
+      which: "line.DEP.careQualifies == 1"
+      order: youngest
+      columns: 5
       fields:
         firstName: { text: firstName }
         lastName: { text: lastName }
         expenses: { value: line.DEP.nyCareExpenses, zero: true }
+        disabled: { tick: "line.DEP.careDisabled == 1" }
+      statement:
+        title: A separate sheet with your other qualifying persons, submitted with Form IT-216
+        note: >-
+          Form IT-216's line 3 has room for five qualifying persons, youngest first: list the others, still youngest
+          first, on a separate sheet of paper in the same format as line 3 (columns A to F), below. Write your name and
+          social security number on the sheet and submit it with Form IT-216. Line 3's count and line 3a already include
+          them.
+        columns:
+          - { heading: "A, first name", field: firstName }
+          - { heading: "B, last name", field: lastName }
+          - { heading: "C, qualified expenses paid", field: expenses }
+          - { heading: "D, person with disability", field: disabled }
+          - { heading: "E, social security number" }
+          - { heading: "F, date of birth" }
 
   IT270:
     title: Form IT-270, New York City Income Tax Elimination Credit

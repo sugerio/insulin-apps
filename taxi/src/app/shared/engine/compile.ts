@@ -171,14 +171,30 @@ const sourceForm = z.strictObject({
   /** A form in whole dollars, its cents printed on it (California's): a whole amount is written without cents. */
   wholeDollars: z.literal(true).optional(),
   fields: z.record(z.string(), sourceField),
-  /** The form's table of dependants: who is in it, how many columns it has, its "more" tick, and each column's fields. */
+  /**
+   * The form's table of dependants: who is in it, in what order (`youngest` first, or, when they don't all fit, the
+   * `highest` of an amount first), how many columns it has, its "more" tick, each column's fields, and the statement
+   * or sheet its instructions ask for with those it has no room for.
+   */
   dependants: z
     .strictObject({
       when: z.string().min(1).optional(),
       which: z.string().min(1),
+      order: z.union([z.literal("youngest"), z.strictObject({ highest: z.string().min(1) })]).optional(),
       columns: z.number().int().min(1),
       more: z.string().optional(),
       fields: z.record(z.string(), sourceDependantField),
+      /**
+       * Those it has no room for, on a statement or sheet: its title and what it says (the form's instructions), and
+       * its columns, each with its heading and the field of the table it gives (none: one the person fills in).
+       */
+      statement: z
+        .strictObject({
+          title: z.string().min(1),
+          note: z.string().min(1),
+          columns: z.array(z.strictObject({ heading: z.string().min(1), field: z.string().min(1).optional() })).min(1),
+        })
+        .optional(),
     })
     .optional(),
   /**
@@ -766,7 +782,25 @@ function placeDependants(
     }
   }
   const more = table.more === undefined ? undefined : (layout.ticks?.[table.more] ?? fail(`The form has no tick box ${table.more} (form-layout.yaml)`));
-  return { ...(table.when === undefined ? {} : { when: table.when }), which: table.which, columns: table.columns, ...(more ? { more } : {}), fields };
+  // A statement's column gives a field of the table, worked out as in the table's first column: by that column's key.
+  const statement = table.statement && {
+    ...table.statement,
+    columns: table.statement.columns.map(({ heading, field }) => {
+      if (field === undefined) return { heading };
+      const spec = table.fields[field] ?? fail(`The statement's column ${heading} gives ${field}, which isn't a field of the table`);
+      if (typeof spec === "object" && "place" in spec && spec.place) fail(`The statement's column ${heading} gives ${field}, written in another field's place`);
+      return { heading, field: `${field}@1` };
+    }),
+  };
+  return {
+    ...(table.when === undefined ? {} : { when: table.when }),
+    which: table.which,
+    ...(table.order === undefined ? {} : { order: table.order }),
+    columns: table.columns,
+    ...(more ? { more } : {}),
+    fields,
+    ...(statement ? { statement } : {}),
+  };
 }
 
 /** A table of slips placed: each field once per column, at `<name>@<column>`, in a text box or as an amount row. */

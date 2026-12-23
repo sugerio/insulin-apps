@@ -5,6 +5,27 @@
 # decides between the two types). A distribution from a Trump account (7c checked, read as X) isn't worked out (P.L.
 # 119-21 sec. 70204, IRC 530A). The lines that read the codes are 2025's with 7A for 7 and 7A2 for 7B.
 
+# 2025's two questions about a Form 1099-R's code, naming 2026's box 7a (PR #92's review, F9).
+questions:
+  indirectRollover:
+    type: boolean
+    module: income
+    ask: You put money from a distribution back into an IRA or plan yourself, within 60 days
+    help: >-
+      A rollover the payer didn't make for you (box 7a isn't G or H). The amount you put back isn't taxed, which this app
+      doesn't work out yet.
+    default: false
+  earlyException:
+    type: boolean
+    module: income
+    ask: An exception to the 10% additional tax applies to a distribution with code 1
+    help: >-
+      Code 1 in box 7a means you were under 59½. You owe 10% more on the taxable amount, unless an exception applies (such
+      as disability, medical expenses over 7.5% of AGI, a first home up to $10,000 from an IRA, higher education from an
+      IRA, or a separation from service in or after the year you turned 55). An exception is claimed on Form 5329, which
+      this app doesn't prepare.
+    default: false
+
 slips:
   RIRA:
     title: Form 1099-R from an IRA (the IRA/SEP/SIMPLE box checked)

@@ -10,8 +10,9 @@
 #   donor-advised fund, so that part of the cash gifts is asked apart; Schedule A still takes them all.
 #
 # The ids keep 2025's meaning: SA.14 is still the gifts of lines 11 and 12 (2026's line 14 is the carryover, which this
-# app doesn't take), and SA.17 is the total, on 2026's line 18. Every percentage taken of an AGI of zero or less is 0,
-# as in 2025 (SUG-4943): the floor on gifts at such an AGI is 0, and any gift then is over the 60% limit and refused.
+# app doesn't take), and SA.17 is the total, on 2026's line 18. Every percentage this file takes of an AGI of zero or
+# less is 0, as SUG-4943 does for 2025's: the floor on gifts at such an AGI is 0, and any gift then is over the 60% limit
+# and refused. The medical expenses' floor (SA.3) is 2025's, and 2026 follows SUG-4943's fix of it once that is on main.
 #
 # The short names in a source are these documents:
 #   Draft Schedule A: the draft 2026 Schedule A (f1040sa--dft.pdf, created 12/9/26), and "the draft instructions" the
@@ -100,6 +101,23 @@ questions:
       charity by cash, check or card still give a deduction of up to $1,000 ($2,000 filing jointly) on line 12f. The state
       and local income tax withheld on the forms you enter (W-2, 1099-INT, 1099-DIV, 1099-NEC and 1099-R) is counted for you.
     default: false
+  # 2025's, asked only when the return has mortgage interest or insurance premiums (Schedule A line 10 isn't 0), the only
+  # case lines 8a and 8d read it: from 2026 everyone with gifts to charity adds Itemized deductions, so a donor without
+  # a mortgage isn't asked about one (PR #92's review, F8).
+  mortgageQualifies:
+    type: choice
+    module: deductions
+    parent: hasItemized
+    askedWhen: { line: SA.10 }
+    ask: Do your mortgages qualify?
+    options: [yes, no]
+    optionLabels:
+      yes: Yes, both of these are true
+      no: No
+    help: >-
+      Each loan was taken out to buy, build or improve the home it is secured by (your main home or a second home), and
+      all of them together are $750,000 or less ($375,000 filing separately; $1,000,000 for loans before December 16,
+      2017).
   itemCashGifts:
     type: money
     module: deductions

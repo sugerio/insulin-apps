@@ -6,6 +6,27 @@ params:
     value: 5300
 
 questions:
+  # 2025's, naming the education credits, which need a social security number valid for employment from 2026 (IRC
+  # 25A(g)(1), P.L. 119-21 sec. 70606; SUG-4230 item 8; PR #92's review, F13).
+  hasSSN:
+    type: boolean
+    module: about
+    dependant: true
+    ask: Has a social security number valid for employment
+    help: >-
+      Issued by the due date of the return. The child tax credit needs one; without it, the credit for other dependents
+      may apply. The American opportunity and lifetime learning credits for their education need one too.
+  hasValidSSN:
+    type: boolean
+    module: about
+    ask: You have a social security number valid for employment
+    help: >-
+      Issued by the Social Security Administration by the due date of your {year} return, including extensions. An ITIN
+      isn't a social security number, and a card marked "Not Valid for Employment" doesn't count. The child tax credit
+      needs one (filing jointly, one spouse's is enough); the earned income credit needs one for you and, filing
+      jointly, for your spouse; the American opportunity and lifetime learning credits need yours (filing jointly, one
+      spouse's is enough); the deductions for tips and overtime need one for the person who received them, and the
+      deduction for seniors one for each person 65 or older.
   # 2025's, with 2026's years: an ITIN not used for three years in a row has expired, and a qualifying surviving spouse's
   # spouse died in one of the two years before. These texts name years no placeholder writes.
   dependantTin:

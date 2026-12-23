@@ -71,7 +71,7 @@ const sourceQuestion = z.strictObject({
   best: z.boolean().optional(),
   /** Asked about each dependant (read as dependant.answer.<id>), not about an adult. */
   dependant: z.boolean().optional(),
-  /** About a number that identifies the person, never the number: see Question.identifier in rules.ts. */
+  /** About a number that identifies the person, never the number, or their immigration status: see Question.identifier in rules.ts. */
   identifier: z.boolean().optional(),
   parent: z.string().min(1).optional(),
   askedWhen: z

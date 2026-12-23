@@ -132,8 +132,9 @@ export interface Question {
   dependant?: boolean;
   /**
    * About a number that identifies the person (whether they have a SIN, or which number they have instead), never the
-   * number itself. The answer is never listed on the worksheet, and neither it nor anything worked out from it goes in
-   * a log line, a usage count or AI reading: only what it leads to shows (a form to add, a note).
+   * number itself, or about their immigration status (Schedule 3-A's line 8). The answer is never listed on the
+   * worksheet, and neither it nor anything worked out from it goes in a log line, a usage count or AI reading: only what
+   * it leads to shows (a form to add, a note).
    */
   identifier?: boolean;
   options?: string[];

@@ -68,8 +68,8 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
-"wantsPublicBenefit":true,
-"publicBenefitEligible":true
+"wantsPublicBenefit":"yes",
+"publicBenefitEligible":"yes"
 }
 },
 "slips":[

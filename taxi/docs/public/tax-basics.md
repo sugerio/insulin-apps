@@ -284,11 +284,13 @@ changes:
 In Taxi, **Returns** doesn't offer 2026 for the United States yet. Once it does, a 2026 return is worked out with these
 changes. Taxi asks Schedule 3-A's two questions in the IRS's words on **Credits**, only when line 6 is more than 0: "Do
 you want to receive your federal public benefit?" and, after a Yes, "Are you or your spouse a U.S. citizen, U.S.
-national, or qualified alien?" (a social security number valid for work doesn't answer it). The return can't be
-finished until they are answered. Taxi asks your gifts to charity once, under Deductions, and with cash gifts, whether
-any of them went to an organization line 12f doesn't take, and how much: that question has no default, so the return
-can't be finished until it is answered. Taxi takes the gifts on line 12f or Schedule A, whichever deducts more. A Form
-1099-R from a Trump account (box 7c checked) isn't worked out.
+national, or qualified alien?" on a joint return, or "Are you a U.S. citizen, U.S. national, or qualified alien?" on any
+other (a social security number valid for work doesn't answer it). Each is a Yes or a No to choose, never taken as a No,
+and the return can't be finished until they are answered. A change of filing status asks the second again. Your answer
+about your status isn't listed on the worksheet. Taxi asks your gifts to charity once, under Deductions, and with cash
+gifts, whether any of them went to an organization line 12f doesn't take, and how much: that question has no default, so
+the return can't be finished until it is answered. Taxi takes the gifts on line 12f or Schedule A, whichever deducts
+more. A Form 1099-R from a Trump account (box 7c checked) isn't worked out.
 
 ## Living in Canada: both returns
 

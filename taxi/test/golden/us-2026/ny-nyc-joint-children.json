@@ -78,8 +78,8 @@
 "died":"no",
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
-"wantsPublicBenefit":true,
-"publicBenefitEligible":true
+"wantsPublicBenefit":"yes",
+"publicBenefitEligibleJoint":"yes"
 },
 "p2":{
 "hasWages":true,

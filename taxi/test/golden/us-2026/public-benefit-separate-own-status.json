@@ -74,8 +74,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "registeredPartnerInCommunityState":false,
-"wantsPublicBenefit":true,
-"publicBenefitEligible":false
+"wantsPublicBenefit":"yes",
+"publicBenefitEligible":"no"
 },
 "p2":{
 "hasWages":true,
@@ -109,8 +109,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "registeredPartnerInCommunityState":false,
-"wantsPublicBenefit":true,
-"publicBenefitEligible":true
+"wantsPublicBenefit":"yes",
+"publicBenefitEligible":"yes"
 }
 },
 "slips":[

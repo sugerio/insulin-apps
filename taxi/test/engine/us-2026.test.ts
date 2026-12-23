@@ -402,17 +402,19 @@ describe("the law's changes for 2026", () => {
     );
   });
 
-  it("needs each student's own social security number for the education credits, a spouse's on a joint return too", () => {
+  it("needs one spouse's social security number for the education credits on a joint return, even for the other spouse's own expenses", () => {
     // A joint return (itemized-joint's couple) where the spouse with no SSN valid for employment paid their own tuition:
-    // the return can take the credits (one spouse's number is enough), but not for that spouse's expenses.
+    // the return can take the credits, for that spouse's expenses too (IRC 25A(g)(1)(A)(ii) asks the student's number
+    // only for someone other than the taxpayer or the spouse). With neither spouse's number, it can't.
     const base = golden("us-2026", "itemized-joint").input;
     const studying = (hasValidSSN: boolean) =>
       answering(answering(base, "p1", { paidForEducation: true, educationExpenses: "0" }), "p2", {
         paidForEducation: true, educationExpenses: "4000", educationCredit: "llc", fullTimeStudent: false, hasValidSSN, ...(hasValidSSN ? {} : { tin: "itin" }),
       });
     expect(value(studying(true), "US.ownStudentExpenses", "p2")).toBe("4000");
-    expect(value(studying(false), "US.ownStudentExpenses", "p2")).toBe("0");
+    expect(value(studying(false), "US.ownStudentExpenses", "p2")).toBe("4000");
     expect(value(studying(false), "US.educationAllowed")).toBe("1");
+    expect(value(answering(studying(false), "p1", { hasValidSSN: false, tin: "itin" }), "US.educationAllowed")).toBe("0");
   });
 
   it("counts gifts only over 0.5% of AGI, and the floor is 0 at an AGI of zero or less", () => {
@@ -420,6 +422,35 @@ describe("the law's changes for 2026", () => {
     expect([value(input, "SA.14"), value(input, "SA.giftFloor"), value(input, "SA.15")]).toEqual(["2000", "750", "1250"]);
     const floor = rules.lines.get("SA.giftFloor")!;
     expect(floor.text).toContain("max(0, line.F1040.11a)");
+  });
+
+  it("asks which cash gifts line 12f doesn't take, with no default, and their amount only after a Yes", () => {
+    // charity-non-itemizer-single: $1,500 of cash gifts, none to a donor-advised fund or a supporting organization.
+    const input = golden("us-2026", "charity-non-itemizer-single").input;
+    expect(value(input, "F1040.12f")).toBe("1000");
+    const unanswered = without(input, "p1", "cashGiftsNot12f");
+    expect(person(unanswered).questions).toContain("cashGiftsNot12f");
+    expect(person(unanswered).questions).not.toContain("itemCashGiftsNot12f");
+    expect(value(unanswered, "F1040.12f")).toBeNull();
+    expect(rules.questions.get("cashGiftsNot12f")!.default).toBeUndefined();
+    // A Yes asks the amount; line 12f takes the rest, and the part it doesn't take is at most the gifts.
+    const yes = answering(input, "p1", { cashGiftsNot12f: "yes" });
+    expect(person(yes).questions).toContain("itemCashGiftsNot12f");
+    expect(value(answering(yes, "p1", { itemCashGiftsNot12f: "900" }), "F1040.12f")).toBe("600");
+    expect(value(answering(yes, "p1", { itemCashGiftsNot12f: "5000" }), "F1040.12f")).toBe("0");
+    // Schedule A still takes them all.
+    expect(value(answering(yes, "p1", { itemCashGiftsNot12f: "900" }), "SA.11")).toBe("1500");
+    // Without cash gifts, nothing is asked.
+    expect(person(answering(unanswered, "p1", { itemCashGifts: "0" })).questions).not.toContain("cashGiftsNot12f");
+  });
+
+  it("works out Schedule 3-A's line 2 as Form 1040 line 32a less line 31, and line 6 as 0 without those credits, a refused return too", () => {
+    // $961 of social security tax withheld over the limit (Schedule 3 line 11) is on lines 31 and 32a, and isn't a benefit.
+    const excess = golden("us-2026", "excess-social-security-2026").input;
+    expect([value(excess, "S3A.1a"), value(excess, "S3A.1b"), value(excess, "S3A.2"), value(excess, "S3A.6")]).toEqual(["961", "961", "0", "0"]);
+    // A refused return leaves line 24a unworked, but with nothing on lines 27a to 30 line 33 still is.
+    const refused = golden("us-2026", "marketplace-advance").input;
+    expect([value(refused, "F1040.24"), value(refused, "S3A.6"), value(refused, "F1040.32b"), value(refused, "F1040.33")]).toEqual([null, "0", "0", "2000"]);
   });
 
   it("names a Trump account's distribution, and a second code in box 7a, on the 2026 Form 1099-R", () => {

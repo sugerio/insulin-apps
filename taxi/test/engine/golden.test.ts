@@ -75,27 +75,11 @@ const ALWAYS_ZERO: Record<string, string> = {
   "T1.46910": "the personal support workers tax credit (2026): zero, or says it isn't handled yet (test/engine/ca-2026.test.ts)",
 };
 
-/** A pattern that matches exactly these line ids. */
-const only = (...ids: string[]) => new RegExp(`^(${ids.map((id) => id.replaceAll(".", "\\.")).join("|")})$`);
-
 /**
  * Lines a year's golden cases don't test yet, by folder, and why. Each goes with the build that brings the year's cases
  * for them.
  */
-const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
-  // US 2026: the 2026 counterparts of the us-2025 cases added after the figures of SUG-4230 (spouses sharing an HSA,
-  // Foster Youth with a spouse, Form W-7, Marketplace coverage, community property, New York's plan limit with a
-  // carryover), which come from SUG-8677. test/engine/us-2026.test.ts shows community property's branches in 2026.
-  "us-2026": {
-    lines: only(
-      ...["US.hsaShared", "F8889.14a", "F8889.14c", "F8889.15", "CAL.fosterYouthSpouse", "CAL.fosterYouthBoth", "DEP.w7"],
-      ...["US.marketplace", "US.marketplaceAdvance", "US.cpPartners", "US.cpEarlier"],
-      // New York's plan limit with a carryover (SUG-8394), non-zero in us-2025's ny-hoh-carryover-* cases
-      "NYS.carePlanLimit",
-    ),
-    why: "the 2026 counterparts of the us-2025 cases added after SUG-4230's figures (SUG-8677)",
-  },
-};
+const NOT_YET: Record<string, { lines: RegExp; why: string }> = {};
 
 for (const folder of readdirSync(ROOT, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name)) {
   const [country, year] = folder.split("-") as [Country, string];

@@ -21,8 +21,11 @@ lines:
       instructions, "Certain January 1 birthdays")
   # The education credits need a social security number from 2026 (IRC 25A(g)(1) as amended by P.L. 119-21 sec. 70606,
   # for taxable years beginning after 2025): the filer's, valid for employment and issued by the due date, one spouse's
-  # being enough on a joint return (US.filerSSN, dependants.yaml); and a dependent student's own (hasSSN). So
-  # hasValidSSN is asked of everyone who paid for education.
+  # being enough on a joint return (US.filerSSN, dependants.yaml); and a dependent student's own (hasSSN). The student's
+  # own number is asked only for "an individual other than the taxpayer or the taxpayer's spouse" (25A(g)(1)(A)(ii)), so
+  # a spouse's own expenses on a joint return count whatever their number (draft 2026 Instructions for Form 8863,
+  # Identification requirement, Tip: "This is true even when one spouse on a joint return is the student"), and
+  # US.ownStudentExpenses is 2025's. So hasValidSSN is asked of everyone who paid for education.
   US.educationAllowed:
     label: This return can take the education credits (1 for yes)
     formula: "if(line.US.separate == 1, 0, if(line.US.claimedOnAnother == 1, 0, line.US.filerSSN))"
@@ -31,14 +34,6 @@ lines:
       dependent on another's return; and from 2026 (draft 2026 Instructions for Form 8863, Identification requirement;
       IRC 25A(g)(1) as amended by P.L. 119-21 sec. 70606) a social security number valid for employment issued by the
       due date, yours or, filing jointly, your spouse's
-  US.ownStudentExpenses:
-    label: This person's own adjusted qualified education expenses
-    formula: "if(line.US.educationAsked == 0, 0, if(answer.paidForEducation, if(answer.hasValidSSN, answer.educationExpenses, 0), 0))"
-    source: >-
-      8863 instructions, Adjusted Qualified Education Expenses Worksheet: expenses paid in {year}, less tax-free
-      educational assistance; from 2026 only for a student with a social security number valid for employment, a spouse
-      on a joint return included (IRC 25A(g)(1) as amended by P.L. 119-21 sec. 70606: the name and social security number
-      of the individual whose expenses they are, and the taxpayer's)
   DEP.aotc30:
     each: dependant
     label: American opportunity credit for this dependant before the limits

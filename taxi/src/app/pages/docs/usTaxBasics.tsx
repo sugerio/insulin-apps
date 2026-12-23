@@ -525,8 +525,11 @@ export const usTaxBasics: DocTopic = {
               to $7,500 of dependent care benefits ($3,750 married filing separately) is tax free.
             </li>
             <li>
-              <b>Gifts to charity without itemizing:</b> cash gifts to qualifying charities, up to $1,000 ($2,000 filing jointly), are deducted on
-              Form 1040 line 12f with the standard deduction. Gifts to a donor-advised fund or a supporting organization don't count there.
+              <b>Gifts to charity without itemizing:</b> cash gifts to most charities, up to $1,000 ($2,000 filing jointly), are deducted on Form
+              1040 line 12f with the standard deduction. Gifts that set up or add to a donor-advised fund, and gifts to a supporting organization,
+              a private foundation that isn't an operating foundation (unless it is a 50% limit organization, IRS Pub. 526), a veterans'
+              organization that isn't federally chartered, a fraternal lodge or a nonprofit cemetery, don't count there; Schedule A still
+              counts them.
             </li>
             <li>
               <b>Itemizing (Schedule A):</b> gifts to charity count only for the part over 0.5% of your AGI. Mortgage insurance premiums (box 5 of
@@ -535,12 +538,13 @@ export const usTaxBasics: DocTopic = {
               the income in that bracket (the IRS's worksheet multiplies by 5.4%); that cut doesn't apply to the alternative minimum tax.
             </li>
             <li>
-              <b>Qualified business income deduction:</b> at least $400, with $1,000 or more of qualified business income from businesses you
-              take an active part in.
+              <b>Qualified business income deduction:</b> at least $400, with $1,000 or more of qualified business income from businesses in
+              which you materially participate.
             </li>
             <li>
               <b>Education credits:</b> the American opportunity and lifetime learning credits need a social security number valid for work,
-              issued by the due date of the return: yours (filing jointly, one of yours) and the student's own.
+              issued before the due date of the return, including extensions: yours (filing jointly, one of yours, even when the other spouse
+              is the student) and a dependent student's own.
             </li>
             <li>
               <b>Schedule 3-A, the federal public benefit:</b> the part of your earned income credit, additional child tax credit and refundable
@@ -559,8 +563,9 @@ export const usTaxBasics: DocTopic = {
             Schedule 3-A's two questions in the IRS's words on <b>Credits</b>, only when line 6 is more than 0: "Do you want to receive your
             federal public benefit?" and, after a Yes, "Are you or your spouse a U.S. citizen, U.S. national, or qualified alien?" (a social
             security number valid for work doesn't answer it). The return can't be finished until they are answered. Taxi asks your gifts to
-            charity once, under Deductions, and takes them on line 12f or Schedule A, whichever deducts more. A Form 1099-R from a Trump
-            account (box 7c checked) isn't worked out.
+            charity once, under Deductions, and with cash gifts, whether any of them went to an organization line 12f doesn't take, and how
+            much: that question has no default, so the return can't be finished until it is answered. Taxi takes the gifts on line 12f or
+            Schedule A, whichever deducts more. A Form 1099-R from a Trump account (box 7c checked) isn't worked out.
           </InApp>
         </>
       ),

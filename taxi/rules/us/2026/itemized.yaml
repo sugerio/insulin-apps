@@ -5,7 +5,9 @@
 # - the itemized deductions are cut by 2/37 of the smaller of them and the amount taxable income plus them goes into
 #   the 37% bracket, at the IRS's 5.4% (line 18 and the Itemized Deduction Worksheet; IRC 68, sec. 70111);
 # - cash gifts give a deduction of up to $1,000 ($2,000 filing jointly) without itemizing (Form 1040 line 12f; IRC
-#   170(p), sec. 70424), so the gifts are asked of everyone and the return itemizes only when that deducts more.
+#   170(p), sec. 70424), so the gifts are asked of everyone and the return itemizes only when that deducts more. Line
+#   12f takes only cash gifts to an organization of IRC 170(b)(1)(A), not to a supporting organization or for a
+#   donor-advised fund, so that part of the cash gifts is asked apart; Schedule A still takes them all.
 #
 # The ids keep 2025's meaning: SA.14 is still the gifts of lines 11 and 12 (2026's line 14 is the carryover, which this
 # app doesn't take), and SA.17 is the total, on 2026's line 18. Every percentage taken of an AGI of zero or less is 0,
@@ -104,9 +106,41 @@ questions:
     parent: hasItemized
     ask: Gifts to charity by cash, check or card
     help: >-
-      To churches, schools, charities and other qualified organizations, with a receipt or bank record for each. Without
-      itemizing, up to $1,000 ($2,000 filing jointly) of them is deducted, but not gifts to a donor-advised fund or a
-      supporting organization: leave those out if you don't itemize.
+      To churches, schools, charities and other qualified organizations, with a receipt or bank record for each: all of
+      them, also those to a donor-advised fund. Without itemizing, up to $1,000 ($2,000 filing jointly) of them is
+      deducted; the next question says which don't count there.
+  # Line 12f's recipient test (IRC 170(p), as P.L. 119-21 secs. 70424 and 70425 amend it): cash gifts "to an organization
+  # described in section 170(b)(1)(A)", Pub. 526's 50% limit organizations, and not to a supporting organization (509(a)(3))
+  # or "for the establishment of a new, or maintenance of an existing, donor advised fund". So it leaves out Pub. 526's
+  # second category too (private non-operating foundations but for the two kinds of 170(b)(1)(F)(ii) and (iii), war
+  # veterans' organizations other than the federally chartered ones of 170(b)(1)(A)(x), fraternal societies and
+  # cemeteries), and gifts "for the use of" an organization (Pub. 526 (2025), pp. 3, 4, 10, 23 and 24; SUG-8677's figures,
+  # §8.3). Taxi Lead decided on SUG-4237 to ask that part as a yes or no with no default, then its amount.
+  cashGiftsNot12f:
+    type: choice
+    module: deductions
+    parent: hasItemized
+    askedWhen: { line: US.ownCashGifts }
+    ask: Did any of these cash gifts go to a donor-advised fund, a supporting organization, or another organization named below?
+    options: [yes, no]
+    optionLabels:
+      yes: "Yes"
+      no: "No"
+    help: >-
+      If your return doesn't itemize, line 12f takes cash gifts to churches, schools, hospitals, public charities, private
+      operating foundations, federally chartered veterans service organizations, and governments for public purposes. It
+      doesn't take gifts that set up or add to a donor-advised fund, or gifts to a supporting organization, a private
+      foundation that isn't an operating foundation (unless it tells you it is a 50% limit organization), a veterans'
+      organization that isn't federally chartered, a fraternal lodge or a nonprofit cemetery, nor gifts held in a trust for
+      a charity. If you itemize, Schedule A counts them all. Not sure about one? Ask it whether it is a "50% limit
+      organization" (IRS Pub. 526) and whether it is a supporting organization.
+  itemCashGiftsNot12f:
+    type: money
+    module: deductions
+    parent: hasItemized
+    askedWhen: { question: cashGiftsNot12f, options: [yes] }
+    ask: How much of your cash gifts went to them?
+    help: Part of your gifts to charity by cash, check or card above, not more.
 
 lines:
   # 2025's, with a source that quotes 2026's figures (its formula unchanged).
@@ -214,14 +248,23 @@ lines:
     source: "Draft Schedule A, line 18 (the total; 2026's line 17 is other itemized deductions): the Itemized Deduction Worksheet, line 9"
 
   # Gifts without itemizing (Form 1040 line 12f), and whether to itemize.
+  US.ownCashGiftsNot12f:
+    label: This person's cash gifts line 12f doesn't take
+    formula: 'if(line.US.ownCashGifts == 0, 0, if(answer.cashGiftsNot12f == "yes", min(answer.itemCashGiftsNot12f, line.US.ownCashGifts), 0))'
+    source: >-
+      IRC 170(p): only cash gifts to an organization described in 170(b)(1)(A), not to a supporting organization (509(a)(3))
+      or for a donor-advised fund (4966(d)(2)); the draft Instructions, line 12f: "A deduction can't be taken for a
+      contribution to an organization described in section 509(a)(3) or for the establishment of a new, or maintenance
+      of an existing, donor-advised fund". At most the person's cash gifts
   US.nonItemizerGifts:
     label: Cash gifts deducted if the return doesn't itemize
     formula: >-
-      min(line.US.ownCashGifts + if(line.US.joint == 1, spouse.line.US.ownCashGifts, 0),
+      min(line.US.ownCashGifts - line.US.ownCashGiftsNot12f + if(line.US.joint == 1, spouse.line.US.ownCashGifts - spouse.line.US.ownCashGiftsNot12f, 0),
       if(line.US.joint == 1, param.nonItemizerGiftsJoint, param.nonItemizerGifts))
     source: >-
-      IRC 170(p) and the draft Instructions, line 12f: cash gifts to qualifying charities, at most $1,000 ($2,000 filing
-      jointly); not to a donor-advised fund or a supporting organization (the question says so), and with no carryover
+      IRC 170(p) and the draft Instructions, line 12f: cash gifts to qualifying charities, less those line 12f doesn't
+      take, at most $1,000 ($2,000 filing jointly), with no carryover. The cap is on what is left: gifts it doesn't take
+      don't lower it
   F1040.12f:
     label: Charitable contributions if you don't itemize
     formula: "if(line.US.itemizes == 1, 0, line.US.nonItemizerGifts)"

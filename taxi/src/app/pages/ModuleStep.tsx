@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { ChevronRight, FileUp, PencilLine, Plus } from "lucide-react";
-import { OUTSIDE_US, canPrepare, fullStop, isAsked, leftInModule, routes, yearName, type Country, type Estimate, type Slip, type SlipList, type Step, type TaxYear } from "#shared";
+import { OUTSIDE_US, canPrepare, fullStop, isAsked, leftInModule, partApplies, routes, yearName, type Country, type Estimate, type Slip, type SlipList, type Step, type TaxYear } from "#shared";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.tsx";
@@ -391,15 +391,11 @@ function ModuleForm({
     }
   };
   /**
-   * A group's parts that apply: one asked only for some options of a choice waits for that choice, and one asked only
-   * when a line isn't zero waits for it.
+   * A group's parts that apply: one asked only for some options of a choice waits for that choice (and goes when the
+   * choice does), and one asked only when a line isn't zero waits for it.
    */
   const shownPartsOf = (question: Question) =>
-    partsOf(question).filter((part) => {
-      const when = part.askedWhen;
-      if (!when) return true;
-      return "line" in when ? lineOnScreen(question, when.line) : when.options.includes(amounts[when.question] ?? "");
-    });
+    partsOf(question).filter((part) => partApplies(rules, part, (id) => amounts[id] ?? "", (line) => lineOnScreen(question, line)));
 
   /** Every item of the module: on the return or not (none). A kind of income its slips already show isn't asked. */
   const answersToSave = () => ({

@@ -182,6 +182,8 @@ describe("the year in the US rule texts", () => {
         ...["US.itemizes", "F1040.33", "F8995.11"],
         // the 2026 Form 1099-R's box 7a and 7c, and the 1099-NEC's box 1a
         ...["US.ownIraTaxable", "US.ownPensionTaxable", "US.ownIraRollover", "US.ownPensionRollover", "US.ownEarlyDistribution", "US.ownRetirementScope", "SC.1"],
+        // an adult student's own social security number, and mortgage insurance's loans
+        ...["US.ownStudentExpenses"],
       ].sort(),
     );
     const relabelled = again.filter((id) => compiled2026.lines[id]!.label !== compiled2025.lines[id]!.label);

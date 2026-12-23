@@ -31,6 +31,14 @@ lines:
       dependent on another's return; and from 2026 (draft 2026 Instructions for Form 8863, Identification requirement;
       IRC 25A(g)(1) as amended by P.L. 119-21 sec. 70606) a social security number valid for employment issued by the
       due date, yours or, filing jointly, your spouse's
+  US.ownStudentExpenses:
+    label: This person's own adjusted qualified education expenses
+    formula: "if(line.US.educationAsked == 0, 0, if(answer.paidForEducation, if(answer.hasValidSSN, answer.educationExpenses, 0), 0))"
+    source: >-
+      8863 instructions, Adjusted Qualified Education Expenses Worksheet: expenses paid in {year}, less tax-free
+      educational assistance; from 2026 only for a student with a social security number valid for employment, a spouse
+      on a joint return included (IRC 25A(g)(1) as amended by P.L. 119-21 sec. 70606: the name and social security number
+      of the individual whose expenses they are, and the taxpayer's)
   DEP.aotc30:
     each: dependant
     label: American opportunity credit for this dependant before the limits

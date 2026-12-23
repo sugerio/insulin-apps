@@ -131,15 +131,20 @@ lines:
   SA.8d:
     label: Mortgage insurance premiums
     formula: >-
+      if(line.US.mortgageInsurance == 0, 0,
+      if(line.US.ownMortgageDebt + if(line.US.joint == 1, spouse.line.US.ownMortgageDebt, 0) > if(line.US.separate == 1, param.mortgageDebtLimitSeparate, param.mortgageDebtLimit)
+      or answer.mortgageQualifies == "no",
+      unsupported("Mortgage insurance premiums on a loan of more than $750,000, or on a loan not used to buy, build or improve the home, aren't worked out by this app"),
       max(0, line.US.mortgageInsurance - round(line.US.mortgageInsurance * min(1, param.mortgageInsuranceStepRate
       * if(line.US.separate == 1, (0 - floor(min(0, param.mortgageInsuranceStartSeparate - line.F1040.11a), 500)) / 500,
-      (0 - floor(min(0, param.mortgageInsuranceStart - line.F1040.11a), 1000)) / 1000)), 2))
+      (0 - floor(min(0, param.mortgageInsuranceStart - line.F1040.11a), 1000)) / 1000)), 2))))
     source: >-
       Draft Schedule A, line 8d, and the draft instructions' Mortgage Insurance Premiums Deduction Worksheet: the premiums
       (line 1); AGI (line 2) over $100,000 ($50,000 if married filing separately), rounded up to a multiple of $1,000
       ($500), is line 4; line 4 divided by $10,000 ($5,000), at most 1, is line 5; line 7 is line 1 less line 1 times
-      line 5. Nothing is deducted over $109,000 ($54,500). Premiums on a loan that doesn't qualify are refused with the
-      interest (line 8a)
+      line 5. Nothing is deducted over $109,000 ($54,500). Only premiums on acquisition debt qualify (IRC
+      163(h)(3)(E)(i)): premiums on more than $750,000 ($375,000) of debt, or on a loan that doesn't qualify, are refused,
+      as the interest is on line 8a
   SA.10:
     label: Interest you paid
     formula: "line.SA.8a + line.SA.8b + line.SA.8d"

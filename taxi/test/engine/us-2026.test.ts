@@ -391,6 +391,30 @@ describe("the law's changes for 2026", () => {
     expect([premiums("50000", true), premiums("50000.01", true), premiums("54000", true), premiums("54500", true), premiums("54500.01", true)]).toEqual(["1200", "1080", "240", "120", "0"]);
   });
 
+  it("refuses mortgage insurance premiums on a loan that doesn't qualify, even with no interest on the Form 1098", () => {
+    const input = golden("us-2026", "mortgage-insurance-premiums").input;
+    const lender = input.slips.find((slip) => slip.type === "F1098")!;
+    delete lender.boxes["1"];
+    expect(value(input, "SA.8d")).toBe("600");
+    lender.boxes["2"] = "760000";
+    expect(person(input).unhandled).toContain(
+      "Mortgage insurance premiums on a loan of more than $750,000, or on a loan not used to buy, build or improve the home, aren't worked out by this app",
+    );
+  });
+
+  it("needs each student's own social security number for the education credits, a spouse's on a joint return too", () => {
+    // A joint return (itemized-joint's couple) where the spouse with no SSN valid for employment paid their own tuition:
+    // the return can take the credits (one spouse's number is enough), but not for that spouse's expenses.
+    const base = golden("us-2026", "itemized-joint").input;
+    const studying = (hasValidSSN: boolean) =>
+      answering(answering(base, "p1", { paidForEducation: true, educationExpenses: "0" }), "p2", {
+        paidForEducation: true, educationExpenses: "4000", educationCredit: "llc", fullTimeStudent: false, hasValidSSN, ...(hasValidSSN ? {} : { tin: "itin" }),
+      });
+    expect(value(studying(true), "US.ownStudentExpenses", "p2")).toBe("4000");
+    expect(value(studying(false), "US.ownStudentExpenses", "p2")).toBe("0");
+    expect(value(studying(false), "US.educationAllowed")).toBe("1");
+  });
+
   it("counts gifts only over 0.5% of AGI, and the floor is 0 at an AGI of zero or less", () => {
     const input = golden("us-2026", "charity-floor-itemized").input;
     expect([value(input, "SA.14"), value(input, "SA.giftFloor"), value(input, "SA.15")]).toEqual(["2000", "750", "1250"]);

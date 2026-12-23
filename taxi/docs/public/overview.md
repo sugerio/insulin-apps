@@ -196,8 +196,10 @@ who wasn't eligible in any month of 2025 or by someone who can be claimed as a d
 5329), HSA money not spent on qualified medical expenses,
 the HSA cases Deductions asks about together (box 12, code W, with another year's contributions, money moved from an
 IRA, excess contributions from earlier years, a failed testing period), medical expenses paid from an HSA by a
-California itemizer, mortgage interest on more than $750,000 of debt, and noncash gifts over $500 (Form 8283). The app
-says so when one of them applies, instead of giving a wrong amount. A finished US return downloads as one PDF: the
+California itemizer, mortgage interest on more than $750,000 of debt, noncash gifts over $500 (Form 8283), and the
+alternative minimum tax of someone married filing separately whose alternative minimum taxable income is over $900,350
+(Form 6251 then adds part of the exemption back on line 4). The app says so when one of them applies, instead of giving
+a wrong amount. A finished US return downloads as one PDF: the
 IRS's Form 1040 and the schedules and forms it uses (Schedules 1, 1-A, 2, 3, A, C, D, SE, 8812 and EIC, and Forms 1116,
 2441, 6251, 2555, 8863, 8889, 8995, 8959 and 8960), filled in, then a worksheet. Schedule B (more than $1,500 of interest or
 dividends) is named on the worksheet for you to fill in.
@@ -227,6 +229,13 @@ paid (Deductions), take it out there first, or it counts twice: the return warns
 withheld, such as a 1099-G: Taxi doesn't count it for you. If you took money out of an HSA in 2025, add the HSA on
 Deductions if it isn't on your return (Taxi used to ask only about money you put in yourself), say what you took out,
 then print it again: Form 8889 now has Part II.
+
+**A 2025 US return filed separately with a high income, printed earlier.** Taxi used to work out the alternative
+minimum tax of a married person filing separately with alternative minimum taxable income over $900,350 (Form 6251,
+line 4) without adding back the part of the exemption the IRS's instructions for that line add back, so it could be too
+low, or none where some was due. Taxi now says it doesn't work this case out. If you printed such a 2025 return, check
+Form 6251 line 4 against the IRS's Instructions for Form 6251; if you already mailed it, a return already filed is
+corrected with Form 1040-X, which Taxi doesn't prepare.
 
 **A 2025 US return with child care printed earlier.** Taxi used to count care paid through a dependent care account in
 New York's Form IT-216 line 3 and in each person's amount on line 2 of Form 2441, to leave out 2024 benefits used in

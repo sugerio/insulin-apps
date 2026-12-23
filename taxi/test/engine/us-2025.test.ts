@@ -963,6 +963,28 @@ describe("part 6: investments, retirement income, adjustments, itemized deductio
     const child = withSlips(oneW2({ wages: "1000", birthDate: "2010-01-01", answers: { canBeClaimed: true, hasDividends: true } }), { type: "DIV", issuer: "Fund", boxes: { "1A": "3000" } });
     expect(notes(child)).toMatch(/Form 8615/);
   });
+
+  it("refuses a separate return with alternative minimum taxable income over $900,350, where Form 6251 adds back part of the exemption", () => {
+    const refusal = "Married filing separately with alternative minimum taxable income over $900,350: Form 6251 adds part of the exemption back on line 4, which this app doesn't work out";
+    const amti = (wages: string, filing: { married?: boolean; joint?: boolean }) => {
+      const result = evaluation(oneW2({ wages, ...filing }));
+      return { line4: result.line("p1", "F6251.4"), unhandled: result.result().people[0]!.unhandled };
+    };
+    // Wages less the standard deduction plus line 2a (the standard deduction again): line 4 is the wages.
+    const separate = (wages: string) => amti(wages, { married: true });
+    expect(separate("900350").line4.value?.toString()).toBe("900350");
+    expect(separate("900350").unhandled).toEqual([]);
+    // The AMT lines carry cents: a cent over is refused, as is a dollar over, and line 4 has no amount.
+    for (const over of ["900350.01", "900351"]) {
+      expect(separate(over).line4, over).toEqual({ value: null, status: "missing" });
+      expect(separate(over).unhandled, over).toEqual([refusal]);
+    }
+    // Single or jointly, the same income is worked out.
+    for (const filing of [{}, { joint: true }]) {
+      expect(amti("900351", filing).line4.value?.toString()).toBe("900351");
+      expect(amti("900351", filing).unhandled).toEqual([]);
+    }
+  });
 });
 
 describe("spouses' HSAs: the family limit shared (Form 8889, lines 1 to 8)", () => {

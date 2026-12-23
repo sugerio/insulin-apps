@@ -72,7 +72,9 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"registeredPartnerInCommunityState":false
+"registeredPartnerInCommunityState":false,
+"wantsPublicBenefit":true,
+"publicBenefitEligible":true
 }
 },
 "slips":[]
@@ -144,7 +146,10 @@
 "F1116.unused":"2982",
 "US.form1116":"1",
 "S3.1":"618",
-"F1040.22":"0"
+"F1040.22":"0",
+"S3A.6":"1700",
+"S3A.8":"0",
+"F1040.32b":"0"
 }
 }
 }

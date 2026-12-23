@@ -32,7 +32,9 @@
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"wantsPublicBenefit":true,
+"publicBenefitEligible":true
 }
 },
 "slips":[
@@ -76,7 +78,10 @@
 "F6251.4":"15000",
 "F6251.6":"0",
 "F6251.11":"0",
-"F1040.18":"0"
+"F1040.18":"0",
+"S3A.6":"345",
+"S3A.8":"0",
+"F1040.32b":"0"
 }
 }
 }

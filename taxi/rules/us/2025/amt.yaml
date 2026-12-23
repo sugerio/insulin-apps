@@ -53,6 +53,10 @@ params:
     label: AMT rate above the first band
     source: "Form 6251, line 7: 28%"
     value: 28%
+  amtSeparateAddBack:
+    label: Line 4 over which a separate return adds back part of the exemption
+    source: "Form 6251, line 4: \"If married filing separately and line 4 is more than $900,350, see instructions\""
+    value: 900350
 
 lines:
   US.ownPrivateActivityInterest:
@@ -73,9 +77,15 @@ lines:
     label: Interest from specified private activity bonds
     formula: "line.US.ownPrivateActivityInterest + if(line.US.joint == 1, spouse.line.US.ownPrivateActivityInterest, 0)"
     source: "6251 instructions, line 2g: Form 1099-INT box 9 and Form 1099-DIV box 13"
+  # A separate return over $900,350 is refused: Form 6251's instructions add part of the exemption back to line 4
+  # there, which this app doesn't work out.
   F6251.4:
     label: Alternative minimum taxable income
-    formula: "line.F6251.1b + line.F6251.2a + line.F6251.2g"
+    formula: >-
+      line.F6251.1b + line.F6251.2a + line.F6251.2g
+      + if(line.US.separate == 1, if(line.F6251.1b + line.F6251.2a + line.F6251.2g > param.amtSeparateAddBack,
+      unsupported("Married filing separately with alternative minimum taxable income over $900,350: Form 6251 adds part of the exemption back on line 4, which this app doesn't work out"), 0), 0)
+    source: "Form 6251, line 4: the total of lines 1b through 3; if married filing separately and more than $900,350, see instructions"
   F6251.5:
     label: Exemption
     formula: >-

@@ -299,6 +299,8 @@ describe("Washington's capital gains excise tax (2026)", () => {
       "Washington's capital gains excise tax return is due when the long-term capital gains it counts are more than $290,000 for 2026 (one deduction for a married couple or state registered domestic partners), and those on your Schedule D aren't. Washington counts only sales made while it was your home, and doesn't subtract losses from sales made before you moved there";
     expect(notes("wa-cgt-single-at-deduction")).toEqual([under]);
     expect(notes("wa-cgt-single-below")).toEqual([under]);
+    // Both spouses in Washington: one individual with one deduction (RCW 82.87.120), so her loss offsets his gain.
+    expect(notes("wa-cgt-joint-both-wa-loss")).toEqual([under]);
     expect(notes("wa-cgt-florida-not-washington")).toEqual([]);
     // No long-term gains or losses at all: nothing about it.
     const golden = JSON.parse(readFileSync(join(APP_ROOT, "test/golden/us-2026/wa-cgt-single-below.json"), "utf8")) as { input: EngineInput };

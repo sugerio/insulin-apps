@@ -37,7 +37,7 @@ lines:
     formula: >-
       if(person.province == "WA" or (line.US.joint == 1 and spouse.person.province == "WA"),
       if(line.WA.longTermGain > param.waCapitalGainsDeduction and (line.US.joint == 0 or (person.province == "WA" and spouse.person.province == "WA")), 1,
-      if(max(line.WA.gainBeforeCarryover, if(line.US.joint == 1, max(if(person.province == "WA", line.WA.ownLongTermGain, 0),
+      if(max(line.WA.gainBeforeCarryover, if(line.WA.spouseElsewhere == 1, max(if(person.province == "WA", line.WA.ownLongTermGain, 0),
       if(spouse.person.province == "WA", spouse.line.WA.ownLongTermGain, 0)), 0)) > param.waCapitalGainsDeduction, 2, 0)), 0)
     source: "RCW 82.87.110(1)(a): a return when tax is owed; RCW 82.87.040(1), 82.87.060(1), 82.87.100(1)(b), 82.87.120"
 

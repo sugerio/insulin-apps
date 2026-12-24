@@ -232,23 +232,42 @@ lines:
   US.ownAotc27:
     label: This person's expenses for the American opportunity credit, up to $4,000
     formula: "if(line.US.ownAotcStudent == 1, min(line.US.ownStudentExpenses, param.aotcMaxExpenses), 0)"
+  # The numbers the credits need in {year} (IRC 25A(g)(1) as in force for 2025; figures, SUG-8920 items 1 to 3): the
+  # American opportunity credit needs an SSN or an ITIN for you, and for your spouse filing jointly (US.filersTin), and
+  # one for the student; the lifetime learning credit only the student's (US.hasTin for your own courses or your
+  # spouse's, DEP.hasTin for a dependant's). Each is issued by the return's due date, with extensions; an ITIN applied
+  # for by then counts once the IRS issues it (Publication 970, chapter 2, Who Can Claim the Credit), and so does one
+  # renewed with the return (US.hasTin). Each number is read only once a student has expenses and a credit chosen, so
+  # it is asked only then; a credit lost for one says why (forms.yaml notes.TINNONEEDU and the notes after it). 2026
+  # replaces DEP.aotc30 and DEP.llc31 with its own rule.
   US.ownAotc30:
     label: This person's American opportunity credit before the limits
-    formula: "min(line.US.ownAotc27, param.aotcFullRate) + round(max(0, line.US.ownAotc27 - param.aotcFullRate) * param.aotcPartRate, 2)"
-    source: "Form 8863, lines 28 to 30: line 27, up to $2,000, plus 25% of the rest"
+    formula: >-
+      if(line.US.ownAotc27 == 0, 0, if(line.US.filersTin == 0, 0,
+      min(line.US.ownAotc27, param.aotcFullRate) + round(max(0, line.US.ownAotc27 - param.aotcFullRate) * param.aotcPartRate, 2)))
+    source: >-
+      Form 8863, lines 28 to 30: line 27, up to $2,000, plus 25% of the rest; none unless you, and your spouse filing
+      jointly, have an SSN or an ITIN issued by the due date, the student being one of you (8863 instructions, Table 1,
+      "Filers and students must have been issued a TIN by the due date of their {year} return (including extensions)")
   US.ownLlc31:
     label: This person's expenses for the lifetime learning credit
-    formula: 'if(line.US.ownStudentExpenses == 0, 0, if(answer.educationCredit == "llc", line.US.ownStudentExpenses, 0))'
-    source: "Form 8863, line 31: not for a student who takes the American opportunity credit"
+    formula: >-
+      if(line.US.ownStudentExpenses == 0, 0, if(answer.educationCredit == "llc", if(line.US.hasTin == 1, line.US.ownStudentExpenses, 0), 0))
+    source: >-
+      Form 8863, line 31: not for a student who takes the American opportunity credit, nor for one who hasn't been issued
+      an SSN or an ITIN by the due date (8863 instructions, Who Cannot Claim a Credit, item 5)
 
   # Each dependant's courses
   DEP.studentExpenses:
     each: dependant
     label: Adjusted qualified education expenses for this dependant
-    formula: "if(dependant.age < 14, 0, if(line.DEP.dependent == 1, dependant.answer.studentExpenses, 0))"
+    formula: "if(return.line.US.claimsDependants == 0, 0, if(dependant.age < 14, 0, if(line.DEP.dependent == 1, dependant.answer.studentExpenses, 0)))"
     source: >-
       8863 instructions, Who Can Claim an Education Credit: expenses for a dependent you claim, paid by you or by the
-      dependent. They aren't asked for a child under 14 at the end of {year}, who isn't likely to be in college
+      dependent; if a student isn't claimed as a dependent on another person's return, only the student can claim the
+      credit. Someone who can be claimed as a dependent claims no one (Publication 501, Dependent Taxpayer Test), so
+      their return counts no dependant's expenses. They aren't asked for a child under 14 at the end of {year}, who
+      isn't likely to be in college
   DEP.aotcStudent:
     each: dependant
     label: This dependant takes the American opportunity credit (1 for yes)
@@ -260,12 +279,42 @@ lines:
   DEP.aotc30:
     each: dependant
     label: American opportunity credit for this dependant before the limits
-    formula: "min(line.DEP.aotc27, param.aotcFullRate) + round(max(0, line.DEP.aotc27 - param.aotcFullRate) * param.aotcPartRate, 2)"
-    source: "Form 8863, lines 28 to 30"
+    formula: >-
+      if(line.DEP.aotc27 == 0, 0, if(line.DEP.hasTin == 0, 0, if(return.line.US.filersTin == 0, 0,
+      min(line.DEP.aotc27, param.aotcFullRate) + round(max(0, line.DEP.aotc27 - param.aotcFullRate) * param.aotcPartRate, 2))))
+    source: >-
+      Form 8863, lines 28 to 30; none unless the student has an SSN, an ITIN or an ATIN, and you (and your spouse filing
+      jointly) an SSN or an ITIN, issued by the due date (8863 instructions, Table 1, TIN needed by filing due date)
   DEP.llc31:
     each: dependant
     label: Expenses for the lifetime learning credit for this dependant
-    formula: 'if(line.DEP.studentExpenses == 0, 0, if(dependant.answer.studentCredit == "llc", line.DEP.studentExpenses, 0))'
+    formula: >-
+      if(line.DEP.studentExpenses == 0, 0, if(dependant.answer.studentCredit == "llc", if(line.DEP.hasTin == 1, line.DEP.studentExpenses, 0), 0))
+    source: >-
+      Form 8863, line 31; none for a student who hasn't been issued an SSN, an ITIN or an ATIN by the due date (8863
+      instructions, Who Cannot Claim a Credit, item 5). The filer's number isn't needed (Table 1 names only students)
+  # The IRS issues or renews a dependant's ITIN only for a benefit the return claims for them: head of household or
+  # qualifying surviving spouse status, the American opportunity credit, the credit for child and dependent care, the
+  # credit for other dependents or the premium tax credit (Instructions for Form W-7, Rev. December 2024, Allowable tax
+  # benefit), not the lifetime learning credit (figures, SUG-8920 item 2). A dependant's lifetime learning credit that
+  # rests on an ITIN applied for or renewed with this return, with none of those claimed for them, isn't worked out
+  # (US.dependantLlc): the application would be refused and the credit lost. Over the income limit (Form 8863, line 17
+  # at 0) there is no credit to lose, so nothing is refused. The premium tax credit isn't claimed by this app.
+  DEP.itinBenefit:
+    each: dependant
+    label: This return claims a benefit for this dependant, other than an education credit, for which the IRS issues their ITIN (1 for yes)
+    formula: >-
+      if(return.line.US.filersTin == 1, 1, if(return.line.US.hoh == 1 and line.DEP.hohQualifying == 1, 1,
+      if(return.line.US.qss == 1 and line.DEP.qssChild == 1, 1, if(line.DEP.careCounted > 0, 1, 0))))
+    source: >-
+      Instructions for Form W-7 (Rev. December 2024), Allowable tax benefit: a dependant's ITIN is issued for head of
+      household or qualifying surviving spouse status, the American opportunity credit, the credit for child and
+      dependent care, the credit for other dependents (claimed for them, on Schedule 8812 line 6, when you and your
+      spouse filing jointly have an SSN or an ITIN) or the premium tax credit
+  DEP.llcItinAlone:
+    each: dependant
+    label: The lifetime learning credit is the only benefit this return claims for this dependant, who applies for or renews an ITIN with it (1 for yes)
+    formula: "if(line.DEP.llc31 == 0, 0, if(line.DEP.w7 == 0, 0, if(line.DEP.itinBenefit == 1, 0, if(return.line.F8863.17 == 0, 0, 1))))"
   DEP.student:
     each: dependant
     label: A student with an education credit (1 for yes)
@@ -277,7 +326,10 @@ lines:
     formula: "if(line.US.educationAsked == 0, 0, sum(dependants.DEP.aotc30))"
   US.dependantLlc:
     label: The dependants' expenses for the lifetime learning credit
-    formula: "if(line.US.educationAsked == 0, 0, sum(dependants.DEP.llc31))"
+    formula: >-
+      if(line.US.educationAsked == 0, 0, if(sum(dependants.DEP.llcItinAlone) > 0,
+      unsupported("A dependant's lifetime learning credit rests on an ITIN applied for or renewed with Form W-7 sent with this return, and the return claims no other benefit for them: the IRS issues a dependant's ITIN only for a benefit such as the credit for other dependents or head of household status, not for the lifetime learning credit (Instructions for Form W-7), so this app doesn't work it out"),
+      sum(dependants.DEP.llc31)))
   US.adultStudents:
     label: Adults on this return with an education credit
     formula: >-

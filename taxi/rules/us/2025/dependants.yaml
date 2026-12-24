@@ -255,16 +255,20 @@ lines:
     label: A qualifying child for the child tax credit (1 for yes)
     formula: "if(line.DEP.qualifyingChild == 1 and dependant.age < 17, if(dependant.answer.hasSSN, 1, 0), 0)"
     source: "8812 instructions: a qualifying child under 17 at the end of {year} with a social security number valid for employment"
-  # The credit for other dependents needs the dependant's SSN, ITIN or ATIN, issued by the due date; an ITIN applied for
-  # by then counts once issued, and so, for the credits, does one renewed with the return (SUG-4226 §1.6).
+  # The credit for other dependents and the education credits need the dependant's SSN, ITIN or ATIN, issued by the due
+  # date; an ITIN applied for by then counts once issued, and so, for the credits, does one renewed with the return
+  # (SUG-4226 §1.6; SUG-8920 item 2). Each answer that counts is named: `none` doesn't.
   DEP.hasTin:
     each: dependant
-    label: Has a social security number, an ITIN or an ATIN for the credit for other dependents, or applies for or renews an ITIN with this return (1 for yes)
-    formula: 'if(dependant.answer.hasSSN, 1, if(dependant.answer.dependantTin == "none", 0, 1))'
+    label: Has a social security number, an ITIN or an ATIN for the credit for other dependents and the education credits, or applies for or renews an ITIN with this return (1 for yes)
+    formula: >-
+      if(dependant.answer.hasSSN, 1, if(dependant.answer.dependantTin == "ssn" or dependant.answer.dependantTin == "itin"
+      or dependant.answer.dependantTin == "renewing" or dependant.answer.dependantTin == "applying" or dependant.answer.dependantTin == "atin", 1, 0))
     source: >-
       8812 instructions, Credit for Other Dependents (ODC), condition 4: the dependent must have an SSN, ITIN or ATIN
       issued on or before the due date of the return (including extensions); an ITIN applied for by then is considered
-      issued by then once the IRS issues it
+      issued by then once the IRS issues it. The same for an education credit's student (8863 instructions, Who Cannot
+      Claim a Credit, item 5; Publication 970, chapter 2, Who Can Claim the Credit)
   DEP.odcDependent:
     each: dependant
     label: A dependent with a number the credit for other dependents takes (1 for yes)
@@ -295,11 +299,13 @@ lines:
     label: This return can claim dependants (1 for yes)
     formula: "if(line.US.claimable == 1, 0, 1)"
     source: "Instructions, Dependents: if someone can claim you (or your spouse on a joint return) as a dependent, you can't claim anyone"
-  # The numbers the credits need (figures, SUG-4226 §1.3 and §1.6, decision 4). For the credits, an ITIN applied for or
-  # renewed with this return counts like one the person has (`tin`): the W-7 line says the credit then depends on it.
+  # The numbers the credits need (figures, SUG-4226 §1.3 and §1.6, decision 4; SUG-8920 items 1 and 2). For the credits,
+  # an ITIN applied for or renewed with this return counts like one the person has (`tin`): the W-7 line says the credit
+  # then depends on it. Each answer that counts is named: `none` doesn't.
   US.hasTin:
     label: Has a social security number or an ITIN for the credits, or applies for or renews an ITIN with this return (1 for yes)
-    formula: 'if(answer.hasValidSSN, 1, if(answer.tin == "none", 0, 1))'
+    formula: >-
+      if(answer.hasValidSSN, 1, if(answer.tin == "ssn" or answer.tin == "itin" or answer.tin == "renewing" or answer.tin == "applying", 1, 0))
     source: >-
       8812 instructions, Taxpayer Identification Number Requirements, and Instructions for Form 1040, Dependents, p. 22:
       an SSN or an ITIN issued by the due date (including extensions); one applied for by then is considered issued by

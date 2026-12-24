@@ -102,6 +102,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       // the us-2025 cases added after SUG-4230's figures
       ...["US.hsaShared", "F8889.14a", "F8889.14c", "F8889.15", "CAL.fosterYouthSpouse", "CAL.fosterYouthBoth", "DEP.w7"],
       ...["US.marketplace", "US.marketplaceAdvance", "US.cpPartners", "US.cpEarlier"],
+      // a dependant's lifetime learning credit on an ITIN applied for with no other benefit claimed for them (SUG-8920 item 2)
+      "DEP.llcItinAlone",
       // New York's plan limit with a carryover (SUG-8394), non-zero in us-2025's ny-hoh-carryover-* cases
       "NYS.carePlanLimit",
     ),

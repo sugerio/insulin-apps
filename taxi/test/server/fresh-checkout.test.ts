@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, sep } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -18,6 +18,29 @@ const GENERATED = "src/app/shared/rules/*.json";
 /** Every run of an npm script that reads the compiled files, from the bundle or from disk. */
 const READERS = ["dev", "typecheck", "test", "build", "rules:try", "sample-slips"];
 
+/**
+ * Fails where git tracks a compiled file of the app folder at `root`: a file git already tracks stays in it, whatever
+ * .gitignore says. The Insulin console's copy of this folder is in no repository: nothing to check there. In one (a
+ * .git folder, or a worktree's .git file, here or above), git has to answer.
+ */
+function expectNoCompiledFileTracked(root: string, env: NodeJS.ProcessEnv = process.env): void {
+  const inRepository = (dir: string): boolean => existsSync(join(dir, ".git")) || (dirname(dir) !== dir && inRepository(dirname(dir)));
+  if (!inRepository(root)) return;
+  const tracked = spawnSync("git", ["ls-files", "--", "src/app/shared/rules"], { cwd: root, encoding: "utf8", timeout: 30_000, env });
+  expect(tracked.error).toBeUndefined();
+  expect(tracked.status, tracked.stderr).toBe(0);
+  // Only what npm run rules writes (.gitignore's patterns): git tracks none of this folder in a copy not committed yet.
+  const compiled = tracked.stdout.split("\n").filter((path) => /\.(?:json|tmp)$/.test(path));
+  expect(compiled, "npm run rules writes the JSON: git rm --cached it").toEqual([]);
+}
+
+/** Whether git is installed: a copy of this folder outside any repository needs none to run the tests. */
+const HAS_GIT = spawnSync("git", ["--version"]).error === undefined;
+/** The variables that point git at a repository (GIT_DIR, GIT_INDEX_FILE, …): the ones git clears for a submodule. */
+const GIT_REPOSITORY_VARIABLES = new Set(HAS_GIT ? spawnSync("git", ["rev-parse", "--local-env-vars"], { encoding: "utf8" }).stdout.split("\n").filter(Boolean) : []);
+/** The environment for git in a repository a test makes, without the repository a git hook running these tests exports. */
+const ownRepository = (): NodeJS.ProcessEnv => Object.fromEntries(Object.entries(process.env).filter(([name]) => !GIT_REPOSITORY_VARIABLES.has(name)));
+
 describe("the compiled rule sets", () => {
   it("are ignored by git, and every npm run that reads them writes them first", () => {
     const ignored = readFileSync(join(APP_ROOT, ".gitignore"), "utf8").split("\n").map((line) => line.trim());
@@ -29,15 +52,42 @@ describe("the compiled rule sets", () => {
   });
 
   it("aren't tracked by git: a file git already tracks stays in it, whatever .gitignore says", () => {
-    // The Insulin console's copy of this folder is in no repository: nothing to check there. In one (a .git folder, or a
-    // worktree's .git file, here or above), git has to answer.
-    const inRepository = (dir: string): boolean => existsSync(join(dir, ".git")) || (dirname(dir) !== dir && inRepository(dirname(dir)));
-    if (!inRepository(APP_ROOT)) return;
-    const tracked = spawnSync("git", ["ls-files", "--", "src/app/shared/rules"], { cwd: APP_ROOT, encoding: "utf8", timeout: 30_000 });
-    expect(tracked.error).toBeUndefined();
-    expect(tracked.status, tracked.stderr).toBe(0);
-    expect(tracked.stdout.split("\n").filter(Boolean), "npm run rules writes the JSON: git rm --cached it").toEqual(["src/app/shared/rules/index.ts"]);
+    expectNoCompiledFileTracked(APP_ROOT);
   });
+
+  it.skipIf(!HAS_GIT)("aren't tracked in a copy of this folder inside another repository that hasn't committed it, and fail the check once one is", () => {
+    // As when someone starts from this folder: copied into a repository of their own, or under a folder kept in git,
+    // or after `git init` before the first commit. git tracks nothing of it, so there is nothing to untrack. Run as a
+    // git hook runs the tests, with GIT_DIR and GIT_INDEX_FILE naming the repository being committed: this test's git
+    // must leave that one alone.
+    const scratch = mkdtempSync(join(tmpdir(), "taxi-in-a-repository-"));
+    const hook = { GIT_DIR: process.env.GIT_DIR, GIT_INDEX_FILE: process.env.GIT_INDEX_FILE };
+    try {
+      const committing = join(scratch, "committing");
+      const outer = join(scratch, "outer");
+      const app = join(outer, "taxi");
+      const git = (cwd: string, ...args: string[]) => spawnSync("git", args, { cwd, encoding: "utf8", timeout: 30_000, env: ownRepository() });
+      mkdirSync(committing);
+      mkdirSync(join(app, "src/app/shared/rules"), { recursive: true });
+      expect(git(committing, "init", "-q").status).toBe(0);
+      expect(git(outer, "init", "-q").status).toBe(0);
+      Object.assign(process.env, { GIT_DIR: join(committing, ".git"), GIT_INDEX_FILE: join(committing, ".git", "index") });
+      writeFileSync(join(app, "src/app/shared/rules/index.ts"), "");
+      writeFileSync(join(app, "src/app/shared/rules/us-2026.json"), "{}");
+      expectNoCompiledFileTracked(app, ownRepository());
+      // Once a compiled file is in git there, it fails.
+      expect(git(outer, "add", "-f", "taxi/src/app/shared/rules/us-2026.json").status).toBe(0);
+      expect(() => expectNoCompiledFileTracked(app, ownRepository())).toThrow("git rm --cached it");
+      // And the repository being committed has nothing new.
+      expect(git(committing, "ls-files").stdout).toBe("");
+    } finally {
+      for (const [name, value] of Object.entries(hook)) {
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+      }
+      rmSync(scratch, { recursive: true, force: true });
+    }
+  }, 30_000);
 
   it("fail, saying to run npm run rules, where none was written, rather than every year going missing", () => {
     expect(() => storedFilesByName({})).toThrow("src/app/shared/rules/ holds no compiled rule set: run npm run rules");

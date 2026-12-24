@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { Formula } from "../../src/app/shared/engine/formula.ts";
 import { compiledRulesFor, isOpen, openYears, rulesFor, storedRuleFiles } from "../../src/app/shared/rules/index.ts";
+import { notesOf } from "../../src/app/shared/print.ts";
 
 // The 2026 US federal rules (rules/us/2026/, extending 2025) against the figures of SUG-4230 (Figures: US federal
 // 2026): each figure that changes, every row of the IRS's draft 2026 Tax Table and EIC Table, what the return says it
@@ -242,6 +243,54 @@ describe("what the 2026 US return says it doesn't handle", () => {
       "The care a dependent care account paid for someone can't be more than their care: check it on their card on Personal info",
     ]);
     expect(paid("8000.01").lines.find((line) => line.id === "F1040.24")!.value).toBeNull();
+  });
+});
+
+describe("Form 8960 line 9b in 2026, from 2025's lines (SUG-8957)", () => {
+  // The golden cases f8960-*.json give the amounts (SUG-8950's Fix D, for 2026); these check the note and the guards.
+  const line = (input: EngineInput, id: string) => new Evaluation(rules, input).line("p1", id);
+  const allocation = rules.notes.find((note) => note.id === "F8960ALLOCATION")!.text;
+
+  it("says how line 9b was worked out, on Finish and the worksheet, only when it is more than 0", () => {
+    for (const [name, says] of [["f8960-9b-nyc", true], ["f8960-9b-salt-cap", true], ["f8960-9b-non-itemizer", false], ["f8960-magi-over-no-nii", false]] as const) {
+      const evaluation = new Evaluation(rules, golden("us-2026", name).input);
+      for (const where of ["finish", "worksheet"] as const) expect(notesOf(rules, evaluation, "p1", where).includes(allocation), `${name} ${where}`).toBe(says);
+    }
+  });
+
+  it("allocates nothing for an itemizer without state and local taxes, and divides by none of them", () => {
+    const input = golden("us-2026", "f8960-9b-nyc").input;
+    const w2 = input.slips.find((slip) => slip.type === "W2")!;
+    for (const box of ["15", "16", "17", "18", "19", "20"]) delete w2.boxes[box];
+    input.people[0]!.province = "FL";
+    expect(line(input, "US.itemizes").value?.toString()).toBe("1");
+    expect(line(input, "SA.5d").value?.toString()).toBe("0");
+    for (const id of ["F8960.incomeTax", "F8960.9b", "F8960.11"]) expect(line(input, id).value?.toString(), id).toBe("0");
+    expect(line(input, "F8960.12").status).toBe("complete");
+    expect(line(input, "F8960.12").value?.toString()).toBe("20000");
+  });
+
+  it("allocates nothing when line 8 is a loss: no negative line 9b", () => {
+    // The interest replaced by a $6,000 capital loss, of which $3,000 is on Form 1040 line 7a and Form 8960 line 8.
+    const input = golden("us-2026", "f8960-9b-nyc").input;
+    input.answers.p1 = { ...input.answers.p1, hasInterest: false, hasBrokerSales: true };
+    input.slips = [...input.slips.filter((slip) => slip.type !== "INT"), { id: "p1-b-0", person: "p1", type: "B", issuer: "Big Broker", boxes: { CAT: "A", "1D": "10000", "1E": "16000" } }];
+    expect(line(input, "F8960.8").value?.toString()).toBe("-3000");
+    for (const id of ["F8960.ratio", "F8960.9b", "F8960.12", "F8960.17"]) expect(line(input, id).value?.toString(), id).toBe("0");
+  });
+
+  it("allocates at most all of the income taxes, when line 8 is more than AGI", () => {
+    // $20,000 of interest and no wages, less a $4,400 HSA deduction: AGI $15,600. Itemized: $20,000 of mortgage interest
+    // and $300 of state income tax, all of it on line 9b (not 300 × 20,000 / 15,600 = 384.62).
+    const input = golden("us-2026", "f8960-9b-nyc").input;
+    input.people[0]!.province = "FL";
+    input.answers.p1 = { ...input.answers.p1, hasWages: false, itemStateTax: "300", hasHsa: true, hsaContributions: "4400", hsaCoverage: "self", hsaAllYear: "yes", hsaNonMedical: "no", hsaDistributed: "no", hsaOtherCases: "no" };
+    input.slips = input.slips.filter((slip) => slip.type !== "W2");
+    expect(line(input, "F1040.11a").value?.toString()).toBe("15600");
+    expect(line(input, "US.itemizes").value?.toString()).toBe("1");
+    expect(line(input, "F8960.ratio").value?.toString()).toBe("1");
+    expect(line(input, "F8960.9b").value?.toString()).toBe("300");
+    expect(line(input, "F8960.12").value?.toString()).toBe("19700");
   });
 });
 

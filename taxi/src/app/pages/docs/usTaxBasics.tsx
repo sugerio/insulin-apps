@@ -187,7 +187,7 @@ export const usTaxBasics: DocTopic = {
     },
     {
       id: "capital-gains",
-      title: "Capital gains and the alternative minimum tax",
+      title: "Capital gains, the alternative minimum tax and the net investment income tax",
       body: (
         <>
           <p>
@@ -204,6 +204,20 @@ export const usTaxBasics: DocTopic = {
             giving the tax. Taxi used to leave that add-back out, so the 2025 AMT it worked out in that case could be too low: if you printed
             such a return before this changed, check Form 6251 line 4 against the IRS's instructions for it. A return already filed is
             corrected with Form 1040-X, which Taxi doesn't prepare.
+          </p>
+          <p>
+            The net investment income tax (Form 8960) is 3.8% of your interest, dividends and gains, or of your modified AGI over $200,000
+            ($250,000 filing jointly, $125,000 separately) if that is less. If you itemize, part of the state and local income tax you deducted
+            on Schedule A comes off that investment income first (line 9b): Taxi takes the share your investment income (line 8) is of your AGI,
+            a method the IRS's instructions name as reasonable, and says so on Finish and the worksheet. Within that method, Taxi's own choices
+            are these: none when line 8 or your AGI is zero or less, at most all of the tax, and, when the limit on state and local taxes cut
+            your deduction, the income tax's share of what you deducted. Property taxes on your home don't count. You may use another
+            reasonable method.
+          </p>
+          <p>
+            Taxi used to take nothing off on line 9b, so a 2025 return that itemized state or local income tax and owed this tax could have paid
+            too much of it. If you printed such a return before this changed, print it again: Form 8960 lines 12 and 17, Schedule 2 line 12 and the tax
+            can be lower. A return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
           </p>
         </>
       ),

@@ -206,6 +206,13 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   the two. Few people owe it. Taxi works it out on Form 6251, but not for someone married filing separately whose
   alternative minimum taxable income (line 4) is over $900,350 for 2025: the form then adds part of the exemption back,
   which Taxi doesn't work out yet, so it says so instead of giving the tax.
+- **The net investment income tax.** 3.8% of your interest, dividends and gains, or of your modified AGI over $200,000
+  ($250,000 filing jointly, $125,000 separately) if that is less (Form 8960). If you itemize, part of the state and local
+  income tax you deducted comes off that investment income first (line 9b): Taxi takes the share your investment income
+  (line 8) is of your AGI, a method the IRS's instructions name as reasonable. Within it, Taxi's own choices are these:
+  none when line 8 or your AGI is zero or less, at most all of the tax, and, when the limit on state and local taxes cut
+  your deduction, the income tax's share of what you deducted. Property taxes on your home don't count. You may use
+  another reasonable method.
 - **Credits.** A credit lowers the tax itself. Some are refundable: you get them even when they are more than your
   tax, such as the earned income credit and part of the child tax credit.
 - **The social security number.** Each person on the return, and each dependant, needs one (or a taxpayer

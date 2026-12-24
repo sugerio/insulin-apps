@@ -63,15 +63,17 @@ describe("Canada's 2026 tax year", () => {
         await server.call("POST", "/api/people", { body: { name: "Mathis Lavoie", relationship: "self", birthDate: "1987-09-14" } });
       },
     });
-    // 2026 is Canada's only; 2025 is still both countries'.
+    // 2026 is both countries', as 2025 is.
     const card = (await screen.findByRole("heading", { name: `${YEAR} tax year` })).closest<HTMLElement>('[data-slot="card"]')!;
-    expect(within(card).getByText("Canada.")).toBeTruthy();
+    expect(within(card).getByText("Canada or the United States, or both.")).toBeTruthy();
     const earlier = screen.getByRole("heading", { name: "2025 tax year" }).closest<HTMLElement>('[data-slot="card"]')!;
     expect(within(earlier).getByText("Canada or the United States, or both.")).toBeTruthy();
     fireEvent.click(within(card).getByRole("button", { name: `Start ${YEAR}` }));
     expect(await screen.findByRole("heading", { name: `Start ${YEAR}: who is in this year?` })).toBeTruthy();
-    // No choice of country: the United States' 2026 isn't open. The deadline is 2027's.
-    expect(screen.queryByRole("radiogroup", { name: "Which country's return?" })).toBeNull();
+    // Canada is the country chosen to begin with (the United States' 2026 is test/web/us-2026.test.tsx's). The deadline
+    // is 2027's.
+    const choice = screen.getByRole("radiogroup", { name: "Which country's return?" });
+    expect(within(choice).getByRole("radio", { name: "Canada" }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByText("Canada. File by April 30, 2027.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: `Start ${YEAR}` }));
     await waitFor(() => expect(router.state.location.pathname).toMatch(new RegExp(`^/returns/${YEAR}-ca/[0-9a-f-]{36}/personal$`)));

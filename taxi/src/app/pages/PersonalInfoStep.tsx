@@ -34,7 +34,7 @@ import { Banner, RefusedBanner } from "../components/Feedback.tsx";
 import { StepLayout } from "../components/StepLayout.tsx";
 import { SuggestionNote } from "../components/SuggestionNote.tsx";
 import { stepPath, stepsOf, useReturn, useYear } from "../components/YearFrame.tsx";
-import { MARITAL_STATUS_LABELS, PROVINCE_LABELS } from "../lib/format.ts";
+import { formatMoney, MARITAL_STATUS_LABELS, PROVINCE_LABELS } from "../lib/format.ts";
 import { saveAnswersFor } from "../lib/saveAnswers.ts";
 import { useEstimate } from "../lib/useYearData.ts";
 import { Evaluation } from "../shared/engine/evaluate.ts";
@@ -132,6 +132,10 @@ interface Requests {
 
 /** What each answer means for a US return. */
 function UsTaxNotes({ year }: { year: number }) {
+  // The year's own amounts, from its rules (2026's standard deduction and care credit rate differ from 2025's).
+  const params = rulesFor("us", year)?.params;
+  const amount = (id: string) => formatMoney(params?.get(id)?.value.toString() ?? "0").replace(/\.00$/, "");
+  const rate = (id: string) => `${Number(params?.get(id)?.value.toString() ?? "0") * 100}%`;
   return (
     <Card size="sm">
       <CardHeader>
@@ -147,19 +151,19 @@ function UsTaxNotes({ year }: { year: number }) {
           both incomes, which usually costs less; or separately, a return each.
         </p>
         <p>
-          <b className="text-foreground">Standard deduction.</b> $15,750, plus $2,000 ($1,600 if married) for being 65 or older and again for being
+          <b className="text-foreground">Standard deduction.</b> {amount("standardSingle")}, plus {amount("additionalUnmarried")} ({amount("additionalMarried")} if married) for being 65 or older and again for being
           blind. Someone who can be claimed as a dependent gets less. If your itemized deductions on Schedule A come to more, the return takes
           them instead. Filing separately, both of you itemize or neither does: with both returns here, the app works out both and keeps
           whichever costs the two of you less in tax.
         </p>
         <p>
           <b className="text-foreground">Dependants.</b> Each dependant in the year is asked a few questions below. They decide who is a
-          qualifying child or relative: the child tax credit ($2,200 for each child under 17 with a social security number) or the credit for
-          other dependents ($500), and the earned income credit for a lower income.
+          qualifying child or relative: the child tax credit ({amount("childTaxCredit")} for each child under 17 with a social security number) or the credit for
+          other dependents ({amount("otherDependentCredit")}), and the earned income credit for a lower income.
         </p>
         <p>
           <b className="text-foreground">Child care.</b> If you paid for the care of a child under 13, or of a dependant who can't care for
-          themselves, so you could work, enter the care for each one on their card. The credit is 20% to 35% of up to $3,000 ($6,000 for two
+          themselves, so you could work, enter the care for each one on their card. The credit is {rate("careRateMin")} to {rate("careRateMax")} of up to {amount("careLimitOne")} ({amount("careLimitTwo")} for two
           or more), and comes before the child tax credit.
         </p>
         <p>

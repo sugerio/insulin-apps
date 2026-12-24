@@ -1,18 +1,12 @@
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Person, TaxYear } from "#shared";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 
-// A 2026 US return printed, with the United States' 2026 opened for this test only (it isn't open: rules/index.ts):
-// none of its forms is out, so the PDF is the worksheet alone. Its answers ("Answers this return uses") leave out the
+// A 2026 US return printed, the United States' 2026 being open (rules/index.ts): none of its forms is out, so the PDF
+// is the worksheet alone, naming the forms not out yet by agency. Its answers ("Answers this return uses") leave out the
 // answers about who a person is to their partner, as 2025's do (SUG-4241, condition 4): 2026 inherits those questions.
-
-vi.mock("../../src/app/shared/rules/index.ts", async (importActual) => {
-  const actual = await importActual<typeof import("../../src/app/shared/rules/index.ts")>();
-  const openYears = (country: "ca" | "us") => [...actual.openYears(country), ...(country === "us" ? [2026] : [])];
-  return { ...actual, openYears, isOpen: (country: "ca" | "us", year: number) => openYears(country).includes(year) };
-});
 
 let server: TestServer;
 afterEach(() => server.close());
@@ -88,6 +82,8 @@ describe("a 2026 US return's worksheet", () => {
     const { text, answers } = await printed(alex.id);
     expect(text).toContain("Alex Rivera: 2026 US return worksheet");
     expect(text).toContain("Not ready to file yet: these 2026 forms aren't out yet");
+    // The forms not out yet, by agency: the IRS's 2025 ones, which a 2026 return doesn't print on.
+    expect(text).toContain("Forms not out yet IRS: Form 1040, U.S. Individual Income Tax Return");
     // The section holds the answers the return asks for, in 2026's words.
     expect(answers).toContain("At any time during 2026, did you");
     expect(answers).not.toContain("registered domestic partner");

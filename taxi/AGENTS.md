@@ -9,8 +9,9 @@ Taxi prepares Canadian and US personal income tax returns for one tax profile pe
 their spouse or common-law partner. A Canadian year is the T1, in any province or territory; a resident of Quebec also
 gets Revenu Québec's TP-1. A tax year is of one country
 (`tax_years.country`), and a profile can hold the same year for each (unique on household, year and country): a US year
-uses the federal Form 1040 rules in `rules/us/2025/`, and `rulesFor(country, year)` picks the rule set. Paths name a
-year by its key, `2025-ca` or `2025-us` (`yearKeySchema`; a bare `2025` while the profile has one), which `app.ts`
+uses the federal Form 1040 rules in `rules/us/<year>/` (2025's, and 2026's, which extend them), and
+`rulesFor(country, year)` picks the rule set; `OPEN` in `src/app/shared/rules/index.ts` holds the years each country
+offers (2025 and 2026 for both). Paths name a year by its key, `2025-ca` or `2025-us` (`yearKeySchema`; a bare `2025` while the profile has one), which `app.ts`
 resolves once per request (`people.resolveYear`) to the row every function below reads by id. A US year records each adult's state (`returns.state`, as the API's `province`; `ABROAD` for outside the United States,
 `foreign.yaml`, with Form 1116 in `ftc.yaml` and Form 2555 in `feie.yaml`), and a California
 resident's return adds Form 540 (`california.yaml`) and a New York resident's Form IT-201 (`new-york.yaml`), each

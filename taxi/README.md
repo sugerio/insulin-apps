@@ -18,12 +18,13 @@ uploaded slips read by AI (or typed in), income, deductions, credits, the result
 
 ## What it does today
 
-- **Tax years.** Start a year: 2025, for Canada or the United States, or 2026 for Canada (its T1, TP-1 and provincial
-  forms aren't out yet, so a 2026 return is worked out and Finish names those forms, and it downloads the worksheet
-  alone until they are). You and your spouse or partner each have a return; the app shows one person at a time, with a
-  switcher to the other (on a US joint return too: each spouse's steps show their own content, and the result is the
-  joint return's). Each return has seven steps: personal info, upload documents, income,
-  deductions, credits, confirm, finish. The steps run in a row above each page, with the return's estimate above them.
+- **Tax years.** Start a year: 2025 or 2026, for Canada or the United States. For 2026, the T1, TP-1 and provincial
+  forms aren't out yet, nor are all of the IRS's, California's and New York's, and Taxi prints on none of them yet: a
+  2026 return is worked out with the 2026 rules, Finish names those forms, and it downloads the worksheet alone until
+  they are. Some of California's and New York's 2026 amounts aren't published yet, and each one's source says so. You
+  and your spouse or partner each have a return; the app shows one person at a time, with a switcher to the other (on a
+  US joint return too: each spouse's steps show their own content, and the result is the joint return's). Each return
+  has seven steps: personal info, upload documents, income, deductions, credits, confirm, finish. The steps run in a row above each page, with the return's estimate above them.
 - **The profile.** Add yourself, your spouse or common-law partner, and your children and other dependants, with
   their birth dates, on the Profile page. Starting a year asks who is in it (only you, to begin with; change it later on
   the Tax years page or on Personal info): your spouse in it means both returns are
@@ -96,7 +97,8 @@ without the RL slip issued with it, such as a T4 for work outside Quebec or a T2
 on the TP-1, rental and foreign income, scholarships, RDSP income, taxable FHSA withdrawals and workers'
 compensation).
 
-United States: the federal Form 1040 of a U.S. citizen or resident alien for the whole year, filing single, married
+United States, for the 2025 and 2026 tax years (`rules/us/2026/` extends 2025's): the federal Form 1040 of a U.S.
+citizen or resident alien for the whole year, filing single, married
 filing jointly (one return with both spouses on it), married filing separately, head of household or qualifying
 surviving spouse; dependants with the child tax credit, the credit for other dependents and the additional child tax
 credit (Part II-B too); the earned income credit; the credit for child and dependent care expenses and dependent
@@ -109,12 +111,13 @@ forms; dividends and capital gains (1099-DIV, 1099-B, Schedule D and the capital
 social security income (1099-R, SSA-1099), the IRA and HSA deductions, itemized deductions (Schedule A) and the
 alternative minimum tax (Form 6251). AI reads Forms W-2, 1099, 1098 and SSA-1099, and Finish shows US hints (filing
 jointly or separately, the estimated tax penalty). Each person's state on December 31 is asked; for a California
-resident the return adds Form 540 (`rules/us/2025/california.yaml`): Schedule CA, the California Tax Table and rates,
+resident the return adds Form 540 (`rules/us/2025/california.yaml`, and for 2026 `rules/us/2026/states/ca/`): Schedule CA, the California Tax Table and rates,
 exemption credits, Schedule P, the renter's credit, FTB 3506 and FTB 3514 (the CalEITC, Young Child and Foster Youth
 tax credits), with its own refund or amount owed; for a New York resident it adds Form IT-201
-(`rules/us/2025/new-york.yaml`): New York's additions and subtractions, the standard deduction or Form IT-196, the Tax
+(`rules/us/2025/new-york.yaml`, and for 2026 `rules/us/2026/states/ny/`): New York's additions and subtractions, the standard deduction or Form IT-196, the Tax
 Table, rates and tax computation worksheets, the household credits, IT-213, IT-215, IT-216, IT-270 and IT-272, the
-New York City tax and credits, the Yonkers surcharge and the MCTMT, printed with Form IT-2. Another state's return isn't
+New York City tax and credits, the Yonkers surcharge and the MCTMT, printed with Form IT-2 for 2025 (no 2026 form is
+printed yet). Another state's return isn't
 prepared. A U.S. citizen living in Canada (the state "Outside the United States", `rules/us/2025/foreign.yaml`) enters
 Canadian wages, interest and dividends in US dollars, and gets the foreign tax credit for the Canadian tax on Form 1116
 (`ftc.yaml`: general and passive categories, the high-tax kickout, printed) or the foreign earned income exclusion on

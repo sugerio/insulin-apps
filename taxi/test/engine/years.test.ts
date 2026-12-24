@@ -165,8 +165,10 @@ describe("the year in rule texts", () => {
         expect(shown.filter((text) => text?.includes("{")), `${country}-${year}`).toEqual([]);
       }
     }
-    // Canada's 2026 is one of them, and says its own year.
+    // Canada's 2026 and the United States' 2026 are among them, and each says its own year.
     expect(openYears("ca")).toContain(2026);
     expect(rulesFor("ca", 2026)!.questions.get("died")!.optionLabels!.inYear).toBe("Yes, in 2026");
+    expect(openYears("us")).toContain(2026);
+    expect(rulesFor("us", 2026)!.questions.get("died")!.optionLabels!.afterYear).toBe("Yes, in 2027, before this 2026 return was filed");
   });
 });

@@ -71,7 +71,8 @@ describe("compiling rule files", () => {
     }
     // No file of a state or year whose folder is gone; and the app bundles every file there is.
     expect(readdirSync(COMPILED_ROOT).filter((name) => name.endsWith(".json")).sort()).toEqual(expected.sort());
-    expect(storedRuleFiles().map((name) => `${name}.json`)).toEqual(expected.sort());
+    // Sorted as file names: us-2026-ca.json comes before us-2026.json, though us-2026 comes before us-2026-ca.
+    expect(storedRuleFiles().map((name) => `${name}.json`).sort()).toEqual(expected.sort());
   }, 60_000);
 
   it("keeps every compiled file under the platform's limit of 1 MiB a file", () => {
@@ -195,6 +196,19 @@ describe("compiling rule files", () => {
     const withBrackets = (base2: number) => [year(2025, null, { "a.yaml": { ...base, params: { ...base.params, brackets: brackets(base2) } } })];
     expect(compileRules(withBrackets(10), hash).params.brackets!.value).toHaveLength(3);
     expect(compileError(withBrackets(11))).toBe("rules/xx/2025/a.yaml, params.brackets: The base of bracket 2 is 11; the brackets below it give 10");
+  });
+
+  it("takes a base printed as the printed base below it plus that bracket's tax, to the cent or to the dollar", () => {
+    // As New York's 2026 schedules print their bases: 17,928 is 8,391 + 161,650 × 5.9% = 17,928.35, to the dollar.
+    const brackets = (base3: number) => ({
+      label: "Brackets",
+      source: "s",
+      value: [{ upTo: 100, rate: "10.5%", base: 0 }, { upTo: 200, rate: "20.5%", base: 11 }, { rate: "30%", base: base3 }],
+    });
+    const withBrackets = (base3: number) => [year(2025, null, { "a.yaml": { ...base, params: { ...base.params, brackets: brackets(base3) } } })];
+    // The exact tax below (31), and the printed base below plus the bracket's tax (11 + 20.50) to the cent and to the dollar.
+    for (const base3 of [31, 31.5, 32]) expect(compileRules(withBrackets(base3), hash).params.brackets!.value, String(base3)).toHaveLength(3);
+    expect(compileError(withBrackets(33))).toBe("rules/xx/2025/a.yaml, params.brackets: The base of bracket 3 is 33; the brackets below it give 31");
   });
 
   it("writes a ratio with its decimals only in a box with no cents line, and with all of them only when it has decimals", () => {

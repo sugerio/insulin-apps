@@ -1,17 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Person, ReadResult, SlipList, TaxYear } from "#shared";
 import { promptFor, type ReadContext, type ReadOutcome, type SlipReader } from "../../src/app/server/lib/reader.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 
 // A W-2 whose box 20 names a locality other than New York City or Yonkers (a Pennsylvania municipality or school
-// district, say) is saved, typed or read (SUG-7132), on 2026's W-2 (rules/us/2026/slips.yaml), with the United States'
-// 2026 opened for this test only (it isn't open: rules/index.ts). 2025's box 20 is unchanged.
-
-vi.mock("../../src/app/shared/rules/index.ts", async (importActual) => {
-  const actual = await importActual<typeof import("../../src/app/shared/rules/index.ts")>();
-  const openYears = (country: "ca" | "us") => [...actual.openYears(country), ...(country === "us" ? [2026] : [])];
-  return { ...actual, openYears, isOpen: (country: "ca" | "us", year: number) => openYears(country).includes(year) };
-});
+// district, say) is saved, typed or read (SUG-7132), on 2026's W-2 (rules/us/2026/slips.yaml), the United States' 2026
+// being open (rules/index.ts). 2025's box 20 is unchanged.
 
 let server: TestServer;
 let answers: ReadOutcome[];

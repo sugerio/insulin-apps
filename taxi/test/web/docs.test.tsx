@@ -97,11 +97,38 @@ describe("the in-app Docs", () => {
     expect(screen.getByRole("heading", { name: "Crypto-assets" })).toBeTruthy();
   });
 
-  it("say Taxi prepares 2026 Canadian returns, whose forms aren't out yet", async () => {
+  it("say Taxi prepares 2026 returns for Canada and the United States, whose forms aren't out yet", async () => {
     await renderApp("/docs/getting-started");
-    const years = (await screen.findAllByText(/^Tax years:/, { selector: "b" }))[0]!.closest("p")!.textContent ?? "";
-    expect(years).toMatch(/Taxi prepares 2025 returns, for Canada and for the United States, and 2026 Canadian returns: the T1 with every province's and territory's forms, and Revenu Québec's TP-1/);
-    expect(years).toMatch(/a 2026 return is worked out like a 2025 one, but Finish names its forms as not out yet, and the download is the worksheet alone until they are/);
+    const paragraph = (await screen.findAllByText(/^Tax years:/, { selector: "b" }))[0]!.closest("p")!;
+    const years = paragraph.textContent ?? "";
+    expect(years).toMatch(/Taxi prepares 2025 and 2026 returns, for Canada and for the United States/);
+    expect(years).toMatch(/For 2026, that is the T1 with every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return \(Form 1040\), with California's Form 540 and New York's Form IT-201 for their residents, worked out with the 2026 rules/);
+    expect(years).toMatch(/nor are all of the IRS's, California's and New York's 2026 forms, and Taxi prints on none of them yet/);
+    expect(years).toMatch(/a 2026 return is worked out with its year's rules, but Finish names its forms as not out yet, and the download is the worksheet alone until they are/);
+    expect(years).toMatch(/Some of California's and New York's 2026 amounts aren't published yet either: the source shown with each says so/);
+    // Nothing says a country's 2026 isn't offered.
+    expect(years).not.toMatch(/as for the United States' 2026/);
+    expect(within(paragraph).getByRole("link", { name: "2026 US returns" }).getAttribute("href")).toBe("/docs/us-tax-basics#us-2026");
+  });
+
+  it("say on US tax basics that Returns offers 2026, with California's and New York's returns, and what is not out or published yet", async () => {
+    await renderApp("/docs/us-tax-basics");
+    const section = (await screen.findByRole("heading", { level: 2, name: "2026 US returns" })).closest("section")!;
+    const text = section.textContent ?? "";
+    expect(text).toMatch(/Returns offers 2026 for the United States: the federal return, with California's Form 540 and New York's Form IT-201 for their residents, worked out with the 2026 rules and these changes/);
+    expect(text).toMatch(/Finish says the return isn't ready to file and names each form that isn't out by agency \(the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance\), and the download is the worksheet alone until they are/);
+    expect(text).toMatch(/Some of California's and New York's 2026 amounts aren't published yet, such as California's alternative minimum tax amounts \(Schedule P\) and New York's 2026 tax tables: the source shown with each/);
+    expect(text).not.toMatch(/doesn't offer 2026/);
+    // What changes on California's and New York's 2026 returns, and what Taxi does with them.
+    expect(text).toMatch(/California and New York in 2026\. California indexes its amounts by 3\.4%/);
+    expect(text).toMatch(/It keeps the \$5,000 limit on tax-free dependent care benefits/);
+    expect(text).toMatch(/Its child and dependent care credit is its own from 2026, refundable: 55% of the care/);
+    expect(text).toMatch(/Taxi gives 2025's \$330 Empire State child credit for a child of 4 to 16 until it has the 2026 amount/);
+    expect(text).toMatch(/A California return that itemizes with mortgage insurance premiums \(box 5 of a Form 1098\) isn't worked out yet/);
+    // The state returns of 2026 are California's and New York's own, no longer 2025's rules.
+    const states = (screen.getByRole("heading", { level: 2, name: "State returns" })).closest("section")!.textContent ?? "";
+    expect(states).toMatch(/From 2026, a state's return \(California's and New York's included, each with its own 2026 rules\) also stops at a W-2/);
+    expect(states).not.toMatch(/still 2025's/);
   });
 
   it("say on Canadian tax basics what changes in Quebec for 2026, and what a 2026 return does in Taxi", async () => {

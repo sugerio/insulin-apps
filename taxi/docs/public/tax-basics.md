@@ -317,8 +317,39 @@ changes:
   deduction takes only qualified overtime reported on a W-2 (code TT) or a Form 1099, and the tips deduction only tips
   reported on those forms (code TP on a W-2) or on Form 4137.
 
-In Taxi, **Returns** doesn't offer 2026 for the United States yet. Once it does, a 2026 return is worked out with these
-changes. Taxi asks Schedule 3-A's two questions in the IRS's words on **Credits**, only when line 6 is more than 0: "Do
+### California and New York in 2026
+
+California indexes its amounts by 3.4% (a standard deduction of $5,900, or $11,800 filing jointly or as head of
+household; a personal exemption credit of $158 and a dependent exemption credit of $491). It follows the federal law as
+it was on January 1, 2025, so the 2026 federal changes don't reach Form 540, but one: its child and dependent care
+credit, a share of the federal credit, uses the federal 2026 rate. It keeps the $5,000 limit on tax-free dependent care
+benefits ($2,500 married filing separately), so what the federal return leaves out over it is added to California
+income on Schedule CA, and FTB 3506 counts the care left after the $5,000. Its itemized deductions start from Schedule A
+before the 0.5% floor on gifts and the cut in the 37% bracket. The California earned income tax credit is for earned
+income and AGI under $34,051, and is at least $1 for anyone who qualifies; the Young Child and Foster Youth Tax Credits
+are up to $1,229.
+
+New York lowers its first five rates by 0.1 point (3.90% to 5.90%) and subtracts the federal deduction for qualified
+tips, up to $25,000. Its child and dependent care credit is its own from 2026, refundable: 55% of the care with New York
+AGI of $15,000 or less, falling with income to 4% from $219,000, on care not paid by a dependent care account, up to
+$3,000 for one person ($6,000, $7,500, $8,500 or $9,000 for two to five or more) and up to the earned income (filing
+jointly, the lower of the two). The New York City credit is a share of it for the children under 4. Gifts to charity on
+Form IT-196 are those Schedule A allows, after the 0.5% floor. The MCTMT starts at $150,000 of self-employment earnings
+in each zone. The Empire State child credit is $500 for each child of 4 to 16 in 2026 and 2027, up from $330.
+
+In Taxi, a 2026 California or New York return asks once, on Personal info, whether you lived all of 2026 in the state
+you lived in on December 31, and a W-2 with wages or tax for another state stops it, as for any state's return. Taxi
+gives 2025's $330 Empire State child credit for a child of 4 to 16 until it has the 2026 amount. A California return
+that itemizes with mortgage insurance premiums (box 5 of a Form 1098) isn't worked out yet.
+
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540 and New York's
+Form IT-201 for their residents, worked out with the 2026 rules and these changes. Not all of the IRS's, California's
+and New York's 2026 forms are out yet, and Taxi prints on none of them yet: **Finish** says the return isn't ready to
+file and names each form that isn't out by agency (the IRS, California's Franchise Tax Board, New York's Department of
+Taxation and Finance), and the download is the worksheet alone until they are. Taxi adds each form once it is out;
+don't file before. Some of California's and New York's 2026 amounts aren't published yet, such as California's
+alternative minimum tax amounts (Schedule P) and New York's 2026 tax tables: the source shown with each, in why a line
+is what it is and on the worksheet, says so, and what Taxi uses until it is. Taxi asks Schedule 3-A's two questions in the IRS's words on **Credits**, only when line 6 is more than 0: "Do
 you want to receive your federal public benefit?" and, after a Yes, "Are you or your spouse a U.S. citizen, U.S.
 national, or qualified alien?" on a joint return, or "Are you a U.S. citizen, U.S. national, or qualified alien?" on any
 other (a social security number valid for work doesn't answer it). Each is a Yes or a No to choose, never taken as a No,

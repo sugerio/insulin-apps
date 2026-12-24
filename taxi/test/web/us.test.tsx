@@ -62,7 +62,7 @@ describe("a United States year", () => {
     fireEvent.click(screen.getByRole("button", { name: "Start 2025" }));
     await waitFor(() => expect(router.state.location.pathname).toBe(`/returns/2025-ca/${alex.id}/personal`));
     expect(await screen.findByLabelText("Province on December 31")).toBeTruthy();
-    // Both years are listed, and nothing is left to start for 2025: only Canada's 2026, open for Canada alone.
+    // Both years are listed, and nothing is left to start for 2025: only 2026, for either country.
     await router.navigate("/returns");
     expect(await screen.findByRole("heading", { name: "2025 Canadian tax year" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "2025 US tax year" })).toBeTruthy();

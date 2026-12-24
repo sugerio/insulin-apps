@@ -41,7 +41,7 @@ const TERMS: readonly (readonly [term: string, definition: ReactNode])[] = [
   ["IRS", "The Internal Revenue Service, which runs US federal income tax."],
   ["ITIN", <>An IRS individual taxpayer identification number, for someone who doesn't have and can't get a social security number. Taxi never asks for it: you write it on the return. See <DocLink to="us-tax-basics" section="ssn">The social security number</DocLink>.</>],
   ["Itemized deductions", "On a US return, the expenses listed on Schedule A (mortgage interest, state and local taxes, gifts, medical expenses), taken instead of the standard deduction when larger."],
-  ["MCTMT", "The metropolitan commuter transportation mobility tax: a New York tax on self-employment earnings over $50,000 in New York City or the seven counties near it."],
+  ["MCTMT", "The metropolitan commuter transportation mobility tax: a New York tax on self-employment earnings over $50,000 ($150,000 from 2026) in New York City or the seven counties near it."],
   ["Notice of assessment", <>The CRA's answer after it processes a return. See <DocLink to="tax-basics" section="notice-of-assessment">The notice of assessment</DocLink>.</>],
   ["Profile", <>In Taxi: you, your spouse or partner, and the children and other dependants who live with you. The same people every year. It is yours, and you can share it: see <DocLink to="sharing">Sharing and access</DocLink>.</>],
   ["Refund", "Money the CRA or the IRS pays back when more tax was taken off your pay than you owe."],

@@ -121,6 +121,19 @@ describe("the 2026 W-2's new boxes beside another box 20 locality", () => {
     expect(prompt).not.toMatch(/under 7B\b/);
   });
 
+  it("keeps a 2026 Form 1099-NEC's box 1c, the tipped occupation code, as typed: 000 stays 000", async () => {
+    const { alex, key, revision } = await pennsylvania(2026);
+    const added = await json<TaxYear>(
+      server.call("POST", `/api/years/${key}/slips`, { body: { revision, personId: alex.id, type: "NEC", issuer: "Example Catering", boxes: { "1A": "6400", "1B": "800", "1C": "000" } } }),
+      201,
+    );
+    let [slip] = (await json<SlipList>(server.call("GET", `/api/years/${key}/slips`))).slips;
+    expect(slip!.boxes).toEqual({ "1A": "6400", "1B": "800", "1C": "000" });
+    await json<TaxYear>(server.call("PATCH", `/api/years/${key}/slips/${slip!.id}`, { body: { revision: added.revision, boxes: { "1A": "6400", "1B": "800", "1C": "102" } } }));
+    [slip] = (await json<SlipList>(server.call("GET", `/api/years/${key}/slips`))).slips;
+    expect(slip!.boxes["1C"]).toBe("102");
+  });
+
   it("is 2025's W-2 on a 2025 return: none of the new boxes", async () => {
     const { alex, key, revision } = await pennsylvania(2025);
     const refused = await json<{ error: { issues: { path: string; message: string }[] } }>(

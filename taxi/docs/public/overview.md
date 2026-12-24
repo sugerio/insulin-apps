@@ -185,7 +185,9 @@ The US return covers:
   earning $250 ($500) a month.
 - The education credits (Form 8863), for you, your spouse filing jointly, or a dependant 14 or older. You enter each
   student's tuition and the fees they had to pay the school, less tax-free scholarships and grants and less refunds of
-  these expenses received in the year, or after it but before you file, and choose the credit. Books, supplies and
+  these expenses received in the year, or after it but before you file (box 1 of the Form 1098-T, less boxes 5 and 10,
+  already leaves out the school's refunds in the year of that year's payments and an insurer's: don't take those off
+  again), and choose the credit. Books, supplies and
   equipment for the courses count for the American opportunity credit wherever they were bought, and for the lifetime
   learning credit only if they had to be paid to the school: the expenses are asked before the credit is chosen, so the
   help says both. Either credit needs a Form 1098-T from the school, unless it doesn't have to send one, or didn't though
@@ -291,7 +293,8 @@ corrected with Form 1040-X, which Taxi doesn't prepare.
 **A 2025 US return with care, education or an HSA, printed earlier.** The help of these questions used to leave out
 what the credits and deductions don't count, or count: summer school, tutoring, transportation, child support and the
 rest of what isn't care (above); that books count for the lifetime learning credit only if paid to the school, and that
-refunds reduce the education expenses; and HSA contributions someone else made for you. If you printed a 2025 US return
+refunds reduce the education expenses (those not already out of box 1 of the Form 1098-T less boxes 5 and 10, above);
+and HSA contributions someone else made for you. If you printed a 2025 US return
 before this changed and counted care or education expenses these credits don't count, take them out, print it again and
 compare: the care credit (Form 2441) or the education credit (Form 8863) may have been too high. If someone else put
 money into your HSA for 2025 and you left it out, add it, print it again and compare: the HSA deduction (Form 8889, line

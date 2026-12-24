@@ -106,7 +106,7 @@ export const usTaxBasics: DocTopic = {
               <b>Form 1098-T:</b> tuition a college was paid for a student. It starts the education expenses: the credit counts only some of them.
               Either education credit needs one, unless the school doesn't have to send it, or didn't though it was asked for it after its deadline
               and before you file, and given what it needed (then keep proof of the enrollment and of what was paid). The expenses are tuition and the fees the student had to
-              pay the school, less tax-free scholarships, grants and refunds; books, supplies and equipment for the
+              pay the school, less tax-free scholarships, grants and refunds (box 1, less boxes 5 and 10, already leaves out the school's refunds in the year of that year's payments and an insurer's); books, supplies and equipment for the
               courses count for the American opportunity credit wherever they were bought, and for the lifetime learning credit only if they had
               to be paid to the school.
             </li>
@@ -118,7 +118,7 @@ export const usTaxBasics: DocTopic = {
           <InApp>
             the help of the education questions used to say the expenses were the fees and course materials the school requires, for either
             credit, without the refunds that reduce them. If you printed a 2025 US return before this changed and counted books bought outside
-            the school for the lifetime learning credit, or a refund, take it out, print it again and compare: Form 8863 may have been too high. A
+            the school for the lifetime learning credit, or an expense refunded to you that is still in what you entered, take it out, print it again and compare: Form 8863 may have been too high. A
             return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
           </InApp>
         </>

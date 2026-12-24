@@ -334,6 +334,12 @@ describe("the 2026 care, education and HSA questions", () => {
     expect(own).toContain(
       "Either credit needs a Form 1098-T from the school for 2026, unless the school doesn't have to send one, or didn't send it though you asked for it after its deadline and before you file, and helped it get what it needed: then keep proof of your enrollment and of what you paid",
     );
+    // Box 1 of Form 1098-T is already less the school's refunds in the year of that year's payments, and box 10 is an
+    // insurer's refunds, which the amount offered from the 1098-T (US.tuitionStatements) takes off: taking them off again
+    // would count them twice.
+    expect(own).toContain(
+      "Start from box 1 of your Form 1098-T, less boxes 5 and 10: box 1 is already less what the school refunded in 2026 of what it was paid in 2026, and box 10 is what an insurer refunded, so don't take those off again",
+    );
     expect(own).not.toContain("course materials the school requires");
     const theirs = help(rules, "studentExpenses");
     expect(theirs).toContain("Tuition and the fees they had to pay the school to enroll or attend, paid in 2026 by you or by them");
@@ -343,6 +349,9 @@ describe("the 2026 care, education and HSA questions", () => {
     );
     expect(theirs).toContain(
       "Either credit needs a Form 1098-T from the school for 2026, unless the school doesn't have to send one, or didn't send it though you or they asked for it after its deadline and before you file, and helped it get what it needed: then keep proof of their enrollment and of what was paid",
+    );
+    expect(theirs).toContain(
+      "Start from box 1 of their Form 1098-T, less boxes 5 and 10: box 1 is already less what the school refunded in 2026 of what it was paid in 2026, and box 10 is what an insurer refunded, so don't take those off again",
     );
     expect(theirs).not.toContain("course materials the school requires");
     // The expenses are asked before the credit is chosen, so both rules are said there, and the choice comes after.

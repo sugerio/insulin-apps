@@ -6,7 +6,8 @@ import { DocLink, InApp, type DocTopic } from "./parts.tsx";
 export const usTaxBasics: DocTopic = {
   slug: "us-tax-basics",
   title: "US tax basics",
-  summary: "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, California's Form 540 and New York's Form IT-201, in plain words.",
+  summary:
+    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201 and Washington's capital gains excise tax, in plain words.",
   group: "tax",
   generalInformation: "us",
   sections: [
@@ -22,7 +23,8 @@ export const usTaxBasics: DocTopic = {
           <InApp>
             a US year prepares the federal Form 1040, with California's Form 540 for a California resident or New York's Form IT-201 for a New York
             resident, and prints them on the IRS's and the state's own forms to sign and mail. For another state, file the state return with other
-            software.
+            software. See <DocLink to="us-tax-basics" section="state-returns">State returns</DocLink> for what a state return Taxi prepares
+            covers.
           </InApp>
         </>
       ),
@@ -549,6 +551,58 @@ export const usTaxBasics: DocTopic = {
             are business income. One given as a gift may need Form 709, the gift tax return, which isn't part of the income tax return.
           </p>
           <InApp>income asks the question in the form's words, and Form 1040 shows your answer. When it is Yes, it asks what happened: a sale or other disposal, and staking, mining, a hard fork, a reward or an award outside a business, aren't worked out yet and the return says so; a gift names Form 709; wages and business income are already where you enter them.</InApp>
+        </>
+      ),
+    },
+    {
+      id: "state-returns",
+      title: "State returns",
+      body: (
+        <>
+          <p>
+            A state's resident return is for someone who lived in the state all year. Someone who moved in or out during the year files its
+            part-year return, and someone who lived elsewhere its nonresident return. Income another state taxes (wages earned there, say) may
+            give a credit for tax paid to that state on the resident return, unless an agreement between the two states (reciprocity) leaves
+            the wages to the state you live in. Each state has its own filing requirement, and its own rules for spouses: many follow the
+            federal return, joint or separate.
+          </p>
+          <InApp>
+            a state's return is prepared beside the federal one for a full-year resident of a state whose rules Taxi has for the year: its result
+            and its refund or amount owed are on the summary and on <b>Finish</b>, and its forms print after the federal ones, with where to mail
+            them. The state tax withheld on your W-2s (boxes 15 to 17) and the state boxes of your 1099s goes to the state you lived in on
+            December 31. Taxi asks whether you lived in that state all year, and the return says what it doesn't prepare, and isn't printed,
+            when you or your spouse didn't (the state's part-year or nonresident return); when a W-2 or 1099 shows state tax withheld for another
+            state, or for no state named (the credit for tax paid to another state); or when a couple filing jointly lived in two states on
+            December 31. From 2026, the return of a state Taxi adds that year (California's and New York's 2026 rules are still 2025's) also
+            stops at a W-2 with wages for another state, or for no state named (and names any reciprocity agreement), and when the state's filing
+            requirement doesn't ask for your return, Finish says so: you file it only to get back tax withheld. A state's form for the year can
+            come out after its rules: <b>Finish</b> then names it as not out yet, by the agency that publishes it, and the download holds the forms
+            that are out and the worksheet. From 2026, box 20 of a W-2, the locality, is kept as printed for any place (a Pennsylvania municipality or school
+            district, say); Taxi works out New York City's and Yonkers' tax only.
+          </InApp>
+        </>
+      ),
+    },
+    {
+      id: "washington-capital-gains",
+      title: "Washington's capital gains excise tax",
+      body: (
+        <>
+          <p>
+            Washington has no income tax on wages and interest, but it taxes long-term capital gains on its own return, the capital gains excise
+            tax return. The tax is 7% of a year's taxable Washington capital gains, what is left over a standard deduction ($290,000 for 2026),
+            and 9.9% on the part over $1 million. There is one deduction per person, or one for a married couple or state registered domestic
+            partners together. Gains from real estate, retirement accounts and a few other assets don't count. For stocks, bonds and funds, only
+            sales made while Washington was home count, and losses from sales made before moving there aren't subtracted. The return is due with
+            the federal return and is filed online with the Washington Department of Revenue. Anyone who asks for an extension or makes a
+            payment files one too.
+          </p>
+          <InApp>
+            Taxi doesn't prepare it. For a Washington resident, from 2026, Taxi compares the long-term capital gains on Schedule D, line 15 with
+            the deduction, and <b>Finish</b> and the worksheet say when the return is due, or may be (with a loss carried over from earlier
+            years, or a spouse who lived in another state); the federal return still prints. Taxi doesn't know a state registered domestic
+            partner's gains, or which sales were made before a move. If either applies, work out Washington's figure yourself.
+          </InApp>
         </>
       ),
     },

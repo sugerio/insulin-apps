@@ -91,6 +91,8 @@ describe("the documents list", () => {
     await screen.findByRole("table", { name: "Documents" });
     expect(screen.queryByRole("button", { name: /Download/ })).toBeNull();
     for (const name of ["Upload", "Create folder"]) expect(screen.queryByRole("button", { name })).toBeNull();
+    // The signing templates are kept with the company's settings, which everyone who sees the cap table opens.
+    expect(screen.getByRole("link", { name: "Manage templates" }).getAttribute("href")).toMatch(/\/company#signing-templates$/);
   });
 
   it("creates a folder, opens it, and uploads into it", async () => {

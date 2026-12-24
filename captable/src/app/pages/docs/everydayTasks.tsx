@@ -79,17 +79,24 @@ export const everydayTasks: DocTopic = {
           <p>
             <b>Send for signature.</b> With e-signature on, <b>Actions › Send for signature</b> on a grant or share issuance
             waiting for signatures sends it through Esign (a grant recorded awaiting signatures opens it straight away).
-            Choose the PDFs in the order the signers read them, each with a signing template's boxes or none (to be read),
-            then <b>Next</b>; <b>Review boxes</b> shows the packet in Esign's editor. The holder signs first, at the address
-            you choose, then the company signatory; <b>Sign by</b> starts at the holder's exercise deadline if they have
-            left, else 30 days. Each signer is e-mailed on their turn and signs in Cap Table, signed in at that address, so
-            a signer never seen signed in there is named before you send: invite them first.
+            <b>Upload document</b> uploads a PDF, then opens it to place the signature and date boxes, with who signs and by
+            when on the same screen; <b>Send</b> sends it. The holder signs first, then the company signatory, each e-mailed
+            on their turn, signed in to Cap Table at that address: a signer never seen signed in there is named, so invite
+            them first. If a box is missing, Cap Table says what that means and asks before it sends: anyone with a
+            box of any kind is e-mailed to fill it in; a signer without one isn't asked, and the security is executed
+            without them; and with no box for anyone, everyone signs on a page added at the end.
+            <b>Save template</b> keeps the boxes for other documents of the same form, and takes you back
+            to the first screen, where <b>Or use a template</b> lists it: choosing one opens the document it was made on,
+            with its boxes in place, ready to send. A file you just uploaded is kept only as the template. <b>Send several documents
+            together</b> sends PDFs in the order the signers read them, each with its own boxes, a template or <b>Read only
+            (no signing)</b>.
           </p>
           <p>
             The <b>E-signature</b> section of the security's page follows each signer; <b>Check now</b> asks Esign at once
             and <b>Void</b> withdraws it, saying why. Once everyone has signed, the signed copies are kept with the security
             and Cap Table marks it executed, unless an AI app sent it (then <b>Needs attention</b> lists it under <b>Signed
-            in Esign</b>) or the company is frozen.
+            in Esign</b>) or the company is frozen. That holds when only one signer had a
+            box too: the security is executed without the other.
           </p>
         </>
       ),
@@ -330,7 +337,7 @@ export const everydayTasks: DocTopic = {
         <ul>
           <li><b>Company › Profile &amp; Settings</b> has the company profile, the company contact for holders, the display decimals, the signatories (an Admin adds them, and gives each the e-mail address the company's signing links go to) and the payment instructions for exercises. Owners, admins and editors edit them; a custom role that only views the cap table sees them, with the payment details masked.</li>
           <li><b>E-signature</b>, on the same page, is for app admins only: it connects the company to Esign with an OAuth client of the company's organization (Esign › Settings › API access) whose role can send and manage envelopes. Cap Table asks Esign who the client is before saving it, keeps the secret sealed and never shows it again, and e-mails every app admin about each change. If Esign later refuses the client, sending stops until the client is saved again or a <b>Test</b> passes.</li>
-          <li><b>Signing templates</b>, on the same page, keep where the holder and the company signatory sign on a form, so a grant's documents can go for signature without placing boxes each time. Anyone who records changes makes one with <b>New template</b>: choose a PDF from the company's documents, place the boxes in Esign's editor (a signature and a date for each signer, titles and text if the form asks, and pre-filled boxes Cap Table fills from the grant, such as the holder's name or the number of options or shares), name the template and press <b>Save template</b>. <b>Move boxes</b> opens the editor again; documents already sent keep the boxes they were sent with. Archive a template you no longer use; <b>Show archived templates</b> lists it, to restore it. The editor needs e-signature to be on; if it stays blank after an app admin turned it on, reload the page.</li>
+          <li><b>Signing templates</b>, on the same page, keep where the holder and the company signatory sign on a form, so a grant's documents can go for signature without placing boxes each time. Anyone who records changes makes one with <b>New template</b>: choose a PDF from the company's documents, place the boxes in Esign's editor (a signature and a date for each signer, titles and text if the form asks, and pre-filled boxes Cap Table fills from the grant, such as the holder's name or the number of options or shares), name the template and press <b>Save template</b>. No box is required, for any signer. <b>Move boxes</b> opens the editor again; documents already sent keep the boxes they were sent with. Archive a template you no longer use; <b>Show archived templates</b> lists it, to restore it. The editor needs e-signature to be on; if it stays blank after an app admin turned it on, reload the page.</li>
           <li>The time zone decides when "today" starts for vesting and deadlines. The share unit (the smallest fraction of a share) can't change once the first record is in.</li>
           <li><b>Stakeholder Portal</b> (under Hire and Retain) decides what holders see: the company contact, the company resources every holder can open, the notice of exercise form, the privacy notice (shown to each holder on their first visit, so set it before inviting holders), and the text of the How to exercise page.</li>
           <li><b>My portfolio.</b> If you hold equity yourself, <b>My portfolio</b> in the navigation shows your own holdings as a holder sees them. You still can't record changes to them.</li>

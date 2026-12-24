@@ -92,7 +92,6 @@ describe('signing templates', () => {
       [[{ ...signature, type: 'Initials' }], 'Cap Table uses signature, date, title, text and pre-filled boxes only: remove the Initials box'],
       [[signature, { ...FIELDS[0]!, name: 'partner.name', label: 'Partner' }], 'Cap Table can\'t fill the pre-filled box Partner: remove it, and place only the pre-filled boxes the editor offers'],
       [[signature, FIELDS[0]!], 'Cap Table fills Holder name from each grant: clear the value typed for it in the editor', [{ name: 'holder.name', default: 'Avery Example' }]],
-      [[FIELDS[0]!], 'Place at least one signature box'],
       [[{ ...signature, page: 3 }], 'A box is on a page the document doesn\'t have'],
       [Array.from({ length: 21 }, (_, n) => ({ ...signature, rect: rect(n / 25) })), 'Esign signs at most 20 boxes that signers fill in; this template has 21'],
     ]

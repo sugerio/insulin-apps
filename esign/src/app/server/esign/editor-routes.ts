@@ -143,7 +143,7 @@ export function mountEditorRoutes(app:Hono<Env>){
   let session;try{session=await contextFor(c);}catch{return c.json({error:'unauthorized'},401);}
   if(!c.req.header('content-type')?.startsWith('multipart/form-data;'))return c.json({error:'multipart_required'},400);
   let form:FormData;try{form=await c.req.formData();}catch{return c.json({error:'invalid_multipart'},400);}
-  // `draft`: saved as a draft (templates.status), which starts no envelope and needn't be ready: no Signature field is
+  // `draft`: saved as a draft (templates.status), which starts no envelope and needn't be ready: no field is
   // required yet. A draft is saved again, or saved as active, in place: by the session that saved it, or by one opened
   // to replace it. Nothing was sent from it, so its fields may change. An active template is never a draft again: a
   // new version of one is saved as active only.
@@ -163,7 +163,7 @@ export function mountEditorRoutes(app:Hono<Env>){
   }
   let roles:unknown,fields:unknown;try{roles=JSON.parse(String(form.get('roles')));fields=JSON.parse(String(form.get('fields')));}catch{return c.json({error:'invalid_definition'},422);}if(!rolesValid(roles,true))return c.json({error:'invalid_roles'},422);
   // An envelope draft's fields: on its own uploaded document, for the roles its signers have (fixed when the session
-  // opened). A draft is saved as it is; ready (without `draft`), every role has a required Signature. Sending it checks
+  // opened). A draft is saved as it is; ready (without `draft`), every role has a required field. Sending it checks
   // them again (app.ts). Only while it is a draft, and while this editor token is live.
   if(session.envelopeId){
    if(form.has('file'))return c.json({error:'source_immutable'},422);

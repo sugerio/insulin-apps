@@ -1,6 +1,6 @@
 import { api } from "#shared";
 import { userActorLabels } from "../read/context.ts";
-import { parseBoxes, summarize } from "./boxes.ts";
+import { hasSignaturePage, parseBoxes, summarize } from "./boxes.ts";
 
 // Signing templates and packets as the API returns them (docs/architecture.md, E-signature).
 
@@ -126,6 +126,7 @@ export async function packetJson(db: D1Database, row: PacketRow, docs: readonly 
   const templateIds = docs.map((doc) => doc.template_id).filter((id): id is string => id !== null);
   const templateNames = new Map(templateIds.length === 0 ? [] : (await db.prepare("SELECT id, name FROM esign_templates WHERE org_id = ? AND id IN (SELECT value FROM json_each(?))")
     .bind(row.org_id, JSON.stringify(templateIds)).all<{ id: string; name: string }>()).results.map((template) => [template.id, template.name]));
+  const boxes = parseBoxes(row.fields);
   return api.esignPacketSchema.parse({
     id: row.id,
     securityId: row.security_id,
@@ -135,12 +136,14 @@ export async function packetJson(db: D1Database, row: PacketRow, docs: readonly 
       filename: names.get(doc.document_id) ?? "Document",
       templateId: doc.template_id,
       templateName: doc.template_id === null ? null : templateNames.get(doc.template_id) ?? null,
+      boxed: boxes.some((box) => box.party !== null && box.page >= doc.first_page && box.page < doc.first_page + doc.page_count),
       firstPage: doc.first_page,
       pageCount: doc.page_count,
     })),
     pageCount: row.page_count,
     byteSize: row.byte_size,
-    summary: summarize(parseBoxes(row.fields)),
+    summary: summarize(boxes),
+    signaturePage: hasSignaturePage(boxes),
     reviewed: row.version > 1,
     expiresAt: row.expires_at,
     version: row.version,

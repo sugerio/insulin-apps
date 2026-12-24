@@ -75,15 +75,30 @@ export function summaryText(summary: api.EsignBoxSummary): string {
  * save (`esign.editor.save`). Once Esign says it saved, `onSaved` keeps the boxes in Cap Table, which reads them from
  * Esign, never from a message. Messages count only from the frame, at Esign's origin.
  */
-export function EsignEditorDialog({ title, description, openSession, saveLabel, validate, onSaved, onClose, children }: {
+export function EsignEditorDialog({ title, description, openSession, onOpened, saveLabel, savingLabel = "Keeping the boxes…", secondary, draft = false, validate, onSaved, onBack, onClose, above, children }: {
   title: string;
   description: ReactNode;
   openSession: (idempotencyKey: string) => Promise<api.EsignEditorSession>;
+  /** Told of the session once it is open, only while this dialog is still on screen. */
+  onOpened?: (session: api.EsignEditorSession) => void;
   saveLabel: string;
+  /** What the button says while `onSaved` runs. */
+  savingLabel?: string;
+  /** Another button that saves in Esign first, then does something else with the boxes. */
+  secondary?: { label: string; onSaved: (sessionId: string) => Promise<string | void> };
+  /**
+   * Saves an Esign draft, which needs no box for every role: Cap Table decides what a
+   * missing one means when it reads the boxes, and a refusal leaves the editor open to put them right. Never for boxes Esign itself sends from.
+   */
+  draft?: boolean;
   /** Checks the dialog's own fields before the editor saves; a message refuses. */
   validate?: () => string | null;
-  onSaved: (sessionId: string) => Promise<void>;
+  /** Uses the boxes saved; a message it answers says what is still to do, and the editor stays open. */
+  onSaved: (sessionId: string) => Promise<string | void>;
+  onBack?: () => void;
   onClose: () => void;
+  /** Shown over the editor. */
+  above?: ReactNode;
   children?: ReactNode;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -92,6 +107,7 @@ export function EsignEditorDialog({ title, description, openSession, saveLabel, 
   const [ready, setReady] = useState(false);
   const flags = useRef(false);
   const pending = useRef<string | null>(null);
+  const [using, setUsing] = useState<"primary" | "secondary">("primary");
   const [phase, setPhase] = useState<"idle" | "saving" | "keeping">("idle");
   const [problem, setProblem] = useState<string | null>(null);
   const [key] = useState(newIdempotencyKey);
@@ -100,7 +116,11 @@ export function EsignEditorDialog({ title, description, openSession, saveLabel, 
   // One session per dialog, opened as it opens: its key makes a retried open answer the same one.
   useEffect(() => {
     let live = true;
-    openSession(key).then((opened) => { if (live) setSession(opened); }, (error: unknown) => { if (live) setOpening(error); });
+    openSession(key).then((opened) => {
+      if (!live) return;
+      setSession(opened);
+      onOpened?.(opened);
+    }, (error: unknown) => { if (live) setOpening(error); });
     return () => { live = false; };
     // The session opens once, as the dialog does, whatever the parent passes later.
   }, [key]);
@@ -109,7 +129,9 @@ export function EsignEditorDialog({ title, description, openSession, saveLabel, 
     if (!session) return;
     setPhase("keeping");
     try {
-      await onSaved(session.sessionId);
+      const left = await (using === "secondary" && secondary ? secondary.onSaved : onSaved)(session.sessionId);
+      if (typeof left === "string") setProblem(left);
+      setPhase("idle");
     } catch (error) {
       setProblem(problemText(error));
       setPhase("idle");
@@ -137,9 +159,10 @@ export function EsignEditorDialog({ title, description, openSession, saveLabel, 
     return () => window.removeEventListener("message", onMessage);
   }, [session]);
 
-  const save = () => {
+  const save = (as: "primary" | "secondary") => {
     setProblem(null);
-    const invalid = validate?.() ?? null;
+    setUsing(as);
+    const invalid = as === "primary" ? validate?.() ?? null : null;
     if (invalid) {
       setProblem(invalid);
       return;
@@ -148,19 +171,21 @@ export function EsignEditorDialog({ title, description, openSession, saveLabel, 
     const requestId = newIdempotencyKey().replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
     pending.current = requestId;
     setPhase("saving");
-    frame.current.contentWindow.postMessage({ type: "esign.editor.save", requestId, ...(flags.current ? { flags: true } : {}) }, session.origin);
+    frame.current.contentWindow.postMessage({ type: "esign.editor.save", requestId, ...(draft ? { draft: true } : {}), ...(flags.current ? { flags: true } : {}) }, session.origin);
   };
 
   const busy = phase !== "idle";
   const footer = (
     <>
-      <DismissButton onClick={onClose} disabled={busy}>Cancel</DismissButton>
-      <Button type="button" onClick={save} disabled={!ready || busy}>{phase === "saving" ? "Saving in Esign…" : phase === "keeping" ? "Keeping the boxes…" : saveLabel}</Button>
+      {onBack ? <Button type="button" variant="outline" onClick={onBack} disabled={busy}>Back</Button> : <DismissButton onClick={onClose} disabled={busy}>Cancel</DismissButton>}
+      {secondary ? <Button type="button" variant="outline" onClick={() => save("secondary")} disabled={!ready || busy}>{secondary.label}</Button> : null}
+      <Button type="button" onClick={() => save("primary")} disabled={!ready || busy}>{using === "secondary" || phase === "idle" ? saveLabel : phase === "saving" ? "Saving in Esign…" : savingLabel}</Button>
     </>
   );
   return (
     <Modal title={title} onClose={onClose} footer={footer} dismissible={!busy} className="sm:max-w-5xl">
       <p className="text-sm text-muted-foreground">{description}</p>
+      {above}
       {opening !== undefined ? <Banner kind="danger" title="Esign's editor didn't open">{problemText(opening)}</Banner> : null}
       {session ? (
         // Esign checks who frames its editor: the session is bound to Cap Table's origin, which the frame's request
@@ -177,7 +202,7 @@ export function EsignEditorDialog({ title, description, openSession, saveLabel, 
 const nameOf = (filename: string) => filename.replace(/\.pdf$/i, "").trim().slice(0, 120) || "Signing template";
 
 /** Places boxes on a document in Esign's editor and keeps them as a new template, named in the dialog. */
-export function NewTemplateDialog({ document, onClose, onDone }: { document: { id: string; filename: string }; onClose: () => void; onDone: (template: api.EsignTemplate) => void }) {
+function NewTemplateDialog({ document, onClose, onDone }: { document: { id: string; filename: string }; onClose: () => void; onDone: (template: api.EsignTemplate) => void }) {
   const { orgId } = useWorkspace();
   const toast = useToast();
   const [name, setName] = useState(nameOf(document.filename));
@@ -188,6 +213,7 @@ export function NewTemplateDialog({ document, onClose, onDone }: { document: { i
       description={<>On {document.filename}: drag a signature and a date box to where the holder signs, and to where the company signatory signs. A text box is typed by its signer; a pre-filled box shows a value Cap Table fills from the grant when it sends, such as the holder's name or the number of options. Save keeps them as a template for documents of the same form.</>}
       openSession={(idempotencyKey) => apiRequest(api.routes.openEsignEditor, { params: { orgId }, body: { documentId: document.id }, idempotencyKey })}
       saveLabel="Save template"
+      draft
       validate={() => (name.trim() ? null : "Name the template.")}
       onSaved={async (sessionId) => {
         const template = await apiRequest(api.routes.createEsignTemplate, { params: { orgId }, body: { sessionId, name: name.trim() }, idempotencyKey: key });
@@ -201,6 +227,35 @@ export function NewTemplateDialog({ document, onClose, onDone }: { document: { i
   );
 }
 
+/**
+ * Places the boxes on one of a security's documents, for one send: no template is kept.
+ * `placed` is the session that placed them before, whose boxes the editor then opens with.
+ */
+export function PlaceBoxesDialog({ securityId, document, placed, who, leftOut, onSaved, onClose }: {
+  securityId: string;
+  document: { id: string; filename: string };
+  placed: string | null;
+  /** Where the boxes go, in words, e.g. "where the holder signs". */
+  who: string;
+  /** Whose boxes this send leaves out, a sentence, or none. */
+  leftOut: string;
+  onSaved: (sessionId: string) => Promise<void>;
+  onClose: () => void;
+}) {
+  const { orgId } = useWorkspace();
+  return (
+    <EsignEditorDialog
+      title="Place the signature boxes"
+      description={<>On {document.filename}: drag a signature and a date box to {who}. {leftOut} A text box is typed by its signer; a pre-filled box shows a value Cap Table fills from the grant when it sends. The boxes are for this send only: no template is saved.</>}
+      openSession={(idempotencyKey) => apiRequest(api.routes.openEsignEditor, { params: { orgId }, body: { documentId: document.id, securityId, ...(placed === null ? {} : { sessionId: placed }) }, idempotencyKey })}
+      saveLabel="Save boxes"
+      draft
+      onSaved={onSaved}
+      onClose={onClose}
+    />
+  );
+}
+
 /** Moves a template's boxes in Esign's editor; the template keeps its name. */
 function EditTemplateDialog({ template, onClose, onDone }: { template: api.EsignTemplate; onClose: () => void; onDone: () => void }) {
   const { orgId } = useWorkspace();
@@ -211,6 +266,7 @@ function EditTemplateDialog({ template, onClose, onDone }: { template: api.Esign
       description="Documents already sent keep the boxes they were sent with."
       openSession={(idempotencyKey) => apiRequest(api.routes.openEsignEditor, { params: { orgId }, body: { templateId: template.id }, idempotencyKey })}
       saveLabel="Save boxes"
+      draft
       onSaved={async (sessionId) => {
         await apiRequest(api.routes.patchEsignTemplate, { params: { orgId, id: template.id }, body: { version: template.version, sessionId }, idempotencyKey: key });
         onDone();

@@ -1,9 +1,9 @@
 import "./setup.ts";
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { api } from "#shared";
 import { IDS, SECURITIES, dashboard, securitiesStatus, securityList, stakeholderList, uuid } from "./support/acme.ts";
-import { refused, unavailable } from "./support/flows.ts";
+import { refused, stage, unavailable, uploads } from "./support/flows.ts";
 import { mock, type MockHandler, type MockRequest } from "./support/mockApi.ts";
 import { detailOf, securityHandlers } from "./support/securities.ts";
 import { base, renderPage } from "./support/render.tsx";
@@ -49,10 +49,10 @@ function packet(): api.EsignPacket {
   return {
     id: PACKET, securityId: IDS.opt49, parties: ["holder", "company"],
     documents: [
-      { documentId: EXHIBIT, filename: "OPT-49 Exhibit A.pdf", templateId: null, templateName: null, firstPage: 1, pageCount: 1 },
-      { documentId: NOTICE, filename: "OPT-49 Notice of grant.pdf", templateId: TEMPLATE, templateName: "Notice of grant", firstPage: 2, pageCount: 2 },
+      { documentId: EXHIBIT, filename: "OPT-49 Exhibit A.pdf", templateId: null, templateName: null, boxed: false, firstPage: 1, pageCount: 1 },
+      { documentId: NOTICE, filename: "OPT-49 Notice of grant.pdf", templateId: TEMPLATE, templateName: "Notice of grant", boxed: true, firstPage: 2, pageCount: 2 },
     ],
-    pageCount: 3, byteSize: 12_000, summary, reviewed: false, expiresAt: SENT_AT + 7 * 86_400_000, version: 1,
+    pageCount: 3, byteSize: 12_000, summary, signaturePage: false, reviewed: false, expiresAt: SENT_AT + 7 * 86_400_000, version: 1,
   };
 }
 
@@ -74,14 +74,24 @@ function envelope(overrides: Partial<api.EsignEnvelope> = {}): api.EsignEnvelope
   };
 }
 
-interface Options { ready?: boolean; envelopes?: () => api.EsignEnvelope[]; send?: unknown; prepare?: unknown }
+const ESIGN = "http://localhost:3001";
+
+interface Options { security?: api.SecurityDetail; templates?: api.EsignTemplateList; signers?: api.EsignSigners; ready?: boolean; envelopes?: () => api.EsignEnvelope[]; send?: unknown; prepare?: unknown; source?: api.EsignEditorSession["document"]; hold?: Promise<void>; keep?: () => unknown }
 
 function handlers(options: Options = {}): MockHandler[] {
+  let sessions = 0;
   const extra = [
-    mock(api.routes.getSecurity, (request: MockRequest) => (request.params.id === IDS.opt49 ? OPT49 : detailOf(SECURITIES.opt1))),
+    mock(api.routes.getSecurity, (request: MockRequest) => (request.params.id === IDS.opt49 ? options.security ?? OPT49 : detailOf(SECURITIES.opt1))),
     mock(api.routes.listEsignEnvelopes, () => ({ esignReady: options.ready ?? true, items: options.envelopes?.() ?? [] })),
-    mock(api.routes.listEsignSigners, SIGNERS),
-    mock(api.routes.listEsignTemplates, TEMPLATES),
+    mock(api.routes.createEsignTemplate, () => (options.keep ? options.keep() : TEMPLATES.items[0]!) as api.EsignTemplate),
+    mock(api.routes.listEsignSigners, options.signers ?? SIGNERS),
+    mock(api.routes.listEsignTemplates, options.templates ?? TEMPLATES),
+    uploads(),
+    mock(api.routes.openEsignEditor, async () => {
+      const id = `edit-${++sessions}`;
+      await options.hold;
+      return { sessionId: id, url: `${ESIGN}/editor/page/${id}#code=synthetic`, origin: ESIGN, expiresAt: SENT_AT + 7_200_000, ...(options.source ? { document: options.source } : {}) };
+    }),
     mock(api.routes.listDocuments, { items: [], nextCursor: null }),
     mock(api.routes.prepareEsignPacket, options.prepare ?? packet()),
     mock(api.routes.sendForSignature, options.send ?? envelope()),
@@ -96,6 +106,7 @@ async function openSend() {
   await screen.findByRole("heading", { name: "OPT-49 Options", level: 1 });
   fireEvent.click(await screen.findByRole("button", { name: "Actions" }));
   fireEvent.click(await within(screen.getByRole("menu")).findByRole("menuitem", { name: /Send for signature/ }));
+  fireEvent.click(await screen.findByRole("button", { name: "Send several documents together" }));
   // The documents step, once the signers, templates and documents are in (a loading dialog comes first).
   await screen.findByRole("table", { name: "Documents" });
   return screen.getByRole("dialog", { name: "Send OPT-49 for signature" });
@@ -104,6 +115,242 @@ async function openSend() {
 function rowOf(dialog: HTMLElement, filename: string): HTMLElement {
   return within(within(dialog).getByRole("table", { name: "Documents" })).getByText(filename).closest("tr") as HTMLElement;
 }
+
+/** Saves in the framed editor with one of its buttons, as Esign answers a save. */
+async function saveBoxes(button = "Save boxes", dialog = "Place the signature boxes") {
+  const editor = await screen.findByRole("dialog", { name: dialog });
+  const frame = await within(editor).findByTitle("Esign's box editor") as HTMLIFrameElement;
+  const post = (data: unknown) => act(() => { window.dispatchEvent(new MessageEvent("message", { data, origin: ESIGN, source: frame.contentWindow })); });
+  post({ type: "esign.editor.ready" });
+  const posted = vi.spyOn(frame.contentWindow!, "postMessage");
+  fireEvent.click(within(editor).getByRole("button", { name: button }));
+  const { requestId, draft } = posted.mock.calls.at(-1)![0] as unknown as { requestId: string; draft?: boolean };
+  // A draft: Esign's own rule, a signature box for every role, isn't Cap Table's.
+  expect(draft).toBe(true);
+  posted.mockRestore();
+  post({ type: "esign.editor.saved", requestId });
+}
+
+describe("uploading a document, placing its boxes and sending it", () => {
+  const UPLOADED = uuid(40, 1);
+  const oneOff = (): api.EsignPacket => ({ ...packet(), documents: [{ documentId: UPLOADED, filename: "Signed today.pdf", templateId: null, templateName: null, boxed: true, firstPage: 1, pageCount: 2 }] });
+  const one: api.EsignSigners = { ...SIGNERS, holder: { ...SIGNERS.holder, emails: [SIGNERS.holder.emails[0]!] } };
+  const bare = { security: { ...OPT49, documents: [] }, templates: { esignReady: true, items: [] }, signers: one };
+  const SEND = "Send OPT-49 for signature";
+
+  /** Chooses Send for signature, then a file, which uploads by itself. */
+  async function upload() {
+    await screen.findByRole("heading", { name: "OPT-49 Options", level: 1 });
+    fireEvent.click(await screen.findByRole("button", { name: "Actions" }));
+    fireEvent.click(await within(screen.getByRole("menu")).findByRole("menuitem", { name: /Send for signature/ }));
+    await screen.findByLabelText("Upload document");
+    stage("Upload document", "Signed today.pdf");
+    await screen.findByTitle("Esign's box editor");
+  }
+
+  it("uploads, places the boxes and sends from one screen, and shows the document on the page after", async () => {
+    const mocks = renderPage(`securities/${IDS.opt49}`, handlers({ ...bare, prepare: oneOff() }), { role: "admin_rw" });
+    await upload();
+    expect(mocks.callsTo(api.routes.uploadDocument)).toHaveLength(1);
+    expect(mocks.callsTo(api.routes.uploadDocument)[0]!.headers.get("x-link-id")).toBe(IDS.opt49);
+    const reads = mocks.callsTo(api.routes.getSecurity).length;
+    await saveBoxes("Send", SEND);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(mocks.callsTo(api.routes.openEsignEditor).map((call) => call.body)).toEqual([{ documentId: UPLOADED, securityId: IDS.opt49 }]);
+    expect(mocks.callsTo(api.routes.prepareEsignPacket).map((call) => call.body)).toEqual([{ securityId: IDS.opt49, documents: [{ documentId: UPLOADED, templateId: null, sessionId: "edit-1" }] }]);
+    expect(mocks.callsTo(api.routes.sendForSignature).map((call) => call.body)).toEqual([{ packetId: PACKET, holderEmail: HOLDER_HOME, companySignatoryId: SIGNATORY, expiresOn: "2026-11-20" }]);
+    expect(mocks.callsTo(api.routes.createEsignTemplate)).toEqual([]);
+    await waitFor(() => expect(mocks.callsTo(api.routes.getSecurity).length).toBeGreaterThan(reads));
+  }, 60_000);
+
+  const none = { signatures: 0, dates: 0, titles: 0, texts: 0 };
+  it.each([
+    ["the holder's boxes", { parties: ["company"], summary: { ...summary, holder: none } }, /Daniel Achterberg has no box, so they won't be asked or e-mailed.*OPT-49 is marked executed without them/, { companySignatoryId: SIGNATORY }],
+    ["the company's boxes", { parties: ["holder"], summary: { ...summary, company: none } }, /The company signatory has no box, so/, { holderEmail: HOLDER_HOME }],
+    ["a signature where there is a date", { summary: { ...summary, company: { ...none, dates: 1 } } }, /The company signatory has no signature box. They're still e-mailed to fill in their other boxes/, { holderEmail: HOLDER_HOME, companySignatoryId: SIGNATORY }],
+    ["a date", { summary: { ...summary, holder: { ...none, signatures: 1 } } }, /Daniel Achterberg has no date box/, { holderEmail: HOLDER_HOME, companySignatoryId: SIGNATORY }],
+    ["every box", { signaturePage: true }, /No box was placed for a signer. Cap Table adds a signature page/, { holderEmail: HOLDER_HOME, companySignatoryId: SIGNATORY }],
+  ] as const)("asks before sending without %s, and sends once confirmed", async (_what, change, text, signers) => {
+    const mocks = renderPage(`securities/${IDS.opt49}`, handlers({ ...bare, prepare: { ...oneOff(), ...change } }), { role: "admin_rw" });
+    await upload();
+    await saveBoxes("Send", SEND);
+    let ask = await screen.findByRole("dialog", { name: "Send with boxes missing?" });
+    expect(ask.textContent).toMatch(text);
+    // Going back keeps the editor as it was, and sends nothing.
+    fireEvent.click(within(ask).getByRole("button", { name: "Go back" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Send with boxes missing?" })).toBeNull());
+    expect(mocks.callsTo(api.routes.sendForSignature)).toHaveLength(0);
+    await saveBoxes("Send", SEND);
+    expect(mocks.callsTo(api.routes.openEsignEditor)).toHaveLength(1);
+    ask = await screen.findByRole("dialog", { name: "Send with boxes missing?" });
+    fireEvent.click(within(ask).getByRole("button", { name: "Send anyway" }));
+    await waitFor(() => expect(mocks.callsTo(api.routes.sendForSignature)).toHaveLength(1));
+    expect(mocks.callsTo(api.routes.sendForSignature)[0]!.body).toEqual({ packetId: PACKET, expiresOn: "2026-11-20", ...signers });
+  }, 60_000);
+
+  it("saves the boxes as a template and goes back to where the templates are listed, this one among them", async () => {
+    const mocks = renderPage(`securities/${IDS.opt49}`, handlers({ ...bare, prepare: oneOff() }), { role: "admin_rw" });
+    await upload();
+    await saveBoxes("Save template", SEND);
+    const naming = await screen.findByRole("dialog", { name: "Save these boxes as a template" });
+    expect((within(naming).getByLabelText(/Template name/) as HTMLInputElement).value).toBe("Signed today");
+    fireEvent.click(within(naming).getByRole("button", { name: "Save template" }));
+    const choice = await screen.findByLabelText("Or use a template") as HTMLSelectElement;
+    expect([...choice.options].map((option) => option.textContent)).toEqual(["Choose a template", "Notice of grant (2 pages)"]);
+    expect(screen.getByRole("link", { name: "Manage templates" }).getAttribute("href")).toMatch(/\/company#signing-templates$/);
+    expect(screen.getByLabelText("Upload document")).toBeTruthy();
+    expect(screen.queryByTitle("Esign's box editor")).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Save these boxes as a template" })).toBeNull();
+    expect(mocks.callsTo(api.routes.createEsignTemplate)[0]!.body).toEqual({ sessionId: "edit-1", name: "Signed today", onlyTemplate: true });
+    expect(mocks.callsTo(api.routes.prepareEsignPacket)).toHaveLength(0);
+    // Kept as a template only: not offered as a document too.
+    expect(screen.queryByLabelText("Or a document already here")).toBeNull();
+  }, 60_000);
+
+  it("asks for the holder's address when they have several, and tries a failed send again as the same one", async () => {
+    let tries = 0;
+    const send = () => (++tries === 1 ? unavailable() : envelope());
+    const mocks = renderPage(`securities/${IDS.opt49}`, handlers({ ...bare, signers: SIGNERS, prepare: oneOff(), send }), { role: "admin_rw" });
+    await upload();
+    await saveBoxes("Send", SEND);
+    expect(await screen.findByText("Choose the address the holder signs at.")).toBeTruthy();
+    expect(mocks.callsTo(api.routes.sendForSignature)).toHaveLength(0);
+    fireEvent.change(screen.getByLabelText(/Holder's e-mail/), { target: { value: HOLDER_HOME } });
+    await saveBoxes("Send", SEND);
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Not sent" })).getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(mocks.callsTo(api.routes.sendForSignature)).toHaveLength(2));
+    const [first, second] = mocks.callsTo(api.routes.sendForSignature);
+    expect([second!.body, second!.headers.get("idempotency-key")]).toEqual([first!.body, first!.headers.get("idempotency-key")]);
+  }, 60_000);
+
+  it("offers no second try of a send that can't go any more", async () => {
+    const send = refused([{ code: "ESIGN_PACKET_STALE", message: "The grant changed since its documents were prepared: prepare them again." }]);
+    renderPage(`securities/${IDS.opt49}`, handlers({ ...bare, prepare: oneOff(), send }), { role: "admin_rw" });
+    await upload();
+    await saveBoxes("Send", SEND);
+    const failed = await screen.findByRole("dialog", { name: "Not sent" });
+    expect(within(failed).getByText(/The grant changed since its documents were prepared/)).toBeTruthy();
+    expect(within(failed).queryByRole("button", { name: "Try again" })).toBeNull();
+    fireEvent.click(within(failed).getByRole("button", { name: "Go back" }));
+    // The boxes are still there, to send afresh.
+    expect(await screen.findByTitle("Esign's box editor")).toBeTruthy();
+  }, 60_000);
+
+  it("lists no template whose PDF Esign no longer has", async () => {
+    const items = [TEMPLATES.items[0]!, { ...TEMPLATES.items[0]!, id: uuid(71, 30), name: "Lost form", editable: false }];
+    renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one, templates: { esignReady: true, items } }), { role: "admin_rw" });
+    const choice = await screen.findByLabelText("Or use a template") as HTMLSelectElement;
+    expect([...choice.options].map((option) => option.textContent)).toEqual(["Choose a template", "Notice of grant (2 pages)"]);
+  });
+
+  it("opens a chosen template straight away on its own document, boxes in place, and sends it", async () => {
+    const mocks = renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one, prepare: oneOff(), source: { id: UPLOADED, filename: "Standard notice.pdf", otherHolder: false } }), { role: "admin_rw" });
+    fireEvent.change(await screen.findByLabelText("Or use a template"), { target: { value: TEMPLATE } });
+    await waitFor(() => expect(mocks.callsTo(api.routes.openEsignEditor)).toHaveLength(1));
+    expect(mocks.callsTo(api.routes.openEsignEditor)[0]!.body).toEqual({ templateId: TEMPLATE, securityId: IDS.opt49 });
+    const dialog = screen.getByRole("dialog", { name: SEND });
+    await waitFor(() => expect(dialog.textContent).toContain("The boxes of Notice of grant are in place on Standard notice.pdf"));
+    expect(within(dialog).getByLabelText(/Company signatory/)).toBeTruthy();
+    expect(within(dialog).queryByText("This document was filed with another holder")).toBeNull();
+    await saveBoxes("Send", SEND);
+    await waitFor(() => expect(mocks.callsTo(api.routes.sendForSignature)).toHaveLength(1));
+    expect(mocks.callsTo(api.routes.prepareEsignPacket)[0]!.body).toEqual({ securityId: IDS.opt49, documents: [{ documentId: UPLOADED, templateId: null, sessionId: "edit-1" }] });
+  }, 60_000);
+
+  it("stays on the first screen when a template left with Back opens after all", async () => {
+    let open = () => {};
+    const hold = new Promise<void>((resolve) => { open = resolve; });
+    const mocks = renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one, hold, source: { id: UPLOADED, filename: "Standard notice.pdf", otherHolder: false } }), { role: "admin_rw" });
+    fireEvent.change(await screen.findByLabelText("Or use a template"), { target: { value: TEMPLATE } });
+    await waitFor(() => expect(mocks.callsTo(api.routes.openEsignEditor)).toHaveLength(1));
+    fireEvent.click(await screen.findByRole("button", { name: "Back" }));
+    await screen.findByLabelText("Upload document");
+    await act(async () => { open(); await new Promise((resolve) => setTimeout(resolve, 50)); });
+    expect(screen.getByLabelText("Upload document")).toBeTruthy();
+    expect(mocks.callsTo(api.routes.openEsignEditor)).toHaveLength(1);
+  }, 60_000);
+
+  it("tries saving a template again as the same one, and as another once renamed", async () => {
+    const mocks = renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one, keep: () => unavailable() }), { role: "admin_rw" });
+    fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: NOTICE } });
+    await saveBoxes("Save template", SEND);
+    const naming = await screen.findByRole("dialog", { name: "Save these boxes as a template" });
+    const again = async (times: number) => {
+      fireEvent.click(await within(naming).findByRole("button", { name: "Save template" }));
+      await waitFor(() => expect(mocks.callsTo(api.routes.createEsignTemplate)).toHaveLength(times));
+      await within(naming).findByRole("alert");
+    };
+    await again(1);
+    await again(2);
+    fireEvent.change(within(naming).getByLabelText(/Template name/), { target: { value: "Another name" } });
+    await again(3);
+    const keys = mocks.callsTo(api.routes.createEsignTemplate).map((call) => call.headers.get("idempotency-key"));
+    expect(keys[0]).toBeTruthy();
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
+  }, 60_000);
+
+  it.each([["pending_holder", "The company signatory isn't asked this time"], ["pending_company", "The holder isn't asked this time"], ["pending_both", null]] as const)("says whose boxes are left out of the send (%s)", async (executionStatus, text) => {
+    renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one, security: { ...OPT49, executionStatus } }), { role: "admin_rw" });
+    fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: NOTICE } });
+    const dialog = await screen.findByRole("dialog", { name: SEND });
+    await within(dialog).findByTitle("Esign's box editor");
+    if (text === null) expect(dialog.textContent).not.toContain("left out of this send");
+    else expect(dialog.textContent).toContain(text);
+  }, 60_000);
+
+  it("says when a template's document is also another holder's", async () => {
+    renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one, source: { id: UPLOADED, filename: "Standard notice.pdf", otherHolder: true } }), { role: "admin_rw" });
+    fireEvent.change(await screen.findByLabelText("Or use a template"), { target: { value: TEMPLATE } });
+    expect(await screen.findByText("This document was filed with another holder")).toBeTruthy();
+  }, 60_000);
+
+  it("leaves a document the grant already had where it is when its boxes are saved as a template", async () => {
+    const mocks = renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one }), { role: "admin_rw" });
+    fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: NOTICE } });
+    await saveBoxes("Save template", SEND);
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Save these boxes as a template" })).getByRole("button", { name: "Save template" }));
+    const choice = await screen.findByLabelText("Or a document already here") as HTMLSelectElement;
+    expect([...choice.options].map((option) => option.value)).toContain(NOTICE);
+    expect(mocks.callsTo(api.routes.createEsignTemplate)[0]!.body).toEqual({ sessionId: "edit-1", name: "OPT-49 Notice of grant" });
+  }, 60_000);
+
+  it("opens a document already here straight away, with templates there too, and goes back", async () => {
+    const mocks = renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one }), { role: "admin_rw" });
+    fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: NOTICE } });
+    await waitFor(() => expect(mocks.callsTo(api.routes.openEsignEditor)[0]?.body).toEqual({ documentId: NOTICE, securityId: IDS.opt49 }));
+    fireEvent.click(await screen.findByRole("button", { name: "Back" }));
+    expect(await screen.findByLabelText("Upload document")).toBeTruthy();
+    expect((screen.getByLabelText("Or a document already here") as HTMLSelectElement).value).toBe("");
+  }, 60_000);
+
+  it("refuses a file that isn't a PDF before uploading it", async () => {
+    const mocks = renderPage(`securities/${IDS.opt49}?send=1`, handlers(bare), { role: "admin_rw" });
+    fireEvent.change(await screen.findByLabelText("Upload document"), { target: { files: [new File(["x"], "Notes.docx")] } });
+    expect(await screen.findByText("Notes.docx isn't a PDF: Esign signs PDFs only.")).toBeTruthy();
+    expect(mocks.callsTo(api.routes.uploadDocument)).toHaveLength(0);
+  }, 60_000);
+
+  it("goes back to the documents when others are chosen too, for their order", async () => {
+    const mocks = renderPage(`securities/${IDS.opt49}`, handlers(), { role: "admin_rw" });
+    await openSend();
+    fireEvent.change(screen.getByLabelText("Boxes on OPT-49 Notice of grant.pdf"), { target: { value: "place" } });
+    await saveBoxes();
+    // The notice was the only one chosen; back, with the exhibit too, its boxes stay.
+    await screen.findByRole("region", { name: "Packet" });
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Send OPT-49 Exhibit A.pdf" }));
+    fireEvent.change(screen.getByLabelText("Boxes on OPT-49 Exhibit A.pdf"), { target: { value: "place" } });
+    await saveBoxes();
+    await screen.findByRole("table", { name: "Documents" });
+    expect(mocks.callsTo(api.routes.prepareEsignPacket)).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => expect(mocks.callsTo(api.routes.prepareEsignPacket)).toHaveLength(2));
+    expect((mocks.callsTo(api.routes.prepareEsignPacket)[1]!.body as api.PrepareEsignPacketRequest).documents).toEqual([
+      { documentId: NOTICE, templateId: null, sessionId: "edit-1" }, { documentId: EXHIBIT, templateId: null, sessionId: "edit-2" },
+    ]);
+  }, 60_000);
+});
 
 describe("Send for signature", () => {
   it("prepares the documents in order, then sends to the holder first, with the default sign-by date", async () => {
@@ -162,6 +409,21 @@ describe("Send for signature", () => {
     expect(mocks.callsTo(api.routes.sendForSignature)).toHaveLength(0);
   });
 
+  it("asks before sending several documents with boxes missing", async () => {
+    const mocks = renderPage(`securities/${IDS.opt49}`, handlers({ prepare: { ...packet(), parties: ["company"], summary: { ...summary, holder: { signatures: 0, dates: 0, titles: 0, texts: 0 } } } }), { role: "admin_rw" });
+    await openSend();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByRole("region", { name: "Packet" });
+    fireEvent.click(screen.getByRole("button", { name: "Send for signature" }));
+    const asked = await screen.findByRole("dialog", { name: "Send with boxes missing?" });
+    expect(asked.textContent).toContain("they won't be asked or e-mailed");
+    fireEvent.click(within(asked).getByRole("button", { name: "Go back" }));
+    expect(mocks.callsTo(api.routes.sendForSignature)).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Send for signature" }));
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Send with boxes missing?" })).getByRole("button", { name: "Send anyway" }));
+    await waitFor(() => expect(mocks.callsTo(api.routes.sendForSignature).map((call) => call.body)).toEqual([{ packetId: PACKET, companySignatoryId: SIGNATORY, expiresOn: "2026-11-20" }]));
+  });
+
   it("goes back to the documents, with a new packet to prepare, when the packet can't be sent any more", async () => {
     const stale = refused([{ code: "ESIGN_PACKET_STALE", message: "The grant changed since its documents were prepared: prepare them again." }]);
     const mocks = renderPage(`securities/${IDS.opt49}`, handlers({ send: stale }), { role: "admin_rw" });
@@ -209,7 +471,7 @@ describe("the E-signature panel", () => {
     await within(panel).findByText("Out for signature");
     expect(panel.textContent).toContain("Holder: Daniel Achterberg · Their turn · e-mail held · never signed in to Cap Table");
     expect(panel.textContent).toContain("Company signatory: Freya Lindqvist · Waiting their turn");
-    expect(panel.textContent).toContain("OPT-49 Exhibit A.pdf · to be read");
+    expect(panel.textContent).toContain("OPT-49 Exhibit A.pdf · read only");
     // An agreement is out: it can't be sent again meanwhile.
     fireEvent.click(screen.getByRole("button", { name: "Actions" }));
     expect(within(screen.getByRole("menu")).queryByRole("menuitem", { name: /Send for signature/ })).toBeNull();
@@ -254,7 +516,7 @@ describe("the E-signature panel", () => {
     const signed = envelope({
       status: "COMPLETED", signedDocumentId: uuid(71, 9), signed: "both", sentVia: "ai_app", finishedAt: SENT_AT + 3_600_000,
       documents: [{ documentId: NOTICE, filename: "OPT-49 Notice of grant.pdf", firstPage: 1, pageCount: 2, boxed: true, signedDocumentId: uuid(71, 10) }],
-      execution: { status: "refused", at: SENT_AT + 3_600_000, transactionId: null, refusal: { code: "ESIGN_SENT_BY_AI_APP", message: "An AI app sent it: an admin marks it executed." } },
+      execution: { status: "refused", at: SENT_AT + 3_600_000, transactionId: null, signed: null, refusal: { code: "ESIGN_SENT_BY_AI_APP", message: "An AI app sent it: an admin marks it executed." } },
     });
     renderPage(`securities/${IDS.opt49}`, handlers({ envelopes: () => [signed] }), { role: "admin_rw" });
     const panel = await screen.findByRole("region", { name: "E-signature" });
@@ -264,6 +526,21 @@ describe("the E-signature panel", () => {
     expect(panel.textContent).toContain("Cap Table couldn't mark it executed: An AI app sent it: an admin marks it executed.");
     expect(panel.textContent).toContain("Mark the agreement executed with it (Actions › Mark executed).");
     expect(within(panel).queryByRole("button", { name: "Check now" })).toBeNull();
+  });
+});
+
+describe("an agreement only one side was asked to sign", () => {
+  it.each([["company", "only the company signatory was asked to sign"], ["holder", "only the holder was asked to sign"], ["both", null]] as const)("says so once it is executed (%s)", async (signed, text) => {
+    const done = envelope({
+      status: "COMPLETED", signedDocumentId: uuid(71, 9), finishedAt: SENT_AT + 3_600_000,
+      execution: { status: "executed", at: SENT_AT + 3_600_000, transactionId: uuid(71, 11), signed, refusal: null },
+    });
+    renderPage(`securities/${IDS.opt49}`, handlers({ envelopes: () => [done] }), { role: "admin_rw" });
+    const panel = await screen.findByRole("region", { name: "E-signature" });
+    await within(panel).findByText("Signed");
+    expect(panel.textContent).toContain("Marked executed by Cap Table on Oct 21, 2026");
+    if (text === null) expect(panel.textContent).not.toContain("was asked to sign");
+    else expect(panel.textContent).toContain(text);
   });
 });
 

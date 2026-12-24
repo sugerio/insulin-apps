@@ -51,11 +51,11 @@ async function packetSetup(status?: Parameters<typeof pendingGrant>[0], fields =
   return { l, esign, notice, summary, template }
 }
 
-function prepare(l: LedgerHarness, esign: FakeEsign, documents: { documentId: string; templateId: string | null }[], options: { identity?: typeof l.rw; key?: string; securityId?: string } = {}) {
+function prepare(l: LedgerHarness, esign: FakeEsign, documents: { documentId: string; templateId: string | null; sessionId?: string }[], options: { identity?: typeof l.rw; key?: string; securityId?: string } = {}) {
   return call(l, esign.env(), 'POST', '/esign/packets', options.identity ?? l.rw, { securityId: options.securityId ?? l.id('OPT-2'), documents }, options.key ?? crypto.randomUUID())
 }
 
-async function prepared(l: LedgerHarness, esign: FakeEsign, documents: { documentId: string; templateId: string | null }[]) {
+async function prepared(l: LedgerHarness, esign: FakeEsign, documents: { documentId: string; templateId: string | null; sessionId?: string }[]) {
   return json<api.EsignPacket>(await prepare(l, esign, documents), 201)
 }
 
@@ -70,12 +70,12 @@ describe('preparing a packet', () => {
     expect(packet).toEqual({
       id: expect.any(String), securityId: l.id('OPT-2'), parties: ['holder', 'company'],
       documents: [
-        { documentId: summary, filename: 'Plan summary.pdf', templateId: null, templateName: null, firstPage: 1, pageCount: 1 },
-        { documentId: notice, filename: 'Notice of grant.pdf', templateId: template.id, templateName: 'Notice of grant', firstPage: 2, pageCount: 2 },
+        { documentId: summary, filename: 'Plan summary.pdf', templateId: null, templateName: null, boxed: false, firstPage: 1, pageCount: 1 },
+        { documentId: notice, filename: 'Notice of grant.pdf', templateId: template.id, templateName: 'Notice of grant', boxed: true, firstPage: 2, pageCount: 2 },
       ],
       pageCount: 3, byteSize: expect.any(Number),
       summary: { holder: { signatures: 1, dates: 1, titles: 0, texts: 1 }, company: { signatures: 1, dates: 1, titles: 0, texts: 0 }, prefill: ['holder.name'] },
-      reviewed: false, expiresAt: l.clock.time + DAY, version: 1,
+      signaturePage: false, reviewed: false, expiresAt: l.clock.time + DAY, version: 1,
     })
 
     // One Esign template: the merged PDF, signed by both parties in the boxes moved one page down.
@@ -135,23 +135,79 @@ describe('preparing a packet', () => {
     expect(uploads(esign)[0]!.upload!.pdf).toEqual(await pdf(2))
   })
 
-  it('takes only those who still sign, and needs a signature and a date box for each', async () => {
+  it('takes only those who still sign, and of those only the ones with a box', async () => {
     const holderOnly = await packetSetup('pending_holder')
     const packet = await prepared(holderOnly.l, holderOnly.esign, [{ documentId: holderOnly.notice, templateId: holderOnly.template.id }])
     expect(packet.parties).toEqual(['holder'])
     expect(uploads(holderOnly.esign)[0]!.upload!.fields.map((field) => field.role)).toEqual(['', 'holder', 'holder', 'holder'])
     expect(uploads(holderOnly.esign)[0]!.roles).toEqual(['holder'])
 
-    // A template with the holder's boxes only can't be sent for the company signatory's signature too.
+    // A template with the holder's boxes only goes to the holder alone.
     const { l, esign, notice } = await packetSetup()
-    const holderBoxes = FIELDS.filter((field) => field.role !== 'company')
-    const partial = await newTemplate(l, esign, notice, holderBoxes, 'Holder only')
-    expect(await refusal(await prepare(l, esign, [{ documentId: notice, templateId: partial.id }]))).toEqual([
-      422, 'invariant_violation', ['ESIGN_SIGNATURE_BOX_MISSING'], 'The documents need a signature box and a date box for the company signatory: choose a template with them, or place them',
+    const partial = await newTemplate(l, esign, notice, FIELDS.filter((field) => field.role !== 'company'), 'Holder only')
+    const alone = await prepared(l, esign, [{ documentId: notice, templateId: partial.id }])
+    expect([alone.parties, alone.signaturePage]).toEqual([['holder'], false])
+    expect(uploads(esign).at(-1)!.roles).toEqual(['holder'])
+  })
+
+  it('adds a signature page for everyone when no document has a box, and keeps it through a review', async () => {
+    const { l, esign, notice, summary } = await packetSetup()
+    const packet = await prepared(l, esign, [{ documentId: summary, templateId: null }, { documentId: notice, templateId: null }])
+    expect([packet.parties, packet.signaturePage, packet.pageCount]).toEqual([['holder', 'company'], true, 4])
+    expect(packet.documents.map((document) => [document.firstPage, document.pageCount, document.boxed])).toEqual([[1, 1, false], [2, 3, true]])
+    const upload = uploads(esign).at(-1)!
+    expect(upload.roles).toEqual(['holder', 'company'])
+    expect((await PDFDocument.load(upload.upload!.pdf)).getPageCount()).toBe(4)
+    expect(upload.upload!.fields.map((field) => [field.role, field.type, field.page])).toEqual([
+      ['holder', 'Signature', 4], ['holder', 'Date signed', 4], ['company', 'Signature', 4], ['company', 'Date signed', 4],
     ])
-    expect(await refusal(await prepare(l, esign, [{ documentId: notice, templateId: null }]))).toEqual([
-      422, 'invariant_violation', ['ESIGN_SIGNATURE_BOX_MISSING'], 'The documents need a signature box and a date box for the holder and the company signatory: choose a template with them, or place them',
+    const session = await openEditor(l, esign, { packetId: packet.id })
+    esign.save(session.sessionId, upload.upload!.fields.map(({ id: _id, ...field }) => field))
+    const reviewed = await json<api.EsignPacket>(await call(l, esign.env(), 'POST', `/esign/packets/${packet.id}/boxes`, l.rw, { version: 1, sessionId: session.sessionId }, crypto.randomUUID()), 200)
+    expect([reviewed.reviewed, reviewed.signaturePage]).toEqual([true, true])
+  })
+
+  it('has no room for a signature page after 100 pages', async () => {
+    const { l, esign } = await packetSetup()
+    const long = await addFile(l, await pdf(100), { filename: 'Long.pdf' })
+    await attach(l, long, { securityId: l.id('OPT-2') })
+    expect((await refusal(await prepare(l, esign, [{ documentId: long, templateId: null }])))[2]).toEqual(['ESIGN_PACKET_TOO_LARGE'])
+  })
+
+  it('has no room for a signature page that would take the documents over 5 MB', async () => {
+    const { l, esign } = await packetSetup()
+    // One page carrying bytes that don't compress, sized to leave less room than a signature page takes.
+    const sized = async (size: number) => {
+      const document = await PDFDocument.create()
+      const filler = new Uint8Array(size)
+      for (let offset = 0; offset < size; offset += 65536) crypto.getRandomValues(filler.subarray(offset, offset + 65536))
+      document.addPage([612, 792]).node.set(PDFName.of('Filler'), document.context.register(document.context.stream(filler)))
+      return document.save()
+    }
+    const around = (await sized(1_000_000)).byteLength - 1_000_000
+    const bytes = await sized(api.ESIGN_MAX_PDF_BYTES - around - 200)
+    expect(bytes.byteLength).toBeLessThanOrEqual(api.ESIGN_MAX_PDF_BYTES)
+    expect(bytes.byteLength).toBeGreaterThan(api.ESIGN_MAX_PDF_BYTES - 500)
+    const full = await addFile(l, bytes, { filename: 'Full.pdf' })
+    await attach(l, full, { securityId: l.id('OPT-2') })
+    const [status, , codes, message] = await refusal(await prepare(l, esign, [{ documentId: full, templateId: null }]))
+    expect([status, codes]).toEqual([422, ['ESIGN_PACKET_TOO_LARGE']])
+    expect(message).toMatch(/^With the signature page Cap Table adds/)
+    expect(uploads(esign)).toEqual([])
+  })
+
+  it('refuses documents whose boxes are few enough each, but more than Esign signs together', async () => {
+    const { l, esign, notice } = await packetSetup()
+    const second = await addFile(l, await pdf(3), { filename: 'Second.pdf' })
+    await attach(l, second, { securityId: l.id('OPT-2') })
+    const half = api.ESIGN_MAX_BOXES / 2 + 1
+    const fields: FakeField[] = Array.from({ length: half }, (_, index) => ({ type: 'Signature', role: 'holder', page: 2, required: true, rect: { x: 0.1, y: 0.05 + index * 0.08, width: 0.3, height: 0.04 } }))
+    const one = await newTemplate(l, esign, notice, fields, 'One')
+    const two = await newTemplate(l, esign, second, fields, 'Two')
+    expect(await refusal(await prepare(l, esign, [{ documentId: notice, templateId: one.id }, { documentId: second, templateId: two.id }]))).toEqual([
+      422, 'invariant_violation', ['ESIGN_BOXES_INVALID'], `Esign signs at most ${api.ESIGN_MAX_BOXES} boxes that signers fill in; this packet has ${half * 2}`,
     ])
+    expect(uploads(esign)).toEqual([])
   })
 
   it('refuses documents not attached to the grant, templates archived or placed on other pages, and a grant not waiting for signatures', async () => {
@@ -228,7 +284,7 @@ describe('preparing a packet', () => {
     esign.uploadRefusal = 'invalid_pdf_or_fields'
     expect(await refusal(await prepare(l, esign, [{ documentId: notice, templateId: template.id }]))).toEqual([
       422, 'invariant_violation', ['ESIGN_BOXES_INVALID'],
-      'Esign refused the boxes on OPT-2\'s documents: boxes may not overlap, run off the page or sit where a signature is drawn; each signer needs a signature box',
+      'Esign refused the boxes on OPT-2\'s documents: boxes may not overlap, run off the page or sit where a signature is drawn; an Esign not yet updated also needs a signature box for each signer',
     ])
     esign.uploadRefusal = null
     esign.signingEnabled = false
@@ -279,6 +335,270 @@ describe('preparing a packet', () => {
   })
 })
 
+describe('boxes placed for one send', () => {
+  /** OPT-2 waiting for `status`, with an uploaded notice and no template. */
+  async function uploaded(status?: Parameters<typeof pendingGrant>[0]) {
+    const l = await pendingGrant(status)
+    const esign = new FakeEsign()
+    await connect(l, esign)
+    const notice = await addFile(l, await pdf(2), { filename: 'Uploaded notice.pdf' })
+    await attach(l, notice, { securityId: l.id('OPT-2') })
+    const place = async (fields: FakeField[], sessionId?: string) => {
+      const session = await openEditor(l, esign, { documentId: notice, securityId: l.id('OPT-2'), ...(sessionId === undefined ? {} : { sessionId }) })
+      const saved = esign.save(session.sessionId, fields)
+      return { sessionId: session.sessionId, saved }
+    }
+    return { l, esign, notice, place }
+  }
+
+  it('puts them on the packet without making a template, again when the documents change, and moves them', async () => {
+    const { l, esign, notice, place } = await uploaded()
+    const { sessionId, saved } = await place(FIELDS)
+    const packet = await prepared(l, esign, [{ documentId: notice, templateId: null, sessionId }])
+    expect(packet.documents).toEqual([{ documentId: notice, filename: 'Uploaded notice.pdf', templateId: null, templateName: null, boxed: true, firstPage: 1, pageCount: 2 }])
+    expect(packet.summary).toEqual({ holder: { signatures: 1, dates: 1, titles: 0, texts: 1 }, company: { signatures: 1, dates: 1, titles: 0, texts: 0 }, prefill: ['holder.name'] })
+    expect(await l.db.prepare('SELECT COUNT(*) AS n FROM esign_templates').first('n')).toBe(0)
+    const audit = await l.db.prepare("SELECT details FROM audit_events WHERE action = 'esign.packet_prepared'").first<{ details: string }>()
+    expect(JSON.parse(audit!.details)).toMatchObject({ templateIds: [null], boxesPlacedOn: [notice] })
+
+    // Another document before it: the same boxes, one page further on.
+    const summary = await addFile(l, await pdf(1), { filename: 'Plan summary.pdf' })
+    await attach(l, summary, { securityId: l.id('OPT-2') })
+    const both = await prepared(l, esign, [{ documentId: summary, templateId: null }, { documentId: notice, templateId: null, sessionId }])
+    expect(both.documents.map((document) => [document.filename, document.boxed, document.firstPage])).toEqual([['Plan summary.pdf', false, 1], ['Uploaded notice.pdf', true, 2]])
+    expect(uploads(esign).at(-1)!.upload!.fields.filter((field) => field.type === 'Signature').map((field) => field.page)).toEqual([3, 3])
+
+    // Moving them opens Esign's editor on the boxes placed before; a session Esign lost opens the PDF afresh.
+    const again = await place(FIELDS, sessionId)
+    expect(esign.sessions.get(again.sessionId)!.request).toMatchObject({ sourceTemplateId: saved })
+    esign.sessions.delete(again.sessionId)
+    const afresh = await place(FIELDS, again.sessionId)
+    expect(esign.sessions.get(afresh.sessionId)!.request).toMatchObject({ roles: ['holder', 'company'] })
+    expect(esign.sessions.get(afresh.sessionId)!.source).not.toBeNull()
+  })
+
+  it.each([
+    ['no box at all', []],
+    ['pre-filled boxes only', [FIELDS[0]!]],
+    ['boxes for one signer only', FIELDS.filter((field) => field.role === 'company')],
+  ] as [string, FakeField[]][])('keeps a template with %s, moves its boxes, and prepares a packet with it', async (_what, fields) => {
+    const { l, esign, notice: documentId } = await packetSetup()
+    const session = await openEditor(l, esign, { documentId })
+    esign.save(session.sessionId, fields)
+    const template = await json<api.EsignTemplate>(await call(l, esign.env(), 'POST', '/esign/templates', l.rw, { sessionId: session.sessionId, name: 'Notice' }), 201)
+    expect(template.boxes).toHaveLength(fields.length)
+    const packet = await json<api.EsignPacket>(await call(l, esign.env(), 'POST', '/esign/packets', l.rw, { securityId: l.id('OPT-2'), documents: [{ documentId, templateId: template.id }] }), 201)
+    const company = fields.some((field) => field.role === 'company')
+    expect([packet.parties, packet.signaturePage]).toEqual(company ? [['company'], false] : [['holder', 'company'], true])
+    // Its boxes can all be taken away later too.
+    const again = await openEditor(l, esign, { templateId: template.id })
+    esign.save(again.sessionId, [])
+    const emptied = await json<api.EsignTemplate>(await call(l, esign.env(), 'PATCH', `/esign/templates/${template.id}`, l.rw, { sessionId: again.sessionId, version: template.version }), 200)
+    expect(emptied.boxes).toEqual([])
+  })
+
+  it('goes only to whoever has a box, needs no date box, and none placed is a signature page', async () => {
+    const { l, esign, notice, place } = await uploaded()
+    const packetWith = async (fields: FakeField[]) => prepared(l, esign, [{ documentId: notice, templateId: null, sessionId: (await place(fields)).sessionId }])
+    // A date box alone is a box to fill in: its party is asked.
+    const dated = await packetWith(FIELDS.filter((field) => field.role === 'company' || field.type === 'Date signed'))
+    expect([dated.parties, dated.signaturePage, dated.summary.holder]).toEqual([['holder', 'company'], false, { signatures: 0, dates: 1, titles: 0, texts: 0 }])
+    expect(uploads(esign).at(-1)!.roles).toEqual(['holder', 'company'])
+    const company = await packetWith(FIELDS.filter((field) => field.role === 'company'))
+    expect([company.parties, company.signaturePage]).toEqual([['company'], false])
+    expect(company.summary.holder).toEqual({ signatures: 0, dates: 0, titles: 0, texts: 0 })
+    expect(uploads(esign).at(-1)!.roles).toEqual(['company'])
+    expect((await packetWith(FIELDS.filter((field) => field.role === 'holder'))).parties).toEqual(['holder'])
+
+    const undated = await packetWith(FIELDS.filter((field) => field.type !== 'Date signed'))
+    expect([undated.parties, undated.signaturePage, undated.summary.holder.dates]).toEqual([['holder', 'company'], false, 0])
+    const nothing = await packetWith([])
+    expect([nothing.parties, nothing.signaturePage, nothing.pageCount]).toEqual([['holder', 'company'], true, 3])
+  })
+
+  it('opens a template on the document it was made on, for one send, leaving the template as it is', async () => {
+    const { l, esign } = await uploaded()
+    // Made on a document of another holder's grant, which isn't attached to this one.
+    const form = await addFile(l, await pdf(3), { filename: 'Standard notice.pdf' })
+    const template = await newTemplate(l, esign, form)
+    const open = (id = template.id) => call(l, esign.env(), 'POST', '/esign/editor-sessions', l.rw, { templateId: id, securityId: l.id('OPT-2') })
+    const first = await json<api.EsignEditorSession>(await open(), 201)
+    expect(first.document).toEqual({ id: form, filename: 'Standard notice.pdf', otherHolder: false })
+    expect(esign.sessions.get(first.sessionId)!.request.sourceTemplateId).toBeTruthy()
+    await attach(l, form, { securityId: l.id('OPT-1') })
+    const session = await json<api.EsignEditorSession>(await open(), 201)
+    expect(session.document!.otherHolder).toBe(true)
+
+    // Only with the boxes a person placed: never the document alone, nor one no template was made on.
+    expect((await refusal(await prepare(l, esign, [{ documentId: form, templateId: null }])))[2]).toEqual(['ESIGN_DOCUMENT_NOT_LINKED'])
+    expect((await refusal(await prepare(l, esign, [{ documentId: form, templateId: template.id }])))[2]).toEqual(['ESIGN_DOCUMENT_NOT_LINKED'])
+    const other = await addFile(l, await pdf(4), { filename: 'Other.pdf' })
+    expect((await refusal(await prepare(l, esign, [{ documentId: other, templateId: null, sessionId: session.sessionId }])))[2]).toEqual(['ESIGN_DOCUMENT_NOT_LINKED'])
+
+    esign.save(session.sessionId, FIELDS.filter((field) => field.role === 'company'))
+    const packet = await prepared(l, esign, [{ documentId: form, templateId: null, sessionId: session.sessionId }])
+    expect([packet.parties, packet.documents[0]!.filename, packet.pageCount]).toEqual([['company'], 'Standard notice.pdf', 3])
+    const kept = await l.db.prepare('SELECT version, json_array_length(fields) AS boxes FROM esign_templates WHERE id = ?').bind(template.id).first()
+    expect(kept).toEqual({ version: 1, boxes: template.boxes.length })
+
+    // Its document archived, the template still opens on it; the template archived, neither does.
+    await l.db.prepare('UPDATE documents SET archived_at = ?, version = version + 1 WHERE id = ?').bind(l.clock.time, form).run()
+    const later = await json<api.EsignEditorSession>(await open(), 201)
+    expect(later.document!.id).toBe(form)
+    esign.save(later.sessionId, FIELDS)
+    await prepared(l, esign, [{ documentId: form, templateId: null, sessionId: later.sessionId }])
+    await json(await call(l, esign.env(), 'PATCH', `/esign/templates/${template.id}`, l.rw, { version: 1, archived: true }), 200)
+    expect((await refusal(await open()))[2]).toEqual(['ESIGN_TEMPLATE_NOT_EDITABLE'])
+    expect((await refusal(await prepare(l, esign, [{ documentId: form, templateId: null, sessionId: later.sessionId }])))[2]).toEqual(['ESIGN_DOCUMENT_NOT_LINKED'])
+  })
+
+  it('opens a template for one send only while the grant waits for signatures, never on one\'s own holdings, and on the grant\'s own copy', async () => {
+    const { l, esign } = await uploaded()
+    const bytes = await pdf(3)
+    const own = await addFile(l, bytes, { filename: 'Own copy.pdf' })
+    await attach(l, own, { securityId: l.id('OPT-2') })
+    const template = await newTemplate(l, esign, own)
+    const open = (on: LedgerHarness, templateId: string, securityId: string) => call(on, esign.env(), 'POST', '/esign/editor-sessions', on.rw, { templateId, securityId })
+    // The same file uploaded again later, for another grant: the newer one isn't taken.
+    l.clock.time += DAY
+    const again = await addFile(l, bytes, { filename: 'Another copy.pdf' })
+    await attach(l, again, { securityId: l.id('OPT-1') })
+    expect((await json<api.EsignEditorSession>(await open(l, template.id, l.id('OPT-2')), 201)).document).toEqual({ id: own, filename: 'Own copy.pdf', otherHolder: false })
+    expect((await refusal(await open(l, template.id, l.id('OPT-1'))))[2]).toEqual(['NOT_EXECUTION_PENDING'])
+
+    const mine = await pendingGrant('pending_both', { S05: 'admin@example.test' })
+    await connect(mine, esign)
+    const form = await newTemplate(mine, esign, await addFile(mine, await pdf(1)), [{ type: 'Signature', role: 'holder', page: 1, required: true, rect: rect(0.5) }])
+    expect((await refusal(await open(mine, form.id, mine.id('OPT-2')))).slice(0, 2)).toEqual([403, 'self_dealing'])
+  })
+
+  it('takes no document because another company made a template on the same file', async () => {
+    const { l, esign } = await uploaded()
+    const loose = await addFile(l, await pdf(4), { filename: 'Loose.pdf' })
+    const session = await openEditor(l, esign, { documentId: loose })
+    esign.save(session.sessionId, FIELDS)
+    const other = crypto.randomUUID()
+    await l.db.prepare(
+      `INSERT INTO orgs (id, console_organization_id, org_key, slug, status, legal_name, display_name, created_at, updated_at)
+       VALUES (?, 'console-org-other', 'other', 'other', 'active', 'Bluefin Labs, Inc.', 'Bluefin Labs', ?, ?)`,
+    ).bind(other, l.clock.time, l.clock.time).run()
+    await l.db.prepare(
+      `INSERT INTO esign_templates (id, org_id, name, fields, page_count, source_sha256, esign_template_id, created_by, created_at, updated_by, updated_at, version)
+       SELECT ?1, ?2, 'Theirs', '[null]', 4, d.sha256, 'theirs', s.created_by, 1, s.created_by, 1, 1 FROM documents d, esign_editor_sessions s WHERE d.id = ?3 AND s.id = ?4`,
+    ).bind(crypto.randomUUID(), other, loose, session.sessionId).run()
+    expect(await l.db.prepare('SELECT COUNT(*) AS n FROM esign_templates WHERE org_id = ?').bind(other).first('n')).toBe(1)
+    expect((await refusal(await prepare(l, esign, [{ documentId: loose, templateId: null, sessionId: session.sessionId }])))[2]).toEqual(['ESIGN_DOCUMENT_NOT_LINKED'])
+  })
+
+  it('keeps a document uploaded only for a template as the template alone, and one used elsewhere as both', async () => {
+    const { l, esign, notice, place } = await uploaded()
+    const uploader = l.db.prepare('SELECT created_by AS id FROM esign_editor_sessions WHERE id = ?')
+    const archived = async () => (await l.db.prepare('SELECT archived_at FROM documents WHERE id = ?').bind(notice).first<{ archived_at: number | null }>())!.archived_at !== null
+    const listed = async () => (await json<api.SecurityDetail>(await call(l, esign.env(), 'GET', `/securities/${l.id('OPT-2')}`, l.rw), 200)).documents.some((document) => document.id === notice)
+    const keep = async (body: object = { onlyTemplate: true }) => {
+      const { sessionId } = await place(FIELDS)
+      const template = await json<api.EsignTemplate>(await call(l, esign.env(), 'POST', '/esign/templates', l.rw, { sessionId, name: 'Notice', ...body }, crypto.randomUUID()), 201)
+      return { template, user: (await uploader.bind(sessionId).first<{ id: string }>())!.id }
+    }
+    // Someone else's upload stays, as does one kept without asking.
+    const { user } = await keep()
+    expect(await archived()).toBe(false)
+    // uploaded_by is part of a document's identity, so the person's own is another one, on the same grant.
+    await keep({})
+    expect(await archived()).toBe(false)
+    const own = await addFile(l, await pdf(5), { filename: 'Own.pdf', uploadedBy: user })
+    await attach(l, own, { securityId: l.id('OPT-2') })
+    const session = await openEditor(l, esign, { documentId: own, securityId: l.id('OPT-2') })
+    esign.save(session.sessionId, FIELDS)
+    const template = await json<api.EsignTemplate>(await call(l, esign.env(), 'POST', '/esign/templates', l.rw, { sessionId: session.sessionId, name: 'Own', onlyTemplate: true }, crypto.randomUUID()), 201)
+    const detail = await json<api.SecurityDetail>(await call(l, esign.env(), 'GET', `/securities/${l.id('OPT-2')}`, l.rw), 200)
+    expect(detail.documents.map((document) => document.id)).toEqual([notice])
+    expect(await listed()).toBe(true)
+    expect((await openEditor(l, esign, { templateId: template.id, securityId: l.id('OPT-2') })).document!.id).toBe(own)
+    // On two records, it stays on both.
+    const shared = await addFile(l, await pdf(6), { filename: 'Shared.pdf', uploadedBy: user })
+    await attach(l, shared, { securityId: l.id('OPT-2') })
+    await attach(l, shared, { stockPlanId: await planOf(l, l.id('OPT-2')) })
+    const both = await openEditor(l, esign, { documentId: shared, securityId: l.id('OPT-2') })
+    esign.save(both.sessionId, FIELDS)
+    await json(await call(l, esign.env(), 'POST', '/esign/templates', l.rw, { sessionId: both.sessionId, name: 'Shared', onlyTemplate: true }, crypto.randomUUID()), 201)
+    expect(await l.db.prepare('SELECT archived_at FROM documents WHERE id = ?').bind(shared).first('archived_at')).toBeNull()
+  })
+
+  it.each([
+    ['frozen', "frozen_at = 2000, frozen_manifest_sha256 = '" + 'cd'.repeat(32) + "'"],
+    ['published to every holder', 'holder_visible = 1, holder_published_by = uploaded_by, holder_published_at = 2000'],
+  ])('leaves a document %s where it is when its boxes are saved as a template', async (_what, change) => {
+    const { l, esign, place } = await uploaded()
+    const user = (await l.db.prepare('SELECT created_by AS id FROM esign_editor_sessions WHERE id = ?').bind((await place(FIELDS)).sessionId).first<{ id: string }>())!.id
+    const own = await addFile(l, await pdf(5), { filename: 'Own.pdf', uploadedBy: user })
+    const session = await openEditor(l, esign, { documentId: own })
+    esign.save(session.sessionId, FIELDS)
+    await l.db.prepare(`UPDATE documents SET ${change}, version = version + 1 WHERE id = ?`).bind(own).run()
+    await json(await call(l, esign.env(), 'POST', '/esign/templates', l.rw, { sessionId: session.sessionId, name: 'Own', onlyTemplate: true }, crypto.randomUUID()), 201)
+    expect(await l.db.prepare('SELECT archived_at, version FROM documents WHERE id = ?').bind(own).first()).toEqual({ archived_at: null, version: 2 })
+  })
+
+  it('asks only for those who still sign, while a template saved from the same boxes keeps both signers', async () => {
+    const { l, esign, notice, place } = await uploaded('pending_company')
+    const { sessionId } = await place(FIELDS)
+    // Esign keeps a template's roles for good, so the editor has both, whoever the grant waits for.
+    expect(esign.sessions.get(sessionId)!.request.roles).toEqual(['holder', 'company'])
+    const packet = await prepared(l, esign, [{ documentId: notice, templateId: null, sessionId }])
+    expect([packet.parties, packet.summary.holder]).toEqual([['company'], { signatures: 0, dates: 0, titles: 0, texts: 0 }])
+    expect(uploads(esign).at(-1)!.roles).toEqual(['company'])
+    const template = await json<api.EsignTemplate>(await call(l, esign.env(), 'POST', '/esign/templates', l.rw, { sessionId, name: 'Notice' }), 201)
+    expect([...new Set(template.boxes.map((box) => box.party))].sort()).toEqual(['company', 'holder', null])
+  })
+
+  it('takes no document about the person\'s own holdings away as a template', async () => {
+    const l = await pendingGrant('pending_both', { S05: 'admin@example.test' })
+    const esign = new FakeEsign()
+    await connect(l, esign)
+    const probe = await openEditor(l, esign, { documentId: await addFile(l, await pdf(1)) })
+    const user = (await l.db.prepare('SELECT created_by AS id FROM esign_editor_sessions WHERE id = ?').bind(probe.sessionId).first<{ id: string }>())!.id
+    const mine = await addFile(l, await pdf(2), { filename: 'Mine.pdf', uploadedBy: user })
+    await attach(l, mine, { securityId: l.id('OPT-2') })
+    const session = await openEditor(l, esign, { documentId: mine })
+    esign.save(session.sessionId, FIELDS)
+    const save = (body: object) => call(l, esign.env(), 'POST', '/esign/templates', l.rw, { sessionId: session.sessionId, name: 'Mine', ...body }, crypto.randomUUID())
+    expect((await refusal(await save({ onlyTemplate: true }))).slice(0, 2)).toEqual([403, 'self_dealing'])
+    expect(await l.db.prepare('SELECT archived_at FROM documents WHERE id = ?').bind(mine).first('archived_at')).toBeNull()
+    expect(await l.db.prepare("SELECT target_id FROM audit_events WHERE action = 'access.denied' AND reason = 'self_dealing'").first('target_id')).toBe(mine)
+    // As a template of a document that stays, it is fine.
+    await json(await save({}), 201)
+  })
+
+  it('refuses unsaved boxes, another document\'s or person\'s, and ones placed over two hours ago', async () => {
+    const { l, esign, notice, place } = await uploaded()
+    const open = await openEditor(l, esign, { documentId: notice, securityId: l.id('OPT-2') })
+    expect((await refusal(await prepare(l, esign, [{ documentId: notice, templateId: null, sessionId: open.sessionId }])))[2]).toEqual(['ESIGN_EDITOR_NOT_SAVED'])
+
+    const { sessionId } = await place(FIELDS)
+    const other = await addFile(l, await pdf(2), { filename: 'Other.pdf' })
+    await attach(l, other, { securityId: l.id('OPT-2') })
+    const again = (filename: string) => [422, 'invariant_violation', ['ESIGN_EDITOR_SESSION_INVALID'], `The boxes on ${filename} were placed too long ago, or by someone else: place them again`]
+    expect(await refusal(await prepare(l, esign, [{ documentId: other, templateId: null, sessionId }]))).toEqual(again('Other.pdf'))
+    expect(await refusal(await prepare(l, esign, [{ documentId: notice, templateId: null, sessionId }], { identity: EDITOR }))).toEqual(again('Uploaded notice.pdf'))
+    l.clock.time += 2 * 3_600_000 + 1
+    expect(await refusal(await prepare(l, esign, [{ documentId: notice, templateId: null, sessionId }]))).toEqual(again('Uploaded notice.pdf'))
+  })
+
+  it('opens the editor only on the grant\'s documents, while it waits for signatures, and never on one\'s own holdings', async () => {
+    const { l, esign, notice } = await uploaded()
+    const open = (documentId: string, securityId: string, on = l) => call(on, esign.env(), 'POST', '/esign/editor-sessions', on.rw, { documentId, securityId })
+    const loose = await addFile(l, await pdf(1), { filename: 'Loose.pdf' })
+    expect((await refusal(await open(loose, l.id('OPT-2'))))[2]).toEqual(['ESIGN_DOCUMENT_NOT_LINKED'])
+    expect((await refusal(await open(notice, l.id('OPT-1'))))[2]).toEqual(['NOT_EXECUTION_PENDING'])
+
+    const own = await pendingGrant('pending_both', { S05: 'admin@example.test' })
+    await connect(own, esign)
+    const mine = await addFile(own, await pdf(1))
+    await attach(own, mine, { securityId: own.id('OPT-2') })
+    expect((await refusal(await open(mine, own.id('OPT-2'), own))).slice(0, 2)).toEqual([403, 'self_dealing'])
+  })
+})
+
 describe('reviewing a packet\'s boxes', () => {
   async function review(l: LedgerHarness, esign: FakeEsign, packetId: string, body: { version: number; sessionId: string }, identity = l.rw) {
     return call(l, esign.env(), 'POST', `/esign/packets/${packetId}/boxes`, identity, body, crypto.randomUUID())
@@ -307,6 +627,7 @@ describe('reviewing a packet\'s boxes', () => {
     const reviewed = await json<api.EsignPacket>(await review(l, esign, packet.id, { version: 1, sessionId: session.sessionId }), 200)
     expect(reviewed).toEqual({
       ...packet, reviewed: true, version: 2,
+      documents: packet.documents.map((document) => ({ ...document, boxed: true })),
       summary: { holder: { signatures: 1, dates: 1, titles: 0, texts: 0 }, company: { signatures: 1, dates: 1, titles: 0, texts: 0 }, prefill: [] },
     })
     expect(await l.db.prepare('SELECT esign_template_id FROM esign_packets WHERE id = ?').bind(packet.id).first()).toEqual({ esign_template_id: reviewedTemplate })
@@ -320,7 +641,20 @@ describe('reviewing a packet\'s boxes', () => {
     expect([stale.status, ((await stale.json()) as { error: { reason?: string } }).error.reason]).toEqual([409, 'stale_version'])
   })
 
-  it('refuses boxes for someone who doesn\'t sign, a signer without a date box, and another editor\'s session', async () => {
+  it('takes a signer whose only box is a date, and refuses one left without any', async () => {
+    const { l, esign, notice, template } = await packetSetup()
+    const packet = await prepared(l, esign, [{ documentId: notice, templateId: template.id }])
+    const none = await openEditor(l, esign, { packetId: packet.id })
+    esign.save(none.sessionId, FIELDS.filter((field) => field.role === 'company'))
+    expect(await refusal(await review(l, esign, packet.id, { version: 1, sessionId: none.sessionId }))).toEqual([
+      422, 'invariant_violation', ['ESIGN_SIGNATURE_BOX_MISSING'], 'This packet goes to the holder, who needs a box to fill in: place one',
+    ])
+    const dated = await openEditor(l, esign, { packetId: packet.id })
+    esign.save(dated.sessionId, FIELDS.filter((field) => field.role === 'company' || field.type === 'Date signed'))
+    expect((await review(l, esign, packet.id, { version: 1, sessionId: dated.sessionId })).status).toBe(200)
+  })
+
+  it('refuses boxes for someone who doesn\'t sign, a signer without a box, and another editor\'s session', async () => {
     const { l, esign, notice, template } = await packetSetup('pending_holder')
     const packet = await prepared(l, esign, [{ documentId: notice, templateId: template.id }])
     const session = await openEditor(l, esign, { packetId: packet.id })
@@ -329,9 +663,9 @@ describe('reviewing a packet\'s boxes', () => {
       422, 'invariant_violation', ['ESIGN_BOXES_INVALID'], 'Only the signers of this packet have boxes: remove the others',
     ])
     const second = await openEditor(l, esign, { packetId: packet.id })
-    esign.save(second.sessionId, [{ type: 'Signature', role: 'holder', page: 2, required: true, rect: rect(0.5) }])
+    esign.save(second.sessionId, [])
     expect(await refusal(await review(l, esign, packet.id, { version: 1, sessionId: second.sessionId }))).toEqual([
-      422, 'invariant_violation', ['ESIGN_SIGNATURE_BOX_MISSING'], 'The documents need a signature box and a date box for the holder: choose a template with them, or place them',
+      422, 'invariant_violation', ['ESIGN_SIGNATURE_BOX_MISSING'], 'This packet goes to the holder, who needs a box to fill in: place one',
     ])
     // A session opened on a template, on another packet, or by someone else, doesn't review the packet.
     const onTemplate = await openEditor(l, esign, { templateId: template.id })

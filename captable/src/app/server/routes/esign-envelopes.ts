@@ -3,10 +3,10 @@ import { Hono, type Context } from 'hono'
 import { accessMeetsMinimum } from '../lib/access/resolve.ts'
 import { isSelfDealing } from '../lib/access/self-dealing.ts'
 import { insertAudit } from '../lib/audit.ts'
-import { parseBoxes, prefillLabel } from '../lib/esign/boxes.ts'
+import { parseBoxes, partiesStillSign, prefillLabel } from '../lib/esign/boxes.ts'
 import { EsignError, type EsignClient, type EsignEnvelopeRequest, type EsignRecipient } from '../lib/esign/client.ts'
 import {
-  closeStatements, endOfLocalDay, envelopeDocumentsJson, envelopeList, envelopeRow, envelopesJson, openEnvelopeOf, raced, ROLE_OF_PARTY,
+  closeStatements, endOfLocalDay, envelopeDocumentsJson, envelopeList, envelopeRow, envelopesJson, newlyAwaited, openEnvelopeOf, raced, ROLE_OF_PARTY,
   seenAddresses, signingLinkStatements, syncEnvelope, tasksOf, uuidFromSeed, type EnvelopeRow, type EsignParty, type SyncActor, type TaskRecord,
 } from '../lib/esign/envelopes.ts'
 import { executeSignedEnvelope } from '../lib/esign/execute.ts'
@@ -167,9 +167,10 @@ export function esignEnvelopeRoutes(deps: AppDeps) {
       if (detail.status !== 'OUTSTANDING' || (detail.numbers?.outstanding ?? '0') === '0') violation('SECURITY_NOT_OUTSTANDING', `${detail.displayId} is not outstanding`)
       const missing = MISSING_PARTIES[detail.executionStatus]
       if (!missing) return violation('NOT_EXECUTION_PENDING', `${detail.displayId} is not waiting for signatures`)
-      // Everyone the grant waits for signs, holder first: the packet's boxes were placed for exactly them.
+      // Whoever the packet was prepared for signs, holder first, while the grant still waits for them all
+      // and for nobody it didn't then: the sender was never told that one would be left out.
       const parties = packet.parties.split(',') as EsignParty[]
-      if (parties.join(',') !== api.ESIGN_PARTIES.filter((party) => missing.includes(party)).join(',')) {
+      if (!partiesStillSign(parties, missing) || newlyAwaited(ctx.ledger, { securityId: detail.id, since: packet.created_at, today: ctx.today }).length > 0) {
         violation('ESIGN_PACKET_STALE', `${detail.displayId}'s signatures changed since this packet was prepared: prepare it again`)
       }
       if (await openEnvelopeOf(db, orgId, detail.id)) {

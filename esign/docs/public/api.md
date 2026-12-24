@@ -245,7 +245,7 @@ Refusals, each `422`, with nothing stored:
 | `invalid_pdf` | The PDF can't be prepared for placed fields; `reason` and maybe `page` say why (see [Uploaded PDFs](#uploaded-pdfs)). |
 | `invalid_pdf_or_fields` with `reason` and `fields` | A field placed where it can't be, named by its `id`: `fields_overlap` (the two), `field_off_page`, `signature_too_short` or `field_too_small` (under 20 by 10 points, a Signature box under 72 points wide, or too small for its text). |
 | `invalid_pdf_or_fields` alone | `fields` isn't a JSON array of fields as above: malformed JSON, a field without an `id` or with one already used, a type Esign doesn't know, a role the template hasn't, a page the PDF hasn't, a pre-filled field without a valid `name` and `label` or placed twice unlike itself, a `Text` field's `label` that isn't valid. |
-| `invalid_signing_fields` with `message` | A role without a required Signature (`Role seller: missing Signature field`, `Role seller: no required Signature field`), a field type signers can't sign (`Role seller: unsupported field type`), or too many fields (`At most 20 fields`, `At most 30 pre-filled fields, placed 60 times`). |
+| `invalid_signing_fields` with `message` | A role without a required field, of any type (`Role seller: no fields`, `Role seller: no required field`), a field type signers can't sign (`Role seller: unsupported field type`), or too many fields (`At most 20 fields`, `At most 30 pre-filled fields, placed 60 times`). |
 
 ## Names and metadata
 

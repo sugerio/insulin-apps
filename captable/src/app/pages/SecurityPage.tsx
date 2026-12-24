@@ -124,6 +124,14 @@ function SecurityBody({ security, initialDialog, onChanged, onDialogClosed }: { 
     closeDialog();
     onChanged();
   };
+  // A document uploaded while sending is on the page once that dialog closes: reading the page again sooner would close it.
+  const uploadedToSend = useRef(false);
+  const leaveSend = (sent: boolean) => {
+    closeDialog();
+    if (uploadedToSend.current) onChanged();
+    else if (sent) esign.reload();
+    uploadedToSend.current = false;
+  };
   const { stakeholder, timeline } = useRelated(security);
   // E-signature: the security's envelopes, and whether the company's connection to Esign can send.
   const esign = useResource((signal) => apiRequest(api.routes.listEsignEnvelopes, { params: { orgId }, query: { securityId: security.id }, signal }), [orgId, security.id]);
@@ -239,7 +247,7 @@ function SecurityBody({ security, initialDialog, onChanged, onDialogClosed }: { 
       {dialog === "repurchase" ? <RecordRepurchaseDialog securityId={security.id} onClose={closeDialog} onDone={dialogDone} /> : null}
       {dialog === "reverse" ? <ReverseDialog target={reverseTarget} onClose={closeDialog} onDone={dialogDone} /> : null}
       {dialog === "upload" ? <UploadDocumentDialog link={securityLinkIntent(security)} title={`Upload a document for ${security.displayId}`} onClose={closeDialog} onDone={dialogDone} /> : null}
-      {dialog === "sendForSignature" ? <SendForSignatureDialog security={security} onClose={closeDialog} onDone={() => { closeDialog(); esign.reload(); }} /> : null}
+      {dialog === "sendForSignature" ? <SendForSignatureDialog security={security} onUploaded={() => { uploadedToSend.current = true; }} onClose={() => leaveSend(false)} onDone={() => leaveSend(true)} /> : null}
       {voiding ? <VoidEnvelopeDialog envelope={voiding} displayId={security.displayId} onClose={() => setVoiding(null)} onDone={() => { setVoiding(null); esign.reload(); }} /> : null}
     </OwnRecordScope>
   );

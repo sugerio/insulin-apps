@@ -284,10 +284,11 @@ describe("community property in 2026", () => {
         expect(person.missing, person.personId).toEqual([]);
         expect(person.unhandled, person.personId).toEqual((refused?.[person.personId] ?? []).map(yearOn));
         // The same questions, in the order the formulas read them: from 2026 the limit on itemized deductions in the 37%
-        // bracket reads Schedule 1-A and the QBI deduction before the standard deduction, so the order moves.
+        // bracket reads Schedule 1-A and the QBI deduction before the standard deduction, so the order moves. A separate
+        // return is also asked about tips, as tips over code TP are refused on every return (Taxi Lead on SUG-4237).
         const asked = before.people.find((each) => each.personId === person.personId)!.questions;
         expect(asked.length, person.personId).toBeGreaterThan(0);
-        expect([...person.questions].sort(), person.personId).toEqual([...asked].sort());
+        expect([...person.questions].sort(), person.personId).toEqual([...new Set([...asked, "hasTipsOrOvertime"])].sort());
       }
     });
   }
@@ -318,7 +319,9 @@ describe("the law's changes for 2026", () => {
     copy.answers[personId] = { ...copy.answers[personId], ...answers } as EngineInput["answers"][string];
     return copy;
   };
-  const NOT_12F_50 = "Noncash gifts over 50% of AGI less your cash gifts, when some of those cash gifts are ones line 12f doesn't take, are limited by the kind of organization that got them, which this app doesn't work out";
+  // How 2026 orders the 60% limit on cash gifts and the 50% limit is open until the 2026 Pub. 526 (tax check SUG-9231,
+  // T1): Taxi Lead decided on card e7e43204 to refuse where the two readings differ, taking no side.
+  const LIMITS_OPEN = "Noncash gifts, when they and your cash gifts come to more than 50% of AGI: how the 60% limit on cash gifts and the 50% limit apply together in 2026 is open until the IRS publishes its 2026 Pub. 526, so this app doesn't work them out yet";
   const LINE_7 = "Do you want to receive your federal public benefit?";
   const LINE_8 = "Are you a U.S. citizen, U.S. national, or qualified alien?";
   const LINE_8_JOINT = "Are you or your spouse a U.S. citizen, U.S. national, or qualified alien?";
@@ -558,17 +561,23 @@ describe("the law's changes for 2026", () => {
     expect(value(input, "ITEMW.6", "p2")).toBe("0");
   });
 
-  it("reads a 2026 Form 1099-NEC's box 1a, and its boxes 1b to 1d change nothing", () => {
+  it("reads a 2026 Form 1099-NEC's box 1a, keeps box 1c's code, and says boxes 1b and 1d, tips and overtime it doesn't take, aren't handled", () => {
     const input = golden("us-2026", "freelancer-single").input;
     const nec = input.slips.find((each) => each.type === "NEC")!;
     expect(nec.boxes).toHaveProperty("1A");
     const before = value(input, "SC.1");
-    Object.assign(nec.boxes, { "1B": "300", "1C": "101", "1D": "200" });
+    // Box 1c, a code of three digits, is kept as printed (000 too), as the W-2's box 14b, and only shown.
+    Object.assign(nec.boxes, { "1C": "101" });
+    expect([value(input, "SC.1"), person(input).unhandled]).toEqual([before, []]);
+    // Schedule 1-A takes no tips or overtime on a Form 1099 (Taxi Lead on card e7e43204, T2 and T4): an amount in box 1b
+    // or 1d is named as not handled, never left out without a word. A blank box (0) needs nothing.
+    Object.assign(nec.boxes, { "1B": "300", "1D": "200" });
     expect(value(input, "SC.1")).toBe(before);
+    expect(person(input).unhandled).toEqual([`1099-NEC from ${nec.issuer}: box 1B isn't handled by this app`, `1099-NEC from ${nec.issuer}: box 1D isn't handled by this app`]);
+    Object.assign(nec.boxes, { "1B": "0", "1D": "0" });
     expect(person(input).unhandled).toEqual([]);
-    // Box 1c, a code of three digits, is kept as printed (000 too), as the W-2's box 14b.
     const necType = rules.slips.get("NEC")!;
-    expect([necType.codes["1C"], necType.otherNames, necType.informational]).toEqual([["000"], ["1C"], ["1B", "1D", "7"]]);
+    expect([necType.codes["1C"], necType.otherNames, necType.informational]).toEqual([["000"], ["1C"], ["7"]]);
   });
 
   it("has 2025's W-2 boxes with box 12's codes TP, TT and TA and boxes 14a and 14b, and box 20 still takes any locality", () => {
@@ -595,17 +604,101 @@ describe("the law's changes for 2026", () => {
     Object.assign(input.slips[0]!.boxes, { 7: "9000", "12TP": "8500", "12TT": "1200", "12TA": "500", "14A": "350", "14B": "101" });
     expect([value(input, "US.boxTips"), value(input, "US.boxOvertime")]).toEqual(["8500", "1200"]);
     expect([rules.questions.get("qualifiedTips")!.suggest, rules.questions.get("qualifiedOvertime")!.suggest]).toEqual(["US.boxTips", "US.boxOvertime"]);
-    expect(rules.questions.get("qualifiedTips")!.help).toContain("Box 12 of your W-2, code TP");
-    expect(rules.questions.get("qualifiedOvertime")!.help).toContain("box 12 of your W-2 with code TT");
-    // The deductions take the amounts asked, not the boxes; TA, 14a and 14b are nothing more.
+    expect(rules.questions.get("qualifiedTips")!.help).toContain("box 12 of your W-2s, code TP");
+    expect(rules.questions.get("qualifiedOvertime")!.help).toContain("box 12 of your W-2s with code TT");
+    // The deductions take the amounts asked, up to the boxes; TA, 14a and 14b are nothing more.
     expect([value(input, "S1A.4c"), value(input, "S1A.14c")]).toEqual(["8000", "1000"]);
     expect(person(input).unhandled).toEqual([]);
     const plain = answering(oneW2({ wages: "48000" }), "p1", { hasTipsOrOvertime: true, qualifiedTips: "8000", qualifiedOvertime: "1000" });
+    Object.assign(plain.slips[0]!.boxes, { 7: "9000", "12TP": "8500", "12TT": "1200" });
     expect(value(input, "F1040.34")).toBe(value(plain, "F1040.34"));
     // 2025 starts the tips from box 7 and suggests no overtime.
     expect(rules2025.lines.get("US.boxTips")!.source).toContain("box 7");
     expect(rules2025.questions.get("qualifiedOvertime")!.suggest).toBeUndefined();
   });
+  // From 2026 the deductions take only what the W-2 reports: qualified overtime included in box 12 with code TT (IRC
+  // 225(a); the draft 2026 Instructions, Schedule 1-A line 16), and qualified tips with code TP or on Form 4137 (IRC
+  // 224(a)), which Taxi doesn't prepare. Taxi Lead decided on card e7e43204 (tax check SUG-9231, T2 and T4): overtime
+  // over code TT is capped, with a note; tips over code TP are refused, on every return.
+  const OVERTIME = "Schedule 1-A, line 16: the qualified overtime pay you entered is more than box 12, code TT, of your Forms W-2, so Taxi took $1,500.00, the amount there: from 2026, only qualified overtime a W-2 reports with code TT is deducted. If your W-2 is wrong, ask your employer for a corrected one";
+  const TIPS = "Your qualified tips are more than box 12, code TP, of your Forms W-2, and this app can't take the part over it: tips you didn't report to your employer are income on Form 1040, line 1c, and may need Form 4137, which this app doesn't prepare, and a W-2 that is wrong needs a corrected one from your employer. Tips from your own business aren't taken here";
+  const TIPS_SPOUSE = "Your spouse's qualified tips are more than box 12, code TP, of their Forms W-2, and this app can't take the part over it: tips they didn't report to their employer are income on Form 1040, line 1c, and may need Form 4137, which this app doesn't prepare, and a W-2 that is wrong needs a corrected one from their employer. Tips from their own business aren't taken here";
+  const finishNotes = (input: EngineInput, where: "finish" | "worksheet" = "finish") => notesOf(rules, new Evaluation(rules, input), "p1", where);
+
+  it("takes no more qualified overtime than box 12, code TT, of the person's W-2s, and says on Finish and the worksheet what it took", () => {
+    // overtime-answer-over-tt (SUG-9231): $2,500 answered, $1,500 with code TT, so $1,500 is deducted (the golden case
+    // has the lines); the note names the amount taken.
+    const over = golden("us-2026", "overtime-answer-over-tt").input;
+    expect([value(over, "US.ownOvertime"), value(over, "S1A.14c"), person(over).unhandled]).toEqual(["1500", "1500", []]);
+    expect(finishNotes(over)).toContain(OVERTIME);
+    expect(finishNotes(over, "worksheet")).toContain(OVERTIME);
+    // Less than code TT is taken as answered (part of it may not qualify), and code TT exactly is no cap: no note.
+    for (const answer of ["1000", "1500"]) {
+      const input = answering(over, "p1", { qualifiedOvertime: answer });
+      expect([value(input, "S1A.14c"), finishNotes(input).some((note) => note.startsWith("Schedule 1-A, line 16"))], answer).toEqual([answer, false]);
+    }
+    // A W-2 without code TT gives no overtime deduction at all, and the note says $0.00 was taken.
+    const noCode = JSON.parse(JSON.stringify(over)) as EngineInput;
+    delete noCode.slips[0]!.boxes["12TT"];
+    expect([value(noCode, "S1A.14c"), finishNotes(noCode)]).toEqual(["0", expect.arrayContaining([OVERTIME.replace("$1,500.00", "$0.00")])]);
+    // Where no overtime is deducted anyway (no valid social security number, or filing separately), nothing is said.
+    expect(finishNotes(answering(over, "p1", { hasValidSSN: false })).some((note) => note.startsWith("Schedule 1-A, line 16"))).toBe(false);
+    const separate = golden("us-2026", "overtime-and-car-loan-separate").input;
+    const separateOver = answering(separate, "p1", { qualifiedOvertime: "7000" });
+    expect([value(separateOver, "S1A.14c"), finishNotes(separateOver).some((note) => note.startsWith("Schedule 1-A, line 16"))]).toEqual(["0", false]);
+    // On a joint return each spouse's answer is capped by their own W-2s, and the note names the spouse's.
+    const joint = golden("us-2026", "tips-overtime-joint-phase-out").input;
+    const jointOver = answering(joint, "p2", { qualifiedOvertime: "31000" });
+    expect([value(jointOver, "US.ownOvertime", "p2"), value(jointOver, "S1A.14c")]).toEqual(["30000", "30000"]);
+    expect(finishNotes(jointOver)).toContain(
+      "Schedule 1-A, line 16: the qualified overtime pay entered for your spouse is more than box 12, code TT, of their Forms W-2, so Taxi took $30,000.00, the amount there: from 2026, only qualified overtime a W-2 reports with code TT is deducted. If their W-2 is wrong, they can ask their employer for a corrected one",
+    );
+    expect(finishNotes(joint).some((note) => note.startsWith("Schedule 1-A, line 16"))).toBe(false);
+    // The help says so, and no longer divides time-and-a-half by 3; 2025's is unchanged.
+    const help = rules.questions.get("qualifiedOvertime")!.help!;
+    expect(help).not.toContain("divide it by 3");
+    expect(help).toContain("Taxi takes no more than the amount in box 12 of your W-2s with code TT");
+    expect(help).toContain("Overtime on a Form 1099 isn't taken");
+    expect(rules2025.questions.get("qualifiedOvertime")!.help).toContain("divide it by 3");
+  });
+
+  it("refuses qualified tips over box 12, code TP, of the person's W-2s on every return, whatever their number or filing status", () => {
+    // tips-server: $9,000 answered and $9,000 with code TP, the limit exactly: deducted, not refused.
+    const server = golden("us-2026", "tips-server").input;
+    expect([value(server, "S1A.4c"), person(server).unhandled]).toEqual(["9000", []]);
+    // A cent more is refused, single, without a valid social security number, and filing separately, where no tips are
+    // deducted at all: the part over code TP may be income Taxi doesn't take.
+    const over = answering(server, "p1", { qualifiedTips: "9000.01" });
+    expect([person(over).unhandled, value(over, "S1A.4c"), value(over, "F1040.34")]).toEqual([[TIPS], null, null]);
+    const noSsn = golden("us-2026", "tips-without-ssn").input;
+    expect([person(noSsn).unhandled, value(noSsn, "S1A.4c")]).toEqual([[], "0"]);
+    expect(person(answering(noSsn, "p1", { qualifiedTips: "9000.01" })).unhandled).toEqual([TIPS]);
+    const separate = answering(golden("us-2026", "overtime-and-car-loan-separate").input, "p1", { qualifiedTips: "100" });
+    expect([separate.family.filingStatus, person(separate).unhandled, value(separate, "S1A.4c")]).toEqual(["separate", [TIPS], null]);
+    expect(person(answering(separate, "p1", { qualifiedTips: "0" })).unhandled).toEqual([]);
+    // On a joint return, each spouse's against their own W-2s: Sam's tips over Sam's code TP are named on Alex's return.
+    const joint = golden("us-2026", "tips-overtime-joint-phase-out").input;
+    expect(person(joint).unhandled).toEqual([]);
+    expect(person(answering(joint, "p2", { qualifiedTips: "1" })).unhandled).toEqual([TIPS_SPOUSE]);
+    expect(person(answering(joint, "p1", { qualifiedTips: "28000.01" })).unhandled).toEqual([TIPS]);
+    // The help says code TP is as much as Taxi takes; 2025's starts from box 7.
+    expect(rules.questions.get("qualifiedTips")!.help).toContain("Taxi takes no more than that");
+    expect(rules2025.questions.get("qualifiedTips")!.help).toContain("Box 7 of");
+  });
+
+  it("says filing separately gives up the earned income credit and the care credit only where their own rules take them away", () => {
+    // IRC 32(d)(2) keeps the EIC for a spouse filing separately with a qualifying child who lived with them more than half
+    // the year, apart from the spouse for the last 6 months or separated by an agreement or decree and apart at the
+    // year's end; IRC 21(e)(4) keeps the care credit with a home kept up for the person cared for, apart from the spouse
+    // for the last 6 months (tax check SUG-9231; Taxi Lead on card e7e43204: 2026's words, in this PR).
+    const text = rules.hints.get("fileJointly")!.text;
+    expect(text).toContain("the earned income credit, unless a qualifying child lived with you for more than half the year and either your spouse didn't live in your home for the last 6 months of the year or you have a written separation agreement or a decree of separate maintenance and didn't live together at the end of the year");
+    expect(text).toContain("most of the child care credit, unless the person you paid care for lived in your home for more than half the year, you paid more than half the cost of keeping it up, and your spouse didn't live there for the last 6 months of the year");
+    expect(text).toContain("the education credits, the student loan interest deduction and the tips and overtime deductions");
+    // 2025's words are a 2025-only bug, reported on PR #92 and not fixed (taxi-routine, Scope).
+    expect(rules2025.hints.get("fileJointly")!.text).toContain("but it gives up the earned income credit");
+  });
+
   it("counts Schedule 3-A's unanswered lines as No in a what-if, and says filing jointly may raise the refund, with no amount", () => {
     // Alex, with $9,000 of wages, and Sam, with none, live together and file separately: neither gets the EIC. Filed
     // jointly the EIC is $664 (the draft 2026 EIC Table, $9,000 to $9,050, married filing jointly, no children) and the
@@ -756,44 +849,55 @@ describe("the law's changes for 2026", () => {
     expect(refused(gifts("15000.01", "15000.01", "0"))).toBe(true);
     // The 50% side: $29,600 of cash gifts, $4,000 of them not on line 12f, and $400 of noncash: $25,000 less ($25,600
     // less $5,000) leaves $4,400, which $4,000 and $400 reach exactly. A cent more of noncash is over it. The $400 of
-    // noncash is also over 50% of AGI less the cash gifts ($25,000 less $29,600), with gifts line 12f doesn't take among
-    // them, so line 12 refuses it (the next test), not this guard.
-    expect([refused(gifts("29600", "4000", "400")), person(gifts("29600", "4000", "400")).unhandled.includes(NOT_12F_50)]).toEqual([false, true]);
+    // noncash and the cash gifts are also over 50% of AGI together, so line 12 refuses it (the next test), not this guard.
+    expect([refused(gifts("29600", "4000", "400")), person(gifts("29600", "4000", "400")).unhandled.includes(LIMITS_OPEN)]).toEqual([false, true]);
     expect(refused(gifts("29600", "4000", "400.01"))).toBe(true);
     // Cash gifts that line 12f takes are held to 60% alone: $30,000 isn't refused.
     expect(refused(gifts("30000", "0", "0"))).toBe(false);
     expect(person(gifts("30000", "0", "0")).unhandled).toEqual([]);
   });
 
-  it("holds noncash gifts to 50% of AGI less the cash gifts, both spouses' on a joint return, and says on Finish and the worksheet what carries over", () => {
-    const CARRYOVER = "Schedule A: part of your 2026 gifts to charity other than by cash or check is over the limit of 50% of your AGI less your cash gifts (Pub. 526, Worksheet 2), so it isn't deducted for 2026. The worksheet's \"How each line is worked out\" has the amount (SA.noncashCarryover). It may be deductible in the next 5 years, from 2027, as a carryover of noncash gifts to 50% limit organizations, within each year's limits; Pub. 526 says whether part of your gifts under the 0.5% floor carries over with it. Keep this note and your records of the gifts";
-    const notes = (input: EngineInput, where: "finish" | "worksheet") => notesOf(rules, new Evaluation(rules, input), "p1", where);
-    // The golden cases have the lines (sa-noncash-50pct-*.json, sa-cash-over-50pct-noncash-0.json, SUG-8950 §B.7); here,
-    // the note, only while something carries over.
+  it("refuses noncash gifts where they and the cash gifts come to more than 50% of AGI, both spouses' on a joint return, after the $500, 20% and 60% refusals", () => {
+    // The two readings of 2026's IRC 170(b)(1)(G)(i) and (G)(iii)(II) differ exactly when the noncash gifts N are more
+    // than 0 and the cash gifts C and N together more than 50% of AGI (SUG-9231, T1): the golden cases have the lines
+    // (sa-noncash-50pct-*.json, sa-cash-over-50pct-noncash-0.json); here, each edge of the band.
+    const notes = (input: EngineInput) => notesOf(rules, new Evaluation(rules, input), "p1", "finish");
     const over = golden("us-2026", "sa-noncash-50pct-after-cash").input;
-    expect(notes(over, "finish")).toContain(CARRYOVER);
-    expect(notes(over, "worksheet")).toContain(CARRYOVER);
-    expect(notes(golden("us-2026", "sa-noncash-50pct-1-over").input, "finish")).toContain(CARRYOVER);
-    expect(notes(golden("us-2026", "sa-noncash-50pct-boundary").input, "finish")).not.toContain(CARRYOVER);
+    expect([person(over).unhandled, value(over, "SA.11"), value(over, "SA.12"), value(over, "F1040.34")]).toEqual([[LIMITS_OPEN], "19800", null, null]);
+    // No carryover is worked out or said: 2026's carryover line and its note are gone.
+    expect([rules.lines.has("SA.noncashCarryover"), notes(golden("us-2026", "sa-noncash-50pct-boundary").input).some((note) => note.includes("carryover"))]).toEqual([false, false]);
+    // AGI $40,000, so 50% is $20,000: $19,500 and $500 reach it exactly, and a cent more of cash is over it.
+    const gifts = (cash: string, noncash: string, answers: Record<string, unknown> = {}) => answering(over, "p1", { itemCashGifts: cash, itemNoncashGifts: noncash, ...answers });
+    expect([person(gifts("19500", "500")).unhandled, value(gifts("19500", "500"), "SA.12")]).toEqual([[], "500"]);
+    expect([person(gifts("19500.01", "500")).unhandled, value(gifts("19500.01", "500"), "SA.12")]).toEqual([[LIMITS_OPEN], null]);
+    // Without noncash gifts both readings agree, whatever the cash: $22,000 is under 60% and line 12 is 0.
+    expect([person(gifts("22000", "0")).unhandled, value(gifts("22000", "0"), "SA.12")]).toEqual([[], "0"]);
+    // Gifts line 12f doesn't take among the cash gifts change nothing: the band is refused either way.
+    const not12f = { cashGiftsNot12f: "yes", itemCashGiftsNot12f: "1000" };
+    expect(person(gifts("19800", "500", not12f)).unhandled).toEqual([LIMITS_OPEN]);
+    expect([person(gifts("19500", "500", not12f)).unhandled, value(gifts("19500", "500", not12f), "SA.12")]).toEqual([[], "500"]);
+    // The refusals before it still come first: Form 8283 over $500, and noncash gifts over 20% of AGI.
+    expect(person(gifts("19800", "600")).unhandled).toEqual(["Noncash gifts over $500 need Form 8283, which this app doesn't prepare"]);
+    const small = answering(oneW2({ wages: "2000" }), "p1", { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "700", itemNoncashGifts: "450", cashGiftsNot12f: "no" });
+    expect(person(small).unhandled).toEqual(["Noncash gifts over 20% of AGI may be limited, which this app doesn't work out"]);
+    // Cash gifts over 60% of AGI are SA.11's refusal; line 12 then isn't worked out, and says nothing of its own.
+    expect([person(gifts("24000.01", "100")).unhandled, value(gifts("24000.01", "100"), "SA.12")]).toEqual([
+      ["Cash gifts over 60% of AGI are limited, and what is over carries over to later years even if you don't itemize, which this app doesn't work out"],
+      null,
+    ]);
     // A joint return with $40,000 of wages: $19,800 of cash gifts and $250 of clothing from one spouse, $250 of clothing
-    // from the other. Their $500 is held to $20,000 less $19,800, so $200 is on line 12 and $300 carries over, on each
-    // spouse's side. The return takes the standard deduction, and what is over still carries over (Treas. Reg.
-    // 1.170A-10(a)(2)), so the note is there too.
+    // from the other. Their $500 and the $19,800 are over $20,000 together: both spouses' line 12 is refused, whether or
+    // not the return would itemize.
     const item = { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0" };
     const joint = answering(
       answering(oneW2({ wages: "40000", joint: true }), "p1", { ...item, itemCashGifts: "19800", cashGiftsNot12f: "no", itemNoncashGifts: "250" }),
       "p2",
       { ...item, itemCashGifts: "0", itemNoncashGifts: "250" },
     );
-    for (const personId of ["p1", "p2"]) expect(["SA.11", "SA.12", "SA.noncashCarryover"].map((id) => value(joint, id, personId)), personId).toEqual(["19800", "200", "300"]);
-    expect([value(joint, "US.itemizes"), notes(joint, "finish").includes(CARRYOVER)]).toEqual(["0", true]);
-    // Cash gifts line 12f doesn't take may have gone to a second-category organization, whose cash Worksheet 2 doesn't
-    // take off (line 13): $1,000 of them among $19,800 would leave room for all $500 of clothing, where taking every cash
-    // gift off leaves $200. So where the limit holds noncash gifts back with such gifts among the cash, the return is
-    // refused; where it doesn't, they change nothing.
-    const not12f = (cash: string, noncash: string) => answering(over, "p1", { itemCashGifts: cash, cashGiftsNot12f: "yes", itemCashGiftsNot12f: "1000", itemNoncashGifts: noncash });
-    expect([person(not12f("19800", "500")).unhandled, value(not12f("19800", "500"), "SA.12")]).toEqual([[NOT_12F_50], null]);
-    expect([person(not12f("19500", "500")).unhandled, value(not12f("19500", "500"), "SA.12"), value(not12f("19500", "500"), "SA.noncashCarryover")]).toEqual([[], "500", "0"]);
+    for (const personId of ["p1", "p2"]) expect([value(joint, "SA.11", personId), value(joint, "SA.12", personId)], personId).toEqual(["19800", null]);
+    expect(person(joint).unhandled).toEqual([LIMITS_OPEN]);
+    // $150 and $50 of clothing with the $19,800 reach the $20,000 exactly: all $200 is on line 12.
+    expect(value(answering(answering(joint, "p1", { itemNoncashGifts: "150" }), "p2", { itemNoncashGifts: "50" }), "SA.12")).toBe("200");
   });
 
   it("says on Finish that Taxi assumed Yes on Schedule C line G, material participation, on each Schedule C", () => {

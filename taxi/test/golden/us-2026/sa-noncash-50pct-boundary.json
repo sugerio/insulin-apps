@@ -1,5 +1,5 @@
 {
-"about":"Single, Florida, AGI 40,000: cash 19,500 and noncash 500 come to exactly 50% of AGI: all deducted, no carryover and no note; the 0.5% floor of 200 (SUG-9226, SUG-8950 §B.7)",
+"about":"Single, Florida, AGI 40,000: cash 19,500 and noncash 500 come to exactly 50% of AGI: both readings of the 2026 limits deduct all of them (SUG-9231 T1), so line 12 isn't refused; the 0.5% floor of 200 (SUG-9226, SUG-8950 §B.7)",
 "input":{
 "country":"us",
 "year":2026,
@@ -61,7 +61,6 @@
 "p1":{
 "SA.11":"19500",
 "SA.12":"500",
-"SA.noncashCarryover":"0",
 "SA.14":"20000",
 "SA.giftFloor":"200",
 "SA.15":"19800",

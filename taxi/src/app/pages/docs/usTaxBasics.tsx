@@ -632,9 +632,10 @@ export const usTaxBasics: DocTopic = {
               whichever is shorter (not those for insurance from the Department of Veterans Affairs or the Rural Housing Service). In the 37%
               bracket, the itemized deductions are cut by 2/37 of the smaller of them and the income in that bracket (the IRS's worksheet
               multiplies by 5.4%); that cut doesn't apply to the alternative minimum tax. Gifts over their limit (cash gifts over 60% of your
-              AGI; gifts other than by cash or check, such as clothing or furniture, over 50% of your AGI less your cash gifts; gifts to the
-              organizations line 12f doesn't take, such as a private foundation or a fraternal lodge, over 30%) carry over to later years, even
-              if you don't itemize.
+              AGI; gifts other than by cash or check, such as clothing or furniture, over 50% of your AGI; gifts to the organizations line 12f
+              doesn't take, such as a private foundation or a fraternal lodge, over 30%) carry over to later years, even if you don't itemize.
+              How the 60% and 50% limits apply together for 2026 is for the IRS's 2026 Publication 526, not out yet: the law changed the rule
+              for cash gifts and kept a clause that points the other way.
             </li>
             <li>
               <b>Qualified business income deduction:</b> at least $400, with $1,000 or more of qualified business income from businesses in
@@ -657,7 +658,8 @@ export const usTaxBasics: DocTopic = {
               qualified overtime pay (code TT) and your employer's contributions to a Trump account (code TA), and box 14 is now 14a (other
               amounts your employer labels itself) and 14b (the occupation codes of your tips, 000 for a job not on the IRS's list). A Form
               1099-NEC's box 1 is now 1a, with cash tips (1b) and overtime (1d) beside it, and a Form 1099-R's box 7 is now 7a (the codes), 7b
-              (the IRA/SEP/SIMPLE box), 7c (a Trump account) and 7d.
+              (the IRA/SEP/SIMPLE box), 7c (a Trump account) and 7d. From 2026 the overtime deduction takes only qualified overtime reported on a
+              W-2 (code TT) or a Form 1099, and the tips deduction only tips reported on those forms (code TP on a W-2) or on Form 4137.
             </li>
           </ul>
           <InApp>
@@ -670,19 +672,22 @@ export const usTaxBasics: DocTopic = {
             charity once, under Deductions, and with cash gifts, whether any of them went to an organization line 12f doesn't take, and how
             much: that question has no default, so the return can't be finished until it is answered. Taxi takes the gifts on line 12f or
             Schedule A, whichever deducts more. Income still asks your qualified tips and overtime pay, and starts them from box 12 of your
-            W-2s, codes TP and TT; the other new W-2 boxes change nothing. A Form 1099-R from a Trump account (box 7c checked) isn't worked
-            out. With mortgage insurance
+            W-2s, codes TP and TT. Taxi takes no more overtime than code TT, and Finish and the worksheet say when your answer was more and
+            what was taken; tips over code TP aren't worked out, on any return, as Taxi doesn't prepare Form 4137. Tips and overtime on a
+            Form 1099 aren't taken: an amount in a 1099-NEC's box 1b or 1d shows as not handled. The other new W-2 boxes change nothing. A
+            Form 1099-R from a Trump account (box 7c checked) isn't worked out. With mortgage insurance
             premiums in box 5 of a Form 1098, Taxi asks whether any are for periods after 2026 (each of you about your own Forms 1098,
             on a joint return too); it doesn't spread those, so a Yes isn't worked
             out, and premiums not on a Form 1098 aren't deducted. Gifts over 60% of your AGI aren't worked out, nor gifts line 12f doesn't take
-            that, with your noncash gifts, may be over the 30% limit. Noncash gifts are deducted up to 50% of your AGI less your cash gifts:
-            what is over, Finish and the worksheet say, may be deducted in the next five years. With gifts line 12f doesn't take among those
-            cash gifts, noncash gifts over that limit aren't worked out. Taxi doesn't take gifts carried over from an earlier year. Finish
+            that, with your noncash gifts, may be over the 30% limit. The 50% limit holds back no noncash gifts while they and your cash
+            gifts come to 50% of your AGI or less; over that, until the IRS's 2026 Publication 526 says how the two limits apply together,
+            they aren't worked out. Taxi doesn't take gifts carried over from an earlier year. Finish
             says Taxi assumed you materially
             participated in each business on Schedule C (line G): tick Yes only if you did. While Schedule 3-A's questions aren't answered for
             the other filing status, the hint about filing jointly or separately, and the choice to itemize, count its refunded part as not
             kept: where only that part would make the other filing status cost less, the hint says it may raise your refund, with no amount,
-            and Taxi asks the questions if you switch.
+            and Taxi asks the questions if you switch. The hint about filing jointly also says when filing separately keeps the earned income
+            credit or the care credit: with a qualifying child or a person cared for in your home, for spouses who lived apart.
           </InApp>
         </>
       ),

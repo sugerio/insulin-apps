@@ -13,10 +13,12 @@
 # as a yes or no only when box 5 has premiums (tax check M1); cash gifts over their 60% limit are refused whether or not
 # the return itemizes, as they carry over (Treas. Reg. 1.170A-10(a)(2), SUG-4944); and a conservative guard holds the
 # gifts line 12f doesn't take, with the noncash gifts, to the 30% limit of IRC 170(b)(1)(B) (SUG-8677's figures, §8.3).
-# Noncash gifts are held to 50% of AGI less the cash gifts, and a note says what is over carries over (Pub. 526,
-# Worksheet 2; SUG-8950's figures, §B.7; SUG-9226), or the return is refused when gifts line 12f doesn't take are among
-# those cash gifts. The 0.5% floor comes after: the draft instructions' line 15 worksheet takes lines 11 and 12 as
-# deducted.
+# How 2026 applies the 60% limit on cash gifts and the 50% limit together is open (tax check SUG-9231, T1): P.L. 119-21
+# sec. 70425(b)(1) rewrote IRC 170(b)(1)(G)(i) to cut the cash gifts' limit by the gifts under (A) (noncash first), and
+# the (G)(iii)(II) it kept cuts the 50% limit by the cash gifts (cash first, Pub. 526 (2025), Worksheet 2). The two
+# readings differ only when there are noncash gifts and the cash and noncash gifts come to more than 50% of AGI, and
+# there Taxi Lead decided on SUG-4237 (card e7e43204) to refuse, taking neither side, until the IRS's 2026 Pub. 526
+# says. The 0.5% floor comes after: the draft instructions' line 15 worksheet takes lines 11 and 12 as deducted.
 #
 # The ids keep 2025's meaning: SA.14 is still the gifts of lines 11 and 12 (2026's line 14 is the carryover, which this
 # app doesn't take), and SA.17 is the total, on 2026's line 18. Every percentage this file takes of an AGI of zero or
@@ -82,11 +84,12 @@ params:
     source: "IRC 170(b)(1)(B)(ii) (P.L. 119-21 sec. 70425(b)(2)(B)): reduced by so much of the (G) contributions as doesn't exceed 10 percent of the contribution base; SUG-8677's figures, §8.3"
     value: 10%
   noncashGiftBase:
-    label: Share of AGI the noncash gifts are limited to, less the cash gifts
+    label: Share of AGI the cash and noncash gifts together are worked out up to
     source: >-
-      Pub. 526 (2025), How To Figure Your Deduction When Limits Apply, step 2 ("Deduct the contributions that don't
-      exceed 50% of your AGI minus your cash contributions to a 50% limit organization"), and Worksheet 2, lines 15 to 17:
-      the 50% limit of IRC 170(b)(1)(A), which P.L. 119-21 doesn't change (SUG-8950's figures, §B.1 and §B.7)
+      IRC 170(b)(1)(A): 50 percent of the contribution base; with 170(b)(1)(G)(i), as P.L. 119-21 sec. 70425(b)(1)
+      amends it (cash gifts up to 60 percent less the contributions taken into account under (A)), and (G)(iii)(II),
+      which it keeps (the (A) limit reduced by the cash gifts allowed), the two readings differ only over it (tax check
+      SUG-9231, T1; Pub. 526 (2025), Worksheet 2, lines 15 to 17, gives 2025's order)
     value: 50%
   giftFloor:
     label: Share of AGI the gifts on Schedule A count only over
@@ -168,8 +171,8 @@ questions:
     help: >-
       Mortgage insurance premiums you paid in {year} for coverage after {year}, such as premiums paid up front when you
       took out the loan. They are spread over the loan's term or 84 months, whichever is shorter, which Taxi doesn't work
-      out. Premiums for insurance from the Department of Veterans Affairs or the Rural Housing Service don't count here.
-      Taxi takes the premiums in box 5 only: premiums not on a Form 1098 aren't deducted.
+      out. Answer No for premiums for insurance from the Department of Veterans Affairs or the Rural Housing Service:
+      they aren't spread out. Taxi takes the premiums in box 5 only: premiums not on a Form 1098 aren't deducted.
   itemCashGifts:
     type: money
     module: deductions
@@ -278,26 +281,17 @@ lines:
       unsupported("Noncash gifts over $500 need Form 8283, which this app doesn't prepare"),
       if(line.US.ownNoncashGifts + if(line.US.joint == 1, spouse.line.US.ownNoncashGifts, 0) > round(max(0, line.F1040.11a) * param.noncashGiftLimit, 2),
       unsupported("Noncash gifts over 20% of AGI may be limited, which this app doesn't work out"),
-      if(line.US.ownCashGiftsNot12f + if(line.US.joint == 1, spouse.line.US.ownCashGiftsNot12f, 0) > 0
-      and line.US.ownNoncashGifts + if(line.US.joint == 1, spouse.line.US.ownNoncashGifts, 0) > max(0, round(max(0, line.F1040.11a) * param.noncashGiftBase, 2) - line.SA.11),
-      unsupported("Noncash gifts over 50% of AGI less your cash gifts, when some of those cash gifts are ones line 12f doesn't take, are limited by the kind of organization that got them, which this app doesn't work out"),
-      min(line.US.ownNoncashGifts + if(line.US.joint == 1, spouse.line.US.ownNoncashGifts, 0),
-      max(0, round(max(0, line.F1040.11a) * param.noncashGiftBase, 2) - line.SA.11)))))
+      if(line.US.ownNoncashGifts + if(line.US.joint == 1, spouse.line.US.ownNoncashGifts, 0) > max(0, round(max(0, line.F1040.11a) * param.noncashGiftBase, 2) - line.SA.11),
+      unsupported("Noncash gifts, when they and your cash gifts come to more than 50% of AGI: how the 60% limit on cash gifts and the 50% limit apply together in {year} is open until the IRS publishes its {year} Pub. 526, so this app doesn't work them out yet"),
+      line.US.ownNoncashGifts + if(line.US.joint == 1, spouse.line.US.ownNoncashGifts, 0))))
     source: >-
       Draft Schedule A, line 12, and the draft instructions ("Only enter on line 12 the deductible value"): over $500, on
       the amount given before any limit, needs Form 8283; this app works out gifts of property up to 20% of AGI, 0 at an
-      AGI of zero or less. What is deducted is at most 50% of AGI less the cash gifts of line 11 (Pub. 526, Worksheet 2,
-      lines 15 to 17; SUG-8950's figures, §B.1 and §B.7). Worksheet 2 takes off only the cash gifts to 50% limit
-      organizations (line 13), and some of the gifts line 12f doesn't take may have gone to a second-category one, so
-      with those among the cash gifts a return the limit holds back is refused
-  # The noncash gifts over the 50% limit (Pub. 526, Worksheet 2, line 18), which carry over to the next 5 years; a note
-  # says so. Taxi doesn't take a carryover from an earlier year (2026's line 14).
-  SA.noncashCarryover:
-    label: Gifts other than by cash or check over 50% of AGI less the cash gifts, carried over
-    formula: "line.US.ownNoncashGifts + if(line.US.joint == 1, spouse.line.US.ownNoncashGifts, 0) - line.SA.12"
-    source: >-
-      Pub. 526 (2025), Worksheet 2, line 18 (line 9 less line 17), and Carryovers: deductible in each of the next 5 years
-      until used up, subject to the same percentage limits in the year it is carried to
+      AGI of zero or less. When the noncash gifts and the cash gifts of line 11 come to more than 50% of AGI, the
+      readings of IRC 170(b)(1)(G)(i) and (G)(iii)(II) as amended give different deductions, and the draft instructions
+      say only "See Pub. 526", whose 2026 edition isn't out: such a return is refused (tax check SUG-9231, T1; Taxi
+      Lead on SUG-4237). Up to it both readings deduct all the noncash gifts, whatever part of the cash gifts line
+      12f doesn't take
   # The 30% limit's guard (SUG-8677's figures, §8.3), with L the cash gifts line 12f doesn't take, N the noncash gifts,
   # C all the cash gifts and B max(0, AGI): refused when L + N > min(30% × B, 50% × B − max(0, (C − L) − 10% × B)). It
   # counts all of L and N as gifts under the 30% limit, so it may refuse a return whose L is only gifts to a donor-advised
@@ -332,8 +326,8 @@ lines:
     source: >-
       Draft Schedule A, line 15, and the draft instructions' line 15 worksheet: the gifts of lines 11, 12 and 14, as
       deducted after their limits, over 0.5% of AGI (IRC 170(b)(1)(I)). The part under the floor isn't carried over unless
-      a percentage limit is also exceeded: this app refuses cash gifts over theirs (line 11), and for noncash gifts over
-      theirs (line 12) its note sends the person to Pub. 526, which says which gifts the floor disallowed
+      a percentage limit is also exceeded: this app refuses cash gifts over theirs (line 11), and noncash gifts that may
+      be over theirs (line 12)
 
   # The total and the limit in the 37% bracket (the Itemized Deduction Worksheet)
   ITEMW.1:
@@ -409,17 +403,3 @@ lines:
     source: >-
       Instructions for Form 8995 (draft 2026), line 11: taxable income figured with the itemized deductions before IRC
       68's limit (P.L. 119-21 sec. 70111(b)), as US.itemizes decides with them
-
-# Noncash gifts over the 50% limit carry over to the next 5 years, even in a year without itemizing (Pub. 526,
-# Carryovers; Treas. Reg. 1.170A-10(a)(2)), so Finish and the worksheet say so (SUG-8950's figures, §B.2 and §B.7). Which
-# of a year's gifts the 0.5% floor disallows, when part of them carries over, is for Pub. 526 (draft instructions, line
-# 15, Tip): the note sends the person there.
-notes:
-  SANONCASHCARRYOVER:
-    text: >-
-      Schedule A: part of your {year} gifts to charity other than by cash or check is over the limit of 50% of your AGI
-      less your cash gifts (Pub. 526, Worksheet 2), so it isn't deducted for {year}. The worksheet's "How each line is
-      worked out" has the amount (SA.noncashCarryover). It may be deductible in the next 5 years, from {nextYear}, as a
-      carryover of noncash gifts to 50% limit organizations, within each year's limits; Pub. 526 says whether part of
-      your gifts under the 0.5% floor carries over with it. Keep this note and your records of the gifts
-    applies: "line.SA.noncashCarryover > 0"

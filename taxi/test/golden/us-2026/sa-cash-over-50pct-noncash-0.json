@@ -1,5 +1,5 @@
 {
-"about":"Single, Florida, AGI 40,000: cash 22,000 (under 60%) leaves nothing of the 50% limit: noncash 0, all $300 carries over; the 0.5% floor of 200 (SUG-9226, SUG-8950 §B.7)",
+"about":"Single, Florida, AGI 40,000: cash 22,000 (under 60%) and noncash 300, together over 50% of AGI: the two readings of the 2026 limits differ (SUG-9231 T1), so line 12 is refused until the 2026 Pub. 526, and the lines after it (Taxi Lead on SUG-4237, card e7e43204)",
 "input":{
 "country":"us",
 "year":2026,
@@ -60,22 +60,26 @@
 "expected":{
 "p1":{
 "SA.11":"22000",
-"SA.12":"0",
-"SA.noncashCarryover":"300",
-"SA.14":"22000",
+"SA.12":null,
+"SA.14":null,
 "SA.giftFloor":"200",
-"SA.15":"21800",
+"SA.15":null,
 "SA.10":"9000",
-"SA.17":"30800",
-"US.itemizes":"1",
-"F1040.12e":"30800",
-"F1040.12f":"0",
+"SA.17":null,
+"US.itemizes":null,
+"F1040.12e":null,
+"F1040.12f":null,
 "F1040.11a":"40000",
-"F1040.15":"9200",
-"F1040.16":"923",
-"F1040.24":"923",
-"F1040.33":"2000",
-"F1040.34":"1077"
+"F1040.15":null,
+"F1040.16":null,
+"F1040.24":null,
+"F1040.33":null,
+"F1040.34":null
 }
+},
+"refused":{
+"p1":[
+"Noncash gifts, when they and your cash gifts come to more than 50% of AGI: how the 60% limit on cash gifts and the 50% limit apply together in 2026 is open until the IRS publishes its 2026 Pub. 526, so this app doesn't work them out yet"
+]
 }
 }

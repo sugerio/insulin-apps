@@ -1,5 +1,5 @@
 {
-"about":"Single, Florida, AGI 40,000: cash gifts 19,800 leave 200 of the 50% limit for $500 of clothing; $300 carries over (Pub. 526 Worksheet 2, lines 15 to 18), with the carryover note. Then the 0.5% floor of 200 on lines 11 and 12 (SUG-9226, SUG-8950 §B.7)",
+"about":"Single, Florida, AGI 40,000: cash gifts 19,800 and noncash 500 come to more than 50% of AGI. How the 60% limit on cash gifts and the 50% limit apply together in 2026 is open until the 2026 Pub. 526 (P.L. 119-21 sec. 70425(b)(1) rewrote IRC 170(b)(1)(G)(i), and (G)(iii)(II) still points the other way; SUG-9231 T1), so line 12 is refused, and the lines after it (Taxi Lead on SUG-4237, card e7e43204)",
 "input":{
 "country":"us",
 "year":2026,
@@ -60,22 +60,26 @@
 "expected":{
 "p1":{
 "SA.11":"19800",
-"SA.12":"200",
-"SA.noncashCarryover":"300",
-"SA.14":"20000",
+"SA.12":null,
+"SA.14":null,
 "SA.giftFloor":"200",
-"SA.15":"19800",
+"SA.15":null,
 "SA.10":"9000",
-"SA.17":"28800",
-"US.itemizes":"1",
-"F1040.12e":"28800",
-"F1040.12f":"0",
+"SA.17":null,
+"US.itemizes":null,
+"F1040.12e":null,
+"F1040.12f":null,
 "F1040.11a":"40000",
-"F1040.15":"11200",
-"F1040.16":"1123",
-"F1040.24":"1123",
-"F1040.33":"2000",
-"F1040.34":"877"
+"F1040.15":null,
+"F1040.16":null,
+"F1040.24":null,
+"F1040.33":null,
+"F1040.34":null
 }
+},
+"refused":{
+"p1":[
+"Noncash gifts, when they and your cash gifts come to more than 50% of AGI: how the 60% limit on cash gifts and the 50% limit apply together in 2026 is open until the IRS publishes its 2026 Pub. 526, so this app doesn't work them out yet"
+]
 }
 }

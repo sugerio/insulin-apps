@@ -188,6 +188,8 @@ describe("the year in the US rule texts", () => {
         ...["US.ownIraTaxable", "US.ownPensionTaxable", "US.ownIraRollover", "US.ownPensionRollover", "US.ownEarlyDistribution", "US.ownRetirementScope", "SC.1"],
         // the 2026 W-2's box 12, code TP, where the qualified tips start
         "US.boxTips",
+        // IRC 225(a) and 224(a): overtime up to code TT, and tips over code TP refused (tax check SUG-9231, T2 and T4)
+        ...["US.ownOvertime", "S1A.4c"],
       ].sort(),
     );
     const relabelled = written.filter((id) => compiled2026.lines[id]!.label !== compiled2025.lines[id]!.label);

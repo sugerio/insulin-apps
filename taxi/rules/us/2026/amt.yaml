@@ -47,12 +47,22 @@ params:
     value: 640200
 
 lines:
-  # 2025's, and a separate return over $640,200 refused: Form 6251's instructions add part of the exemption back to
+  # 2025's with line 3, and a separate return over $640,200 refused: Form 6251's instructions add part of the exemption back to
   # line 4 there, which this app doesn't work out.
   F6251.4:
     label: Alternative minimum taxable income
     formula: >-
-      line.F6251.1b + line.F6251.2a + line.F6251.2g
-      + if(line.US.separate == 1, if(line.F6251.1b + line.F6251.2a + line.F6251.2g > param.amtSeparateAddBack,
+      line.F6251.1b + line.F6251.2a + line.F6251.2g + line.F6251.3
+      + if(line.US.separate == 1, if(line.F6251.1b + line.F6251.2a + line.F6251.2g + line.F6251.3 > param.amtSeparateAddBack,
       unsupported("Married filing separately with alternative minimum taxable income over $640,200: Form 6251 adds part of the exemption back on line 4, which this app doesn't work out"), 0), 0)
     source: "Form 6251 (2026), line 4: the total of lines 1b through 3; if married filing separately and more than $640,200, see instructions"
+  # IRC 68's limit on the itemized deductions doesn't apply to the AMT (26 U.S.C. 56(b)(1)(E): "Section 68 shall not
+  # apply"). The deductions line 2a adds back are only part of them, so Chengjun Yuan decided on SUG-4246 (Q2) to
+  # subtract the whole reduction on line 3, "Other adjustments", as a negative amount.
+  F6251.3:
+    label: Other adjustments (the limit on itemized deductions in the 37% bracket)
+    formula: "if(line.US.itemizes == 1, 0 - line.ITEMW.8, 0)"
+    source: >-
+      Form 6251 (2026), line 3, "Other adjustments, including income-based related adjustments"; IRC 56(b)(1)(E): section
+      68 doesn't apply in figuring alternative minimum taxable income, so its reduction of the itemized deductions
+      (Itemized Deduction Worksheet, line 8; itemized.yaml) is taken off here

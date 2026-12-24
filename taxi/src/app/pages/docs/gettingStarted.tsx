@@ -55,8 +55,9 @@ export const gettingStarted: DocTopic = {
             French, after the federal ones: the two returns are mailed apart, the federal one to the CRA and the TP-1 to Revenu Québec, each
             signed. It doesn't yet prepare a Quebec return for the year of a move to or from Canada, with a T-slip that comes without its RL slip
             (such as a T4 for work outside Quebec, or a T2202 from a school outside Quebec), or with a few kinds of income the Quebec return
-            treats on lines of its own (such as scholarships, RDSP income, taxable FHSA withdrawals or workers' compensation): it says so on the
-            return.
+            treats on lines of its own (such as scholarships, RDSP income, taxable FHSA withdrawals or workers' compensation), or with Quebec's
+            measures for forest producers (income averaging for forest producers, form TP-726.30-V, and the property tax refund for forest
+            producers): it says so on the return.
           </p>
           <p>
             <b>Tax years:</b> Taxi prepares 2025 returns, for Canada and for the United States, and 2026 Canadian returns: the T1 with every
@@ -118,6 +119,10 @@ export const gettingStarted: DocTopic = {
               your deduction limit), working from home (with a T2200 from your employer), child care (entered once for a couple: the
               spouse with the lower income claims it, and the other a part when the lower-income spouse was a student, infirm, in prison
               or living apart, Form T778 Part C) and moving expenses. <b>From your slips</b> shows what your slips already deduct, such as union dues.
+              For a Quebec resident, Deductions also asks about Quebec's measures for forest producers: an income averaging deduction
+              still coming back, or one you could claim for the year, or a property tax refund for forest producers you are claiming.
+              No answer is assumed, so the Quebec return isn't worked out until you answer (saving Deductions without adding it
+              answers no), and a yes isn't handled yet.
             </li>
             <li>
               <b>Credits.</b> Tuition (T2202, and unused tuition from last year), medical expenses and donations, and what your slips

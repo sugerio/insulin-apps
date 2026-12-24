@@ -87,10 +87,16 @@ describe("Canada's 2026 through the API", () => {
     expect([estimate.input.year, estimate.result.year]).toEqual([2026, 2026]);
     // Worked out, with the questions not answered yet assumed (an estimate).
     expect(line(estimate, "T1.15000")).toMatchObject({ value: "64000", status: "estimate" });
-    // Both returns: the federal refund or balance, and the TP-1's.
-    for (const id of ["T1.48400", "T1.48500", "TP1.478", "TP1.479"]) expect(line(estimate, id)?.value, id).toMatch(/^\d+(\.\d+)?$/);
-    expect(line(estimate, "T1.42800")).toBeUndefined();
-    expect(estimate.result.people[0]!.unhandled).toEqual([]);
+    // Both returns: the federal refund or balance, and the TP-1's once the forest producers' question is answered: it has
+    // no default, so until then the TP-1 waits for it.
+    for (const id of ["T1.48400", "T1.48500"]) expect(line(estimate, id)?.value, id).toMatch(/^\d+(\.\d+)?$/);
+    expect(line(estimate, "TP1.478")).toMatchObject({ status: "missing" });
+    expect(estimate.result.people[0]!.missing).toContainEqual({ question: "qcForestProducer", ask: "Forest producers (Quebec)" });
+    await json<TaxYear>(server.call("PUT", "/api/years/2026-ca/answers", { body: { revision: started.revision, personId: elise.id, answers: { qcForestProducer: false } } }));
+    const answered = await json<Estimate>(server.call("GET", "/api/years/2026-ca/estimate"));
+    for (const id of ["T1.48400", "T1.48500", "TP1.478", "TP1.479"]) expect(line(answered, id)?.value, id).toMatch(/^\d+(\.\d+)?$/);
+    expect(line(answered, "T1.42800")).toBeUndefined();
+    expect(answered.result.people[0]!.unhandled).toEqual([]);
 
     // 2025 for Canada: still offered, started and computed, from the same slips, beside 2026.
     const earlier = await startWithSlips(elise, 2025, "QC");

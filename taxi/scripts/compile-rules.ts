@@ -30,14 +30,19 @@ for (const name of ruleSetNames()) {
     const target = join(COMPILED_ROOT, `${file}.json`);
     const current = existsSync(target) ? readFileSync(target, "utf8") : null;
     if (current === text) continue;
-    writeFileSync(`${target}.${process.pid}.tmp`, text);
-    renameSync(`${target}.${process.pid}.tmp`, target);
+    const temporary = `${target}.${process.pid}.tmp`;
+    try {
+      writeFileSync(temporary, text);
+      renameSync(temporary, target);
+    } finally {
+      rmSync(temporary, { force: true });
+    }
     console.log(`rules: wrote ${file}.json`);
   }
 }
 if (!check) {
   for (const file of readdirSync(COMPILED_ROOT).filter((each) => each.endsWith(".json") && !expected.has(each))) {
-    rmSync(join(COMPILED_ROOT, file));
+    rmSync(join(COMPILED_ROOT, file), { force: true });
     console.log(`rules: removed ${file}`);
   }
 }

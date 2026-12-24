@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative, sep } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear, YearList } from "#shared";
 import { rulesFromFiles, storedFilesByName } from "../../src/app/shared/engine/stored.ts";
@@ -29,10 +29,12 @@ describe("the compiled rule sets", () => {
   });
 
   it("aren't tracked by git: a file git already tracks stays in it, whatever .gitignore says", () => {
-    const git = (...args: string[]) => spawnSync("git", args, { cwd: APP_ROOT, encoding: "utf8", timeout: 30_000 });
-    // The Insulin console's copy of this folder isn't a repository: nothing to check there.
-    if (git("rev-parse", "--is-inside-work-tree").stdout?.trim() !== "true") return;
-    const tracked = git("ls-files", "--", "src/app/shared/rules");
+    // The Insulin console's copy of this folder is in no repository: nothing to check there. In one (a .git folder, or a
+    // worktree's .git file, here or above), git has to answer.
+    const inRepository = (dir: string): boolean => existsSync(join(dir, ".git")) || (dirname(dir) !== dir && inRepository(dirname(dir)));
+    if (!inRepository(APP_ROOT)) return;
+    const tracked = spawnSync("git", ["ls-files", "--", "src/app/shared/rules"], { cwd: APP_ROOT, encoding: "utf8", timeout: 30_000 });
+    expect(tracked.error).toBeUndefined();
     expect(tracked.status, tracked.stderr).toBe(0);
     expect(tracked.stdout.split("\n").filter(Boolean), "npm run rules writes the JSON: git rm --cached it").toEqual(["src/app/shared/rules/index.ts"]);
   });

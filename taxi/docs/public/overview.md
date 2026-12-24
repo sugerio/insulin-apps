@@ -133,7 +133,11 @@ The US return covers:
   who can take it (income, investment income, valid SSNs, age without a child, filing separately), and the smaller of
   the credits on earned income and on AGI when the worksheet asks for both.
 - The credit for child and dependent care expenses (Form 2441): care for a child under 13, or for a dependant who
-  can't care for themselves, so you could work. The care for each person is asked on their card. The credit is 35% to
+  can't care for themselves, so you could work. The care for each person is asked on their card, and its help says what
+  Form 2441's instructions leave out: summer school, tutoring, overnight camp and school from kindergarten up;
+  transportation the care provider doesn't give; food or clothing, unless it is a small part of the care and can't be priced apart; child support; care a state social service agency paid back; an
+  expense also deducted as a medical expense; and care outside your home of someone 13 or older who doesn't spend at
+  least 8 hours a day in it. Your share of the employment taxes on a care provider's wages counts. The credit is 35% to
   20% of up to $3,000 of care ($6,000 for two or more people), limited by the earned income of each spouse. It is
   taken before the child tax credit, so more of that one can be refunded. Dependent care benefits from an employer
   (box 10 of the W-2) are excluded up to $5,000, and the rest is taxed as wages; so are 2024 benefits used in 2025's
@@ -151,7 +155,14 @@ The US return covers:
   Filing jointly, a spouse who was a full-time student or couldn't care for themselves, and had no wages, counts as
   earning $250 ($500) a month.
 - The education credits (Form 8863), for you, your spouse filing jointly, or a dependant 14 or older. You enter each
-  student's tuition and required fees, less tax-free scholarships, and choose the credit. The American opportunity
+  student's tuition and the fees they had to pay the school, less tax-free scholarships and grants and less refunds of
+  these expenses received in the year, or after it but before you file, and choose the credit. Books, supplies and
+  equipment for the courses count for the American opportunity credit wherever they were bought, and for the lifetime
+  learning credit only if they had to be paid to the school: the expenses are asked before the credit is chosen, so the
+  help says both. Either credit needs a Form 1098-T from the school, unless it doesn't have to send one, or didn't though
+  it was asked for one after its deadline and before you file, and given what it needed (then keep proof of the
+  enrollment and of what was paid).
+  The American opportunity
   credit is all of the first $2,000 and 25% of the next $2,000 for each student, and 40% of it is refundable. The
   lifetime learning credit is 20% of up to $10,000 for the return. Both are smaller from $80,000 of modified AGI
   ($160,000 jointly), and none is left at $90,000 ($180,000). They come after the care credit and before the child tax
@@ -175,11 +186,13 @@ The US return covers:
   and for interest on a loan for a new car assembled in the U.S. (up to $10,000). Each is smaller at a higher income.
   Filing separately, the tips and overtime deductions can't be taken. The tips amount starts from box 7 of the W-2.
 - Student loan interest: up to $2,500 (Schedule 1, line 21), smaller from $85,000 of modified AGI ($170,000 jointly).
-  It lowers the AGI. Filing separately, or if someone can claim you, you can't deduct it.
+  It lowers the AGI. Filing separately, or if someone can claim you, you can't deduct it. Interest your employer paid
+  through an educational assistance program, or interest paid with tax-free earnings of a qualified tuition program (a
+  529 plan), isn't deducted.
 - Adjustments: contributions to a traditional IRA (up to $7,000, $8,000 at 50 or older), smaller in the phase-out
   when you or your spouse are covered by a retirement plan at work (filing separately while you lived together, it is
-  gone at $10,000 of modified AGI); and contributions to a health savings account
-  (Form 8889), up to the year's limit less what your employer put in (box 12 of the W-2, code W, which alone puts the
+  gone at $10,000 of modified AGI); and contributions to a health savings account made by you, or by someone else for
+  you such as a parent, but not by your employer (Form 8889, line 2), up to the year's limit less what your employer put in (box 12 of the W-2, code W, which alone puts the
   HSA on your return), with money taken out of it for qualified medical expenses on Form 8889, Part II. When both spouses can
   contribute and either has family coverage, they share the family limit, half each unless they agree on another
   split, filing jointly or separately (with only your return here, Deductions asks about your spouse's). Someone who
@@ -245,6 +258,17 @@ who can be claimed as a dependent. None of these is allowed: such a return claim
 return with Form 8863 before this changed and any of these was yours, print it again: Form 8863, Schedule 3 line 3 and
 Form 1040 line 29 can be lower or gone, and the refund smaller. If you already mailed it, a return already filed is
 corrected with Form 1040-X, which Taxi doesn't prepare.
+
+**A 2025 US return with care, education, student loan interest or an HSA, printed earlier.** The help of these
+questions used to leave out what the credits and deductions don't count, or count: summer school, tutoring,
+transportation, child support and the rest of what isn't care (above); that books count for the lifetime learning
+credit only if paid to the school, and that refunds reduce the education expenses; interest an employer's educational
+assistance program or a 529 plan's tax-free earnings paid on a student loan; and HSA contributions someone else made for
+you. If you printed a 2025 US return before this changed and counted any of the first three, take it out, print it
+again and compare: the care credit (Form 2441), the education credit (Form 8863) or the student loan interest deduction
+(Schedule 1, line 21) may have been too high. If someone else put money into your HSA for 2025 and you left it out, add
+it, print it again and compare: the HSA deduction (Form 8889, line 13) may have been too low. If you already mailed it
+and it differs, a return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
 
 **A 2025 US return filed separately with a high income, printed earlier.** Taxi used to work out the alternative
 minimum tax of a married person filing separately with alternative minimum taxable income over $900,350 (Form 6251,

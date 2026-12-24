@@ -286,3 +286,77 @@ describe("community property in 2026", () => {
     for (const id of ["livedInCommunityState", "spouseLivedInCommunityState", "heldCommunityProperty"]) expect(rules.questions.get(id)!.identifier, id).toBeFalsy();
   });
 });
+
+// 2026 extends rules/us/2025/ (care.yaml, education.yaml, adjustments.yaml), so these questions are 2025's with the
+// years a year on: each help says what the care credit, the education credits, the student loan interest deduction and
+// the HSA deduction leave out or count, so that an amount entered as the help says is one the law allows (incident
+// SUG-8967, Fix B: 2026 Instructions for Form 2441 p. 2 and Pub. 503 (2025) p. 5; draft 2026 Instructions for Form 8863
+// pp. 1, 4 and 6; IRC 221(e)(1), Pub. 970 (2025) p. 33 and the draft 2026 Instructions for Form 1040, line 21; 2026
+// Instructions for Form 8889, line 2).
+describe("the 2026 care, education, student loan interest and HSA questions", () => {
+  const help = (ruleSet: typeof rules, id: string) => ruleSet.questions.get(id)!.help ?? "";
+  const yearOn = (text: string) => text.replace(/\b20\d\d\b/g, (year) => String(Number(year) + 1));
+  const QUESTIONS = ["paidForCare", "careExpenses", "educationExpenses", "studentExpenses", "hasStudentLoan", "studentLoanInterest", "hasHsa", "hsaContributions"];
+
+  it("leave out of care what Form 2441 says isn't care, and count the employment taxes on a care provider's wages", () => {
+    expect(help(rules, "paidForCare")).toContain("Not overnight camp, summer school or tutoring, school from kindergarten up,");
+    const care = help(rules, "careExpenses");
+    expect(care).toContain("including what dependent care benefits from your employer paid, and your share of the employment taxes on a care provider's wages");
+    expect(care).toContain("Care outside your home counts for someone 13 or older only if they regularly spend at least 8 hours a day in your home");
+    expect(care).toContain(
+      "Not food or clothing, unless it is a small part of the care and its cost can't be separated from it; school from kindergarten up, summer school, tutoring or overnight camp; transportation, unless the care provider takes them to or from the care; child support; care paid back to you by a state social service agency; or an expense you also deduct as a medical expense",
+    );
+    expect(care).toContain("For a child who turned 13 in 2026 and can care for themselves, only care before their birthday");
+  });
+
+  it("ask for education expenses with each credit's rule for books, less refunds, and name the Form 1098-T either credit needs", () => {
+    const own = help(rules, "educationExpenses");
+    expect(own).toContain("Tuition and the fees you had to pay the school to enroll or attend, that you paid in 2026 for your own courses");
+    expect(own).toContain("and less refunds of these expenses you got in 2026, or after it but before you file");
+    expect(own).toContain(
+      "Books, supplies and equipment your courses need count for the American opportunity credit wherever you bought them, but for the lifetime learning credit only if you had to pay them to the school to enroll or attend",
+    );
+    expect(own).toContain(
+      "Either credit needs a Form 1098-T from the school for 2026, unless the school doesn't have to send one, or didn't send it though you asked for it after its deadline and before you file, and helped it get what it needed: then keep proof of your enrollment and of what you paid",
+    );
+    expect(own).not.toContain("course materials the school requires");
+    const theirs = help(rules, "studentExpenses");
+    expect(theirs).toContain("Tuition and the fees they had to pay the school to enroll or attend, paid in 2026 by you or by them");
+    expect(theirs).toContain("and less refunds of these expenses received in 2026, or after it but before you file");
+    expect(theirs).toContain(
+      "Books, supplies and equipment their courses need count for the American opportunity credit wherever they were bought, but for the lifetime learning credit only if they had to be paid to the school to enroll or attend",
+    );
+    expect(theirs).toContain(
+      "Either credit needs a Form 1098-T from the school for 2026, unless the school doesn't have to send one, or didn't send it though you or they asked for it after its deadline and before you file, and helped it get what it needed: then keep proof of their enrollment and of what was paid",
+    );
+    expect(theirs).not.toContain("course materials the school requires");
+    // The expenses are asked before the credit is chosen, so both rules are said there, and the choice comes after.
+    const about = [...rules.questions.values()].filter((question) => question.module === "about").map((question) => question.id);
+    expect(about).toEqual(expect.arrayContaining(["educationExpenses", "educationCredit", "studentExpenses", "studentCredit"]));
+    expect(about.indexOf("educationExpenses")).toBeLessThan(about.indexOf("educationCredit"));
+    expect(about.indexOf("studentExpenses")).toBeLessThan(about.indexOf("studentCredit"));
+  });
+
+  it("leave out student loan interest an employer paid through an educational assistance program, or paid with a 529 plan's tax-free earnings", () => {
+    expect(help(rules, "hasStudentLoan")).toContain(
+      "Not interest your employer paid through an educational assistance program, or interest paid with tax-free earnings of a qualified tuition program (a 529 plan): neither is deducted",
+    );
+  });
+
+  it("ask for HSA contributions made by you, or by someone else for you, but not by your employer", () => {
+    expect(rules.questions.get("hsaContributions")!.ask).toBe("HSA contributions for 2026 made by you, or by someone else for you, but not by your employer");
+    expect(help(rules, "hsaContributions")).toContain("Such as money a parent or a relative put in your HSA for you.");
+    expect(help(rules, "hsaContributions")).toContain(
+      "Not your employer's, or your pre-tax contributions through your employer's payroll (a cafeteria plan): those are in box 12 of your W-2, code W",
+    );
+    expect(help(rules, "hasHsa")).toContain("even if only your employer, your payroll or someone else put money in");
+    expect(rules.lines.get("F8889.2")!.label).toBe("HSA contributions you made, or others made for you");
+  });
+
+  it("are 2025's, a year on", () => {
+    for (const id of QUESTIONS) {
+      expect(help(rules, id), id).toBe(yearOn(help(rules2025, id)));
+      expect(rules.questions.get(id)!.ask, id).toBe(yearOn(rules2025.questions.get(id)!.ask));
+    }
+  });
+});

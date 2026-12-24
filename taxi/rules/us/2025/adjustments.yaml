@@ -82,19 +82,22 @@ questions:
     module: deductions
     ask: A health savings account (HSA)
     help: >-
-      You had an HSA at any time in {year}, or opened one by April 15, {nextYear} for {year}: even if only your employer or your
-      payroll put money in, or you only took money out. A W-2 with an amount in box 12, code W, already says you have
+      You had an HSA at any time in {year}, or opened one by April 15, {nextYear} for {year}: even if only your employer, your
+      payroll or someone else put money in, or you only took money out. A W-2 with an amount in box 12, code W, already says you have
       one (Form 8889).
     default: false
+  # The 8889 instructions, line 2: "only those amounts you, or others on your behalf, contributed", not an employer's
+  # (incident SUG-8967, sa6251-G9).
   hsaContributions:
     type: money
     module: deductions
     parent: hasHsa
-    ask: HSA contributions you made yourself for {year}
+    ask: HSA contributions for {year} made by you, or by someone else for you, but not by your employer
     help: >-
-      Not through your employer's payroll: that is in box 12 of your W-2, code W, counts by itself and isn't deducted
-      again. Including what you add by April 15, {nextYear} for {year} (your HSA's Form 5498-SA shows them), but not a rollover
-      or a transfer from another HSA. Enter 0 if none.
+      Such as money a parent or a relative put in your HSA for you. Not your employer's, or your pre-tax contributions
+      through your employer's payroll (a cafeteria plan): those are in box 12 of your W-2, code W, count by themselves
+      and aren't deducted again. Including what is put in by April 15, {nextYear} for {year} (your HSA's Form 5498-SA
+      shows them), but not a rollover or a transfer from another HSA. Enter 0 if none.
   # Asked once money went into the HSA for 2025, by anyone (Form 8889, Part I).
   hsaCoverage:
     type: choice
@@ -293,11 +296,11 @@ lines:
       lines 16 and 17b (to Schedule 1, line 8f, and Schedule 2, line 17c), line 14b, Death of HSA Account Beneficiary
       and Part III
   F8889.2:
-    label: HSA contributions you made
+    label: HSA contributions you made, or others made for you
     formula: "if(line.US.hasHsa == 1, answer.hsaContributions, 0)"
     source: >-
-      8889 instructions, line 2: not employer contributions, which include payroll contributions through a cafeteria
-      plan (line 9)
+      8889 instructions, line 2: only those amounts you, or others on your behalf, contributed; not employer
+      contributions, which include payroll contributions through a cafeteria plan (line 9)
   F8889.3:
     label: HSA limit for your coverage
     formula: >-

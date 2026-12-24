@@ -104,12 +104,26 @@ export const usTaxBasics: DocTopic = {
             </li>
             <li>
               <b>Form 1098-T:</b> tuition a college was paid for a student. It starts the education expenses: the credit counts only some of them.
+              Either education credit needs one, unless the school doesn't have to send it, or didn't though it was asked for it after its deadline
+              and before you file, and given what it needed (then keep proof of the enrollment and of what was paid). The expenses are tuition and
+              the fees the student had to pay the school, less tax-free scholarships, grants and refunds (box 1 of the Forms 1098-T, less boxes 5
+              and 10, an insurer's being its own form, already leaves out the school's refunds in the year of that year's payments, its scholarships
+              and grants, and an insurer's refunds); books, supplies and equipment for the courses count for the American opportunity credit
+              wherever they were bought, and for the lifetime learning credit only if they had to be paid to the school.
             </li>
             <li>
               <b>Form 1098-E:</b> interest a lender received on a student loan, sent when it was $600 or more.
             </li>
           </ul>
           <InApp>upload them on Upload documents: AI reads each one into the return of the person named on it.</InApp>
+          <InApp>
+            the help of the education questions used to say the expenses were the fees and course materials the school requires, for either
+            credit, without the refunds that reduce them. If you printed a 2025 US return before this changed and counted books bought outside
+            the school for the lifetime learning credit, or an expense refunded to you that is still in what you entered, take it out, print it again and compare: Form 8863 may have been too high. A
+            return already filed is corrected with Form 1040-X, which Taxi doesn't prepare. An expense refunded after you filed is different: it
+            doesn't change that return, and the part of the credit it undoes is added to the tax of the year you received the refund (Form 1040,
+            line 16, "ECR"), which Taxi doesn't work out yet.
+          </InApp>
         </>
       ),
     },
@@ -161,7 +175,8 @@ export const usTaxBasics: DocTopic = {
             to a limit for 2025 of $4,300 for self-only coverage or $8,550 for family coverage, plus $1,000 at 55 or older. What your employer put
             in (box 12 of your W-2, code W), your own pre-tax payroll contributions included, counts against the same limit, and you file Form 8889
             even if that is all there is. The $1,000 is added to the limit on line 3, or on line 7 if you are married and count as having family
-            coverage. Someone who can be claimed as a dependent, or who wasn't eligible for an HSA in any month of 2025, can't deduct any.
+            coverage. Someone who can be claimed as a dependent, or who wasn't eligible for an HSA in any month of 2025, can't deduct any. What
+            someone else put in for you, such as a parent, counts as yours (Form 8889, line 2).
           </p>
           <p>
             Money taken out of an HSA is reported on Form 8889 too. What paid qualified medical expenses isn't taxed; anything else is taxed, with
@@ -174,7 +189,7 @@ export const usTaxBasics: DocTopic = {
           </p>
           <InApp>
             Deductions asks whether you had an HSA in 2025; a W-2 with an amount in box 12, code W, puts it on your return by itself. Then it asks
-            what you put in yourself and, once money went in for 2025, your coverage and whether you were eligible every month; whether you took
+            what you, or someone else for you, put in (not your employer) and, once money went in for 2025, your coverage and whether you were eligible every month; whether you took
             money out, how much, and whether all of it paid qualified medical expenses; and whether one of the cases it doesn't work out applies
             (box 12, code W, with another year's contributions, money moved from an IRA, excess contributions from earlier years, or a
             contribution under the last-month rule). With both your returns here, Deductions asks each of you about your HSA and works out the
@@ -182,7 +197,9 @@ export const usTaxBasics: DocTopic = {
             self-only coverage their own limit in that case: if you printed a 2025 US return before this changed, print it again and compare. Print
             it again too if you had $1,000 more at 55 or older and weren't married with family coverage: that $1,000 is now on line 3 of Form 8889.
             If you took money out of an HSA in 2025, add A health savings account (HSA) on Deductions if it isn't on your return (it used to ask
-            only about money you put in yourself), say what you took out, then print it again: Form 8889 now has Part II.
+            only about money you put in yourself), say what you took out, then print it again: Form 8889 now has Part II. If someone else, such as
+            a parent, put money into your HSA for 2025 and you left it out, as the question used to ask only for what you put in yourself, add it
+            and print the return again to compare: the HSA deduction may have been too low.
           </InApp>
         </>
       ),
@@ -239,6 +256,13 @@ export const usTaxBasics: DocTopic = {
             else's dependent, when a child under 13 who can care for themselves doesn't. Each person counts once.
           </p>
           <p>
+            Care is what keeps the person well and safe while you work: day care, a babysitter, before- or after-school care, a day camp, and
+            your share of the employment taxes on a care provider's wages. It isn't food or clothing (unless it is a small part of the care and its
+            cost can't be separated from it), school from kindergarten up, summer school, tutoring or overnight camp; transportation, unless the care provider takes them to or from the care; child support; care a state
+            social service agency paid you back for; or an expense you also deduct as a medical expense. Care outside your home counts for
+            someone 13 or older only if they regularly spend at least 8 hours a day in your home.
+          </p>
+          <p>
             Dependent care benefits from your employer (box 10 of a W-2), and 2024 benefits your plan let you use in 2025's grace period, are
             excluded up to $5,000 and taxed above it (Form 2441, Part III); the credit counts only the care they didn't pay for. With either,
             Taxi asks on each person's card how much of their care the account paid or reimbursed. With one person in care it offers the
@@ -267,6 +291,13 @@ export const usTaxBasics: DocTopic = {
             sheet New York asks for, with your name and SSN on it. Each person's social security number (Form 2441's column (b), IT-216's
             column E) and IT-216's column F, the date of birth, stay for you to fill in.
           </p>
+          <InApp>
+            the help of the care question used to name only food, clothing, school and overnight camp as not care. If you printed a 2025 return
+            before this changed and counted summer school, tutoring or anything else above that isn't care, take it out on the person's card,
+            print it again and compare: the care credit may have been too high and, with dependent care benefits from your employer (box 10 of
+            your W-2), the benefits taxed on Form 1040 line 1e too low. A return already filed is corrected with Form 1040-X (and New York's Form
+            IT-201-X, or California's Form 540 with Schedule X, when it changes them), which Taxi doesn't prepare.
+          </InApp>
           <InApp>
             Taxi used to count the care a dependent care account paid in New York's line 3 and in each person's amount on Form 2441, to
             leave out 2024 benefits used in 2025's grace period when your W-2s had no box 10, and to leave out a child 13 or under who
@@ -452,8 +483,27 @@ export const usTaxBasics: DocTopic = {
             would cost less this year: on a joint return, for each spouse's wages. Income offers each return's amounts from the other (Use these amounts).
             On the US return they are converted at the IRS's yearly average for the year, which the IRS posts after the year ends: until it is
             out, the panel brings nothing over and says why. A spouse who isn't a U.S. citizen or resident
-            lets you file as head of household with a qualifying person. Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian funds,
+            lets you file as head of household with a qualifying person; the net investment income tax then starts at married filing separately's
+            $125,000 of modified AGI, not $200,000 (Form 8960 instructions, line 14). Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian funds,
             self-employment abroad and income from a third country aren't worked out: the return says so.
+          </InApp>
+          <InApp>
+            pay you received as an employee of the U.S. Government (a federal agency, an embassy or consulate, the armed forces, or a military
+            exchange, commissary or club) isn't foreign earned income and can't be excluded. When you claim the exclusion, Income asks whether any
+            of those wages are such pay; Taxi doesn't separate it from other wages, so a Yes is refused, and if all your wages from work in Canada
+            are such pay, answer No to excluding them. Someone paid by a private company under a contract with the U.S. Government answers No;
+            someone on a personal services contract directly with a U.S. agency or embassy is usually its employee and answers Yes. Taxi also doesn't work out the
+            exclusion on a return that deducts qualified tips or overtime (Schedule 1-A), even when the tips or overtime aren't the excluded pay:
+            the return says so.
+          </InApp>
+          <InApp>
+            foreign tax on Forms 1099-DIV and 1099-INT of $300 or less ($600 jointly) is a credit without Form 1116 only when all the income from
+            outside the United States is interest and dividends on Forms 1099 (the election also takes some other statements, such as a Schedule
+            K-1 or K-3, which Taxi doesn't). Canadian wages (a W-2's wages for work in Canada too), and
+            interest or dividends paid in Canada, on either spouse's part of a joint return, mean Form 1116 for that tax, which Taxi prepares only
+            for Canadian tax: the return says so. Someone living in the United States with such tax is asked whether they had other income from
+            outside the United States, such as wages for days worked abroad, interest from a bank account abroad, or rent or a pension from
+            abroad.
           </InApp>
         </>
       ),

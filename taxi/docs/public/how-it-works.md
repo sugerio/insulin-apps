@@ -46,7 +46,8 @@ Without the key, files are stored but not read, and slips can be typed in by han
 With the file, Claude gets the year, the names of the people in the year, the slip types the app reads with their
 boxes, and notes on reading the documents of the year's country (`reading` in `year.yaml`). On a US year these are
 Forms W-2, 1099-INT, 1099-DIV, 1099-B, 1099-R, 1099-NEC, SSA-1099, 1098, 1098-T and 1098-E. A box that holds a code,
-not an amount (a 1099-R's distribution code, the part of Form 8949 a 1099-B summary is for), is kept only when the
+not an amount (a 1099-R's distribution code, the part of Form 8949 a 1099-B summary is for, a 1099-B's checked Ordinary,
+Collectibles, QOF or box 7 checkbox), is kept only when the
 code is one the form can have; any other is marked for a person to enter at Confirm. It answers in a fixed shape: each slip's type, the name on it, the
 issuer, its boxes and the boxes it couldn't read clearly. It is told never to return an identification number (a
 social insurance, social security or employer identification number), and no field of the answer can hold one. Taxi then checks the answer itself: only known

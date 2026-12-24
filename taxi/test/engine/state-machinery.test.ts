@@ -38,6 +38,8 @@ const ANSWERS = {
   hasIraContribution: false,
   hasItemized: false,
   hasOtherIncome: false,
+  qualifiedOpportunityFund: false,
+  hasOtherSales: false,
   paidForCare: false,
   digitalAssets: false,
   hasValidSSN: true,

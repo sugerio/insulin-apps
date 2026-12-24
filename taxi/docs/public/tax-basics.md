@@ -202,6 +202,16 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   $6,000 for each person with a social security number valid for work, but none when married filing separately.
 - **Capital gains.** A gain on something you held more than a year, and qualified dividends, are taxed at 0%, 15% or
   20%, less than other income. A capital loss lowers your income by $3,000 at most in a year; the rest carries over.
+  Sales a broker reports on Form 1099-B with their cost reported to the IRS, and that need no adjustment, go straight
+  on Schedule D. Other sales go on Form 8949 or a form of their own, which Taxi doesn't prepare yet, so it asks about
+  them and says so instead of leaving them out: a 1099-B with box 2's Ordinary (a gain that may be ordinary income),
+  box 3's Collectibles (taxed at up to 28%, on the 28% Rate Gain Worksheet) or QOF, or box 7 (a loss not allowed as
+  shown) checked, or futures in its boxes 8 to 11 (Form 6781); shares from an employer plan (stock options, an
+  employee stock purchase plan, restricted stock units), whose 1099-B cost often leaves out what the W-2 already
+  counted as wages, or any other 1099-B cost that needs correcting (Form 8949, column (g)); an investment in a
+  qualified opportunity fund (Form 8997 for one made with a deferred gain, Form 8949 for a sale or a gain invested); and sales not on a broker's 1099-B, such as real estate, a home with a Form 1099-S, collectibles,
+  business property (Form 4797), an installment sale (Form 6252), a like-kind exchange (Form 8824) or a fund's
+  undistributed capital gain (Form 2439).
 - **The alternative minimum tax.** A second way of working out the tax, with fewer deductions. You pay the larger of
   the two. Few people owe it. Taxi works it out on Form 6251, but not for someone married filing separately whose
   alternative minimum taxable income (line 4) is over $900,350 for 2025: the form then adds part of the exemption back,

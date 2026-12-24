@@ -41,6 +41,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.investments": "1099-B summaries that need Form 8949: zero, or says so",
   "SCOPE.retirement": "Forms 1099-R this app doesn't work out: zero, or says so",
   "US.ownBrokerUnsupported": "one person's 1099-B summaries that need Form 8949: zero, or says so",
+  "US.salesScope": "sales the return can't report yet (a 1099-B's checkboxes, a cost to correct, a qualified opportunity fund, sales not on a 1099-B): zero, or says so (test/engine/us-sales-screening.test.ts)",
   "US.ownRetirementScope": "one person's Forms 1099-R this app doesn't work out: zero, or says so",
   "SA.8b": "mortgage interest not on a Form 1098: zero, or says so",
   "US.hsaScope": "the HSA cases this app doesn't work out (money not spent on medical expenses, the unusual cases asked together): zero, or says so (test/engine/us-2025.test.ts)",

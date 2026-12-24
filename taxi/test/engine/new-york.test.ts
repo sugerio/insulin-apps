@@ -26,6 +26,8 @@ const NO = {
   hasPension: false,
   hasSocialSecurity: false,
   hasOtherIncome: false,
+  qualifiedOpportunityFund: false,
+  hasOtherSales: false,
   died: "no",
   digitalAssets: false,
   hasMarketplace: false,

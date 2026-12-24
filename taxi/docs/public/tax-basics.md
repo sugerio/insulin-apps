@@ -179,7 +179,10 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
 - **The standard deduction or itemizing.** Most people take the standard deduction. For 2025 it is $15,750 for a
   single person or for each spouse filing separately, $31,500 for a married couple filing jointly, and $23,625 for a
   head of household. It is larger at 65 or older and for a blind person. You itemize instead (Schedule A) when your
-  mortgage interest, state and local taxes, gifts to charity and large medical expenses add up to more. The state and
+  mortgage interest, state and local taxes, gifts to charity and large medical expenses add up to more. If you can take
+  the standard deduction, you may still choose to itemize when the standard deduction is larger (the box on Schedule A,
+  line 18 for 2025 and line 19 for 2026), which can cost less if you owe the alternative minimum tax or the net
+  investment income tax; Taxi takes the larger of the two and doesn't work that choice out yet. The state and
   local income tax is what was withheld during 2025, on your W-2s and on any 1099 that shows it, and what you paid
   yourself in 2025. If one spouse filing separately itemizes, the other must too.
 - **Health savings accounts.** Contributions to an HSA, for someone covered by a high-deductible health plan, are
@@ -215,7 +218,8 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   when the limit on state and local taxes cut your deduction, the income tax's share of what you deducted. Property
   taxes on your home don't count. You may use another reasonable method. When you owe the tax, Finish and the worksheet
   say so, with the amounts the method used. From 2026, over the threshold of the limit on itemized deductions in the 37%
-  bracket, line 9b may be limited, which Taxi doesn't work out yet (2026 US returns, below).
+  bracket, line 9b may be limited when it is more than your itemized deductions after that limit, which Taxi doesn't
+  work out yet (2026 US returns, below).
 - **Credits.** A credit lowers the tax itself. Some are refundable: you get them even when they are more than your
   tax, such as the earned income credit and part of the child tax credit.
 - **The social security number.** Each person on the return, and each dependant, needs one (or a taxpayer
@@ -307,8 +311,8 @@ changes:
   alternative minimum tax. Over the same threshold ($640,600 of taxable income with the itemized deductions added back,
   $768,700 filing jointly or as a qualifying surviving spouse, $384,350 separately), the state and local income tax that
   comes off your investment income on Form 8960 line 9b may be limited too, by a worksheet in the IRS's instructions for
-  Form 8960 that Taxi doesn't work out yet: if you itemize state or local income tax and have investment income there,
-  Taxi says so instead of giving the tax. Gifts over their limit (cash gifts over 60% of your AGI; gifts other than by
+  Form 8960, but only when it is more than your itemized deductions after that cut: Taxi then says so instead of giving
+  the tax, as it doesn't work that worksheet out yet. Gifts over their limit (cash gifts over 60% of your AGI; gifts other than by
   cash or check, such as clothing or furniture, over 50% of your AGI; gifts to the organizations line 12f doesn't take, such as a
   private foundation or a fraternal lodge, over 30%) carry over to later years, even if you don't itemize. How the 60%
   and 50% limits apply together for 2026 is for the IRS's 2026 Publication 526, not out yet: the law changed the rule

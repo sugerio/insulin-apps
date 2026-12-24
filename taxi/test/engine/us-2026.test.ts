@@ -372,9 +372,11 @@ describe("Form 8960 line 9b in 2026, from 2025's lines (SUG-8957)", () => {
   });
 
   // §D.3: from 2026, line 9b's income taxes may be limited above IRC 68's threshold (the draft i8960's Lines 9 and 10
-  // Section 68 Limitation Worksheet), which Taxi doesn't work out yet.
+  // Section 68 Limitation Worksheet), which Taxi doesn't work out yet. The worksheet leaves line 9b whole when it is no
+  // more than the itemized deductions after the limit (SA.17; Regulations 1.1411-4(f)(7)(ii)), so only a line 9b over
+  // SA.17 is refused (tax check SUG-9590, R1).
   const SECTION_68 =
-    "Above $640,600 of taxable income with the itemized deductions added back ($768,700 married filing jointly or as a qualifying surviving spouse, $384,350 married filing separately), the state and local income taxes on Form 8960 line 9b may be limited by the Lines 9 and 10 Section 68 Limitation Worksheet of the Instructions for Form 8960, which this app doesn't work out yet";
+    "Above $640,600 of taxable income with the itemized deductions added back ($768,700 married filing jointly or as a qualifying surviving spouse, $384,350 married filing separately), state and local income taxes on Form 8960 line 9b that are more than your itemized deductions after the limit in the 37% bracket may be limited by the Lines 9 and 10 Section 68 Limitation Worksheet of the Instructions for Form 8960, which this app doesn't work out yet";
   /** D1 (f8960-9b-nyc) with other wages, its state and city tax withheld unchanged. */
   const withWages = (name: string, wages: string) => {
     const input = golden("us-2026", name).input;
@@ -384,20 +386,25 @@ describe("Form 8960 line 9b in 2026, from 2025's lines (SUG-8957)", () => {
   };
   const unhandled = (input: EngineInput, yearRules = rules) => new Evaluation(yearRules, input).result().people.find((each) => each.personId === "p1")!.unhandled;
 
-  it("refuses a line 9b over 0 above the section 68 threshold, until it works out the Lines 9 and 10 Section 68 Limitation Worksheet (§D.3)", () => {
+  it("refuses a line 9b over the itemized deductions after the limit, above the section 68 threshold, until it works out the Lines 9 and 10 Section 68 Limitation Worksheet (§D.3, SUG-9590 R1)", () => {
     // D1 with $700,000 of wages: AGI $720,000, with no QBI or Schedule 1-A deduction, is $79,400 over $640,600. The
-    // limit on state and local taxes is down to $10,000 there, all of it income tax, so line 9b would be
-    // 10,000 × 20,000 / 720,000 = 277.78.
+    // limit on state and local taxes is down to $10,000 there, all of it income tax, so line 9b is
+    // 10,000 × 20,000 / 720,000 = 277.78, no more than SA.17 (35,000 less 5.4% of it, 33,110): the worksheet leaves it whole.
     const over = withWages("f8960-9b-nyc", "700000");
-    expect(line(over, "ITEMW.6").value?.toString()).toBe("79400");
-    expect(line(over, "F8960.incomeTax").value?.toString()).toBe("10000");
-    expect([line(over, "F8960.9b").value, line(over, "F1040.23").value]).toEqual([null, null]);
-    expect(unhandled(over)).toContain(SECTION_68);
-    // A cent over the threshold, refused; at it, line 9b is worked out (10,000 × 20,000 / 640,600 = 312.21).
-    expect(unhandled(withWages("f8960-9b-nyc", "620600.01"))).toContain(SECTION_68);
-    const at = withWages("f8960-9b-nyc", "620600");
-    expect([line(at, "ITEMW.6").value?.toString(), line(at, "F8960.9b").value?.toString()]).toEqual(["0", "312.21"]);
-    expect(unhandled(at)).not.toContain(SECTION_68);
+    expect(["ITEMW.6", "F8960.incomeTax", "SA.17", "F8960.9b", "F8960.17"].map((id) => line(over, id).value?.toString())).toEqual(["79400", "10000", "33110", "277.78", "749.44"]);
+    expect(unhandled(over)).not.toContain(SECTION_68);
+    // The boundary: separate, the spouse itemizes, $6,000 of state income tax limited to $5,000, SA.17 4,730 (115,650
+    // over $384,350). At it (f8960-9b-section68-separate-at-limit), line 9b 5,000 × 473,000 / 500,000 = 4,730 = SA.17
+    // is worked out; a dollar of wages less and a dollar of interest more, 5,000 × 0.946002 = 4,730.01 > 4,730, refused.
+    const atLimit = golden("us-2026", "f8960-9b-section68-separate-at-limit").input;
+    expect(["SA.17", "F8960.9b"].map((id) => line(atLimit, id).value?.toString())).toEqual(["4730", "4730"]);
+    expect(unhandled(atLimit)).not.toContain(SECTION_68);
+    const centOver = golden("us-2026", "f8960-9b-section68-separate-at-limit").input;
+    for (const box of ["1", "5", "16"]) centOver.slips.find((slip) => slip.type === "W2")!.boxes[box] = "26999";
+    centOver.slips.find((slip) => slip.type === "INT")!.boxes["1"] = "473001";
+    expect(line(centOver, "SA.17").value?.toString()).toBe("4730");
+    expect([line(centOver, "F8960.9b").value, line(centOver, "F1040.23").value]).toEqual([null, null]);
+    expect(unhandled(centOver)).toContain(SECTION_68);
     // Above it with line 9b at 0, nothing to limit: no investment income, or the standard deduction (D3 at $700,000).
     const noInterest = withWages("f8960-9b-nyc", "700000");
     noInterest.answers.p1 = { ...noInterest.answers.p1, hasInterest: false };
@@ -408,10 +415,14 @@ describe("Form 8960 line 9b in 2026, from 2025's lines (SUG-8957)", () => {
       expect(line(input, "F1040.23").status, name).toBe("complete");
       expect(unhandled(input), name).not.toContain(SECTION_68);
     }
-    // 2025 has no such limit: D1 a year back at $700,000 of wages works line 9b out (2025's SALT limit is $10,000 there too).
+    // 2025 has no such limit: D1 a year back at $700,000 of wages works line 9b out (2025's SALT limit is $10,000 there too),
+    // and so does the refused separate case a year back.
     const yearBack = { ...over, year: 2025 };
     expect(new Evaluation(rules2025, yearBack).line("p1", "F8960.9b").value?.toString()).toBe("277.78");
     expect(unhandled(yearBack, rules2025)).not.toContain(SECTION_68);
+    const centOverYearBack = { ...centOver, year: 2025 };
+    expect(new Evaluation(rules2025, centOverYearBack).line("p1", "F8960.9b").value).not.toBeNull();
+    expect(unhandled(centOverYearBack, rules2025)).not.toContain(SECTION_68);
   });
 });
 

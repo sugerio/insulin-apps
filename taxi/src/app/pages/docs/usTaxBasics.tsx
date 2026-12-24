@@ -134,7 +134,7 @@ export const usTaxBasics: DocTopic = {
           </InApp>
           <p>
             You itemize instead (Schedule A) when your mortgage interest, state and local taxes (up to $40,000 for 2025), gifts to charity and
-            medical expenses over 7.5% of your income add up to more. The state and local income tax is what was withheld during 2025, on your
+            medical expenses over 7.5% of your income (all of them when that income is zero or less) add up to more. The state and local income tax is what was withheld during 2025, on your
             W-2s and on any 1099 that shows it, and what you paid yourself in 2025. If one spouse filing separately itemizes, the other must too.
           </p>
           <InApp>
@@ -144,7 +144,9 @@ export const usTaxBasics: DocTopic = {
             itemizing, or both taking the standard deduction) and keeps whichever costs the two of you less in tax. Taxi used to leave the tax
             withheld on these 1099s out: if you itemized on a 2025 US return printed before this changed and one of them showed state or local
             tax withheld, print it again and compare. If you had added that tax yourself to the state and local income tax you paid, take it
-            out there first, or it counts twice: the return warns you. Leave in what other forms withheld, such as a 1099-G.
+            out there first, or it counts twice: the return warns you. Leave in what other forms withheld, such as a 1099-G. A 2025 return
+            with an AGI below zero (a capital loss larger than your other income, say) can't be finished yet, even with no gifts to charity:
+            the gift lines' limits, a share of that AGI, are then below zero, and the return says the gifts are over them.
           </InApp>
         </>
       ),

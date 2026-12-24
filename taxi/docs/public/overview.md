@@ -165,7 +165,7 @@ The US return covers:
 - Deductions: the standard deduction, with the additional amounts at 65 or older (born before January 2, 1961: the
   IRS counts 65 as reached on the day before the birthday) and for blindness, the smaller
   deduction of someone who can be claimed as a dependent, or itemized deductions (Schedule A) when they are larger:
-  medical expenses over 7.5% of AGI, state and local taxes up to the 2025 limit of $40,000 (less at a higher income:
+  medical expenses over 7.5% of AGI (all of them at an AGI of zero or less), state and local taxes up to the 2025 limit of $40,000 (less at a higher income:
   the income tax withheld on each W-2, 1099-INT, 1099-DIV, 1099-NEC and 1099-R is counted, and you add what you paid and
   what other forms show), mortgage interest and points on Form 1098, and gifts to charity. Filing separately, you itemize when your spouse
   does: with both returns prepared here, Taxi works out your two returns both ways (both of you itemizing, or both
@@ -202,7 +202,9 @@ who wasn't eligible in any month of 2025 or by someone who can be claimed as a d
 5329), HSA money not spent on qualified medical expenses,
 the HSA cases Deductions asks about together (box 12, code W, with another year's contributions, money moved from an
 IRA, excess contributions from earlier years, a failed testing period), medical expenses paid from an HSA by a
-California itemizer, mortgage interest on more than $750,000 of debt, noncash gifts over $500 (Form 8283), and the
+California itemizer, mortgage interest on more than $750,000 of debt, noncash gifts over $500 (Form 8283), gifts
+to charity over their limits (60% of AGI in cash, 20% otherwise), which carry over (a 2025 return with an AGI below zero
+stops there even with no gifts, as each limit is then below zero), and the
 alternative minimum tax of someone married filing separately whose alternative minimum taxable income is over $900,350
 (Form 6251 then adds part of the exemption back on line 4). The app says so when one of them applies, instead of giving
 a wrong amount. A finished US return downloads as one PDF: the
@@ -313,7 +315,8 @@ Washington may divide community income in the same way, so the return says so fo
 to be filed as married/RDP. Taxi asks only about these nine states. It doesn't check community property under another
 country's law, which may also divide income between spouses' separate returns. On the California return, Taxi says so instead of giving a wrong
 amount for: a part-year resident or a spouse in another state (Form 540NR), tax withheld for another state, a year
-without health coverage (form FTB 3853), and the Young Child Tax Credit with no California earned income (when W-2s
+without health coverage (form FTB 3853), gifts to charity over 50% of federal AGI, which carry over (at an AGI of zero or
+less, any gift), and the Young Child Tax Credit with no California earned income (when W-2s
 show wages but none for California, it asks you to check their state boxes, 15 and 16). The California forms are
 printed after the federal ones, from ftb.ca.gov: Form 540, Schedule CA (540), Schedule P (540), FTB 3506 and FTB 3514.
 With the Foster Youth Tax Credit, Taxi checks line 31's box on FTB 3514 for each of you who claims it (a for you, the
@@ -352,8 +355,9 @@ where in New York you lived.
 - The New York standard deduction ($8,000, $16,050 jointly, $11,200 as head of household, $3,100 for someone another
   person can claim), or Form IT-196 itemized deductions when they are larger, whatever the federal return does (filing
   separately with both New York returns here, both of you itemize or neither does, whichever costs the two of you less). Form
-  IT-196 has no limit on property taxes, leaves out income taxes, uses a 10% floor for medical expenses, and is limited
-  at a high income. Each dependent gives a $1,000 exemption.
+  IT-196 has no limit on property taxes, leaves out income taxes, uses a floor of 10% of federal AGI for medical expenses
+  (0 at an AGI of zero or less), and is limited at a high income. Taxi doesn't work out gifts to charity over 50% of
+  federal AGI: it says so (at an AGI of zero or less, for any gift). Each dependent gives a $1,000 exemption.
 - The New York State tax from the Tax Table, the tax rate schedule, or the tax computation worksheets over $107,650 of
   New York AGI. The New York City tax from its own table and rate schedule.
 - Credits: the household credits; the Empire State child credit ($1,000 for each child under 4, $330 for each child of 4

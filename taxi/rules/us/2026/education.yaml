@@ -37,3 +37,30 @@ lines:
       jointly. That is IRC §25A(i), a child to whom the kiddie tax (§1(g)) applies, so the ages are Form 8615's,
       reached on the day before the birthday: born on January 1, 2009, you are 18; on January 1, 2003, 24 (Form 8615
       instructions, "Certain January 1 birthdays")
+  # The education credits need a social security number from 2026 (IRC 25A(g)(1) as amended by P.L. 119-21 sec. 70606,
+  # for taxable years beginning after 2025): the filer's, valid for employment and issued by the due date, one spouse's
+  # being enough on a joint return (US.filerSSN, dependants.yaml); and a dependent student's own (hasSSN). The student's
+  # own number is asked only for "an individual other than the taxpayer or the taxpayer's spouse" (25A(g)(1)(A)(ii)), so
+  # a spouse's own expenses on a joint return count whatever their number (draft 2026 Instructions for Form 8863,
+  # Identification requirement, Tip: "This is true even when one spouse on a joint return is the student"), and
+  # US.ownStudentExpenses is 2025's. So hasValidSSN is asked of everyone who paid for education.
+  US.educationAllowed:
+    label: This return can take the education credits (1 for yes)
+    formula: "if(line.US.separate == 1, 0, if(line.US.claimedOnAnother == 1, 0, line.US.filerSSN))"
+    source: >-
+      8863 instructions, Who Can Claim an Education Credit: not married filing separately, and not someone listed as a
+      dependent on another's return; and from 2026 (draft 2026 Instructions for Form 8863, Identification requirement;
+      IRC 25A(g)(1) as amended by P.L. 119-21 sec. 70606) a social security number valid for employment issued by the
+      due date, yours or, filing jointly, your spouse's
+  DEP.aotc30:
+    each: dependant
+    label: American opportunity credit for this dependant before the limits
+    formula: >-
+      if(dependant.answer.hasSSN, min(line.DEP.aotc27, param.aotcFullRate) + round(max(0, line.DEP.aotc27 - param.aotcFullRate) * param.aotcPartRate, 2), 0)
+    source: "Form 8863, lines 28 to 30; from 2026 only for a student with a social security number valid for employment (draft 2026 Instructions for Form 8863, Identification requirement; IRC 25A(g)(1))"
+  DEP.llc31:
+    each: dependant
+    label: Expenses for the lifetime learning credit for this dependant
+    formula: >-
+      if(line.DEP.studentExpenses == 0, 0, if(dependant.answer.studentCredit == "llc", if(dependant.answer.hasSSN, line.DEP.studentExpenses, 0), 0))
+    source: "Form 8863, line 31; from 2026 only for a student with a social security number valid for employment (draft 2026 Instructions for Form 8863, Identification requirement; IRC 25A(g)(1))"

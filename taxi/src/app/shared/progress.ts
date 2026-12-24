@@ -48,6 +48,20 @@ export function leftInModule(
   return left;
 }
 
+/**
+ * Whether a part of a group applies with the group's card as it is: `chosen` gives a choice part's option on screen, and
+ * `lineApplies` whether a line of the rules isn't zero with the card as it is. A part asked only for some options of a
+ * choice applies only while that choice applies itself: the amount of cash gifts line 12f doesn't take goes with its
+ * yes or no, which goes once there are no cash gifts.
+ */
+export function partApplies(rules: RuleSet, part: Question, chosen: (id: string) => string, lineApplies: (line: string) => boolean): boolean {
+  const when = part.askedWhen;
+  if (!when) return true;
+  if ("line" in when) return lineApplies(when.line);
+  const choice = rules.questions.get(when.question);
+  return when.options.includes(chosen(when.question)) && (choice === undefined || partApplies(rules, choice, chosen, lineApplies));
+}
+
 /** Boxes AI couldn't read that have no amount: the slip can't be confirmed until they are entered (0 when blank on the slip). */
 export function unreadBoxes(slip: Pick<Slip, "boxes" | "unsure">): string[] {
   return slip.unsure.filter((box) => !(box in slip.boxes));

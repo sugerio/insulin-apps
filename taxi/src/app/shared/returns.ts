@@ -16,8 +16,9 @@ export const slipAmountSchema = z.string().regex(/^\d{1,9}(\.\d{1,2})?$/, "Enter
 export const slipBoxesSchema = z.record(
   z.string().regex(/^[0-9A-Z]{1,3}(_[0-9A-Z]{1,3})?$/, "A box such as 14, 16A, A or B_A"),
   // An amount, or a code (capitals or digits, such as a 1099-R's G or a W-2's locality YONKERS), or a name in a box that
-  // holds other names too (a W-2's box 20: Philadelphia): the server checks which the box holds (slipCode).
-  z.string().regex(/^(\d{1,9}(\.\d{1,2})?|[\p{L}\p{N}][\p{L}\p{N} .,'&/()#-]{0,39})$/u, "Enter an amount like 1234.56"),
+  // holds other names too (a W-2's box 20: O’Fallon, kept as O'FALLON): only the server knows which the box holds, so it
+  // checks each value against its box and says what is wrong there (returns.ts checkSlip, slipCode).
+  z.string().max(100, "Too long for a slip's box"),
 );
 
 export const SLIP_STATUSES = ["unconfirmed", "confirmed"] as const;

@@ -317,6 +317,7 @@ describe("the law's changes for 2026", () => {
     copy.answers[personId] = { ...copy.answers[personId], ...answers } as EngineInput["answers"][string];
     return copy;
   };
+  const NOT_12F_50 = "Noncash gifts over 50% of AGI less your cash gifts, when some of those cash gifts are ones line 12f doesn't take, are limited by the kind of organization that got them, which this app doesn't work out";
   const LINE_7 = "Do you want to receive your federal public benefit?";
   const LINE_8 = "Are you a U.S. citizen, U.S. national, or qualified alien?";
   const LINE_8_JOINT = "Are you or your spouse a U.S. citizen, U.S. national, or qualified alien?";
@@ -637,9 +638,9 @@ describe("the law's changes for 2026", () => {
     expect(refused(gifts("15000.01", "15000.01", "0"))).toBe(true);
     // The 50% side: $29,600 of cash gifts, $4,000 of them not on line 12f, and $400 of noncash: $25,000 less ($25,600
     // less $5,000) leaves $4,400, which $4,000 and $400 reach exactly. A cent more of noncash is over it. The $400 of
-    // noncash is also over 50% of AGI less the cash gifts ($25,000 less $29,600), so Schedule A takes the cash gifts alone
-    // and the $400 carries over (Pub. 526, Worksheet 2; SUG-8950 §B.7).
-    expect([refused(gifts("29600", "4000", "400")), ...["SA.12", "SA.noncashCarryover", "SA.14"].map((id) => value(gifts("29600", "4000", "400"), id))]).toEqual([false, "0", "400", "29600"]);
+    // noncash is also over 50% of AGI less the cash gifts ($25,000 less $29,600), with gifts line 12f doesn't take among
+    // them, so line 12 refuses it (the next test), not this guard.
+    expect([refused(gifts("29600", "4000", "400")), person(gifts("29600", "4000", "400")).unhandled.includes(NOT_12F_50)]).toEqual([false, true]);
     expect(refused(gifts("29600", "4000", "400.01"))).toBe(true);
     // Cash gifts that line 12f takes are held to 60% alone: $30,000 isn't refused.
     expect(refused(gifts("30000", "0", "0"))).toBe(false);
@@ -668,6 +669,13 @@ describe("the law's changes for 2026", () => {
     );
     for (const personId of ["p1", "p2"]) expect(["SA.11", "SA.12", "SA.noncashCarryover"].map((id) => value(joint, id, personId)), personId).toEqual(["19800", "200", "300"]);
     expect([value(joint, "US.itemizes"), notes(joint, "finish").includes(CARRYOVER)]).toEqual(["0", true]);
+    // Cash gifts line 12f doesn't take may have gone to a second-category organization, whose cash Worksheet 2 doesn't
+    // take off (line 13): $1,000 of them among $19,800 would leave room for all $500 of clothing, where taking every cash
+    // gift off leaves $200. So where the limit holds noncash gifts back with such gifts among the cash, the return is
+    // refused; where it doesn't, they change nothing.
+    const not12f = (cash: string, noncash: string) => answering(over, "p1", { itemCashGifts: cash, cashGiftsNot12f: "yes", itemCashGiftsNot12f: "1000", itemNoncashGifts: noncash });
+    expect([person(not12f("19800", "500")).unhandled, value(not12f("19800", "500"), "SA.12")]).toEqual([[NOT_12F_50], null]);
+    expect([person(not12f("19500", "500")).unhandled, value(not12f("19500", "500"), "SA.12"), value(not12f("19500", "500"), "SA.noncashCarryover")]).toEqual([[], "500", "0"]);
   });
 
   it("says on Finish that Taxi assumed Yes on Schedule C line G, material participation, on each Schedule C", () => {

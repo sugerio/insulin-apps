@@ -10,12 +10,13 @@
 #   donor-advised fund, so that part of the cash gifts is asked apart; Schedule A still takes them all.
 #
 # Taxi Lead decided on SUG-4237 (card ee34e697): premiums in box 5 that are for periods after 2026 are refused, asked
-# as a yes or no only when box 5 has premiums (tax check M1); a gift over a limit is refused whether or not the return
-# itemizes, as it carries over (Treas. Reg. 1.170A-10(a)(2), SUG-4944); and a conservative guard holds the gifts line
-# 12f doesn't take, with the noncash gifts, to the 30% limit of IRC 170(b)(1)(B) (SUG-8677's figures, §8.3). Noncash
-# gifts are held to 50% of AGI less the cash gifts, and what is over carries over with a note (Pub. 526, Worksheet 2;
-# SUG-8950's figures, §B.7; SUG-9226), before the 0.5% floor: the draft instructions' line 15 worksheet takes lines 11
-# and 12 after their limits.
+# as a yes or no only when box 5 has premiums (tax check M1); cash gifts over their 60% limit are refused whether or not
+# the return itemizes, as they carry over (Treas. Reg. 1.170A-10(a)(2), SUG-4944); and a conservative guard holds the
+# gifts line 12f doesn't take, with the noncash gifts, to the 30% limit of IRC 170(b)(1)(B) (SUG-8677's figures, §8.3).
+# Noncash gifts are held to 50% of AGI less the cash gifts, and a note says what is over carries over (Pub. 526,
+# Worksheet 2; SUG-8950's figures, §B.7; SUG-9226), or the return is refused when gifts line 12f doesn't take are among
+# those cash gifts. The 0.5% floor comes after: the draft instructions' line 15 worksheet takes lines 11 and 12 as
+# deducted.
 #
 # The ids keep 2025's meaning: SA.14 is still the gifts of lines 11 and 12 (2026's line 14 is the carryover, which this
 # app doesn't take), and SA.17 is the total, on 2026's line 18. Every percentage this file takes of an AGI of zero or
@@ -272,14 +273,18 @@ lines:
       unsupported("Noncash gifts over $500 need Form 8283, which this app doesn't prepare"),
       if(line.US.ownNoncashGifts + if(line.US.joint == 1, spouse.line.US.ownNoncashGifts, 0) > round(max(0, line.F1040.11a) * param.noncashGiftLimit, 2),
       unsupported("Noncash gifts over 20% of AGI may be limited, which this app doesn't work out"),
+      if(line.US.ownCashGiftsNot12f + if(line.US.joint == 1, spouse.line.US.ownCashGiftsNot12f, 0) > 0
+      and line.US.ownNoncashGifts + if(line.US.joint == 1, spouse.line.US.ownNoncashGifts, 0) > max(0, round(max(0, line.F1040.11a) * param.noncashGiftBase, 2) - line.SA.11),
+      unsupported("Noncash gifts over 50% of AGI less your cash gifts, when some of those cash gifts are ones line 12f doesn't take, are limited by the kind of organization that got them, which this app doesn't work out"),
       min(line.US.ownNoncashGifts + if(line.US.joint == 1, spouse.line.US.ownNoncashGifts, 0),
-      max(0, round(max(0, line.F1040.11a) * param.noncashGiftBase, 2) - line.SA.11))))
+      max(0, round(max(0, line.F1040.11a) * param.noncashGiftBase, 2) - line.SA.11)))))
     source: >-
       Draft Schedule A, line 12, and the draft instructions ("Only enter on line 12 the deductible value"): over $500, on
       the amount given before any limit, needs Form 8283; this app works out gifts of property up to 20% of AGI, 0 at an
       AGI of zero or less. What is deducted is at most 50% of AGI less the cash gifts of line 11 (Pub. 526, Worksheet 2,
-      lines 15 to 17; SUG-8950's figures, §B.1 and §B.7). Line 11 holds every cash gift, so where some of the gifts line
-      12f doesn't take went to a second-category organization this deducts less than Worksheet 2, never more
+      lines 15 to 17; SUG-8950's figures, §B.1 and §B.7). Worksheet 2 takes off only the cash gifts to 50% limit
+      organizations (line 13), and some of the gifts line 12f doesn't take may have gone to a second-category one, so
+      with those among the cash gifts a return the limit holds back is refused
   # The noncash gifts over the 50% limit (Pub. 526, Worksheet 2, line 18), which carry over to the next 5 years; a note
   # says so. Taxi doesn't take a carryover from an earlier year (2026's line 14).
   SA.noncashCarryover:
@@ -320,8 +325,10 @@ lines:
     label: Gifts to charity over 0.5% of AGI
     formula: "max(0, line.SA.14 - line.SA.giftFloor)"
     source: >-
-      Draft Schedule A, line 15: the gifts of lines 11, 12 and 14 over 0.5% of AGI (IRC 170(b)(1)(I)). The part under the
-      floor isn't carried over unless a percentage limit is also exceeded, which this app refuses (lines 11 and 12)
+      Draft Schedule A, line 15, and the draft instructions' line 15 worksheet: the gifts of lines 11, 12 and 14, as
+      deducted after their limits, over 0.5% of AGI (IRC 170(b)(1)(I)). The part under the floor isn't carried over unless
+      a percentage limit is also exceeded: this app refuses cash gifts over theirs (line 11), and for noncash gifts over
+      theirs (line 12) its note sends the person to Pub. 526, which says which gifts the floor disallowed
 
   # The total and the limit in the 37% bracket (the Itemized Deduction Worksheet)
   ITEMW.1:

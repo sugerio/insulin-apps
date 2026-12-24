@@ -303,9 +303,10 @@ more. A Form 1099-R from a Trump account (box 7c checked) isn't worked out. With
 a Form 1098, Taxi asks whether any are for periods after 2026; it doesn't spread those, so a Yes isn't worked out, and
 premiums not on a Form 1098 aren't deducted. Gifts over 60% of your AGI aren't worked out, nor gifts line 12f doesn't
 take that, with your noncash gifts, may be over the 30% limit. Noncash gifts are deducted up to 50% of your AGI less
-your cash gifts: what is over, Finish and the worksheet say, may be deducted in the next five years. Taxi doesn't take
-gifts carried over from an earlier year. Finish says Taxi assumed you materially participated in each business on
-Schedule C (line G): tick Yes only if you did. While Schedule 3-A's
+your cash gifts: what is over, Finish and the worksheet say, may be deducted in the next five years. With gifts line 12f
+doesn't take among those cash gifts, noncash gifts over that limit aren't worked out. Taxi doesn't take gifts carried
+over from an earlier year. Finish says Taxi assumed you materially participated in each business on Schedule C (line
+G): tick Yes only if you did. While Schedule 3-A's
 questions aren't answered for the other filing status, the hint about filing jointly or separately, and the choice to
 itemize, count its refunded part as not kept: where only that part would make the other filing status cost less, the
 hint says it may raise your refund, with no amount, and Taxi asks the questions if you switch.

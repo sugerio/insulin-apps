@@ -211,8 +211,8 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   parent. Being considered unmarried is for head of household only: the earned income credit and the credit for child
   care each ask, of a married person, that you lived apart all of the last 6 months of the year. A qualifying surviving
   spouse's child, or stepchild, must have lived with you all year and be your dependent, or would be but for their gross
-  income, their joint return or someone being able to claim you; you need their number, and you must have been able to
-  file jointly for the year your spouse died. In Taxi, a dependant's card asks whether someone who isn't a U.S. citizen,
+  income, their joint return or someone being able to claim you; you need their number (one already issued when they
+  aren't listed as your dependent), and you must have been able to file jointly for the year your spouse died. In Taxi, a dependant's card asks whether someone who isn't a U.S. citizen,
   national or resident alien lives in Canada or Mexico, and, only when it decides, whether a child was married at the
   end of the year.
 - **Forms you get.** A Form W-2 from each employer, by January 31. A Form 1099-INT from a bank that paid you $10 or

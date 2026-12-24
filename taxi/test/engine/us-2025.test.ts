@@ -1435,11 +1435,14 @@ describe("filing status where the person qualifies (SUG-8914 A1, A2, A3 and A6)"
   it("takes an ITIN applied for with Form W-7 for a qualifying surviving spouse's child only when the child is listed as a dependent", () => {
     // An ITIN isn't assigned for a qualifying surviving spouse's child who isn't claimed as a dependent on the return
     // (Instructions for Form W-7, Allowable tax benefit): the son of 22 with $8,000 of income isn't one.
+    // Only a number already issued counts for them, each answer named as DEP.hasTin names its own.
     const adult = goldenInput("qss-child-gross-income");
-    Object.assign(adult.family.dependants[0]!.answers!, { hasSSN: false, dependantTin: "applying" });
-    expect(lines(adult, ["US.qss"])).toEqual({ "US.qss": "0" });
-    adult.family.dependants[0]!.answers!.dependantTin = "itin";
-    expect(lines(adult, ["US.qss"])).toEqual({ "US.qss": "1" });
+    Object.assign(adult.family.dependants[0]!.answers!, { hasSSN: false });
+    const qss = (dependantTin: string) => {
+      adult.family.dependants[0]!.answers!.dependantTin = dependantTin;
+      return lines(adult, ["US.qss"])["US.qss"];
+    };
+    expect(["ssn", "itin", "renewing", "applying", "atin", "none"].map(qss)).toEqual(["1", "1", "0", "0", "1", "0"]);
     // A son of 10, a dependent listed on the return with Form W-7 attached: qualifying surviving spouse, and the W-7.
     const young = goldenInput("qualifying-surviving-spouse");
     Object.assign(young.family.dependants[0]!.answers!, { hasSSN: false, dependantTin: "applying" });

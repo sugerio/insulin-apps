@@ -141,14 +141,28 @@ export const usTaxBasics: DocTopic = {
           </p>
           <p>
             A qualifying surviving spouse's child, or stepchild, must have lived with you all year and be your dependent, or would be but for
-            their gross income, their joint return or someone being able to claim you; you need their number, and you must have been able to
-            file jointly for the year your spouse died.
+            their gross income, their joint return or someone being able to claim you; you need their number (one already issued when they
+            aren't listed as your dependent), and you must have been able to file jointly for the year your spouse died.
           </p>
           <InApp>
             a dependant's card asks whether someone who isn't a U.S. citizen, national or resident alien lives in Canada or Mexico, and, only
             when it decides, whether a child was married at the end of the year. Personal info asks a widow or widower whether they could have
             filed jointly for the year their spouse died, and a married person filing separately whose spouse's return isn't prepared here
             whether their spouse was a nonresident alien, in the United States too when someone could make them head of household.
+          </InApp>
+          <InApp>
+            Taxi used to refuse head of household to a married person who lived apart from their spouse all of the last 6 months of the year
+            with their child, and, in the United States, to a person whose spouse was a nonresident alien; to a person whose stepchild or other
+            dependant lived in Canada or Mexico; and to a person someone else can claim, living with their own child. It refused qualifying
+            surviving spouse when the child had too much income or filed a joint return, or the widow or widower could be claimed. It also gave
+            a married head of household who didn't live apart from their spouse the credit for child care, and excluded their dependent care
+            benefits up to $5,000 instead of up to their spouse's earned income and $2,500. If you printed a 2025 US return before this changed
+            in any of these situations, answer the new questions (whether a dependant lives in Canada or Mexico, whether you could have filed
+            jointly for the year your spouse died, whether your spouse was a nonresident alien) and print it again: the filing status, the
+            standard deduction, the tax, the credits and the refund or amount owed can change, and a New York return of a married head of
+            household with care isn't prepared until the rule New York applies is settled. If you already mailed it and they differ, a return
+            already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or California's Form 540 with Schedule X), which Taxi
+            doesn't prepare.
           </InApp>
         </>
       ),

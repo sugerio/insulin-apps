@@ -632,15 +632,16 @@ lines:
       return, or you could be claimed as a dependent on someone else's return; condition 3: lived in your home all of
       {year}. 26 USC §2(a)(1)(B), §151(e)
   # The number a qualifying surviving spouse's child needs (decision O7): listed as your dependent, one the credit for
-  # other dependents takes, an ITIN applied for or renewed with Form W-7 included (DEP.w7 names it); not listed (their
-  # income or joint return, or someone can claim you), one already issued, as an ITIN isn't assigned or renewed for a
-  # qualifying surviving spouse's child who isn't claimed as a dependent on the return.
+  # other dependents takes (DEP.hasTin), an ITIN applied for or renewed with Form W-7 included (DEP.w7 names it); not
+  # listed (their income or joint return, or someone can claim you), one already issued, as an ITIN isn't assigned or
+  # renewed for a qualifying surviving spouse's child who isn't claimed as a dependent on the return. Each answer that
+  # counts is named: `renewing`, `applying` and `none` don't.
   DEP.qssTin:
     each: dependant
     label: Has the number a qualifying surviving spouse's child needs (1 for yes)
     formula: >-
-      if(line.DEP.listed == 1, 1, if(dependant.answer.hasSSN, 1, if(dependant.answer.dependantTin == "none", 0,
-      if(dependant.answer.dependantTin == "applying" or dependant.answer.dependantTin == "renewing", 0, 1))))
+      if(line.DEP.listed == 1, line.DEP.hasTin, if(dependant.answer.hasSSN, 1, if(dependant.answer.dependantTin == "ssn"
+      or dependant.answer.dependantTin == "itin" or dependant.answer.dependantTin == "atin", 1, 0)))
     source: >-
       26 USC §2(a)(1)(B)(ii) and §151(e); Instructions for Form W-7 (Rev. December 2024), Allowable tax benefit: an ITIN
       will not be assigned or renewed for an HOH or QSS qualifying person who is not also claimed as a dependent on an

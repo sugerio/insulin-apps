@@ -131,7 +131,7 @@ lines:
   YT428.23:
     label: Yukon adoption expenses
     formula: "line.T1.31300"
-    source: "YT428 line 23 (58330): the rules and the $19,580 maximum of line 31300 (canada.ca/yt-tax-info)"
+    source: "YT428 line 23 (58330): the rules and the ${param.adoptionMax} maximum of line 31300 (canada.ca/yt-tax-info)"
   YT428.24:
     label: CPP, EI, Canada employment, children's arts and adoption amounts
     formula: "line.T1.30800 + line.T1.31000 + line.T1.31200 + line.T1.31260 + line.YT428.22 + line.YT428.23"
@@ -173,7 +173,7 @@ lines:
   YT428.40:
     label: Allowable medical expenses
     formula: "max(0, line.T1.33099 - min(param.ytMedicalThresholdMax, round(line.T1.23600 * param.medicalThresholdRate, 2)))"
-    source: "YT428 lines 35 to 40: expenses over whichever is less, $2,834 or 3% of net income"
+    source: "YT428 lines 35 to 40: expenses over whichever is less, ${param.ytMedicalThresholdMax} or {param.medicalThresholdRate%} of net income"
   YT428.41:
     label: Allowable amount of medical expenses for other dependants
     formula: "line.T1.33199"
@@ -236,7 +236,7 @@ lines:
   YTS11.8:
     label: Income the Yukon tuition amount can reduce to zero tax
     formula: "max(0, if(line.T1.26000 <= param.ytFirstBracketTop, line.T1.26000, round(line.YT428.8 / param.ytCreditRate, 2)) - line.YT428.28)"
-    source: "YT(S11) lines 6 to 8: taxable income, or above $57,375, YT428 line 8 ÷ 6.4%, less YT428 line 28"
+    source: "YT(S11) lines 6 to 8: taxable income, or above ${param.ytFirstBracketTop}, YT428 line 8 ÷ {param.ytCreditRate%}, less YT428 line 28"
   YTS11.9:
     label: Unused Yukon tuition claimed for {year}
     formula: "min(line.YTS11.1, line.YTS11.8)"

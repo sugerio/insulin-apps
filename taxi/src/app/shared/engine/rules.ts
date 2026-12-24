@@ -501,14 +501,34 @@ export interface RuleSet {
 
 /**
  * A rule text with `{year}`, `{nextYear}` and `{lastYear}` written as the years they name for a tax year: "March 2,
- * {nextYear}" is "March 2, 2027" in 2026. The rule files write them in every text a person reads (a question's ask,
- * help, note and option labels, a hint, an unsupported() reason, a label, a line's or a param's source, which the
- * worksheet and the explanations show, a slip type, a form's words, AI reading's notes), so a year that extends another,
- * keeping its texts, says its own year. loadRuleSet writes them in.
+ * {nextYear}" is "March 2, 2027" in 2026. `{year-65}` is the year less 65, a birth year: "born in {year-65} or
+ * earlier" is "born in 1961 or earlier" in 2026. The rule files write them in every text a person reads (a question's
+ * ask, help, note and option labels, a hint, an unsupported() reason, a label, a line's or a param's source, which the
+ * worksheet and the explanations show, a slip type, a form's words, AI reading's notes), so a year that extends
+ * another, keeping its texts, says its own year. loadRuleSet writes them in, with the params (`withParams`).
  */
 export function withYears(text: string, year: number): string {
   const years: Record<string, number> = { year, nextYear: year + 1, lastYear: year - 1 };
-  return text.replace(/\{(year|nextYear|lastYear)\}/g, (_, name: string) => String(years[name]));
+  return text.replace(/\{(year|nextYear|lastYear)\}|\{year-(\d{1,3})\}/g, (_, name: string | undefined, before: string | undefined) =>
+    String(name === undefined ? year - Number(before) : years[name]),
+  );
+}
+
+/**
+ * A rule text with each `{param.<id>}` written as that param's value, as the forms print it: 95323 is "95,323" and
+ * 442.9 is "442.90" (the text writes the dollar sign: "over ${param.oasRecoveryThreshold}"), and `{param.<id>%}` as a
+ * percentage: 0.0163 is "1.63%". So a text that quotes a figure says the figure of its own year, as a year that extends
+ * another keeps the text and changes the param. `values` are the params by id; `fail` says what is wrong with one.
+ */
+export function withParams(text: string, values: Record<string, string | unknown[]>, fail: (message: string) => never): string {
+  return text.replace(/\{param\.([A-Za-z][A-Za-z0-9]*)(%?)\}/g, (written, id: string, percent: string) => {
+    const value = values[id];
+    if (value === undefined) return fail(`${written} names no param`);
+    if (typeof value !== "string") return fail(`${written} is a table of brackets: name a param with one value`);
+    if (percent) return `${Dec.from(value).mul(100).toString()}%`;
+    const [whole, fraction] = value.split(".");
+    return `${whole!.replace(/\B(?=(\d{3})+$)/g, ",")}${fraction === undefined ? "" : `.${fraction.padEnd(2, "0")}`}`;
+  });
 }
 
 /** A formula with each unsupported() reason passed through `write`; its other text values compare as written. */
@@ -838,17 +858,24 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
   const fail = (entry: string, message: string, column?: number): never => {
     throw new RuleError({ file: where(entry), entry, column }, message);
   };
-  /** A text a person reads, with its years written in (`withYears`); any other name in braces is a mistake. */
+  const paramValues = Object.fromEntries(Object.entries(compiled.params).map(([id, param]) => [id, param.value]));
+  /**
+   * A text a person reads, with its years and params written in (`withYears`, `withParams`); any other name in braces
+   * is a mistake.
+   */
   const text = (entry: string, value: string, named = false): string => {
-    const written = withYears(value, compiled.year);
+    // A percentage is {param.<id>%}: {param.<id>}% would print the rate itself, 0.15%.
+    const percent = /\{param\.\w+\}\s?%|\$\{param\.\w+%\}/.exec(value);
+    if (percent) fail(entry, `${percent[0]}: write a rate as {param.<id>%} and an amount as \${param.<id>}`);
+    const written = withParams(withYears(value, compiled.year), paramValues, (message) => fail(entry, message));
     // A form to add or a note for each dependant names them: {name} is written in when it is shown.
-    const unknown = /\{[A-Za-z_]\w*\}/.exec(named ? written.replaceAll("{name}", "") : written);
-    if (unknown) fail(entry, `${unknown[0]} isn't a year: write {year}, {nextYear} or {lastYear}`);
+    const unknown = /\{[A-Za-z_][^{}]*\}/.exec(named ? written.replaceAll("{name}", "") : written);
+    if (unknown) fail(entry, `${unknown[0]} isn't a year or a param: write {year}, {nextYear}, {lastYear}, {year-<n>}, {param.<id>} or {param.<id>%}`);
     return written;
   };
   const texts = (entry: string, values: Record<string, string>) => Object.fromEntries(Object.entries(values).map(([key, value]) => [key, text(entry, value)]));
   /** A formula's source as an explanation shows it: its unsupported() reasons as evaluated (a text value holds no quote). */
-  const shown = (source: string) => source.replace(/(?<![\w.])(unsupported\(\s*")([^"]*)"/g, (_, call: string, reason: string) => `${call}${withYears(reason, compiled.year)}"`);
+  const shown = (entry: string, source: string) => source.replace(/(?<![\w.])(unsupported\(\s*")([^"]*)"/g, (_, call: string, reason: string) => `${call}${text(entry, reason)}"`);
 
   const params = new Map<string, Param>();
   for (const [id, param] of Object.entries(compiled.params)) {
@@ -889,7 +916,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     lines.set(id, {
       id,
       label: text(`lines.${id}`, line.label),
-      text: shown(line.formula),
+      text: shown(`lines.${id}`, line.formula),
       formula,
       ...(line.source === undefined ? {} : { source: text(`lines.${id}`, line.source) }),
       ...(line.module === undefined ? {} : { module: line.module }),

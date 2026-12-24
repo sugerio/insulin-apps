@@ -91,8 +91,10 @@ in by hand stay.
 
 All tax knowledge is in rule files, one folder per country and year: the year's numbers (rates, brackets, amounts),
 each return line as a formula, the questions a formula can ask, and the slip types with their boxes. Each number names
-its source. The rules for a new year list only what changed from the year before. The rules are part of the app's code,
-checked when it is built, and every change to them is reviewed.
+its source. The rules for a new year list only what changed from the year before. A note that quotes an amount or a
+birth year names the number it quotes, so the notes a new year keeps give its own: a 2026 return's give 2026's amounts,
+such as the income where the age amount starts to go down, and its birth years (born in 1961 or earlier for the age
+amount). The rules are part of the app's code, checked when it is built, and every change to them is reviewed.
 
 A formula reads like the CRA's worksheet line, for example `min(param.canadaEmploymentAmount, line.T1.10100)`. Formulas
 use a small, fixed set of operations, and the engine reads them itself: a rule file can't run code.

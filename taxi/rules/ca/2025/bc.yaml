@@ -57,7 +57,7 @@ params:
     value: 16.8%
   bcDonationTopRate:
     label: British Columbia donation credit rate on income in the top bracket
-    source: "Worksheet BC428, line 58969: 20.5% on the part of donations up to taxable income over $259,829"
+    source: "Worksheet BC428, line 58969: 20.5% on the part of donations up to taxable income over ${param.bcDonationTopThreshold}"
     value: 20.5%
   bcDonationTopThreshold:
     label: Taxable income where the top British Columbia donation rate starts
@@ -200,7 +200,7 @@ lines:
     formula: >-
       if(person.age >= 65, max(0, round(param.bcAgeAmountMax * line.RES.factor, 2)
       - round(max(0, line.T1.23600 - round(param.bcAgeAmountThreshold * line.RES.factor, 2)) * param.bcAgeAmountRate, 2)), 0)
-    source: "Worksheet BC428, line 58080: for people born in 1960 or earlier, $5,799 less 15% of net income over $43,169 (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
+    source: "Worksheet BC428, line 58080: for people born in {year-65} or earlier, ${param.bcAgeAmountMax} less {param.bcAgeAmountRate%} of net income over ${param.bcAgeAmountThreshold} (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
   # For a part-year resident, the base and the maximum are prorated, and then the net income is subtracted, not
   # prorated (canada.ca, completing a return for newcomers, Example 3 for line 30300).
   BC428.20:
@@ -221,7 +221,7 @@ lines:
     formula: >-
       round(if(line.HH.partner == 1 and answer.spouseInfirm, max(0, min(round(param.bcCaregiverMax * line.RES.factor, 2), max(0, round(param.bcCaregiverBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits)) - line.BC428.20), 0)
       + if(answer.hasInfirmDependant, if(answer.infirmDependants > 0, min(round(param.bcCaregiverMax * line.RES.factor, 2), max(0, round(param.bcCaregiverBase * line.RES.factor, 2) - answer.infirmDependantIncome)), 0), 0), 2)
-    source: "Worksheet BC428, line 58175: for each dependant, $24,810 less their net income (up to $5,659), less what line 58120 claims for them"
+    source: "Worksheet BC428, line 58175: for each dependant, ${param.bcCaregiverBase} less their net income (up to ${param.bcCaregiverMax}), less what line 58120 claims for them"
   BC428.25:
     label: British Columbia amounts for you and your dependants
     formula: "line.BC428.16 + line.BC428.17 + line.BC428.20 + line.BC428.23 + line.BC428.24"
@@ -229,11 +229,11 @@ lines:
   BC428.31:
     label: British Columbia volunteer firefighters' amount
     formula: "if(line.T1.31220 > 0, param.bcVolunteerAmount, 0)"
-    source: "BC428 line 31 (58315): $3,000 when you claimed line 31220"
+    source: "BC428 line 31 (58315): ${param.bcVolunteerAmount} when you claimed line 31220"
   BC428.32:
     label: British Columbia search and rescue volunteers' amount
     formula: "if(line.T1.31240 > 0, param.bcVolunteerAmount, 0)"
-    source: "BC428 line 32 (58316): $3,000 when you claimed line 31240"
+    source: "BC428 line 32 (58316): ${param.bcVolunteerAmount} when you claimed line 31240"
   BC428.33:
     label: CPP, EI and volunteer amounts
     formula: "line.T1.30800 + line.T1.31000 + line.T1.31200 + line.BC428.31 + line.BC428.32"
@@ -241,7 +241,7 @@ lines:
   BC428.34:
     label: British Columbia adoption expenses
     formula: "line.T1.31300"
-    source: "BC428 line 34 (58330): the amount on line 31300 of your return (5010-PC: up to $19,580 for each child, as federally)"
+    source: "BC428 line 34 (58330): the amount on line 31300 of your return (5010-PC: up to ${param.adoptionMax} for each child, as federally)"
   BC428.35:
     label: British Columbia credit amounts before pension income
     formula: "line.BC428.25 + line.BC428.33 + line.BC428.34"
@@ -257,12 +257,12 @@ lines:
     label: British Columbia disability amount for self
     formula: >-
       round((if(answer.hasDisability, param.bcDisabilityAmount, 0)) * line.RES.factor, 2)
-    source: "BC428 line 38 (58440): $9,699 at 18 or older, when you claim line 31600"
+    source: "BC428 line 38 (58440): ${param.bcDisabilityAmount} at 18 or older, when you claim line 31600"
   BC428.39:
     label: British Columbia disability amount transferred from a dependant
     formula: >-
       round((if(answer.hasDisabledDependant, answer.disabledChildren * (param.bcDisabilityAmount + param.bcDisabilitySupplementMax) - min(answer.disabledChildren * param.bcDisabilitySupplementMax, max(0, answer.disabledChildCare - param.bcDisabilityCareThreshold)) + answer.disabledAdults * param.bcDisabilityAmount, 0)) * line.RES.factor, 2)
-    source: "Worksheet BC428, line 58480: $9,699, plus up to $5,659 for a child under 18, less care over $3,285. As on line 31800, the dependant has no income, so line 12 is line 7"
+    source: "Worksheet BC428, line 58480: ${param.bcDisabilityAmount}, plus up to ${param.bcDisabilitySupplementMax} for a child under 18, less care over ${param.bcDisabilityCareThreshold}. As on line 31800, the dependant has no income, so line 12 is line 7"
   BC428.40:
     label: British Columbia credit amounts before tuition and transfers
     formula: "line.BC428.37 + line.BC428.38 + line.BC428.39"
@@ -292,13 +292,13 @@ lines:
   BC428.51:
     label: Allowable medical expenses
     formula: "max(0, line.T1.33099 - min(param.bcMedicalThresholdMax, round(line.T1.23600 * param.medicalThresholdRate, 2)))"
-    source: "BC428 lines 46 to 51: expenses over whichever is less, $2,689 or 3% of net income"
+    source: "BC428 lines 46 to 51: expenses over whichever is less, ${param.bcMedicalThresholdMax} or {param.medicalThresholdRate%} of net income"
   BC428.52:
     label: Allowable amount of medical expenses for other dependants
     formula: >-
       if(answer.hasOtherDependantMedical, max(0, answer.otherDependantMedical
       - min(param.bcMedicalThresholdMax, round(answer.otherDependantIncome * param.medicalThresholdRate, 2))), 0)
-    source: "Worksheet BC428, line 58729: their expenses less line 50 of their BC428 (whichever is less, $2,689 or 3% of their net income)"
+    source: "Worksheet BC428, line 58729: their expenses less line 50 of their BC428 (whichever is less, ${param.bcMedicalThresholdMax} or {param.medicalThresholdRate%} of their net income)"
   BC428.53:
     label: British Columbia allowable medical expenses
     formula: "line.BC428.51 + line.BC428.52"
@@ -316,7 +316,7 @@ lines:
       round(min(line.S9.14, max(0, line.T1.26000 - param.bcDonationTopThreshold)) * param.bcDonationTopRate, 2)
       + round((line.S9.14 - min(line.S9.14, max(0, line.T1.26000 - param.bcDonationTopThreshold))) * param.bcDonationHighRate, 2)
       + round(line.S9.13 * param.bcDonationLowRate, 2)
-    source: "Worksheet BC428, line 58969: the first $200 at 5.06%, the rest at 16.8%, or 20.5% up to taxable income over $259,829"
+    source: "Worksheet BC428, line 58969: the first $200 at {param.bcDonationLowRate%}, the rest at {param.bcDonationHighRate%}, or {param.bcDonationTopRate%} up to taxable income over ${param.bcDonationTopThreshold}"
   BC428.60:
     label: British Columbia non-refundable tax credits
     formula: "line.BC428.56 + line.BC428.57"
@@ -332,7 +332,7 @@ lines:
   BC428.79:
     label: British Columbia tax reduction
     formula: "if(line.T1.23600 >= param.bcTaxReductionLimit, 0, max(0, param.bcTaxReductionBasic - round(max(0, line.T1.23600 - param.bcTaxReductionBase) * param.bcTaxReductionRate, 2)))"
-    source: "BC428 lines 73 to 79: $562, less 3.56% of net income over $25,020"
+    source: "BC428 lines 73 to 79: ${param.bcTaxReductionBasic}, less {param.bcTaxReductionRate%} of net income over ${param.bcTaxReductionBase}"
   # Form T2036 – the provincial foreign tax credit: the foreign tax left after the federal credit, up to the share of
   # the province's tax otherwise payable on the foreign income.
   BC.taxOtherwise:
@@ -380,7 +380,7 @@ lines:
   BCS2.6:
     label: Their taxable income, for the transfer
     formula: "if(spouse.line.T1.26000 <= param.bcFirstBracketTop, spouse.line.T1.26000, round(spouse.line.BC428.8 / param.bcCreditRate, 2))"
-    source: "BC(S2) line 6: line 26000 if it is $49,279 or less, else their British Columbia tax on taxable income ÷ 5.06%"
+    source: "BC(S2) line 6: line 26000 if it is ${param.bcFirstBracketTop} or less, else their British Columbia tax on taxable income ÷ {param.bcCreditRate%}"
   BCS2.11:
     label: Their adjusted taxable income
     formula: "max(0, line.BCS2.6 - spouse.line.BC428.16 - spouse.line.BC428.33 - spouse.line.BC428.42)"
@@ -399,7 +399,7 @@ lines:
   BCS11.4:
     label: Income the tuition amount can reduce to zero tax
     formula: "if(line.T1.26000 <= param.bcFirstBracketTop, line.T1.26000, round(line.BC428.8 / param.bcCreditRate, 2))"
-    source: "BC(S11) line 4: taxable income, or above $49,279, British Columbia tax on taxable income ÷ 5.06%"
+    source: "BC(S11) line 4: taxable income, or above ${param.bcFirstBracketTop}, British Columbia tax on taxable income ÷ {param.bcCreditRate%}"
   BCS11.6:
     label: Room left after other credits
     formula: "max(0, line.BCS11.4 - line.BC428.40)"
@@ -505,7 +505,7 @@ lines:
   BC479.43:
     label: Renter's tax credit reduction
     formula: "if(line.BC.claimsRentersCredit == 1, round(max(0, line.BC479.6 - param.bcRenterThreshold) * param.bcRenterRate, 2), 0)"
-    source: "BC479 lines 39 to 43: 2% of adjusted family net income over $64,764"
+    source: "BC479 lines 39 to 43: {param.bcRenterRate%} of adjusted family net income over ${param.bcRenterThreshold}"
   BC479.44:
     label: British Columbia renter's tax credit
     formula: "if(line.BC.claimsRentersCredit == 1, max(0, param.bcRenterCreditMax - line.BC479.43), 0)"

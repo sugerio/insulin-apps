@@ -180,7 +180,7 @@ export const gettingStarted: DocTopic = {
           </p>
           <p>
             Select a line to see why it is what it is: its formula, the values that went into it, and each number's source, down to the box of
-            each slip. A number marked <b>est.</b> uses a usual answer for a question you haven't answered yet, such as no RRSP deduction; the
+            each slip. A source that quotes an amount or a birth year gives the return's own year's: a 2026 return's, 2026's. A number marked <b>est.</b> uses a usual answer for a question you haven't answered yet, such as no RRSP deduction; the
             estimate lists what it assumed.
           </p>
         </>

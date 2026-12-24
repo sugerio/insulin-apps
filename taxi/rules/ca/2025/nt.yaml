@@ -148,7 +148,7 @@ lines:
     formula: >-
       if(person.age >= 65, max(0, round(param.ntAgeAmountMax * line.RES.factor, 2)
       - round(max(0, line.T1.23600 - round(param.ntAgeAmountThreshold * line.RES.factor, 2)) * param.ntAgeAmountRate, 2)), 0)
-    source: "Worksheet NT428, line 58080: for people born in 1960 or earlier, $8,727 less 15% of net income over $45,522 (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
+    source: "Worksheet NT428, line 58080: for people born in {year-65} or earlier, ${param.ntAgeAmountMax} less {param.ntAgeAmountRate%} of net income over ${param.ntAgeAmountThreshold} (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
   # For a part-year resident, the base is prorated, and then the net income is subtracted, not prorated (canada.ca,
   # completing a return for newcomers, Example 3 for line 30300).
   NT428.13:
@@ -167,7 +167,7 @@ lines:
     label: Northwest Territories amount for infirm dependants age 18 or older
     formula: >-
       if(line.T1.30450 > 0, min(round(param.ntInfirmDependantMax * line.RES.factor, 2), max(0, round(param.ntInfirmDependantBase * line.RES.factor, 2) - answer.infirmDependantIncome)), 0)
-    source: "Worksheet NT428, line 58200: $14,305 less the dependant's net income, up to $5,914 (both prorated for a part-year resident before the income comes off)"
+    source: "Worksheet NT428, line 58200: ${param.ntInfirmDependantBase} less the dependant's net income, up to ${param.ntInfirmDependantMax} (both prorated for a part-year resident before the income comes off)"
   NT428.23:
     label: CPP and EI credit amounts
     formula: "line.T1.30800 + line.T1.31000 + line.T1.31200"
@@ -180,12 +180,12 @@ lines:
     label: Northwest Territories disability amount for self
     formula: >-
       round((if(line.T1.31600 > 0, param.ntDisabilityAmount, 0)) * line.RES.factor, 2)
-    source: "NT428 line 29 (58440): claim $14,469 with an approved Form T2201"
+    source: "NT428 line 29 (58440): claim ${param.ntDisabilityAmount} with an approved Form T2201"
   NT428.30:
     label: Northwest Territories disability amount transferred from a dependant
     formula: >-
       round((if(line.T1.31800 > 0, answer.disabledChildren * (param.ntDisabilityAmount + param.ntDisabilitySupplementMax) - min(answer.disabledChildren * param.ntDisabilitySupplementMax, max(0, answer.disabledChildCare - param.ntDisabilityCareThreshold)) + answer.disabledAdults * param.ntDisabilityAmount, 0)) * line.RES.factor, 2)
-    source: "Worksheet NT428, line 58480: $14,469, plus up to $5,914 for a child under 18, less care over $3,464. The app assumes the dependant had no income"
+    source: "Worksheet NT428, line 58480: ${param.ntDisabilityAmount}, plus up to ${param.ntDisabilitySupplementMax} for a child under 18, less care over ${param.ntDisabilityCareThreshold}. The app assumes the dependant had no income"
   NT428.31:
     label: Northwest Territories credit amounts before tuition and transfers
     formula: "line.NT428.9 + line.NT428.10 + line.NT428.13 + line.NT428.16 + line.NT428.17 + line.NT428.23 + line.NT428.26 + line.NT428.29 + line.NT428.30"
@@ -209,13 +209,13 @@ lines:
   NT428.42:
     label: Allowable medical expenses
     formula: "max(0, line.T1.33099 - min(param.ntMedicalThresholdMax, round(line.T1.23600 * param.medicalThresholdRate, 2)))"
-    source: "NT428 lines 37 to 42: expenses over whichever is less, $2,834 or 3% of net income"
+    source: "NT428 lines 37 to 42: expenses over whichever is less, ${param.ntMedicalThresholdMax} or {param.medicalThresholdRate%} of net income"
   NT428.43:
     label: Allowable amount of medical expenses for other dependants
     formula: >-
       if(answer.hasOtherDependantMedical, min(param.ntOtherDependantMedicalMax, max(0, answer.otherDependantMedical
       - min(param.ntMedicalThresholdMax, round(answer.otherDependantIncome * param.medicalThresholdRate, 2)))), 0)
-    source: "Worksheet NT428, line 58729: their expenses over their NT428 line 41 (whichever is less, $2,834 or 3% of their net income), up to $5,000"
+    source: "Worksheet NT428, line 58729: their expenses over their NT428 line 41 (whichever is less, ${param.ntMedicalThresholdMax} or {param.medicalThresholdRate%} of their net income), up to ${param.ntOtherDependantMedicalMax}"
   NT428.45:
     label: Northwest Territories credit amounts
     formula: "line.NT428.31 + line.NT428.32 + line.NT428.33 + line.NT428.34 + line.NT428.35 + line.NT428.42 + line.NT428.43"
@@ -278,7 +278,7 @@ lines:
   NTS11.9:
     label: Income the Northwest Territories tuition amount can reduce to zero tax
     formula: "max(0, if(line.T1.26000 <= param.ntFirstBracketTop, line.T1.26000, round(line.NT428.8 / param.ntCreditRate, 2)) - line.NT428.31)"
-    source: "NT(S11) lines 7 to 9: taxable income, or above $51,964, NT428 line 8 ÷ 5.9%, less NT428 line 31"
+    source: "NT(S11) lines 7 to 9: taxable income, or above ${param.ntFirstBracketTop}, NT428 line 8 ÷ {param.ntCreditRate%}, less NT428 line 31"
   NTS11.10:
     label: Unused Northwest Territories tuition and education claimed for {year}
     formula: "min(line.NTS11.1, line.NTS11.9)"

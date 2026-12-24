@@ -435,26 +435,26 @@ questions:
     type: count
     module: deductions
     parent: hasChildCare
-    ask: Children born in 2019 or later with the disability tax credit
+    ask: Children born in {year-6} or later with the disability tax credit
     default: "0"
   childCareDisabled7to16:
     type: count
     module: deductions
     parent: hasChildCare
-    ask: Children born from 2009 to 2018 with the disability tax credit
+    ask: Children born from {year-16} to {year-7} with the disability tax credit
     default: "0"
   childCareDisabledOlder:
     type: count
     module: deductions
     parent: hasChildCare
-    ask: Children born in 2008 or earlier with the disability tax credit
+    ask: Children born in {year-17} or earlier with the disability tax credit
     help: An infirm child who depends on you, of any age.
     default: "0"
   childCareInfirmOlder:
     type: count
     module: deductions
     parent: hasChildCare
-    ask: Children born in 2008 or earlier with an infirmity, without the disability tax credit
+    ask: Children born in {year-17} or earlier with an infirmity, without the disability tax credit
     help: An infirm child who depends on you.
     default: "0"
   childCareSpouseUnable:
@@ -890,7 +890,7 @@ questions:
     type: money
     module: credits
     ask: Children's sports, arts and activity fees
-    help: Registration or membership fees paid in {year} for your children's sports, arts, cultural or recreational programs, less any reimbursement. For each child, count at most your province's limit ($300 in Saskatchewan, or $400 for a child with the disability tax credit; $500 in Nova Scotia and in Quebec, for a child born from 2009 to 2019; $1,000 in Prince Edward Island). A couple can split them; enter only what you claim on this return.
+    help: Registration or membership fees paid in {year} for your children's sports, arts, cultural or recreational programs, less any reimbursement. For each child, count at most your province's limit ($300 in Saskatchewan, or $400 for a child with the disability tax credit; $500 in Nova Scotia and in Quebec, for a child born from {year-16} to {year-6}; $1,000 in Prince Edward Island). A couple can split them; enter only what you claim on this return.
     default: 0
   homeRenovationExpenses:
     type: money

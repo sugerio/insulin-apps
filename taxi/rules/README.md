@@ -16,6 +16,15 @@ format of each file is in `src/app/shared/engine/compile.ts`, and `taxi/AGENTS.m
   another earns there: `other-states.yaml`), and `states` (below). A year defines each entry once, wherever it is.
 - `states/<code>/`: a US state's own folder (below). Nothing else may be a folder.
 
+**A year's words.** A text a person reads (a label, a line's or a param's source, an `unsupported()` reason, a
+question, a hint, a slip type, a filing note, a form to add) is kept by the years that extend its year, so it writes
+what moves with the year as the year's: `{year}`, `{nextYear}` and `{lastYear}`; a birth year as `{year-<n>}` ("born in
+{year-65} or earlier" is 1960 in 2025 and 1961 in 2026); a figure as the param it is, `{param.<id>}` (its value as the
+forms print it: "over ${param.oasRecoveryThreshold}" is "over $95,323" in 2026) and a rate as `{param.<id>%}` ("15%").
+The compiler refuses a param that isn't one, or is a table of brackets. A figure no param holds (one worked out from
+others) is written out, and a later year that changes it overrides the text without it. `test/engine/inherited-texts.test.ts`
+checks that no text a year keeps writes out a figure of a param that changes, or a birth year.
+
 ## A US state's folder
 
 Each US state Taxi prepares a return for is its own rules area: a state's change touches only its own files, so several

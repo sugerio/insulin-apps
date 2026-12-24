@@ -381,6 +381,40 @@ choose it. Finish shows a hint when the other way would cost less this year: on 
 Income offers each return's amounts from the other
 (**Use these amounts**). On the US return they are converted at the IRS's yearly average for the year, which the IRS
 posts after the year ends: until it is out, the panel brings nothing over and says why. A spouse who isn't a U.S. citizen or resident lets you file as head of household with a
-qualifying person. Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian funds, self-employment abroad and
-income from a third country aren't worked out: the return says so. A Canadian who isn't a U.S. citizen or resident and
-earns US income files Form 1040-NR, which Taxi doesn't prepare.
+qualifying person; the net investment income tax then starts at married filing separately's $125,000 of modified AGI,
+not $200,000 (Instructions for Form 8960, line 14). Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian
+funds, self-employment abroad and income from a third country aren't worked out: the return says so. A Canadian who
+isn't a U.S. citizen or resident and earns US income files Form 1040-NR, which Taxi doesn't prepare.
+
+### U.S. Government pay, and tips or overtime, with the exclusion
+
+Pay you received as an employee of the U.S. Government (a federal agency, an embassy or consulate, the armed forces, or
+a military exchange, commissary or club, even one paid from nonappropriated funds) isn't foreign earned income and
+can't be excluded (Instructions for Form 2555, Who Qualifies; Pub. 516). Pay from a private company isn't such pay,
+even when the company works under a contract with the U.S. Government. Someone on a personal services contract directly
+with a U.S. agency or embassy is usually its employee, and that pay can't be excluded either: such a contract creates an
+employer-employee relationship with the government (FAR 37.104(a)). A spouse's government pay doesn't stop the other
+spouse's exclusion.
+
+In Taxi, when you claim the exclusion, Income asks whether any of the wages you would exclude were paid to you as an
+employee of the U.S. Government. Taxi doesn't separate such pay from other wages, so a Yes is refused: if all your wages
+from work in Canada are such pay, answer No to excluding them, and the return is worked out without the exclusion. Taxi
+also doesn't work out the exclusion on a return that deducts qualified tips or overtime (Schedule 1-A), even when the
+tips or overtime aren't the excluded pay, such as one spouse's tips from work in the United States: the return says
+so.
+
+### Foreign tax on Forms 1099 without Form 1116
+
+Foreign tax of $300 or less ($600 jointly) can be a credit without Form 1116 only when all your income from outside
+the United States is passive income, such as interest and dividends, reported on qualified payee statements: Forms
+1099-DIV and 1099-INT, or a Schedule K-1 (Form 1041) or Schedule K-3, which Taxi doesn't take (the election in the
+Instructions for Form 1116). Wages for work done abroad, even on a W-2, aren't passive income, and interest or
+dividends paid in Canada come on no such statement (a T5, or a TFSA's), so either makes it unavailable, for either
+spouse of a joint return.
+
+In Taxi, with Canadian wages, interest or dividends, or a W-2's wages for work in Canada, that tax needs Form 1116, which
+Taxi prepares only for Canadian tax: the return says so. Someone living in the United States with such tax is asked
+whether they had other income from outside the United States in the year, such as wages for days worked abroad,
+interest from a bank account abroad, or rent or a pension from abroad; a Yes, from either spouse of a joint return, is
+refused the same way. Wages excluded on Form 2555 count too: whether they do is left open by the instructions, and Taxi
+takes the safer reading.

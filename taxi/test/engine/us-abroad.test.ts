@@ -297,7 +297,7 @@ describe("a joint return of a couple living in Canada", () => {
       canadianInvestmentTax: "0",
       usHomeHalfYear: false,
       claimForeignExclusion: exclude,
-      ...(exclude ? { foreignBonaFide: true } : {}),
+      ...(exclude ? { foreignBonaFide: true, usGovernmentPay: false } : {}),
     });
     return {
       country: "us",

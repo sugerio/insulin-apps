@@ -206,7 +206,7 @@ describe("printing a US return", () => {
       for (const slip of index ? [] : slips) {
         year = await json<TaxYear>(server.call("POST", "/api/years/2025/slips", { body: { revision: year.revision, personId: each.id, ...slip } }), 201);
       }
-      const california = state === "CA" ? { livedInCaliforniaAllYear: true, ...(index === 0 ? { caFullYearCoverage: true, caUseTax: "0", caPaidRent: false } : {}), caEstimatedPayments: "0" } : {};
+      const california = state === "CA" ? { livedInCaliforniaAllYear: true, caPaidRent: false, ...(index === 0 ? { caFullYearCoverage: true, caUseTax: "0" } : {}), caEstimatedPayments: "0" } : {};
       const newYork =
         state === "NY"
           ? {
@@ -1058,7 +1058,7 @@ describe("printing a US return", () => {
     input.family = { maritalStatus: "married", dependants: [], filingStatus: "joint" };
     const { caFullYearCoverage: _coverage, caUseTax: _useTax, caPaidRent: _rent, ...theirs } = input.answers.p1!;
     input.answers.p1 = { ...input.answers.p1!, fosterYouth: you };
-    input.answers.p2 = { ...theirs, hasWages: false, fosterYouth: spouse };
+    input.answers.p2 = { ...theirs, hasWages: false, caPaidRent: false, fosterYouth: spouse };
     return input;
   }
 

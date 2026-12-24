@@ -277,13 +277,18 @@ export const usTaxBasics: DocTopic = {
           <p>
             A full-year resident of California files Form 540 with the Franchise Tax Board (FTB), by the same April 15 deadline. It starts from
             the federal AGI. Schedule CA then takes out what California doesn't tax, such as social security benefits and Treasury interest, and
-            adds what it taxes and the federal return doesn't, such as interest on other states' bonds and health savings accounts.
+            adds what it taxes and the federal return doesn't, such as interest on other states' bonds and health savings accounts. Tax-exempt
+            interest from California's own bonds, and from the bonds of Puerto Rico, Guam, the U.S. Virgin Islands and the Northern Mariana
+            Islands, isn't added: no state may tax the territories' bonds. American Samoa's are added.
           </p>
           <p>
             California has its own standard deduction ($5,706, or $11,412 jointly or as head of household) and its own tax rates, from 1% to
-            12.3%. Instead of personal exemptions, it gives exemption credits, such as $153 for each person and $475 for each dependent. Low-income
-            workers can get the California earned income tax credit, and a parent of a child under 6 the Young Child Tax Credit; both are paid
-            even with no tax to pay. A renter with a modest income gets a small renter's credit.
+            12.3%. Instead of personal exemptions, it gives exemption credits, such as $153 for each person and $475 for each dependent whose
+            social security number, ITIN or ATIN is on the return: a dependent still applying for an ITIN, or with no number, gets none until
+            they have one, and an amended return can claim it then. Low-income workers can get the California earned income tax credit, and a
+            parent of a child under 6 the Young Child Tax Credit; both are paid even with no tax to pay. A renter with a modest income gets a
+            small renter's credit, but not if they or their spouse had the homeowner's property tax exemption in the year, unless the two lived
+            apart all year and only one of them had it, on a home of their own, while the other rented.
           </p>
           <p>
             Someone from 18 to 25 who was in California foster care at 13 or older, for a return that gets the California earned income tax

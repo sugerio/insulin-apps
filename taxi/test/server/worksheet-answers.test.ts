@@ -180,6 +180,7 @@ describe("the worksheet's answers on a US return", () => {
     const { alex } = await finished("CA", { ...CALIFORNIA, caFullYearCoverage: true, caUseTax: "0", caPaidRent: false, livedInNewYorkAllYear: true }, {
       ...CALIFORNIA,
       isBlind: true,
+      caPaidRent: false,
       livedInNewYorkAllYear: true,
       hasValidSSN: false,
       tin: "itin",

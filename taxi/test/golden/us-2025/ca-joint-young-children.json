@@ -72,7 +72,8 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"caHomeownerExemption":false
 },
 "p2":{
 "hasWages":false,
@@ -99,7 +100,8 @@
 "livedInCaliforniaAllYear":true,
 "caEstimatedPayments":"0",
 "digitalAssets":false,
-"died":"no"
+"died":"no",
+"caHomeownerExemption":false
 }
 },
 "slips":[

@@ -107,6 +107,8 @@ describe("the 2026 US rules", () => {
       ...{ nonItemizerGifts: "1000", nonItemizerGiftsJoint: "2000", itemizedLimitRate: "0.054", itemizedLimitStart: "640600" },
       ...{ itemizedLimitStartJoint: "768700", itemizedLimitStartSeparate: "384350", qbiMinimum: "400", qbiMinimumIncome: "1000" },
       ...{ secondCategoryGiftLimit: "0.3", secondCategoryGiftBase: "0.5", secondCategoryCashReduction: "0.1" },
+      // The 50% limit on noncash gifts, less the cash gifts (Pub. 526, Worksheet 2; SUG-8950 §B.7)
+      noncashGiftBase: "0.5",
     };
     const value = (id: string) => rules.params.get(id)!.value.toString();
     expect(Object.fromEntries(Object.keys(changed).map((id) => [id, value(id)]))).toEqual(changed);
@@ -634,12 +636,38 @@ describe("the law's changes for 2026", () => {
     expect([refused(gifts("15000", "15000", "0")), value(gifts("15000", "15000", "0"), "SA.14")]).toEqual([false, "15000"]);
     expect(refused(gifts("15000.01", "15000.01", "0"))).toBe(true);
     // The 50% side: $29,600 of cash gifts, $4,000 of them not on line 12f, and $400 of noncash: $25,000 less ($25,600
-    // less $5,000) leaves $4,400, which $4,000 and $400 reach exactly. A cent more of noncash is over it.
-    expect([refused(gifts("29600", "4000", "400")), value(gifts("29600", "4000", "400"), "SA.14")]).toEqual([false, "30000"]);
+    // less $5,000) leaves $4,400, which $4,000 and $400 reach exactly. A cent more of noncash is over it. The $400 of
+    // noncash is also over 50% of AGI less the cash gifts ($25,000 less $29,600), so Schedule A takes the cash gifts alone
+    // and the $400 carries over (Pub. 526, Worksheet 2; SUG-8950 §B.7).
+    expect([refused(gifts("29600", "4000", "400")), ...["SA.12", "SA.noncashCarryover", "SA.14"].map((id) => value(gifts("29600", "4000", "400"), id))]).toEqual([false, "0", "400", "29600"]);
     expect(refused(gifts("29600", "4000", "400.01"))).toBe(true);
     // Cash gifts that line 12f takes are held to 60% alone: $30,000 isn't refused.
     expect(refused(gifts("30000", "0", "0"))).toBe(false);
     expect(person(gifts("30000", "0", "0")).unhandled).toEqual([]);
+  });
+
+  it("holds noncash gifts to 50% of AGI less the cash gifts, both spouses' on a joint return, and says on Finish and the worksheet what carries over", () => {
+    const CARRYOVER = "Schedule A: part of your 2026 gifts to charity other than by cash or check is over the limit of 50% of your AGI less your cash gifts (Pub. 526, Worksheet 2), so it isn't deducted for 2026. The worksheet's \"How each line is worked out\" has the amount (SA.noncashCarryover). It may be deductible in the next 5 years, from 2027, as a carryover of noncash gifts to 50% limit organizations, within each year's limits; Pub. 526 says whether part of your gifts under the 0.5% floor carries over with it. Keep this note and your records of the gifts";
+    const notes = (input: EngineInput, where: "finish" | "worksheet") => notesOf(rules, new Evaluation(rules, input), "p1", where);
+    // The golden cases have the lines (sa-noncash-50pct-*.json, sa-cash-over-50pct-noncash-0.json, SUG-8950 §B.7); here,
+    // the note, only while something carries over.
+    const over = golden("us-2026", "sa-noncash-50pct-after-cash").input;
+    expect(notes(over, "finish")).toContain(CARRYOVER);
+    expect(notes(over, "worksheet")).toContain(CARRYOVER);
+    expect(notes(golden("us-2026", "sa-noncash-50pct-1-over").input, "finish")).toContain(CARRYOVER);
+    expect(notes(golden("us-2026", "sa-noncash-50pct-boundary").input, "finish")).not.toContain(CARRYOVER);
+    // A joint return with $40,000 of wages: $19,800 of cash gifts and $250 of clothing from one spouse, $250 of clothing
+    // from the other. Their $500 is held to $20,000 less $19,800, so $200 is on line 12 and $300 carries over, on each
+    // spouse's side. The return takes the standard deduction, and what is over still carries over (Treas. Reg.
+    // 1.170A-10(a)(2)), so the note is there too.
+    const item = { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0" };
+    const joint = answering(
+      answering(oneW2({ wages: "40000", joint: true }), "p1", { ...item, itemCashGifts: "19800", cashGiftsNot12f: "no", itemNoncashGifts: "250" }),
+      "p2",
+      { ...item, itemCashGifts: "0", itemNoncashGifts: "250" },
+    );
+    for (const personId of ["p1", "p2"]) expect(["SA.11", "SA.12", "SA.noncashCarryover"].map((id) => value(joint, id, personId)), personId).toEqual(["19800", "200", "300"]);
+    expect([value(joint, "US.itemizes"), notes(joint, "finish").includes(CARRYOVER)]).toEqual(["0", true]);
   });
 
   it("says on Finish that Taxi assumed Yes on Schedule C line G, material participation, on each Schedule C", () => {

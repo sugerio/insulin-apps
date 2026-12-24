@@ -362,7 +362,7 @@ describe("dependants in the browser", () => {
     answer("Files a joint return for 2025", "No");
     answer("A U.S. citizen, U.S. national or U.S. resident alien", "Yes");
     // Your own child who lived with you: whether you released your claim to them to their other parent (Form 8332).
-    answer("You released your claim to them to their other parent for 2025", "No");
+    answer("You, or your spouse filing jointly, released the claim to them to their other parent for 2025", "No");
     // A child who lived with you: whether you paid for care so you could work.
     const yes = (question: string, choice: "Yes" | "No") =>
       fireEvent.click(within(screen.getByRole("radiogroup", { name: question })).getByRole("radio", { name: choice }));

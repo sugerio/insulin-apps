@@ -210,14 +210,16 @@ export const profile: DocTopic = {
             <DocLink to="us-tax-basics" section="died">Someone who has died</DocLink>.
           </p>
           <p>
-            Each dependant in the year has a card with the questions that decide who is a qualifying child or relative, such as their
-            relationship to you, the months they lived with you and whether they have a social security number; child care and college expenses
-            for them are entered there too. For a child born in the tax year, count the months since their birth, the month they were born included:
-            when your home was theirs for more than half of that time, the app counts them as living with you all year, as the IRS does. For a
-            parent who lived with you half the year or less, the card asks whether they are your father or mother and whether you paid over half
-            the cost of their home; for your child who lived with you half the year or less, whether their other parent released them to you
-            (Form 8332) and the release's conditions; for a dependant who could be someone else's qualifying child, whether they lived more than
-            half the year with that person; and for your child, whether you released them to their other parent. See{" "}
+            Each dependant in the year has a card with the questions that decide who is a qualifying child or relative, such as their relationship
+            to you, the months they lived with you and whether they have a social security number; child care and college expenses for them are
+            entered there too. For a child born in the tax year, count the months since their birth, the month they were born included: when your
+            home was theirs for more than half of that time, the app counts them as living with you all year, as the IRS does. For someone who died
+            in the tax year, count only the part of the year they were alive: 12 if your home was theirs all of that time, 7 if more than half of
+            it, and otherwise the months they lived with you, or 0 for a child also born that year. For a parent who lived with you half the year or
+            less, the card asks whether they are your father or mother and whether you paid over half the cost of their home; for your child who
+            lived with you half the year or less, whether their other parent released them to you (Form 8332) and the release's conditions; for a
+            dependant who could be someone else's qualifying child, whether they lived more than half the year with that person; and for your child,
+            whether you released them to their other parent. See{" "}
             <DocLink to="us-tax-basics" section="dependents">Dependents and head of household</DocLink>.
           </p>
           <p>

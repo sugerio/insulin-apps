@@ -68,7 +68,9 @@ questions:
     type: boolean
     module: about
     ask: Your spouse died in 2024 or 2025
-    help: With a dependent child who lived with you all year, you may file as a qualifying surviving spouse.
+    help: >-
+      With a dependent child who lived with you all year, you may file as a qualifying surviving spouse. A child born or
+      who died in {year} lived with you all year if your home was theirs all of the time they were alive.
 
 lines:
   # 2025's, with a source that quotes 2026's figures; its formula is 2025's too: not a qualifying child of any

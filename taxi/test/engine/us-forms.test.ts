@@ -309,7 +309,7 @@ describe("2025 US forms", () => {
       forms: [
         {
           form: "Form 8332, Release/Revocation of Release of Claim to Exemption for Child by Custodial Parent",
-          why: "because it releases Mia Ito to you: attach a copy, signed by Mia Ito's other parent (or their substantially similar statement), to this return, every year you claim Mia Ito this way. Without it, Mia Ito can't be claimed on this return",
+          why: "because it releases Mia Ito to their parent on this return: attach a copy, signed by Mia Ito's other parent (or their substantially similar statement), to this return, every year you claim Mia Ito this way. Without it, Mia Ito can't be claimed on this return",
         },
       ],
       notes: [],
@@ -320,7 +320,7 @@ describe("2025 US forms", () => {
     expect(toAdd("pre1985")).toEqual({
       forms: [],
       notes: [
-        "Mia Ito is claimed on this return under a decree or agreement made before 1985 that lets you claim them: nothing is attached for it, but keep the decree and proof that you paid at least $600 of Mia Ito's support in 2025",
+        "Mia Ito is claimed on this return under a decree or agreement made before 1985 that lets their parent on this return claim them: nothing is attached for it, but keep the decree and proof that you or your spouse paid at least $600 of Mia Ito's support in 2025",
       ],
     });
     // Without a release she isn't on the return, and nothing is attached.

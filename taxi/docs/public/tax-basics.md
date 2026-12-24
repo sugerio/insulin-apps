@@ -380,9 +380,11 @@ isn't a U.S. citizen or resident and earns US income files Form 1040-NR, which T
 
 Pay you received as an employee of the U.S. Government (a federal agency, an embassy or consulate, the armed forces, or
 a military exchange, commissary or club, even one paid from nonappropriated funds) isn't foreign earned income and
-can't be excluded (Instructions for Form 2555, Who Qualifies; Pub. 516). Pay from a private employer isn't such pay,
-even for a contractor working for the U.S. Government. A spouse's government pay doesn't stop the other spouse's
-exclusion.
+can't be excluded (Instructions for Form 2555, Who Qualifies; Pub. 516). Pay from a private company isn't such pay,
+even when the company works under a contract with the U.S. Government. Someone on a personal services contract directly
+with a U.S. agency or embassy is usually its employee, and that pay can't be excluded either: such a contract creates an
+employer-employee relationship with the government (FAR 37.104(a)). A spouse's government pay doesn't stop the other
+spouse's exclusion.
 
 In Taxi, when you claim the exclusion, Income asks whether any of the wages you would exclude were paid to you as an
 employee of the U.S. Government. Taxi doesn't separate such pay from other wages, so a Yes is refused: if all your wages

@@ -443,7 +443,8 @@ export const usTaxBasics: DocTopic = {
             pay you received as an employee of the U.S. Government (a federal agency, an embassy or consulate, the armed forces, or a military
             exchange, commissary or club) isn't foreign earned income and can't be excluded. When you claim the exclusion, Income asks whether any
             of those wages are such pay; Taxi doesn't separate it from other wages, so a Yes is refused, and if all your wages from work in Canada
-            are such pay, answer No to excluding them. A contractor paid by a private employer answers No. Taxi also doesn't work out the
+            are such pay, answer No to excluding them. Someone paid by a private company under a contract with the U.S. Government answers No;
+            someone on a personal services contract directly with a U.S. agency or embassy is usually its employee and answers Yes. Taxi also doesn't work out the
             exclusion on a return that deducts qualified tips or overtime (Schedule 1-A), even when the tips or overtime aren't the excluded pay:
             the return says so.
           </InApp>

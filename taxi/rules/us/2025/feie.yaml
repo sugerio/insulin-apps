@@ -57,7 +57,11 @@ questions:
     module: income
     ask: You were in Canada or another foreign country at least 330 full days of {year}
     help: The physical presence test (Form 2555, Part III), with {year} as its 12-month period.
-  # Asked of each person who claims the exclusion, on their own return (US.ownFeieScope).
+  # Asked of each person who claims the exclusion, on their own return (US.ownFeieScope). Who is an employee of the
+  # United States follows the common law (Matthews v. Commissioner, 92 T.C. 351 (1989)). A personal services contract
+  # creates an employer-employee relationship with the government (FAR 37.104(a)), so its contractor usually is one, as
+  # USAID says of its own (AIDAR Appendix D, 4(c)(1): Government employees for the Code, without the exclusion). An
+  # employee of a private company working under a government contract isn't.
   usGovernmentPay:
     type: boolean
     module: income
@@ -65,8 +69,9 @@ questions:
     help: >-
       A federal agency, an embassy or consulate, the U.S. armed forces, or a military exchange, commissary or club, even
       one paid from nonappropriated funds. Such pay isn't foreign earned income and can't be excluded (Form 2555
-      instructions, Pub. 516). Pay from a private employer isn't such pay, even a contractor working for the U.S.
-      Government: answer No.
+      instructions, Pub. 516). Pay from a private company isn't such pay, even when the company works under a contract
+      with the U.S. Government: answer No. A personal services contract directly with a U.S. agency or embassy usually
+      makes you its employee: answer Yes.
 
 lines:
   US.ownForeignEarned:

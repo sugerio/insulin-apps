@@ -270,6 +270,9 @@ lines:
   # A slip box the federal return reads whose amount no TP-1 line reads is refused, naming the TP-1 line it belongs on.
   # A death and a disposition of crypto-assets are refused on the federal return too (federal.yaml SCOPE.died and
   # SCOPE.crypto), with the same words.
+  # A business with a permanent establishment outside Quebec, or outside Canada, last: Quebec's tax on form TP-22-V
+  # (figures for SUG-8384, section 3). The federal return refuses it first (federal.yaml SCOPE.establishment), with the
+  # same words, and asks the question on every return with self-employment; read only with self-employment here too.
   QC.scope:
     label: Quebec return cases this app doesn't handle
     formula: >-
@@ -329,7 +332,10 @@ lines:
       if(answer.hasForeignIncome, unsupported("Foreign income on the Quebec return (the foreign tax credit, Schedule E) isn't handled by this app yet"),
       if(sum(T4AOAS.box21) > 0, unsupported("Net federal supplements on the Quebec return (lines 148 and 295) aren't handled by this app yet"),
       if(sum(T4AOAS.box20) > 0, unsupported("An Old Age Security overpayment recovered (box 20 of the T4A(OAS)) on the Quebec return isn't handled by this app yet"),
-      if(answer.hasMovingExpenses, unsupported("Moving expenses on the Quebec return (form TP-348-V) aren't handled by this app yet"), 0))))))))))))))))))))))))))))))
+      if(answer.hasMovingExpenses, unsupported("Moving expenses on the Quebec return (form TP-348-V) aren't handled by this app yet"),
+      if(answer.hasSelfEmployment and answer.businessOutsideProvince,
+      unsupported("A business with a permanent establishment outside the province or territory where you lived at the end of {year} (or when you left Canada), or outside Canada, isn't handled by this app yet. Its income may have to be allocated on Form T2203, Provincial and Territorial Taxes for Multiple Jurisdictions, which replaces Form 428 and can add a federal surtax on income earned outside Canada or change the Quebec abatement. If you lived in Quebec and the establishment was elsewhere in Canada, Quebec's tax is worked out on form TP-22-V; if you lived elsewhere and it was in Quebec, you may also have to file a Quebec return, with form TP-25-V"),
+      0)))))))))))))))))))))))))))))))
 
   # Page 2 – contributions (not added into income)
   TP1.97:

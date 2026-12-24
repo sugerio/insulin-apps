@@ -108,6 +108,7 @@
       },
       "p2": {
         "hasSelfEmployment": true,
+        "businessOutsideProvince": false,
         "selfEmploymentKind": "business",
         "selfEmploymentGross": "9500",
         "selfEmploymentExpenses": "3500",

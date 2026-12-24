@@ -76,8 +76,12 @@ The returns cover:
 
 Taxi doesn't prepare a return for someone who has died, whether a final return or a return for the year before the
 death, and doesn't work out crypto-assets sold, traded, spent or given away. It doesn't handle a few rare cases either,
-such as property that is treated as sold when you leave Canada, and business and investment tax credits. The app says
-so when a case it doesn't handle applies, and doesn't print that return. For a resident of Quebec who owned, received
+such as property that is treated as sold when you leave Canada, and business and investment tax credits. Nor does it
+handle a business with a permanent establishment (a fixed place of business, such as an office, a shop or a woodlot)
+outside the province or territory where you lived at the end of the year, or outside Canada: its income may have to be
+allocated on Form T2203, which replaces Form 428, and Quebec's tax worked out on form TP-22-V or TP-25-V. Income asks
+every return with self-employment, with no answer assumed, so the return isn't worked out until it is answered; a yes
+is refused, saying so. The app says so when a case it doesn't handle applies, and doesn't print that return. For a resident of Quebec who owned, received
 or used crypto-assets, Finish names Revenu Québec's Cryptoasset Return (form TP-21.4.39-V) to fill in yourself.
 
 Someone without a social insurance number can file too. Personal info asks whether you have a SIN, another number from

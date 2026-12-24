@@ -32,7 +32,8 @@
 "digitalAssets":false,
 "hasValidSSN":true,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"foreignIncomeBeyond1099":false
 }
 },
 "slips":[
@@ -91,7 +92,8 @@
 "F6251.4":"64440",
 "F6251.6":"0",
 "F6251.11":"0",
-"F1040.18":"5131"
+"F1040.18":"5131",
+"F8995.17":"60"
 }
 }
 }

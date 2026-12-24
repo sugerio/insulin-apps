@@ -275,6 +275,77 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   legal home is there may be community income, which separate returns may divide on Form 8958 (IRS Publication 555).
   Taxi doesn't prepare Form 8958 yet: see [Profile and personal info](/docs/taxi/profile).
 
+## 2026 US returns
+
+For 2026, the law of July 4, 2025 (P.L. 119-21) changes the federal return beyond the yearly amounts. Among the
+changes:
+
+- **Child and dependent care credit.** The rate is 50% up to an AGI of $15,000, then one point less for each $2,000 (or
+  part of it) over, down to 35%. Over $75,000 ($150,000 filing jointly) it goes down one more point for each $2,000
+  ($4,000 jointly), to 20%. Up to $7,500 of dependent care benefits ($3,750 married filing separately) is tax free.
+- **Gifts to charity without itemizing.** Cash gifts to most charities, up to $1,000 ($2,000 filing jointly), are
+  deducted on Form 1040 line 12f with the standard deduction. Gifts that set up or add to a donor-advised fund, and gifts
+  to a supporting organization, a private foundation that isn't an operating foundation (unless it is a 50% limit
+  organization, IRS Pub. 526), a veterans' organization that isn't federally chartered, a fraternal lodge or a nonprofit
+  cemetery, don't count there; Schedule A still counts them.
+- **Itemizing (Schedule A).** Gifts to charity count only for the part over 0.5% of your AGI. Mortgage insurance
+  premiums (box 5 of Form 1098) are deductible again, less 10% for each $1,000 ($500 married filing separately), or part
+  of it, of AGI over $100,000 ($50,000), and none over $109,000 ($54,500). Premiums paid for periods after 2026 are
+  spread over the loan's term or 84 months, whichever is shorter (not those for insurance from the Department of Veterans
+  Affairs or the Rural Housing Service). In the 37% bracket, the itemized deductions are cut by 2/37 of the smaller of
+  them and the income in that bracket (the IRS's worksheet multiplies by 5.4%); that cut doesn't apply to the
+  alternative minimum tax. Gifts over their limit (cash gifts over 60% of your AGI; gifts other than by cash or check,
+  such as clothing or furniture, over 50% of your AGI; gifts to the organizations line 12f doesn't take, such as a
+  private foundation or a fraternal lodge, over 30%) carry over to later years, even if you don't itemize. How the 60%
+  and 50% limits apply together for 2026 is for the IRS's 2026 Publication 526, not out yet: the law changed the rule
+  for cash gifts and kept a clause that points the other way.
+- **Qualified business income deduction.** At least $400, with $1,000 or more of qualified business income from
+  businesses in which you materially participate (Schedule C, line G).
+- **Education credits.** The American opportunity and lifetime learning credits need a social security number valid
+  for work, issued before the due date of the return, including extensions: yours (filing jointly, one of yours, even
+  when the other spouse is the student) and a dependent student's own.
+- **Schedule 3-A, the federal public benefit.** The part of your earned income credit, additional child tax credit and
+  refundable American opportunity credit that is more than your income tax is a "federal public benefit". Only a U.S.
+  citizen, U.S. national or qualified alien keeps it (on a joint return, either spouse is enough; filing separately, only
+  you count), as of the day you file the return. You can also decline it. What isn't kept is taken back on Form 1040
+  line 32b (the final regulations of December 2026, 26 CFR 1.23-2, 1.24-3, 1.25A-7 and 1.32-4).
+- **New boxes on the forms you get.** A Form W-2 shows in box 12 the cash tips you reported to your employer (code
+  TP), your qualified overtime pay (code TT) and your employer's contributions to a Trump account (code TA), and box 14
+  is now 14a (other amounts your employer labels itself) and 14b (the occupation codes of your tips, 000 for a job not
+  on the IRS's list). A Form 1099-NEC's box 1 is now 1a, with cash tips (1b) and overtime (1d) beside it, and a Form
+  1099-R's box 7 is now 7a (the codes), 7b (the IRA/SEP/SIMPLE box), 7c (a Trump account) and 7d. From 2026 the overtime
+  deduction takes only qualified overtime reported on a W-2 (code TT) or a Form 1099, and the tips deduction only tips
+  reported on those forms (code TP on a W-2) or on Form 4137.
+
+In Taxi, **Returns** doesn't offer 2026 for the United States yet. Once it does, a 2026 return is worked out with these
+changes. Taxi asks Schedule 3-A's two questions in the IRS's words on **Credits**, only when line 6 is more than 0: "Do
+you want to receive your federal public benefit?" and, after a Yes, "Are you or your spouse a U.S. citizen, U.S.
+national, or qualified alien?" on a joint return, or "Are you a U.S. citizen, U.S. national, or qualified alien?" on any
+other (a social security number valid for work doesn't answer it). Each is a Yes or a No to choose, never taken as a No,
+and the return can't be finished until they are answered. A change of filing status asks the second again. Your answer
+about your status isn't listed on the worksheet. Taxi asks your gifts to charity once, under Deductions, and with cash
+gifts, whether any of them went to an organization line 12f doesn't take, and how much: that question has no default, so
+the return can't be finished until it is answered. Taxi takes the gifts on line 12f or Schedule A, whichever deducts
+more. Income still asks your qualified tips and overtime pay, and starts them from box 12 of your W-2s, codes TP and TT.
+Taxi takes no more overtime than code TT, and Finish and the worksheet say when your answer was more and what was
+taken; tips over code TP aren't worked out, on any return, as Taxi doesn't prepare Form 4137. Tips and overtime on a
+Form 1099 aren't taken: an amount in a 1099-NEC's box 1b or 1d shows as not handled. The other new W-2 boxes change
+nothing. A Form 1099-R from a Trump account (box 7c checked) isn't worked out. With
+mortgage insurance premiums in box 5 of
+a Form 1098, Taxi asks whether any are for periods after 2026 (each of you about your own Forms 1098, on a joint
+return too); it doesn't spread those, so a Yes isn't worked out, and
+premiums not on a Form 1098 aren't deducted. Gifts over 60% of your AGI aren't worked out, nor gifts line 12f doesn't
+take that, with your noncash gifts, may be over the 30% limit. The 50% limit holds back no noncash gifts while they and
+your cash gifts come to 50% of your AGI or less; over that, until the IRS's 2026 Publication 526 says how the two
+limits apply together, they aren't worked out. Taxi doesn't take gifts carried
+over from an earlier year. Finish says Taxi assumed you materially participated in each business on Schedule C (line
+G): tick Yes only if you did. While Schedule 3-A's
+questions aren't answered for the other filing status, the hint about filing jointly or separately, and the choice to
+itemize, count its refunded part as not kept: where only that part would make the other filing status cost less, the
+hint says it may raise your refund, with no amount, and Taxi asks the questions if you switch. The hint about filing
+jointly also says when filing separately keeps the earned income credit or the care credit: with a qualifying child or
+a person cared for in your home, for spouses who lived apart.
+
 ## Living in Canada: both returns
 
 The United States taxes its citizens wherever they live, so a U.S. citizen living in Canada files a US return as well as
@@ -300,6 +371,40 @@ choose it. Finish shows a hint when the other way would cost less this year: on 
 Income offers each return's amounts from the other
 (**Use these amounts**). On the US return they are converted at the IRS's yearly average for the year, which the IRS
 posts after the year ends: until it is out, the panel brings nothing over and says why. A spouse who isn't a U.S. citizen or resident lets you file as head of household with a
-qualifying person. Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian funds, self-employment abroad and
-income from a third country aren't worked out: the return says so. A Canadian who isn't a U.S. citizen or resident and
-earns US income files Form 1040-NR, which Taxi doesn't prepare.
+qualifying person; the net investment income tax then starts at married filing separately's $125,000 of modified AGI,
+not $200,000 (Instructions for Form 8960, line 14). Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian
+funds, self-employment abroad and income from a third country aren't worked out: the return says so. A Canadian who
+isn't a U.S. citizen or resident and earns US income files Form 1040-NR, which Taxi doesn't prepare.
+
+### U.S. Government pay, and tips or overtime, with the exclusion
+
+Pay you received as an employee of the U.S. Government (a federal agency, an embassy or consulate, the armed forces, or
+a military exchange, commissary or club, even one paid from nonappropriated funds) isn't foreign earned income and
+can't be excluded (Instructions for Form 2555, Who Qualifies; Pub. 516). Pay from a private company isn't such pay,
+even when the company works under a contract with the U.S. Government. Someone on a personal services contract directly
+with a U.S. agency or embassy is usually its employee, and that pay can't be excluded either: such a contract creates an
+employer-employee relationship with the government (FAR 37.104(a)). A spouse's government pay doesn't stop the other
+spouse's exclusion.
+
+In Taxi, when you claim the exclusion, Income asks whether any of the wages you would exclude were paid to you as an
+employee of the U.S. Government. Taxi doesn't separate such pay from other wages, so a Yes is refused: if all your wages
+from work in Canada are such pay, answer No to excluding them, and the return is worked out without the exclusion. Taxi
+also doesn't work out the exclusion on a return that deducts qualified tips or overtime (Schedule 1-A), even when the
+tips or overtime aren't the excluded pay, such as one spouse's tips from work in the United States: the return says
+so.
+
+### Foreign tax on Forms 1099 without Form 1116
+
+Foreign tax of $300 or less ($600 jointly) can be a credit without Form 1116 only when all your income from outside
+the United States is passive income, such as interest and dividends, reported on qualified payee statements: Forms
+1099-DIV and 1099-INT, or a Schedule K-1 (Form 1041) or Schedule K-3, which Taxi doesn't take (the election in the
+Instructions for Form 1116). Wages for work done abroad, even on a W-2, aren't passive income, and interest or
+dividends paid in Canada come on no such statement (a T5, or a TFSA's), so either makes it unavailable, for either
+spouse of a joint return.
+
+In Taxi, with Canadian wages, interest or dividends, or a W-2's wages for work in Canada, that tax needs Form 1116, which
+Taxi prepares only for Canadian tax: the return says so. Someone living in the United States with such tax is asked
+whether they had other income from outside the United States in the year, such as wages for days worked abroad,
+interest from a bank account abroad, or rent or a pension from abroad; a Yes, from either spouse of a joint return, is
+refused the same way. Wages excluded on Form 2555 count too: whether they do is left open by the instructions, and Taxi
+takes the safer reading.

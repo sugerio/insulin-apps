@@ -435,8 +435,27 @@ export const usTaxBasics: DocTopic = {
             would cost less this year: on a joint return, for each spouse's wages. Income offers each return's amounts from the other (Use these amounts).
             On the US return they are converted at the IRS's yearly average for the year, which the IRS posts after the year ends: until it is
             out, the panel brings nothing over and says why. A spouse who isn't a U.S. citizen or resident
-            lets you file as head of household with a qualifying person. Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian funds,
+            lets you file as head of household with a qualifying person; the net investment income tax then starts at married filing separately's
+            $125,000 of modified AGI, not $200,000 (Form 8960 instructions, line 14). Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian funds,
             self-employment abroad and income from a third country aren't worked out: the return says so.
+          </InApp>
+          <InApp>
+            pay you received as an employee of the U.S. Government (a federal agency, an embassy or consulate, the armed forces, or a military
+            exchange, commissary or club) isn't foreign earned income and can't be excluded. When you claim the exclusion, Income asks whether any
+            of those wages are such pay; Taxi doesn't separate it from other wages, so a Yes is refused, and if all your wages from work in Canada
+            are such pay, answer No to excluding them. Someone paid by a private company under a contract with the U.S. Government answers No;
+            someone on a personal services contract directly with a U.S. agency or embassy is usually its employee and answers Yes. Taxi also doesn't work out the
+            exclusion on a return that deducts qualified tips or overtime (Schedule 1-A), even when the tips or overtime aren't the excluded pay:
+            the return says so.
+          </InApp>
+          <InApp>
+            foreign tax on Forms 1099-DIV and 1099-INT of $300 or less ($600 jointly) is a credit without Form 1116 only when all the income from
+            outside the United States is interest and dividends on Forms 1099 (the election also takes some other statements, such as a Schedule
+            K-1 or K-3, which Taxi doesn't). Canadian wages (a W-2's wages for work in Canada too), and
+            interest or dividends paid in Canada, on either spouse's part of a joint return, mean Form 1116 for that tax, which Taxi prepares only
+            for Canadian tax: the return says so. Someone living in the United States with such tax is asked whether they had other income from
+            outside the United States, such as wages for days worked abroad, interest from a bank account abroad, or rent or a pension from
+            abroad.
           </InApp>
         </>
       ),
@@ -552,7 +571,8 @@ export const usTaxBasics: DocTopic = {
             a state's return is prepared beside the federal one for a full-year resident of a state whose rules Taxi has for the year: its result
             and its refund or amount owed are on the summary and on <b>Finish</b>, and its forms print after the federal ones, with where to mail
             them. The state tax withheld on your W-2s (boxes 15 to 17) and the state boxes of your 1099s goes to the state you lived in on
-            December 31. Taxi asks whether you lived in that state all year, and the return says what it doesn't prepare, and isn't printed,
+            December 31, except New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC: no New York form takes it, so the New York return
+            says so instead, and isn't printed (check with the payer whether it was paid to New York). Taxi asks whether you lived in that state all year, and the return says what it doesn't prepare, and isn't printed,
             when you or your spouse didn't (the state's part-year or nonresident return); when a W-2 or 1099 shows state tax withheld for another
             state, or for no state named (the credit for tax paid to another state); or when a couple filing jointly lived in two states on
             December 31. From 2026, the return of a state Taxi adds that year (California's and New York's 2026 rules are still 2025's) also

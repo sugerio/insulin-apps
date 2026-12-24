@@ -1,5 +1,6 @@
 # Self-employment and the QBI deduction for 2026: what changes from rules/us/2025/self-employment.yaml (year.yaml names
-# the sources). The QBI threshold now differs for married filing separately by $25.
+# the sources). The QBI threshold now differs for married filing separately by $25, and the deduction has a minimum of
+# $400 (Form 8995 lines 16 and 17).
 params:
   socialSecurityWageBase:
     label: Most wages and self-employment earnings subject to social security tax
@@ -17,8 +18,51 @@ params:
     label: Taxable income before the QBI deduction up to which Form 8995 is used, Married filing jointly
     source: "Rev. Proc. 2025-32 §4.26: $403,500 if married filing jointly; draft 2026 Form 8995"
     value: 403500
+  qbiMinimum:
+    label: Smallest qualified business income deduction
+    source: "IRC 199A(i)(1) (P.L. 119-21 sec. 70105): not less than $400; draft 2026 Form 8995, line 16"
+    value: 400
+  qbiMinimumIncome:
+    label: Qualified business income that gives the smallest deduction
+    source: "IRC 199A(i)(2): aggregate qualified business income of at least $1,000 from active businesses in which the taxpayer materially participates; draft 2026 Form 8995, line 16"
+    value: 1000
+
+slips:
+  # The 1099-NEC (Rev. 12-2026, f1099nec.pdf at https://www.irs.gov/pub/irs-pdf/): box 1 becomes 1a, read as 1A, with new
+  # boxes 1b (cash tips), 1c (the Treasury tipped occupation code) and 1d (overtime compensation). A business's tips are
+  # asked as businessTips (schedule1a.yaml), and box 1b isn't read into them yet; overtime on a Form 1099 (Schedule 1-A
+  # line 18) isn't taken. So an amount in box 1b or 1d shows as not handled, never left out without a word (Taxi Lead on
+  # SUG-4237, card e7e43204). Boxes 4 to 7 are 2025's.
+  NEC:
+    title: Form 1099-NEC Nonemployee Compensation
+    name: 1099-NEC
+    about: What a business paid you for work as a contractor or freelancer, not as its employee, and any federal income tax it withheld
+    boxes:
+      1A: Nonemployee compensation
+      1B: Cash tips
+      1C: Treasury tipped occupation code
+      1D: Overtime compensation
+      4: Federal income tax withheld
+      5: State tax withheld
+      6: State
+      7: State income
+    # Box 6 is the state's code (the payer's state number after it isn't read); box 5, with it, is California's
+    # withholding (california.yaml). Box 7 is in box 1a already. Box 1c, the Treasury tipped occupation code, is kept as
+    # printed (000 for an occupation not on the IRS's list), as the W-2's box 14b (slips.yaml), and only shown.
+    codes:
+      1C: ["000"]
+      6: [AL, AK, AZ, AR, CA, CO, CT, DE, DC, FL, GA, HI, ID, IL, IN, IA, KS, KY, LA, ME, MD, MA, MI, MN, MS, MO, MT, NE, NV, NH, NJ, NM, NY, NC, ND, OH, OK, OR, PA, RI, SC, SD, TN, TX, UT, VT, VA, WA, WV, WI, WY]
+    otherNames: [1C]
+    informational: [7]
 
 lines:
+  # 2025's, with box 1a for box 1.
+  SC.1:
+    label: Gross receipts
+    formula: >-
+      if(answer.hasSelfEmployment, answer.businessIncome + sum(NEC.box1A),
+      if(count(NEC.box1A) > 0, unsupported("A Form 1099-NEC is added, but no self-employment income: say you had it on Income, or remove the 1099-NEC"), 0))
+    source: "Schedule C, line 1: the 1099-NEC amounts (box 1a from 2026) and the business's other income"
   # 2025's, quoting 2026's thresholds.
   F8995.15:
     label: Qualified business income deduction
@@ -26,7 +70,28 @@ lines:
       if(line.F8995.10 == 0, 0, if(line.F8995.11 > if(line.US.joint == 1, param.qbiThresholdJoint, if(line.US.separate == 1, param.qbiThresholdSeparate, param.qbiThreshold)),
       unsupported("Taxable income over $201,750 ($201,775 married filing separately, $403,500 jointly) with business income or REIT dividends: the deduction is figured on Form 8995-A, which this app doesn't prepare yet"),
       min(line.F8995.10, line.F8995.14)))
-    source: "Form 8995, line 15: the smaller of lines 10 and 14"
+    source: "Draft 2026 Form 8995, line 15: the smaller of lines 10 and 14, the deduction before the minimum (line 16)"
+
+  # The deduction's minimum for 2026 (IRC 199A(i), P.L. 119-21 sec. 70105): $400 with at least $1,000 of qualified
+  # business income from the businesses in which the person materially participates. This app prepares Schedule C for a
+  # business the person runs themselves, so its income counts (Schedule C line G: Yes). Line 15 is now the deduction
+  # before the minimum, and line 17 the deduction.
+  F8995.11:
+    label: Taxable income before the qualified business income deduction
+    formula: >-
+      max(0, line.F1040.11a - if(line.US.itemizesBeforeLimit == 1, line.ITEMW.1, line.US.standard + line.US.nonItemizerGifts) - line.F1040.13b)
+    source: >-
+      Draft 2026 Instructions for Form 8995, line 11: Form 1040 line 11b less line 12e, figured with the itemized
+      deductions before IRC 68's limit (Schedule A lines 4, 7, 10 and 15), less lines 12f and 13a (Schedule 1-A).
+      Whether the return itemizes is decided with those deductions too (US.itemizesBeforeLimit, itemized.yaml)
+  F8995.16:
+    label: Minimum qualified business income deduction
+    formula: "if(line.F8995.2 >= param.qbiMinimumIncome, param.qbiMinimum, 0)"
+    source: "Draft 2026 Form 8995, line 16: $400 if line 2 (the qualified business income of the businesses in which you materially participate) is $1,000 or more"
+  F8995.17:
+    label: Qualified business income deduction
+    formula: "max(line.F8995.15, line.F8995.16)"
+    source: "Draft 2026 Form 8995, line 17: the larger of lines 15 and 16"
 
 questions:
   # 2025's, without 2025's standard mileage rate (70 cents), which the figures for 2026 don't give.
@@ -38,3 +103,21 @@ questions:
     help: >-
       The business part only: the IRS's standard mileage rate for {year} times your business miles, or the business
       share of your actual costs, plus parking and tolls.
+
+# Schedule C's line G, material participation. Taxi asks no question: the businesses its Schedule C prepares are one
+# person's, who materially participates when they do substantially all the work (26 CFR 1.469-5T(a)(2); tax check of
+# PR #92, L4). The $400 minimum QBI deduction (F8995.16), Form 8960 and the passive activity loss rules assume they do,
+# so Finish says it was assumed, for each Schedule C on the return (Taxi Lead on SUG-4237, card ee34e697).
+notes:
+  SCLINEG:
+    text: >-
+      On Schedule C, line G, tick Yes only if you materially participated in the business: Taxi assumed you did. If you
+      didn't, Taxi can't prepare that business correctly, as the $400 minimum qualified business income deduction, Form
+      8960 and the passive activity loss rules all assume you did
+    applies: "line.SC.1 > 0"
+  SCLINEGSPOUSE:
+    text: >-
+      On your spouse's Schedule C, line G, tick Yes only if your spouse materially participated in the business: Taxi
+      assumed they did. If they didn't, Taxi can't prepare that business correctly, as the $400 minimum qualified
+      business income deduction, Form 8960 and the passive activity loss rules all assume they did
+    applies: "line.US.joint == 1 and spouse.line.SC.1 > 0"

@@ -1,5 +1,6 @@
 # Schedule 1-A, Parts II to IV: the deductions for qualified tips, qualified overtime compensation and car loan
-# interest, from 2025 (2026 extends them unchanged). Part V (the enhanced deduction for seniors) is in federal.yaml.
+# interest, from 2025 (2026 extends them, with its changes in rules/us/2026/schedule1a.yaml). Part V (the enhanced
+# deduction for seniors) is in federal.yaml.
 # "Instructions" is the 2025 Instructions for Form 1040, Schedule 1-A section; "Schedule 1-A" the 2025 form, whose line
 # numbers the ids keep (the 2026 form numbers Part II differently). Each part is cut by the modified AGI of line 3.
 # Tips are an employee's (line 4c) or received in the person's own business (line 5, each limited by that business's

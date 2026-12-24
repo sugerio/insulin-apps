@@ -71,7 +71,7 @@ const sourceQuestion = z.strictObject({
   best: z.boolean().optional(),
   /** Asked about each dependant (read as dependant.answer.<id>), not about an adult. */
   dependant: z.boolean().optional(),
-  /** About a number that identifies the person, never the number: see Question.identifier in rules.ts. */
+  /** About a number that identifies the person, never the number, or their immigration status: see Question.identifier in rules.ts. */
   identifier: z.boolean().optional(),
   parent: z.string().min(1).optional(),
   askedWhen: z
@@ -81,6 +81,8 @@ const sourceQuestion = z.strictObject({
   optionLabels: z.record(z.string(), z.string().min(1)).optional(),
   options: z.array(z.string()).optional(),
   max: z.number().int().min(1).optional(),
+  /** What a what-if counts the question as while it has no answer, and the better answer: see Question.whatIf in rules.ts. */
+  whatIf: z.strictObject({ counts: z.union([z.string().min(1), z.boolean()]), atBest: z.union([z.string().min(1), z.boolean()]) }).optional(),
 });
 const sourceSlip = z.strictObject({
   title: z.string().min(1),
@@ -110,6 +112,8 @@ const sourceHint = z.strictObject({
   effectLabel: z.string().min(1).optional(),
   filingStatus: z.enum(["joint", "separate"]).optional(),
   onlyIfSaving: z.boolean().optional(),
+  /** What an onlyIfSaving hint says, with no amount, when it saves only with answers nobody gave yet: see Hint.unanswered. */
+  unanswered: z.strictObject({ title: z.string().min(1), text: z.string().min(1) }).optional(),
 });
 
 const sourceFormula = z.string().min(1);

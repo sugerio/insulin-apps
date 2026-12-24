@@ -95,32 +95,10 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     lines: only("US.ownBusinessTips", "US.ownLine5", "S1A.5"),
     why: "a business's tips on Schedule 1-A line 5 (SUG-8954, incident SUG-8947 F1): non-zero in us-2026's s1a-business-tips-*.json and s1a-*-business-tips.json",
   },
-  // US 2026 (SUG-4236, the figures): these lines are non-zero only in the cases of SUG-4237, the law's changes for 2026,
-  // whose new care credit rate and floor on gifts change every care and gift case (Figures: US federal 2026, SUG-4230,
-  // §4); and in the 2026 counterparts of the us-2025 cases added after SUG-4230's figures (HSAs, Foster Youth with a
-  // spouse, Form W-7, Marketplace coverage, community property), which still need their 2026 figures.
-  // test/engine/us-2026.test.ts shows community property's branches in 2026.
-  "us-2026": {
-    lines: only(
-      // SUG-4237's cases: child and dependent care, federal and the states'
-      ...["DEP.careDisabled", "US.careEarnedSpouse", "US.careTaxableSelf", "F1040.1e", "S3.2"],
-      ...["F2441.3", "F2441.6", "F2441.9a", "F2441.11", "F2441.13", "F2441.14", "F2441.26", "F2441.31"],
-      ...["F3506.3", "F3506.6", "F3506.8", "F3506.10", "F3506.12", "F540.40", "F540.62"],
-      ...["IT216.3b", "IT216.5", "IT216.8", "IT216.11", "IT216.14", "IT216.23", "IT216.24", "IT216.25"],
-      ...["NYS.nycCareShare", "IT201.48", "IT201.64"],
-      // SUG-4237's cases: gifts, and the itemized and education cases that bring them
-      ...["US.ownGifts", "US.ownCashGifts", "US.ownNoncashGifts", "SA.11", "SA.12", "SA.14", "IT196.7", "IT196.16", "IT196.17", "IT196.19"],
-      ...["US.ownPersonalPropertyTax", "SA.5c", "US.tuitionStatements"],
-      // the us-2025 cases added after SUG-4230's figures
-      ...["US.hsaShared", "F8889.14a", "F8889.14c", "F8889.15", "CAL.fosterYouthSpouse", "CAL.fosterYouthBoth", "DEP.w7"],
-      ...["US.marketplace", "US.marketplaceAdvance", "US.cpPartners", "US.cpEarlier"],
-      // a dependant's lifetime learning credit on an ITIN applied for with no other benefit claimed for them (SUG-8920 item 2)
-      "DEP.llcItinAlone",
-      // New York's plan limit with a carryover (SUG-8394), non-zero in us-2025's ny-hoh-carryover-* cases
-      "NYS.carePlanLimit",
-    ),
-    why: "SUG-4237's cases, and the 2026 counterparts of the us-2025 cases added after SUG-4230's figures",
-  },
+  // US 2026: a dependant's lifetime learning credit on an ITIN applied for with no other benefit claimed for them (SUG-8920
+  // item 2, 2025's refusal). It is 0 in 2026, where a dependent student's lifetime learning credit needs their own social
+  // security number (DEP.llc31) and a student who applies for an ITIN has none.
+  "us-2026": { lines: only("DEP.llcItinAlone"), why: "2025's refusal of a dependant's lifetime learning credit on an ITIN, 0 in 2026" },
 };
 
 for (const folder of readdirSync(ROOT, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name)) {

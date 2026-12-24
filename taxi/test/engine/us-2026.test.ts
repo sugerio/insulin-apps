@@ -595,9 +595,10 @@ describe("the law's changes for 2026", () => {
   it("asks whether box 5 holds premiums for after 2026 only with premiums in it, and refuses a Yes: Schedule A spreads them over the loan", () => {
     const PREPAID = "Mortgage insurance premiums in box 5 of a Form 1098 for periods after 2026 are spread over the shorter of the loan's term and 84 months, which this app doesn't work out";
     const question = rules.questions.get("mortgageInsurancePrepaid")!;
-    expect([question.type, question.options, question.default, question.parent, question.askedWhen]).toEqual(["choice", ["yes", "no"], undefined, "hasItemized", { line: "US.mortgageInsurance" }]);
+    expect([question.type, question.options, question.default, question.parent, question.askedWhen]).toEqual(["choice", ["yes", "no"], undefined, "hasItemized", { line: "US.mortgageInsuranceAsked" }]);
     expect(question.ask).toBe("Does box 5 of your Form 1098 include premiums for periods after 2026?");
     expect(question.help).toContain("Department of Veterans Affairs or the Rural Housing Service");
+    expect(question.help).toContain("Filing jointly, answer for your spouse's Forms 1098 too.");
     // mortgage-insurance-premiums: $1,200 in box 5, none for after 2026; $600 is deducted at its AGI of $104,500.
     const owner = golden("us-2026", "mortgage-insurance-premiums").input;
     expect([owner.answers.p1!.mortgageInsurancePrepaid, value(owner, "SA.8d")]).toEqual(["no", "600"]);
@@ -617,6 +618,12 @@ describe("the law's changes for 2026", () => {
     expect(person(interestOnly).missing.map((each) => each.question)).toEqual(["mortgageInsurancePrepaid"]);
     expect(person(interestOnly, "p2").missing).toEqual([]);
     expect(person(answering(interestOnly, "p1", { mortgageInsurancePrepaid: "yes" })).unhandled).toContain(PREPAID);
+    // Each card shows it by its line, worked out for that card's person (ModuleStep's shownPartsOf): on a joint return
+    // only the person preparing's, as nothing reads the spouse's answer; filed separately, each one with box 5 of their own.
+    const shownTo = (input: EngineInput, personId: string) => partApplies(rules, question, () => "", (line) => value(input, line, personId) !== "0");
+    expect([shownTo(interestOnly, "p1"), shownTo(interestOnly, "p2")]).toEqual([true, false]);
+    const separate = { ...interestOnly, family: { ...interestOnly.family, filingStatus: "separate" as const } };
+    expect([shownTo(separate, "p1"), shownTo(separate, "p2")]).toEqual([false, true]);
   });
 
   it("says a gift over 60% of AGI carries over to later years, refused whether or not the return itemizes", () => {

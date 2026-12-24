@@ -150,12 +150,13 @@ questions:
   # months, beginning with the month the insurance was obtained, but for the Department of Veterans Affairs' and the Rural
   # Housing Service's (draft instructions, line 8d, Prepaid mortgage insurance; IRC 163(h)(4)(F)). Taxi Lead decided on
   # SUG-4237 to ask it only when box 5 has premiums, with no default, and to refuse a Yes; it stores no amount (the
-  # SUG-4212 rule). On a joint return the person preparing answers it for the return, as for mortgageQualifies.
+  # SUG-4212 rule). On a joint return the person preparing answers it for the return, as for mortgageQualifies, and only
+  # their card asks it (US.mortgageInsuranceAsked): SA.8d reads no answer of the spouse's.
   mortgageInsurancePrepaid:
     type: choice
     module: deductions
     parent: hasItemized
-    askedWhen: { line: US.mortgageInsurance }
+    askedWhen: { line: US.mortgageInsuranceAsked }
     ask: Does box 5 of your Form 1098 include premiums for periods after {year}?
     options: [yes, no]
     optionLabels:
@@ -165,7 +166,8 @@ questions:
       Mortgage insurance premiums you paid in {year} for coverage after {year}, such as premiums paid up front when you
       took out the loan. They are spread over the loan's term or 84 months, whichever is shorter, which Taxi doesn't work
       out. Premiums for insurance from the Department of Veterans Affairs or the Rural Housing Service don't count here.
-      Taxi takes the premiums in box 5 only: premiums not on a Form 1098 aren't deducted.
+      Taxi takes the premiums in box 5 only: premiums not on a Form 1098 aren't deducted. Filing jointly, answer for your
+      spouse's Forms 1098 too.
   itemCashGifts:
     type: money
     module: deductions
@@ -228,6 +230,11 @@ lines:
   US.mortgageInsurance:
     label: Mortgage insurance premiums on the return's Forms 1098
     formula: "line.US.ownMortgageInsurance + if(line.US.joint == 1, spouse.line.US.ownMortgageInsurance, 0)"
+  # The premiums mortgageInsurancePrepaid is asked about on this person's card: the return's, and none on the spouse's
+  # side of a joint return, whose answer SA.8d doesn't read.
+  US.mortgageInsuranceAsked:
+    label: Mortgage insurance premiums this person is asked about
+    formula: 'if(person.role == "self" or line.US.joint == 0, line.US.mortgageInsurance, 0)'
   SA.8d:
     label: Mortgage insurance premiums
     formula: >-

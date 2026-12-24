@@ -434,6 +434,29 @@ describe("a step's requests", () => {
     expect(kind().getAttribute("aria-invalid")).toBeNull();
   });
 
+  it("clears a saved choice set back to Choose…, and stays on the step to ask it (PR #92's e2e, T07)", async () => {
+    // A choice saved, then set back to "Choose…", was left out of the save: the stored answer stayed, the form reloaded
+    // it, and Save and continue stayed on the step with nothing marked.
+    const { server, router } = await renderApp("/returns/2025/income", { seed: (s) => seed(s) });
+    fireEvent.click(within(await screen.findByRole("region", { name: "Add to your return" })).getByRole("button", { name: "Add Self-employment or business income" }));
+    fireEvent.change(screen.getByLabelText("Gross income"), { target: { value: "5000" } });
+    const kind = () => screen.getByLabelText("Kind of income") as HTMLSelectElement;
+    const before = kind();
+    fireEvent.change(before, { target: { value: "business" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Save" }).at(-1)!);
+    await waitFor(async () => expect(await answersOf(server)).toMatchObject({ selfEmploymentKind: "business" }));
+    // The save is over once the form has started again from the year it saved (a new select), ready to change.
+    await waitFor(() => expect([kind() !== before, kind().disabled, kind().value]).toEqual([true, false, "business"]));
+    fireEvent.change(kind(), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save and continue" }));
+    await waitFor(async () => expect(await answersOf(server)).not.toHaveProperty("selfEmploymentKind"));
+    await waitFor(() => expect(kind().getAttribute("aria-invalid")).toBe("true"));
+    expect(kind().value).toBe("");
+    expect(within(kind().parentElement!.parentElement!).getByText("Choose one to finish this step.")).toBeTruthy();
+    expect(router.state.location.pathname).toMatch(/\/income$/);
+    expect(await answersOf(server)).toMatchObject({ hasSelfEmployment: true, selfEmploymentGross: "5000" });
+  });
+
   it("removes one slip, its file kept, and a kind of income with its slips once agreed", async () => {
     const { server } = await renderApp("/returns/2025/income", { seed: (s) => seed(s, { slip: true }) });
     const onReturn = () => screen.getByRole("region", { name: "On your return" });

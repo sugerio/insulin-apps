@@ -49,7 +49,9 @@ slips:
     # withholding (california.yaml). Box 7 is in box 1a already.
     codes:
       6: [AL, AK, AZ, AR, CA, CO, CT, DE, DC, FL, GA, HI, ID, IL, IN, IA, KS, KY, LA, ME, MD, MA, MI, MN, MS, MO, MT, NE, NV, NH, NJ, NM, NY, NC, ND, OH, OK, OR, PA, RI, SC, SD, TN, TX, UT, VT, VA, WA, WV, WI, WY]
+    # Box 1c is the Treasury tipped occupation code, a number of three digits, not dollars.
     informational: [1B, 1C, 1D, 7]
+    counts: [1C]
 
 lines:
   # 2025's, with box 1a for box 1.

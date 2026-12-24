@@ -1,0 +1,48 @@
+# Schedule 1-A for 2026, from rules/us/2025/schedule1a.yaml: the 2026 Form W-2 reports the cash tips reported to the
+# employer in box 12 with code TP, and the qualified overtime compensation with code TT (General Instructions for Forms
+# W-2 and W-3 (2026), Code TP and Code TT). The draft 2026 Schedule 1-A (f1040s1a--dft.pdf, created 6/16/26, at
+# https://www.irs.gov/pub/irs-dft/) starts from them: line 4, column (iii), qualified tips included in box 12, code TP;
+# line 16, column (iii), qualified overtime compensation included in box 12, code TT. Each is still asked, as only
+# the person knows how much of it qualifies (Figures: US federal 2026, SUG-4230 §1, Slips): the boxes suggest the
+# amount to start from. The deductions are 2025's.
+
+questions:
+  # 2025's, starting from code TP instead of box 7, and saying what box 14b's code 000 means.
+  qualifiedTips:
+    type: money
+    module: income
+    parent: hasTipsOrOvertime
+    ask: Qualified tips
+    suggest: US.boxTips
+    help: >-
+      Tips customers chose to give you, in cash or by card, in a job on the IRS's list of tipped occupations (such as
+      wait staff, bartenders, hairdressers, delivery and rideshare drivers; see IRS.gov/TippedOccupations). Box 12 of your
+      W-2, code TP, shows the cash tips you reported to your employer, and is the amount to start from; box 14b shows the
+      occupation code, and 000 there means some of the tips were in a job not on the list, which don't count. Not service
+      charges or automatic gratuities. Enter 0 if your job isn't on the list.
+  # 2025's, starting from code TT.
+  qualifiedOvertime:
+    type: money
+    module: income
+    parent: hasTipsOrOvertime
+    ask: Qualified overtime pay
+    suggest: US.boxOvertime
+    help: >-
+      Only the "half" of time-and-a-half that the Fair Labor Standards Act requires for hours over 40 a week, in a job
+      that is not exempt from overtime. Your employer shows it in box 12 of your W-2 with code TT, the amount to start
+      from. If you only know the total paid for your overtime hours at time-and-a-half, divide it by 3. Not pay above
+      time-and-a-half, holiday or weekend premiums, or overtime paid under state rules only.
+
+lines:
+  US.boxTips:
+    label: Cash tips in box 12, code TP, of this person's Forms W-2
+    formula: "sum(W2.box12TP)"
+    source: >-
+      Draft 2026 Schedule 1-A, line 4, column (iii): qualified tips included in Form W-2, box 12, code TP (the total cash
+      tips reported to the employer, General Instructions for Forms W-2 and W-3 (2026))
+  US.boxOvertime:
+    label: Qualified overtime compensation in box 12, code TT, of this person's Forms W-2
+    formula: "sum(W2.box12TT)"
+    source: >-
+      Draft 2026 Schedule 1-A, line 16, column (iii): qualified overtime compensation included in Form W-2, box 12, code
+      TT (General Instructions for Forms W-2 and W-3 (2026))

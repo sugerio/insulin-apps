@@ -566,6 +566,43 @@ describe("the law's changes for 2026", () => {
     Object.assign(nec.boxes, { "1B": "300", "1C": "101", "1D": "200" });
     expect(value(input, "SC.1")).toBe(before);
     expect(person(input).unhandled).toEqual([]);
+    // Box 1c is a code, three digits, not dollars, as the W-2's box 14b.
+    expect(rules.slips.get("NEC")!.counts).toEqual(["1C"]);
+  });
+
+  it("has 2025's W-2 boxes with box 12's codes TP, TT and TA and boxes 14a and 14b, and box 20 still takes any locality", () => {
+    // The 2026 W-2 (General Instructions for Forms W-2 and W-3 (2026), What's New; SUG-4230 §1, Slips), added to #93's
+    // 2026 entry (SUG-7132), whose box 20 holds any locality as printed.
+    const w2 = rules.slips.get("W2")!;
+    const w2025 = rules2025.slips.get("W2")!;
+    expect(Object.keys(w2.boxes).filter((box) => !(box in w2025.boxes))).toEqual(["12TA", "12TP", "12TT", "14A", "14B"]);
+    expect(Object.keys(w2025.boxes).filter((box) => !(box in w2.boxes))).toEqual([]);
+    expect([w2.codes["20"], w2.otherNames, w2.aliases]).toEqual([["NYC", "YONKERS"], ["20"], { 20: { NYC: ["NY CITY", "NEW YORK CITY"] } }]);
+    // Code TA (a Trump account, already out of box 1), 14a (Other) and 14b (the tipped occupation codes) change nothing.
+    expect(w2.informational).toEqual(["3", "11", "18", "12TA", "14A", "14B"]);
+    expect(w2.counts).toEqual(["14B"]);
+    expect([...rules.usedBoxes.get("W2")!].filter((box) => box.startsWith("12"))).toEqual(expect.arrayContaining(["12W", "12TP", "12TT"]));
+    // 2025's W-2 has none of them.
+    expect(["12TA", "12TP", "12TT", "14A", "14B"].filter((box) => box in w2025.boxes)).toEqual([]);
+  });
+
+  it("starts the qualified tips from box 12, code TP, and the qualified overtime from code TT, both still asked", () => {
+    // Draft 2026 Schedule 1-A, line 4 column (iii) (qualified tips included in Form W-2, box 12, code TP) and line 16
+    // column (iii) (qualified overtime compensation included in box 12, code TT). Box 7 is social security tips.
+    const input = answering(oneW2({ wages: "48000" }), "p1", { hasTipsOrOvertime: true, qualifiedTips: "8000", qualifiedOvertime: "1000" });
+    Object.assign(input.slips[0]!.boxes, { 7: "9000", "12TP": "8500", "12TT": "1200", "12TA": "500", "14A": "350", "14B": "101" });
+    expect([value(input, "US.boxTips"), value(input, "US.boxOvertime")]).toEqual(["8500", "1200"]);
+    expect([rules.questions.get("qualifiedTips")!.suggest, rules.questions.get("qualifiedOvertime")!.suggest]).toEqual(["US.boxTips", "US.boxOvertime"]);
+    expect(rules.questions.get("qualifiedTips")!.help).toContain("Box 12 of your W-2, code TP");
+    expect(rules.questions.get("qualifiedOvertime")!.help).toContain("box 12 of your W-2 with code TT");
+    // The deductions take the amounts asked, not the boxes; TA, 14a and 14b are nothing more.
+    expect([value(input, "S1A.4c"), value(input, "S1A.14c")]).toEqual(["8000", "1000"]);
+    expect(person(input).unhandled).toEqual([]);
+    const plain = answering(oneW2({ wages: "48000" }), "p1", { hasTipsOrOvertime: true, qualifiedTips: "8000", qualifiedOvertime: "1000" });
+    expect(value(input, "F1040.34")).toBe(value(plain, "F1040.34"));
+    // 2025 starts the tips from box 7 and suggests no overtime.
+    expect(rules2025.lines.get("US.boxTips")!.source).toContain("box 7");
+    expect(rules2025.questions.get("qualifiedOvertime")!.suggest).toBeUndefined();
   });
   it("counts Schedule 3-A's unanswered lines as No in a what-if, and says filing jointly may raise the refund, with no amount", () => {
     // Alex, with $9,000 of wages, and Sam, with none, live together and file separately: neither gets the EIC. Filed

@@ -186,10 +186,12 @@ describe("the year in the US rule texts", () => {
         "SA.14",
         // the 2026 Form 1099-R's box 7a and 7c, and the 1099-NEC's box 1a
         ...["US.ownIraTaxable", "US.ownPensionTaxable", "US.ownIraRollover", "US.ownPensionRollover", "US.ownEarlyDistribution", "US.ownRetirementScope", "SC.1"],
+        // the 2026 W-2's box 12, code TP, where the qualified tips start
+        "US.boxTips",
       ].sort(),
     );
     const relabelled = written.filter((id) => compiled2026.lines[id]!.label !== compiled2025.lines[id]!.label);
-    expect(relabelled).toEqual(["US.ownBoxes", "SA.14"]);
+    expect(relabelled.sort()).toEqual(["US.ownBoxes", "SA.14", "US.boxTips"].sort());
   });
 
   it("refuses a separate return over each year's own Form 6251 line 4 figure, and names that figure", () => {

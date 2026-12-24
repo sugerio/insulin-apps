@@ -24,7 +24,8 @@
 "citizenOrResident":true,
 "careExpenses":"4000",
 "careAccountPaid":"4000",
-"cantCareForSelf":false
+"cantCareForSelf":false,
+"releasedToOther":false
 }
 },
 {
@@ -40,7 +41,8 @@
 "citizenOrResident":true,
 "careExpenses":"4000",
 "careAccountPaid":"4000",
-"cantCareForSelf":false
+"cantCareForSelf":false,
+"releasedToOther":false
 }
 },
 {
@@ -56,7 +58,8 @@
 "citizenOrResident":true,
 "careExpenses":"4000",
 "careAccountPaid":"2000",
-"cantCareForSelf":false
+"cantCareForSelf":false,
+"releasedToOther":false
 }
 }
 ]

@@ -21,7 +21,8 @@
 "fullTimeStudent":true,
 "studentExpenses":"6000",
 "studentCredit":"aotc",
-"dependantTin":"itin"
+"dependantTin":"itin",
+"releasedToOther":false
 }
 }
 ]

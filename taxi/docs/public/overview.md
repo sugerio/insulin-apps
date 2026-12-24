@@ -231,8 +231,8 @@ The US return covers:
   investment income tax on interest, dividends and gains, and a credit for excess social security tax withheld by two
   or more employers.
 
-These come in later versions: a parent's release of the claim to a child (Form 8332), allocated tips (box 8 of the
-W-2) and unreported tips (Form 4137), a business loss, a household employee (Schedule H), other income (unemployment,
+These come in later versions: allocated tips (box 8 of the W-2) and unreported tips (Form 4137), a business loss, a
+household employee (Schedule H), other income (unemployment,
 rent, alimony and the like: asked on Income), sales that need Form 8949, the 28% and section 1250 rates (the Schedule D
 Tax Worksheet), foreign tax on Forms 1099 over $300 without Canadian tax (Form 1116 is prepared only for Canadian tax),
 Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian mutual funds (Form 8621), self-employment abroad,
@@ -322,6 +322,25 @@ no Form 2441 then: the care credit (Form 2441, Schedule 3 line 2), your income (
 on Form IT-216 (lines 14, 24 and 25, and line 64 of Form IT-201) and California's on FTB 3506 can change. If you already
 mailed it and they differ, a return already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or
 California's Form 540 with Schedule X), which Taxi doesn't prepare.
+
+**A 2025 US return with a parent or a child living elsewhere, printed earlier.** Taxi used to make you head of household
+through a parent who didn't live with you whenever you paid over half the cost of your own home, for a grandparent or
+stepparent too, instead of only through your father or mother when you paid over half the cost of their home; to count
+as your dependent someone who lived more than half the year with another person who could count them as a qualifying
+child, such as a child who lived mostly with their other parent; and to give the child tax credit, or the credit for
+other dependents, to a parent who had released their child to the other parent on Form 8332. A child released to you got
+at most the credit for other dependents, never the child tax credit. If you printed a 2025 US return before this changed
+with a parent, grandparent or stepparent who lived with you half the year or less, a dependant who lived with you half
+the year or less, an aunt, uncle, cousin, in-law or other relative, or an unrelated dependant, or if you released your
+child to their other parent, answer the new questions on each dependant's card and print it again: the filing status,
+the credits on lines 19 and 28 of Form 1040, and the refund or amount owed can change, and so can the New York and
+California returns, which count your federal dependents. Answers saved before keep the months you entered, and the new
+questions don't change them: if a dependant died in 2025, check their months, counting only the part of 2025 they were
+alive (12 if your home was theirs all of that time, 7 if it was theirs more than half of that time, and otherwise the
+months they lived with you, or 0 for a child also born in 2025). A grandparent or stepparent who lived with you until
+they died makes you head of household only when their months say so. If you already mailed it and the amounts differ, a
+return already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or California's Form 540 with Schedule
+X), which Taxi doesn't prepare.
 
 **A 2025 US return with income from abroad, printed earlier.** Taxi used to take foreign tax on Forms 1099-DIV and
 1099-INT of $300 or less ($600 jointly) as a credit without Form 1116 even when you, or your spouse filing jointly, had

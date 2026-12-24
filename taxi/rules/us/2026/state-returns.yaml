@@ -1,0 +1,75 @@
+# What every state return Taxi prepares for 2026 shares (SUG-7132): the state's withholding, from the person's own forms,
+# and what Taxi refuses on it. A state's own folder (rules/us/2026/states/<code>/) reads these lines; nothing here names
+# a state. The refusals' words name the state of the return from its entry under `states` ({state}, {partYearForm},
+# {stateCredit} and {stateAgreements}: rules.ts STATE_WORDS), so they serve every state.
+#
+# A state's return refuses what this file refuses by adding line.ST.scope to its own scope line, which its tax reads, as
+# California's Form 540 adds CALSCOPE.return to its line 64 (test/engine/state-machinery.test.ts checks that every state
+# with a folder of its own does). California and New York, whose 2026 rules are still 2025's (states.yaml), refuse these
+# cases with their own lines and questions (CALSCOPE.residency, NYSCOPE.residency and their withholding lines).
+
+questions:
+  # Asked of a resident of a state whose return Taxi prepares, as California and New York ask theirs, on Personal info.
+  livedInStateAllYear:
+    type: boolean
+    module: about
+    ask: You lived all of {year} in the state you lived in on December 31
+    help: >-
+      That state was your home (your domicile) for the whole year. If you moved there or away during {year}, or lived in
+      another state for part of it, you file that state's part-year or nonresident return, which Taxi doesn't prepare.
+
+lines:
+  # A state's withholding goes to the state of the return: each line is the person's own, for the state they lived in on
+  # December 31 (person.province), and a joint state return adds the spouse's (spouse.line.ST.…).
+  ST.ownWages:
+    label: Wages on this person's Forms W-2 for their own state (box 16, where box 15 names it)
+    formula: "sumWhere(W2.box16, W2.box15, person.province)"
+    source: "Form W-2, boxes 15 and 16: the state, and the wages reported to it"
+  ST.ownWithheld:
+    label: State income tax withheld for this person's own state, on their Forms W-2 and 1099
+    formula: >-
+      sumWhere(W2.box17, W2.box15, person.province) + sumWhere(INT.box17, INT.box15, person.province)
+      + sumWhere(DIV.box16, DIV.box14, person.province) + sumWhere(NEC.box5, NEC.box6, person.province)
+      + sumWhere(RIRA.box14, RIRA.box15, person.province) + sumWhere(R.box14, R.box15, person.province)
+    source: >-
+      Form W-2, boxes 15 and 17; Form 1099-INT, boxes 15 and 17; Form 1099-DIV, boxes 14 and 16; Form 1099-NEC, boxes 5
+      and 6; Form 1099-R, boxes 14 and 15: the state, and the state income tax withheld for it
+  ST.ownStateTax:
+    label: State income tax withheld on this person's Forms W-2 and 1099, for any state or for none named
+    formula: "sum(W2.box17) + sum(INT.box17) + sum(DIV.box16) + sum(NEC.box5) + sum(RIRA.box14) + sum(R.box14)"
+  ST.ownOtherStateWages:
+    label: Wages on this person's Forms W-2 for another state, or for no state named (box 16)
+    formula: "sum(W2.box16) - line.ST.ownWages"
+  ST.ownOtherStateTax:
+    label: State income tax withheld on this person's forms for another state, or for no state named
+    formula: "line.ST.ownStateTax - line.ST.ownWithheld"
+
+  # What a state's return Taxi prepares refuses: each says which return or credit Taxi doesn't prepare, and stops the
+  # printing. Hints and the golden cases leave these at 0 (test/engine/golden.test.ts, ALWAYS_ZERO).
+  ST.scope:
+    label: Situations the return of a state Taxi prepares doesn't handle
+    formula: "line.ST.scopeSpouse + line.ST.scopeResidency + line.ST.scopeOtherState"
+  ST.scopeSpouse:
+    label: A married couple filing jointly who lived in two states on December 31
+    formula: >-
+      if(line.US.joint == 1, if(spouse.person.province == person.province, 0,
+      unsupported("One of you lived in another state on December 31: with a joint federal return, your {state} return is then {partYearForm}, or a return apart from your spouse's, which Taxi doesn't prepare")), 0)
+    source: "Each state's instructions: its resident return is for a full-year resident, and spouses living in two states file otherwise"
+  ST.scopeResidency:
+    label: A part-year resident or nonresident of the state
+    # Asked only once the couple lived in one state (ST.scopeSpouse refuses the rest).
+    formula: >-
+      if(line.US.joint == 1 and spouse.person.province != person.province, 0,
+      if(answer.livedInStateAllYear, 0, unsupported("You didn't live in {state} all of {year}: you file {partYearForm}, which Taxi doesn't prepare"))
+      + if(line.US.joint == 1, if(spouse.answer.livedInStateAllYear, 0, unsupported("Your spouse didn't live in {state} all of {year}: you file {partYearForm}, which Taxi doesn't prepare")), 0))
+    source: "Each state's instructions: its resident return is for a full-year resident; a part-year resident or nonresident files another"
+  ST.scopeOtherState:
+    label: Wages, or state tax withheld, on a form for another state or for no state named
+    formula: >-
+      if(line.ST.ownOtherStateWages + line.ST.ownOtherStateTax > 0,
+      unsupported("A form shows wages, or state tax withheld, for a state other than {state}, or doesn't say for which state: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Taxi doesn't work out {stateCredit} on your {state} return{stateAgreements}"), 0)
+      + if(line.US.joint == 1, if(spouse.line.ST.ownOtherStateWages + spouse.line.ST.ownOtherStateTax > 0,
+      unsupported("A form of your spouse's shows wages, or state tax withheld, for a state other than {state}, or doesn't say for which state: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Taxi doesn't work out {stateCredit} on your {state} return{stateAgreements}"), 0), 0)
+    source: >-
+      Each state's instructions: income another state taxes gives a credit for tax paid to that state on the resident
+      return, unless an agreement between the two states (reciprocity) leaves the wages to the state of residence

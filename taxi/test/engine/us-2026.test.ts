@@ -106,7 +106,8 @@ describe("the 2026 US rules", () => {
     expect(brackets("bracketsJoint")).toEqual(["24800", "100800", "211400", "403550", "512450", "768700", null]);
     expect(brackets("bracketsHead")).toEqual(["17700", "67450", "105700", "201750", "256200", "640600", null]);
     // Every other figure is 2025's, and 2025's own figures don't move. The 2026 exchange rate isn't out (crossBorder-2026.test.ts).
-    const others = [...rules.params.keys()].filter((id) => !(id in changed) && !id.startsWith("brackets"));
+    // A figure new in 2026 (Washington's deduction, washington.yaml) has no 2025 one to keep.
+    const others = [...rules.params.keys()].filter((id) => !(id in changed) && !id.startsWith("brackets") && rules2025.params.has(id));
     expect(others.length).toBeGreaterThan(100);
     for (const id of others) expect(value(id), id).toBe(rules2025.params.get(id)!.value.toString());
     expect([...rules2025.params.keys()].filter((id) => !rules.params.has(id))).toEqual(["irsCadPerUsd"]);

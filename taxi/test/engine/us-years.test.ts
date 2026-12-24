@@ -168,9 +168,12 @@ describe("the year in the US rule texts", () => {
   it("changes no formula of a line 2026 writes again", () => {
     // A line is written again in rules/us/2026/ for its words (a year, a figure, a birth date in its label, source or
     // unsupported() reasons): what it works out is 2025's.
-    const written = readYear(join(RULES_ROOT, "us", "2026")).files.flatMap((file) => Object.keys((file.data as { lines?: Record<string, unknown> }).lines ?? {}));
-    expect(written.length).toBeGreaterThan(20);
+    // A line new in 2026 (the state machinery's, Washington's) isn't written again.
     const compiled2025 = compiledRulesFor("us", 2025)!;
+    const written = readYear(join(RULES_ROOT, "us", "2026"))
+      .files.flatMap((file) => Object.keys((file.data as { lines?: Record<string, unknown> }).lines ?? {}))
+      .filter((id) => id in compiled2025.lines);
+    expect(written.length).toBeGreaterThan(20);
     const compiled2026 = compiledRulesFor("us", 2026)!;
     const working = (formula: string) => formula.replace(/unsupported\(\s*"[^"]*"/g, "unsupported(\"\"");
     const changed = written.filter((id) => working(compiled2026.lines[id]!.formula) !== working(compiled2025.lines[id]!.formula));

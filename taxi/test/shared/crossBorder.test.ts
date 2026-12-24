@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { fromCanadianReturn, fromUsReturn } from "../../src/app/shared/crossBorder.ts";
-import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { rulesFor } from "../../src/app/shared/rules/index.ts";
 
 // Each return's foreign income answers, filled from the other country's return (the golden cases' inputs).
 
@@ -72,14 +73,16 @@ describe("the Canadian return's foreign income, from the US return", () => {
     expect(fromUsReturn(input, "p1")!.amounts.find((each) => each.question === "foreignEmploymentTax")?.original).toBe("9739");
   });
 
-  it("leaves out W-2 wages for work done in Canada, with their social security and Medicare tax, and says so", () => {
+  it("leaves out W-2 wages for work done in Canada and says so, and says the US return isn't finished while it is refused", () => {
     const input = commuter({ 1: "100000", 2: "15000", 4: "6200", 5: "100000", 6: "1450" }, { w2WagesWorkInCanada: "20000" });
     const filled = fromUsReturn(input, "p1")!;
     expect(filled.amounts.find((each) => each.question === "foreignEmploymentIncome")?.original).toBe("80000");
-    // A non-citizen's tax on the $80,000 (12,514), and 80% of the 7,650 of social security and Medicare tax (6,120).
-    expect(filled.amounts.find((each) => each.question === "foreignEmploymentTax")?.original).toBe("18634");
     expect(filled.amounts.find((each) => each.question === "foreignEmploymentTax")?.from).toContain("boxes 4 and 6");
     expect(filled.notes.join(" ")).toContain("C$27,956.00 of your W-2 wages are for work done in Canada");
+    // This US return has Form 1116 and Form 6251 line 7 more than line 10: it needs an AMT Form 1116, which this app
+    // doesn't prepare, so it is refused and the Canadian return's panel says "That return isn't finished".
+    expect(new Evaluation(rulesFor("us", 2025)!, input).result().people[0]!.unhandled.join(" ")).toContain("separate AMT Form 1116, which this app doesn't prepare");
+    expect(filled.complete).toBe(false);
   });
 
   it("caps the tax on dividends at 15% of them, and counts none on interest", () => {

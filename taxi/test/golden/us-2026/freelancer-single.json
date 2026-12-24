@@ -50,8 +50,8 @@
 }
 },
 "slips":[
-{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Acme Studio","boxes":{"1":"30000","4":"1500"}},
-{"id":"p1-nec-1","person":"p1","type":"NEC","issuer":"Beta Labs","boxes":{"1":"22000"}}
+{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Acme Studio","boxes":{"4":"1500","1A":"30000"}},
+{"id":"p1-nec-1","person":"p1","type":"NEC","issuer":"Beta Labs","boxes":{"1A":"22000"}}
 ]
 },
 "expected":{
@@ -92,7 +92,9 @@
 "F6251.4":"42178.45",
 "F6251.6":"0",
 "F6251.11":"0",
-"F1040.18":"2881"
+"F1040.18":"2881",
+"F8995.16":"400",
+"F8995.17":"6519.61"
 }
 }
 }

@@ -75,11 +75,19 @@ const ALWAYS_ZERO: Record<string, string> = {
   "T1.46910": "the personal support workers tax credit (2026): zero, or says it isn't handled yet (test/engine/ca-2026.test.ts)",
 };
 
+/** A pattern that matches exactly these line ids. */
+const only = (...ids: string[]) => new RegExp(`^(${ids.map((id) => id.replaceAll(".", "\\.")).join("|")})$`);
+
 /**
  * Lines a year's golden cases don't test yet, by folder, and why. Each goes with the build that brings the year's cases
  * for them.
  */
-const NOT_YET: Record<string, { lines: RegExp; why: string }> = {};
+const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
+  // US 2026: a dependant's lifetime learning credit on an ITIN applied for with no other benefit claimed for them (SUG-8920
+  // item 2, 2025's refusal). It is 0 in 2026, where a dependent student's lifetime learning credit needs their own social
+  // security number (DEP.llc31) and a student who applies for an ITIN has none.
+  "us-2026": { lines: only("DEP.llcItinAlone"), why: "2025's refusal of a dependant's lifetime learning credit on an ITIN, 0 in 2026" },
+};
 
 for (const folder of readdirSync(ROOT, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name)) {
   const [country, year] = folder.split("-") as [Country, string];

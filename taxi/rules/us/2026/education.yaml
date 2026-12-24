@@ -1,4 +1,22 @@
 # Education for 2026: what changes from rules/us/2025/education.yaml (year.yaml names the sources).
+# 2025's notes on the numbers the education credits need (an SSN or an ITIN, rules/us/2025/forms.yaml) don't hold from
+# 2026, when the credits need a social security number (IRC 25A(g)(1) as amended by P.L. 119-21 sec. 70606): removed.
+notes:
+  TINNONEEDU: null
+  TINNONEEDUSPOUSE: null
+  TINNONEDEPEDU: null
+  EDULLCDEP: null
+  W7EDUAOTC: null
+  W7EDULLC: null
+  W7RENEWEDUAOTC: null
+  W7RENEWEDULLC: null
+  W7SPOUSEEDUAOTC: null
+  W7SPOUSEEDULLC: null
+  W7SPOUSERENEWEDUAOTC: null
+  W7SPOUSERENEWEDULLC: null
+  W7DEPEDU: null
+  W7DEPRENEWEDU: null
+
 params:
   studentLoanStartJoint:
     label: Modified AGI over which the student loan interest deduction is reduced, Married filing jointly

@@ -281,17 +281,34 @@ export type DependantField =
 
 /**
  * A form's table of dependants (Form 1040's, Schedule EIC's): when `when` is yes for the return, the dependants of the
- * return for whom `which` is yes, in the year's order, one per column, as many as the form has columns. When there are
- * more and the form has a "more" box (Form 1040's "more than four dependents"), it is ticked and the others are named
- * on the worksheet; a form without one (Schedule EIC, which counts three at most) takes the first.
+ * return for whom `which` is yes, in the year's order, one per column, as many as the form has columns. `order` puts
+ * them in another: the youngest first, by the latest birth date (New York's IT-216), or, when they don't all fit, the
+ * highest of an amount first (Form 2441's "three people with the highest qualifying expenses"); equal ones keep the
+ * year's order. When there are more than fit and the form has a "more" box (Form 1040's "more than four dependents"),
+ * it is ticked; the others are named on the worksheet, with what the table's `statement` gives for each when it has one
+ * (a form with no box, such as IT-216, asks for a separate sheet). A form with neither (Schedule EIC, which counts three
+ * at most) takes the first.
  */
 export interface DependantTable {
   when?: Formula;
   which: Formula;
   whichText: string;
+  order?: { kind: "youngest" } | { kind: "highest"; formula: Formula; text: string };
   columns: number;
   more?: { page: number; x: number; y: number };
   fields: DependantField[];
+  statement?: DependantStatement;
+}
+
+/**
+ * The statement or sheet a form's instructions ask for with the dependants its table has no room for: its title and
+ * what it says, and its columns, each with its heading and the key of the table's field it gives, in the table's first
+ * column (none: a column the person fills in, such as a social security number).
+ */
+export interface DependantStatement {
+  title: string;
+  note: string;
+  columns: { heading: string; field?: string }[];
 }
 /**
  * A field of a form's table of slips, in the column of the table it is in: a box of the slip written there (its amount,
@@ -738,9 +755,17 @@ export const compiledRulesSchema = z.strictObject({
         .strictObject({
           when: z.string().optional(),
           which: z.string(),
+          order: z.union([z.literal("youngest"), z.strictObject({ highest: z.string() })]).optional(),
           columns: z.number().int().min(1),
           more: z.tuple([z.number().int().min(1), z.number(), z.number()]).optional(),
           fields: z.array(compiledFieldSchema),
+          statement: z
+            .strictObject({
+              title: z.string(),
+              note: z.string(),
+              columns: z.array(z.strictObject({ heading: z.string(), field: z.string().optional() })).min(1),
+            })
+            .optional(),
         })
         .optional(),
       slips: z
@@ -1075,6 +1100,23 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
                   ...(form.dependants.when === undefined ? {} : { when: parse(`${entry}.dependants`, form.dependants.when) }),
                   which: parse(`${entry}.dependants`, form.dependants.which),
                   whichText: form.dependants.which,
+                  ...(form.dependants.order === undefined
+                    ? {}
+                    : {
+                        order:
+                          form.dependants.order === "youngest"
+                            ? { kind: "youngest" as const }
+                            : { kind: "highest" as const, formula: parse(`${entry}.dependants.order`, form.dependants.order.highest), text: form.dependants.order.highest },
+                      }),
+                  ...(form.dependants.statement === undefined
+                    ? {}
+                    : {
+                        statement: {
+                          title: text(`${entry}.dependants.statement`, form.dependants.statement.title),
+                          note: text(`${entry}.dependants.statement`, form.dependants.statement.note),
+                          columns: form.dependants.statement.columns.map((column) => ({ ...column, heading: text(`${entry}.dependants.statement`, column.heading) })),
+                        },
+                      }),
                   columns: form.dependants.columns,
                   ...(form.dependants.more === undefined ? {} : { more: { page: form.dependants.more[0], x: form.dependants.more[1], y: form.dependants.more[2] } }),
                   fields: form.dependants.fields.map((field): DependantField => {
@@ -1483,6 +1525,14 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
       if (form.french) fail(entry, "A form with a table of dependants has no French version");
       if (formulaType(ruleSet, table.which, at2(`${entry}.dependants`), new Set(), "dependant") !== "boolean") fail(`${entry}.dependants`, "which must be a yes/no value");
       if (table.when && formulaType(ruleSet, table.when, at2(`${entry}.dependants`), new Set()) !== "boolean") fail(`${entry}.dependants`, "when must be a yes/no value");
+      if (table.order?.kind === "highest" && formulaType(ruleSet, table.order.formula, at2(`${entry}.dependants.order`), new Set(), "dependant") !== "number") {
+        fail(`${entry}.dependants.order`, "highest must be an amount");
+      }
+      for (const column of table.statement?.columns ?? []) {
+        if (column.field !== undefined && !table.fields.some((field) => field.column === 1 && field.key === column.field)) {
+          fail(`${entry}.dependants.statement`, `The statement's column ${column.heading} gives ${column.field}, which isn't a field of the table's first column`);
+        }
+      }
       for (const field of table.fields) {
         const where = `${entry}.dependants.${field.key}`;
         if (field.page > form.pages) fail(where, `The form has ${form.pages} pages`);

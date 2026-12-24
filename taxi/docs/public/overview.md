@@ -142,7 +142,10 @@ The US return covers:
   benefits when one person is in care): it can't be more than their care, and Taxi warns you when the answers don't add
   up to the benefits. Line 2 of Form 2441 shows each person's care less their share of the excluded benefits (line 28),
   so the column adds up to line 30; when the answers add up to less than line 28, Taxi shares it by each person's care.
-  A child who can't care for themselves is a qualifying person at any age, counted once, even when you could be claimed
+  Line 2 lists every qualifying person the credit counts, and no one else, with 0.00 for one with no care paid (as the
+  instructions' "-0-"); with more than three, the form takes the three with the highest care in column (d), its box is
+  checked, and the worksheet gives the others' name, column (c) and amount for the statement to attach, with your name
+  and SSN on it. A child who can't care for themselves is a qualifying person at any age, counted once, even when you could be claimed
   as someone else's dependent; a child under 13 who can care for themselves isn't one then. Filing jointly, 2024
   benefits used in the grace period with no box 10 on either W-2 and partly taxed aren't worked out: Taxi says so.
   Filing jointly, a spouse who was a full-time student or couldn't care for themselves, and had no wages, counts as
@@ -152,7 +155,13 @@ The US return covers:
   credit is all of the first $2,000 and 25% of the next $2,000 for each student, and 40% of it is refundable. The
   lifetime learning credit is 20% of up to $10,000 for the return. Both are smaller from $80,000 of modified AGI
   ($160,000 jointly), and none is left at $90,000 ($180,000). They come after the care credit and before the child tax
-  credit. Filing separately, or if someone claims you as a dependent on their return, you can't take them.
+  credit. Filing separately, or if someone claims you as a dependent on their return, you can't take them. If someone
+  can claim you, you claim no one, so your return counts no dependant's courses; your own still count unless someone
+  does claim you. For 2025, the American opportunity credit needs a social security number or an ITIN for you (and your
+  spouse, filing jointly) and a number for the student (a social security number, an ITIN or, for a dependant, an
+  ATIN); the lifetime learning credit needs only the student's. Each must be issued by the return's due date, with
+  extensions: an ITIN applied for by then, or renewed with the return, counts once the IRS issues it. A credit left out
+  for a number missing, or one that rests on an ITIN applied for with Form W-7, is said on Finish.
 - Deductions: the standard deduction, with the additional amounts at 65 or older (born before January 2, 1961: the
   IRS counts 65 as reached on the day before the birthday) and for blindness, the smaller
   deduction of someone who can be claimed as a dependent, or itemized deductions (Schedule A) when they are larger:
@@ -193,8 +202,10 @@ who wasn't eligible in any month of 2025 or by someone who can be claimed as a d
 5329), HSA money not spent on qualified medical expenses,
 the HSA cases Deductions asks about together (box 12, code W, with another year's contributions, money moved from an
 IRA, excess contributions from earlier years, a failed testing period), medical expenses paid from an HSA by a
-California itemizer, mortgage interest on more than $750,000 of debt, and noncash gifts over $500 (Form 8283). The app
-says so when one of them applies, instead of giving a wrong amount. A finished US return downloads as one PDF: the
+California itemizer, mortgage interest on more than $750,000 of debt, noncash gifts over $500 (Form 8283), and the
+alternative minimum tax of someone married filing separately whose alternative minimum taxable income is over $900,350
+(Form 6251 then adds part of the exemption back on line 4). The app says so when one of them applies, instead of giving
+a wrong amount. A finished US return downloads as one PDF: the
 IRS's Form 1040 and the schedules and forms it uses (Schedules 1, 1-A, 2, 3, A, C, D, SE, 8812 and EIC, and Forms 1116,
 2441, 6251, 2555, 8863, 8889, 8995, 8959 and 8960), filled in, then a worksheet. Schedule B (more than $1,500 of interest or
 dividends) is named on the worksheet for you to fill in.
@@ -208,8 +219,10 @@ other disposal, and income such as staking or mining, aren't worked out yet; a g
 reported to another state names that state's nonresident return as one you may need, or says what an agreement between
 the two states means. Someone without a social security number valid for employment says which number the IRS knows them
 by instead, never the number: Taxi names Form W-7 for each person applying for an ITIN or renewing one, with the ITIN
-Operation's address instead of the usual one, and the credit for other dependents and the child tax credit follow the
-numbers each needs.
+Operation's address instead of the usual one, and the credit for other dependents, the child tax credit and the
+education credits follow the numbers each needs. A dependant's lifetime learning credit that rests on an ITIN applied for
+or renewed with the return, when the return claims nothing else for them (such as the credit for other dependents or
+head of household status), isn't worked out: the IRS issues a dependant's ITIN only for such a benefit, so Taxi says so.
 
 **A 2025 US return printed earlier.** Taxi used to count every age from the birthday, so it counted someone born on
 January 1 a year too young for the tests that count from the day before ("Ages" in
@@ -225,6 +238,21 @@ withheld, such as a 1099-G: Taxi doesn't count it for you. If you took money out
 Deductions if it isn't on your return (Taxi used to ask only about money you put in yourself), say what you took out,
 then print it again: Form 8889 now has Part II.
 
+**A 2025 US return with an education credit printed earlier.** Taxi used to give the education credits (Form 8863) for
+a student with no social security number, ITIN or ATIN, the American opportunity credit when you, or your spouse filing
+jointly, had neither a social security number nor an ITIN, and a dependant's education credit on the return of someone
+who can be claimed as a dependent. None of these is allowed: such a return claimed too much. If you printed a 2025 US
+return with Form 8863 before this changed and any of these was yours, print it again: Form 8863, Schedule 3 line 3 and
+Form 1040 line 29 can be lower or gone, and the refund smaller. If you already mailed it, a return already filed is
+corrected with Form 1040-X, which Taxi doesn't prepare.
+
+**A 2025 US return filed separately with a high income, printed earlier.** Taxi used to work out the alternative
+minimum tax of a married person filing separately with alternative minimum taxable income over $900,350 (Form 6251,
+line 4) without adding back the part of the exemption the IRS's instructions for that line add back, so it could be too
+low, or none where some was due. Taxi now says it doesn't work this case out. If you printed such a 2025 return, check
+Form 6251 line 4 against the IRS's Instructions for Form 6251; if you already mailed it, a return already filed is
+corrected with Form 1040-X, which Taxi doesn't prepare.
+
 **A 2025 US return with child care printed earlier.** Taxi used to count care paid through a dependent care account in
 New York's Form IT-216 line 3 and in each person's amount on line 2 of Form 2441, to leave out 2024 benefits used in
 2025's grace period when your W-2s had no box 10, and to leave out a child 13 or under who can't care for themselves
@@ -235,6 +263,16 @@ no Form 2441 then: the care credit (Form 2441, Schedule 3 line 2), your income (
 on Form IT-216 (lines 14, 24 and 25, and line 64 of Form IT-201) and California's on FTB 3506 can change. If you already
 mailed it and they differ, a return already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or
 California's Form 540 with Schedule X), which Taxi doesn't prepare.
+
+**Form 2441's line 2 and New York's Form IT-216 line 3, printed earlier.** Taxi used to list on these lines only the
+people with care paid, in the order Profile lists them (children before other dependants, the oldest first), three at
+most on Form IT-216 with no mark in column D, and to
+leave out of Form IT-216 anyone past the third, without a sheet. They now list every qualifying person in the forms'
+order and format (above, and under New York below). Print a 2025 US return again if you printed it before this changed
+and its Form 2441 or Form IT-216 had any of these: a qualifying person with no care paid; more than three qualifying
+persons; on Form IT-216, a person who can't care for themselves, or two or more people not listed youngest first; or,
+when you could be claimed as someone else's dependent, a child listed who can care for themselves and wasn't counted. The credits and every amount stay the same:
+only the lists, and the sheet or statement for the people past the form's rows, change.
 
 ### California
 
@@ -385,6 +423,17 @@ the two differ only when some benefits are taxed or an earned income is low. Lin
 filing separately), the most a plan may exclude: with 2024 benefits used in 2025's grace period, the worksheet says to use
 your plan's maximum instead if it is less. A child under 4 who can't care for themselves counts for New York City's
 credit (line 23), also when you could be claimed as someone else's dependent.
+
+**Who Form IT-216's line 3 lists.** Every qualifying person federal Form 2441 counts, and no one else, youngest first
+as the instructions ask (by the latest date of birth; people born the same day stay in the order Profile lists them,
+children before other dependants and then the order you entered them, which is Taxi's choice), in the form's five rows.
+Column C is each person's amount in whole dollars, with 0 for a person
+with no care paid or one the account paid for in full; column D's "Person with disability" is marked for a person who
+can't care for themselves, at any age. With more than five, the worksheet lists the others, still youngest first, for
+the separate sheet New York asks for: each one's columns A to D as the form would print them, with columns E and F for
+you. Write your name and SSN on the sheet and submit it with Form IT-216; line 3's count and line 3a already include
+them. Columns E and F (each person's social security number and date of birth) stay for you to fill in, on the form and
+on the sheet.
 
 AI reads the US forms you upload: Forms W-2, 1099-INT, 1099-DIV, 1099-B (a broker's summary, one for each part of Form
 8949), 1099-R, 1099-NEC, SSA-1099, 1098, 1098-T and 1098-E, with their state boxes. Each one goes to the return of the person named on it. A 1098-E is added to the student loan interest. A 1098-T is not added to the

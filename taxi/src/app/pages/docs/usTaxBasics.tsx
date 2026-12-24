@@ -198,6 +198,13 @@ export const usTaxBasics: DocTopic = {
             The alternative minimum tax (AMT) is a second way of working out the tax, with fewer deductions and tax-free interest from some bonds
             added back. You pay the larger of the two. Few people owe it.
           </p>
+          <p>
+            Taxi works it out on Form 6251, but not for someone married filing separately whose alternative minimum taxable income (line 4)
+            is over $900,350 for 2025: the form then adds part of the exemption back, which Taxi doesn't work out yet, so it says so instead of
+            giving the tax. Taxi used to leave that add-back out, so the 2025 AMT it worked out in that case could be too low: if you printed
+            such a return before this changed, check Form 6251 line 4 against the IRS's instructions for it. A return already filed is
+            corrected with Form 1040-X, which Taxi doesn't prepare.
+          </p>
         </>
       ),
     },
@@ -231,6 +238,16 @@ export const usTaxBasics: DocTopic = {
             Filing jointly, 2024 benefits used in the grace period with no box 10 on either W-2, and partly taxed, aren't worked out: Taxi
             says so, as it can't tell whose earned income they are.
           </p>
+          <p>
+            Form 2441's line 2 and New York's Form IT-216 line 3 list every qualifying person the credit counts, and no one else, with or
+            without care paid. On Form 2441, a person with no care paid gets 0.00 (the instructions' "-0-"); with more than three, the form
+            takes the three with the highest care in column (d), the box on line 2 is checked, and the worksheet gives the others' name,
+            column (c) and amount for the statement you attach, with your name and SSN on it. Form IT-216 lists them youngest first, five on
+            the form: column C is 0 for a person with no care paid or one the account paid for in full, and column D is marked for a person
+            who can't care for themselves, at any age. With more than five, the worksheet gives the others' columns A to D for the separate
+            sheet New York asks for, with your name and SSN on it. Each person's social security number (Form 2441's column (b), IT-216's
+            column E) and IT-216's column F, the date of birth, stay for you to fill in.
+          </p>
           <InApp>
             Taxi used to count the care a dependent care account paid in New York's line 3 and in each person's amount on Form 2441, to
             leave out 2024 benefits used in 2025's grace period when your W-2s had no box 10, and to leave out a child 13 or under who
@@ -239,6 +256,15 @@ export const usTaxBasics: DocTopic = {
             Form 2441 then: the care credit, your income on Form 1040 line 1e, New York's Form IT-216 and California's FTB 3506 can
             change. If you already mailed it and they differ, a return already filed is corrected with Form 1040-X (and New York's Form
             IT-201-X, or California's Form 540 with Schedule X), which Taxi doesn't prepare.
+          </InApp>
+          <InApp>
+            Taxi used to list on Form 2441's line 2 and Form IT-216's line 3 only the people with care paid, in the order Profile lists them
+            (children before other dependants, the oldest first),
+            three at most on IT-216 with no mark in column D and no sheet for the others. If you printed a 2025 return before this changed
+            and its Form 2441 or Form IT-216 had a qualifying person with no care paid, more than three qualifying persons, a person on
+            IT-216 who can't care for themselves or two or more on it not listed youngest first, or, when you could be claimed as someone
+            else's dependent, a child listed who can care for themselves and wasn't counted, print it again. The credits and every amount stay the same: only the lists, and the sheet or
+            statement for the people past the form's rows, change.
           </InApp>
         </>
       ),
@@ -436,6 +462,10 @@ export const usTaxBasics: DocTopic = {
             the dependant, and a social security number or an ITIN for you (and your spouse, filing jointly), issued by the return's due
             date; an ITIN applied for by then counts once the IRS issues it. The child tax credit needs a social security number valid for
             work for the child and for you; filing jointly, one of you is enough, and the other needs a social security number or an ITIN.
+            For 2025, the American opportunity credit needs a social security number or an ITIN for you (and your spouse, filing jointly)
+            and a social security number, an ITIN or an ATIN for the student, and the lifetime learning credit only the student's, issued by
+            the return's due date in the same way. If someone can claim you as a dependent, you claim no one, so your return counts no
+            dependant's education expenses.
           </p>
           <InApp>
             when someone on the return, or a dependant, has no social security number valid for employment, Personal info asks which number
@@ -443,7 +473,17 @@ export const usTaxBasics: DocTopic = {
             Form W-7, none yet (applying with Form W-7), an ATIN for a dependant, or none of these. It never asks for the number or keeps
             it: you write it on the return. Finish and the worksheet name Form W-7 for each person applying or renewing, with the ITIN
             Operation's address in place of the usual one, and the return's credits follow the rules above. Which number a person has is
-            never listed on the worksheet.
+            never listed on the worksheet. Finish says when an education credit is left out for a number missing, and which one rests on
+            an ITIN applied for or renewed; a dependant's lifetime learning credit that rests on an ITIN applied for or renewed, with
+            nothing else claimed for them, isn't worked out.
+          </InApp>
+          <InApp>
+            Taxi used to give the education credits for a student with no social security number, ITIN or ATIN, the American opportunity
+            credit when you, or your spouse filing jointly, had neither a social security number nor an ITIN, and a dependant's education
+            credit on the return of someone who can be claimed as a dependent. If you printed a 2025 US return with Form 8863 before this
+            changed and any of these was yours, print it again: Form 8863, Schedule 3 line 3 and Form 1040 line 29 can be lower or gone,
+            and the refund smaller. If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi doesn't
+            prepare.
           </InApp>
         </>
       ),

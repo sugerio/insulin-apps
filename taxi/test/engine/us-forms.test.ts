@@ -86,6 +86,13 @@ describe("2025 US forms", () => {
     ["education-llc-tax-limit", "F1040,S3,F2441,SEIC,S8812,F8863"],
     ["student-loan-phase-out", "F1040,S1"],
     ["education-young-no-refund", "F1040,S3,F8863"],
+    // The education credits' numbers (SUG-8920): kept with an ITIN applied for, the lifetime learning credit kept without the filer's.
+    ["education-aotc-filer-itin-applying", "F1040,S3,F8863"],
+    ["education-aotc-student-itin-applying", "F1040,S3,S8812,F8863"],
+    ["education-joint-aotc-spouse-itin-applying", "F1040,S3,S8812,F8863"],
+    ["education-llc-filer-no-tin-dependant", "F1040,S3,F8863"],
+    ["education-llc-dependant-itin-applying-hoh", "F1040,S3,F8863"],
+    ["education-unclaimable-filer-child-aotc", "F1040,SEIC,S8812,F8863"],
     ["dividends-qualified-single", "F1040,S3,F8995"],
     ["capital-gains-broker-joint", "F1040,SD"],
     ["capital-loss-separate", "F1040,SD"],
@@ -290,7 +297,8 @@ describe("2025 US forms", () => {
     const f1040 = formOf(filled, "F1040");
     expect(["firstName@1", "firstName@2", "firstName@3", "firstName@4"].map((key) => at(f1040, key))).toEqual(["Ava", "Ben", "Cal", "Dee"]);
     expect(at(f1040, "more")).toBe("X");
-    expect(f1040.left).toEqual(["Eve Diaz"]);
+    // Form 1040's table has no statement of its own: the worksheet names them for the one the IRS asks for.
+    expect(f1040.left).toEqual([{ name: "Eve Diaz", details: [] }]);
   });
 
   it("names both spouses on a joint return, and ticks each one's boxes for age", () => {
@@ -536,7 +544,7 @@ describe("2025 US forms", () => {
       input.family.dependants = expenses.map((paid, index) => ({
         ...ava,
         id: `d${index + 1}`,
-        name: ["Ava Ruiz", "Ben Ruiz", "Cal Ruiz", "Dee Ruiz"][index]!,
+        name: ["Ava Ruiz", "Ben Ruiz", "Cal Ruiz", "Dee Ruiz", "Eve Ruiz", "Fin Ruiz"][index]!,
         birthDate: `2022-0${index + 2}-02`,
         answers: { ...ava.answers, careExpenses: paid },
       }));
@@ -549,15 +557,18 @@ describe("2025 US forms", () => {
       [["1500.50", "1500.50"], ["1501", "1501"], "3002", "3002"],
       // At $1,500.49 each: $1,500 and $1,500 make $3,000, not $3,000.98 rounded up to $3,001.
       [["1500.49", "1500.49"], ["1500", "1500"], "3000", "3000"],
-      // Four children: Taxi fills three rows of line 3, and line 3a still counts the fourth.
-      [["1000.50", "1000.50", "1000.50", "1000.50"], ["1001", "1001", "1001"], "4004", "4004"],
+      // Four children: four of line 3's five rows.
+      [["1000.50", "1000.50", "1000.50", "1000.50"], ["1001", "1001", "1001", "1001"], "4004", "4004"],
+      // Six children: five rows, and line 3a still counts the sixth, on the separate sheet (under the $9,000 limit for
+      // five or more, line 5 is line 3a).
+      [["1000.50", "1000.50", "1000.50", "1000.50", "1000.50", "1000.50"], ["1001", "1001", "1001", "1001", "1001"], "6006", "6006"],
     ] as const) {
       const it216 = formOf(print(withChildren([...expenses])), "IT216");
       const column = it216.amounts.filter((amount) => amount.key.startsWith("expenses@"));
       expect(column.map((amount) => amount.value.toString()), expenses.join(", ")).toEqual(entries);
       expect(at(it216, "3a"), expenses.join(", ")).toBe(total);
       // The column, with the person not on it, adds up to line 3a, and line 5 starts from it.
-      const leftOff = expenses.slice(3).map((paid) => Dec.from(paid).roundTo(0, "HALF_UP"));
+      const leftOff = expenses.slice(5).map((paid) => Dec.from(paid).roundTo(0, "HALF_UP"));
       expect(Dec.sum([...column.map((amount) => amount.value), ...leftOff]).toString()).toBe(total);
       expect(at(it216, "5"), expenses.join(", ")).toBe(line5);
     }
@@ -766,6 +777,43 @@ describe("2025 US forms", () => {
       "250",
       "2250",
     ]);
+  });
+
+  it("prints no Form 8863 for a student whose credit doesn't count: no number for the student or the filers, or a claimable filer's child", () => {
+    for (const name of [
+      "education-aotc-student-no-tin",
+      "education-aotc-filer-no-tin",
+      "education-aotc-filer-no-tin-dependant",
+      "education-joint-aotc-spouse-no-tin",
+      "education-joint-llc-spouse-student-no-tin",
+      "education-claimable-filer-child-aotc",
+    ]) {
+      const example = golden(name);
+      expect(print(example.input).map((each) => each.form.id), name).not.toContain("F8863");
+      expect(formsToAdd(rules, new Evaluation(rules, example.input), "p1").map(({ form }) => form), name).not.toContain("Form 8863, page 2, for each other student");
+    }
+  });
+
+  it("fills page 2 of Form 8863 only for a student whose credit counts, and asks no copy for one whose credit doesn't", () => {
+    const student = (name: string, birthDate: string) => ({
+      id: "d1",
+      name,
+      birthDate,
+      answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, fullTimeStudent: true, studentExpenses: "5000", studentCredit: "llc" },
+    });
+    // education-joint-llc-spouse-student-no-tin with a dependant at college with an SSN: the spouse's own courses count
+    // for nothing (no number), so page 2 is the dependant's, and there is no other student.
+    const joint = golden("education-joint-llc-spouse-student-no-tin").input;
+    joint.family.dependants = [student("Ada Lindqvist", "2005-03-03")];
+    const jointForm = formOf(print(joint), "F8863");
+    expect(["10", "student", "spouseStudent", "student@1", "31@1"].map((key) => at(jointForm, key))).toEqual(["5000", undefined, undefined, "Ada Lindqvist", "5000"]);
+    expect(formsToAdd(rules, new Evaluation(rules, joint), "p1").map(({ form }) => form)).not.toContain("Form 8863, page 2, for each other student");
+    // education-llc-filer-no-tin-dependant with courses of your own, and no number: page 2 is still the dependant's alone.
+    const own = golden("education-llc-filer-no-tin-dependant").input;
+    Object.assign(own.answers.p1!, { educationExpenses: "2000", educationCredit: "llc" });
+    const ownForm = formOf(print(own), "F8863");
+    expect(["10", "student", "student@1", "31@1"].map((key) => at(ownForm, key))).toEqual(["5000", undefined, "Eli Pratt", "5000"]);
+    expect(formsToAdd(rules, new Evaluation(rules, own), "p1").map(({ form }) => form)).not.toContain("Form 8863, page 2, for each other student");
   });
 
   /** A golden case with the wages of the W-2 of the person preparing (boxes 1, 5 and 16) changed. */

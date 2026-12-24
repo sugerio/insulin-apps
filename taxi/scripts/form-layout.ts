@@ -486,9 +486,12 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
     "3": { field: "3 total qualifying persons", label: "3 total qualifying persons", count: true },
     "13": { field: "13 first number16", label: "13 first number16" },
     "13agi": { field: "13 IT201 filers dollars16", label: "13 IT201 filers dollars16" },
-    ...columns("firstName", "3 first name", [1, 2, 3].map((row) => `3 first name ${row}16`)),
-    ...columns("lastName", "3 last name", [1, 2, 3].map((row) => `3 last name ${row}16`)),
-    ...columns("expenses", "3 qualified expenses", [1, 2, 3].map((row) => `3 qualified expenses ${row}16`)),
+    // Line 3's five rows: columns A, B and C, and column D's "Person with disability" box (columns E and F, the SSN and
+    // year of birth, stay for the person).
+    ...columns("firstName", "3 first name", [1, 2, 3, 4, 5].map((row) => `3 first name ${row}16`)),
+    ...columns("lastName", "3 last name", [1, 2, 3, 4, 5].map((row) => `3 last name ${row}16`)),
+    ...columns("expenses", "3 qualified expenses", [1, 2, 3, 4, 5].map((row) => `3 qualified expenses ${row}16`)),
+    ...columns("disabled", "disability", [1, 2, 3, 4, 5].map((row) => `disability ${row}16`)),
   },
   IT270: {
     names: { field: "NameReturn", label: "NameReturn" },

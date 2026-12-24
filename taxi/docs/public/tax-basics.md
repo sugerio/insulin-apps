@@ -203,7 +203,9 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
 - **Capital gains.** A gain on something you held more than a year, and qualified dividends, are taxed at 0%, 15% or
   20%, less than other income. A capital loss lowers your income by $3,000 at most in a year; the rest carries over.
 - **The alternative minimum tax.** A second way of working out the tax, with fewer deductions. You pay the larger of
-  the two. Few people owe it.
+  the two. Few people owe it. Taxi works it out on Form 6251, but not for someone married filing separately whose
+  alternative minimum taxable income (line 4) is over $900,350 for 2025: the form then adds part of the exemption back,
+  which Taxi doesn't work out yet, so it says so instead of giving the tax.
 - **Credits.** A credit lowers the tax itself. Some are refundable: you get them even when they are more than your
   tax, such as the earned income credit and part of the child tax credit.
 - **The social security number.** Each person on the return, and each dependant, needs one (or a taxpayer
@@ -219,7 +221,9 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   dependant, and a social security number or an ITIN for you (and your spouse, filing jointly), issued by the return's
   due date; an ITIN applied for by then counts once the IRS issues it. The child tax credit needs a social security
   number valid for work for the child and for you; filing jointly, one of you is enough, and the other needs a social
-  security number or an ITIN.
+  security number or an ITIN. For 2025, the American opportunity credit needs a social security number or an ITIN for
+  you (and your spouse, filing jointly) and a social security number, an ITIN or an ATIN for the student, and the
+  lifetime learning credit only the student's, issued by the return's due date in the same way.
 - **Someone who has died.**
   A return for someone who has died before it was filed has the Deceased box and the date of death on Form 1040, and is
   signed by whoever files it for them: a surviving spouse, a personal representative, or both. Form 1310 isn't needed

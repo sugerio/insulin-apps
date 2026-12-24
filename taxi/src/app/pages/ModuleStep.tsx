@@ -123,6 +123,10 @@ interface SlipForms {
   /** Keeps a form's values; undefined forgets them and its error. */
   keep: (key: string, values: SlipValues | undefined) => void;
   fail: (key: string, error: unknown) => void;
+  /** How many times the page has sent each form's values itself (`SlipFormHost.sent`). */
+  sent: Record<string, number>;
+  /** The page sends a form's values: none of its fields is changed since, in the values kept and on screen. */
+  send: (key: string) => void;
 }
 
 /**
@@ -158,6 +162,7 @@ export function ModuleStep({ module }: { module: ReturnModule }) {
   const [edited, setEdited] = useState<ReadonlySet<string>>(new Set());
   const slipValues = useRef<Record<string, SlipValues>>({});
   const [slipErrors, setSlipErrors] = useState<Record<string, unknown>>({});
+  const [slipSends, setSlipSends] = useState<Record<string, number>>({});
   const [entering, setEntering] = useState<ReadonlySet<string>>(new Set());
   const slipForms: SlipForms = {
     entering,
@@ -179,6 +184,12 @@ export function ModuleStep({ module }: { module: ReturnModule }) {
       setSlipErrors(({ [key]: _forgotten, ...others }) => others);
     },
     fail: (key, error) => setSlipErrors((current) => ({ ...current, [key]: error })),
+    sent: slipSends,
+    send(key) {
+      const values = slipValues.current[key];
+      if (values) slipValues.current[key] = { ...values, edited: [] };
+      setSlipSends((current) => ({ ...current, [key]: (current[key] ?? 0) + 1 }));
+    },
   };
   const requests: Requests = {
     state: request,
@@ -456,6 +467,8 @@ function ModuleForm({
         let latest = year;
         for (const { slip, key, change } of changes) {
           slipForms.fail(key, null);
+          // What it answers is about the values sent, as for the form's own Save: a refusal shows at each field it names.
+          slipForms.send(key);
           try {
             latest = answered(await apiRequest(routes.updateSlip, { params: { year: year.key, id: slip.id }, body: { revision: latest.revision, ...change } }));
           } catch (error) {
@@ -605,6 +618,7 @@ function ModuleForm({
     values: slipForms.values[key],
     onValues: (values) => slipForms.keep(key, values),
     error: slipForms.errors[key] ?? null,
+    sent: slipForms.sent[key] ?? 0,
     busy,
   });
   // The issues shown beside their field (an amount, a group's part, on the return); the banner says the others.

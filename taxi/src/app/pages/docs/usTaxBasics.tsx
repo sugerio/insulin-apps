@@ -271,9 +271,10 @@ export const usTaxBasics: DocTopic = {
         <>
           <p>
             The credit for child and dependent care is 35% to 20% of up to $3,000 of care for one qualifying person ($6,000 for two or more), paid
-            so you (and your spouse, filing jointly) could work. A qualifying person is a child under 13 you can claim, or someone who can't care
-            for themselves and lived with you more than half the year, at any age. That one counts even when you could be claimed as someone
-            else's dependent, when a child under 13 who can care for themselves doesn't. Each person counts once.
+            so you (and your spouse, filing jointly) could work. A qualifying person is a child under 13 you can claim (one you released to their
+            other parent still counts, and one released to you doesn't), or someone who can't care for themselves and lived with you more than half
+            the year, at any age. That one counts even when you could be claimed as someone else's dependent, when a child under 13 who can care for
+            themselves doesn't. Each person counts once.
           </p>
           <p>
             Dependent care benefits from your employer (box 10 of a W-2), and 2024 benefits your plan let you use in 2025's grace period, are

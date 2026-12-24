@@ -203,8 +203,8 @@ who wasn't eligible in any month of 2025 or by someone who can be claimed as a d
 the HSA cases Deductions asks about together (box 12, code W, with another year's contributions, money moved from an
 IRA, excess contributions from earlier years, a failed testing period), medical expenses paid from an HSA by a
 California itemizer, mortgage interest on more than $750,000 of debt, noncash gifts over $500 (Form 8283), gifts
-to charity over their limits (60% of AGI in cash, 20% otherwise), which carry over (a 2025 return with an AGI below zero
-stops there even with no gifts, as each limit is then below zero), and the
+to charity over 60% of AGI in cash or 20% otherwise, which may be limited and carried over (a 2025 return with an AGI
+below zero stops there even with no gifts, as each limit is then below zero), and the
 alternative minimum tax of someone married filing separately whose alternative minimum taxable income is over $900,350
 (Form 6251 then adds part of the exemption back on line 4). The app says so when one of them applies, instead of giving
 a wrong amount. A finished US return downloads as one PDF: the

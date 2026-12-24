@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { compileRules, type SourceYear } from "../../src/app/shared/engine/compile.ts";
 import { Dec } from "../../src/app/shared/engine/decimal.ts";
 import type { CompiledRules } from "../../src/app/shared/engine/rules.ts";
 import type { Country } from "../../src/app/shared/people.ts";
@@ -37,13 +38,15 @@ const EXCEPTIONS: Record<string, Record<string, string>> = {
     "lines.CAL.creditSteps.source: $2,500": "the same steps",
     "lines.S8812.20.label: $2,500": "Schedule 8812's earned income floor, actcEarnedFloor, which doesn't change; line 19 reads it",
     "lines.NYS.nycEicRate.source: $5,000": "a band of New York City's EIC rate table, not the dependent care benefits limit",
-    // California's and New York's 2025 rules, which us-2026 keeps until their own 2026 folders replace them (the US
-    // rules area is held by other pull requests; SUG-8323 asks Taxi Lead for the follow-up).
-    "lines.SCA.17C.source: $40,000": "the federal SALT limit (saltCap) in California's 2025 rules: a follow-up",
-    "lines.SP.22.source: born 2002": "the Certain January 1 Birthdays example of California's 2025 Schedule P: a follow-up",
-    "lines.CAL.eitcAge.source: born 2008": "California's 2025 EITC age, born on or before January 1, 2008: a follow-up",
-    "lines.NYS.carePlanLimit.label: $5,000": "the dependent care benefits limit (careBenefitsMax) in New York's 2025 rules: a follow-up",
-    "lines.NYS.carePlanLimit.source: $5,000": "the same limit: a follow-up",
+    // California's and New York's 2025 rules, which us-2026 keeps until their own 2026 folders replace them: that build,
+    // SUG-4238, writes these texts for 2026 and takes them from this list (the US rules area is held by other pull
+    // requests until then).
+    "lines.SCA.17C.source: $40,000": "the federal SALT limit (saltCap) in California's 2025 rules: SUG-4238",
+    "lines.SP.22.source: born 2002": "the Certain January 1 Birthdays example of California's 2025 Schedule P: SUG-4238",
+    "lines.CAL.eitcAge.source: born 2008": "California's 2025 EITC age, born on or before January 1, 2008: SUG-4238",
+    "lines.CAL.ownSenior.source: born 2026": "the Form 540 Booklet's 2025 sentence on a 65th birthday on January 1, 2026: SUG-4238",
+    "lines.NYS.carePlanLimit.label: $5,000": "the dependent care benefits limit (careBenefitsMax) in New York's 2025 rules: SUG-4238",
+    "lines.NYS.carePlanLimit.source: $5,000": "the same limit: SUG-4238",
   },
 };
 
@@ -77,39 +80,46 @@ function changes(earlier: CompiledRules, later: CompiledRules) {
 
 /**
  * The figures a text writes out, each with the number it is: "$93,454" is 93454, "1.64%" is 0.0164 and "× 15.625"
- * 15.625. A whole number with no dollar sign, comma or percent sign is a line number, an age or a count, not a figure.
+ * 15.625. A whole number with no dollar sign, comma or percent sign (`bare`) is mostly a line number, an age or a
+ * count: it counts only as a figure of a param its entry works with.
  */
-function figuresIn(text: string): { written: string; value: string }[] {
-  return [...text.matchAll(/(\$\s?)?(\d[\d,]*\d|\d)(\.\d+)?(\s?%)?/g)].flatMap((match) => {
+function figuresIn(text: string): { written: string; value: string; bare: boolean }[] {
+  return [...text.matchAll(/(\$\s?)?(\d[\d,]*\d|\d)(\.\d+)?(\s?%)?/g)].map((match) => {
     const [written, dollar, digits, fraction, percent] = match;
-    if (!dollar && !percent && !fraction && !digits!.includes(",")) return [];
     const number = Dec.from(`${digits!.replaceAll(",", "")}${fraction ?? ""}`);
-    return [{ written: written.trim(), value: (percent ? number.divideTo(100, 12, "HALF_EVEN") : number).toString() }];
+    const bare = !dollar && !percent && !fraction && !digits!.includes(",");
+    return { written: written.trim(), value: (percent ? number.divideTo(100, 12, "HALF_EVEN") : number).toString(), bare };
   });
 }
 
-/** A birth year written as a number: "born in 1960 or earlier", "born from 2009 to 2019", "born on or before January 1, 2008". */
+/**
+ * A birth year written as a number: "born in 1960 or earlier", "Born from 2009 to 2019", "born on or before January 1,
+ * 2008", "date of birth before 1961", "a 65th birthday on January 1, 2026".
+ */
 const birthYears = (text: string) =>
-  [...text.matchAll(/\bborn\b.{0,32}?\b((?:18|19|20)\d\d)\b(?:\s+(?:to|and)\s+((?:18|19|20)\d\d)\b)?/g)].flatMap((match) => match.slice(1).filter((year) => year !== undefined));
+  [...text.matchAll(/\b(?:born|birth|birthday)\b.{0,32}?\b((?:18|19|20)\d\d)\b(?:\s+(?:to|and)\s+((?:18|19|20)\d\d)\b)?/gi)].flatMap((match) =>
+    match.slice(1).filter((year) => year !== undefined),
+  );
 
 /**
- * What each text a year keeps from the year it extends writes out that it shouldn't, as `<where>: <figure>` with the
- * changed params that have that figure, or `<where>: born <year>`. A figure is the param its entry reads itself, when
- * one has it in both years (a text may write out a param that doesn't change); otherwise it counts when it is a number
- * of a changed param the entry works with, through the lines it reads, or when no param has it in both years.
+ * What each text a later year keeps from the earlier year it extends writes out that it shouldn't, as
+ * `<where>: <figure>` with the changed params that have that figure, or `<where>: born <year>`. A figure is the param
+ * its entry reads itself, when one has it in both years and no param it reads that changes has it too (a text may
+ * write out a param that doesn't change); otherwise it counts when it is a number of a changed param the entry works
+ * with, through the lines it reads, or, written as an amount or a rate, when no param has it in both years.
  */
-function writtenOut(country: Country, year: number): Map<string, string> {
-  const earlier = compiledRulesFor(country, year - 1)!;
-  const later = compiledRulesFor(country, year)!;
+function writtenOut(earlier: CompiledRules, later: CompiledRules): Map<string, string> {
   const { changed, unchanged } = changes(earlier, later);
   const before = new Map(compiledTexts(earlier).map((text) => [text.where, text.text]));
   const found = new Map<string, string>();
   for (const { where, text, params, own } of compiledTexts(later)) {
     if (before.get(where) !== text) continue;
-    for (const { written, value } of figuresIn(text)) {
-      const of = changed.get(value);
-      if (!of || [...(unchanged.get(value) ?? [])].some((param) => own.has(param))) continue;
-      if ([...of].some((param) => params.has(param)) || !unchanged.has(value)) found.set(`${where}: ${written}`, [...of].sort().join(", "));
+    for (const { written, value, bare } of figuresIn(text)) {
+      const of = [...(changed.get(value) ?? [])];
+      if (of.length === 0) continue;
+      // A figure a param it reads has in both years is that param, unless a param it reads that changes has it too.
+      if (!of.some((param) => own.has(param)) && [...(unchanged.get(value) ?? [])].some((param) => own.has(param))) continue;
+      if (of.some((param) => params.has(param)) || (!bare && !unchanged.has(value))) found.set(`${where}: ${written}`, of.sort().join(", "));
     }
     for (const born of birthYears(text)) found.set(`${where}: born ${born}`, "a birth year");
   }
@@ -126,7 +136,7 @@ describe("the texts a year keeps from the year it extends", () => {
 
   it.each(pairs)("$country-$year writes no figure of a param that changes, and no birth year, as a number", ({ country, year }) => {
     const exceptions = EXCEPTIONS[`${country}-${year}`] ?? {};
-    const found = writtenOut(country, year);
+    const found = writtenOut(compiledRulesFor(country, year - 1)!, compiledRulesFor(country, year)!);
     expect([...found].filter(([text]) => !(text in exceptions)).map(([text, params]) => `${text} (${params})`)).toEqual([]);
     // An exception the check no longer finds has been fixed: it goes from the list.
     expect(Object.keys(exceptions).filter((text) => !found.has(text))).toEqual([]);
@@ -161,5 +171,50 @@ describe("the texts a year keeps from the year it extends", () => {
     const naming = compiledTexts(compiledRulesFor("ca", 2025)!).filter(({ text }) => /\{param\.|\{year-\d/.test(text));
     expect(naming.length).toBeGreaterThan(150);
     expect(Object.fromEntries(naming.map(({ where }) => [where, loaded.get(where)]))).toEqual(written2025);
+  });
+});
+
+describe("the check of the texts a year keeps", () => {
+  // A year and the year after it that changes two of its params: `high` (5,000 to 5,100, as `low` stays 5,000) and
+  // `limit` (93,454 to 95,323). Each text the check must find writes out one of them, or a birth year.
+  const manifest = (value: number, extendsYear: number | null) => ({ country: "xx", year: value, filingUnit: "person", extends: extendsYear, result: ["A.2"], outcome: "A.2" });
+  const folder = (value: number, extendsYear: number | null, data: unknown): SourceYear => ({
+    dir: `rules/xx/${value}`,
+    files: [
+      { path: `rules/xx/${value}/year.yaml`, data: manifest(value, extendsYear) },
+      { path: `rules/xx/${value}/a.yaml`, data },
+    ],
+  });
+  const params = {
+    low: { label: "Low", value: 5000, source: "s" },
+    high: { label: "High", value: 5000, source: "s" },
+    limit: { label: "Limit", value: 93454, source: "s" },
+  };
+  const rules = {
+    params,
+    lines: {
+      "A.1": { label: "Income", formula: "sum(S.box1)" },
+      "A.2": { label: "Both amounts", formula: "min(line.A.1, param.low) + min(line.A.1, param.high)", source: "Each up to $5,000" },
+      "A.3": { label: "Over the limit", formula: "max(0, line.A.1 - param.limit)", source: "Line 3: income over 93454 dollars" },
+      "A.4": { label: "Born in 1960 or earlier", formula: "line.A.1", source: "If your 65th birthday is on January 1, 2026" },
+      "A.5": { label: "Low amount", formula: "min(line.A.1, param.low)", source: "Line 5: up to $5,000" },
+      "A.6": { label: "Over the limit, named", formula: "line.A.3", source: "Over ${param.limit}, for people born in {year-65} or earlier" },
+    },
+    questions: { paid: { type: "boolean", ask: "Paid over $93,454?", help: "Line 12, as 2 slips show", default: false } },
+    slips: { S: { title: "Slip", about: "Income", boxes: { 1: "Income" } } },
+  };
+  const changed = { params: { high: { ...params.high, value: 5100 }, limit: { ...params.limit, value: 95323 } } };
+  const earlier = compileRules([folder(2025, null, rules)], () => "test");
+  const later = compileRules([folder(2025, null, rules), folder(2026, 2025, changed)], () => "test");
+
+  it("finds a figure of a param that changes, written as an amount, a bare number or in a question, and a birth year", () => {
+    expect(Object.fromEntries(writtenOut(earlier, later))).toEqual({
+      // A.2 reads low, which stays 5,000, and high, which doesn't: either may be meant.
+      "lines.A.2.source: $5,000": "high",
+      "lines.A.3.source: 93454": "limit",
+      "lines.A.4.label: born 1960": "a birth year",
+      "lines.A.4.source: born 2026": "a birth year",
+      "questions.paid.ask: $93,454": "limit",
+    });
   });
 });

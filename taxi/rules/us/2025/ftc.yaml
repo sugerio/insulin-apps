@@ -6,9 +6,9 @@
 # Not worked out, and said so (SCOPE.ftc): foreign tax on Forms 1099 together with Canadian tax, itemized deductions
 # with Form 1116 (their apportionment, line 3a, and the home mortgage interest worksheet, line 4a), interest expense to
 # apportion when gross foreign income is over $5,000 (line 4b), qualified dividends or capital gains outside the
-# adjustment exception (line 16, and line 18's worksheet: those from any source count), and the AMT with Form 1116
-# (its own Form 1116). A carryover of unused foreign tax isn't used or
-# worked out (line 10).
+# adjustment exception (line 16, and line 18's worksheet: those from any source count). The AMT foreign tax credit on
+# an AMT Form 1116 isn't worked out either: Form 6251 line 8 says so (amt.yaml). A carryover of unused foreign tax isn't
+# used or worked out (line 10).
 
 params:
   htkoRate:
@@ -272,5 +272,4 @@ lines:
       unsupported("Student loan or car loan interest with more than $5,000 of foreign income is apportioned by the asset method (Form 1116, line 4b), which this app doesn't do"), 0), 0)
       + if(line.QDW.applies == 1, if(line.QDW.5 > 0 and line.QDW.23 < line.US.regularTax
       and (line.QDW.5 > if(line.US.jointRates == 1, param.ftcExceptionLimitJoint, if(line.US.hoh == 1, param.ftcExceptionLimitHead, param.ftcExceptionLimit)) or line.US.canadianQualified >= param.ftcExceptionDividends),
-      unsupported("Qualified dividends or capital gains outside the adjustment exception are adjusted on Form 1116 (line 16, and line 18 by the Worksheet for Line 18), which this app doesn't do"), 0), 0)
-      + if(line.F1040.17 > 0, unsupported("The alternative minimum tax with Form 1116 needs a Form 1116 for the AMT, which this app doesn't prepare"), 0))
+      unsupported("Qualified dividends or capital gains outside the adjustment exception are adjusted on Form 1116 (line 16, and line 18 by the Worksheet for Line 18), which this app doesn't do"), 0), 0))

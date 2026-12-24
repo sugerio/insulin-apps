@@ -103,12 +103,14 @@ The US return covers:
   or D) and that need no adjustment go on Schedule D, lines 1a and 8a. A capital loss is deducted up to $3,000 ($1,500
   filing separately), and a loss carried over from the year before is asked. Qualified dividends and long-term gains are taxed at
   0%, 15% or 20% (the Qualified Dividends and Capital Gain Tax Worksheet). Foreign tax on these forms of $300 or less
-  ($600 jointly) is a credit, without Form 1116.
+  ($600 jointly) is a credit, without Form 1116, when all the income from outside the United States is interest and
+  dividends on Forms 1099: someone living in the United States with such tax is asked whether they had any other.
 - Living in Canada: Canadian wages, interest and dividends in US dollars, and the foreign tax credit for the Canadian
   income tax on Form 1116 (the general and passive categories, the high-tax kickout), or the foreign earned income
   exclusion on Form 2555 for a qualifying period of the whole tax year, with hints when the other way would cost less this
-  year. The earned income credit needs a main home in the United States; a spouse who wasn't a U.S. citizen or resident
-  allows head of household. Accounts and assets abroad add Schedule B, the FBAR and Form 8938 as forms to file, and
+  year (whoever claims the exclusion is asked whether any of the wages are pay as an employee of the U.S. Government,
+  which can't be excluded). The earned income credit needs a main home in the United States; a spouse who wasn't a U.S.
+  citizen or resident allows head of household, with the net investment income tax from $125,000 of modified AGI. Accounts and assets abroad add Schedule B, the FBAR and Form 8938 as forms to file, and
   state tax withheld a state's nonresident return.
 - Retirement income: IRA distributions and pensions on Form 1099-R, with the taxable amount in box 2a and the
   distribution code in box 7 (codes 1, 2, 3, 4 and 7, and direct rollovers G and H). An early distribution (code 1)
@@ -195,7 +197,9 @@ rent, alimony and the like: asked on Income), sales that need Form 8949, the 28%
 Tax Worksheet), foreign tax on Forms 1099 over $300 without Canadian tax (Form 1116 is prepared only for Canadian tax),
 Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian mutual funds (Form 8621), self-employment abroad,
 income from a country other than Canada, itemized deductions with Form 1116, a qualifying period of part of the year for
-Form 2555, a 1099-R code other than those above or a taxable amount the payer
+Form 2555, pay as an employee of the U.S. Government excluded on Form 2555, the exclusion on a return with a qualified
+tips or overtime deduction, foreign tax on Forms 1099 with Canadian income or other income from outside the United
+States (Form 1116), a 1099-R code other than those above or a taxable amount the payer
 didn't figure, nondeductible IRA contributions (Form 8606), an exception to the 10% tax (Form 5329), HSA coverage for
 part of the year or coverage that changed between self-only and family, HSA contributions over the limit, by someone
 who wasn't eligible in any month of 2025 or by someone who can be claimed as a dependent (an excess contribution, Form
@@ -263,6 +267,18 @@ no Form 2441 then: the care credit (Form 2441, Schedule 3 line 2), your income (
 on Form IT-216 (lines 14, 24 and 25, and line 64 of Form IT-201) and California's on FTB 3506 can change. If you already
 mailed it and they differ, a return already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or
 California's Form 540 with Schedule X), which Taxi doesn't prepare.
+
+**A 2025 US return with income from abroad, printed earlier.** Taxi used to take foreign tax on Forms 1099-DIV and
+1099-INT of $300 or less ($600 jointly) as a credit without Form 1116 even when you, or your spouse filing jointly, had
+Canadian wages, a W-2's wages for work in Canada, or interest or dividends paid in Canada, or other income from outside
+the United States; to exclude wages on Form 2555 without asking whether they were pay as an employee of the U.S.
+Government, which can't be excluded; to take the exclusion together with a qualified tips or overtime deduction
+(Schedule 1-A); and to start the net investment income tax at $200,000 of modified AGI for a head of household married to
+a nonresident alien, where it starts at $125,000. If you printed a 2025 US return before this changed and any of these
+was yours, answer the new questions on Income and print it again. For the first three, Taxi now says it doesn't work the
+return out (with only U.S. Government pay from work in Canada, answer No to excluding it: the return is worked out
+without the exclusion, and the tax can be higher). For the last, Form 8960 line 14 is now $125,000, so the net investment
+income tax (Schedule 2, line 12) and the total tax can be higher. If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
 
 **Form 2441's line 2 and New York's Form IT-216 line 3, printed earlier.** Taxi used to list on these lines only the
 people with care paid, in the order Profile lists them (children before other dependants, the oldest first), three at

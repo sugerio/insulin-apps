@@ -9,9 +9,17 @@
 # wages aren't compensation for an IRA or earned income for the child care credit (Form 2441), the modified AGIs add
 # it back, and Form 1116 credits none of the Canadian tax on the excluded wages (its line 12).
 #
-# Not worked out, and said so (SCOPE.feie): a qualifying period of part of 2025 (the exclusion prorated by days), the
-# exclusion with qualified dividends or capital gains (a second Qualified Dividends and Capital Gain Tax Worksheet), and
-# the AMT with it. The housing exclusion and deduction aren't worked out (a benefit not taken).
+# Pay to an employee of the U.S. Government (its agencies, the armed forces, a military exchange or club) isn't foreign
+# earned income (i2555, Who Qualifies, Note; Treas. Reg. §1.911-3(c)(3); Pub. 516): each person who claims the exclusion
+# says whether any of the wages are such pay (usGovernmentPay), and Yes is refused, as the app doesn't separate it from
+# other wages. A spouse's government pay doesn't stop the other's exclusion (Pub. 516, Other employment).
+#
+# Not worked out, and said so (SCOPE.feie): a qualifying period of part of 2025 (the exclusion prorated by days), U.S.
+# Government pay, the exclusion with qualified dividends or capital gains (a second Qualified Dividends and Capital Gain
+# Tax Worksheet), the AMT with it, and a return that also deducts qualified tips or overtime (Schedule 1-A: a deduction
+# allocable to excluded pay isn't allowed, 26 U.S.C. 911(d)(6), and the instructions don't say how the two combine, so
+# the app refuses the combination, even when the tips or overtime aren't the excluded pay). The housing exclusion and
+# deduction aren't worked out (a benefit not taken).
 
 params:
   feieMax:
@@ -30,8 +38,9 @@ questions:
     ask: Exclude your Canadian wages from US income (Form 2555), instead of crediting Canada's tax on them
     help: >-
       The foreign earned income exclusion leaves up to $130,000 of wages you earned in Canada out of your US income,
-      instead of the foreign tax credit for the Canadian tax on them (Form 1116). It stays chosen for later years: after
-      revoking it you can't choose it again for five years without the IRS's consent. While you claim it there is no
+      instead of the foreign tax credit for the Canadian tax on them (Form 1116). Pay you receive as an employee of the
+      U.S. Government, the armed forces included, can't be excluded. It stays chosen for later years: after revoking it
+      you can't choose it again for five years without the IRS's consent. While you claim it there is no
       earned income credit or additional child tax credit, and the excluded wages don't count for an IRA. Canadian tax is
       usually higher than US tax, so most U.S. citizens in Canada take the credit; a hint on Finish shows when excluding
       would cost you less this year. The excluded wages also don't count as earned income for the child care credit. The
@@ -48,6 +57,16 @@ questions:
     module: income
     ask: You were in Canada or another foreign country at least 330 full days of {year}
     help: The physical presence test (Form 2555, Part III), with {year} as its 12-month period.
+  # Asked of each person who claims the exclusion, on their own return (US.ownFeieScope).
+  usGovernmentPay:
+    type: boolean
+    module: income
+    ask: Any of the wages you would exclude were paid to you as an employee of the U.S. Government
+    help: >-
+      A federal agency, an embassy or consulate, the U.S. armed forces, or a military exchange, commissary or club, even
+      one paid from nonappropriated funds. Such pay isn't foreign earned income and can't be excluded (Form 2555
+      instructions, Pub. 516). Pay from a private employer isn't such pay, even a contractor working for the U.S.
+      Government: answer No.
 
 lines:
   US.ownForeignEarned:
@@ -149,10 +168,13 @@ lines:
     label: The foreign earned income exclusion, what this app doesn't work out for this person
     formula: >-
       if(line.US.ownFeie == 1, if(line.US.ownFeieQualifies == 1, 0,
-      unsupported("A qualifying period of only part of {year} prorates the foreign earned income exclusion by its days (Form 2555, lines 38 and 39), which this app doesn't work out")), 0)
+      unsupported("A qualifying period of only part of {year} prorates the foreign earned income exclusion by its days (Form 2555, lines 38 and 39), which this app doesn't work out"))
+      + if(answer.usGovernmentPay, unsupported("Pay you received as an employee of the U.S. Government, the armed forces included, isn't foreign earned income and can't be excluded on Form 2555 (Form 2555 instructions, Who Qualifies). This app doesn't separate it from other wages: if all your wages from work in Canada are such pay, answer No to excluding them"), 0), 0)
+    source: "Instructions for Form 2555, Who Qualifies, Note: income from working abroad as an employee of the U.S. Government doesn't qualify for the exclusion (Treas. Reg. §1.911-3(c)(3))"
   SCOPE.feie:
     label: The foreign earned income exclusion, what this app doesn't work out
     formula: >-
       line.US.ownFeieScope + if(line.US.joint == 1, spouse.line.US.ownFeieScope, 0)
       + if(line.US.feie == 1, if(line.QDW.applies == 1, unsupported("The foreign earned income exclusion with qualified dividends or capital gains needs a second Qualified Dividends and Capital Gain Tax Worksheet, which this app doesn't work out"), 0)
-      + if(line.F1040.17 > 0, unsupported("The alternative minimum tax with the foreign earned income exclusion isn't worked out by this app"), 0), 0)
+      + if(line.F1040.17 > 0, unsupported("The alternative minimum tax with the foreign earned income exclusion isn't worked out by this app"), 0)
+      + if(line.S1A.13 + line.S1A.21 > 0, unsupported("The foreign earned income exclusion on a return that also deducts qualified tips or overtime (Schedule 1-A) isn't worked out by this app"), 0), 0)

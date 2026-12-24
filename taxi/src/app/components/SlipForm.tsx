@@ -207,6 +207,11 @@ export interface SlipFormHost {
   onValues: (values: SlipValues | undefined) => void;
   /** Why the form's last save failed, or null. */
   error: unknown;
+  /**
+   * How many times the page has sent the form's values itself (Income's own Save): each is a save of what the form
+   * holds, so a refusal shows at every field it names, as after the form's own save.
+   */
+  sent?: number;
   /** A request of the page is running: nothing here can change. */
   busy: boolean;
   /**
@@ -250,6 +255,12 @@ export function SlipForm({
   // The fields changed since the last save started (`issuer`, `boxes.<box>`): a refusal no longer shows at them. Kept
   // with the values, as the refusal is, so a form that starts again (or is opened again) doesn't show it there again.
   const [edited, setEdited] = useState<ReadonlySet<string>>(() => new Set(kept?.edited ?? []));
+  // The page sent the values meanwhile (the page clears the kept ones itself): the form on screen clears its own too.
+  const [sent, setSent] = useState(host?.sent);
+  if (host?.sent !== sent) {
+    setSent(host?.sent);
+    setEdited(new Set());
+  }
   const slipType: SlipType = types.find((each) => each.id === type)!;
   const changed = !slip || issuer !== slip.issuer || !sameBoxes(boxes, slip.boxes, Object.keys(slipType.codes));
   // Locked while it is saved, by the page's request or by this form's own: the form closes once saved, and a change

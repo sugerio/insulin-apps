@@ -348,6 +348,26 @@ describe("2025 US forms", () => {
     expect(printed("separate-senior-born-january-1")).toEqual(["X", undefined, "no S1A"]);
   });
 
+  it("prints a business's tips on Schedule 1-A line 5, in line 6, and Part II's rows with them", () => {
+    // SUG-8950's case A1 (its golden case is us-2026's), with its printed lines: business tips only, none as an employee.
+    const input = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/s1a-business-tips-over-profit.json"), "utf8")).input as Golden["input"];
+    const s1a = formOf(print({ ...input, year: 2025 }), "S1A");
+    expect(["1", "3", "4c", "5", "6", "7", "8", "9", "10", "12", "13", "38"].map((key) => at(s1a, key))).toEqual([
+      "41858.7",
+      "41858.7",
+      undefined,
+      "1858.7",
+      "1858.7",
+      "1858.7",
+      "41858.7",
+      "150000",
+      undefined,
+      undefined,
+      "1858.7",
+      "1858.7",
+    ]);
+  });
+
   it("fills Schedule 1-A's tips, overtime and car loan parts, each only when it has something", () => {
     const s1a = formOf(print(golden("tips-overtime-joint-phase-out").input), "S1A");
     // $320,500 of modified AGI: $20,500 over $300,000, so 20 whole thousands and $2,000 off each deduction.

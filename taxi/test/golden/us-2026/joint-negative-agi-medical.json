@@ -1,5 +1,5 @@
 {
-"about":"Married filing jointly: $1,000 of interest for one spouse and a $5,000 short-term loss carried over by the other, so the joint AGI is -$2,000; the 7.5% floor is 0 and Schedule A takes the $1,000 of medical expenses in full",
+"about":"Married filing jointly: $1,000 of interest for one spouse and a $5,000 short-term loss carried over by the other, so the joint AGI is -$2,000; the 7.5% floor is 0 and Schedule A takes the $1,000 of medical expenses in full; the $32,200 standard deduction is larger, and taxable income is 0",
 "input":{
 "country":"us",
 "year":2026,
@@ -109,7 +109,26 @@
 "SD.21":"-3000",
 "SA.1":"1000",
 "SA.3":"0",
-"SA.4":"1000"
+"SA.4":"1000",
+"F1040.15":"0",
+"F1040.16":"0",
+"F1040.17":"0",
+"F1040.18":"0",
+"F1040.19":"0",
+"S3.3":"0",
+"F1040.24":"0",
+"F1040.28":"0",
+"F1040.33":"0",
+"F1040.34":"0",
+"F1040.37":"0",
+"F6251.6":"0",
+"F6251.11":"0",
+"SA.11":"0",
+"SA.12":"0",
+"SA.17":"1000",
+"US.itemizes":"0",
+"F1040.12e":"32200",
+"F6251.4":"-2000"
 }
 }
 }

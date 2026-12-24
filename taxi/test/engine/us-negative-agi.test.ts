@@ -9,10 +9,11 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 // An AGI of zero or less (SUG-4943, the figures of SUG-4944): a floor or a limit that is a share of it is 0, never
 // negative. 2026 takes these lines from 2025 (rules/us/2025/itemized.yaml, california.yaml and new-york.yaml), so the
 // fix is there and both years have it. Schedule A's lines 3 and 4, Schedule CA line 4 and IT-196 lines 3 and 4 are in
-// the us-2026 golden cases (*negative-agi*.json, zero-agi-medical.json). The limits on gifts are tested here.
-// California's and New York's gift limits are compared with the federal gifts (Schedule A, line 14). So the tests below
-// set the federal gift lines to the gifts entered, and the state's own limit is what decides. The federal lines' own
-// limits at an AGI below 0 are each year's own (2026's come with SUG-4237; SUG-4944 §3).
+// the us-2026 golden cases (*negative-agi*.json, zero-agi-medical.json), with each whole return. Schedule A's lines 11
+// and 12 are 2026's own, of max(0, AGI) (SUG-4237). The limits on gifts are tested here.
+// California's and New York's gift limits are compared with the federal gifts (Schedule A, line 14), and a gift at an
+// AGI below 0 is over the federal limits too. So the tests of a gift set the federal gift lines to the gifts entered,
+// and the state's own limit is what decides.
 
 const rules = rulesFor("us", 2026)!;
 
@@ -56,9 +57,22 @@ const unhandled = (evaluation: Evaluation) => evaluation.result().people.find((p
 const CALIFORNIA = "Gifts to charity over 50% of federal AGI are limited and carried over in California, which this app doesn't work out";
 const NEW_YORK = "Gifts to charity over 50% of federal AGI are limited and carried over in New York, which this app doesn't work out";
 
+describe("A 2026 return at an AGI of zero or less", () => {
+  // The return SUG-4943 saw refused (a loss carried over and nothing else, in Florida), with its medical, joint,
+  // California and New York versions: each finishes with a taxable income of 0 and nothing it doesn't handle.
+  for (const name of ["negative-agi-loss-only", "negative-agi-medical", "zero-agi-medical", "joint-negative-agi-medical", "ca-negative-agi-medical", "ny-negative-agi-medical"]) {
+    it(`finishes, with nothing not handled: ${name}`, () => {
+      const evaluation = new Evaluation(rules, golden(name).input);
+      expect(evaluation.line("p1", "F1040.15").status).toBe("complete");
+      expect(value(evaluation, "F1040.15")).toBe("0");
+      for (const person of evaluation.result().people) expect(person.unhandled, person.personId).toEqual([]);
+    });
+  }
+});
+
 describe("California at a federal AGI below 0 in 2026", () => {
   it("has a limit of 0 on Schedule CA line 18, so with no gifts nothing is over it, and Schedule P line 2 is 0", () => {
-    const evaluation = new Evaluation(giftsAsEntered, golden("ca-negative-agi-medical").input);
+    const evaluation = new Evaluation(rules, golden("ca-negative-agi-medical").input);
     const lines = ["SCA.4", "SCA.18", "SCA.29", "CAL.itemizes", "F540.18", "F540.19", "SP.1", "SP.2", "SP.14", "SP.15", "SP.21", "SP.26", "F540.61"];
     expect(Object.fromEntries(lines.map((id) => [id, value(evaluation, id)]))).toEqual({
       "SCA.4": "8000",
@@ -99,7 +113,7 @@ describe("California at a federal AGI below 0 in 2026", () => {
 
 describe("New York at a federal AGI below 0 in 2026", () => {
   it("has a limit of 0 on IT-196 line 19, so with no gifts nothing is over it", () => {
-    const evaluation = new Evaluation(giftsAsEntered, golden("ny-negative-agi-medical").input);
+    const evaluation = new Evaluation(rules, golden("ny-negative-agi-medical").input);
     const lines = ["IT196.4", "IT196.19", "IT196.40", "IT196.45", "IT196.49", "NYS.itemizes", "IT201.34", "IT201.38"];
     expect(Object.fromEntries(lines.map((id) => [id, value(evaluation, id)]))).toEqual({
       "IT196.4": "1000",

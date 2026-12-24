@@ -1,5 +1,5 @@
 {
-"about":"Single, a $5,000 short-term loss carried over from 2025 and nothing else: AGI of -$3,000, where Schedule A's 7.5% floor is 0, never negative, so line 4 is 0 with no medical expenses",
+"about":"Single, a $5,000 short-term loss carried over from 2025 and nothing else: AGI of -$3,000, where Schedule A's 7.5% floor is 0, never negative, so line 4 is 0 with no medical expenses; with no gifts nothing is over a gift limit, and the return finishes with taxable income 0",
 "input":{
 "country":"us",
 "year":2026,
@@ -67,7 +67,26 @@
 "SD.16":"-5000",
 "SD.21":"-3000",
 "SA.3":"0",
-"SA.4":"0"
+"SA.4":"0",
+"F1040.15":"0",
+"F1040.16":"0",
+"F1040.17":"0",
+"F1040.18":"0",
+"F1040.19":"0",
+"S3.3":"0",
+"F1040.24":"0",
+"F1040.28":"0",
+"F1040.33":"0",
+"F1040.34":"0",
+"F1040.37":"0",
+"F6251.6":"0",
+"F6251.11":"0",
+"SA.11":"0",
+"SA.12":"0",
+"SA.17":"0",
+"US.itemizes":"0",
+"F1040.12e":"16100",
+"F6251.4":"-3000"
 }
 }
 }

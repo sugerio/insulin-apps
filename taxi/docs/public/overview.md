@@ -256,8 +256,8 @@ corrected with Form 1040-X, which Taxi doesn't prepare.
 
 **A 2025 US return with the net investment income tax, printed earlier.** Taxi used to take nothing off your investment
 income on Form 8960 line 9b, so a 2025 return that itemized state or local income tax and owed the net investment
-income tax could have paid too much of it. If you printed such a return before this changed, print it again: Form 8960 lines 12
-and 17, Schedule 2 line 12 and the tax can be lower. If you already mailed it, a return already filed is corrected with
+income tax could have paid too much of it. If you printed such a return before this changed, print it again: Form 8960 now
+fills in lines 9b, 9d and 11, and its lines 12 and 17, Schedule 2 line 12 and the tax can be lower. If you already mailed it, a return already filed is corrected with
 Form 1040-X, which Taxi doesn't prepare.
 
 **A 2025 US return with child care printed earlier.** Taxi used to count care paid through a dependent care account in

@@ -85,7 +85,8 @@ const only = (...ids: string[]) => new RegExp(`^(${ids.map((id) => id.replaceAll
  */
 const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
   "us-2025": {
-    // Form 8960 line 9b (SUG-8957): non-zero in us-2026's f8960-9b-nyc.json and f8960-9b-salt-cap.json.
+    // Form 8960 line 9b (SUG-8957): non-zero in us-2026's f8960-9b-nyc.json and f8960-9b-salt-cap.json; 2025's rows of
+    // them are printed from those cases a year back in us-forms.test.ts.
     lines: only("F8960.9b", "F8960.9d", "F8960.11"),
     why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
   },

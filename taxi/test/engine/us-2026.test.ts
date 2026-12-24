@@ -1,7 +1,10 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import type { Slip } from "#shared";
+import { printedReturn } from "../../src/app/server/lib/forms.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { personalFacts } from "../../src/app/shared/engine/forms.ts";
 import type { Formula } from "../../src/app/shared/engine/formula.ts";
 import { compiledRulesFor, isOpen, openYears, rulesFor, storedRuleFiles } from "../../src/app/shared/rules/index.ts";
 import { notesOf } from "../../src/app/shared/print.ts";
@@ -251,10 +254,50 @@ describe("Form 8960 line 9b in 2026, from 2025's lines (SUG-8957)", () => {
   const line = (input: EngineInput, id: string) => new Evaluation(rules, input).line("p1", id);
   const allocation = rules.notes.find((note) => note.id === "F8960ALLOCATION")!.text;
 
-  it("says how line 9b was worked out, on Finish and the worksheet, only when it is more than 0", () => {
-    for (const [name, says] of [["f8960-9b-nyc", true], ["f8960-9b-salt-cap", true], ["f8960-9b-non-itemizer", false], ["f8960-magi-over-no-nii", false]] as const) {
-      const evaluation = new Evaluation(rules, golden("us-2026", name).input);
+  it("says how line 9b was worked out, on Finish and the worksheet, only when it is more than 0 and the return has the tax", () => {
+    // D1 with $150,000 of wages: MAGI $170,000, under the $200,000 threshold, so no tax and no Form 8960, though line 9b
+    // is still worked out (24,000 × 20,000 / 170,000 = 2,823.53).
+    const under = golden("us-2026", "f8960-9b-nyc").input;
+    const w2 = under.slips.find((slip) => slip.type === "W2")!;
+    for (const box of ["1", "5", "16", "18"]) w2.boxes[box] = "150000";
+    expect(line(under, "F8960.9b").value?.toString()).toBe("2823.53");
+    expect(line(under, "F8960.17").value?.toString()).toBe("0");
+    for (const [name, input, says] of [
+      ["f8960-9b-nyc", golden("us-2026", "f8960-9b-nyc").input, true],
+      ["f8960-9b-salt-cap", golden("us-2026", "f8960-9b-salt-cap").input, true],
+      ["f8960-9b-non-itemizer", golden("us-2026", "f8960-9b-non-itemizer").input, false],
+      ["f8960-magi-over-no-nii", golden("us-2026", "f8960-magi-over-no-nii").input, false],
+      ["under the threshold", under, false],
+    ] as const) {
+      const evaluation = new Evaluation(rules, input);
       for (const where of ["finish", "worksheet"] as const) expect(notesOf(rules, evaluation, "p1", where).includes(allocation), `${name} ${where}`).toBe(says);
+    }
+  });
+
+  it("lists on the worksheet the amounts the note's method uses: line 8, AGI, the income taxes deducted and line 9b", () => {
+    // D2's income taxes are their share of what the limit leaves: 40,400 × 30,000 / 45,000 = 26,933.33.
+    for (const [name, amounts] of [
+      ["f8960-9b-nyc", { "F8960.8": "$20,000.00", "F1040.11a": "$320,000.00", "F8960.incomeTax": "$24,000.00", "F8960.9b": "$1,500.00" }],
+      ["f8960-9b-salt-cap", { "F8960.8": "$50,000.00", "F1040.11a": "$450,000.00", "F8960.incomeTax": "$26,933.33", "F8960.9b": "$2,992.59" }],
+    ] as const) {
+      const input = golden("us-2026", name).input;
+      const evaluation = new Evaluation(rules, input);
+      const slips = input.slips.map((slip): Slip => ({ ...slip, personId: slip.person, status: "confirmed", source: "manual", documentId: null, unsure: [], confirmedAt: 0, updatedAt: 0 }));
+      const worksheet = printedReturn(rules, evaluation, {
+        year: { year: 2026, country: "us" },
+        joint: false,
+        personId: "p1",
+        name: input.people[0]!.name,
+        facts: personalFacts(evaluation.input, "p1", { joint: false }),
+        language: "en",
+        slips,
+        people: [{ personId: "p1", name: input.people[0]!.name, answers: input.answers.p1 ?? {} }],
+        hints: [],
+        now: 1_798_761_600_000,
+      }).worksheet([]);
+      const rows = (heading: string) => worksheet.sections.find((section) => section.heading === heading)?.rows ?? [];
+      for (const [id, amount] of Object.entries(amounts)) expect(rows("How each line is worked out").find((row) => row.text.startsWith(`${id}  `))?.amount, `${name} ${id}`).toBe(amount);
+      expect(rows("Notes on filing").map((row) => row.text), name).toContain(allocation);
     }
   });
 

@@ -839,12 +839,16 @@ forms:
     applies: "line.F8960.17 > 0"
     fields:
       names: { text: returnNames }
-      # Taxable interest, ordinary dividends and the net gain or loss of Form 1040 line 7a, with no expenses against them.
+      # Taxable interest, ordinary dividends and the net gain or loss of Form 1040 line 7a; against them, only the state and
+      # local income taxes allocated on line 9b (SUG-8957; nothing on 9a, 9c or 10).
       "1": line.F1040.2b
       "2": line.F1040.3b
       5a: line.F1040.7a
       5d: line.F1040.7a
       "8": line.F8960.8
+      9b: line.F8960.9b
+      9d: line.F8960.9d
+      "11": line.F8960.11
       "12": line.F8960.12
       "13": line.F8960.13
       "14": line.F8960.14
@@ -1884,11 +1888,13 @@ notes:
     applies: 'if(line.US.joint == 1, if(spouse.answer.digitalAssets, spouse.answer.digitalAssetsBusiness == "yes", false), false)'
   # How line 9b of Form 8960 was worked out (SUG-8950, Fix D, §D.2): one reasonable method among others, so the person
   # is told which, and that another is allowed. Only income taxes are allocated: Taxi takes no property taxes on
-  # investment property.
+  # investment property. Only on a return that has the tax, where Form 8960 prints (its `applies`, line 17 over 0): under
+  # the threshold, line 9b is worked out but changes nothing. A note's text holds no amounts, so the worksheet lists the
+  # method's (lines 8 and 9b, F8960.incomeTax and AGI).
   F8960ALLOCATION:
     text: >-
       Form 8960, line 9b: Taxi allocated part of the state and local income taxes you deducted on Schedule A (their
       share of line 5e, if the limit cut your state and local taxes) to your net investment income, by the ratio of
       Form 8960 line 8 to your AGI, a method the Instructions for Form 8960 name as reasonable ("Reasonable method
       allocations"). Property taxes on your home aren't allocated. You may use another reasonable method
-    applies: "line.F8960.9b > 0"
+    applies: "line.F8960.9b > 0 and line.F8960.17 > 0"

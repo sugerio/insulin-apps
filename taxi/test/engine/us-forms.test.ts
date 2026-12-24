@@ -737,6 +737,23 @@ describe("2025 US forms", () => {
     expect(at(formOf(filled, "S2"), "21")).toBe(Dec.from(at(f8959, "7")!).add(Dec.from(at(f8960, "17")!)).toString());
   });
 
+  it("prints Form 8960's lines 9b, 9d and 11, the state and local income taxes allocated to investment income (SUG-8957)", () => {
+    // SUG-8950's Fix D, its printed lines for D1 and D2: us-2026's f8960-9b-nyc.json and f8960-9b-salt-cap.json a year
+    // back, with 2025's limit on state and local taxes ($40,000). The lines are 2026's too, whose golden cases they have
+    // (SUG-9168): 2025 has only its printed rows. Rows 9a, 9c and 10 stay blank.
+    const yearBack = (name: string): Golden["input"] => ({ ...(JSON.parse(readFileSync(resolve(GOLDEN, "../us-2026", `${name}.json`), "utf8")) as Golden).input, year: 2025 });
+    const rows = ["1", "8", "9a", "9b", "9c", "9d", "10", "11", "12", "13", "14", "15", "16", "17"];
+    for (const [name, printed] of [
+      ["f8960-9b-nyc", ["20000", "20000", undefined, "1500", undefined, "1500", undefined, "1500", "18500", "320000", "200000", "120000", "18500", "703"]],
+      ["f8960-9b-salt-cap", ["50000", "50000", undefined, "2962.96", undefined, "2962.96", undefined, "2962.96", "47037.04", "450000", "200000", "250000", "47037.04", "1787.41"]],
+    ] as const) {
+      const filled = print(yearBack(name));
+      const f8960 = formOf(filled, "F8960");
+      expect(rows.map((key) => at(f8960, key)), name).toEqual(printed);
+      expect(at(formOf(filled, "S2"), "12"), name).toBe(printed.at(-1));
+    }
+  });
+
   it("writes Form 8863's decimals as a digit and three more, and fills page 2 for a dependant when no adult is a student", () => {
     const f8863 = formOf(print(golden("education-aotc-child").input), "F8863");
     expect(["6", "6digits", "line7NoRefund", "17", "names2"].map((key) => at(f8863, key))).toEqual(["1", "000", undefined, undefined, "Dana Wells"]);

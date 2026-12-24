@@ -212,7 +212,8 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   (line 8) is of your AGI, a method the IRS's instructions name as reasonable. Within it, Taxi's own choices are these:
   none when line 8 or your AGI is zero or less, at most all of the tax, and, when the limit on state and local taxes cut
   your deduction, the income tax's share of what you deducted. Property taxes on your home don't count. You may use
-  another reasonable method.
+  another reasonable method. When you owe the tax, Finish and the worksheet say so, and the worksheet lists the amounts
+  the method used.
 - **Credits.** A credit lowers the tax itself. Some are refundable: you get them even when they are more than your
   tax, such as the earned income credit and part of the child tax credit.
 - **The social security number.** Each person on the return, and each dependant, needs one (or a taxpayer

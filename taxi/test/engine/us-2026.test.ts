@@ -253,9 +253,16 @@ describe("what the 2026 US return says it doesn't handle", () => {
 describe("Form 8960 line 9b in 2026, from 2025's lines (SUG-8957)", () => {
   // The golden cases f8960-*.json give the amounts (SUG-8950's Fix D, for 2026); these check the note and the guards.
   const line = (input: EngineInput, id: string) => new Evaluation(rules, input).line("p1", id);
-  const allocation = rules.notes.find((note) => note.id === "F8960ALLOCATION")!.text;
+  // §D.2's note with D1's and D2's amounts; D2's income taxes are their share of what 2026's $40,400 limit leaves.
+  const method =
+    'a method the Instructions for Form 8960 name as reasonable ("Reasonable method allocations"). Property taxes on your home aren\'t allocated. You may use another reasonable method';
+  const said: Record<string, string> = {
+    "f8960-9b-nyc": `Form 8960, line 9b: $1,500.00 of the $24,000.00 of state and local income taxes you deducted on Schedule A is allocated to your net investment income, by the ratio of Form 8960 line 8 ($20,000.00) to your AGI ($320,000.00), ${method}`,
+    "f8960-9b-salt-cap": `Form 8960, line 9b: $2,992.59 of the $26,933.33 income-tax share of the $40,400.00 of state and local taxes you deducted on Schedule A (line 5e, after the limit) is allocated to your net investment income, by the ratio of Form 8960 line 8 ($50,000.00) to your AGI ($450,000.00), ${method}`,
+  };
+  const allocations = (evaluation: Evaluation, where: "finish" | "worksheet") => notesOf(rules, evaluation, "p1", where).filter((note) => note.startsWith("Form 8960, line 9b:"));
 
-  it("says how line 9b was worked out, on Finish and the worksheet, only when it is more than 0 and the return has the tax", () => {
+  it("says how line 9b was worked out, with its amounts, on Finish and the worksheet, only when it is more than 0 and the return has the tax", () => {
     // D1 with $150,000 of wages: MAGI $170,000, under the $200,000 threshold, so no tax and no Form 8960, though line 9b
     // is still worked out (24,000 × 20,000 / 170,000 = 2,823.53).
     const under = golden("us-2026", "f8960-9b-nyc").input;
@@ -264,18 +271,18 @@ describe("Form 8960 line 9b in 2026, from 2025's lines (SUG-8957)", () => {
     expect(line(under, "F8960.9b").value?.toString()).toBe("2823.53");
     expect(line(under, "F8960.17").value?.toString()).toBe("0");
     for (const [name, input, says] of [
-      ["f8960-9b-nyc", golden("us-2026", "f8960-9b-nyc").input, true],
-      ["f8960-9b-salt-cap", golden("us-2026", "f8960-9b-salt-cap").input, true],
-      ["f8960-9b-non-itemizer", golden("us-2026", "f8960-9b-non-itemizer").input, false],
-      ["f8960-magi-over-no-nii", golden("us-2026", "f8960-magi-over-no-nii").input, false],
-      ["under the threshold", under, false],
+      ["f8960-9b-nyc", golden("us-2026", "f8960-9b-nyc").input, [said["f8960-9b-nyc"]]],
+      ["f8960-9b-salt-cap", golden("us-2026", "f8960-9b-salt-cap").input, [said["f8960-9b-salt-cap"]]],
+      ["f8960-9b-non-itemizer", golden("us-2026", "f8960-9b-non-itemizer").input, []],
+      ["f8960-magi-over-no-nii", golden("us-2026", "f8960-magi-over-no-nii").input, []],
+      ["under the threshold", under, []],
     ] as const) {
       const evaluation = new Evaluation(rules, input);
-      for (const where of ["finish", "worksheet"] as const) expect(notesOf(rules, evaluation, "p1", where).includes(allocation), `${name} ${where}`).toBe(says);
+      for (const where of ["finish", "worksheet"] as const) expect(allocations(evaluation, where), `${name} ${where}`).toEqual(says);
     }
   });
 
-  it("lists on the worksheet the amounts the note's method uses: line 8, AGI, the income taxes deducted and line 9b", () => {
+  it("lists on the worksheet the amounts the note's method uses, as the note says them: line 8, AGI, the income taxes deducted and line 9b", () => {
     // D2's income taxes are their share of what the limit leaves: 40,400 × 30,000 / 45,000 = 26,933.33.
     for (const [name, amounts] of [
       ["f8960-9b-nyc", { "F8960.8": "$20,000.00", "F1040.11a": "$320,000.00", "F8960.incomeTax": "$24,000.00", "F8960.9b": "$1,500.00" }],
@@ -298,7 +305,7 @@ describe("Form 8960 line 9b in 2026, from 2025's lines (SUG-8957)", () => {
       }).worksheet([]);
       const rows = (heading: string) => worksheet.sections.find((section) => section.heading === heading)?.rows ?? [];
       for (const [id, amount] of Object.entries(amounts)) expect(rows("How each line is worked out").find((row) => row.text.startsWith(`${id}  `))?.amount, `${name} ${id}`).toBe(amount);
-      expect(rows("Notes on filing").map((row) => row.text), name).toContain(allocation);
+      expect(rows("Notes on filing").map((row) => row.text), name).toContain(said[name]);
     }
   });
 

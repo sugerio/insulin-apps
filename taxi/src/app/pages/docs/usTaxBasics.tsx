@@ -211,7 +211,7 @@ export const usTaxBasics: DocTopic = {
             The net investment income tax (Form 8960) is 3.8% of your interest, dividends and gains, or of your modified AGI over $200,000
             ($250,000 filing jointly, $125,000 separately) if that is less. If you itemize, part of the state and local income tax you deducted
             on Schedule A comes off that investment income first (line 9b): Taxi takes the share your investment income (line 8) is of your AGI,
-            a method the IRS's instructions name as reasonable, and, when you owe the tax, says so on Finish and the worksheet, which lists the
+            a method the IRS's instructions name as reasonable, and, when you owe the tax, says so on Finish and the worksheet, with the
             amounts it used. Within that method, Taxi's own choices are these: none when line 8 or your AGI is zero or less, at most all of
             the tax, and, when the limit on state and local taxes cut your deduction, the income tax's share of what you deducted. Property
             taxes on your home don't count. You may use another reasonable method.

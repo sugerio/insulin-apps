@@ -1,0 +1,148 @@
+# Washington's capital gains excise tax for 2026 (Figures: Washington's capital gains excise tax for 2026, SUG-7124).
+# Washington has no income tax return for wages and interest, but taxes long-term capital gains on a return of its own,
+# which Taxi doesn't prepare. For a return on which someone lived in Washington on December 31, Taxi compares the
+# long-term capital gains on Schedule D, line 15, Washington's starting point, with the year's standard deduction, asks
+# no question, and says when that return is due or may be (WA.cgtNote; the notes below, on Finish and the worksheet).
+# No Washington tax is worked out: the notes name the exemptions, deductions and credits Taxi can't see.
+#
+# The short names in a source are these documents (read 2026-12-20):
+#   DOR, Do you owe: Washington Department of Revenue, "Do you owe capital gains tax?", table "Updated Amounts".
+#     https://dor.wa.gov/taxes-rates/other-taxes/capital-gains-tax/do-you-owe-capital-gains-tax
+#   DOR, Capital gains tax: https://dor.wa.gov/taxes-rates/other-taxes/capital-gains-tax
+#   DOR FAQ: https://dor.wa.gov/taxes-rates/other-taxes/capital-gains-tax/frequently-asked-questions-about-washingtons-capital-gains-tax
+#   RCW: chapter 82.87 RCW, https://app.leg.wa.gov/RCW/default.aspx?cite=82.87&full=true
+#   WAC 458-20-301: https://app.leg.wa.gov/wac/default.aspx?cite=458-20-301
+
+params:
+  waCapitalGainsDeduction:
+    label: Washington capital gains excise tax standard deduction (one per individual, or per couple)
+    source: "DOR, Do you owe, Updated Amounts, Standard Deduction, tax year {year}: $290,000; RCW 82.87.060(1) and 82.87.150"
+    value: 290000
+
+lines:
+  WA.ownLongTermGain:
+    label: This person's own long-term gains before any carryover (1099-B summaries for box D, and capital gain distributions)
+    formula: "line.US.ownLongProceeds - line.US.ownLongCost + line.US.ownCapitalGainDistributions"
+    source: "RCW 82.87.100(1)(b): a sale is Washington's by the seller's domicile when it occurred; RCW 82.87.020(1)(b): a loss that isn't Washington's is added back"
+  WA.longTermGain:
+    label: Long-term capital gains for Washington's capital gains excise tax (Schedule D, line 15)
+    formula: "line.SD.15"
+    source: "RCW 82.87.020(1) and (3): Washington starts from federal net long-term capital gain; WAC 458-20-301(2)(e): Schedule D"
+  WA.gainBeforeCarryover:
+    label: Long-term capital gains before the long-term capital loss carryover (Schedule D, lines 15 and 14)
+    formula: "line.SD.15 + line.SD.14"
+    source: "RCW 82.87.020(1)(c) to (e): a carryover from a sale before 2022, or from a sale that was exempt or not allocated to Washington, is added back"
+  WA.cgtNote:
+    label: Washington capital gains excise tax return (1 is due, 2 may be due)
+    formula: >-
+      if(person.province == "WA" or (line.US.joint == 1 and spouse.person.province == "WA"),
+      if(line.WA.longTermGain > param.waCapitalGainsDeduction and (line.US.joint == 0 or (person.province == "WA" and spouse.person.province == "WA")), 1,
+      if(max(line.WA.gainBeforeCarryover, if(line.WA.spouseElsewhere == 1, max(if(person.province == "WA", line.WA.ownLongTermGain, 0),
+      if(spouse.person.province == "WA", spouse.line.WA.ownLongTermGain, 0)), 0)) > param.waCapitalGainsDeduction, 2, 0)), 0)
+    source: "RCW 82.87.110(1)(a): a return when tax is owed; RCW 82.87.040(1), 82.87.060(1), 82.87.100(1)(b), 82.87.120"
+
+  # What the notes say, and when (SUG-7124 §3.3).
+  WA.resident:
+    label: Someone on this return lived in Washington on December 31 (1 for yes)
+    formula: 'if(person.province == "WA" or (line.US.joint == 1 and spouse.person.province == "WA"), 1, 0)'
+  WA.activity:
+    label: This return has long-term capital gains or losses (Schedule D, lines 8a, 13 or 14; 1 for yes)
+    formula: "if(line.SD.8ad != 0 or line.SD.13 != 0 or line.SD.14 != 0, 1, 0)"
+  WA.spouseElsewhere:
+    label: Spouses filing jointly, one of whom lived in another state than Washington on December 31 (1 for yes)
+    formula: 'if(line.WA.resident == 1 and line.US.joint == 1, if(person.province == "WA" and spouse.person.province == "WA", 0, 1), 0)'
+  WA.washingtonOwnGain:
+    label: The long-term gains of the spouse who lived in Washington, before any loss of the other
+    formula: 'if(line.WA.spouseElsewhere == 1, if(person.province == "WA", line.WA.ownLongTermGain, spouse.line.WA.ownLongTermGain), 0)'
+  WA.carryBand:
+    label: Only the long-term capital loss carryover takes the gains to Washington's deduction or below (1 for yes)
+    formula: "if(line.WA.longTermGain <= param.waCapitalGainsDeduction and line.WA.gainBeforeCarryover > param.waCapitalGainsDeduction, 1, 0)"
+  WA.mayAmount:
+    label: "The amount a may be due note gives: 1 the Washington spouse's own gains, 2 the gains before the carryover, 3 line 15"
+    formula: >-
+      if(line.WA.cgtNote == 2, if(line.WA.spouseElsewhere == 1 and line.WA.washingtonOwnGain > line.WA.gainBeforeCarryover, 1,
+      if(line.SD.14 > 0, 2, 3)), 0)
+
+# What Finish and the worksheet say, after the worksheet's "Washington has no state income tax return for wages and
+# interest". Each note's last sentences are the same (the anchors below): what can still bring the tax to zero, how and
+# when the return is filed, and the rates. {due} is the date the federal return is due, the return's due date too
+# (RCW 82.87.110(1)(a)).
+notes:
+  WACGTDUE:
+    applies: "line.WA.cgtNote == 1 and line.US.joint == 0"
+    text: >-
+      Washington capital gains excise tax: your long-term capital gains are {line.WA.longTermGain} (Schedule D, line 15),
+      more than Washington's {year} standard deduction of $290,000. A Washington capital gains excise tax return is due,
+      unless what Washington doesn't count or lets you deduct brings the gains down to $290,000 or less, or its credits
+      cancel the tax
+    more:
+      - &waExceptions
+        when: "true"
+        text: >-
+          Washington doesn't count gains from real estate, retirement accounts, timber, depreciable business property and
+          a few other exempt assets, or from sales made while Washington wasn't your home. It deducts the gain on the sale
+          of a family-owned small business, and qualifying charitable donations over $290,000 (up to $116,000). Its
+          credits are for tax paid on the same gains to another state, or as Washington B&O tax
+      - &waFiling
+        when: "true"
+        text: >-
+          Taxi doesn't prepare that return: file it online with the Washington Department of Revenue (My DOR, at
+          dor.wa.gov) by {due}, with a copy of this federal return, and pay the tax by then, even if you get an extension
+          to file
+      - &waRates
+        when: "true"
+        text: >-
+          The tax is 7% of your taxable Washington capital gains (what is left after the deduction), and 9.9% on the part
+          of them over $1 million
+  WACGTDUEJOINT:
+    applies: "line.WA.cgtNote == 1 and line.US.joint == 1"
+    text: >-
+      Washington capital gains excise tax: your and your spouse's long-term capital gains are {line.WA.longTermGain}
+      (Schedule D, line 15), more than Washington's {year} standard deduction of $290,000, which is one for the two of
+      you. A joint Washington capital gains excise tax return is due, unless what Washington doesn't count or lets you
+      deduct brings the gains down to $290,000 or less, or its credits cancel the tax
+    more: [*waExceptions, *waFiling, *waRates]
+  WACGTMAY:
+    applies: "line.WA.cgtNote == 2"
+    text: "Washington capital gains excise tax: a Washington capital gains excise tax return may be due"
+    more:
+      - when: "line.WA.mayAmount == 1"
+        text: >-
+          The long-term capital gains of the one of you who lived in Washington are {line.WA.washingtonOwnGain}, before
+          any loss of the other, more than Washington's {year} standard deduction of $290,000, which is one for the two of
+          you
+      - when: "line.WA.mayAmount == 2 and line.US.joint == 0"
+        text: >-
+          Your long-term capital gains are {line.WA.gainBeforeCarryover} before the {line.SD.14} loss carried over from
+          earlier years (Schedule D, lines 15 and 14), more than Washington's {year} standard deduction of $290,000
+      - when: "line.WA.mayAmount == 2 and line.US.joint == 1"
+        text: >-
+          Your long-term capital gains are {line.WA.gainBeforeCarryover} before the {line.SD.14} loss carried over from
+          earlier years (Schedule D, lines 15 and 14), more than Washington's {year} standard deduction of $290,000, which
+          is one for the two of you
+      - when: "line.WA.mayAmount == 3"
+        text: >-
+          Your long-term capital gains are {line.WA.longTermGain} (Schedule D, line 15), more than Washington's {year}
+          standard deduction of $290,000, which is one for the two of you
+      - when: "line.WA.carryBand == 1"
+        text: >-
+          Washington doesn't subtract a loss carried over from a sale made before 2022, or from a sale that was exempt or
+          made while Washington wasn't your home
+      - when: "line.WA.spouseElsewhere == 1"
+        text: >-
+          One of you lived in another state on December 31. Washington counts the gains from sales made while Washington
+          was the seller's home, and doesn't subtract losses from other sales
+      - when: "true"
+        text: >-
+          If, counted that way, the gains are more than $290,000, the return is due, unless what Washington doesn't count
+          or lets you deduct brings them down to $290,000 or less, or its credits cancel the tax
+      - *waExceptions
+      - *waFiling
+      - *waRates
+  WACGTNONE:
+    applies: "line.WA.cgtNote == 0 and line.WA.resident == 1 and line.WA.activity == 1"
+    text: >-
+      Washington's capital gains excise tax return is due when the long-term capital gains it counts are more than
+      $290,000 for {year} (one deduction for a married couple or state registered domestic partners), and those on your
+      Schedule D aren't. Washington counts only sales made while it was your home, and doesn't subtract losses from sales
+      made before you moved there

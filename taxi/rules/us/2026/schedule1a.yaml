@@ -1,18 +1,18 @@
 # Schedule 1-A for 2026, from rules/us/2025/schedule1a.yaml: the 2026 Form W-2 reports the cash tips reported to the
 # employer in box 12 with code TP, and the qualified overtime compensation with code TT (General Instructions for Forms
-# W-2 and W-3 (2026), Code TP and Code TT). The final 2026 Schedule 1-A (f1040s1a.pdf, created 12/1/26, at
-# https://www.irs.gov/pub/irs-pdf/) starts from them: line 4, column (iii), qualified tips included in Form W-2, box 12,
-# code TP; line 16, column (iii), qualified overtime compensation included in Form W-2, box 12, code TT. Each is still
-# asked, as only the person knows how much of it qualifies (Figures: US federal 2026, SUG-4230 §1, Slips), and the boxes
-# suggest the amount to start from. The deductions are 2025's, with what the law takes as their most (tax check
-# SUG-9231, T2 and T4; Taxi Lead on SUG-4237, card e7e43204):
+# W-2 and W-3 (2026), Code TP and Code TT). The final 2026 Schedule 1-A (f1040s1a.pdf, its footer Created 6/16/26, the
+# PDF dated 12/1/26, at https://www.irs.gov/pub/irs-pdf/) starts from them: line 4, column (iii), qualified tips
+# included in Form W-2, box 12, code TP; line 16, column (iii), qualified overtime compensation included in Form W-2,
+# box 12, code TT. Each is still asked, as only the person knows how much of it qualifies (Figures: US federal 2026,
+# SUG-4230 §1, Slips), and the boxes suggest the amount to start from. The deductions are 2025's, with what the law
+# takes as their most (tax check SUG-9231, T2 and T4; Taxi Lead on SUG-4237, card e7e43204):
 # - overtime: IRC 225(a) takes only qualified overtime compensation included on the statements of 6041(d)(4) or
 #   6051(a)(19), and the draft 2026 Instructions for Form 1040, Schedule 1-A, line 16, say to enter only the amount in
 #   box 12 with code TT. So the answer is taken up to the person's code TT, and Finish says when it was more;
 # - tips: IRC 224(a) takes tips included on those statements (code TP) or reported on Form 4137, which this app doesn't
 #   prepare. Code TP is then this app's most, not the law's, so an answer over it is refused, on every return: the part
 #   over it may be tips not reported to the employer, which are income (Form 1040 line 1c) whatever the deduction.
-# Overtime and tips on a Form 1099 (Schedule 1-A lines 5 and 18; the 1099-NEC's boxes 1b and 1d) aren't taken, and an
+# Overtime and tips on a Form 1099 (Schedule 1-A lines 6 and 18; the 1099-NEC's boxes 1b and 1d) aren't taken, and an
 # amount in those boxes shows as not handled (self-employment.yaml).
 
 questions:
@@ -93,12 +93,13 @@ notes:
   OVERTIMECAP:
     text: >-
       Schedule 1-A, line 16: the qualified overtime pay you entered is more than box 12, code TT, of your Forms W-2, so
-      Taxi took {line.US.boxOvertime}, the amount there: from {year}, only qualified overtime a W-2 reports with code TT
-      is deducted. If your W-2 is wrong, ask your employer for a corrected one
+      line 16 has {line.US.boxOvertime} for you, the amount there: from {year}, overtime on a W-2 is deducted only up to
+      the amount the W-2 shows with code TT. If your W-2 is wrong, ask your employer for a corrected one
     applies: "line.US.separate == 0 and answer.hasTipsOrOvertime and answer.hasValidSSN and answer.qualifiedOvertime > line.US.boxOvertime"
   OVERTIMECAPSPOUSE:
     text: >-
       Schedule 1-A, line 16: the qualified overtime pay entered for your spouse is more than box 12, code TT, of their
-      Forms W-2, so Taxi took {line.US.spouseBoxOvertime}, the amount there: from {year}, only qualified overtime a W-2
-      reports with code TT is deducted. If their W-2 is wrong, they can ask their employer for a corrected one
+      Forms W-2, so line 16 has {line.US.spouseBoxOvertime} for them, the amount there: from {year}, overtime on a W-2 is
+      deducted only up to the amount the W-2 shows with code TT. If their W-2 is wrong, they can ask their employer for a
+      corrected one
     applies: "line.US.joint == 1 and spouse.answer.hasTipsOrOvertime and spouse.answer.hasValidSSN and spouse.answer.qualifiedOvertime > spouse.line.US.boxOvertime"

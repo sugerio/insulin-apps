@@ -30,7 +30,7 @@ params:
 slips:
   # The 1099-NEC (Rev. 12-2026, f1099nec.pdf at https://www.irs.gov/pub/irs-pdf/): box 1 becomes 1a, read as 1A, with new
   # boxes 1b (cash tips), 1c (the Treasury tipped occupation code) and 1d (overtime compensation). Schedule 1-A takes
-  # tips and overtime on a Form 1099 on lines 5 and 18, which this app doesn't (schedule1a.yaml), so an amount in box
+  # tips and overtime on a Form 1099 on lines 6 and 18, which this app doesn't (schedule1a.yaml), so an amount in box
   # 1b or 1d shows as not handled, never left out without a word (Taxi Lead on SUG-4237, card e7e43204). Boxes 4 to 7
   # are 2025's.
   NEC:

@@ -4,7 +4,9 @@
 # counted that way is under $1 but a Yes on both would save, the hint shows its `unanswered` words, with no amount and no
 # promise. fileJointly's words also say when filing separately keeps the earned income credit (IRC 32(d)(2)) and the
 # care credit (IRC 21(e)(4)), which 2025's leave out (tax check SUG-9231; Taxi Lead on SUG-4237, card e7e43204: 2026's
-# words here, 2025's reported and not fixed). The other hints are 2025's.
+# words here, 2025's reported and not fixed). They also name the enhanced deduction for seniors among what it gives up
+# (Schedule 1-A, Part V: "If married, you must file jointly"), which 2025's leave out too (tax check SUG-9345, L3).
+# The other hints are 2025's.
 
 hints:
   fileJointly:
@@ -13,13 +15,13 @@ hints:
     text: >-
       You and your spouse file separately. Filed jointly, as one return with both your incomes, the two of you would pay
       less, as worked out from what you entered. Filing separately keeps each of you liable only for your own return,
-      but it gives up the education credits, the student loan interest deduction and the tips and overtime deductions.
-      It also gives up the earned income credit, unless a qualifying child lived with you for more than half the year
-      and either your spouse didn't live in your home for the last 6 months of the year or you have a written separation
-      agreement or a decree of separate maintenance and didn't live together at the end of the year; and most of the
-      child care credit, unless the person you paid care for lived in your home for more than half the year, you paid
-      more than half the cost of keeping it up, and your spouse didn't live there for the last 6 months of the year. To
-      file jointly, choose it on Personal info.
+      but it gives up the education credits, the student loan interest deduction, the tips and overtime deductions and
+      the enhanced deduction for seniors. It also gives up the earned income credit, unless a qualifying child lived
+      with you for more than half the year and either your spouse didn't live in your home for the last 6 months of the
+      year or you have a written separation agreement or a decree of separate maintenance and didn't live together at
+      the end of the year; and most of the child care credit, unless the person you paid care for lived in your home for
+      more than half the year, you paid more than half the cost of keeping it up, and your spouse didn't live there for
+      the last 6 months of the year. To file jointly, choose it on Personal info.
     when: 'person.role == "self" and line.US.separate == 1 and spouse.line.US.separate == 1'
     filingStatus: joint
     onlyIfSaving: true

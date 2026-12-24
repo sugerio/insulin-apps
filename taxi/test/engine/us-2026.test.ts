@@ -320,7 +320,7 @@ describe("the law's changes for 2026", () => {
     return copy;
   };
   // How 2026 orders the 60% limit on cash gifts and the 50% limit is open until the 2026 Pub. 526 (tax check SUG-9231,
-  // T1): Taxi Lead decided on card e7e43204 to refuse where the two readings differ, taking no side.
+  // T1): Taxi Lead decided on card e7e43204 to refuse where the two readings can differ, taking no side.
   const LIMITS_OPEN = "Noncash gifts, when they and your cash gifts come to more than 50% of AGI: how the 60% limit on cash gifts and the 50% limit apply together in 2026 is open until the IRS publishes its 2026 Pub. 526, so this app doesn't work them out yet";
   const LINE_7 = "Do you want to receive your federal public benefit?";
   const LINE_8 = "Are you a U.S. citizen, U.S. national, or qualified alien?";
@@ -620,7 +620,7 @@ describe("the law's changes for 2026", () => {
   // 225(a); the draft 2026 Instructions, Schedule 1-A line 16), and qualified tips with code TP or on Form 4137 (IRC
   // 224(a)), which Taxi doesn't prepare. Taxi Lead decided on card e7e43204 (tax check SUG-9231, T2 and T4): overtime
   // over code TT is capped, with a note; tips over code TP are refused, on every return.
-  const OVERTIME = "Schedule 1-A, line 16: the qualified overtime pay you entered is more than box 12, code TT, of your Forms W-2, so Taxi took $1,500.00, the amount there: from 2026, only qualified overtime a W-2 reports with code TT is deducted. If your W-2 is wrong, ask your employer for a corrected one";
+  const OVERTIME = "Schedule 1-A, line 16: the qualified overtime pay you entered is more than box 12, code TT, of your Forms W-2, so line 16 has $1,500.00 for you, the amount there: from 2026, overtime on a W-2 is deducted only up to the amount the W-2 shows with code TT. If your W-2 is wrong, ask your employer for a corrected one";
   const TIPS = "Your qualified tips are more than box 12, code TP, of your Forms W-2, and this app can't take the part over it: tips you didn't report to your employer are income on Form 1040, line 1c, and may need Form 4137, which this app doesn't prepare, and a W-2 that is wrong needs a corrected one from your employer. Tips from your own business aren't taken here";
   const TIPS_SPOUSE = "Your spouse's qualified tips are more than box 12, code TP, of their Forms W-2, and this app can't take the part over it: tips they didn't report to their employer are income on Form 1040, line 1c, and may need Form 4137, which this app doesn't prepare, and a W-2 that is wrong needs a corrected one from their employer. Tips from their own business aren't taken here";
   const finishNotes = (input: EngineInput, where: "finish" | "worksheet" = "finish") => notesOf(rules, new Evaluation(rules, input), "p1", where);
@@ -651,7 +651,7 @@ describe("the law's changes for 2026", () => {
     const jointOver = answering(joint, "p2", { qualifiedOvertime: "31000" });
     expect([value(jointOver, "US.ownOvertime", "p2"), value(jointOver, "S1A.14c")]).toEqual(["30000", "30000"]);
     expect(finishNotes(jointOver)).toContain(
-      "Schedule 1-A, line 16: the qualified overtime pay entered for your spouse is more than box 12, code TT, of their Forms W-2, so Taxi took $30,000.00, the amount there: from 2026, only qualified overtime a W-2 reports with code TT is deducted. If their W-2 is wrong, they can ask their employer for a corrected one",
+      "Schedule 1-A, line 16: the qualified overtime pay entered for your spouse is more than box 12, code TT, of their Forms W-2, so line 16 has $30,000.00 for them, the amount there: from 2026, overtime on a W-2 is deducted only up to the amount the W-2 shows with code TT. If their W-2 is wrong, they can ask their employer for a corrected one",
     );
     expect(finishNotes(joint).some((note) => note.startsWith("Schedule 1-A, line 16"))).toBe(false);
     // The help says so, and no longer divides time-and-a-half by 3; 2025's is unchanged.
@@ -694,9 +694,11 @@ describe("the law's changes for 2026", () => {
     const text = rules.hints.get("fileJointly")!.text;
     expect(text).toContain("the earned income credit, unless a qualifying child lived with you for more than half the year and either your spouse didn't live in your home for the last 6 months of the year or you have a written separation agreement or a decree of separate maintenance and didn't live together at the end of the year");
     expect(text).toContain("most of the child care credit, unless the person you paid care for lived in your home for more than half the year, you paid more than half the cost of keeping it up, and your spouse didn't live there for the last 6 months of the year");
-    expect(text).toContain("the education credits, the student loan interest deduction and the tips and overtime deductions");
+    // Schedule 1-A, Part V: the enhanced deduction for seniors needs a joint return too (tax check SUG-9345, L3).
+    expect(text).toContain("the education credits, the student loan interest deduction, the tips and overtime deductions and the enhanced deduction for seniors.");
     // 2025's words are a 2025-only bug, reported on PR #92 and not fixed (taxi-routine, Scope).
     expect(rules2025.hints.get("fileJointly")!.text).toContain("but it gives up the earned income credit");
+    expect(rules2025.hints.get("fileJointly")!.text).not.toContain("enhanced deduction for seniors");
   });
 
   it("counts Schedule 3-A's unanswered lines as No in a what-if, and says filing jointly may raise the refund, with no amount", () => {
@@ -858,12 +860,13 @@ describe("the law's changes for 2026", () => {
   });
 
   it("refuses noncash gifts where they and the cash gifts come to more than 50% of AGI, both spouses' on a joint return, after the $500, 20% and 60% refusals", () => {
-    // The two readings of 2026's IRC 170(b)(1)(G)(i) and (G)(iii)(II) differ exactly when the noncash gifts N are more
-    // than 0 and the cash gifts C and N together more than 50% of AGI (SUG-9231, T1): the golden cases have the lines
-    // (sa-noncash-50pct-*.json, sa-cash-over-50pct-noncash-0.json); here, each edge of the band.
+    // The two readings of 2026's IRC 170(b)(1)(G)(i) and (G)(iii)(II) can differ only when the noncash gifts N are
+    // more than 0 and the cash gifts C and N together more than 50% of AGI (SUG-9231, T1; SUG-9345, L4): the golden
+    // cases have the lines (sa-noncash-50pct-*.json, sa-cash-over-50pct-noncash-0.json); here, each edge of the band.
     const notes = (input: EngineInput) => notesOf(rules, new Evaluation(rules, input), "p1", "finish");
     const over = golden("us-2026", "sa-noncash-50pct-after-cash").input;
     expect([person(over).unhandled, value(over, "SA.11"), value(over, "SA.12"), value(over, "F1040.34")]).toEqual([[LIMITS_OPEN], "19800", null, null]);
+    expect(rules.lines.get("SA.12")!.source).toContain("as amended can give different deductions");
     // No carryover is worked out or said: 2026's carryover line and its note are gone.
     expect([rules.lines.has("SA.noncashCarryover"), notes(golden("us-2026", "sa-noncash-50pct-boundary").input).some((note) => note.includes("carryover"))]).toEqual([false, false]);
     // AGI $40,000, so 50% is $20,000: $19,500 and $500 reach it exactly, and a cent more of cash is over it.

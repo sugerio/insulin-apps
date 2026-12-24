@@ -94,6 +94,31 @@ resident the New York return (Form IT-201). For another state, Taxi
 prepares the federal return only, and says to file the state return with other software. A state with no income tax
 return (such as Texas or Florida) needs none.
 
+**State returns.** A state's return is prepared beside the federal one for a full-year resident of a state whose rules
+Taxi has for the year: its result and refund or amount owed are on the summary and on Finish, and its forms print after
+the federal ones, with where to mail them. The state tax withheld on W-2s (boxes 15 to 17) and in the state boxes of
+1099s goes to the state you lived in on December 31. Taxi asks whether you lived in that state all year, and says what
+it doesn't prepare, and doesn't print the return, when:
+
+- you or your spouse didn't live in the state all year: the state's part-year or nonresident return;
+- a W-2 or 1099 shows state tax withheld for another state, or for no state named: the credit for tax paid to another
+  state on your state's return. The other state's nonresident return is named too, as above;
+- a married couple filing jointly lived in two states on December 31.
+
+From 2026, the return of a state Taxi adds that year (California's and New York's 2026 rules are still 2025's) also
+stops at a W-2 with wages for another state, or for no state named, and names any reciprocity agreement between the
+two states; and when the state's filing requirement doesn't ask for your return, Finish says so: you file it only to
+get back tax withheld. A state's form for the year can come out after its rules: Finish then names it as not out yet,
+by the agency that publishes it, and the download holds the forms that are out and the worksheet. From 2026, box 20
+of a W-2, the locality, is kept as printed for any place (a Pennsylvania municipality or school district, say); Taxi
+works out the tax of New York City and Yonkers only.
+
+**Washington.** Washington has no income tax return for wages and interest, but taxes long-term capital gains over a
+yearly deduction on a return of its own, the capital gains excise tax return, which Taxi doesn't prepare. For a
+Washington resident, from 2026, Finish and the worksheet say when that return is due, or may be, from the long-term
+capital gains on Schedule D, line 15, and the federal return still prints. See
+[US tax basics](/docs/taxi/tax-basics#the-us-federal-return).
+
 The US return covers:
 
 - Income: wages on Form W-2, and interest on Form 1099-INT (with savings bond and Treasury interest, and tax-exempt

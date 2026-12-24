@@ -63,7 +63,9 @@
 "hasMarketplace":false,
 "householdEmployer":false,
 "priorYearCare":false,
-"careBenefitsCarriedOver":"0"
+"careBenefitsCarriedOver":"0",
+"wantsPublicBenefit":"yes",
+"publicBenefitEligible":"yes"
 }
 },
 "slips":[
@@ -116,7 +118,10 @@
 "F6251.4":"22000",
 "F6251.6":"0",
 "F6251.11":"0",
-"F1040.18":"593"
+"F1040.18":"593",
+"S3A.6":"1607",
+"S3A.8":"0",
+"F1040.32b":"0"
 }
 }
 }

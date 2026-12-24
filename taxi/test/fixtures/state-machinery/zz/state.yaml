@@ -1,0 +1,46 @@
+# Zephyr, a fictional state (../README.md): its Form ZZ-40 taxes federal AGI at a flat rate, a return is required over a
+# threshold, and a married couple files it as their federal return is filed.
+states:
+  ZZ:
+    name: Zephyr
+    files: ZZ.files
+    form: Form ZZ-40
+    partYearForm: Form ZZ-40NR
+    credit: Schedule ZZ-CR
+    agency: Zephyr Department of Revenue
+    site: revenue.zephyr.example.test
+    joint: ZZ.joint
+    required: ZZ.required
+    result: [ZZ.tax, ZZ.payments, ZZ.refund, ZZ.owing]
+    resultWhen:
+      ZZ.tax: &zephyrReturn 'line.ZZ.files == 1 and (person.role == "self" or line.ZZ.joint == 0)'
+      ZZ.payments: *zephyrReturn
+      ZZ.refund: *zephyrReturn
+      ZZ.owing: *zephyrReturn
+    balance: { refund: ZZ.refund, owing: ZZ.owing }
+    outcome: ZZ.net
+    worksheet: [ZZ.tax, ZZ.payments]
+    finish: After them comes Zephyr's Form ZZ-40; sign it and mail it to the Zephyr Department of Revenue.
+    toDo:
+      alone: "Zephyr: Form ZZ-40 comes after the federal forms. Still to do by hand: your county; then sign it."
+      joint: "Zephyr: Form ZZ-40 comes after the federal forms. Still to do by hand: your county; then sign it (both of you)."
+    mail: Mail Form ZZ-40 to the Zephyr Department of Revenue, PO Box 300, Zephyr City ZZ 00003 (an invented address).
+params:
+  zephyrRate: { label: Zephyr rate, value: 4%, source: "Synthetic: a test fixture" }
+  zephyrFilingThreshold: { label: Zephyr filing threshold, value: 10000, source: "Synthetic: a test fixture" }
+lines:
+  ZZ.files:
+    label: A Zephyr return is filed with this one (1 for yes)
+    formula: 'if(person.province == "ZZ" or (line.US.joint == 1 and spouse.person.province == "ZZ"), 1, 0)'
+  ZZ.joint: { label: Zephyr's return is a joint one (1 for yes), formula: "line.US.joint" }
+  ZZ.required: { label: Zephyr requires this return (1 for yes), formula: "if(line.F1040.11a > param.zephyrFilingThreshold, 1, 0)" }
+  ZZ.scope: { label: What Zephyr's return doesn't handle, formula: "line.ST.scope" }
+  ZZ.tax:
+    label: Zephyr tax
+    formula: "if(line.ZZ.files == 1, round(max(0, line.F1040.11a) * param.zephyrRate, 0) + line.ZZ.scope, 0)"
+  ZZ.payments:
+    label: Zephyr tax withheld
+    formula: "if(line.ZZ.files == 1, line.ST.ownWithheld + if(line.ZZ.joint == 1, spouse.line.ST.ownWithheld, 0), 0)"
+  ZZ.refund: { label: Zephyr refund, formula: "max(0, line.ZZ.payments - line.ZZ.tax)" }
+  ZZ.owing: { label: Zephyr amount owed, formula: "max(0, line.ZZ.tax - line.ZZ.payments)" }
+  ZZ.net: { label: Zephyr refund less the amount owed, formula: "line.ZZ.refund - line.ZZ.owing" }

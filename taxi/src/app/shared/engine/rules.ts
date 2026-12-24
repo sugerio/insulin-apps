@@ -132,13 +132,22 @@ export interface Question {
   dependant?: boolean;
   /**
    * About a number that identifies the person (whether they have a SIN, or which number they have instead), never the
-   * number itself. The answer is never listed on the worksheet, and neither it nor anything worked out from it goes in
-   * a log line, a usage count or AI reading: only what it leads to shows (a form to add, a note).
+   * number itself, or about their immigration status (Schedule 3-A's line 8). The answer is never listed on the
+   * worksheet, and neither it nor anything worked out from it goes in a log line, a usage count or AI reading: only what
+   * it leads to shows (a form to add, a note).
    */
   identifier?: boolean;
   options?: string[];
   /** For a count: the most it can be, where the year sets one (12 months, 365 days). */
   max?: number;
+  /**
+   * For a yes/no or a choice with no default that a what-if may read before anyone was asked it (Schedule 3-A's lines 7
+   * and 8 on a return filed the other way): what a what-if counts it as while it has no answer (`counts`, the answer no
+   * outcome can be better for), and the answer that can only do better (`atBest`). A hint's change and the app's best
+   * decisions are worked out with `counts` (decide.ts), so no saving and no choice rests on an answer nobody gave; a hint
+   * that saves only with `atBest` shows its `unanswered` words, with no amount. Neither is ever kept as an answer.
+   */
+  whatIf?: { counts: string | boolean; atBest: string | boolean };
 }
 export interface SlipType {
   id: string;
@@ -154,6 +163,13 @@ export interface SlipType {
    * 1099-B summary is for. A formula reads them only through sumWhere, sumRoundedWhere and countWhere.
    */
   codes: Record<string, string[]>;
+  /**
+   * Code boxes that also hold any other name, as printed (a W-2's box 20, the locality): the rules read their codes (NYC,
+   * YONKERS), and any other place is kept as written, in capitals (`slipCode`), and matches no code.
+   */
+  otherNames: string[];
+  /** By box of those, the names a code also goes by, as printed (a W-2's box 20: NY CITY and NEW YORK CITY are NYC). */
+  aliases: Record<string, Record<string, string[]>>;
   /** A receipt or notice rather than a numbered slip: its "boxes" are amounts with no number printed beside them. */
   receipt: boolean;
   /** The years it may carry, relative to the tax year (0 the year itself; -1 last year's notice of assessment). */
@@ -197,6 +213,12 @@ export interface Hint {
   filingStatus?: "joint" | "separate";
   /** An info hint shown only when its what-if raises the year's outcome by $1 or more, as a saving is. */
   onlyIfSaving?: boolean;
+  /**
+   * For such a hint, with no `amount`: what it says instead, with no amount, when its what-if saves $1 or more only once
+   * the questions with a `whatIf` it reads unanswered are answered at best (Filing jointly may raise your refund through
+   * Schedule 3-A).
+   */
+  unanswered?: { title: string; text: string };
 }
 
 /**
@@ -403,9 +425,17 @@ export interface Note {
   /** `dependant`: one for each dependant the return claims, as for a form to add, with its `when`. */
   each?: "dependant";
   when?: Formula;
+  /** Sentences added to `text` where their `when`, from the return's side, is yes, as for a form to add. */
+  more: { when: Formula; text: string }[];
   /** Where to mail the return, instead of the usual address: Finish and the worksheet say it in the mailing line's place. */
   mail: boolean;
 }
+
+/**
+ * What a note's words can name that is written in when it is shown (print.ts notesOf): `{due}`, the date the return is
+ * due; and `{line.<id>}`, a line's amount on the return, which needs no name here (its dots keep it apart from a name).
+ */
+export const NOTE_WORDS = ["due"] as const;
 
 /**
  * A US state as a W-2 from it shows it to a resident of another (compile.ts sourceOtherState): whether it taxes the wages
@@ -451,6 +481,24 @@ export function formIn(form: FormSpec, language: FormLanguage): FormSpec {
 /** What to call a document of this type on screen: a slip by its type (T4), a receipt or notice by its title. */
 export function documentName(slipType: SlipType | undefined, id: string): string {
   return slipType?.receipt ? slipType.title : (slipType?.name ?? id);
+}
+
+/**
+ * What a slip's code box holds for a value as typed or read, or null when it can't hold it: one of its codes; or, in a box
+ * that holds other names too (`otherNames`, a W-2's box 20), the value in capitals with single spaces, so a code typed in
+ * lower case is the code ("yonkers" is YONKERS), a name the code also goes by is the code ("New York City" is NYC:
+ * `aliases`), and any other name of up to 40 letters, digits, spaces and . , ' & / ( ) # - is kept as written
+ * (PHILADELPHIA, LOWER MERION TWP).
+ */
+export function slipCode(slipType: Pick<SlipType, "codes" | "otherNames" | "aliases">, box: string, value: string): string | null {
+  const codes = slipType.codes[box];
+  if (codes === undefined) return null;
+  if (codes.includes(value)) return value;
+  if (!slipType.otherNames.includes(box)) return null;
+  const written = value.trim().replace(/\s+/g, " ").toUpperCase();
+  const alias = Object.entries(slipType.aliases[box] ?? {}).find(([, names]) => names.includes(written));
+  if (alias !== undefined) return alias[0];
+  return codes.includes(written) || /^[\p{L}\p{N}][\p{L}\p{N} .,'&/()#-]{0,39}$/u.test(written) ? written : null;
 }
 
 export interface RuleSet {
@@ -556,6 +604,16 @@ export interface StateReturn {
   form: string;
   /** The form of a part-year resident or nonresident, which Taxi doesn't prepare: "Form 540NR". */
   partYearForm: string;
+  /** The form its return claims the credit for tax paid to another state on, which Taxi doesn't work out: "Schedule CR". */
+  credit?: string;
+  /** Who publishes its forms, as Finish and the worksheet name it: "Illinois Department of Revenue". */
+  agency?: string;
+  /** The website its forms are on (`tax.illinois.gov`): a form there is the state's (print.ts formsNotOut, agencyOf). */
+  site?: string;
+  /** The line that is 1 when its return of a married couple is a joint one: without it, as the federal return is filed (US.joint). */
+  joint?: string;
+  /** The line that is 1 when its filing requirement asks for this return: without it, always. */
+  required?: string;
   result: string[];
   balance: { refund: string; owing: string };
   outcome?: string;
@@ -568,6 +626,28 @@ export interface StateReturn {
   notes: { line: string; text: string }[];
   /** Where and how to file it. */
   mail: string;
+}
+
+/**
+ * What an unsupported() reason can name of the state of the return it is on (the person's state, or their spouse's when
+ * Taxi prepares no return of theirs): its name, its form, its part-year and nonresident form, the credit for tax paid to
+ * another state it gives, and, when it has reciprocity agreements, what they change. The evaluation writes them in
+ * (`stateWords`), so one reason serves every state.
+ */
+export const STATE_WORDS = ["state", "stateForm", "partYearForm", "stateCredit", "stateAgreements"] as const;
+
+/** A text with the state's words (STATE_WORDS) written in. */
+export function stateWords(ruleSet: Pick<RuleSet, "otherStates">, state: StateReturn, text: string): string {
+  const credit = state.credit ?? ruleSet.otherStates.get(state.code)?.credit;
+  const agreements = [...ruleSet.otherStates.values()].some((each) => each.reciprocity.includes(state.code));
+  const words: Record<(typeof STATE_WORDS)[number], string> = {
+    state: state.name,
+    stateForm: state.form,
+    partYearForm: state.partYearForm,
+    stateCredit: `the credit for tax paid to another state${credit === undefined ? "" : ` (${credit})`}`,
+    stateAgreements: agreements ? `, or what ${state.name}'s reciprocity agreements with other states change` : "",
+  };
+  return text.replace(new RegExp(`\\{(${STATE_WORDS.join("|")})\\}`, "g"), (_, name: (typeof STATE_WORDS)[number]) => words[name]);
 }
 
 // ---------------------------------------------------------------------------
@@ -667,6 +747,7 @@ export const compiledRulesSchema = z.strictObject({
       note: z.string().optional(),
       optionLabels: z.record(z.string(), z.string()).optional(),
       max: z.number().int().min(1).optional(),
+      whatIf: z.strictObject({ counts: z.union([z.string(), z.boolean()]), atBest: z.union([z.string(), z.boolean()]) }).optional(),
     }),
   ),
   hints: z.record(
@@ -682,6 +763,7 @@ export const compiledRulesSchema = z.strictObject({
       effectLabel: z.string().optional(),
       filingStatus: z.enum(["joint", "separate"]).optional(),
       onlyIfSaving: z.boolean().optional(),
+      unanswered: z.strictObject({ title: z.string(), text: z.string() }).optional(),
     }),
   ),
   outcome: z.string().optional(),
@@ -714,6 +796,11 @@ export const compiledRulesSchema = z.strictObject({
         files: z.string(),
         form: z.string(),
         partYearForm: z.string(),
+        credit: z.string().optional(),
+        agency: z.string().optional(),
+        site: z.string().optional(),
+        joint: z.string().optional(),
+        required: z.string().optional(),
         result: z.array(z.string()).min(1),
         resultWhen: z.record(z.string(), z.string()).optional(),
         balance: z.strictObject({ refund: z.string(), owing: z.string() }),
@@ -813,6 +900,7 @@ export const compiledRulesSchema = z.strictObject({
         worksheet: z.boolean().optional(),
         each: z.literal("dependant").optional(),
         when: z.string().optional(),
+        more: z.array(z.strictObject({ when: z.string(), text: z.string() })).optional(),
         mail: z.literal(true).optional(),
       }),
     )
@@ -827,6 +915,8 @@ export const compiledRulesSchema = z.strictObject({
       informational: z.array(z.string()),
       counts: z.array(z.string()),
       codes: z.record(z.string(), z.array(z.string())).default({}),
+      otherNames: z.array(z.string()).optional(),
+      aliases: z.record(z.string(), z.record(z.string(), z.array(z.string()))).optional(),
       receipt: z.boolean(),
       printedYears: z.array(z.number().int()).min(1),
       name: z.string().optional(),
@@ -841,11 +931,15 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
   const fail = (entry: string, message: string, column?: number): never => {
     throw new RuleError({ file: where(entry), entry, column }, message);
   };
-  /** A text a person reads, with its years written in (`withYears`); any other name in braces is a mistake. */
-  const text = (entry: string, value: string, named = false): string => {
+  /**
+   * A text a person reads, with its years written in (`withYears`); any other name in braces is a mistake, but for those
+   * written in when it is shown (`shownWith`): a form to add's or a note's for each dependant, {name}; a note's, {due}
+   * (print.ts); an unsupported() reason's, the words of the state of its return (STATE_WORDS, evaluate.ts).
+   */
+  const text = (entry: string, value: string, named = false, shownWith: readonly string[] = []): string => {
     const written = withYears(value, compiled.year);
-    // A form to add or a note for each dependant names them: {name} is written in when it is shown.
-    const unknown = /\{[A-Za-z_]\w*\}/.exec(named ? written.replaceAll("{name}", "") : written);
+    const later = new Set([...(named ? ["name"] : []), ...shownWith]);
+    const unknown = [...written.matchAll(/\{([A-Za-z_]\w*)\}/g)].find((match) => !later.has(match[1]!));
     if (unknown) fail(entry, `${unknown[0]} isn't a year: write {year}, {nextYear} or {lastYear}`);
     return written;
   };
@@ -875,7 +969,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
       if (error instanceof FormulaSyntaxError) fail(entry, error.message, error.column);
       throw error;
     }
-    return source.includes("{") ? withReasons(formula, (reason) => text(entry, reason)) : formula;
+    return source.includes("{") ? withReasons(formula, (reason) => text(entry, reason, false, STATE_WORDS)) : formula;
   };
   /** A compiled field's place, and its condition. */
   const placeOf = (where: string, field: z.infer<typeof compiledFieldSchema>) => ({
@@ -917,7 +1011,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     Object.entries(compiled.slips).map(([id, slip]) => {
       const entry = `slips.${id}`;
       const words = { title: text(entry, slip.title), about: text(entry, slip.about), boxes: texts(entry, slip.boxes), ...(slip.name === undefined ? {} : { name: text(entry, slip.name) }) };
-      return [id, { id, ...slip, ...words } satisfies SlipType];
+      return [id, { id, ...slip, otherNames: slip.otherNames ?? [], aliases: slip.aliases ?? {}, ...words } satisfies SlipType];
     }),
   );
   const hints = new Map<string, Hint>();
@@ -941,6 +1035,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
       ...(hint.effectLabel === undefined ? {} : { effectLabel: text(entry, hint.effectLabel) }),
       ...(hint.filingStatus === undefined ? {} : { filingStatus: hint.filingStatus }),
       ...(hint.onlyIfSaving === undefined ? {} : { onlyIfSaving: hint.onlyIfSaving }),
+      ...(hint.unanswered === undefined ? {} : { unanswered: { title: text(entry, hint.unanswered.title), text: text(entry, hint.unanswered.text) } }),
     });
   }
 
@@ -953,6 +1048,15 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
       // A code is a distribution code or a state's (1A, CA) or a locality's name (YONKERS): capital letters or digits.
       if (codes.length === 0 || codes.some((code) => !/^[0-9A-Z]{1,12}$/.test(code))) fail(`slips.${slip.id}`, `code box ${box} needs codes of 1 to 12 capital letters or digits`);
       if (slip.counts.includes(box) || slip.informational.includes(box)) fail(`slips.${slip.id}`, `code box ${box} can't also be a count or informational`);
+    }
+    for (const box of slip.otherNames) if (!(box in slip.codes)) fail(`slips.${slip.id}`, `box ${box} holds other names too, so it is a code box: give it its codes`);
+    for (const [box, byCode] of Object.entries(slip.aliases)) {
+      if (!slip.otherNames.includes(box)) fail(`slips.${slip.id}`, `box ${box} has other names for its codes, so it holds other names too: list it in otherNames`);
+      for (const [code, names] of Object.entries(byCode)) {
+        if (!slip.codes[box]!.includes(code)) fail(`slips.${slip.id}`, `box ${box} has no code ${code}`);
+        // Written as slipCode keeps a name (capitals, single spaces), and not a code itself.
+        for (const name of names) if (slipCode({ ...slip, aliases: {} }, box, name) !== name || slip.codes[box]!.includes(name)) fail(`slips.${slip.id}`, `box ${box}: ${name} isn't a name in capitals with single spaces, or is a code`);
+      }
     }
     usedBoxes.set(slip.id, new Set(slip.informational));
   }
@@ -1020,11 +1124,12 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
       const entry = `notes.${each.id}`;
       return {
         id: each.id,
-        text: text(entry, each.text, each.each === "dependant"),
+        text: text(entry, each.text, each.each === "dependant", NOTE_WORDS),
         applies: parse(entry, each.applies),
         worksheet: each.worksheet ?? true,
         ...(each.each === undefined ? {} : { each: each.each }),
         ...(each.when === undefined ? {} : { when: parse(entry, each.when) }),
+        more: (each.more ?? []).map((part) => ({ when: parse(entry, part.when), text: text(entry, part.text, each.each === "dependant", NOTE_WORDS) })),
         mail: each.mail ?? false,
       };
     }),
@@ -1293,7 +1398,8 @@ const FUNCTIONS: Record<string, { args: [number, number]; check: (types: Type[],
   // row the amount falls in, not a progressive tax.
   step: { args: [2, 2], check: (types) => (types[0] === "table" && types[1] === "number" ? "number" : "takes a bracket table and an amount") },
   // sumWhere(B.box1D, B.boxCAT, "A", "D"): the amounts of the slips whose code box holds one of the codes;
-  // countWhere(...) the number of those slips. The amount and the code are boxes of one slip type, on one side.
+  // countWhere(...) the number of those slips. The amount and the code are boxes of one slip type, on one side. A code
+  // can be a text fact too: sumWhere(W2.box17, W2.box15, person.province) is the tax withheld for the person's own state.
   sumWhere: { args: [3, 40], check: whereCheck },
   countWhere: { args: [3, 40], check: whereCheck },
   // The same amounts, each rounded to the dollar (half up) before they are added: the total of the whole-dollar
@@ -1323,9 +1429,9 @@ const WHERE = new Set(["sumWhere", "countWhere", "sumRoundedWhere"]);
 
 function whereCheck(types: Type[], args: Formula[]): Type | string {
   const [amount, code] = args;
-  const usage = "takes a slip box of amounts, a code box of the same slip type, then the codes in quotes";
+  const usage = "takes a slip box of amounts, a code box of the same slip type, then the codes in quotes or as text facts (person.province)";
   if (types[0] !== "list" || types[1] !== "codes" || amount?.kind !== "ref" || code?.kind !== "ref") return usage;
-  if (args.slice(2).some((arg) => arg.kind !== "string")) return usage;
+  if (args.slice(2).some((arg, index) => !(arg.kind === "string" || (arg.kind === "ref" && types[index + 2] === "string")))) return usage;
   const slipOf = (path: string[]) => (path[0] === "spouse" ? path.slice(1, 2).concat("spouse") : path.slice(0, 1)).join(".");
   return slipOf(amount.path) === slipOf(code.path) ? "number" : usage;
 }
@@ -1375,6 +1481,13 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     if (question.decision && question.default === undefined) fail(entry, "A decision needs a default");
     if (question.best && (!question.decision || question.module !== undefined || question.dependant || (question.type !== "boolean" && question.type !== "choice"))) {
       fail(entry, "A best decision is a yes/no or a choice the app makes: a decision, asked on no step and not about a dependant");
+    }
+    if (question.whatIf !== undefined) {
+      if (question.type !== "boolean" && question.type !== "choice") fail(entry, "whatIf is for a yes/no or a choice");
+      if (question.default !== undefined || question.decision || question.dependant) fail(entry, "A question with whatIf has no default: it is a person's own answer, not a decision or about a dependant");
+      const answers: (string | boolean)[] = question.type === "boolean" ? [true, false] : question.options!;
+      const { counts, atBest } = question.whatIf;
+      if (!answers.includes(counts) || !answers.includes(atBest) || counts === atBest) fail(entry, "whatIf's answers are two of its answers: what a what-if counts, and the better one");
     }
     if (question.max !== undefined) {
       if (question.type !== "count") fail(entry, "Only a count has a max");
@@ -1435,9 +1548,13 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
   }
   for (const state of ruleSet.states) {
     const entry = `states.${state.code}`;
-    for (const id of [state.files, ...state.worksheet, ...(state.outcome === undefined ? [] : [state.outcome]), ...state.notes.map((note) => note.line)]) {
+    const hooks = [state.joint, state.required].filter((id) => id !== undefined);
+    for (const id of [state.files, ...state.worksheet, ...(state.outcome === undefined ? [] : [state.outcome]), ...state.notes.map((note) => note.line), ...hooks]) {
       if (!ruleSet.lines.has(id)) fail(entry, `No line ${id}`);
     }
+    // Who publishes its forms goes with where they are: Finish names a form of it that isn't out by its agency.
+    if ((state.agency === undefined) !== (state.site === undefined)) fail(entry, "Name its agency and its site together");
+    if (state.site !== undefined && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(state.site)) fail(entry, `Its site is a host name, such as tax.illinois.gov, not ${state.site}`);
     // Hints and decisions count a state's refund and amount owed once: in the year's outcome line (2025's RESULT.net
     // counts California's and New York's), or in the state's own, which counts no other return's.
     if (ruleSet.outcome !== undefined) {
@@ -1477,6 +1594,7 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     if (whatIf && ruleSet.outcome === undefined) fail(entry, "A hint with a change needs the year's outcome line (outcome in year.yaml)");
     if (hint.filingStatus !== undefined && hint.kind !== "info") fail(entry, "Only an info hint changes the filing status: the person changes it on Personal info");
     if (hint.onlyIfSaving && (hint.kind !== "info" || !whatIf)) fail(entry, "onlyIfSaving is for an info hint with a change");
+    if (hint.unanswered && (!hint.onlyIfSaving || hint.amount)) fail(entry, "unanswered is for an info hint shown only when it saves (onlyIfSaving), with no amount");
   }
 
   // A form's formulas: which returns get it (yes/no), each amount and count a number, each tick and condition yes/no. A bracket table
@@ -1588,6 +1706,14 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     if (formulaType(ruleSet, each.applies, at, new Set(), each.each ?? "person") !== "boolean") at("applies must be a yes/no value");
     checkWhen(each, at);
     if (each.mail && (each.each !== undefined || !each.worksheet)) at("A note on where to mail the return is the return's, and goes on the worksheet");
+    for (const part of each.more) if (formulaType(ruleSet, part.when, at, new Set()) !== "boolean") at("A sentence's when must be a yes/no value");
+    // An amount it names is a line's, on the return: of an adult, not one for each dependant.
+    for (const words of [each.text, ...each.more.map((part) => part.text)]) {
+      for (const [, id] of words.matchAll(/\{line\.([^}]+)\}/g)) {
+        const line = ruleSet.lines.get(id!) ?? at(`{line.${id}}: no line ${id}`);
+        if (line.each === "dependant") at(`{line.${id}}: a line for each dependant has no amount on the return`);
+      }
+    }
   }
   for (const each of ruleSet.formsNotOut) {
     const at = (message: string, column?: number) => fail(`formsNotOut.${each.id}`, message, column);
@@ -1657,11 +1783,11 @@ function formulaType(ruleSet: RuleSet, formula: Formula, fail: (message: string,
       const type = fn.check(formula.args.map(typeOf), formula.args);
       if (!["number", "string", "boolean", "list", "table"].includes(type)) fail(`${formula.name} ${type}`, formula.column);
       if (WHERE.has(formula.name)) {
-        // Each code must be one the code box can hold.
+        // Each code in quotes must be one the code box can hold; a text fact holds whatever it holds.
         const path = (formula.args[1] as Extract<Formula, { kind: "ref" }>).path;
         const [slipId, boxRef] = path[0] === "spouse" ? path.slice(1) : path;
         const codes = ruleSet.slips.get(slipId!)!.codes[boxRef!.slice(3)]!;
-        for (const arg of formula.args.slice(2) as Extract<Formula, { kind: "string" }>[]) {
+        for (const arg of formula.args.slice(2).filter((each): each is Extract<Formula, { kind: "string" }> => each.kind === "string")) {
           if (!codes.includes(arg.value)) fail(`${formula.name}: ${slipId} box ${boxRef!.slice(3)} holds ${codes.join(", ")}, not ${arg.value}`, formula.column);
         }
       }

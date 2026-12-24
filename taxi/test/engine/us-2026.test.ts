@@ -309,6 +309,7 @@ describe("Schedule 1-A: tips received in your own business, in 2026", () => {
     expect(rules.questions.get("qualifiedTips")!.ask).toBe("Qualified tips as an employee");
     // 2026's help names the 1099s' tip boxes; 2025's, Notice 2025-69's rule that the tips be part of a 1099's amount.
     expect(rules.questions.get("businessTips")!.help).toContain("box 1b of a Form 1099-NEC, box 13a of a Form 1099-MISC or box 1c of a Form 1099-K");
+    expect(rules.questions.get("businessTips")!.help).not.toContain("part of the amounts");
     expect(rules2025.questions.get("businessTips")!.help).toContain("part of the amounts on a Form 1099-NEC, 1099-MISC or 1099-K");
     expect([value(a1(), "US.ownBusiness"), value(a1({ hasSelfEmployment: false }), "US.ownBusiness")]).toEqual(["1", "0"]);
   });

@@ -1,5 +1,5 @@
 {
-"about":"Single, Florida: $5,000 of W-2 tips (line 4c) and $4,000 of a rideshare business's tips (line 5), modified AGI 150,999: line 10 999, line 11 0 (decreased to a whole number), line 12 0, so the deduction (line 13, 9,000) is all of line 6 and the return isn't refused; qualified business income 24,700 − 1,745 − 4,000 = 18,955. For 2026: SUG-8950 Fix A's case A7, with its inputs: the lines here come out the same in 2026, as the 2026 figures they read (the standard deduction, Form 8995's threshold, the social security wage base) don't bind (taxable income, tax and the refund change, and aren't asserted). Incident SUG-8947 F1",
+"about":"Single, Florida: $5,000 of W-2 tips (line 4c) and $4,000 of a rideshare business's tips (line 5), modified AGI 150,999: line 10 999, line 11 0 (decreased to a whole number), line 12 0, so the deduction (line 13, 9,000) is all of line 6 and the return isn't refused; qualified business income 24,700 − 1,745 − 4,000 = 18,955. For 2026: SUG-8950 Fix A's case A7, with its inputs: the lines here (the 2025 form's numbers, which the ids keep) come out the same in 2026, as the 2026 figures they read (the standard deduction, Form 8995's threshold, the social security wage base) don't change them (taxable income, tax and the refund change, and aren't asserted). Incident SUG-8947 F1",
 "input":{
 "country":"us",
 "year":2026,

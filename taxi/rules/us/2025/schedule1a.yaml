@@ -74,8 +74,8 @@ questions:
       Tips customers gave you in your own business, in an occupation on the IRS's list of tipped occupations
       (IRS.gov/TippedOccupations), that are part of the amounts on a Form 1099-NEC, 1099-MISC or 1099-K you received
       (the payer's earnings statement or your tip records show them). Cash that isn't on a 1099 doesn't count. They are
-      already in your business income: don't add them to it again. Not tips as an employee, which are asked above.
-      Enter 0 if none.
+      already in your business income: don't add them to it again. Not tips as an employee, which are asked above, and
+      not service charges or automatic gratuities. Enter 0 if none.
   qualifiedOvertime:
     type: money
     module: income

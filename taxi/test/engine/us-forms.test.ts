@@ -352,15 +352,17 @@ describe("2025 US forms", () => {
     // SUG-8950's case A1 (its golden case is us-2026's), with its printed lines: business tips only, none as an employee.
     const input = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/s1a-business-tips-over-profit.json"), "utf8")).input as Golden["input"];
     const s1a = formOf(print({ ...input, year: 2025 }), "S1A");
-    expect(["1", "3", "4c", "5", "6", "7", "8", "9", "10", "12", "13", "38"].map((key) => at(s1a, key))).toEqual([
+    expect(["1", "3", "4", "4c", "5", "6", "7", "8", "9", "10", "11", "12", "13", "38"].map((key) => at(s1a, key))).toEqual([
       "41858.7",
       "41858.7",
+      undefined,
       undefined,
       "1858.7",
       "1858.7",
       "1858.7",
       "41858.7",
       "150000",
+      undefined,
       undefined,
       undefined,
       "1858.7",

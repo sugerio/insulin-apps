@@ -1,5 +1,5 @@
 {
-"about":"Single, Florida: $4,000 of W-2 tips (box 7) on line 4c and $2,500 of a delivery business's tips on line 5, under its limit of 11,152.22; line 6 6,500; qualified business income 12,000 − 847.78 − 2,500 = 8,652.22. For 2026: SUG-8950 Fix A's case A2, with its inputs: the lines here come out the same in 2026, as the 2026 figures they read (the standard deduction, Form 8995's threshold, the social security wage base) don't bind (taxable income, tax and the refund change, and aren't asserted). Incident SUG-8947 F1",
+"about":"Single, Florida: $4,000 of W-2 tips (box 7) on line 4c and $2,500 of a delivery business's tips on line 5, under its limit of 11,152.22; line 6 6,500; qualified business income 12,000 − 847.78 − 2,500 = 8,652.22. For 2026: SUG-8950 Fix A's case A2, with its inputs: the lines here (the 2025 form's numbers, which the ids keep) come out the same in 2026, as the 2026 figures they read (the standard deduction, Form 8995's threshold, the social security wage base) don't change them (taxable income, tax and the refund change, and aren't asserted). Incident SUG-8947 F1",
 "input":{
 "country":"us",
 "year":2026,

@@ -1,8 +1,8 @@
 # Schedule 1-A for 2026: what changes from rules/us/2025/schedule1a.yaml, whose lines 2026 keeps (the 2026 form numbers
 # Part II differently, with its business tips per business on lines 6a to 6e and their total on line 7: SUG-8950 §A.6).
 # The tips of a business are asked with 2026's own tip boxes on the 1099s (Form 1099-NEC, Rev. 12-2026, box 1b; Form
-# 1099-MISC box 13a; Form 1099-K box 1c), which replace 2025's rule that they be part of a 1099's amount (Notice 2025-69
-# §III.B, for 2025 only).
+# 1099-MISC box 13a; Form 1099-K box 1c), where 2025's help gives 2025's rule that they be part of a 1099's amount
+# (Notice 2025-69 §III.B, for 2025 only).
 questions:
   # 2025's, with 2026's tip boxes.
   businessTips:
@@ -12,7 +12,8 @@ questions:
     askedWhen: { line: US.ownBusiness }
     ask: Qualified tips included in your business's income
     help: >-
-      Tips customers gave you in your own business, in an occupation on the IRS's list of tipped occupations
-      (IRS.gov/TippedOccupations), as a 1099 you received shows them in its own box: box 1b of a Form 1099-NEC, box 13a
-      of a Form 1099-MISC or box 1c of a Form 1099-K. They are already in your business income: don't add them to it
-      again. Not tips as an employee, which are asked above. Enter 0 if none.
+      Tips customers chose to give you in your own business, in an occupation on the IRS's list of tipped occupations
+      (IRS.gov/TippedOccupations). A 1099 you received shows them in a box of their own: box 1b of a Form 1099-NEC, box
+      13a of a Form 1099-MISC or box 1c of a Form 1099-K. They are already in your business income: don't add them to it
+      again. Not tips as an employee, which are asked above, and not service charges or automatic gratuities. Enter 0 if
+      none.

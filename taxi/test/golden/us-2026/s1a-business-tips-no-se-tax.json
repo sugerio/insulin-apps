@@ -1,5 +1,5 @@
 {
-"about":"Single, Florida: a business with $300 of profit (net earnings under $400, no SE tax) and $1,000 of tips: line 5 is the whole profit, 300. For 2026: SUG-8950 Fix A's case A4, with its inputs: the lines here come out the same in 2026, as the 2026 figures they read (the standard deduction, Form 8995's threshold, the social security wage base) don't bind (taxable income, tax and the refund change, and aren't asserted). Incident SUG-8947 F1",
+"about":"Single, Florida: a business with $300 of profit (net earnings under $400, no SE tax) and $1,000 of tips: line 5 is the whole profit, 300. For 2026: SUG-8950 Fix A's case A4, with its inputs: the lines here (the 2025 form's numbers, which the ids keep) come out the same in 2026, as the 2026 figures they read (the standard deduction, Form 8995's threshold, the social security wage base) don't change them (taxable income, tax and the refund change, and aren't asserted). Incident SUG-8947 F1",
 "input":{
 "country":"us",
 "year":2026,

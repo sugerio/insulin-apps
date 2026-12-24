@@ -1,5 +1,5 @@
 {
-"about":"Single, Florida: A7 with $1 more of wages, modified AGI 151,000: line 11 1, line 12 100, line 13 8,900 is less than line 6 (9,000) with business tips on line 5, so the deduction is limited and the return is refused (how much of the business tips IRC 199A(c)(4)(D) leaves out of qualified business income has no rule). For 2026: SUG-8950 Fix A's case A8, with its inputs: the lines here come out the same in 2026, as the 2026 figures they read (the standard deduction, Form 8995's threshold, the social security wage base) don't bind (taxable income, tax and the refund change, and aren't asserted). Incident SUG-8947 F1",
+"about":"Single, Florida: A7 with $1 more of wages, modified AGI 151,000: line 11 1, line 12 100, line 13 8,900 is less than line 6 (9,000) with business tips on line 5, so the deduction is limited and the return is refused (how much of the business tips IRC 199A(c)(4)(D) leaves out of qualified business income has no rule). For 2026: SUG-8950 Fix A's case A8, with its inputs: the lines here (the 2025 form's numbers, which the ids keep) come out the same in 2026, as the 2026 figures they read (the standard deduction, Form 8995's threshold, the social security wage base) don't change them (taxable income, tax and the refund change, and aren't asserted). Incident SUG-8947 F1",
 "input":{
 "country":"us",
 "year":2026,

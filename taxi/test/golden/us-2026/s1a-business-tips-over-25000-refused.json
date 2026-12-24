@@ -1,5 +1,5 @@
 {
-"about":"Single, Florida: $20,000 of W-2 tips and $8,000 of business tips, over the $25,000 limit (line 6 28,000, line 7 25,000): the deduction is limited (line 13 25,000 < line 6 28,000) with business tips on line 5, and how much of them IRC 199A(c)(4)(D) leaves out of qualified business income has no rule, so the return is refused. For 2026: SUG-8950 Fix A's case A6, with its inputs: the lines here come out the same in 2026, as the 2026 figures they read (the standard deduction, Form 8995's threshold, the social security wage base) don't bind (taxable income, tax and the refund change, and aren't asserted). Incident SUG-8947 F1",
+"about":"Single, Florida: $20,000 of W-2 tips and $8,000 of business tips, over the $25,000 limit (line 6 28,000, line 7 25,000): the deduction is limited (line 13 25,000 < line 6 28,000) with business tips on line 5, and how much of them IRC 199A(c)(4)(D) leaves out of qualified business income has no rule, so the return is refused. For 2026: SUG-8950 Fix A's case A6, with its inputs: the lines here (the 2025 form's numbers, which the ids keep) come out the same in 2026, as the 2026 figures they read (the standard deduction, Form 8995's threshold, the social security wage base) don't change them (taxable income, tax and the refund change, and aren't asserted). Incident SUG-8947 F1",
 "input":{
 "country":"us",
 "year":2026,

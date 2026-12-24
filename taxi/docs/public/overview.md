@@ -185,14 +185,14 @@ The US return covers:
   earning $250 ($500) a month.
 - The education credits (Form 8863), for you, your spouse filing jointly, or a dependant 14 or older. You enter each
   student's tuition and the fees they had to pay the school, less tax-free scholarships and grants and less refunds of
-  these expenses received in the year, or after it but before you file (box 1 of the Form 1098-T, less boxes 5 and 10,
-  already leaves out the school's refunds in the year of that year's payments and an insurer's: don't take those off
-  again), and choose the credit. Books, supplies and
-  equipment for the courses count for the American opportunity credit wherever they were bought, and for the lifetime
-  learning credit only if they had to be paid to the school: the expenses are asked before the credit is chosen, so the
-  help says both. Either credit needs a Form 1098-T from the school, unless it doesn't have to send one, or didn't though
-  it was asked for one after its deadline and before you file, and given what it needed (then keep proof of the
-  enrollment and of what was paid).
+  these expenses received in the year, or after it but before you file (box 1 of the Forms 1098-T, less boxes 5 and 10,
+  an insurer's being its own form, already leaves out the school's refunds in the year of that year's payments, its
+  scholarships and grants, and an insurer's refunds: don't take those off again), and choose the credit. Books, supplies
+  and equipment for the courses count for the American opportunity credit wherever they were bought, and for the
+  lifetime learning credit only if they had to be paid to the school: the expenses are asked before the credit is
+  chosen, so the help says both. Either credit needs a Form 1098-T from the school, unless it doesn't have to send one,
+  or didn't though it was asked for one after its deadline and before you file, and given what it needed (then keep
+  proof of the enrollment and of what was paid).
   The American opportunity
   credit is all of the first $2,000 and 25% of the next $2,000 for each student, and 40% of it is refundable. The
   lifetime learning credit is 20% of up to $10,000 for the return. Both are smaller from $80,000 of modified AGI
@@ -293,13 +293,17 @@ corrected with Form 1040-X, which Taxi doesn't prepare.
 **A 2025 US return with care, education or an HSA, printed earlier.** The help of these questions used to leave out
 what the credits and deductions don't count, or count: summer school, tutoring, transportation, child support and the
 rest of what isn't care (above); that books count for the lifetime learning credit only if paid to the school, and that
-refunds reduce the education expenses (those not already out of box 1 of the Form 1098-T less boxes 5 and 10, above);
+refunds reduce the education expenses (those not already out of box 1 of the Forms 1098-T less boxes 5 and 10, above);
 and HSA contributions someone else made for you. If you printed a 2025 US return
 before this changed and counted care or education expenses these credits don't count, take them out, print it again and
-compare: the care credit (Form 2441) or the education credit (Form 8863) may have been too high. If someone else put
+compare: the care credit (Form 2441) or the education credit (Form 8863) may have been too high and, with dependent care
+benefits from your employer (box 10 of your W-2), the benefits taxed on Form 1040 line 1e too low. If someone else put
 money into your HSA for 2025 and you left it out, add it, print it again and compare: the HSA deduction (Form 8889, line
-13) may have been too low. If you already mailed it and it differs, a return already filed is corrected with Form
-1040-X, which Taxi doesn't prepare.
+13) may have been too low. If you already mailed it and it differs, a return already filed is corrected with Form 1040-X
+(and New York's Form IT-201-X, or California's Form 540 with Schedule X, when it changes them), which Taxi doesn't
+prepare. An education expense refunded after you filed is different: it doesn't change that return, and the part of the
+credit it undoes is added to the tax of the year you received the refund (Form 1040, line 16, "ECR"), which Taxi doesn't
+work out yet.
 
 **A 2025 US return filed separately with a high income, printed earlier.** Taxi used to work out the alternative
 minimum tax of a married person filing separately with alternative minimum taxable income over $900,350 (Form 6251,

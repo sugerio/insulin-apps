@@ -87,7 +87,9 @@ questions:
       one (Form 8889).
     default: false
   # The 8889 instructions, line 2: "only those amounts you, or others on your behalf, contributed", not an employer's
-  # (incident SUG-8967, sa6251-G9).
+  # (incident SUG-8967, sa6251-G9). Form 5498-SA's box 2 is every contribution made in the calendar year, the
+  # employer's, IRA funding distributions and the prior year's included, and box 3 those made the next year for this
+  # one (its participant instructions), so the help doesn't send people to it for this amount.
   hsaContributions:
     type: money
     module: deductions
@@ -96,8 +98,10 @@ questions:
     help: >-
       Such as money a parent or a relative put in your HSA for you. Not your employer's, or your pre-tax contributions
       through your employer's payroll (a cafeteria plan): those are in box 12 of your W-2, code W, count by themselves
-      and aren't deducted again. Including what is put in by April 15, {nextYear} for {year} (your HSA's Form 5498-SA
-      shows them), but not a rollover or a transfer from another HSA. Enter 0 if none.
+      and aren't deducted again. Including what is put in by April 15, {nextYear} for {year}, but not a rollover or a
+      transfer from another HSA. Your HSA's Form 5498-SA isn't this amount by itself: its box 2 also holds your
+      employer's contributions, money moved from an IRA and what was put in during {year} for {lastYear}, and box 3 what
+      was put in during {nextYear} for {year}. Enter 0 if none.
   # Asked once money went into the HSA for 2025, by anyone (Form 8889, Part I).
   hsaCoverage:
     type: choice

@@ -92,8 +92,8 @@ questions:
       They can't dress, clean or feed themselves because of a physical or mental condition, or need constant attention
       to stay safe, while you paid for their care.
     default: false
-  # What counts is the 2441 instructions' Qualified Expenses (p. 2) and Pub. 503's Care of a Qualifying Person (p. 5):
-  # an amount entered as this says is one the credit takes (incident SUG-8967, cared-G9).
+  # What counts is the 2441 instructions' Qualified Expenses (p. 2) and Pub. 503's Care of a Qualifying Person (pp. 6
+  # and 7): an amount entered as this says is one the credit takes (incident SUG-8967, cared-G9).
   careExpenses:
     type: money
     module: about

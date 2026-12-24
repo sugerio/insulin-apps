@@ -105,10 +105,11 @@ export const usTaxBasics: DocTopic = {
             <li>
               <b>Form 1098-T:</b> tuition a college was paid for a student. It starts the education expenses: the credit counts only some of them.
               Either education credit needs one, unless the school doesn't have to send it, or didn't though it was asked for it after its deadline
-              and before you file, and given what it needed (then keep proof of the enrollment and of what was paid). The expenses are tuition and the fees the student had to
-              pay the school, less tax-free scholarships, grants and refunds (box 1, less boxes 5 and 10, already leaves out the school's refunds in the year of that year's payments and an insurer's); books, supplies and equipment for the
-              courses count for the American opportunity credit wherever they were bought, and for the lifetime learning credit only if they had
-              to be paid to the school.
+              and before you file, and given what it needed (then keep proof of the enrollment and of what was paid). The expenses are tuition and
+              the fees the student had to pay the school, less tax-free scholarships, grants and refunds (box 1 of the Forms 1098-T, less boxes 5
+              and 10, an insurer's being its own form, already leaves out the school's refunds in the year of that year's payments, its scholarships
+              and grants, and an insurer's refunds); books, supplies and equipment for the courses count for the American opportunity credit
+              wherever they were bought, and for the lifetime learning credit only if they had to be paid to the school.
             </li>
             <li>
               <b>Form 1098-E:</b> interest a lender received on a student loan, sent when it was $600 or more.
@@ -119,7 +120,9 @@ export const usTaxBasics: DocTopic = {
             the help of the education questions used to say the expenses were the fees and course materials the school requires, for either
             credit, without the refunds that reduce them. If you printed a 2025 US return before this changed and counted books bought outside
             the school for the lifetime learning credit, or an expense refunded to you that is still in what you entered, take it out, print it again and compare: Form 8863 may have been too high. A
-            return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
+            return already filed is corrected with Form 1040-X, which Taxi doesn't prepare. An expense refunded after you filed is different: it
+            doesn't change that return, and the part of the credit it undoes is added to the tax of the year you received the refund (Form 1040,
+            line 16, "ECR"), which Taxi doesn't work out yet.
           </InApp>
         </>
       ),
@@ -274,7 +277,9 @@ export const usTaxBasics: DocTopic = {
           <InApp>
             the help of the care question used to name only food, clothing, school and overnight camp as not care. If you printed a 2025 return
             before this changed and counted summer school, tutoring or anything else above that isn't care, take it out on the person's card,
-            print it again and compare: the care credit may have been too high. A return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
+            print it again and compare: the care credit may have been too high and, with dependent care benefits from your employer (box 10 of
+            your W-2), the benefits taxed on Form 1040 line 1e too low. A return already filed is corrected with Form 1040-X (and New York's Form
+            IT-201-X, or California's Form 540 with Schedule X, when it changes them), which Taxi doesn't prepare.
           </InApp>
           <InApp>
             Taxi used to count the care a dependent care account paid in New York's line 3 and in each person's amount on Form 2441, to

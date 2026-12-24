@@ -306,7 +306,7 @@ describe("community property in 2026", () => {
 // 2026 extends rules/us/2025/ (care.yaml, education.yaml, adjustments.yaml), so these questions are 2025's with the
 // years a year on: each help says what the care credit, the education credits and the HSA deduction leave out or count,
 // so that an amount entered as the help says is one the law allows (incident SUG-8967, Fix B: 2026 Instructions for Form
-// 2441 p. 2 and Pub. 503 (2025) p. 5; draft 2026 Instructions for Form 8863 pp. 1, 4 and 6; 2026 Instructions for Form
+// 2441 p. 2 and Pub. 503 (2025) pp. 6 and 7; draft 2026 Instructions for Form 8863 pp. 1, 4 and 6; 2026 Instructions for Form
 // 8889, line 2).
 describe("the 2026 care, education and HSA questions", () => {
   const help = (ruleSet: typeof rules, id: string) => ruleSet.questions.get(id)!.help ?? "";
@@ -327,18 +327,18 @@ describe("the 2026 care, education and HSA questions", () => {
   it("ask for education expenses with each credit's rule for books, less refunds, and name the Form 1098-T either credit needs", () => {
     const own = help(rules, "educationExpenses");
     expect(own).toContain("Tuition and the fees you had to pay the school to enroll or attend, that you paid in 2026 for your own courses");
-    expect(own).toContain("and less refunds of these expenses you got in 2026, or after it but before you file");
+    expect(own).toContain("and less refunds of these expenses received in 2026, or after it but before you file");
     expect(own).toContain(
       "Books, supplies and equipment your courses need count for the American opportunity credit wherever you bought them, but for the lifetime learning credit only if you had to pay them to the school to enroll or attend",
     );
     expect(own).toContain(
       "Either credit needs a Form 1098-T from the school for 2026, unless the school doesn't have to send one, or didn't send it though you asked for it after its deadline and before you file, and helped it get what it needed: then keep proof of your enrollment and of what you paid",
     );
-    // Box 1 of Form 1098-T is already less the school's refunds in the year of that year's payments, and box 10 is an
-    // insurer's refunds, which the amount offered from the 1098-T (US.tuitionStatements) takes off: taking them off again
-    // would count them twice.
+    // Box 1 of Form 1098-T is already less the school's refunds in the year of that year's payments, box 5 is the
+    // scholarships the school handled, and box 10 is an insurer's refunds, on the insurer's own Form 1098-T: the amount
+    // offered from the 1098-T (US.tuitionStatements) takes them off, so taking them off again would count them twice.
     expect(own).toContain(
-      "Start from box 1 of your Form 1098-T, less boxes 5 and 10: box 1 is already less what the school refunded in 2026 of what it was paid in 2026, and box 10 is what an insurer refunded, so don't take those off again",
+      "Start from box 1 of your Forms 1098-T, less boxes 5 and 10 (an insurer that refunded tuition sends its own Form 1098-T, with box 10): box 1 is already less what the school refunded in 2026 of what it was paid in 2026, box 5 is the scholarships and grants the school handled, and box 10 is what an insurer refunded, so don't take those off again",
     );
     expect(own).not.toContain("course materials the school requires");
     const theirs = help(rules, "studentExpenses");
@@ -351,7 +351,7 @@ describe("the 2026 care, education and HSA questions", () => {
       "Either credit needs a Form 1098-T from the school for 2026, unless the school doesn't have to send one, or didn't send it though you or they asked for it after its deadline and before you file, and helped it get what it needed: then keep proof of their enrollment and of what was paid",
     );
     expect(theirs).toContain(
-      "Start from box 1 of their Form 1098-T, less boxes 5 and 10: box 1 is already less what the school refunded in 2026 of what it was paid in 2026, and box 10 is what an insurer refunded, so don't take those off again",
+      "Start from box 1 of their Forms 1098-T, less boxes 5 and 10 (an insurer that refunded tuition sends its own Form 1098-T, with box 10): box 1 is already less what the school refunded in 2026 of what it was paid in 2026, box 5 is the scholarships and grants the school handled, and box 10 is what an insurer refunded, so don't take those off again",
     );
     expect(theirs).not.toContain("course materials the school requires");
     // The expenses are asked before the credit is chosen, so both rules are said there, and the choice comes after.
@@ -367,6 +367,12 @@ describe("the 2026 care, education and HSA questions", () => {
     expect(help(rules, "hsaContributions")).toContain(
       "Not your employer's, or your pre-tax contributions through your employer's payroll (a cafeteria plan): those are in box 12 of your W-2, code W",
     );
+    // Form 5498-SA's box 2 holds every contribution made in the year, the employer's included, and box 3 the next
+    // year's for this one: neither is line 2's amount by itself.
+    expect(help(rules, "hsaContributions")).toContain(
+      "Your HSA's Form 5498-SA isn't this amount by itself: its box 2 also holds your employer's contributions, money moved from an IRA and what was put in during 2026 for 2025, and box 3 what was put in during 2027 for 2026",
+    );
+    expect(help(rules, "hsaContributions")).not.toContain("Form 5498-SA shows them");
     expect(help(rules, "hasHsa")).toContain("even if only your employer, your payroll or someone else put money in");
     expect(rules.lines.get("F8889.2")!.label).toBe("HSA contributions you made, or others made for you");
   });

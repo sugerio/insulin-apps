@@ -54,7 +54,7 @@ describe("the 2026 care, education and HSA questions", () => {
     expect(screen.getByText(/Not overnight camp, summer school or tutoring, school from kindergarten up/)).toBeTruthy();
     const own = await screen.findByRole("textbox", { name: "Your own qualified education expenses in 2026" });
     const ownHelp = own.closest("label")?.textContent ?? screen.getByText(/^Tuition and the fees you had to pay the school/).textContent!;
-    expect(ownHelp).toContain("and less refunds of these expenses you got in 2026, or after it but before you file");
+    expect(ownHelp).toContain("and less refunds of these expenses received in 2026, or after it but before you file");
     expect(ownHelp).toContain("but for the lifetime learning credit only if you had to pay them to the school to enroll or attend");
     expect(ownHelp).toContain("Either credit needs a Form 1098-T from the school for 2026");
   });

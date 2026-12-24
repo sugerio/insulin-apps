@@ -425,10 +425,11 @@ describe("the law's changes for 2026", () => {
 
   it("asks line 8 again when the filing status changes: a joint return's answer is about either spouse, any other return's about the filer", () => {
     // Alex, with $20,000 of wages and two children: the EIC and ACTC are more than the tax, filed jointly or separately
-    // (living apart). The answers stay stored when the filing status changes; line 8's don't carry over.
+    // (living apart, with a spouse who isn't a nonresident alien, and not paying over half the cost of the home, so not
+    // head of household). The answers stay stored when the filing status changes; line 8's don't carry over.
     const LINES_7_8 = ["wantsPublicBenefit", "publicBenefitEligible", "publicBenefitEligibleJoint"];
     const joint = answering(oneW2({ wages: "20000", joint: true, dependants: 2 }), "p1", { wantsPublicBenefit: "yes", publicBenefitEligibleJoint: "yes" });
-    const separate = answering(oneW2({ wages: "20000", separate: true, dependants: 2 }), "p1", { livedApartLastSixMonths: true, wantsPublicBenefit: "yes", publicBenefitEligible: "yes" });
+    const separate = answering(oneW2({ wages: "20000", separate: true, dependants: 2 }), "p1", { livedApartLastSixMonths: true, spouseNonresidentAlien: false, paidHalfOfHome: false, wantsPublicBenefit: "yes", publicBenefitEligible: "yes" });
     for (const [input, asked] of [[joint, "publicBenefitEligibleJoint"], [separate, "publicBenefitEligible"]] as const) {
       expect(Number(value(input, "S3A.6")), asked).toBeGreaterThan(0);
       expect(person(input).missing, asked).toEqual([]);

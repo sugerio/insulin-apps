@@ -326,7 +326,9 @@ changes:
 
 - **Child and dependent care credit.** The rate is 50% up to an AGI of $15,000, then one point less for each $2,000 (or
   part of it) over, down to 35%. Over $75,000 ($150,000 filing jointly) it goes down one more point for each $2,000
-  ($4,000 jointly), to 20%. Up to $7,500 of dependent care benefits ($3,750 married filing separately) is tax free.
+  ($4,000 jointly), to 20%. Up to $7,500 of dependent care benefits is tax free: $3,750 married and filing separately, or
+  married as head of household, unless you lived apart from your spouse all of the last 6 months of the year and paid
+  over half the cost of keeping up your home, where the person in care lived more than half the year.
 - **Gifts to charity without itemizing.** Cash gifts to most charities, up to $1,000 ($2,000 filing jointly), are
   deducted on Form 1040 line 12f with the standard deduction. Gifts that set up or add to a donor-advised fund, and gifts
   to a supporting organization, a private foundation that isn't an operating foundation (unless it is a 50% limit

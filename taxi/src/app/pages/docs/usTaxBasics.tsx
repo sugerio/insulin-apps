@@ -214,7 +214,8 @@ export const usTaxBasics: DocTopic = {
             a method the IRS's instructions name as reasonable, and, when you owe the tax, says so on Finish and the worksheet, with the
             amounts it used. Within that method, Taxi's own choices are these: none when line 8 or your AGI is zero or less, at most all of
             the tax, and, when the limit on state and local taxes cut your deduction, the income tax's share of what you deducted. Property
-            taxes on your home don't count. You may use another reasonable method.
+            taxes on your home don't count. You may use another reasonable method. From 2026, over the threshold of the limit on itemized
+            deductions in the 37% bracket, line 9b may be limited, which Taxi doesn't work out yet (2026 US returns, below).
           </p>
           <p>
             Taxi used to take nothing off on line 9b, so a 2025 return that itemized state or local income tax and owed this tax could have paid
@@ -646,9 +647,13 @@ export const usTaxBasics: DocTopic = {
               ($50,000), and none over $109,000 ($54,500). Premiums paid for periods after 2026 are spread over the loan's term or 84 months,
               whichever is shorter (not those for insurance from the Department of Veterans Affairs or the Rural Housing Service). In the 37%
               bracket, the itemized deductions are cut by 2/37 of the smaller of them and the income in that bracket (the IRS's worksheet
-              multiplies by 5.4%); that cut doesn't apply to the alternative minimum tax. Gifts over their limit (cash gifts over 60% of your
-              AGI; gifts other than by cash or check, such as clothing or furniture, over 50% of your AGI; gifts to the organizations line 12f
-              doesn't take, such as a private foundation or a fraternal lodge, over 30%) carry over to later years, even if you don't itemize.
+              multiplies by 5.4%); that cut doesn't apply to the alternative minimum tax. Over the same threshold ($640,600 of taxable income
+              with the itemized deductions added back, $768,700 filing jointly, $384,350 separately), the state and local income tax that
+              comes off your investment income on Form 8960 line 9b may be limited too, by a worksheet in the IRS's instructions for Form 8960
+              that Taxi doesn't work out yet: if you itemize state or local income tax and have investment income there, Taxi says so instead
+              of giving the tax. Gifts over their limit (cash gifts over 60% of your AGI; gifts other than by cash or check, such as clothing
+              or furniture, over 50% of your AGI; gifts to the organizations line 12f doesn't take, such as a private foundation or a fraternal
+              lodge, over 30%) carry over to later years, even if you don't itemize.
               How the 60% and 50% limits apply together for 2026 is for the IRS's 2026 Publication 526, not out yet: the law changed the rule
               for cash gifts and kept a clause that points the other way.
             </li>

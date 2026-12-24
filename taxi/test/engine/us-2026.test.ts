@@ -354,6 +354,65 @@ describe("Form 8960 line 9b in 2026, from 2025's lines (SUG-8957)", () => {
     expect(line(input, "F8960.9b").value?.toString()).toBe("300");
     expect(line(input, "F8960.12").value?.toString()).toBe("19700");
   });
+
+  it("asks a joint return's spouse nothing for the note: their income is on the return of the person preparing", () => {
+    // itemized-joint with $20,000 of interest on Ada's Form 1099-INT: MAGI $270,000, over the $250,000 threshold; line 9b
+    // is the $12,000 of state income tax both withheld, × 20,000 / 270,000 = 888.89, and line 17 3.8% of 19,111.11 =
+    // 726.22. Ben has no return of his own, so the note isn't worked out from his side, which would ask him whether the
+    // mortgages qualify (Schedule A line 8a), a question Ada answers for the return. The same in 2025, whose note this is.
+    const input = golden("us-2026", "itemized-joint").input;
+    input.answers.p1 = { ...input.answers.p1, hasInterest: true };
+    input.slips.push({ id: "p1-int-0", person: "p1", type: "INT", issuer: "Harbor Savings", boxes: { 1: "20000" } });
+    for (const [year, yearRules] of [[2026, rules], [2025, rules2025]] as const) {
+      const evaluation = new Evaluation(yearRules, { ...input, year });
+      expect(["F8960.9b", "F8960.17"].map((id) => evaluation.line("p1", id).value?.toString()), `${year}`).toEqual(["888.89", "726.22"]);
+      expect(evaluation.result().people.map((each) => [each.personId, each.missing.map((missing) => missing.question)]), `${year}`).toEqual([["p1", []], ["p2", []]]);
+      expect(notesOf(yearRules, evaluation, "p1", "finish").filter((note) => note.startsWith("Form 8960, line 9b: $888.89 of the $12,000.00")), `${year}`).toHaveLength(1);
+    }
+  });
+
+  // §D.3: from 2026, line 9b's income taxes may be limited above IRC 68's threshold (the draft i8960's Lines 9 and 10
+  // Section 68 Limitation Worksheet), which Taxi doesn't work out yet.
+  const SECTION_68 =
+    "Above $640,600 of taxable income with the itemized deductions added back ($768,700 married filing jointly or as a qualifying surviving spouse, $384,350 married filing separately), the state and local income taxes on Form 8960 line 9b may be limited by the Lines 9 and 10 Section 68 Limitation Worksheet of the Instructions for Form 8960, which this app doesn't work out yet";
+  /** D1 (f8960-9b-nyc) with other wages, its state and city tax withheld unchanged. */
+  const withWages = (name: string, wages: string) => {
+    const input = golden("us-2026", name).input;
+    const w2 = input.slips.find((slip) => slip.type === "W2")!;
+    for (const box of ["1", "5", "16", "18"]) if (w2.boxes[box] !== undefined) w2.boxes[box] = wages;
+    return input;
+  };
+  const unhandled = (input: EngineInput, yearRules = rules) => new Evaluation(yearRules, input).result().people.find((each) => each.personId === "p1")!.unhandled;
+
+  it("refuses a line 9b over 0 above the section 68 threshold, until it works out the Lines 9 and 10 Section 68 Limitation Worksheet (§D.3)", () => {
+    // D1 with $700,000 of wages: AGI $720,000, with no QBI or Schedule 1-A deduction, is $79,400 over $640,600. The
+    // limit on state and local taxes is down to $10,000 there, all of it income tax, so line 9b would be
+    // 10,000 × 20,000 / 720,000 = 277.78.
+    const over = withWages("f8960-9b-nyc", "700000");
+    expect(line(over, "ITEMW.6").value?.toString()).toBe("79400");
+    expect(line(over, "F8960.incomeTax").value?.toString()).toBe("10000");
+    expect([line(over, "F8960.9b").value, line(over, "F1040.23").value]).toEqual([null, null]);
+    expect(unhandled(over)).toContain(SECTION_68);
+    // A cent over the threshold, refused; at it, line 9b is worked out (10,000 × 20,000 / 640,600 = 312.21).
+    expect(unhandled(withWages("f8960-9b-nyc", "620600.01"))).toContain(SECTION_68);
+    const at = withWages("f8960-9b-nyc", "620600");
+    expect([line(at, "ITEMW.6").value?.toString(), line(at, "F8960.9b").value?.toString()]).toEqual(["0", "312.21"]);
+    expect(unhandled(at)).not.toContain(SECTION_68);
+    // Above it with line 9b at 0, nothing to limit: no investment income, or the standard deduction (D3 at $700,000).
+    const noInterest = withWages("f8960-9b-nyc", "700000");
+    noInterest.answers.p1 = { ...noInterest.answers.p1, hasInterest: false };
+    noInterest.slips = noInterest.slips.filter((slip) => slip.type !== "INT");
+    const standard = withWages("f8960-9b-non-itemizer", "700000");
+    for (const [name, input] of [["no interest", noInterest], ["standard deduction", standard]] as const) {
+      expect(line(input, "F8960.9b").value?.toString(), name).toBe("0");
+      expect(line(input, "F1040.23").status, name).toBe("complete");
+      expect(unhandled(input), name).not.toContain(SECTION_68);
+    }
+    // 2025 has no such limit: D1 a year back at $700,000 of wages works line 9b out (2025's SALT limit is $10,000 there too).
+    const yearBack = { ...over, year: 2025 };
+    expect(new Evaluation(rules2025, yearBack).line("p1", "F8960.9b").value?.toString()).toBe("277.78");
+    expect(unhandled(yearBack, rules2025)).not.toContain(SECTION_68);
+  });
 });
 
 describe("community property in 2026", () => {

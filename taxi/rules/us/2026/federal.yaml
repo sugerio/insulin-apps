@@ -133,3 +133,21 @@ lines:
     label: Total deductions
     formula: "line.F1040.12e + line.F1040.12f + line.F1040.13a + line.F1040.13b"
     source: "Form 1040 (2026), line 14: lines 12e, 12f, 13a and 13b"
+
+  # Form 8960 line 9b (2025's, SUG-8957), refused where IRC 68 may limit it: from 2026 the income taxes it allocates may be
+  # limited above the threshold of the itemized deductions' limit in the 37% bracket (ITEMW.6, itemized.yaml), which
+  # the draft Instructions for Form 8960 work out on their Lines 9 and 10 Section 68 Limitation Worksheet (SUG-8950,
+  # Fix D, §D.3). At or under it, nothing changes.
+  F8960.9b:
+    label: State, local and foreign income tax allocable to investment income
+    formula: >-
+      if(line.ITEMW.6 > 0 and round(line.F8960.incomeTax * line.F8960.ratio, 2) > 0,
+      unsupported("Above $640,600 of taxable income with the itemized deductions added back ($768,700 married filing jointly or as a qualifying surviving spouse, $384,350 married filing separately), the state and local income taxes on Form 8960 line 9b may be limited by the Lines 9 and 10 Section 68 Limitation Worksheet of the Instructions for Form 8960, which this app doesn't work out yet"),
+      round(line.F8960.incomeTax * line.F8960.ratio, 2))
+    source: >-
+      Form 8960 (2026), line 9b, and the draft Instructions for Form 8960 (2026), Line 9b: "beginning in 2026, your
+      deduction for state, local, and foreign income taxes, real property taxes and local personal property taxes may be
+      limited if your taxable income, with itemized deductions added back, is more than the threshold amount. Use the
+      Lines 9 and 10 Section 68 Limitation Worksheet"; its line 2, $768,700 married filing jointly or qualifying
+      surviving spouse, $640,600 single or head of household, $384,350 married filing separately, the itemized
+      deductions' threshold (IRC 68(b)); at or under it, "your deductions are not limited under section 68"

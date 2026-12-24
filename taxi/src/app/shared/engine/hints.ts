@@ -1,5 +1,5 @@
 import { Dec } from "./decimal.ts";
-import { combinedOutcome, decide } from "./decide.ts";
+import { combinedOutcome, decide, whatIfInput } from "./decide.ts";
 import type { Evaluation, EngineInput } from "./evaluate.ts";
 import type { Hint, HintKind, RuleSet } from "./rules.ts";
 
@@ -7,7 +7,9 @@ import type { Hint, HintKind, RuleSet } from "./rules.ts";
 // out every return again with the changed answers, and the difference in the combined outcome (the refund less the
 // balance owing, added up over both returns) is what the change is worth. A saving shows only when that is positive,
 // so a saving is never a guess. The year and each what-if are worked out with the app's best decisions made for them
-// (decide.ts), so filed separately, a couple itemizes or not as costs them less.
+// (decide.ts), so filed separately, a couple itemizes or not as costs them less. A what-if counts each question with a
+// `whatIf` that has no answer as its `counts` answer (Schedule 3-A's lines 7 and 8 as No): where only its better answer
+// would save, a hint with `unanswered` words says that, with no amount, and nothing is kept as an answer.
 
 /** Less than this is not worth a hint. */
 const SMALLEST_SAVING = Dec.of(1);
@@ -56,19 +58,24 @@ export function findHints(rules: RuleSet, input: EngineInput, refile: Refile = r
       if (change === null) continue; // a change it can't work out, or for a spouse who isn't in the year
       const changed = change.filter((each) => !sameAnswer(input.answers[each.personId]?.[each.question], each.value));
       let effect: Dec | null = null;
+      let words: { title: string; text: string } = hint;
       if ((changed.length > 0 || hint.filingStatus !== undefined) && before !== null) {
         const changedInput = withAnswers(hint.filingStatus === undefined ? input : refile(input, hint.filingStatus), changed);
-        const after = combinedOutcome(rules, decide(rules, changedInput));
+        const after = combinedOutcome(rules, decide(rules, whatIfInput(rules, changedInput)));
         effect = after === null ? null : after.sub(before);
+        if (hint.unanswered && (effect === null || effect.lt(SMALLEST_SAVING))) {
+          const atBest = combinedOutcome(rules, decide(rules, whatIfInput(rules, changedInput, "atBest")));
+          if (atBest !== null && atBest.sub(before).gte(SMALLEST_SAVING)) [words, effect] = [hint.unanswered, null];
+        }
       }
-      if ((hint.kind === "saving" || hint.onlyIfSaving) && (effect === null || effect.lt(SMALLEST_SAVING))) continue;
+      if ((hint.kind === "saving" || hint.onlyIfSaving) && words === hint && (effect === null || effect.lt(SMALLEST_SAVING))) continue;
       const amount = hint.amount ? base.evaluate(person.id, hint.amount.formula).value : null;
       found.push({
         id: hint.id,
         personId: person.id,
         kind: hint.kind,
-        title: hint.title,
-        text: hint.text,
+        title: words.title,
+        text: words.text,
         amount: hint.amount && amount instanceof Dec ? { label: hint.amount.label, value: amount.roundTo(2, "HALF_UP").toString() } : null,
         effect: effect === null ? null : effect.toString(),
         effectLabel: hint.effectLabel ?? null,

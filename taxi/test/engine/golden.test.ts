@@ -83,6 +83,12 @@ const only = (...ids: string[]) => new RegExp(`^(${ids.map((id) => id.replaceAll
  * for them.
  */
 const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
+  // US 2025: the tax year in focus is 2026 (Chengjun Yuan, 2026-12-23), so a fix to a rule 2026 shares with 2025 brings
+  // its golden cases for 2026 only.
+  "us-2025": {
+    lines: only("US.ownBusinessTips", "US.ownLine5", "S1A.5"),
+    why: "a business's tips on Schedule 1-A line 5 (SUG-8954, incident SUG-8947 F1): non-zero in us-2026's s1a-business-tips-*.json and s1a-*-business-tips.json",
+  },
   // US 2026 (SUG-4236, the figures): these lines are non-zero only in the cases of SUG-4237, the law's changes for 2026,
   // whose new care credit rate and floor on gifts change every care and gift case (Figures: US federal 2026, SUG-4230,
   // §4); and in the 2026 counterparts of the us-2025 cases added after SUG-4230's figures (HSAs, Foster Youth with a

@@ -133,6 +133,20 @@ export const usTaxBasics: DocTopic = {
             on January 1, or someone 65 or older on it has no valid social security number, print it again and compare.
           </InApp>
           <p>
+            Tips received in a job on the IRS's list of tipped occupations are deducted on Schedule 1-A, up to $25,000 for the return, and less
+            from $150,000 of modified AGI ($300,000 jointly): an employee's tips (box 7 of the W-2 shows those reported to the employer), and
+            tips received in your own business, which can't be more than that business's net profit less the deductible half of its
+            self-employment tax. The business tips deducted aren't qualified business income (Form 8995). Married filing separately, or
+            without a social security number valid for work, there is no tips deduction.
+          </p>
+          <InApp>
+            The tips card asks an employee's tips and, if you have a business, the tips included in its income: they are already in the
+            business's income, so don't add them to it again. Taxi doesn't work out a business's tips when the deduction is limited (more than
+            $25,000 of tips, or modified AGI of $151,000 or more, $301,000 jointly): it says so. Taxi used to deduct a business's tips as an
+            employee's, without the business's limit and still in its qualified business income. If you printed a 2025 US return before this
+            changed with tips from your own business, move them to the business's tips on the tips card and print it again.
+          </InApp>
+          <p>
             You itemize instead (Schedule A) when your mortgage interest, state and local taxes (up to $40,000 for 2025), gifts to charity and
             medical expenses over 7.5% of your income add up to more. The state and local income tax is what was withheld during 2025, on your
             W-2s and on any 1099 that shows it, and what you paid yourself in 2025. If one spouse filing separately itemizes, the other must too.

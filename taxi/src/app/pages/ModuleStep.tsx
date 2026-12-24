@@ -392,8 +392,9 @@ function ModuleForm({
     requests.edit(`answers.${id}`);
   };
   /**
-   * Whether a line of the rules isn't zero with a group's card as it is on screen (its parts as typed or chosen), for a
-   * part asked only then: it shows as soon as it applies. A line that can't be worked out yet shows it.
+   * Whether a line of the rules isn't zero with a group's card as it is on screen (its parts as typed or chosen, and the
+   * page's other yes/no items as they are: adding a business shows the tips card's business tips), for a part asked only
+   * then: it shows as soon as it applies. A line that can't be worked out yet shows it.
    */
   const lineOnScreen = (group: Question, line: string) => {
     const onScreen = partsOf(group).flatMap((part): [string, string][] => {
@@ -402,7 +403,8 @@ function ModuleForm({
       const amount = cleanAmount(value);
       return [[part.id, /^-?\d+(\.\d+)?$/.test(amount) ? amount : "0"]];
     });
-    const answers = { ...given, [group.id]: added[group.id] === true, ...Object.fromEntries(onScreen) };
+    const yesOrNo = items.filter(({ kind }) => kind === "group" || kind === "fact").map(({ question }): [string, boolean] => [question.id, added[question.id] === true]);
+    const answers = { ...given, ...Object.fromEntries(yesOrNo), [group.id]: added[group.id] === true, ...Object.fromEntries(onScreen) };
     try {
       const value = new Evaluation(rules, { ...estimate.input, answers: { ...estimate.input.answers, [person.id]: answers } }).line(person.id, line).value;
       return !(value instanceof Dec) || !value.isZero();

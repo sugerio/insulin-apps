@@ -286,3 +286,63 @@ describe("community property in 2026", () => {
     for (const id of ["livedInCommunityState", "spouseLivedInCommunityState", "heldCommunityProperty"]) expect(rules.questions.get(id)!.identifier, id).toBeFalsy();
   });
 });
+
+// A business's tips (Schedule 1-A line 5), a rule 2026 shares with 2025 (SUG-8954, incident SUG-8947 F1; the figures of
+// SUG-8950 Fix A). The amounts are the golden cases'; these are the questions and the checks around them.
+describe("Schedule 1-A: tips received in your own business, in 2026", () => {
+  /** SUG-8950's case A1: a W-2 without tips, and a rideshare business with $3,000 of tips; `answers` changes p1's. */
+  const a1 = (answers: Record<string, string | boolean> = {}, change: (input: EngineInput) => void = () => {}) => {
+    const input = golden("us-2026", "s1a-business-tips-over-profit").input;
+    input.answers.p1 = { ...input.answers.p1, ...answers };
+    change(input);
+    return new Evaluation(rules, input);
+  };
+  const value = (evaluation: Evaluation, id: string) => evaluation.line("p1", id).value?.toString() ?? null;
+
+  it("asks a business's tips only of someone with a business, and relabels the employee's", () => {
+    const questions = (answers: Record<string, string | boolean>) => a1(answers).result().people[0]!.questions;
+    expect(questions({})).toEqual(expect.arrayContaining(["qualifiedTips", "businessTips"]));
+    expect(questions({ hasSelfEmployment: false })).toContain("qualifiedTips");
+    expect(questions({ hasSelfEmployment: false })).not.toContain("businessTips");
+    expect(rules.questions.get("businessTips")).toMatchObject({ module: "income", parent: "hasTipsOrOvertime", askedWhen: { line: "US.ownBusiness" } });
+    expect(rules.questions.get("businessTips")!.default).toBeUndefined();
+    expect(rules.questions.get("qualifiedTips")!.ask).toBe("Qualified tips as an employee");
+    // 2026's help names the 1099s' tip boxes; 2025's, Notice 2025-69's rule that the tips be part of a 1099's amount.
+    expect(rules.questions.get("businessTips")!.help).toContain("box 1b of a Form 1099-NEC, box 13a of a Form 1099-MISC or box 1c of a Form 1099-K");
+    expect(rules2025.questions.get("businessTips")!.help).toContain("part of the amounts on a Form 1099-NEC, 1099-MISC or 1099-K");
+    expect([value(a1(), "US.ownBusiness"), value(a1({ hasSelfEmployment: false }), "US.ownBusiness")]).toEqual(["1", "0"]);
+  });
+
+  it("leaves a return saved before the question unfinished until it is answered, so no tips count twice", () => {
+    const { businessTips: _, ...saved } = golden("us-2026", "s1a-business-tips-over-profit").input.answers.p1!;
+    const evaluation = a1({}, (input) => {
+      input.answers.p1 = { ...saved, qualifiedTips: "3000" };
+    });
+    expect(evaluation.line("p1", "S1A.5").status).toBe("missing");
+    expect(evaluation.line("p1", "S1A.13").status).toBe("missing");
+    expect(evaluation.result().people[0]!.missing.map((item) => item.question)).toContain("businessTips");
+  });
+
+  it("gives no line 5 filing separately or without a valid social security number", () => {
+    expect([value(a1({ hasValidSSN: false }), "US.ownLine5"), value(a1({ hasValidSSN: false }), "S1A.5")]).toEqual(["0", "0"]);
+    const separate = a1({ partnerNotMarried: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, spouseItemizes: false }, (input) => {
+      input.family = { ...input.family, maritalStatus: "married", filingStatus: "separate" };
+    });
+    expect([value(separate, "US.ownLine5"), value(separate, "S1A.5"), value(separate, "S1A.13")]).toEqual(["1858.7", "0", "0"]);
+    // Without the deduction, the business's tips stay in qualified business income.
+    expect(value(separate, "F8995.2")).toBe("1858.7");
+  });
+
+  it("refuses an employee's tips without a W-2, and a business's tips over its income", () => {
+    const noW2 = a1({ qualifiedTips: "500" }, (input) => {
+      input.slips = [];
+    });
+    expect(noW2.result().people[0]!.unhandled).toEqual([
+      "Tips as an employee come with a Form W-2: add it. Tips received in your own business are asked as business tips.",
+    ]);
+    expect(a1({ businessTips: "15000" }).result().people[0]!.unhandled).toEqual([]);
+    expect(a1({ businessTips: "15000.01" }).result().people[0]!.unhandled).toEqual([
+      "Your business's tips can't be more than its income (Schedule C, line 1): check both amounts",
+    ]);
+  });
+});

@@ -521,10 +521,12 @@ export function withYears(text: string, year: number): string {
  * another keeps the text and changes the param. `values` are the params by id; `fail` says what is wrong with one.
  */
 export function withParams(text: string, values: Record<string, string | unknown[]>, fail: (message: string) => never): string {
-  return text.replace(/\{param\.([A-Za-z][A-Za-z0-9]*)(%?)\}/g, (written, id: string, percent: string) => {
-    const value = values[id];
+  return text.replace(/\{param\.([A-Za-z][A-Za-z0-9_]*)(%?)\}/g, (written, id: string, percent: string) => {
+    const value = Object.hasOwn(values, id) ? values[id] : undefined;
     if (value === undefined) return fail(`${written} names no param`);
     if (typeof value !== "string") return fail(`${written} is a table of brackets: name a param with one value`);
+    // The text writes the dollar sign before it, so a negative amount would read "$-1,234": none is quoted.
+    if (value.startsWith("-")) return fail(`${written} is negative: write the figure out`);
     if (percent) return `${Dec.from(value).mul(100).toString()}%`;
     const [whole, fraction] = value.split(".");
     return `${whole!.replace(/\B(?=(\d{3})+$)/g, ",")}${fraction === undefined ? "" : `.${fraction.padEnd(2, "0")}`}`;

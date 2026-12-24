@@ -1294,7 +1294,7 @@ lines:
       if(min(T4E.box7) != 30 or max(T4E.box7) != 30 or count(T4E.box7) < count(T4E.box15),
       unsupported("Repaying EI benefits is worked out here only when every T4E slip with regular benefits shows 30% in box 7. Work out the chart on each T4E yourself"),
       round(min(line.EI.benefits, max(0, line.T1.23400 - line.T1.12500 - param.eiRepaymentThreshold)) * param.eiRepaymentRate, 2)))
-    source: "T4E repayment chart, lines 1 to 4: {param.eiRepaymentRate%} of box 15 (less box 30) or of net income over ${param.eiRepaymentThreshold}, whichever is less, when box 7 shows {param.eiRepaymentRate%}"
+    source: "T4E repayment chart, lines 1 to 4: {param.eiRepaymentRate%} of box 15 (less box 30) or of net income over ${param.eiRepaymentThreshold}, whichever is less, when box 7 shows 30%"
   T1.23500:
     label: Social benefits repayment
     formula: >-

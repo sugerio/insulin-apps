@@ -312,7 +312,7 @@ lines:
       min(answer.childArtsFees, param.mbArtsMax * family.childrenUnder17)))
     source: >-
       Manitoba information guide, line 58326: up to ${param.mbArtsMax} for each child under 16 at the start of the year (born in {year-16}
-      or later). The extra ${param.mbArtsMax} for a child with a disability isn't handled
+      or later). The extra $500 for a child with a disability isn't handled
   MB428.27:
     label: Adoption expenses
     formula: >-

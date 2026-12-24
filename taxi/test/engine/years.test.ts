@@ -181,6 +181,8 @@ describe("the figures and birth years in rule texts", () => {
     premium: { label: "Premium", value: "484.12", source: "s" },
     factor: { label: "Factor", value: "15.625", source: "s" },
     brackets: { label: "Brackets", value: [{ upTo: 1000, rate: "10%" }, { rate: "20%" }], source: "s" },
+    class10_1: { label: "Class 10.1 rate", value: "30%", source: "s" },
+    loss: { label: "Loss", value: -250, source: "s" },
   };
   const figures = {
     params,
@@ -189,7 +191,7 @@ describe("the figures and birth years in rule texts", () => {
       "A.2": {
         label: "Tax for people born in {year-65} or earlier",
         formula: 'if(line.A.1 > param.limit, unsupported("Income over ${param.limit} isn\'t handled yet"), round(line.A.1 * param.rate, 2))',
-        source: "Worksheet: {param.rate%} of income up to ${param.limit}, at most ${param.premium}, × {param.factor}",
+        source: "Worksheet: {param.rate%} of income up to ${param.limit}, at most ${param.premium}, × {param.factor}; class 10.1 at {param.class10_1%}",
       },
     },
     questions: { status: { type: "choice", ask: "Status", options: ["single"], default: "single" } },
@@ -200,8 +202,8 @@ describe("the figures and birth years in rule texts", () => {
   const later = compile([folder(2025, null, { "a.yaml": figures }), folder(2026, 2025, { "b.yaml": changed })]);
 
   it("writes each param's value as the forms print it, in the year it is read in, and the birth year of the year", () => {
-    expect(earlier.lines.get("A.2")!.source).toBe("Worksheet: 14.5% of income up to $93,454, at most $484.12, × 15.625");
-    expect(later.lines.get("A.2")!.source).toBe("Worksheet: 14% of income up to $95,323, at most $442.90, × 15.87302");
+    expect(earlier.lines.get("A.2")!.source).toBe("Worksheet: 14.5% of income up to $93,454, at most $484.12, × 15.625; class 10.1 at 30%");
+    expect(later.lines.get("A.2")!.source).toBe("Worksheet: 14% of income up to $95,323, at most $442.90, × 15.87302; class 10.1 at 30%");
     expect([earlier.lines.get("A.2")!.label, later.lines.get("A.2")!.label]).toEqual(["Tax for people born in 1960 or earlier", "Tax for people born in 1961 or earlier"]);
     // The unsupported() reason the year keeps, and the formula as its explanation shows it.
     const reason = (rules: RuleSet) => new Evaluation(rules, {
@@ -227,6 +229,8 @@ describe("the figures and birth years in rule texts", () => {
       throw new Error("compiled");
     };
     expect(error("Up to ${param.ceiling}")).toBe("rules/xx/2025/a.yaml, lines.A.1: {param.ceiling} names no param");
+    expect(error("Up to ${param.constructor}")).toBe("rules/xx/2025/a.yaml, lines.A.1: {param.constructor} names no param");
+    expect(error("Less ${param.loss}")).toBe("rules/xx/2025/a.yaml, lines.A.1: {param.loss} is negative: write the figure out");
     expect(error("Above {param.brackets}")).toBe("rules/xx/2025/a.yaml, lines.A.1: {param.brackets} is a table of brackets: name a param with one value");
     expect(error("At {param.rate}%")).toBe("rules/xx/2025/a.yaml, lines.A.1: {param.rate}%: write a rate as {param.<id>%} and an amount as ${param.<id>}");
     expect(error("At ${param.rate%}")).toBe("rules/xx/2025/a.yaml, lines.A.1: ${param.rate%}: write a rate as {param.<id>%} and an amount as ${param.<id>}");

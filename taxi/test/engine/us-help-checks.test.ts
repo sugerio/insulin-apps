@@ -50,7 +50,9 @@ describe("the US help that led to wrong amounts, for 2026 (and 2025)", () => {
   });
 
   it("counts only tips in income, and asks whether some weren't reported", () => {
-    expect(help("qualifiedTips")).toMatch(/Only tips in your income count: those in box 7 of your W-2s.*and those you report on Form 4137/);
+    // 2026 has its own help for qualifiedTips (from code TP, which is as much as it takes), which says it in its words.
+    expect(help("qualifiedTips", 2025)).toMatch(/Only tips in your income count: those in box 7 of your W-2s.*and those you report on Form 4137/);
+    expect(help("qualifiedTips")).toMatch(/box 12 of your W-2s, code TP: Taxi takes no more than that, so tips you\s+didn't report to your employer.*aren't taken here/);
     expect(help("unreportedTips")).toMatch(/income on Form 1040, line 1c, and if your cash and charge tips were \$20 or more in a month.*Form 4137/);
   });
 

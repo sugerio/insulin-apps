@@ -97,7 +97,9 @@ return (such as Texas or Florida) needs none.
 **State returns.** A state's return is prepared beside the federal one for a full-year resident of a state whose rules
 Taxi has for the year: its result and refund or amount owed are on the summary and on Finish, and its forms print after
 the federal ones, with where to mail them. The state tax withheld on W-2s (boxes 15 to 17) and in the state boxes of
-1099s goes to the state you lived in on December 31. Taxi asks whether you lived in that state all year, and says what
+1099s goes to the state you lived in on December 31, except New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC:
+no New York form takes it, so the New York return says so instead, and isn't printed (check with the payer whether it
+was paid to New York). Taxi asks whether you lived in that state all year, and says what
 it doesn't prepare, and doesn't print the return, when:
 
 - you or your spouse didn't live in the state all year: the state's part-year or nonresident return;

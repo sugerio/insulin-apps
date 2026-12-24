@@ -1,5 +1,5 @@
 {
-"about":"Single, a restaurant server with $38,000 of wages including $9,000 of tips in box 7: the whole $9,000 is deducted on Schedule 1-A",
+"about":"Single, a restaurant server with $38,000 of wages including $9,000 of tips in box 7 and in box 12, code TP: the whole $9,000 is deducted on Schedule 1-A",
 "input":{
 "country":"us",
 "year":2026,
@@ -44,7 +44,7 @@
 "person":"p1",
 "type":"W2",
 "issuer":"Harbor Grill",
-"boxes":{"1":"38000","2":"2100","4":"2356","5":"38000","6":"551","7":"9000"}
+"boxes":{"1":"38000","2":"2100","4":"2356","5":"38000","6":"551","7":"9000","12TP":"9000"}
 }
 ]
 },

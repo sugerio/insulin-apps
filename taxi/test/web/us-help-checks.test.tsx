@@ -28,7 +28,7 @@ const NONE = {
   heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false,
 };
 
-/** A single filer's US 2026 year in Florida with a W-2, more slips, and every question answered as `answers` says. */
+/** A single filer's US 2026 year in Florida with a W-2 (its $5,000 of reported tips in box 7 and in box 12, code TP), more slips, and every question answered as `answers` says. */
 async function seedYear(server: TestServer, answers: Record<string, string | boolean>, slips: { type: string; issuer: string; boxes: Record<string, string> }[] = []): Promise<Person> {
   const call = async (method: string, path: string, body: object) => {
     const response = await server.call(method, path, { body });
@@ -38,7 +38,7 @@ async function seedYear(server: TestServer, answers: Record<string, string | boo
   const alex = (await (await server.call("POST", "/api/people", { body: { name: "Alex Rivera", relationship: "self", birthDate: "1960-03-03" } })).json()) as Person;
   let year = await call("POST", "/api/years", { year: YEAR, country: "us", people: [alex.id] });
   year = await call("PUT", `/api/years/${YEAR}/personal-info`, { revision: year.revision, maritalStatus: "single", adults: [{ personId: alex.id, province: "FL", residentAllYear: true }] });
-  for (const slip of [{ type: "W2", issuer: "Corner Diner", boxes: { 1: "40000", 2: "3500", 4: "2480", 5: "40000", 6: "580", 7: "5000" } }, ...slips]) {
+  for (const slip of [{ type: "W2", issuer: "Corner Diner", boxes: { 1: "40000", 2: "3500", 4: "2480", 5: "40000", 6: "580", 7: "5000", "12TP": "5000" } }, ...slips]) {
     year = await call("POST", `/api/years/${YEAR}/slips`, { revision: year.revision, personId: alex.id, ...slip });
   }
   year = await call("PUT", `/api/years/${YEAR}/answers`, { revision: year.revision, personId: alex.id, answers: { ...NONE, ...answers } });

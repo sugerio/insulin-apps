@@ -11,13 +11,15 @@ export const slipAmountSchema = z.string().regex(/^\d{1,9}(\.\d{1,2})?$/, "Enter
 /**
  * A slip's boxes: box as printed (such as `14` or `16A`, or a Quebec RL slip's letter `A` or `A1`) → amount, or a code
  * for a box that holds one (the slip type's `codes`). The point or dash of an RL sub-box is an underscore (box B.A is
- * `B_A`), and a US form's lowercase box is in capitals (box 1a of a 1099-DIV is `1A`), as a formula names it (slips.yaml).
+ * `B_A`), a US form's lowercase box is in capitals (box 1a of a 1099-DIV is `1A`), and a W-2's box 12 is named with its
+ * code (code TP is `12TP`), as a formula names it (slips.yaml).
  */
 export const slipBoxesSchema = z.record(
-  z.string().regex(/^[0-9A-Z]{1,3}(_[0-9A-Z]{1,3})?$/, "A box such as 14, 16A, A or B_A"),
+  z.string().regex(/^[0-9A-Z]{1,4}(_[0-9A-Z]{1,3})?$/, "A box such as 14, 16A, 12TP, A or B_A"),
   // An amount, or a code (capitals or digits, such as a 1099-R's G or a W-2's locality YONKERS), or a name in a box that
-  // holds other names too (a W-2's box 20: Philadelphia): the server checks which the box holds (slipCode).
-  z.string().regex(/^(\d{1,9}(\.\d{1,2})?|[\p{L}\p{N}][\p{L}\p{N} .,'&/()#-]{0,39})$/u, "Enter an amount like 1234.56"),
+  // holds other names too (a W-2's box 20: O’Fallon, kept as O'FALLON): only the server knows which the box holds, so it
+  // checks each value against its box and says what is wrong there (returns.ts checkSlip, slipCode).
+  z.string().max(100, "Too long for a slip's box"),
 );
 
 export const SLIP_STATUSES = ["unconfirmed", "confirmed"] as const;

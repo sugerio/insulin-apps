@@ -3,8 +3,10 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { compileRules } from "../../src/app/shared/engine/compile.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { decide } from "../../src/app/shared/engine/decide.ts";
 import { findHints } from "../../src/app/shared/engine/hints.ts";
 import { RuleError } from "../../src/app/shared/engine/errors.ts";
+import { loadRuleSet } from "../../src/app/shared/engine/rules.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 
 // The 2025 hints (rules/ca/2025/hints.yaml). Each saving is checked against a hand calculation on one golden case, kept
@@ -180,6 +182,97 @@ describe("hint rules", () => {
     expect(() => compile({ bad: { ...refile, effectLabel: undefined } })).toThrow(/effectLabel/);
     expect(() => compile({ bad: { ...refile, filingStatus: "both" } })).toThrow(RuleError);
     expect(() => compile({ bad: { kind: "warning", title: "T", text: "T", when: "line.R.net > 0", onlyIfSaving: true } })).toThrow(/onlyIfSaving is for an info hint with a change/);
+  });
+});
+
+describe("a what-if that reads a question nobody was asked", () => {
+  // A small year: a benefit of 5 comes with more than 10 of income, or with a bonus and the decision `pick` at b, and is
+  // kept only with a Yes to `keep`, a choice with no default (as Schedule 3-A's lines 7 and 8 are). In a what-if (a hint's
+  // change, or the app's best decisions) an unanswered `keep` counts as its whatIf's `counts`, No: no outcome rests on an
+  // answer nobody gave, and that answer is never kept.
+  const year = (questions: Record<string, unknown> = {}, hints: Record<string, unknown> = {}) => [
+    {
+      dir: "rules/xx/2025",
+      files: [
+        { path: "rules/xx/2025/year.yaml", data: { country: "xx", year: 2025, filingUnit: "person", extends: null, result: ["R.net"], outcome: "R.net" } },
+        {
+          path: "rules/xx/2025/rules.yaml",
+          data: {
+            lines: {
+              "R.benefit": { label: "Benefit", formula: 'if(answer.amount > 10 or (answer.pick == "b" and answer.bonus != 0), 5, 0)' },
+              "R.net": { label: "Net", formula: 'answer.amount + if(answer.pick == "b", answer.bonus, 0) + if(line.R.benefit == 0, 0, if(answer.keep == "yes", line.R.benefit, 0))' },
+            },
+            questions: {
+              amount: { type: "money", ask: "Amount", default: 0 },
+              bonus: { type: "money", ask: "Bonus", default: 0 },
+              pick: { type: "choice", ask: "Pick", options: ["a", "b"], default: "a", decision: true, best: true },
+              keep: { type: "choice", ask: "Keep it?", options: ["yes", "no"], whatIf: { counts: "no", atBest: "yes" }, ...questions },
+            },
+            hints: {
+              more: {
+                kind: "info",
+                title: "More would cost you less",
+                text: "Worked out from what you entered.",
+                when: "answer.amount <= 10",
+                change: { "answer.amount": "10.5" },
+                effectLabel: "More saves",
+                onlyIfSaving: true,
+                unanswered: { title: "More may cost you less", text: "With a Yes to Keep it, which Taxi asks if you change it." },
+                ...hints,
+              },
+            },
+          },
+        },
+      ],
+    },
+  ];
+  const compile = (questions: Record<string, unknown> = {}, hints: Record<string, unknown> = {}) => loadRuleSet(compileRules(year(questions, hints), () => "test"));
+  const rules = compile();
+  const input = (answers: Record<string, string | boolean>): EngineInput => ({
+    year: 2025,
+    people: [{ id: "a", name: "Alex", role: "self", birthDate: "1985-01-01", province: "ON" }],
+    family: { maritalStatus: "single", dependants: [] },
+    answers: { a: { amount: "10", ...answers } },
+    slips: [],
+  });
+
+  it("counts the question's whatIf answer, and shows the hint with no amount where only the better answer saves", () => {
+    // 10 to 10.5 saves 0.50 with the benefit counted as not kept, under $1; kept, it saves 5.50.
+    expect(findHints(rules, input({}))).toEqual([
+      expect.objectContaining({ id: "more", title: "More may cost you less", text: "With a Yes to Keep it, which Taxi asks if you change it.", effect: null, change: [{ personId: "a", question: "amount", value: "10.5" }] }),
+    ]);
+    // An answer given is used: a Yes saves 5.50, shown with the hint's own words; a No saves 0.50, so nothing shows.
+    expect(findHints(rules, input({ keep: "yes" }))).toEqual([expect.objectContaining({ title: "More would cost you less", effect: "5.5" })]);
+    expect(findHints(rules, input({ keep: "no" }))).toEqual([]);
+    // Without words for that case, a hint that saves only with the better answer doesn't show.
+    expect(findHints(compile({}, { unanswered: undefined }), input({}))).toEqual([]);
+  });
+
+  it("shows a saving that holds with the whatIf answer with its amount", () => {
+    // 10 to 12 saves 2 even with the benefit counted as not kept.
+    expect(findHints(compile({}, { change: { "answer.amount": "12" } }), input({}))).toEqual([expect.objectContaining({ title: "More would cost you less", effect: "2" })]);
+  });
+
+  it("makes the best decision counting the whatIf answer, and never keeps that answer", () => {
+    // b adds a bonus of 2 and the benefit: with the benefit counted as not kept, b still comes out 2 better.
+    const better = decide(rules, input({ amount: "1", bonus: "2" }));
+    expect(better.input.answers.a).toEqual({ amount: "1", bonus: "2", pick: "b" });
+    // The year itself still asks the question, and has no outcome until it is answered.
+    expect(better.result().people[0]!.missing.map((each) => each.question)).toEqual(["keep"]);
+    expect(better.line("a", "R.net").value).toBeNull();
+    // b at a cost of 1 is better only if the benefit is kept, which nobody said: a stays, until a Yes.
+    expect(decide(rules, input({ amount: "1", bonus: "-1" })).input.answers.a).toEqual({ amount: "1", bonus: "-1" });
+    expect(decide(rules, input({ amount: "1", bonus: "-1", keep: "yes" })).input.answers.a).toEqual({ amount: "1", bonus: "-1", keep: "yes", pick: "b" });
+  });
+
+  it("is a yes/no or a choice with no default, counting one of its answers and at best another", () => {
+    expect(rules.questions.get("keep")!.whatIf).toEqual({ counts: "no", atBest: "yes" });
+    expect(() => compile({ default: "no" })).toThrow(/A question with whatIf has no default/);
+    expect(() => compile({ whatIf: { counts: "maybe", atBest: "yes" } })).toThrow(/whatIf's answers are two of its answers/);
+    expect(() => compile({ whatIf: { counts: "yes", atBest: "yes" } })).toThrow(/whatIf's answers are two of its answers/);
+    expect(() => compile({ type: "money", options: undefined })).toThrow(/whatIf is for a yes\/no or a choice/);
+    expect(() => compile({}, { onlyIfSaving: undefined })).toThrow(/unanswered is for an info hint shown only when it saves/);
+    expect(() => compile({}, { amount: "answer.amount", amountLabel: "Amount" })).toThrow(/unanswered is for an info hint shown only when it saves \(onlyIfSaving\), with no amount/);
   });
 });
 

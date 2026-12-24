@@ -245,7 +245,9 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   dependant, and a social security number or an ITIN for you (and your spouse, filing jointly), issued by the return's
   due date; an ITIN applied for by then counts once the IRS issues it. The child tax credit needs a social security
   number valid for work for the child and for you; filing jointly, one of you is enough, and the other needs a social
-  security number or an ITIN.
+  security number or an ITIN. For 2025, the American opportunity credit needs a social security number or an ITIN for
+  you (and your spouse, filing jointly) and a social security number, an ITIN or an ATIN for the student, and the
+  lifetime learning credit only the student's, issued by the return's due date in the same way.
 - **Someone who has died.**
   A return for someone who has died before it was filed has the Deceased box and the date of death on Form 1040, and is
   signed by whoever files it for them: a surviving spouse, a personal representative, or both. Form 1310 isn't needed

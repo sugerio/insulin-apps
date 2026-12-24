@@ -89,6 +89,13 @@ describe("2025 US forms", () => {
     ["education-llc-tax-limit", "F1040,S3,F2441,SEIC,S8812,F8863"],
     ["student-loan-phase-out", "F1040,S1"],
     ["education-young-no-refund", "F1040,S3,F8863"],
+    // The education credits' numbers (SUG-8920): kept with an ITIN applied for, the lifetime learning credit kept without the filer's.
+    ["education-aotc-filer-itin-applying", "F1040,S3,F8863"],
+    ["education-aotc-student-itin-applying", "F1040,S3,S8812,F8863"],
+    ["education-joint-aotc-spouse-itin-applying", "F1040,S3,S8812,F8863"],
+    ["education-llc-filer-no-tin-dependant", "F1040,S3,F8863"],
+    ["education-llc-dependant-itin-applying-hoh", "F1040,S3,F8863"],
+    ["education-unclaimable-filer-child-aotc", "F1040,SEIC,S8812,F8863"],
     ["dividends-qualified-single", "F1040,S3,F8995"],
     ["capital-gains-broker-joint", "F1040,SD"],
     ["capital-loss-separate", "F1040,SD"],
@@ -827,6 +834,43 @@ describe("2025 US forms", () => {
       "250",
       "2250",
     ]);
+  });
+
+  it("prints no Form 8863 for a student whose credit doesn't count: no number for the student or the filers, or a claimable filer's child", () => {
+    for (const name of [
+      "education-aotc-student-no-tin",
+      "education-aotc-filer-no-tin",
+      "education-aotc-filer-no-tin-dependant",
+      "education-joint-aotc-spouse-no-tin",
+      "education-joint-llc-spouse-student-no-tin",
+      "education-claimable-filer-child-aotc",
+    ]) {
+      const example = golden(name);
+      expect(print(example.input).map((each) => each.form.id), name).not.toContain("F8863");
+      expect(formsToAdd(rules, new Evaluation(rules, example.input), "p1").map(({ form }) => form), name).not.toContain("Form 8863, page 2, for each other student");
+    }
+  });
+
+  it("fills page 2 of Form 8863 only for a student whose credit counts, and asks no copy for one whose credit doesn't", () => {
+    const student = (name: string, birthDate: string) => ({
+      id: "d1",
+      name,
+      birthDate,
+      answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, fullTimeStudent: true, studentExpenses: "5000", studentCredit: "llc" },
+    });
+    // education-joint-llc-spouse-student-no-tin with a dependant at college with an SSN: the spouse's own courses count
+    // for nothing (no number), so page 2 is the dependant's, and there is no other student.
+    const joint = golden("education-joint-llc-spouse-student-no-tin").input;
+    joint.family.dependants = [student("Ada Lindqvist", "2005-03-03")];
+    const jointForm = formOf(print(joint), "F8863");
+    expect(["10", "student", "spouseStudent", "student@1", "31@1"].map((key) => at(jointForm, key))).toEqual(["5000", undefined, undefined, "Ada Lindqvist", "5000"]);
+    expect(formsToAdd(rules, new Evaluation(rules, joint), "p1").map(({ form }) => form)).not.toContain("Form 8863, page 2, for each other student");
+    // education-llc-filer-no-tin-dependant with courses of your own, and no number: page 2 is still the dependant's alone.
+    const own = golden("education-llc-filer-no-tin-dependant").input;
+    Object.assign(own.answers.p1!, { educationExpenses: "2000", educationCredit: "llc" });
+    const ownForm = formOf(print(own), "F8863");
+    expect(["10", "student", "student@1", "31@1"].map((key) => at(ownForm, key))).toEqual(["5000", undefined, "Eli Pratt", "5000"]);
+    expect(formsToAdd(rules, new Evaluation(rules, own), "p1").map(({ form }) => form)).not.toContain("Form 8863, page 2, for each other student");
   });
 
   /** A golden case with the wages of the W-2 of the person preparing (boxes 1, 5 and 16) changed. */

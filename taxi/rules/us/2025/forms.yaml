@@ -1803,6 +1803,102 @@ notes:
     each: dependant
     # A return that claims no dependants (someone who can be claimed) has none of theirs on it.
     when: "line.US.claimsDependants == 1"
+  # The education credits' numbers in 2025 (figures, SUG-8920 items 1 to 3 and 10; education.yaml): the American
+  # opportunity credit needs an SSN or an ITIN for you, and for your spouse filing jointly, and the student's number;
+  # the lifetime learning credit only the student's. These notes are 2025's: from 2026 the credits need a social
+  # security number (IRC 25A(g)(1) as amended by P.L. 119-21), and rules/us/2026/education.yaml removes them. A credit
+  # lost for a number missing is said on Finish only, as the notes above; one that rests on an ITIN applied for or
+  # renewed goes with Form W-7, as its sentences on the other credits do.
+  TINNONEEDU:
+    text: >-
+      Without a social security number or an ITIN for you, this return doesn't claim the American opportunity credit,
+      or an education credit for your own courses
+    applies: >-
+      if(answer.hasValidSSN, false, answer.tin == "none") and line.US.educationAsked == 1 and (line.US.ownStudentExpenses > 0
+      or (line.US.joint == 1 and spouse.line.US.ownAotc27 > 0) or sum(dependants.DEP.aotc27) > 0)
+    worksheet: false
+  TINNONEEDUSPOUSE:
+    text: >-
+      Without a social security number or an ITIN for your spouse, this return doesn't claim the American opportunity
+      credit, or an education credit for your spouse's own courses
+    applies: >-
+      line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "none") and line.US.educationAsked == 1
+      and (spouse.line.US.ownStudentExpenses > 0 or line.US.ownAotc27 > 0 or sum(dependants.DEP.aotc27) > 0)
+    worksheet: false
+  TINNONEDEPEDU:
+    text: >-
+      The education credits need {name}'s social security number, ITIN or ATIN too: without one, Taxi leaves out
+      {name}'s courses
+    applies: 'if(line.DEP.dependent == 1, if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "none"), false) and line.DEP.studentExpenses > 0'
+    worksheet: false
+    each: dependant
+    when: "line.US.claimsDependants == 1 and line.US.educationAsked == 1"
+  # The American opportunity credit chosen for a dependant with a number, lost only for the filers' (the lifetime
+  # learning credit needs only the student's); not when that credit would rest on an ITIN applied for or renewed with
+  # nothing else claimed for them, which isn't worked out (education.yaml DEP.llcItinAlone).
+  EDULLCDEP:
+    text: >-
+      The lifetime learning credit can still count {name}'s courses, as it needs only the student's number: choose it
+      on their card
+    applies: "line.DEP.aotc27 > 0 and line.DEP.hasTin == 1 and (line.DEP.w7 == 0 or line.DEP.itinBenefit == 1)"
+    worksheet: false
+    each: dependant
+    when: "line.US.claimsDependants == 1 and line.US.educationAsked == 1 and sum(dependants.DEP.aotc27) > 0 and line.US.filersTin == 0"
+  W7EDUAOTC:
+    text: >-
+      The American opportunity credit on this return needs your ITIN. It counts as issued in time if this application
+      is made by the return's due date (with extensions) and the IRS issues the ITIN from it
+    applies: 'if(answer.hasValidSSN, false, answer.tin == "applying") and line.F8863.7 > 0'
+  W7EDULLC:
+    text: >-
+      The lifetime learning credit for your courses needs your ITIN. It counts as issued in time if this application is
+      made by the return's due date (with extensions) and the IRS issues the ITIN from it
+    applies: 'if(answer.hasValidSSN, false, answer.tin == "applying") and line.US.ownLlc31 > 0 and line.F8863.18 > 0'
+  W7RENEWEDUAOTC:
+    text: >-
+      The American opportunity credit on this return needs your ITIN, and may not be allowed unless the IRS renews it
+    applies: 'if(answer.hasValidSSN, false, answer.tin == "renewing") and line.F8863.7 > 0'
+  W7RENEWEDULLC:
+    text: >-
+      The lifetime learning credit for your courses needs your ITIN, and may not be allowed unless the IRS renews it
+    applies: 'if(answer.hasValidSSN, false, answer.tin == "renewing") and line.US.ownLlc31 > 0 and line.F8863.18 > 0'
+  W7SPOUSEEDUAOTC:
+    text: >-
+      The American opportunity credit on this return needs your spouse's ITIN. It counts as issued in time if this
+      application is made by the return's due date (with extensions) and the IRS issues the ITIN from it
+    applies: 'line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "applying") and line.F8863.7 > 0'
+  W7SPOUSEEDULLC:
+    text: >-
+      The lifetime learning credit for your spouse's courses needs their ITIN. It counts as issued in time if this
+      application is made by the return's due date (with extensions) and the IRS issues the ITIN from it
+    applies: >-
+      line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "applying") and spouse.line.US.ownLlc31 > 0
+      and line.F8863.18 > 0
+  W7SPOUSERENEWEDUAOTC:
+    text: >-
+      The American opportunity credit on this return needs your spouse's ITIN, and may not be allowed unless the IRS
+      renews it
+    applies: 'line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "renewing") and line.F8863.7 > 0'
+  W7SPOUSERENEWEDULLC:
+    text: >-
+      The lifetime learning credit for your spouse's courses needs their ITIN, and may not be allowed unless the IRS
+      renews it
+    applies: >-
+      line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "renewing") and spouse.line.US.ownLlc31 > 0
+      and line.F8863.18 > 0
+  W7DEPEDU:
+    text: >-
+      The education credit for {name}'s courses needs {name}'s ITIN. It counts as issued in time if this application is
+      made by the return's due date (with extensions) and the IRS issues the ITIN from it
+    applies: 'if(line.DEP.dependent == 1, if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "applying"), false) and line.DEP.aotc30 + line.DEP.llc31 > 0'
+    each: dependant
+    when: "line.US.claimsDependants == 1 and line.US.educationAsked == 1 and line.F8863.7 + line.F8863.18 > 0"
+  W7DEPRENEWEDU:
+    text: >-
+      The education credit for {name}'s courses needs {name}'s ITIN, and may not be allowed unless the IRS renews it
+    applies: 'if(line.DEP.dependent == 1, if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "renewing"), false) and line.DEP.aotc30 + line.DEP.llc31 > 0'
+    each: dependant
+    when: "line.US.claimsDependants == 1 and line.US.educationAsked == 1 and line.F8863.7 + line.F8863.18 > 0"
   # Marketplace coverage without advance payments (SUG-4226 §3.3, decision 3): Form 8962 is needed only to take the
   # credit, so it isn't a form to add, and the return prints.
   MARKETPLACE:

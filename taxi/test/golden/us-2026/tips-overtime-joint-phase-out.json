@@ -1,5 +1,5 @@
 {
-"about":"A couple filing jointly with $320,500 of AGI: $28,000 of tips capped at $25,000 and $30,000 of overtime capped at $25,000, each cut by $2,000; a car loan not for a qualifying car",
+"about":"A couple filing jointly with $320,500 of AGI: $28,000 of tips (W-2 code TP) capped at $25,000 and $30,000 of overtime (code TT) capped at $25,000, each cut by $2,000; a car loan not for a qualifying car",
 "input":{
 "country":"us",
 "year":2026,
@@ -76,14 +76,14 @@
 "person":"p1",
 "type":"W2",
 "issuer":"Casino Royale",
-"boxes":{"1":"160000","2":"30000","4":"9920","5":"160000","6":"2320","7":"28000"}
+"boxes":{"1":"160000","2":"30000","4":"9920","5":"160000","6":"2320","7":"28000","12TP":"28000"}
 },
 {
 "id":"p2-w2-0",
 "person":"p2",
 "type":"W2",
 "issuer":"Steel Works",
-"boxes":{"1":"160500","2":"29000","4":"9951","5":"160500","6":"2327.25"}
+"boxes":{"1":"160500","2":"29000","4":"9951","5":"160500","6":"2327.25","12TT":"30000"}
 }
 ]
 },

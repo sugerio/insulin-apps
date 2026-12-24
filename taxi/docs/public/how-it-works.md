@@ -140,7 +140,12 @@ The US hints are something to know, on the return of the person preparing when i
   other filing status, from what is stored, and the hint shows only when the two of you would pay $1 or more less.
   Filed separately, both of you itemize or neither does, whichever costs the two of you less, and every dependant is
   on your return. You change
-  the filing status on Personal info: it changes who is on each return, so the hint can't be applied for you.
+  the filing status on Personal info: it changes who is on each return, so the hint can't be applied for you. From
+  2026, a question the year filed the other way asks that nobody has answered yet, Schedule 3-A's two, counts as No:
+  its refunded part isn't counted. Where filing the other way would save only with a Yes on both, the hint says it may
+  raise your refund, with no amount, and Taxi asks the questions if you switch. The choice to itemize or not counts them
+  the same way. From 2026, the hint about filing jointly also says when filing separately keeps the earned income credit
+  and the care credit, for spouses who lived apart.
 - **A penalty for paying too little during the year** (Form 2210), when the amount owed is $1,000 or more and more
   than a tenth of the tax on the return. The app doesn't work out the penalty.
 - **Interest without a 1099-INT**, which is taxable even when no form was sent.

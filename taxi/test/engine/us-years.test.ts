@@ -165,23 +165,41 @@ describe("the year in the US rule texts", () => {
     expect(rules2026.lines.get("US.cpState")!.source).toContain("Pub. 555 (Rev. December 2024)");
   });
 
-  it("changes no formula of a line 2026 writes again", () => {
+  it("changes the formulas of the law's changes for 2026 only", () => {
     // A line is written again in rules/us/2026/ for its words (a year, a figure, a birth date in its label, source or
-    // unsupported() reasons): what it works out is 2025's.
-    const written = readYear(join(RULES_ROOT, "us", "2026")).files.flatMap((file) => Object.keys((file.data as { lines?: Record<string, unknown> }).lines ?? {}));
-    expect(written.length).toBeGreaterThan(20);
+    // unsupported() reasons), or for a change of the law for 2026 (Figures: US federal 2026, SUG-4230 §2). Every other
+    // line works out what 2025's does. F6251.4 adds line 3, the limit in the 37% bracket taken back.
+    // A line new in 2026 (the law's, the state machinery's, Washington's) isn't written again.
     const compiled2025 = compiledRulesFor("us", 2025)!;
+    const written = readYear(join(RULES_ROOT, "us", "2026"))
+      .files.flatMap((file) => Object.keys((file.data as { lines?: Record<string, unknown> }).lines ?? {}))
+      .filter((id) => id in compiled2025.lines);
+    expect(written.length).toBeGreaterThan(20);
     const compiled2026 = compiledRulesFor("us", 2026)!;
     const working = (formula: string) => formula.replace(/unsupported\(\s*"[^"]*"/g, "unsupported(\"\"");
     const changed = written.filter((id) => working(compiled2026.lines[id]!.formula) !== working(compiled2025.lines[id]!.formula));
-    expect(changed).toEqual([]);
+    expect(changed.sort()).toEqual(
+      [
+        ...["F6251.4", "F2441.8", "US.educationAllowed", "DEP.aotc30", "DEP.llc31", "F1040.13a", "F1040.14", "SA.10", "SA.11", "SA.12", "SA.17"],
+        ...["US.itemizes", "F1040.33", "F8995.11"],
+        // the 30% limit's guard on gifts (SUG-8677 §8.3)
+        "SA.14",
+        // the 2026 Form 1099-R's box 7a and 7c, and the 1099-NEC's box 1a
+        ...["US.ownIraTaxable", "US.ownPensionTaxable", "US.ownIraRollover", "US.ownPensionRollover", "US.ownEarlyDistribution", "US.ownRetirementScope", "SC.1"],
+        // the 2026 W-2's box 12, code TP, where the qualified tips start
+        "US.boxTips",
+        // IRC 225(a) and 224(a): overtime up to code TT, and tips over code TP refused (tax check SUG-9231, T2 and T4)
+        ...["US.ownOvertime", "S1A.4c"],
+      ].sort(),
+    );
     const relabelled = written.filter((id) => compiled2026.lines[id]!.label !== compiled2025.lines[id]!.label);
-    expect(relabelled).toEqual(["US.ownBoxes"]);
+    expect(relabelled.sort()).toEqual(["US.ownBoxes", "SA.14", "US.boxTips"].sort());
   });
 
   it("refuses a separate return over each year's own Form 6251 line 4 figure, and names that figure", () => {
     // 2025's line 4 refuses over $900,350 and 2026's over $640,200, each the figure its year's Form 6251 prints on line 4:
-    // the same formula with each year's amtSeparateAddBack, written again in 2026 for the figure in its reason.
+    // the same refusal with each year's amtSeparateAddBack, written again in 2026 for the figure in its reason (and for
+    // line 3, the limit in the 37% bracket taken back, as the test above lists).
     expect([rules2025, rules2026].map((rules) => rules.params.get("amtSeparateAddBack")!.value.toString())).toEqual(["900350", "640200"]);
     expect([rules2025, rules2026].map((rules) => reasons(rules.lines.get("F6251.4")!.formula))).toEqual([
       ["Married filing separately with alternative minimum taxable income over $900,350: Form 6251 adds part of the exemption back on line 4, which this app doesn't work out"],

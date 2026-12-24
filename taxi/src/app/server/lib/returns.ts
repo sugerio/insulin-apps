@@ -1,6 +1,6 @@
 import { isAdult, slipAmountSchema, unreadBoxes, type ConfirmSlips, type CreateSlip, type SaveAnswers, type SlipList, type TaxYear, type UpdateSlip } from "#shared";
 import { Dec } from "../../shared/engine/decimal.ts";
-import { documentName } from "../../shared/engine/rules.ts";
+import { documentName, slipCode } from "../../shared/engine/rules.ts";
 import { rulesFor } from "../../shared/rules/index.ts";
 import { audit, bumpRevision, getYear, runGuarded, yearRow, type YearRef, type YearRow } from "./people.ts";
 import { ApiError, notFound } from "./http.ts";
@@ -96,16 +96,24 @@ function checkSlip(view: TaxYear, year: YearRef, type: string, boxes: Record<str
       unknown.map((box) => ({ path: `boxes.${box}`, message: `${type} has no box ${box}` })),
     );
   }
-  // A code box holds one of its codes; every other box an amount (the schema lets a code's characters through).
-  const wrong = Object.entries(boxes).filter(([box, value]) => (box in slip.codes ? !slip.codes[box]!.includes(value) : !slipAmountSchema.safeParse(value).success));
+  // A code box holds one of its codes, or in a box that holds other names too a name (slipCode); every other box an
+  // amount (the schema lets a code's or a name's characters through).
+  const wrong = Object.entries(boxes).filter(([box, value]) => (box in slip.codes ? slipCode(slip, box, value) === null : !slipAmountSchema.safeParse(value).success));
   if (wrong.length > 0) {
     throw new ApiError(
       "validation_failed",
       "Some boxes don't hold what they can",
-      wrong.map(([box]) => ({ path: `boxes.${box}`, message: box in slip.codes ? `One of ${slip.codes[box]!.join(", ")}` : "Enter an amount like 1234.56" })),
+      wrong.map(([box]) => ({
+        path: `boxes.${box}`,
+        message: !(box in slip.codes)
+          ? "Enter an amount like 1234.56"
+          : slip.otherNames.includes(box)
+            ? `One of ${slip.codes[box]!.join(", ")}, or another name of up to 40 letters, digits and spaces`
+            : `One of ${slip.codes[box]!.join(", ")}`,
+      })),
     );
   }
-  return Object.fromEntries(Object.entries(boxes).map(([box, value]) => [box, box in slip.codes ? value : Dec.from(value).toString()]));
+  return Object.fromEntries(Object.entries(boxes).map(([box, value]) => [box, box in slip.codes ? slipCode(slip, box, value)! : Dec.from(value).toString()]));
 }
 
 export async function addSlip(db: Db, caller: Caller, year: YearRef, input: CreateSlip, now: number): Promise<TaxYear> {

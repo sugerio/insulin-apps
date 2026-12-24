@@ -59,7 +59,9 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"registeredPartnerInCommunityState":false
+"registeredPartnerInCommunityState":false,
+"wantsPublicBenefit":"yes",
+"publicBenefitEligible":"yes"
 },
 "p2":{
 "hasWages":true,
@@ -141,7 +143,10 @@
 "F6251.4":"20000",
 "F6251.6":"0",
 "F6251.11":"0",
-"F1040.18":"393"
+"F1040.18":"393",
+"S3A.6":"6127",
+"S3A.8":"0",
+"F1040.32b":"0"
 },
 "p2":{
 "F1040.19":"0",

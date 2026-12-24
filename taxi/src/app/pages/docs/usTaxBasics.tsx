@@ -6,7 +6,8 @@ import { DocLink, InApp, type DocTopic } from "./parts.tsx";
 export const usTaxBasics: DocTopic = {
   slug: "us-tax-basics",
   title: "US tax basics",
-  summary: "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, California's Form 540 and New York's Form IT-201, in plain words.",
+  summary:
+    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201 and Washington's capital gains excise tax, in plain words.",
   group: "tax",
   generalInformation: "us",
   sections: [
@@ -22,7 +23,8 @@ export const usTaxBasics: DocTopic = {
           <InApp>
             a US year prepares the federal Form 1040, with California's Form 540 for a California resident or New York's Form IT-201 for a New York
             resident, and prints them on the IRS's and the state's own forms to sign and mail. For another state, file the state return with other
-            software.
+            software. See <DocLink to="us-tax-basics" section="state-returns">State returns</DocLink> for what a state return Taxi prepares
+            covers.
           </InApp>
         </>
       ),
@@ -535,6 +537,58 @@ export const usTaxBasics: DocTopic = {
       ),
     },
     {
+      id: "state-returns",
+      title: "State returns",
+      body: (
+        <>
+          <p>
+            A state's resident return is for someone who lived in the state all year. Someone who moved in or out during the year files its
+            part-year return, and someone who lived elsewhere its nonresident return. Income another state taxes (wages earned there, say) may
+            give a credit for tax paid to that state on the resident return, unless an agreement between the two states (reciprocity) leaves
+            the wages to the state you live in. Each state has its own filing requirement, and its own rules for spouses: many follow the
+            federal return, joint or separate.
+          </p>
+          <InApp>
+            a state's return is prepared beside the federal one for a full-year resident of a state whose rules Taxi has for the year: its result
+            and its refund or amount owed are on the summary and on <b>Finish</b>, and its forms print after the federal ones, with where to mail
+            them. The state tax withheld on your W-2s (boxes 15 to 17) and the state boxes of your 1099s goes to the state you lived in on
+            December 31. Taxi asks whether you lived in that state all year, and the return says what it doesn't prepare, and isn't printed,
+            when you or your spouse didn't (the state's part-year or nonresident return); when a W-2 or 1099 shows state tax withheld for another
+            state, or for no state named (the credit for tax paid to another state); or when a couple filing jointly lived in two states on
+            December 31. From 2026, the return of a state Taxi adds that year (California's and New York's 2026 rules are still 2025's) also
+            stops at a W-2 with wages for another state, or for no state named (and names any reciprocity agreement), and when the state's filing
+            requirement doesn't ask for your return, Finish says so: you file it only to get back tax withheld. A state's form for the year can
+            come out after its rules: <b>Finish</b> then names it as not out yet, by the agency that publishes it, and the download holds the forms
+            that are out and the worksheet. From 2026, box 20 of a W-2, the locality, is kept as printed for any place (a Pennsylvania municipality or school
+            district, say); Taxi works out New York City's and Yonkers' tax only.
+          </InApp>
+        </>
+      ),
+    },
+    {
+      id: "washington-capital-gains",
+      title: "Washington's capital gains excise tax",
+      body: (
+        <>
+          <p>
+            Washington has no income tax on wages and interest, but it taxes long-term capital gains on its own return, the capital gains excise
+            tax return. The tax is 7% of a year's taxable Washington capital gains, what is left over a standard deduction ($290,000 for 2026),
+            and 9.9% on the part over $1 million. There is one deduction per person, or one for a married couple or state registered domestic
+            partners together. Gains from real estate, retirement accounts and a few other assets don't count. For stocks, bonds and funds, only
+            sales made while Washington was home count, and losses from sales made before moving there aren't subtracted. The return is due with
+            the federal return and is filed online with the Washington Department of Revenue. Anyone who asks for an extension or makes a
+            payment files one too.
+          </p>
+          <InApp>
+            Taxi doesn't prepare it. For a Washington resident, from 2026, Taxi compares the long-term capital gains on Schedule D, line 15 with
+            the deduction, and <b>Finish</b> and the worksheet say when the return is due, or may be (with a loss carried over from earlier
+            years, or a spouse who lived in another state); the federal return still prints. Taxi doesn't know a state registered domestic
+            partner's gains, or which sales were made before a move. If either applies, work out Washington's figure yourself.
+          </InApp>
+        </>
+      ),
+    },
+    {
       id: "other-state-wages",
       title: "Wages in another state",
       body: (
@@ -547,6 +601,94 @@ export const usTaxBasics: DocTopic = {
             is got back on their own form.
           </p>
           <InApp>for a W-2 reported to another state than yours on December 31, Finish and the worksheet name that state's nonresident return as one you may need, or say what an agreement between the two states means and which form gets its tax withheld back. On a joint return, each spouse's own state counts.</InApp>
+        </>
+      ),
+    },
+    {
+      id: "us-2026",
+      title: "2026 US returns",
+      body: (
+        <>
+          <p>
+            For 2026, the law of July 4, 2025 (P.L. 119-21) changes the federal return beyond the yearly amounts. Among the changes:
+          </p>
+          <ul>
+            <li>
+              <b>Child and dependent care credit:</b> the rate is 50% up to an AGI of $15,000, then one point less for each $2,000 (or part of it)
+              over, down to 35%. Over $75,000 ($150,000 filing jointly) it goes down one more point for each $2,000 ($4,000 jointly), to 20%. Up
+              to $7,500 of dependent care benefits ($3,750 married filing separately) is tax free.
+            </li>
+            <li>
+              <b>Gifts to charity without itemizing:</b> cash gifts to most charities, up to $1,000 ($2,000 filing jointly), are deducted on Form
+              1040 line 12f with the standard deduction. Gifts that set up or add to a donor-advised fund, and gifts to a supporting organization,
+              a private foundation that isn't an operating foundation (unless it is a 50% limit organization, IRS Pub. 526), a veterans'
+              organization that isn't federally chartered, a fraternal lodge or a nonprofit cemetery, don't count there; Schedule A still
+              counts them.
+            </li>
+            <li>
+              <b>Itemizing (Schedule A):</b> gifts to charity count only for the part over 0.5% of your AGI. Mortgage insurance premiums (box 5 of
+              Form 1098) are deductible again, less 10% for each $1,000 ($500 married filing separately), or part of it, of AGI over $100,000
+              ($50,000), and none over $109,000 ($54,500). Premiums paid for periods after 2026 are spread over the loan's term or 84 months,
+              whichever is shorter (not those for insurance from the Department of Veterans Affairs or the Rural Housing Service). In the 37%
+              bracket, the itemized deductions are cut by 2/37 of the smaller of them and the income in that bracket (the IRS's worksheet
+              multiplies by 5.4%); that cut doesn't apply to the alternative minimum tax. Gifts over their limit (cash gifts over 60% of your
+              AGI; gifts other than by cash or check, such as clothing or furniture, over 50% of your AGI; gifts to the organizations line 12f
+              doesn't take, such as a private foundation or a fraternal lodge, over 30%) carry over to later years, even if you don't itemize.
+              How the 60% and 50% limits apply together for 2026 is for the IRS's 2026 Publication 526, not out yet: the law changed the rule
+              for cash gifts and kept a clause that points the other way.
+            </li>
+            <li>
+              <b>Qualified business income deduction:</b> at least $400, with $1,000 or more of qualified business income from businesses in
+              which you materially participate (Schedule C, line G).
+            </li>
+            <li>
+              <b>Education credits:</b> the American opportunity and lifetime learning credits need a social security number valid for work,
+              issued before the due date of the return, including extensions: yours (filing jointly, one of yours, even when the other spouse
+              is the student) and a dependent student's own.
+            </li>
+            <li>
+              <b>Schedule 3-A, the federal public benefit:</b> the part of your earned income credit, additional child tax credit and refundable
+              American opportunity credit that is more than your income tax is a "federal public benefit". Only a U.S. citizen, U.S. national
+              or qualified alien keeps it (on a joint return, either spouse is enough; filing separately, only you count), as of the day you
+              file the return. You can also decline it. What isn't kept is taken back on Form 1040 line 32b (the final regulations of December
+              2026, 26 CFR 1.23-2, 1.24-3, 1.25A-7 and 1.32-4).
+            </li>
+            <li>
+              <b>New boxes on the forms you get:</b> a Form W-2 shows in box 12 the cash tips you reported to your employer (code TP), your
+              qualified overtime pay (code TT) and your employer's contributions to a Trump account (code TA), and box 14 is now 14a (other
+              amounts your employer labels itself) and 14b (the occupation codes of your tips, 000 for a job not on the IRS's list). A Form
+              1099-NEC's box 1 is now 1a, with cash tips (1b) and overtime (1d) beside it, and a Form 1099-R's box 7 is now 7a (the codes), 7b
+              (the IRA/SEP/SIMPLE box), 7c (a Trump account) and 7d. From 2026 the overtime deduction takes only qualified overtime reported on a
+              W-2 (code TT) or a Form 1099, and the tips deduction only tips reported on those forms (code TP on a W-2) or on Form 4137.
+            </li>
+          </ul>
+          <InApp>
+            <b>Returns</b> doesn't offer 2026 for the United States yet. Once it does, a 2026 return is worked out with these changes. Taxi asks
+            Schedule 3-A's two questions in the IRS's words on <b>Credits</b>, only when line 6 is more than 0: "Do you want to receive your
+            federal public benefit?" and, after a Yes, "Are you or your spouse a U.S. citizen, U.S. national, or qualified alien?" on a joint
+            return, or "Are you a U.S. citizen, U.S. national, or qualified alien?" on any other (a social security number valid for work
+            doesn't answer it). Each is a Yes or a No to choose, never taken as a No, and the return can't be finished until they are answered.
+            A change of filing status asks the second again. Your answer about your status isn't listed on the worksheet. Taxi asks your gifts to
+            charity once, under Deductions, and with cash gifts, whether any of them went to an organization line 12f doesn't take, and how
+            much: that question has no default, so the return can't be finished until it is answered. Taxi takes the gifts on line 12f or
+            Schedule A, whichever deducts more. Income still asks your qualified tips and overtime pay, and starts them from box 12 of your
+            W-2s, codes TP and TT. Taxi takes no more overtime than code TT, and Finish and the worksheet say when your answer was more and
+            what was taken; tips over code TP aren't worked out, on any return, as Taxi doesn't prepare Form 4137. Tips and overtime on a
+            Form 1099 aren't taken: an amount in a 1099-NEC's box 1b or 1d shows as not handled. The other new W-2 boxes change nothing. A
+            Form 1099-R from a Trump account (box 7c checked) isn't worked out. With mortgage insurance
+            premiums in box 5 of a Form 1098, Taxi asks whether any are for periods after 2026 (each of you about your own Forms 1098,
+            on a joint return too); it doesn't spread those, so a Yes isn't worked
+            out, and premiums not on a Form 1098 aren't deducted. Gifts over 60% of your AGI aren't worked out, nor gifts line 12f doesn't take
+            that, with your noncash gifts, may be over the 30% limit. The 50% limit holds back no noncash gifts while they and your cash
+            gifts come to 50% of your AGI or less; over that, until the IRS's 2026 Publication 526 says how the two limits apply together,
+            they aren't worked out. Taxi doesn't take gifts carried over from an earlier year. Finish
+            says Taxi assumed you materially
+            participated in each business on Schedule C (line G): tick Yes only if you did. While Schedule 3-A's questions aren't answered for
+            the other filing status, the hint about filing jointly or separately, and the choice to itemize, count its refunded part as not
+            kept: where only that part would make the other filing status cost less, the hint says it may raise your refund, with no amount,
+            and Taxi asks the questions if you switch. The hint about filing jointly also says when filing separately keeps the earned income
+            credit or the care credit: with a qualifying child or a person cared for in your home, for spouses who lived apart.
+          </InApp>
         </>
       ),
     },

@@ -326,8 +326,8 @@ the return can't be finished until it is answered. Taxi takes the gifts on line 
 more. Income still asks your qualified tips and overtime pay, and starts them from box 12 of your W-2s, codes TP and TT;
 the other new W-2 boxes change nothing. A Form 1099-R from a Trump account (box 7c checked) isn't worked out. With
 mortgage insurance premiums in box 5 of
-a Form 1098, Taxi asks whether any are for periods after 2026 (on a joint return, the person preparing it answers for
-both of you); it doesn't spread those, so a Yes isn't worked out, and
+a Form 1098, Taxi asks whether any are for periods after 2026 (each of you about your own Forms 1098, on a joint
+return too); it doesn't spread those, so a Yes isn't worked out, and
 premiums not on a Form 1098 aren't deducted. Gifts over 60% of your AGI aren't worked out, nor gifts line 12f doesn't
 take that, with your noncash gifts, may be over the 30% limit. Noncash gifts are deducted up to 50% of your AGI less
 your cash gifts: what is over, Finish and the worksheet say, may be deducted in the next five years. With gifts line 12f

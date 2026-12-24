@@ -632,13 +632,19 @@ describe("the law's changes for 2026", () => {
     for (const id of ["wantsPublicBenefit", "publicBenefitEligible", "publicBenefitEligibleJoint"]) expect(rules.questions.get(id)!.whatIf, id).toEqual({ counts: "no", atBest: "yes" });
   });
 
+  const PREPAID = "Mortgage insurance premiums in box 5 of a Form 1098 for periods after 2026 are spread over the shorter of the loan's term and 84 months, which this app doesn't work out";
+  const missingOf = (input: EngineInput, personId: string) => person(input, personId).missing.map((each) => each.question);
+  const filed = (input: EngineInput, filingStatus: "joint" | "separate"): EngineInput => ({ ...input, family: { ...input.family, filingStatus } });
+  /** Whether a person's card shows mortgageInsurancePrepaid, by its line worked out for that person (ModuleStep's shownPartsOf). */
+  const prepaidShownTo = (input: EngineInput, personId: string) =>
+    partApplies(rules, rules.questions.get("mortgageInsurancePrepaid")!, () => "", (line) => value(input, line, personId) !== "0");
+
   it("asks whether box 5 holds premiums for after 2026 only with premiums in it, and refuses a Yes: Schedule A spreads them over the loan", () => {
-    const PREPAID = "Mortgage insurance premiums in box 5 of a Form 1098 for periods after 2026 are spread over the shorter of the loan's term and 84 months, which this app doesn't work out";
     const question = rules.questions.get("mortgageInsurancePrepaid")!;
-    expect([question.type, question.options, question.default, question.parent, question.askedWhen]).toEqual(["choice", ["yes", "no"], undefined, "hasItemized", { line: "US.mortgageInsuranceAsked" }]);
+    expect([question.type, question.options, question.default, question.parent, question.askedWhen]).toEqual(["choice", ["yes", "no"], undefined, "hasItemized", { line: "US.ownMortgageInsurance" }]);
     expect(question.ask).toBe("Does box 5 of your Form 1098 include premiums for periods after 2026?");
     expect(question.help).toContain("Department of Veterans Affairs or the Rural Housing Service");
-    expect(question.help).toContain("Filing jointly, answer for your spouse's Forms 1098 too.");
+    expect(question.help).not.toContain("spouse");
     // mortgage-insurance-premiums: $1,200 in box 5, none for after 2026; $600 is deducted at its AGI of $104,500.
     const owner = golden("us-2026", "mortgage-insurance-premiums").input;
     expect([owner.answers.p1!.mortgageInsurancePrepaid, value(owner, "SA.8d")]).toEqual(["no", "600"]);
@@ -653,17 +659,82 @@ describe("the law's changes for 2026", () => {
     const interestOnly = golden("us-2026", "itemized-joint").input;
     expect(partApplies(rules, question, () => "", (line) => value(interestOnly, line) !== "0")).toBe(false);
     expect(person(interestOnly).questions).not.toContain("mortgageInsurancePrepaid");
-    // On a joint return the person preparing answers it for the spouse's Form 1098 too, and the spouse isn't asked.
-    interestOnly.slips.push({ id: "p2-m1098", person: "p2", type: "F1098", issuer: "Other Lender", boxes: { 1: "1000", 2: "50000", 5: "300" } });
-    expect(person(interestOnly).missing.map((each) => each.question)).toEqual(["mortgageInsurancePrepaid"]);
-    expect(person(interestOnly, "p2").missing).toEqual([]);
-    expect(person(answering(interestOnly, "p1", { mortgageInsurancePrepaid: "yes" })).unhandled).toContain(PREPAID);
-    // Each card shows it by its line, worked out for that card's person (ModuleStep's shownPartsOf): on a joint return
-    // only the person preparing's, as nothing reads the spouse's answer; filed separately, each one with box 5 of their own.
-    const shownTo = (input: EngineInput, personId: string) => partApplies(rules, question, () => "", (line) => value(input, line, personId) !== "0");
-    expect([shownTo(interestOnly, "p1"), shownTo(interestOnly, "p2")]).toEqual([true, false]);
-    const separate = { ...interestOnly, family: { ...interestOnly.family, filingStatus: "separate" as const } };
-    expect([shownTo(separate, "p1"), shownTo(separate, "p2")]).toEqual([false, true]);
+  });
+
+  it("asks each spouse about box 5 of their own Forms 1098, on a joint return too, and refuses a Yes of either", () => {
+    // itemized-joint: Ada's Form 1098 has interest only, and Ben, who itemizes nothing (hasItemized No), adds one with
+    // $300 in box 5. Only Ben is asked, by his own box 5: his Deductions page lists it, and his card shows it once his
+    // itemized deductions are on it, whatever he first said of itemizing (test/web/us-2026-deductions.test.tsx).
+    const joint = golden("us-2026", "itemized-joint").input;
+    joint.slips.push({ id: "p2-m1098", person: "p2", type: "F1098", issuer: "Other Lender", boxes: { 1: "1000", 2: "50000", 5: "300" } });
+    expect(joint.answers.p2!.hasItemized).toBe(false);
+    expect([missingOf(joint, "p1"), missingOf(joint, "p2")]).toEqual([[], ["mortgageInsurancePrepaid"]]);
+    expect([prepaidShownTo(joint, "p1"), prepaidShownTo(joint, "p2")]).toEqual([false, true]);
+    expect(value(joint, "SA.8d")).toBeNull();
+    // His No settles it (at an AGI of $250,000 none of the premiums is deducted), and an answer of Ada's isn't read while
+    // her own box 5 is empty. His Yes refuses the return.
+    const benNo = answering(answering(joint, "p1", { mortgageInsurancePrepaid: "yes" }), "p2", { mortgageInsurancePrepaid: "no" });
+    expect([missingOf(benNo, "p1"), missingOf(benNo, "p2"), value(benNo, "SA.8d"), person(benNo).unhandled]).toEqual([[], [], "0", []]);
+    expect(person(answering(joint, "p2", { mortgageInsurancePrepaid: "yes" })).unhandled).toContain(PREPAID);
+    // With premiums in Ada's box 5 only, only she is asked, and her No settles it.
+    const adaOnly = golden("us-2026", "itemized-joint").input;
+    adaOnly.slips.find((slip) => slip.id === "p1-m1098-0")!.boxes[5] = "500";
+    expect([missingOf(adaOnly, "p1"), missingOf(adaOnly, "p2"), prepaidShownTo(adaOnly, "p1"), prepaidShownTo(adaOnly, "p2")]).toEqual([["mortgageInsurancePrepaid"], [], true, false]);
+    const adaNo = answering(adaOnly, "p1", { mortgageInsurancePrepaid: "no" });
+    expect([missingOf(adaNo, "p1"), missingOf(adaNo, "p2"), value(adaNo, "SA.8d")]).toEqual([[], [], "0"]);
+    // With premiums in both their boxes 5, each is asked about their own, and both answers are read whatever the other
+    // said: Ada's Yes leaves Ben's question asked, and a Yes of either refuses the return.
+    const both = JSON.parse(JSON.stringify(joint)) as EngineInput;
+    both.slips.find((slip) => slip.id === "p1-m1098-0")!.boxes[5] = "500";
+    expect([missingOf(both, "p1"), missingOf(both, "p2")]).toEqual([["mortgageInsurancePrepaid"], ["mortgageInsurancePrepaid"]]);
+    expect([prepaidShownTo(both, "p1"), prepaidShownTo(both, "p2")]).toEqual([true, true]);
+    expect([missingOf(answering(both, "p1", { mortgageInsurancePrepaid: "yes" }), "p1"), missingOf(answering(both, "p1", { mortgageInsurancePrepaid: "yes" }), "p2")]).toEqual([[], ["mortgageInsurancePrepaid"]]);
+    const answered = (ada: string, ben: string) => answering(answering(both, "p1", { mortgageInsurancePrepaid: ada }), "p2", { mortgageInsurancePrepaid: ben });
+    for (const [ada, ben] of [["yes", "no"], ["no", "yes"], ["yes", "yes"]]) expect(person(answered(ada!, ben!)).unhandled, `${ada}, ${ben}`).toContain(PREPAID);
+    expect([value(answered("no", "no"), "SA.8d"), person(answered("no", "no")).unhandled]).toEqual(["0", []]);
+  });
+
+  it("keeps each spouse's answer about their own Forms 1098 when the couple switches between filing jointly and separately", () => {
+    // Alex, with $60,000 of wages, has $400 in box 5 and answers No; Sam, with no income, has $300 and answers Yes.
+    // Each answers whether their mortgages qualify, as a separate return asks it.
+    const base = oneW2({ wages: "60000", joint: true });
+    base.slips.push(
+      { id: "m1", person: "p1", type: "F1098", issuer: "Home Lender", boxes: { 1: "8000", 2: "200000", 5: "400" } },
+      { id: "m2", person: "p2", type: "F1098", issuer: "Other Lender", boxes: { 1: "2000", 2: "50000", 5: "300" } },
+    );
+    const yes = answering(answering(base, "p1", { mortgageQualifies: "yes", mortgageInsurancePrepaid: "no" }), "p2", { mortgageQualifies: "yes", mortgageInsurancePrepaid: "yes" });
+    // Filed separately, each return reads its own answer: Alex's deducts nothing at an AGI of $60,000 (over $54,500), and Sam's is refused.
+    const separate = filed(yes, "separate");
+    expect([missingOf(separate, "p1"), missingOf(separate, "p2")]).toEqual([[], []]);
+    expect([value(separate, "SA.8d"), person(separate).unhandled.includes(PREPAID), person(separate, "p2").unhandled.includes(PREPAID)]).toEqual(["0", false, true]);
+    // Filed jointly, the same answers are read, each about its own Forms 1098: nothing is asked again, and Sam's Yes refuses the return.
+    expect([missingOf(yes, "p1"), missingOf(yes, "p2"), person(yes).unhandled.includes(PREPAID)]).toEqual([[], [], true]);
+    // Once Sam says No, the joint return deducts all $700 (AGI under $100,000), and back to separate returns Sam's deducts $300.
+    const no = answering(yes, "p2", { mortgageInsurancePrepaid: "no" });
+    expect([missingOf(no, "p1"), missingOf(no, "p2"), value(no, "SA.8d")]).toEqual([[], [], "700"]);
+    expect([missingOf(filed(no, "separate"), "p1"), missingOf(filed(no, "separate"), "p2"), value(filed(no, "separate"), "SA.8d"), value(filed(no, "separate"), "SA.8d", "p2")]).toEqual([[], [], "0", "300"]);
+  });
+
+  it("works out the other filing status's what-if with each spouse's own answer, with box 5 on one spouse's Form 1098 only", () => {
+    // The couple of the Schedule 3-A test above, filing separately, with Yes on both of its questions: filed jointly the
+    // EIC saves $664. Sam has a Form 1098 with $300 in box 5, answered No on his own return; Alex, who has none, isn't
+    // asked, and whether the mortgages qualify is the person preparing's on a joint return (mortgageQualifies).
+    const base = oneW2({ wages: "9000", joint: true });
+    base.slips.push({ id: "m2", person: "p2", type: "F1098", issuer: "Other Lender", boxes: { 1: "1000", 2: "50000", 5: "300" } });
+    const separate = answering(answering(filed(base, "separate"), "p1", { wantsPublicBenefit: "yes", publicBenefitEligibleJoint: "yes", mortgageQualifies: "yes" }), "p2", { mortgageQualifies: "yes", mortgageInsurancePrepaid: "no" });
+    expect([missingOf(separate, "p1"), missingOf(separate, "p2"), value(separate, "SA.8d", "p2")]).toEqual([[], [], "300"]);
+    expect(findHints(rules, separate).filter((hint) => hint.id === "fileJointly")).toEqual([expect.objectContaining({ title: "Filing jointly would cost you less", effect: "664" })]);
+    // Filed jointly, the what-if of filing separately reads Sam's own answer on his own return.
+    const joint = filed(separate, "joint");
+    const refiled: EngineInput[] = [];
+    findHints(rules, joint, (given, filingStatus) => {
+      const other = filed(given, filingStatus);
+      refiled.push(other);
+      return other;
+    });
+    expect(refiled.map((each) => each.family.filingStatus)).toEqual(["separate"]);
+    expect([missingOf(refiled[0]!, "p1"), missingOf(refiled[0]!, "p2"), value(refiled[0]!, "SA.8d", "p2")]).toEqual([[], [], "300"]);
+    expect(missingOf(without(refiled[0]!, "p2", "mortgageInsurancePrepaid"), "p2")).toEqual(["mortgageInsurancePrepaid"]);
   });
 
   it("says a gift over 60% of AGI carries over to later years, refused whether or not the return itemizes", () => {

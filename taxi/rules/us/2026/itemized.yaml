@@ -150,13 +150,16 @@ questions:
   # months, beginning with the month the insurance was obtained, but for the Department of Veterans Affairs' and the Rural
   # Housing Service's (draft instructions, line 8d, Prepaid mortgage insurance; IRC 163(h)(4)(F)). Taxi Lead decided on
   # SUG-4237 to ask it only when box 5 has premiums, with no default, and to refuse a Yes; it stores no amount (the
-  # SUG-4212 rule). On a joint return the person preparing answers it for the return, as for mortgageQualifies, and only
-  # their card asks it (US.mortgageInsuranceAsked): SA.8d reads no answer of the spouse's.
+  # SUG-4212 rule). Each person answers it about their own Forms 1098, asked only when box 5 of their own has premiums,
+  # on a joint return too (Taxi Lead's card cbe474d0 on SUG-8775, which replaces card ee34e697's "the person preparing
+  # answers it" for this question): once the loans qualify, SA.8d reads each spouse's answer while box 5 of their own
+  # has premiums, as their card asks it, so switching between filing jointly and separately keeps each answer's meaning
+  # and asks nothing again.
   mortgageInsurancePrepaid:
     type: choice
     module: deductions
     parent: hasItemized
-    askedWhen: { line: US.mortgageInsuranceAsked }
+    askedWhen: { line: US.ownMortgageInsurance }
     ask: Does box 5 of your Form 1098 include premiums for periods after {year}?
     options: [yes, no]
     optionLabels:
@@ -166,8 +169,7 @@ questions:
       Mortgage insurance premiums you paid in {year} for coverage after {year}, such as premiums paid up front when you
       took out the loan. They are spread over the loan's term or 84 months, whichever is shorter, which Taxi doesn't work
       out. Premiums for insurance from the Department of Veterans Affairs or the Rural Housing Service don't count here.
-      Taxi takes the premiums in box 5 only: premiums not on a Form 1098 aren't deducted. Filing jointly, answer for your
-      spouse's Forms 1098 too.
+      Taxi takes the premiums in box 5 only: premiums not on a Form 1098 aren't deducted.
   itemCashGifts:
     type: money
     module: deductions
@@ -230,11 +232,6 @@ lines:
   US.mortgageInsurance:
     label: Mortgage insurance premiums on the return's Forms 1098
     formula: "line.US.ownMortgageInsurance + if(line.US.joint == 1, spouse.line.US.ownMortgageInsurance, 0)"
-  # The premiums mortgageInsurancePrepaid is asked about on this person's card: the return's, and none on the spouse's
-  # side of a joint return, whose answer SA.8d doesn't read.
-  US.mortgageInsuranceAsked:
-    label: Mortgage insurance premiums this person is asked about
-    formula: 'if(person.role == "self" or line.US.joint == 0, line.US.mortgageInsurance, 0)'
   SA.8d:
     label: Mortgage insurance premiums
     formula: >-
@@ -242,7 +239,8 @@ lines:
       if(line.US.ownMortgageDebt + if(line.US.joint == 1, spouse.line.US.ownMortgageDebt, 0) > if(line.US.separate == 1, param.mortgageDebtLimitSeparate, param.mortgageDebtLimit)
       or answer.mortgageQualifies == "no",
       unsupported("Mortgage insurance premiums on a loan of more than $750,000, or on a loan not used to buy, build or improve the home, aren't worked out by this app"),
-      if(if(person.role == "self" or line.US.joint == 0, answer.mortgageInsurancePrepaid, spouse.answer.mortgageInsurancePrepaid) == "yes",
+      if(if(line.US.ownMortgageInsurance > 0 and answer.mortgageInsurancePrepaid == "yes", 1, 0)
+      + if(line.US.joint == 1 and spouse.line.US.ownMortgageInsurance > 0 and spouse.answer.mortgageInsurancePrepaid == "yes", 1, 0) > 0,
       unsupported("Mortgage insurance premiums in box 5 of a Form 1098 for periods after {year} are spread over the shorter of the loan's term and 84 months, which this app doesn't work out"),
       max(0, line.US.mortgageInsurance - round(line.US.mortgageInsurance * min(1, param.mortgageInsuranceStepRate
       * if(line.US.separate == 1, (0 - floor(min(0, param.mortgageInsuranceStartSeparate - line.F1040.11a), 500)) / 500,

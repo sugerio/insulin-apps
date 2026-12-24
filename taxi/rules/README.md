@@ -12,7 +12,8 @@ format of each file is in `src/app/shared/engine/compile.ts`, and `taxi/AGENTS.m
 - Any other `.yaml` file holds entries, in any split: `params` (each figure with its official source), `lines`
   (formulas), `questions`, `slips`, `hints`, `forms` (what goes in each row of an official form), `formLayout` (where,
   measured from the form's PDF by `npm run form-layout`; `form-layout.yaml`), `formsToAdd`, `notes` (what Finish and
-  the worksheet say about filing that names no form), `otherStates` (how each US state treats the wages a resident of
+  the worksheet say about filing that names no form, with sentences that apply only sometimes, `more`, and a line's
+  amount, `{line.<id>}`, or the due date, `{due}`, written in), `otherStates` (how each US state treats the wages a resident of
   another earns there: `other-states.yaml`), and `states` (below). A year defines each entry once, wherever it is.
 - `states/<code>/`: a US state's own folder (below). Nothing else may be a folder.
 
@@ -33,7 +34,12 @@ code in lower case (`states/il/`), in any `.yaml` files there:
 
 - its entry under `states`, by its code in capitals (`states.IL`), which only its folder may declare: its `name`
   (`Illinois`); `files`, the line that is 1 when a return has the state's return; its `form` (`Form IL-1040`) and its
-  `partYearForm`, the part-year and nonresident form Taxi refuses; its `result` lines with `resultWhen` (when each
+  `partYearForm`, the part-year and nonresident form Taxi refuses; its `credit`, the form its return claims the credit
+  for tax paid to another state on, which Taxi refuses; its `agency` and `site`, who publishes its forms and where,
+  so Finish names its form as not out yet by them until the year's folder has it; its hooks, lines of its own that
+  the shared machinery reads: `joint`, 1 when its return of a couple is a joint one (without it, as the federal return
+  is filed), and `required`, 1 when its filing requirement asks for the return (where it is 0, Finish says so); its
+  `result` lines with `resultWhen` (when each
   shows) and its `balance` (`refund` and `owing`), which the summary, Finish and the worksheet show after the federal
   ones, by code; its `outcome` line, its refund less the amount owed, which hints and decisions add on each return that
   shows its balance, as its refund's `resultWhen` says (the compiler refuses a state they would count twice or not at
@@ -44,6 +50,14 @@ code in lower case (`states/il/`), in any `.yaml` files there:
 - its params, lines and questions, each figure with its official source;
 - its forms, and their layouts: `npm run form-layout -- us/<year> IL1040=<pdf>` writes a state's form's layout in its
   own folder, as `form-layout.yaml`.
+
+From 2026, a state's return shares the machinery of `rules/us/2026/state-returns.yaml`: the state tax withheld on the
+person's own forms for the state they lived in on December 31 (`ST.ownWithheld`, `ST.ownWages`: `sumWhere` takes
+`person.province` as a code), and the refusals every state's return makes, which its own scope line adds
+(`line.ST.scope`, as California's Form 540 adds `CALSCOPE.return`): a part-year resident or nonresident, asked as
+`livedInStateAllYear`; wages or state tax withheld for another state, or for none named; and spouses filing jointly who
+lived in two states. An `unsupported()` reason there names the state of its return from its entry: `{state}`,
+`{stateForm}`, `{partYearForm}`, `{stateCredit}` and `{stateAgreements}` (rules.ts STATE_WORDS).
 
 `npm run rules` compiles each state's folder to a file of its own, `src/app/shared/rules/us-<year>-<code>.json`,
 beside the year's, and the app finds every such file by its name: no list in the code changes with a state. Personal

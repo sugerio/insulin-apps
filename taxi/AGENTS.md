@@ -90,11 +90,20 @@ Each US state is its own rules area, so a state's pull request touches only its 
 at once. A state's rules for a year are in `rules/us/<year>/states/<code>/` (`states/il/`), in YAML files of its own:
 
 - its entry under `states` (`states.IL`), which only its folder declares: its name, the line that says a return has it
-  (`files`), its form and its part-year and nonresident form, its result lines (`result`, `resultWhen`) and its
-  `balance`, its `outcome` line for hints and decisions, the lines the worksheet sums it up with, and what Finish and
-  the worksheet say of filing it (`finish`, `toDo`, `mail`);
+  (`files`), its form and its part-year and nonresident form, the form of its credit for tax paid to another state
+  (`credit`), who publishes its forms and where (`agency`, `site`: Finish names its form by them while it isn't out),
+  its result lines (`result`, `resultWhen`) and its `balance`, its `outcome` line for hints and decisions, the lines
+  the worksheet sums it up with, what Finish and the worksheet say of filing it (`finish`, `toDo`, `mail`), and the
+  hooks its lines fill in: `joint` (its return of a couple is a joint one) and `required` (its filing requirement asks
+  for this return);
 - its params, lines, questions and forms, and the forms' layouts: `npm run form-layout -- us/<year> IL1040=<pdf>`
-  writes a state's form's layout in that state's folder.
+  writes a state's form's layout in that state's folder;
+- from 2026, the shared machinery (`rules/us/2026/state-returns.yaml`): its withholding from the person's own forms
+  (`ST.ownWithheld`, `ST.ownWages`), and its refusals, which its scope line adds (`line.ST.scope`): a part-year
+  resident or nonresident (the question `livedInStateAllYear`), income another state taxes, and spouses filing jointly
+  who lived in two states. Their words name the state from its entry (`{state}`, `{partYearForm}`, `{stateCredit}`,
+  `{stateAgreements}`: rules.ts STATE_WORDS). `test/engine/state-machinery.test.ts` checks every state folder reads
+  `ST.scope`, with Zephyr (`test/fixtures/state-machinery/`), a test state, as the example.
 
 `npm run rules` compiles the folder to a file of its own (`src/app/shared/rules/us-<year>-il.json`), added to the year's
 by `rulesFor`; the year's result lines and balances get the state's after their own, by code. Personal info's state

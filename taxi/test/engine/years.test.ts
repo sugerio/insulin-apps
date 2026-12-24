@@ -152,6 +152,10 @@ describe("the year in rule texts", () => {
     expect(error({ paid: { ...texts.questions.paid, ask: "Paid in {Year}?" } })).toBe(
       "rules/xx/2025/a.yaml, questions.paid: {Year} isn't a year or a param: write {year}, {nextYear}, {lastYear}, {year-<n>}, {param.<id>} or {param.<id>%}",
     );
+    // Only a note writes a line's amount in when it is shown (print.ts noteWords).
+    expect(error({ paid: { ...texts.questions.paid, ask: "Paid {line.A.1}?" } })).toBe(
+      "rules/xx/2025/a.yaml, questions.paid: {line.A.1} isn't a year or a param: write {year}, {nextYear}, {lastYear}, {year-<n>}, {param.<id>} or {param.<id>%}",
+    );
     expect(error({ status: { ...texts.questions.status, options: ["single", "married", "{year}"] } })).toBe("rules/xx/2025/a.yaml, questions.status: An option is a value: write {year} in its optionLabels");
   });
 

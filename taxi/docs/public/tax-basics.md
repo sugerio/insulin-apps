@@ -221,7 +221,9 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   dependant, and a social security number or an ITIN for you (and your spouse, filing jointly), issued by the return's
   due date; an ITIN applied for by then counts once the IRS issues it. The child tax credit needs a social security
   number valid for work for the child and for you; filing jointly, one of you is enough, and the other needs a social
-  security number or an ITIN.
+  security number or an ITIN. For 2025, the American opportunity credit needs a social security number or an ITIN for
+  you (and your spouse, filing jointly) and a social security number, an ITIN or an ATIN for the student, and the
+  lifetime learning credit only the student's, issued by the return's due date in the same way.
 - **Someone who has died.**
   A return for someone who has died before it was filed has the Deceased box and the date of death on Form 1040, and is
   signed by whoever files it for them: a surviving spouse, a personal representative, or both. Form 1310 isn't needed
@@ -246,6 +248,27 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   nonresident return is where its tax withheld (box 17) is settled; your own state's return may give a credit for tax
   paid to it. Some neighbouring states agree not to tax each other's residents' wages, with conditions, and DC taxes no
   nonresident's wages: their tax withheld is got back on their own form.
+- **State returns.**
+  A state's resident return is for someone who lived in the state all year. Someone who moved in or out during the year
+  files its part-year return, and someone who lived elsewhere its nonresident return. Income another state taxes may
+  give a credit for tax paid to that state on the resident return, unless an agreement between the two states
+  (reciprocity) leaves the wages to the state you live in. Each state has its own filing requirement, and its own rules
+  for spouses: many follow the federal return, joint or separate. In Taxi, a state's return is a full-year resident's:
+  it says what it doesn't prepare, and doesn't print, for a part-year resident or nonresident, state tax withheld for
+  another state, or a couple filing jointly who lived in two states. A state's form can come out after its rules: Finish names
+  it as not out yet, by its agency. See [Taxi overview](/docs/taxi/overview#united-states).
+- **Washington's capital gains excise tax.**
+  Washington has no income tax on wages and interest, but it taxes long-term capital gains on its own return, the
+  capital gains excise tax return. The tax is 7% of a year's taxable Washington capital gains, what is left over a
+  standard deduction ($290,000 for 2026), and 9.9% on the part over $1 million. There is one deduction per person, or
+  one for a married couple or state registered domestic partners together. Gains from real estate, retirement accounts
+  and a few other assets don't count. For stocks, bonds and funds, only sales made while Washington was home count, and
+  losses from sales made before moving there aren't subtracted. The return is due with the federal return and is filed
+  online with the Washington Department of Revenue. Anyone who asks for an extension or makes a payment files one too.
+  Taxi doesn't prepare it. For a Washington resident, from 2026, Taxi compares the long-term capital gains on Schedule
+  D, line 15 with the deduction and says when the return is, or may be, due. Taxi doesn't know a state registered
+  domestic partner's gains, or which sales were made before a move. If either applies, work out Washington's figure
+  yourself.
 - **Community property.**
   In Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington and Wisconsin, income a married
   couple, or registered domestic partners with a home in California, Nevada or Washington, has while their permanent

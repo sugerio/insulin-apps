@@ -1,7 +1,7 @@
 import { DOCUMENT_TYPES, MAX_DOCUMENT_BYTES, maybeSameSlip, type DocumentList, type DocumentRecord, type Person, type ReadResult, type Slip, type TaxYear } from "#shared";
 import { normalizeAmount, sameBoxValue } from "../../shared/amount.ts";
 import { Dec } from "../../shared/engine/decimal.ts";
-import { documentName } from "../../shared/engine/rules.ts";
+import { documentName, slipCode } from "../../shared/engine/rules.ts";
 import { rulesFor } from "../../shared/rules/index.ts";
 import { audit, bumpRevision, getYear, runGuarded, yearRow, type YearRef, type YearRow } from "./people.ts";
 import { ApiError, conflict, notFound } from "./http.ts";
@@ -489,10 +489,11 @@ function plan(slips: ReadSlip[], view: TaxYear, year: number, uploader: Person):
     for (const [rawBox, rawAmount] of Object.entries(slip.boxes)) {
       const box = rawBox.trim().toUpperCase();
       if (!(box in type.boxes)) continue;
-      // A code box keeps one of its codes; anything else read there is for a person to enter.
+      // A code box keeps one of its codes, or another name where it holds them (slipCode); anything else read there is
+      // for a person to enter.
       if (box in type.codes) {
-        const code = rawAmount.trim().toUpperCase();
-        if (type.codes[box]!.includes(code)) boxes[box] = code;
+        const code = slipCode(type, box, rawAmount.trim().toUpperCase());
+        if (code !== null) boxes[box] = code;
         else unsure.add(box);
         continue;
       }

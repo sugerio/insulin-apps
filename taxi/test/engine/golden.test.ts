@@ -73,6 +73,12 @@ const ALWAYS_ZERO: Record<string, string> = {
   "NYS.ownOtherLocalTax": "local tax withheld for a place other than New York City or Yonkers: zero, or NYSCOPE.withholding says so",
   "NYS.own1099Withheld": "New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC, which no New York form takes to line 72: zero, or NYSCOPE.withholding says so",
   "T1.46910": "the personal support workers tax credit (2026): zero, or says it isn't handled yet (test/engine/ca-2026.test.ts)",
+  // A state's return Taxi prepares (2026, state-returns.yaml): each ST.scope line is zero, or says what that return doesn't
+  // handle (test/engine/state-machinery.test.ts).
+  "ST.scope": "situations the return of a state Taxi prepares doesn't handle: zero, or says so",
+  "ST.scopeSpouse": "spouses filing jointly who lived in two states: zero, or says so",
+  "ST.scopeResidency": "a part-year resident or nonresident of the state: zero, or says so",
+  "ST.scopeOtherState": "wages or state tax withheld for another state: zero, or says so",
 };
 
 /** A pattern that matches exactly these line ids. */
@@ -102,6 +108,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       // the us-2025 cases added after SUG-4230's figures
       ...["US.hsaShared", "F8889.14a", "F8889.14c", "F8889.15", "CAL.fosterYouthSpouse", "CAL.fosterYouthBoth", "DEP.w7"],
       ...["US.marketplace", "US.marketplaceAdvance", "US.cpPartners", "US.cpEarlier"],
+      // a dependant's lifetime learning credit on an ITIN applied for with no other benefit claimed for them (SUG-8920 item 2)
+      "DEP.llcItinAlone",
       // New York's plan limit with a carryover (SUG-8394), non-zero in us-2025's ny-hoh-carryover-* cases
       "NYS.carePlanLimit",
     ),

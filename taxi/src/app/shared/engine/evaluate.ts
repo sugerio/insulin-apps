@@ -2,7 +2,7 @@ import { z } from "zod";
 import { Dec } from "./decimal.ts";
 import { EngineError } from "./errors.ts";
 import type { BinaryOperator, Formula } from "./formula.ts";
-import { isNumberQuestion, type BracketRow, type Question, type RuleSet, type Status } from "./rules.ts";
+import { isNumberQuestion, slipCode, stateWords, type BracketRow, type Question, type RuleSet, type Status } from "./rules.ts";
 
 // Evaluates the returns of one year. The input is one JSON document per year (the people,
 // their answers and their slips); the screens, AI reading and API clients all produce it. Evaluation is lazy and
@@ -160,7 +160,8 @@ export class Evaluation {
       const type = rules.slips.get(slip.type)!;
       for (const [box, value] of Object.entries(slip.boxes)) {
         if (!(box in type.codes)) Dec.from(value);
-        else if (!type.codes[box]!.includes(value)) throw new EngineError("ENGINE_INPUT", `Slip ${slip.id} box ${box} holds ${value}, not one of ${type.codes[box]!.join(", ")}`);
+        // A name kept before a later release made it one of a code's names (`aliases`) is still a name as kept.
+        else if (slipCode(type, box, value) !== value && slipCode({ ...type, aliases: {} }, box, value) !== value) throw new EngineError("ENGINE_INPUT", `Slip ${slip.id} box ${box} holds ${value}, not one of ${type.codes[box]!.join(", ")}`);
       }
     }
     for (const dependant of this.input.family.dependants) {
@@ -439,6 +440,20 @@ export class Evaluation {
     return { value, status, label: question.ask, reads: [] };
   }
 
+  /**
+   * An unsupported() reason with the words of the state of the return it is on written in (rules.ts STATE_WORDS): the
+   * person's own state's, or, when Taxi prepares no return of their state, their spouse's (a joint return of a couple
+   * living in two states).
+   */
+  private withStateWords(personId: string, reason: string): string {
+    if (!reason.includes("{")) return reason;
+    const provinceOf = (id: string | undefined) => this.input.people.find((each) => each.id === id)?.province;
+    const own = provinceOf(personId);
+    const theirs = provinceOf(this.spouseOf(personId));
+    const state = this.rules.states.find((each) => each.code === own) ?? this.rules.states.find((each) => each.code === theirs);
+    return state === undefined ? reason : stateWords(this.rules, state, reason);
+  }
+
   private spouseOf(personId: string): string | undefined {
     return this.input.people.find((person) => person.id !== personId)?.id;
   }
@@ -631,7 +646,7 @@ export class Evaluation {
       }
       case "call": {
         if (formula.name === "unsupported") {
-          notes.push((formula.args[0] as Extract<Formula, { kind: "string" }>).value);
+          notes.push(this.withStateWords(personId, (formula.args[0] as Extract<Formula, { kind: "string" }>).value));
           return MISSING;
         }
         if (formula.name === "countIssuers") {
@@ -658,14 +673,18 @@ export class Evaluation {
           const amountKey = this.key(personId, (formula.args[0] as Extract<Formula, { kind: "ref" }>).path);
           const codePath = (formula.args[1] as Extract<Formula, { kind: "ref" }>).path;
           const codeBox = codePath[codePath.length - 1]!.slice("box".length);
-          const codes = (formula.args.slice(2) as Extract<Formula, { kind: "string" }>[]).map((arg) => arg.value);
+          // A code in quotes, or a text fact's value (person.province): a fact not given yet leaves the sum missing.
+          const named = formula.args.slice(2).map((arg) => (arg.kind === "string" ? arg.value : evaluate(arg)));
+          if (named.some((each) => typeof each !== "string" && each.value === null)) return MISSING;
+          const codes = named.map((each) => (typeof each === "string" ? each : String(each.value)));
           reads.push(amountKey);
           const node = this.node(amountKey);
           const kept = (node.items ?? []).filter((item) => codes.includes(item.boxes?.[codeBox] ?? ""));
-          if (formula.name === "countWhere") return { value: Dec.of(kept.length), status: node.status };
+          const status = worst(node.status, ...named.flatMap((each) => (typeof each === "string" ? [] : [each.status])));
+          if (formula.name === "countWhere") return { value: Dec.of(kept.length), status };
           // sumRoundedWhere rounds each slip's amount to the dollar first, half up, as `round` does.
           const amounts = kept.map((item) => (formula.name === "sumRoundedWhere" ? item.value.roundTo(0, "HALF_UP") : item.value));
-          return { value: Dec.sum(amounts), status: node.status };
+          return { value: Dec.sum(amounts), status };
         }
         if (formula.name === "if") {
           const condition = evaluate(formula.args[0]!);

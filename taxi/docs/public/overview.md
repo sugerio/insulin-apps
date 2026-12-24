@@ -211,9 +211,7 @@ The US return covers:
   and for interest on a loan for a new car assembled in the U.S. (up to $10,000). Each is smaller at a higher income.
   Filing separately, the tips and overtime deductions can't be taken. The tips amount starts from box 7 of the W-2.
 - Student loan interest: up to $2,500 (Schedule 1, line 21), smaller from $85,000 of modified AGI ($170,000 jointly).
-  It lowers the AGI. Filing separately, or if someone can claim you, you can't deduct it. Interest your employer paid
-  through an educational assistance program, or interest paid with tax-free earnings of a qualified tuition program (a
-  529 plan), isn't deducted.
+  It lowers the AGI. Filing separately, or if someone can claim you, you can't deduct it.
 - Adjustments: contributions to a traditional IRA (up to $7,000, $8,000 at 50 or older), smaller in the phase-out
   when you or your spouse are covered by a retirement plan at work (filing separately while you lived together, it is
   gone at $10,000 of modified AGI); and contributions to a health savings account made by you, or by someone else for
@@ -284,16 +282,15 @@ return with Form 8863 before this changed and any of these was yours, print it a
 Form 1040 line 29 can be lower or gone, and the refund smaller. If you already mailed it, a return already filed is
 corrected with Form 1040-X, which Taxi doesn't prepare.
 
-**A 2025 US return with care, education, student loan interest or an HSA, printed earlier.** The help of these
-questions used to leave out what the credits and deductions don't count, or count: summer school, tutoring,
-transportation, child support and the rest of what isn't care (above); that books count for the lifetime learning
-credit only if paid to the school, and that refunds reduce the education expenses; interest an employer's educational
-assistance program or a 529 plan's tax-free earnings paid on a student loan; and HSA contributions someone else made for
-you. If you printed a 2025 US return before this changed and counted any of the first three, take it out, print it
-again and compare: the care credit (Form 2441), the education credit (Form 8863) or the student loan interest deduction
-(Schedule 1, line 21) may have been too high. If someone else put money into your HSA for 2025 and you left it out, add
-it, print it again and compare: the HSA deduction (Form 8889, line 13) may have been too low. If you already mailed it
-and it differs, a return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
+**A 2025 US return with care, education or an HSA, printed earlier.** The help of these questions used to leave out
+what the credits and deductions don't count, or count: summer school, tutoring, transportation, child support and the
+rest of what isn't care (above); that books count for the lifetime learning credit only if paid to the school, and that
+refunds reduce the education expenses; and HSA contributions someone else made for you. If you printed a 2025 US return
+before this changed and counted care or education expenses these credits don't count, take them out, print it again and
+compare: the care credit (Form 2441) or the education credit (Form 8863) may have been too high. If someone else put
+money into your HSA for 2025 and you left it out, add it, print it again and compare: the HSA deduction (Form 8889, line
+13) may have been too low. If you already mailed it and it differs, a return already filed is corrected with Form
+1040-X, which Taxi doesn't prepare.
 
 **A 2025 US return filed separately with a high income, printed earlier.** Taxi used to work out the alternative
 minimum tax of a married person filing separately with alternative minimum taxable income over $900,350 (Form 6251,

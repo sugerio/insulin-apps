@@ -111,18 +111,15 @@ export const usTaxBasics: DocTopic = {
               to be paid to the school.
             </li>
             <li>
-              <b>Form 1098-E:</b> interest a lender received on a student loan, sent when it was $600 or more. Interest your employer paid through
-              an educational assistance program, or interest paid with tax-free earnings of a qualified tuition program (a 529 plan), isn't
-              deducted.
+              <b>Form 1098-E:</b> interest a lender received on a student loan, sent when it was $600 or more.
             </li>
           </ul>
           <InApp>upload them on Upload documents: AI reads each one into the return of the person named on it.</InApp>
           <InApp>
-            the help of the education and student loan questions used to say the expenses were the fees and course materials the school
-            requires, for either credit, without the refunds that reduce them, and didn't leave out interest an employer or a 529 plan paid. If
-            you printed a 2025 US return before this changed and counted books bought outside the school for the lifetime learning credit, a
-            refund, or such interest, take it out, print it again and compare: Form 8863 or Schedule 1, line 21 may have been too high. A return already filed is
-            corrected with Form 1040-X, which Taxi doesn't prepare.
+            the help of the education questions used to say the expenses were the fees and course materials the school requires, for either
+            credit, without the refunds that reduce them. If you printed a 2025 US return before this changed and counted books bought outside
+            the school for the lifetime learning credit, or a refund, take it out, print it again and compare: Form 8863 may have been too high. A
+            return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
           </InApp>
         </>
       ),

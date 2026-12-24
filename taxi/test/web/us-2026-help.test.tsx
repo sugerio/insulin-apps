@@ -7,8 +7,8 @@ import type { TestServer } from "../support/server.ts";
 import { renderApp } from "./support.tsx";
 
 // The United States' 2026, opened here as it will be once its rules are all in (shared/rules/index.ts keeps it closed
-// until then). Its care, education, student loan interest and HSA questions are 2025's a year on (rules/us/2025/), and
-// their help says what each credit or deduction leaves out or counts (incident SUG-8967, Fix B): the pages show it.
+// until then). Its care, education and HSA questions are 2025's a year on (rules/us/2025/), and their help says what
+// each credit or deduction leaves out or counts (incident SUG-8967, Fix B): the pages show it.
 
 vi.mock("../../src/app/shared/rules/index.ts", async (actual) => {
   const rules = await actual<typeof import("../../src/app/shared/rules/index.ts")>();
@@ -16,7 +16,7 @@ vi.mock("../../src/app/shared/rules/index.ts", async (actual) => {
   return { ...rules, openYears, isOpen: (country: Country, year: number) => openYears(country).includes(year) };
 });
 
-/** Alex, single in Florida with a W-2 and Ava, 10, who paid for care, for college and on a student loan, with an HSA. */
+/** Alex, single in Florida with a W-2 and Ava, 10, who paid for care and for college, with an HSA. */
 async function seed(server: TestServer): Promise<Person> {
   const add = async (name: string, relationship: string, birthDate: string) =>
     (await (await server.call("POST", "/api/people", { body: { name, relationship, birthDate } })).json()) as Person;
@@ -29,7 +29,7 @@ async function seed(server: TestServer): Promise<Person> {
   year = await call("PUT", "/api/years/2026-us/answers", {
     revision: year.revision,
     personId: alex.id,
-    answers: { hasWages: true, hasValidSSN: true, paidHalfOfHome: true, paidForCare: true, paidForEducation: true, hasStudentLoan: true, hasHsa: true },
+    answers: { hasWages: true, hasValidSSN: true, paidHalfOfHome: true, paidForCare: true, paidForEducation: true, hasHsa: true },
   });
   await call("PUT", "/api/years/2026-us/answers", {
     revision: year.revision,
@@ -39,7 +39,7 @@ async function seed(server: TestServer): Promise<Person> {
   return alex;
 }
 
-describe("the 2026 care, education, student loan interest and HSA questions", () => {
+describe("the 2026 care, education and HSA questions", () => {
   it("say on Personal info what isn't care, and each education credit's rule for books, less refunds", async () => {
     let alex!: Person;
     const { router } = await renderApp("/returns", { seed: async (s) => void (alex = await seed(s)) });
@@ -59,15 +59,12 @@ describe("the 2026 care, education, student loan interest and HSA questions", ()
     expect(ownHelp).toContain("Either credit needs a Form 1098-T from the school for 2026");
   });
 
-  it("say on Deductions what student loan interest isn't deducted, and that someone else's HSA contributions for you count", async () => {
+  it("say on Deductions that someone else's HSA contributions for you count", async () => {
     let alex!: Person;
     const { router } = await renderApp("/returns", { seed: async (s) => void (alex = await seed(s)) });
     await screen.findByRole("heading", { name: "2026 US tax year" });
     await router.navigate(`/returns/2026-us/${alex.id}/deductions`);
     const onReturn = await screen.findByRole("region", { name: "On your return" });
-    expect(
-      within(onReturn).getByText(/Not interest your employer paid through an educational assistance program, or interest paid with tax-free earnings of a qualified tuition program \(a 529 plan\): neither is deducted/),
-    ).toBeTruthy();
     const contributions = within(onReturn).getByLabelText("HSA contributions for 2026 made by you, or by someone else for you, but not by your employer");
     fireEvent.change(contributions, { target: { value: "2000" } });
     expect(within(onReturn).getByText(/^Such as money a parent or a relative put in your HSA for you\. Not your employer's, or your pre-tax contributions through your employer's payroll \(a cafeteria plan\)/)).toBeTruthy();

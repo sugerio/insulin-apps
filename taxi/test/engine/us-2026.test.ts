@@ -289,15 +289,14 @@ describe("community property in 2026", () => {
 });
 
 // 2026 extends rules/us/2025/ (care.yaml, education.yaml, adjustments.yaml), so these questions are 2025's with the
-// years a year on: each help says what the care credit, the education credits, the student loan interest deduction and
-// the HSA deduction leave out or count, so that an amount entered as the help says is one the law allows (incident
-// SUG-8967, Fix B: 2026 Instructions for Form 2441 p. 2 and Pub. 503 (2025) p. 5; draft 2026 Instructions for Form 8863
-// pp. 1, 4 and 6; IRC 221(e)(1), Pub. 970 (2025) p. 33 and the draft 2026 Instructions for Form 1040, line 21; 2026
-// Instructions for Form 8889, line 2).
-describe("the 2026 care, education, student loan interest and HSA questions", () => {
+// years a year on: each help says what the care credit, the education credits and the HSA deduction leave out or count,
+// so that an amount entered as the help says is one the law allows (incident SUG-8967, Fix B: 2026 Instructions for Form
+// 2441 p. 2 and Pub. 503 (2025) p. 5; draft 2026 Instructions for Form 8863 pp. 1, 4 and 6; 2026 Instructions for Form
+// 8889, line 2).
+describe("the 2026 care, education and HSA questions", () => {
   const help = (ruleSet: typeof rules, id: string) => ruleSet.questions.get(id)!.help ?? "";
   const yearOn = (text: string) => text.replace(/\b20\d\d\b/g, (year) => String(Number(year) + 1));
-  const QUESTIONS = ["paidForCare", "careExpenses", "educationExpenses", "studentExpenses", "hasStudentLoan", "studentLoanInterest", "hasHsa", "hsaContributions"];
+  const QUESTIONS = ["paidForCare", "careExpenses", "educationExpenses", "studentExpenses", "hasHsa", "hsaContributions"];
 
   it("leave out of care what Form 2441 says isn't care, and count the employment taxes on a care provider's wages", () => {
     expect(help(rules, "paidForCare")).toContain("Not overnight camp, summer school or tutoring, school from kindergarten up,");
@@ -336,12 +335,6 @@ describe("the 2026 care, education, student loan interest and HSA questions", ()
     expect(about).toEqual(expect.arrayContaining(["educationExpenses", "educationCredit", "studentExpenses", "studentCredit"]));
     expect(about.indexOf("educationExpenses")).toBeLessThan(about.indexOf("educationCredit"));
     expect(about.indexOf("studentExpenses")).toBeLessThan(about.indexOf("studentCredit"));
-  });
-
-  it("leave out student loan interest an employer paid through an educational assistance program, or paid with a 529 plan's tax-free earnings", () => {
-    expect(help(rules, "hasStudentLoan")).toContain(
-      "Not interest your employer paid through an educational assistance program, or interest paid with tax-free earnings of a qualified tuition program (a 529 plan): neither is deducted",
-    );
   });
 
   it("ask for HSA contributions made by you, or by someone else for you, but not by your employer", () => {

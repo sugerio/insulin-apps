@@ -186,18 +186,14 @@ questions:
     help: *aotcConditions
 
   # Deductions
-  # IRC 221(e)(1), Pub. 970's No Double Benefit Allowed and the Instructions, line 21: interest an employer's educational
-  # assistance program paid (IRC 127(c)(1)(B)), or tax-free earnings of a qualified tuition program paid (IRC
-  # 529(c)(9)), isn't deducted (incident SUG-8967, sch1-G16).
   hasStudentLoan:
     type: boolean
     module: deductions
     ask: Interest on a student loan
     help: >-
       Interest you paid in {year} on a loan taken out only to pay higher education expenses for you, your spouse or your
-      dependant (Schedule 1, line 21). Your lender's Form 1098-E shows it. Not interest your employer paid through an
-      educational assistance program, or interest paid with tax-free earnings of a qualified tuition program (a 529
-      plan): neither is deducted. Filing separately, or if someone can claim you as a dependent, you can't deduct it.
+      dependant (Schedule 1, line 21). Your lender's Form 1098-E shows it. Filing separately, or if someone can claim
+      you as a dependent, you can't deduct it.
     default: false
   studentLoanInterest:
     type: money

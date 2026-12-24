@@ -1,5 +1,5 @@
 {
-"about":"Married filing separately: overtime can't be deducted, but car loan interest can, cut by $1,000 for $104,500 of AGI",
+"about":"Married filing separately: overtime (W-2 code TT) can't be deducted, but car loan interest can, cut by $1,000 for $104,500 of AGI",
 "input":{
 "country":"us",
 "year":2026,
@@ -88,7 +88,7 @@
 "person":"p1",
 "type":"W2",
 "issuer":"Depot",
-"boxes":{"1":"104500","2":"15000","4":"6479","5":"104500","6":"1515.25"}
+"boxes":{"1":"104500","2":"15000","4":"6479","5":"104500","6":"1515.25","12TT":"6000"}
 },
 {
 "id":"p2-w2-0",

@@ -1,5 +1,5 @@
 {
-"about":"Single, $9,000 of tips but no social security number valid for employment: no tips deduction",
+"about":"Single, $9,000 of tips (W-2 box 7, and box 12, code TP) but no social security number valid for employment: no tips deduction",
 "input":{
 "country":"us",
 "year":2026,
@@ -46,7 +46,7 @@
 "person":"p1",
 "type":"W2",
 "issuer":"Harbor Grill",
-"boxes":{"1":"38000","2":"2100","4":"2356","5":"38000","6":"551","7":"9000"}
+"boxes":{"1":"38000","2":"2100","4":"2356","5":"38000","6":"551","7":"9000","12TP":"9000"}
 }
 ]
 },

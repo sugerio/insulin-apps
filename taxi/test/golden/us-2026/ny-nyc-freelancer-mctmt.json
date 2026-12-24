@@ -62,7 +62,7 @@
 "hasMarketplace":false
 }
 },
-"slips":[{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Agency","boxes":{"1":"110000"}}]
+"slips":[{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Agency","boxes":{"1A":"110000"}}]
 },
 "expected":{
 "p1":{
@@ -102,7 +102,9 @@
 "F6251.4":"82772.55",
 "F6251.6":"0",
 "F6251.11":"0",
-"F1040.18":"9381"
+"F1040.18":"9381",
+"F8995.16":"400",
+"F8995.17":"16668.14"
 }
 }
 }

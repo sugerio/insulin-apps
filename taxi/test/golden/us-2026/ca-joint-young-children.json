@@ -74,7 +74,9 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"wantsPublicBenefit":"yes",
+"publicBenefitEligibleJoint":"yes"
 },
 "p2":{
 "hasWages":false,
@@ -151,7 +153,10 @@
 "F6251.4":"21000",
 "F6251.6":"0",
 "F6251.11":"0",
-"F1040.18":"0"
+"F1040.18":"0",
+"S3A.6":"10091",
+"S3A.8":"0",
+"F1040.32b":"0"
 }
 }
 }

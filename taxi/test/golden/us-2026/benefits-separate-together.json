@@ -82,7 +82,7 @@
 },
 "slips":[
 {"id":"p1-ssa-0","person":"p1","type":"SSA","issuer":"Social Security Administration","boxes":{"5":"20000"}},
-{"id":"p1-r-0","person":"p1","type":"R","issuer":"Pension Co","boxes":{"1":"15000","7":"7","2A":"15000"}},
+{"id":"p1-r-0","person":"p1","type":"R","issuer":"Pension Co","boxes":{"1":"15000","7A":"7","2A":"15000"}},
 {
 "id":"p2-w2-0",
 "person":"p2",

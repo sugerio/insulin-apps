@@ -427,8 +427,14 @@ lines:
     source: "Form 8960, line 13: Form 1040 line 11b, plus the foreign earned income excluded on Form 2555"
   F8960.14:
     label: Threshold for the net investment income tax
-    formula: "if(line.US.jointRates == 1, param.niitThresholdJoint, if(line.US.separate == 1, param.niitThresholdSeparate, param.niitThresholdSingle))"
-    source: "Instructions, Schedule 2, line 12: $250,000 married filing jointly or qualifying surviving spouse; $200,000 single or head of household"
+    formula: >-
+      if(line.US.jointRates == 1, param.niitThresholdJoint,
+      if(line.US.separate == 1 or line.US.considerUnmarried == 1, param.niitThresholdSeparate, param.niitThresholdSingle))
+    source: >-
+      Instructions for Form 8960, line 14: $250,000 married filing jointly or qualifying surviving spouse; $125,000 married
+      filing separately, also for a U.S. citizen or resident married to a nonresident alien who files as head of household
+      (Nonresidents: married filing separately for the NIIT unless the spouse is treated as a resident; Treas. Reg.
+      §1.1411-2(a)(2)(iii)(A)); $200,000 single or head of household otherwise
   F8960.17:
     label: Net investment income tax
     formula: "round(min(line.F8960.12, max(0, line.F8960.13 - line.F8960.14)) * param.niitRate, 2)"

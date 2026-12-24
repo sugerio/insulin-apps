@@ -583,17 +583,17 @@ describe("an HSA on Deductions (SUG-7232)", () => {
     await router.navigate(`/returns/2025-us/${alex.id}/deductions`);
     fireEvent.click(within(await screen.findByRole("region", { name: "Add to your return" })).getByRole("button", { name: "Add A health savings account (HSA)" }));
     const coverage = () => screen.queryByLabelText("Your high-deductible health plan covered");
-    expect(screen.getByLabelText("HSA contributions you made yourself for 2025")).toBeTruthy();
+    expect(screen.getByLabelText("HSA contributions for 2025 made by you, or by someone else for you, but not by your employer")).toBeTruthy();
     expect(coverage()).toBeNull();
     expect(screen.queryByLabelText("Were you eligible for an HSA on the first day of every month of 2025?")).toBeNull();
     fireEvent.change(screen.getByLabelText("You took money out of an HSA in 2025"), { target: { value: "yes" } });
     expect(screen.getByLabelText("What you took out of your HSAs in 2025")).toBeTruthy();
     expect(screen.getByLabelText("Was any of it not spent on qualified medical expenses?")).toBeTruthy();
     // Money put in for 2025: Part I, with its coverage questions.
-    fireEvent.change(screen.getByLabelText("HSA contributions you made yourself for 2025"), { target: { value: "500" } });
+    fireEvent.change(screen.getByLabelText("HSA contributions for 2025 made by you, or by someone else for you, but not by your employer"), { target: { value: "500" } });
     expect(coverage()).toBeTruthy();
     expect(screen.getByLabelText("Were you eligible for an HSA on the first day of every month of 2025?")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("HSA contributions you made yourself for 2025"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("HSA contributions for 2025 made by you, or by someone else for you, but not by your employer"), { target: { value: "" } });
     expect(coverage()).toBeNull();
   });
 });

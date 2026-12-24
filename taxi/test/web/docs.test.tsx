@@ -76,6 +76,23 @@ describe("the in-app Docs", () => {
     expect(screen.getByRole("article").textContent).toMatch(/If you took money out of an HSA in 2025, add A health savings account \(HSA\) on Deductions/);
   });
 
+  it("say what changes for a 2025 return with care or education printed earlier: line 1e, the state's return, and a refund after filing", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const section = (title: string) => screen.getByRole("heading", { level: 2, name: title }).closest("section")!.textContent;
+    // An insurer that refunded tuition sends its own Form 1098-T, whose box 10 the expenses leave out.
+    expect(section("Forms you get")).toMatch(/box 1 of the Forms 1098-T, less boxes 5 and 10, an insurer's being its own form, already leaves out/);
+    // Lower care expenses can lower the benefits Form 2441 excludes, and the care credit feeds New York's IT-216 and
+    // California's FTB 3506.
+    expect(section("Child and dependent care (Form 2441)")).toMatch(
+      /the care credit may have been too high and, with dependent care benefits from your employer \(box 10 of your W-2\), the benefits taxed on Form 1040 line 1e too low\. A return already filed is corrected with Form 1040-X \(and New York's Form IT-201-X, or California's Form 540 with Schedule X, when it changes them\)/,
+    );
+    // An education expense refunded after the return was filed is recaptured in the year of the refund, not amended.
+    expect(section("Forms you get")).toMatch(
+      /An expense refunded after you filed is different: it doesn't change that return, and the part of the credit it undoes is added to the tax of the year you received the refund \(Form 1040, line 16, "ECR"\)/,
+    );
+  });
+
   it("say that someone eligible for an HSA in no month of 2025 can't deduct any", async () => {
     await renderApp("/docs/us-tax-basics");
     await screen.findByRole("heading", { level: 1, name: "US tax basics" });

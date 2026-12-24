@@ -1,0 +1,131 @@
+import { spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative, sep } from "node:path";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import type { Estimate, Person, TaxYear, YearList } from "#shared";
+import { rulesFromFiles } from "../../src/app/shared/engine/stored.ts";
+import type { Country } from "../../src/app/shared/people.ts";
+import { storedFilesByName } from "../../src/app/shared/rules/index.ts";
+import { APP_ROOT, compileNamed, ruleSetNames, storedTexts } from "../../scripts/rules-source.ts";
+import { startServer, type TestServer } from "../support/server.ts";
+
+// The compiled rule sets (src/app/shared/rules/*.json) aren't kept in git: every npm run that reads them, dev,
+// typecheck, test and build, and the scripts that read them from disk, runs `npm run rules` first. So a fresh
+// checkout, CI's or the Insulin console's copy of this folder, writes them from rules/ before anything needs them,
+// and the app serves its open years from them. People, employers and amounts are fictional.
+
+const GENERATED = "src/app/shared/rules/*.json";
+/** Every run of an npm script that reads the compiled files, from the bundle or from disk. */
+const READERS = ["dev", "typecheck", "test", "build", "rules:try", "sample-slips"];
+
+describe("the compiled rule sets", () => {
+  it("are left out of git, and every npm run that reads them writes them first", () => {
+    const ignored = readFileSync(join(APP_ROOT, ".gitignore"), "utf8").split("\n").map((line) => line.trim());
+    expect(ignored).toContain(GENERATED);
+    const { scripts } = JSON.parse(readFileSync(join(APP_ROOT, "package.json"), "utf8")) as { scripts: Record<string, string> };
+    for (const name of READERS) expect(scripts[`pre${name}`], `pre${name}`).toBe("npm run rules");
+    expect(scripts.rules).toBe("node scripts/compile-rules.ts");
+    expect(scripts.prerules).toBeUndefined();
+  });
+
+  it("fail at once where none was written, rather than every year going missing", () => {
+    expect(() => storedFilesByName({})).toThrow("src/app/shared/rules/ holds no compiled rule set: run npm run rules");
+    expect(storedFilesByName({ "./us-2026.json": { year: 2026 }, "./us-2026-il.json": { state: "IL" } })).toEqual({ "us-2026": { year: 2026 }, "us-2026-il": { state: "IL" } });
+  });
+
+  describe("in a checkout that has none", () => {
+    let checkout: string;
+    const compiledIn = (root: string) => join(root, "src/app/shared/rules");
+    const written = () => readdirSync(compiledIn(checkout)).filter((name) => name.endsWith(".json")).sort();
+    const compile = () => spawnSync(process.execPath, ["scripts/compile-rules.ts"], { cwd: checkout, encoding: "utf8" });
+
+    beforeAll(() => {
+      // This folder as git has it: the files in git, never the compiled JSON, with this checkout's installed packages.
+      checkout = mkdtempSync(join(tmpdir(), "taxi-fresh-checkout-"));
+      for (const entry of ["package.json", "rules", "scripts", "src"]) {
+        cpSync(join(APP_ROOT, entry), join(checkout, entry), {
+          recursive: true,
+          filter: (path) => !/^src\/app\/shared\/rules\/[^/]+\.json$/.test(relative(APP_ROOT, path).split(sep).join("/")),
+        });
+      }
+      symlinkSync(join(APP_ROOT, "node_modules"), join(checkout, "node_modules"), "dir");
+    });
+    afterAll(() => rmSync(checkout, { recursive: true, force: true }));
+
+    it("writes every year's and state's file from rules/ alone, each read back as its year's compile", () => {
+      expect(written()).toEqual([]);
+      const run = compile();
+      expect(run.status, run.stderr).toBe(0);
+      const expected = new Map(ruleSetNames().flatMap((name) => [...storedTexts(name)]));
+      expect(written()).toEqual([...expected.keys()].map((file) => `${file}.json`).sort());
+      for (const [file, text] of expected) expect(readFileSync(join(compiledIn(checkout), `${file}.json`), "utf8"), file).toBe(text);
+      const files = Object.fromEntries([...expected.keys()].map((file) => [file, JSON.parse(readFileSync(join(compiledIn(checkout), `${file}.json`), "utf8")) as unknown]));
+      for (const name of ruleSetNames()) {
+        const [country, year] = name.split("-") as [Country, string];
+        expect(JSON.stringify(rulesFromFiles(files, country, Number(year))), name).toBe(JSON.stringify(compileNamed(name)));
+      }
+      // Run again, as each npm run does: nothing changes.
+      const again = compile();
+      expect([again.status, again.stdout.trim()]).toEqual([0, ""]);
+    }, 60_000);
+
+    it("fails, naming the file, when a rule folder doesn't compile", () => {
+      const year = join(checkout, "rules/ca/2025/year.yaml");
+      const text = readFileSync(year, "utf8");
+      cpSync(year, `${year}.kept`);
+      try {
+        rmSync(year);
+        const run = compile();
+        expect(run.status).toBe(1);
+        expect(run.stderr).toMatch(/^rules: rules\/ca\/2025/m);
+      } finally {
+        cpSync(`${year}.kept`, year);
+        rmSync(`${year}.kept`);
+      }
+      expect(readFileSync(year, "utf8")).toBe(text);
+      expect(existsSync(`${year}.kept`)).toBe(false);
+    }, 60_000);
+  });
+});
+
+describe("the app, on the rule sets npm run rules wrote", () => {
+  let server: TestServer;
+  afterEach(() => server.close());
+
+  async function json<T>(response: Response | Promise<Response>, status = 200): Promise<T> {
+    const answer = await response;
+    const body = await answer.json();
+    expect(answer.status, JSON.stringify(body)).toBe(status);
+    return body as T;
+  }
+
+  /** A wage slip for $52,000: a T4 in Canada, a W-2 in the United States. */
+  const WAGES = {
+    ca: { type: "T4", issuer: "Maple Hollow Ltd.", boxes: { 14: "52000", 16: "2900", 18: "850", 22: "7000", 24: "52000", 26: "52000" } },
+    us: { type: "W2", issuer: "Juniper Works", boxes: { 1: "52000", 2: "4000", 4: "3224", 5: "52000", 6: "754" } },
+  } as const;
+  /** Where Robin lives all year: Ontario, or Florida, which has no income tax. */
+  const HOME = { ca: "ON", us: "FL" } as const;
+  /** Each country's total income line. */
+  const TOTAL_INCOME = { ca: "T1.15000", us: "F1040.9" } as const;
+
+  it("serves the 2025 and 2026 returns, each worked out with its year's rules", async () => {
+    server = await startServer({ now: () => Date.UTC(2026, 11, 24) });
+    const { supported } = await json<YearList>(server.call("GET", "/api/years"));
+    const open = supported.flatMap(({ country, years }) => years.map((year) => ({ country, year })));
+    expect(open.map(({ country, year }) => `${country}-${year}`)).toEqual(expect.arrayContaining(["ca-2025", "ca-2026", "us-2025"]));
+    const person = await json<Person>(server.call("POST", "/api/people", { body: { name: "Robin Example", relationship: "self", birthDate: "1986-05-14" } }), 201);
+    for (const { country, year } of open) {
+      let taxYear = await json<TaxYear>(server.call("POST", "/api/years", { body: { year, country, people: [person.id] } }), 201);
+      expect(taxYear.key).toBe(`${year}-${country}`);
+      taxYear = await json<TaxYear>(
+        server.call("PUT", `/api/years/${taxYear.key}/personal-info`, { body: { revision: taxYear.revision, maritalStatus: "single", adults: [{ personId: person.id, province: HOME[country], residentAllYear: true }] } }),
+      );
+      taxYear = await json<TaxYear>(server.call("POST", `/api/years/${taxYear.key}/slips`, { body: { revision: taxYear.revision, personId: person.id, ...WAGES[country] } }), 201);
+      const { result } = await json<Estimate>(server.call("GET", `/api/years/${taxYear.key}/estimate`));
+      expect([result.year, result.rulesVersion], taxYear.key).toEqual([year, compileNamed(`${country}-${year}`).version]);
+      expect(result.people[0]!.lines.find((line) => line.id === TOTAL_INCOME[country])?.value, taxYear.key).toBe("52000");
+    }
+  }, 60_000);
+});

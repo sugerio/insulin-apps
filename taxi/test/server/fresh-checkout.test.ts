@@ -1,12 +1,11 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear, YearList } from "#shared";
-import { rulesFromFiles } from "../../src/app/shared/engine/stored.ts";
+import { rulesFromFiles, storedFilesByName } from "../../src/app/shared/engine/stored.ts";
 import type { Country } from "../../src/app/shared/people.ts";
-import { storedFilesByName } from "../../src/app/shared/rules/index.ts";
 import { APP_ROOT, compileNamed, ruleSetNames, storedTexts } from "../../scripts/rules-source.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 
@@ -20,7 +19,7 @@ const GENERATED = "src/app/shared/rules/*.json";
 const READERS = ["dev", "typecheck", "test", "build", "rules:try", "sample-slips"];
 
 describe("the compiled rule sets", () => {
-  it("are left out of git, and every npm run that reads them writes them first", () => {
+  it("are ignored by git, and every npm run that reads them writes them first", () => {
     const ignored = readFileSync(join(APP_ROOT, ".gitignore"), "utf8").split("\n").map((line) => line.trim());
     expect(ignored).toContain(GENERATED);
     const { scripts } = JSON.parse(readFileSync(join(APP_ROOT, "package.json"), "utf8")) as { scripts: Record<string, string> };
@@ -29,9 +28,20 @@ describe("the compiled rule sets", () => {
     expect(scripts.prerules).toBeUndefined();
   });
 
-  it("fail at once where none was written, rather than every year going missing", () => {
+  it("aren't tracked by git: a file git already tracks stays in it, whatever .gitignore says", () => {
+    const git = (...args: string[]) => spawnSync("git", args, { cwd: APP_ROOT, encoding: "utf8", timeout: 30_000 });
+    // The Insulin console's copy of this folder isn't a repository: nothing to check there.
+    if (git("rev-parse", "--is-inside-work-tree").stdout?.trim() !== "true") return;
+    const tracked = git("ls-files", "--", "src/app/shared/rules");
+    expect(tracked.status, tracked.stderr).toBe(0);
+    expect(tracked.stdout.split("\n").filter(Boolean), "npm run rules writes the JSON: git rm --cached it").toEqual(["src/app/shared/rules/index.ts"]);
+  });
+
+  it("fail, saying to run npm run rules, where none was written, rather than every year going missing", () => {
     expect(() => storedFilesByName({})).toThrow("src/app/shared/rules/ holds no compiled rule set: run npm run rules");
+    // By name, from import.meta.glob's paths in the app, from the files' names in a script.
     expect(storedFilesByName({ "./us-2026.json": { year: 2026 }, "./us-2026-il.json": { state: "IL" } })).toEqual({ "us-2026": { year: 2026 }, "us-2026-il": { state: "IL" } });
+    expect(storedFilesByName({ "ca-2025.json": { year: 2025 } })).toEqual({ "ca-2025": { year: 2025 } });
   });
 
   describe("in a checkout that has none", () => {
@@ -73,18 +83,14 @@ describe("the compiled rule sets", () => {
     it("fails, naming the file, when a rule folder doesn't compile", () => {
       const year = join(checkout, "rules/ca/2025/year.yaml");
       const text = readFileSync(year, "utf8");
-      cpSync(year, `${year}.kept`);
       try {
         rmSync(year);
         const run = compile();
         expect(run.status).toBe(1);
         expect(run.stderr).toMatch(/^rules: rules\/ca\/2025/m);
       } finally {
-        cpSync(`${year}.kept`, year);
-        rmSync(`${year}.kept`);
+        writeFileSync(year, text);
       }
-      expect(readFileSync(year, "utf8")).toBe(text);
-      expect(existsSync(`${year}.kept`)).toBe(false);
     }, 60_000);
   });
 });

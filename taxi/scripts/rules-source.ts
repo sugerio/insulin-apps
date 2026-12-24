@@ -5,8 +5,7 @@ import { parse } from "yaml";
 import { compileRules, compileStored, type SourceYear } from "../src/app/shared/engine/compile.ts";
 import { RuleError } from "../src/app/shared/engine/errors.ts";
 import { loadRuleSet, type CompiledRules, type RuleSet } from "../src/app/shared/engine/rules.ts";
-import { rulesFromFiles, storeRules, storeStatePart } from "../src/app/shared/engine/stored.ts";
-import { storedFilesByName } from "../src/app/shared/rules/index.ts";
+import { rulesFromFiles, storeRules, storeStatePart, storedFilesByName } from "../src/app/shared/engine/stored.ts";
 
 // Reads rule folders from disk for the compiler: rules/<country>/<year>/*.yaml, following `extends` back to the first
 // year, and writes what the app stores: the compiled rule sets and the golden cases. Used by scripts/compile-rules.ts,
@@ -130,7 +129,7 @@ export function storedRulesFor(country: string, year: number): RuleSet | undefin
     Object.fromEntries(
       readdirSync(COMPILED_ROOT)
         .filter((file) => file.endsWith(".json"))
-        .map((file) => [`./${file}`, JSON.parse(readFileSync(join(COMPILED_ROOT, file), "utf8")) as unknown]),
+        .map((file) => [file, JSON.parse(readFileSync(join(COMPILED_ROOT, file), "utf8")) as unknown]),
     ),
   );
   const compiled = rulesFromFiles(files, country, year);

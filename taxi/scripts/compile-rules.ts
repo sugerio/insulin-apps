@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { RuleError } from "../src/app/shared/engine/errors.ts";
 import { COMPILED_ROOT, ruleSetNames, storedTexts } from "./rules-source.ts";
@@ -7,7 +7,8 @@ import { COMPILED_ROOT, ruleSetNames, storedTexts } from "./rules-source.ts";
 // imports (stored as src/app/shared/engine/stored.ts says: a year that extends another holds what it changes), with a
 // file for each of the year's state folders, <country>-<year>-<state>.json; it removes the file of a state whose folder
 // is gone. The files aren't kept in git (taxi/.gitignore): npm run dev, typecheck, test and build run this first, so
-// every checkout writes its own from rules/, and a file already up to date is left as it is. With --check, it only
+// every checkout writes its own from rules/, and a file already up to date is left as it is. A file is written beside
+// its place and renamed into it, so a dev server running meanwhile never reads half of one. With --check, it only
 // compiles: it writes nothing and fails when a rule folder doesn't compile.
 
 const check = process.argv.includes("--check");
@@ -29,7 +30,8 @@ for (const name of ruleSetNames()) {
     const target = join(COMPILED_ROOT, `${file}.json`);
     const current = existsSync(target) ? readFileSync(target, "utf8") : null;
     if (current === text) continue;
-    writeFileSync(target, text);
+    writeFileSync(`${target}.${process.pid}.tmp`, text);
+    renameSync(`${target}.${process.pid}.tmp`, target);
     console.log(`rules: wrote ${file}.json`);
   }
 }

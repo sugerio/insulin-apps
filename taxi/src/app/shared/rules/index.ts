@@ -1,5 +1,5 @@
 import { loadRuleSet, type CompiledRules, type RuleSet } from "../engine/rules.ts";
-import { rulesFromFiles } from "../engine/stored.ts";
+import { rulesFromFiles, storedFilesByName } from "../engine/stored.ts";
 import type { Country } from "../people.ts";
 
 // The compiled rule sets the app ships, by country and year, in their stored form (engine/stored.ts: a year that
@@ -13,16 +13,6 @@ import type { Country } from "../people.ts";
 let files: Readonly<Record<string, unknown>> | undefined;
 const storedFiles = (): Readonly<Record<string, unknown>> =>
   (files ??= storedFilesByName(import.meta.glob<unknown>("./*.json", { eager: true, import: "default" })));
-
-/**
- * The files import.meta.glob found (`./us-2026-il.json`), by name (`us-2026-il`). None at all means `npm run rules`
- * never ran here (a vite started without npm run): that fails at once, rather than every year going missing.
- */
-export function storedFilesByName(globbed: Readonly<Record<string, unknown>>): Readonly<Record<string, unknown>> {
-  const named = Object.fromEntries(Object.entries(globbed).map(([path, stored]) => [path.slice(2, -".json".length), stored]));
-  if (Object.keys(named).length === 0) throw new Error("src/app/shared/rules/ holds no compiled rule set: run npm run rules (npm run dev, typecheck, test and build run it first)");
-  return named;
-}
 
 // The years open for each country: offered on Returns (`GET /api/years`), started and reached by the year routes. A
 // year's rules land over several builds, and each merge is a release, so compiling a year doesn't open it: it opens

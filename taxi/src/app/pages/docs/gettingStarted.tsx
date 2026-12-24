@@ -45,8 +45,11 @@ export const gettingStarted: DocTopic = {
             California earned income tax credit and the renter's credit), and for a New York resident New York's Form IT-201 (with the New York
             City tax, the Empire State child credit and Form IT-2), each printed after the federal forms on the state's own forms and mailed apart
             (New York's amounts with a minus sign for a loss and no commas, as New York asks).
-            For another state, it prepares the federal return only. It says on the return when something it doesn't handle yet applies. See{" "}
-            <DocLink to="us-tax-basics">US tax basics</DocLink>.
+            For another state, it prepares the federal return only. A state's return is a full-year resident's: it says so, and isn't printed,
+            for a part-year resident or nonresident, state tax withheld for another state, or a couple filing jointly who lived in two states. For a
+            Washington resident, Finish says when Washington's capital gains excise tax return, which Taxi doesn't prepare, is due (from
+            2026). It says on the return when something it doesn't handle yet applies. See{" "}
+            <DocLink to="us-tax-basics" section="state-returns">US tax basics</DocLink>.
           </p>
           <p>
             <b>Who it is for in Canada:</b> residents of every province and territory, also in the year they moved to or from Canada (except in Quebec),
@@ -65,8 +68,8 @@ export const gettingStarted: DocTopic = {
             all of its rules for that country are in: until then <b>Returns</b> doesn't offer it there, as for the United States' 2026. Each year
             prints only on its own year's forms, never on an earlier year's. The agencies put out a year's forms from December to February, so
             while some of the forms your return needs aren't out yet, <b>Finish</b> says it isn't ready to file and names each one by agency (the
-            IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the CRA, Revenu Québec), and the download holds
-            the forms that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms) aren't
+            IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the CRA, Revenu Québec, or a state's own
+            agency, for a state whose rules come before its forms), and the download holds the forms that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms) aren't
             out yet: a 2026 return is worked out like a 2025 one, but Finish names its forms as not out yet, and the download is the worksheet
             alone until they are. Don't file until every form is out. See <DocLink to="tax-basics" section="canadian-2026">2026 Canadian returns</DocLink>.
           </p>

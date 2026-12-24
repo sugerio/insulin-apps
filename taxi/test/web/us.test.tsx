@@ -595,3 +595,63 @@ describe("an HSA on Deductions (SUG-7232)", () => {
     expect(coverage()).toBeNull();
   });
 });
+
+describe("a choice of a step's own (PR #92's review, SUG-4237)", () => {
+  // A New Yorker's business over $50,000 of net earnings asks where it is carried on (nyBusinessZone, a choice of the
+  // Income step, not a part of a group). It was offered as something to add, and every save of Income sent it as a
+  // No, which the server refuses for a choice: the step couldn't be saved at all.
+  it("asks it on the return, saves the rest without it, and keeps the choice made", async () => {
+    let zoe!: Person;
+    const seed = async (server: TestServer) => {
+      const call = async (method: string, path: string, body: object) => (await (await server.call(method, path, { body })).json()) as TaxYear;
+      zoe = (await (await server.call("POST", "/api/people", { body: { name: "Zoe Lin", relationship: "self", birthDate: "1988-06-06" } })).json()) as Person;
+      let year = await call("POST", "/api/years", { year: 2025, country: "us", people: [zoe.id] });
+      year = await call("PUT", "/api/years/2025/personal-info", { revision: year.revision, maritalStatus: "single", adults: [{ personId: zoe.id, province: "NY", residentAllYear: true }] });
+      year = await call("POST", "/api/years/2025/slips", { revision: year.revision, personId: zoe.id, type: "NEC", issuer: "Agency", boxes: { 1: "110000" } });
+      year = await call("PUT", "/api/years/2025/answers", {
+        revision: year.revision,
+        personId: zoe.id,
+        answers: {
+          ...{ hasWages: false, hasInterest: false, hasTipsOrOvertime: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", hasCarLoan: false, hasSelfEmployment: true },
+          ...{ hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false },
+          ...{ hasLossCarryover: false, hasHsa: false, hasIraContribution: false, hasItemized: false, hasOtherIncome: false, businessIncome: "0", businessExtras: "none" },
+          ...{ businessAdvertising: "0", businessCar: "0", businessContractLabor: "0", businessInsurance: "0", businessProfessional: "0", businessOffice: "1000", businessRent: "0" },
+          ...{ businessSupplies: "2000", businessTravel: "0", businessMeals: "0", businessUtilities: "0", businessOtherExpenses: "0", paidForCare: false },
+          ...{ livedInNewYorkAllYear: true, nyLocality: "nyc", nyPublicRetirement: "0", nyOtherAdditions: false, nyOtherSubtractions: false, ny529: "0", nyEstimatedPayments: "6000" },
+          ...{ nySalesTax: "0", nyGovernmentPension: "0", nyRealPropertyCredit: false, registeredPartnerInCommunityState: false, digitalAssets: false, hasValidSSN: true, died: "no", hasMarketplace: false },
+        },
+      });
+      await call("POST", "/api/years/2025/slips/confirm", { revision: year.revision });
+    };
+    const { router, server } = await renderApp("/returns", { seed });
+    await waitFor(() => expect(router.state.location.pathname).toBe("/returns"));
+    await router.navigate(`/returns/2025-us/${zoe.id}/income`);
+    const ask = "Where your business is carried on";
+    const zone = await within(await screen.findByRole("region", { name: "On your return" })).findByLabelText(ask);
+    expect((zone as HTMLSelectElement).value).toBe("");
+    expect(screen.queryByRole("button", { name: `Add ${ask}` })).toBeNull();
+    const stored = async () => ((await (await server.call("GET", "/api/years/2025-us/estimate")).json()) as Estimate).input.answers[zoe.id]!;
+    const save = () => fireEvent.click(screen.getAllByRole("button", { name: "Save" }).at(-1)!);
+    // Saved without it: the rest is kept, and it stays unanswered.
+    const revision = async () => ((await (await server.call("GET", "/api/years/2025-us")).json()) as TaxYear).revision;
+    const before = await revision();
+    save();
+    await waitFor(async () => expect(await revision()).toBeGreaterThan(before));
+    expect(screen.queryByText("That didn't work")).toBeNull();
+    expect(await stored()).not.toHaveProperty("nyBusinessZone");
+    // Chosen, it is saved as chosen.
+    const chosen = await screen.findByLabelText(ask);
+    fireEvent.change(chosen, { target: { value: "zone1" } });
+    save();
+    await waitFor(async () => expect(await stored()).toMatchObject({ nyBusinessZone: "zone1" }));
+    // Set back to "Choose…", it is cleared, not kept as it was (PR #92's e2e, T07). The first save is over once the
+    // form has started again from the year it saved (a new select), ready to change.
+    const field = () => screen.getByLabelText(ask) as HTMLSelectElement;
+    await waitFor(() => expect([field() !== chosen, field().disabled, field().value]).toEqual([true, false, "zone1"]));
+    const cleared = field();
+    fireEvent.change(cleared, { target: { value: "" } });
+    save();
+    await waitFor(async () => expect(await stored()).not.toHaveProperty("nyBusinessZone"));
+    await waitFor(() => expect([field() !== cleared, field().value]).toEqual([true, ""]));
+  });
+});

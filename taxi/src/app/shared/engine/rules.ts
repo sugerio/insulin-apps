@@ -132,13 +132,22 @@ export interface Question {
   dependant?: boolean;
   /**
    * About a number that identifies the person (whether they have a SIN, or which number they have instead), never the
-   * number itself. The answer is never listed on the worksheet, and neither it nor anything worked out from it goes in
-   * a log line, a usage count or AI reading: only what it leads to shows (a form to add, a note).
+   * number itself, or about their immigration status (Schedule 3-A's line 8). The answer is never listed on the
+   * worksheet, and neither it nor anything worked out from it goes in a log line, a usage count or AI reading: only what
+   * it leads to shows (a form to add, a note).
    */
   identifier?: boolean;
   options?: string[];
   /** For a count: the most it can be, where the year sets one (12 months, 365 days). */
   max?: number;
+  /**
+   * For a yes/no or a choice with no default that a what-if may read before anyone was asked it (Schedule 3-A's lines 7
+   * and 8 on a return filed the other way): what a what-if counts it as while it has no answer (`counts`, the answer no
+   * outcome can be better for), and the answer that can only do better (`atBest`). A hint's change and the app's best
+   * decisions are worked out with `counts` (decide.ts), so no saving and no choice rests on an answer nobody gave; a hint
+   * that saves only with `atBest` shows its `unanswered` words, with no amount. Neither is ever kept as an answer.
+   */
+  whatIf?: { counts: string | boolean; atBest: string | boolean };
 }
 export interface SlipType {
   id: string;
@@ -204,6 +213,12 @@ export interface Hint {
   filingStatus?: "joint" | "separate";
   /** An info hint shown only when its what-if raises the year's outcome by $1 or more, as a saving is. */
   onlyIfSaving?: boolean;
+  /**
+   * For such a hint, with no `amount`: what it says instead, with no amount, when its what-if saves $1 or more only once
+   * the questions with a `whatIf` it reads unanswered are answered at best (Filing jointly may raise your refund through
+   * Schedule 3-A).
+   */
+  unanswered?: { title: string; text: string };
 }
 
 /**
@@ -729,6 +744,7 @@ export const compiledRulesSchema = z.strictObject({
       note: z.string().optional(),
       optionLabels: z.record(z.string(), z.string()).optional(),
       max: z.number().int().min(1).optional(),
+      whatIf: z.strictObject({ counts: z.union([z.string(), z.boolean()]), atBest: z.union([z.string(), z.boolean()]) }).optional(),
     }),
   ),
   hints: z.record(
@@ -744,6 +760,7 @@ export const compiledRulesSchema = z.strictObject({
       effectLabel: z.string().optional(),
       filingStatus: z.enum(["joint", "separate"]).optional(),
       onlyIfSaving: z.boolean().optional(),
+      unanswered: z.strictObject({ title: z.string(), text: z.string() }).optional(),
     }),
   ),
   outcome: z.string().optional(),
@@ -1015,6 +1032,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
       ...(hint.effectLabel === undefined ? {} : { effectLabel: text(entry, hint.effectLabel) }),
       ...(hint.filingStatus === undefined ? {} : { filingStatus: hint.filingStatus }),
       ...(hint.onlyIfSaving === undefined ? {} : { onlyIfSaving: hint.onlyIfSaving }),
+      ...(hint.unanswered === undefined ? {} : { unanswered: { title: text(entry, hint.unanswered.title), text: text(entry, hint.unanswered.text) } }),
     });
   }
 
@@ -1459,6 +1477,13 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     if (question.best && (!question.decision || question.module !== undefined || question.dependant || (question.type !== "boolean" && question.type !== "choice"))) {
       fail(entry, "A best decision is a yes/no or a choice the app makes: a decision, asked on no step and not about a dependant");
     }
+    if (question.whatIf !== undefined) {
+      if (question.type !== "boolean" && question.type !== "choice") fail(entry, "whatIf is for a yes/no or a choice");
+      if (question.default !== undefined || question.decision || question.dependant) fail(entry, "A question with whatIf has no default: it is a person's own answer, not a decision or about a dependant");
+      const answers: (string | boolean)[] = question.type === "boolean" ? [true, false] : question.options!;
+      const { counts, atBest } = question.whatIf;
+      if (!answers.includes(counts) || !answers.includes(atBest) || counts === atBest) fail(entry, "whatIf's answers are two of its answers: what a what-if counts, and the better one");
+    }
     if (question.max !== undefined) {
       if (question.type !== "count") fail(entry, "Only a count has a max");
       if (question.default !== undefined && Number(question.default) > question.max) fail(entry, `The default is more than the max, ${question.max}`);
@@ -1564,6 +1589,7 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     if (whatIf && ruleSet.outcome === undefined) fail(entry, "A hint with a change needs the year's outcome line (outcome in year.yaml)");
     if (hint.filingStatus !== undefined && hint.kind !== "info") fail(entry, "Only an info hint changes the filing status: the person changes it on Personal info");
     if (hint.onlyIfSaving && (hint.kind !== "info" || !whatIf)) fail(entry, "onlyIfSaving is for an info hint with a change");
+    if (hint.unanswered && (!hint.onlyIfSaving || hint.amount)) fail(entry, "unanswered is for an info hint shown only when it saves (onlyIfSaving), with no amount");
   }
 
   // A form's formulas: which returns get it (yes/no), each amount and count a number, each tick and condition yes/no. A bracket table

@@ -6,34 +6,63 @@ import type { Question, RuleSet } from "./rules.ts";
 // return filing separately, both itemizing or both taking the standard deduction, federally and on California's and New
 // York's returns. Each option of each decision the year's outcome reads is tried, and the year keeps the one whose
 // returns come out best together. When no option does better, or the outcome can't be worked out yet, the decision keeps its
-// default. A best decision is never answered: an answer given to one is set aside.
+// default. A best decision is never answered: an answer given to one is set aside. The options are compared with each
+// question that has a `whatIf` and no answer counted as its `counts` answer (whatIfInput), so a choice never rests on an
+// answer nobody gave; the year returned holds only the answers given and the decisions made.
 
 /** The year evaluated with the app's best decisions made: its `input` holds them as answers. */
 export function decide(rules: RuleSet, input: EngineInput): Evaluation {
   const choices = [...rules.questions.values()].filter((question) => question.best);
   if (choices.length === 0 || rules.outcome === undefined) return new Evaluation(rules, input);
-  const base = new Evaluation(rules, withoutAnswers(input, choices));
-  const before = combinedOutcome(rules, base);
+  const given = withoutAnswers(input, choices);
+  const base = new Evaluation(rules, given);
+  const counted = whatIfInput(rules, given);
+  const compared = counted === given ? base : new Evaluation(rules, counted);
+  const before = combinedOutcome(rules, compared);
   if (before === null) return base;
   // Each decision the outcome reads, and whose answer it is: a couple's decision is the same on both returns.
   const reached = new Map<string, Set<string>>();
-  for (const person of base.input.people) {
-    for (const read of (outcomeLines(rules, base, person.id) ?? []).flatMap((id) => base.answersRead(person.id, id))) {
+  for (const person of compared.input.people) {
+    for (const read of (outcomeLines(rules, compared, person.id) ?? []).flatMap((id) => compared.answersRead(person.id, id))) {
       if (!choices.some((choice) => choice.id === read.question)) continue;
       if (!reached.has(read.question)) reached.set(read.question, new Set());
       reached.get(read.question)!.add(read.personId);
     }
   }
   if (reached.size === 0) return base;
-  let best = { evaluation: base, outcome: before };
-  for (const combination of combinations([...reached.keys()].map((id) => otherOptions(rules.questions.get(id)!).map((value) => ({ id, value }))))) {
-    const answers = Object.fromEntries(Object.entries(base.input.answers).map(([personId, given]) => [personId, { ...given }]));
+  const withChoices = (from: EngineInput, combination: { id: string; value: string | boolean }[]): EngineInput => {
+    const answers = Object.fromEntries(Object.entries(from.answers).map(([personId, answered]) => [personId, { ...answered }]));
     for (const { id, value } of combination) for (const personId of reached.get(id)!) (answers[personId] ??= {})[id] = value;
-    const candidate = new Evaluation(rules, { ...base.input, answers });
+    return { ...from, answers };
+  };
+  let best: { combination: { id: string; value: string | boolean }[]; evaluation: Evaluation; outcome: Dec } | null = null;
+  for (const combination of combinations([...reached.keys()].map((id) => otherOptions(rules.questions.get(id)!).map((value) => ({ id, value }))))) {
+    const candidate = new Evaluation(rules, withChoices(counted, combination));
     const outcome = combinedOutcome(rules, candidate);
-    if (outcome !== null && outcome.gt(best.outcome)) best = { evaluation: candidate, outcome };
+    if (outcome !== null && outcome.gt(best?.outcome ?? before)) best = { combination, evaluation: candidate, outcome };
   }
-  return best.evaluation;
+  if (best === null) return base;
+  return counted === given ? best.evaluation : new Evaluation(rules, withChoices(given, best.combination));
+}
+
+/**
+ * The year as a what-if works it out: each person's questions that have a `whatIf` and no answer, answered with its
+ * `counts` answer (or, with `atBest`, its better one), so a what-if that reads one has an outcome that rests on no answer
+ * anybody gave. Never stored: only what-ifs and the best decisions are worked out with it. The same input when nothing is
+ * added.
+ */
+export function whatIfInput(rules: RuleSet, input: EngineInput, which: "counts" | "atBest" = "counts"): EngineInput {
+  const questions = [...rules.questions.values()].filter((question) => question.whatIf !== undefined);
+  if (questions.length === 0) return input;
+  let answers: EngineInput["answers"] | null = null;
+  for (const person of input.people) {
+    const answered = input.answers[person.id] ?? {};
+    const unanswered = questions.filter((question) => !(question.id in answered));
+    if (unanswered.length === 0) continue;
+    answers ??= { ...input.answers };
+    answers[person.id] = { ...answered, ...Object.fromEntries(unanswered.map((question) => [question.id, question.whatIf![which]])) };
+  }
+  return answers === null ? input : { ...input, answers };
 }
 
 /**

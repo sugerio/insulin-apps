@@ -1,16 +1,60 @@
-# Child and dependent care for 2026: the exclusion's new limit, from rules/us/2025/care.yaml (year.yaml names the
-# sources). The credit's new rate is a change of the law, which comes with the next build.
+# Child and dependent care for 2026, from rules/us/2025/care.yaml (year.yaml names the sources): the exclusion's new
+# limit, and the credit's new rate (P.L. 119-21 sec. 70405, IRC 21(a)(2)): 50%, less a point for each $2,000 of AGI (or
+# part of it) over $15,000, down to 35%; then a further point for each $2,000 ($4,000 on a joint return) over $75,000
+# ($150,000 jointly), down to 20%. Form 2441 (2026) moves line 8's table into the 2026 Instructions for Form 2441
+# ("2026 Phaseout Schedule"), both final at https://www.irs.gov/pub/irs-pdf/f2441.pdf and i2441.pdf.
 params:
+  careRateMax:
+    label: Credit rate up to the first AGI band
+    source: "IRC 21(a)(2) as amended by P.L. 119-21 sec. 70405: 50 percent; 2026 Instructions for Form 2441, line 8: .50 for AGI not over $15,000"
+    value: 50%
+  careRateFloor:
+    label: Lowest credit rate of the first reduction
+    source: "IRC 21(a)(2)(A): reduced (but not below 35 percent) by 1 percentage point for each $2,000 or fraction over $15,000; 2026 Instructions for Form 2441, line 8"
+    value: 35%
+  careRateMin:
+    label: Lowest credit rate
+    source: "IRC 21(a)(2)(B): reduced (but not below 20 percent); 2026 Instructions for Form 2441, line 8: .20"
+    value: 20%
+  careRateStep:
+    label: Rate taken off for each AGI band
+    source: "IRC 21(a)(2)(A) and (B): 1 percentage point for each band; 2026 Instructions for Form 2441, line 8"
+    value: 1%
+  careRateStart:
+    label: AGI up to which the rate is 50%
+    source: "IRC 21(a)(2)(A): for each $2,000 or fraction by which AGI exceeds $15,000; 2026 Instructions for Form 2441, line 8"
+    value: 15000
+  careRateSecondStart:
+    label: AGI over which the rate goes down again
+    source: "IRC 21(a)(2)(B): by 1 percentage point for each $2,000 ($4,000 in the case of a joint return) or fraction by which AGI exceeds $75,000 ($150,000 in the case of a joint return); 2026 Instructions for Form 2441, line 8"
+    value: 75000
+  careRateSecondStartJoint:
+    label: AGI over which the rate goes down again, Married filing jointly
+    source: "IRC 21(a)(2)(B): $150,000 in the case of a joint return; 2026 Instructions for Form 2441, line 8"
+    value: 150000
   careBenefitsMax:
     label: Most dependent care benefits that can be excluded
-    source: "IRC 129(a)(2)(A) as amended by P.L. 119-21 sec. 70404: $7,500 ($3,750 if married filing separately); draft 2026 Form 2441, line 21"
+    source: "IRC 129(a)(2)(A) as amended by P.L. 119-21 sec. 70404: $7,500 ($3,750 if married filing separately); Form 2441 (2026), line 21"
     value: 7500
   careBenefitsMaxSeparate:
     label: Most dependent care benefits that can be excluded, married filing separately
-    source: "IRC 129(a)(2)(A) as amended by P.L. 119-21 sec. 70404: $3,750 if married filing separately; draft 2026 Form 2441, line 21"
+    source: "IRC 129(a)(2)(A) as amended by P.L. 119-21 sec. 70404: $3,750 if married filing separately; Form 2441 (2026), line 21"
     value: 3750
 
 lines:
+  # The first reduction is 2025's formula, from 50% down to 35% (careRateStart, careRateStep); then the second.
+  F2441.8:
+    label: Credit rate
+    formula: >-
+      max(param.careRateMin,
+      max(param.careRateFloor, param.careRateMax - param.careRateStep * max(0, 0 - floor(param.careRateStart - line.F2441.7, 2000)) / 2000)
+      - param.careRateStep * if(line.US.joint == 1, max(0, 0 - floor(param.careRateSecondStartJoint - line.F2441.7, 4000)) / 4000,
+      max(0, 0 - floor(param.careRateSecondStart - line.F2441.7, 2000)) / 2000))
+    source: >-
+      2026 Instructions for Form 2441, line 8 (2026 Phaseout Schedule): .50 up to $15,000 of AGI, then .01 less
+      for each $2,000 (or part of it) over, down to .35; then .01 less again for each $2,000 ($4,000 filing jointly), or
+      part of it, over $75,000 ($150,000 jointly), down to .20 (IRC 21(a)(2)(B): "each $2,000 ($4,000 in the case of a
+      joint return)")
   # 2025's, quoting 2026's limit.
   US.ownCareBenefits:
     label: Dependent care benefits on this person's Forms W-2, box 10
@@ -33,7 +77,7 @@ lines:
     label: Most benefits that can be excluded
     formula: "if(line.US.separate == 1, if(line.US.careUnmarried == 1, param.careBenefitsMax, param.careBenefitsMaxSeparate), param.careBenefitsMax)"
     source: >-
-      Draft 2026 Form 2441, line 21: $7,500; $3,750 filing separately with the spouse's earned income on line 19. A plan
+      Form 2441 (2026), line 21: $7,500; $3,750 filing separately with the spouse's earned income on line 19. A plan
       with a lower limit isn't asked about
   SCOPE.care:
     label: Care this app doesn't handle yet

@@ -1,5 +1,5 @@
 {
-"about":"Taxi Lead's decision on SUG-8929, for 2026: the same with $2,000 of qualified overtime pay and no tips: the exclusion with an overtime deduction isn't worked out: refused",
+"about":"Taxi Lead's decision on SUG-8929, for 2026: the same with $2,000 of qualified overtime pay (box 12, code TT) and no tips: the exclusion with an overtime deduction isn't worked out: refused",
 "input":{
 "country":"us",
 "year":2026,
@@ -64,7 +64,7 @@
 "person":"p1",
 "type":"W2",
 "issuer":"Example Lakeside Grill LLC",
-"boxes":{"1":"30000","2":"2500","3":"30000","4":"1860","5":"30000","6":"435"}
+"boxes":{"1":"30000","2":"2500","3":"30000","4":"1860","5":"30000","6":"435","12TT":"2000"}
 }
 ]
 },

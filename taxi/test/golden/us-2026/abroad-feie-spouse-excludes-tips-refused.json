@@ -1,5 +1,5 @@
 {
-"about":"Taxi Lead's decision on SUG-8929, for 2026: a couple in Canada filing jointly: one deducts $4,000 of qualified tips from work in the United States (W-2 $60,000), the other excludes $50,000 of Canadian wages: refused, though the tips aren't excluded pay, as the app doesn't work this combination out",
+"about":"Taxi Lead's decision on SUG-8929, for 2026: a couple in Canada filing jointly: one deducts $4,000 of qualified tips from work in the United States (W-2 $60,000, the tips in box 7 and in box 12, code TP), the other excludes $50,000 of Canadian wages: refused, though the tips aren't excluded pay, as the app doesn't work this combination out",
 "input":{
 "country":"us",
 "year":2026,
@@ -108,7 +108,7 @@
 "person":"p1",
 "type":"W2",
 "issuer":"Example Lakeside Grill LLC",
-"boxes":{"1":"60000","2":"6000","3":"56000","4":"3720","5":"60000","6":"870","7":"4000"}
+"boxes":{"1":"60000","2":"6000","3":"56000","4":"3720","5":"60000","6":"870","7":"4000","12TP":"4000"}
 }
 ]
 },

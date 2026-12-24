@@ -180,7 +180,13 @@ The US return covers:
   credit is all of the first $2,000 and 25% of the next $2,000 for each student, and 40% of it is refundable. The
   lifetime learning credit is 20% of up to $10,000 for the return. Both are smaller from $80,000 of modified AGI
   ($160,000 jointly), and none is left at $90,000 ($180,000). They come after the care credit and before the child tax
-  credit. Filing separately, or if someone claims you as a dependent on their return, you can't take them.
+  credit. Filing separately, or if someone claims you as a dependent on their return, you can't take them. If someone
+  can claim you, you claim no one, so your return counts no dependant's courses; your own still count unless someone
+  does claim you. For 2025, the American opportunity credit needs a social security number or an ITIN for you (and your
+  spouse, filing jointly) and a number for the student (a social security number, an ITIN or, for a dependant, an
+  ATIN); the lifetime learning credit needs only the student's. Each must be issued by the return's due date, with
+  extensions: an ITIN applied for by then, or renewed with the return, counts once the IRS issues it. A credit left out
+  for a number missing, or one that rests on an ITIN applied for with Form W-7, is said on Finish.
 - Deductions: the standard deduction, with the additional amounts at 65 or older (born before January 2, 1961: the
   IRS counts 65 as reached on the day before the birthday) and for blindness, the smaller
   deduction of someone who can be claimed as a dependent, or itemized deductions (Schedule A) when they are larger:
@@ -238,8 +244,10 @@ other disposal, and income such as staking or mining, aren't worked out yet; a g
 reported to another state names that state's nonresident return as one you may need, or says what an agreement between
 the two states means. Someone without a social security number valid for employment says which number the IRS knows them
 by instead, never the number: Taxi names Form W-7 for each person applying for an ITIN or renewing one, with the ITIN
-Operation's address instead of the usual one, and the credit for other dependents and the child tax credit follow the
-numbers each needs.
+Operation's address instead of the usual one, and the credit for other dependents, the child tax credit and the
+education credits follow the numbers each needs. A dependant's lifetime learning credit that rests on an ITIN applied for
+or renewed with the return, when the return claims nothing else for them (such as the credit for other dependents or
+head of household status), isn't worked out: the IRS issues a dependant's ITIN only for such a benefit, so Taxi says so.
 
 **A 2025 US return printed earlier.** Taxi used to count every age from the birthday, so it counted someone born on
 January 1 a year too young for the tests that count from the day before ("Ages" in
@@ -254,6 +262,14 @@ paid (Deductions), take it out there first, or it counts twice: the return warns
 withheld, such as a 1099-G: Taxi doesn't count it for you. If you took money out of an HSA in 2025, add the HSA on
 Deductions if it isn't on your return (Taxi used to ask only about money you put in yourself), say what you took out,
 then print it again: Form 8889 now has Part II.
+
+**A 2025 US return with an education credit printed earlier.** Taxi used to give the education credits (Form 8863) for
+a student with no social security number, ITIN or ATIN, the American opportunity credit when you, or your spouse filing
+jointly, had neither a social security number nor an ITIN, and a dependant's education credit on the return of someone
+who can be claimed as a dependent. None of these is allowed: such a return claimed too much. If you printed a 2025 US
+return with Form 8863 before this changed and any of these was yours, print it again: Form 8863, Schedule 3 line 3 and
+Form 1040 line 29 can be lower or gone, and the refund smaller. If you already mailed it, a return already filed is
+corrected with Form 1040-X, which Taxi doesn't prepare.
 
 **A 2025 US return filed separately with a high income, printed earlier.** Taxi used to work out the alternative
 minimum tax of a married person filing separately with alternative minimum taxable income over $900,350 (Form 6251,

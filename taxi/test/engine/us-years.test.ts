@@ -169,13 +169,15 @@ describe("the year in the US rule texts", () => {
     // A line is written again in rules/us/2026/ for its words (a year, a figure, a birth date in its label, source or
     // unsupported() reasons), or for a change of the law for 2026 (Figures: US federal 2026, SUG-4230 §2). Every other
     // line works out what 2025's does. F6251.4 adds line 3, the limit in the 37% bracket taken back.
-    const written = readYear(join(RULES_ROOT, "us", "2026")).files.flatMap((file) => Object.keys((file.data as { lines?: Record<string, unknown> }).lines ?? {}));
-    expect(written.length).toBeGreaterThan(20);
+    // A line new in 2026 (the law's, the state machinery's, Washington's) isn't written again.
     const compiled2025 = compiledRulesFor("us", 2025)!;
+    const written = readYear(join(RULES_ROOT, "us", "2026"))
+      .files.flatMap((file) => Object.keys((file.data as { lines?: Record<string, unknown> }).lines ?? {}))
+      .filter((id) => id in compiled2025.lines);
+    expect(written.length).toBeGreaterThan(20);
     const compiled2026 = compiledRulesFor("us", 2026)!;
     const working = (formula: string) => formula.replace(/unsupported\(\s*"[^"]*"/g, "unsupported(\"\"");
-    const again = written.filter((id) => id in compiled2025.lines);
-    const changed = again.filter((id) => working(compiled2026.lines[id]!.formula) !== working(compiled2025.lines[id]!.formula));
+    const changed = written.filter((id) => working(compiled2026.lines[id]!.formula) !== working(compiled2025.lines[id]!.formula));
     expect(changed.sort()).toEqual(
       [
         ...["F6251.4", "F2441.8", "US.educationAllowed", "DEP.aotc30", "DEP.llc31", "F1040.13a", "F1040.14", "SA.10", "SA.11", "SA.12", "SA.17"],
@@ -186,7 +188,7 @@ describe("the year in the US rule texts", () => {
         ...["US.ownIraTaxable", "US.ownPensionTaxable", "US.ownIraRollover", "US.ownPensionRollover", "US.ownEarlyDistribution", "US.ownRetirementScope", "SC.1"],
       ].sort(),
     );
-    const relabelled = again.filter((id) => compiled2026.lines[id]!.label !== compiled2025.lines[id]!.label);
+    const relabelled = written.filter((id) => compiled2026.lines[id]!.label !== compiled2025.lines[id]!.label);
     expect(relabelled).toEqual(["US.ownBoxes", "SA.14"]);
   });
 

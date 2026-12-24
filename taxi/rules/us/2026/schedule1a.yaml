@@ -70,8 +70,9 @@ lines:
     formula: "if(answer.hasTipsOrOvertime, if(answer.qualifiedOvertime == 0, 0, if(answer.hasValidSSN, min(answer.qualifiedOvertime, line.US.boxOvertime), 0)), 0)"
     source: >-
       Instructions, Schedule 1-A, Part III: the person who received it must have a valid social security number. IRC
-      225(a): only qualified overtime compensation included on the W-2 (6051(a)(19)), and the draft 2026 Instructions,
-      Schedule 1-A, line 16: only the amount in box 12 with code TT
+      225(a): only qualified overtime compensation included on the statements of 6041(d)(4) or 6051(a)(19), of which
+      this app takes only the W-2's (6051(a)(19)); and the draft 2026 Instructions, Schedule 1-A, line 16: only the
+      amount in box 12 with code TT
   # 2025's, with an answer over the person's code TP refused first, on every return (a separate one, or one without a
   # valid social security number, deducts no tips), each spouse's against their own W-2s on a joint return.
   S1A.4c:

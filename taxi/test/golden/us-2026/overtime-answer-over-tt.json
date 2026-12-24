@@ -1,5 +1,5 @@
 {
-"about":"Single, Florida, $50,000 of wages: box 12, code TT, shows $1,500 of qualified overtime, but the person answers $2,500 (time-and-a-half pay divided by 3). From 2026 the deduction takes only qualified overtime included on the W-2 (IRC 225(a); draft 2026 Instructions for Form 1040, Schedule 1-A, line 16: only the amount reported in box 12 with code TT), so $1,500 is deducted",
+"about":"Single, Florida, $50,000 of wages: box 12, code TT, shows $1,500 of qualified overtime, but the person answers $2,500 (time-and-a-half pay divided by 3). From 2026 the deduction takes only qualified overtime included on a W-2 or a Form 1099 (IRC 225(a)), and Schedule 1-A, line 16, only the amount the W-2 reports in box 12 with code TT (draft 2026 Instructions for Form 1040), so $1,500 is deducted",
 "input":{
 "country":"us",
 "year":2026,

@@ -569,8 +569,9 @@ describe("the law's changes for 2026", () => {
     // Box 1c, a code of three digits, is kept as printed (000 too), as the W-2's box 14b, and only shown.
     Object.assign(nec.boxes, { "1C": "101" });
     expect([value(input, "SC.1"), person(input).unhandled]).toEqual([before, []]);
-    // Schedule 1-A takes no tips or overtime on a Form 1099 (Taxi Lead on card e7e43204, T2 and T4): an amount in box 1b
-    // or 1d is named as not handled, never left out without a word. A blank box (0) needs nothing.
+    // Taxi takes no tips or overtime on a Form 1099, though Schedule 1-A takes them on lines 6 and 18 (Taxi Lead on card
+    // e7e43204, T2 and T4): an amount in box 1b or 1d is named as not handled, never left out without a word. A blank
+    // box (0) needs nothing.
     Object.assign(nec.boxes, { "1B": "300", "1D": "200" });
     expect(value(input, "SC.1")).toBe(before);
     expect(person(input).unhandled).toEqual([`1099-NEC from ${nec.issuer}: box 1B isn't handled by this app`, `1099-NEC from ${nec.issuer}: box 1D isn't handled by this app`]);
@@ -616,10 +617,11 @@ describe("the law's changes for 2026", () => {
     expect(rules2025.lines.get("US.boxTips")!.source).toContain("box 7");
     expect(rules2025.questions.get("qualifiedOvertime")!.suggest).toBeUndefined();
   });
-  // From 2026 the deductions take only what the W-2 reports: qualified overtime included in box 12 with code TT (IRC
-  // 225(a); the draft 2026 Instructions, Schedule 1-A line 16), and qualified tips with code TP or on Form 4137 (IRC
-  // 224(a)), which Taxi doesn't prepare. Taxi Lead decided on card e7e43204 (tax check SUG-9231, T2 and T4): overtime
-  // over code TT is capped, with a note; tips over code TP are refused, on every return.
+  // From 2026 the deductions take only overtime and tips included on a W-2 or a Form 1099, or tips reported on Form 4137
+  // (IRC 225(a), 224(a)), and Taxi takes only the W-2's: qualified overtime in box 12 with code TT (the draft 2026
+  // Instructions, Schedule 1-A line 16) and qualified tips with code TP, as it doesn't prepare Form 4137 (tax check
+  // SUG-9418, F24). Taxi Lead decided on card e7e43204 (tax check SUG-9231, T2 and T4): overtime over code TT is capped,
+  // with a note; tips over code TP are refused, on every return.
   const OVERTIME = "Schedule 1-A, line 16: the qualified overtime pay you entered is more than box 12, code TT, of your Forms W-2, so line 16 has $1,500.00 for you, the amount there: from 2026, overtime on a W-2 is deducted only up to the amount the W-2 shows with code TT. If your W-2 is wrong, ask your employer for a corrected one";
   const TIPS = "Your qualified tips are more than box 12, code TP, of your Forms W-2, and this app can't take the part over it: tips you didn't report to your employer are income on Form 1040, line 1c, and may need Form 4137, which this app doesn't prepare, and a W-2 that is wrong needs a corrected one from your employer. Tips from your own business aren't taken here";
   const TIPS_SPOUSE = "Your spouse's qualified tips are more than box 12, code TP, of their Forms W-2, and this app can't take the part over it: tips they didn't report to their employer are income on Form 1040, line 1c, and may need Form 4137, which this app doesn't prepare, and a W-2 that is wrong needs a corrected one from their employer. Tips from their own business aren't taken here";
@@ -654,6 +656,21 @@ describe("the law's changes for 2026", () => {
       "Schedule 1-A, line 16: the qualified overtime pay entered for your spouse is more than box 12, code TT, of their Forms W-2, so line 16 has $30,000.00 for them, the amount there: from 2026, overtime on a W-2 is deducted only up to the amount the W-2 shows with code TT. If their W-2 is wrong, they can ask their employer for a corrected one",
     );
     expect(finishNotes(joint).some((note) => note.startsWith("Schedule 1-A, line 16"))).toBe(false);
+    // Both spouses over their own code TT: line 16 holds a row for each, so each note names that spouse's amount (tax
+    // check SUG-9418, L2 and F26).
+    const bothOver = answering(jointOver, "p1", { qualifiedOvertime: "2500" });
+    Object.assign(bothOver.slips.find((slip) => slip.person === "p1")!.boxes, { "12TT": "1500" });
+    expect([value(bothOver, "US.ownOvertime"), value(bothOver, "US.ownOvertime", "p2"), value(bothOver, "S1A.14c")]).toEqual(["1500", "30000", "31500"]);
+    for (const where of ["finish", "worksheet"] as const) {
+      expect(finishNotes(bothOver, where).filter((note) => note.startsWith("Schedule 1-A, line 16")), where).toEqual([
+        OVERTIME,
+        "Schedule 1-A, line 16: the qualified overtime pay entered for your spouse is more than box 12, code TT, of their Forms W-2, so line 16 has $30,000.00 for them, the amount there: from 2026, overtime on a W-2 is deducted only up to the amount the W-2 shows with code TT. If their W-2 is wrong, they can ask their employer for a corrected one",
+      ]);
+    }
+    // The line's source says what IRC 225(a) takes, and that Taxi takes only the W-2's part of it (tax check SUG-9418, F24).
+    const ownOvertime = rules.lines.get("US.ownOvertime")!.source;
+    expect(ownOvertime).toContain("statements of 6041(d)(4) or 6051(a)(19), of which this app takes only the W-2's");
+    expect(ownOvertime).not.toContain("included on the W-2 (6051(a)(19))");
     // The help says so, and no longer divides time-and-a-half by 3; 2025's is unchanged.
     const help = rules.questions.get("qualifiedOvertime")!.help!;
     expect(help).not.toContain("divide it by 3");

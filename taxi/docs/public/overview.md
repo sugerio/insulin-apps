@@ -189,8 +189,8 @@ The US return covers:
   investment income tax on interest, dividends and gains, and a credit for excess social security tax withheld by two
   or more employers.
 
-These come in later versions: a parent's release of the claim to a child (Form 8332), allocated tips (box 8 of the
-W-2) and unreported tips (Form 4137), a business loss, a household employee (Schedule H), other income (unemployment,
+These come in later versions: allocated tips (box 8 of the W-2) and unreported tips (Form 4137), a business loss, a
+household employee (Schedule H), other income (unemployment,
 rent, alimony and the like: asked on Income), sales that need Form 8949, the 28% and section 1250 rates (the Schedule D
 Tax Worksheet), foreign tax on Forms 1099 over $300 without Canadian tax (Form 1116 is prepared only for Canadian tax),
 Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian mutual funds (Form 8621), self-employment abroad,
@@ -270,7 +270,7 @@ stepparent too, instead of only through your father or mother when you paid over
 as your dependent someone who lived more than half the year with another person who could count them as a qualifying
 child, such as a child who lived mostly with their other parent; and to give the child tax credit, or the credit for
 other dependents, to a parent who had released their child to the other parent on Form 8332. A child released to you
-wasn't counted as one. If you printed a 2025 US return before this changed with a parent, grandparent or stepparent who
+got at most the credit for other dependents, never the child tax credit. If you printed a 2025 US return before this changed with a parent, grandparent or stepparent who
 lived with you half the year or less, a dependant who lived with you half the year or less, or an unrelated dependant,
 or if you released your child to their other parent, answer the new questions on each dependant's card and print it
 again: the filing status, the credits on lines 19 and 28 of Form 1040, and the refund or amount owed can change, and so

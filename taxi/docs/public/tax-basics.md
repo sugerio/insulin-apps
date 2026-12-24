@@ -193,8 +193,9 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   mother, and whether you paid over half the cost of their home; about your child who lived with you half the year or
   less, whether their other parent released them to you, and the release's conditions; whether a dependant lived more
   than half the year with someone else who could count them as a qualifying child; and about your child, whether you
-  released them to their other parent. Finish names Form 8332, or the decree's pages, to attach. Taxi doesn't check the
-  tie-breaker rules for a qualifying child someone else could also claim.
+  released them to their other parent. Finish names Form 8332, or the decree's pages, to attach; for a decree or agreement
+  made before 1985, nothing is attached, and Finish says to keep it with proof that you paid at least $600 of the child's
+  support. Taxi doesn't check the tie-breaker rules for a qualifying child someone else could also claim.
 - **Forms you get.** A Form W-2 from each employer, by January 31. A Form 1099-INT from a bank that paid you $10 or
   more of interest, and a Form 1099-DIV for dividends. A Form 1099-B from a broker for what you sold. A Form 1099-R for
   money from an IRA or pension, and a Form SSA-1099 for social security benefits. A Form 1099-NEC from a business that

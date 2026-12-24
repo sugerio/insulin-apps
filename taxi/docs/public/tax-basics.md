@@ -193,8 +193,9 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   mother, and whether you paid over half the cost of their home; about your child who lived with you half the year or
   less, whether their other parent released them to you, and the release's conditions; whether a dependant lived more
   than half the year with someone else who could count them as a qualifying child; and about your child, whether you
-  released them to their other parent. Finish names Form 8332, or the decree's pages, to attach. Taxi doesn't check the
-  tie-breaker rules for a qualifying child someone else could also claim.
+  released them to their other parent. Finish names Form 8332, or the decree's pages, to attach; for a decree or agreement
+  made before 1985, nothing is attached, and Finish says to keep it with proof that you paid at least $600 of the child's
+  support. Taxi doesn't check the tie-breaker rules for a qualifying child someone else could also claim.
   A dependent must be a U.S. citizen, U.S. national or U.S. resident alien, or a resident of Canada or Mexico (a child
   adopted by a U.S. citizen or national who lived with them all year counts as a citizen); the child tax credit and the
   credit for other dependents leave out a resident of Canada or Mexico. A dependent is listed on Form 1040 with their
@@ -264,7 +265,9 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   dependant, and a social security number or an ITIN for you (and your spouse, filing jointly), issued by the return's
   due date; an ITIN applied for by then counts once the IRS issues it. The child tax credit needs a social security
   number valid for work for the child and for you; filing jointly, one of you is enough, and the other needs a social
-  security number or an ITIN.
+  security number or an ITIN. For 2025, the American opportunity credit needs a social security number or an ITIN for
+  you (and your spouse, filing jointly) and a social security number, an ITIN or an ATIN for the student, and the
+  lifetime learning credit only the student's, issued by the return's due date in the same way.
 - **Someone who has died.**
   A return for someone who has died before it was filed has the Deceased box and the date of death on Form 1040, and is
   signed by whoever files it for them: a surviving spouse, a personal representative, or both. Form 1310 isn't needed

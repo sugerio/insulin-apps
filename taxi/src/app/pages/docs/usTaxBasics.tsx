@@ -102,7 +102,23 @@ export const usTaxBasics: DocTopic = {
             paid over half the cost of their home; about your child who lived with you half the year or less, whether their other parent
             released them to you, and the release's conditions; whether a dependant lived more than half the year with someone else who could
             count them as a qualifying child; and about your child, whether you released them to their other parent. Finish names Form 8332, or
-            the decree's pages, to attach. The app doesn't check the tie-breaker rules for a qualifying child someone else could also claim.
+            the decree's pages, to attach; for a decree or agreement made before 1985, nothing is attached, and Finish says to keep it with
+            proof that you paid at least $600 of the child's support. The app doesn't check the tie-breaker rules for a qualifying child someone
+            else could also claim.
+          </InApp>
+          <InApp>
+            Taxi used to make you head of household through a parent who didn't live with you whenever you paid over half the cost of your
+            own home, for a grandparent or stepparent too, instead of only through your father or mother when you paid over half the cost of
+            their home; to count as your dependent someone who lived more than half the year with another person who could count them as a
+            qualifying child, such as a child who lived mostly with their other parent; and to give the child tax credit, or the credit for
+            other dependents, to a parent who had released their child to the other parent on Form 8332. A child released to you got at most
+            the credit for other dependents, never the child tax credit. If you printed a 2025 US return before this changed with a parent,
+            grandparent or stepparent who lived with you half the year or less, a dependant who lived with you half the year or less, or an
+            unrelated dependant, or if you released your child to their other parent, answer the new questions on each dependant's card and
+            print it again: the filing status, the credits on lines 19 and 28 of Form 1040, and the refund or amount owed can change, and so
+            can the New York and California returns, which count your federal dependents. If you already mailed it and they differ, a return
+            already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or California's Form 540 with Schedule X), which Taxi
+            doesn't prepare.
           </InApp>
           <p>
             A dependent must be a U.S. citizen, U.S. national or U.S. resident alien, or a resident of Canada or Mexico (a child adopted by a
@@ -535,6 +551,10 @@ export const usTaxBasics: DocTopic = {
             the dependant, and a social security number or an ITIN for you (and your spouse, filing jointly), issued by the return's due
             date; an ITIN applied for by then counts once the IRS issues it. The child tax credit needs a social security number valid for
             work for the child and for you; filing jointly, one of you is enough, and the other needs a social security number or an ITIN.
+            For 2025, the American opportunity credit needs a social security number or an ITIN for you (and your spouse, filing jointly)
+            and a social security number, an ITIN or an ATIN for the student, and the lifetime learning credit only the student's, issued by
+            the return's due date in the same way. If someone can claim you as a dependent, you claim no one, so your return counts no
+            dependant's education expenses.
           </p>
           <InApp>
             when someone on the return, or a dependant, has no social security number valid for employment, Personal info asks which number
@@ -542,7 +562,17 @@ export const usTaxBasics: DocTopic = {
             Form W-7, none yet (applying with Form W-7), an ATIN for a dependant, or none of these. It never asks for the number or keeps
             it: you write it on the return. Finish and the worksheet name Form W-7 for each person applying or renewing, with the ITIN
             Operation's address in place of the usual one, and the return's credits follow the rules above. Which number a person has is
-            never listed on the worksheet.
+            never listed on the worksheet. Finish says when an education credit is left out for a number missing, and which one rests on
+            an ITIN applied for or renewed; a dependant's lifetime learning credit that rests on an ITIN applied for or renewed, with
+            nothing else claimed for them, isn't worked out.
+          </InApp>
+          <InApp>
+            Taxi used to give the education credits for a student with no social security number, ITIN or ATIN, the American opportunity
+            credit when you, or your spouse filing jointly, had neither a social security number nor an ITIN, and a dependant's education
+            credit on the return of someone who can be claimed as a dependent. If you printed a 2025 US return with Form 8863 before this
+            changed and any of these was yours, print it again: Form 8863, Schedule 3 line 3 and Form 1040 line 29 can be lower or gone,
+            and the refund smaller. If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi doesn't
+            prepare.
           </InApp>
         </>
       ),

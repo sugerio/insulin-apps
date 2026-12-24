@@ -1,7 +1,9 @@
+import { filingDeadline, formatDate } from "./dates.ts";
+import type { Dec } from "./engine/decimal.ts";
 import type { Evaluation, PersonResult } from "./engine/evaluate.ts";
 import type { Formula } from "./engine/formula.ts";
-import { documentName, type RuleSet } from "./engine/rules.ts";
-import { OUTSIDE_US, US_STATE_NAMES, isIssueOf, type Issue, type UsState } from "./people.ts";
+import { documentName, type RuleSet, type StateReturn } from "./engine/rules.ts";
+import { OUTSIDE_US, US_STATE_NAMES, isIssueOf, type Country, type Issue, type UsState } from "./people.ts";
 import { leftInModule } from "./progress.ts";
 import type { Slip } from "./returns.ts";
 
@@ -151,14 +153,66 @@ function whoFor(evaluation: Evaluation, personId: string, each: { applies: Formu
 const named = (text: string, name: string | null) => (name === null ? text : text.replaceAll("{name}", name));
 
 /**
- * What a person's return says about filing that names no form to add (forms.yaml `notes`), in the rules' order: on
- * Finish all of them, on the worksheet only those that go with the return (`worksheet`).
+ * What a person's return says about filing that names no form to add (forms.yaml `notes`), in the rules' order, each
+ * with its sentences that apply (`more`), the amounts it names and the date the return is due: on Finish all of them,
+ * on the worksheet only those that go with the return (`worksheet`). Then what another state's W-2 means, and what the
+ * return's state's filing requirement says of it (`required`).
  */
 export function notesOf(rules: RuleSet, evaluation: Evaluation, personId: string, where: "finish" | "worksheet"): string[] {
   return [
-    ...rules.notes.filter((each) => !each.mail && (where === "finish" || each.worksheet)).flatMap((each) => whoFor(evaluation, personId, each).map((name) => named(each.text, name))),
+    ...rules.notes
+      .filter((each) => !each.mail && (where === "finish" || each.worksheet))
+      .flatMap((each) =>
+        whoFor(evaluation, personId, each).map((name) => {
+          const more = each.more.filter((part) => evaluation.evaluate(personId, part.when).value === true).map((part) => `. ${part.text}`);
+          return noteWords(rules, evaluation, personId, named(`${each.text}${more.join("")}`, name));
+        }),
+      ),
     ...otherStateWages(rules, evaluation, personId).notes,
+    ...notRequired(rules, evaluation, personId),
   ];
+}
+
+/** A note's words with the amounts it names (`{line.<id>}`, from the return's side) and the date the return is due (`{due}`). */
+function noteWords(rules: RuleSet, evaluation: Evaluation, personId: string, text: string): string {
+  return text
+    .replace(/\{line\.([^}]+)\}/g, (_, id: string) => money(evaluation.line(personId, id).value))
+    .replaceAll("{due}", formatDate(filingDeadline(rules.country as Country, rules.year)));
+}
+
+/** An amount as Finish and the worksheet write one: $1,234.56. */
+function money(value: Dec | null): string {
+  if (value === null) return "an amount not worked out yet";
+  const rounded = value.roundTo(2, "HALF_UP");
+  const [whole, fraction = ""] = rounded.abs().toString().split(".");
+  return `${rounded.isNegative() ? "-" : ""}$${whole!.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.${fraction.padEnd(2, "0")}`;
+}
+
+/**
+ * The state returns a person's return shows (its balance is among the return's result lines, as its refund's
+ * `resultWhen` says), in the order of their codes.
+ */
+export function statesOf(rules: RuleSet, evaluation: Evaluation, personId: string): StateReturn[] {
+  const shown = new Set(evaluation.resultOf(personId));
+  return rules.states.filter((state) => shown.has(state.balance.refund));
+}
+
+/**
+ * A state return the return has that the state's filing requirement doesn't ask for (its `required` line is 0): it is
+ * prepared and printed all the same, and filed only to get back the tax withheld or a refundable credit.
+ */
+function notRequired(rules: RuleSet, evaluation: Evaluation, personId: string): string[] {
+  return statesOf(rules, evaluation, personId)
+    .filter((state) => state.required !== undefined && evaluation.line(personId, state.required).value?.isZero() === true)
+    .map(
+      (state) =>
+        `${state.name}'s filing requirement doesn't ask you to file ${state.form} for ${rules.year}: Taxi prepared it all the same. File it to get back ${state.name} tax withheld, or a refundable ${state.name} credit, on it`,
+    );
+}
+
+/** Whether a state's return of this return is a joint one: its `joint` line, or as the federal return is filed. */
+export function stateJoint(state: StateReturn, joint: boolean, line: (id: string) => Dec | null): boolean {
+  return state.joint === undefined ? joint : line(state.joint)?.isZero() === false;
 }
 
 /**
@@ -244,8 +298,10 @@ export function spouseOf<T extends { personId: string }>(people: T[], personId: 
   return people.find((each) => each.personId !== personId);
 }
 
-/** Who publishes a form, by its site, as Finish and the worksheet name them. */
-export function agencyOf(site: string): string {
+/** Who publishes a form, by its site, as Finish and the worksheet name them: a state's agency where its entry names it. */
+export function agencyOf(site: string, rules?: Pick<RuleSet, "states">): string {
+  const state = rules?.states.find((each) => each.site !== undefined && (site === each.site || site.endsWith(`.${each.site}`)));
+  if (state?.agency !== undefined) return state.agency;
   if (site.endsWith("irs.gov")) return "IRS";
   if (site.endsWith("ftb.ca.gov")) return "California's Franchise Tax Board (FTB)";
   if (site.endsWith("tax.ny.gov")) return "New York's Department of Taxation and Finance (DTF)";
@@ -255,14 +311,23 @@ export function agencyOf(site: string): string {
 
 /**
  * The forms a person's return needs that aren't out yet for its year (`formsNotOut`: a later year prints only its own
- * forms, never the year before's), by the agency that publishes them, in the rules' order, each title once.
+ * forms, never the year before's), by the agency that publishes them, in the rules' order, each title once. A state's
+ * return the return has whose form (`form`, Form IL-1040) the year neither prints nor names (a state new in its year)
+ * names it by the state's `agency`: a state's rules can come before its forms do.
  */
 export function formsNotOut(rules: RuleSet, evaluation: Evaluation, personId: string): { agency: string; forms: string[] }[] {
   const byAgency = new Map<string, Set<string>>();
+  const add = (agency: string, title: string) => byAgency.set(agency, (byAgency.get(agency) ?? new Set()).add(title));
   for (const each of rules.formsNotOut) {
     if (evaluation.evaluate(personId, each.applies).value !== true) continue;
-    const agency = agencyOf(each.site);
-    byAgency.set(agency, (byAgency.get(agency) ?? new Set()).add(each.title));
+    add(agencyOf(each.site, rules), each.title);
+  }
+  // A form's title starts with its name: "Form 540, California Resident Income Tax Return".
+  const isForm = (title: string, form: string) => title === form || title.startsWith(`${form},`);
+  for (const state of statesOf(rules, evaluation, personId)) {
+    if (state.agency === undefined) continue;
+    const known = [...rules.forms.values(), ...rules.formsNotOut].some((form) => isForm(form.title, state.form));
+    if (!known) add(state.agency, state.form);
   }
   return [...byAgency].map(([agency, forms]) => ({ agency, forms: [...forms] }));
 }

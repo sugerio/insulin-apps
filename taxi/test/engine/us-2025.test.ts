@@ -795,7 +795,7 @@ describe("part 6: investments, retirement income, adjustments, itemized deductio
   });
 
   it("takes foreign tax as a credit up to $300 without Form 1116, and says so above", () => {
-    const foreign = (tax: string) => withSlips(oneW2({ wages: "50000", answers: { hasDividends: true } }), { type: "DIV", issuer: "Fund", boxes: { "1A": "1000", "7": tax } });
+    const foreign = (tax: string) => withSlips(oneW2({ wages: "50000", answers: { hasDividends: true, foreignIncomeBeyond1099: false } }), { type: "DIV", issuer: "Fund", boxes: { "1A": "1000", "7": tax } });
     expect(line(foreign("300"), "S3.1")).toBe("300");
     expect(notes(foreign("301"))).toMatch(/Form 1116/);
   });

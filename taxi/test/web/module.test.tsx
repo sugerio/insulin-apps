@@ -279,6 +279,120 @@ describe("a step's requests", () => {
     });
   });
 
+  describe("a slip the step's own Save sends and the server refuses", () => {
+    // A W-2 changed in its open form and not saved by its own Save: the step's Save (or Save and continue) sends it
+    // first, and the server's reason shows beside the box, as when the form's own Save sends it.
+    const onReturn = () => screen.getByRole("region", { name: "On your return" });
+    const box = (number: number, issuer = "Acme Tools") =>
+      within(within(onReturn()).getByRole("form", { name: `Edit W2 from ${issuer}` })).getByLabelText(new RegExp(`^Box ${number} `)) as HTMLInputElement;
+    const reasonAt = (input: HTMLInputElement) => within(input.closest("tr")!).queryByText("Enter an amount like 1234.56");
+    const toggle = (issuer: string) => fireEvent.click(within(onReturn()).getByRole("button", { name: `W-2 from ${issuer}` }));
+    const saveAndContinue = () => screen.getByRole("button", { name: "Save and continue" });
+
+    /** Alex alone, single, in Florida, in a US 2025 year, with a W-2 from each issuer given (not confirmed yet). */
+    async function seedUs(server: TestServer, issuers = ["Acme Tools"]) {
+      const alex = (await (await server.call("POST", "/api/people", { as: OWNER, body: { name: "Alex Rivera", relationship: "self", birthDate: "1991-03-03" } })).json()) as Person;
+      let year = (await (await server.call("POST", "/api/years", { as: OWNER, body: { year: 2025, country: "us", people: [alex.id] } })).json()) as TaxYear;
+      year = (await (
+        await server.call("PUT", "/api/years/2025/personal-info", {
+          as: OWNER,
+          body: { revision: year.revision, maritalStatus: "single", adults: [{ personId: alex.id, province: "FL", residentAllYear: true }] },
+        })
+      ).json()) as TaxYear;
+      for (const issuer of issuers) {
+        const response = await server.call("POST", "/api/years/2025/slips", {
+          as: OWNER,
+          body: { revision: year.revision, personId: alex.id, type: "W2", issuer, boxes: { 1: "40000", 2: "3500" } },
+        });
+        year = (await response.json()) as TaxYear;
+      }
+    }
+
+    type SlipSave = { box1: string | undefined; status: number; issues: { path: string; message: string }[] };
+    /** The slip saves the page sends from now on, each with box 1 as sent, and the status and issues the server answered. */
+    function recordSlipSaves(): Promise<SlipSave>[] {
+      const send = globalThis.fetch;
+      const saves: Promise<SlipSave>[] = [];
+      vi.stubGlobal("fetch", (input: RequestInfo | URL, init: RequestInit = {}) => {
+        const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, ORIGIN);
+        const answer = send(input, init);
+        if (init.method === "PATCH" && /^\/api\/years\/[^/]+\/slips\/[^/]+$/.test(url.pathname)) {
+          const { boxes } = JSON.parse(String(init.body)) as { boxes: Record<string, string> };
+          saves.push(
+            answer.then(async (response) => {
+              const body = (await response.clone().json()) as { error?: { issues?: SlipSave["issues"] } };
+              return { box1: boxes[1], status: response.status, issues: body.error?.issues ?? [] };
+            }),
+          );
+        }
+        return answer;
+      });
+      return saves;
+    }
+
+    /**
+     * Types `amount` in box 1 and presses the step's button: the server gets it as typed (no check in the browser
+     * stops it) and refuses it at box 1, and the page says so once the request has ended.
+     */
+    async function refusedBy(saves: Promise<SlipSave>[], button: () => HTMLElement, amount: string) {
+      const before = saves.length;
+      fireEvent.change(box(1), { target: { value: amount } });
+      await clickWhenEnabled(button);
+      await waitFor(() => expect(saves.length).toBe(before + 1));
+      expect(await saves.at(-1)).toEqual({ box1: amount, status: 400, issues: [{ path: "boxes.1", message: "Enter an amount like 1234.56" }] });
+      await waitFor(() => expect((button() as HTMLButtonElement).disabled).toBe(false));
+      expect(screen.getByText("W-2 from Acme Tools wasn't saved. See why on it.")).toBeTruthy();
+    }
+
+    for (const [name, button] of [
+      ["Save and continue", saveAndContinue],
+      ["Save", pageSave],
+    ] as const) {
+      it(`shows why beside the box when ${name} sends it, until the box changes, and again on the next refusal`, async () => {
+        const { router } = await renderApp("/returns/2025/income", { seed: (s) => seedUs(s) });
+        await screen.findByRole("region", { name: "On your return" });
+        const saves = recordSlipSaves();
+        await refusedBy(saves, button, "4O000");
+        expect(router.state.location.pathname).toMatch(/\/income$/);
+        expect(box(1).getAttribute("aria-invalid")).toBe("true");
+        expect(reasonAt(box(1))).toBeTruthy();
+        // Changed, the box no longer says why: the reason was about the value it had.
+        fireEvent.change(box(1), { target: { value: "41000" } });
+        expect(box(1).getAttribute("aria-invalid")).toBeNull();
+        expect(reasonAt(box(1))).toBeNull();
+        // Refused again, it says why again.
+        await refusedBy(saves, button, "12.345");
+        expect(router.state.location.pathname).toMatch(/\/income$/);
+        expect(box(1).getAttribute("aria-invalid")).toBe("true");
+        expect(reasonAt(box(1))).toBeTruthy();
+        // A form that starts again (the slip closed and opened) still says why, over what was typed.
+        toggle("Acme Tools");
+        toggle("Acme Tools");
+        expect(box(1).value).toBe("12.345");
+        expect(box(1).getAttribute("aria-invalid")).toBe("true");
+        expect(reasonAt(box(1))).toBeTruthy();
+      });
+    }
+
+    it("leaves a slip whose save didn't start as it was: a box changed since its own refusal still says nothing", async () => {
+      await renderApp("/returns/2025/income", { seed: (s) => seedUs(s, ["Acme Tools", "Birch Works"]) });
+      await screen.findByRole("region", { name: "On your return" });
+      const saves = recordSlipSaves();
+      // Birch Works' own Save is refused at box 2; then box 2 is changed, so it no longer says why.
+      fireEvent.change(box(2, "Birch Works"), { target: { value: "1.234" } });
+      fireEvent.click(within(within(onReturn()).getByRole("form", { name: "Edit W2 from Birch Works" })).getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(box(2, "Birch Works").getAttribute("aria-invalid")).toBe("true"));
+      fireEvent.change(box(2, "Birch Works"), { target: { value: "3600" } });
+      expect(reasonAt(box(2, "Birch Works"))).toBeNull();
+      // The step's Save sends Acme Tools' first, which is refused: Birch Works' is never sent.
+      await refusedBy(saves, pageSave, "4O000");
+      expect(reasonAt(box(1))).toBeTruthy();
+      expect(box(2, "Birch Works").value).toBe("3600");
+      expect(box(2, "Birch Works").getAttribute("aria-invalid")).toBeNull();
+      expect(reasonAt(box(2, "Birch Works"))).toBeNull();
+    });
+  });
+
   it("saves a slip changed in its open form with the step, and confirms it on Save and continue", async () => {
     const { server, router } = await renderApp("/returns/2025/income", { seed: (s) => seed(s, { slip: true }) });
     const onReturn = await screen.findByRole("region", { name: "On your return" });

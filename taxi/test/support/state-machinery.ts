@@ -1,0 +1,32 @@
+import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { loadRuleSet, type RuleSet } from "../../src/app/shared/engine/rules.ts";
+import { APP_ROOT, RULES_ROOT, compileNamed } from "../../scripts/rules-source.ts";
+
+/**
+ * The 2026 US rules with Zephyr, the test state of test/fixtures/state-machinery/, in a folder of its own, compiled in a
+ * scratch copy of rules/us: by its own code, ZZ, added to the state codes of the slips' state boxes, or by a real
+ * state's (`code`), so Personal info's picker lists it. Wisconsin has an agreement with it there.
+ */
+export function zephyrRules(code = "ZZ"): RuleSet {
+  const root = mkdtempSync(join(tmpdir(), "taxi-zephyr-"));
+  try {
+    cpSync(join(RULES_ROOT, "us"), join(root, "us"), { recursive: true });
+    const folder = join(root, "us/2026/states", code.toLowerCase());
+    cpSync(join(APP_ROOT, "test/fixtures/state-machinery/zz"), folder, { recursive: true });
+    for (const file of readdirSync(folder)) writeFileSync(join(folder, file), readFileSync(join(folder, file), "utf8").replaceAll("ZZ", code));
+    if (code === "ZZ") {
+      for (const file of ["2025/slips.yaml", "2025/investments.yaml", "2025/self-employment.yaml", "2025/retirement.yaml", "2026/slips.yaml"]) {
+        const path = join(root, "us", file);
+        writeFileSync(path, readFileSync(path, "utf8").replaceAll("WV, WI, WY]", "WV, WI, WY, ZZ]"));
+      }
+    }
+    const otherStates = join(root, "us/2025/other-states.yaml");
+    const text = readFileSync(otherStates, "utf8").replace("reciprocity: [IL, IN, KY, MI]", `reciprocity: [IL, IN, KY, MI, ${code}]`);
+    writeFileSync(otherStates, code === "ZZ" ? `${text}  ZZ: { wages: taxed, source: "Synthetic: a test fixture" }\n` : text);
+    return loadRuleSet(compileNamed("us-2026", root));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}

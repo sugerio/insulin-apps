@@ -856,7 +856,7 @@ describe("2025 US forms", () => {
       id: "d1",
       name,
       birthDate,
-      answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, fullTimeStudent: true, studentExpenses: "5000", studentCredit: "llc" },
+      answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, fullTimeStudent: true, studentExpenses: "5000", studentCredit: "llc", releasedToOther: false },
     });
     // education-joint-llc-spouse-student-no-tin with a dependant at college with an SSN: the spouse's own courses count
     // for nothing (no number), so page 2 is the dependant's, and there is no other student.

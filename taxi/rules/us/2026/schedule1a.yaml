@@ -18,7 +18,7 @@ questions:
       Tips customers chose to give you, in cash or by card, in a job on the IRS's list of tipped occupations (such as
       wait staff, bartenders, hairdressers, delivery and rideshare drivers; see IRS.gov/TippedOccupations). Box 12 of your
       W-2, code TP, shows the cash tips you reported to your employer, and is the amount to start from; box 14b shows the
-      occupation code, and 000 there means some of the tips were in a job not on the list, which don't count. Not service
+      occupation codes, and 000 among them means some of the tips were in a job not on the list, which don't count. Not service
       charges or automatic gratuities. Enter 0 if your job isn't on the list.
   # 2025's, starting from code TT.
   qualifiedOvertime:

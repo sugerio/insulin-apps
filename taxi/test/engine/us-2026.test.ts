@@ -566,8 +566,9 @@ describe("the law's changes for 2026", () => {
     Object.assign(nec.boxes, { "1B": "300", "1C": "101", "1D": "200" });
     expect(value(input, "SC.1")).toBe(before);
     expect(person(input).unhandled).toEqual([]);
-    // Box 1c is a code, three digits, not dollars, as the W-2's box 14b.
-    expect(rules.slips.get("NEC")!.counts).toEqual(["1C"]);
+    // Box 1c, a code of three digits, is kept as printed (000 too), as the W-2's box 14b.
+    const necType = rules.slips.get("NEC")!;
+    expect([necType.codes["1C"], necType.otherNames, necType.informational]).toEqual([["000"], ["1C"], ["1B", "1D", "7"]]);
   });
 
   it("has 2025's W-2 boxes with box 12's codes TP, TT and TA and boxes 14a and 14b, and box 20 still takes any locality", () => {
@@ -577,10 +578,11 @@ describe("the law's changes for 2026", () => {
     const w2025 = rules2025.slips.get("W2")!;
     expect(Object.keys(w2.boxes).filter((box) => !(box in w2025.boxes))).toEqual(["12TA", "12TP", "12TT", "14A", "14B"]);
     expect(Object.keys(w2025.boxes).filter((box) => !(box in w2.boxes))).toEqual([]);
-    expect([w2.codes["20"], w2.otherNames, w2.aliases]).toEqual([["NYC", "YONKERS"], ["20"], { 20: { NYC: ["NY CITY", "NEW YORK CITY"] } }]);
-    // Code TA (a Trump account, already out of box 1), 14a (Other) and 14b (the tipped occupation codes) change nothing.
-    expect(w2.informational).toEqual(["3", "11", "18", "12TA", "14A", "14B"]);
-    expect(w2.counts).toEqual(["14B"]);
+    expect([w2.codes["20"], w2.aliases]).toEqual([["NYC", "YONKERS"], { 20: { NYC: ["NY CITY", "NEW YORK CITY"] } }]);
+    // Code TA (a Trump account, already out of box 1) and 14a (Other) change nothing. 14b's tipped occupation codes are
+    // kept as printed (101, 000), like box 20's localities, and read by no line.
+    expect(w2.informational).toEqual(["3", "11", "18", "12TA", "14A"]);
+    expect([w2.codes["14B"], w2.otherNames, w2.counts]).toEqual([["000"], ["20", "14B"], []]);
     expect([...rules.usedBoxes.get("W2")!].filter((box) => box.startsWith("12"))).toEqual(expect.arrayContaining(["12W", "12TP", "12TT"]));
     // 2025's W-2 has none of them.
     expect(["12TA", "12TP", "12TT", "14A", "14B"].filter((box) => box in w2025.boxes)).toEqual([]);

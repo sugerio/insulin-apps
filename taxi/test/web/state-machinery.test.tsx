@@ -68,7 +68,7 @@ describe("a 2026 US year", () => {
     });
   });
 
-  it("saves a W-2's box 12 codes TP, TT and TA and box 14b beside another locality, and Income starts the tips and overtime from TP and TT", async () => {
+  it("saves a W-2's box 12 codes TP, TT and TA and box 14b's codes beside another locality, and Income starts the tips and overtime from TP and TT", async () => {
     let alexId = "";
     const { server, router } = await renderApp("/returns/2026-us/confirm", {
       seed: async (s) => {
@@ -84,18 +84,17 @@ describe("a 2026 US year", () => {
     fireEvent.change(within(form).getByLabelText("Issued by"), { target: { value: "Example Diner" } });
     // The 2026 W-2's new boxes, in the form's order: box 12's codes, then 14a and 14b.
     const labels = within(form)
-      .getAllByRole("textbox")
-      .map((input) => input.getAttribute("aria-label") ?? "")
-      .filter((label) => /^Box 1[24]/.test(label));
+      .getAllByLabelText(/^Box 1[24]/)
+      .map((input) => input.getAttribute("aria-label"));
     expect(labels).toEqual([
       "Box 12TA Box 12, code TA: employer contributions to a Trump account",
       "Box 12TP Box 12, code TP: cash tips reported to your employer",
       "Box 12TT Box 12, code TT: qualified overtime compensation",
       "Box 12W Box 12, code W: employer contributions to your health savings account",
       "Box 14A Other",
-      "Box 14B Treasury tipped occupation code",
+      "Box 14B Treasury tipped occupation code(s)",
     ]);
-    for (const [box, amount] of [["1", "52,000"], ["7", "9,000"], ["12TA", "500"], ["12TP", "9,000"], ["12TT", "1,200"], ["14B", "101"], ["19", "1,950"]] as const) {
+    for (const [box, amount] of [["1", "52,000"], ["7", "9,000"], ["12TA", "500"], ["12TP", "9,000"], ["12TT", "1,200"], ["14B", "101, 000"], ["19", "1,950"]] as const) {
       fireEvent.change(within(form).getByLabelText(new RegExp(`^Box ${box} `)), { target: { value: amount } });
     }
     fireEvent.change(within(form).getByLabelText("Box 20 Locality name"), { target: { value: "Philadelphia" } });
@@ -103,7 +102,7 @@ describe("a 2026 US year", () => {
     expect(await screen.findByText("W-2 · Example Diner")).toBeTruthy();
     await waitFor(async () => {
       const slips = (await (await server.call("GET", "/api/years/2026-us/slips")).json()) as SlipList;
-      expect(slips.slips.map((slip) => slip.boxes)).toEqual([{ 1: "52000", 7: "9000", "12TA": "500", "12TP": "9000", "12TT": "1200", "14B": "101", 19: "1950", 20: "PHILADELPHIA" }]);
+      expect(slips.slips.map((slip) => slip.boxes)).toEqual([{ 1: "52000", 7: "9000", "12TA": "500", "12TP": "9000", "12TT": "1200", "14B": "101, 000", 19: "1950", 20: "PHILADELPHIA" }]);
     });
 
     // Income asks the qualified tips and overtime, each starting from its code, not from box 7.

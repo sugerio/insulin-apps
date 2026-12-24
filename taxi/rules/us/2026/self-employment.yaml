@@ -46,12 +46,13 @@ slips:
       6: State
       7: State income
     # Box 6 is the state's code (the payer's state number after it isn't read); box 5, with it, is California's
-    # withholding (california.yaml). Box 7 is in box 1a already.
+    # withholding (california.yaml). Box 7 is in box 1a already. Box 1c, the Treasury tipped occupation code, is kept as
+    # printed (000 for an occupation not on the IRS's list), as the W-2's box 14b (slips.yaml), and only shown.
     codes:
+      1C: ["000"]
       6: [AL, AK, AZ, AR, CA, CO, CT, DE, DC, FL, GA, HI, ID, IL, IN, IA, KS, KY, LA, ME, MD, MA, MI, MN, MS, MO, MT, NE, NV, NH, NJ, NM, NY, NC, ND, OH, OK, OR, PA, RI, SC, SD, TN, TX, UT, VT, VA, WA, WV, WI, WY]
-    # Box 1c is the Treasury tipped occupation code, a number of three digits, not dollars.
-    informational: [1B, 1C, 1D, 7]
-    counts: [1C]
+    otherNames: [1C]
+    informational: [1B, 1D, 7]
 
 lines:
   # 2025's, with box 1a for box 1.

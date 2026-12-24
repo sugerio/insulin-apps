@@ -51,7 +51,7 @@ async function pennsylvania(year: number): Promise<{ alex: Person; key: string; 
 
 /** A server's 2026 W-2 in Philadelphia: tips (box 7 and code TP), overtime (TT), a Trump account (TA), box 14a and 14b. */
 const SERVER_W2 = {
-  1: "52000", 2: "5200", 4: "3224", 5: "52000", 6: "754", 7: "9000", "12TA": "500", "12TP": "9000", "12TT": "1200", "14A": "350", "14B": "101",
+  1: "52000", 2: "5200", 4: "3224", 5: "52000", 6: "754", 7: "9000", "12TA": "500", "12TP": "9000", "12TT": "1200", "14A": "350", "14B": "101, 000",
   15: "PA", 16: "52000", 17: "1596", 18: "52000", 19: "1950", 20: "Philadelphia",
 };
 
@@ -61,19 +61,22 @@ describe("the 2026 W-2's new boxes beside another box 20 locality", () => {
     const added = await json<TaxYear>(server.call("POST", `/api/years/${key}/slips`, { body: { revision, personId: alex.id, type: "W2", issuer: "Example Diner", boxes: SERVER_W2 } }), 201);
     const [slip] = (await json<SlipList>(server.call("GET", `/api/years/${key}/slips`))).slips;
     expect(slip!.boxes).toEqual({ ...SERVER_W2, 20: "PHILADELPHIA" });
+    // 14b's code 000, an occupation not on the IRS's list, stays 000.
+    const changed = await json<TaxYear>(server.call("PATCH", `/api/years/${key}/slips/${slip!.id}`, { body: { revision: added.revision, boxes: { ...SERVER_W2, "14B": "000" } } }));
+    expect((await json<SlipList>(server.call("GET", `/api/years/${key}/slips`))).slips[0]!.boxes["14B"]).toBe("000");
 
     // None of the new boxes is "not handled": TP and TT start the tips and overtime asked on Income, TA, 14a and 14b
     // change nothing. A box the W-2 doesn't have is still refused.
     const estimate = await json<Estimate>(server.call("GET", `/api/years/${key}/estimate`));
     expect(estimate.result.people[0]!.unhandled.filter((note) => note.includes("isn't handled"))).toEqual([]);
     const refused = await json<{ error: { issues: { path: string; message: string }[] } }>(
-      server.call("PATCH", `/api/years/${key}/slips/${slip!.id}`, { body: { revision: added.revision, boxes: { ...SERVER_W2, "12DD": "4000" } } }),
+      server.call("PATCH", `/api/years/${key}/slips/${slip!.id}`, { body: { revision: changed.revision, boxes: { ...SERVER_W2, "12DD": "4000" } } }),
       400,
     );
     expect(refused.error.issues).toEqual([{ path: "boxes.12DD", message: "W2 has no box 12DD" }]);
   });
 
-  it("keeps them as AI read them, 14a and 14b in either case, with another locality, and AI reading is told how to read them", async () => {
+  it("keeps them as AI read them, 14b's codes as printed, with another locality, and AI reading is told how to read them", async () => {
     const { alex, key } = await pennsylvania(2026);
     answers.push({
       kind: "read",
@@ -83,7 +86,7 @@ describe("the 2026 W-2's new boxes beside another box 20 locality", () => {
           type: "W2",
           person: "ALEX RIVERA",
           issuer: "Example Diner",
-          boxes: { 1: "52,000.00", 7: "9000", "12TP": "9000.00", "12TT": "1200", "12TA": "500", "14a": "350", "14b": "101", 18: "52000", 19: "1950", 20: "Pittsburgh SD" },
+          boxes: { 1: "52,000.00", 7: "9000", "12TP": "9000.00", "12TT": "1200", "12TA": "500", "14b": "101, 000", 18: "52000", 19: "1950", 20: "Pittsburgh SD" },
           unsure: [],
         },
       ],
@@ -95,7 +98,7 @@ describe("the 2026 W-2's new boxes beside another box 20 locality", () => {
     );
     expect(result.status).toBe("read");
     const [slip] = (await json<SlipList>(server.call("GET", `/api/years/${key}/slips`))).slips;
-    expect(slip!.boxes).toEqual({ 1: "52000", 7: "9000", "12TP": "9000", "12TT": "1200", "12TA": "500", "14A": "350", "14B": "101", 18: "52000", 19: "1950", 20: "PITTSBURGH SD" });
+    expect(slip!.boxes).toEqual({ 1: "52000", 7: "9000", "12TP": "9000", "12TT": "1200", "12TA": "500", "14B": "101, 000", 18: "52000", 19: "1950", 20: "PITTSBURGH SD" });
 
     const prompt = promptFor(contexts[0]!);
     for (const box of [
@@ -103,14 +106,14 @@ describe("the 2026 W-2's new boxes beside another box 20 locality", () => {
       "12TP (Box 12, code TP: cash tips reported to your employer)",
       "12TT (Box 12, code TT: qualified overtime compensation)",
       "14A (Other)",
-      "14B (Treasury tipped occupation code)",
+      "14B (Treasury tipped occupation code(s); a code, one of 000, or any other name as printed)",
       "20 (Locality name; a code, one of NYC, YONKERS, or any other name as printed)",
     ]) {
       expect(prompt).toContain(box);
     }
     // The W-2's note, with #93's localities kept; the 1099-NEC's box 1a; the 1099-R's boxes 7a to 7d.
     expect(prompt).toContain("Box 12 holds codes with amounts: report only the amounts with codes W, TA, TP and TT, under 12W, 12TA, 12TP and 12TT.");
-    expect(prompt).toContain("Box 14b holds the Treasury tipped occupation codes, three digits each (000 for an occupation not on the IRS's list): report the first under 14B.");
+    expect(prompt).toContain("Boxes 13 and 14a aren't read. Box 14b holds one or two Treasury tipped occupation codes, three digits each (000 for an occupation not on the IRS's list): report them under 14B as printed, two with a comma between them (101, 000).");
     expect(prompt).toContain("report any other locality (a city, township, borough or school district) by its name as printed");
     expect(prompt).toContain("box 1a of a 1099-DIV or a 1099-NEC is 1A");
     expect(prompt).toContain("Its box 7a holds one or two distribution codes: report the first under 7A and a second, if any, under 7A2");

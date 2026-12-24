@@ -482,17 +482,17 @@ export function documentName(slipType: SlipType | undefined, id: string): string
 
 /**
  * What a slip's code box holds for a value as typed or read, or null when it can't hold it: one of its codes; or, in a box
- * that holds other names too (`otherNames`, a W-2's box 20), the value in capitals with single spaces, so a code typed in
- * lower case is the code ("yonkers" is YONKERS), a name the code also goes by is the code ("New York City" is NYC:
- * `aliases`), and any other name of up to 40 letters, digits, spaces and . , ' & / ( ) # - is kept as written
- * (PHILADELPHIA, LOWER MERION TWP).
+ * that holds other names too (`otherNames`, a W-2's box 20), the value trimmed, in capitals with single spaces and its
+ * curly apostrophes straight, so a code typed in lower case is the code ("yonkers" is YONKERS), a name the code also goes
+ * by is the code ("New York City" is NYC: `aliases`), and any other name of up to 40 letters, digits, spaces and
+ * . , ' & / ( ) # - is kept as written (PHILADELPHIA, LOWER MERION TWP, O'FALLON for " O’Fallon").
  */
 export function slipCode(slipType: Pick<SlipType, "codes" | "otherNames" | "aliases">, box: string, value: string): string | null {
   const codes = slipType.codes[box];
   if (codes === undefined) return null;
   if (codes.includes(value)) return value;
   if (!slipType.otherNames.includes(box)) return null;
-  const written = value.trim().replace(/\s+/g, " ").toUpperCase();
+  const written = value.trim().replace(/\s+/g, " ").replace(/[‘’]/g, "'").toUpperCase();
   const alias = Object.entries(slipType.aliases[box] ?? {}).find(([, names]) => names.includes(written));
   if (alias !== undefined) return alias[0];
   return codes.includes(written) || /^[\p{L}\p{N}][\p{L}\p{N} .,'&/()#-]{0,39}$/u.test(written) ? written : null;

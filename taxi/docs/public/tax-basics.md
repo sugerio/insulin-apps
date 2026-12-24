@@ -211,8 +211,9 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   alternative minimum taxable income (line 4) is over $900,350 for 2025: the form then adds part of the exemption back,
   which Taxi doesn't work out yet, so it says so instead of giving the tax.
 - **The net investment income tax.** 3.8% of your interest, dividends and gains, or of your modified AGI over $200,000
-  ($250,000 filing jointly or as a qualifying surviving spouse, $125,000 separately) if that is less (Form 8960). If you
-  itemize, part of the state and local income tax you deducted comes off that investment income first (line 9b): Taxi
+  ($250,000 filing jointly or as a qualifying surviving spouse, $125,000 separately or as a head of household married to
+  a nonresident alien) if that is less (Form 8960). If you itemize, part of the state and local income tax you deducted
+  comes off that investment income first (line 9b): Taxi
   takes the share your investment income (line 8) is of your AGI, a method the IRS's instructions name as reasonable.
   Within it, Taxi's own choices are these: none when line 8 or your AGI is zero or less, at most all of the tax, and,
   when the limit on state and local taxes cut your deduction, the income tax's share of what you deducted. Property

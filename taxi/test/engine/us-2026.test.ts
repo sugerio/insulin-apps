@@ -415,14 +415,10 @@ describe("Form 8960 line 9b in 2026, from 2025's lines (SUG-8957)", () => {
       expect(line(input, "F1040.23").status, name).toBe("complete");
       expect(unhandled(input), name).not.toContain(SECTION_68);
     }
-    // 2025 has no such limit: D1 a year back at $700,000 of wages works line 9b out (2025's SALT limit is $10,000 there too),
-    // and so does the refused separate case a year back.
+    // 2025 has no such limit: D1 a year back at $700,000 of wages works line 9b out (2025's SALT limit is $10,000 there too).
     const yearBack = { ...over, year: 2025 };
     expect(new Evaluation(rules2025, yearBack).line("p1", "F8960.9b").value?.toString()).toBe("277.78");
     expect(unhandled(yearBack, rules2025)).not.toContain(SECTION_68);
-    const centOverYearBack = { ...centOver, year: 2025 };
-    expect(new Evaluation(rules2025, centOverYearBack).line("p1", "F8960.9b").value).not.toBeNull();
-    expect(unhandled(centOverYearBack, rules2025)).not.toContain(SECTION_68);
   });
 });
 

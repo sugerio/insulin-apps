@@ -39,7 +39,10 @@ Each return has seven steps:
 
 A step that isn't done says at its top what is left. In Income, Deductions and Credits, add what you have; what you
 don't add counts as none. Some items are groups: add self-employment, for example, and its card asks the kind of
-income, what you earned and your expenses.
+income, what you earned and your expenses. An amount left empty in a card you added isn't taken as 0: it stays
+unanswered, so **Save and continue** saves the rest, stays on the step and goes to it, and Finish waits for it (enter 0
+if you have none). An amount the return asks for as a figure is on its step, with nothing to add, until you enter it,
+0 included.
 
 > [!NOTE]
 > The forms are filled in with what Taxi knows: in Step 1 of the T1 your name, date of birth, marital status and

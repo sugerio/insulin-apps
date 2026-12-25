@@ -117,7 +117,10 @@ export const gettingStarted: DocTopic = {
               Under <b>Add to your return</b>, add the other kinds of income you had. One added without its slip is missing, to upload or enter
               right there. Self-employment, rental income, income earned abroad and a sale of real estate are groups: their card asks what
               they need, and shows a part only once it applies (a class's capital cost allowance once you pick the class, the years of a
-              home that was your residence only some of the years). What you don't add counts as none. Once self-employment is on the return,
+              home that was your residence only some of the years). What you don't add counts as none. An amount you leave empty in a card you
+              added isn't taken as 0: it stays unanswered, so <b>Save and continue</b> saves the rest, stays on the step and goes to it, and
+              Finish waits for it. Enter 0 if you have none. An amount the return asks for as a figure is on its step, with nothing to add,
+              until you enter it, 0 included. Once self-employment is on the return,
               Income also asks whether a business of yours had a place of business outside the province or territory where you lived at the end
               of the year, or outside Canada. No answer is assumed, so the return isn't worked out until you answer (saving Income without adding
               it answers no), and a yes isn't handled yet. For a Quebec resident whose T4s show
@@ -138,7 +141,7 @@ export const gettingStarted: DocTopic = {
             <li>
               <b>Credits.</b> Tuition (T2202, and unused tuition from last year), medical expenses and donations, and what your slips
               already claim, such as CPP and EI contributions. Uploaded donation and medical receipts are added; enter only what isn't on
-              one. A single parent with a child under 18 adds the child's net income, which lowers the amount for an eligible dependant.
+              one (0 if nothing). A single parent with a child under 18 adds the child's net income, which lowers the amount for an eligible dependant.
               Only the amounts that can change the return appear.
             </li>
             <li>

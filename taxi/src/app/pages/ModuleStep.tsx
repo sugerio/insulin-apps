@@ -31,9 +31,11 @@ import { rulesFor } from "../shared/rules/index.ts";
 // questions of that module in the year's rules (questions.yaml). "On your return" holds what the person has: a kind of
 // income or expense shown by a slip (the slips found, each opening into its boxes to change; a yes without one is
 // missing, to upload right there), an amount to enter, or something the app doesn't handle yet (named, never ignored).
-// "Add to your return" lists the rest of the module. Saving records what isn't on the return as none (no, or 0). A
-// choice of the module's own (Schedule 3-A's lines 7 and 8, where a No declines a benefit) is on the return while the
-// return asks it, and is never saved until it is made.
+// "Add to your return" lists the rest of the module. Saving records what isn't on the return as none (no, or 0). An
+// amount left empty on the return is left unanswered, never 0 (SUG-10053): 0 is an answer, typed. A choice of the
+// module's own (Schedule 3-A's lines 7 and 8, where a No declines a benefit), and an amount the return asks for as a
+// figure (`required`: the part of a code G rollover that went to a Roth IRA), are on the return while the return asks
+// them, and are never saved until they are given.
 // "From your slips" shows the module's amounts the slips already claim (rule lines with this `module`).
 
 export type ReturnModule = "income" | "deductions" | "credits";
@@ -45,8 +47,8 @@ const MODULE_PAGES: Record<ReturnModule, { title: string; about: string; next: S
 };
 
 /**
- * slip: shown by its slips. amount: an amount to enter. group: yes/no, then its parts. fact: yes/no, with a note.
- * choice: one of its options, to choose.
+ * slip: shown by its slips. amount: an amount to enter (one `required` is on the return while asked, like a choice).
+ * group: yes/no, then its parts. fact: yes/no, with a note. choice: one of its options, to choose.
  */
 type ItemKind = "slip" | "amount" | "group" | "fact" | "choice";
 interface Item {
@@ -83,13 +85,34 @@ function withDraft<T>(shown: Record<string, T>, changes: Record<string, { basis:
   return values;
 }
 
-/** The draft's entries as a request sends them; each change makes a new entry, so one changed since isn't among them. */
-const sentOf = (draft: Draft): Draft => ({ added: { ...draft.added }, amounts: { ...draft.amounts } });
+/**
+ * The amounts a request leaves unanswered, as the form shows them: empty (`amounts`), and an amount's own card on the
+ * return (`added`, with what its place will rest on once saved: no answer). Started again from what is stored, the form
+ * would put a starting amount suggested from documents in the field as if it were the answer, and the card back among
+ * those to add.
+ */
+interface Emptied {
+  amounts: string[];
+  added: Record<string, string>;
+}
 
-/** Once the answers a request sent are saved, its entries are no longer changes; an entry changed since stays. */
-function clearSent(draft: Draft, sent: Draft) {
+/**
+ * What a request sends: the draft's entries (each change makes a new entry, so one changed since isn't among them), and
+ * the amounts it leaves empty.
+ */
+type Sent = Draft & { emptied: Emptied };
+
+const sentOf = (draft: Draft, emptied: Emptied): Sent => ({ added: { ...draft.added }, amounts: { ...draft.amounts }, emptied });
+
+/**
+ * Once the answers a request sent are saved, its entries are no longer changes; an entry changed since stays. The
+ * amounts it left unanswered stay as they were shown, while nothing is stored for them.
+ */
+function clearSent(draft: Draft, sent: Sent) {
   for (const [id, entry] of Object.entries(sent.added)) if (draft.added[id] === entry) delete draft.added[id];
   for (const [id, entry] of Object.entries(sent.amounts)) if (draft.amounts[id] === entry) delete draft.amounts[id];
+  for (const id of sent.emptied.amounts) if (!(id in draft.amounts)) draft.amounts[id] = { basis: JSON.stringify(null), to: "" };
+  for (const [id, basis] of Object.entries(sent.emptied.added)) if (!(id in draft.added)) draft.added[id] = { basis, to: true };
 }
 
 type RequestState = { status: "idle" | "working" } | { status: "error"; error: unknown };
@@ -130,13 +153,14 @@ interface SlipForms {
 }
 
 /**
- * What the page points at: a question to go to (from the banner, or a choice Save and continue found not made), and
- * the choices marked as still to make. Kept by ModuleStep, as the form starts again once the year it saved comes back.
+ * What the page points at: a question to go to (from the banner, or a choice or an amount Save and continue found not
+ * given), and the questions marked as still to answer. Kept by ModuleStep, as the form starts again once the year it
+ * saved comes back.
  */
 interface Pointing {
-  toChoose: ReadonlySet<string>;
-  /** Goes to a question's field (or its card, or its button to add it), marking `choose` as choices to make. */
-  point: (target: string, choose?: string[]) => void;
+  toAnswer: ReadonlySet<string>;
+  /** Goes to a question's field (or its card, or its button to add it), marking `mark` as still to answer. */
+  point: (target: string, mark?: string[]) => void;
   /** The question to go to, once: the form calls it after it is shown. */
   take: () => string | null;
 }
@@ -149,10 +173,10 @@ export function ModuleStep({ module }: { module: ReturnModule }) {
   const slips = useSlips();
   // Kept here, as the form below starts again whenever the year changes (a slip saved, or an upload finishing on another
   // step): which slips were closed (they start open), what was changed and not saved yet, the request running or how
-  // the last one ended, what an upload in a card said, and the choices to point at. This step is mounted once per
-  // return and module, so each has its own.
+  // the last one ended, what an upload in a card said, and the choices and amounts to point at. This step is mounted
+  // once per return and module, so each has its own.
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
-  const [toChoose, setToChoose] = useState<ReadonlySet<string>>(new Set());
+  const [toAnswer, setToAnswer] = useState<ReadonlySet<string>>(new Set());
   const pointAt = useRef<string | null>(null);
   const draft = useRef<Draft>({ added: {}, amounts: {} });
   const [note, setNote] = useState<string | null>(null);
@@ -223,11 +247,11 @@ export function ModuleStep({ module }: { module: ReturnModule }) {
     },
   };
   const pointing: Pointing = {
-    toChoose,
-    point(target, choose = []) {
+    toAnswer,
+    point(target, mark = []) {
       pointAt.current = target;
       // Shown again even when nothing new is marked, so the form below goes to it.
-      setToChoose((current) => new Set([...current, ...choose]));
+      setToAnswer((current) => new Set([...current, ...mark]));
     },
     take() {
       const target = pointAt.current;
@@ -340,7 +364,9 @@ function ModuleForm({
         if (kind === "slip") return [question.id, slipsOf(question.slip!).length > 0 || answer === true];
         // A choice isn't something to add: it is on the return while the return asks it.
         if (kind === "choice") return [question.id, true];
-        if (kind === "amount") return [question.id, (typeof answer === "string" && Number(answer) !== 0) || receiptsOf(question).length > 0 || (answer === undefined && suggestionOf(question) !== null)];
+        // An amount the return asks for as a figure is on it while asked, like a choice; any other once it holds an
+        // amount, documents show it, or they suggest one.
+        if (kind === "amount") return [question.id, question.required === true || (typeof answer === "string" && Number(answer) !== 0) || receiptsOf(question).length > 0 || (answer === undefined && suggestionOf(question) !== null)];
         // A group with documents added to one of its parts (a 1099-NEC for the business) is on the return until it is
         // answered otherwise.
         if (kind === "group" && putOn(question)) return [question.id, true];
@@ -355,27 +381,33 @@ function ModuleForm({
           const answer = given[question.id];
           // Not answered yet: start from what the documents show.
           if (answer === undefined) return [question.id, suggestionOf(question) ?? ""];
-          return [question.id, typeof answer === "string" && Number(answer) !== 0 ? answer : ""];
+          // A stored 0 is none for a card not on the return, and an answer, shown as 0, for one that is (asked as a
+          // figure, or shown by receipts): saved untouched, it stays 0.
+          const onReturn = question.required === true || receiptsOf(question).length > 0;
+          return [question.id, typeof answer === "string" && (Number(answer) !== 0 || onReturn) ? answer : ""];
         }),
       // A choice of the module's own: as chosen, or not chosen yet.
       ...items.filter((item) => item.kind === "choice").map(({ question }) => [question.id, typeof given[question.id] === "string" ? given[question.id] : ""]),
-      // A group's parts: an amount or percent as entered (0 shown empty), a choice as chosen; not answered yet, an
-      // amount starts from what the documents show (the qualified tips from box 7 of the W-2).
+      // A group's parts: an amount or percent as entered, 0 too (an answer: saved untouched, it stays 0), a choice as
+      // chosen; not answered yet, an amount starts from what the documents show (the qualified tips on the W-2).
       ...parts.map((part) => {
         const answer = given[part.id];
         if (answer === undefined) return [part.id, suggestionOf(part) ?? ""];
-        if (typeof answer !== "string") return [part.id, ""];
-        return [part.id, part.type === "choice" || Number(answer) !== 0 ? answer : ""];
+        return [part.id, typeof answer === "string" ? answer : ""];
       }),
     ]) as Record<string, string>,
   }));
-  /** What an item's place on the return rests on: its answer, a group's parts' answers, and the slips or receipts showing it. */
-  const addedBasis = (id: string) => {
+  /**
+   * What an item's place on the return rests on: its answer, a group's parts' answers, and the slips or receipts
+   * showing it; as stored, or as it will be once a save is done (`stored`, and a slip it removes).
+   */
+  const addedBasis = (id: string, stored: Record<string, string | boolean> = given, removed?: Slip) => {
     const item = items.find((each) => each.question.id === id);
     if (!item) return "";
     const { question, kind } = item;
-    const parts = kind === "group" ? partsOf(question).map((part) => given[part.id] ?? null) : [];
-    return JSON.stringify([given[id] ?? null, ...parts, kind === "slip" ? slipsOf(question.slip!).length : receiptsOf(question).length]);
+    const parts = kind === "group" ? partsOf(question).map((part) => stored[part.id] ?? null) : [];
+    const showing = (kind === "slip" ? slipsOf(question.slip!) : receiptsOf(question)).filter((slip) => slip.id !== removed?.id);
+    return JSON.stringify([stored[id] ?? null, ...parts, showing.length]);
   };
   /** An amount rests on its answer alone: a starting amount suggested from documents isn't one. */
   const amountBasis = (id: string) => JSON.stringify(given[id] ?? null);
@@ -394,17 +426,17 @@ function ModuleForm({
   /**
    * Whether a line of the rules isn't zero with a group's card as it is on screen (its parts as typed or chosen, and the
    * page's other yes/no items as they are: adding a business shows the tips card's business tips), for a part asked only
-   * then: it shows as soon as it applies. A line that can't be worked out yet shows it.
+   * then: it shows as soon as it applies. A part left empty, or an amount that isn't one yet, is unanswered, as it is
+   * saved: a line that can't be worked out yet shows it.
    */
   const lineOnScreen = (group: Question, line: string) => {
-    const onScreen = partsOf(group).flatMap((part): [string, string][] => {
-      const value = amounts[part.id] ?? "";
-      if (part.type === "choice") return value ? [[part.id, value]] : [];
-      const amount = cleanAmount(value);
-      return [[part.id, /^-?\d+(\.\d+)?$/.test(amount) ? amount : "0"]];
-    });
     const yesOrNo = items.filter(({ kind }) => kind === "group" || kind === "fact").map(({ question }): [string, boolean] => [question.id, added[question.id] === true]);
-    const answers = { ...given, ...Object.fromEntries(yesOrNo), [group.id]: added[group.id] === true, ...Object.fromEntries(onScreen) };
+    const answers: Record<string, string | boolean> = { ...given, ...Object.fromEntries(yesOrNo), [group.id]: added[group.id] === true };
+    for (const part of partsOf(group)) {
+      const value = part.type === "choice" ? (amounts[part.id] ?? "") : cleanAmount(amounts[part.id] ?? "");
+      if (part.type === "choice" ? value !== "" : /^-?\d+(\.\d+)?$/.test(value)) answers[part.id] = value;
+      else delete answers[part.id];
+    }
     try {
       const value = new Evaluation(rules, { ...estimate.input, answers: { ...estimate.input.answers, [person.id]: answers } }).line(person.id, line).value;
       return !(value instanceof Dec) || !value.isZero();
@@ -425,22 +457,26 @@ function ModuleForm({
    */
   const choiceToSave = (id: string): [string, string | null][] => (amounts[id] ? [[id, amounts[id]!]] : id in given ? [[id, null]] : []);
 
+  /**
+   * An amount as saved: as entered, 0 included. One left empty is left unanswered, so the step says so: never 0 (an
+   * empty card would add nothing without a word, SUG-10053). One stored and emptied is cleared (null), as a choice is.
+   */
+  const amountToSave = (id: string): [string, string | null][] => {
+    const value = cleanAmount(amounts[id] ?? "");
+    return value ? [[id, value]] : id in given ? [[id, null]] : [];
+  };
+
   /** Every item of the module: on the return or not (none). A kind of income its slips already show isn't asked. */
   const answersToSave = () => ({
     [person.id]: Object.fromEntries(
       items.flatMap(({ question, kind }): [string, string | boolean | null][] => {
         if (kind === "slip") return slipsOf(question.slip!).length > 0 ? [] : [[question.id, added[question.id] === true]];
-        if (kind === "amount") return [[question.id, added[question.id] ? cleanAmount(amounts[question.id] ?? "") || "0" : "0"]];
+        if (kind === "amount") return added[question.id] ? amountToSave(question.id) : [[question.id, "0"]];
         if (kind === "choice") return choiceToSave(question.id);
         if (kind === "group" && added[question.id]) {
-          // Its parts are saved with it, a choice as choiceToSave says. A part that doesn't apply to the choice made
-          // isn't saved: the rules don't read it.
-          return [
-            [question.id, true],
-            ...shownPartsOf(question).flatMap((part): [string, string | null][] =>
-              part.type === "choice" ? choiceToSave(part.id) : [[part.id, cleanAmount(amounts[part.id] ?? "") || "0"]],
-            ),
-          ];
+          // Its parts are saved with it, as choiceToSave and amountToSave say. A part that doesn't apply to the choice
+          // made, or to a line as the card has it, isn't saved: the rules don't read it.
+          return [[question.id, true], ...shownPartsOf(question).flatMap((part) => (part.type === "choice" ? choiceToSave(part.id) : amountToSave(part.id)))];
         }
         return [[question.id, added[question.id] === true]];
       }),
@@ -451,19 +487,19 @@ function ModuleForm({
    * Saves the module: first each slip changed in its open form and not saved yet, then the answers. With
    * `thenContinue`, it also confirms the person's slips this page shows (each kind of income or expense's slips and
    * receipts): going on from the page is checking them. A slip refused (a box AI couldn't read and still empty) keeps
-   * the page open to say so. A choice not made can't be saved as none: the rest is saved, and the page stays and goes
-   * to it.
+   * the page open to say so. A choice not made, or an amount left empty, isn't saved as none: the rest is saved, and
+   * the page stays and goes to the first.
    */
   async function save(thenContinue: boolean) {
     const answers = answersToSave();
-    const sent = sentOf(draft);
+    const sent = sentOf(draft, emptiedOf());
     const shown = shownSlips();
     const changes = shown.flatMap((slip) => {
       const key = `slip:${slip.id}`;
       const change = slipChange(slip, slipForms.values[key], rules.slips.get(slip.type));
       return change ? [{ slip, key, change }] : [];
     });
-    const unchosen = thenContinue ? unchosenParts() : [];
+    const left = thenContinue ? leftOnPage() : [];
     const saved = await requests.run(
       async (answered) => {
         let latest = year;
@@ -494,26 +530,53 @@ function ModuleForm({
           );
         }
       },
-      { thenNext: thenContinue && unchosen.length === 0 },
+      { thenNext: thenContinue && left.length === 0 },
     );
-    if (saved && unchosen.length > 0) pointing.point(unchosen[0]!, unchosen);
+    if (saved && left.length > 0) pointing.point(left[0]!, left);
   }
 
   /** The person's slips shown on this page: the slips of its kinds on the return, and their receipts. */
   const shownSlips = () => onReturn.flatMap(({ question, kind }) => itemSlips(question, kind)).filter((slip, index, all) => all.indexOf(slip) === index);
 
-  /** The choices not made yet: the module's own, and those of the groups on the return. */
-  const unchosenParts = () =>
+  /** A choice not made, or an amount left empty (or as an unanswered amount is saved: amountToSave). */
+  const notGiven = (question: Question) => (question.type === "choice" ? !amounts[question.id] : !cleanAmount(amounts[question.id] ?? ""));
+
+  /**
+   * The choices not made and the amounts left empty on the return, in the page's order: the module's own, and those of
+   * the groups on the return.
+   */
+  const leftOnPage = () =>
     onReturn.flatMap(({ question, kind }) =>
-      kind === "choice"
-        ? amounts[question.id] ? [] : [question.id]
-        : kind === "group" ? shownPartsOf(question).filter((part) => part.type === "choice" && !amounts[part.id]).map((part) => part.id) : [],
+      kind === "choice" || kind === "amount"
+        ? notGiven(question) ? [question.id] : []
+        : kind === "group" ? shownPartsOf(question).filter(notGiven).map((part) => part.id) : [],
     );
 
-  /** Goes to a question: its field, else its card or its button to add it, else its group's. */
+  /**
+   * The amounts a save leaves unanswered (clearSent), but those of an item it takes off the return. An amount's card
+   * stays on the return when the save removes its last receipt, as a kind of income stays without its last slip.
+   */
+  const emptiedOf = ({ item, slip }: { item?: string; slip?: Slip } = {}): Emptied => {
+    const empty = leftOnPage().filter((id) => {
+      const question = rules.questions.get(id)!;
+      return question.type !== "choice" && (item === undefined || (id !== item && question.parent !== item));
+    });
+    const cards = empty.filter((id) => items.some(({ question, kind }) => question.id === id && kind === "amount" && !question.required));
+    return {
+      amounts: empty,
+      added: Object.fromEntries(
+        cards.map((id) => {
+          const { [id]: _cleared, ...stored } = given;
+          return [id, addedBasis(id, stored, slip)];
+        }),
+      ),
+    };
+  };
+
+  /** Goes to a question: its amount's input, else its field, card or button to add it, else its group's. */
   function goTo(id: string) {
     const parent = rules.questions.get(id)?.parent;
-    const target = document.getElementById(fieldId(id)) ?? (parent ? document.getElementById(fieldId(parent)) : null);
+    const target = document.getElementById(amountId(id)) ?? document.getElementById(fieldId(id)) ?? (parent ? document.getElementById(fieldId(parent)) : null);
     if (!target) return;
     target.scrollIntoView?.({ behavior: "smooth", block: "center" });
     target.focus({ preventScroll: true });
@@ -531,7 +594,7 @@ function ModuleForm({
     const answers = answersToSave();
     const last = items.find(({ question, kind }) => kind === "slip" && question.slip === slip.type && slipsOf(slip.type).length === 1);
     if (last) answers[person.id]![last.question.id] = true;
-    const sent = sentOf(draft);
+    const sent = sentOf(draft, emptiedOf({ slip }));
     await requests.run(async (answered) => {
       const without = answered(await apiRequest(routes.removeSlip, { params: { year: year.key, id: slip.id }, body: { revision: year.revision } }));
       slipForms.keep(`slip:${slip.id}`, undefined);
@@ -547,7 +610,7 @@ function ModuleForm({
     const mine = answers[person.id]!;
     mine[question.id] = kind === "amount" ? "0" : false;
     for (const part of partsOf(question)) delete mine[part.id];
-    const sent = sentOf(draft);
+    const sent = sentOf(draft, emptiedOf({ item: question.id }));
     await requests.run(async (answered) => {
       let latest = year;
       for (const slip of its) {
@@ -567,7 +630,7 @@ function ModuleForm({
       return;
     }
     const answers = answersToSave();
-    const sent = sentOf(draft);
+    const sent = sentOf(draft, emptiedOf());
     await requests.run(async (answered) => {
       const saved = answered(await saveAnswersFor(year, answers));
       clearSent(draft, sent);
@@ -585,7 +648,7 @@ function ModuleForm({
    */
   async function saveSlip(key: string, send: (revision: number) => Promise<TaxYear>): Promise<boolean> {
     const answers = answersToSave();
-    const sent = sentOf(draft);
+    const sent = sentOf(draft, emptiedOf());
     const outcome = { refused: false };
     slipForms.fail(key, null);
     const saved = await requests.run(async (answered) => {
@@ -631,8 +694,10 @@ function ModuleForm({
   // What keeps this step from done, as saved (the step's state in the row of steps says the same).
   const left = leftInModule(rules, module, given, slips.slips.filter((slip) => slip.personId === person.id), result?.questions ?? []);
   const unanswered = left.filter((item) => item.reason === "unanswered");
-  const isChoice = (id: string) => rules.questions.get(id)?.type === "choice";
   const waiting = left.filter((item) => item.reason === "slip");
+  /** Why a field is marked: Save and continue, or the banner, went to it while it was still to answer. */
+  const markOf = (question: Question) =>
+    !pointing.toAnswer.has(question.id) || !notGiven(question) ? undefined : question.type === "choice" ? "Choose one to finish this step." : "Enter an amount (0 if none) to finish this step.";
 
   return (
     <>
@@ -642,9 +707,11 @@ function ModuleForm({
             {unanswered.length > 0 ? (
               <span>
                 Not answered yet:{" "}
-                <GoToList items={unanswered.map((item) => ({ id: item.question, text: item.ask }))} onGo={(id) => pointing.point(id, isChoice(id) ? [id] : [])} />
+                <GoToList items={unanswered.map((item) => ({ id: item.question, text: item.ask }))} onGo={(id) => pointing.point(id, [id])} />
                 {fullStop(unanswered.at(-1)!.ask)}{" "}
-                {editable ? "Add what applies below, then choose Save and continue: what you don't add is saved as none, but a choice must be made." : null}
+                {editable
+                  ? "Add what applies below, then choose Save and continue: what you don't add is saved as none, but a choice must be made, and an amount asked for must be entered (0 if none)."
+                  : null}
               </span>
             ) : null}
             {waiting.length > 0 ? (
@@ -672,7 +739,7 @@ function ModuleForm({
                   question={question}
                   value={amounts[question.id] ?? ""}
                   disabled={!editable || busy}
-                  issue={issueFor(`answers.${question.id}`) ?? (pointing.toChoose.has(question.id) && !amounts[question.id] ? "Choose one to finish this step." : undefined)}
+                  issue={issueFor(`answers.${question.id}`) ?? markOf(question)}
                   onChange={(value) => setAmountOf(question.id, value)}
                 />
               </CardContent>
@@ -685,7 +752,7 @@ function ModuleForm({
               editable={editable}
               busy={busy}
               slips={itemSlips(question, kind)}
-              onRemove={kind === "group" && putOn(question) ? undefined : (its) => (its.length > 0 ? void removeItem(question, kind, its) : setAddedOf(question.id, false))}
+              onRemove={(kind === "group" && putOn(question)) || question.required ? undefined : (its) => (its.length > 0 ? void removeItem(question, kind, its) : setAddedOf(question.id, false))}
             >
               {kind === "slip" ? (
                 <SlipItem
@@ -710,7 +777,7 @@ function ModuleForm({
                   value={amounts[question.id] ?? ""}
                   editable={editable}
                   busy={busy}
-                  issue={issueFor(`answers.${question.id}`)}
+                  issue={issueFor(`answers.${question.id}`) ?? markOf(question)}
                   onChange={(value) => setAmountOf(question.id, value)}
                   closed={closed}
                   onToggle={onToggle}
@@ -729,7 +796,7 @@ function ModuleForm({
                         question={part}
                         value={amounts[part.id] ?? ""}
                         disabled={!editable || busy}
-                        issue={issueFor(`answers.${part.id}`) ?? (pointing.toChoose.has(part.id) && !amounts[part.id] ? "Choose one to finish this step." : undefined)}
+                        issue={issueFor(`answers.${part.id}`) ?? markOf(part)}
                         onChange={(value) => setAmountOf(part.id, value)}
                       />
                     ) : part.receipts ? (
@@ -743,7 +810,7 @@ function ModuleForm({
                           value={amounts[part.id] ?? ""}
                           editable={editable}
                           busy={busy}
-                          issue={issueFor(`answers.${part.id}`)}
+                          issue={issueFor(`answers.${part.id}`) ?? markOf(part)}
                           onChange={(value) => setAmountOf(part.id, value)}
                           closed={closed}
                           onToggle={onToggle}
@@ -757,13 +824,14 @@ function ModuleForm({
                     ) : (
                       <div key={part.id} id={fieldId(part.id)} tabIndex={-1} className="flex flex-col gap-1 outline-none">
                         <AmountField
+                          id={amountId(part.id)}
                           label={part.ask}
                           help={part.help}
                           unit={part.type === "percent" ? "%" : part.type === "count" ? "" : "$"}
                           max={part.max}
                           value={amounts[part.id] ?? ""}
                           disabled={!editable || busy}
-                          issue={issueFor(`answers.${part.id}`)}
+                          issue={issueFor(`answers.${part.id}`) ?? markOf(part)}
                           onChange={(value) => setAmountOf(part.id, value)}
                         />
                         <SuggestionNote
@@ -1110,6 +1178,7 @@ function AmountItem({
         )
       ) : null}
       <AmountField
+        id={amountId(question.id)}
         label={added ? (type && !type.receipt ? `Not on ${article(noun)} ${noun}` : "Not on an uploaded receipt") : question.ask}
         labelHidden={!added}
         value={value}
@@ -1277,6 +1346,9 @@ function FromYourSlips({ module, estimate }: { module: ReturnModule; estimate: E
 
 /** The element id of a question's field, card or button to add it: the banner goes to it. */
 const fieldId = (question: string) => `question-${question}`;
+
+/** The element id of an amount's input, in its card or its group's: the banner and Save and continue go to it. */
+const amountId = (question: string) => `amount-${question}`;
 
 /** Questions named in the banner, each a link that goes to it on the page. */
 function GoToList({ items, onGo }: { items: { id: string; text: string }[]; onGo: (id: string) => void }) {

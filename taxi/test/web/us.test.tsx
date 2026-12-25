@@ -568,6 +568,7 @@ describe("an HSA on Deductions (SUG-7232)", () => {
     fireEvent.change(screen.getByLabelText("Were you eligible for an HSA on the first day of every month of 2025?"), { target: { value: "yes" } });
     fireEvent.change(screen.getByLabelText("You took money out of an HSA in 2025"), { target: { value: "no" } });
     fireEvent.change(screen.getByLabelText("Any of these apply to your HSA"), { target: { value: "no" } });
+    fireEvent.change(screen.getByLabelText("HSA contributions for 2025 made by you, or by someone else for you, but not by your employer"), { target: { value: "0" } });
     expect(screen.queryByLabelText("What you took out of your HSAs in 2025")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Save and continue" }));
     await waitFor(() => expect(router.state.location.pathname).toMatch(/\/credits$/));
@@ -577,24 +578,30 @@ describe("an HSA on Deductions (SUG-7232)", () => {
     expect([lines["F1040.11a"]!.value, lines["F1040.11a"]!.status]).toEqual(["62000", "complete"]);
   });
 
-  it("asks someone who only took money out what they took, not their coverage, until they say they put money in", async () => {
+  it("asks someone who only took money out what they took, not their coverage, once they say they put none in", async () => {
     let alex!: Person;
     const { router } = await renderApp("/returns", { seed: async (s) => void (alex = await seedHsa(s, null)) });
     await router.navigate(`/returns/2025-us/${alex.id}/deductions`);
     fireEvent.click(within(await screen.findByRole("region", { name: "Add to your return" })).getByRole("button", { name: "Add A health savings account (HSA)" }));
     const coverage = () => screen.queryByLabelText("Your high-deductible health plan covered");
-    expect(screen.getByLabelText("HSA contributions for 2025 made by you, or by someone else for you, but not by your employer")).toBeTruthy();
+    const contributions = () => screen.getByLabelText("HSA contributions for 2025 made by you, or by someone else for you, but not by your employer");
+    // Nothing entered yet, so whether money went in can't be worked out: the coverage questions show (SUG-10053).
+    expect(coverage()).toBeTruthy();
+    fireEvent.change(contributions(), { target: { value: "0" } });
     expect(coverage()).toBeNull();
     expect(screen.queryByLabelText("Were you eligible for an HSA on the first day of every month of 2025?")).toBeNull();
     fireEvent.change(screen.getByLabelText("You took money out of an HSA in 2025"), { target: { value: "yes" } });
     expect(screen.getByLabelText("What you took out of your HSAs in 2025")).toBeTruthy();
     expect(screen.getByLabelText("Was any of it not spent on qualified medical expenses?")).toBeTruthy();
     // Money put in for 2025: Part I, with its coverage questions.
-    fireEvent.change(screen.getByLabelText("HSA contributions for 2025 made by you, or by someone else for you, but not by your employer"), { target: { value: "500" } });
+    fireEvent.change(contributions(), { target: { value: "500" } });
     expect(coverage()).toBeTruthy();
     expect(screen.getByLabelText("Were you eligible for an HSA on the first day of every month of 2025?")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("HSA contributions for 2025 made by you, or by someone else for you, but not by your employer"), { target: { value: "" } });
+    fireEvent.change(contributions(), { target: { value: "0" } });
     expect(coverage()).toBeNull();
+    // Emptied, it can't be worked out again: they show.
+    fireEvent.change(contributions(), { target: { value: "" } });
+    expect(coverage()).toBeTruthy();
   });
 });
 

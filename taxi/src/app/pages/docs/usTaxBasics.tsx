@@ -387,7 +387,7 @@ export const usTaxBasics: DocTopic = {
           </p>
           <InApp>
             Deductions asks whether you had an HSA in 2025; a W-2 with an amount in box 12, code W, puts it on your return by itself. Then it asks
-            what you, or someone else for you, put in (not your employer) and, once money went in for 2025, your coverage and whether you were eligible every month; whether you took
+            what you, or someone else for you, put in (not your employer) and, once money went in for 2025 (or while what you put in isn't entered), your coverage and whether you were eligible every month; whether you took
             money out, how much, and whether all of it paid qualified medical expenses; and whether one of the cases it doesn't work out applies
             (box 12, code W, with another year's contributions, money moved from an IRA, excess contributions from earlier years, or a
             contribution under the last-month rule). With both your returns here, Deductions asks each of you about your HSA and works out the

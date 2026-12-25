@@ -9,9 +9,11 @@ export const cleanAmount = normalizeAmount;
 
 /**
  * An amount to enter, in dollars, as a percent, or a count (no unit). `labelHidden` keeps the label for screen readers only, where the card
- * around it names it. A count over its `max` says so as it is typed, in the words the server refuses it with.
+ * around it names it. A count over its `max` says so as it is typed, in the words the server refuses it with. `id` is the input's, for a page
+ * that goes to it.
  */
 export function AmountField({
+  id: given,
   label,
   labelHidden = false,
   help,
@@ -22,6 +24,7 @@ export function AmountField({
   unit = "$",
   max,
 }: {
+  id?: string;
   label: string;
   labelHidden?: boolean;
   help?: string;
@@ -32,7 +35,8 @@ export function AmountField({
   unit?: "$" | "%" | "";
   max?: number;
 }) {
-  const id = useId();
+  const generated = useId();
+  const id = given ?? generated;
   const typed = cleanAmount(value);
   const issue = refused ?? (max !== undefined && /^\d+$/.test(typed) && Number(typed) > max ? `Enter a whole number from 0 to ${max}` : undefined);
   return (

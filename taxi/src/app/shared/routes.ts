@@ -297,7 +297,7 @@ export const routes = {
     method: "POST",
     path: "/api/years/:year/slips",
     summary:
-      "Add a slip for an adult of the year: its type (one of the year's slip types, such as T4 or T5 in Canada, W2 or INT in the US), issuer and boxes as printed; a code box (such as box 7 of a 1099-R) holds one of its codes. It starts unconfirmed.",
+      "Add a slip for an adult of the year: its type (one of the year's slip types, such as T4 or T5 in Canada, W2 or INT in the US), issuer and boxes as printed; a code box (such as box 7 of a 1099-R) holds one of its codes. It starts unconfirmed. A W-2's box NQ (the part of box 1 that is a pension or annuity from a nonqualified deferred compensation plan or a nongovernmental 457(b) plan, not printed on the form) is refused with 400 when it is more than box 1, or missing while box 11 has an amount (0 if none of box 1 is such a pension).",
     permission: "taxi.prepare",
     params: yearParams,
     body: createSlipSchema,
@@ -307,7 +307,7 @@ export const routes = {
     method: "PATCH",
     path: "/api/years/:year/slips/:id",
     summary:
-      "Change a slip's issuer or boxes (boxes replaces them all). The slip goes back to unconfirmed. A box AI wasn't sure of is no longer marked once it is in boxes; one AI couldn't read stays marked until it is (0 if it is blank on the slip).",
+      "Change a slip's issuer or boxes (boxes replaces them all). The slip goes back to unconfirmed. A box AI wasn't sure of is no longer marked once it is in boxes; one AI couldn't read stays marked until it is (0 if it is blank on the slip). With boxes, a W-2's box NQ (the part of box 1 that is a pension or annuity from a nonqualified deferred compensation plan or a nongovernmental 457(b) plan, not printed on the form) is refused with 400 when it is more than box 1, or missing while box 11 has an amount (0 if none of box 1 is such a pension).",
     permission: "taxi.prepare",
     params: slipParams,
     body: updateSlipSchema,
@@ -326,7 +326,7 @@ export const routes = {
     method: "POST",
     path: "/api/years/:year/slips/confirm",
     summary:
-      "Confirm the unconfirmed slips of one adult (personId), or of every adult without it: someone checked each one against the paper slip. With slipIds, only those slips (each must be in the year, and the adult's when personId is given; 400 otherwise). Refused with 400, naming each box, while a slip has a box AI couldn't read and no amount: enter it first (0 if it is blank on the slip).",
+      "Confirm the unconfirmed slips of one adult (personId), or of every adult without it: someone checked each one against the paper slip. With slipIds, only those slips (each must be in the year, and the adult's when personId is given; 400 otherwise). Refused with 400, naming each box, while a slip has a box AI couldn't read and no amount: enter it first (0 if it is blank on the slip); and while a W-2 with an amount in box 11 has no box NQ, named at slips.<id>.boxes.NQ.",
     permission: "taxi.prepare",
     params: yearParams,
     body: confirmSlipsSchema,

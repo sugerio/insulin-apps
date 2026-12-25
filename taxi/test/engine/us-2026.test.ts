@@ -1210,7 +1210,11 @@ describe("a W-2 pension from a nonqualified plan beyond line 1a (incident SUG-89
     const input = structuredClone(golden("us-2026", "w2-nqdc-california-two-w2s").input);
     delete input.slips[0]!.boxes.NQ;
     const evaluation = new Evaluation(rules, input);
-    expect(["CAL.ownNqdcPension", "F3514.15", "F3514.19"].map((id) => evaluation.line("p1", id).status)).toEqual(["missing", "missing", "missing"]);
+    expect(["CAL.ownNqdcPension", "F3514.15", "F3514.19"].map((id) => evaluation.line("p1", id))).toEqual([
+      { value: null, status: "missing" },
+      { value: null, status: "missing" },
+      { value: null, status: "missing" },
+    ]);
     const result = evaluation.result().people.find((each) => each.personId === "p1")!;
     expect(result.missing.map((each) => each.question)).toContain("slips.p1-w2-0.boxes.NQ");
   });

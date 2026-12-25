@@ -674,6 +674,8 @@ export class Evaluation {
           const key = this.key(personId, (formula.args[0] as Extract<Formula, { kind: "ref" }>).path);
           reads.push(key);
           const node = this.node(key);
+          // A box a slip still needs (neededBoxes) has no value: its slips' amounts aren't all there yet.
+          if (node.value === null) return MISSING;
           const issuers = new Set((node.items ?? []).filter((item) => !item.value.isZero()).map((item) => item.issuer!.trim().toLowerCase()));
           return { value: Dec.of(issuers.size), status: node.status };
         }
@@ -699,6 +701,7 @@ export class Evaluation {
           const codes = named.map((each) => (typeof each === "string" ? each : String(each.value)));
           reads.push(amountKey);
           const node = this.node(amountKey);
+          if (node.value === null) return MISSING;
           const kept = (node.items ?? []).filter((item) => codes.includes(item.boxes?.[codeBox] ?? ""));
           const status = worst(node.status, ...named.flatMap((each) => (typeof each === "string" ? [] : [each.status])));
           if (formula.name === "countWhere") return { value: Dec.of(kept.length), status };
@@ -719,6 +722,7 @@ export class Evaluation {
           reads.push(amountKey, capKey);
           const amount = this.node(amountKey);
           const cap = this.node(capKey);
+          if (amount.value === null || cap.value === null) return MISSING;
           const capOf = (boxes: Record<string, string> | undefined) => (boxes && capBox in boxes ? Dec.from(boxes[capBox]!) : Dec.ZERO);
           const kept = (amount.items ?? []).filter((item) => codes.includes(item.boxes?.[codeBox] ?? ""));
           const status = worst(amount.status, cap.status, ...named.flatMap((each) => (typeof each === "string" ? [] : [each.status])));

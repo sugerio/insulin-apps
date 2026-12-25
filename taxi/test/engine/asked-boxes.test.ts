@@ -24,7 +24,17 @@ const year = (slip: Record<string, unknown>) => [
       { path: "rules/xx/2025/year.yaml", data: { country: "xx", year: 2025, filingUnit: "person", extends: null, result: ["X.wages"] } },
       {
         path: "rules/xx/2025/rules.yaml",
-        data: { slips: { R: slip }, lines: { "X.wages": { label: "Wages", formula: "sum(R.box1) - sum(R.boxNQ)" } } },
+        data: {
+          slips: { R: slip },
+          lines: {
+            "X.wages": { label: "Wages", formula: "sum(R.box1) - sum(R.boxNQ)" },
+            "X.where": { label: "Of it, California's", formula: 'sumWhere(R.boxNQ, R.box15, "CA")' },
+            "X.rounded": { label: "Of it, California's, rounded", formula: 'sumRoundedWhere(R.boxNQ, R.box15, "CA")' },
+            "X.count": { label: "California's slips with it", formula: 'countWhere(R.boxNQ, R.box15, "CA")' },
+            "X.min": { label: "Of it, at most each slip's box 1, California's", formula: 'sumMinWhere(R.boxNQ, R.box1, R.box15, "CA")' },
+            "X.payers": { label: "Payers of it", formula: "countIssuers(R.boxNQ)" },
+          },
+        },
       },
     ],
   },
@@ -68,6 +78,15 @@ describe("asked boxes", () => {
     expect(entered.result().people[0]!.missing).toEqual([]);
     expect(new Evaluation(rules, input([{ 1: "9000", 11: "15000", NQ: "0" }])).line("a", "X.wages").value?.toString()).toBe("9000");
     expect(new Evaluation(rules, input([{ 1: "9000" }])).line("a", "X.wages")).toEqual({ value: expect.anything(), status: "complete" });
+  });
+
+  it("leaves what reads it by slip missing too, not added up from the slips that have it, while a slip needs it", () => {
+    // The first slip still needs box NQ; the second has it: no reader may give the second's amount (or 0) as the total.
+    const needed = new Evaluation(rules, input([{ 1: "9000", 11: "9000", 15: "CA" }, { 1: "1000", NQ: "1000", 15: "CA" }]));
+    for (const id of ["X.where", "X.rounded", "X.count", "X.min", "X.payers"]) expect([id, needed.line("a", id)]).toEqual([id, { value: null, status: "missing" }]);
+
+    const entered = new Evaluation(rules, input([{ 1: "9000", 11: "9000", NQ: "9000", 15: "CA" }, { 1: "1000", NQ: "1000", 15: "CA" }]));
+    expect(["X.where", "X.rounded", "X.count", "X.min", "X.payers"].map((id) => entered.line("a", id).value?.toString())).toEqual(["10000", "10000", "2", "10000", "2"]);
   });
 
   it("checks each is an amount box, not informational, and is needed with and at most other amount boxes", () => {

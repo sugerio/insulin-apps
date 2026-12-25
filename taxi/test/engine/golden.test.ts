@@ -74,6 +74,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "NYSCOPE.withholding": "state or local tax withheld for another state or place, or New York tax on a 1099-INT, 1099-DIV or 1099-NEC: zero, or says so",
   "NYSCOPE.mctmt": "self-employment earnings inside and outside the MCTMT zones (Form IT-203-A): zero, or says so",
   "NYSCOPE.realProperty": "the real property tax credit (Form IT-214): zero, or says so",
+  "NYSCOPE.pension": "a pension from a nonqualified plan (Schedule 1, line 8t) at 59½ or older, with the line 29 exclusion under $20,000: zero, or says so (w2-box11-nqdc-new-york-59-refused.json)",
   "NYS.ownOtherLocalTax": "local tax withheld for a place other than New York City or Yonkers: zero, or NYSCOPE.withholding says so",
   "NYS.own1099Withheld": "New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC, which no New York form takes to line 72: zero, or NYSCOPE.withholding says so",
   "T1.46910": "the personal support workers tax credit (2026): zero, or says it isn't handled yet (test/engine/ca-2026.test.ts)",
@@ -97,7 +98,10 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
   "us-2025": {
     // Form 8960 line 9b (SUG-8957): non-zero in us-2026's f8960-9b-nyc.json and f8960-9b-salt-cap.json; 2025's rows of
     // them are printed from those cases a year back in us-forms.test.ts.
-    lines: only("F8960.9b", "F8960.9d", "F8960.11"),
+    // SUG-8916 D4 and SUG-9157 CA7 (SUG-9798): a W-2 pension from a nonqualified plan (box NQ) on Schedule 1 line 8t,
+    // New York's line 16 and FTB 3514 line 15: non-zero in us-2026's w2-*.json; 2025's printed rows of them are checked a
+    // year back in us-forms.test.ts.
+    lines: only("F8960.9b", "F8960.9d", "F8960.11", "US.ownNqdcPension", "S1.8t", "IT201.16", "CAL.ownNqdcPension", "F3514.15"),
     why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
   },
   // US 2026: a dependant's lifetime learning credit on an ITIN applied for with no other benefit claimed for them (SUG-8920

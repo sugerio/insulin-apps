@@ -135,6 +135,11 @@ The US return covers:
   0%, 15% or 20% (the Qualified Dividends and Capital Gain Tax Worksheet). Foreign tax on these forms of $300 or less
   ($600 jointly) is a credit, without Form 1116, when all the income from outside the United States is interest and
   dividends on Forms 1099: someone living in the United States with such tax is asked whether they had any other.
+  Income asks each adult about a qualified opportunity fund, and about sales not on a broker's 1099-B or a loan they
+  made or a stock or bond they owned that became worthless; and someone with a 1099-B about shares from an employer
+  plan or a sale on a 1099-B that needs a correction the 1099-B doesn't make. A 1099-B also takes its Ordinary,
+  Collectibles, QOF and "loss not allowed" checkboxes (boxes 2, 3 and 7) and its futures boxes 8 to 11. Each of these
+  is refused, below.
 - Living in Canada: Canadian wages, interest and dividends in US dollars, and the foreign tax credit for the Canadian
   income tax on Form 1116 (the general and passive categories, the high-tax kickout), or the foreign earned income
   exclusion on Form 2555 for a qualifying period of the whole tax year, with hints when the other way would cost less this
@@ -242,7 +247,14 @@ The US return covers:
 
 These come in later versions: allocated tips (box 8 of the W-2) and unreported tips (Form 4137), a business loss, a
 household employee (Schedule H), other income (unemployment,
-rent, alimony and the like: asked on Income), sales that need Form 8949, the 28% and section 1250 rates (the Schedule D
+rent, alimony and the like: asked on Income), sales that need Form 8949 (among them a 1099-B with box 2's Ordinary,
+box 3's Collectibles or QOF, or box 7 checked, and shares from an employer plan or a sale on a 1099-B that needs a
+correction the 1099-B doesn't make), an investment in a qualified opportunity fund (Form 8997, with Form 8949), sales
+and exchanges not on a broker's 1099-B (real estate, a home with a Form 1099-S or a gain you can't exclude in full,
+collectibles and other personal items, business property on Form 4797, installment sales on Form 6252, like-kind
+exchanges on Form 8824, a fund's undistributed gain on Form 2439, a gain on property destroyed, stolen or condemned,
+on Form 4684 for a casualty or theft), a loan you made or a stock or bond you owned that became worthless (Form 8949),
+futures and other section 1256 contracts (Form 6781, a 1099-B's boxes 8 to 11), the 28% and section 1250 rates (the Schedule D
 Tax Worksheet), foreign tax on Forms 1099 over $300 without Canadian tax (Form 1116 is prepared only for Canadian tax),
 Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian mutual funds (Form 8621), self-employment abroad,
 income from a country other than Canada, itemized deductions with Form 1116, a qualifying period of part of the year for
@@ -493,10 +505,15 @@ the New York City tax for a New York City resident and the Yonkers surcharge for
 where in New York you lived.
 
 - Additions and subtractions: interest from other states' bonds is added (you say how much is from New York bonds), and
-  414(h) retirement contributions of a public employee. Social security benefits, interest on U.S. obligations, a New
-  York State, local or federal government pension, and New York 529 contributions (up to $5,000, or $10,000 on a joint
-  return whichever of you contributed) are
-  subtracted. Someone who was 59½ or older can exclude up to $20,000 of other pension and IRA income.
+  414(h) retirement contributions of a public employee. Social security benefits, interest on U.S. obligations, a
+  government pension (of New York State or a New York local government, certain New York public authorities, the
+  federal government, a U.S. territory or possession, or the District of Columbia), and New York 529 contributions (up
+  to $5,000, or $10,000 on a joint return whichever of you contributed) are
+  subtracted. The government pension leaves out the part from working for another employer (such as a private
+  university) or from a supplemental annuity funded through salary reduction (but not the plans the Tax Department lists
+  as local government plans, such as the New York City Teachers' Retirement System's 403(b) plan), and distributions
+  from a government 457 deferred compensation plan. Someone who was 59½ or older can exclude up to $20,000 of other
+  pension and IRA income, periodic 457 distributions included.
 - The New York standard deduction ($8,000, $16,050 jointly, $11,200 as head of household, $3,100 for someone another
   person can claim), or Form IT-196 itemized deductions when they are larger, whatever the federal return does (filing
   separately with both New York returns here, both of you itemize or neither does, whichever costs the two of you less). Form
@@ -507,20 +524,23 @@ where in New York you lived.
   New York AGI. The New York City tax from its own table and rate schedule.
 - Credits: the household credits; the Empire State child credit ($1,000 for each child under 4, $330 for each child of 4
   to 16, Form IT-213); the earned income credits (30% of the federal credit for New York State, 10% to 30% for New York
-  City, Form IT-215); the child and dependent care credits (Form IT-216); the college tuition credit (Form IT-272); the
+  City, Form IT-215); the child and dependent care credits (Form IT-216); the college tuition credit (Form IT-272, on
+  undergraduate tuition at an approved college, university or occupational school, less financial aid, an employer's
+  reimbursement and refunds); the
   New York City school tax credits; and the New York City income tax elimination credit (Form IT-270).
 - The MCTMT for net earnings from self-employment over $50,000 in New York City or the seven counties near it.
 - Payments: the New York State tax withheld on each W-2 and 1099-R whose state box says NY, and the New York City and
   Yonkers tax withheld (box 19 of a W-2 with box 20 NYC or YONKERS, box 17 of a 1099-R with box 18), each amount in
   whole dollars as it is entered on Forms IT-2 and IT-1099-R: lines 72 to 74 are the totals of those entries. And New
-  York estimated payments. The sales or use tax is asked, as Form IT-201 can't leave it blank.
+  York estimated payments, with MCTMT estimated tax. The sales or use tax is asked, as Form IT-201 can't leave it blank.
 
 On the New York return, Taxi says so instead of giving a wrong amount for: a part-year resident or a spouse in another
 state (Form IT-203), a part-year New York City or Yonkers resident (Form IT-360.1), spouses who lived in different
 places, tax withheld for another state (Form IT-112-R), New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC (no
 New York form takes it: check with the payer whether it was paid to New York), Yonkers earnings of a nonresident (Form
 Y-203), a business both
-inside and outside the MCTMT zones, other additions and subtractions (Form IT-225), and the real property tax credit
+inside and outside the MCTMT zones, other additions and subtractions (Form IT-225, such as a New York City public
+employer's flexible benefits program, IRC 125, in box 14 of a W-2), and the real property tax credit
 (Form IT-214). The New York forms are printed after the federal ones, from tax.ny.gov: Form IT-201, Forms IT-196, IT-213,
 IT-215, IT-216, IT-270 and IT-272 when they apply, and Form IT-2 with a record for each W-2 (and Form IT-1099-R for each
 1099-R with New York tax withheld).

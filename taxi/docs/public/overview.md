@@ -231,8 +231,9 @@ The US return covers:
   can be claimed as a dependent, or wasn't eligible for an HSA in any month of 2025, gets no HSA deduction.
 - Tax: the IRS Tax Table under $100,000 and the Tax Computation Worksheet from $100,000, the capital gain rates, the
   alternative minimum tax (Form 6251, with private activity bond interest), the Additional Medicare Tax, the net
-  investment income tax on interest, dividends and gains, and a credit for excess social security tax withheld by two
-  or more employers.
+  investment income tax on interest, dividends and gains (less, if you itemize, the share of your state and local
+  income tax that line 8 of Form 8960 is of your AGI, on line 9b), and a credit for excess social security tax withheld
+  by two or more employers.
 
 These come in later versions: allocated tips (box 8 of the W-2) and unreported tips (Form 4137), a business loss, a
 household employee (Schedule H), other income (unemployment,
@@ -317,6 +318,12 @@ low, or none where some was due. Taxi now says it doesn't work this case out. If
 Form 6251 line 4 against the IRS's Instructions for Form 6251; if you already mailed it, a return already filed is
 corrected with Form 1040-X, which Taxi doesn't prepare.
 
+**A 2025 US return with the net investment income tax, printed earlier.** Taxi used to take nothing off your investment
+income on Form 8960 line 9b, so a 2025 return that itemized state or local income tax and owed the net investment
+income tax could have paid too much of it. If you printed such a return before this changed, print it again: Form 8960 now
+fills in lines 9b, 9d and 11, and its lines 12 and 17, Schedule 2 line 12 and the tax can be lower. If you already mailed it, a return already filed is corrected with
+Form 1040-X, which Taxi doesn't prepare.
+
 **A 2025 US return with child care printed earlier.** Taxi used to count care paid through a dependent care account in
 New York's Form IT-216 line 3 and in each person's amount on line 2 of Form 2441, to leave out 2024 benefits used in
 2025's grace period when your W-2s had no box 10, and to leave out a child 13 or under who can't care for themselves
@@ -374,9 +381,12 @@ only the lists, and the sheet or statement for the people past the form's rows, 
 For a person who lived in California all year, Taxi also prepares Form 540, from the federal return:
 
 - Schedule CA (540): what California taxes differently. It subtracts social security benefits and interest on U.S.
-  savings bonds and Treasury obligations. It adds tax-exempt interest from other states' bonds (you say how much of it
-  is from California bonds), and the health savings account: the HSA deduction, your employer's contributions and what
-  the HSA earned. Itemized deductions leave out the state income tax and have no $40,000 limit.
+  savings bonds and Treasury obligations. It adds the tax-exempt interest California taxes: you say how much of yours it
+  doesn't tax (from bonds of California or its cities, counties and districts, or of Puerto Rico, Guam, the U.S. Virgin
+  Islands or the Northern Mariana Islands, and a fund's part from them or U.S. obligations when at least half of its
+  assets were in them at the end of each quarter), and the rest is added, other states' bonds and American Samoa's
+  included. It also adds the health savings account: the HSA deduction, your employer's contributions and what the HSA
+  earned. Itemized deductions leave out the state income tax and have no $40,000 limit.
 - The California standard deduction ($5,706, or $11,412 jointly or as head of household), or itemized deductions when
   they are larger, whatever the federal return does. Both are limited over $252,203 of federal AGI ($504,411 jointly).
   Filing separately, both spouses itemize on their California returns or both take the standard deduction: with both
@@ -386,14 +396,35 @@ For a person who lived in California all year, Taxi also prepares Form 540, from
   (below).
 - The tax from the California Tax Table or Tax Rate Schedules, the exemption credits ($153 each, $475 for each
   dependent, smaller at a high income), the Behavioral Health Services Tax over $1,000,000, the 2.5% tax on an early
-  retirement distribution, and the California alternative minimum tax (Schedule P).
-- Credits: the renter's credit ($60, or $120 jointly or as head of household, under an income limit); the child and
+  retirement distribution, and the California alternative minimum tax (Schedule P). Line 10's dependent credit counts a
+  dependent only with their number on the return: a social security number, an ITIN (one renewed with the return too)
+  or an ATIN. A dependent applying for an ITIN with Form W-7, or with no number, gets none, and Finish says how to claim
+  it once they have one (an amended Form 540 with Schedule X).
+- Credits: the renter's credit (below); the child and
   dependent care credit (form FTB 3506, up to $100,000 of federal AGI, for care in California); and the refundable
   California earned income tax credit, Young Child Tax Credit and Foster Youth Tax Credit (form FTB 3514). The Foster
   Youth Tax Credit, for a return that gets the California earned income tax credit, is $1,189 for each person on the
   return who claims it, less $21.71 for every $100 of California earned income over $27,425. When both spouses claim
   it, FTB 3514 works the reduction out once for the couple: line 37 times $43.42, cut (not rounded) to the cent on
   line 38. Line 39 is what is left, rounded to the dollar ($1 if it is under $1).
+- The renter's credit: $60, or $120 jointly or as head of household, under an income limit, for rent on your main home
+  in California, or on the land under a mobile home you own there, for at least half the year. There is none if you or
+  your spouse had the homeowner's property tax exemption at any time in the year, with one exception: you lived apart
+  all year, and only one of you had it, on a home of their own. Then a joint return gets $60 when the other one rented,
+  and a separate return $60 when it was your spouse who had it. Filing jointly, your
+  spouse is asked too whether they rented (when you didn't) and, once one of you did, each of you whether you had the
+  exemption; whether you lived apart all year is asked only when one of you had it.
+
+**A 2025 California return printed earlier.** Taxi used to count every dependent on Form 540, line 10, whatever their
+number; to ask only for the tax-exempt interest from California's bonds, so that interest from the bonds of Puerto Rico,
+Guam, the U.S. Virgin Islands and the Northern Mariana Islands was added on Schedule CA; and to give the renter's credit
+by one answer, with the homeowner's property tax exemption folded into it. If you printed a 2025 California return
+before this changed and had a dependent with no number or applying for an ITIN, tax-exempt interest from those bonds or
+from a fund that holds them, or a renter's credit when you or your spouse had the homeowner's property tax exemption,
+answer the questions again and print it again: lines 10, 16 and 46, and the refund or amount owed, can change. The
+printed 2025 Form 540 still lists every dependent by name on line 10, though its count and credit leave out one without
+a number: cross that name out before you sign. If you already mailed it and it differs, a return already filed is
+corrected with Form 540 and Schedule X, which Taxi doesn't prepare.
 - Payments: California tax withheld on each W-2 and 1099 whose state box says CA, and California estimated payments.
   The use tax is asked, as Form 540 can't leave it blank.
 

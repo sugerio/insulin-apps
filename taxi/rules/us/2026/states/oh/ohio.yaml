@@ -16,8 +16,8 @@
 # what every state return refuses (ST.scope, rules/us/2026/state-returns.yaml), and Ohio's own cases (OH.scope).
 #
 # Ohio's municipal income taxes (to the city or village, or the agency that collects for it, such as RITA or CCA) and
-# its school district income tax (Form SD 100, a separate return to the department) are named, not prepared: the
-# worksheet says when someone needs them.
+# its school district income tax (Form SD 100, a separate return to the department) are named, not prepared: Finish and
+# the worksheet list them under the forms to fill in yourself (formsToAdd below), which they show while a form isn't out.
 #
 # The short names in a source are these documents:
 #   IT 1040 Instructions (2026 draft): "Tax Year 2026 Instructions for Filing Original and Amended: IT 1040, SD 100",
@@ -61,7 +61,7 @@ states:
     finish: >-
       After them comes Ohio's Form IT 1040 with its schedules: sign it and mail it to the Ohio Department of Taxation
       apart from the federal return (the worksheet gives the address). Taxi doesn't prepare Ohio's school district income
-      tax return (Form SD 100) or a city's or village's income tax return: the worksheet says when you need them.
+      tax return (Form SD 100) or a city's or village's income tax return: they are under Forms to fill in yourself.
     toDo:
       alone: >-
         Ohio: Form IT 1040 and its schedules come after the federal forms, in the order IT 1040, Adjustments, Business
@@ -85,25 +85,9 @@ states:
         printed amount by hand: the department's system doesn't read handwritten changes, so change your answers in Taxi
         and print again.
     # What only some returns have left (the worksheet says each after toDo where its line is 1): every Ohio return gets
-    # the school district and city notes and the penalty's, as Taxi doesn't know the district, the city or the payments
-    # due (Figures §7, §12).
+    # the penalty's, as Taxi doesn't know the payments due (Figures §12). The school district and city returns are forms
+    # to add (formsToAdd below).
     notes:
-      - line: OH.files
-        text: >-
-          School district income tax. Many Ohio school districts tax the income of the people who live in them. If you
-          lived in one during {year} and owe its tax, you also file Form SD 100, School District Income Tax Return, with
-          the Ohio Department of Taxation by April 15, {nextYear}, in its own envelope, and then you must file Form IT 1040
-          too. Look up your district by address with The Finder at tax.ohio.gov/finder, and write its four-digit number
-          at the top of your IT 1040. School district tax your employer withheld (W-2 box 19, with "SD" in box 20) goes
-          on the SD 100, not on the IT 1040. Taxi doesn't prepare the SD 100.
-      - line: OH.files
-        text: >-
-          City income tax. Many Ohio cities and villages tax the wages and business profits of the people who live there.
-          If yours does, you may also need to file a municipal income tax return for {year}, by April 15, {nextYear}, with
-          your city or village, or with the agency that collects its tax, such as the Regional Income Tax Agency (RITA)
-          or the Central Collection Agency (CCA), even if your employer withheld city tax. Find your city's tax office on
-          the Ohio Department of Taxation's Municipal Sites page (tax.ohio.gov, Forms). City tax withheld (W-2 box 19,
-          with the city in box 20) goes on the city's return, not on the IT 1040. Taxi doesn't prepare it.
       - line: OH.files
         text: >-
           Ohio's interest penalty: if your IT 1040 shows more than $500 of tax due (line 20), you may owe an interest
@@ -135,6 +119,33 @@ states:
       order to "Ohio Treasurer of State", with "{year} IT 1040" and the last four digits of your Social Security number
       on it; otherwise to PO Box 2679, Columbus OH 43270-2679. Or pay online at tax.ohio.gov/pay. A refund of $1.00 or
       less isn't issued, and an amount owed of $1.00 or less needn't be paid.
+
+# What an Ohio resident's return can need that Taxi doesn't prepare, on Finish and the worksheet, on the return of the
+# person preparing (a joint IT 1040 is theirs), as the state's to-do and notes aren't shown while a form isn't out
+# (forms.ts worksheetOf). Every Ohio return names both, as Taxi doesn't know the school district or the city (Figures §7).
+formsToAdd:
+  # The school district income tax, a separate return to the department (Figures §7).
+  OHSD100:
+    form: Ohio's school district income tax return for {year} (Form SD 100), if your school district taxes income
+    why: >-
+      because many Ohio school districts tax the income of the people who live in them. If you lived in one during
+      {year} and owe its tax, you also file Form SD 100, School District Income Tax Return, with the Ohio Department of
+      Taxation by April 15, {nextYear}, in its own envelope, and then you must file Form IT 1040 too. Look up your
+      district by address with The Finder at tax.ohio.gov/finder, and write its four-digit number at the top of your IT
+      1040. School district tax your employer withheld (W-2 box 19, with "SD" in box 20) goes on the SD 100, not on the
+      IT 1040. Taxi doesn't prepare the SD 100
+    applies: 'line.OH.files == 1 and (person.role == "self" or line.OH.joint == 0)'
+  # A city's or village's income tax, filed with it or with the agency that collects it (Figures §7).
+  OHMUNICIPAL:
+    form: A municipal income tax return for {year}, with your Ohio city or village, if it taxes income
+    why: >-
+      because many Ohio cities and villages tax the wages and business profits of the people who live there. If yours
+      does, you may also need to file a municipal income tax return for {year}, by April 15, {nextYear}, with your city or
+      village, or with the agency that collects its tax, such as the Regional Income Tax Agency (RITA) or the Central
+      Collection Agency (CCA), even if your employer withheld city tax. Find your city's tax office on the Ohio
+      Department of Taxation's Municipal Sites page (tax.ohio.gov, Forms). City tax withheld (W-2 box 19, with the city in
+      box 20) goes on the city's return, not on the IT 1040. Taxi doesn't prepare it
+    applies: 'line.OH.files == 1 and (person.role == "self" or line.OH.joint == 0)'
 
 params:
   ohZeroBand:

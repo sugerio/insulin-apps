@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { balancesOf } from "../../src/app/shared/estimate.ts";
-import { formsNotOut, notesOf, printBlockers, stateJoint } from "../../src/app/shared/print.ts";
+import { formsNotOut, formsToAdd, notesOf, printBlockers, stateJoint } from "../../src/app/shared/print.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { stateToDo } from "../../src/app/server/lib/forms.ts";
@@ -11,8 +11,9 @@ import { APP_ROOT } from "../../scripts/rules-source.ts";
 
 // Ohio's 2026 resident return (rules/us/2026/states/oh/, SUG-9751, from SUG-9735's figures): what its golden cases
 // don't show. Each of Ohio's own refusals stops the printing, the person's and, on a joint return, the spouse's; the
-// joint filing credit's $650 cap; the worksheet's notes; the form named by the department while it isn't out; and no
-// Ohio question for someone who doesn't live there.
+// joint filing credit's $650 cap; the worksheet's notes; the school district and city income tax returns named as forms
+// to fill in yourself; the form named by the department while it isn't out; and no Ohio question for someone who
+// doesn't live there.
 
 const rules = rulesFor("us", 2026)!;
 const ohio = rules.states.find((state) => state.code === "OH")!;
@@ -204,9 +205,11 @@ describe("Ohio's 2026 return (Form IT 1040)", () => {
     };
     const single = toDo(golden("oh-single-wages"));
     expect(single[0]).toBe(ohio.toDo.alone);
-    expect(single.join("\n")).toContain("you also file Form SD 100, School District Income Tax Return, with the Ohio Department of Taxation by April 15, 2027");
-    expect(single.join("\n")).toContain("Regional Income Tax Agency (RITA) or the Central Collection Agency (CCA)");
+    expect(single.join("\n")).toContain("Ohio's interest penalty");
     expect(single.join("\n")).not.toContain("{");
+    // The school district and city income tax returns are forms to fill in yourself, not notes (below).
+    expect(single.join("\n")).not.toContain("School District Income Tax Return");
+    expect(single.join("\n")).not.toContain("Regional Income Tax Agency");
     // Joint, with the medical worksheet and the joint filing credit's statement.
     const couple = toDo(golden("oh-joint-children"));
     expect(couple[0]).toBe(ohio.toDo.joint);
@@ -220,6 +223,35 @@ describe("Ohio's 2026 return (Form IT 1040)", () => {
     expect(notesOf(rules, freelancer, "p1", "finish")).toContain(
       "Ohio's filing requirement doesn't ask you to file Form IT 1040 for 2026: Taxi prepared it all the same. File it to get back Ohio tax withheld, or a refundable Ohio credit, on it",
     );
+  });
+
+  it("names the school district and city income tax returns as forms to fill in yourself, on the Ohio return's worksheet and Finish", () => {
+    // Finish and the worksheet keep the forms to add while a form isn't out (every 2026 return today), where they leave
+    // out the state's to-do and notes (forms.ts worksheetOf): each return Taxi doesn't prepare is named there.
+    const schoolDistrict = "Ohio's school district income tax return for 2026 (Form SD 100), if your school district taxes income";
+    const city = "A municipal income tax return for 2026, with your Ohio city or village, if it taxes income";
+    // Ohio's, among the federal return's (Schedule B, say).
+    const named = (input: EngineInput, personId = "p1") => formsToAdd(rules, new Evaluation(rules, input), personId).filter((each) => [schoolDistrict, city].includes(each.form));
+    const single = named(golden("oh-single-wages"));
+    expect(single.map((each) => each.form)).toEqual([schoolDistrict, city]);
+    expect(single[0]!.why).toContain("you also file Form SD 100, School District Income Tax Return, with the Ohio Department of Taxation by April 15, 2027");
+    expect(single[1]!.why).toContain("Regional Income Tax Agency (RITA) or the Central Collection Agency (CCA)");
+    for (const { form, why } of single) {
+      expect(`${form}: ${why}`).not.toMatch(/[{}]/);
+      // Finish adds the full stop after each.
+      expect(why).not.toMatch(/\.$/);
+    }
+    // A joint IT 1040 is the person preparing's: named on theirs, not on the spouse's. Spouses filing separately each
+    // file their own IT 1040, and each gets both.
+    const couple = golden("oh-joint-children");
+    expect(named(couple).map((each) => each.form)).toEqual([schoolDistrict, city]);
+    expect(named(couple, "p2")).toEqual([]);
+    const separate = golden("oh-married-filing-separately");
+    for (const id of ["p1", "p2"]) expect(named(separate, id).map((each) => each.form), id).toEqual([schoolDistrict, city]);
+    // Living in Florida: no Ohio return, and neither is named.
+    const florida = golden("oh-single-wages");
+    florida.people = florida.people.map((each) => ({ ...each, province: "FL" }));
+    expect(named(florida)).toEqual([]);
   });
 
   it("names Form IT 1040 by the Ohio Department of Taxation while it isn't out", () => {

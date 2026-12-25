@@ -154,7 +154,8 @@ The US return covers:
 - Self-employment: one business for each person, as a sole proprietor (Schedule C). Its income is each Form 1099-NEC
   you add plus what you enter, and its expenses are asked line by line, with half of business meals. The app works out
   the self-employment tax (Schedule SE), deducts half of it (Schedule 1), and takes the qualified business income
-  deduction (Form 8995) when taxable income is at or below $197,300 ($394,600 jointly). The profit counts as earned
+  deduction (Form 8995) when taxable income is at or below $197,300 ($394,600 jointly), without the business's tips
+  deducted on Schedule 1-A. The profit counts as earned
   income for the earned income credit, the child tax credit and the care credit. A loss, depreciation, a home office,
   inventory and more than one business come in later versions.
 - Filing status: single, married filing jointly, married filing separately, head of household, or qualifying
@@ -234,10 +235,13 @@ The US return covers:
   does: with both returns prepared here, Taxi works out your two returns both ways (both of you itemizing, or both
   taking the standard deduction) and keeps whichever costs the two of you less in tax, state returns included; with
   only yours, Personal info asks whether your spouse itemizes. Also the deductions on Schedule 1-A: for seniors (each 65 or older with their own valid social security number, none when married filing separately), for
-  qualified tips (up to $25,000), for the "half" of time-and-a-half overtime pay (up to $12,500, or $25,000 jointly),
-  and for interest on a loan for a new car assembled in the U.S. (up to $10,000). Each is smaller at a higher income.
-  Filing separately, the tips and overtime deductions can't be taken. The tips amount starts from box 7 of the W-2: only
-  tips in your income count.
+  qualified tips (up to $25,000 for the return: an employee's, and those included in your own business's income, up to
+  its net profit less the deductible half of its self-employment tax), for the "half" of time-and-a-half overtime pay
+  (up to $12,500, or $25,000 jointly), and for interest on a loan for a new car assembled in the U.S. (up to $10,000).
+  Each is smaller at a higher income. Filing separately, the tips and overtime deductions can't be taken. An
+  employee's tips start from box 7 of the W-2: only tips in your income count. A business's tips when the tips
+  deduction is limited (more than $25,000 of tips, or modified AGI of $151,000 or more, $301,000 jointly) aren't worked
+  out: the return says so.
 - Student loan interest: up to $2,500 (Schedule 1, line 21), smaller from $85,000 of modified AGI ($170,000 jointly).
   It lowers the AGI. Filing separately, or if someone claims you (or your spouse, filing jointly) as a dependent on
   their return, you can't deduct it; someone who could claim you but doesn't takes nothing away.
@@ -310,9 +314,9 @@ Operation's address instead of the usual one, and the credit for other dependent
 education credits follow the numbers each needs. A dependant's lifetime learning credit that rests on an ITIN applied for
 or renewed with the return, when the return claims nothing else for them (such as the credit for other dependents or
 head of household status), isn't worked out: the IRS issues a dependant's ITIN only for such a benefit, so Taxi says so.
-Someone with tips or overtime is asked whether some of their tips weren't reported to their employer: those are income
-on Form 1040, line 1c, with Form 4137 for cash and charge tips of $20 or more in a month, which Taxi doesn't prepare yet,
-so the return says so.
+Someone with tips or overtime is asked whether some of their tips as an employee weren't reported to their employer:
+those are income on Form 1040, line 1c, with Form 4137 for cash and charge tips of $20 or more in a month, which Taxi
+doesn't prepare yet, so the return says so. A business's tips are part of its income, not these.
 
 **A US return printed earlier, with the help this change corrects.** Taxi's question help used to leave out that
 property tax paid to another country isn't deductible, that premiums taken from pay before tax aren't medical expenses
@@ -347,6 +351,13 @@ who can be claimed as a dependent. None of these is allowed: such a return claim
 return with Form 8863 before this changed and any of these was yours, print it again: Form 8863, Schedule 3 line 3 and
 Form 1040 line 29 can be lower or gone, and the refund smaller. If you already mailed it, a return already filed is
 corrected with Form 1040-X, which Taxi doesn't prepare.
+
+**A 2025 US return with tips from your own business, printed earlier.** Taxi used to deduct tips received in your own
+business as an employee's tips (Schedule 1-A, line 4c), without the limit of the business's net income (line 5), and
+left them in the business's qualified business income (Form 8995), so the deduction could be too large and the tax too
+low. If you printed such a 2025 return, move those tips from the employee's tips to the business's tips on the tips
+card, and print it again. If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi
+doesn't prepare.
 
 **A 2025 US return with care, education or an HSA, printed earlier.** The help of these questions used to leave out
 what the credits and deductions don't count, or count: summer school, tutoring, transportation, child support and the

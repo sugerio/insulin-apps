@@ -107,7 +107,8 @@ const only = (...ids: string[]) => new RegExp(`^(${ids.map((id) => id.replaceAll
 const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
   "us-2025": {
     // Form 8960 line 9b (SUG-8957): non-zero in us-2026's f8960-9b-nyc.json and f8960-9b-salt-cap.json; 2025's rows of
-    // them are printed from those cases a year back in us-forms.test.ts.
+    // them are printed from those cases a year back in us-forms.test.ts. A business's tips on Schedule 1-A line 5
+    // (SUG-8954, incident SUG-8947 F1): non-zero in us-2026's s1a-business-tips-*.json and s1a-*-business-tips.json.
     // The IRA limits, excess contributions and Roth contributions (SUG-8916 D2) and the spouse's Form 8606 (D1): non-zero
     // in us-2026's ira-*.json.
     // SUG-8916 D4 and SUG-9157 CA7 (SUG-9798): a W-2 pension from a nonqualified plan (box NQ) on Schedule 1 line 8t,
@@ -117,6 +118,9 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "F8960.9b",
       "F8960.9d",
       "F8960.11",
+      "US.ownBusinessTips",
+      "US.ownLine5",
+      "S1A.5",
       "US.spouseIraNondeductible",
       "US.ownRothContribution",
       "US.ownIraExcess",

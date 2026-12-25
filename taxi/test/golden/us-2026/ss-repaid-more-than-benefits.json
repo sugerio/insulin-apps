@@ -1,0 +1,62 @@
+{
+"about":"Single, 66, $60,000 of wages and an SSA-1099 with $2,000 of benefits (box 3) and $3,000 repaid (box 4), box 5's (1,000) entered without its parentheses: refused, as none of the benefits are taxable and the excess repayment isn't worked out",
+"input":{
+"country":"us",
+"year":2026,
+"people":[{"id":"p1","name":"Iris Vale","role":"self","birthDate":"1960-05-05","province":"FL","residentAllYear":true}],
+"family":{"maritalStatus":"single","dependants":[]},
+"answers":{
+"p1":{
+"hasWages":true,
+"hasInterest":false,
+"hasTipsOrOvertime":false,
+"canBeClaimed":false,
+"isBlind":false,
+"estimatedPayments":"0",
+"hasCarLoan":false,
+"hasSelfEmployment":false,
+"hasStudentLoan":false,
+"paidForEducation":false,
+"hasDividends":false,
+"hasBrokerSales":false,
+"hasIraDistribution":false,
+"hasPension":false,
+"hasSocialSecurity":true,
+"hasLossCarryover":false,
+"hasHsa":false,
+"hasIraContribution":false,
+"hasRothContribution":false,
+"hasItemized":false,
+"hasOtherIncome":false,
+"paidForCare":false,
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"hasValidSSN":true,
+"died":"no",
+"hasMarketplace":false
+}
+},
+"slips":[
+{
+"id":"p1-w2-0",
+"person":"p1",
+"type":"W2",
+"issuer":"Lakeside Co",
+"boxes":{"1":"60000","2":"6000","4":"3720","5":"60000","6":"870"}
+},
+{
+"id":"p1-ssa-0",
+"person":"p1",
+"type":"SSA",
+"issuer":"Social Security Administration",
+"boxes":{"3":"2000","4":"3000","5":"1000"}
+}
+]
+},
+"expected":{"p1":{"F1040.1a":"60000","SCOPE.socialSecurity":null,"F1040.24":null}},
+"refused":{
+"p1":[
+"The benefits you repaid in 2026 (box 4 of your Forms SSA-1099) are more than the benefits paid to you (box 3), so your net benefits are less than zero: none of your benefits are taxable (filing jointly, they lower your spouse's), and the repayments over them may give a deduction or a credit (IRS Publication 915), which this app doesn't work out"
+]
+}
+}

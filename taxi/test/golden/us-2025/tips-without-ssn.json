@@ -36,7 +36,8 @@
 "digitalAssets":false,
 "tin":"itin",
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"unreportedTips":"no"
 }
 },
 "slips":[

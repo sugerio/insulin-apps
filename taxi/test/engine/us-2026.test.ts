@@ -957,7 +957,7 @@ describe("the law's changes for 2026", () => {
     expect(person(answering(joint, "p1", { qualifiedTips: "28000.01" })).unhandled).toEqual([TIPS]);
     // The help says code TP is as much as Taxi takes; 2025's starts from box 7.
     expect(rules.questions.get("qualifiedTips")!.help).toContain("Taxi takes no more than that");
-    expect(rules2025.questions.get("qualifiedTips")!.help).toContain("Box 7 of");
+    expect(rules2025.questions.get("qualifiedTips")!.help).toContain("box 7 of your W-2s");
   });
 
   it("says filing separately gives up the earned income credit and the care credit only where their own rules take them away", () => {

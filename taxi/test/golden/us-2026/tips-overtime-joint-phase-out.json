@@ -39,7 +39,8 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"unreportedTips":"no"
 },
 "p2":{
 "hasWages":true,
@@ -69,7 +70,8 @@
 "carLoanInterest":"2500",
 "carLoanQualifies":"no",
 "digitalAssets":false,
-"died":"no"
+"died":"no",
+"unreportedTips":"no"
 }
 },
 "slips":[

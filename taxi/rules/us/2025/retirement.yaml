@@ -56,8 +56,8 @@ slips:
       4: Benefits repaid to SSA in {year}
       5: Net benefits for {year}
       6: Voluntary federal income tax withheld
-    # Box 5 is box 3 less box 4.
-    informational: [3, 4]
+    # Box 5 is box 3 less box 4, and is what the worksheet takes; boxes 3 and 4 only check that the repayments aren't
+    # more than the benefits (SCOPE.socialSecurity).
 
 params:
   earlyDistributionRate:
@@ -192,6 +192,17 @@ lines:
       if(line.US.ownEarlyDistribution > 0 and answer.earlyException,
       unsupported("An exception to the 10% additional tax is claimed on Form 5329, which this app doesn't prepare"), 0)))))))
     source: "Instructions, lines 4a to 5b and Schedule 2, line 8"
+  # Repayments more than the benefits (box 4 over box 3, a negative box 5): none of the benefits are taxable, and the
+  # excess may give an itemized deduction or a credit (Pub. 915), which this app doesn't work out (sch1-G13, SUG-8913).
+  # A slip's amount can't be negative, so box 5 typed without its parentheses would be taxed: the return refuses instead.
+  SCOPE.socialSecurity:
+    label: Social security benefits repaid, more than the benefits
+    formula: >-
+      if(sum(SSA.box4) > sum(SSA.box3),
+      unsupported("The benefits you repaid in {year} (box 4 of your Forms SSA-1099) are more than the benefits paid to you (box 3), so your net benefits are less than zero: none of your benefits are taxable (filing jointly, they lower your spouse's), and the repayments over them may give a deduction or a credit (IRS Publication 915), which this app doesn't work out"), 0)
+      + if(line.US.joint == 1, if(sum(spouse.SSA.box4) > sum(spouse.SSA.box3),
+      unsupported("The benefits your spouse repaid in {year} (box 4 of their Forms SSA-1099) are more than the benefits paid to them (box 3), so their net benefits are less than zero: on a joint return they lower yours, and the repayments may give a deduction or a credit (IRS Publication 915), which this app doesn't work out"), 0), 0)
+    source: "Instructions, lines 6a and 6b, Exception: if your total repayments (box 4) were more than your total benefits (box 3), none of your benefits are taxable; Pub. 915, Repayments More Than Gross Benefits"
 
   F1040.4a:
     label: IRA distributions

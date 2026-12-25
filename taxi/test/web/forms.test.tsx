@@ -31,7 +31,9 @@ async function seed(
   }
   if (!finished) return;
   const estimate = (await (await server.call("GET", "/api/years/2025/estimate", { as: OWNER })).json()) as Estimate;
-  const answers = { ...Object.fromEntries(estimate.result.people[0]!.estimates.map((item) => [item.question, item.assumed])), ...given };
+  // A Quebec return's forest producers' question has no default: a no, unless the test says otherwise.
+  const noDefault = province === "QC" ? { qcForestProducer: false } : {};
+  const answers = { ...Object.fromEntries(estimate.result.people[0]!.estimates.map((item) => [item.question, item.assumed])), ...noDefault, ...given };
   year = await call<TaxYear>("PUT", "/api/years/2025/answers", { revision: year.revision, personId: alex.id, answers });
   await call("POST", "/api/years/2025/slips/confirm", { revision: year.revision, personId: alex.id });
 }

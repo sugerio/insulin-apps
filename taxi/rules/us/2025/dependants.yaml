@@ -67,9 +67,13 @@ questions:
     max: 12
     ask: Months they lived with you in {year}
     help: >-
-      Count time away at school, in hospital or on vacation as time with you. For a child born in {year}, count the
-      months since their birth that they lived with you, the month they were born included. For a child who died in
-      {year}, enter 12 if your home was theirs for more than half of the time they were alive in {year}.
+      Count time away at school, in hospital or on vacation as time with you. If they lived with you more than half the
+      nights of {year}, count at least 7. For a child born in {year}, count the months since their birth that they lived
+      with you, the month they were born included. For someone who died in {year} (a child born in {year} too), only the
+      part of {year} they were alive counts: enter 12 if your home was theirs all of that time, 7 if it was theirs more
+      than half of that time but not all of it, and otherwise the months they lived with you, or 0 for a child born in
+      {year}. A qualifying child, and head of household through someone who lived with you, need more than half of that
+      time; a qualifying surviving spouse's child, and someone not related to you, need all of it.
   fullTimeStudent:
     type: boolean
     module: about
@@ -110,6 +114,174 @@ questions:
     module: about
     dependant: true
     ask: You paid over half of their support in {year}
+  # Head of household through a parent who lived with you half the year or less (Test 1; figures, SUG-8915 §A4.4):
+  # asked only of a qualifying relative who is a `parent` (a parent, grandparent or stepparent) with 6 months or less,
+  # when the filing status reaches them (DEP.hohParent).
+  fatherOrMother:
+    type: boolean
+    module: about
+    dependant: true
+    ask: Your father or mother, by birth or adoption
+    help: >-
+      Answer no for a grandparent, stepparent or foster parent. Head of household through a parent who lived with you
+      half of {year} or less is only for your father or mother; anyone else must have lived with you more than half of
+      {year} (time away at school, in hospital or on vacation counts as time with you). For someone who died in {year},
+      these halves are of the part of {year} they were alive: if your home was theirs more than half of that time,
+      change the months they lived with you to 7, or to 12 if it was theirs all of that time.
+  paidHalfOfParentHome:
+    type: boolean
+    module: about
+    dependant: true
+    ask: You paid over half the cost of keeping up their home, their main home for all of {year}
+    help: >-
+      Their own home or apartment, or a rest home or home for the elderly. Count rent, mortgage interest, property tax,
+      insurance on the home, repairs, utilities and food eaten there; not clothing, education, medical care, vacations,
+      life insurance, transportation, or the value of anyone's work. What they paid from their own money, social
+      security benefits included, counts as paid by them. A stay in hospital or a vacation still counts as living there
+      if they were expected to return and the home was kept up for them meanwhile. If they died in {year}, answer for
+      the part of the year they were alive. If their main home moved during {year}, add up, for the whole year, the
+      costs of keeping up their main home at each place they lived (your home only for the time it was theirs) and
+      what you paid toward those costs.
+  # A child of parents who live apart, released to you by their custodial parent under IRC 152(e) (figures, SUG-8915
+  # §A5.3, §A5.5): asked of your `child` who lived with you 6 months or less and could be someone else's qualifying
+  # child (DEP.othersChildTest), then the conditions of the release when it is one of the yes answers. A pre-1985
+  # decree attaches nothing (notes.PRE1985).
+  releasedToYou:
+    type: choice
+    module: about
+    dependant: true
+    ask: Their other parent released their claim to them for {year}
+    help: >-
+      You must be their parent by birth or adoption, or, filing jointly, your spouse must be: a stepparent or foster
+      parent can't be released to. Below, their parent on your return is whichever of you is their parent, and their
+      other parent is the one who isn't on your return. The yes answers are for a child whose custodial parent is their
+      other parent: the parent they lived with more nights of {year} (with equal nights, the parent with the higher AGI;
+      if their parents divorced or separated during {year} and they had lived with both of them before, count only the
+      nights after it). A night counts for a parent when the child sleeps at that parent's home, whether or not the
+      parent is there, or in that parent's company when the child sleeps at neither parent's home (on vacation together,
+      for example). A night away, at camp or a friend's for example, counts for the parent they'd otherwise have spent
+      it with, and for neither if that can't be told or they wouldn't have been with either parent (when someone else
+      had custody of them, for example); nights after the child is emancipated under state law count for neither. A
+      parent who works at night is the custodial parent if, because of that work, the child lives more days, but not
+      nights, with them; on a school day the child counts as living at the address registered with the school. The
+      release must be signed by their other parent, name their parent on your return, cover {year}, and have no
+      conditions (such as paying support); it no longer counts for {year} if their other parent revoked it and, in
+      {lastYear} or earlier, gave written notice of the revocation to the parent it names or made reasonable efforts to.
+      A statement other than Form 8332 must have releasing the claim as its only purpose. Decree pages count only for a
+      decree or agreement that took effect after 1984 and before 2009; they must say their parent on your return can
+      claim the child without conditions, that the other parent won't, and for which years. Attach, every year, its
+      cover page with the other parent's social security number written on it, those pages, and the signature page with
+      the other parent's signature and the date. A pre-1985 decree must still say their parent on your return can claim
+      the child, and not have been changed since to say they can't, and you or your spouse must have paid at least $600
+      of their support in {year} (what a parent's spouse pays counts as the parent's). If the conditions asked next are
+      met too, and the other tests for a dependent, only your return can claim them as a dependent and for the child tax
+      credit or the credit for other dependents; filing separately, only the return of the parent the release names.
+      Head of household, the earned income credit, the credit for child care and the exclusion for dependent care
+      benefits don't come with it. If instead their parent on your return is their custodial parent (they spent part of
+      {year} with someone else, a grandparent for example) and released the claim to them, answer no: a later question
+      asks about that release.
+    options: [form8332, decree, pre1985, no]
+    optionLabels:
+      form8332: Yes, on Form 8332 or a substantially similar statement, which you attach to your return
+      decree: Yes, in a decree or agreement that took effect in 1985 to 2008; you attach its pages
+      pre1985: Yes, in a decree or agreement before 1985, and you or your spouse paid $600 or more for them
+      no: "No"
+  parentsApart:
+    type: boolean
+    module: about
+    dependant: true
+    ask: >-
+      Their parents were divorced or legally separated, separated under a written agreement, or lived apart all of the
+      last 6 months of {year}
+    help: >-
+      Their parent on your return (you, or your spouse filing jointly) and their other parent, whether or not they were
+      ever married to each other.
+  parentsCustody:
+    type: boolean
+    module: about
+    dependant: true
+    ask: In the custody of one or both of their parents for more than half of {year}
+    help: >-
+      One or both of their parents (their parent on your return, and their other parent) had the right under state law
+      to physical custody of them for more than half of {year}, whoever they actually spent the nights with. Time when
+      someone else had that right, a grandparent under a court order for example, doesn't count. A child emancipated
+      under state law is in neither parent's custody from then on.
+  parentsSupport:
+    type: boolean
+    module: about
+    dependant: true
+    ask: Their parents together paid over half of their support in {year}
+    help: >-
+      Support paid by a parent's spouse counts as that parent's, so what you and your spouse paid counts for their
+      parent on your return. (If over half of their support is treated as paid by one person under a multiple support
+      agreement, Form 2120, the release doesn't apply; Taxi has no multiple support agreements.)
+  # "Not a qualifying child of any other taxpayer" (IRC 152(d)(1)(D); figures, SUG-8915 §A5.1, §A5.2): asked of a
+  # dependant who could be someone else's qualifying child (DEP.othersChildTest) when no release applies. The second
+  # answer is Notice 2008-5's exception, printed in the instructions.
+  livedWithOther:
+    type: choice
+    module: about
+    dependant: true
+    ask: Lived more than half of {year} with someone else who could count them as a qualifying child
+    help: >-
+      Someone whose son, daughter, stepchild, foster child, brother or sister (half or step included), or a descendant
+      of any of these, they are: a parent, grandparent, aunt or uncle, for example, or a brother or sister. They must
+      have lived with that person more than half of {year} (time away from that person's home at school, in hospital or
+      on vacation counts as time there; someone born or who died in {year} did if that person's home was theirs more
+      than half of the time they were alive), be younger than that person unless permanently and totally disabled, not
+      have paid over half of their own support, and file no joint return other than to get back tax withheld. Then they
+      are that person's qualifying child, whether or not that person claims them, and can't be your dependent, unless
+      the second answer applies: that person isn't required to file a {year} return, and files none or files only to get
+      back income tax withheld or estimated tax paid, claiming no credit such as the earned income credit. The first
+      answer is for someone who must file a U.S. return for {year}, or who files one for more than that (to claim a
+      credit, for example). People in Canada or Mexico who aren't U.S. citizens and have no U.S. gross income aren't
+      counted (the second answer). If more than one person fits, choose the first answer if it is true of any of them.
+    options: [taxpayer, refundOnly, no]
+    optionLabels:
+      taxpayer: Yes, and that person must file for {year}, or files for more than getting tax paid back
+      refundOnly: Yes, but that person needn't file for {year}, and files none or only to get tax paid back
+      no: "No"
+  # The custodial side of the release (figures, SUG-8915 §A5.5, decisions O1 and O11): asked of your `child` who is
+  # your qualifying child, and of one who lived with you 6 months or less whose releasedToYou is no. The help is the
+  # test of a valid release.
+  releasedToOther:
+    type: boolean
+    module: about
+    dependant: true
+    ask: You, or your spouse filing jointly, released the claim to them to their other parent for {year}
+    help: >-
+      Answer yes only if all of this is true. You, or your spouse filing jointly, are their parent by birth or adoption
+      and their custodial parent: the parent they lived with more nights of {year} than with their other parent (with
+      equal nights, the one with the higher AGI; if their parents divorced or separated during {year} and they had lived
+      with both of them before, count only the nights after it). A night counts for a parent when the child sleeps at
+      that parent's home, whether or not the parent is there, or in that parent's company when the child sleeps at
+      neither parent's home (on vacation together, for example). A night away, at camp or a friend's for example, counts
+      for the parent they'd otherwise have spent it with, and for neither if that can't be told or they wouldn't have
+      been with either parent (when someone else had custody of them, for example); nights after the child is
+      emancipated under state law count for neither. A parent who works at night is the custodial parent if, because of
+      that work, the child lives more days, but not nights, with them; on a school day the child counts as living at the
+      address registered with the school. That parent signed Form 8332, or a statement that follows its form and whose
+      only purpose is to release the claim to them, that names their other parent, covers {year} and has no conditions
+      (such as the other parent paying support); a stepparent's signature releases nothing. A divorce decree or
+      separation agreement counts instead only if it took effect after 1984 and before 2009 and says, without
+      conditions, that the other parent can claim them and their parent on your return won't, for {year}; or if it was
+      made before 1985, says the other parent can claim them, hasn't been changed since to say they can't, and the other
+      parent paid at least $600 of their support in {year}. A decree or agreement that took effect after 2008 doesn't
+      count by itself, though a separate Form 8332 does. Their other parent attaches the release to their {year} return
+      (a pre-1985 decree needs no attachment). Their parents were divorced or legally separated, separated under a
+      written agreement, or lived apart all of the last 6 months of {year}; their parents together paid over half of
+      their support (support paid by a parent's spouse counts as that parent's, yours too if you're their stepparent),
+      and not under a multiple support agreement (Form 2120); and one or both of their parents had the right under state
+      law to their physical custody for more than half of {year}. A release with conditions, or a promise that isn't in
+      writing, doesn't count. If the parent who signed it revoked the release for {year}, on Form 8332 or a similar
+      document, and gave the other parent written notice of it (or made reasonable efforts to) in {lastYear} or earlier,
+      answer no, and attach a copy of the revocation to your return for each year you claim them because of it. If you
+      answer yes, you can't claim them as a dependent or for the child tax credit or the credit for other dependents:
+      only their other parent can, if the other tests for a dependent are met for them. If they lived with you more than
+      half of {year} (or, born or died in {year}, more than half of the time they were alive), they can still count for
+      your earned income credit and your credit for child care or exclusion for dependent care benefits, and, unless you
+      file jointly, make you head of household if you paid over half the cost of your home (their name goes on your
+      return), each with its own tests, if no one else with a better claim takes those.
   hasSSN:
     type: boolean
     module: about
@@ -186,16 +358,27 @@ questions:
     type: boolean
     module: about
     ask: You paid over half the cost of keeping up your home in {year}
-    help: Rent or mortgage interest, property tax, utilities, repairs and food eaten at home. Head of household and qualifying surviving spouse need it, and so does the credit for child care when filing separately.
+    help: >-
+      The home you live in. Rent or mortgage interest, property tax, utilities, repairs and food eaten at home. Head of
+      household (through someone who lived with you more than half the year, or more than half of the part of it they
+      were alive) and qualifying surviving spouse need it, and so does the credit for child care when filing separately.
   spouseDiedIn2023Or2024:
     type: boolean
     module: about
     ask: Your spouse died in 2023 or 2024
-    help: With a dependent child who lived with you all year, you may file as a qualifying surviving spouse.
+    help: >-
+      With a dependent child who lived with you all year, you may file as a qualifying surviving spouse. A child born or
+      who died in {year} lived with you all year if your home was theirs all of the time they were alive.
 
 lines:
-  # Who qualifies, for each dependant. Not checked here: the tie-breaker when the child is someone else's qualifying
-  # child too, and a parent's release of the claim (Form 8332).
+  # Who qualifies, for each dependant. Not checked here: the tie-breaker when your qualifying child is someone else's
+  # qualifying child too (SUG-8966); a dependant who is your parent and, permanently and totally disabled, someone
+  # else's qualifying child (no question asks it, as it would put the disability question to every parent: figures,
+  # SUG-8915 O4); a child too old for the qualifying child's age test whose parent released them (rare: an adult
+  # child generally isn't in a parent's custody after emancipation, Reg. 1.152-4(g) Example 6); and head of household
+  # through your father or mother who lived with you more than half of the year (or of the part of it they were alive),
+  # whose main home's cost you paid over half of when your own home's you didn't: DEP.hohParent takes Test 1 only with 6
+  # months or less (SUG-9492).
   DEP.relatedChild:
     each: dependant
     label: Related as a qualifying child can be (1 for yes)
@@ -211,8 +394,12 @@ lines:
       if(dependant.answer.disabled, 1, 0)))
     source: "Instructions, Qualifying child: under 19 at the end of {year}, or under 24 and a full-time student, or any age and permanently and totally disabled"
   # A child born in 2025 lived with you all year when your home was theirs for more than half of the time they were
-  # alive (the residency test's exception); the months alive count the birth month. A child who died in 2025 isn't
-  # known to the app: the question's help asks for 12 then.
+  # alive (the residency test's exception); the months alive count the birth month. Someone who died in 2025 isn't
+  # known to the app: the question's help asks for 12 when your home was theirs all of the part of the year they were
+  # alive, 7 when more than half of it, and otherwise the months they lived with you (0 for a child also born in 2025),
+  # so the tests of more than half the year pass and those of all year (DEP.withYouAllYear) don't. Schedule EIC line 6
+  # then shows 7 where its instructions say 12, with no amount changed. Not handled: a child born in June or later who
+  # died the same year, with you more than half but not all of their life, whom the birth rule counts as all year.
   DEP.monthsWithYou:
     each: dependant
     label: Months they lived with you, a child born in {year} counting as all year
@@ -220,8 +407,9 @@ lines:
       if(dependant.age == 0 and dependant.answer.monthsWithYou * 2 > 13 - dependant.birthMonth, 12,
       dependant.answer.monthsWithYou)
     source: >-
-      Instructions, Qualifying child, residency test: a child born in {year} is treated as having lived with you more
-      than half of {year} if your home was the child's home more than half of the time they were alive in {year}
+      Instructions, Who Qualifies as Your Dependent, Exception to time lived with you: a person born or who died in
+      {year} who meets the other tests of a qualifying child is considered to have lived with you more than half of
+      {year} if your home was theirs more than half the time they were alive in {year}
   DEP.withYouAllYear:
     each: dependant
     label: Lived with you all year, a child born in {year} every month since their birth (1 for yes)
@@ -229,8 +417,9 @@ lines:
       if(dependant.age == 0, if(dependant.answer.monthsWithYou >= 13 - dependant.birthMonth, 1, 0),
       if(dependant.answer.monthsWithYou == 12, 1, 0))
     source: >-
-      Pub. 501, Qualifying Surviving Spouse and Qualifying Relative (member of household): a child born during the year
-      lived with you all year if your home was their home the entire time they were alive
+      Instructions, Exception to time lived with you, and Pub. 501, Qualifying Surviving Spouse and Qualifying Relative
+      (member of household): a person born or who died during the year lived with you all year if your home was theirs
+      the entire time they were alive in it
   DEP.qualifyingChild:
     each: dependant
     label: A qualifying child (1 for yes)
@@ -238,23 +427,81 @@ lines:
       if(line.DEP.relatedChild == 1 and line.DEP.monthsWithYou >= 7 and line.DEP.ageTest == 1
       and not dependant.answer.paidOwnSupport and not dependant.answer.filedJointReturn and dependant.answer.citizenOrResident, 1, 0)
     source: "Instructions, Who Qualifies as Your Dependent: lived with you more than half of {year}, didn't pay over half of their own support, files no joint return"
+  # Who could be someone else's qualifying child (figures, SUG-8915 §A5.1): not yours, meets the age test, didn't pay
+  # over half of their own support, files no joint return, and is related to you as a qualifying child can be (with you
+  # 6 months or less), an other relative (their own parents'), or not related (a parent's living with you). A dependant
+  # who is your parent is left out (the comment above DEP.relatedChild).
+  DEP.othersChildTest:
+    each: dependant
+    label: Could be someone else's qualifying child (1 for yes)
+    formula: >-
+      if(line.DEP.qualifyingChild == 1, 0, if(line.DEP.relatedChild == 1 or dependant.answer.relationship == "relative"
+      or dependant.answer.relationship == "none", if(not dependant.answer.paidOwnSupport and not dependant.answer.filedJointReturn
+      and line.DEP.ageTest == 1, 1, 0), 0))
+    source: >-
+      Instructions, Who Qualifies as Your Dependent, Step 1 (a qualifying child's relationship, age, support and joint
+      return tests) and Step 4: "Who wasn't a qualifying child (see Step 1) of any taxpayer for {year}"
+  # A child of parents who live apart, released to you (IRC 152(e); figures, SUG-8915 §A5.3): your child who lived with
+  # you 6 months or less, released on Form 8332, a post-1984 pre-2009 decree's pages or a pre-1985 decree (whose $600 of
+  # support is in its answer's words), with the parents apart, the child in their custody more than half the year, and
+  # over half of the child's support from them. The child is then your dependent for the child tax credit or the credit
+  # for other dependents, never for head of household, the earned income credit or the care credit.
+  DEP.releasedToYou:
+    each: dependant
+    label: Released to you by their other parent, the custodial parent (1 for yes)
+    formula: >-
+      if(dependant.answer.relationship == "child" and line.DEP.othersChildTest == 1 and dependant.answer.citizenOrResident,
+      if(dependant.answer.releasedToYou == "no", 0, if(dependant.answer.parentsApart and dependant.answer.parentsCustody,
+      if(dependant.answer.supportedByYou, 1, if(dependant.answer.parentsSupport, 1, 0)), 0)), 0)
+    source: >-
+      Instructions, Children of divorced or separated parents (or parents who live apart), conditions (1) to (4); Form
+      8332 (Rev. December 2025); 26 USC §152(e); Reg. §1.152-4(b)-(e)
+  # The custodial side (decisions O1 and O11): your child whom you released to their other parent, asked of your
+  # qualifying child, or of one who lived with you 6 months or less and wasn't released to you (DEP.qualifyingRelative
+  # asks it after livedWithOther: someone else's qualifying child is no qualifying relative, released or not). Only the
+  # other parent claims them as a dependent and for the credits; head of household, the earned income credit and the
+  # care credit, which read DEP.qualifyingChild, stay with you.
+  DEP.releasedAway:
+    each: dependant
+    label: Released by you to their other parent (1 for yes)
+    formula: >-
+      if(dependant.answer.relationship == "child", if(line.DEP.qualifyingChild == 1, if(dependant.answer.releasedToOther, 1, 0),
+      if(line.DEP.othersChildTest == 1 and dependant.answer.citizenOrResident, if(dependant.answer.releasedToYou == "no",
+      if(dependant.answer.releasedToOther, 1, 0), 0), 0)), 0)
+    source: >-
+      Instructions, Children of divorced or separated parents: "only the noncustodial parent can claim the child for
+      purposes of the child tax credit and credit for other dependents"; Pub. 501, Special rule for qualifying child of
+      more than one person; Reg. §1.152-4(b)(1) and (g), Example 4
   DEP.qualifyingRelative:
     each: dependant
     label: A qualifying relative (1 for yes)
     formula: >-
-      if(line.DEP.qualifyingChild == 1, 0, if(dependant.answer.relationship == "none" and line.DEP.withYouAllYear == 0, 0,
+      if(line.DEP.qualifyingChild == 1, 0, if(line.DEP.releasedToYou == 1, 0,
+      if(dependant.answer.relationship == "none" and line.DEP.withYouAllYear == 0, 0,
       if(dependant.answer.grossIncome < param.relativeIncomeLimit and dependant.answer.supportedByYou
-      and dependant.answer.citizenOrResident and not dependant.answer.filedJointReturn, 1, 0)))
-    source: "Instructions, Qualifying relative: related to you or lived with you all year, gross income under $5,200, and you paid over half of their support"
+      and dependant.answer.citizenOrResident and not dependant.answer.filedJointReturn,
+      if(line.DEP.othersChildTest == 1, if(dependant.answer.livedWithOther == "taxpayer", 0, if(line.DEP.releasedAway == 1, 0, 1)), 1), 0))))
+    source: >-
+      Instructions, Qualifying relative: related to you or lived with you all year, not a qualifying child of any
+      taxpayer for {year} (a person isn't a taxpayer if not required to file and filing none, or only for a refund of
+      tax withheld or estimated tax paid), gross income under $5,200, and you paid over half of their support
   DEP.dependent:
     each: dependant
     label: Your dependent (1 for yes)
-    formula: "line.DEP.qualifyingChild + line.DEP.qualifyingRelative"
+    formula: "if(line.DEP.qualifyingChild == 1, if(line.DEP.releasedAway == 1, 0, 1), line.DEP.releasedToYou + line.DEP.qualifyingRelative)"
+    source: >-
+      Instructions, Who Qualifies as Your Dependent, and Children of divorced or separated parents: a child released
+      to the other parent is theirs, one released to you yours
   DEP.ctcChild:
     each: dependant
     label: A qualifying child for the child tax credit (1 for yes)
-    formula: "if(line.DEP.qualifyingChild == 1 and dependant.age < 17, if(dependant.answer.hasSSN, 1, 0), 0)"
-    source: "8812 instructions: a qualifying child under 17 at the end of {year} with a social security number valid for employment"
+    formula: >-
+      if((line.DEP.qualifyingChild == 1 or line.DEP.releasedToYou == 1) and line.DEP.releasedAway == 0 and dependant.age < 17,
+      if(dependant.answer.hasSSN, 1, 0), 0)
+    source: >-
+      8812 instructions: a qualifying child under 17 at the end of {year} with a social security number valid for
+      employment; a child released to you counts, one you released doesn't (Instructions, Children of divorced or
+      separated parents)
   # The credit for other dependents and the education credits need the dependant's SSN, ITIN or ATIN, issued by the due
   # date; an ITIN applied for by then counts once issued, and so, for the credits, does one renewed with the return
   # (SUG-4226 §1.6; SUG-8920 item 2). Each answer that counts is named: `none` doesn't.
@@ -281,13 +528,40 @@ lines:
       if(line.DEP.dependent == 1, if(dependant.answer.hasSSN, 0,
       if(dependant.answer.dependantTin == "applying" or dependant.answer.dependantTin == "renewing", 1, 0)), 0)
     source: "Instructions for Form W-7 (Rev. December 2024), How To Apply, p. 5: attach each Form W-7 to the front of the return"
+  # Head of household's Test 2: someone who lived with you more than half the year, in the home whose cost you paid over
+  # half of (US.hoh reads paidHalfOfHome). A qualifying child counts even when you released them to their other parent
+  # (Test 2, item 4), and one released to you doesn't (item 1a), as DEP.qualifyingChild is about where they lived.
   DEP.hohQualifying:
     each: dependant
-    label: Lets you file as head of household (1 for yes)
+    label: Lets you file as head of household, living with you (1 for yes)
     formula: >-
-      if(line.DEP.qualifyingChild == 1, 1, if(line.DEP.qualifyingRelative == 1, if(dependant.answer.relationship == "parent", 1,
-      if(dependant.answer.relationship == "none", 0, if(line.DEP.monthsWithYou >= 7, 1, 0))), 0))
-    source: "Instructions, Head of Household: a qualifying child, a related qualifying relative who lived with you more than half the year, or a parent who didn't have to live with you"
+      if(line.DEP.qualifyingChild == 1, 1, if(line.DEP.qualifyingRelative == 1, if(dependant.answer.relationship == "none", 0,
+      if(line.DEP.monthsWithYou >= 7, 1, 0)), 0))
+    source: >-
+      Instructions, Head of Household, Test 2: a qualifying child, or a related qualifying relative, who lived with you
+      more than half of {year}; not your child claimed because of the rule for Children of divorced or separated
+      parents, but your qualifying child who isn't your dependent because of it
+  # Test 1: your father or mother (by birth or adoption; not a grandparent or stepparent, who must live with you), your
+  # qualifying relative, who lived with you 6 months or less in a home that was their main home all year, whose cost you
+  # paid over half of (figures, SUG-8915 §A4.3; a home that moved counts as one, over the year).
+  DEP.hohParent:
+    each: dependant
+    label: Your father or mother who lets you file as head of household without living with you (1 for yes)
+    formula: >-
+      if(line.DEP.qualifyingRelative == 1 and dependant.answer.relationship == "parent" and line.DEP.monthsWithYou < 7,
+      if(dependant.answer.fatherOrMother, if(dependant.answer.paidHalfOfParentHome, 1, 0), 0), 0)
+    source: >-
+      Instructions, Head of Household, Test 1: you paid over half the cost of keeping up a home that was the main home
+      for all of {year} of your parent whom you can claim as a dependent; your parent didn't have to live with you. 26
+      USC §2(b)(1)(B): the father or mother of the taxpayer; Reg. §1.2-2(b)(4), (c)(2) and (d); Pub. 501, Table 4
+  # The name in Form 1040's entry space "If you checked the HOH or QSS box, enter the child's name if the qualifying
+  # person is a child but not your dependent" (forms.yaml F1040 qualifyingChildName): your qualifying child you released
+  # to their other parent, who still makes you head of household.
+  DEP.hohNotDependent:
+    each: dependant
+    label: A child who lets you file as head of household but isn't your dependent (1 for yes)
+    formula: "if(line.DEP.hohQualifying == 1 and line.DEP.dependent == 0, 1, 0)"
+    source: "Instructions, Head of Household, Test 2, item 4, and Form 1040, page 1: enter the child's name if the qualifying person is a child but not your dependent"
   DEP.qssChild:
     each: dependant
     label: Lets a widow or widower file as a qualifying surviving spouse (1 for yes)

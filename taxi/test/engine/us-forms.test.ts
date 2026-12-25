@@ -5,7 +5,7 @@ import { Dec } from "../../src/app/shared/engine/decimal.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { fillForms, personalFacts, type FilledForm } from "../../src/app/shared/engine/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
-import { formsToAdd } from "../../src/app/shared/print.ts";
+import { formsToAdd, notesOf } from "../../src/app/shared/print.ts";
 import { stateToDo } from "../../src/app/server/lib/forms.ts";
 
 // The IRS forms a US return is printed on (rules/us/2025/forms.yaml): which forms each golden case's return gets, every
@@ -65,6 +65,9 @@ describe("2025 US forms", () => {
     ["joint-two-children-and-a-teen", "F1040,S8812"],
     ["married-filing-separately", "F1040,S2,F8959"],
     ["parent-as-dependent", "F1040,S8812"],
+    ["hoh-parent-elsewhere", "F1040,S8812"],
+    ["noncustodial-child-form-8332", "F1040,S8812"],
+    ["custodial-parent-released", "F1040,SEIC"],
     ["qualifying-surviving-spouse", "F1040,S8812"],
     ["relative-over-the-income-limit", "F1040"],
     ["senior-blind", "F1040,S1A"],
@@ -282,6 +285,60 @@ describe("2025 US forms", () => {
   it("ticks the credit for other dependents for a parent, and leaves a relationship the answer doesn't name blank", () => {
     const f1040 = formOf(print(golden("parent-as-dependent").input), "F1040");
     expect(["firstName@1", "relationship@1", "childTaxCredit@1", "otherDependents@1"].map((key) => at(f1040, key))).toEqual(["Hana", undefined, undefined, "X"]);
+  });
+
+  it("lists a child released to you, with (5)(a) blank and the child tax credit ticked, and names the release to attach", () => {
+    const example = golden("noncustodial-child-form-8332");
+    const f1040 = formOf(print(example.input), "F1040");
+    expect(["single", "hoh", "qualifyingChildName"].map((key) => at(f1040, key))).toEqual(["X", undefined, undefined]);
+    expect(["firstName@1", "lastName@1", "relationship@1", "livedWithYou@1", "childTaxCredit@1", "otherDependents@1"].map((key) => at(f1040, key))).toEqual([
+      "Mia",
+      "Ito",
+      "Child",
+      undefined,
+      "X",
+      undefined,
+    ]);
+    const toAdd = (releasedToYou: string) => {
+      const input = structuredClone(example.input);
+      input.family.dependants[0]!.answers!.releasedToYou = releasedToYou;
+      const evaluation = new Evaluation(rules, input);
+      return { forms: formsToAdd(rules, evaluation, "p1"), notes: notesOf(rules, evaluation, "p1", "finish") };
+    };
+    expect(toAdd("form8332")).toEqual({
+      forms: [
+        {
+          form: "Form 8332, Release/Revocation of Release of Claim to Exemption for Child by Custodial Parent",
+          why: "because it releases Mia Ito to their parent on this return: attach a copy, signed by Mia Ito's other parent (or their substantially similar statement), to this return, every year you claim Mia Ito this way. Without it, Mia Ito can't be claimed on this return",
+        },
+      ],
+      notes: [],
+    });
+    expect(toAdd("decree").forms.map(({ form }) => form)).toEqual(["Pages of your divorce decree or separation agreement"]);
+    expect(toAdd("decree").forms[0]!.why).toContain("cover page, with Mia Ito's other parent's social security number written on it");
+    // A decree made before 1985 attaches nothing: Finish says to keep it.
+    expect(toAdd("pre1985")).toEqual({
+      forms: [],
+      notes: [
+        "Mia Ito is claimed on this return under a decree or agreement made before 1985 that lets their parent on this return claim them: nothing is attached for it, but keep the decree and proof that you or your spouse paid at least $600 of Mia Ito's support in 2025",
+      ],
+    });
+    // Without a release she isn't on the return, and nothing is attached.
+    const without = golden("noncustodial-child");
+    expect(at(formOf(print(without.input), "F1040"), "firstName@1")).toBeUndefined();
+    expect(formsToAdd(rules, new Evaluation(rules, without.input), "p1")).toEqual([]);
+  });
+
+  it("names a child you released in the head of household entry space, and leaves them out of the dependents", () => {
+    const example = golden("custodial-parent-released");
+    const f1040 = formOf(print(example.input), "F1040");
+    expect(["hoh", "qualifyingChildName", "firstName@1", "childTaxCredit@1"].map((key) => at(f1040, key))).toEqual(["X", "Ava Reyes", undefined, undefined]);
+    expect(formsToAdd(rules, new Evaluation(rules, example.input), "p1")).toEqual([]);
+    // With a dependent child who also lived with you, the entry space stays blank: the dependent qualifies you.
+    const child = example.input.family.dependants[0]!;
+    const both = { ...example.input, family: { ...example.input.family, dependants: [child, { ...child, id: "d2", name: "Ben Reyes", answers: { ...child.answers, releasedToOther: false } }] } };
+    const f1040both = formOf(print(both), "F1040");
+    expect(["hoh", "qualifyingChildName", "firstName@1", "firstName@2"].map((key) => at(f1040both, key))).toEqual(["X", undefined, "Ben", undefined]);
   });
 
   it("ticks the credit for other dependents for each child when the filer has no valid social security number", () => {
@@ -799,7 +856,7 @@ describe("2025 US forms", () => {
       id: "d1",
       name,
       birthDate,
-      answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, fullTimeStudent: true, studentExpenses: "5000", studentCredit: "llc" },
+      answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, fullTimeStudent: true, studentExpenses: "5000", studentCredit: "llc", releasedToOther: false },
     });
     // education-joint-llc-spouse-student-no-tin with a dependant at college with an SSN: the spouse's own courses count
     // for nothing (no number), so page 2 is the dependant's, and there is no other student.

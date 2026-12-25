@@ -107,8 +107,9 @@ export const profile: DocTopic = {
             on one of the two returns: each dependant's card asks <b>Claimed on whose return</b>.
           </p>
           <p>
-            Unmarried, the app works out the filing status from your answers: single; head of household, with a qualifying child or relative,
-            when you paid over half the cost of keeping up your home; or qualifying surviving spouse, when your spouse died in one of the two years
+            Unmarried, the app works out the filing status from your answers: single; head of household, with a qualifying child or relative
+            who lived with you more than half the year when you paid over half the cost of keeping up your home, or with your father or mother,
+            your dependent, when you paid over half the cost of keeping up their home all year; or qualifying surviving spouse, when your spouse died in one of the two years
             before the tax year and a child lived with you all year. If your spouse died in the tax year, you can file jointly for that year: the
             app doesn't prepare that return yet, and says so. Finish shows a hint when filing jointly or separately would cost a married couple less. See{" "}
             <DocLink to="us-tax-basics" section="filing-status">Filing status</DocLink>.
@@ -209,10 +210,17 @@ export const profile: DocTopic = {
             <DocLink to="us-tax-basics" section="died">Someone who has died</DocLink>.
           </p>
           <p>
-            Each dependant in the year has a card with the questions that decide who is a qualifying child or relative, such as their
-            relationship to you, the months they lived with you and whether they have a social security number; child care and college expenses
-            for them are entered there too. For a child born in the tax year, count the months since their birth, the month they were born included:
-            when your home was theirs for more than half of that time, the app counts them as living with you all year, as the IRS does.
+            Each dependant in the year has a card with the questions that decide who is a qualifying child or relative, such as their relationship
+            to you, the months they lived with you and whether they have a social security number; child care and college expenses for them are
+            entered there too. For a child born in the tax year, count the months since their birth, the month they were born included: when your
+            home was theirs for more than half of that time, the app counts them as living with you all year, as the IRS does. For someone who died
+            in the tax year, count only the part of the year they were alive: 12 if your home was theirs all of that time, 7 if more than half of
+            it, and otherwise the months they lived with you, or 0 for a child also born that year. For a parent who lived with you half the year or
+            less, the card asks whether they are your father or mother and whether you paid over half the cost of their home; for your child who
+            lived with you half the year or less, whether their other parent released them to you (Form 8332) and the release's conditions; for a
+            dependant who could be someone else's qualifying child, whether they lived more than half the year with that person; and for your child,
+            whether you released them to their other parent. See{" "}
+            <DocLink to="us-tax-basics" section="dependents">Dependents and head of household</DocLink>.
           </p>
           <p>
             Filing separately, a couple either both itemize deductions or both take the standard deduction. When your spouse's return is

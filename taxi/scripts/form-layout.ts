@@ -116,6 +116,7 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
     separateSpouseName: { field: "Checkbox_ReadOrder[0].f1_28[0]", label: "full name here" },
     hoh: { field: "c1_8[0]", label: "Head of household" },
     qss: { field: "c1_8[1]", label: "Qualifying surviving spouse" },
+    qualifyingChildName: { field: "f1_29[0]", label: "enter the child's name if the qualifying person is a child but not your dependent" },
     livedApart: { field: "c1_32[0]", label: "lived apart from your spouse" },
     digitalAssetsYes: { field: "c1_10[0]", label: "Digital Assets" },
     digitalAssetsNo: { field: "c1_10[1]", label: "No." },

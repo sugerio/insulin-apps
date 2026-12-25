@@ -19,7 +19,8 @@
 "hasSSN":true,
 "paidOwnSupport":false,
 "filedJointReturn":false,
-"citizenOrResident":true
+"citizenOrResident":true,
+"releasedToOther":false
 }
 }
 ]
@@ -67,7 +68,8 @@
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"usGovernmentPay":false
 }
 },
 "slips":[]

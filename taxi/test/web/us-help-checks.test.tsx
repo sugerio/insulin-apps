@@ -79,3 +79,18 @@ describe("the 2026 US checks of SUG-8968 on Finish", () => {
     expect(before).not.toMatch(/Form 4137/);
   });
 });
+
+describe("the 2026 US property tax asks on Deductions", () => {
+  it("ask for property taxes paid to a U.S. state, territory or local government, and say which ones count", async () => {
+    const items = { itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0" };
+    let alex: Person | undefined;
+    const { router } = await renderApp("/returns", { seed: async (s) => void (alex = await seedYear(s, { hasItemized: true, ...items })) });
+    await screen.findByText(`United States. File by April 15, ${YEAR + 1}.`);
+    await router.navigate(`/returns/${YEAR}/${alex!.id}/deductions`);
+    const onReturn = await screen.findByRole("region", { name: "On your return" });
+    expect(within(onReturn).getByLabelText("Real estate taxes paid to a U.S. state, territory or local government")).toBeTruthy();
+    expect(within(onReturn).getByLabelText("Personal property taxes paid to a U.S. state, territory or local government")).toBeTruthy();
+    const where = "a U.S. state, the District of Columbia, a U.S. territory such as Puerto Rico or Guam, or a local government in one of them";
+    expect(within(onReturn).getByText((_, node) => node?.textContent?.startsWith(`Property tax you paid in ${YEAR} to ${where}, on your home or land`) === true && node.children.length === 0)).toBeTruthy();
+  });
+});

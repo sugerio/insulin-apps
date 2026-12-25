@@ -6,11 +6,7 @@ questions:
     type: boolean
     module: about
     ask: Someone can claim you as a dependent
-    # The "not required to file" exception is the Instructions' Step 2, question 4, and Step 5 (f1040-G11, SUG-8913).
-    help: >-
-      A parent or other person can claim you as a dependent on their {year} return, even if they don't. Your standard
-      deduction is then smaller (Form 1040, line 12a). But if that person isn't required to file a {year} return, and
-      doesn't file one or files only to get back income tax withheld or estimated tax paid, answer No.
+    help: A parent or other person can claim you as a dependent on their {year} return, even if they don't. Your standard deduction may then be smaller (Form 1040, line 12a).
     default: false
   claimedAsDependent:
     type: boolean

@@ -144,7 +144,7 @@ export const usTaxBasics: DocTopic = {
             <li>
               <b>Form 1099-DIV:</b> dividends and capital gain distributions from a fund or company. Box 1b, the qualified dividends, is part of
               box 1a, and some of it may not be qualified for you: those on shares held less than 61 days of the 121 days around the
-              ex-dividend date (91 of 181 for some preferred stock), not counting days your risk of loss was reduced, or received as a nominee.
+              ex-dividend date (91 of 181 for some preferred stock), not counting days your risk of loss was reduced.
               Leave those out of box 1b.
             </li>
             <li>
@@ -225,10 +225,11 @@ export const usTaxBasics: DocTopic = {
             W-2s and on any 1099 that shows it, and what you paid yourself in 2025. If one spouse filing separately itemizes, the other must too.
           </p>
           <p>
-            Real estate and personal property taxes count only when paid to a U.S. state or local government: foreign ones, such as the property
-            tax on a home in Canada, aren't deductible. Medical expenses leave out insurance premiums taken from your pay before tax (a cafeteria
-            plan), as they are already left out of your income, and count long-term care insurance premiums only up to a limit set by the covered
-            person's age at the end of the year.
+            Real estate and personal property taxes count only when paid to a U.S. state, the District of Columbia, a U.S. territory such as
+            Puerto Rico or Guam, or a local government in one of them: foreign ones, such as the property tax on a home in Canada, aren't
+            deductible. Medical expenses leave out insurance premiums taken from your pay before tax (a cafeteria plan), as they are already
+            left out of your income, and count long-term care insurance premiums only up to a limit set by the covered person's age at the end
+            of the year.
           </p>
           <InApp>
             enter the expenses under "Expenses you can itemize" on Deductions: the app takes the larger of the two. If you can take the
@@ -306,11 +307,11 @@ export const usTaxBasics: DocTopic = {
             Taxi's help for these questions used to say less: that property tax paid to another country isn't deductible, that premiums taken
             from your pay before tax aren't medical expenses and long-term care premiums are limited by age, that only tips in your income count,
             that the carryover is the worksheet's (not the line 6 and 14 of last year's Schedule D), which dividends in box 1b aren't qualified,
-            that someone who isn't required to file and doesn't (or files only for a refund) can't claim you, and how joint estimated tax is
-            divided on separate returns. Nor did Taxi stop at tips not reported to your employer, a 1099-DIV whose box 1b is more than box 1a,
-            or an SSA-1099 whose box 4 is more than box 3. If you printed a US return before this changed and one of them applies to you, check
-            that answer or slip and print it again; for tips not reported, or benefits repaid over those paid, Taxi now says so and doesn't print
-            the return. A return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
+            and how joint estimated tax is divided on separate returns. Nor did Taxi stop at tips not reported to your employer, a 1099-DIV
+            whose box 1b is more than box 1a, or an SSA-1099 whose box 4 is more than box 3. If you printed a US return before this changed and
+            one of them applies to you, check that answer or slip and print it again; for tips not reported, or benefits repaid over those
+            paid, Taxi now says so and doesn't print the return. A return already filed is corrected with Form 1040-X, which Taxi doesn't
+            prepare.
           </InApp>
           <p>
             The alternative minimum tax (AMT) is a second way of working out the tax, with fewer deductions and tax-free interest from some bonds

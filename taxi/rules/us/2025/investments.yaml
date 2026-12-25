@@ -124,9 +124,8 @@ questions:
       distributions. Box 1b, qualified dividends, is part of box 1a. Some dividends in box 1b aren't qualified for you:
       those on shares you held less than 61 days of the 121 days that began 60 days before the ex-dividend date
       (preferred stock, for dividends for periods of more than 366 days: less than 91 of the 181 days that began 90 days
-      before), not counting days your risk of loss was reduced, and those you received as a nominee. Leave them out of box
-      1b when you enter it. The Instructions for Form 1040, line 3a, list the other exceptions (such as payments in lieu of
-      dividends).
+      before), not counting days your risk of loss was reduced. Leave them out of box 1b when you enter it. The
+      Instructions for Form 1040, line 3a, list the other exceptions (such as payments in lieu of dividends).
   hasBrokerSales:
     type: boolean
     module: income

@@ -114,23 +114,26 @@ questions:
     module: deductions
     parent: hasItemized
     # Foreign real estate and personal property taxes aren't deductible: Schedule A instructions, "Taxes You Can't Deduct"
-    # and line 5b (sa6251-G5, SUG-8913). For everyone: the help says it, and no one is refused for itemizing. California
-    # (Schedule CA (540) instructions, line 6, column C) and New York (IT-196, line 8) may still allow foreign real estate
-    # taxes; until their returns take them (SUG-9138, SUG-9144), the help says so.
-    ask: Real estate taxes paid to a U.S. state or local government
+    # and line 5b (sa6251-G5, SUG-8913); a U.S. territory's and the District of Columbia's are a state's (IRC 164(b)(2),
+    # SUG-9732). For everyone: the help says it, and no one is refused for itemizing. California (Schedule CA (540)
+    # instructions, line 6, column C) and New York (IT-196, line 8) may still allow foreign real estate taxes; until their
+    # returns take them (SUG-9138, SUG-9144), the help says so.
+    ask: Real estate taxes paid to a U.S. state, territory or local government
     help: >-
-      Property tax you paid in {year} to a U.S. state or local government on your home or land, yourself or through your
-      lender (box 10 of a Form 1098 often shows it). Not property tax paid to another country: foreign real estate taxes
-      aren't deductible (Schedule A, line 5b). California and New York may allow them on their own returns, but Taxi
-      doesn't take them there yet, so your state tax may come out too high.
+      Property tax you paid in {year} to a U.S. state, the District of Columbia, a U.S. territory such as Puerto Rico or
+      Guam, or a local government in one of them, on your home or land, yourself or through your lender (box 10 of a Form
+      1098 often shows it). Not property tax paid to another country: foreign real estate taxes aren't deductible
+      (Schedule A, line 5b). California and New York may allow them on their own returns, but Taxi doesn't take them there
+      yet, so your state tax may come out too high.
   itemPersonalPropertyTax:
     type: money
     module: deductions
     parent: hasItemized
-    ask: Personal property taxes paid to a U.S. state or local government
+    ask: Personal property taxes paid to a U.S. state, territory or local government
     help: >-
-      A yearly tax based on the value of a car or boat, for example, charged by a U.S. state or local government. Foreign
-      personal property taxes aren't deductible (Schedule A, line 5c).
+      A yearly tax based on the value of a car or boat, for example, charged by a U.S. state, the District of Columbia, a
+      U.S. territory such as Puerto Rico or Guam, or a local government in one of them. Foreign personal property taxes
+      aren't deductible (Schedule A, line 5c).
   itemMortgageOther:
     type: money
     module: deductions

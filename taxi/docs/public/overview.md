@@ -212,8 +212,9 @@ The US return covers:
   deduction of someone who can be claimed as a dependent, or itemized deductions (Schedule A) when they are larger:
   medical expenses over 7.5% of AGI (all of them at an AGI of zero or less), state and local taxes up to the 2025 limit of $40,000 (less at a higher income:
   the income tax withheld on each W-2, 1099-INT, 1099-DIV, 1099-NEC and 1099-R is counted, and you add what you paid and
-  what other forms show; only property tax paid to a U.S. state or local government, as foreign real estate and personal
-  property taxes aren't deductible), mortgage interest and points on Form 1098, and gifts to charity. Medical expenses
+  what other forms show; only property tax paid to a U.S. state, the District of Columbia, a U.S. territory such as Puerto
+  Rico or Guam, or a local government in one of them, as foreign real estate and personal property taxes aren't
+  deductible), mortgage interest and points on Form 1098, and gifts to charity. Medical expenses
   leave out premiums taken from pay before tax, and count long-term care premiums only up to the limit for the covered
   person's age. Filing separately, you itemize when your spouse
   does: with both returns prepared here, Taxi works out your two returns both ways (both of you itemizing, or both
@@ -286,10 +287,8 @@ so the return says so.
 property tax paid to another country isn't deductible, that premiums taken from pay before tax aren't medical expenses
 and long-term care premiums are limited by age, that only tips in your income count, that the capital loss carryover is
 the Capital Loss Carryover Worksheet's (line 8 and 13, worked from the year before's return, not that return's Schedule D
-lines 6 and 14), which dividends in box 1b aren't qualified, and that you answer No to "Someone can claim you as a
-dependent" when that person isn't required to file and doesn't, or files only to get back tax withheld or paid, and
-that joint estimated tax is divided between separate returns as the spouses agree (or, if they can't agree, in
-proportion to each one's tax on the separate returns). Nor did
+lines 6 and 14), which dividends in box 1b aren't qualified, and that joint estimated tax is divided between separate
+returns as the spouses agree (or, if they can't agree, in proportion to each one's tax on the separate returns). Nor did
 Taxi stop at tips not reported to an employer (Form 1040, line 1c, and Form 4137), a Form 1099-DIV whose box 1b is
 more than box 1a, or a Form SSA-1099 whose box 4 is more than box 3 (box 5 typed without its parentheses was taxed).
 If you printed a US return before this changed and one of these applies to you, check that answer or slip and print it

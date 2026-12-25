@@ -210,8 +210,9 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   line 18 for 2025 and line 19 for 2026), which can cost less if you owe the alternative minimum tax or the net
   investment income tax; Taxi takes the larger of the two and doesn't work that choice out yet. The state and
   local income tax is what was withheld during 2025, on your W-2s and on any 1099 that shows it, and what you paid
-  yourself in 2025. If one spouse filing separately itemizes, the other must too. Only property tax paid to a U.S. state
-  or local government counts: foreign real estate and personal property taxes aren't deductible. Medical expenses leave
+  yourself in 2025. If one spouse filing separately itemizes, the other must too. Property tax counts only when paid
+  to a U.S. state, the District of Columbia, a U.S. territory such as Puerto Rico or Guam, or a local government in one
+  of them: foreign real estate and personal property taxes aren't deductible. Medical expenses leave
   out premiums taken from your pay before tax, and count long-term care premiums only up to a limit by age.
 - **Health savings accounts.** Contributions to an HSA, for someone covered by a high-deductible health plan, are
   deducted on Form 8889, up to $4,300 for self-only coverage or $8,550 for family coverage for 2025, plus $1,000 at 55

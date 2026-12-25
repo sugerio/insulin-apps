@@ -105,7 +105,8 @@ export interface CommandPlan {
   workflow: BatchStatement[];
   /** Mail to write in the same batch (lib/notifications): one per recipient, sent after the commit. */
   notifications: NotificationDraft[];
-  audit: { summary: string; targetType: string; targetId: string; details?: Record<string, unknown> };
+  /** `reason`: why an app admin overrode a rule (a late exercise's reason), shown in Recent Activity. */
+  audit: { summary: string; targetType: string; targetId: string; details?: Record<string, unknown>; reason?: string };
   created: { securityIds: string[]; scheduledTerminationIds: string[]; vestingTermsIds: string[] };
   /** Changes the engine doesn't see, such as a relationship restored on a stakeholder row. */
   extraChanges: Change[];

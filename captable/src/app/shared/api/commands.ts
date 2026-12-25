@@ -288,6 +288,9 @@ const exerciseOptionShape = {
   // One per portion. Left out, the server derives the portions (ISO first) and their display IDs; a dry run returns
   // them in `CommandResult.exercise`, and the real call sends them back exactly.
   resultingShares: z.array(z.strictObject({ portion: optionTypeSchema, displayId: z.string().min(1).max(40).optional() })).min(1).max(2).optional(),
+  // App admins only: an exercise dated after the option's contractual deadline, with the reason (audited). Refused when
+  // the exercise isn't late.
+  lateExercise: z.strictObject({ reason: noteSchema }).optional(),
 };
 function checkExerciseOption(
   body: { payment: { payerIsHolder: boolean; payerNote?: string | undefined }; lots?: { portion: string }[] | undefined; resultingShares?: { portion: string }[] | undefined },
@@ -806,10 +809,13 @@ export const COMMANDS = {
       "ZERO_WITHHOLDING_NEEDS_REASON",
       "NON_US_NOTE_REQUIRED",
       "ORPHAN_DERIVED_LOT",
+      "LATE_EXERCISE_REASON_REQUIRED",
+      "LATE_EXERCISE_NOT_NEEDED",
       ...DOCUMENT_USE_VIOLATIONS,
     ],
     // EXECUTION_PENDING_COMPANY: the grant awaits only the company signatory's signature, which doesn't block.
-    warnings: ["PAYMENT_EXCEEDS_COST", "PAYER_NOT_HOLDER", "ISO_PORTION_AFTER_ISO_DEADLINE", "EXECUTION_PENDING_COMPANY"],
+    // AFTER_CONTRACTUAL_DEADLINE and EXECUTED_AFTER_EXERCISE: an app admin's late exercise, with its reason.
+    warnings: ["PAYMENT_EXCEEDS_COST", "PAYER_NOT_HOLDER", "ISO_PORTION_AFTER_ISO_DEADLINE", "EXECUTION_PENDING_COMPANY", "AFTER_CONTRACTUAL_DEADLINE", "EXECUTED_AFTER_EXERCISE"],
     ledgerGuard: true,
     confirmation: false,
   },

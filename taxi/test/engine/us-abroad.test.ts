@@ -277,7 +277,7 @@ describe("Form 2555, the foreign earned income exclusion", () => {
     expect(unhandled(changed({ canadianDividends: "1000", canadianQualifiedDividends: "1000" }))).toContain("second Qualified Dividends and Capital Gain Tax Worksheet");
   });
 
-  it("shows what excluding, or crediting instead, would save this year, as something to know", () => {
+  it("shows what excluding would save this year, as something to know, and offers no crediting that would be refused", () => {
     // Little Canadian tax on the wages: excluding them saves the US tax the credit doesn't cover.
     const lowTax = abroad({ answers: { canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0", canadianWages: "60000", canadianWagesTax: "1000", canadianInvestmentTax: "0" } });
     expect(findHints(rules, lowTax).filter((hint) => hint.id === "foreignExclusion")).toEqual([
@@ -326,7 +326,7 @@ describe("a joint return of a couple living in Canada", () => {
     expect(new Evaluation(rules, input).line("p2", "F2555.45").value?.toString()).toBe("130000");
   });
 
-  it("shows on the joint return what excluding, or crediting instead, the spouse's wages would save", () => {
+  it("shows on the joint return what excluding the spouse's wages would save, and offers no crediting that would be refused", () => {
     // With $40,000 of US interest, crediting the tax on Sam's wages instead would need an AMT Form 1116 (Form 6251
     // line 7 more than line 10), which this app doesn't prepare: that joint return is refused, on the person
     // preparing's return, so crediting isn't offered.

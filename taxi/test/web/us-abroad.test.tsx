@@ -114,8 +114,9 @@ describe("the alternative minimum tax with Form 1116, on Finish", () => {
     await router.navigate(`/returns/2025-us/${people.jordan.id}/finish`);
     const forms = await screen.findByRole("region", { name: "Your forms" });
     // Finish lists both spouses' items, the spouse's under their name: the refusal is on the person preparing's return only.
-    const items = within(screen.getByRole("region", { name: "Before you file" })).getAllByRole("listitem").map((item) => item.textContent ?? "");
-    expect(items.filter((text) => AMT_FORM_1116.test(text))).toEqual([expect.stringMatching(/^With Form 1116, /)]);
+    const refusals = () =>
+      within(screen.getByRole("region", { name: "Before you file" })).getAllByRole("listitem").map((item) => item.textContent ?? "").filter((text) => AMT_FORM_1116.test(text));
+    await waitFor(() => expect(refusals()).toEqual([expect.stringMatching(/^With Form 1116, /)]));
     expect(within(forms).queryByRole("button", { name: "Download the forms (PDF)" })).toBeNull();
     expect(forms.textContent).toMatch(/Finish the items under Before you file, above, to download them/);
   });

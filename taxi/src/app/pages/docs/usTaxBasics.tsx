@@ -774,8 +774,8 @@ export const usTaxBasics: DocTopic = {
             the return says so.
           </InApp>
           <p>
-            The alternative minimum tax has a foreign tax credit of its own (Form 6251, line 8), needed only when the tentative minimum tax
-            (line 7) is more than the regular tax less the foreign tax credit (line 10). With the credit taken without Form 1116, it is the
+            The alternative minimum tax has a foreign tax credit of its own (Form 6251, line 8), needed only when the AMT worked out before
+            it (line 7) is more than the regular tax less the foreign tax credit (line 10). With the credit taken without Form 1116, it is the
             credit of Schedule 3, line 1; otherwise it is figured on a second Form 1116, for the AMT. With Form 2555, line 7 comes from the
             instructions' Foreign Earned Income Tax Worksheet, which taxes the rest of your income at the AMT rates it would have with the
             excluded income included.

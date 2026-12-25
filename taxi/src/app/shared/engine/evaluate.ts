@@ -2,7 +2,7 @@ import { z } from "zod";
 import { Dec } from "./decimal.ts";
 import { EngineError } from "./errors.ts";
 import type { BinaryOperator, Formula } from "./formula.ts";
-import { isNumberQuestion, slipCode, stateWords, type BracketRow, type Question, type RuleSet, type Status } from "./rules.ts";
+import { documentName, isNumberQuestion, neededBoxes, slipCode, stateWords, type BracketRow, type Question, type RuleSet, type Status } from "./rules.ts";
 
 // Evaluates the returns of one year. The input is one JSON document per year (the people,
 // their answers and their slips); the screens, AI reading and API clients all produce it. Evaluation is lazy and
@@ -334,6 +334,16 @@ export class Evaluation {
           const fact = key.startsWith("family.") ? key : key.startsWith(`${person.id}:person.`) ? key.slice(person.id.length + 1) : null;
           if (fact !== null && this.node(key).status === "missing") missing.push({ question: fact, ask: this.node(key).label });
         }
+        // A box a slip needs and that hasn't been entered (neededBoxes: a W-2's box NQ when box 11 has an amount), when a
+        // result line reads that box: named by the slip, as `slips.<id>.boxes.<box>`.
+        for (const slip of this.input.slips.filter((each) => each.person === person.id)) {
+          const type = this.rules.slips.get(slip.type)!;
+          for (const box of neededBoxes(type, slip.boxes)) {
+            if (reached.has(`${person.id}:${slip.type}.box${box}`)) {
+              missing.push({ question: `slips.${slip.id}.boxes.${box}`, ask: `${documentName(type, slip.type)} from ${slip.issuer}: ${type.boxes[box]}` });
+            }
+          }
+        }
         for (const id of asked) {
           const question = this.rules.questions.get(id)!;
           if (id in answered || question.decision) continue;
@@ -554,14 +564,16 @@ export class Evaluation {
         const mine = this.input.slips.filter((each) => each.person === personId && each.type === slip.id);
         if (rest[0] === "slips") return { value: Dec.of(mine.length), status: "complete", label: `${slip.id} slips`, reads: [] };
         const box = rest[0]!.slice("box".length);
-        // A code box is read only through sumWhere, sumRoundedWhere and countWhere, from its amount box's slips: it has no
-        // amounts.
+        // A code box is read only through sumWhere, sumRoundedWhere, sumMinWhere and countWhere, from its amount boxes'
+        // slips: it has no amounts.
         const items = mine
           .filter((each) => box in each.boxes && !(box in slip.codes))
           .map((each) => ({ label: `${slip.id} from ${each.issuer}`, value: Dec.from(each.boxes[box]!), issuer: each.issuer, boxes: each.boxes }));
+        // A box a slip needs and doesn't have (neededBoxes) leaves the box missing, not 0: until the person enters it.
+        const needed = box in slip.asked && mine.some((each) => neededBoxes(slip, each.boxes).includes(box));
         return {
-          value: items.map((item) => item.value),
-          status: "complete",
+          value: needed ? null : items.map((item) => item.value),
+          status: needed ? "missing" : "complete",
           label: `${slip.id} box ${box}: ${slip.boxes[box]}`,
           reads: [],
           items,
@@ -662,6 +674,8 @@ export class Evaluation {
           const key = this.key(personId, (formula.args[0] as Extract<Formula, { kind: "ref" }>).path);
           reads.push(key);
           const node = this.node(key);
+          // A box a slip still needs (neededBoxes) has no value: its slips' amounts aren't all there yet.
+          if (node.value === null) return MISSING;
           const issuers = new Set((node.items ?? []).filter((item) => !item.value.isZero()).map((item) => item.issuer!.trim().toLowerCase()));
           return { value: Dec.of(issuers.size), status: node.status };
         }
@@ -687,12 +701,32 @@ export class Evaluation {
           const codes = named.map((each) => (typeof each === "string" ? each : String(each.value)));
           reads.push(amountKey);
           const node = this.node(amountKey);
+          if (node.value === null) return MISSING;
           const kept = (node.items ?? []).filter((item) => codes.includes(item.boxes?.[codeBox] ?? ""));
           const status = worst(node.status, ...named.flatMap((each) => (typeof each === "string" ? [] : [each.status])));
           if (formula.name === "countWhere") return { value: Dec.of(kept.length), status };
           // sumRoundedWhere rounds each slip's amount to the dollar first, half up, as `round` does.
           const amounts = kept.map((item) => (formula.name === "sumRoundedWhere" ? item.value.roundTo(0, "HALF_UP") : item.value));
           return { value: Dec.sum(amounts), status };
+        }
+        if (formula.name === "sumMinWhere") {
+          // Each slip kept by its code gives the smaller of its two amount boxes; a slip without a box has 0 there.
+          const [amountKey, capKey] = formula.args.slice(0, 2).map((arg) => this.key(personId, (arg as Extract<Formula, { kind: "ref" }>).path)) as [string, string];
+          const capPath = (formula.args[1] as Extract<Formula, { kind: "ref" }>).path;
+          const capBox = capPath[capPath.length - 1]!.slice("box".length);
+          const codePath = (formula.args[2] as Extract<Formula, { kind: "ref" }>).path;
+          const codeBox = codePath[codePath.length - 1]!.slice("box".length);
+          const named = formula.args.slice(3).map((arg) => (arg.kind === "string" ? arg.value : evaluate(arg)));
+          if (named.some((each) => typeof each !== "string" && each.value === null)) return MISSING;
+          const codes = named.map((each) => (typeof each === "string" ? each : String(each.value)));
+          reads.push(amountKey, capKey);
+          const amount = this.node(amountKey);
+          const cap = this.node(capKey);
+          if (amount.value === null || cap.value === null) return MISSING;
+          const capOf = (boxes: Record<string, string> | undefined) => (boxes && capBox in boxes ? Dec.from(boxes[capBox]!) : Dec.ZERO);
+          const kept = (amount.items ?? []).filter((item) => codes.includes(item.boxes?.[codeBox] ?? ""));
+          const status = worst(amount.status, cap.status, ...named.flatMap((each) => (typeof each === "string" ? [] : [each.status])));
+          return { value: Dec.sum(kept.map((item) => Dec.min(item.value, capOf(item.boxes)))), status };
         }
         if (formula.name === "if") {
           const condition = evaluate(formula.args[0]!);

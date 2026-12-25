@@ -805,9 +805,10 @@ questions:
     ask: Your pension from New York State, a New York local government or the federal government
     help: >-
       Of your taxable pensions, annuities and IRA distributions, the part paid by a pension plan of New York State, its
-      local governments, certain public authorities or the U.S. government (including the military) to you as one of
-      their officers or employees, or as the beneficiary of one: a pension, or a return of your contributions in a year
-      before you retired. New York doesn't tax it (Form IT-201, line 26). It includes what such a plan paid you as a
+      local governments, certain public authorities, the U.S. government (including the military), a U.S. territory or
+      possession or one of its local governments, or the District of Columbia, to you as one of their officers or
+      employees, or as the beneficiary of one: a pension, or a return of your contributions in a year before you
+      retired. New York doesn't tax it (Form IT-201, line 26). It includes what such a plan paid you as a
       nonemployee spouse under a qualified domestic relations order (QDRO) or a New York court's domestic relations
       order. In the Optional Retirement Program, only the part from working for the State or City University of New
       York or the State Education Department counts. Leave out the part from working for an employer that isn't one of
@@ -822,10 +823,10 @@ questions:
     ask: Your taxable pension and IRA income received after you turned 59½
     help: >-
       You turned 59½ during {year}, so New York excludes only the pension, annuity and IRA income paid to you after that
-      day, up to $20,000 (Form IT-201, line 29). Leave out your pension from New York State, a New York local government
-      or the federal government (line 26). Periodic distributions from a government deferred compensation plan (IRC
-      457), and periodic payments from your own contributions to a supplemental annuity plan funded through salary
-      reduction, aren't a government pension: include them here.
+      day, up to $20,000 (Form IT-201, line 29). Leave out the government pension you entered for line 26. Periodic
+      distributions from a government deferred compensation plan (IRC 457), and periodic payments from your own
+      contributions to a supplemental annuity plan funded through salary reduction, aren't a government pension:
+      include them here.
   nyOtherSubtractions:
     type: boolean
     module: income

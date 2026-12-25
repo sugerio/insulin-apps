@@ -472,9 +472,10 @@ the New York City tax for a New York City resident and the Yonkers surcharge for
 where in New York you lived.
 
 - Additions and subtractions: interest from other states' bonds is added (you say how much is from New York bonds), and
-  414(h) retirement contributions of a public employee. Social security benefits, interest on U.S. obligations, a New
-  York State, local or federal government pension, and New York 529 contributions (up to $5,000, or $10,000 on a joint
-  return whichever of you contributed) are
+  414(h) retirement contributions of a public employee. Social security benefits, interest on U.S. obligations, a
+  government pension (of New York State or a New York local government, certain New York public authorities, the
+  federal government, a U.S. territory or possession, or the District of Columbia), and New York 529 contributions (up
+  to $5,000, or $10,000 on a joint return whichever of you contributed) are
   subtracted. The government pension leaves out the part from working for another employer (such as a private
   university) or from a supplemental annuity funded through salary reduction, and distributions from a government 457
   deferred compensation plan. Someone who was 59½ or older can exclude up to $20,000 of other pension and IRA income, periodic

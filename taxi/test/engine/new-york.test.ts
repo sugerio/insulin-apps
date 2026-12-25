@@ -670,6 +670,11 @@ describe("the 2026 New York questions", () => {
     const pension = help(rules2026, "nyGovernmentPension");
     expect(pension).toContain("to you as one of their officers or employees, or as the beneficiary of one: a pension, or a return of your contributions in a year before you retired");
     expect(pension).toContain("as a nonemployee spouse under a qualified domestic relations order (QDRO) or a New York court's domestic relations order");
+    // Line 26 also takes a pension of a U.S. territory or possession (or one of its local governments) or of the District of
+    // Columbia, which "an employer that isn't one of these" would otherwise leave out (IT-201-I (2025) p. 9).
+    expect(pension).toContain(
+      "the U.S. government (including the military), a U.S. territory or possession or one of its local governments, or the District of Columbia, to you as one of their officers or employees",
+    );
     expect(pension).toContain("In the Optional Retirement Program, only the part from working for the State or City University of New York or the State Education Department");
     // A lump sum from a 457 plan is neither line 26 nor line 29: line 26 leaves out every 457 distribution, and only the
     // periodic ones go to line 29.
@@ -679,6 +684,7 @@ describe("the 2026 New York questions", () => {
     expect(pension).toContain("The first two, and periodic 457 distributions, may count toward the pension and annuity income exclusion instead (line 29)");
     const after59 = help(rules2026, "nyPensionAfter59");
     expect(after59).toContain("You turned 59½ during 2026");
+    expect(after59).toContain("Leave out the government pension you entered for line 26.");
     expect(after59).toContain(
       "Periodic distributions from a government deferred compensation plan (IRC 457), and periodic payments from your own contributions to a supplemental annuity plan funded through salary reduction, aren't a government pension: include them here",
     );

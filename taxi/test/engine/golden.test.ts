@@ -27,6 +27,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.departure": "property deemed sold on leaving Canada is not handled: the line is zero or says so",
   "SCOPE.died": "a return for someone who has died is not prepared, in Canada or the United States: the line is zero or says so (died-*.json)",
   "SCOPE.crypto": "crypto-assets sold, traded, spent or given away are not worked out: the line is zero or says so (crypto-*.json)",
+  "SCOPE.establishment": "a business with a permanent establishment outside the province or territory (Form T2203) is not worked out: the line is zero or says so (test/engine/ca-establishment.test.ts)",
   "QC.scope": "the Quebec return's cases this app doesn't handle: the line is zero or says so",
   "QCD.check": "Schedule D answers that don't fit together: the line is zero or says so",
   "QC.newMeasures": "Quebec's measures for 2026 this app doesn't handle yet (farming or fishing income and the health services fund, the transfer duties credit): zero, or says so (test/engine/qc-2026.test.ts)",

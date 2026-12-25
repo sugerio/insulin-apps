@@ -155,10 +155,13 @@ questions:
   paClaimerQualifies:
     type: boolean
     module: credits
-    ask: The person who claims you as a dependent qualifies for Pennsylvania tax forgiveness
+    ask: >-
+      The person who claims you as a dependent is your parent (natural, adoptive or step), grandparent or foster parent,
+      and qualifies for Pennsylvania tax forgiveness
     help: >-
-      A dependent gets tax forgiveness only if the person who claims them does (PA Schedule SP, line 1b, with that
-      person's eligibility).
+      A dependent gets tax forgiveness only as a dependent on the PA Schedule SP of a parent, grandparent or foster parent
+      who qualifies for it (PA Schedule SP, line 1b; its instructions, Who Is Eligible and Section II). An aunt, uncle or unrelated person
+      can't claim you for it, even when they claim you on their federal return.
   paGrandchild:
     type: boolean
     module: about

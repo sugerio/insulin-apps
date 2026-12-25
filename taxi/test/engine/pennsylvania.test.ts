@@ -81,7 +81,7 @@ describe("Pennsylvania's 2026 PA-40", () => {
     const asked = (name: string) => new Evaluation(rules, golden(name)).result().people[0]!.questions.filter((id) => id.startsWith("paSp"));
     expect(asked("pa-single")).toEqual([]);
     expect(asked("pa-low-income-one-child")).toEqual(["paSpAlimony", "paSpInsurance", "paSpGifts", "paSpEducation", "paSpOther"]);
-    // A dependent claims it only when the person who claims them qualifies.
+    // A dependent claims it only when the person who claims them qualifies (and is their parent, grandparent or foster parent).
     const student = changed("pa-dependent-student", { answers: { p1: { paClaimerQualifies: false } } });
     expect(new Evaluation(rules, student).line("p1", "PA40.21").value?.toString()).toBe("0");
     // A grandchild counts as a dependent child; a niece or nephew doesn't.
@@ -90,6 +90,17 @@ describe("Pennsylvania's 2026 PA-40", () => {
     expect(new Evaluation(rules, family).line("p1", "PA.spChildren").value?.toString()).toBe("1");
     family.family.dependants[0]!.answers!.paGrandchild = false;
     expect(new Evaluation(rules, family).line("p1", "PA.spChildren").value?.toString()).toBe("0");
+  });
+
+  it("gives a dependent tax forgiveness only under a parent, grandparent or foster parent who qualifies", () => {
+    // Schedule SP's instructions (2025): a dependent child is eligible on the Schedule SP of "his or her parents,
+    // grandparents, or foster parents" (Who Is Eligible), and "an aunt, uncle, or unrelated person cannot claim a child as a
+    // dependent" (Section II). The question asks for both, so a dependent of an aunt answers No.
+    const question = rules.questions.get("paClaimerQualifies")!;
+    expect(question.ask).toMatch(/your parent \(natural, adoptive or step\), grandparent or foster parent/);
+    expect(question.help).toMatch(/aunt, uncle or unrelated person/);
+    const ofAnAunt = new Evaluation(rules, changed("pa-dependent-student", { answers: { p1: { paClaimerQualifies: false } } }));
+    expect(["PA40.12", "PA.spCould", "PASP.1", "PASP.11", "PA40.21"].map((id) => ofAnAunt.line("p1", id).value?.toString())).toEqual(["92", "0", "0", "0", "0"]);
   });
 
   it("splits a joint return's student loan interest deduction by the interest each spouse paid (Q1)", () => {
@@ -135,6 +146,20 @@ describe("Pennsylvania's 2026 PA-40", () => {
     const result = new Evaluation(rules, input).result();
     expect(result.people.find((each) => each.personId === "p2")!.questions.filter((id) => /^pa[A-Z0-9]/.test(id))).toEqual([]);
     expect(blockers(input).p2!.filter((text) => /Pennsylvania/.test(text))).toEqual([]);
+  });
+
+  it("asks none of its questions before the state someone lived in is given", () => {
+    // A new 2026 return, before Personal info's state is saved: the local tax forms of Finish read paLocality only once a
+    // PA-40 is filed.
+    for (const name of ["pa-single", "pa-joint"]) {
+      const input = golden(name);
+      for (const person of input.people) person.province = null;
+      for (const answers of Object.values(input.answers)) for (const id of Object.keys(answers)) if (/^pa[A-Z0-9]/.test(id)) delete answers[id];
+      for (const person of new Evaluation(rules, input).result().people) {
+        expect([name, person.personId, person.questions.filter((id) => /^pa[A-Z0-9]/.test(id))]).toEqual([name, person.personId, []]);
+        expect(person.missing.map((each) => each.question).filter((question) => /^pa[A-Z0-9]/.test(question))).toEqual([]);
+      }
+    }
   });
 
   it("counts the other spouse's dependants for a couple's tax forgiveness as Pennsylvania does, a niece as no child", () => {
@@ -231,6 +256,15 @@ describe("Pennsylvania's 2026 PA-40", () => {
       mirror.people[0]!.province = "NJ";
       expect(unhandled(mirror).filter(ownW2)).toEqual([]);
       expect(unhandled(mirror).filter((text) => text.startsWith("One of you lived in another state on December 31"))).toHaveLength(1);
+      // Spouses in two states whose W-2s are all for Pennsylvania: refused once, as spouses in two states, and no W-2 is
+      // called a form for another state, whichever of them lives in Florida.
+      for (const away of [1, 0]) {
+        const florida = golden("pa-joint");
+        florida.people[away]!.province = "FL";
+        expect(unhandled(florida), `p${away + 1} in Florida`).toEqual([
+          "One of you lived in another state on December 31: with a joint federal return, your Pennsylvania return is then the PA-40 with Schedule PY (part-year resident) or NRH (nonresident), or a return apart from your spouse's, which Taxi doesn't prepare",
+        ]);
+      }
     });
 
     it("tax forgiveness for a married head of household whose spouse is a nonresident alien, as for separate returns", () => {

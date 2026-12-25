@@ -356,7 +356,8 @@ lines:
   PA.spCould:
     label: This return claims tax forgiveness on PA Schedule SP (1 for yes)
     # On a joint PA-40 a claimable spouse is refused (PASCOPE.forgiveness), as are spouses filing separately who weren't
-    # separated; a dependent claims it only when the person who claims them qualifies (Schedule SP (2025), line 1b).
+    # separated; a dependent claims it only when the person who claims them is their parent, grandparent or foster parent
+    # and qualifies (Schedule SP (2025), line 1b and Section II: not an aunt, uncle or unrelated person).
     formula: >-
       if(line.PA.spGate == 0, 0, if(line.PA.joint == 1, 1,
       if((line.US.separate == 1 or (line.US.marriedHoh == 1 and line.US.livingApart == 0)) and not answer.paSeparated, 0, if(line.PA.spDecimalOf == 0, 0,

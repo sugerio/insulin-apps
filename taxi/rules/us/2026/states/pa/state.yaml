@@ -90,9 +90,11 @@ formsToAdd:
       for each place you lived. Taxi doesn't prepare it. Find your rate and your tax collector by your address at
       https://apps.dced.pa.gov/munstats-public/FindLocalTax.aspx (Pennsylvania Department of Community and Economic
       Development). Interest, dividends, capital gains, pensions and social security aren't subject to this tax
+    # In an if(), so paLocality is asked only once this person is known to file a PA-40 of their own (not, for example,
+    # before Personal info's state is given).
     applies: >-
-      line.PA.files == 1 and (person.role == "self" or line.PA.joint == 0) and answer.paLocality == "elsewhere"
-      and (line.PA40.1a > 0 or line.PAC.39 > 0 or (line.PA.joint == 1 and spouse.line.PAC.39 > 0))
+      if(line.PA.files == 1 and (person.role == "self" or line.PA.joint == 0), answer.paLocality == "elsewhere"
+      and (line.PA40.1a > 0 or line.PAC.39 > 0 or (line.PA.joint == 1 and spouse.line.PAC.39 > 0)), false)
   # Philadelphia isn't under Act 32 (DCED): its Wage Tax (or Earnings Tax), School Income Tax and Net Profits Tax are the
   # City's, at the rates of its Tax Rate History for 2026, each due April 15, {nextYear}.
   PAPHILADELPHIA:
@@ -103,7 +105,7 @@ formsToAdd:
       15, {nextYear}. You also owe the School Income Tax (3.735% for {year}) on unearned income such as dividends,
       short-term capital gains (property held six months or less), and some interest and rents, filed by April 15,
       {nextYear} on the Philadelphia Tax Center (tax-services.phila.gov)
-    applies: 'line.PA.files == 1 and (person.role == "self" or line.PA.joint == 0) and answer.paLocality == "philadelphia"'
+    applies: 'if(line.PA.files == 1 and (person.role == "self" or line.PA.joint == 0), answer.paLocality == "philadelphia", false)'
     more:
       - when: "answer.hasSelfEmployment or (line.PA.joint == 1 and spouse.answer.hasSelfEmployment)"
         text: Your business is subject to Philadelphia's Net Profits Tax; a return is due by April 15, {nextYear} even with a loss

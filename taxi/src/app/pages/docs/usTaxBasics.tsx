@@ -281,7 +281,8 @@ export const usTaxBasics: DocTopic = {
             in-plan Roth rollover, or employer contributions made Roth, went untaxed. It now counts box 2a, and refuses a code G form without it until you enter it at Confirm (0
             for a direct rollover to another plan or a traditional IRA). If you printed a 2025 US return with such a form before this
             changed, print it again: lines 4b or 5b, the tax and the amount owed can be higher, and a New York return carries it on line 9 or
-            10 but not in the pension and annuity exclusion (line 29); a government plan's rollover to a Roth IRA comes off on line 26. A return already filed is corrected with Form 1040-X (and New York's
+            10 but not in the pension and annuity exclusion (line 29); a rollover to a Roth IRA from a pension plan of New York State, a New
+            York local government or the federal government (not a 457 plan) comes off on line 26. A return already filed is corrected with Form 1040-X (and New York's
             Form IT-201-X, or California's Form 540 with Schedule X), which Taxi doesn't prepare.
           </InApp>
         </>

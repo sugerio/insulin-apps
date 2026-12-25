@@ -60,9 +60,10 @@ describe("the code G amounts for New York's line 26 and the Roth IRA modified AG
     expect(year.returns[0]!.steps).toMatchObject({ income: "todo", deductions: "todo", finish: "todo" });
     expect((await server.call("GET", `/api/years/2025-us/returns/${glen.id}/forms`)).status).not.toBe(200);
 
-    // A blank isn't an amount: refused, and still unanswered.
-    const refused = await server.call("PUT", "/api/years/2025-us/answers", { body: { revision: year.revision, personId: glen.id, answers: { nyGovernmentRothRollover: "" } } });
+    // A blank isn't an amount: refused, and both still unanswered.
+    const refused = await server.call("PUT", "/api/years/2025-us/answers", { body: { revision: year.revision, personId: glen.id, answers: { nyGovernmentRothRollover: "", rothIraRollover: "" } } });
     expect(refused.status).toBe(400);
+    expect(((await refused.json()) as { error: { issues: { path: string }[] } }).error.issues.map((issue) => issue.path).sort()).toEqual(["answers.nyGovernmentRothRollover", "answers.rothIraRollover"]);
     expect(await missing()).toEqual(asked);
 
     // An explicit 0 answers both; clearing one leaves it unanswered again, not 0.
@@ -72,6 +73,10 @@ describe("the code G amounts for New York's line 26 and the Roth IRA modified AG
     year = await json<TaxYear>(server.call("PUT", "/api/years/2025-us/answers", { body: { revision: year.revision, personId: glen.id, answers: { rothIraRollover: null } } }));
     expect(await missing()).toEqual(["rothIraRollover"]);
     expect(year.returns[0]!.steps).toMatchObject({ income: "done", deductions: "todo", finish: "todo" });
+    year = await json<TaxYear>(server.call("PUT", "/api/years/2025-us/answers", { body: { revision: year.revision, personId: glen.id, answers: { nyGovernmentRothRollover: null } } }));
+    expect(await missing()).toEqual(asked);
+    expect(year.returns[0]!.steps).toMatchObject({ income: "todo", deductions: "todo", finish: "todo" });
+    expect((await server.call("GET", `/api/years/2025-us/returns/${glen.id}/forms`)).status).not.toBe(200);
 
     // The amounts are kept as their answers and nowhere else, no log line holds them, and the usage report counts nothing
     // of them.

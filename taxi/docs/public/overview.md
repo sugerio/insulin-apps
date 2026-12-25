@@ -465,9 +465,9 @@ IRA, an in-plan Roth rollover, or employer contributions made Roth, went untaxed
 form (0 for a direct rollover to another plan or a traditional IRA), and refuses one without box 2a until you enter it
 at Confirm. If you printed a 2025 US return with such a form before this changed, print it again: lines 4b or 5b, your
 AGI, the tax and the amount owed can be higher (there is still no 10% additional tax on it). A New York return carries
-it on line 9 or 10, but not in the pension and annuity exclusion on line 29, and subtracts a government plan's rollover
-to a Roth IRA on line 26. If you already mailed it, a return already
-filed is corrected with Form 1040-X (and New York's Form IT-201-X, or California's Form 540 with Schedule X), which Taxi
+it on line 9 or 10, but not in the pension and annuity exclusion on line 29, and subtracts on line 26 a rollover to a
+Roth IRA from a pension plan of New York State, a New York local government or the federal government (not a 457
+plan). If you already mailed it, a return already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or California's Form 540 with Schedule X), which Taxi
 doesn't prepare.
 
 **A 2025 US return printed earlier with a filing status Taxi refused.** Taxi used to refuse head of household to a married

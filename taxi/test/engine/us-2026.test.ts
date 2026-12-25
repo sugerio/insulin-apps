@@ -1427,9 +1427,9 @@ describe("IRA contributions and student loan interest (incident SUG-8916 D1, D2 
   const CONVERSION =
     "(before leaving out any income from converting an IRA to a Roth IRA, which Pub. 590-A, Worksheet 2-1, line 2, subtracts; a conversion is reported on Form 8606, Part II, which this app doesn't prepare)";
   const ROLLOVER = (amount: string) =>
-    `(after leaving out the ${amount} you entered as rolled over into a Roth IRA from box 2a of a Form 1099-R with code G, which Pub. 590-A, Worksheet 2-1, line 2, subtracts)`;
+    `(after leaving out the ${amount} of Form 1099-R box 2a with code G that your answers say went into a Roth IRA, which Pub. 590-A, Worksheet 2-1, line 2, subtracts)`;
   const ROLLOVER_AND_CONVERSION = (amount: string) =>
-    `(after leaving out the ${amount} you entered as rolled over into a Roth IRA from box 2a of a Form 1099-R with code G, which Pub. 590-A, Worksheet 2-1, line 2, subtracts, but before leaving out any income from converting an IRA to a Roth IRA, which that line subtracts too; a conversion is reported on Form 8606, Part II, which this app doesn't prepare)`;
+    `(after leaving out the ${amount} of Form 1099-R box 2a with code G that your answers say went into a Roth IRA, which Pub. 590-A, Worksheet 2-1, line 2, subtracts, but before leaving out any income from converting an IRA to a Roth IRA, which that line subtracts too; a conversion is reported on Form 8606, Part II, which this app doesn't prepare)`;
   // Under 59½, the earnings taken out also go on Form 5329, lines 1 and 2, with exception 21 (i5329 (2026), lines 15 and
   // 23; tax check SUG-9941, N1).
   const UNDER_59_YOU = "; if you were under 59½ when you took them out, they also go on Form 5329, lines 1 and 2, with exception 21 (no additional tax), which this app doesn't prepare";

@@ -236,6 +236,19 @@ for (const rules of [rulesFor("us", 2025)!, rulesFor("us", 2026)!]) {
       expect(value(noRoth, "US.ownRothIraRollover")).toBe("0");
     });
 
+    it("waits for the Roth contribution before asking it, and isn't asked for code G with box 2a 0", () => {
+      // Saved before the Roth IRA question too: that is what is missing, not this amount, until a Yes and its amount say a
+      // Roth contribution is on the return.
+      const before = answering(a, "p1", { hasRothContribution: undefined, rothContribution: undefined, rothIraRollover: undefined });
+      expect(missing(before)).toEqual(["hasRothContribution"]);
+      expect(asked(before, "rothIraRollover")).toBe(false);
+      expect(missing(answering(before, "p1", { hasRothContribution: true }))).toEqual(["rothContribution"]);
+      expect(missing(answering(before, "p1", { hasRothContribution: true, rothContribution: "4000" }))).toEqual(["rothIraRollover"]);
+      // A direct rollover to a traditional IRA (box 2a 0): nothing taxable, nothing asked, and the $60,000 is the modified AGI.
+      const notTaxable = answering({ ...a, slips: a.slips.map((slip) => (slip.type === "R" ? { ...slip, boxes: { ...slip.boxes, "2A": "0" } } : slip)) }, "p1", { rothIraRollover: undefined });
+      expect([asked(notTaxable, "rothIraRollover"), missing(notTaxable), value(notTaxable, "US.rothMagi")]).toEqual([false, [], "60000"]);
+    });
+
     it("leaves Form 1040's lines and the traditional IRA's modified AGI alone, with R and IRA code G slips together", () => {
       // A second 1099-R from the same plan, an in-plan Roth rollover of $20,000, and an IRA's code G with $5,000 taxable: the
       // cap is $125,000. Only the Roth modified AGI moves.
@@ -280,6 +293,27 @@ for (const rules of [rulesFor("us", 2025)!, rulesFor("us", 2026)!]) {
       expect(missing(answering(samOnly, "p1", { rothIraRollover: undefined }))).toEqual(["rothIraRollover"]);
       expect(asked(samOnly, "rothIraRollover", "p2")).toBe(false);
       expect([value(samOnly, "US.rothMagiBefore"), value(samOnly, "US.rothMagi"), person(samOnly).unhandled]).toEqual(["250000", "150000", []]);
+    });
+
+    it("says in the refusal what the answers left out, when only the spouse has code G and the other contributes", () => {
+      // Jointly: Alex earns $60,000, has no Form 1099-R and puts $4,000 into a Roth IRA; Sam earns $90,000 and a plan rolled
+      // $130,000 over (code G), $10,000 of it into a Roth IRA. $280,000 less $10,000 is still over the joint start.
+      const jointStart = year === 2025 ? "$236,000.00" : "$242,000.00";
+      const input = withSlip(
+        withSlip(married(rules, { ...a, slips: a.slips.filter((slip) => slip.type !== "R") }, "joint", { rothIraRollover: "10000", hasIraContribution: false, iraContribution: undefined, hasRothContribution: false, rothContribution: undefined }), "p2", "W2", "Sam Co", { 1: "90000", 2: "9000", 4: "5580", 5: "90000", 6: "1305" }),
+        "p2",
+        "R",
+        "Sam Plan",
+        r("130000", "130000", "G"),
+      );
+      expect([asked(input, "rothIraRollover"), asked(input, "rothIraRollover", "p2")]).toEqual([false, true]);
+      expect(missing(answering(input, "p2", { rothIraRollover: undefined }), "p2")).toEqual(["rothIraRollover"]);
+      expect([value(input, "US.rothMagiBefore"), value(input, "US.rothMagi")]).toEqual(["280000", "270000"]);
+      expect(person(input).unhandled).toHaveLength(1);
+      expect(person(input).unhandled[0]).toContain(
+        `Your modified AGI for Roth IRA contributions, $270,000.00 (after leaving out the $10,000.00 of Form 1099-R box 2a with code G that your answers say went into a Roth IRA, which Pub. 590-A, Worksheet 2-1, line 2, subtracts), is over ${jointStart}, where the Roth IRA limit for ${year} starts to be reduced`,
+      );
+      expect(person(input).unhandled[0]).toContain("part of your Roth IRA contributions may still be allowed");
     });
 
     it("never subtracts the other spouse's answer filing separately", () => {

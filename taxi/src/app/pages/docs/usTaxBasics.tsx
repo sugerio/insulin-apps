@@ -72,6 +72,63 @@ export const usTaxBasics: DocTopic = {
       ),
     },
     {
+      id: "dependents",
+      title: "Dependents and head of household",
+      body: (
+        <>
+          <p>
+            A dependent is a qualifying child (your child, stepchild, foster child, brother or sister, or a descendant of one, who lived with you
+            more than half the year and meets the age test) or a qualifying relative (someone related to you, or who lived with you all year,
+            with gross income under $5,200 for 2025, whose support you paid over half of). Someone who is another person's qualifying child is
+            never your qualifying relative, whether or not that person claims them, unless that person doesn't have to file a return and files
+            none, or files only to get back tax withheld or estimated tax paid.
+          </p>
+          <p>
+            Head of household needs, besides being unmarried, either a qualifying person who lived with you more than half the year in a home whose
+            cost you paid over half of, or your father or mother (by birth or adoption), your dependent, whose own home (or rest home) you paid over
+            half the cost of for the whole year: they don't have to live with you. A grandparent or stepparent qualifies you only by living with you
+            more than half the year, or, if they died during it, more than half of the part of it they were alive. Medical bills you pay for a
+            parent count toward their support, not toward the cost of their home.
+          </p>
+          <p>
+            When a child's parents are divorced or separated, or lived apart all of the last 6 months of the year, the parent the child lived
+            with more nights (the custodial parent) can release the claim to the other parent, on Form 8332 or, for a decree or agreement that
+            took effect after 1984 and before 2009, in its pages. When the parents together paid over half of the child's support and had
+            custody of the child for more than half the year, only the other parent then claims the child as a dependent and for the child tax
+            credit or the credit for other dependents, attaching the release to their return every year. The release doesn't move head of
+            household, the earned income credit or the credit for child care: the custodial parent may still claim them, each under its own
+            tests, and a child who makes them head of household without being their dependent is named on page 1 of Form 1040.
+          </p>
+          <InApp>
+            Personal info asks about a parent who lived with you half the year or less whether they are your father or mother, and whether you paid
+            over half the cost of their home; about your child who lived with you half the year or less, whether their other parent released them to
+            you, and the release's conditions; whether a dependant lived more than half the year with someone else who could count them as a
+            qualifying child; and about your child, whether you released them to their other parent. Finish names Form 8332, or the decree's pages,
+            to attach; for a decree or agreement made before 1985, nothing is attached, and Finish says to keep it with proof that you or your
+            spouse paid at least $600 of the child's support. The app doesn't check the tie-breaker rules for a qualifying child someone else could
+            also claim.
+          </InApp>
+          <InApp>
+            Taxi used to make you head of household through a parent who didn't live with you whenever you paid over half the cost of your own home,
+            for a grandparent or stepparent too, instead of only through your father or mother when you paid over half the cost of their home; to
+            count as your dependent someone who lived more than half the year with another person who could count them as a qualifying child, such
+            as a child who lived mostly with their other parent; and to give the child tax credit, or the credit for other dependents, to a parent
+            who had released their child to the other parent on Form 8332. A child released to you got at most the credit for other dependents,
+            never the child tax credit. If you printed a 2025 US return before this changed with a parent, grandparent or stepparent who lived with
+            you half the year or less, a dependant who lived with you half the year or less, an aunt, uncle, cousin, in-law or other relative, or an
+            unrelated dependant, or if you released your child to their other parent, answer the new questions on each dependant's card and print it
+            again: the filing status, the credits on lines 19 and 28 of Form 1040, and the refund or amount owed can change, and so can the New York
+            and California returns, which count your federal dependents. Answers saved before keep the months you entered, and the new questions
+            don't change them: if a dependant died in 2025, check their months, counting only the part of 2025 they were alive (12 if your home was
+            theirs all of that time, 7 if it was theirs more than half of that time, and otherwise the months they lived with you, or 0 for a child
+            also born in 2025). A grandparent or stepparent who lived with you until they died makes you head of household only when their months
+            say so. If you already mailed it and the amounts differ, a return already filed is corrected with Form 1040-X (and New York's Form
+            IT-201-X, or California's Form 540 with Schedule X), which Taxi doesn't prepare.
+          </InApp>
+        </>
+      ),
+    },
+    {
       id: "forms",
       title: "Forms you get",
       body: (
@@ -104,12 +161,26 @@ export const usTaxBasics: DocTopic = {
             </li>
             <li>
               <b>Form 1098-T:</b> tuition a college was paid for a student. It starts the education expenses: the credit counts only some of them.
+              Either education credit needs one, unless the school doesn't have to send it, or didn't though it was asked for it after its deadline
+              and before you file, and given what it needed (then keep proof of the enrollment and of what was paid). The expenses are tuition and
+              the fees the student had to pay the school, less tax-free scholarships, grants and refunds (box 1 of the Forms 1098-T, less boxes 5
+              and 10, an insurer's being its own form, already leaves out the school's refunds in the year of that year's payments, its scholarships
+              and grants, and an insurer's refunds); books, supplies and equipment for the courses count for the American opportunity credit
+              wherever they were bought, and for the lifetime learning credit only if they had to be paid to the school.
             </li>
             <li>
               <b>Form 1098-E:</b> interest a lender received on a student loan, sent when it was $600 or more.
             </li>
           </ul>
           <InApp>upload them on Upload documents: AI reads each one into the return of the person named on it.</InApp>
+          <InApp>
+            the help of the education questions used to say the expenses were the fees and course materials the school requires, for either
+            credit, without the refunds that reduce them. If you printed a 2025 US return before this changed and counted books bought outside
+            the school for the lifetime learning credit, or an expense refunded to you that is still in what you entered, take it out, print it again and compare: Form 8863 may have been too high. A
+            return already filed is corrected with Form 1040-X, which Taxi doesn't prepare. An expense refunded after you filed is different: it
+            doesn't change that return, and the part of the credit it undoes is added to the tax of the year you received the refund (Form 1040,
+            line 16, "ECR"), which Taxi doesn't work out yet.
+          </InApp>
         </>
       ),
     },
@@ -161,7 +232,8 @@ export const usTaxBasics: DocTopic = {
             to a limit for 2025 of $4,300 for self-only coverage or $8,550 for family coverage, plus $1,000 at 55 or older. What your employer put
             in (box 12 of your W-2, code W), your own pre-tax payroll contributions included, counts against the same limit, and you file Form 8889
             even if that is all there is. The $1,000 is added to the limit on line 3, or on line 7 if you are married and count as having family
-            coverage. Someone who can be claimed as a dependent, or who wasn't eligible for an HSA in any month of 2025, can't deduct any.
+            coverage. Someone who can be claimed as a dependent, or who wasn't eligible for an HSA in any month of 2025, can't deduct any. What
+            someone else put in for you, such as a parent, counts as yours (Form 8889, line 2).
           </p>
           <p>
             Money taken out of an HSA is reported on Form 8889 too. What paid qualified medical expenses isn't taxed; anything else is taxed, with
@@ -174,7 +246,7 @@ export const usTaxBasics: DocTopic = {
           </p>
           <InApp>
             Deductions asks whether you had an HSA in 2025; a W-2 with an amount in box 12, code W, puts it on your return by itself. Then it asks
-            what you put in yourself and, once money went in for 2025, your coverage and whether you were eligible every month; whether you took
+            what you, or someone else for you, put in (not your employer) and, once money went in for 2025, your coverage and whether you were eligible every month; whether you took
             money out, how much, and whether all of it paid qualified medical expenses; and whether one of the cases it doesn't work out applies
             (box 12, code W, with another year's contributions, money moved from an IRA, excess contributions from earlier years, or a
             contribution under the last-month rule). With both your returns here, Deductions asks each of you about your HSA and works out the
@@ -182,7 +254,9 @@ export const usTaxBasics: DocTopic = {
             self-only coverage their own limit in that case: if you printed a 2025 US return before this changed, print it again and compare. Print
             it again too if you had $1,000 more at 55 or older and weren't married with family coverage: that $1,000 is now on line 3 of Form 8889.
             If you took money out of an HSA in 2025, add A health savings account (HSA) on Deductions if it isn't on your return (it used to ask
-            only about money you put in yourself), say what you took out, then print it again: Form 8889 now has Part II.
+            only about money you put in yourself), say what you took out, then print it again: Form 8889 now has Part II. If someone else, such as
+            a parent, put money into your HSA for 2025 and you left it out, as the question used to ask only for what you put in yourself, add it
+            and print the return again to compare: the HSA deduction may have been too low.
           </InApp>
         </>
       ),
@@ -217,9 +291,17 @@ export const usTaxBasics: DocTopic = {
         <>
           <p>
             The credit for child and dependent care is 35% to 20% of up to $3,000 of care for one qualifying person ($6,000 for two or more), paid
-            so you (and your spouse, filing jointly) could work. A qualifying person is a child under 13 you can claim, or someone who can't care
-            for themselves and lived with you more than half the year, at any age. That one counts even when you could be claimed as someone
-            else's dependent, when a child under 13 who can care for themselves doesn't. Each person counts once.
+            so you (and your spouse, filing jointly) could work. A qualifying person is a child under 13 you can claim (one you released to their
+            other parent still counts, and one released to you doesn't), or someone who can't care for themselves and lived with you more than half
+            the year, at any age. That one counts even when you could be claimed as someone else's dependent, when a child under 13 who can care for
+            themselves doesn't. Each person counts once.
+          </p>
+          <p>
+            Care is what keeps the person well and safe while you work: day care, a babysitter, before- or after-school care, a day camp, and
+            your share of the employment taxes on a care provider's wages. It isn't food or clothing (unless it is a small part of the care and its
+            cost can't be separated from it), school from kindergarten up, summer school, tutoring or overnight camp; transportation, unless the care provider takes them to or from the care; child support; care a state
+            social service agency paid you back for; or an expense you also deduct as a medical expense. Care outside your home counts for
+            someone 13 or older only if they regularly spend at least 8 hours a day in your home.
           </p>
           <p>
             Dependent care benefits from your employer (box 10 of a W-2), and 2024 benefits your plan let you use in 2025's grace period, are
@@ -250,6 +332,13 @@ export const usTaxBasics: DocTopic = {
             sheet New York asks for, with your name and SSN on it. Each person's social security number (Form 2441's column (b), IT-216's
             column E) and IT-216's column F, the date of birth, stay for you to fill in.
           </p>
+          <InApp>
+            the help of the care question used to name only food, clothing, school and overnight camp as not care. If you printed a 2025 return
+            before this changed and counted summer school, tutoring or anything else above that isn't care, take it out on the person's card,
+            print it again and compare: the care credit may have been too high and, with dependent care benefits from your employer (box 10 of
+            your W-2), the benefits taxed on Form 1040 line 1e too low. A return already filed is corrected with Form 1040-X (and New York's Form
+            IT-201-X, or California's Form 540 with Schedule X, when it changes them), which Taxi doesn't prepare.
+          </InApp>
           <InApp>
             Taxi used to count the care a dependent care account paid in New York's line 3 and in each person's amount on Form 2441, to
             leave out 2024 benefits used in 2025's grace period when your W-2s had no box 10, and to leave out a child 13 or under who

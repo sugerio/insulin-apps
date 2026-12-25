@@ -171,6 +171,32 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   Registered domestic partners, partners in a civil union and common-law partners in Canada who never married each other
   aren't married to each other for the federal return, wherever they live, so they can't file jointly or as married
   filing separately with each other.
+- **Dependents and head of household.** A dependent is a qualifying child (your child, stepchild, foster child, brother
+  or sister, or a descendant of one, who lived with you more than half the year and meets the age test) or a qualifying
+  relative (someone related to you, or who lived with you all year, with gross income under $5,200 for 2025, whose
+  support you paid over half of). Someone who is another person's qualifying child is never your qualifying relative,
+  whether or not that person claims them, unless that person doesn't have to file a return and files none, or files only
+  to get back tax withheld or estimated tax paid. Head of household needs, besides being unmarried, either a qualifying
+  person who lived with you more than half the year in a home whose cost you paid over half of, or your father or mother
+  (by birth or adoption), your dependent, whose own home (or rest home) you paid over half the cost of for the whole
+  year: they don't have to live with you. A grandparent or stepparent qualifies you only by living with you more than
+  half the year, or, if they died during it, more than half of the part of it they were alive. Medical bills you pay
+  for a parent count toward their support, not toward the cost of their home.
+  When a child's parents are divorced or separated, or lived apart all of the last 6 months of the year, the parent the
+  child lived with more nights (the custodial parent) can release the claim to the other parent, on Form 8332 or, for a
+  decree or agreement that took effect after 1984 and before 2009, in its pages. When the parents together paid over half
+  of the child's support and had custody of the child for more than half the year, only the other parent then claims the
+  child as a dependent and for the child tax credit or the credit for other dependents, attaching the release to their
+  return every year. The release doesn't move head of household, the earned income credit or the credit for child care:
+  the custodial parent may still claim them, each under its own tests, and a child who makes them head of household
+  without being their dependent is named on page 1 of Form 1040. In
+  Taxi, Personal info asks about a parent who lived with you half the year or less whether they are your father or
+  mother, and whether you paid over half the cost of their home; about your child who lived with you half the year or
+  less, whether their other parent released them to you, and the release's conditions; whether a dependant lived more
+  than half the year with someone else who could count them as a qualifying child; and about your child, whether you
+  released them to their other parent. Finish names Form 8332, or the decree's pages, to attach; for a decree or agreement
+  made before 1985, nothing is attached, and Finish says to keep it with proof that you or your spouse paid at least $600
+  of the child's support. Taxi doesn't check the tie-breaker rules for a qualifying child someone else could also claim.
 - **Forms you get.** A Form W-2 from each employer, by January 31. A Form 1099-INT from a bank that paid you $10 or
   more of interest, and a Form 1099-DIV for dividends. A Form 1099-B from a broker for what you sold. A Form 1099-R for
   money from an IRA or pension, and a Form SSA-1099 for social security benefits. A Form 1099-NEC from a business that
@@ -184,7 +210,8 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   yourself in 2025. If one spouse filing separately itemizes, the other must too.
 - **Health savings accounts.** Contributions to an HSA, for someone covered by a high-deductible health plan, are
   deducted on Form 8889, up to $4,300 for self-only coverage or $8,550 for family coverage for 2025, plus $1,000 at 55
-  or older, less what your employer put in. What your employer put in includes your own pre-tax payroll contributions
+  or older, less what your employer put in. What someone else put in for you, such as a parent, counts as yours (Form
+  8889, line 2). What your employer put in includes your own pre-tax payroll contributions
   (box 12 of your W-2, code W): it counts against the limit, and you file Form 8889 even if that is all there is. The
   $1,000 is added to the limit on line 3, or on line 7 if you are married and count as having family coverage. Money
   taken out of an HSA is reported on Form 8889 too: what paid qualified medical expenses isn't taxed; anything else is

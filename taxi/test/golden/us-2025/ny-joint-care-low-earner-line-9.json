@@ -24,7 +24,8 @@
 "citizenOrResident":true,
 "careExpenses":"8000",
 "careAccountPaid":"5000",
-"cantCareForSelf":false
+"cantCareForSelf":false,
+"releasedToOther":false
 }
 }
 ]

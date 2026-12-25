@@ -44,6 +44,16 @@ forms:
       separateSpouseName: { text: spouseName, when: "line.US.separate == 1" }
       hoh: { tick: "line.US.hoh == 1" }
       qss: { tick: "line.US.qss == 1" }
+      # "If you checked the HOH or QSS box, enter the child's name if the qualifying person is a child but not your
+      # dependent": your qualifying child you released to their other parent (DEP.hohNotDependent), when no one who
+      # lived with you and is your dependent makes you head of household, and your home's cost does (Test 2; not only a
+      # parent elsewhere, Test 1). Once the return is head of household, each part reads only what it has already read
+      # (Schedule 8812 reads every dependant's DEP.dependent, US.hoh paidHalfOfHome when someone lived with you).
+      qualifyingChildName:
+        names: "line.DEP.hohNotDependent == 1"
+        when: >-
+          if(line.US.hoh == 1, if(sum(dependants.DEP.hohNotDependent) > 0,
+          sum(dependants.DEP.hohQualifying) == sum(dependants.DEP.hohNotDependent) and answer.paidHalfOfHome, false), false)
       livedApart: { tick: "line.US.separate == 1 and answer.livedApartLastSixMonths" }
       digitalAssetsYes: { tick: "answer.digitalAssets or (line.US.joint == 1 and spouse.answer.digitalAssets)" }
       digitalAssetsNo: { tick: "not answer.digitalAssets and (line.US.joint == 0 or not spouse.answer.digitalAssets)" }
@@ -115,7 +125,8 @@ forms:
     # worksheet lists the others, for the statement the instructions ask for. The child tax credit's box is for a
     # child counted on Schedule 8812 line 4, which needs your social security number (without one, the child counts
     # on line 6); any other dependent's is the credit for other dependents'. "And in the U.S." stays for the person
-    # to tick.
+    # to tick. A child released to you by their other parent is listed, with (5)(a), lived with you more than half of
+    # the year, left blank; one you released to their other parent isn't (DEP.dependent).
     dependants:
       when: "line.US.claimsDependants == 1"
       which: "line.DEP.dependent == 1"
@@ -1640,6 +1651,29 @@ formsToAdd:
       to $4,000 and line 30 the credit (all of the first $2,000 and 25% of the rest); for one with the lifetime learning
       credit, line 31 is their expenses. "How each line is worked out", below, has each student's amounts
     applies: "line.US.students > 1"
+  # A child released to you by their other parent, the custodial parent (figures, SUG-8915 §A5.3): the release goes
+  # with the return every year it is used. A decree or agreement made before 1985 attaches nothing (notes.PRE1985).
+  F8332:
+    form: Form 8332, Release/Revocation of Release of Claim to Exemption for Child by Custodial Parent
+    why: >-
+      because it releases {name} to their parent on this return: attach a copy, signed by {name}'s other parent (or
+      their substantially similar statement), to this return, every year you claim {name} this way. Without it, {name}
+      can't be claimed on this return
+    applies: 'if(line.DEP.releasedToYou == 1, dependant.answer.releasedToYou == "form8332", false)'
+    each: dependant
+    # A return that claims no dependants (someone who can be claimed) has none of theirs on it.
+    when: "line.US.claimsDependants == 1"
+  DECREE8332:
+    form: Pages of your divorce decree or separation agreement
+    why: >-
+      because it took effect after 1984 and before 2009 and releases {name} to you: attach its cover page, with
+      {name}'s other parent's social security number written on it, the pages that say you can claim {name} without
+      conditions, that the other parent won't, and for which years, and the signature page with the other parent's
+      signature and its date. Attach them every year you claim {name} this way
+    applies: 'if(line.DEP.releasedToYou == 1, dependant.answer.releasedToYou == "decree", false)'
+    each: dependant
+    # A return that claims no dependants (someone who can be claimed) has none of theirs on it.
+    when: "line.US.claimsDependants == 1"
   CA540DEP:
     form: A statement of your other dependents, for Form 540, line 10
     why: >-
@@ -1760,6 +1794,17 @@ notes:
       issues it. Without one, Taxi leaves {name} out of that credit
     applies: 'if(line.DEP.dependent == 1, if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "none"), false)'
     worksheet: false
+    each: dependant
+    # A return that claims no dependants (someone who can be claimed) has none of theirs on it.
+    when: "line.US.claimsDependants == 1"
+  # A child released to you under a decree or agreement made before 1985 (figures, SUG-8915 §A5.3, decision O7):
+  # nothing is attached for it, as the instructions name none; the decree and the proof of the $600 are kept.
+  PRE1985:
+    text: >-
+      {name} is claimed on this return under a decree or agreement made before 1985 that lets their parent on this
+      return claim them: nothing is attached for it, but keep the decree and proof that you or your spouse paid at least
+      $600 of {name}'s support in {year}
+    applies: 'if(line.DEP.releasedToYou == 1, dependant.answer.releasedToYou == "pre1985", false)'
     each: dependant
     # A return that claims no dependants (someone who can be claimed) has none of theirs on it.
     when: "line.US.claimsDependants == 1"

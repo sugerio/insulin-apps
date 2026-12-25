@@ -72,6 +72,63 @@ export const usTaxBasics: DocTopic = {
       ),
     },
     {
+      id: "dependents",
+      title: "Dependents and head of household",
+      body: (
+        <>
+          <p>
+            A dependent is a qualifying child (your child, stepchild, foster child, brother or sister, or a descendant of one, who lived with you
+            more than half the year and meets the age test) or a qualifying relative (someone related to you, or who lived with you all year,
+            with gross income under $5,200 for 2025, whose support you paid over half of). Someone who is another person's qualifying child is
+            never your qualifying relative, whether or not that person claims them, unless that person doesn't have to file a return and files
+            none, or files only to get back tax withheld or estimated tax paid.
+          </p>
+          <p>
+            Head of household needs, besides being unmarried, either a qualifying person who lived with you more than half the year in a home whose
+            cost you paid over half of, or your father or mother (by birth or adoption), your dependent, whose own home (or rest home) you paid over
+            half the cost of for the whole year: they don't have to live with you. A grandparent or stepparent qualifies you only by living with you
+            more than half the year, or, if they died during it, more than half of the part of it they were alive. Medical bills you pay for a
+            parent count toward their support, not toward the cost of their home.
+          </p>
+          <p>
+            When a child's parents are divorced or separated, or lived apart all of the last 6 months of the year, the parent the child lived
+            with more nights (the custodial parent) can release the claim to the other parent, on Form 8332 or, for a decree or agreement that
+            took effect after 1984 and before 2009, in its pages. When the parents together paid over half of the child's support and had
+            custody of the child for more than half the year, only the other parent then claims the child as a dependent and for the child tax
+            credit or the credit for other dependents, attaching the release to their return every year. The release doesn't move head of
+            household, the earned income credit or the credit for child care: the custodial parent may still claim them, each under its own
+            tests, and a child who makes them head of household without being their dependent is named on page 1 of Form 1040.
+          </p>
+          <InApp>
+            Personal info asks about a parent who lived with you half the year or less whether they are your father or mother, and whether you paid
+            over half the cost of their home; about your child who lived with you half the year or less, whether their other parent released them to
+            you, and the release's conditions; whether a dependant lived more than half the year with someone else who could count them as a
+            qualifying child; and about your child, whether you released them to their other parent. Finish names Form 8332, or the decree's pages,
+            to attach; for a decree or agreement made before 1985, nothing is attached, and Finish says to keep it with proof that you or your
+            spouse paid at least $600 of the child's support. The app doesn't check the tie-breaker rules for a qualifying child someone else could
+            also claim.
+          </InApp>
+          <InApp>
+            Taxi used to make you head of household through a parent who didn't live with you whenever you paid over half the cost of your own home,
+            for a grandparent or stepparent too, instead of only through your father or mother when you paid over half the cost of their home; to
+            count as your dependent someone who lived more than half the year with another person who could count them as a qualifying child, such
+            as a child who lived mostly with their other parent; and to give the child tax credit, or the credit for other dependents, to a parent
+            who had released their child to the other parent on Form 8332. A child released to you got at most the credit for other dependents,
+            never the child tax credit. If you printed a 2025 US return before this changed with a parent, grandparent or stepparent who lived with
+            you half the year or less, a dependant who lived with you half the year or less, an aunt, uncle, cousin, in-law or other relative, or an
+            unrelated dependant, or if you released your child to their other parent, answer the new questions on each dependant's card and print it
+            again: the filing status, the credits on lines 19 and 28 of Form 1040, and the refund or amount owed can change, and so can the New York
+            and California returns, which count your federal dependents. Answers saved before keep the months you entered, and the new questions
+            don't change them: if a dependant died in 2025, check their months, counting only the part of 2025 they were alive (12 if your home was
+            theirs all of that time, 7 if it was theirs more than half of that time, and otherwise the months they lived with you, or 0 for a child
+            also born in 2025). A grandparent or stepparent who lived with you until they died makes you head of household only when their months
+            say so. If you already mailed it and the amounts differ, a return already filed is corrected with Form 1040-X (and New York's Form
+            IT-201-X, or California's Form 540 with Schedule X), which Taxi doesn't prepare.
+          </InApp>
+        </>
+      ),
+    },
+    {
       id: "forms",
       title: "Forms you get",
       body: (
@@ -255,9 +312,10 @@ export const usTaxBasics: DocTopic = {
         <>
           <p>
             The credit for child and dependent care is 35% to 20% of up to $3,000 of care for one qualifying person ($6,000 for two or more), paid
-            so you (and your spouse, filing jointly) could work. A qualifying person is a child under 13 you can claim, or someone who can't care
-            for themselves and lived with you more than half the year, at any age. That one counts even when you could be claimed as someone
-            else's dependent, when a child under 13 who can care for themselves doesn't. Each person counts once.
+            so you (and your spouse, filing jointly) could work. A qualifying person is a child under 13 you can claim (one you released to their
+            other parent still counts, and one released to you doesn't), or someone who can't care for themselves and lived with you more than half
+            the year, at any age. That one counts even when you could be claimed as someone else's dependent, when a child under 13 who can care for
+            themselves doesn't. Each person counts once.
           </p>
           <p>
             Care is what keeps the person well and safe while you work: day care, a babysitter, before- or after-school care, a day camp, and

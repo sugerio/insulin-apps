@@ -69,12 +69,14 @@ questions:
     module: about
     ask: Your spouse died in 2024 or 2025
     help: >-
-      With a dependent child who lived with you all year, you may file as a qualifying surviving spouse. A child born or
-      who died in {year} lived with you all year if your home was theirs all of the time they were alive.
+      With a child or stepchild who lived with you all year, you may file as a qualifying surviving spouse, even if the
+      child isn't your dependent because of their income or a joint return, or because someone can claim you. A child
+      born or who died in {year} lived with you all year if your home was theirs all of the time they were alive.
 
 lines:
   # 2025's, with a source that quotes 2026's figures; its formula is 2025's too: not a qualifying child of any
-  # taxpayer, nor a child released to or by you (figures, SUG-8915 §A5.6 and §2026).
+  # taxpayer, nor a child released to or by you (figures, SUG-8915 §A5.6 and §2026), and the citizen test with a
+  # resident of Canada or Mexico (DEP.citizenTest; figures, SUG-8917 §7).
   DEP.qualifyingRelative:
     each: dependant
     label: A qualifying relative (1 for yes)
@@ -82,10 +84,11 @@ lines:
       if(line.DEP.qualifyingChild == 1, 0, if(line.DEP.releasedToYou == 1, 0,
       if(dependant.answer.relationship == "none" and line.DEP.withYouAllYear == 0, 0,
       if(dependant.answer.grossIncome < param.relativeIncomeLimit and dependant.answer.supportedByYou
-      and dependant.answer.citizenOrResident and not dependant.answer.filedJointReturn,
+      and line.DEP.citizenTest == 1 and not dependant.answer.filedJointReturn,
       if(line.DEP.othersChildTest == 1, if(dependant.answer.livedWithOther == "taxpayer", 0, if(line.DEP.releasedAway == 1, 0, 1)), 1), 0))))
     source: >-
       Instructions, Qualifying relative: related to you or lived with you all year, not a qualifying child of any
       taxpayer for {year} (a person isn't a taxpayer if not required to file and filing none, or only for a refund of
       tax withheld or estimated tax paid; draft 2026 Instructions, Who Qualifies as Your Dependent, Step 4), gross
-      income under $5,300 (Rev. Proc. 2025-32 §4.23), and you paid over half of their support
+      income under $5,300 (Rev. Proc. 2025-32 §4.23), and you paid over half of their support; Step 4, question 2: a U.S.
+      citizen, U.S. resident alien, U.S. national, or a resident of Canada or Mexico

@@ -2,11 +2,14 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { routes, type Me } from "#shared";
 import { ApiError, apiRequest, onUnauthorized } from "../api/client.ts";
 import { chosenProfile, rememberProfile } from "../lib/profile.ts";
+import { openForTests } from "../shared/rules/index.ts";
 
 // Who is using the app comes from the platform: the server reads its identity on every request and answers `/api/me`
 // with the person, the profile open (lib/profile.ts), their role on it and its permissions. There is no sign-in of the
 // app's own; a 401 (on /api/me or any later call) means the app was opened outside Insulin Apps. A profile chosen in
-// this browser that is no longer shared with them is let go, and their own opens instead.
+// this browser that is no longer shared with them is let go, and their own opens instead. A local or test stack's
+// server also names the years it opened besides those Taxi offers (server/lib/test-years.ts), which the browser opens
+// too before any page checks a year.
 
 type AuthState =
   | { status: "loading" }
@@ -23,7 +26,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ status: "loading" });
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
-      setState({ status: "authenticated", me: await apiRequest(routes.getMe, { signal }) });
+      const me = await apiRequest(routes.getMe, { signal });
+      openForTests(me.openedForTests ?? []);
+      setState({ status: "authenticated", me });
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
       if (error instanceof ApiError && error.status === 404 && chosenProfile()) {

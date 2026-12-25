@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { countrySchema } from "./people.ts";
 
 // Who may do what. Taxi is a personal app (package.json `insulin.personal`): everyone who signs in to Insulin Apps has
 // their own tax profile, whatever their organizations, and is its Owner. The owner, and an Admin they share it with,
@@ -61,6 +62,11 @@ export const meSchema = z.strictObject({
   /** The local preview, with a stand-in owner and no platform account. */
   preview: z.boolean(),
   profile: openProfileSchema,
+  /**
+   * The compiled years a local or test stack opened besides those Taxi offers (TAXI_TEST_OPEN_YEARS: the server's
+   * lib/test-years.ts), so the browser's checks of a year agree with the server's. Never on insulinapps.com.
+   */
+  openedForTests: z.array(z.strictObject({ country: countrySchema, year: z.number().int() })).optional(),
 });
 export type Me = z.infer<typeof meSchema>;
 

@@ -50,6 +50,7 @@
 "paidForCare":false,
 "spouseDiedIn2025":false,
 "spouseDiedIn2023Or2024":true,
+"couldFileJointlyYearOfDeath":true,
 "paidHalfOfHome":true,
 "hasValidSSN":true,
 "registeredPartnerInCommunityState":false,

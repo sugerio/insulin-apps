@@ -119,7 +119,7 @@ npm cache (`--cache "$D/npm-cache"`) if `~/.npm` isn't writable.
 | Cap Table, also | The workerd smoke: `npm ci` in `.github/scripts/workerd-smoke/`, then `node smoke.mjs` there |
 | Esign, also | Its `npm test` includes a browser test that needs Chrome; if Chrome can't start, report "Esign editor browser test: not run here, CI runs it" |
 | The gateway, from `.github/hosting/gateway/` | `npm ci --ignore-scripts --no-audit --no-fund`; `npm run typecheck`; `npm test` (Miniflare; it builds the docs module first, and fails while the CSS module is stale or a docs page doesn't build); `npm run check:css` and `npm run check:docs` |
-| Docs (`.github/hosting/docs/`, `<app>/docs/public/`) | The gateway's `npm run check:docs` (every page must build; `src/assets/docs-content.ts` is generated, never committed) |
+| Docs (`.github/hosting/docs/`, `<app>/docs/public/`) | The gateway's checks, which `gateway.yml` runs for a docs change too: from `.github/hosting/gateway/`, `npm ci --ignore-scripts --no-audit --no-fund`; `npm run check:docs` (every page must build); `npm run typecheck` and `npm test` (they build the docs module first, and the tests check the pages, headings and diagrams they rely on). `src/assets/docs-content.ts` is generated, never committed |
 | CI and scripts (`.github/`) | `node --test .github/scripts/*.test.mjs`; `node .github/scripts/check-app-workflows.mjs`; `actionlint` if it's installed; read workflow changes against the root README's "Releases" and `.github/hosting/README.md` |
 | Every PR | `node .github/scripts/check-public-content.mjs` |
 
@@ -239,7 +239,7 @@ For each in-PR blocker and important finding, worst first:
 
 After the round's fixes, run the touched areas' typechecks and tests until every one passes. A fix that changes
 behavior updates the in-app Docs and public docs that describe it (`AGENTS.md`), and a docs change passes
-the gateway's `npm run check:docs`. Leave the fixes uncommitted, so that the next round reviews them.
+the gateway's `npm run check:docs` and `npm test`. Leave the fixes uncommitted, so that the next round reviews them.
 
 ## Step 7: Check each change is needed
 

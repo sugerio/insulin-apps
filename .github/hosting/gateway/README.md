@@ -200,7 +200,7 @@ Playwright through synthetic data (`.github/hosting/docs/screenshots.mjs`, a sma
 (cd ../../../esign && npm ci && NITRO_PRESET=cloudflare_module npm run build)
 (cd ../../../knowledge && npm ci && NITRO_PRESET=cloudflare_module npm run build)
 (cd ../docs && npm ci && node screenshots.mjs)   # --app, --only <name,...>, --headed, --debug <dir>, --chrome <path>
-npm run build:docs
+npm run check:docs
 ```
 
 It starts the gateway with the three apps over https (`wrangler dev --local-protocol https`, which Esign's embedded

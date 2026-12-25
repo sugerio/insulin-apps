@@ -151,7 +151,8 @@ The US return covers:
   is refused, below.
 - Living in Canada: Canadian wages, interest and dividends in US dollars, and the foreign tax credit for the Canadian
   income tax on Form 1116 (the general and passive categories, the high-tax kickout), or the foreign earned income
-  exclusion on Form 2555 for a qualifying period of the whole tax year, with hints when the other way would cost less this
+  exclusion on Form 2555 for a qualifying period of the whole tax year (with Form 6251 line 7 from its Foreign Earned
+  Income Tax Worksheet), with hints when the other way would cost less this
   year (whoever claims the exclusion is asked whether any of the wages are pay as an employee of the U.S. Government,
   which can't be excluded). The earned income credit needs a main home in the United States; a spouse who wasn't a U.S.
   citizen or resident allows head of household, with the net investment income tax from $125,000 of modified AGI. Accounts and assets abroad add Schedule B, the FBAR and Form 8938 as forms to file, and
@@ -317,7 +318,9 @@ California itemizer, mortgage interest on more than $750,000 of debt, noncash gi
 to charity over 60% of AGI in cash or 20% otherwise, which may be limited and carried over (a 2025 return with an AGI
 below zero stops there even with no gifts, as each limit is then below zero), and the
 alternative minimum tax of someone married filing separately whose alternative minimum taxable income is over $900,350
-(Form 6251 then adds part of the exemption back on line 4). The app says so when one of them applies, instead of giving
+(Form 6251 then adds part of the exemption back on line 4), the alternative minimum tax foreign tax credit with Form 1116
+when Form 6251 line 7 is more than line 10 (a Form 1116 for the AMT), and the alternative minimum tax with the exclusion
+on Form 2555. The app says so when one of them applies, instead of giving
 a wrong amount. A finished US return downloads as one PDF: the
 IRS's Form 1040 and the schedules and forms it uses (Schedules 1, 1-A, 2, 3, A, C, D, SE, 8812 and EIC, and Forms 1116,
 2441, 6251, 2555, 8863, 8889, 8995, 8959 and 8960), filled in, then a worksheet. Schedule B (more than $1,500 of interest or
@@ -460,6 +463,17 @@ was yours, answer the new questions on Income and print it again. For the first 
 return out (with only U.S. Government pay from work in Canada, answer No to excluding it: the return is worked out
 without the exclusion, and the tax can be higher). For the last, Form 8960 line 14 is now $125,000, so the net investment
 income tax (Schedule 2, line 12) and the total tax can be higher. If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
+
+**A 2025 US return with Form 1116 or Form 2555 (income from abroad), printed earlier.** Taxi used to take the
+alternative minimum tax foreign tax credit (Form 6251, line 8) of a return with Form 1116 as the credit of Schedule 3,
+line 1, which only the credit without Form 1116 is, and to work out Form 6251 line 7 of a return with Form 2555 without
+the Foreign Earned Income Tax Worksheet of the IRS's Instructions for Form 6251. Either could leave out an alternative
+minimum tax that was due: Taxi printed such a return only with no alternative minimum tax, and without Form 6251. Taxi
+now says it doesn't work out a return with Form 1116 whose Form 6251 line 7 is more than line 10, or the exclusion with
+an alternative minimum tax to pay. If you printed a 2025 US return with Form 1116 or Form 2555 before this changed, open
+it again: if it now says so, fill in Form 6251 by the IRS's Instructions for Form 6251 (lines 7 and 8) to see whether an
+alternative minimum tax is due. If you already mailed it, a return already filed is corrected with Form 1040-X, which
+Taxi doesn't prepare.
 
 **A 2025 US return printed earlier with a filing status Taxi refused.** Taxi used to refuse head of household to a married
 person who lived apart from their spouse all of the last 6 months of the year with their child, and, in the United

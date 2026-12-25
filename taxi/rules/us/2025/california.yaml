@@ -613,13 +613,13 @@ lines:
   SCA.18:
     label: Itemized deductions after California's adjustments
     formula: >-
-      if(line.SA.14 > round(line.F1040.11a * param.caGiftLimit, 2),
+      if(line.SA.14 > round(max(0, line.F1040.11a) * param.caGiftLimit, 2),
       unsupported("Gifts to charity over 50% of federal AGI are limited and carried over in California, which this app doesn't work out"),
       line.SCA.17A - line.SCA.17B + line.SCA.17C)
     source: >-
       Schedule CA (540), line 18: line 17, column A less column B plus column C. Mortgage interest is the federal amount
       (California's $1,000,000 limit doesn't change it below the federal $750,000), and gifts are as federal while under
-      50% of federal AGI (Schedule CA instructions, lines 11 and 12)
+      50% of federal AGI (Schedule CA instructions, lines 11 and 12), a limit of 0 at an AGI of zero or less (SUG-4944)
   SCA.28:
     label: California itemized deductions before the limitation
     formula: "line.SCA.18"
@@ -703,7 +703,10 @@ lines:
     source: "Schedule P (540), line 1: if you did not itemize, the standard deduction from Form 540, line 18"
   SP.2:
     label: Medical and dental expenses
-    formula: "if(line.CAL.itemizes == 1, min(line.SCA.4, round(line.F540.13 * param.caAmtMedicalRate, 0)), 0)"
+    formula: "if(line.CAL.itemizes == 1, min(line.SCA.4, round(max(0, line.F540.13) * param.caAmtMedicalRate, 0)), 0)"
+    source: >-
+      Schedule P (540), line 2: the smaller of federal Schedule A, line 4, or 2½% of federal AGI (Form 1040, line 11b);
+      0 at an AGI of zero or less, where the 7.5% floor and the AMT's are both 0 (SUG-4944)
   SP.3:
     label: Personal property taxes and real property taxes
     formula: "if(line.CAL.itemizes == 1, line.SCA.5, 0)"

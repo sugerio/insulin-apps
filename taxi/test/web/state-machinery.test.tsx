@@ -35,7 +35,7 @@ describe("a 2026 US year", () => {
     await renderApp("/returns/2026-us", { seed: async (server) => void (await seed(server)) });
     expect(await screen.findByRole("heading", { name: "Personal info" })).toBeTruthy();
     const state = screen.getByLabelText("State on December 31") as HTMLSelectElement;
-    expect(within(state).getByRole("group", { name: "State return prepared here too" }).textContent).toBe("CaliforniaNew YorkVermont");
+    expect(within(state).getByRole("group", { name: "State return prepared here too" }).textContent).toBe("CaliforniaNew YorkVirginiaVermont");
     expect(within(within(state).getByRole("group", { name: "Federal return only" })).queryByRole("option", { name: "Vermont" })).toBeNull();
     expect(screen.getByText("Taxi prepares your federal return only. File your Pennsylvania return with other software.")).toBeTruthy();
     fireEvent.change(state, { target: { value: "VT" } });

@@ -396,7 +396,9 @@ export const usTaxBasics: DocTopic = {
             contribution: unless you take it out with its earnings by the due date of your return (with extensions), it is taxed 6% a year on
             Form 5329. The earnings you take out are income for the year you made the contribution in, not the year you take them out
             (Form 1040, line 4b): a contribution for one year made early the next, before the due date of the return, makes its earnings
-            income of the next year. The same goes for a nondeductible contribution you take out instead of reporting it on Form 8606.
+            income of the next year. The same goes for a nondeductible contribution you take out instead of reporting it on Form 8606. If you
+            were under 59½ when you took them out, the earnings also go on Form 5329, lines 1 and 2, with exception 21: no additional tax is
+            owed on them.
           </p>
           <p>
             If you or your spouse are covered by a retirement plan at work, the deduction is smaller as your modified AGI rises: for 2025 it is
@@ -416,7 +418,8 @@ export const usTaxBasics: DocTopic = {
             contributions you can't deduct (it doesn't prepare it). It doesn't work out an excess contribution (Form 5329), a Roth IRA limit
             reduced by a modified AGI over the start of the Roth phase-out, or a traditional IRA distribution in a year with nondeductible
             contributions, partly tax free by Form 8606: the return says so instead, with the excess amount. It doesn't add the earnings
-            you take out with a contribution: the return and Finish say so where they tell you to take one out. The modified AGI it quotes
+            you take out with a contribution, or prepare Form 5329 for them when you were under 59½: the return and Finish say so where
+            they tell you to take one out. The modified AGI it quotes
             for the Roth phase-out doesn't leave out a conversion or a rollover to a Roth IRA, which it can't tell from other distributions:
             with IRA distributions or pensions on the return, it says so. Taxi used to leave social security benefits out of the modified
             AGI of the IRA phase-out, so someone covered by a plan at work could deduct too much (and had the deduction refused when their

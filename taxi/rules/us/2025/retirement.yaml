@@ -44,8 +44,9 @@ slips:
     title: Form 1099-R Distributions From Pensions, Annuities, Retirement Plans
     name: 1099-R
     about: >-
-      A pension, an annuity, or a distribution from a 401(k), 403(b) or other retirement plan, with the IRA/SEP/SIMPLE
-      box not checked
+      A pension, an annuity, or a distribution from a 401(k), 403(b) or other retirement plan, money the plan rolled over
+      for you (to a Roth IRA or a Roth account in the plan too), or employer contributions you chose to make Roth, with
+      the IRA/SEP/SIMPLE box not checked
     boxes: *retirementBoxes
     codes: *distributionCodes
     informational: [5, 16, 19]
@@ -100,12 +101,18 @@ questions:
     ask: Distributions from an IRA
     help: >-
       A Form 1099-R from each IRA you took money out of, rolled over or converted, with the IRA/SEP/SIMPLE box checked.
+  # Code G is also a direct rollover, an in-plan Roth rollover and Roth employer contributions (Instructions for Forms
+  # 1099-R and 5498, Direct Rollovers and Designated Roth accounts): a Form 1099-R that only reports one of them is asked
+  # for here too, as the R slip says (tax check SUG-9910, L2).
   hasPension:
     type: boolean
     module: income
     slip: R
     ask: Pensions, annuities or retirement plan distributions
-    help: A Form 1099-R from each pension, annuity, 401(k), 403(b) or other plan that paid you, with the IRA/SEP/SIMPLE box not checked.
+    help: >-
+      A Form 1099-R from each pension, annuity, 401(k), 403(b) or other plan, with the IRA/SEP/SIMPLE box not checked:
+      one that paid you, rolled money over for you (to a Roth IRA or a Roth account in the plan too), or reports employer
+      contributions you chose to make Roth.
   hasSocialSecurity:
     type: boolean
     module: income

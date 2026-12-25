@@ -853,6 +853,21 @@ describe("part 6: investments, retirement income, adjustments, itemized deductio
     expect(notes(withSlips(oneW2({ wages: "70000", answers: { ...rollover, iraBasis: true } }), r("RIRA", "G", "5000", "5000")))).toMatch(/Form 8606/);
   });
 
+  it("asks for a Form 1099-R that reports a rollover or Roth employer contributions too, in 2025 and 2026 (tax check SUG-9910, L2)", () => {
+    // Someone whose only Form 1099-R is a direct rollover, an in-plan Roth rollover or employer contributions made Roth
+    // (all code G) answers Yes to the pension question, and the slip says it takes them.
+    const rules2026 = rulesFor("us", 2026)!;
+    for (const year of [rules, rules2026]) {
+      expect(year.questions.get("hasPension")!.help, `${year.year}`).toBe(
+        "A Form 1099-R from each pension, annuity, 401(k), 403(b) or other plan, with the IRA/SEP/SIMPLE box not checked: one that paid you, rolled money over for you (to a Roth IRA or a Roth account in the plan too), or reports employer contributions you chose to make Roth.",
+      );
+    }
+    const about = (box: string) =>
+      `A pension, an annuity, or a distribution from a 401(k), 403(b) or other retirement plan, money the plan rolled over for you (to a Roth IRA or a Roth account in the plan too), or employer contributions you chose to make Roth, with the IRA/SEP/SIMPLE box${box} not checked`;
+    expect(rules.slips.get("R")!.about).toBe(about(""));
+    expect(rules2026.slips.get("R")!.about).toBe(about(" (7b)"));
+  });
+
   it("taxes social security benefits by the worksheet: none under the base amount, up to 85%", () => {
     const benefits = (wages: string, amount: string) =>
       withSlips(oneW2({ wages, answers: { hasSocialSecurity: true } }), { type: "SSA", issuer: "Social Security Administration", boxes: { 5: amount } });

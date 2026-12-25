@@ -1417,10 +1417,14 @@ describe("IRA contributions and student loan interest (incident SUG-8916 D1, D2 
   const roth = (input: EngineInput, personId: string, amount: string) => answering(input, personId, { hasRothContribution: true, rothContribution: amount });
   /** The Roth phase-out refusal; `conversion` when the return has taxable IRA distributions or pensions (line 4b or 5b). */
   const PHASE_OUT = (whose: string, magi: string, start: string, form = "", conversion = false) =>
-    `Your modified AGI for Roth IRA contributions, ${magi}${conversion ? ` ${BEFORE_LINE_2}` : ""}, is over ${start}, where the Roth IRA limit for 2026 starts to be reduced (Pub. 590-A, Worksheet 2-2), which this app doesn't work out: part of ${whose} Roth IRA contributions may still be allowed, and what is over the reduced limit is an excess contribution, taxed 6% a year on ${form}Form 5329 unless it is taken out with its earnings by the due date of your return (with extensions); ${whose === "your" ? "the earnings you take out are income for the year you made" : "the earnings your spouse takes out are income for the year they made"} the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add`;
+    `Your modified AGI for Roth IRA contributions, ${magi}${conversion ? ` ${BEFORE_LINE_2}` : ""}, is over ${start}, where the Roth IRA limit for 2026 starts to be reduced (Pub. 590-A, Worksheet 2-2), which this app doesn't work out: part of ${whose} Roth IRA contributions may still be allowed, and what is over the reduced limit is an excess contribution, taxed 6% a year on ${form}Form 5329 unless it is taken out with its earnings by the due date of your return (with extensions); ${whose === "your" ? "the earnings you take out are income for the year you made" : "the earnings your spouse takes out are income for the year they made"} the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add${whose === "your" ? UNDER_59_YOU : UNDER_59_SPOUSE}`;
   // Pub. 590-A Worksheet 2-1, line 2 (tax check SUG-9911, T2): the modified AGI the refusal quotes still holds it.
   const BEFORE_LINE_2 =
     "(before leaving out any income from converting an IRA, or rolling a plan over, to a Roth IRA, which Pub. 590-A, Worksheet 2-1, line 2, subtracts; a conversion is reported on Form 8606, Part II, which this app doesn't prepare)";
+  // Under 59½, the earnings taken out also go on Form 5329, lines 1 and 2, with exception 21 (i5329 (2026), lines 15 and
+  // 23; tax check SUG-9941, N1).
+  const UNDER_59_YOU = "; if you were under 59½ when you took them out, they also go on Form 5329, lines 1 and 2, with exception 21 (no additional tax), which this app doesn't prepare";
+  const UNDER_59_SPOUSE = "; if your spouse was under 59½ when they took them out, they also go on your spouse's Form 5329, lines 1 and 2, with exception 21 (no additional tax), which this app doesn't prepare";
 
   it("asks the Roth IRA question beside the traditional one, of everyone, with no default, and its amount only after a Yes", () => {
     const question = rules.questions.get("hasRothContribution")!;
@@ -1493,7 +1497,7 @@ describe("IRA contributions and student loan interest (incident SUG-8916 D1, D2 
     const input = roth(answering(joint, "p2", { coveredByPlan: false }), "p2", "8000");
     expect([value(input, "US.ownIraLimit", "p2"), value(input, "US.ownRothExcess", "p2"), value(input, "S1.20")]).toEqual(["7500", "500", "7500"]);
     expect(person(input).unhandled).toEqual([
-      "$500.00 of your spouse's Roth IRA contributions for 2026 is over their limit, which their traditional IRA contributions share: an excess contribution. Take it out with its earnings by the due date of your return (with extensions) and change your spouse's contributions on Deductions; the earnings your spouse takes out are income for the year they made the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add. An excess left in is taxed 6% a year on your spouse's Form 5329, Part IV, which this app doesn't prepare",
+      "$500.00 of your spouse's Roth IRA contributions for 2026 is over their limit, which their traditional IRA contributions share: an excess contribution. Take it out with its earnings by the due date of your return (with extensions) and change your spouse's contributions on Deductions; the earnings your spouse takes out are income for the year they made the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add; if your spouse was under 59½ when they took them out, they also go on your spouse's Form 5329, lines 1 and 2, with exception 21 (no additional tax), which this app doesn't prepare. An excess left in is taxed 6% a year on your spouse's Form 5329, Part IV, which this app doesn't prepare",
     ]);
     expect(person(input, "p2").unhandled).toEqual([]);
     // Alex's Roth contributions lower Sam's limit too (IRC 219(c)(1)(B)(ii)(III)): with $12,000 of wages, Sam's limit is
@@ -1510,16 +1514,33 @@ describe("IRA contributions and student loan interest (incident SUG-8916 D1, D2 
     }
   });
 
+  it("says the earnings taken out under 59½ also go on Form 5329 with exception 21, in 2025 and 2026, in every text that has them taken out", () => {
+    // The 4 excess refusals and the Roth phase-out refusal (with and without Worksheet 2-1's words), each in the person's
+    // and the spouse's words, and both Form 8606 notes: rules 2026 shares with 2025.
+    const count = (text: string, words: string) => text.split(words).length - 1;
+    for (const year of [rules, rules2025]) {
+      const own = year.lines.get("US.ownIraScope")!.text;
+      const spouse = year.lines.get("US.spouseIraScope")!.text;
+      expect([count(own, UNDER_59_YOU), count(own, UNDER_59_SPOUSE)], `${year.year} US.ownIraScope`).toEqual([4, 0]);
+      expect([count(spouse, UNDER_59_SPOUSE), count(spouse, UNDER_59_YOU)], `${year.year} US.spouseIraScope`).toEqual([4, 0]);
+      expect(count(own, "which this app doesn't add" + UNDER_59_YOU)).toBe(count(own, "which this app doesn't add"));
+      expect(count(spouse, "which this app doesn't add" + UNDER_59_SPOUSE)).toBe(count(spouse, "which this app doesn't add"));
+      const why = (id: string) => year.formsToAdd.find((each) => each.id === id)!.why;
+      expect(why("F8606"), `${year.year} F8606`).toContain("which this app doesn't add" + UNDER_59_YOU);
+      expect(why("F8606SPOUSE"), `${year.year} F8606SPOUSE`).toContain("which this app doesn't add" + UNDER_59_SPOUSE);
+    }
+  });
+
   it("names Form 8606 on Finish for each spouse's nondeductible contributions within the limit, and not for an excess", () => {
     const both = golden("us-2026", "ira-benefits-joint-both-covered").input;
     expect(formsToAdd(rules, evaluate(both), "p1")).toEqual([
       {
         form: "Form 8606, Nondeductible IRAs",
-        why: "because $3,440.00 of your traditional IRA contributions for 2026 aren't deductible: report them on Form 8606, line 1, and attach it (this app doesn't prepare it), or withdraw them with their earnings by the due date of your return (with extensions); the earnings you take out are income for the year you made the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add",
+        why: "because $3,440.00 of your traditional IRA contributions for 2026 aren't deductible: report them on Form 8606, line 1, and attach it (this app doesn't prepare it), or withdraw them with their earnings by the due date of your return (with extensions); the earnings you take out are income for the year you made the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add; if you were under 59½ when you took them out, they also go on Form 5329, lines 1 and 2, with exception 21 (no additional tax), which this app doesn't prepare",
       },
       {
         form: "Form 8606, Nondeductible IRAs, for your spouse",
-        why: "because $3,440.00 of your spouse's traditional IRA contributions for 2026 aren't deductible: report them on your spouse's own Form 8606, line 1, and attach it (this app doesn't prepare it), or your spouse withdraws them with their earnings by the due date of your return (with extensions); the earnings your spouse takes out are income for the year they made the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add",
+        why: "because $3,440.00 of your spouse's traditional IRA contributions for 2026 aren't deductible: report them on your spouse's own Form 8606, line 1, and attach it (this app doesn't prepare it), or your spouse withdraws them with their earnings by the due date of your return (with extensions); the earnings your spouse takes out are income for the year they made the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add; if your spouse was under 59½ when they took them out, they also go on your spouse's Form 5329, lines 1 and 2, with exception 21 (no additional tax), which this app doesn't prepare",
       },
     ]);
     expect(formsToAdd(rules, evaluate(golden("us-2026", "ira-benefits-just-over-start").input), "p1").map((each) => each.why)).toEqual([

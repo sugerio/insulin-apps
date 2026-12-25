@@ -64,8 +64,9 @@ slips:
     title: Form 1099-R Distributions From Pensions, Annuities, Retirement Plans
     name: 1099-R
     about: >-
-      A pension, an annuity, or a distribution from a 401(k), 403(b) or other retirement plan, with the IRA/SEP/SIMPLE
-      box (7b) not checked
+      A pension, an annuity, or a distribution from a 401(k), 403(b) or other retirement plan, money the plan rolled over
+      for you (to a Roth IRA or a Roth account in the plan too), or employer contributions you chose to make Roth, with
+      the IRA/SEP/SIMPLE box (7b) not checked
     boxes: *retirementBoxes
     codes: *distributionCodes
     informational: [5, 16, 19]

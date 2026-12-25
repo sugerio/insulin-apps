@@ -221,7 +221,8 @@ export const usTaxBasics: DocTopic = {
             withheld on these 1099s out: if you itemized on a 2025 US return printed before this changed and one of them showed state or local
             tax withheld, print it again and compare. If you had added that tax yourself to the state and local income tax you paid, take it
             out there first, or it counts twice: the return warns you. Leave in what other forms withheld, such as a 1099-G. A 2025 return
-            with an AGI below zero (a capital loss larger than your other income, say) can't be finished yet, even with no gifts to charity:
+            with an AGI below zero (say, other income under the $3,000 of a capital loss you can deduct, $1,500 married filing separately)
+            can't be finished yet, even with no gifts to charity:
             the gift lines' limits, a share of that AGI, are then below zero, and the return says the gifts are over them.
           </InApp>
         </>

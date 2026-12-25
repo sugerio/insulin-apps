@@ -582,6 +582,7 @@ lines:
     formula: >-
       line.SCOPE.residency + line.SCOPE.widowed + line.SCOPE.kiddie + line.SCOPE.care + line.SCOPE.otherIncome + line.SCOPE.investments + line.SCOPE.retirement
       + line.SCOPE.communityProperty + line.SCOPE.foreign + line.SCOPE.ftc + line.SCOPE.feie + line.SCOPE.died + line.SCOPE.marketplace + line.SCOPE.digitalAssets
+      + line.SCOPE.tips + line.SCOPE.dividends + line.SCOPE.socialSecurity
   SCOPE.residency:
     label: A nonresident or dual-status alien
     formula: >-

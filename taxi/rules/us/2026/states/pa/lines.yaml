@@ -337,7 +337,9 @@ lines:
     formula: "step(param.paSpShares, line.PA.spSlips - line.PA.spBase)"
   # Married filing separately, a couple who weren't separated claim it together, on Table 2 with both spouses' income and
   # children (Schedule SP (2025), Section I, lines 3b to 3d), which Taxi refuses (PASCOPE.forgiveness); separated, each
-  # claims it alone on Table 1 (line 2).
+  # claims it alone on Table 1 (line 2). A married head of household is the same unless head of household by living apart
+  # the last six months (US.livingApart), which is Schedule SP's separated: by a nonresident alien spouse, they may have
+  # lived together.
   PA.spCoupleSlips:
     label: Eligibility income from the slips alone, both spouses' (PA Schedule SP, Columns B and C)
     formula: "line.PA.spSlips + if(family.partnerInYear, spouse.line.PA.spSlips, 0)"
@@ -349,14 +351,15 @@ lines:
   PA.spGate:
     label: Tax forgiveness could apply on the slips alone (1 for yes)
     formula: >-
-      if(line.PA40.12 > 0, if(line.PA.spDecimalOf > 0 or (line.US.separate == 1 and line.PA.spCoupleShare > 0), 1, 0), 0)
+      if(line.PA40.12 > 0, if(line.PA.spDecimalOf > 0 or ((line.US.separate == 1 or (line.US.marriedHoh == 1 and line.US.livingApart == 0))
+      and line.PA.spCoupleShare > 0), 1, 0), 0)
   PA.spCould:
     label: This return claims tax forgiveness on PA Schedule SP (1 for yes)
     # On a joint PA-40 a claimable spouse is refused (PASCOPE.forgiveness), as are spouses filing separately who weren't
     # separated; a dependent claims it only when the person who claims them qualifies (Schedule SP (2025), line 1b).
     formula: >-
       if(line.PA.spGate == 0, 0, if(line.PA.joint == 1, 1,
-      if(line.US.separate == 1 and not answer.paSeparated, 0, if(line.PA.spDecimalOf == 0, 0,
+      if((line.US.separate == 1 or (line.US.marriedHoh == 1 and line.US.livingApart == 0)) and not answer.paSeparated, 0, if(line.PA.spDecimalOf == 0, 0,
       if(answer.canBeClaimed, if(answer.paClaimerQualifies, 1, 0), 1)))))
   PASP.1:
     label: "PA Schedule SP, line 1: PA taxable income (PA-40, line 9)"

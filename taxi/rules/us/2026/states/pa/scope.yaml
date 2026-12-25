@@ -57,6 +57,6 @@ lines:
     formula: >-
       if(line.PA.spGate == 0, 0, if(line.PA.joint == 1, if(answer.canBeClaimed or spouse.answer.canBeClaimed,
       unsupported("Tax forgiveness here takes both spouses' eligibility income on separate returns (PA Schedule SP, Columns B and C), as when one spouse can be claimed as a dependent. Taxi doesn't work these out yet"), 0),
-      if(line.US.separate == 1, if(answer.paSeparated, 0, if(line.PA.spCoupleShare > 0,
+      if(line.US.separate == 1 or (line.US.marriedHoh == 1 and line.US.livingApart == 0), if(answer.paSeparated, 0, if(line.PA.spCoupleShare > 0,
       unsupported("Tax forgiveness here takes both spouses' eligibility income on separate returns (PA Schedule SP, Columns B and C). Taxi doesn't work these out yet"), 0)), 0)))
     source: "Schedule SP (2025), Section I, lines 3b to 3d, and the instructions: \"otherwise qualifying married taxpayers must file separately\""

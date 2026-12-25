@@ -233,6 +233,28 @@ describe("Pennsylvania's 2026 PA-40", () => {
       expect(unhandled(mirror).filter((text) => text.startsWith("One of you lived in another state on December 31"))).toHaveLength(1);
     });
 
+    it("tax forgiveness for a married head of household whose spouse is a nonresident alien, as for separate returns", () => {
+      const message = "Tax forgiveness here takes both spouses' eligibility income on separate returns (PA Schedule SP, Columns B and C). Taxi doesn't work these out yet";
+      const married = (answers: Record<string, string | boolean>) => {
+        const input = changed("pa-low-income-one-child", { answers: { p1: { spouseNonresidentAlien: true, livedApartLastSixMonths: false, partnerNotMarried: false, ...answers } } });
+        input.family.maritalStatus = "married";
+        input.family.filingStatus = "separate";
+        return input;
+      };
+      // Head of household by the nonresident alien spouse, not by living apart: Schedule SP takes the couple's income
+      // unless they were separated, and Taxi doesn't have the spouse's.
+      const together = married({ paSeparated: false });
+      expect(new Evaluation(rules, together).line("p1", "US.hoh").value?.toString()).toBe("1");
+      expect(unhandled(together)).toContain(message);
+      expect(blockers(together).p1).toContain(message);
+      // Separated (a written agreement): Table 1 on their own income, all of the $368 tax forgiven.
+      expect(new Evaluation(rules, married({ paSeparated: true })).line("p1", "PA40.21").value?.toString()).toBe("368");
+      // Head of household by living apart the last six months is Schedule SP's "separated" already: not asked.
+      const apart = married({ spouseNonresidentAlien: false, livedApartLastSixMonths: true });
+      expect(new Evaluation(rules, apart).result().people[0]!.questions).not.toContain("paSeparated");
+      expect(new Evaluation(rules, apart).line("p1", "PA40.21").value?.toString()).toBe("368");
+    });
+
     it("tax forgiveness filing separately, for a couple who weren't separated", () => {
       const message = "Tax forgiveness here takes both spouses' eligibility income on separate returns (PA Schedule SP, Columns B and C). Taxi doesn't work these out yet";
       const w2 = (person: string, wages: string, tax: string): InputSlip => ({ id: `${person}-w2`, person, type: "W2", issuer: "Example Works", boxes: { "1": wages, "5": wages, "15": "PA", "16": wages, "17": tax } });

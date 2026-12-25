@@ -102,6 +102,9 @@ lines:
   US.ownEarlyDistribution:
     label: Taxable early distributions (code 1) on this person's Forms 1099-R
     formula: 'sumWhere(RIRA.box2A, RIRA.box7A, "1") + sumWhere(R.box2A, R.box7A, "1")'
+  # A distribution from a traditional IRA with nondeductible contributions, earlier ones (iraBasis) or this year's as the
+  # IRA deduction leaves them (adjustments.yaml US.ownIraNondeductible; incident SUG-8916 D1), is partly tax free by Form
+  # 8606, Part I, which isn't worked out: refused.
   US.ownRetirementScope:
     label: This person's Forms 1099-R this app doesn't work out
     formula: >-
@@ -115,7 +118,7 @@ lines:
       > countWhere(RIRA.box2A, RIRA.box7A, "1", "2", "3", "4", "7", "G") + countWhere(R.box2A, R.box7A, "1", "2", "3", "4", "7", "G"),
       unsupported("A Form 1099-R has no taxable amount in box 2a: enter it at Confirm (for a traditional IRA without nondeductible contributions, box 1; for code G in box 7a, 0 unless the money went to a Roth IRA or a Roth account in the plan). A pension's taxable part may need the Simplified Method, which this app doesn't work out"),
       if(count(RIRA.box1) + count(R.box1) == 0, 0,
-      if(line.US.ownIraTaxable > 0 and answer.iraBasis,
+      if(line.US.ownIraTaxable > 0 and (answer.iraBasis or line.US.ownIraNondeductible > 0),
       unsupported("Nondeductible contributions make part of an IRA distribution tax free, figured on Form 8606, which this app doesn't prepare"),
       if(answer.indirectRollover, unsupported("A rollover you made yourself within 60 days isn't worked out yet"),
       if(line.US.ownEarlyDistribution > 0 and answer.earlyException,

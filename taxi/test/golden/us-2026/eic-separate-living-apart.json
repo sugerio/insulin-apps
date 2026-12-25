@@ -47,6 +47,7 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
 "qualifiedOpportunityFund":false,
@@ -63,6 +64,7 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "registeredPartnerInCommunityState":false,
+"paidHalfOfHome":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes"
 },
@@ -85,6 +87,7 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
 "qualifiedOpportunityFund":false,

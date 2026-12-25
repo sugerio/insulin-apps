@@ -136,11 +136,18 @@ params:
     value: 11950
 
 questions:
+  # One answer for the three tests of a spouse not living in your home in the last 6 months: head of household's married
+  # persons who live apart (IRC 7703(b)(3)), the credit for child care's (21(e)(4)(B)) and the earned income credit's
+  # (32(d)(2)(B)) (figures, SUG-8917 §2.2 and §2.8). The id and its polarity are kept.
   livedApartLastSixMonths:
     type: boolean
     module: about
-    ask: You and your spouse lived apart for the last 6 months of {year}
-    help: Filing separately, you can get the earned income credit (with a qualifying child) or the credit for child care only if you didn't share a home with your spouse for the last 6 months of {year}.
+    ask: You and your spouse lived apart all of the last 6 months of {year}
+    help: >-
+      Your spouse didn't live in your home at any time from July through December. A spouse away only for a while (for
+      business, medical care, school or military service) still lives in your home: answer No. Filing separately, it
+      can make you considered unmarried, so head of household with a child of yours who lived with you; it also decides
+      the earned income credit and the credit for child care.
 
 lines:
   # A qualifying child for the EIC: relationship, age and a home with you for more than half of 2025; unlike a
@@ -194,13 +201,14 @@ lines:
     formula: >-
       if(line.US.feie == 1, 0, if(line.US.claimable == 1, 0, if(line.US.earnedIncome < 1, 0, if(line.F1040.2a + line.F1040.2b + line.F1040.3b + max(0, line.F1040.7a) > param.eicInvestmentLimit, 0,
       if(line.F1040.11a >= line.US.eicLimit or line.US.earnedIncome >= line.US.eicLimit, 0, if(line.US.usHome == 0, 0,
-      if(line.US.eicKids == 0, if(line.US.separate == 1, 0, if(line.US.eicAge > 0, line.US.eicSSN, 0)),
-      if(line.US.separate == 1, if(answer.livedApartLastSixMonths, line.US.eicSSN, 0), line.US.eicSSN))))))))
+      if(line.US.eicKids == 0, if(line.US.separate == 1 or line.US.marriedHoh == 1, 0, if(line.US.eicAge > 0, line.US.eicSSN, 0)),
+      if(line.US.separate == 1 or line.US.marriedHoh == 1, if(answer.livedApartLastSixMonths, line.US.eicSSN, 0), line.US.eicSSN))))))))
     source: >-
       Instructions, line 27a: no Form 2555 (Rule 6), Step 1 (AGI under the limit, valid SSNs), Step 2 (investment income: lines 2a, 2b and 3b, and line 7a when a gain), Step
-      3 (filing separately: a qualifying child and living apart for the last 6 months; not someone else's qualifying
+      3 (filing separately, or married filing as head of household: a qualifying child and living apart for the last 6
+      months, as considered unmarried for head of household isn't for the EIC (Pub. 501); not someone else's qualifying
       child, which the app takes as not being someone's dependent), Step 4 (no qualifying child: 25 to 64, not
-      separately; a main home in the United States more than half the year, foreign.yaml) and Step 5 (earned income
+      married; a main home in the United States more than half the year, foreign.yaml) and Step 5 (earned income
       under the limit)
   US.eicRowEarned:
     label: Start of the EIC Table's row for earned income

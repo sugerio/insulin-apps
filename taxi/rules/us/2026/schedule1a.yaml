@@ -112,8 +112,9 @@ lines:
 
   # 2025's, with a business's tips over the cash tips the person's Forms 1099-NEC report refused first, each spouse's
   # against their own forms on a joint return. The answer is read only where it is asked (the tips card, and a business
-  # on a return not filed separately: US.ownBusiness), so a return that never answered it isn't left waiting for it;
-  # where it isn't asked it isn't taken either (line 5 is 0 filing separately).
+  # on a return that can deduct its tips: US.ownBusiness, which is 0 for a married person without a joint return,
+  # US.marriedNotJoint), so a return that never answered it isn't left waiting for it; where it isn't asked it isn't
+  # taken either (line 5 is 0 then).
   S1A.5:
     label: Qualified tips received in a trade or business
     formula: >-
@@ -121,12 +122,14 @@ lines:
       unsupported("Your business's qualified tips are more than the cash tips in box 1b of your Forms 1099-NEC (not counting a form whose box 1c shows only the code 000), and this app can't take the part over it: from {year}, only tips a payer's statement reports count. This app reads only the 1099-NEC, so tips on a Form 1099-MISC (box 13a) or a Form 1099-K (box 1c) aren't taken, and tips no statement reports aren't deducted"),
       if(if(line.US.joint == 1, if(spouse.answer.hasTipsOrOvertime, if(spouse.line.US.ownBusiness == 1, spouse.answer.businessTips > spouse.line.US.boxBusinessTips, false), false), false),
       unsupported("Your spouse's business's qualified tips are more than the cash tips in box 1b of their Forms 1099-NEC (not counting a form whose box 1c shows only the code 000), and this app can't take the part over it: from {year}, only tips a payer's statement reports count. This app reads only the 1099-NEC, so tips on a Form 1099-MISC (box 13a) or a Form 1099-K (box 1c) aren't taken, and tips no statement reports aren't deducted"),
-      if(line.US.separate == 1, 0, line.US.ownLine5 + if(line.US.joint == 1, spouse.line.US.ownLine5, 0))))
+      if(line.US.separate == 1, 0, if(line.US.joint == 1, line.US.ownLine5 + spouse.line.US.ownLine5,
+      if(answer.hasTipsOrOvertime, if(line.US.ownBusiness == 1, line.US.ownLine5, 0), 0)))))
     source: >-
       Schedule 1-A (2026), lines 6 and 7: for each business, the qualified tips included in Form 1099-NEC box 1(b), Form
       1099-MISC box 13(a) or Form 1099-K box 1(c) (column (xii)), up to its net income (column (xiii)); IRC 224(a) and
       26 CFR 1.224-1(d)(1), only tips separately reported on a statement. This app reads the 1099-NEC only. If married,
-      you must file jointly; filing jointly, both spouses' business tips, each limited by their own business
+      you must file jointly (IRC 224(f): US.marriedNotJoint); filing jointly, both spouses' business tips, each limited
+      by their own business
 
   # 2025's, with overtime in box 1d of a Form 1099-NEC refused first, on every return, the person's or the spouse's on a
   # joint return: Schedule 1-A (2026) takes it on line 18 (IRC 225(a), 6041(d)(4)), which this app doesn't work out.
@@ -135,11 +138,12 @@ lines:
     formula: >-
       if(line.US.boxNecOvertime + if(line.US.joint == 1, spouse.line.US.boxNecOvertime, 0) > 0,
       unsupported("Overtime compensation in box 1d of a Form 1099-NEC: its deduction (Schedule 1-A, line 18) isn't worked out by this app yet"),
-      if(line.US.separate == 1, 0, line.US.ownOvertime + if(line.US.joint == 1, spouse.line.US.ownOvertime, 0)))
+      if(line.US.separate == 1, 0, if(line.US.joint == 1, line.US.ownOvertime + spouse.line.US.ownOvertime,
+      if(line.US.ownOvertime == 0, 0, if(line.US.marriedNotJoint == 1, 0, line.US.ownOvertime)))))
     source: >-
       Schedule 1-A (2026), lines 16 to 20: line 18 takes the qualified overtime compensation in Form 1099-NEC, box 1d,
       or Form 1099-MISC, box 14 (draft 2026 Instructions for Form 1040, Schedule 1-A, line 18), which this app doesn't
-      take; if married, you must file jointly
+      take; if married, you must file jointly (IRC 225(e), a married individual within 7703: US.marriedNotJoint)
 
   # 2025's, taking no more than the person's code TT.
   US.ownOvertime:

@@ -1754,7 +1754,9 @@ describe("Schedule 1-A for a married head of household without a joint return (i
 
   it("asks a business's tips only where line 5 can take them, and leaves the business's income alone", () => {
     // Route (i), s1a-hoh-nra-spouse-business-tips (SUG-10060 A7): no line 5, so no question; Schedule C and the
-    // self-employment tax unchanged. Living apart with a child at home (route iii), the question is asked again.
+    // self-employment tax unchanged. Living apart with a child at home (route iii), the question is asked again, and
+    // from 2026 the tips are taken only as box 1b of a Form 1099-NEC reports them (SUG-9799), so the salon's receipts
+    // are on one here.
     const salon = golden("us-2026", "s1a-hoh-nra-spouse-business-tips").input;
     const asked = (input: EngineInput) => evaluate(input).result().people[0]!.questions;
     expect(asked(salon)).not.toContain("businessTips");
@@ -1765,10 +1767,15 @@ describe("Schedule 1-A for a married head of household without a joint return (i
       "S1A.5": "0",
       "F8995.2": "57619.84",
     });
-    const apart = answering(salon, { livedApartLastSixMonths: true });
+    const apart = answering(salon, { livedApartLastSixMonths: true, businessIncome: "0" });
+    apart.slips = [{ id: "p1-nec-0", person: "p1", type: "NEC", issuer: "Seaside Salon Suites", boxes: { "1A": "70000", "1B": "5000", "1C": "603" } }];
     apart.family.dependants = [{ id: "d1", name: "Ivy Arden", birthDate: "2014-03-03", answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false } }];
     expect(asked(apart)).toContain("businessTips");
     expect(lines(evaluate(apart), ["US.livingApart", "US.ownBusiness", "SC.31", "S1A.5"])).toEqual({ "US.livingApart": "1", "US.ownBusiness": "1", "SC.31": "62000", "S1A.5": "5000" });
+    // A cent less in box 1b than the answer is refused there, as on any return whose line 5 takes the business's tips.
+    const over = structuredClone(apart);
+    over.slips[0]!.boxes["1B"] = "4999.99";
+    expect(evaluate(over).result().people[0]!.unhandled).toEqual([expect.stringContaining("more than the cash tips in box 1b of your Forms 1099-NEC")]);
   });
 
   it("names overtime over code TT on Finish only where the overtime is deducted", () => {

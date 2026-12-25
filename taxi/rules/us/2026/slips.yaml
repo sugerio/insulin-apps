@@ -32,6 +32,7 @@ slips:
       18: Local wages, tips, etc.
       19: Local income tax
       20: Locality name
+      NQ: Of box 1, a pension or annuity from a nonqualified deferred compensation plan or a nongovernmental 457(b) plan
     # Box 15 holds the state's two-letter code (the employer's state ID number after it isn't read). Box 20 holds the
     # locality: NYC or YONKERS, the two whose tax this app works out (new-york.yaml), or any other place as printed (a
     # Pennsylvania municipality or school district, say), kept in capitals, which New York's lines don't count as New
@@ -54,3 +55,20 @@ slips:
     # labels itself (union dues, state disability insurance, say), as box 14 did. Box 14b's codes are only shown:
     # Schedule 1-A still asks the qualified tips.
     informational: [3, 11, 18, 12TA, 14A]
+    # Box NQ isn't on the form: the part of box 1 that is a pension or annuity from a nonqualified deferred compensation plan
+    # or a nongovernmental 457(b) plan goes on Schedule 1, line 8t, not line 1a, and isn't earned income for the earned
+    # income credit or IRA compensation (2026 Instructions for Form 1040, line 1a caution, and line 20's IRA Deduction
+    # Worksheet, line 8), though a dependant's standard deduction counts it (US.dependentEarned). Box 11 alone can't say
+    # how much: it is blank when pay was also deferred that year, and can show deferred pay that vested, counted in boxes 3
+    # and/or 5 but not box 1 (Form W-2, Notes to Employee, box 11). So the person enters it, and AI reading leaves it to
+    # them (SlipType.asked): needed when box 11 has an amount (0 is an answer), never more than box 1, and 0 when left empty
+    # on any other W-2 (Figures SUG-8919, D4).
+    asked:
+      NQ:
+        neededWith: 11
+        atMost: 1
+        help: >-
+          Box 11 usually shows it. Box 11 can be blank when you also deferred pay that year, and can instead show deferred pay
+          that vested (counted in boxes 3 and/or 5, not box 1): then this is 0. If you received such a pension and box 11 is
+          blank, ask your employer or the payer for the amount. It goes on Schedule 1, line 8t, not on line 1a, and isn't
+          earned income for the earned income credit or an IRA.

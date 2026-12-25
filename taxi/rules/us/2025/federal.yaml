@@ -208,8 +208,19 @@ lines:
 
   # Each person's own amounts. A joint return adds the spouse's (`spouse.line.US.own…`); a separate one doesn't.
   US.ownWages:
-    label: This person's wages, Forms W-2 box 1 and a Canadian employer's
-    formula: "sum(W2.box1) + line.US.ownCanadianWages"
+    label: This person's wages, Forms W-2 box 1 (less a pension from a nonqualified plan) and a Canadian employer's
+    formula: "sum(W2.box1) - line.US.ownNqdcPension + line.US.ownCanadianWages"
+    source: >-
+      Instructions, line 1a: "If you received a pension or annuity from a nonqualified deferred compensation plan or a
+      nongovernmental section 457 plan and it was reported in box 1 of Form W-2, do not include this amount on Form 1040,
+      line 1a. This amount is reported on Schedule 1, line 8t"
+  US.ownNqdcPension:
+    label: This person's pension or annuity from a nonqualified deferred compensation plan or a nongovernmental 457 plan, in Forms W-2 box 1
+    formula: "sum(W2.boxNQ)"
+    source: >-
+      Schedule 1, line 8t, and its instructions: "This may be shown in box 11 of Form W-2. If you received such an amount
+      but box 11 is blank, contact your employer or the payer for the amount received." The person enters it on each W-2
+      (box NQ, slips.yaml)
   US.ownTaxableInterest:
     label: This person's taxable interest, Forms 1099-INT boxes 1 and 3, and interest paid in Canada
     formula: "sum(INT.box1) + sum(INT.box3) + line.US.ownCanadianInterest"
@@ -249,7 +260,7 @@ lines:
 
   # Income
   F1040.1a:
-    label: Wages, Forms W-2 box 1 and a Canadian employer's
+    label: Wages, Forms W-2 box 1 (less a pension from a nonqualified plan) and a Canadian employer's
     formula: "line.US.ownWages + if(line.US.joint == 1, spouse.line.US.ownWages, 0)"
   F1040.1e:
     label: Taxable dependent care benefits
@@ -297,9 +308,19 @@ lines:
   US.basicStandard:
     label: Standard deduction for the filing status
     formula: "if(line.US.jointRates == 1, param.standardJoint, if(line.US.hoh == 1, param.standardHead, if(line.US.single == 1, param.standardSingle, param.standardSeparate)))"
+  US.dependentEarned:
+    label: Earned income for the Standard Deduction Worksheet for Dependents
+    formula: "line.US.earnedIncome + line.S1.8t"
+    source: >-
+      Instructions, Standard Deduction Worksheet for Dependents, its footnote on earned income: "your earned income is
+      the total of the amount(s) you reported on Form 1040 or 1040-SR, line 1z, and Schedule 1, lines 3, 6, 8r, 8t, and
+      8u minus the amount, if any, on Schedule 1, line 15" (2025 Instructions, p. 35; 2026 draft, p. 39). Unlike the
+      earned income credit, an IRA, Form 2441 and Schedule 8812, it counts line 8t, a pension or annuity from a
+      nonqualified deferred compensation plan or a nongovernmental 457 plan; this app has no lines 6, 8r or 8u (SUG-9912
+      M1)
   US.dependentStandard:
     label: Standard deduction for someone who can be claimed as a dependent, before line 12d's boxes
-    formula: "min(line.US.basicStandard, max(param.dependentMinimum, line.US.earnedIncome + param.dependentEarnedAdd))"
+    formula: "min(line.US.basicStandard, max(param.dependentMinimum, line.US.dependentEarned + param.dependentEarnedAdd))"
     source: >-
       Instructions, Standard Deduction Worksheet for Dependents, lines 2 to 4: line 3 by filing status; a qualifying
       surviving spouse, whom it doesn't list, takes Married filing jointly's (Form 1040, line 12e; 26 USC §63(c)(2)(A))
@@ -607,8 +628,8 @@ lines:
       birthdays", Form 8615 instructions, p.1)
   US.unearnedIncome:
     label: Unearned income
-    formula: "line.F1040.2b + line.F1040.3b + line.F1040.4b + line.F1040.5b + line.F1040.6b + max(0, line.F1040.7a)"
-    source: "Form 8615 instructions: unearned income is income other than earned income, such as taxable interest, dividends, capital gains, pensions and taxable social security benefits"
+    formula: "line.F1040.2b + line.F1040.3b + line.F1040.4b + line.F1040.5b + line.F1040.6b + max(0, line.F1040.7a) + line.S1.8t"
+    source: "Form 8615 instructions: unearned income is income other than earned income, such as taxable interest, dividends, capital gains, pensions (a W-2 pension from a nonqualified plan, Schedule 1 line 8t, too) and taxable social security benefits"
   SCOPE.otherIncome:
     label: Other income this app doesn't take yet
     formula: >-

@@ -216,7 +216,18 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   aren't listed as your dependent), and you must have been able to file jointly for the year your spouse died. In Taxi, a dependant's card asks whether someone who isn't a U.S. citizen,
   national or resident alien lives in Canada or Mexico, and, of a child who is neither or who has no number, whether
   they were married at the end of the year.
-- **Forms you get.** A Form W-2 from each employer, by January 31. A Form 1099-INT from a bank that paid you $10 or
+- **Forms you get.** A Form W-2 from each employer, by January 31. When box 1 of a W-2 includes a pension or annuity
+  from a nonqualified deferred compensation plan or a nongovernmental 457(b) plan (box 11 usually shows it), that part
+  goes on Schedule 1, line 8t, not line 1a, and isn't earned income for the earned income credit or an IRA; the
+  standard deduction of someone who can be claimed as a dependent still counts it as earned income. The form doesn't
+  say how much of box 1 it is, so the W-2's page asks, below its boxes, and AI reading leaves it to you (if you received
+  such a pension and box 11 is blank, ask your employer or the payer for the amount): needed on a W-2 with an amount in
+  box 11 (0 if none of box 1 is such a pension; a W-2 saved before Taxi asked shows it as needed at Confirm), 0 when
+  left empty on any other, and never more than box 1. New York puts it on line 16, and California takes it off FTB
+  3514's earned income (line 15), each W-2's at most the California wages in its own box 16. At 59½ or older, Taxi
+  doesn't work out New York's pension exclusion (line 29) for it, unless your pensions, annuities and IRA distributions
+  that count toward line 29 already reach $20,000 (a government pension New York subtracts on line 26 doesn't count),
+  and says so. A Form 1099-INT from a bank that paid you $10 or
   more of interest, and a Form 1099-DIV for dividends. A Form 1099-B from a broker for what you sold. A Form 1099-R for
   money from an IRA or pension, and a Form SSA-1099 for social security benefits. A Form 1099-NEC from a business that
   paid you $600 or more as a contractor. A Form 1098 for mortgage interest, a Form 1098-T from a college, and a Form

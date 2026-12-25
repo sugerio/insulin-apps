@@ -159,11 +159,13 @@ forms:
     applies: "line.S1.10 != 0 or line.S1.26 > 0"
     fields:
       names: { text: returnNames }
-      # Part I: business income and the foreign earned income exclusion (line 8d, in the form's own brackets); Part II:
+      # Part I: business income, the foreign earned income exclusion (line 8d, in the form's own brackets) and a W-2
+      # pension from a nonqualified plan (line 8t); Part II:
       # the HSA deduction, the deductible part of self-employment tax, the IRA deduction and the student loan interest
       # deduction.
       "3": line.S1.3
       8d: "0 - line.S1.8d"
+      8t: line.S1.8t
       "9": line.S1.9
       "10": line.S1.10
       "13": line.S1.13
@@ -988,6 +990,8 @@ forms:
       6bB: line.SCA.6B
       7aA: "round(line.F1040.7a, 0)"
       3A: "round(line.S1.3, 0)"
+      8tA: "round(line.S1.8t, 0)"
+      9aA: "round(line.S1.9, 0)"
       10A: "round(line.F1040.9, 0)"
       10B: line.SCA.10B
       10C: line.SCA.10C
@@ -1093,8 +1097,9 @@ forms:
       "3": "round(line.F1040.27a, 0)"
       "4": { value: line.F3514.4, zero: true }
       "13": line.F3514.13
-      "16": line.F3514.13
-      "18": "line.F3514.19 - line.F3514.13"
+      "15": line.F3514.15
+      "16": line.F3514.16
+      "18": "line.F3514.19 - line.F3514.16"
       "19": line.F3514.19
       "20": line.F3514.20
       # Part VII, the Young Child Tax Credit, and Part IX, the Foster Youth Tax Credit (each to the cent where the form
@@ -1185,6 +1190,7 @@ forms:
       "9": line.IT201.9
       "10": line.IT201.10
       "15": line.IT201.15
+      "16": line.IT201.16
       "17": line.IT201.17
       "18": line.IT201.18
       "19": { value: line.IT201.19, zero: true }

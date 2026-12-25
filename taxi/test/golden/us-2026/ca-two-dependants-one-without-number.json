@@ -62,6 +62,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "livedInCaliforniaAllYear":true,
 "caFullYearCoverage":true,

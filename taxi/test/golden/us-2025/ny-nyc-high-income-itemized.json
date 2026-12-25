@@ -27,6 +27,8 @@
 "hasIraContribution":false,
 "hasItemized":true,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "itemMedical":"0",
 "itemStateTax":"0",
 "itemRealEstateTax":"30000",

@@ -27,6 +27,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "qualifiedTips":"0",
 "qualifiedOvertime":"2500",
 "hasValidSSN":true,

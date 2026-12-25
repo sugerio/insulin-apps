@@ -47,6 +47,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "educationExpenses":"12000",
 "educationCredit":"llc",
 "paidForCare":true,

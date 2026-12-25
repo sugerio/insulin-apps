@@ -139,12 +139,12 @@ describe("uploading a document, placing its boxes and sending it", () => {
   const SEND = "Send OPT-49 for signature";
 
   /** Chooses Send for signature, then a file, which uploads by itself. */
-  async function upload() {
+  async function upload(filename = "Signed today.pdf") {
     await screen.findByRole("heading", { name: "OPT-49 Options", level: 1 });
     fireEvent.click(await screen.findByRole("button", { name: "Actions" }));
     fireEvent.click(await within(screen.getByRole("menu")).findByRole("menuitem", { name: /Send for signature/ }));
     await screen.findByLabelText("Upload document");
-    stage("Upload document", "Signed today.pdf");
+    stage("Upload document", filename);
     await screen.findByTitle("Esign's box editor");
   }
 
@@ -205,6 +205,22 @@ describe("uploading a document, placing its boxes and sending it", () => {
     expect(mocks.callsTo(api.routes.prepareEsignPacket)).toHaveLength(0);
     // Kept as a template only: not offered as a document too.
     expect(screen.queryByLabelText("Or a document already here")).toBeNull();
+  }, 60_000);
+
+  it("suggests a template name of at most 120 characters that never ends in half an emoji", async () => {
+    renderPage(`securities/${IDS.opt49}`, handlers(bare), { role: "admin_rw" });
+    // The 120th character is the first half of the last emoji that starts within the limit.
+    await upload(`A${"\u{1F680}".repeat(70)}.pdf`);
+    await saveBoxes("Save template", SEND);
+    const naming = await screen.findByRole("dialog", { name: "Save these boxes as a template" });
+    expect((within(naming).getByLabelText(/Template name/) as HTMLInputElement).value).toBe(`A${"\u{1F680}".repeat(59)}`);
+  }, 60_000);
+
+  it("wraps a long file name without spaces, so a narrow dialog doesn't scroll sideways", async () => {
+    renderPage(`securities/${IDS.opt49}`, handlers(bare), { role: "admin_rw" });
+    const filename = `Agreement_${"x".repeat(120)}.pdf`;
+    await upload(filename);
+    expect(screen.getByText(new RegExp(`onto ${filename} for each signer`)).className).toContain("[overflow-wrap:anywhere]");
   }, 60_000);
 
   it("asks for the holder's address when they have several, and tries a failed send again as the same one", async () => {

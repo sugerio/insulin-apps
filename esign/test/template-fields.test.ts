@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {validateTemplateFields} from '../src/app/server/esign/fields.ts';
 
 test('template fields must reference a role and fit a real PDF page',()=>{
@@ -26,4 +27,10 @@ test('new template fields need at least one required field, of any type, per exa
   assert.throws(()=>assertEditorSigningFields(Array.from({length:21},(_,i)=>({...field,id:`s${i}`})),['Partner']),/At most 20 fields/);
   assert.throws(()=>assertEditorSigningFields([{...field,type:'Text box'}],['Partner']));
   assert.throws(()=>assertEditorSigningFields([field],['partner']),/partner/);
+});
+
+test('the API page asks each role for a required field of any type, as the rule does, not for a Signature',()=>{
+  const page=readFileSync(new URL('../docs/public/api.md',import.meta.url),'utf8').replace(/\s+/g,' ');
+  assert.doesNotMatch(page,/(every|each) role (needs|has) (at least one|a) required `?Signature/i);
+  assert.match(page,/every role has at least one required field, of any type/);
 });

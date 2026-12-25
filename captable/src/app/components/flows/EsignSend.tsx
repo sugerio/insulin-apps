@@ -16,7 +16,7 @@ import { useWorkspace } from "../OrgWorkspace.tsx";
 import { usePii } from "../Pii.tsx";
 import { useToast } from "../Toast.tsx";
 import { securityLinkIntent } from "./DocumentDialogs.tsx";
-import { EsignEditorDialog } from "./EsignBoxes.tsx";
+import { EsignEditorDialog, templateNameOf } from "./EsignBoxes.tsx";
 import { InvitationsResult, InviteDialog, invitable } from "./InviteDialogs.tsx";
 
 // Sending one document for signature (docs/architecture.md, E-signature): it is uploaded, its boxes are placed, and it is
@@ -245,7 +245,7 @@ function UploadToSend({ security, onUploading, onStored }: { security: api.Secur
 
 /** Names the template the boxes just placed are kept as. */
 function NameTemplate({ filename, note, onSave, onClose }: { filename: string; note: string; onSave: (name: string, idempotencyKey: string) => Promise<void>; onClose: () => void }) {
-  const [name, setName] = useState(filename.replace(/\.pdf$/i, "").trim().slice(0, 120) || "Signing template");
+  const [name, setName] = useState(templateNameOf(filename));
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // One key per name: trying again after an answer that got lost finds the template it made.
@@ -415,7 +415,7 @@ export function SendDocument({ security, signers, stakeholder, templates, docume
             {people.fields(waiting, saving || busy, "grid items-start gap-4 sm:grid-cols-3")}
             {document?.otherHolder ? (
               <Banner kind="warn" title="This document was filed with another holder">
-                {signers.holder.name} will see all of {document.filename}. If it names the other holder or has their terms, go back and upload {signers.holder.name}'s own document.
+                {signers.holder.name} will see all of <span className="[overflow-wrap:anywhere]">{document.filename}</span>. If it names the other holder or has their terms, go back and upload {signers.holder.name}'s own document.
               </Banner>
             ) : null}
           </>

@@ -184,7 +184,7 @@ export function EsignEditorDialog({ title, description, openSession, onOpened, s
   );
   return (
     <Modal title={title} onClose={onClose} footer={footer} dismissible={!busy} className="sm:max-w-5xl">
-      <p className="text-sm text-muted-foreground">{description}</p>
+      <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{description}</p>
       {above?.(busy)}
       {opening !== undefined ? <Banner kind="danger" title="Esign's editor didn't open">{problemText(opening)}</Banner> : null}
       {session ? (
@@ -199,13 +199,14 @@ export function EsignEditorDialog({ title, description, openSession, onOpened, s
   );
 }
 
-const nameOf = (filename: string) => filename.replace(/\.pdf$/i, "").trim().slice(0, 120) || "Signing template";
+/** The name suggested for a template made on a file: 120 characters at most, less the half of an emoji a cut can leave. */
+export const templateNameOf = (filename: string) => filename.replace(/\.pdf$/i, "").trim().slice(0, 120).replace(/[\uD800-\uDBFF]$/, "") || "Signing template";
 
 /** Places boxes on a document in Esign's editor and keeps them as a new template, named in the dialog. */
 function NewTemplateDialog({ document, onClose, onDone }: { document: { id: string; filename: string }; onClose: () => void; onDone: (template: api.EsignTemplate) => void }) {
   const { orgId } = useWorkspace();
   const toast = useToast();
-  const [name, setName] = useState(nameOf(document.filename));
+  const [name, setName] = useState(templateNameOf(document.filename));
   const [key] = useState(newIdempotencyKey);
   return (
     <EsignEditorDialog

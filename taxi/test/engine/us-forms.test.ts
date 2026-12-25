@@ -848,6 +848,26 @@ describe("2025 US forms", () => {
     }
   });
 
+  it("prints Schedule 1 line 8t, New York's line 16 and FTB 3514 lines 15, 16 and 18 for a W-2 pension from a nonqualified plan (SUG-8916 D4, SUG-9157 CA7)", () => {
+    // us-2026's w2-box11-nqdc-eic.json and w2-box11-nqdc-new-york.json a year back: box 1's $9,000, all such a pension
+    // (box NQ), is on Schedule 1 line 8t, not line 1a, and New York's line 16, not line 1. The lines are 2026's too, whose
+    // golden cases they have: 2025 has only its printed rows (Chengjun Yuan's decision, SUG-9798).
+    const yearBack = (name: string): Golden["input"] => ({ ...(JSON.parse(readFileSync(resolve(GOLDEN, "../us-2026", `${name}.json`), "utf8")) as Golden).input, year: 2025 });
+    const federal = print(yearBack("w2-box11-nqdc-eic"));
+    expect(["8d", "8t", "9", "10"].map((key) => at(formOf(federal, "S1"), key))).toEqual([undefined, "9000", "9000", "9000"]);
+    expect(["1a", "1z", "8", "9", "11a"].map((key) => at(formOf(federal, "F1040"), key))).toEqual([undefined, undefined, "9000", "9000", "9000"]);
+    const ny = formOf(print(yearBack("w2-box11-nqdc-new-york")), "IT201");
+    expect(["1", "16", "17", "19"].map((key) => at(ny, key))).toEqual([undefined, "9000", "9000", "9000"]);
+
+    // FTB 3514, for a self-employed parent with a California W-2 of $6,000, $4,000 of it such a pension: line 16 is line 13
+    // less line 15 (no line 14), and line 18, the business's earned income, is line 19 less line 16.
+    const input = structuredClone(golden("ca-self-employed-parent").input);
+    input.answers.p1 = { ...input.answers.p1, hasWages: true };
+    input.slips.push({ id: "p1-w2-0", person: "p1", type: "W2", issuer: "Former Employer", boxes: { 1: "6000", 3: "2000", 5: "2000", 11: "4000", 15: "CA", 16: "6000", NQ: "4000" } });
+    const f3514 = formOf(print(input), "F3514");
+    expect(["13", "14", "15", "16", "17", "18", "19"].map((key) => at(f3514, key))).toEqual(["6000", undefined, "4000", "2000", undefined, "20446", "22446"]);
+  });
+
   it("writes Form 8863's decimals as a digit and three more, and fills page 2 for a dependant when no adult is a student", () => {
     const f8863 = formOf(print(golden("education-aotc-child").input), "F8863");
     expect(["6", "6digits", "line7NoRefund", "17", "names2"].map((key) => at(f8863, key))).toEqual(["1", "000", undefined, undefined, "Dana Wells"]);

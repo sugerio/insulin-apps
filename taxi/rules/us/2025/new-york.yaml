@@ -910,8 +910,9 @@ lines:
     formula: "if(line.US.claimsDependants == 1, sum(dependants.DEP.dependent), 0)"
     source: "Instructions, item H: the dependents you claim on your federal return"
 
-  # Lines 1 to 19: the federal amounts, in whole dollars. Lines 4, 5, 8 and 11 to 14 and 16 stay empty: this app's
-  # Schedule 1 has business income only, and the other income it doesn't handle says so on the federal return.
+  # Lines 1 to 19: the federal amounts, in whole dollars. Lines 4, 5, 8 and 11 to 14 stay empty: this app's Schedule 1
+  # has business income, the foreign earned income exclusion and line 8t only, and the other income it doesn't handle says
+  # so on the federal return.
   IT201.1:
     label: Wages, salaries, tips, etc.
     formula: "round(line.F1040.1z, 0)"
@@ -936,6 +937,12 @@ lines:
   IT201.15:
     label: Taxable amount of social security benefits
     formula: "round(line.F1040.6b, 0)"
+  IT201.16:
+    label: Other income
+    formula: "round(line.S1.8t, 0)"
+    source: >-
+      Instructions, line 16: other income from federal Schedule 1; here line 8t, a pension or annuity from a nonqualified
+      deferred compensation plan or a nongovernmental 457 plan reported in Form W-2 box 1 (NYSCOPE.pension)
   IT201.17:
     label: Total federal income
     formula: "round(line.F1040.9, 0)"
@@ -1754,7 +1761,7 @@ lines:
     label: New York situations this app doesn't handle yet
     formula: >-
       line.NYSCOPE.residency + line.NYSCOPE.locality + line.NYSCOPE.adjustments + line.NYSCOPE.withholding
-      + line.NYSCOPE.mctmt + line.NYSCOPE.realProperty
+      + line.NYSCOPE.mctmt + line.NYSCOPE.realProperty + line.NYSCOPE.pension
   NYSCOPE.residency:
     label: A nonresident or part-year resident of New York
     formula: >-
@@ -1792,6 +1799,19 @@ lines:
     formula: >-
       if(line.SE.6 > param.mctmtThreshold, if(answer.nyBusinessZone == "both", unsupported("Your business is carried on both inside and outside the MCTMT zones: the net earnings are allocated on Form IT-203-A, which this app doesn't prepare"), 0), 0)
       + if(line.US.joint == 1, if(spouse.line.SE.6 > param.mctmtThreshold, if(spouse.answer.nyBusinessZone == "both", unsupported("Your spouse's business is carried on both inside and outside the MCTMT zones: the net earnings are allocated on Form IT-203-A, which this app doesn't prepare"), 0), 0), 0)
+  # Line 29 counts periodic payments from an employer plan for services before retiring, and not a lump sum: a pension
+  # from a nonqualified deferred compensation or nongovernmental 457 plan (federal Schedule 1, line 8t) can count, which
+  # this app doesn't work out yet. It can change the return only when that person's exclusion is still under $20,000
+  # (Tax Law 612(c)(3-a); TSB-A-10(1)I; Taxi Lead's decision, Figures SUG-8919 D4).
+  NYSCOPE.pension:
+    label: A pension from a nonqualified plan at 59½ or older, with the pension and annuity exclusion under its limit
+    formula: >-
+      if(line.US.ownNqdcPension > 0 and (line.NYS.ownAge59Before == 1 or line.NYS.ownAge59During == 1) and line.NYS.ownPensionExclusion < param.nysPensionExclusion,
+      unsupported("You were 59½ or older and received a pension or annuity from a nonqualified deferred compensation plan or a nongovernmental 457 plan (Schedule 1, line 8t): whether it counts toward New York's pension and annuity income exclusion (Form IT-201, line 29) isn't worked out by this app"), 0)
+      + if(line.US.joint == 1, if(spouse.line.US.ownNqdcPension > 0 and (spouse.line.NYS.ownAge59Before == 1 or spouse.line.NYS.ownAge59During == 1)
+      and spouse.line.NYS.ownPensionExclusion < param.nysPensionExclusion,
+      unsupported("Your spouse was 59½ or older and received a pension or annuity from a nonqualified deferred compensation plan or a nongovernmental 457 plan (Schedule 1, line 8t): whether it counts toward New York's pension and annuity income exclusion (Form IT-201, line 29) isn't worked out by this app"), 0), 0)
+    source: "Instructions, line 29: periodic payments for services performed as an employee before retiring, up to $20,000 for each person 59½ or older"
   NYSCOPE.realProperty:
     label: The real property tax credit
     formula: >-

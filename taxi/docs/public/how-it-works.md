@@ -47,7 +47,9 @@ With the file, Claude gets the year, the names of the people in the year, the sl
 boxes, and notes on reading the documents of the year's country (`reading` in `year.yaml`). On a US year these are
 Forms W-2, 1099-INT, 1099-DIV, 1099-B, 1099-R, 1099-NEC, SSA-1099, 1098, 1098-T and 1098-E. A box that holds a code,
 not an amount (a 1099-R's distribution code, the part of Form 8949 a 1099-B summary is for), is kept only when the
-code is one the form can have; any other is marked for a person to enter at Confirm. It answers in a fixed shape: each slip's type, the name on it, the
+code is one the form can have; any other is marked for a person to enter at Confirm. A box the form doesn't print, which
+the person enters (on a W-2, how much of box 1 is a pension from a nonqualified plan), isn't asked of it, and anything
+it returns there is dropped. It answers in a fixed shape: each slip's type, the name on it, the
 issuer, its boxes and the boxes it couldn't read clearly. It is told never to return an identification number (a
 social insurance, social security or employer identification number), and no field of the answer can hold one. Taxi then checks the answer itself: only known
 slip types and boxes are kept, amounts must be numbers, a slip for another year is left out (the message says which),

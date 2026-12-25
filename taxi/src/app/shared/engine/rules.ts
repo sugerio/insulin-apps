@@ -170,12 +170,37 @@ export interface SlipType {
   otherNames: string[];
   /** By box of those, the names a code also goes by, as printed (a W-2's box 20: NY CITY and NEW YORK CITY are NYC). */
   aliases: Record<string, Record<string, string[]>>;
+  /**
+   * Boxes the person enters that aren't printed on the slip, so AI reading leaves them to the person: a W-2's box NQ, the
+   * part of box 1 that is a pension from a nonqualified plan. Each has the help the slip's page shows; it is needed
+   * (`neededBoxes`) on a slip whose box `neededWith` holds an amount other than 0, and can't be more than box `atMost`.
+   * Left empty where it isn't needed, it is 0.
+   */
+  asked: Record<string, AskedBox>;
   /** A receipt or notice rather than a numbered slip: its "boxes" are amounts with no number printed beside them. */
   receipt: boolean;
   /** The years it may carry, relative to the tax year (0 the year itself; -1 last year's notice of assessment). */
   printedYears: number[];
   /** How it is named on screen when its id can't be (T4A(OAS) for T4AOAS). */
   name?: string;
+}
+
+/** A box the person enters that isn't printed on the slip (SlipType.asked). */
+export interface AskedBox {
+  help: string;
+  neededWith?: string;
+  atMost?: string;
+}
+
+/**
+ * The asked boxes a slip needs and has no amount in: each whose `neededWith` box holds an amount other than 0 (a W-2's
+ * box NQ when box 11 has one). Until it is entered the slip can't be confirmed and its return can't be worked out: 0 is
+ * an answer, so an empty box isn't taken as one.
+ */
+export function neededBoxes(slipType: Pick<SlipType, "asked"> | undefined, boxes: Record<string, string>): string[] {
+  return Object.entries(slipType?.asked ?? {})
+    .filter(([box, asked]) => asked.neededWith !== undefined && !(box in boxes) && /^\d/.test(boxes[asked.neededWith] ?? "") && !Dec.from(boxes[asked.neededWith]!).isZero())
+    .map(([box]) => box);
 }
 
 export const HINT_KINDS = ["saving", "info", "warning"] as const;
@@ -917,6 +942,7 @@ export const compiledRulesSchema = z.strictObject({
       codes: z.record(z.string(), z.array(z.string())).default({}),
       otherNames: z.array(z.string()).optional(),
       aliases: z.record(z.string(), z.record(z.string(), z.array(z.string()))).optional(),
+      asked: z.record(z.string(), z.strictObject({ help: z.string(), neededWith: z.string().optional(), atMost: z.string().optional() })).optional(),
       receipt: z.boolean(),
       printedYears: z.array(z.number().int()).min(1),
       name: z.string().optional(),
@@ -1010,7 +1036,13 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
   const slips = new Map(
     Object.entries(compiled.slips).map(([id, slip]) => {
       const entry = `slips.${id}`;
-      const words = { title: text(entry, slip.title), about: text(entry, slip.about), boxes: texts(entry, slip.boxes), ...(slip.name === undefined ? {} : { name: text(entry, slip.name) }) };
+      const words = {
+        title: text(entry, slip.title),
+        about: text(entry, slip.about),
+        boxes: texts(entry, slip.boxes),
+        asked: Object.fromEntries(Object.entries(slip.asked ?? {}).map(([box, asked]) => [box, { ...asked, help: text(entry, asked.help) }])),
+        ...(slip.name === undefined ? {} : { name: text(entry, slip.name) }),
+      };
       return [id, { id, ...slip, otherNames: slip.otherNames ?? [], aliases: slip.aliases ?? {}, ...words } satisfies SlipType];
     }),
   );
@@ -1048,6 +1080,12 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
       // A code is a distribution code or a state's (1A, CA) or a locality's name (YONKERS): capital letters or digits.
       if (codes.length === 0 || codes.some((code) => !/^[0-9A-Z]{1,12}$/.test(code))) fail(`slips.${slip.id}`, `code box ${box} needs codes of 1 to 12 capital letters or digits`);
       if (slip.counts.includes(box) || slip.informational.includes(box)) fail(`slips.${slip.id}`, `code box ${box} can't also be a count or informational`);
+    }
+    for (const [box, asked] of Object.entries(slip.asked)) {
+      // An amount the person enters, compared with amounts: never a code, a count or a box that changes nothing.
+      const amountBox = (each: string) => each in slip.boxes && !(each in slip.codes) && !slip.counts.includes(each);
+      if (!amountBox(box) || slip.informational.includes(box)) fail(`slips.${slip.id}`, `asked box ${box} must be one of its amount boxes, not informational`);
+      for (const other of [asked.neededWith, asked.atMost]) if (other !== undefined && (other === box || !amountBox(other))) fail(`slips.${slip.id}`, `asked box ${box}: ${other} isn't another of its amount boxes`);
     }
     for (const box of slip.otherNames) if (!(box in slip.codes)) fail(`slips.${slip.id}`, `box ${box} holds other names too, so it is a code box: give it its codes`);
     for (const [box, byCode] of Object.entries(slip.aliases)) {

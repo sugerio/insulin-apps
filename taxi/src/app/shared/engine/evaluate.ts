@@ -2,7 +2,7 @@ import { z } from "zod";
 import { Dec } from "./decimal.ts";
 import { EngineError } from "./errors.ts";
 import type { BinaryOperator, Formula } from "./formula.ts";
-import { isNumberQuestion, slipCode, stateWords, type BracketRow, type Question, type RuleSet, type Status } from "./rules.ts";
+import { documentName, isNumberQuestion, neededBoxes, slipCode, stateWords, type BracketRow, type Question, type RuleSet, type Status } from "./rules.ts";
 
 // Evaluates the returns of one year. The input is one JSON document per year (the people,
 // their answers and their slips); the screens, AI reading and API clients all produce it. Evaluation is lazy and
@@ -334,6 +334,16 @@ export class Evaluation {
           const fact = key.startsWith("family.") ? key : key.startsWith(`${person.id}:person.`) ? key.slice(person.id.length + 1) : null;
           if (fact !== null && this.node(key).status === "missing") missing.push({ question: fact, ask: this.node(key).label });
         }
+        // A box a slip needs and that hasn't been entered (neededBoxes: a W-2's box NQ when box 11 has an amount), when a
+        // result line reads that box: named by the slip, as `slips.<id>.boxes.<box>`.
+        for (const slip of this.input.slips.filter((each) => each.person === person.id)) {
+          const type = this.rules.slips.get(slip.type)!;
+          for (const box of neededBoxes(type, slip.boxes)) {
+            if (reached.has(`${person.id}:${slip.type}.box${box}`)) {
+              missing.push({ question: `slips.${slip.id}.boxes.${box}`, ask: `${documentName(type, slip.type)} from ${slip.issuer}: ${type.boxes[box]}` });
+            }
+          }
+        }
         for (const id of asked) {
           const question = this.rules.questions.get(id)!;
           if (id in answered || question.decision) continue;
@@ -559,9 +569,11 @@ export class Evaluation {
         const items = mine
           .filter((each) => box in each.boxes && !(box in slip.codes))
           .map((each) => ({ label: `${slip.id} from ${each.issuer}`, value: Dec.from(each.boxes[box]!), issuer: each.issuer, boxes: each.boxes }));
+        // A box a slip needs and doesn't have (neededBoxes) leaves the box missing, not 0: until the person enters it.
+        const needed = box in slip.asked && mine.some((each) => neededBoxes(slip, each.boxes).includes(box));
         return {
-          value: items.map((item) => item.value),
-          status: "complete",
+          value: needed ? null : items.map((item) => item.value),
+          status: needed ? "missing" : "complete",
           label: `${slip.id} box ${box}: ${slip.boxes[box]}`,
           reads: [],
           items,

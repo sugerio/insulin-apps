@@ -136,7 +136,15 @@ export const usTaxBasics: DocTopic = {
           <p>Employers, banks, schools and lenders send forms that report what they paid you or what you paid them. Common ones:</p>
           <ul>
             <li>
-              <b>Form W-2:</b> wages from an employer, and the tax taken off your pay. Due to you by January 31.
+              <b>Form W-2:</b> wages from an employer, and the tax taken off your pay. Due to you by January 31. When box 1 includes a pension
+              or annuity from a nonqualified deferred compensation plan or a nongovernmental 457(b) plan (box 11 usually shows it), that part
+              isn't wages: it goes on Schedule 1, line 8t, and isn't earned income, so it changes the earned income credit and what you can
+              put in an IRA. The form doesn't say how much of box 1 it is (box 11 can be blank, or show deferred pay that vested), so the
+              W-2's page asks you, below its boxes, and AI reading leaves it to you. On a W-2 with an amount in box 11 it is needed, 0 if none
+              of box 1 is such a pension, and a W-2 saved before Taxi asked it shows it as needed at Confirm; on any other W-2, left empty is
+              0. It can't be more than box 1. On a New York return it is line 16; at 59½ or older, Taxi doesn't work out whether it counts
+              toward the $20,000 pension exclusion (line 29) and says so, unless your other pensions already reach it. On a California
+              return it comes off the earned income of FTB 3514 (line 15).
             </li>
             <li>
               <b>Form 1099-INT:</b> interest from a bank, sent when it paid you $10 or more.

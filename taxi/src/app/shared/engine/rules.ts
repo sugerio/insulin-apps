@@ -619,7 +619,8 @@ export interface Balance {
  * lines and its balance (which the year's `result`, `resultWhen` and `balances` add after their own), the line hints
  * add for it (`outcome`, when the year's outcome line doesn't count it, on each return that shows its balance), the
  * lines the worksheet sums it up with, and what Finish and the worksheet say about filing it, with the worksheet's notes
- * for some returns only.
+ * for some returns only. While a form of the return isn't out, they say only what Taxi leaves out of it (`disclosures`
+ * on Finish, `notes` on the worksheet), never how to file it.
  */
 export interface StateReturn {
   /** The state's two-letter code: `CA`. */
@@ -644,8 +645,13 @@ export interface StateReturn {
   balance: { refund: string; owing: string };
   outcome?: string;
   worksheet: string[];
-  /** What Finish says of the state's forms after the federal ones. */
+  /** What Finish says of filing the state's forms after the federal ones, once every form of the return is out. */
   finish: string;
+  /**
+   * What Finish says of what Taxi leaves out of the state's return that can change its amounts: after `finish` once
+   * every form is out, and alone while one isn't, when Finish says nothing of filing.
+   */
+  disclosures?: string;
   /** What is left to do by hand on the state's forms, filing alone and filing jointly. */
   toDo: { alone: string; joint: string };
   /** What only some returns have left to do: each note's text, said after `toDo` on a return where its line is 1. */
@@ -833,6 +839,7 @@ export const compiledRulesSchema = z.strictObject({
         outcome: z.string().optional(),
         worksheet: z.array(z.string()),
         finish: z.string(),
+        disclosures: z.string().optional(),
         toDo: z.strictObject({ alone: z.string(), joint: z.string() }),
         notes: z.array(z.strictObject({ line: z.string(), text: z.string() })).optional(),
         mail: z.string(),
@@ -1121,6 +1128,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
       partYearForm: text(entry, state.partYearForm),
       ...(outcome === undefined ? {} : { outcome }),
       finish: text(entry, state.finish),
+      ...(state.disclosures === undefined ? {} : { disclosures: text(entry, state.disclosures) }),
       toDo: { alone: text(entry, state.toDo.alone), joint: text(entry, state.toDo.joint) },
       notes: (state.notes ?? []).map((note) => ({ line: note.line, text: text(entry, note.text) })),
       mail: text(entry, state.mail),

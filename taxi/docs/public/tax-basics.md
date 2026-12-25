@@ -504,9 +504,10 @@ earned income credit. Taxi doesn't prepare:
 The return says so, and isn't printed. Taxi doesn't claim some of Virginia's deductions (such as foster care, long-term
 health care premiums, ABLEnow contributions or the $500 eligible educator deduction) or subtract a fund's dividends from
 Treasury securities, and it prepares a joint Virginia return for a joint federal one, though separate Virginia returns
-can cost less: Finish and the worksheet say so once the return's forms print. With an ITIN instead of a Social Security
-Number, write it where the Virginia forms ask for that number. Until Taxi prints Virginia's 2026 forms, Finish names
-Form 760 by the Virginia Department of Taxation, and the worksheet holds every amount.
+can cost less: Finish and the worksheet say so, before Virginia's 2026 forms are out too. With an ITIN instead of a
+Social Security Number, write it where the Virginia forms ask for that number. Until Taxi prints Virginia's 2026 forms,
+Finish names Form 760 by the Virginia Department of Taxation and doesn't yet say how to file it, and the worksheet holds
+every amount and these notes.
 
 ## Living in Canada: both returns
 

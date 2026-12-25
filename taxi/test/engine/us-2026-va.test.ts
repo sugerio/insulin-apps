@@ -146,7 +146,9 @@ describe("Virginia's 2026 return", () => {
       "Virginia subtracts income from many U.S.",
       "If you have an ITIN instead of a Social ",
     ]);
-    expect(virginia.finish).toMatch(/Taxi doesn't claim some of Virginia's deductions .* though Taxi prepares a joint one/);
+    // Finish says the notes in short, apart from how to file: alone while a form isn't out (SUG-10200).
+    expect(virginia.disclosures).toMatch(/^Taxi doesn't claim some of Virginia's deductions .* though Taxi prepares a joint one/);
+    expect(virginia.finish).not.toMatch(/doesn't claim|joint/);
   });
 
   it("refuses a Schedule CR credit (R1), and stops the printing", () => {

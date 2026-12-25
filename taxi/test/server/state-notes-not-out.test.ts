@@ -1,0 +1,134 @@
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { PDFDocument } from "pdf-lib";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Person, TaxYear } from "#shared";
+import type { FormSource } from "../../src/app/server/lib/forms.ts";
+import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { startServer, type TestServer } from "../support/server.ts";
+
+// A 2026 Virginia return's worksheet while a form of its year isn't out yet (SUG-10200): it holds Virginia's notes, what
+// Taxi leaves out of the return that can make the amounts too high, under Virginia's name, and none of its filing steps
+// (its toDo or where to mail it). Once every form is out, the worksheet is as before: the notes follow the toDo, then
+// where to mail it. The United States' 2026 is opened for this test only; with `formsOut.all`, no form is listed as not
+// out, and 2025's Form 1040 and a blank Form 760 stand in for the forms that are (their pages print blank).
+
+const formsOut = vi.hoisted(() => ({ all: false }));
+
+vi.mock("../../src/app/shared/rules/index.ts", async (importActual) => {
+  const actual = await importActual<typeof import("../../src/app/shared/rules/index.ts")>();
+  const openYears = (country: "ca" | "us") => [...actual.openYears(country), ...(country === "us" ? [2026] : [])];
+  const f1040 = actual.rulesFor("us", 2025)!.forms.get("F1040")!;
+  const f760 = { ...f1040, id: "F760", title: "Form 760, Virginia Resident Income Tax Return", url: "https://forms.example.test/760-2026.pdf", pages: 1, fields: [], dependants: undefined, slips: undefined };
+  const allOut = { ...actual.rulesFor("us", 2026)!, formsNotOut: [], forms: new Map([["F1040", f1040], ["F760", f760]]) };
+  return {
+    ...actual,
+    openYears,
+    isOpen: (country: "ca" | "us", year: number) => openYears(country).includes(year),
+    rulesFor: (country: "ca" | "us", year: number) => (country === "us" && year === 2026 && formsOut.all ? allOut : actual.rulesFor(country, year)),
+  };
+});
+
+let server: TestServer;
+afterEach(() => {
+  formsOut.all = false;
+  server.close();
+});
+
+async function json<T>(response: Response | Promise<Response>, status = 200): Promise<T> {
+  const answer = await response;
+  const body = await answer.json();
+  expect(answer.status, JSON.stringify(body)).toBe(status);
+  return body as T;
+}
+
+/** Blank pages for the stand-in Form 1040, the one form listed once every form is out; while some aren't, none is. */
+const standIn: FormSource = {
+  checkHash: false,
+  async fetch(url) {
+    const form = [...rulesFor("us", 2026)!.forms.values()].find((each) => each.url === url);
+    if (!form) throw new Error(`No 2026 form is listed: ${url} was asked for`);
+    const pdf = await PDFDocument.create();
+    for (let page = 0; page < form.pages; page += 1) pdf.addPage([612, 792]);
+    return pdf.save();
+  },
+};
+
+const ANSWERS = {
+  ...{ hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false },
+  ...{ hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false },
+  ...{ died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false },
+  ...{ partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false },
+  ...{ canBeClaimed: false, isBlind: false, estimatedPayments: "0" },
+  ...{ livedInStateAllYear: true, vaOtherStateInterest: "0", vaSubtractions: false, va529: "0", vaEstimatedPayments: "0", vaOverpaymentApplied: "0", vaExtensionPayment: "0", vaUseTax: "0", vaCredits: false },
+};
+
+/** Chris and Riya Patel, married filing jointly in Virginia, each with a W-2: a finished 2026 joint Virginia return. */
+async function finishedInVirginia(): Promise<Person> {
+  const addPerson = (name: string, relationship: string, birthDate: string) => json<Person>(server.call("POST", "/api/people", { body: { name, relationship, birthDate } }), 201);
+  const chris = await addPerson("Chris Patel", "self", "1986-01-01");
+  const riya = await addPerson("Riya Patel", "spouse", "1988-02-02");
+  let year = await json<TaxYear>(server.call("POST", "/api/years", { body: { year: 2026, country: "us", people: [chris.id, riya.id] } }), 201);
+  year = await json<TaxYear>(
+    server.call("PUT", "/api/years/2026-us/personal-info", {
+      body: { revision: year.revision, maritalStatus: "married", filingStatus: "joint", adults: [chris, riya].map((each) => ({ personId: each.id, province: "VA", residentAllYear: true })) },
+    }),
+  );
+  for (const [each, wages, issuer] of [[chris, "90000", "Northwind"], [riya, "30000", "Contoso"]] as const) {
+    const boxes = { 1: wages, 2: "5000", 4: "0", 5: wages, 6: (Number(wages) * 0.0145).toFixed(2), 15: "VA", 16: wages, 17: "2000" };
+    year = await json<TaxYear>(server.call("POST", "/api/years/2026-us/slips", { body: { revision: year.revision, personId: each.id, type: "W2", issuer, boxes } }), 201);
+    year = await json<TaxYear>(server.call("PUT", "/api/years/2026-us/answers", { body: { revision: year.revision, personId: each.id, answers: ANSWERS } }));
+  }
+  year = await json<TaxYear>(server.call("POST", "/api/years/2026-us/slips/confirm", { body: { revision: year.revision } }));
+  expect(year.returns[0]!.steps.finish).toBe("done");
+  return chris;
+}
+
+/** The worksheet's text, one string with single spaces, and its items as printed (a heading is one). */
+async function worksheet(personId: string): Promise<{ text: string; items: string[] }> {
+  const response = await server.call("GET", `/api/years/2026-us/returns/${personId}/forms`);
+  expect(response.status, await response.clone().text()).toBe(200);
+  const doc = await getDocument({ data: new Uint8Array(await response.arrayBuffer()) }).promise;
+  const items: string[] = [];
+  for (let page = 1; page <= doc.numPages; page += 1) {
+    items.push(...(await (await doc.getPage(page)).getTextContent()).items.flatMap((item) => ("str" in item && item.str.trim() ? [item.str] : [])));
+  }
+  return { text: items.join(" ").replace(/\s+/g, " "), items };
+}
+
+const virginia = rulesFor("us", 2026)!.states.find((state) => state.code === "VA")!;
+const said = (text: string) => text.replace(/\s+/g, " ");
+/** Virginia's notes on a joint return of two people with Social Security Numbers: every note but the ITIN's. */
+const jointNotes = virginia.notes.filter((note) => note.line !== "VA.itin").map((note) => said(note.text));
+
+describe("a 2026 Virginia return's worksheet", () => {
+  beforeEach(async () => {
+    server = await startServer({ now: () => 1_798_761_600_000, forms: standIn });
+  });
+
+  it("holds Virginia's notes under its name while a form isn't out, and none of its filing steps", async () => {
+    expect(jointNotes).toHaveLength(3);
+    const chris = await finishedInVirginia();
+    const { text, items } = await worksheet(chris.id);
+    expect(text).toContain("Not ready to file yet: these 2026 forms aren't out yet");
+    expect(text).toContain("Virginia Department of Taxation: Form 760");
+    expect(items).toContain("Notes on the Virginia return");
+    const section = text.slice(text.indexOf("Notes on the Virginia return"));
+    for (const note of jointNotes) expect(section).toContain(note);
+    // Not its ITIN's, which this return doesn't have; nor how to file it: its toDo, or where to mail it.
+    expect(text).not.toContain(said(virginia.notes.find((note) => note.line === "VA.itin")!.text));
+    expect(text).not.toContain(said(virginia.toDo.joint));
+    expect(text).not.toContain("Virginia: Form 760 and its schedules come after the federal forms");
+    expect(text).not.toContain(said(virginia.mail));
+    expect(text).not.toMatch(/Mail Form 760|PO Box 1498|Mail the return/);
+  });
+
+  it("says the notes after its toDo, and where to mail it, once every form is out, as before", async () => {
+    formsOut.all = true;
+    const chris = await finishedInVirginia();
+    const { text, items } = await worksheet(chris.id);
+    expect(text).not.toContain("Not ready to file yet");
+    expect(items).not.toContain("Notes on the Virginia return");
+    expect(text).toContain([virginia.toDo.joint, ...virginia.notes.filter((note) => note.line !== "VA.itin").map((note) => note.text), virginia.mail].map(said).join(" "));
+    expect(text).toContain("Mail the return to the IRS address for your state on irs.gov/WhereToFile");
+  });
+});

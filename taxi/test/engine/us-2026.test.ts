@@ -492,10 +492,16 @@ describe("Form 8960 line 14 for a married head of household in 2026 (F7, SUG-971
   });
 
   it("keeps married filing separately's $125,000 for a head of household whose spouse was a nonresident alien, in the United States or abroad", () => {
-    for (const name of ["niit-hoh-nra-spouse-in-us", "abroad-niit-hoh-nra-spouse-125000"]) {
+    for (const name of ["niit-hoh-nra-spouse-in-us", "abroad-niit-hoh-nra-spouse-125000", "niit-hoh-lived-apart-spouse-not-resident"]) {
       const evaluation = new Evaluation(rules, golden("us-2026", name).input);
       expect([line(evaluation, "US.hoh"), line(evaluation, "F8960.14")], name).toEqual(["1", "125000"]);
     }
+    // Both spouses' returns prepared here, the spouse not a resident all year (tax check D1, SUG-9990): still
+    // $125,000, as when the filer answers spouseNonresidentAlien; the spouse's own return is refused.
+    const input = golden("us-2026", "care-separate-living-apart").input;
+    input.people.find((person) => person.id === "p2")!.residentAllYear = false;
+    const both = new Evaluation(rules, input);
+    expect([line(both, "US.considerUnmarried"), line(both, "US.hoh"), line(both, "F8960.14")]).toEqual(["1", "1", "125000"]);
   });
 
   it("asks the spouse's status only where being considered unmarried asks it: not of someone with no one who could make them head of household", () => {

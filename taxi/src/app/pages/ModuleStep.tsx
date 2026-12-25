@@ -488,7 +488,7 @@ function ModuleForm({
    * `thenContinue`, it also confirms the person's slips this page shows (each kind of income or expense's slips and
    * receipts): going on from the page is checking them. A slip refused (a box AI couldn't read and still empty) keeps
    * the page open to say so. A choice not made, or an amount left empty, isn't saved as none: the rest is saved, and
-   * the page stays and goes to the first.
+   * the page stays and goes to the first the return reads once saved (readOnceSaved).
    */
   async function save(thenContinue: boolean) {
     const answers = answersToSave();
@@ -499,7 +499,7 @@ function ModuleForm({
       const change = slipChange(slip, slipForms.values[key], rules.slips.get(slip.type));
       return change ? [{ slip, key, change }] : [];
     });
-    const left = thenContinue ? leftOnPage() : [];
+    const left = thenContinue ? leftOnPage().filter(readOnceSaved(answers, changes)) : [];
     const saved = await requests.run(
       async (answered) => {
         let latest = year;
@@ -551,6 +551,28 @@ function ModuleForm({
         ? notGiven(question) ? [question.id] : []
         : kind === "group" ? shownPartsOf(question).filter(notGiven).map((part) => part.id) : [],
     );
+
+  /**
+   * Whether the return reads a question once these answers, and the slips changed with them, are saved, as the step and
+   * Finish will then say (leftInModule, `missing`): an amount a card shows that this return doesn't read (overtime on a
+   * separate return) isn't waited for, and stays unanswered until the return reads it. A choice is always waited for,
+   * and everything when the return can't be worked out.
+   */
+  const readOnceSaved = (answers: ReturnType<typeof answersToSave>, changes: { slip: Slip; change: { boxes: Record<string, string> } }[]) => {
+    const mine: Record<string, string | boolean> = { ...given };
+    for (const [id, value] of Object.entries(answers[person.id]!)) {
+      if (value === null) delete mine[id];
+      else mine[id] = value;
+    }
+    const slips = estimate.input.slips.map((slip) => ({ ...slip, boxes: changes.find((each) => each.slip.id === slip.id)?.change.boxes ?? slip.boxes }));
+    try {
+      const input = { ...estimate.input, slips, answers: { ...estimate.input.answers, [person.id]: mine } };
+      const read = new Evaluation(rules, input).result().people.find((each) => each.personId === person.id)?.questions;
+      return (id: string) => read === undefined || rules.questions.get(id)?.type === "choice" || read.includes(id);
+    } catch {
+      return () => true;
+    }
+  };
 
   /**
    * The amounts a save leaves unanswered (clearSent), but those of an item it takes off the return. An amount's card
@@ -695,9 +717,12 @@ function ModuleForm({
   const left = leftInModule(rules, module, given, slips.slips.filter((slip) => slip.personId === person.id), result?.questions ?? []);
   const unanswered = left.filter((item) => item.reason === "unanswered");
   const waiting = left.filter((item) => item.reason === "slip");
-  /** Why a field is marked: Save and continue, or the banner, went to it while it was still to answer. */
+  /**
+   * Why a field is marked: Save and continue, or the banner, went to it while it was still to answer. What 0 means is left
+   * to the field's help: for some it isn't none (0 claims the most capital cost allowance).
+   */
   const markOf = (question: Question) =>
-    !pointing.toAnswer.has(question.id) || !notGiven(question) ? undefined : question.type === "choice" ? "Choose one to finish this step." : "Enter an amount (0 if none) to finish this step.";
+    !pointing.toAnswer.has(question.id) || !notGiven(question) ? undefined : question.type === "choice" ? "Choose one to finish this step." : "Enter an amount to finish this step.";
 
   return (
     <>
@@ -710,7 +735,7 @@ function ModuleForm({
                 <GoToList items={unanswered.map((item) => ({ id: item.question, text: item.ask }))} onGo={(id) => pointing.point(id, [id])} />
                 {fullStop(unanswered.at(-1)!.ask)}{" "}
                 {editable
-                  ? "Add what applies below, then choose Save and continue: what you don't add is saved as none, but a choice must be made, and an amount asked for must be entered (0 if none)."
+                  ? "Add what applies below, then choose Save and continue: what you don't add is saved as none, but a choice must be made, and an amount asked for must be entered."
                   : null}
               </span>
             ) : null}

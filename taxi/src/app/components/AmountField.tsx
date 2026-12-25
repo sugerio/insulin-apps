@@ -53,7 +53,6 @@ export function AmountField({
           id={id}
           inputMode={unit ? "decimal" : "numeric"}
           className={cn("text-right tabular-nums", unit === "$" ? "pl-6" : unit === "%" ? "pr-7" : undefined)}
-          placeholder="0"
           value={value}
           disabled={disabled}
           onChange={(event) => onChange(event.target.value)}

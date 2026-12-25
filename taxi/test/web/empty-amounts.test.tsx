@@ -19,7 +19,7 @@ vi.mock("../../src/app/shared/rules/index.ts", async (importActual) => {
 });
 
 const KEY = "2026-us";
-const ENTER = "Enter an amount (0 if none) to finish this step.";
+const ENTER = "Enter an amount to finish this step.";
 
 type Answers = Record<string, string | boolean>;
 
@@ -133,7 +133,7 @@ describe("an amount left empty in a card added on Income, Deductions or Credits"
     expect(markOf(SALES_TAX)).toContain(ENTER);
     expect(screen.queryByRole("button", { name: `Add ${SALES_TAX}` })).toBeNull();
     expect(within(banner()).getByRole("button", { name: SALES_TAX })).toBeTruthy();
-    expect(within(banner()).getByText(/an amount asked for must be entered/)).toBeTruthy();
+    expect(within(banner()).getByText(/an amount asked for must be entered\./)).toBeTruthy();
     expect(await storedOf(server, person)).not.toHaveProperty("nySalesTax");
     expect(await missingOf(server)).toEqual(["nySalesTax"]);
     expect(await printsOf(server, person)).toBe(409);
@@ -242,6 +242,37 @@ describe("an amount left empty in a card added on Income, Deductions or Credits"
     expect(await storedOf(server, person)).not.toHaveProperty("qualifiedTips");
   });
 
+  it("waits only for an amount the return reads: overtime on a separate return is left unanswered, and the page goes on", async () => {
+    const OVERTIME = "Qualified overtime pay";
+    let person!: Person;
+    const rendered = await renderApp("/returns", {
+      seed: async (s) => {
+        person = await call<Person>(s, "POST", "/api/people", { name: "Alex Rivera", relationship: "self", birthDate: "1985-02-02" });
+        // Sam is Alex's spouse, whose return isn't prepared here.
+        await call<Person>(s, "POST", "/api/people", { name: "Sam Rivera", relationship: "spouse", birthDate: "1986-06-06" });
+        let year = await call<TaxYear>(s, "POST", "/api/years", { year: 2026, country: "us", people: [person.id] });
+        year = await call<TaxYear>(s, "PUT", `/api/years/${KEY}/personal-info`, { revision: year.revision, maritalStatus: "married", filingStatus: "separate", adults: [{ personId: person.id, province: "FL", residentAllYear: true }] });
+        year = await call<TaxYear>(s, "POST", `/api/years/${KEY}/slips`, { revision: year.revision, personId: person.id, type: "W2", issuer: "Acme Tools", boxes: { 1: "40000", 2: "3500", 4: "2480", 5: "40000", 6: "580", "12TP": "800" } });
+        await call<TaxYear>(s, "PUT", `/api/years/${KEY}/answers`, { revision: year.revision, personId: person.id, answers: FLORIDA });
+      },
+    });
+    const { server, router } = rendered;
+    await waitFor(() => expect(router.state.location.pathname).toBe("/returns"));
+    await router.navigate(`/returns/${KEY}/${person.id}/income`);
+    await screen.findByRole("region", { name: "On your return" });
+    await add("Tips or overtime pay");
+    expect(field(OVERTIME).value).toBe("");
+    fireEvent.change(screen.getByLabelText("Some of your tips as an employee weren't reported to your employer"), { target: { value: "no" } });
+    const saves = recordSaves();
+    await saveAndContinue();
+    // A separate return takes no overtime deduction (Schedule 1-A), so the step and Finish don't ask it: neither does the page.
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/\/deductions$/));
+    expect(saves.last()).toMatchObject({ hasTipsOrOvertime: true });
+    expect(saves.last()).not.toHaveProperty("qualifiedOvertime");
+    expect(await storedOf(server, person)).not.toHaveProperty("qualifiedOvertime");
+    expect(await missingOf(server)).not.toContain("qualifiedOvertime");
+  });
+
   it("shows a part asked only when a line isn't zero while the amount it depends on is empty, and doesn't save it once hidden", async () => {
     const CONTRIBUTIONS = "HSA contributions for 2026 made by you, or by someone else for you, but not by your employer";
     const COVERAGE = "Your high-deductible health plan covered";
@@ -276,6 +307,8 @@ describe("the code G amounts asked as figures (incident SUG-8916 D3)", () => {
     const onReturn = screen.getByRole("region", { name: "On your return" });
     expect(within(onReturn).getByRole("heading", { name: NY_ROLLOVER })).toBeTruthy();
     expect(field(NY_ROLLOVER).value).toBe("");
+    // Unanswered doesn't look like 0: no grey 0 shows in the empty field.
+    expect(field(NY_ROLLOVER).placeholder).toBe("");
     expect(screen.queryByRole("button", { name: `Add ${NY_ROLLOVER}` })).toBeNull();
     expect(screen.queryByRole("button", { name: `Remove ${NY_ROLLOVER}` })).toBeNull();
     const saves = recordSaves();
@@ -344,6 +377,21 @@ describe("the code G amounts asked as figures (incident SUG-8916 D3)", () => {
     }
     expect(await storedOf(server, person)).toMatchObject({ nyGovernmentRothRollover: "0", rothIraRollover: "0" });
     expect(await missingOf(server)).toEqual([]);
+  });
+
+  it("aren't waited for once a slip changed in the same save stops asking them: box 2a set to 0 on the 1099-R's open form", async () => {
+    const { server, router, person } = await open("NY", NEW_YORK, "income");
+    expect(field(NY_ROLLOVER).value).toBe("");
+    fireEvent.change(within(screen.getByRole("region", { name: "On your return" })).getByLabelText(/^Box 2A /), { target: { value: "0" } });
+    const saves = recordSaves();
+    await saveAndContinue();
+    // The slip is saved first, so the return no longer reads the line 26 amount: the page goes on, and nothing is stored for it.
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/\/deductions$/));
+    expect(saves.last()).not.toHaveProperty("nyGovernmentRothRollover");
+    const estimate = await estimateOf(server);
+    expect(estimate.input.slips.find((slip) => slip.type === "R")!.boxes).toMatchObject({ "2A": "0" });
+    expect(estimate.input.answers[person.id]).not.toHaveProperty("nyGovernmentRothRollover");
+    expect(estimate.result.people[0]!.missing.map((item) => item.question)).not.toContain("nyGovernmentRothRollover");
   });
 
   it("emptied once answered, send null: the answer is gone and the step waits for it again", async () => {
@@ -423,5 +471,45 @@ describe("an amount shown with its receipts (Canada 2026)", () => {
     expect(router.state.location.pathname).toMatch(/\/credits$/);
     expect(markOf(MEDICAL)).toContain(ENTER);
     expect(await stored(server, alex)).not.toHaveProperty("medicalExpenses");
+  });
+});
+
+describe("the words that mark an amount left empty (Canada 2026)", () => {
+  const LIMIT = "Most capital cost allowance to claim, if less than the maximum";
+
+  it("don't say what 0 means, which the field's help says: 0 claims the most capital cost allowance", async () => {
+    let alex!: Person;
+    const { server, router } = await renderApp("/returns", {
+      seed: async (s) => {
+        alex = await call<Person>(s, "POST", "/api/people", { name: "Alex Martin", relationship: "self", birthDate: "1985-04-02" });
+        let year = await call<TaxYear>(s, "POST", "/api/years", { year: 2026, country: "ca", people: [alex.id] });
+        year = await call<TaxYear>(s, "PUT", "/api/years/2026-ca/personal-info", { revision: year.revision, maritalStatus: "single", adults: [{ personId: alex.id, province: "ON", residentAllYear: true }] });
+        await call<TaxYear>(s, "POST", "/api/years/2026-ca/slips", { revision: year.revision, personId: alex.id, type: "T4", issuer: "Maple Corp", boxes: { 14: "60000", 22: "9000" } });
+      },
+    });
+    await waitFor(() => expect(router.state.location.pathname).toBe("/returns"));
+    await router.navigate(`/returns/2026-ca/${alex.id}/income`);
+    await add("Rental income");
+    fireEvent.change(field("Rents received"), { target: { value: "18000" } });
+    fireEvent.change(field("Rental expenses"), { target: { value: "6000" } });
+    fireEvent.change(field("Capital cost allowance"), { target: { value: "class1" } });
+    for (const label of ["Undepreciated capital cost at the start of 2026", "Property bought and put in use in 2026", "Property of the class sold in 2026"]) {
+      fireEvent.change(await screen.findByLabelText(label), { target: { value: label.startsWith("Undepreciated") ? "200000" : "0" } });
+    }
+    const saves = recordSaves("2026-ca");
+    await saveAndContinue();
+    await waitFor(() => expect(saves.sent).toHaveLength(1));
+    expect(saves.last()).toMatchObject({ hasRentalIncome: true, rentalCcaClass: "class1", rentalCcaAdditions: "0" });
+    expect(saves.last()).not.toHaveProperty("rentalCcaLimit");
+    await waitFor(() => expect(document.activeElement).toBe(field(LIMIT)));
+    expect(router.state.location.pathname).toMatch(/\/income$/);
+    // Someone who wants none must not read "0 if none" beside a help that says 0 claims the most.
+    expect(markOf(LIMIT)).toContain(ENTER);
+    expect(markOf(LIMIT)).toContain("Enter 0 to claim the most allowed.");
+    expect(markOf(LIMIT)).not.toContain("0 if none");
+    expect(within(banner()).getByRole("button", { name: LIMIT })).toBeTruthy();
+    expect(banner().textContent).not.toContain("0 if none");
+    const estimate = await call<Estimate>(server, "GET", "/api/years/2026-ca/estimate");
+    expect(estimate.input.answers[alex.id]).not.toHaveProperty("rentalCcaLimit");
   });
 });

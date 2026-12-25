@@ -23,7 +23,8 @@
 "citizenOrResident":true,
 "careExpenses":"5000",
 "careAccountPaid":"3000",
-"cantCareForSelf":false
+"cantCareForSelf":false,
+"releasedToOther":false
 }
 },
 {
@@ -39,7 +40,8 @@
 "citizenOrResident":true,
 "careExpenses":"3000",
 "careAccountPaid":"2000",
-"cantCareForSelf":false
+"cantCareForSelf":false,
+"releasedToOther":false
 }
 }
 ],
@@ -67,6 +69,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":true,
 "householdEmployer":false,
 "priorYearCare":false,
@@ -102,6 +106,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "hasValidSSN":true,
 "studentOrDisabledMonths":"0",
 "digitalAssets":false,

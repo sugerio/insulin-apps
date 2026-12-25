@@ -20,7 +20,8 @@
 "hasSSN":true,
 "paidOwnSupport":false,
 "filedJointReturn":false,
-"citizenOrResident":true
+"citizenOrResident":true,
+"releasedToOther":false
 }
 }
 ],
@@ -48,6 +49,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "hasValidSSN":true,
 "livedApartLastSixMonths":true,
@@ -59,7 +62,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"registeredPartnerInCommunityState":false
+"registeredPartnerInCommunityState":false,
+"paidHalfOfHome":false
 },
 "p2":{
 "hasWages":true,
@@ -82,6 +86,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "spouseItemizes":false,
 "digitalAssets":false,
 "hasValidSSN":true,

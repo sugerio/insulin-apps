@@ -20,7 +20,8 @@
 "hasSSN":true,
 "paidOwnSupport":false,
 "filedJointReturn":false,
-"citizenOrResident":true
+"citizenOrResident":true,
+"releasedToOther":false
 }
 },
 {
@@ -33,7 +34,8 @@
 "hasSSN":true,
 "paidOwnSupport":false,
 "filedJointReturn":false,
-"citizenOrResident":true
+"citizenOrResident":true,
+"releasedToOther":false
 }
 }
 ],
@@ -61,6 +63,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "hasValidSSN":true,
 "livedInCaliforniaAllYear":true,
@@ -72,7 +76,8 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"caHomeownerExemption":false
 },
 "p2":{
 "hasWages":false,
@@ -95,11 +100,14 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "hasValidSSN":true,
 "livedInCaliforniaAllYear":true,
 "caEstimatedPayments":"0",
 "digitalAssets":false,
-"died":"no"
+"died":"no",
+"caHomeownerExemption":false
 }
 },
 "slips":[

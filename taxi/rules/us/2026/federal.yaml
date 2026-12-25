@@ -95,8 +95,13 @@ lines:
     label: Filing status is Qualifying surviving spouse (1 for yes)
     formula: >-
       if(family.maritalStatus == "widowed", if(answer.spouseDiedIn2025, 0, if(answer.spouseDiedIn2023Or2024,
-      if(line.US.claimsDependants == 0, 0, if(sum(dependants.DEP.qssChild) == 0, 0, if(answer.paidHalfOfHome, 1, 0))), 0)), 0)
-    source: "Instructions, Qualifying Surviving Spouse: spouse died in 2024 or 2025, a dependent child who lived with you all year, and you paid over half the cost of the home"
+      if(sum(dependants.DEP.qssPossible) == 0, 0, if(answer.couldFileJointlyYearOfDeath, if(answer.paidHalfOfHome,
+      if(sum(dependants.DEP.qssChild) == 0, 0, 1), 0), 0)), 0)), 0)
+    source: >-
+      Draft 2026 Instructions, Qualifying Surviving Spouse: spouse died in 2024 or 2025, not remarried, a child or
+      stepchild who lived with you all year whom you can claim, or could but for their gross income ($5,300 or more),
+      their joint return or someone being able to claim you (DEP.qssChild), you paid over half the cost of the home, and
+      you could have filed a joint return for the year your spouse died
   SCOPE.kiddie:
     label: A child's investment income taxed at the parent's rate
     formula: >-
@@ -133,3 +138,27 @@ lines:
     label: Total deductions
     formula: "line.F1040.12e + line.F1040.12f + line.F1040.13a + line.F1040.13b"
     source: "Form 1040 (2026), line 14: lines 12e, 12f, 13a and 13b"
+
+  # Form 8960 line 9b (2025's, SUG-8957), refused where IRC 68 may limit it: from 2026 the income taxes it allocates may be
+  # limited above the threshold of the itemized deductions' limit in the 37% bracket (ITEMW.6, itemized.yaml), which
+  # the draft Instructions for Form 8960 work out on their Lines 9 and 10 Section 68 Limitation Worksheet (SUG-8950,
+  # Fix D, §D.3). The worksheet leaves line 9b whole when it is no more than the itemized deductions left after the limit
+  # (SA.17), so only a line 9b over SA.17 is refused (tax check SUG-9590, R1). At or under the threshold, nothing changes.
+  F8960.9b:
+    label: State, local and foreign income tax allocable to investment income
+    formula: >-
+      if(line.ITEMW.6 > 0 and round(line.F8960.incomeTax * line.F8960.ratio, 2) > line.SA.17,
+      unsupported("Above $640,600 of taxable income with the itemized deductions added back ($768,700 married filing jointly or as a qualifying surviving spouse, $384,350 married filing separately), state and local income taxes on Form 8960 line 9b that are more than your itemized deductions after the limit in the 37% bracket may be limited by the Lines 9 and 10 Section 68 Limitation Worksheet of the Instructions for Form 8960, which this app doesn't work out yet"),
+      round(line.F8960.incomeTax * line.F8960.ratio, 2))
+    source: >-
+      Form 8960 (2026), line 9b, and the draft Instructions for Form 8960 (2026), Line 9b: "beginning in 2026, your
+      deduction for state, local, and foreign income taxes, real property taxes and local personal property taxes may be
+      limited if your taxable income, with itemized deductions added back, is more than the threshold amount. Use the
+      Lines 9 and 10 Section 68 Limitation Worksheet"; its line 2, $768,700 married filing jointly or qualifying
+      surviving spouse, $640,600 single or head of household, $384,350 married filing separately, the itemized
+      deductions' threshold (IRC 68(b)); at or under it, "your deductions are not limited under section 68".
+      Regulations section 1.1411-4(f)(7)(ii): the itemized deductions allowed in figuring net investment income after
+      section 68 are the lesser of those properly allocable to it and the total allowed after section 68. With no lines
+      9a, 9c or 10, the worksheet's line 6 is line 9b before the limit and its line 10 is SA.17 (line 7, ITEMW.1, less
+      line 9, ITEMW.8). Line 11, the smaller of the two, is line 6 whenever line 9b is no more than SA.17; line 13 is
+      then all of line 4b, and line 9b is unchanged

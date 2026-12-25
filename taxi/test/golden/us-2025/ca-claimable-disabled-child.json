@@ -21,7 +21,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "careExpenses":"3000",
-"cantCareForSelf":true
+"cantCareForSelf":true,
+"releasedToOther":false
 }
 }
 ]
@@ -48,6 +49,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "hasValidSSN":true,
 "paidForCare":true,
 "householdEmployer":false,

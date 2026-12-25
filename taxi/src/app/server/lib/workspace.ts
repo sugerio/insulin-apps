@@ -1,7 +1,7 @@
 import { STEPS, filesJointly, isIssueOf, leftInModule, printBlockers, returnsOf, spouseOf, type AdultYear, type Country, type FilingStatus, type Issue, type MaritalStatus, type Person, type PrintYear, type ReturnProgress, type Slip, type StepStatuses } from "#shared";
 import { decide } from "../../shared/engine/decide.ts";
 import type { EngineInput, EvaluationResult } from "../../shared/engine/evaluate.ts";
-import type { Module, RuleSet } from "../../shared/engine/rules.ts";
+import { neededBoxes, type Module, type RuleSet } from "../../shared/engine/rules.ts";
 import { rulesFor } from "../../shared/rules/index.ts";
 import { logError } from "./http.ts";
 
@@ -155,8 +155,9 @@ export function evaluateYear(facts: YearFacts, workspace: Workspace): { input: E
  * this return and read into slips, or a slip of this adult was read from a file (slips can also be typed in step 6).
  * Income, deductions and credits: each yes/no question of the module is answered, or answered by a slip found, no slip
  * said to exist is missing, and every amount the result reads is entered. Confirm: the return has slips and all are
- * confirmed. Finish: the return is finished, so its CRA forms can be printed (shared/print.ts). The same steps are worked
- * out for each member alone (`memberSteps`): on a joint return each spouse's step page shows their own.
+ * confirmed, each with the boxes it needs (neededBoxes). Finish: the return is finished, so its CRA forms can be printed
+ * (shared/print.ts). The same steps are worked out for each member alone (`memberSteps`): on a joint return each
+ * spouse's step page shows their own.
  */
 export function stepStatuses(facts: YearFacts, issues: Issue[], workspace: Workspace): ReturnProgress[] {
   const rules = rulesFor(facts.country, facts.year);
@@ -198,8 +199,9 @@ export function stepStatuses(facts: YearFacts, issues: Issue[], workspace: Works
         income: state(answered("income", people)),
         deductions: state(answered("deductions", people)),
         credits: state(answered("credits", people)),
-        // A member with no slips of their own is done once the return has slips and theirs are all confirmed.
-        confirm: state(returnSlips.length > 0 && slips.every((slip) => slip.status === "confirmed")),
+        // A member with no slips of their own is done once the return has slips and theirs are all confirmed, with every
+        // box they need entered (a W-2 confirmed before its box NQ was asked, with an amount in box 11, needs it).
+        confirm: state(returnSlips.length > 0 && slips.every((slip) => slip.status === "confirmed" && neededBoxes(rules?.slips.get(slip.type), slip.boxes).length === 0)),
         finish,
       };
       return Object.fromEntries(STEPS.map((step) => [step, status[step]])) as StepStatuses;

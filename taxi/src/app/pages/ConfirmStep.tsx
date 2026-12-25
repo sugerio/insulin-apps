@@ -13,7 +13,7 @@ import { StepLayout } from "../components/StepLayout.tsx";
 import { stepPath, useReturn, useYear } from "../components/YearFrame.tsx";
 import { byBox, formatBox } from "../lib/format.ts";
 import { useSlips } from "../lib/useYearData.ts";
-import { documentName } from "../shared/engine/rules.ts";
+import { documentName, neededBoxes } from "../shared/engine/rules.ts";
 import { rulesFor } from "../shared/rules/index.ts";
 
 // Step 6, `/returns/:year/:personId/confirm`: the person's slips, read by AI from the uploads or typed in, to check
@@ -138,6 +138,11 @@ function ReturnSlips({
   const unconfirmed = slips.filter((slip) => slip.status === "unconfirmed").length;
   // The server refuses to confirm a slip with a box AI couldn't read and no amount.
   const unread = slips.some((slip) => slip.status === "unconfirmed" && unreadBoxes(slip).length > 0);
+  // Nor one that needs an amount the person enters (a W-2's box NQ when box 11 has one); a slip confirmed before that was
+  // asked needs it too, so its return can be worked out, but doesn't hold up confirming the others.
+  const types = rulesFor(year.country, year.year)!.slips;
+  const needing = slips.filter((slip) => neededBoxes(types.get(slip.type), slip.boxes).length > 0);
+  const needed = needing.some((slip) => slip.status === "unconfirmed");
 
   /** Confirms the person's slips, then goes on to Finish. */
   async function confirmAndContinue() {
@@ -198,11 +203,15 @@ function ReturnSlips({
           <p className="mr-auto text-xs text-muted-foreground">Loading the slips again…</p>
         ) : editable && editing !== null && unconfirmed > 0 ? (
           <p className="mr-auto text-xs text-muted-foreground">Save or cancel the slip you're changing before confirming.</p>
+        ) : editable && needing.length > 0 ? (
+          <p className="mr-auto text-xs text-muted-foreground">
+            Enter each amount marked needed (on a W-2, how much of box 1 is a pension or annuity from a nonqualified plan, 0 if none): choose Edit on its slip.
+          </p>
         ) : editable && unread ? (
           <p className="mr-auto text-xs text-muted-foreground">Before confirming, enter each box that couldn't be read, or 0 if it is blank on the slip: choose Edit on its slip.</p>
         ) : null}
         {editable && unconfirmed > 0 ? (
-          <Button onClick={() => void confirmAndContinue()} disabled={unread || editing !== null || waiting || state.status === "saving"}>
+          <Button onClick={() => void confirmAndContinue()} disabled={unread || needed || editing !== null || waiting || state.status === "saving"}>
             {state.status === "saving" ? "Confirming…" : `Confirm ${unconfirmed} ${unconfirmed === 1 ? "slip" : "slips"} and continue`}
           </Button>
         ) : (
@@ -275,14 +284,19 @@ function PersonSlips({
                     {documentName(types.get(slip.type), slip.type)} · {slip.issuer}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {/* A box AI couldn't read has no amount: it is shown, so the slip isn't confirmed without it. */}
-                    {byBox<string | null>([...Object.entries(slip.boxes), ...unreadBoxes(slip).map((box): [string, null] => [box, null])]).map(([box, amount], index) => {
+                    {/* A box AI couldn't read has no amount, nor one the person enters and the slip needs (a W-2's box NQ when box
+                        11 has an amount): each is shown, so the slip isn't confirmed without it. */}
+                    {byBox<string | null>([
+                      ...Object.entries(slip.boxes),
+                      ...[...unreadBoxes(slip), ...neededBoxes(types.get(slip.type), slip.boxes)].map((box): [string, null] => [box, null]),
+                    ]).map(([box, amount], index) => {
                       const check = amount === null || (slip.unsure.includes(box) && slip.status !== "confirmed");
+                      const asked = types.get(slip.type)?.asked[box] !== undefined;
                       return (
                         <span key={box} className={check ? "font-medium text-amber-700 dark:text-amber-400" : undefined}>
                           {index > 0 ? " · " : ""}
-                          {types.get(slip.type)?.receipt ? "" : `Box ${box} `}
-                          {types.get(slip.type)?.boxes[box] ?? ""}: {amount === null ? "couldn't be read" : formatBox(types.get(slip.type), box, amount)}
+                          {types.get(slip.type)?.receipt || asked ? "" : `Box ${box} `}
+                          {types.get(slip.type)?.boxes[box] ?? ""}: {amount === null ? (asked ? "needed" : "couldn't be read") : formatBox(types.get(slip.type), box, amount)}
                           {check ? " (check)" : ""}
                         </span>
                       );

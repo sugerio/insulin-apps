@@ -30,6 +30,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "hasValidSSN":true,
 "livedInCaliforniaAllYear":true,
 "caEstimatedPayments":"0",
@@ -65,12 +67,15 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "hasValidSSN":true,
 "livedInCaliforniaAllYear":true,
 "caEstimatedPayments":"0",
 "fosterYouth":true,
 "digitalAssets":false,
-"died":"no"
+"died":"no",
+"caPaidRent":false
 }
 },
 "slips":[

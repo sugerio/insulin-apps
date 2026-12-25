@@ -31,6 +31,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "indirectRollover":false,
 "paidForCare":false,
 "livedInCaliforniaAllYear":true,
@@ -67,10 +69,13 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "livedInCaliforniaAllYear":true,
 "caEstimatedPayments":"0",
 "digitalAssets":false,
-"died":"no"
+"died":"no",
+"caPaidRent":false
 }
 },
 "slips":[

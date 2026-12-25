@@ -30,6 +30,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "qualifiedTips":"0",
 "qualifiedOvertime":"6000",
 "hasValidSSN":true,
@@ -44,7 +46,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"registeredPartnerInCommunityState":false
+"registeredPartnerInCommunityState":false,
+"unreportedTips":"no"
 },
 "p2":{
 "hasWages":true,
@@ -67,6 +70,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "spouseItemizes":false,
 "digitalAssets":false,
 "hasValidSSN":true,

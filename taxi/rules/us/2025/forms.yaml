@@ -44,7 +44,23 @@ forms:
       separateSpouseName: { text: spouseName, when: "line.US.separate == 1" }
       hoh: { tick: "line.US.hoh == 1" }
       qss: { tick: "line.US.qss == 1" }
-      livedApart: { tick: "line.US.separate == 1 and answer.livedApartLastSixMonths" }
+      # "If you checked the HOH or QSS box, enter the child's name if the qualifying person is a child but not your
+      # dependent": for head of household, a qualifying child who isn't listed as your dependent (DEP.hohNotDependent:
+      # released to their other parent, failing the citizen test, with no number, or when someone can claim you), when
+      # no one listed who lived with you makes you head of household, and your home's cost does (Test 2; not only a
+      # parent elsewhere, Test 1); for a qualifying surviving spouse, their child when no such child is listed
+      # (DEP.qssNotListed). Once the status is known, each part reads only what it has already read (US.hoh reads
+      # paidHalfOfHome when someone lived with you, DEP.listed what Schedule 8812 and the Dependents read).
+      qualifyingChildName:
+        names: "if(return.line.US.qss == 1, line.DEP.qssNotListed == 1, line.DEP.hohNotDependent == 1)"
+        when: >-
+          if(line.US.qss == 1, if(sum(dependants.DEP.qssNotListed) > 0, sum(dependants.DEP.qssChild) == sum(dependants.DEP.qssNotListed), false),
+          if(line.US.hoh == 1, if(sum(dependants.DEP.hohNotDependent) > 0,
+          sum(dependants.DEP.hohQualifying) == sum(dependants.DEP.hohNotDependent) and answer.paidHalfOfHome, false), false))
+      # The box below Dependents, for the earned income credit's separated spouses (Instructions, line 27a, Special rule
+      # for separated spouses): married filing separately, or married as head of household, and lived apart all of the
+      # last 6 months. Its branch for a written separation agreement or decree isn't asked (figures, SUG-8917 §2.6, O6).
+      livedApart: { tick: "if(line.US.separate == 1 or line.US.marriedHoh == 1, answer.livedApartLastSixMonths, false)" }
       digitalAssetsYes: { tick: "answer.digitalAssets or (line.US.joint == 1 and spouse.answer.digitalAssets)" }
       digitalAssetsNo: { tick: "not answer.digitalAssets and (line.US.joint == 0 or not spouse.answer.digitalAssets)" }
       # Income
@@ -115,10 +131,12 @@ forms:
     # worksheet lists the others, for the statement the instructions ask for. The child tax credit's box is for a
     # child counted on Schedule 8812 line 4, which needs your social security number (without one, the child counts
     # on line 6); any other dependent's is the credit for other dependents'. "And in the U.S." stays for the person
-    # to tick.
+    # to tick. A child released to you by their other parent is listed, with (5)(a), lived with you more than half of
+    # the year, left blank; one you released to their other parent isn't (DEP.dependent), nor one with no number and
+    # none applied for (DEP.listed: named in the entry space instead when they make you head of household).
     dependants:
       when: "line.US.claimsDependants == 1"
-      which: "line.DEP.dependent == 1"
+      which: "line.DEP.listed == 1"
       columns: 4
       more: moreDependants
       fields:
@@ -130,8 +148,9 @@ forms:
         disabled: { tick: dependant.answer.disabled }
         childTaxCredit: { tick: "line.DEP.ctcChild == 1", when: "line.US.filerSSN == 1" }
         # The credit for other dependents needs the dependant's SSN, ITIN or ATIN, and yours (and your spouse's filing
-        # jointly): Schedule 8812, line 6 (dependants.yaml S8812.6).
-        otherDependents: { tick: "line.DEP.ctcChild == 0 and line.DEP.hasTin == 1", when: "line.US.filersTin == 1" }
+        # jointly), and a dependant who meets its citizen test: not one resident in Canada or Mexico, whom the return
+        # lists but gives no credit (Schedule 8812, line 6; dependants.yaml DEP.odcDependent and S8812.6).
+        otherDependents: { tick: "line.DEP.ctcChild == 0 and line.DEP.odcDependent == 1", when: "line.US.filersTin == 1" }
         childWithoutYourSSN: { tick: "line.DEP.ctcChild == 1", when: "line.US.filerSSN == 0 and line.US.filersTin == 1", place: otherDependents }
 
   S1:
@@ -140,11 +159,13 @@ forms:
     applies: "line.S1.10 != 0 or line.S1.26 > 0"
     fields:
       names: { text: returnNames }
-      # Part I: business income and the foreign earned income exclusion (line 8d, in the form's own brackets); Part II:
+      # Part I: business income, the foreign earned income exclusion (line 8d, in the form's own brackets) and a W-2
+      # pension from a nonqualified plan (line 8t); Part II:
       # the HSA deduction, the deductible part of self-employment tax, the IRA deduction and the student loan interest
       # deduction.
       "3": line.S1.3
       8d: "0 - line.S1.8d"
+      8t: line.S1.8t
       "9": line.S1.9
       "10": line.S1.10
       "13": line.S1.13
@@ -839,12 +860,16 @@ forms:
     applies: "line.F8960.17 > 0"
     fields:
       names: { text: returnNames }
-      # Taxable interest, ordinary dividends and the net gain or loss of Form 1040 line 7a, with no expenses against them.
+      # Taxable interest, ordinary dividends and the net gain or loss of Form 1040 line 7a; against them, only the state and
+      # local income taxes allocated on line 9b (SUG-8957; nothing on 9a, 9c or 10).
       "1": line.F1040.2b
       "2": line.F1040.3b
       5a: line.F1040.7a
       5d: line.F1040.7a
       "8": line.F8960.8
+      9b: line.F8960.9b
+      9d: line.F8960.9d
+      "11": line.F8960.11
       "12": line.F8960.12
       "13": line.F8960.13
       "14": line.F8960.14
@@ -965,6 +990,8 @@ forms:
       6bB: line.SCA.6B
       7aA: "round(line.F1040.7a, 0)"
       3A: "round(line.S1.3, 0)"
+      8tA: "round(line.S1.8t, 0)"
+      9aA: "round(line.S1.9, 0)"
       10A: "round(line.F1040.9, 0)"
       10B: line.SCA.10B
       10C: line.SCA.10C
@@ -1070,8 +1097,9 @@ forms:
       "3": "round(line.F1040.27a, 0)"
       "4": { value: line.F3514.4, zero: true }
       "13": line.F3514.13
-      "16": line.F3514.13
-      "18": "line.F3514.19 - line.F3514.13"
+      "15": line.F3514.15
+      "16": line.F3514.16
+      "18": "line.F3514.19 - line.F3514.16"
       "19": line.F3514.19
       "20": line.F3514.20
       # Part VII, the Young Child Tax Credit, and Part IX, the Foster Youth Tax Credit (each to the cent where the form
@@ -1162,6 +1190,7 @@ forms:
       "9": line.IT201.9
       "10": line.IT201.10
       "15": line.IT201.15
+      "16": line.IT201.16
       "17": line.IT201.17
       "18": line.IT201.18
       "19": { value: line.IT201.19, zero: true }
@@ -1636,12 +1665,41 @@ formsToAdd:
       to $4,000 and line 30 the credit (all of the first $2,000 and 25% of the rest); for one with the lifetime learning
       credit, line 31 is their expenses. "How each line is worked out", below, has each student's amounts
     applies: "line.US.students > 1"
+  # A child released to you by their other parent, the custodial parent (figures, SUG-8915 §A5.3): the release goes
+  # with the return every year it is used. A decree or agreement made before 1985 attaches nothing (notes.PRE1985).
+  F8332:
+    form: Form 8332, Release/Revocation of Release of Claim to Exemption for Child by Custodial Parent
+    why: >-
+      because it releases {name} to their parent on this return: attach a copy, signed by {name}'s other parent (or
+      their substantially similar statement), to this return, every year you claim {name} this way. Without it, {name}
+      can't be claimed on this return
+    applies: 'if(line.DEP.releasedToYou == 1, dependant.answer.releasedToYou == "form8332", false)'
+    each: dependant
+    # A return that claims no dependants (someone who can be claimed) has none of theirs on it.
+    when: "line.US.claimsDependants == 1"
+  DECREE8332:
+    form: Pages of your divorce decree or separation agreement
+    why: >-
+      because it took effect after 1984 and before 2009 and releases {name} to you: attach its cover page, with
+      {name}'s other parent's social security number written on it, the pages that say you can claim {name} without
+      conditions, that the other parent won't, and for which years, and the signature page with the other parent's
+      signature and its date. Attach them every year you claim {name} this way
+    applies: 'if(line.DEP.releasedToYou == 1, dependant.answer.releasedToYou == "decree", false)'
+    each: dependant
+    # A return that claims no dependants (someone who can be claimed) has none of theirs on it.
+    when: "line.US.claimsDependants == 1"
+  # Each dependent counted on Form 540's line 10 past its three rows. The rows list every dependent, in the year's order
+  # (F540, `dependants`), and the count leaves out one without a number, who still takes a row: so a counted one can be
+  # past the rows with three counted, and one past them can be someone not counted. A year whose Form 540 lists only
+  # the counted ones (2026's, SUG-9210) counts the rows before them with DEP.caDependentCredit instead.
   CA540DEP:
     form: A statement of your other dependents, for Form 540, line 10
     why: >-
-      because you claim more than three dependents: list each other dependent's name, SSN or ITIN and relationship to
-      you, and attach it to Form 540
-    applies: "line.CAL.files == 1 and line.F540.10box > 3"
+      because line 10 has room for three dependents: list {name}'s name, SSN or ITIN and relationship to you on it, and
+      attach it to Form 540
+    applies: "if(line.DEP.caDependentCredit == 1, sumBefore(return.dependants.DEP.dependent) >= 3, false)"
+    each: dependant
+    when: "line.CAL.files == 1 and line.US.claimsDependants == 1"
   # A digital asset given as a gift (SUG-4226 §4.3, U4.6): Form 709 may be needed, and isn't part of this return.
   DA709:
     form: Form 709, United States Gift (and Generation-Skipping Transfer) Tax Return
@@ -1754,8 +1812,20 @@ notes:
       {name} needs a social security number, an ITIN or an ATIN, issued by the return's due date (with
       extensions), to count for the credit for other dependents. An ITIN applied for by then counts once the IRS
       issues it. Without one, Taxi leaves {name} out of that credit
-    applies: 'if(line.DEP.dependent == 1, if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "none"), false)'
+    # Not for a dependant resident in Canada or Mexico: no number counts them for that credit (DEP.odcDependent).
+    applies: 'if(line.DEP.dependent == 1 and dependant.answer.citizenOrResident, if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "none"), false)'
     worksheet: false
+    each: dependant
+    # A return that claims no dependants (someone who can be claimed) has none of theirs on it.
+    when: "line.US.claimsDependants == 1"
+  # A child released to you under a decree or agreement made before 1985 (figures, SUG-8915 §A5.3, decision O7):
+  # nothing is attached for it, as the instructions name none; the decree and the proof of the $600 are kept.
+  PRE1985:
+    text: >-
+      {name} is claimed on this return under a decree or agreement made before 1985 that lets their parent on this
+      return claim them: nothing is attached for it, but keep the decree and proof that you or your spouse paid at least
+      $600 of {name}'s support in {year}
+    applies: 'if(line.DEP.releasedToYou == 1, dependant.answer.releasedToYou == "pre1985", false)'
     each: dependant
     # A return that claims no dependants (someone who can be claimed) has none of theirs on it.
     when: "line.US.claimsDependants == 1"
@@ -1882,3 +1952,25 @@ notes:
       Digital assets your spouse received in their business are business income: include them in what they enter
       for the business on Income
     applies: 'if(line.US.joint == 1, if(spouse.answer.digitalAssets, spouse.answer.digitalAssetsBusiness == "yes", false), false)'
+  # How line 9b of Form 8960 was worked out (SUG-8950, Fix D, §D.2, in its words and with its amounts): one reasonable
+  # method among others, so the person is told which, and that another is allowed. Only income taxes are allocated:
+  # Taxi takes no property taxes on investment property. Only on a return that has the tax, where Form 8960 prints (its
+  # `applies`, line 17 over 0): under the threshold, line 9b is worked out but changes nothing. Not from a joint return's
+  # spouse's side, who has no return of their own (year.yaml `resultWhen`): it would ask them what the person preparing
+  # answers for the return, such as whether the mortgages qualify. When the limit cut Schedule A's state and local taxes
+  # (line 5e under 5d), the income taxes allocated are their share of line 5e, and F8960ALLOCATIONLIMIT says so instead.
+  F8960ALLOCATION:
+    text: >-
+      Form 8960, line 9b: {line.F8960.9b} of the {line.F8960.incomeTax} of state and local income taxes you deducted on
+      Schedule A is allocated to your net investment income, by the ratio of Form 8960 line 8 ({line.F8960.8}) to your
+      AGI ({line.F1040.11a}), a method the Instructions for Form 8960 name as reasonable ("Reasonable method
+      allocations"). Property taxes on your home aren't allocated. You may use another reasonable method
+    applies: '(person.role == "self" or line.US.joint == 0) and line.F8960.9b > 0 and line.F8960.17 > 0 and line.SA.5e >= line.SA.5d'
+  F8960ALLOCATIONLIMIT:
+    text: >-
+      Form 8960, line 9b: {line.F8960.9b} of the {line.F8960.incomeTax} income-tax share of the {line.SA.5e} of state
+      and local taxes you deducted on Schedule A (line 5e, after the limit) is allocated to your net investment income,
+      by the ratio of Form 8960 line 8 ({line.F8960.8}) to your AGI ({line.F1040.11a}), a method the Instructions for
+      Form 8960 name as reasonable ("Reasonable method allocations"). Property taxes on your home aren't allocated. You
+      may use another reasonable method
+    applies: '(person.role == "self" or line.US.joint == 0) and line.F8960.9b > 0 and line.F8960.17 > 0 and line.SA.5e < line.SA.5d'

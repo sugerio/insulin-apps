@@ -24,7 +24,8 @@
 "citizenOrResident":true,
 "fullTimeStudent":true,
 "studentExpenses":"6000",
-"studentCredit":"aotc"
+"studentCredit":"aotc",
+"releasedToOther":false
 }
 }
 ]
@@ -51,6 +52,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "educationExpenses":"0",
 "paidForCare":false,
 "hasValidSSN":true,
@@ -81,6 +84,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "hasValidSSN":false,
 "tin":"none",
 "digitalAssets":false,

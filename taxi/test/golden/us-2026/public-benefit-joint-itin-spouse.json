@@ -21,7 +21,8 @@
 "hasSSN":true,
 "paidOwnSupport":false,
 "filedJointReturn":false,
-"citizenOrResident":true
+"citizenOrResident":true,
+"releasedToOther":false
 }
 },
 {
@@ -34,7 +35,8 @@
 "hasSSN":true,
 "paidOwnSupport":false,
 "filedJointReturn":false,
-"citizenOrResident":true
+"citizenOrResident":true,
+"releasedToOther":false
 }
 }
 ]
@@ -61,6 +63,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "hasValidSSN":false,
 "tin":"itin",
@@ -93,6 +97,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "hasValidSSN":true,
 "digitalAssets":false,

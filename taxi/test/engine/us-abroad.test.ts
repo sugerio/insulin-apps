@@ -27,6 +27,8 @@ const NO = {
   hasPension: false,
   hasSocialSecurity: false,
   hasOtherIncome: false,
+  qualifiedOpportunityFund: false,
+  hasOtherSales: false,
   died: "no",
   digitalAssets: false,
   hasMarketplace: false,
@@ -67,7 +69,7 @@ function abroad(options: {
       maritalStatus: options.married ? "married" : "single",
       ...(options.married ? { filingStatus: "separate" } : {}),
       dependants: options.child
-        ? [{ id: "d0", name: "Riley", birthDate: "2019-06-06", answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true } }]
+        ? [{ id: "d0", name: "Riley", birthDate: "2019-06-06", answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false } }]
         : [],
     },
     answers: {
@@ -122,7 +124,8 @@ describe("a U.S. citizen living in Canada", () => {
   });
 
   it("files as head of household with a qualifying child when the spouse was a nonresident alien, and separately without", () => {
-    const married = (spouseNonresidentAlien: boolean, child: boolean) => abroad({ married: true, child, answers: { spouseNonresidentAlien } });
+    // A spouse who wasn't a nonresident alien: married persons who live apart is the other way, not met here.
+    const married = (spouseNonresidentAlien: boolean, child: boolean) => abroad({ married: true, child, answers: { spouseNonresidentAlien, livedApartLastSixMonths: false } });
     expect(["US.hoh", "US.separate", "F1040.12e"].map((id) => value(married(true, true), id))).toEqual(["1", "0", "23625"]);
     expect(["US.hoh", "US.separate", "F1040.12e"].map((id) => value(married(false, true), id))).toEqual(["0", "1", "15750"]);
     // Without a qualifying person, married filing separately either way.
@@ -295,7 +298,7 @@ describe("a joint return of a couple living in Canada", () => {
       canadianInvestmentTax: "0",
       usHomeHalfYear: false,
       claimForeignExclusion: exclude,
-      ...(exclude ? { foreignBonaFide: true } : {}),
+      ...(exclude ? { foreignBonaFide: true, usGovernmentPay: false } : {}),
     });
     return {
       country: "us",

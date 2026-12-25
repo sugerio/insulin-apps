@@ -77,6 +77,7 @@ formLayout:
       lastName@2: [ 1, 255, 461.8, 102.3 ]
       lastName@3: [ 1, 363, 461.8, 102.3 ]
       lastName@4: [ 1, 471, 461.8, 103 ]
+      qualifyingChildName: [ 1, 364, 536.8, 210 ]
       relationship@1: [ 1, 147, 437.8, 102.3 ]
       relationship@2: [ 1, 255, 437.8, 102.3 ]
       relationship@3: [ 1, 363, 437.8, 102.3 ]

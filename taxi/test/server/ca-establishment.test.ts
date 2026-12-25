@@ -48,7 +48,8 @@ const BUSINESS = { hasSelfEmployment: true, selfEmploymentKind: "business", self
 
 /**
  * Rowan, single in `province` for `year`, employed (a T4, and in Quebec its RL-1) and running a business, with every
- * other question answered as the engine assumes it and the slips confirmed; this rule's question left unanswered.
+ * other question answered as the engine assumes it (in Quebec, the forest producers' question, which has no default,
+ * answered no) and the slips confirmed; this rule's question left unanswered.
  */
 async function rowan(year: Year, province: "BC" | "QC"): Promise<{ person: Person; key: string; revision: number }> {
   const person = await json<Person>(server.call("POST", "/api/people", { body: { name: "Rowan Ashby", relationship: "self", birthDate: "1983-02-17" } }), 201);
@@ -64,7 +65,8 @@ async function rowan(year: Year, province: "BC" | "QC"): Promise<{ person: Perso
   taxYear = await json<TaxYear>(server.call("PUT", `/api/years/${key}/answers`, { body: { revision: taxYear.revision, personId: person.id, answers: BUSINESS } }));
   const own = (await json<Estimate>(server.call("GET", `/api/years/${key}/estimate`))).result.people[0]!;
   const assumed = Object.fromEntries(own.estimates.map((each) => [each.question, each.assumed]));
-  taxYear = await json<TaxYear>(server.call("PUT", `/api/years/${key}/answers`, { body: { revision: taxYear.revision, personId: person.id, answers: assumed } }));
+  const noDefault = province === "QC" ? { qcForestProducer: false } : {};
+  taxYear = await json<TaxYear>(server.call("PUT", `/api/years/${key}/answers`, { body: { revision: taxYear.revision, personId: person.id, answers: { ...assumed, ...noDefault } } }));
   taxYear = await json<TaxYear>(server.call("POST", `/api/years/${key}/slips/confirm`, { body: { revision: taxYear.revision } }));
   return { person, key, revision: taxYear.revision };
 }

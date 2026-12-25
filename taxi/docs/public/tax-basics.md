@@ -210,7 +210,10 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   line 18 for 2025 and line 19 for 2026), which can cost less if you owe the alternative minimum tax or the net
   investment income tax; Taxi takes the larger of the two and doesn't work that choice out yet. The state and
   local income tax is what was withheld during 2025, on your W-2s and on any 1099 that shows it, and what you paid
-  yourself in 2025. If one spouse filing separately itemizes, the other must too.
+  yourself in 2025. If one spouse filing separately itemizes, the other must too. Property tax counts only when paid
+  to a U.S. state, the District of Columbia, a U.S. territory such as Puerto Rico or Guam, or a local government in one
+  of them: foreign real estate and personal property taxes aren't deductible. Medical expenses leave
+  out premiums taken from your pay before tax, and count long-term care premiums only up to a limit by age.
 - **Health savings accounts.** Contributions to an HSA, for someone covered by a high-deductible health plan, are
   deducted on Form 8889, up to $4,300 for self-only coverage or $8,550 for family coverage for 2025, plus $1,000 at 55
   or older, less what your employer put in. What someone else put in for you, such as a parent, counts as yours (Form
@@ -231,7 +234,27 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   (under 65), count from the birthday itself. 65 or older also gives the deduction for seniors (Schedule 1-A), up to
   $6,000 for each person with a social security number valid for work, but none when married filing separately.
 - **Capital gains.** A gain on something you held more than a year, and qualified dividends, are taxed at 0%, 15% or
-  20%, less than other income. A capital loss lowers your income by $3,000 at most in a year; the rest carries over.
+  20%, less than other income. A capital loss lowers your income by $3,000 at most in a year; the rest carries over,
+  worked out on the Capital Loss Carryover Worksheet in the next year's Instructions for Schedule D. Qualified dividends
+  are part of the ordinary dividends, and some in box 1b of a Form 1099-DIV aren't qualified for you, such as those on
+  shares held less than 61 days of the 121 days around the ex-dividend date.
+  Sales a broker reports on Form 1099-B with their cost reported to the IRS, and that need no adjustment, go straight
+  on Schedule D. Other sales go on Form 8949 or a form of their own, which Taxi doesn't prepare yet, so it asks about
+  them and says so instead of leaving them out: a 1099-B with box 2's Ordinary (a gain that may be ordinary income),
+  box 3's Collectibles (Form 8949 with code C; a long-term gain on them can be taxed at up to 28%, on the 28% Rate
+  Gain Worksheet) or QOF, or box 7 (a loss not allowed as shown) checked, or futures in its boxes 8 to 11 (Form 6781);
+  shares from an employer plan (stock options, an employee stock purchase plan, restricted stock units), whose 1099-B
+  cost often leaves out what the W-2 already counted as wages, or any other sale on a 1099-B that needs a correction
+  the 1099-B doesn't make, such as a wrong cost, inherited shares it shows as short-term, or a wash sale it doesn't
+  show (Form 8949, a code in column (f) and any adjustment in column (g)); an investment in a qualified opportunity
+  fund (Form 8997 for one made with a deferred gain; Form 8949 for a sale, a gain deferred by investing in one (on the
+  return for the year of the gain, even when it is invested after that year ends, within the 180 days allowed), and a
+  deferred gain included in the year; for an investment made before 2027, any gain still deferred is included on
+  December 31, 2026, on the 2026 return); and sales not on a broker's 1099-B, such as real estate, a home with a Form
+  1099-S or a gain you can't exclude in full, collectibles and other personal items you sold yourself at a gain,
+  business property (Form 4797), an installment sale (Form 6252), a like-kind exchange (Form 8824), a fund's
+  undistributed capital gain (Form 2439) or a gain on property destroyed, stolen or condemned (Form 4684 for a casualty
+  or theft), and a loan you made or a stock or bond you owned that became worthless.
 - **The alternative minimum tax.** A second way of working out the tax, with fewer deductions. You pay the larger of
   the two. Few people owe it. Taxi works it out on Form 6251, but not for someone married filing separately whose
   alternative minimum taxable income (line 4) is over $900,350 for 2025: the form then adds part of the exemption back,

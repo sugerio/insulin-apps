@@ -102,6 +102,8 @@ describe("the worksheet's answers on a US return", () => {
     hasPension: false,
     hasSocialSecurity: false,
     hasOtherIncome: false,
+    qualifiedOpportunityFund: false,
+    hasOtherSales: false,
     died: "no",
     digitalAssets: false,
     hasMarketplace: false,

@@ -37,7 +37,7 @@ function reasons(formula: Formula): string[] {
   }
 }
 
-const NO = { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasItemized: false, hasValidSSN: true };
+const NO = { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasItemized: false, hasValidSSN: true };
 
 /** One adult with one W-2 in 2026; `taxable` is reached through wages less the 2026 standard deduction. */
 function oneW2(options: { taxable?: string; wages?: string; joint?: boolean; separate?: boolean; hoh?: boolean; dependants?: number; box4?: string; box10?: string }): EngineInput {
@@ -955,7 +955,7 @@ describe("the law's changes for 2026", () => {
     expect(person(answering(joint, "p1", { qualifiedTips: "28000.01" })).unhandled).toEqual([TIPS]);
     // The help says code TP is as much as Taxi takes; 2025's starts from box 7.
     expect(rules.questions.get("qualifiedTips")!.help).toContain("Taxi takes no more than that");
-    expect(rules2025.questions.get("qualifiedTips")!.help).toContain("Box 7 of");
+    expect(rules2025.questions.get("qualifiedTips")!.help).toContain("box 7 of your W-2s");
   });
 
   it("says filing separately gives up the earned income credit and the care credit only where their own rules take them away", () => {

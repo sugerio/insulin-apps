@@ -29,6 +29,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "hasValidSSN":true,
 "hasOtherForeignIncome":false,
@@ -55,7 +57,8 @@
 "coveredByPlan":false,
 "w2WagesWorkInCanada":"0",
 "foreignBonaFide":true,
-"usGovernmentPay":false
+"usGovernmentPay":false,
+"unreportedTips":"no"
 }
 },
 "slips":[

@@ -27,6 +27,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "carLoanInterest":"12000",
 "carLoanQualifies":"yes",
 "paidForCare":false,

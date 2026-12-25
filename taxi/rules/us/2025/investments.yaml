@@ -52,10 +52,24 @@ slips:
       1E: Cost or other basis
       1F: Accrued market discount
       1G: Wash sale loss disallowed
+      2: "Type of gain or loss: Ordinary, if checked"
+      3: "Proceeds from collectibles or a QOF, if checked"
       4: Federal income tax withheld
+      7: Loss not allowed based on amount in 1d, if checked
+      8: Profit or (loss) realized in {year} on closed contracts
+      9: Unrealized profit or (loss) on open contracts, 12/31/{lastYear}
+      10: Unrealized profit or (loss) on open contracts, 12/31/{year}
+      11: Aggregate profit or (loss) on contracts
+    # Boxes 2, 3 and 7 are checkboxes, each kept as a code when it is checked (box 2's short-term and long-term boxes
+    # are the part, CAT): each needs Form 8949 (US.salesScope).
     codes:
       CAT: [A, B, D, E]
-    # 1F and 1G need Form 8949: they aren't read, so an amount in them says so.
+      2: [ORDINARY]
+      3: [COLLECTIBLES, QOF]
+      7: [CHECKED]
+    # 1F and 1G need Form 8949, and boxes 8 to 11, regulated futures, foreign currency and section 1256 option contracts,
+    # Form 6781 (the 1099-B's box 11): they aren't read, so an amount in them says so. A slip amount has no sign, so a loss
+    # in boxes 8 to 11 is entered without it (hasBrokerSales, the reading note): any amount there refuses.
 
 params:
   zeroRateTopSingle:
@@ -118,7 +132,14 @@ questions:
     module: income
     slip: DIV
     ask: Dividends
-    help: A Form 1099-DIV from each fund, broker or company that paid you $10 or more of dividends or capital gain distributions.
+    # The qualified dividends that aren't: the Instructions, line 3a, Exception (schd-G8, SUG-8913).
+    help: >-
+      A Form 1099-DIV from each fund, broker or company that paid you $10 or more of dividends or capital gain
+      distributions. Box 1b, qualified dividends, is part of box 1a. Some dividends in box 1b aren't qualified for you:
+      those on shares you held less than 61 days of the 121 days that began 60 days before the ex-dividend date
+      (preferred stock, for dividends for periods of more than 366 days: less than 91 of the 181 days that began 90 days
+      before), not counting days your risk of loss was reduced. Leave them out of box 1b when you enter it. The
+      Instructions for Form 1040, line 3a, list the other exceptions (such as payments in lieu of dividends).
   hasBrokerSales:
     type: boolean
     module: income
@@ -126,27 +147,91 @@ questions:
     ask: Sales of stocks, bonds or funds
     help: >-
       A Form 1099-B from each broker. A broker's yearly statement usually sums the sales up by part of Form 8949 (box A,
-      B, D or E): enter one 1099-B for each part, with its proceeds and cost.
+      B, D or E): enter one 1099-B for each part, with its proceeds and cost. When a sale in a part has box 2's Ordinary,
+      box 3's Collectibles or QOF, or box 7 checked, check it on that part's 1099-B too: such a sale goes on Form 8949.
+      A futures account's 1099-B goes here too: enter its boxes 8 to 11 (futures and other section 1256 contracts, Form
+      6781) on a 1099-B of its own, a loss without its minus sign. This app doesn't take them yet, and the return says so.
+  # Shares from an employer plan, or a 1099-B sale that needs a correction it doesn't make (SUG-8913 schd-G6): asked of
+  # someone with a 1099-B summary (US.salesScope), as only their sales go straight on Schedule D. That takes a sale
+  # needing no adjustment to its basis, its type of gain or its gain, and no code in Form 8949's column (f): a wrong cost,
+  # inherited shares shown as short-term (code T), a wash sale the 1099-B doesn't show (W), a nominee's 1099-B (N), or a
+  # gain excluded or rolled over (Q, R, X) all rule it out (SUG-9771 P5).
+  brokerBasisCorrection:
+    type: boolean
+    module: income
+    ask: >-
+      Some sales were of shares from an employer plan (stock options, an employee stock purchase plan, restricted stock
+      units), or a sale on a 1099-B needs a correction the 1099-B doesn't make
+    help: >-
+      For shares from an employer's stock option or stock purchase plan, the cost in box 1e of the 1099-B often leaves
+      out what your W-2 already counted as wages, so that income would be taxed twice. Other sales need correcting too: a
+      cost that is wrong; shares you inherited that the 1099-B shows as short-term (they are generally long-term); a loss
+      on shares you also bought within 30 days before or after the sale, in another account or an IRA (a wash sale the
+      1099-B doesn't show); a 1099-B you got for someone else's sale; or small business stock whose gain you can exclude.
+      A sale that needs a correction goes on Form 8949, with a code in column (f) and any adjustment in column (g), not
+      straight on Schedule D.
+    default: false
+  # A qualified opportunity fund (SUG-8913 schd-G4): asked of each adult, as holding an investment in one made with a
+  # deferred gain at any time in the year needs Form 8997, whatever else the return has (Form 8997, Who Must File and
+  # "QOF investment"). Holding one made otherwise is refused too, on the safe side. A gain of the year invested after
+  # the year ends, within the 180 days, is deferred by an election on that year's return, so it is asked about too; and
+  # a deferred gain on an investment made before 2027 is included on December 31, 2026 at the latest (Notice 2026-40
+  # §§4.01 and 4.02, SUG-9771 P1 and P2). Unanswered, the return is estimated as No and isn't printed.
+  qualifiedOpportunityFund:
+    type: boolean
+    module: income
+    ask: At any time in {year}, you held or sold an investment in a qualified opportunity fund, or you invested a capital gain from {year} in one, in {year} or later within the 180 days allowed
+    help: >-
+      A qualified opportunity fund (QOF) invests in qualified opportunity zones. A capital gain invested in one within the
+      180 days allowed can be deferred by an election on the return for the year of the gain, even when the investment is
+      made after that year ends. For an investment made before 2027, any gain still deferred is included on December 31,
+      2026 (on the 2026 return), or earlier at an inclusion event such as a sale; for one made after 2026, at a sale or
+      other inclusion event, or 5 years after the investment, whichever is first. Anyone who held an investment in a QOF
+      made with a deferred gain at any time in {year} files Form 8997 with the return, and Form 8949 takes the sale of any
+      investment in a QOF, a gain deferred by investing in one, and a deferred gain included in {year}.
+    default: false
+  # Sales and exchanges not on a broker's 1099-B (SUG-8913 schd-G7), and a nonbusiness bad debt or a worthless
+  # security, which go on Form 8949 without being sales (SUG-9771 P4): asked of each adult.
+  hasOtherSales:
+    type: boolean
+    module: income
+    ask: Sales or exchanges not on a broker's 1099-B, or a loan you made or a stock or bond you owned that became worthless
+    help: >-
+      Such as land or other real estate; your home, when you got a Form 1099-S for it or can't exclude all of the gain;
+      collectibles or other personal items you sold yourself at a gain, or with a Form 1099-K; business property (Form
+      4797); an installment sale (Form 6252); futures and other section 1256 contracts not on a 1099-B (Form 6781); a
+      like-kind exchange (Form 8824); a fund's undistributed capital gain (Form 2439); or a gain on property destroyed,
+      stolen or condemned (Form 4684 for a casualty or theft). A loan you made outside a business that became worthless
+      (a nonbusiness bad debt), and a stock or bond that became worthless, go on Form 8949 too. Digital assets have their
+      own question. This app doesn't take these yet: the return says so instead of leaving them out.
+    default: false
   hasLossCarryover:
     type: boolean
     module: income
     ask: A capital loss carried over from {lastYear}
+    # The carryover is worked out on the Capital Loss Carryover Worksheet of the {year} Instructions for Schedule D, from
+    # the {lastYear} return; the {lastYear} Schedule D's lines 6 and 14 are the carryover into {lastYear} (schd-G10,
+    # SUG-8913).
     help: >-
-      A capital loss larger than the $3,000 ($1,500 filing separately) you could deduct in an earlier year carries over.
-      Your {lastYear} Schedule D, or its Capital Loss Carryover Worksheet, shows it.
+      A capital loss carries over from {lastYear} when your {lastYear} Schedule D, line 21, is a loss and either it is
+      smaller than the loss on line 16 (more than the $3,000, or $1,500 filing separately, you could deduct), or your
+      {lastYear} Form 1040, line 15, would be less than zero if it could be. Work it out with the Capital Loss Carryover
+      Worksheet in the {year} Instructions for Schedule D, from your {lastYear} return: your {lastYear} Schedule D's
+      lines 6 and 14 show the carryover into {lastYear}, not out of it. A carryover from a joint return you now file
+      separately from is deducted only on the return of the spouse who had the loss.
     default: false
   shortLossCarryover:
     type: money
     module: income
     parent: hasLossCarryover
     ask: Short-term capital loss carryover
-    help: Schedule D, line 6. Enter it as a positive amount.
+    help: Line 8 of the Capital Loss Carryover Worksheet, which goes on Schedule D, line 6. Enter it as a positive amount.
   longLossCarryover:
     type: money
     module: income
     parent: hasLossCarryover
     ask: Long-term capital loss carryover
-    help: Schedule D, line 14. Enter it as a positive amount.
+    help: Line 13 of the Capital Loss Carryover Worksheet, which goes on Schedule D, line 14. Enter it as a positive amount.
   # Asked of each adult living in the United States when the return has foreign tax on Forms 1099 the credit without
   # Form 1116 could take (S3.1); someone living outside it gives their Canadian income instead (foreign.yaml).
   foreignIncomeBeyond1099:
@@ -204,6 +289,50 @@ lines:
       if(countWhere(B.box1D, B.boxCAT, "B", "E") > 0,
       unsupported("Sales whose basis wasn't reported to the IRS (Form 8949 box B or E) go on Form 8949, which this app doesn't prepare yet"), 0))
     source: "Instructions, line 7a, Exception 2, and Schedule D, lines 1a and 8a: only sales with basis reported to the IRS and no adjustments go straight there"
+  # The sales the return can't report yet (SUG-8913 schd-G4 to G7), each on the return of the person whose it is, and
+  # as their spouse's on a joint return: a 1099-B's checkboxes, a cost to correct, a qualified opportunity fund, and
+  # sales not on a 1099-B. A 1099-B's boxes 8 to 11 aren't read, so they say so themselves.
+  US.salesScope:
+    label: Sales this app can't report yet
+    formula: >-
+      if(countWhere(B.box1D, B.box2, "ORDINARY") > 0, unsupported("A 1099-B with box 2's Ordinary checked reports a gain or loss that may be ordinary income, such as interest: it goes on Form 8949, which this app doesn't prepare yet"), 0)
+      + if(countWhere(B.box1D, B.box3, "COLLECTIBLES") > 0, unsupported("Sales of collectibles (a 1099-B with box 3's Collectibles checked) go on Form 8949 with code C, and a long-term gain on them can be taxed at up to 28%, through the 28% Rate Gain Worksheet, which this app doesn't work out yet"), 0)
+      + if(countWhere(B.box1D, B.box3, "QOF") > 0, unsupported("A 1099-B with box 3's QOF checked reports the sale of an investment in a qualified opportunity fund, which goes on Form 8949, with Form 8997 for an investment made with a deferred gain: this app doesn't prepare them yet"), 0)
+      + if(countWhere(B.box1D, B.box7, "CHECKED") > 0, unsupported("A 1099-B with box 7 checked reports proceeds from a change in a company's control or capital structure, on which you can't take a loss as the 1099-B shows it: the Form 8949 and Schedule D instructions say how to report it, which this app doesn't work out yet"), 0)
+      + if(line.US.ownBrokerSummaries > 0, if(answer.brokerBasisCorrection, unsupported("A sale of shares from an employer plan, or a sale the 1099-B doesn't get right, may need a correction on Form 8949 (a code in column (f) and any adjustment in column (g)), which this app doesn't prepare yet"), 0), 0)
+      + if(answer.qualifiedOpportunityFund, unsupported("An investment in a qualified opportunity fund made with a deferred capital gain is reported on Form 8997, and Form 8949 takes a sale of any investment in one, a capital gain deferred by investing in one and a deferred gain included in {year} (for an investment made before 2027, on December 31, 2026 at the latest): this app doesn't prepare them yet"), 0)
+      + if(answer.hasOtherSales, unsupported("Sales or exchanges not on a broker's 1099-B (real estate, a home, collectibles and other personal items, business property, installment sales, futures, like-kind exchanges, a fund's undistributed gain, property destroyed, stolen or condemned), and a worthless loan or security, go on Form 8949 and Schedule D, or on the form for each, which this app doesn't prepare yet"), 0)
+      + if(line.US.joint == 1,
+      if(countWhere(spouse.B.box1D, spouse.B.box2, "ORDINARY") > 0, unsupported("Your spouse's 1099-B with box 2's Ordinary checked reports a gain or loss that may be ordinary income, such as interest: it goes on Form 8949, which this app doesn't prepare yet"), 0)
+      + if(countWhere(spouse.B.box1D, spouse.B.box3, "COLLECTIBLES") > 0, unsupported("Your spouse's 1099-B with box 3's Collectibles checked reports sales of collectibles, which go on Form 8949 with code C, and a long-term gain on them can be taxed at up to 28%, through the 28% Rate Gain Worksheet, which this app doesn't work out yet"), 0)
+      + if(countWhere(spouse.B.box1D, spouse.B.box3, "QOF") > 0, unsupported("Your spouse's 1099-B with box 3's QOF checked reports the sale of an investment in a qualified opportunity fund, which goes on Form 8949, with Form 8997 for an investment made with a deferred gain: this app doesn't prepare them yet"), 0)
+      + if(countWhere(spouse.B.box1D, spouse.B.box7, "CHECKED") > 0, unsupported("Your spouse's 1099-B with box 7 checked reports proceeds from a change in a company's control or capital structure, on which a loss can't be taken as the 1099-B shows it: the Form 8949 and Schedule D instructions say how to report it, which this app doesn't work out yet"), 0)
+      + if(spouse.line.US.ownBrokerSummaries > 0, if(spouse.answer.brokerBasisCorrection, unsupported("Your spouse has a sale of shares from an employer plan, or a sale the 1099-B doesn't get right, which may need a correction on Form 8949 (a code in column (f) and any adjustment in column (g)): this app doesn't prepare it yet"), 0), 0)
+      + if(spouse.answer.qualifiedOpportunityFund, unsupported("Your spouse's investment in a qualified opportunity fund, if made with a deferred capital gain, is reported on Form 8997, and Form 8949 takes a sale of any investment in one, a capital gain deferred by investing in one and a deferred gain included in {year} (for an investment made before 2027, on December 31, 2026 at the latest): this app doesn't prepare them yet"), 0)
+      + if(spouse.answer.hasOtherSales, unsupported("Your spouse has sales or exchanges not on a broker's 1099-B (real estate, a home, collectibles and other personal items, business property, installment sales, futures, like-kind exchanges, a fund's undistributed gain, property destroyed, stolen or condemned), or a worthless loan or security, which go on Form 8949 and Schedule D, or on the form for each: this app doesn't prepare them yet"), 0), 0)
+    source: >-
+      Form 1099-B, Instructions for Recipient: box 2 ("If the 'Ordinary' box is checked, your security may be subject to
+      special rules"), box 3 (collectibles or a QOF), box 7 ("you cannot take a loss on your tax return based on gross
+      proceeds from a reportable change in control or capital structure"), box 1e; Instructions for Form 8949, who uses it
+      (nonbusiness bad debts, the worthlessness of a security, an involuntary conversion), Exception 1 (no adjustment to
+      the basis, the type of gain or the gain; not for collectibles, nor with box 2's Ordinary checked) and its codes (B,
+      C, N, Q, R, T, W, X, Z); Instructions for Schedule D, line 18 (the 28% Rate Gain Worksheet: a collectibles gain is
+      a long-term one) and line 1a and 8a, Example 3; Form 8997, Who Must File ("holding a QOF investment at any point
+      during the tax year") and Definitions (a QOF investment is one of eligible gain; "other nonqualifying investments in
+      the entity certified as a QOF are not reported on Form 8997"); Notice 2026-40, §4.01 (a gain still deferred on
+      December 31, 2026 is included then) and §4.02 (a gain invested after its year ends, within the 180 days, is
+      deferred on that year's return); Schedule D's question (a disposal of any investment in a QOF: attach Form 8949);
+      Instructions, line 7a: a sale of a capital asset goes on Form 8949 and Schedule D
+  # Qualified dividends are part of the ordinary dividends (Instructions, line 3a), as SCOPE.foreign checks the Canadian
+  # ones: more in box 1b than in box 1a is an entry to check (schd-G8, SUG-8913).
+  SCOPE.dividends:
+    label: Qualified dividends more than the ordinary dividends
+    formula: >-
+      if(sum(DIV.box1B) > sum(DIV.box1A),
+      unsupported("The qualified dividends on your Forms 1099-DIV (box 1b) are more than their ordinary dividends (box 1a), which include them: check them on Income"), 0)
+      + if(line.US.joint == 1, if(sum(spouse.DIV.box1B) > sum(spouse.DIV.box1A),
+      unsupported("The qualified dividends on your spouse's Forms 1099-DIV (box 1b) are more than their ordinary dividends (box 1a), which include them: check them on your spouse's Income"), 0), 0)
+    source: "Instructions, line 3a: qualified dividends are also included in the ordinary dividend total required to be shown on line 3b"
 
   F1040.3a:
     label: Qualified dividends

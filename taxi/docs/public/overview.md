@@ -135,6 +135,11 @@ The US return covers:
   0%, 15% or 20% (the Qualified Dividends and Capital Gain Tax Worksheet). Foreign tax on these forms of $300 or less
   ($600 jointly) is a credit, without Form 1116, when all the income from outside the United States is interest and
   dividends on Forms 1099: someone living in the United States with such tax is asked whether they had any other.
+  Income asks each adult about a qualified opportunity fund, and about sales not on a broker's 1099-B or a loan they
+  made or a stock or bond they owned that became worthless; and someone with a 1099-B about shares from an employer
+  plan or a sale on a 1099-B that needs a correction the 1099-B doesn't make. A 1099-B also takes its Ordinary,
+  Collectibles, QOF and "loss not allowed" checkboxes (boxes 2, 3 and 7) and its futures boxes 8 to 11. Each of these
+  is refused, below.
 - Living in Canada: Canadian wages, interest and dividends in US dollars, and the foreign tax credit for the Canadian
   income tax on Form 1116 (the general and passive categories, the high-tax kickout), or the foreign earned income
   exclusion on Form 2555 for a qualifying period of the whole tax year, with hints when the other way would cost less this
@@ -212,13 +217,18 @@ The US return covers:
   deduction of someone who can be claimed as a dependent, or itemized deductions (Schedule A) when they are larger:
   medical expenses over 7.5% of AGI (all of them at an AGI of zero or less), state and local taxes up to the 2025 limit of $40,000 (less at a higher income:
   the income tax withheld on each W-2, 1099-INT, 1099-DIV, 1099-NEC and 1099-R is counted, and you add what you paid and
-  what other forms show), mortgage interest and points on Form 1098, and gifts to charity. Filing separately, you itemize when your spouse
+  what other forms show; only property tax paid to a U.S. state, the District of Columbia, a U.S. territory such as Puerto
+  Rico or Guam, or a local government in one of them, as foreign real estate and personal property taxes aren't
+  deductible), mortgage interest and points on Form 1098, and gifts to charity. Medical expenses
+  leave out premiums taken from pay before tax, and count long-term care premiums only up to the limit for the covered
+  person's age. Filing separately, you itemize when your spouse
   does: with both returns prepared here, Taxi works out your two returns both ways (both of you itemizing, or both
   taking the standard deduction) and keeps whichever costs the two of you less in tax, state returns included; with
   only yours, Personal info asks whether your spouse itemizes. Also the deductions on Schedule 1-A: for seniors (each 65 or older with their own valid social security number, none when married filing separately), for
   qualified tips (up to $25,000), for the "half" of time-and-a-half overtime pay (up to $12,500, or $25,000 jointly),
   and for interest on a loan for a new car assembled in the U.S. (up to $10,000). Each is smaller at a higher income.
-  Filing separately, the tips and overtime deductions can't be taken. The tips amount starts from box 7 of the W-2.
+  Filing separately, the tips and overtime deductions can't be taken. The tips amount starts from box 7 of the W-2: only
+  tips in your income count.
 - Student loan interest: up to $2,500 (Schedule 1, line 21), smaller from $85,000 of modified AGI ($170,000 jointly).
   It lowers the AGI. Filing separately, or if someone can claim you, you can't deduct it.
 - Adjustments: contributions to a traditional IRA (up to $7,000, $8,000 at 50 or older), smaller in the phase-out
@@ -237,14 +247,22 @@ The US return covers:
 
 These come in later versions: allocated tips (box 8 of the W-2) and unreported tips (Form 4137), a business loss, a
 household employee (Schedule H), other income (unemployment,
-rent, alimony and the like: asked on Income), sales that need Form 8949, the 28% and section 1250 rates (the Schedule D
+rent, alimony and the like: asked on Income), sales that need Form 8949 (among them a 1099-B with box 2's Ordinary,
+box 3's Collectibles or QOF, or box 7 checked, and shares from an employer plan or a sale on a 1099-B that needs a
+correction the 1099-B doesn't make), an investment in a qualified opportunity fund (Form 8997, with Form 8949), sales
+and exchanges not on a broker's 1099-B (real estate, a home with a Form 1099-S or a gain you can't exclude in full,
+collectibles and other personal items, business property on Form 4797, installment sales on Form 6252, like-kind
+exchanges on Form 8824, a fund's undistributed gain on Form 2439, a gain on property destroyed, stolen or condemned,
+on Form 4684 for a casualty or theft), a loan you made or a stock or bond you owned that became worthless (Form 8949),
+futures and other section 1256 contracts (Form 6781, a 1099-B's boxes 8 to 11), the 28% and section 1250 rates (the Schedule D
 Tax Worksheet), foreign tax on Forms 1099 over $300 without Canadian tax (Form 1116 is prepared only for Canadian tax),
 Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian mutual funds (Form 8621), self-employment abroad,
 income from a country other than Canada, itemized deductions with Form 1116, a qualifying period of part of the year for
 Form 2555, pay as an employee of the U.S. Government excluded on Form 2555, the exclusion on a return with a qualified
 tips or overtime deduction, foreign tax on Forms 1099 with Canadian income or other income from outside the United
 States (Form 1116), a 1099-R code other than those above or a taxable amount the payer
-didn't figure, nondeductible IRA contributions (Form 8606), an exception to the 10% tax (Form 5329), HSA coverage for
+didn't figure, social security benefits repaid in the year more than those paid (Form SSA-1099, box 4 over box 3),
+qualified dividends more than the ordinary dividends on Forms 1099-DIV (box 1b over box 1a), nondeductible IRA contributions (Form 8606), an exception to the 10% tax (Form 5329), HSA coverage for
 part of the year or coverage that changed between self-only and family, HSA contributions over the limit, by someone
 who wasn't eligible in any month of 2025 or by someone who can be claimed as a dependent (an excess contribution, Form
 5329), HSA money not spent on qualified medical expenses,
@@ -273,6 +291,21 @@ Operation's address instead of the usual one, and the credit for other dependent
 education credits follow the numbers each needs. A dependant's lifetime learning credit that rests on an ITIN applied for
 or renewed with the return, when the return claims nothing else for them (such as the credit for other dependents or
 head of household status), isn't worked out: the IRS issues a dependant's ITIN only for such a benefit, so Taxi says so.
+Someone with tips or overtime is asked whether some of their tips weren't reported to their employer: those are income
+on Form 1040, line 1c, with Form 4137 for cash and charge tips of $20 or more in a month, which Taxi doesn't prepare yet,
+so the return says so.
+
+**A US return printed earlier, with the help this change corrects.** Taxi's question help used to leave out that
+property tax paid to another country isn't deductible, that premiums taken from pay before tax aren't medical expenses
+and long-term care premiums are limited by age, that only tips in your income count, that the capital loss carryover is
+the Capital Loss Carryover Worksheet's (line 8 and 13, worked from the year before's return, not that return's Schedule D
+lines 6 and 14), which dividends in box 1b aren't qualified, and that joint estimated tax is divided between separate
+returns as the spouses agree (or, if they can't agree, in proportion to each one's tax on the separate returns). Nor did
+Taxi stop at tips not reported to an employer (Form 1040, line 1c, and Form 4137), a Form 1099-DIV whose box 1b is
+more than box 1a, or a Form SSA-1099 whose box 4 is more than box 3 (box 5 typed without its parentheses was taxed).
+If you printed a US return before this changed and one of these applies to you, check that answer or slip and print it
+again; for tips not reported, or benefits repaid over those paid, Taxi now says so and doesn't print the return. A
+return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
 
 **A 2025 US return printed earlier.** Taxi used to count every age from the birthday, so it counted someone born on
 January 1 a year too young for the tests that count from the day before ("Ages" in
@@ -472,10 +505,15 @@ the New York City tax for a New York City resident and the Yonkers surcharge for
 where in New York you lived.
 
 - Additions and subtractions: interest from other states' bonds is added (you say how much is from New York bonds), and
-  414(h) retirement contributions of a public employee. Social security benefits, interest on U.S. obligations, a New
-  York State, local or federal government pension, and New York 529 contributions (up to $5,000, or $10,000 on a joint
-  return whichever of you contributed) are
-  subtracted. Someone who was 59½ or older can exclude up to $20,000 of other pension and IRA income.
+  414(h) retirement contributions of a public employee. Social security benefits, interest on U.S. obligations, a
+  government pension (of New York State or a New York local government, certain New York public authorities, the
+  federal government, a U.S. territory or possession, or the District of Columbia), and New York 529 contributions (up
+  to $5,000, or $10,000 on a joint return whichever of you contributed) are
+  subtracted. The government pension leaves out the part from working for another employer (such as a private
+  university) or from a supplemental annuity funded through salary reduction (but not the plans the Tax Department lists
+  as local government plans, such as the New York City Teachers' Retirement System's 403(b) plan), and distributions
+  from a government 457 deferred compensation plan. Someone who was 59½ or older can exclude up to $20,000 of other
+  pension and IRA income, periodic 457 distributions included.
 - The New York standard deduction ($8,000, $16,050 jointly, $11,200 as head of household, $3,100 for someone another
   person can claim), or Form IT-196 itemized deductions when they are larger, whatever the federal return does (filing
   separately with both New York returns here, both of you itemize or neither does, whichever costs the two of you less). Form
@@ -486,20 +524,23 @@ where in New York you lived.
   New York AGI. The New York City tax from its own table and rate schedule.
 - Credits: the household credits; the Empire State child credit ($1,000 for each child under 4, $330 for each child of 4
   to 16, Form IT-213); the earned income credits (30% of the federal credit for New York State, 10% to 30% for New York
-  City, Form IT-215); the child and dependent care credits (Form IT-216); the college tuition credit (Form IT-272); the
+  City, Form IT-215); the child and dependent care credits (Form IT-216); the college tuition credit (Form IT-272, on
+  undergraduate tuition at an approved college, university or occupational school, less financial aid, an employer's
+  reimbursement and refunds); the
   New York City school tax credits; and the New York City income tax elimination credit (Form IT-270).
 - The MCTMT for net earnings from self-employment over $50,000 in New York City or the seven counties near it.
 - Payments: the New York State tax withheld on each W-2 and 1099-R whose state box says NY, and the New York City and
   Yonkers tax withheld (box 19 of a W-2 with box 20 NYC or YONKERS, box 17 of a 1099-R with box 18), each amount in
   whole dollars as it is entered on Forms IT-2 and IT-1099-R: lines 72 to 74 are the totals of those entries. And New
-  York estimated payments. The sales or use tax is asked, as Form IT-201 can't leave it blank.
+  York estimated payments, with MCTMT estimated tax. The sales or use tax is asked, as Form IT-201 can't leave it blank.
 
 On the New York return, Taxi says so instead of giving a wrong amount for: a part-year resident or a spouse in another
 state (Form IT-203), a part-year New York City or Yonkers resident (Form IT-360.1), spouses who lived in different
 places, tax withheld for another state (Form IT-112-R), New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC (no
 New York form takes it: check with the payer whether it was paid to New York), Yonkers earnings of a nonresident (Form
 Y-203), a business both
-inside and outside the MCTMT zones, other additions and subtractions (Form IT-225), and the real property tax credit
+inside and outside the MCTMT zones, other additions and subtractions (Form IT-225, such as a New York City public
+employer's flexible benefits program, IRC 125, in box 14 of a W-2), and the real property tax credit
 (Form IT-214). The New York forms are printed after the federal ones, from tax.ny.gov: Form IT-201, Forms IT-196, IT-213,
 IT-215, IT-216, IT-270 and IT-272 when they apply, and Form IT-2 with a record for each W-2 (and Form IT-1099-R for each
 1099-R with New York tax withheld).

@@ -47,7 +47,7 @@ const leftOf = (form: FilledForm) =>
     ...details.map((detail) => `${detail.heading}: ${detail.tick !== undefined ? (detail.tick ? "X" : "") : detail.text !== undefined ? detail.text : detail.amount === undefined ? "?" : (detail.amount?.toString() ?? "")}`),
   ]);
 
-const CHILD = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, cantCareForSelf: false };
+const CHILD = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, cantCareForSelf: false, releasedToOther: false };
 /**
  * ny-nyc-hoh-care (Kim Ruiz, New York City, head of household) with these children in this order, and their care; with
  * $80,000 of wages, so that there is federal tax for the credit and Form 2441 is printed too.

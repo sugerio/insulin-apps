@@ -144,7 +144,8 @@ questions:
     ask: You and your spouse lived apart all of {year}
     help: >-
       Filing separately, more of your social security benefits are taxable if you lived with your spouse at any time in
-      {year} (Form 1040, line 6d), and the IRA deduction has a smaller limit. Filing jointly or separately, it also
+      {year} (Form 1040, line 6d), and the IRA deduction and the Roth IRA contribution limit can both be smaller (Pub.
+      590-A, Table 2-1, for the Roth IRA). Filing jointly or separately, it also
       decides the California renter's credit, when one of you had the homeowner's property tax exemption on a home of
       your own.
 
@@ -172,6 +173,9 @@ lines:
   US.ownEarlyDistribution:
     label: Taxable early distributions (code 1) on this person's Forms 1099-R
     formula: 'sumWhere(RIRA.box2A, RIRA.box7, "1") + sumWhere(R.box2A, R.box7, "1")'
+  # A distribution from a traditional IRA with nondeductible contributions, earlier ones (iraBasis) or this year's as the
+  # IRA deduction leaves them (adjustments.yaml US.ownIraNondeductible; incident SUG-8916 D1), is partly tax free by Form
+  # 8606, Part I, which isn't worked out: refused.
   US.ownRetirementScope:
     label: This person's Forms 1099-R this app doesn't work out
     formula: >-
@@ -183,7 +187,7 @@ lines:
       > countWhere(RIRA.box2A, RIRA.box7, "1", "2", "3", "4", "7") + countWhere(R.box2A, R.box7, "1", "2", "3", "4", "7"),
       unsupported("A Form 1099-R has no taxable amount in box 2a: enter it at Confirm (for a traditional IRA without nondeductible contributions, box 1). A pension's taxable part may need the Simplified Method, which this app doesn't work out"),
       if(count(RIRA.box1) + count(R.box1) == 0, 0,
-      if(line.US.ownIraTaxable > 0 and answer.iraBasis,
+      if(line.US.ownIraTaxable > 0 and (answer.iraBasis or line.US.ownIraNondeductible > 0),
       unsupported("Nondeductible contributions make part of an IRA distribution tax free, figured on Form 8606, which this app doesn't prepare"),
       if(answer.indirectRollover, unsupported("A rollover you made yourself within 60 days isn't worked out yet"),
       if(line.US.ownEarlyDistribution > 0 and answer.earlyException,
@@ -242,7 +246,10 @@ lines:
   SSW.6:
     label: Adjustments from Schedule 1
     formula: "line.S1.13 + line.S1.15 + line.S1.20"
-    source: "Worksheet, line 6: Schedule 1, lines 11 to 20, 23 and 25 (lines 13, 15 and 20 are the ones this app works out)"
+    source: >-
+      Worksheet, line 6: Schedule 1, lines 11 to 20, 23 and 25 (lines 13, 15 and 20 are the ones this app works out);
+      with a traditional IRA deduction and a retirement plan at work, Pub. 590-A, Appendix B, Worksheet 3, line 2: the
+      IRA deduction from Worksheet 2 (US.iraBenefits worked out the benefits without it, Worksheet 1)
   SSW.7:
     label: Income over the adjustments
     formula: "max(0, line.SSW.5 - line.SSW.6)"
@@ -270,4 +277,7 @@ lines:
   F1040.6b:
     label: Taxable social security benefits
     formula: "if(line.SSW.1 == 0, 0, if(line.SSW.7 == 0, 0, min(line.SSW.16, round(line.SSW.1 * param.benefitsMost, 2))))"
-    source: "Worksheet, lines 17 and 18: the smaller of line 16 and 85% of the benefits"
+    source: >-
+      Worksheet, lines 17 and 18: the smaller of line 16 and 85% of the benefits; with a traditional IRA deduction and a
+      retirement plan at work, Pub. 590-A, Appendix B, Worksheet 3, line 19, worked out the same way with Worksheet 2's
+      IRA deduction

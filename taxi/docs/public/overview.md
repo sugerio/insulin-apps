@@ -161,7 +161,11 @@ The US return covers:
 - Filing status: single, married filing jointly, married filing separately, head of household, or qualifying
   surviving spouse. A married couple chooses on Personal info. Jointly, both spouses are on one return, the person
   preparing's: each enters their own W-2s and answers on it. Separately, each spouse prepared here gets their own
-  return. Head of household and qualifying surviving spouse apply when the dependants and answers say so.
+  return. Head of household and qualifying surviving spouse apply when the dependants and answers say so, head of
+  household also for a married person filing separately who is considered unmarried (a spouse who was a nonresident
+  alien for some or all of the year, wherever you live, or living apart all of the last 6 months of the year with your
+  child). A dependant who lives in Canada or Mexico counts as a dependent, but not for the child tax credit or the credit
+  for other dependents.
 - Dependants: each dependant in the year gets a few questions on Personal info (relationship, months with you, school,
   support, social security number). The app works out who is a qualifying child or qualifying relative, the child tax
   credit ($2,200 for each child under 17 with a social security number), the credit for other dependents ($500), the
@@ -190,6 +194,11 @@ The US return covers:
   and SSN on it. A child who can't care for themselves is a qualifying person at any age, counted once, even when you could be claimed
   as someone else's dependent; a child under 13 who can care for themselves isn't one then. Filing jointly, 2024
   benefits used in the grace period with no box 10 on either W-2 and partly taxed aren't worked out: Taxi says so.
+  Married and filing separately, or married as head of household, without living apart from your spouse all of the last
+  6 months of the year, there is no credit, and the benefits are excluded only up to your spouse's earned income (pay in
+  their U.S. gross income) and $2,500; Taxi then doesn't prepare a New York return with care or benefits for a married
+  head of household, as New York's instructions let a head of household claim its credit and which rule applies isn't
+  settled.
   Filing jointly, a spouse who was a full-time student or couldn't care for themselves, and had no wages, counts as
   earning $250 ($500) a month.
 - The education credits (Form 8863), for you, your spouse filing jointly, or a dependant 14 or older. You enter each
@@ -234,10 +243,15 @@ The US return covers:
   deduction is limited (more than $25,000 of tips, or modified AGI of $151,000 or more, $301,000 jointly) aren't worked
   out: the return says so.
 - Student loan interest: up to $2,500 (Schedule 1, line 21), smaller from $85,000 of modified AGI ($170,000 jointly).
-  It lowers the AGI. Filing separately, or if someone can claim you, you can't deduct it.
-- Adjustments: contributions to a traditional IRA (up to $7,000, $8,000 at 50 or older), smaller in the phase-out
-  when you or your spouse are covered by a retirement plan at work (filing separately while you lived together, it is
-  gone at $10,000 of modified AGI); and contributions to a health savings account made by you, or by someone else for
+  It lowers the AGI. Filing separately, or if someone claims you (or your spouse, filing jointly) as a dependent on
+  their return, you can't deduct it; someone who could claim you but doesn't takes nothing away.
+- Adjustments: contributions to a traditional IRA (up to $7,000, $8,000 at 50 or older, and at most your compensation;
+  filing jointly, the spouse with less compensation has the spousal limit, on both compensations less the other's
+  traditional and Roth IRA contributions), smaller in the phase-out when you or your spouse are covered by a retirement
+  plan at work (filing separately while you lived together, it is gone at $10,000 of modified AGI), with social security
+  benefits counted in that modified AGI as Pub. 590-A, Appendix B, works them out; Deductions also asks about Roth IRA
+  contributions, which share the limit, and Finish names Form 8606 for contributions within the limit you can't deduct;
+  and contributions to a health savings account made by you, or by someone else for
   you such as a parent, but not by your employer (Form 8889, line 2), up to the year's limit less what your employer put in (box 12 of the W-2, code W, which alone puts the
   HSA on your return), with money taken out of it for qualified medical expenses on Form 8889, Part II. When both spouses can
   contribute and either has family coverage, they share the family limit, half each unless they agree on another
@@ -266,7 +280,12 @@ Form 2555, pay as an employee of the U.S. Government excluded on Form 2555, the 
 tips or overtime deduction, foreign tax on Forms 1099 with Canadian income or other income from outside the United
 States (Form 1116), a 1099-R code other than those above or a taxable amount the payer
 didn't figure, social security benefits repaid in the year more than those paid (Form SSA-1099, box 4 over box 3),
-qualified dividends more than the ordinary dividends on Forms 1099-DIV (box 1b over box 1a), nondeductible IRA contributions (Form 8606), an exception to the 10% tax (Form 5329), HSA coverage for
+qualified dividends more than the ordinary dividends on Forms 1099-DIV (box 1b over box 1a), preparing Form 8606 for
+nondeductible IRA contributions (Finish names it, with the amount) and a traditional IRA distribution in a year with
+them, IRA contributions over the limit, traditional or Roth (an excess contribution, Form 5329: the return says so, with
+the amount), Roth IRA contributions with a modified AGI over the start of the Roth phase-out (a reduced Roth limit,
+Pub. 590-A Worksheet 2-2), the earnings taken out with a contribution (income for the year it was made in), a
+conversion to a Roth IRA (Form 8606, Part II), an exception to the 10% tax (Form 5329), HSA coverage for
 part of the year or coverage that changed between self-only and family, HSA contributions over the limit, by someone
 who wasn't eligible in any month of 2025 or by someone who can be claimed as a dependent (an excess contribution, Form
 5329), HSA money not spent on qualified medical expenses,
@@ -410,6 +429,24 @@ return out (with only U.S. Government pay from work in Canada, answer No to excl
 without the exclusion, and the tax can be higher). For the last, Form 8960 line 14 is now $125,000, so the net investment
 income tax (Schedule 2, line 12) and the total tax can be higher. If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
 
+**A 2025 US return printed earlier with a filing status Taxi refused.** Taxi used to refuse head of household to a married
+person who lived apart from their spouse all of the last 6 months of the year with their child, and, in the United
+States, to a person whose spouse was a nonresident alien; to a person whose stepchild or other dependant lived in Canada
+or Mexico; and to a person someone else can claim, living with their own child. It refused qualifying surviving spouse
+when the child had too much income or filed a joint return, or the widow or widower could be claimed. It also gave a
+married head of household who didn't live apart from their spouse the credit for child care, and excluded their
+dependent care benefits up to $5,000 instead of up to their spouse's earned income and $2,500. And it gave head of
+household through a parent or another relative, and qualifying surviving spouse, when that person or child had no SSN,
+ITIN or ATIN and none was applied for, or when the widow or widower couldn't have filed jointly for the year their
+spouse died, and it listed a dependant with no number and none applied for in Form 1040's Dependents. If you printed a
+2025 US return before this changed in any of these situations, answer the new questions (whether a dependant lives in
+Canada or Mexico, whether a child was married, whether you could have filed jointly for the year your spouse died,
+whether your spouse was a nonresident alien, whether you lived apart from your spouse all of the last 6 months of the
+year, whether you paid over half the cost of your home) and print it again: the filing status, the standard deduction, the tax, the credits and the refund or amount owed can
+change, and a New York return of a married head of household with care isn't prepared until the rule New York applies is
+settled. If you already mailed it and they differ, a return already filed is corrected with Form 1040-X (and New York's
+Form IT-201-X, or California's Form 540 with Schedule X), which Taxi doesn't prepare.
+
 **Form 2441's line 2 and New York's Form IT-216 line 3, printed earlier.** Taxi used to list on these lines only the
 people with care paid, in the order Profile lists them (children before other dependants, the oldest first), three at
 most on Form IT-216 with no mark in column D, and to
@@ -419,6 +456,22 @@ and its Form 2441 or Form IT-216 had any of these: a qualifying person with no c
 persons; on Form IT-216, a person who can't care for themselves, or two or more people not listed youngest first; or,
 when you could be claimed as someone else's dependent, a child listed who can care for themselves and wasn't counted. The credits and every amount stay the same:
 only the lists, and the sheet or statement for the people past the form's rows, change.
+
+**A 2025 US return with an IRA contribution or student loan interest, printed earlier.** Taxi used to leave social
+security benefits out of the modified AGI of the IRA phase-out, so someone covered by a retirement plan at work could
+deduct too much (and had the deduction refused when their other income was already over the start of the phase-out); to
+give the spousal IRA limit to the spouse who earns more too; and to deny the student loan interest deduction to someone
+who could be claimed as a dependent but wasn't. If you printed a 2025 US return before this changed, check it again: the
+IRA deduction (Schedule 1, line 20), the student loan interest deduction (line 21), the taxable social security benefits
+(Form 1040, line 6b) and the refund or amount owed can change. Deductions now also asks about Roth IRA contributions,
+even if you said No about a traditional IRA, and Personal info whether someone claims you as a dependent when someone
+can and you paid student loan interest: the return isn't finished until you answer. Finish now names Form 8606 for
+traditional IRA contributions you can't deduct, and the return says it isn't worked out, and doesn't print, when IRA
+contributions are over the limit (traditional or Roth), when there are Roth IRA contributions with a modified AGI over
+the start of the Roth phase-out, or when a traditional IRA distribution comes in a year with nondeductible
+contributions. If you already mailed it and the amounts differ, a return already filed is corrected with Form 1040-X
+(and New York's Form IT-201-X, or California's Form 540 with Schedule X, when it changes them), which Taxi doesn't
+prepare.
 
 ### California
 

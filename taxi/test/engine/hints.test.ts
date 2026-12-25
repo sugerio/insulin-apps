@@ -316,6 +316,32 @@ describe("2025 US hints", () => {
     expect(found).toEqual([expect.objectContaining({ personId: "p1", kind: "info", effect: "1779", effectLabel: "Filing jointly saves", change: [] })]);
   });
 
+  it("tells a couple filing separately what filing jointly saves when one of them is a head of household who lived apart", () => {
+    // Married persons who live apart (IRC 7703(b)): Alex lived apart from Sam with their daughter, so files as head of
+    // household, still a separate return from Sam's. With Sam's wages at $150,000, filing jointly still costs less.
+    const input = answeredFor(golden("care-separate-living-apart"), "joint");
+    // Filed jointly, the care credit also asks whether Sam needed care, and each spouse's months as a student (none).
+    input.answers.p1 = { ...input.answers.p1, spouseNeedsCare: false, studentOrDisabledMonths: "0" };
+    input.answers.p2 = { ...input.answers.p2, studentOrDisabledMonths: "0" };
+    input.slips = input.slips.map((slip) => (slip.person === "p2" ? { ...slip, boxes: { ...slip.boxes, 1: "150000", 5: "150000" } } : slip));
+    const evaluation = new Evaluation(us, input);
+    expect(["US.hoh", "US.separate"].map((id) => evaluation.line("p1", id).value?.toString())).toEqual(["1", "0"]);
+    const joint = { ...input, family: { ...input.family, filingStatus: "joint" } };
+    const saving = net(joint) - net(input);
+    expect(saving).toBeGreaterThan(0);
+    const found = findHints(us, input).filter((hint) => hint.id === "fileJointly");
+    expect(found).toEqual([expect.objectContaining({ personId: "p1", kind: "info", effect: String(saving), effectLabel: "Filing jointly saves" })]);
+    // 2026's hint, its own copy, the same.
+    const us2026 = rulesFor("us", 2026)!;
+    const next = (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/care-separate-living-apart.json"), "utf8")) as { input: EngineInput }).input;
+    const answered = answeredFor(next, "joint");
+    answered.answers.p1 = { ...answered.answers.p1, spouseNeedsCare: false, studentOrDisabledMonths: "0" };
+    answered.answers.p2 = { ...answered.answers.p2, studentOrDisabledMonths: "0" };
+    answered.slips = answered.slips.map((slip) => (slip.person === "p2" ? { ...slip, boxes: { ...slip.boxes, 1: "150000", 5: "150000" } } : slip));
+    expect(new Evaluation(us2026, answered).line("p1", "US.hoh").value?.toString()).toBe("1");
+    expect(findHints(us2026, answered).map((hint) => hint.id)).toContain("fileJointly");
+  });
+
   it("works the other filing status out with the caller's input, and says nothing when it costs more", () => {
     const input = golden("joint-same-couple");
     const asked: string[] = [];

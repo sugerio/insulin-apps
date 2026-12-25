@@ -93,7 +93,8 @@
 "died":"no",
 "cryptoDisposed":false,
 "sinStatus":"sin",
-"cryptoHeld":false
+"cryptoHeld":false,
+"qcForestProducer":false
 },
 "p2":{
 "hasChildCare":true,
@@ -172,7 +173,8 @@
 "died":"no",
 "cryptoDisposed":false,
 "sinStatus":"sin",
-"cryptoHeld":false
+"cryptoHeld":false,
+"qcForestProducer":false
 }
 },
 "slips":[

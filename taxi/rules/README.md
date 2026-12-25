@@ -2,7 +2,8 @@
 
 All of Taxi's tax knowledge is here, as YAML: `rules/<country>/<year>/`, one folder per year (`ca/2025`, `us/2025`).
 `npm run rules` checks every folder and writes what the app ships, `src/app/shared/rules/<country>-<year>.json`; the
-format of each file is in `src/app/shared/engine/compile.ts`, and `taxi/AGENTS.md` says what to run.
+format of each file is in `src/app/shared/engine/compile.ts`, and `taxi/AGENTS.md` says what to run. The JSON isn't
+kept in git: `npm run dev`, `typecheck`, `test` and `build` run `npm run rules` first, so every checkout writes its own.
 
 ## A year's folder
 

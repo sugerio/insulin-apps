@@ -159,11 +159,14 @@ lines:
     label: Filing status is Head of household (1 for yes)
     formula: >-
       if(family.maritalStatus == "married" and line.US.considerUnmarried == 0, 0, if(line.US.qss == 1, 0, if(line.US.claimsDependants == 0, 0,
-      if(sum(dependants.DEP.hohQualifying) == 0, 0, if(answer.paidHalfOfHome, 1, 0)))))
+      if(sum(dependants.DEP.hohQualifying) > 0, if(answer.paidHalfOfHome, 1, if(sum(dependants.DEP.hohParent) > 0, 1, 0)),
+      if(sum(dependants.DEP.hohParent) > 0, 1, 0)))))
     source: >-
       Instructions, Head of Household: unmarried, or considered unmarried with a spouse who was a nonresident alien
-      (foreign.yaml), paid over half the cost of keeping up a home, with a qualifying person; it is never worse than Single
-      or married filing separately
+      (foreign.yaml), and either Test 1 (over half the cost of the main home of your father or mother, your dependent,
+      who didn't have to live with you: DEP.hohParent) or Test 2 (over half the cost of your home, where a qualifying
+      person lived with you more than half the year: DEP.hohQualifying); it is never worse than Single or married
+      filing separately
   US.qss:
     label: Filing status is Qualifying surviving spouse (1 for yes)
     formula: >-
@@ -414,10 +417,40 @@ lines:
     label: Total investment income
     formula: "line.F1040.2b + line.F1040.3b + line.F1040.7a"
     source: "Form 8960, lines 1, 2, 5a and 8: taxable interest, ordinary dividends, and the net gain or loss of Form 1040 line 7a; no annuities, rents or business income here"
+  # Lines 9b to 11: the state and local income taxes deducted on Schedule A, allocated to the investment income by line 8
+  # over AGI, the reasonable method Taxi Lead chose (SUG-8950, Fix D). No investment interest (9a), other investment
+  # expenses (9c) or other modifications (10).
+  F8960.incomeTax:
+    label: State and local income taxes deducted on Schedule A
+    formula: "if(line.US.itemizes == 1 and line.SA.5d > 0, line.SA.5e * line.SA.5a / line.SA.5d, 0)"
+    source: >-
+      Instructions for Form 8960, Line 9b and Reasonable method allocations: the income taxes "properly deducted" on
+      Schedule A, so 0 without itemizing, and their share of line 5e when the limit cuts lines 5a to 5c (line 5e times
+      line 5a over line 5d). The real estate and personal property taxes on a home or a car aren't attributable to
+      investment income, sales taxes aren't deductible in computing it, and line 5a holds no foreign taxes (Form 1116)
+  F8960.ratio:
+    label: Investment income's share of AGI
+    formula: "if(line.F1040.11a <= 0 or line.F8960.8 <= 0, 0, min(1, line.F8960.8 / line.F1040.11a))"
+    source: >-
+      Instructions for Form 8960, Reasonable method allocations: "an allocation of the deduction based on the ratio of the
+      amount of a taxpayer's gross investment income (Form 8960, line 8) to the amount of the taxpayer's AGI". Taxi's
+      choices within that method: 0 when line 8 or AGI is zero or less, and at most 1
+  F8960.9b:
+    label: State, local and foreign income tax allocable to investment income
+    formula: "round(line.F8960.incomeTax * line.F8960.ratio, 2)"
+    source: "Form 8960, line 9b: the income taxes deducted, times line 8 over AGI"
+  F8960.9d:
+    label: Investment expenses
+    formula: "line.F8960.9b"
+    source: "Form 8960, line 9d: lines 9a, 9b and 9c (line 9b only)"
+  F8960.11:
+    label: Total deductions and modifications
+    formula: "line.F8960.9d"
+    source: "Form 8960, line 11: lines 9d and 10 (line 9d only)"
   F8960.12:
     label: Net investment income
-    formula: "max(0, line.F8960.8)"
-    source: "Form 8960, line 12: line 8 less the deductions of lines 9 to 11 (none worked out); if zero or less, 0"
+    formula: "max(0, line.F8960.8 - line.F8960.11)"
+    source: "Form 8960, line 12: line 8 less line 11; if zero or less, 0"
   F8960.13:
     label: Modified adjusted gross income
     formula: "line.F1040.11a + line.US.excludedForeign"

@@ -23,7 +23,8 @@
 "citizenOrResident":true,
 "fullTimeStudent":true,
 "studentExpenses":"4500",
-"studentCredit":"aotc"
+"studentCredit":"aotc",
+"releasedToOther":false
 }
 },
 {
@@ -39,7 +40,8 @@
 "citizenOrResident":true,
 "fullTimeStudent":true,
 "studentExpenses":"3000",
-"studentCredit":"llc"
+"studentCredit":"llc",
+"releasedToOther":false
 }
 }
 ],

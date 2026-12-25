@@ -39,7 +39,8 @@
 "digitalAssets":false,
 "hasValidSSN":true,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"caHomeownerExemption":false
 }
 },
 "slips":[

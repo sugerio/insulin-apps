@@ -1,5 +1,5 @@
 {
-"about":"California, 2026, single with $60,000 of wages and $3,000 of exempt-interest dividends: $2,000 from a fund with exactly 50% of its assets in obligations California doesn't tax at each quarter's end, which reports 70% of its dividends as from them ($1,400 not taxed), and $1,000 from a fund at 49%, all of which California taxes (R&TC 17145): column C adds $1,600. The California amounts after line 17 are left out: California's 2026 figures aren't in the rules yet",
+"about":"California, 2026, single with $60,000 of wages and $3,000 of exempt-interest dividends: $2,000 from a fund with exactly 50% of its assets in obligations California doesn't tax at each quarter's end, which reports 70% of its dividends as from them ($1,400 not taxed), and $1,000 from a fund at 49%, all of which California taxes (R&TC 17145): column C adds $1,600. The California amounts after line 17 are left out: the case pins the lines incident SUG-9142's fix changes",
 "input":{
 "country":"us",
 "year":2026,
@@ -28,7 +28,7 @@
 "hasItemized":false,
 "hasOtherIncome":false,
 "paidForCare":false,
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caFullYearCoverage":true,
 "caUseTax":"0",
 "caPaidRent":false,

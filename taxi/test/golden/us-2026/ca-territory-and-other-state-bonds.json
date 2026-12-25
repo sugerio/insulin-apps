@@ -1,5 +1,5 @@
 {
-"about":"California, 2026, single with $60,000 of wages and $3,000 of tax-exempt interest: $1,000 from Puerto Rico bonds, $500 from Guam's and $500 from California's, which California doesn't tax (48 USC 745 and 1423a), and $1,000 from Illinois's, which it does: Schedule CA line 2, column C adds $1,000. The California amounts after line 17 are left out: California's 2026 figures aren't in the rules yet",
+"about":"California, 2026, single with $60,000 of wages and $3,000 of tax-exempt interest: $1,000 from Puerto Rico bonds, $500 from Guam's and $500 from California's, which California doesn't tax (48 USC 745 and 1423a), and $1,000 from Illinois's, which it does: Schedule CA line 2, column C adds $1,000. The California amounts after line 17 are left out: the case pins the lines incident SUG-9142's fix changes",
 "input":{
 "country":"us",
 "year":2026,
@@ -28,7 +28,7 @@
 "hasItemized":false,
 "hasOtherIncome":false,
 "paidForCare":false,
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caFullYearCoverage":true,
 "caUseTax":"0",
 "caPaidRent":false,

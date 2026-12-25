@@ -1,5 +1,5 @@
 {
-"about":"California, 2026, head of household with $70,000 of wages and a son of 5 with no SSN, ITIN or ATIN, and no care: no California dependent exemption credit (Form 540, line 10, box 0), which needs the dependant's identifying number on the return (R&TC 17054(d)(2)(A)(ii)); someone living in the United States can get an ITIN, so FTB 3568 isn't for them. The California amounts are left out: California's 2026 figures aren't in the rules yet",
+"about":"California, 2026, head of household with $70,000 of wages and a son of 5 with no SSN, ITIN or ATIN, and no care: no California dependent exemption credit (Form 540, line 10, box 0), which needs the dependant's identifying number on the return (R&TC 17054(d)(2)(A)(ii)); someone living in the United States can get an ITIN, so FTB 3568 isn't for them. The California amounts are left out: the case pins the lines incident SUG-9142's fix changes",
 "input":{
 "country":"us",
 "year":2026,
@@ -48,7 +48,7 @@
 "hasItemized":false,
 "hasOtherIncome":false,
 "paidForCare":false,
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caFullYearCoverage":true,
 "caUseTax":"0",
 "caPaidRent":false,

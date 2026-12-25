@@ -1,5 +1,5 @@
 {
-"about":"California, 2026, married filing separately, only your return here, $45,000 of wages and separate property only: you rent, your spouse had the homeowner's property tax exemption on a separate home, and you lived apart all year: renter's credit $60 (questions 9 to 11). A California separate return is refused today (Form 8958), so this pins California's lines for when it isn't; the amounts after the credit are left out: California's 2026 figures aren't in the rules yet",
+"about":"California, 2026, married filing separately, only your return here, $45,000 of wages and separate property only: you rent, your spouse had the homeowner's property tax exemption on a separate home, and you lived apart all year: renter's credit $60 (questions 9 to 11). A California separate return is refused today (Form 8958), so this pins California's lines for when it isn't; the amounts after the credit are left out: the case pins the lines incident SUG-9142's fix changes",
 "input":{
 "country":"us",
 "year":2026,
@@ -30,7 +30,7 @@
 "hasItemized":false,
 "hasOtherIncome":false,
 "paidForCare":false,
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caFullYearCoverage":true,
 "caUseTax":"0",
 "caPaidRent":true,

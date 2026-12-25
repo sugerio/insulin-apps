@@ -1,5 +1,5 @@
 {
-"about":"California, 2026, head of household with $90,000 of wages and a child of 10 whose expired ITIN is renewed with Form W-7 sent with the return: the ITIN is written on the return, so line 10 counts them (box 1). The California amounts are left out: California's 2026 figures aren't in the rules yet",
+"about":"California, 2026, head of household with $90,000 of wages and a child of 10 whose expired ITIN is renewed with Form W-7 sent with the return: the ITIN is written on the return, so line 10 counts them (box 1). The California amounts are left out: the case pins the lines incident SUG-9142's fix changes",
 "input":{
 "country":"us",
 "year":2026,
@@ -48,7 +48,7 @@
 "hasItemized":false,
 "hasOtherIncome":false,
 "paidForCare":false,
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caFullYearCoverage":true,
 "caUseTax":"0",
 "caPaidRent":false,

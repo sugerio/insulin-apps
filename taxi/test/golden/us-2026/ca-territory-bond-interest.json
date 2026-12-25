@@ -1,5 +1,5 @@
 {
-"about":"California, 2026, single with $60,000 of wages and $3,000 of tax-exempt interest, all from Puerto Rico bonds (1099-INT box 8): no State may tax it (48 USC 745), so the whole $3,000 is tax-exempt interest California doesn't tax and Schedule CA line 2, column C adds nothing. The California amounts after line 17 are left out: California's 2026 figures aren't in the rules yet",
+"about":"California, 2026, single with $60,000 of wages and $3,000 of tax-exempt interest, all from Puerto Rico bonds (1099-INT box 8): no State may tax it (48 USC 745), so the whole $3,000 is tax-exempt interest California doesn't tax and Schedule CA line 2, column C adds nothing. The California amounts after line 17 are left out: the case pins the lines incident SUG-9142's fix changes",
 "input":{
 "country":"us",
 "year":2026,
@@ -28,7 +28,7 @@
 "hasItemized":false,
 "hasOtherIncome":false,
 "paidForCare":false,
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caFullYearCoverage":true,
 "caUseTax":"0",
 "caPaidRent":false,

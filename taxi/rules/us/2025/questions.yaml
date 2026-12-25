@@ -71,7 +71,9 @@ questions:
     ask: Tips or overtime pay
     help: >-
       Tips you received in a tipped job, or overtime pay for hours over 40 a week. For {year} you can deduct qualified
-      tips and the "half" of time-and-a-half overtime on Schedule 1-A; filing separately, you can't.
+      tips and the "half" of time-and-a-half overtime on Schedule 1-A. Married, you can only on a joint return, or as
+      head of household when you lived apart from your spouse with your child: not filing separately, nor as head of
+      household only because your spouse was a nonresident alien.
     default: false
 
   hasOtherIncome:

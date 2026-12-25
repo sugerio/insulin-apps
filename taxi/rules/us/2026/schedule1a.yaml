@@ -90,8 +90,9 @@ lines:
       225(a): only qualified overtime compensation included on the statements of 6041(d)(4) or 6051(a)(19), of which
       this app takes only the W-2's (6051(a)(19)); and the draft 2026 Instructions, Schedule 1-A, line 16: only the
       amount in box 12 with code TT
-  # 2025's, with an answer over the person's code TP refused first, on every return (a separate one, or one without a
-  # valid social security number, deducts no tips), each spouse's against their own W-2s on a joint return.
+  # 2025's, with an answer over the person's code TP refused first, on every return (a married person's without a joint
+  # return, US.marriedNotJoint, or one without a valid social security number, deducts no tips, but the part over code TP
+  # may still be income on line 1c), each spouse's against their own W-2s on a joint return.
   S1A.4c:
     label: Qualified tips received as an employee
     formula: >-
@@ -99,21 +100,27 @@ lines:
       unsupported("Your qualified tips are more than box 12, code TP, of your Forms W-2, and this app can't take the part over it: tips you didn't report to your employer are income on Form 1040, line 1c, and may need Form 4137, which this app doesn't prepare, and a W-2 that is wrong needs a corrected one from your employer"),
       if(if(line.US.joint == 1, if(spouse.answer.hasTipsOrOvertime, spouse.answer.qualifiedTips > spouse.line.US.boxTips, false), false),
       unsupported("Your spouse's qualified tips are more than box 12, code TP, of their Forms W-2, and this app can't take the part over it: tips they didn't report to their employer are income on Form 1040, line 1c, and may need Form 4137, which this app doesn't prepare, and a W-2 that is wrong needs a corrected one from their employer"),
-      if(line.US.separate == 1, 0, line.US.ownTips + if(line.US.joint == 1, spouse.line.US.ownTips, 0))))
+      if(line.US.separate == 1, 0, if(line.US.joint == 1, line.US.ownTips + spouse.line.US.ownTips,
+      if(line.US.ownTips == 0, 0, if(line.US.marriedNotJoint == 1, 0, line.US.ownTips))))))
     source: >-
-      Schedule 1-A (2026), line 4: if married, you must file jointly to claim the deduction; filing jointly, both
-      spouses' tips. Column (iii) takes the tips in box 12, code TP, and column (iv) those reported on Form 4137 (IRC
-      224(a)), which this app doesn't prepare
+      Schedule 1-A (2026), line 4: if married, you must file jointly to claim the deduction (IRC 224(f), a married
+      individual within 7703, and Treas. Reg. 1.224-1(f)(2): US.marriedNotJoint); filing jointly, both spouses' tips.
+      Column (iii) takes the tips in box 12, code TP, and column (iv) those reported on Form 4137 (IRC 224(a)), which
+      this app doesn't prepare
 
 # Finish and the worksheet say when the overtime answered was more than code TT, with the amount taken, only where the
-# deduction is taken at all (a valid social security number, and not filing separately).
+# person can take the deduction (a valid social security number, and a joint return if married: US.marriedNotJoint). A
+# married head of household's test is read only where line 16 has overtime to take, as S1A.14c reads it, so the note
+# alone never asks whether they lived apart.
 notes:
   OVERTIMECAP:
     text: >-
       Schedule 1-A, line 16: the qualified overtime pay you entered is more than box 12, code TT, of your Forms W-2, so
       line 16 has {line.US.boxOvertime} for you, the amount there: from {year}, overtime on a W-2 is deducted only up to
       the amount the W-2 shows with code TT. If your W-2 is wrong, ask your employer for a corrected one
-    applies: "line.US.separate == 0 and answer.hasTipsOrOvertime and answer.hasValidSSN and answer.qualifiedOvertime > line.US.boxOvertime"
+    applies: >-
+      line.US.separate == 0 and answer.hasTipsOrOvertime and answer.hasValidSSN and answer.qualifiedOvertime > line.US.boxOvertime
+      and (line.US.marriedHoh == 0 or (line.US.ownOvertime > 0 and line.US.marriedNotJoint == 0))
   OVERTIMECAPSPOUSE:
     text: >-
       Schedule 1-A, line 16: the qualified overtime pay entered for your spouse is more than box 12, code TT, of their

@@ -5,6 +5,7 @@ import type { DocumentRow } from "../documents/types.ts";
 import {
   evaluateHolderDocumentAccess, HOLDER_VISIBLE_DOCUMENT_SQL, listHolderDocuments, resolvedDocumentHoldersByDocument,
 } from "../documents/visibility.ts";
+import { holdsCertificate, lotCertificates } from "../certificates/certificates.ts";
 import { notFound } from "../http.ts";
 import { getOrgRow, orgSettings } from "./org.ts";
 import { maskPaymentInstructionDetails, parsePaymentInstructionDetails } from "../payment-instructions.ts";
@@ -239,15 +240,22 @@ async function shareDetail(ctx: ReadContext, state: engine.LedgerState, security
     ).bind(ctx.org.id, id),
   ]);
   const certificated = ((certificates?.results ?? []) as unknown[]).length > 0;
+  // The certificate is judged as of today, whatever date the view is for: that is what a download serves.
+  const today = replayed(ctx, { asOf: ctx.today, asKnownAt: null });
+  const lot = today.securities.get(id);
+  const recorded = (await lotCertificates(ctx.db, ctx.org.id, today, id)).get(id);
+  const current = holdsCertificate(lot);
+  const certificate = recorded ? { number: recorded.number, current: recorded.status === "ISSUED" } : current ? { number: security.identity.displayId, current: true } : null;
   const election = ((elections?.results ?? []) as { status: api.Election83b["status"]; filed_date: string | null }[])[0];
   const kind = security.origin ? ORIGIN_KINDS[security.origin] : undefined;
   const source = ownLot(state, security.sourceSecurityId ?? security.identity.parentSecurityId, ownIds);
   return {
     family: "STOCK",
     pricePerShare: decOrNull(security.sharePrice),
-    // Certificates are imported, unsigned records. Imported lots without one are
-    // uncertificated; lots recorded in the app are book entries (the product rules).
-    form: certificated ? "migrated_unsigned_certificate" : importedFromPulley(ctx, security) ? "uncertificated" : "book_entry",
+    // An outstanding lot has the certificate Cap Table generates. Otherwise, as recorded: an imported certificate,
+    // an imported lot without one (uncertificated), or a lot recorded in the app before (book entry).
+    form: certificate?.current ? "certificate" : certificated ? "migrated_unsigned_certificate" : importedFromPulley(ctx, security) ? "uncertificated" : "book_entry",
+    certificate,
     legends: (await legendsOf(ctx, state, security, terms)).map((legend) => legend.name),
     holdingStartDate: typeof terms.x_holding_start_date === "string" ? terms.x_holding_start_date : null,
     // Shares that vest over time are where an 83(b) election applies: without a record, that is "not recorded", never

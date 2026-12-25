@@ -49,8 +49,8 @@ organizations and sign-in, see the [platform glossary](/docs/platform/glossary).
 
 - **Board consent:** a written approval by the board of directors, for example of an option grant. Cap Table asks for it
   when a grant is recorded.
-- **Book entry:** a share recorded only in the company's records, with no paper certificate. The shares Cap Table
-  creates, such as those from an exercise, are book entries.
+- **Book entry:** a share recorded only in the company's records, with no certificate. In Cap Table, every outstanding
+  share lot has a stock certificate that Cap Table generates.
 
 ## C
 
@@ -58,8 +58,9 @@ organizations and sign-in, see the [platform glossary](/docs/platform/glossary).
   grant was never signed. Depending on the plan's rules, cancelled options may go back to the pool.
 - **Cap table:** the record of who owns a company: its shares, and the options, warrants and SAFEs that can become
   shares.
-- **Certificate:** a document showing ownership of shares. Cap Table keeps a record of each certificate: its number,
-  holder, class, quantity, issue date and status.
+- **Certificate:** a document showing ownership of shares. Cap Table generates each share lot's stock certificate as a
+  PDF and keeps a record of each certificate: its number, holder, class, quantity, issue date and status (void once the
+  shares are no longer outstanding).
 - **Change of control:** a sale or merger of the company in which control passes to new owners. It is the usual
   trigger for acceleration.
 - **Checkpoint:** a daily record of a company's ledger: its last entry and a fingerprint of the audit rows written since

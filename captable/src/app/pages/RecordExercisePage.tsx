@@ -277,7 +277,7 @@ function ExerciseForm({ security, back }: { security: api.SecurityDetail; back: 
     onCommitted: (result: Result) => {
       const ids = result.created.securityIds.map((id) => result.changes.find((change) => change.entity === "security" && change.id === id)?.after?.displayId).filter((id): id is string => typeof id === "string");
       const first = result.created.securityIds[0];
-      toast({ message: `Exercise recorded — ${ids.join(", ") || "shares"} issued (book entry)`, to: first ? href(`securities/${first}`) : undefined, linkLabel: "Open share" });
+      toast({ message: `Exercise recorded — ${ids.join(", ") || "shares"} issued, with a stock certificate`, to: first ? href(`securities/${first}`) : undefined, linkLabel: "Open share" });
       navigate(back);
     },
   });
@@ -496,7 +496,7 @@ function ExerciseForm({ security, back }: { security: api.SecurityDetail; back: 
           <Section title="6. Resulting shares">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5"><span className="text-sm font-medium">Share IDs</span><div className="text-xs">Assigned by the server per class prefix, one lot per portion; the review shows them.</div></div>
-              <div className="flex flex-col gap-1.5"><span className="text-sm font-medium">Form</span><div className="text-sm"><b>Book entry</b> <span className="text-xs text-muted-foreground">(Cap Table doesn't generate certificates)</span></div></div>
+              <div className="flex flex-col gap-1.5"><span className="text-sm font-medium">Form</span><div className="text-sm"><b>Stock certificate</b> <span className="text-xs text-muted-foreground">(Cap Table generates it as a PDF for each new share lot)</span></div></div>
               <div className="flex flex-col gap-1.5"><span className="text-sm font-medium">Legends</span><div className="text-xs">{iso ? "ISO shares: L1, L2, L3 · NSO shares: L1, L2" : "L1, L2"}</div></div>
             </div>
           </Section>
@@ -519,7 +519,7 @@ function ExerciseForm({ security, back }: { security: api.SecurityDetail; back: 
               ["ISO result", !iso ? "Not applicable" : afterIsoDeadline ? "Recorded as NSO (after the ISO deadline)" : reviewedSplit
                 ? reviewedSplit.portions.map((item) => (item.portion === "ISO" ? `${format.shares(item.quantity)} ISO — Form 3921` : `${format.shares(item.quantity)} NSO (${item.reason ? NSO_REASONS[item.reason] : "NSO"})`)).join(" · ")
                 : "ISO lots first — they join the Form 3921 population"],
-              ["Resulting shares", reviewedSplit ? `${reviewedSplit.portions.map((item) => `${item.displayId} (${item.portion} ${format.shares(item.quantity)})`).join(" + ")} · book entry` : "IDs assigned by the server · book entry"],
+              ["Resulting shares", reviewedSplit ? `${reviewedSplit.portions.map((item) => `${item.displayId} (${item.portion} ${format.shares(item.quantity)})`).join(" + ")} · stock certificate for each` : "IDs assigned by the server · stock certificate for each"],
               ["Fully diluted", "Unchanged (options become shares)"],
             ]}
           />

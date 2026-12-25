@@ -273,7 +273,7 @@ paying. Once both the notice and the full payment have arrived, open the option 
    source and a document.
 7. **Tax details:** the treatment (W-2, 1099-NEC, or non-US with local payroll) and the withholding collected. These
    are entered, not calculated.
-8. **Resulting shares:** their ID. Cap Table creates them as book entries.
+8. **Resulting shares:** their ID. Cap Table creates them and generates their stock certificate.
 
 Then choose **Record exercise**. The option goes down, the new shares appear, and the company's capital contribution
 goes up. Cap Table e-mails the holder that the exercise was recorded, with the ID of their new shares.
@@ -520,9 +520,27 @@ it, giving a reason, and then records it again correctly if needed.
 
 ## Certificates and company settings
 
-- **Certificates** lists the share certificates on record (number, holder, class, quantity, issue date, status); the
-  import creates one for each share lot. **Legends** lists the legends used on shares, and **Terms** the certificate
-  terms of each class. Cap Table doesn't generate or sign certificates; shares it creates are book entries.
+### Stock certificates
+
+Cap Table generates each share lot's **stock certificate** as a PDF: a lot it issues, such as the shares from an
+exercise or the remainder of a repurchase, gets its certificate right after it is recorded, and a lot already on record
+gets its own the first time someone downloads it. The certificate carries the company's legal name and state of
+incorporation, the certificate number (the lot's ID), the holder's legal name (or their name when none is recorded), the
+number of shares in figures and in words, the class and its par value, the issue date, the officers marked
+**Certificate (primary)** and **Certificate (secondary)** under **Profile & Settings › Signatories** with a line each to
+sign a printed copy, and, on a second page, the legends recorded on the lot. Download it with **Download PDF** on the
+share's page; the holder downloads their own from their view of the share.
+
+When the shares are later cancelled, repurchased, transferred or reversed, the certificate shows **Void**: it is kept,
+and an admin can still download it, but the holder is no longer offered it. If that change is itself reversed, the
+certificate is current again. While the records are frozen, no new certificate is generated.
+
+### Company settings
+
+
+- **Certificates** lists the certificates on record (number, holder, class, quantity, issue date, PDF, status): the ones
+  Cap Table generated and those the import recorded for each share lot. **Legends** lists the legends used on shares,
+  and **Terms** the certificate terms of each class. Cap Table doesn't sign or send certificates.
 - **Company › Profile & Settings** has the **Company Profile** (company name, legal name, state of incorporation,
   incorporation date, time zone, fiscal year end, EIN, share unit, address), the **Company contact for holders**, the
   **Display** settings (how many decimals to show), the **Signatories** and the **Payment instructions**. An Admin adds

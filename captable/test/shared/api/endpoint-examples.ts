@@ -1205,6 +1205,10 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
     invalid: [{ query: { family: "OPTION" } }, { response: { ...echo, items: [{ ...security, subtype: "OPTION_INTL" }] } }],
   },
   getSecurity: { params: securityParams, query: { asKnownAt: "412" }, response: securityDetail },
+  downloadSecurityCertificate: {
+    params: { orgId: ORG_ID, id: SHARES_ID },
+    responseHeaders: { ...attachmentHeaders("Stock certificate CS-4.pdf", "application/pdf"), digest: `sha-256=${"q".repeat(43)}=` },
+  },
   getSecurityVesting: {
     params: securityParams,
     query: { asOf: "2026-12-10" },
@@ -1246,7 +1250,7 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
     params: orgParams,
     response: {
       items: [
-        { id: CERTIFICATE_ID, securityId: SHARES_ID, certificateNumber: "CS-4", status: "ISSUED", issuedDate: "2025-04-01", cancelledDate: null, cancelReason: null, documentId: DOCUMENT_ID, signatories: [], legends: [{ name: "Rule 144", text: "These shares are restricted." }], renderingNote: "Unsigned, rendered by the previous provider", importedFromPulley: true },
+        { id: CERTIFICATE_ID, securityId: SHARES_ID, certificateNumber: "CS-4", status: "ISSUED", issuedDate: "2025-04-01", cancelledDate: null, cancelReason: null, documentId: DOCUMENT_ID, signatories: [], legends: [{ name: "Rule 144", text: "These shares are restricted." }], renderingNote: "Unsigned, rendered by the previous provider", importedFromPulley: true, generated: false },
       ],
     },
   },
@@ -1505,6 +1509,10 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
     ],
   },
   downloadPortalDocument: { params: { id: DOCUMENT_ID }, responseHeaders: downloadHeaders },
+  downloadPortalCertificate: {
+    params: { orgId: ORG_ID, id: SHARES_ID },
+    responseHeaders: { ...attachmentHeaders("Stock certificate CS-4.pdf", "application/pdf"), digest: `sha-256=${"q".repeat(43)}=` },
+  },
 
   listNotifications: {
     params: orgParams,

@@ -47,7 +47,7 @@ export function securityDetail(security: api.PortalSecurity, overrides: DetailOv
     EQUITY_COMPENSATION: {
       family: "EQUITY_COMPENSATION", earlyExerciseAllowed: false, isoSplit: [], postTerminationPeriods: PLAN_WINDOWS, boardApprovalDate: null, acceleration: null, exercises: [],
     },
-    STOCK: { family: "STOCK", pricePerShare: null, form: "book_entry", legends: [], holdingStartDate: null, election83b: null, repurchase: null, origin: null },
+    STOCK: { family: "STOCK", pricePerShare: null, form: "book_entry", certificate: null, legends: [], holdingStartDate: null, election83b: null, repurchase: null, origin: null },
     WARRANT: { family: "WARRANT" },
     CONVERTIBLE: { family: "CONVERTIBLE", principal: "50000", terms: { form: null, valuationCap: null, discountRate: null }, conversion: null },
   }[security.family];

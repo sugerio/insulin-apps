@@ -115,8 +115,11 @@ export const portalOptionDetailSchema = z.strictObject({
 });
 export type PortalOptionDetail = z.infer<typeof portalOptionDetailSchema>;
 
-/** How a share lot is held (the product rulesshare detail). */
-export const PORTAL_SHARE_FORMS = ["book_entry", "migrated_unsigned_certificate", "uncertificated"] as const;
+/**
+ * How a share lot is held (the product rules, share detail): `certificate` while the lot is outstanding, with the stock
+ * certificate Cap Table generates for it; otherwise as recorded before.
+ */
+export const PORTAL_SHARE_FORMS = ["certificate", "book_entry", "migrated_unsigned_certificate", "uncertificated"] as const;
 
 /** The 83(b) election in force on a lot, or NOT_RECORDED: the lot vests (restricted stock) and no election is on record. */
 export const PORTAL_ELECTION_83B_STATUSES = [...ELECTION_83B_STATUSES, "NOT_RECORDED"] as const;
@@ -126,6 +129,9 @@ export const portalShareDetailSchema = z.strictObject({
   family: z.literal("STOCK"),
   pricePerShare: decimalSchema.nullable(),
   form: z.enum(PORTAL_SHARE_FORMS),
+  // The lot's stock certificate: `current` while the lot is outstanding (the holder downloads it with
+  // GET /api/portal/orgs/:orgId/securities/:id/certificate); a void one is listed, never offered. Null: none.
+  certificate: z.strictObject({ number: z.string(), current: z.boolean() }).nullable(),
   legends: z.array(z.string()), // legend names
   holdingStartDate: isoDateSchema.nullable(), // as recorded (`x_holding_start_date`); null: not recorded
   // null: no 83(b) election applies (the lot never vested over time) and none is recorded.

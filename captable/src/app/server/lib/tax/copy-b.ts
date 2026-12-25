@@ -50,7 +50,7 @@ function money(value: string | null): string {
 }
 
 /** The text with each character the standard font can't draw (outside WinAnsi) as "?", so a name never fails the PDF. */
-function drawable(text: string, font: PDFFont): string {
+export function drawable(text: string, font: PDFFont): string {
   return Array.from(text, (char) => {
     try {
       font.encodeText(char);
@@ -62,7 +62,7 @@ function drawable(text: string, font: PDFFont): string {
 }
 
 /** Splits text into lines that fit a width at a size, by words. */
-function wrap(text: string, font: PDFFont, size: number, width: number): string[] {
+export function wrap(text: string, font: PDFFont, size: number, width: number): string[] {
   const lines: string[] = [];
   let line = "";
   for (const word of drawable(text, font).split(/\s+/)) {

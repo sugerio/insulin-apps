@@ -256,6 +256,7 @@ holder-mail hold keeps it back.
 | GET | `/api/orgs/{orgId}/securities-status` | Execution pending, scheduled terminations, former holders' securities, expiring | Read |
 | GET | `/api/orgs/{orgId}/securities` | Every security with its numbers | Read |
 | GET | `/api/orgs/{orgId}/securities/{id}` | Terms, numbers, execution status, deadlines, lineage, certificate, documents | Read |
+| GET | `/api/orgs/{orgId}/securities/{id}/certificate` | The share lot's stock certificate as a PDF, generated the first time it is asked for (not while frozen); a void one stays downloadable. A Read person's download counts as an export | Read |
 | GET | `/api/orgs/{orgId}/securities/{id}/vesting` | Vesting events with running totals, accelerations and the stop | Read |
 | GET | `/api/orgs/{orgId}/securities/{id}/timeline` | Transactions on the lot and its lineage, oldest first | Read |
 | GET | `/api/orgs/{orgId}/securities/{id}/termination-preview` | Vested, exercisable and deadlines on a termination date | Read |
@@ -265,7 +266,7 @@ holder-mail hold keeps it back.
 | GET | `/api/orgs/{orgId}/exercise-requests` | Imported exercise requests, read only | Read |
 | GET | `/api/orgs/{orgId}/exercise-requests/{id}` | One imported exercise request | Read |
 | GET | `/api/orgs/{orgId}/signature-requests` | Pulley's signature state at the import | Read |
-| GET | `/api/orgs/{orgId}/certificates` | Certificates, view only | Read |
+| GET | `/api/orgs/{orgId}/certificates` | Stock certificates, generated and imported, each with its status as of today (`VOID` once the shares are no longer outstanding) and `generated` | Read |
 | GET | `/api/orgs/{orgId}/legends` | Legends, view only | Read |
 | GET | `/api/orgs/{orgId}/certificate-terms` | Certificate terms, view only | Read |
 | GET | `/api/orgs/{orgId}/elections-83b` | Imported 83(b) records, view only | Read |
@@ -384,6 +385,7 @@ endpoint is for app admins. No endpoint returns a whole tax id, and every one th
 | GET | `/api/portal/orgs/{orgId}/how-to-exercise` | How to exercise: text, notice form, payment instructions, company contact | Holder |
 | POST | `/api/portal/orgs/{orgId}/visits` | Record the caller's visit; the first answers the privacy notice to show (browser only) | Holder |
 | GET | `/api/portal/documents/{id}/download` | Download a document the caller may see | Holder |
+| GET | `/api/portal/orgs/{orgId}/securities/{id}/certificate` | The current stock certificate of one of the caller's own share lots, as a PDF; a void one is never offered (404) | Holder |
 | GET | `/api/portal/orgs/{orgId}/tax` | The caller's tax page: their tax id's last four digits, the consent disclosure and their answer, and their Forms 3921 | Holder |
 | PUT | `/api/portal/orgs/{orgId}/tax-id` | Save the caller's own SSN or ITIN (`kind`, `tin`), sealed; in a browser only | Holder |
 | POST | `/api/portal/orgs/{orgId}/tax-consent` | Consent to tax statements electronically under the disclosure shown (`action`: `consent`, `disclosureSha256`), or withdraw (`action`: `withdraw`); in a browser only | Holder |

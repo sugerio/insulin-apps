@@ -119,7 +119,7 @@ export const everydayTasks: DocTopic = {
             <li><b>Fair market value</b> on the exercise date, from the valuation valid that day, and the <b>tax details</b>: the treatment and the withholding collected. These are entered, not calculated.</li>
           </ol>
           <p>
-            The option goes down, the new shares appear as book entries, and the company's capital contribution goes up. Cap
+            The option goes down, the new shares appear with their stock certificate, and the company's capital contribution goes up. Cap
             Table e-mails the holder that the exercise was recorded, with the ID of their new shares.
           </p>
           <p>
@@ -255,12 +255,29 @@ export const everydayTasks: DocTopic = {
       id: "certificates",
       title: "Certificates and legends",
       body: (
-        <p>
-          <b>Certificates</b> lists the share certificates on record (number, holder, class, quantity, issue date and status); the
-          import creates one for each share lot. <b>Legends</b> lists the legends used on shares, and <b>Terms</b> the certificate
-          terms of each class. All three are view only: Cap Table doesn't generate, sign or send certificates, and the shares it
-          creates, such as the shares from an exercise, are book entries.
-        </p>
+        <>
+          <p>
+            Cap Table generates each share lot's <b>stock certificate</b> as a PDF: a lot it issues, such as the shares from an
+            exercise or the remainder of a repurchase, gets its certificate right after it is recorded, and a lot already on record
+            gets its own the first time someone downloads it. The certificate carries the company's legal name and state of
+            incorporation, the certificate number (the lot's ID), the holder's legal name (or their name when none is recorded), the
+            number of shares in figures and in words, the class and its par value, the issue date, the officers marked
+            <b> Certificate (primary)</b> and <b>Certificate (secondary)</b> under <b>Profile &amp; Settings › Signatories</b> with a line
+            each to sign a printed copy, and, on a second page, the legends recorded on the lot. Download it with <b>Download PDF</b>
+            on the share's page, in the Certificate row; the holder downloads their own from their view of the share.
+          </p>
+          <p>
+            When the shares are later cancelled, repurchased, transferred or reversed, the certificate shows <b>Void</b>: it is kept,
+            and you can still download it, but the holder is no longer offered it. If that change is itself reversed, the certificate is
+            current again. While the records are frozen, no new certificate is generated.
+          </p>
+          <p>
+            <b>Certificates</b> lists the certificates on record (number, holder, class, quantity, issue date, PDF and status): the
+            ones Cap Table generated and those the import recorded for each share lot. <b>Legends</b> lists the legends used on
+            shares, and <b>Terms</b> the certificate terms of each class. All three are view only, and Cap Table doesn't sign or send
+            certificates.
+          </p>
+        </>
       ),
     },
     {

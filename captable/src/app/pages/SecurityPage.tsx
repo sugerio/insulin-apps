@@ -582,6 +582,7 @@ function OptionLeft({ security, vesting, definition, plan, fmv, isoSplit, stakeh
                       <div key={exercise.transactionId}>
                         {formatDate(exercise.exerciseDate)} · {format.shares(exercise.quantity)} {isPositive(exercise.isoQuantity) && isPositive(exercise.nsoQuantity) ? "ISO + NSO" : isPositive(exercise.isoQuantity) ? "ISO" : "NSO"} →{" "}
                         {exercise.resultingShares.map((share, index) => <span key={share.securityId}>{index ? ", " : ""}<SecurityLink id={share.securityId} family="STOCK" displayId={share.displayId} /></span>)}
+                        {exercise.reversed ? <> <Badge tone="grey">Reversed</Badge></> : null}
                       </div>
                     ))
                   : DASH;

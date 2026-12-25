@@ -183,10 +183,18 @@ function ExerciseForm({ security, back }: { security: api.SecurityDetail; back: 
   const unit = org.shareUnit;
   const total = engine.Dec.parse(amountOf(values.quantity, { unit, unitName: "options" }) ?? "0");
   const exerciseDate = DATE.test(values.noticeDate) && DATE.test(values.payDate) ? (values.noticeDate > values.payDate ? values.noticeDate : values.payDate) : null;
-  const contractual = security.deadlines?.contractual ?? null;
+  // A late exercise is judged by the deadline in force on the exercise date, as the server does: an extension recorded
+  // since doesn't make it on time. So the page reads the option as of a past exercise date. Until that read is back, or
+  // if it fails, the page goes by today's deadline, and the server's answer still opens the reason (askLate).
+  const pastExerciseDate = exerciseDate !== null && exerciseDate < today ? exerciseDate : null;
+  const onExerciseDate = useResource(
+    (signal) => apiRequest(api.routes.getSecurity, { params: { orgId, id: security.id }, query: { asOf: pastExerciseDate! }, signal }),
+    [orgId, security.id, pastExerciseDate],
+    pastExerciseDate !== null,
+  );
+  const contractual = (pastExerciseDate !== null && onExerciseDate.data ? onExerciseDate.data.deadlines?.contractual : security.deadlines?.contractual) ?? null;
   const expiration = terms.expirationDate(security.terms);
   const afterExpiration = exerciseDate !== null && expiration !== null && exerciseDate > expiration;
-  // After the deadline as the page knows it; the server decides by the deadline in force on the exercise date.
   const pastDeadline = !afterExpiration && exerciseDate !== null && contractual !== null && exerciseDate > contractual;
   const isoDeadline = security.deadlines?.iso ?? null;
   const afterIsoDeadline = iso && isoDeadline !== null && exerciseDate !== null && exerciseDate > isoDeadline;

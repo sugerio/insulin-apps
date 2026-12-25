@@ -451,6 +451,36 @@ describe("2025 US forms", () => {
     ]);
   });
 
+  it("leaves each person's deducted business tips out of Form 8995 line 1(c), as line 2 does", () => {
+    // SUG-8950's case A2: 12,000 of profit less 847.78 (half the SE tax) less the 2,500 of tips on Schedule 1-A line 5.
+    const a2 = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/s1a-w2-and-business-tips.json"), "utf8")).input as Golden["input"];
+    const single = formOf(print({ ...a2, year: 2025 }), "F8995");
+    expect(["qbi1", "2", "4"].map((key) => at(single, key))).toEqual(["8652.22", "8652.22", "8652.22"]);
+    // Filing jointly, each spouse's column (c) loses only their own tips: the spouse's business makes 2,000, less 141.30,
+    // less 500 of tips (under its own limit of 1,858.70).
+    const self = a2.answers.p1;
+    const joint = {
+      ...a2,
+      year: 2025,
+      people: [...a2.people, { id: "p2", name: "Wren Marsh", role: "spouse", birthDate: "1989-04-04", province: "FL", residentAllYear: true }],
+      family: { maritalStatus: "married", filingStatus: "joint", dependants: [] },
+      answers: {
+        p1: { ...self, partnerNotMarried: false, earlierMarriageInCommunityState: false },
+        p2: { ...self, hasWages: false, qualifiedTips: "0", businessIncome: "15000", businessCar: "13000", businessTips: "500" },
+      },
+    } as Golden["input"];
+    const both = formOf(print(joint), "F8995");
+    expect(["qbi1", "qbi2", "2"].map((key) => at(both, key))).toEqual(["8652.22", "1358.7", "10010.92"]);
+    // Filing separately, line 5 is 0: a business tips answer saved earlier leaves column (c) and line 2 alone.
+    const separate = {
+      ...joint,
+      family: { maritalStatus: "married", filingStatus: "separate", dependants: [] },
+      answers: { p1: { ...self, spouseItemizes: false, partnerNotMarried: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false } },
+    } as Golden["input"];
+    const alone = formOf(print(separate), "F8995");
+    expect(["qbi1", "2"].map((key) => at(alone, key))).toEqual(["11152.22", "11152.22"]);
+  });
+
   it("fills Schedule 1-A's tips, overtime and car loan parts, each only when it has something", () => {
     const s1a = formOf(print(golden("tips-overtime-joint-phase-out").input), "S1A");
     // $320,500 of modified AGI: $20,500 over $300,000, so 20 whole thousands and $2,000 off each deduction.

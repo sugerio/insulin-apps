@@ -31,21 +31,24 @@ hints:
     effectLabel: Filing separately saves
 
   # Form 2555 or Form 1116 for Canadian wages: an election that stays (feie.yaml), so only something to know, worked
-  # out for this year, when the other way saves.
+  # out for this year, when the other way saves. Excluding is worked out for a bona fide resident whose wages aren't U.S.
+  # Government pay, as the text says: a hint can't tell an unanswered question from No (both are missing in `when`).
   foreignExclusion:
     kind: info
     title: Excluding your Canadian wages would cost you less this year
     text: >-
       Claiming the foreign earned income exclusion (Form 2555) for your Canadian wages, instead of crediting Canada's tax
       on them, would lower this year's US tax, as worked out from what you entered, if you were a bona fide resident of
-      Canada all of {year}. The exclusion stays chosen: after revoking it you can't choose it again for five years without
-      the IRS's consent. While you claim it there is no earned income credit or additional child tax credit, and Canadian
-      tax not credited this year can't be carried to later years for the excluded wages. To claim it, answer yes to
-      "Exclude your Canadian wages" on Income.
+      Canada all of {year} and none of those wages were paid to you as an employee of the U.S. Government. The exclusion
+      stays chosen: after revoking it you can't choose it again for five years without the IRS's consent. While you claim
+      it there is no earned income credit or additional child tax credit, and Canadian tax not credited this year can't
+      be carried to later years for the excluded wages. To claim it, answer yes to "Exclude your Canadian wages" on
+      Income.
     when: '(person.role == "self" or line.US.joint == 0) and line.US.ownForeignEarned > 0 and not answer.claimForeignExclusion'
     change:
       answer.claimForeignExclusion: "true"
       answer.foreignBonaFide: "true"
+      answer.usGovernmentPay: "false"
     onlyIfSaving: true
     effectLabel: Excluding saves
 
@@ -70,13 +73,15 @@ hints:
     text: >-
       Claiming the foreign earned income exclusion (Form 2555) for your spouse's Canadian wages, instead of crediting
       Canada's tax on them, would lower this year's US tax, as worked out from what you entered, if your spouse was a bona
-      fide resident of Canada all of {year}. The exclusion stays chosen: after revoking it your spouse can't choose it
+      fide resident of Canada all of {year} and none of those wages were paid to them as an employee of the U.S.
+      Government. The exclusion stays chosen: after revoking it your spouse can't choose it
       again for five years without the IRS's consent. While it is claimed there is no earned income credit or additional
       child tax credit. To claim it, answer yes to "Exclude your Canadian wages" on your spouse's Income.
     when: 'person.role == "self" and line.US.joint == 1 and spouse.line.US.ownForeignEarned > 0 and not spouse.answer.claimForeignExclusion'
     change:
       spouse.answer.claimForeignExclusion: "true"
       spouse.answer.foreignBonaFide: "true"
+      spouse.answer.usGovernmentPay: "false"
     onlyIfSaving: true
     effectLabel: Excluding saves
 

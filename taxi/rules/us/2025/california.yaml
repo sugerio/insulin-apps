@@ -144,6 +144,12 @@ params:
     label: Renter's credit, Married filing jointly, Head of household or Qualifying surviving spouse
     source: "Booklet, Renter's Credit Qualification Record, question 11: $120"
     value: 120
+  caRenterJointApart:
+    label: Renter's credit, Married filing jointly, when one of you had the homeowner's property tax exemption and you lived apart all year
+    source: >-
+      Booklet, Renter's Credit Qualification Record, question 11: Married/RDP filing jointly, $120 (Exception: if one
+      spouse/RDP claimed the homeowner's tax exemption and you lived apart from your spouse/RDP for the entire year, $60)
+    value: 60
   caCareAgiLimit:
     label: Federal AGI up to which the California child and dependent care credit is allowed
     source: "3506 instructions, line 9: over $100,000, stop, you do not qualify"
@@ -306,14 +312,24 @@ questions:
       You, your spouse filing jointly, and anyone you claim had health insurance that counts as minimum essential
       coverage (from an employer, Covered California, Medi-Cal or Medicare Part A or C) in every month. Without it,
       California may charge a penalty (Form 540, line 92, and form FTB 3853), which this app doesn't work out.
+  # The federally tax-exempt interest California doesn't add back on Schedule CA, line 2, column C (the key is the one
+  # stored, whose earlier meaning, California's bonds, is part of this one): California's own (Schedule CA instructions,
+  # line 2, column C, which lists only other states' bonds, American Samoa's and DC's after 1973; Pub. 1001, p. 8), the
+  # bonds of Puerto Rico, Guam, the U.S. Virgin Islands and the Northern Mariana Islands, which no State may tax (48 USC
+  # 745, 1423a and 1403; the Covenant with the Northern Mariana Islands, section 607(a)), and a fund's exempt-interest
+  # dividends from such bonds or U.S. obligations when at least 50% of its assets were in them at each quarter's end
+  # (R&TC 17145; a fund under 50% is taxed on all of them).
   caBondInterest:
     type: money
     module: income
-    ask: Tax-exempt interest from California bonds
+    ask: Tax-exempt interest California doesn't tax
     help: >-
-      Of your tax-exempt interest (box 8 of your 1099-INT and box 12 of your 1099-DIV), the part from bonds of California,
-      its cities and counties, or from a fund with at least half its assets in them (the fund's year-end statement says
-      how much). California taxes the rest (Schedule CA, line 2, column C).
+      Of your tax-exempt interest (box 8 of your 1099-INT and box 12 of your 1099-DIV), the part from bonds of California
+      or its cities, counties and districts, or of Puerto Rico, Guam, the U.S. Virgin Islands or the Northern Mariana
+      Islands. From a fund, only the part its year-end statement says is exempt from California tax, and only if at least
+      half of its assets were in such bonds or U.S. obligations at the end of each quarter (the statement says);
+      otherwise none of the fund's. California taxes the rest, including interest from other states' bonds and American
+      Samoa's (Schedule CA, line 2, column C).
   hsaEarnings:
     type: money
     module: deductions
@@ -327,15 +343,37 @@ questions:
     module: credits
     ask: All the care you paid for was given in California
     help: The California credit for child and dependent care counts only care given in California (form FTB 3506).
+  # The renter's credit (Nonrefundable Renter's Credit Qualification Record, questions 3 to 6): asked of each of you on
+  # a joint return, where either one renting counts. The homeowner's property tax exemption is its own question.
   caPaidRent:
     type: boolean
     module: credits
     ask: You rented your home in California for at least half of {year}
     help: >-
-      You paid rent for at least six months of {year} on your main home in California. You don't qualify if it was exempt
-      from property tax (such as a dormitory or military barracks), if you or your spouse got the homeowner's property
-      tax exemption, or if you lived for more than half the year with someone who can claim you as a dependent
+      You paid rent for at least half of {year} on your main home in California, or on the land under a mobile home you
+      owned there. You don't qualify if it was exempt from property tax (such as most government buildings, a church
+      parsonage, a college dormitory or military barracks) unless you or your landlord paid possessory interest taxes on
+      it, or if you lived for more than half the year in the home of someone who can claim you as a dependent
       (Nonrefundable Renter's Credit Qualification Record).
+  # Questions 7 and 9: asked of each of you once one of you rented. The exemption is up to $7,000 of a home's assessed
+  # value, for a home its owner lives in (R&TC 218(a) and (b)(1)).
+  caHomeownerExemption:
+    type: boolean
+    module: credits
+    ask: You got California's homeowner's property tax exemption at any time in {year}
+    help: >-
+      The $7,000 exemption on the assessed value of a home you own and live in, shown on its property tax bill. Asked
+      because it can take away the renter's credit (Nonrefundable Renter's Credit Qualification Record, questions 7 and
+      9).
+  # Question 9 filing separately with only your return here; with both returns here, your spouse answers
+  # caHomeownerExemption on theirs.
+  caSpouseHomeownerExemption:
+    type: boolean
+    module: credits
+    ask: Your spouse got California's homeowner's property tax exemption at any time in {year}
+    help: >-
+      On a home of their own. If they did, you can claim the renter's credit filing separately only if the two of you
+      lived apart all year (Nonrefundable Renter's Credit Qualification Record, questions 9 and 10).
   caEstimatedPayments:
     type: money
     module: credits
@@ -416,10 +454,25 @@ lines:
     label: Senior exemptions
     formula: "line.CAL.ownSenior + if(line.US.joint == 1, spouse.line.CAL.ownSenior, 0)"
     source: "Form 540, line 9, and Booklet, line 9: 65 or older by December 31, 2025, and not claimed as a dependent"
+  # Line 10 counts a dependant only with their identifying number on the return (R&TC 17054(d)(2)(A)(ii)(I)): a social
+  # security number of any kind, an ITIN, one renewed with the return (it is written on it), or an ATIN, a number of IRC
+  # 6109 (Treas. Reg. 301.6109-1(a)(1)(i); SUG-9142's question on the ATIN is open, and this counts it as before). An
+  # ITIN applied for with the return isn't on it yet, and a dependant in the United States can get one, so form FTB 3568
+  # isn't for them (FTB 3568 instructions, A): neither counts, and Finish says how to claim the credit later (notes,
+  # below).
+  DEP.caDependentCredit:
+    each: dependant
+    label: Counted for California's dependent exemption credit, Form 540 line 10 (1 for yes)
+    formula: >-
+      if(line.DEP.dependent == 0, 0, if(dependant.answer.hasSSN, 1, if(dependant.answer.dependantTin == "ssn"
+      or dependant.answer.dependantTin == "itin" or dependant.answer.dependantTin == "renewing" or dependant.answer.dependantTin == "atin", 1, 0)))
+    source: >-
+      R&TC 17054(d)(2)(A)(ii): no dependent exemption credit for someone unless their identifying number (IRC 6109) is
+      on the return; Booklet, line 10: each dependent's SSN or ITIN
   F540.10box:
     label: Dependent exemptions
-    formula: "if(line.US.claimsDependants == 1, sum(dependants.DEP.dependent), 0)"
-    source: "Booklet, line 10: the same persons you listed as dependents on your federal return"
+    formula: "if(line.US.claimsDependants == 1, sum(dependants.DEP.caDependentCredit), 0)"
+    source: "Booklet, line 10: the persons you listed as dependents on your federal return, each with their SSN or ITIN on the return"
   F540.7:
     label: Personal exemption credits
     formula: "line.F540.7box * param.caPersonalCredit"
@@ -452,11 +505,16 @@ lines:
     label: This person's interest on U.S. savings bonds and Treasury obligations, Forms 1099-INT box 3
     formula: "sum(INT.box3)"
   CAL.ownOtherStateBondInterest:
-    label: This person's tax-exempt interest not from California bonds
-    formula: "if(line.US.ownExemptInterest == 0, 0, max(0, line.US.ownExemptInterest - answer.caBondInterest))"
+    label: This person's tax-exempt interest California taxes
+    formula: >-
+      if(line.US.ownExemptInterest == 0, 0, if(answer.caBondInterest > line.US.ownExemptInterest,
+      unsupported("The tax-exempt interest California doesn't tax can't be more than your tax-exempt interest (box 8 of your 1099-INT and box 12 of your 1099-DIV): check it on Income"),
+      line.US.ownExemptInterest - answer.caBondInterest))
     source: >-
-      Schedule CA instructions, line 2, column C: federally tax-exempt interest and exempt-interest dividends from other
-      states' bonds or from funds under the 50% rule
+      Schedule CA instructions, line 2, column C: federally tax-exempt interest and exempt-interest dividends, but those
+      from California's bonds, from Puerto Rico's, Guam's, the U.S. Virgin Islands' and the Northern Mariana Islands'
+      (48 USC 745, 1423a, 1403; the Covenant, section 607(a)), and a fund's from them or U.S. obligations under the 50%
+      rule (R&TC 17145)
   CAL.ownHsa:
     label: This person has a health savings account (1 for yes)
     formula: "line.US.hasHsa"
@@ -481,7 +539,7 @@ lines:
     formula: >-
       round(line.CAL.ownOtherStateBondInterest + line.CAL.ownHsaEarnings
       + if(line.US.joint == 1, spouse.line.CAL.ownOtherStateBondInterest + spouse.line.CAL.ownHsaEarnings, 0), 0)
-    source: "Schedule CA instructions, line 2, column C: non-California bond interest and HSA earnings"
+    source: "Schedule CA instructions, line 2, column C: the tax-exempt interest California taxes, and HSA earnings"
   SCA.6B:
     label: Taxable social security benefits, subtracted
     formula: "round(line.F1040.6b, 0)"
@@ -739,11 +797,23 @@ lines:
   CAL.renterLimit:
     label: California AGI up to which the renter's credit is allowed
     formula: "if(line.US.jointRates == 1 or line.US.hoh == 1, param.caRenterLimitJoint, param.caRenterLimitSingle)"
+  # Questions 7 to 11: no credit if you or your spouse had the homeowner's property tax exemption at any time in the
+  # year, unless only your spouse had it and you lived apart all year: then $60 on a joint return, and half of $120
+  # filing separately. On a joint return it doesn't matter which of you had it, as long as the other rented: the
+  # exemption is only for a home its owner lives in (R&TC 218(b)(1)), so spouses who didn't live apart lived there. Each
+  # question is asked only once the ones before leave the credit open.
   CAL.renterCredit:
     label: Renter's credit before the tax limit
     formula: >-
-      if(line.F540.17 > line.CAL.renterLimit, 0, if(answer.caPaidRent,
-      if(line.US.jointRates == 1 or line.US.hoh == 1, param.caRenterJoint, param.caRenterSingle), 0))
+      if(line.F540.17 > line.CAL.renterLimit, 0,
+      if(line.US.joint == 1, if(answer.caPaidRent or spouse.answer.caPaidRent,
+      if(answer.caHomeownerExemption,
+      if(spouse.answer.caHomeownerExemption, 0, if(spouse.answer.caPaidRent and answer.livedApartAllYear, param.caRenterJointApart, 0)),
+      if(spouse.answer.caHomeownerExemption, if(answer.caPaidRent and answer.livedApartAllYear, param.caRenterJointApart, 0), param.caRenterJoint)), 0),
+      if(answer.caPaidRent, if(answer.caHomeownerExemption, 0,
+      if(line.US.separate == 1,
+      if(if(family.partnerInYear, spouse.answer.caHomeownerExemption, answer.caSpouseHomeownerExemption), if(answer.livedApartAllYear, param.caRenterSingle, 0), param.caRenterSingle),
+      if(line.US.jointRates == 1 or line.US.hoh == 1, param.caRenterJoint, param.caRenterSingle))), 0)))
     source: "Booklet, Nonrefundable Renter's Credit Qualification Record, questions 1 to 11"
   F540.46:
     label: Nonrefundable renter's credit
@@ -1030,3 +1100,33 @@ lines:
       if(line.US.ownWages + if(line.US.joint == 1, spouse.line.US.ownWages, 0) > 0,
       unsupported("Your W-2s show wages but no California wages (box 15 CA and box 16), so the Young Child Tax Credit (FTB 3514) can't be worked out: check their state boxes at Confirm"),
       unsupported("With a child under 6 and no earned income, you may still get the Young Child Tax Credit (FTB 3514, line 23), which this app doesn't work out")), 0)
+
+notes:
+  # A dependant Form 540's line 10 doesn't count (DEP.caDependentCredit), and how to claim the credit once they have a
+  # number: an amended Form 540 with Schedule X (Booklet, Amended Return), or filing later within California's automatic
+  # extension (Booklet, Important Dates). On Finish only, like the notes on numbers (forms.yaml, TINSSN).
+  CADEPAPPLYING:
+    text: >-
+      No California dependent exemption credit for {name} on this return: Form 540, line 10, counts a dependent only
+      with their SSN or ITIN on the return (R&TC 17054(d)). Once the IRS issues the ITIN, you can claim it with an
+      amended Form 540 (check AMENDED at the top) and Schedule X, writing the ITIN on line 10. Or wait to file your
+      California return until the ITIN arrives: filing by October 15, {nextYear} avoids the late-filing penalty, but any
+      tax you owe is due April 15, {nextYear}
+    applies: 'if(line.DEP.dependent == 1, if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "applying"), false)'
+    worksheet: false
+    each: dependant
+    when: "line.CAL.files == 1 and line.US.claimsDependants == 1"
+  # A dependant in the United States can get an ITIN whatever their immigration status, so form FTB 3568 (no
+  # identifying number) isn't for them (FTB 3568 instructions, A; Instructions for Form W-7: an ITIN for a dependant
+  # claimed for a tax benefit).
+  CADEPNONE:
+    text: >-
+      No California dependent exemption credit for {name}: Form 540, line 10, counts a dependent only with their SSN or
+      ITIN on the return (R&TC 17054(d)). Someone living in the United States can get an ITIN whatever their immigration
+      status, so form FTB 3568 isn't for them (FTB 3568 instructions). Once {name} has a number (a social security
+      number if they can get one, otherwise an ITIN applied for with Form W-7 with a federal return that claims a tax
+      benefit for them), you can claim it with an amended Form 540 (check AMENDED at the top) and Schedule X
+    applies: 'if(line.DEP.dependent == 1, if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "none"), false)'
+    worksheet: false
+    each: dependant
+    when: "line.CAL.files == 1 and line.US.claimsDependants == 1"

@@ -213,6 +213,17 @@ function notOutIn(before: CompiledRules, id: string): FormNotOut {
 }
 
 /**
+ * The files src/app/shared/rules/ holds, by name (`us-2026-il`), from their paths (`./us-2026-il.json`). They aren't
+ * in git, so none at all means `npm run rules` never ran there (a vite or a script started without npm run): the
+ * first rule set asked for fails, saying so, rather than every year going missing.
+ */
+export function storedFilesByName(files: Readonly<Record<string, unknown>>): Readonly<Record<string, unknown>> {
+  const named = Object.fromEntries(Object.entries(files).map(([path, stored]) => [path.slice(path.lastIndexOf("/") + 1, -".json".length), stored]));
+  if (Object.keys(named).length === 0) throw new Error("src/app/shared/rules/ holds no compiled rule set: run npm run rules (npm run dev, typecheck, test and build run it first)");
+  return named;
+}
+
+/**
  * A country's year as `npm run rules` compiled it, from the files src/app/shared/rules/ holds, by name: the year's
  * (`us-2026`), read on the year it extends, and its states' (`us-2026-il`), by code. Undefined when there is no file for
  * the year. The app gives it the files it bundles (rules/index.ts), the scripts those on disk (scripts/rules-source.ts).

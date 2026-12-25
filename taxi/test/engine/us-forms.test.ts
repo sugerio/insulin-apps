@@ -254,6 +254,30 @@ describe("2025 US forms", () => {
     expect(["taxTable", "rateSchedule"].map((key) => at(high, key))).toEqual([undefined, "X"]);
   });
 
+  it("names the statement of Form 540's other dependents for each one counted on line 10 past its three rows", () => {
+    // Four children (five with Zoe), in the year's order; the one named has no number, and line 10 doesn't count them.
+    const family = (without: string | null, zoe = false) => {
+      const input = structuredClone(golden("ca-joint-young-children").input);
+      const leo = input.family.dependants[1]!;
+      input.family.dependants.push({ ...structuredClone(leo), id: "d3", name: "Ava Ruiz" }, { ...structuredClone(leo), id: "d4", name: "Kai Ruiz" });
+      if (zoe) input.family.dependants.push({ ...structuredClone(leo), id: "d5", name: "Zoe Ruiz" });
+      for (const each of input.family.dependants) if (each.name === without) each.answers = { ...each.answers, hasSSN: false, dependantTin: "none" };
+      return input;
+    };
+    const statement = (input: Golden["input"]) =>
+      formsToAdd(rules, new Evaluation(rules, input), "p1").filter(({ form }) => form === "A statement of your other dependents, for Form 540, line 10").map(({ why }) => why);
+    const listing = (name: string) => `because line 10 has room for three dependents: list ${name}'s name, SSN or ITIN and relationship to you on it, and attach it to Form 540`;
+    // Mia has no number: line 10 counts three, but its rows still print Mia, Leo and Ava, so Kai goes on the statement.
+    const f540 = formOf(print(family("Mia Ruiz")), "F540");
+    expect(["10box", "firstName@1", "firstName@2", "firstName@3"].map((key) => at(f540, key))).toEqual(["3", "Mia", "Leo", "Ava"]);
+    expect(statement(family("Mia Ruiz"))).toEqual([listing("Kai Ruiz")]);
+    // Kai, past the rows, has no number: the three counted fit, and Kai isn't claimed on line 10.
+    expect(statement(family("Kai Ruiz"))).toEqual([]);
+    expect(statement(family(null))).toEqual([listing("Kai Ruiz")]);
+    expect(statement(family("Mia Ruiz", true))).toEqual([listing("Kai Ruiz"), listing("Zoe Ruiz")]);
+    expect(statement(golden("ca-joint-young-children").input)).toEqual([]);
+  });
+
   it("fills Schedule CA's columns and Part II, and Schedule P's AMT", () => {
     const filled = print(golden("ca-amt-property-tax").input);
     const sca = formOf(filled, "SCA540");
@@ -309,7 +333,7 @@ describe("2025 US forms", () => {
       forms: [
         {
           form: "Form 8332, Release/Revocation of Release of Claim to Exemption for Child by Custodial Parent",
-          why: "because it releases Mia Ito to you: attach a copy, signed by Mia Ito's other parent (or their substantially similar statement), to this return, every year you claim Mia Ito this way. Without it, Mia Ito can't be claimed on this return",
+          why: "because it releases Mia Ito to their parent on this return: attach a copy, signed by Mia Ito's other parent (or their substantially similar statement), to this return, every year you claim Mia Ito this way. Without it, Mia Ito can't be claimed on this return",
         },
       ],
       notes: [],
@@ -320,7 +344,7 @@ describe("2025 US forms", () => {
     expect(toAdd("pre1985")).toEqual({
       forms: [],
       notes: [
-        "Mia Ito is claimed on this return under a decree or agreement made before 1985 that lets you claim them: nothing is attached for it, but keep the decree and proof that you paid at least $600 of Mia Ito's support in 2025",
+        "Mia Ito is claimed on this return under a decree or agreement made before 1985 that lets their parent on this return claim them: nothing is attached for it, but keep the decree and proof that you or your spouse paid at least $600 of Mia Ito's support in 2025",
       ],
     });
     // Without a release she isn't on the return, and nothing is attached.
@@ -843,6 +867,36 @@ describe("2025 US forms", () => {
     expect(at(f8960, "15")).toBe(over.toString());
     expect(at(f8960, "16")).toBe(Dec.min(over, Dec.from(at(f8960, "12")!)).toString());
     expect(at(formOf(filled, "S2"), "21")).toBe(Dec.from(at(f8959, "7")!).add(Dec.from(at(f8960, "17")!)).toString());
+  });
+
+  it("prints Form 8960's lines 9b, 9d and 11, the state and local income taxes allocated to investment income (SUG-8957)", () => {
+    // SUG-8950's Fix D, its printed lines for D1 and D2: us-2026's f8960-9b-nyc.json and f8960-9b-salt-cap.json a year
+    // back, with 2025's limit on state and local taxes ($40,000). The lines are 2026's too, whose golden cases they have
+    // (SUG-9168): 2025 has only its printed rows. Rows 9a, 9c and 10 stay blank. Finish's note on line 9b is §D.2's word
+    // for word with D1's amounts, and with D2's the words §D.2 gives for the limit.
+    const yearBack = (name: string): Golden["input"] => ({ ...(JSON.parse(readFileSync(resolve(GOLDEN, "../us-2026", `${name}.json`), "utf8")) as Golden).input, year: 2025 });
+    const rows = ["1", "8", "9a", "9b", "9c", "9d", "10", "11", "12", "13", "14", "15", "16", "17"];
+    const method =
+      'a method the Instructions for Form 8960 name as reasonable ("Reasonable method allocations"). Property taxes on your home aren\'t allocated. You may use another reasonable method';
+    for (const [name, printed, note] of [
+      [
+        "f8960-9b-nyc",
+        ["20000", "20000", undefined, "1500", undefined, "1500", undefined, "1500", "18500", "320000", "200000", "120000", "18500", "703"],
+        `Form 8960, line 9b: $1,500.00 of the $24,000.00 of state and local income taxes you deducted on Schedule A is allocated to your net investment income, by the ratio of Form 8960 line 8 ($20,000.00) to your AGI ($320,000.00), ${method}`,
+      ],
+      [
+        "f8960-9b-salt-cap",
+        ["50000", "50000", undefined, "2962.96", undefined, "2962.96", undefined, "2962.96", "47037.04", "450000", "200000", "250000", "47037.04", "1787.41"],
+        `Form 8960, line 9b: $2,962.96 of the $26,666.67 income-tax share of the $40,000.00 of state and local taxes you deducted on Schedule A (line 5e, after the limit) is allocated to your net investment income, by the ratio of Form 8960 line 8 ($50,000.00) to your AGI ($450,000.00), ${method}`,
+      ],
+    ] as const) {
+      const filled = print(yearBack(name));
+      const f8960 = formOf(filled, "F8960");
+      expect(rows.map((key) => at(f8960, key)), name).toEqual(printed);
+      expect(at(formOf(filled, "S2"), "12"), name).toBe(printed.at(-1));
+      const notes = notesOf(rules, new Evaluation(rules, yearBack(name)), "p1", "finish");
+      expect(notes.filter((each) => each.startsWith("Form 8960, line 9b:")), name).toEqual([note]);
+    }
   });
 
   it("writes Form 8863's decimals as a digit and three more, and fills page 2 for a dependant when no adult is a student", () => {

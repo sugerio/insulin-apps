@@ -97,7 +97,7 @@ function checkSlip(view: TaxYear, year: YearRef, type: string, boxes: Record<str
     );
   }
   // A code box holds one of its codes, or in a box that holds other names too a name (slipCode); every other box an
-  // amount (the schema lets a code's or a name's characters through).
+  // amount (the schema lets any short text through: only here is it known which the box holds).
   const wrong = Object.entries(boxes).filter(([box, value]) => (box in slip.codes ? slipCode(slip, box, value) === null : !slipAmountSchema.safeParse(value).success));
   if (wrong.length > 0) {
     throw new ApiError(
@@ -108,7 +108,7 @@ function checkSlip(view: TaxYear, year: YearRef, type: string, boxes: Record<str
         message: !(box in slip.codes)
           ? "Enter an amount like 1234.56"
           : slip.otherNames.includes(box)
-            ? `One of ${slip.codes[box]!.join(", ")}, or another name of up to 40 letters, digits and spaces`
+            ? `One of ${slip.codes[box]!.join(", ")}, or another name of up to 40 letters, digits, spaces and . , ' & / ( ) # -`
             : `One of ${slip.codes[box]!.join(", ")}`,
       })),
     );

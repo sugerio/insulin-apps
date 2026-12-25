@@ -346,10 +346,25 @@ describe("the 2025 US rules", () => {
     expect(names).toContain("Kid 2: A qualifying child for the child tax credit");
   });
 
-  it("tell you to count a child born or who died in 2025 as living with you all year when your home was theirs", () => {
-    // Schedule EIC, line 6: such a child counts as 12 months, not the months they were alive, for every "lived with you" test.
-    expect(rules.questions.get("monthsWithYou")!.help).toMatch(/born in 2025, count the months since their birth/);
-    expect(rules.questions.get("monthsWithYou")!.help).toMatch(/died in\s+2025, enter 12 if your home was theirs for more than half/);
+  it("tell you to count a child born in 2025 from their birth, and someone who died in 2025 over the part of the year they were alive", () => {
+    const help = rules.questions.get("monthsWithYou")!.help!;
+    expect(help).toMatch(/born in 2025, count the months since their birth/);
+    // Someone who died, a grandparent too: 12 only when your home was theirs all of that time (a qualifying surviving
+    // spouse's child, someone not related to you need it all), 7 when more than half of it (a qualifying child, head of
+    // household), which DEP.withYouAllYear doesn't read as all year.
+    expect(help).toContain(
+      "For someone who died in 2025 (a child born in 2025 too), only the part of 2025 they were alive counts: enter 12 if your home was theirs all of that time, 7 if it was theirs more than half of that time but not all of it, and otherwise the months they lived with you, or 0 for a child born in 2025.",
+    );
+    expect(help).not.toMatch(/enter 12 if your home was theirs for more than half/);
+    // Every other help that states how long someone lived with you applies the same rule.
+    for (const [id, words] of [
+      ["fatherOrMother", "For someone who died in 2025, these halves are of the part of 2025 they were alive"],
+      ["livedWithOther", "someone born or who died in 2025 did if that person's home was theirs more than half of the time they were alive"],
+      ["paidHalfOfHome", "through someone who lived with you more than half the year, or more than half of the part of it they were alive"],
+      ["spouseDiedIn2023Or2024", "A child born or who died in 2025 lived with you all year if your home was theirs all of the time they were alive."],
+    ] as const) {
+      expect(rules.questions.get(id)!.help, id).toContain(words);
+    }
   });
 
   describe("a child born in 2025", () => {
@@ -796,7 +811,7 @@ describe("part 6: investments, retirement income, adjustments, itemized deductio
   });
 
   it("takes foreign tax as a credit up to $300 without Form 1116, and says so above", () => {
-    const foreign = (tax: string) => withSlips(oneW2({ wages: "50000", answers: { hasDividends: true } }), { type: "DIV", issuer: "Fund", boxes: { "1A": "1000", "7": tax } });
+    const foreign = (tax: string) => withSlips(oneW2({ wages: "50000", answers: { hasDividends: true, foreignIncomeBeyond1099: false } }), { type: "DIV", issuer: "Fund", boxes: { "1A": "1000", "7": tax } });
     expect(line(foreign("300"), "S3.1")).toBe("300");
     expect(notes(foreign("301"))).toMatch(/Form 1116/);
   });
@@ -1343,6 +1358,50 @@ describe("head of household through a parent elsewhere, and a child of parents w
     const foster = child({ relationship: "foster", supportedByYou: true, livedWithOther: "no" });
     expect(foster.questions).not.toContain("releasedToYou");
     expect(foster.questions).not.toContain("releasedToOther");
+  });
+
+  it("makes you head of household through a grandparent who lived with you until they died, entered as the months' help says", () => {
+    // Pub. 501, Death or birth: more than half of the part of the year they were alive. Entered as their 3 actual
+    // months, Test 2 fails (and a grandparent can't take Test 1); entered as 7, it holds.
+    const input = goldenInput("hoh-grandparent-with-you");
+    const grandparent = input.family.dependants[0]!.answers!;
+    expect(grandparent.relationship).toBe("parent");
+    grandparent.monthsWithYou = "7";
+    expect([line(input, "US.hoh"), line(input, "DEP.withYouAllYear", "d1")]).toEqual(["1", "0"]);
+    grandparent.monthsWithYou = "3";
+    grandparent.fatherOrMother = false;
+    expect(line(input, "US.hoh")).toBe("0");
+  });
+
+  it("words the release questions for a joint return, where the child's parent may be your spouse, with the custodial parent's nights", () => {
+    const question = (id: string) => rules.questions.get(id)!;
+    const released = question("releasedToYou");
+    expect(released.help).toMatch(/^You must be their parent by birth or adoption, or, filing jointly, your spouse must be: a stepparent or foster parent can't be released to\./);
+    expect(released.help).toContain("The release must be signed by their other parent, name their parent on your return, cover 2025");
+    expect(released.help).toContain("filing separately, only the return of the parent the release names");
+    expect(released.optionLabels!.pre1985).toBe("Yes, in a decree or agreement before 1985, and you or your spouse paid $600 or more for them");
+    const away = question("releasedToOther");
+    expect(away.ask).toBe("You, or your spouse filing jointly, released the claim to them to their other parent for 2025");
+    expect(away.help).toContain("You, or your spouse filing jointly, are their parent by birth or adoption and their custodial parent");
+    expect(away.help).toContain("a stepparent's signature releases nothing");
+    expect(away.help).toContain("unless you file jointly, make you head of household");
+    // Both sides define the custodial parent by the same nights: the parent who works at night, the year of separation,
+    // a night in a parent's company only away from both homes, and none after emancipation.
+    for (const help of [released.help!, away.help!]) {
+      expect(help).toContain("A parent who works at night is the custodial parent if, because of that work, the child lives more days, but not nights, with them");
+      expect(help).toContain("if their parents divorced or separated during 2025 and they had lived with both of them before, count only the nights after it");
+      expect(help).toContain("or in that parent's company when the child sleeps at neither parent's home");
+      expect(help).toContain("nights after the child is emancipated under state law count for neither");
+    }
+    expect(question("parentsApart").ask).toBe(
+      "Their parents were divorced or legally separated, separated under a written agreement, or lived apart all of the last 6 months of 2025",
+    );
+    expect(question("parentsCustody").ask).toBe("In the custody of one or both of their parents for more than half of 2025");
+    expect(question("parentsSupport").ask).toBe("Their parents together paid over half of their support in 2025");
+    expect(question("parentsSupport").help).toContain("what you and your spouse paid counts for their parent on your return");
+    for (const id of ["releasedToYou", "parentsApart", "parentsCustody", "parentsSupport", "releasedToOther"]) {
+      expect(`${question(id).ask} ${question(id).help}`, id).not.toMatch(/\bYou and their other parent\b|\bthe two of you\b|\byour release\b/);
+    }
   });
 
   it("asks about your release only of your own qualifying child, and keeps head of household and the EIC when you released them", () => {

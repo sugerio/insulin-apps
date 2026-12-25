@@ -153,6 +153,15 @@ describe("Ohio's 2026 return (Form IT 1040)", () => {
     expect(blockers(input).p1).toContain(unhandled(input)[0]);
   });
 
+  it("rounds the return's retirement income to the dollar before the retirement income credit's table", () => {
+    // A $36,000 pension, $1,500.40 of it received because of retiring: $1,500 in whole dollars, the $501 to $1,500 row
+    // ($25), not the next ($50). The same at $500.40 ($0, not $25) and $8,000.40 ($130, not $200).
+    const credit = (retirementIncome: string) =>
+      new Evaluation(rules, golden("oh-early-retiree-pension", { p1: { ohRetirementIncome: retirementIncome } })).line("p1", "OHCR.2").value?.toString();
+    expect([credit("1500.40"), credit("500.40"), credit("8000.40")]).toEqual(["25", "0", "130"]);
+    expect([credit("1500.50"), credit("500.50"), credit("8000.50")]).toEqual(["50", "25", "200"]);
+  });
+
   it("caps the joint filing credit at $650 (R.C. 5747.05(E))", () => {
     // $495,000 of wages filing jointly: MAGI less two $1,900 exemptions is $491,200; the tax is $332 plus 2.75% of
     // $465,150, $13,124, and its 5% is $656.20: the credit is $650. MAGI under $500,000 still allows it.

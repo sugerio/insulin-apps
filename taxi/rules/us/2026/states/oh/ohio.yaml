@@ -321,8 +321,9 @@ questions:
     ask: Other medical expenses you paid
     help: >-
       Other premiums (Medicare's, an employer plan's) and medical care such as prescriptions, copays and glasses, not
-      reimbursed. Ohio deducts what is over 7.5% of your federal adjusted gross income (Ohio's medical worksheet, lines 3
-      and 4). Enter 0 if you have none.
+      paid with pre-tax money (taken from your pay before tax, or from a health savings or flexible spending account),
+      not reimbursed and not paid by insurance or someone else. Ohio deducts what is over 7.5% of your federal adjusted
+      gross income (Ohio's medical worksheet, lines 3 and 4). Enter 0 if you have none.
     default: 0
   ohOtherDeductions:
     type: boolean
@@ -590,7 +591,8 @@ lines:
       Ohio AGI; not social security or military retirement deducted
   OH.retirementIncome:
     label: Retirement income for Ohio's retirement income credit
-    formula: "line.OH.ownRetirementIncome + if(line.OH.joint == 1, spouse.line.OH.ownRetirementIncome, 0)"
+    formula: "round(line.OH.ownRetirementIncome + if(line.OH.joint == 1, spouse.line.OH.ownRetirementIncome, 0), 0)"
+    source: "IT 1040 Instructions (2026 draft), p. 53, Table 2, whose rows are whole dollars (\"Round all figures to the nearest dollar\", pp. 6 and 8)"
   OHCR.2:
     label: Retirement income credit
     formula: "if(line.OH.magiLessExemptions >= param.ohCreditIncomeLimit, 0, step(param.ohRetirementCredit, line.OH.retirementIncome))"

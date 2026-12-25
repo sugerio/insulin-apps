@@ -985,9 +985,10 @@ export const usTaxBasics: DocTopic = {
             retirement, 529 contributions and medical expenses, and the retirement income, senior citizen, child care, exemption, joint
             filing and earned income credits. It asks, on Income, Deductions and Credits, what your Ohio return needs and what it can't
             handle. It doesn't prepare a part-year or nonresident return, the resident credit for tax paid to another state (Form IT RC),
-            the business income of a business you own through a partnership or corporation, the lump sum credits, or credits claimed with a
-            certificate: the return says so, and isn't printed. Nor does it work out the interest penalty for underpaid estimated tax (Form
-            IT/SD 2210), which the worksheet names. It tells you about, but doesn't prepare, the school district income tax return (Form SD
+            the business income of a business you own through a partnership or corporation, or credits claimed with a certificate, and it
+            stops if you took a lump sum credit on an earlier return: the return says so, and isn't printed. Nor does it make this year's lump
+            sum retirement or lump sum distribution election, or work out the interest penalty for underpaid estimated tax (Form IT/SD 2210):
+            the worksheet names both. It tells you about, but doesn't prepare, the school district income tax return (Form SD
             100) and your city's or village's income tax return. Ohio's 2026 forms aren't out yet: <b>Finish</b> names Form IT 1040 as not
             out yet, by the Ohio Department of Taxation, and the worksheet holds its lines.
           </InApp>

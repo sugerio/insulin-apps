@@ -69,7 +69,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "registeredPartnerInCommunityState":false,
-"careBenefitsCarriedOver":"0"
+"careBenefitsCarriedOver":"0",
+"qualifyingChildOfOther":"no"
 },
 "p2":{
 "hasWages":true,

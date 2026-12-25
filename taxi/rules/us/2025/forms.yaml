@@ -59,8 +59,9 @@ forms:
           sum(dependants.DEP.hohQualifying) == sum(dependants.DEP.hohNotDependent) and answer.paidHalfOfHome, false), false))
       # The box below Dependents, for the earned income credit's separated spouses (Instructions, line 27a, Special rule
       # for separated spouses): married filing separately, or married as head of household, and lived apart all of the
-      # last 6 months. Its branch for a written separation agreement or decree isn't asked (figures, SUG-8917 §2.6, O6).
-      livedApart: { tick: "if(line.US.separate == 1 or line.US.marriedHoh == 1, answer.livedApartLastSixMonths, false)" }
+      # last 6 months, or legally separated under a written separation agreement and not in the same household at the
+      # end of the year (figures, SUG-8917 §2.6, O6; SUG-8925 §B3.3). Each answer is read only where it was asked.
+      livedApart: { tick: "if(line.US.separate == 1 or line.US.marriedHoh == 1, answer.livedApartLastSixMonths or answer.legalSeparationApart, false)" }
       digitalAssetsYes: { tick: "answer.digitalAssets or (line.US.joint == 1 and spouse.answer.digitalAssets)" }
       digitalAssetsNo: { tick: "not answer.digitalAssets and (line.US.joint == 0 or not spouse.answer.digitalAssets)" }
       # Income
@@ -118,6 +119,8 @@ forms:
       25d: line.F1040.25d
       "26": line.F1040.26
       27a: line.F1040.27a
+      # Line 27c, where the line 27a instructions say to check it (eic.yaml US.eic27c).
+      noEic: { tick: "line.US.eic27c == 1" }
       "28": line.F1040.28
       "29": line.F1040.29
       "31": line.F1040.31
@@ -143,7 +146,9 @@ forms:
         firstName: { text: firstName }
         lastName: { text: lastName }
         relationship: { choice: relationship, labels: { child: Child, foster: Foster child } }
-        livedWithYou: { tick: "line.DEP.monthsWithYou >= 7" }
+        # Row (5)(a), lived with you more than half of the year, the exception for a child adopted or placed in the year
+        # included (DEP.livedHalfYear).
+        livedWithYou: { tick: "line.DEP.livedHalfYear == 1" }
         student: { tick: dependant.answer.fullTimeStudent }
         disabled: { tick: dependant.answer.disabled }
         childTaxCredit: { tick: "line.DEP.ctcChild == 1", when: "line.US.filerSSN == 1" }
@@ -642,22 +647,30 @@ forms:
   SEIC:
     title: Schedule EIC (Form 1040), Earned Income Credit
     url: https://www.irs.gov/pub/irs-prior/f1040sei--2025.pdf
-    applies: "line.F1040.27a > 0 and line.US.eicChildren > 0"
+    # Attached with any qualifying child, with or without a valid SSN: "complete and attach Schedule EIC, even if that
+    # child doesn't have a valid SSN" (Instructions, line 27a, Step 3; figures, SUG-8925 §B3.3).
+    applies: "line.F1040.27a > 0 and line.US.eicQualifyingChildren > 0"
     fields:
       names: { text: returnNames }
-    # Each qualifying child, three at most: the credit counts three. Their social security numbers stay for the
-    # person to fill in. Lines 4a and 4b are for a child 19 or older: under 24 and a student, or else disabled.
+    # Each qualifying child with a valid SSN, three at most: the credit counts three, and a child without one is never
+    # listed beside them. For the self-only credit (no child with a valid SSN), Child 1 only: "Complete line 1 and lines 2
+    # through 6 for Child 1" (Schedule EIC, Purpose of Schedule). The numbers (line 2) stay for the person to fill in.
+    # Line 3 skips lines 4a and 4b for a child under 19 and younger than you (or your spouse filing jointly); 4a is under
+    # 24, a student and younger; 4b, permanently and totally disabled. Line 6 is 7 for a child adopted or placed in the
+    # year who lived with you more than half the time since but under 7 months (decision O3).
     dependants:
-      which: "line.DEP.eicChild == 1"
+      which: >-
+        line.DEP.eicChild == 1 or (return.line.US.eicChildren == 0 and line.DEP.eicQualifyingChild == 1
+        and sumBefore(return.dependants.DEP.eicQualifyingChild) == 0)
       columns: 3
       fields:
         name: { text: name }
         birthYear: { text: birthYear }
-        studentYes: { tick: "dependant.age >= 19 and dependant.age < 24 and dependant.answer.fullTimeStudent" }
-        studentNo: { tick: "dependant.age >= 24 or (dependant.age >= 19 and not dependant.answer.fullTimeStudent)" }
-        disabledYes: { tick: "line.DEP.ageTest == 1 and dependant.age >= 19 and not (dependant.age < 24 and dependant.answer.fullTimeStudent)" }
+        studentYes: { tick: "dependant.age >= 19 and dependant.age < 24 and dependant.youngerThanYou == 1 and dependant.answer.fullTimeStudent" }
+        studentNo: { tick: "not (dependant.age < 19 and dependant.youngerThanYou == 1) and not (dependant.age < 24 and dependant.youngerThanYou == 1 and dependant.answer.fullTimeStudent)" }
+        disabledYes: { tick: "line.DEP.ageTest == 1 and not (dependant.age < 19 and dependant.youngerThanYou == 1) and not (dependant.age < 24 and dependant.youngerThanYou == 1 and dependant.answer.fullTimeStudent)" }
         relationship: { choice: relationship, labels: { child: Child, foster: Foster child } }
-        months: { count: line.DEP.monthsWithYou }
+        months: { count: "if(line.DEP.monthsWithYou < 7 and line.DEP.livedHalfYear == 1, 7, line.DEP.monthsWithYou)" }
 
   S8812:
     title: Schedule 8812 (Form 1040), Credits for Qualifying Children and Other Dependents
@@ -1999,3 +2012,16 @@ notes:
       Form 8960 name as reasonable ("Reasonable method allocations"). Property taxes on your home aren't allocated. You
       may use another reasonable method
     applies: '(person.role == "self" or line.US.joint == 0) and line.F8960.9b > 0 and line.F8960.17 > 0 and line.SA.5e < line.SA.5d'
+  # Decision O1 (figures, SUG-8925 §B4.5): with a qualifying child and the special rule for separated spouses met, a
+  # spouse who was a nonresident alien stops the credit under the instructions' Step 1, question 4, which Taxi follows
+  # (eic.yaml US.eicNraSpouseBar). The statute and Pub. 596 may allow it: the person is told so, with the sources.
+  EICNRASPOUSE:
+    text: >-
+      Your spouse was a nonresident alien for some or all of {year} and you don't file jointly, so the Form 1040
+      instructions for line 27a (Nonresident aliens) say you can't take the earned income credit: Taxi doesn't claim it,
+      and checks line 27c. The law may allow it, though. The special rule for separated spouses, which you meet (IRS
+      Publication 596, Rule 3), treats you as not married for the credit (Internal Revenue Code section 32(d)(2)(B)), and
+      Publication 596's Rule 4 on nonresident aliens is about your own status, not your spouse's. The credit's other
+      rules still apply, such as not being someone else's qualifying child. If you think you can take it, ask a tax
+      professional or the IRS
+    applies: "line.US.eicNraSpouseBar == 1"

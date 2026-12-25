@@ -172,8 +172,9 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   aren't married to each other for the federal return, wherever they live, so they can't file jointly or as married
   filing separately with each other.
 - **Dependents and head of household.** A dependent is a qualifying child (your child, stepchild, foster child, brother
-  or sister, or a descendant of one, who lived with you more than half the year and meets the age test) or a qualifying
-  relative (someone related to you, or who lived with you all year, with gross income under $5,200 for 2025, whose
+  or sister, or a descendant of one, who lived with you more than half the year and meets the age test: under 19 at the
+  end of the year, or under 24 and a full-time student, and younger than you or, filing jointly, your spouse; or any age
+  and permanently and totally disabled) or a qualifying relative (someone related to you, or who lived with you all year, with gross income under $5,200 for 2025, whose
   support you paid over half of). Someone who is another person's qualifying child is never your qualifying relative,
   whether or not that person claims them, unless that person doesn't have to file a return and files none, or files only
   to get back tax withheld or estimated tax paid. Head of household needs, besides being unmarried, either a qualifying
@@ -210,12 +211,43 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   while still lives with you), paid over half the cost of your home, and it was the main home for more than half the
   year of your child, stepchild or foster child whom you can claim (with their number) or released to their other
   parent. Being considered unmarried is for head of household only: the earned income credit and the credit for child
-  care each ask, of a married person, that you lived apart all of the last 6 months of the year. A qualifying surviving
+  care each ask, of a married person, that you lived apart all of the last 6 months of the year (for the earned income
+  credit, a written separation agreement counts too, below). A qualifying surviving
   spouse's child, or stepchild, must have lived with you all year and be your dependent, or would be but for their gross
   income, their joint return or someone being able to claim you; you need their number (one already issued when they
   aren't listed as your dependent), and you must have been able to file jointly for the year your spouse died. In Taxi, a dependant's card asks whether someone who isn't a U.S. citizen,
   national or resident alien lives in Canada or Mexico, and, of a child who is neither or who has no number, whether
   they were married at the end of the year.
+- **The earned income credit.** A refundable credit for a worker with a low income (Form 1040, line 27a), from the IRS's
+  EIC Table. It needs earned income, and an AGI, under the limit for the number of qualifying children with a valid
+  social security number; investment income of $11,950 or less for 2025; a social security number valid for work for
+  you, and for your spouse filing jointly; and no foreign earned income exclusion (Form 2555). A qualifying child for it
+  is your child, stepchild, foster child, brother or sister, or a descendant of one; under 19 at the end of the year and
+  younger than you (or your spouse, filing jointly), or under 24, a full-time student and younger, or any age and
+  permanently and totally disabled; who lived with you in the United States for more than half the year. Born on the same
+  day as you isn't younger. A child you adopted, or who was placed with you for adoption or as a foster child, during the
+  year counts as having lived with you more than half of it when your home was their main home for more than half the
+  time since, and all of it when it was their home the entire time since. Without a qualifying child, you (or your spouse
+  filing jointly) must be 25 to 64 at the end of the year, your main home (and your spouse's filing jointly) must have
+  been in the United States for more than half the year, and you can't be someone's dependent. A qualifying child without
+  a valid social security number still makes you someone with a qualifying child: you can take the credit for someone
+  without one (the "self-only" credit), without those three tests, and attach Schedule EIC with that child as Child 1. If you could be someone else's
+  qualifying child (your parent's, say), you can't take the credit, with or without a child of your own, unless that
+  person needn't file a return and files none, or one only to get back tax withheld. Someone who can be claimed as a
+  dependent can take it with a qualifying child; without one, only when the person who can claim them needn't file and
+  files none, or one only to get back tax withheld. Filing jointly, a couple someone can claim gets none. A married
+  person who doesn't file jointly (separately, or as head of household) gets no credit without a qualifying child; with
+  one, only under the special rule for separated spouses: they didn't live with their spouse in the last 6 months of the
+  year, or are legally separated under a written separation agreement and didn't live in the same household at the end
+  of the year (the box below the Dependents on Form 1040). When the spouse was a nonresident alien for some or all of the
+  year, the Form 1040 instructions say there is no credit; Taxi follows them, checks line 27c, and Finish says the law
+  (Internal Revenue Code section 32(d)(2)(B), and IRS Publication 596, Rules 3 and 4) may allow it when you meet the
+  special rule. Line 27c, "If you do not want to claim the EIC", is checked where the line 27a instructions say so. In
+  Taxi, Personal info asks, last and only where it decides, whether you could be someone else's qualifying child (never
+  filing jointly); whether the person who can claim you files only to get back tax withheld (with no qualifying child);
+  whether a married person who didn't live apart is separated under a written agreement; whether a child who lived with
+  you 6 months or less was adopted or placed with you during the year; and, living outside the United States on December
+  31, a child's months with you in the United States.
 - **Forms you get.** A Form W-2 from each employer, by January 31. When box 1 of a W-2 includes a pension or annuity
   from a nonqualified deferred compensation plan or a nongovernmental 457(b) plan (box 11 usually shows it), that part
   goes on Schedule 1, line 8t, not line 1a, and isn't earned income for the earned income credit or an IRA; the

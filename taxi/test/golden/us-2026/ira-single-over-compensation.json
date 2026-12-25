@@ -39,7 +39,8 @@
 "hasRothContribution":false,
 "coveredByPlan":false,
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"qualifyingChildOfOther":"no"
 }
 },
 "slips":[{"id":"p1-w2-0","person":"p1","type":"W2","issuer":"Harbor Co","boxes":{"1":"3000","2":"0"}}]

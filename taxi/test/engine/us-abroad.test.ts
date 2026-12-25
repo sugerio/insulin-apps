@@ -45,6 +45,7 @@ const NO = {
   isBlind: false,
   hasValidSSN: true,
   estimatedPayments: "0",
+  qualifyingChildOfOther: "no",
   hasOtherForeignIncome: false,
   hasCanadianFunds: false,
   hasCanadianPension: false,
@@ -116,7 +117,19 @@ describe("a U.S. citizen living in Canada", () => {
   it("gives the earned income credit only with a main home in the United States for more than half of 2025", () => {
     const low = { canadianWages: "12000", canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0" };
     expect(value(abroad({ child: true, answers: low }), "F1040.27a")).toBe("0");
-    expect(Number(value(abroad({ child: true, answers: { ...low, usHomeHalfYear: true } }), "F1040.27a"))).toBeGreaterThan(0);
+    // A child counts for the credit only with more than half of 2025 with you in the United States (SUG-8925 §B7):
+    // asked only of someone living abroad on December 31 whose main home was in the United States.
+    const inUS = (months: string) => {
+      const input = abroad({ child: true, answers: { ...low, usHomeHalfYear: true } });
+      input.family.dependants[0]!.answers!.monthsWithYouInUS = months;
+      return input;
+    };
+    expect(new Evaluation(rules, abroad({ child: true, answers: { ...low, usHomeHalfYear: true } })).result().dependants[0]!.missing.map((item) => item.question)).toEqual(["monthsWithYouInUS"]);
+    expect(value(inUS("7"), "F1040.27a")).toBe("4089");
+    // Six months in the United States: the credit without a qualifying child (the EIC Table, $12,000-$12,050).
+    expect(value(inUS("6"), "US.eicQualifyingChildren")).toBe("0");
+    expect(value(inUS("6"), "F1040.27a")).toBe("542");
+    expect(new Evaluation(rules, abroad({ child: true, state: "FL", answers: low })).result().dependants[0]!.questions).not.toContain("monthsWithYouInUS");
     // Asked only when the rest of the credit's tests are met.
     const high = abroad({ answers: { canadianWages: "90000" } });
     delete high.answers.p1!.usHomeHalfYear;

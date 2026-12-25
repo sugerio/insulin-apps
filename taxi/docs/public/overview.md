@@ -172,8 +172,15 @@ The US return covers:
   reduction over $200,000 ($400,000 jointly) of modified AGI, and the additional child tax credit, with Part II-B of
   Schedule 8812 for three or more children.
 - The earned income credit, with or without qualifying children, as the IRS's EIC Table gives it: the steps of
-  who can take it (income, investment income, valid SSNs, age without a child, filing separately), and the smaller of
-  the credits on earned income and on AGI when the worksheet asks for both.
+  who can take it, the line 27a instructions' tests (income, investment income, valid SSNs, a spouse who was a
+  nonresident alien, someone else's qualifying child, age and a main home in the United States without a child,
+  someone who can be claimed without a child, and the special rule for separated spouses filing separately or as head of
+  household, a written separation agreement included), and the smaller of the credits on earned income and on AGI when
+  the worksheet asks for both. A qualifying child must be younger than you (or your spouse filing jointly) unless
+  disabled, and have lived with you in the United States for more than half the year, or for more than half the time
+  since an adoption or placement in the year. A qualifying child with no valid SSN gives the credit for no qualifying
+  child (the self-only credit), with Schedule EIC listing them as Child 1. Line 27c is checked where the instructions say
+  so, and for a spouse who was a nonresident alien Finish says that the law may allow the credit Taxi doesn't claim.
 - The credit for child and dependent care expenses (Form 2441): care for a child under 13, or for a dependant who
   can't care for themselves, so you could work. The care for each person is asked on their card, and its help says what
   Form 2441's instructions leave out: summer school, tutoring, overnight camp and school from kindergarten up;
@@ -472,6 +479,22 @@ the start of the Roth phase-out, or when a traditional IRA distribution comes in
 contributions. If you already mailed it and the amounts differ, a return already filed is corrected with Form 1040-X
 (and New York's Form IT-201-X, or California's Form 540 with Schedule X, when it changes them), which Taxi doesn't
 prepare.
+
+**A 2025 US return with the earned income credit or a child adopted or placed in the year, printed earlier.** Taxi used
+to count as a qualifying child a brother, sister or other relative who wasn't younger than you (or your spouse filing
+jointly), for the earned income credit, head of household, the child tax credit and the credit for child care; to refuse
+the earned income credit to anyone who could be claimed as a dependent, a parent with their own qualifying child too; to
+give it to someone who could be another person's qualifying child, such as a student living with a parent; to give
+nothing to a filer whose only qualifying children had no valid social security number, where the credit for no
+qualifying child applies; to give the credit for no qualifying child to a married head of household; to leave out a
+child adopted, or placed with you for adoption or as a foster child, during the year who lived with you more than half
+the time since but under 7 months (for head of household and the credits too), and, for a qualifying surviving spouse,
+one who lived with you the entire time since; and, for someone living outside the United States on December 31, to count
+a child's months with them abroad. If you printed a 2025 US return before this changed and any of these was yours,
+answer the new questions on Personal info and print it again: the filing status, the credits on lines 19, 27a and 28 of
+Form 1040, Schedule EIC and line 27c, and the refund or amount owed can change, and so can the New York and California
+returns. If you already mailed it and the amounts differ, a return already filed is corrected with Form 1040-X (and New
+York's Form IT-201-X, or California's Form 540 with Schedule X), which Taxi doesn't prepare.
 
 ### California
 

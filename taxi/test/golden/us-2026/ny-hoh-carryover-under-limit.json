@@ -90,7 +90,8 @@
 "died":"no",
 "hasMarketplace":false,
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"qualifyingChildOfOther":"no"
 }
 },
 "slips":[

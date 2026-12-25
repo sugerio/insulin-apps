@@ -916,6 +916,100 @@ describe("2025 US forms", () => {
     expect(keys.map((key) => at(aged(child.birthDate, {}), key))).toEqual([undefined, undefined, undefined]);
   });
 
+  // The earned income credit's eligibility steps (incident SUG-8924, Fix A; figures, SUG-8925 §G.5): which forms print,
+  // Form 1040's line 27c, row (5)(a) and the box for separated spouses, Schedule EIC's children, and decision O1's note.
+  describe("the earned income credit's steps (SUG-8925 §G.5)", () => {
+    const f1040 = (name: string) => formOf(print(golden(name).input), "F1040");
+    for (const [name, forms] of [
+      ["kids-self-only-eic", "F1040,SEIC,S8812"],
+      ["eic-self-only-itin-child", "F1040,SEIC,S8812"],
+      ["kids-mfs-self-only", "F1040,SEIC,S8812"],
+      ["eic-separation-agreement", "F1040,SEIC,S8812"],
+      ["eic-separate-shared-home", "F1040,S8812"],
+      ["eic-separated-nra-spouse", "F1040,S8812"],
+      ["kids-married-hoh-nra-child", "F1040,S8812"],
+      ["kids-placed-august", "F1040,SEIC,S8812"],
+      ["eic-foster-placed-september", "F1040,SEIC,S8812"],
+      ["kids-placed-august-control", "F1040,SEIC,S8812"],
+      ["filer-without-ssn", "F1040,S8812"],
+    ] as const) {
+      it(`${name}: prints ${forms}`, () => expect(print(golden(name).input).map((each) => each.form.id).join(",")).toBe(forms));
+    }
+
+    it("attaches Schedule EIC for the self-only credit with Child 1 alone, and leaves line 27c blank", () => {
+      const seic = formOf(print(golden("kids-self-only-eic").input), "SEIC");
+      expect(["name@1", "birthYear@1", "relationship@1", "months@1", "studentYes@1", "studentNo@1", "disabledYes@1", "name@2"].map((key) => at(seic, key))).toEqual([
+        "Tito Moreno",
+        "2019",
+        "Child",
+        "12",
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+      ]);
+      expect(["hoh", "noEic"].map((key) => at(f1040("kids-self-only-eic"), key))).toEqual(["X", undefined]);
+      expect(["name@1", "name@2"].map((key) => at(formOf(print(golden("eic-self-only-itin-child").input), "SEIC"), key))).toEqual(["Lia Ruiz", undefined]);
+      expect(["separate", "livedApart", "noEic"].map((key) => at(f1040("kids-mfs-self-only"), key))).toEqual(["X", "X", undefined]);
+      expect(at(formOf(print(golden("kids-mfs-self-only").input), "SEIC"), "name@1")).toBe("Kit Ford");
+    });
+
+    it("ticks the box for separated spouses for a written separation agreement too, and only with either answer", () => {
+      expect(["separate", "livedApart", "noEic"].map((key) => at(f1040("eic-separation-agreement"), key))).toEqual(["X", "X", undefined]);
+      expect(at(formOf(print(golden("eic-separation-agreement").input), "SEIC"), "name@1")).toBe("Kit Ford");
+      expect(["separate", "livedApart", "noEic"].map((key) => at(f1040("eic-separate-shared-home"), key))).toEqual(["X", undefined, undefined]);
+    });
+
+    it("checks line 27c with a nonresident-alien spouse, and says on Finish and the worksheet that the law may allow the credit (decision O1)", () => {
+      const note = expect.stringContaining("so the Form 1040 instructions for line 27a (Nonresident aliens) say you can't take the earned income credit");
+      const notes = (name: string, where: "finish" | "worksheet") => notesOf(rules, new Evaluation(rules, golden(name).input), "p1", where);
+      // Lived apart all of the last 6 months: the box states that fact, whatever the credit.
+      expect(["separate", "livedApart", "noEic"].map((key) => at(f1040("eic-separated-nra-spouse"), key))).toEqual(["X", "X", "X"]);
+      expect(notes("eic-separated-nra-spouse", "finish")).toContainEqual(note);
+      expect(notes("eic-separated-nra-spouse", "worksheet")).toContainEqual(note);
+      // A shared home and no agreement: every source denies it, so no note.
+      expect(["hoh", "livedApart", "noEic"].map((key) => at(f1040("kids-married-hoh-nra-child"), key))).toEqual(["X", undefined, "X"]);
+      for (const name of ["kids-married-hoh-nra-child", "kids-married-hoh-no-child", "eic-separation-agreement"]) {
+        expect(notes(name, "finish"), name).not.toContainEqual(note);
+      }
+    });
+
+    it("ticks row (5)(a) for a child placed in the year, and prints 7 on Schedule EIC line 6 when they lived with you under 7 months (decision O3)", () => {
+      for (const [name, child, months] of [
+        ["kids-placed-august", "Remy Cole", "7"],
+        ["eic-foster-placed-september", "Jay Wells", "7"],
+        ["kids-placed-august-control", "Remy Cole", "12"],
+      ] as const) {
+        const page1 = f1040(name);
+        expect(["hoh", "livedWithYou@1"].map((key) => at(page1, key)), name).toEqual(["X", "X"]);
+        const seic = formOf(print(golden(name).input), "SEIC");
+        expect(["name@1", "months@1"].map((key) => at(seic, key)), name).toEqual([child, months]);
+      }
+    });
+
+    it("checks line 27c where the line 27a instructions say to, after the AGI test, and never with a credit", () => {
+      for (const name of [
+        "eic-filer-without-ssn-under-limit",
+        "kids-married-hoh-no-child",
+        "eic-claimable-teen-parent",
+        "kids-qc-of-parent",
+        "kids-older-sibling",
+        "eic-abroad-no-us-home",
+        "eic-disabled-adult-qc-of-parent",
+      ]) {
+        expect(at(f1040(name), "noEic"), name).toBe("X");
+      }
+      for (const name of ["filer-without-ssn", "eic-foster-placed-half-or-less", "eic-claimable-no-child", "kids-qc-of-parent-refund-only", "eic-no-child"]) {
+        expect(at(f1040(name), "noEic"), name).toBeUndefined();
+      }
+    });
+
+    it("answers lines 4a and 4b for an older brother who is disabled: not younger, so 4a is No and 4b Yes", () => {
+      const seic = formOf(print(golden("eic-older-sibling-disabled").input), "SEIC");
+      expect(["name@1", "studentYes@1", "studentNo@1", "disabledYes@1"].map((key) => at(seic, key))).toEqual(["Sam Lane", undefined, "X", "X"]);
+    });
+  });
+
   it("works out Schedule 8812's rows: the threshold, the reduction and Part II-B", () => {
     const phaseOut = formOf(print(golden("joint-phase-out").input), "S8812");
     expect(["9", "line12Yes"].map((key) => at(phaseOut, key))).toEqual(["400000", "X"]);

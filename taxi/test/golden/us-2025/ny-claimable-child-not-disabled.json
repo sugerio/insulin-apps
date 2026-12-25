@@ -1,5 +1,5 @@
 {
-"about":"New York outside New York City, 22, single and claimed by a parent, $18,000 of wages, a child of 10 (not disabled) with $4,000 of care: not a qualifying person, no credit",
+"about":"New York outside New York City, 22, single and claimed by a parent, $18,000 of wages, a child of 10 (not disabled) with $4,000 of care: not a qualifying person, no credit. The filer is their parent's qualifying child (a full-time student), and the parent files for more than getting tax back: no earned income credit (line 27c checked)",
 "input":{
 "country":"us",
 "year":2025,
@@ -71,7 +71,8 @@
 "nyRealPropertyCredit":false,
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
-"died":"no"
+"died":"no",
+"qualifyingChildOfOther":"taxpayer"
 }
 },
 "slips":[

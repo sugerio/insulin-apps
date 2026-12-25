@@ -42,7 +42,8 @@
 "caPaidRent":false,
 "caEstimatedPayments":"0",
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"qualifyingChildOfOther":"no"
 }
 },
 "slips":[

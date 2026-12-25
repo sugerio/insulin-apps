@@ -61,6 +61,27 @@ describe("code boxes", () => {
     expect(new Evaluation(rounded, input([])).line("a", "X.entries").value?.toString()).toBe("0");
   });
 
+  it("adds each slip's smaller amount of two boxes with sumMinWhere: a slip without a box has 0 there", () => {
+    const capped = compile({
+      "X.perSlip": { label: "Per slip", formula: 'sumMinWhere(R.box2, R.box1, R.box7, "1", "7")' },
+      "X.together": { label: "Together", formula: 'min(sumWhere(R.box2, R.box7, "1", "7"), sumWhere(R.box1, R.box7, "1", "7"))' },
+    });
+    const slips: { boxes: Record<string, string> }[] = [{ boxes: { 1: "60", 2: "100", 7: "7" } }, { boxes: { 1: "50", 2: "30", 7: "1" } }, { boxes: { 2: "40", 7: "7" } }, { boxes: { 1: "100", 2: "100", 7: "G" } }];
+    const evaluation = new Evaluation(capped, input(slips));
+    // 60 + 30 + 0, where the totals' smaller is min(170, 110).
+    expect(evaluation.line("a", "X.perSlip").value?.toString()).toBe("90");
+    expect(evaluation.line("a", "X.together").value?.toString()).toBe("110");
+    expect(new Evaluation(capped, input([])).line("a", "X.perSlip").value?.toString()).toBe("0");
+  });
+
+  it("checks sumMinWhere's two amount boxes, its code box and its codes", () => {
+    expect(() => compile({ "X.bad": { label: "Bad", formula: 'sumMinWhere(R.box2, R.box7, R.box7, "G")' } })).toThrow(/takes two slip boxes of amounts/);
+    expect(() => compile({ "X.bad": { label: "Bad", formula: 'sumMinWhere(R.box2, R.box1, R.box1, "G")' } })).toThrow(/takes two slip boxes of amounts/);
+    expect(() => compile({ "X.bad": { label: "Bad", formula: 'sumMinWhere(R.box2, spouse.R.box1, R.box7, "G")' } })).toThrow(/takes two slip boxes of amounts/);
+    expect(() => compile({ "X.bad": { label: "Bad", formula: 'sumMinWhere(R.box2, R.box1, "G")' } })).toThrow(/sumMinWhere takes 4 to 40 values/);
+    expect(() => compile({ "X.bad": { label: "Bad", formula: 'sumMinWhere(R.box2, R.box1, R.box7, "Q")' } })).toThrow(/sumMinWhere: R box 7 holds 1, 7, G, not Q/);
+  });
+
   it("refuses a code the box can't hold, in the rules and in the input", () => {
     expect(() => compile({ "X.bad": { label: "Bad", formula: 'sumWhere(R.box2, R.box7, "Q")' } })).toThrow(/R box 7 holds 1, 7, G, not Q/);
     expect(() => new Evaluation(rules, input([{ boxes: { 1: "1", 7: "Q" } }]))).toThrow(EngineError);

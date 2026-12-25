@@ -7,6 +7,7 @@
 "answers":{
 "p1":{
 "hasSelfEmployment":true,
+"businessOutsideProvince":false,
 "selfEmploymentKind":"professional",
 "selfEmploymentGross":"96000",
 "selfEmploymentExpenses":"16000",
@@ -86,7 +87,8 @@
 "died":"no",
 "cryptoDisposed":false,
 "sinStatus":"sin",
-"cryptoHeld":false
+"cryptoHeld":false,
+"qcForestProducer":false
 }
 },
 "slips":[]

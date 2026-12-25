@@ -91,7 +91,8 @@ Québec's TP-1, from the RL slips. The returns cover employment, pension, benefi
 farming and fishing), rental and foreign income, the sale of real estate, the usual deductions (RRSP, FHSA, pension
 splitting, child care, moving, home office, support) and the federal, provincial and territorial credits a family
 claims. Not handled, and said so when it applies: property treated as sold when you leave Canada, business and
-investment tax credits, and a few Quebec cases (a Quebec return for the year of a move to or from Canada; a T-slip
+investment tax credits, a business with a permanent establishment outside the province or territory, or outside Canada
+(Form T2203; asked of every return with self-employment), and a few Quebec cases (a Quebec return for the year of a move to or from Canada; a T-slip
 without the RL slip issued with it, such as a T4 for work outside Quebec or a T2202 from a school outside Quebec;
 on the TP-1, rental and foreign income, scholarships, RDSP income, taxable FHSA withdrawals and workers'
 compensation).
@@ -145,9 +146,14 @@ npm ci
 npm run dev        # http://localhost:3000, as a stand-in owner
 npm test
 npm run typecheck
-npm run rules      # after changing rules/: check the YAML, write the compiled JSON
+npm run rules      # check the YAML, write the compiled JSON (not in git: dev, test, typecheck and build run it first)
 npm run golden     # after adding or changing a golden case: write it in the golden form
 npm run rules:try -- test/golden/ca-2025/single-employee-on.json
+TAXI_TEST_OPEN_YEARS=us:2026 npm run dev   # also offer a year that is compiled but not open yet (local and test stacks only)
 ```
+
+A year's rules are compiled before the year opens for people, so its builds can be tested end to end first: on a local
+or test stack, `TAXI_TEST_OPEN_YEARS=us:2026` opens the United States' 2026 (`/e2e-test` sets it on its stack for a
+change in a year not yet open). Production ignores it; `AGENTS.md` says how.
 
 `AGENTS.md` has the layout, the access rules and what to run before finishing a change.

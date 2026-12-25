@@ -785,16 +785,19 @@ questions:
     ask: 414(h) retirement contributions from your wages
     help: >-
       Only for an employee of New York State or a local government in New York: the 414(h) retirement contributions
-      in box 14 of your W-2 (with the New York City flexible benefits program, IRC 125, if you work for New York City).
-      New York adds them back (Form IT-201, line 21). Enter 0 if you have none.
+      in box 14 of your W-2. New York adds them back (Form IT-201, line 21). An amount in box 14 for the flexible
+      benefits program (IRC 125) of New York City or another New York City public employer isn't one: it is an addition
+      of Form IT-225 (A-101), so leave it out here and answer Yes to "You have another New York addition". Enter 0 if
+      you have none.
     default: 0
   nyOtherAdditions:
     type: boolean
     module: income
     ask: You have another New York addition
     help: >-
-      Such as a withdrawal from a New York 529 college savings account not used for education, or another addition of
-      Form IT-225. This app doesn't work them out (Form IT-201, lines 22 and 23).
+      Such as a withdrawal from a New York 529 college savings account not used for education, a New York City public
+      employer's flexible benefits program (IRC 125) in box 14 of your W-2, or another addition of Form IT-225. This app
+      doesn't work them out (Form IT-201, lines 22 and 23).
     default: false
   nyGovernmentPension:
     type: money
@@ -802,8 +805,19 @@ questions:
     ask: Your pension from New York State, a New York local government or the federal government
     help: >-
       Of your taxable pensions, annuities and IRA distributions, the part paid by a pension plan of New York State, its
-      local governments, certain public authorities or the U.S. government (including the military). New York doesn't
-      tax it (Form IT-201, line 26). Enter 0 if none of it is.
+      local governments, certain public authorities, the U.S. government (including the military), a U.S. territory or
+      possession or one of its local governments, or the District of Columbia, to you as one of their officers or
+      employees, or as the beneficiary of one: a pension, or a return of your contributions in a year before you
+      retired. New York doesn't tax it (Form IT-201, line 26). It includes what such a plan paid you as a
+      nonemployee spouse under a qualified domestic relations order (QDRO) or a New York court's domestic relations
+      order. In the Optional Retirement Program, only the part from working for the State or City University of New
+      York or the State Education Department counts. Leave out the part from working for an employer that isn't one of
+      these (such as a private university), the part from your own contributions to a supplemental annuity plan funded
+      through salary reduction, and distributions from a government deferred compensation plan (IRC 457). The first
+      two, and periodic 457 distributions, may count toward the pension and annuity income exclusion instead (line 29).
+      A plan the Tax Department lists as a New York local government plan counts here in full, though, such as the New
+      York City Teachers' Retirement System's IRC 403(b) plan, a New York City variable supplemental fund or a listed
+      union annuity fund (tax.ny.gov, search: seniors). Enter 0 if none of it is.
     default: 0
   nyPensionAfter59:
     type: money
@@ -811,8 +825,11 @@ questions:
     ask: Your taxable pension and IRA income received after you turned 59½
     help: >-
       You turned 59½ during {year}, so New York excludes only the pension, annuity and IRA income paid to you after that
-      day, up to $20,000 (Form IT-201, line 29). Leave out a pension from New York State, a local government or the
-      federal government.
+      day, up to $20,000 (Form IT-201, line 29). Leave out the government pension you entered for line 26. Periodic
+      distributions from a government deferred compensation plan (IRC 457), and periodic payments from your own
+      contributions to a supplemental annuity plan funded through salary reduction, aren't a government pension:
+      include them here, unless they are from a plan you entered for line 26, such as the New York City Teachers'
+      Retirement System's 403(b) plan.
   nyOtherSubtractions:
     type: boolean
     module: income
@@ -857,18 +874,26 @@ questions:
     module: credits
     ask: Undergraduate tuition you paid for your own courses in {year}
     help: >-
-      Tuition only (not fees, books, room or board) for undergraduate courses at a college or university, less
-      scholarships and grants that paid it. It gives the New York college tuition credit (Form IT-272). Enter 0 for
-      graduate courses.
+      Tuition only (not fees, books, room or board) for undergraduate courses at a college or university, or a business,
+      trade, technical or other occupational school, in or outside New York, approved by New York's Board of Regents or
+      an accrediting agency they accept, that offers a course of study leading to a post-secondary degree, certificate
+      or diploma. Subtract scholarships, grants and other financial aid, what an employer reimbursed, and refunds of
+      tuition, with any of these you know you'll get after you file. Student and other loans, and grants that must be
+      repaid, aren't financial aid: tuition paid with them counts. It gives the New York college tuition credit (Form
+      IT-272). Enter 0 for graduate courses.
   nyStudentTuition:
     type: money
     module: credits
     dependant: true
     ask: Undergraduate tuition you paid for them in {year}
     help: >-
-      Tuition only (not fees, books, room or board) for their undergraduate courses at a college or university, less
-      scholarships and grants that paid it. It gives the New York college tuition credit (Form IT-272). Enter 0 for
-      graduate courses.
+      Tuition only (not fees, books, room or board) for their undergraduate courses at a college or university, or a
+      business, trade, technical or other occupational school, in or outside New York, approved by New York's Board of
+      Regents or an accrediting agency they accept, that offers a course of study leading to a post-secondary degree,
+      certificate or diploma. Subtract scholarships, grants and other financial aid, what an employer reimbursed, and
+      refunds of tuition, with any of these you know you'll get after you file. Student and other loans, and grants that
+      must be repaid, aren't financial aid: tuition paid with them counts. It gives the New York college tuition credit
+      (Form IT-272). Enter 0 for graduate courses.
   nyRealPropertyCredit:
     type: boolean
     module: credits
@@ -880,7 +905,10 @@ questions:
     type: money
     module: credits
     ask: New York estimated tax payments
-    help: New York State, New York City and Yonkers estimated tax you paid for {year} (Form IT-2105), any {lastYear} New York refund you applied to {year}, and a payment with an extension (Form IT-370) (Form IT-201, line 75).
+    help: >-
+      New York State, New York City, Yonkers and MCTMT estimated tax you paid for {year} (Form IT-2105), including the
+      last installment even if you paid it in {nextYear}, any {lastYear} New York refund you applied to {year}, and a
+      payment with an extension (Form IT-370) (Form IT-201, line 75).
     default: 0
   nySalesTax:
     type: money
@@ -910,8 +938,9 @@ lines:
     formula: "if(line.US.claimsDependants == 1, sum(dependants.DEP.dependent), 0)"
     source: "Instructions, item H: the dependents you claim on your federal return"
 
-  # Lines 1 to 19: the federal amounts, in whole dollars. Lines 4, 5, 8 and 11 to 14 and 16 stay empty: this app's
-  # Schedule 1 has business income only, and the other income it doesn't handle says so on the federal return.
+  # Lines 1 to 19: the federal amounts, in whole dollars. Lines 4, 5, 8 and 11 to 14 stay empty: this app's Schedule 1
+  # has business income, the foreign earned income exclusion and line 8t only, and the other income it doesn't handle says
+  # so on the federal return.
   IT201.1:
     label: Wages, salaries, tips, etc.
     formula: "round(line.F1040.1z, 0)"
@@ -936,6 +965,14 @@ lines:
   IT201.15:
     label: Taxable amount of social security benefits
     formula: "round(line.F1040.6b, 0)"
+  IT201.16:
+    label: Other income
+    formula: "round(line.S1.9, 0)"
+    source: >-
+      Instructions, line 16: "enter your total other income on line 16", federal Schedule 1 line 9. Of its lines, a New
+      York return can have only line 8t, a pension or annuity from a nonqualified deferred compensation plan or a
+      nongovernmental 457 plan reported in Form W-2 box 1 (NYSCOPE.pension): line 8d, the foreign earned income
+      exclusion, is a return abroad's. Its Identify area is left blank, as line 18's is
   IT201.17:
     label: Total federal income
     formula: "round(line.F1040.9, 0)"
@@ -1072,7 +1109,8 @@ lines:
     formula: "round(line.SA.1, 0)"
   IT196.3:
     label: 10% of federal AGI
-    formula: "round(line.IT201.19 * param.nysMedicalFloor, 0)"
+    formula: "round(max(0, line.IT201.19) * param.nysMedicalFloor, 0)"
+    source: "IT-196, line 3: line 2 multiplied by 10%; 0 at a federal AGI of zero or less, so line 4 is never more than the expenses (IRC 213(a) before 2018; SUG-4944)"
   IT196.4:
     label: Medical and dental expenses over 10% of federal AGI
     formula: "max(0, line.IT196.1 - line.IT196.3)"
@@ -1105,10 +1143,10 @@ lines:
   IT196.19:
     label: Gifts to charity
     formula: >-
-      if(line.SA.14 > round(line.IT201.19 * param.nysGiftLimit, 2),
+      if(line.SA.14 > round(max(0, line.IT201.19) * param.nysGiftLimit, 2),
       unsupported("Gifts to charity over 50% of federal AGI are limited and carried over in New York, which this app doesn't work out"),
       line.IT196.16 + line.IT196.17)
-    source: "IT-196, line 19: lines 16 to 18 (no carryover), while under 50% of federal AGI"
+    source: "IT-196, line 19: lines 16 to 18 (no carryover), while under 50% of federal AGI, a limit of 0 at an AGI of zero or less (SUG-4944)"
   NYS.peaseFloor:
     label: Federal AGI over which IT-196's total itemized deductions are limited
     formula: >-
@@ -1753,7 +1791,7 @@ lines:
     label: New York situations this app doesn't handle yet
     formula: >-
       line.NYSCOPE.residency + line.NYSCOPE.locality + line.NYSCOPE.adjustments + line.NYSCOPE.withholding
-      + line.NYSCOPE.mctmt + line.NYSCOPE.realProperty
+      + line.NYSCOPE.mctmt + line.NYSCOPE.realProperty + line.NYSCOPE.care + line.NYSCOPE.pension
   NYSCOPE.residency:
     label: A nonresident or part-year resident of New York
     formula: >-
@@ -1791,6 +1829,33 @@ lines:
     formula: >-
       if(line.SE.6 > param.mctmtThreshold, if(answer.nyBusinessZone == "both", unsupported("Your business is carried on both inside and outside the MCTMT zones: the net earnings are allocated on Form IT-203-A, which this app doesn't prepare"), 0), 0)
       + if(line.US.joint == 1, if(spouse.line.SE.6 > param.mctmtThreshold, if(spouse.answer.nyBusinessZone == "both", unsupported("Your spouse's business is carried on both inside and outside the MCTMT zones: the net earnings are allocated on Form IT-203-A, which this app doesn't prepare"), 0), 0), 0)
+  # A married head of household not treated as unmarried for the care credit (21(e)(4)), with care expenses or Part III
+  # of Form 2441 (benefits on line 12, a carryover on line 13): IT-216-I lists head of household with no married test,
+  # while this app reads New York's credit, its excluded benefits and the spouse's earned income (IT216.14,
+  # NYS.careExcluded, NYS.careEarnedSpouse) from the federal Form 2441, which takes the married test. Until a person
+  # decides which rule New York applies, the New York return is refused here, where every New York result reads it
+  # (IT201.61; figures, SUG-8992 §3.4, O9).
+  NYSCOPE.care:
+    label: A married head of household's child and dependent care credit
+    formula: >-
+      if(line.US.marriedHoh == 0, 0, if(line.US.careExpenses > 0 or line.US.carePartIII == 1, if(line.US.careUnmarried == 1, 0,
+      unsupported("New York's instructions let a head of household claim its credit for child and dependent care, while the federal credit isn't allowed to a married person who didn't live apart from their spouse. Which rule New York applies to you isn't settled, so Taxi doesn't prepare this New York return")), 0))
+    source: >-
+      IT-216-I, Who is eligible (page 1): filing status Single, Head of household, Qualifying surviving spouse, or
+      Married filing joint return; Pub. 503, Joint Return Test; 26 USC §21(e)(2) and (4)
+  # Line 29 counts periodic payments from an employer plan for services before retiring, and not a lump sum: a pension
+  # from a nonqualified deferred compensation or nongovernmental 457 plan (federal Schedule 1, line 8t) can count, which
+  # this app doesn't work out yet. It can change the return only when that person's exclusion is still under $20,000
+  # (Tax Law 612(c)(3-a); TSB-A-10(1)I; Taxi Lead's decision, Figures SUG-8919 D4).
+  NYSCOPE.pension:
+    label: A pension from a nonqualified plan at 59½ or older, with the pension and annuity exclusion under its limit
+    formula: >-
+      if(line.US.ownNqdcPension > 0, if((line.NYS.ownAge59Before == 1 or line.NYS.ownAge59During == 1) and line.NYS.ownPensionExclusion < param.nysPensionExclusion,
+      unsupported("You were 59½ or older and received a pension or annuity from a nonqualified deferred compensation plan or a nongovernmental 457 plan (Schedule 1, line 8t): whether it counts toward New York's pension and annuity income exclusion (Form IT-201, line 29) isn't worked out by this app"), 0), 0)
+      + if(line.US.joint == 1, if(spouse.line.US.ownNqdcPension > 0, if((spouse.line.NYS.ownAge59Before == 1 or spouse.line.NYS.ownAge59During == 1)
+      and spouse.line.NYS.ownPensionExclusion < param.nysPensionExclusion,
+      unsupported("Your spouse was 59½ or older and received a pension or annuity from a nonqualified deferred compensation plan or a nongovernmental 457 plan (Schedule 1, line 8t): whether it counts toward New York's pension and annuity income exclusion (Form IT-201, line 29) isn't worked out by this app"), 0), 0), 0)
+    source: "Instructions, line 29: periodic payments for services performed as an employee before retiring, up to $20,000 for each person 59½ or older"
   NYSCOPE.realProperty:
     label: The real property tax credit
     formula: >-

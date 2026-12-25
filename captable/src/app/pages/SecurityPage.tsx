@@ -176,12 +176,17 @@ function SecurityBody({ security, initialDialog, onChanged, onDialogClosed }: { 
     ? `${origin === "EXERCISE" ? "Exercised from" : origin === "CONVERSION" ? "Converted from" : origin === "TRANSFER" ? "Transferred from" : origin === "BALANCE" ? "Remainder of" : "From"} ${security.lineage.parent.displayId}`
     : null;
   const extendable = Boolean(security.deadlines?.contractual) && isPositive(outstanding);
+  // Past its exercise deadline (never its expiration), only an app admin records an exercise: a late one, with the reason.
+  const contractual = security.deadlines?.contractual ?? null;
+  const expiration = terms.expirationDate(security.terms);
+  const lateExercisable = contractual !== null && today > contractual && !(expiration !== null && today > expiration) && isPositive(security.numbers?.vestedOutstanding);
+  const exercisable = isPositive(security.numbers?.exercisable) || lateExercisable;
   const repurchaseable = security.family === "STOCK" && terms.vestingTermsId(security.terms) !== null && isPositive(security.numbers?.unvested) && Boolean(stakeholder.data?.termination);
   const reverseLast = { label: "Reverse last transaction", icon: "refresh" as const, adminOnly: true, onSelect: () => setDialog("reverse") };
   const actions: ActionEntry[] = option
     ? [
         // A grant awaiting only the company signatory's signature can be exercised.
-        isPositive(security.numbers?.exercisable) && !blocksExercise(security.executionStatus) ? { label: "Record exercise", icon: "check", to: href(`securities/${security.id}/exercise`) } : null,
+        exercisable && !blocksExercise(security.executionStatus) ? { label: "Record exercise", icon: "check", adminOnly: !isPositive(security.numbers?.exercisable), to: href(`securities/${security.id}/exercise`) } : null,
         isPositive(outstanding) ? { label: "Cancel", icon: "x", onSelect: () => setDialog("cancel") } : null,
         sendForSignature,
         pending ? { label: "Mark executed", icon: "checkCircle", onSelect: () => setDialog("markExecuted") } : null,
@@ -585,6 +590,7 @@ function OptionLeft({ security, vesting, definition, plan, fmv, isoSplit, stakeh
                       <div key={exercise.transactionId}>
                         {formatDate(exercise.exerciseDate)} · {format.shares(exercise.quantity)} {isPositive(exercise.isoQuantity) && isPositive(exercise.nsoQuantity) ? "ISO + NSO" : isPositive(exercise.isoQuantity) ? "ISO" : "NSO"} →{" "}
                         {exercise.resultingShares.map((share, index) => <span key={share.securityId}>{index ? ", " : ""}<SecurityLink id={share.securityId} family="STOCK" displayId={share.displayId} /></span>)}
+                        {exercise.reversed ? <> <Badge tone="grey">Reversed</Badge></> : null}
                       </div>
                     ))
                   : DASH;

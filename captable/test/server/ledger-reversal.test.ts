@@ -210,15 +210,7 @@ describe('reverse-command', () => {
   })
 
   it("refuses every command type that isn't reversible (422 COMMAND_NOT_REVERSIBLE), and the preview says blocked", async () => {
-    const l = await ledgerHarness({
-      extend: (acme) => {
-        // An expiry recorded by due processing (system), as a ledger loaded with one would hold.
-        acme.b.command('expire:OPT-26', (c) => {
-          c.tx('TX_EQUITY_COMPENSATION_CANCELLATION', '2026-10-20', { security_id: acme.id('OPT-26'), quantity: '21250', reason_text: 'Expired after the exercise window', x_reason: 'EXPIRED' })
-        }, { source: 'system', type: 'expire-securities' })
-      },
-    })
-    const expiry = l.acme.b.commandIds.get('expire:OPT-26')!
+    const l = await ledgerHarness()
     const leave = await commit(l, l.rw, 'record-leave-of-absence', { stakeholderId: l.id('S05'), startDate: '2026-10-01', endDate: null, returnGuaranteed: true })
     const extension = await commit(l, l.sa, 'extend-exercise-deadline', {
       securityId: l.id('OPT-20'), newContractualDeadline: '2027-06-30', documentId: await addDocument(l.db, l.orgId, 'COUNSEL_MEMO'), note: 'Separation agreement', confirmation: 'OPT-20',
@@ -237,7 +229,6 @@ describe('reverse-command', () => {
       ['record-leave-of-absence', leave.commandId!],
       ['extend-exercise-deadline', extension.commandId!],
       ['set-plan-terms', terms.commandId!],
-      ['expire-securities', expiry],
     ] as const) {
       const shown = await preview(l, commandId)
       expect(shown, type).toMatchObject({ commandType: type, blocked: true })

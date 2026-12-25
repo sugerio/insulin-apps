@@ -84,10 +84,12 @@
 "died":"no",
 "cryptoDisposed":false,
 "sinStatus":"sin",
-"cryptoHeld":false
+"cryptoHeld":false,
+"qcForestProducer":false
 },
 "p2":{
 "hasSelfEmployment":true,
+"businessOutsideProvince":false,
 "selfEmploymentKind":"business",
 "selfEmploymentGross":"9500",
 "selfEmploymentExpenses":"3500",
@@ -166,7 +168,8 @@
 "died":"no",
 "cryptoDisposed":false,
 "sinStatus":"sin",
-"cryptoHeld":false
+"cryptoHeld":false,
+"qcForestProducer":false
 }
 },
 "slips":[

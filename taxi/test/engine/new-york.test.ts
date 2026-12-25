@@ -26,6 +26,8 @@ const NO = {
   hasPension: false,
   hasSocialSecurity: false,
   hasOtherIncome: false,
+  qualifiedOpportunityFund: false,
+  hasOtherSales: false,
   died: "no",
   digitalAssets: false,
   hasMarketplace: false,
@@ -36,7 +38,7 @@ const NO = {
   partnerNotMarried: false,
   earlierMarriageInCommunityState: false,
   hasHsa: false,
-  hasIraContribution: false,
+  hasIraContribution: false, hasRothContribution: false,
   hasItemized: false,
   hasValidSSN: true,
   canBeClaimed: false,
@@ -596,6 +598,52 @@ describe("the 2025 New York return", () => {
     expect(value(newYorker({ wages: "60000", locality: "nyc", box19: "1200", box20: "NYC" }), "IT201.73")).toBe("1200");
   });
 
+  it("refuses the return of a married head of household not treated as unmarried for the care credit, which New York's rule isn't settled for", () => {
+    // Figures, SUG-8992 §3.4 and O9: married to a nonresident alien who lives with them, head of household through their
+    // child of 5, with care expenses, box 10 benefits or a carryover. Living apart (21(e)(4)) keeps the New York credit.
+    const REFUSED = /Which rule New York applies to you isn't settled, so Taxi doesn't prepare this New York return/;
+    const CARE = { householdEmployer: false, priorYearCare: false, careBenefitsCarriedOver: "0", careBenefitsForfeited: "0", careSpouseEarned: "0" };
+    const marriedHoh = (options: { answers?: Record<string, string | boolean>; expenses?: string; box10?: string; apart?: boolean; wages?: string }) => {
+      const input = newYorker({
+        wages: options.wages ?? "40000",
+        kids: [{ birthDate: "2020-03-03", answers: { careExpenses: options.expenses ?? "0", careAccountPaid: "0" } }],
+        answers: { spouseNonresidentAlien: true, livedApartLastSixMonths: options.apart ?? false, ...CARE, ...options.answers },
+      });
+      if (options.box10) input.slips[0]!.boxes["10"] = options.box10;
+      return { ...input, family: { ...input.family, maritalStatus: "married", filingStatus: "separate" } } as EngineInput;
+    };
+    const check = (input: EngineInput) => {
+      const evaluation = new Evaluation(rules, input);
+      return {
+        hoh: evaluation.line("p1", "US.marriedHoh").value?.toString(),
+        careUnmarried: evaluation.line("p1", "US.careUnmarried").value?.toString(),
+        federal: evaluation.line("p1", "F1040.24").status,
+        unhandled: evaluation.result().people[0]!.unhandled.join(" "),
+        credit: evaluation.line("p1", "IT216.14").value?.toString() ?? null,
+      };
+    };
+    const expenses = check(marriedHoh({ answers: { paidForCare: true }, expenses: "3000" }));
+    expect(expenses).toMatchObject({ hoh: "1", careUnmarried: "0" });
+    expect(expenses.federal).not.toBe("missing");
+    expect(expenses.unhandled).toMatch(REFUSED);
+    // Benefits only (line 12), and a carryover only (line 13), with no care expenses of {year}.
+    expect(check(marriedHoh({ answers: { paidForCare: false }, box10: "3000" })).unhandled).toMatch(REFUSED);
+    expect(check(marriedHoh({ answers: { paidForCare: true, careBenefitsCarriedOver: "1000" } })).unhandled).toMatch(REFUSED);
+    // No care: nothing to refuse, and whether they lived apart, which only the care credit would read, isn't asked.
+    expect(check(marriedHoh({ answers: { paidForCare: false } })).unhandled).not.toMatch(REFUSED);
+    // (Over the earned income credit's limit, whose own test of living apart would ask it.)
+    const noCare = marriedHoh({ answers: { paidForCare: false }, wages: "70000" });
+    delete noCare.answers.p1!.livedApartLastSixMonths;
+    const notAsked = new Evaluation(rules, noCare);
+    expect(notAsked.result().people[0]!.questions).not.toContain("livedApartLastSixMonths");
+    expect(notAsked.line("p1", "IT201.61").status).not.toBe("missing");
+    // Lived apart all of the last 6 months: treated as unmarried (21(e)(4)), so the New York credit is worked out as before.
+    const apart = check(marriedHoh({ answers: { paidForCare: true }, expenses: "3000", apart: true }));
+    expect(apart).toMatchObject({ hoh: "1", careUnmarried: "1" });
+    expect(apart.unhandled).not.toMatch(REFUSED);
+    expect(Number(apart.credit)).toBeGreaterThan(0);
+  });
+
   it("refuses New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC, which no New York form takes to line 72, for either spouse", () => {
     const REFUSED = /A Form 1099-INT, 1099-DIV or 1099-NEC shows New York tax withheld on interest, dividends or nonemployee compensation, which this app can't claim on the New York return: check with the payer whether it was paid to New York/;
     const ANOTHER_STATE = /state tax withheld for another state, or doesn't say for which state/;
@@ -654,5 +702,83 @@ describe("the 2025 New York return", () => {
     expect(check(separate).unhandled).not.toMatch(REFUSED);
     expect(check(separate, "p2").lines).toEqual(["1001", "301", "0"]);
     expect(check(separate, "p2").unhandled).toMatch(REFUSED);
+  });
+});
+
+// 2026 extends rules/us/2025/new-york.yaml, so its New York questions are 2025's with the years a year on: each help
+// below says what New York's instructions say a line takes and leaves out (incident SUG-9192, Fix A; IT-201-I (2025)
+// pp. 8, 9 and 22, IT-225-I p. 7, IT-272-I pp. 1 and 2).
+describe("the 2026 New York questions", () => {
+  const rules2026 = rulesFor("us", 2026)!;
+  const help = (ruleSet: typeof rules, id: string) => ruleSet.questions.get(id)!.help ?? "";
+  const yearOn = (text: string) => text.replace(/\b20\d\d\b/g, (year) => String(Number(year) + 1));
+  const HELPS = ["nyPublicRetirement", "nyOtherAdditions", "nyGovernmentPension", "nyPensionAfter59", "nyTuition", "nyStudentTuition", "nyEstimatedPayments"];
+
+  it("say what a New York government pension leaves out, and that periodic 457 and salary-reduction annuity payments can count on line 29", () => {
+    const pension = help(rules2026, "nyGovernmentPension");
+    expect(pension).toContain("to you as one of their officers or employees, or as the beneficiary of one: a pension, or a return of your contributions in a year before you retired");
+    expect(pension).toContain("as a nonemployee spouse under a qualified domestic relations order (QDRO) or a New York court's domestic relations order");
+    // Line 26 also takes a pension of a U.S. territory or possession (or one of its local governments) or of the District of
+    // Columbia, which "an employer that isn't one of these" would otherwise leave out (IT-201-I (2025) p. 9).
+    expect(pension).toContain(
+      "the U.S. government (including the military), a U.S. territory or possession or one of its local governments, or the District of Columbia, to you as one of their officers or employees",
+    );
+    expect(pension).toContain("In the Optional Retirement Program, only the part from working for the State or City University of New York or the State Education Department");
+    // A lump sum from a 457 plan is neither line 26 nor line 29: line 26 leaves out every 457 distribution, and only the
+    // periodic ones go to line 29.
+    expect(pension).toContain(
+      "Leave out the part from working for an employer that isn't one of these (such as a private university), the part from your own contributions to a supplemental annuity plan funded through salary reduction, and distributions from a government deferred compensation plan (IRC 457)",
+    );
+    expect(pension).toContain("The first two, and periodic 457 distributions, may count toward the pension and annuity income exclusion instead (line 29)");
+    // The Tax Department lists the New York City Teachers' Retirement System's 403(b) plan, a salary-reduction plan, among
+    // the local government plans of line 26, subtracted at any age and in any form (tax.ny.gov, "Information for retired
+    // persons", updated 2026-12-01; the 2026 IT-201-I's line 26 points to it): the leave-out above doesn't reach it.
+    expect(pension).toContain(
+      "A plan the Tax Department lists as a New York local government plan counts here in full, though, such as the New York City Teachers' Retirement System's IRC 403(b) plan, a New York City variable supplemental fund or a listed union annuity fund (tax.ny.gov, search: seniors)",
+    );
+    const after59 = help(rules2026, "nyPensionAfter59");
+    expect(after59).toContain("You turned 59½ during 2026");
+    expect(after59).toContain("Leave out the government pension you entered for line 26.");
+    expect(after59).toContain(
+      "Periodic distributions from a government deferred compensation plan (IRC 457), and periodic payments from your own contributions to a supplemental annuity plan funded through salary reduction, aren't a government pension: include them here, unless they are from a plan you entered for line 26, such as the New York City Teachers' Retirement System's 403(b) plan",
+    );
+  });
+
+  it("send New York City's flexible benefits program (IRC 125) to another New York addition, which the return refuses", () => {
+    expect(help(rules2026, "nyPublicRetirement")).toContain(
+      `An amount in box 14 for the flexible benefits program (IRC 125) of New York City or another New York City public employer isn't one: it is an addition of Form IT-225 (A-101), so leave it out here and answer Yes to "${rules2026.questions.get("nyOtherAdditions")!.ask}"`,
+    );
+    expect(help(rules2026, "nyOtherAdditions")).toContain("a New York City public employer's flexible benefits program (IRC 125) in box 14 of your W-2");
+    // A New York City employee with 414(h) contributions of $3,000 and $1,200 for the flexible benefits program.
+    const input = { ...newYorker({ wages: "60000", locality: "nyc", answers: { nyPublicRetirement: "3000", nyOtherAdditions: true } }), year: 2026 };
+    const evaluation = new Evaluation(rules2026, input);
+    expect(evaluation.line("p1", "IT201.21").value?.toString()).toBe("3000");
+    expect(evaluation.line("p1", "IT201.62").status).toBe("missing");
+    expect(evaluation.line("p1", "F1040.24").status).not.toBe("missing");
+    expect(evaluation.result().people[0]!.unhandled.join(" ")).toContain("Other New York additions (Form IT-225) aren't worked out by this app");
+  });
+
+  it("ask for the college tuition credit's tuition less financial aid, an employer's reimbursement and refunds, at any approved school", () => {
+    for (const id of ["nyTuition", "nyStudentTuition"]) {
+      const tuition = help(rules2026, id);
+      expect(tuition, id).toContain(
+        "at a college or university, or a business, trade, technical or other occupational school, in or outside New York, approved by New York's Board of Regents or an accrediting agency they accept, that offers a course of study leading to a post-secondary degree, certificate or diploma",
+      );
+      expect(tuition, id).toContain(
+        "Subtract scholarships, grants and other financial aid, what an employer reimbursed, and refunds of tuition, with any of these you know you'll get after you file",
+      );
+      expect(tuition, id).toContain("Student and other loans, and grants that must be repaid, aren't financial aid: tuition paid with them counts");
+    }
+  });
+
+  it("count MCTMT estimated tax and the last installment, paid the next year, on line 75", () => {
+    expect(help(rules2026, "nyEstimatedPayments")).toContain(
+      "New York State, New York City, Yonkers and MCTMT estimated tax you paid for 2026 (Form IT-2105), including the last installment even if you paid it in 2027",
+    );
+  });
+
+  it("are 2025's, a year on", () => {
+    const rules2025 = rulesFor("us", 2025)!;
+    for (const id of HELPS) expect(help(rules2026, id), id).toBe(yearOn(help(rules2025, id)));
   });
 });

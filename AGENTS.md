@@ -31,12 +31,14 @@ both before changing anything.
    people and AI agents: what the app does, setting it up, the main tasks, what each role sees, its API (as
    `GET /api/catalog` publishes it) and its domain background, labelled general information, not advice. It is updated
    in the same change as the behaviour it describes, like the in-app Docs, with synthetic data only. Then run
-   `npm run build:docs` in `.github/hosting/gateway/` and commit the regenerated `src/assets/docs-content.ts`
-   (`npm run check:docs` fails while it is stale), which also rebuilds the docs' search: the pages are open to search
-   engines and AI crawlers (`robots.txt`, `sitemap.xml`, `llms.txt`), searchable at `/docs/search`, and readable by
-   agents through the docs' MCP server at `https://insulinapps.com/docs/mcp`, so headings that name the task help people
-   and agents find it. The platform's own pages are in `.github/hosting/docs/`; the format is in the gateway's README
-   under "The public docs".
+   `npm run check:docs` in `.github/hosting/gateway/`, which fails on a page that doesn't build (a missing page,
+   heading or image it links, raw HTML). The gateway's typecheck, tests, dev server and deploy render the pages and the
+   docs' search into `src/assets/docs-content.ts` themselves (`npm run build:docs`), so that module is never
+   committed; a branch from before it left git resolves a conflict in it as deleted (`git rm` it). The pages are open
+   to search engines and AI crawlers (`robots.txt`, `sitemap.xml`, `llms.txt`), searchable at `/docs/search`, and
+   readable by agents through the docs' MCP server at `https://insulinapps.com/docs/mcp`, so headings that name the
+   task help people and agents find it. The platform's own pages are in `.github/hosting/docs/`; the format is in the
+   gateway's README under "The public docs".
 3. **UI.** New UI uses [shadcn/ui](https://ui.shadcn.com) components and its default theme (the hosting gateway in
    `.github/hosting/gateway/` follows it). Apps that already have their own design keep it until they are restyled.
    **Navigation:** every app has the two-level, collapsible navigation of

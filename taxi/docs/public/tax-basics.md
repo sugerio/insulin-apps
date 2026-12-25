@@ -217,7 +217,10 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   line 18 for 2025 and line 19 for 2026), which can cost less if you owe the alternative minimum tax or the net
   investment income tax; Taxi takes the larger of the two and doesn't work that choice out yet. The state and
   local income tax is what was withheld during 2025, on your W-2s and on any 1099 that shows it, and what you paid
-  yourself in 2025. If one spouse filing separately itemizes, the other must too.
+  yourself in 2025. If one spouse filing separately itemizes, the other must too. Property tax counts only when paid
+  to a U.S. state, the District of Columbia, a U.S. territory such as Puerto Rico or Guam, or a local government in one
+  of them: foreign real estate and personal property taxes aren't deductible. Medical expenses leave
+  out premiums taken from your pay before tax, and count long-term care premiums only up to a limit by age.
 - **Health savings accounts.** Contributions to an HSA, for someone covered by a high-deductible health plan, are
   deducted on Form 8889, up to $4,300 for self-only coverage or $8,550 for family coverage for 2025, plus $1,000 at 55
   or older, less what your employer put in. What someone else put in for you, such as a parent, counts as yours (Form
@@ -238,7 +241,10 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   (under 65), count from the birthday itself. 65 or older also gives the deduction for seniors (Schedule 1-A), up to
   $6,000 for each person with a social security number valid for work, but none when married filing separately.
 - **Capital gains.** A gain on something you held more than a year, and qualified dividends, are taxed at 0%, 15% or
-  20%, less than other income. A capital loss lowers your income by $3,000 at most in a year; the rest carries over.
+  20%, less than other income. A capital loss lowers your income by $3,000 at most in a year; the rest carries over,
+  worked out on the Capital Loss Carryover Worksheet in the next year's Instructions for Schedule D. Qualified dividends
+  are part of the ordinary dividends, and some in box 1b of a Form 1099-DIV aren't qualified for you, such as those on
+  shares held less than 61 days of the 121 days around the ex-dividend date.
 - **The alternative minimum tax.** A second way of working out the tax, with fewer deductions. You pay the larger of
   the two. Few people owe it. Taxi works it out on Form 6251, but not for someone married filing separately whose
   alternative minimum taxable income (line 4) is over $900,350 for 2025: the form then adds part of the exemption back,

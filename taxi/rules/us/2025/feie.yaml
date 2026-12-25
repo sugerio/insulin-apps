@@ -127,10 +127,14 @@ lines:
   S1.8d:
     label: Foreign earned income exclusion from Form 2555
     formula: "0 - line.US.excludedForeign"
+  S1.8t:
+    label: Pension or annuity from a nonqualified deferred compensation plan or a nongovernmental section 457 plan
+    formula: "line.US.ownNqdcPension + if(line.US.joint == 1, spouse.line.US.ownNqdcPension, 0)"
+    source: "Schedule 1, line 8t: the part of Forms W-2 box 1 that is such a pension or annuity (federal.yaml, US.ownNqdcPension), each spouse's on a joint return"
   S1.9:
     label: Total other income
-    formula: "line.S1.8d"
-    source: "Schedule 1, line 9: lines 8a to 8z (only line 8d is worked out by this app)"
+    formula: "line.S1.8d + line.S1.8t"
+    source: "Schedule 1, line 9: lines 8a to 8z (only lines 8d and 8t are worked out by this app)"
 
   # Foreign Earned Income Tax Worksheet (instructions for line 16): the tax on taxable income plus the exclusion, less
   # the tax on the exclusion, each from the Tax Table under $100,000 and the Tax Computation Worksheet from $100,000.

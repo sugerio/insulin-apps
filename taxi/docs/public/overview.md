@@ -97,6 +97,11 @@ resident the New York return (Form IT-201). For another state, Taxi
 prepares the federal return only, and says to file the state return with other software. A state with no income tax
 return (such as Texas or Florida) needs none.
 
+Pennsylvania's 2026 return (the PA-40) comes when 2026 US returns open: for a full-year Pennsylvania resident, Taxi will
+then prepare it with the federal return, with tax forgiveness, the care credit and Pennsylvania's deductions, and name
+the local earned income tax return and Philadelphia's taxes, which it doesn't prepare. See
+[Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
+
 **State returns.** A state's return is prepared beside the federal one for a full-year resident of a state whose rules
 Taxi has for the year: its result and refund or amount owed are on the summary and on Finish, and its forms print after
 the federal ones, with where to mail them. The state tax withheld on W-2s (boxes 15 to 17) and in the state boxes of

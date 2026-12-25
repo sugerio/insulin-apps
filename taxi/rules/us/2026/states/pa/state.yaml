@@ -1,0 +1,151 @@
+# Pennsylvania's 2026 full-year resident return, the PA-40 (Figures: Pennsylvania 2026 resident return (PA-40), and the
+# local taxes it names, SUG-7127; Build SUG-7135). Pennsylvania doesn't start from federal income: it taxes eight classes
+# of income it defines itself (72 P.S. 7303), each worked out per person, a loss never reducing another class or the
+# other spouse's income, at a flat 3.07% (params.yaml). Its forms for 2026 aren't out yet (expected from mid to late
+# January 2027, the booklet in early February 2027): every line below follows the 2025 form's numbering, and Finish names
+# the PA-40 as not out yet by the Department of Revenue until a layout build adds the 2026 PDFs. The local earned income
+# tax and Philadelphia's taxes are named on Finish and the worksheet (formsToAdd below), never worked out.
+#
+# The short names in a source are these documents (read 2026-12-20; [PIT] is
+# https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/):
+#   PA-40 (2025): 2025 PA-40, Pennsylvania Income Tax Return, PA-40 (EX) MOD 04-25, [PIT]2025/2025_pa-40.pdf
+#   Instructions (2025): 2025 PA-40 Instructions, PA-40 IN 04-25, [PIT]2025/2025_pa-40in.pdf (pages as printed)
+#   Schedule A, B, D, O, SP, DC (2025): the 2025 PA schedules and their instructions, [PIT]2025/2025_pa-40a.pdf, -40b,
+#     -40d, -40o, -40sp, -40dc
+#   Schedule C: PA Schedule C, PA-40 C (EX) 03-26, [PIT]pa-40c.pdf
+#   REV-413(I) (2026): 2026 instructions for estimated personal income tax, [PIT]2026/2026_rev-413i.pdf
+#   DFO-02: Personal Individual Tax Preparation Guide (12-25), [PIT]dfo-02.pdf
+#   PIT Guide: the PA Personal Income Tax Guide, https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide
+#   P.L. 119-21 page: "PA Treatment for Tax Cuts and Jobs Act, One Big Beautiful Bill Act",
+#     https://www.pa.gov/agencies/revenue/resources/tax-law-policies-bulletins-notices/tax-cuts-and-jobs-one-big-beautiful-bill-acts
+#   WPTC page: https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax/working-pennsylvanians-tax-credit
+#   Act 34 of 2023 (Fiscal Code Art. XVI-W, the care credit), Act 45 of 2025 (Art. XVI-W.2, the Working Pennsylvanians Tax
+#     Credit), Act 56 of 2024 (TRC 301, 303(a.11)): https://www.palegis.us/statutes/unconsolidated/law-information
+#   LTEA: Local Tax Enabling Act (Act 511 of 1965), chapter 5; DCED: Department of Community and Economic Development,
+#     https://dced.pa.gov/local-government/local-income-tax-information/
+#   Philadelphia: the City's Wage Tax, Earnings Tax, School Income Tax and Net Profits Tax pages at
+#     https://www.phila.gov/services/payments-assistance-taxes/taxes/, and its Tax Rate History (revised June 11, 2026)
+states:
+  PA:
+    name: Pennsylvania
+    files: PA.files
+    form: PA-40
+    partYearForm: the PA-40 with Schedule PY (part-year resident) or NRH (nonresident)
+    credit: PA Schedule G-L
+    agency: Pennsylvania Department of Revenue
+    site: pa.gov
+    joint: PA.joint
+    required: PA.required
+    # Total income, taxable income, the tax, tax forgiveness, payments and the balance, on the return of a Pennsylvania
+    # resident (the person preparing's on a joint return), and the Working Pennsylvanians Tax Credit Taxi estimates.
+    result: [PA40.9, PA40.11, PA40.12, PA40.21, PA40.24, PA40.30, PA40.28, PA.wptc]
+    resultWhen:
+      PA40.9: &paReturn 'line.PA.files == 1 and (person.role == "self" or line.PA.joint == 0)'
+      PA40.11: *paReturn
+      PA40.12: *paReturn
+      PA40.21: *paReturn
+      PA40.24: *paReturn
+      PA40.30: *paReturn
+      PA40.28: *paReturn
+      PA.wptc: 'line.PA.files == 1 and (person.role == "self" or line.PA.joint == 0) and line.PA.wptc > 0'
+    balance: { refund: PA40.30, owing: PA40.28 }
+    outcome: PA.net
+    worksheet: [PA40.9, PA40.11, PA40.12, PA40.21, PA40.24]
+    finish: >-
+      After them comes Pennsylvania's PA-40 with its schedules: sign it and mail it to the Pennsylvania Department of
+      Revenue (the worksheet gives the address), or file it on myPATH.
+    # What the person writes by hand (Instructions (2025), pp. 4 and 5): Taxi stores no address or SSN.
+    toDo:
+      alone: >-
+        Pennsylvania: the PA-40 and its schedules come after the federal forms. Still to do by hand: your name, address
+        and SSN, the school district code and name where you lived on December 31, {year} (in the PA-40 booklet, or the
+        school district search on revenue.pa.gov), your occupation, and on Schedules O and SP each beneficiary's or
+        child's name and SSN; then sign the PA-40, and include photocopies of your W-2s and 1099-Rs, and of any 1099-NEC,
+        1099-INT or 1099-DIV that shows Pennsylvania tax withheld.
+      joint: >-
+        Pennsylvania: the PA-40 and its schedules come after the federal forms. Still to do by hand: your names,
+        address and SSNs, the school district code and name where you lived on December 31, {year} (in the PA-40
+        booklet, or the school district search on revenue.pa.gov), your occupations, and on Schedules O and SP each
+        beneficiary's or child's name and SSN; then sign the PA-40 (both of you), and include photocopies of your W-2s
+        and 1099-Rs, and of any 1099-NEC, 1099-INT or 1099-DIV that shows Pennsylvania tax withheld.
+    # Instructions (2025), p. 26, Original and Amended Return Mailing Instructions (to check on the 2026 booklet).
+    mail: >-
+      Mail the PA-40 by April 15, {nextYear}: with a payment (an amount on line 28, with the PA-40 V voucher) to PA DEPT
+      OF REVENUE, PAYMENT ENCLOSED, 1 REVENUE PLACE, HARRISBURG PA 17129-0001; for a refund (an amount on line 29) to
+      PA DEPT OF REVENUE, REFUND OR CREDIT REQUESTED, 3 REVENUE PLACE, HARRISBURG PA 17129-0003; with neither to PA DEPT
+      OF REVENUE, NO PAYMENT OR NO REFUND, 2 REVENUE PLACE, HARRISBURG PA 17129-0002.
+
+# What a Pennsylvania resident's return needs that Taxi doesn't prepare or print, on Finish and the worksheet, on the
+# return of the person preparing (a joint PA-40 is theirs). The local taxes are named, never worked out (SUG-7127 §10):
+# which one shows is a question, paLocality, as nothing on a W-2 says where someone lives.
+formsToAdd:
+  # LTEA 501 and 502(c): every resident outside Philadelphia with earned income or net profits files a final return with
+  # the tax officer where they live, by April 15, even when their employer withheld the tax; DCED's register names the
+  # rates and collectors. Earned income is the compensation the PA-40 reports (LTEA 501), so line 1a, or net profits.
+  PALOCALEIT:
+    form: A local earned income tax return for {year}, filed with the tax collector for where you live
+    why: >-
+      because as a Pennsylvania resident with wages or self-employment income, you generally must also file one by
+      April 15, {nextYear}, even if your employer withheld the tax. If you moved during the year, file with the collector
+      for each place you lived. Taxi doesn't prepare it. Find your rate and your tax collector by your address at
+      https://apps.dced.pa.gov/munstats-public/FindLocalTax.aspx (Pennsylvania Department of Community and Economic
+      Development). Interest, dividends, capital gains, pensions and social security aren't subject to this tax
+    applies: >-
+      line.PA.files == 1 and (person.role == "self" or line.PA.joint == 0) and answer.paLocality == "elsewhere"
+      and (line.PA40.1a > 0 or line.PAC.39 > 0 or (line.PA.joint == 1 and spouse.line.PAC.39 > 0))
+  # Philadelphia isn't under Act 32 (DCED): its Wage Tax (or Earnings Tax), School Income Tax and Net Profits Tax are the
+  # City's, at the rates of its Tax Rate History for 2026, each due April 15, {nextYear}.
+  PAPHILADELPHIA:
+    form: "Philadelphia's taxes: the Wage Tax (or an Earnings Tax return) and the School Income Tax return"
+    why: >-
+      because as a Philadelphia resident you owe the City's Wage Tax on all your wages, wherever you work (3.74% through
+      June 30, {year}, then 3.735%). Employers usually withhold it; if one didn't, you file an Earnings Tax return by April
+      15, {nextYear}. You also owe the School Income Tax (3.735% for {year}) on unearned income such as dividends,
+      short-term capital gains (property held six months or less), and some interest and rents, filed by April 15,
+      {nextYear} on the Philadelphia Tax Center (tax-services.phila.gov)
+    applies: 'line.PA.files == 1 and (person.role == "self" or line.PA.joint == 0) and answer.paLocality == "philadelphia"'
+    more:
+      - when: "answer.hasSelfEmployment or (line.PA.joint == 1 and spouse.answer.hasSelfEmployment)"
+        text: Your business is subject to Philadelphia's Net Profits Tax; a return is due by April 15, {nextYear} even with a loss
+      - when: "line.PA40.21 > 0"
+        text: With Pennsylvania tax forgiveness, you can ask the City for a refund of Wage Tax above its 1.5% income-based rate
+      - when: "true"
+        text: >-
+          Taxi prepares none of these. Philadelphia residents don't file the local earned income tax return other
+          Pennsylvania residents do. If you moved into or out of Philadelphia during {year}, both places' rules apply, each
+          for its part of the year
+  # Instructions (2025), p. 10, item 6: box 5 more than box 16 needs the PA-40 W-2 RW with the return. Taxi compares the
+  # totals of each person's Forms W-2.
+  PAW2RW:
+    form: PA-40 W-2 RW, Reconciliation Worksheet
+    why: >-
+      because box 5 (Medicare wages) of your Forms W-2 is more than box 16 (Pennsylvania wages). The Department
+      requires the reconciliation worksheet with your return then. Taxi doesn't prepare it: get it from revenue.pa.gov,
+      complete it, and include it
+    applies: >-
+      line.PA.files == 1 and (person.role == "self" or line.PA.joint == 0) and (sum(W2.box5) > line.ST.ownWages
+      or (line.PA.joint == 1 and sum(spouse.W2.box5) > spouse.line.ST.ownWages))
+  # Instructions (2025), p. 21, line 13: withholding over 3.07% of the wages needs the W-2 and an employer's statement.
+  PAWITHHELD:
+    form: A statement from your employer, with your Form W-2
+    why: >-
+      because the Pennsylvania tax withheld on your W-2 (box 17) is more than 3.07% of your Pennsylvania wages (box
+      16): the Department asks for a statement from your employer about it with your return
+    applies: >-
+      line.PA.files == 1 and (person.role == "self" or line.PA.joint == 0)
+      and (sumWhere(W2.box17, W2.box15, "PA") > line.ST.ownWages * param.paRate
+      or (line.PA.joint == 1 and sumWhere(spouse.W2.box17, spouse.W2.box15, "PA") > spouse.line.ST.ownWages * param.paRate))
+  # Fiscal Code 1603-W.2 (Act 45 of 2025): 10% of the federal earned income credit received, refundable, with no PA-40 line;
+  # DFO-02: the Department works it out from the federal Form 1040 included with the PA-40. Shown, not printed (Taxi Lead's
+  # answer Q3 on SUG-7166): PA.wptc, the estimate, is a result line, and the PA-40's lines 23, 24 and 29 leave it out.
+  PAWPTC:
+    form: A copy of your federal Form 1040, with your PA-40, for the Working Pennsylvanians Tax Credit
+    why: >-
+      because the Pennsylvania Department of Revenue says: "The Department of Revenue will automatically calculate your
+      WPTC." It isn't on your PA-40 or in the balance Taxi shows: it lowers what you owe or adds to your refund
+    applies: 'line.PA.files == 1 and (person.role == "self" or line.PA.joint == 0) and line.F1040.27a > 0'
+    more:
+      - when: "line.PA.wptc > 0"
+        text: Taxi estimates it at 10% of your federal earned income credit, the Working Pennsylvanians Tax Credit shown with your Pennsylvania lines
+      - when: "line.PA.wptc == 0"
+        text: Taxi doesn't estimate it, as your return doesn't receive your federal public benefit (Form 1040, line 32b)

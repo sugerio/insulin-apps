@@ -1,0 +1,56 @@
+# What Taxi's 2026 PA-40 refuses (SUG-7127 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# Pennsylvania's own. Each says which form or credit Taxi doesn't prepare, and stops the printing; the PA-40's tax
+# (line 12) adds them, as tax forgiveness (line 21) adds PASCOPE.forgiveness. Hints and the golden cases leave them at 0
+# (test/engine/golden.test.ts, ALWAYS_ZERO).
+lines:
+  PASCOPE.return:
+    label: Situations Taxi's Pennsylvania return doesn't handle
+    formula: >-
+      if(line.PA.files == 1, line.ST.scope + line.PASCOPE.w2 + line.PASCOPE.earlyDistribution + line.PASCOPE.pension
+      + line.PASCOPE.separate + line.PASCOPE.other, 0)
+  PASCOPE.w2:
+    label: A Form W-2 without Pennsylvania wages (box 16)
+    # A W-2 with no box 16, or wages with box 16 at 0 on every W-2; another state's box 16 is ST.scopeOtherState's.
+    formula: >-
+      if(count(W2.box1) > count(W2.box16) or (sum(W2.box1) > 0 and sum(W2.box16) == 0),
+      unsupported("A Form W-2 shows no Pennsylvania wages (box 15 PA, box 16). Pennsylvania taxes your wages from anywhere, by its own rules; without box 16 they're reconciled on the PA-40 W-2 RW, which Taxi doesn't prepare. Ask your employer for a W-2 with box 16, or enter it at Confirm"), 0)
+      + if(line.PA.joint == 1, if(count(spouse.W2.box1) > count(spouse.W2.box16) or (sum(spouse.W2.box1) > 0 and sum(spouse.W2.box16) == 0),
+      unsupported("A Form W-2 of your spouse's shows no Pennsylvania wages (box 15 PA, box 16). Pennsylvania taxes wages from anywhere, by its own rules; without box 16 they're reconciled on the PA-40 W-2 RW, which Taxi doesn't prepare. Ask the employer for a W-2 with box 16, or enter it at Confirm"), 0), 0)
+    source: "Instructions (2025), p. 10, line 1a: box 16 shows the PA-taxable compensation; otherwise the PA-40 W-2 RW reconciles it"
+  PASCOPE.earlyDistribution:
+    label: An early distribution from an IRA or retirement plan (Form 1099-R, code 1 or 2)
+    formula: >-
+      if(countWhere(RIRA.box1, RIRA.box7A, "1", "2") + countWhere(R.box1, R.box7A, "1") > 0,
+      unsupported("Pennsylvania taxes an early distribution from an IRA or retirement plan (Form 1099-R, code 1 or 2) only above what you paid in, worked out with the cost recovery method, which Taxi doesn't do yet"), 0)
+      + if(line.PA.joint == 1, if(countWhere(spouse.RIRA.box1, spouse.RIRA.box7A, "1", "2") + countWhere(spouse.R.box1, spouse.R.box7A, "1") > 0,
+      unsupported("Pennsylvania taxes an early distribution from an IRA or retirement plan (Form 1099-R, code 1 or 2) of your spouse's only above what they paid in, worked out with the cost recovery method, which Taxi doesn't do yet"), 0), 0)
+    source: "Instructions (2025), pp. 12 and 13, Code 1 & 2: taxable to the extent it exceeds the contributions (cost recovery)"
+  PASCOPE.pension:
+    label: A pension or annuity not from an employer plan retired from (Form 1099-R, code 7 or 2)
+    formula: >-
+      if(countWhere(R.box1, R.box7A, "7", "2") > 0, if(answer.paRetiredFromPlan, 0,
+      unsupported("Pennsylvania taxes a pension or annuity that isn't from an employer plan you retired from after meeting its age or service conditions: by cost recovery, or, for a commercial annuity, as interest on PA Schedule A line 11. Taxi doesn't work that out yet")), 0)
+      + if(line.PA.joint == 1, if(countWhere(spouse.R.box1, spouse.R.box7A, "7", "2") > 0, if(spouse.answer.paRetiredFromPlan, 0,
+      unsupported("Pennsylvania taxes a pension or annuity of your spouse's that isn't from an employer plan they retired from after meeting its age or service conditions: by cost recovery, or, for a commercial annuity, as interest on PA Schedule A line 11. Taxi doesn't work that out yet")), 0), 0)
+    source: "Instructions (2025), pp. 12 and 13, Code 7 and Filing Tips 2 and 5: not taxable after retiring under an eligible employer plan"
+  PASCOPE.separate:
+    label: Spouses who must file separate PA-40s with a joint federal return
+    formula: >-
+      if(line.PA.joint == 1, if(answer.paSeparateRequired,
+      unsupported("You must file separate PA-40s, because one of you owes child or spousal support, another debt to the PA Department of Human Services, or a court-ordered obligation. Taxi doesn't prepare two PA returns from one joint federal return yet"), 0), 0)
+    source: "Instructions (2025), p. 7, (M) Married, Filing Separately, 3"
+  PASCOPE.other:
+    label: Pennsylvania items Taxi's PA-40 doesn't cover
+    formula: >-
+      if(answer.paOtherItems,
+      unsupported("Taxi's Pennsylvania return doesn't cover the items you said apply: unreimbursed employee business expenses (PA Schedule UE), restricted tax credits (PA Schedule OC), active-duty military pay, distributions from a nonqualified deferred compensation plan, or gains on U.S. or Pennsylvania obligations issued before February 1, 1994"), 0)
+    source: "Instructions (2025): line 1b (Schedule UE), line 23 (Schedule OC), and the compensation and gains Pennsylvania treats its own way"
+  PASCOPE.forgiveness:
+    label: Tax forgiveness Taxi doesn't work out (separate returns of a couple, a claimable spouse)
+    formula: >-
+      if(line.PA.spGate == 0, 0, if(line.PA.joint == 1, if(answer.canBeClaimed or spouse.answer.canBeClaimed,
+      unsupported("Tax forgiveness here takes both spouses' eligibility income on separate returns (PA Schedule SP, Columns B and C), as when one spouse can be claimed as a dependent. Taxi doesn't work these out yet"), 0),
+      if(line.US.separate == 1, if(answer.paSeparated, 0, if(line.PA.spCoupleShare > 0,
+      unsupported("Tax forgiveness here takes both spouses' eligibility income on separate returns (PA Schedule SP, Columns B and C). Taxi doesn't work these out yet"), 0)), 0)))
+    source: "Schedule SP (2025), Section I, lines 3b to 3d, and the instructions: \"otherwise qualifying married taxpayers must file separately\""

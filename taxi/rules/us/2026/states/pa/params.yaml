@@ -1,0 +1,83 @@
+# Pennsylvania's 2026 figures (SUG-7127), each with its source (state.yaml names the documents). No 2026 Act changed the
+# personal income tax (the General Assembly's 2026 Acts, through Act 119 of November 23, 2026), so the statutory figures
+# are 2025's; the rest are federal figures for 2026 that Pennsylvania's law refers to.
+params:
+  paRate:
+    label: Pennsylvania personal income tax rate
+    source: "PA-40 (2025), line 12; Instructions (2025), p. 1, Tax Rate; REV-413(I) (2026): \"Multiply Line 1 by 3.07 percent (0.0307)\""
+    value: 3.07%
+  paFilingThreshold:
+    label: Pennsylvania gross taxable income above which a resident must file
+    source: "Instructions (2025), p. 4, Who Must File a PA Tax Return?: more than $33 of total PA gross taxable income, or a loss"
+    value: 33
+  paAbleLimit:
+    label: Most a contributor deducts for PA ABLE account contributions (Schedule O, line 4)
+    source: >-
+      Schedule O (2025), line 4, and Instructions (2025), p. 21: the annual federal gift tax exclusion per contributor,
+      IRC 2503(b); $19,000 for {year} (Rev. Proc. 2025-32, section 4.42(1))
+    value: 19000
+  paStudentLoanLimit:
+    label: Most a taxpayer deducts for student loan interest (Schedule O, line 7)
+    source: "TRC 303(a.11), Act 56 of 2024; Schedule O (2025), line 7: the deduction allowed federally, up to $2,500 a taxable year"
+    value: 2500
+  # Schedule SP, Special Tax Forgiveness (Schedule SP (2025) instructions, Eligibility Income Tables 1 and 2): all of
+  # the tax is forgiven up to the base for the claimant's status and dependent children, then 10% less for each $250 of
+  # eligibility income or part of it over the base, none after $2,250 over.
+  paSpBaseUnmarried:
+    label: Tax forgiveness, Table 1 (unmarried, separated), eligibility income forgiven in full with no dependent children
+    source: "Schedule SP (2025), Eligibility Income Table 1: $6,500"
+    value: 6500
+  paSpBaseMarried:
+    label: Tax forgiveness, Table 2 (married), eligibility income forgiven in full with no dependent children
+    source: "Schedule SP (2025), Eligibility Income Table 2: $13,000"
+    value: 13000
+  paSpPerChild:
+    label: Tax forgiveness, eligibility income added for each dependent child
+    source: "Schedule SP (2025), Eligibility Income Tables 1 and 2: $9,500 for each dependent child"
+    value: 9500
+  paSpShares:
+    label: Tax forgiveness, the share of the tax forgiven by eligibility income over the base
+    source: >-
+      Schedule SP (2025), Eligibility Income Tables 1 and 2: 100% up to the base, then 90%, 80% ... 10% for each further
+      $250 of eligibility income or part of it, and none more than $2,250 over the base
+    value:
+      - { upTo: 0, rate: 100% }
+      - { upTo: 250, rate: 90% }
+      - { upTo: 500, rate: 80% }
+      - { upTo: 750, rate: 70% }
+      - { upTo: 1000, rate: 60% }
+      - { upTo: 1250, rate: 50% }
+      - { upTo: 1500, rate: 40% }
+      - { upTo: 1750, rate: 30% }
+      - { upTo: 2000, rate: 20% }
+      - { upTo: 2250, rate: 10% }
+      - { rate: 0 }
+  # Schedule DC: the federal credit's percentage as in effect for the 2022 tax year (Fiscal Code 1603-W(c)(2), 1605-W,
+  # Act 34 of 2023; the P.L. 119-21 page: "calculated based on the IRC percentages in effect for the 2022 tax year"), IRC
+  # 21(a)(2) as of July 8, 2022: 35%, less one point for each $2,000 of AGI or part of it over $15,000, not below 20%.
+  paCareRates2022:
+    label: The federal child and dependent care credit percentage as in effect for 2022, by federal AGI
+    source: >-
+      Fiscal Code 1603-W(c)(2) and 1605-W (Act 34 of 2023); IRC 21(a)(2) as in effect for 2022: 35%, less one percentage
+      point for each $2,000 of AGI or part of it over $15,000, but not below 20%
+    value:
+      - { upTo: 15000, rate: 35% }
+      - { upTo: 17000, rate: 34% }
+      - { upTo: 19000, rate: 33% }
+      - { upTo: 21000, rate: 32% }
+      - { upTo: 23000, rate: 31% }
+      - { upTo: 25000, rate: 30% }
+      - { upTo: 27000, rate: 29% }
+      - { upTo: 29000, rate: 28% }
+      - { upTo: 31000, rate: 27% }
+      - { upTo: 33000, rate: 26% }
+      - { upTo: 35000, rate: 25% }
+      - { upTo: 37000, rate: 24% }
+      - { upTo: 39000, rate: 23% }
+      - { upTo: 41000, rate: 22% }
+      - { upTo: 43000, rate: 21% }
+      - { rate: 20% }
+  paWptcRate:
+    label: Working Pennsylvanians Tax Credit, share of the federal earned income credit
+    source: "Fiscal Code 1603-W.2(c) (Act 45 of 2025): 10% of the federal earned income tax credit received for the same taxable year"
+    value: 10%

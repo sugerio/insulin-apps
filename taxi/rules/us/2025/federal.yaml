@@ -583,8 +583,8 @@ lines:
       birthdays", Form 8615 instructions, p.1)
   US.unearnedIncome:
     label: Unearned income
-    formula: "line.F1040.2b + line.F1040.3b + line.F1040.4b + line.F1040.5b + line.F1040.6b + max(0, line.F1040.7a)"
-    source: "Form 8615 instructions: unearned income is income other than earned income, such as taxable interest, dividends, capital gains, pensions and taxable social security benefits"
+    formula: "line.F1040.2b + line.F1040.3b + line.F1040.4b + line.F1040.5b + line.F1040.6b + max(0, line.F1040.7a) + line.S1.8t"
+    source: "Form 8615 instructions: unearned income is income other than earned income, such as taxable interest, dividends, capital gains, pensions (a W-2 pension from a nonqualified plan, Schedule 1 line 8t, too) and taxable social security benefits"
   SCOPE.otherIncome:
     label: Other income this app doesn't take yet
     formula: >-

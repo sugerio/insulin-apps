@@ -52,6 +52,10 @@ describe("asked boxes", () => {
     expect(neededBoxes(type, { 1: "9000", 11: "0" })).toEqual([]);
     expect(neededBoxes(type, { 1: "9000" })).toEqual([]);
     expect(neededBoxes(undefined, { 1: "9000", 11: "9000" })).toEqual([]);
+    // As typed on a slip's form, before it is saved: separators, a point at the end, a box emptied again.
+    expect(neededBoxes(type, { 1: "9,000", 11: "1,000" })).toEqual(["NQ"]);
+    expect(neededBoxes(type, { 1: "9000", 11: "4000.", NQ: " " })).toEqual(["NQ"]);
+    expect(neededBoxes(type, { 1: "9000", 11: "0.00", NQ: "" })).toEqual([]);
   });
 
   it("leaves what reads it missing while a slip needs it, and names it as the slip's box; empty on any other slip is 0", () => {

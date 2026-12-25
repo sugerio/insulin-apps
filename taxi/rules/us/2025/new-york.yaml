@@ -1806,11 +1806,11 @@ lines:
   NYSCOPE.pension:
     label: A pension from a nonqualified plan at 59½ or older, with the pension and annuity exclusion under its limit
     formula: >-
-      if(line.US.ownNqdcPension > 0 and (line.NYS.ownAge59Before == 1 or line.NYS.ownAge59During == 1) and line.NYS.ownPensionExclusion < param.nysPensionExclusion,
-      unsupported("You were 59½ or older and received a pension or annuity from a nonqualified deferred compensation plan or a nongovernmental 457 plan (Schedule 1, line 8t): whether it counts toward New York's pension and annuity income exclusion (Form IT-201, line 29) isn't worked out by this app"), 0)
-      + if(line.US.joint == 1, if(spouse.line.US.ownNqdcPension > 0 and (spouse.line.NYS.ownAge59Before == 1 or spouse.line.NYS.ownAge59During == 1)
+      if(line.US.ownNqdcPension > 0, if((line.NYS.ownAge59Before == 1 or line.NYS.ownAge59During == 1) and line.NYS.ownPensionExclusion < param.nysPensionExclusion,
+      unsupported("You were 59½ or older and received a pension or annuity from a nonqualified deferred compensation plan or a nongovernmental 457 plan (Schedule 1, line 8t): whether it counts toward New York's pension and annuity income exclusion (Form IT-201, line 29) isn't worked out by this app"), 0), 0)
+      + if(line.US.joint == 1, if(spouse.line.US.ownNqdcPension > 0, if((spouse.line.NYS.ownAge59Before == 1 or spouse.line.NYS.ownAge59During == 1)
       and spouse.line.NYS.ownPensionExclusion < param.nysPensionExclusion,
-      unsupported("Your spouse was 59½ or older and received a pension or annuity from a nonqualified deferred compensation plan or a nongovernmental 457 plan (Schedule 1, line 8t): whether it counts toward New York's pension and annuity income exclusion (Form IT-201, line 29) isn't worked out by this app"), 0), 0)
+      unsupported("Your spouse was 59½ or older and received a pension or annuity from a nonqualified deferred compensation plan or a nongovernmental 457 plan (Schedule 1, line 8t): whether it counts toward New York's pension and annuity income exclusion (Form IT-201, line 29) isn't worked out by this app"), 0), 0), 0)
     source: "Instructions, line 29: periodic payments for services performed as an employee before retiring, up to $20,000 for each person 59½ or older"
   NYSCOPE.realProperty:
     label: The real property tax credit

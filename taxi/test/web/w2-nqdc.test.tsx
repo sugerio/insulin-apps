@@ -38,7 +38,8 @@ describe("a W-2's box NQ on the slip's page", () => {
     expect(within(row).getByText(HELP)).toBeTruthy();
     // Not needed on a W-2 with nothing in box 11.
     expect(within(row).queryByText("needed")).toBeNull();
-    fireEvent.change(within(form).getByLabelText("Box 11 Nonqualified plans"), { target: { value: "500" } });
+    // As it is typed, separators and a point at the end included.
+    fireEvent.change(within(form).getByLabelText("Box 11 Nonqualified plans"), { target: { value: "1,000." } });
     expect(within(row).getByText("needed")).toBeTruthy();
   });
 

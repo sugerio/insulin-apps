@@ -1,9 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Estimate, Person, ReadResult, SlipList, TaxYear } from "#shared";
 import { Evaluation } from "../../src/app/shared/engine/evaluate.ts";
 import { printBlockers } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { promptFor, type ReadContext, type ReadOutcome, type SlipReader } from "../../src/app/server/lib/reader.ts";
+import { measureUsage, reportBody } from "../../src/app/server/lib/usage-metrics.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 
 // A W-2's box NQ (rules/us/2025/slips.yaml, `asked`): the part of box 1 that is a pension or annuity from a nonqualified
@@ -163,5 +164,33 @@ describe("a W-2's box NQ, the part of box 1 that is a pension from a nonqualifie
     const refused = await json<Refusal>(server.call("POST", `/api/years/${key}/slips/confirm`, { body: { revision: year.revision, personId: ray.id } }), 400);
     expect(refused.error.message).toBe(`W-2 from Former Employer: ${NQ_LABEL} (box 11 has an amount). Enter it before confirming, 0 if none of it applies.`);
     expect(refused.error.issues).toEqual([{ path: `slips.${slip!.id}.boxes.NQ`, message: "Needed: enter it, 0 if none of it applies" }]);
+  });
+
+  it("is stored as the W-2's box and nowhere else, kept out of the logs, and not in the usage report", async () => {
+    const { ray, key, revision } = await florida();
+    const usage = async () => JSON.stringify(reportBody(await measureUsage(server.db, 0, null)));
+    const counted = await usage();
+    const logged = [vi.spyOn(console, "log"), vi.spyOn(console, "info"), vi.spyOn(console, "warn"), vi.spyOn(console, "error")];
+    const year = await json<TaxYear>(
+      server.call("POST", `/api/years/${key}/slips`, { body: { revision, personId: ray.id, type: "W2", issuer: "Former Employer", boxes: { 1: "5000", 11: "4321.98", NQ: "4321.98" } } }),
+      201,
+    );
+    await json<TaxYear>(server.call("POST", `/api/years/${key}/slips/confirm`, { body: { revision: year.revision, personId: ray.id } }));
+    await json<Estimate>(server.call("GET", `/api/years/${key}/estimate`));
+    expect(logged.flatMap((spy) => spy.mock.calls).map((call) => JSON.stringify(call)).filter((text) => text.includes("4321.98"))).toEqual([]);
+    for (const spy of logged) spy.mockRestore();
+    const tables = (
+      await server.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_%'").all<{ name: string }>()
+    ).results.map((each) => each.name);
+    const holding: string[] = [];
+    for (const table of tables) {
+      const rows = (await server.db.prepare(`SELECT * FROM "${table}"`).all<Record<string, unknown>>()).results;
+      for (const row of rows) if (JSON.stringify(row).includes("4321.98")) holding.push(`${table}.${String(row.type ?? row.id)}`);
+    }
+    // Box 11 holds the same amount here, on the same slip: the slip's boxes are its only copy.
+    expect(holding).toEqual(["slips.W2"]);
+    // The report counts profiles, people, years, returns, documents, shares and sizes: a slip and its boxes change none.
+    expect(await usage()).toBe(counted);
+    expect(counted.toLowerCase()).not.toMatch(/nq|nonqualified|slip|box/);
   });
 });

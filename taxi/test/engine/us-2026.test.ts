@@ -1185,3 +1185,23 @@ describe("the law's changes for 2026", () => {
     expect(finish(both)).toEqual(expect.arrayContaining([LINE_G, LINE_G_SPOUSE]));
   });
 });
+
+describe("a W-2 pension from a nonqualified plan beyond line 1a (incident SUG-8916 D4)", () => {
+  // Off line 1z, the pension stays in the income Form 1116 apportions by (line 3e, all income before deductions) and in
+  // the unearned income of the kiddie tax's test (Form 8615 counts pensions): both read Schedule 1 line 8t.
+  const eic = golden("us-2026", "w2-box11-nqdc-eic").input;
+  const line = (input: EngineInput, id: string) => new Evaluation(rules, input).line("p1", id).value?.toString();
+
+  it("counts it as unearned income for the kiddie tax's test", () => {
+    expect([line(eic, "US.unearnedIncome"), line(eic, "F1040.1z")]).toEqual(["9000", "0"]);
+  });
+
+  it("counts it in Form 1116 line 3e, gross income from all sources", () => {
+    const abroad = golden("us-2026", "abroad-ftc-wages-interest-single").input;
+    const before = line(abroad, "F1116.3e");
+    const withPension = structuredClone(abroad);
+    withPension.slips.push({ id: "p1-w2-nq", person: "p1", type: "W2", issuer: "Former Employer", boxes: { 1: "9000", 11: "9000", NQ: "9000" } });
+    expect(line(withPension, "S1.8t")).toBe("9000");
+    expect(Number(line(withPension, "F1116.3e")) - Number(before)).toBe(9000);
+  });
+});

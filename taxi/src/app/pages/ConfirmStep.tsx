@@ -139,9 +139,10 @@ function ReturnSlips({
   // The server refuses to confirm a slip with a box AI couldn't read and no amount.
   const unread = slips.some((slip) => slip.status === "unconfirmed" && unreadBoxes(slip).length > 0);
   // Nor one that needs an amount the person enters (a W-2's box NQ when box 11 has one); a slip confirmed before that was
-  // asked needs it too, so its return can be worked out.
+  // asked needs it too, so its return can be worked out, but doesn't hold up confirming the others.
   const types = rulesFor(year.country, year.year)!.slips;
-  const needed = slips.some((slip) => neededBoxes(types.get(slip.type), slip.boxes).length > 0);
+  const needing = slips.filter((slip) => neededBoxes(types.get(slip.type), slip.boxes).length > 0);
+  const needed = needing.some((slip) => slip.status === "unconfirmed");
 
   /** Confirms the person's slips, then goes on to Finish. */
   async function confirmAndContinue() {
@@ -202,7 +203,7 @@ function ReturnSlips({
           <p className="mr-auto text-xs text-muted-foreground">Loading the slips again…</p>
         ) : editable && editing !== null && unconfirmed > 0 ? (
           <p className="mr-auto text-xs text-muted-foreground">Save or cancel the slip you're changing before confirming.</p>
-        ) : editable && needed ? (
+        ) : editable && needing.length > 0 ? (
           <p className="mr-auto text-xs text-muted-foreground">
             Enter each amount marked needed (on a W-2, how much of box 1 is a pension or annuity from a nonqualified plan, 0 if none): choose Edit on its slip.
           </p>

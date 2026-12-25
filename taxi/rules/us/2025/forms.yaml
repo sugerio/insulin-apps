@@ -982,6 +982,7 @@ forms:
       6bB: line.SCA.6B
       7aA: "round(line.F1040.7a, 0)"
       3A: "round(line.S1.3, 0)"
+      8tA: "round(line.S1.8t, 0)"
       10A: "round(line.F1040.9, 0)"
       10B: line.SCA.10B
       10C: line.SCA.10C

@@ -195,11 +195,12 @@ export interface AskedBox {
 /**
  * The asked boxes a slip needs and has no amount in: each whose `neededWith` box holds an amount other than 0 (a W-2's
  * box NQ when box 11 has one). Until it is entered the slip can't be confirmed and its return can't be worked out: 0 is
- * an answer, so an empty box isn't taken as one.
+ * an answer, so an empty box isn't taken as one. The boxes can be as typed on a slip's form (`1,000`, `4000.`, or an
+ * empty box): an amount other than 0 has a digit other than 0.
  */
 export function neededBoxes(slipType: Pick<SlipType, "asked"> | undefined, boxes: Record<string, string>): string[] {
   return Object.entries(slipType?.asked ?? {})
-    .filter(([box, asked]) => asked.neededWith !== undefined && !(box in boxes) && /^\d/.test(boxes[asked.neededWith] ?? "") && !Dec.from(boxes[asked.neededWith]!).isZero())
+    .filter(([box, asked]) => asked.neededWith !== undefined && (boxes[box] ?? "").trim() === "" && /[1-9]/.test(boxes[asked.neededWith] ?? ""))
     .map(([box]) => box);
 }
 

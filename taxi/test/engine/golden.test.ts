@@ -130,7 +130,10 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // year back in us-forms.test.ts. A child under 6 whose number is to come, for CALSCOPE.youngChild (SUG-10056):
     // non-zero in us-2026's ca-eitc-child-atin.json and ca-eitc-child-itin-applying.json.
     // Box 2a of a code G rollover to a Roth IRA (SUG-8916 D3): non-zero in us-2026's rollover-code-g-*.json; 2025's copy of
-    // the line (box 7) is tested in new-york.test.ts, and its lines 4b and 5b in us-2025.test.ts.
+    // the line (box 7) is tested in new-york.test.ts, and its lines 4b and 5b in us-2025.test.ts. Its two amounts, New York
+    // line 26's and the one the Roth IRA modified AGI leaves out (card 7351a7ae): non-zero in us-2026's
+    // rollover-code-g-government-plan-*.json and roth-magi-rollover-to-roth-ira.json, and tested for 2025 in
+    // code-g-answers.test.ts.
     lines: only(
       "F8960.9b",
       "F8960.9d",
@@ -148,6 +151,9 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "CAL.ownNqdcPension",
       "F3514.15",
       "US.ownRothRolloverTaxable",
+      "NYS.ownGovernmentRothRollover",
+      "US.ownRothIraRollover",
+      "US.rothIraRollover",
       "DEP.calYoungChildToCome",
       "CAL.youngChildrenToCome",
     ),

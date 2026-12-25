@@ -47,7 +47,8 @@
 "nyGovernmentPension":"0",
 "nyRealPropertyCredit":false,
 "indirectRollover":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"nyGovernmentRothRollover":"0"
 }
 },
 "slips":[

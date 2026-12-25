@@ -817,8 +817,28 @@ questions:
       two, and periodic 457 distributions, may count toward the pension and annuity income exclusion instead (line 29).
       A plan the Tax Department lists as a New York local government plan counts here in full, though, such as the New
       York City Teachers' Retirement System's IRC 403(b) plan, a New York City variable supplemental fund or a listed
-      union annuity fund (tax.ny.gov, search: seniors). Enter 0 if none of it is.
+      union annuity fund (tax.ny.gov, search: seniors). Leave out box 2a of a Form 1099-R with code G: it is asked on its
+      own. Enter 0 if none of it is.
     default: 0
+  # Box 2a with code G from such a plan (a rollover to a Roth IRA or an in-plan Roth rollover) is a government pension on
+  # line 26 too (TSB-A-09(9)I, TSB-A-24(4)I), but NYS.ownRetirementIncome leaves code G out, so it is asked on its own and
+  # capped at the person's own code G (NYS.ownGovernmentRothRollover). No default, and required: a blank is never 0
+  # (Chengjun Yuan, card 7351a7ae, 2026-12-25). Asked only on a New York return with taxable code G, where it changes line
+  # 26; stored only as this answer: never copied to another field, a document or a table, never logged, and never in the
+  # usage report (Chengjun Yuan, 2026-12-19).
+  nyGovernmentRothRollover:
+    type: money
+    module: income
+    required: true
+    ask: >-
+      Of box 2a of your Forms 1099-R with code G, the part a pension plan of New York State, a New York local government
+      or the federal government rolled into a Roth IRA or a Roth account in the plan
+    help: >-
+      Money such a plan rolled over for you as one of its officers or employees, or the beneficiary of one, to a Roth IRA
+      or to a Roth account in the same plan (an in-plan Roth rollover): New York doesn't tax it (Form IT-201, line 26).
+      Leave out money from a government deferred compensation plan (IRC 457) and employer contributions you chose to make
+      Roth: New York taxes them. Don't count any of it again in your government pension for line 26. Enter 0 if none of it
+      is.
   nyPensionAfter59:
     type: money
     module: income
@@ -1019,9 +1039,29 @@ lines:
   NYS.ownGovernmentPension:
     label: This person's pension from New York State, a New York local government or the federal government
     formula: "if(line.NYS.ownRetirementIncome == 0, 0, min(answer.nyGovernmentPension, line.NYS.ownRetirementIncome))"
+  # Read only for a person with taxable code G, so it is asked only then, and an answer left from before counts for
+  # nothing. NYS.ownGovernmentPension and line 29 keep to the pool without code G, so they never take it again.
+  NYS.ownGovernmentRothRollover:
+    label: This person's code G rollover from a plan of New York State, a New York local government or the federal government
+    formula: "if(line.US.ownRothRolloverTaxable == 0, 0, max(0, min(answer.nyGovernmentRothRollover, line.US.ownRothRolloverTaxable)))"
+    source: >-
+      Tax Law 612(c)(3)(i) and (ii) and 20 NYCRR 112.3(c)(1)(i): pensions of New York State, its local governments and
+      the United States, lump sums included, to the extent included in federal gross income; TSB-A-09(9)I: "any amount of
+      the rollover that is included in Federal adjusted gross income pursuant to Internal Revenue Code § 408A will qualify
+      for the income subtraction under Tax Law § 612(c)(3)(i)"; TSB-A-24(4)I: Thrift Savings Plan distributions qualify
+      under 612(c)(3)(ii) to the extent included in federal AGI; not a government 457 plan's money (IT-201-I, line 26;
+      TSB-A-02(2)I). Capped at the person's taxable code G (US.ownRothRolloverTaxable). Open points, Taxi's readings
+      and not New York rulings (Chengjun Yuan, card 7351a7ae, 2026-12-25): an in-plan Roth rollover in such a plan counts
+      (IRC 402A(c)(4)(B) makes it a qualified rollover contribution, read with Tax Law 612(c)(3)(i)), and a government
+      plan's employer contributions designated as Roth stay taxed in New York
   IT201.26:
     label: Pensions of New York State and local governments and the federal government
-    formula: "round(line.NYS.ownGovernmentPension + if(line.US.joint == 1, spouse.line.NYS.ownGovernmentPension, 0), 0)"
+    formula: >-
+      round(line.NYS.ownGovernmentPension + line.NYS.ownGovernmentRothRollover
+      + if(line.US.joint == 1, spouse.line.NYS.ownGovernmentPension + spouse.line.NYS.ownGovernmentRothRollover, 0), 0)
+    source: >-
+      Instructions, line 26: each spouse's government pension, the part without code G (NYS.ownGovernmentPension) and
+      their code G rollover from such a plan (NYS.ownGovernmentRothRollover)
   IT201.27:
     label: Taxable amount of social security benefits
     formula: "line.IT201.15"

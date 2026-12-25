@@ -262,7 +262,9 @@ The US return covers:
   traditional and Roth IRA contributions), smaller in the phase-out when you or your spouse are covered by a retirement
   plan at work (filing separately while you lived together, it is gone at $10,000 of modified AGI), with social security
   benefits counted in that modified AGI as Pub. 590-A, Appendix B, works them out; Deductions also asks about Roth IRA
-  contributions, which share the limit, and Finish names Form 8606 for contributions within the limit you can't deduct;
+  contributions, which share the limit (and, with a Form 1099-R with code G, how much of box 2a went into a Roth IRA
+  when that can change the Roth limit: the Roth phase-out's modified AGI leaves it out, but not an in-plan Roth
+  rollover or employer contributions made Roth), and Finish names Form 8606 for contributions within the limit you can't deduct;
   and contributions to a health savings account made by you, or by someone else for
   you such as a parent, but not by your employer (Form 8889, line 2), up to the year's limit less what your employer put in (box 12 of the W-2, code W, which alone puts the
   HSA on your return), with money taken out of it for qualified medical expenses on Form 8889, Part II. When both spouses can
@@ -463,7 +465,8 @@ IRA, an in-plan Roth rollover, or employer contributions made Roth, went untaxed
 form (0 for a direct rollover to another plan or a traditional IRA), and refuses one without box 2a until you enter it
 at Confirm. If you printed a 2025 US return with such a form before this changed, print it again: lines 4b or 5b, your
 AGI, the tax and the amount owed can be higher (there is still no 10% additional tax on it). A New York return carries
-it on line 9 or 10, but not in the pension and annuity exclusion on line 29. If you already mailed it, a return already
+it on line 9 or 10, but not in the pension and annuity exclusion on line 29, and subtracts a government plan's rollover
+to a Roth IRA on line 26. If you already mailed it, a return already
 filed is corrected with Form 1040-X (and New York's Form IT-201-X, or California's Form 540 with Schedule X), which Taxi
 doesn't prepare.
 
@@ -631,7 +634,11 @@ where in New York you lived.
   as local government plans, such as the New York City Teachers' Retirement System's 403(b) plan), and distributions
   from a government 457 deferred compensation plan. Someone who was 59½ or older can exclude up to $20,000 of other
   pension and IRA income, periodic 457 distributions included, but not a direct rollover to a Roth IRA or a Roth
-  account, or employer contributions made Roth (code G on Form 1099-R), which stay taxed.
+  account, or employer contributions made Roth (code G on Form 1099-R), which stay taxed, unless a pension plan of New
+  York State, a New York local government or the federal government made the rollover: that is subtracted on line 26,
+  and Income asks how much of box 2a it is, kept apart from the government pension (an amount left empty is never taken
+  as 0). Counting an in-plan Roth rollover in such a plan there, and keeping such a plan's employer contributions made
+  Roth taxed, is Taxi's reading: New York hasn't ruled on either.
 - The New York standard deduction ($8,000, $16,050 jointly, $11,200 as head of household, $3,100 for someone another
   person can claim), or Form IT-196 itemized deductions when they are larger, whatever the federal return does (filing
   separately with both New York returns here, both of you itemize or neither does, whichever costs the two of you less). Form

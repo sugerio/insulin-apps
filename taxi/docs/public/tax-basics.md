@@ -277,9 +277,11 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   deductible go on Form 8606. Student loan interest, up to $2,500, is deducted on line 21 unless you file separately or
   someone claims you as a dependent on their return: someone who only could claim you takes nothing away. In Taxi,
   Deductions asks about both kinds of IRA, and the return says so instead of working out an excess or a reduced Roth
-  limit. Taxi doesn't add the earnings taken out with a contribution (or prepare Form 5329 for them under 59½), or leave
-  a conversion or a rollover to a Roth IRA
-  out of the Roth modified AGI it quotes: the return says so.
+  limit. With a Form 1099-R with code G, when it can change the Roth limit, Deductions asks how much of box 2a went into a
+  Roth IRA and leaves that out of the Roth modified AGI (an in-plan Roth rollover and employer contributions made Roth
+  stay in; the traditional IRA's phase-out keeps it all), and an amount left empty is never taken as 0. Taxi doesn't add
+  the earnings taken out with a contribution (or prepare Form 5329 for them under 59½), or leave a conversion of an IRA
+  to a Roth IRA out of the Roth modified AGI it quotes: the return says so.
 - **Ages.** For 65 or older, the IRS counts an age as reached on the day before the birthday: 65 or older for 2025 means
   born before January 2, 1961, so someone born on January 1, 1961 counts as 65. The same rule sets the earned income
   credit's lowest age (25), the ages of Form 8615 (the tax on a young person's investment income, which also decide

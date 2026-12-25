@@ -464,13 +464,14 @@ describe("the 2025 New York return", () => {
     expect(retiree["IT201.27"]).toBe(retiree["IT201.15"]);
     expect(retiree["IT201.33"]).toBe(String(Number(retiree["IT201.19"]) - Number(retiree["IT201.32"])));
     // A direct rollover with code G to a Roth IRA (box 2a $20,000) is on line 10 but not line 29: only the $8,000 pension
-    // and the $4,000 IRA distribution are excluded (incident SUG-8916 D3; Taxi Lead's decision, SUG-8919).
+    // and the $4,000 IRA distribution are excluded (incident SUG-8916 D3; Taxi Lead's decision, SUG-8919). It is from a
+    // private 401(k), so none of it is a government plan's for line 26 (nyGovernmentRothRollover 0; code-g-answers.test.ts).
     const rollover = (pension: string, nyGovernmentPension = "0") =>
       values(
         newYorker({
           wages: "70000",
           birthDate: "1962-03-03",
-          answers: { hasPension: true, hasIraDistribution: true, iraBasis: false, indirectRollover: false, earlyException: false, nyGovernmentPension },
+          answers: { hasPension: true, hasIraDistribution: true, iraBasis: false, indirectRollover: false, earlyException: false, nyGovernmentPension, nyGovernmentRothRollover: "0" },
           slips: [
             { id: "r", person: "p1", type: "R", issuer: "Old Employer 401k", boxes: { 1: "20000", "2A": "20000", 7: "G" } },
             { id: "p", person: "p1", type: "R", issuer: "Pension Co", boxes: { 1: pension, "2A": pension, 7: "7" } },

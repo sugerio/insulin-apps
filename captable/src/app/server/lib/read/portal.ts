@@ -252,9 +252,10 @@ async function shareDetail(ctx: ReadContext, state: engine.LedgerState, security
   return {
     family: "STOCK",
     pricePerShare: decOrNull(security.sharePrice),
-    // An outstanding lot has the certificate Cap Table generates. Otherwise, as recorded: an imported certificate,
-    // an imported lot without one (uncertificated), or a lot recorded in the app before (book entry).
-    form: certificate?.current ? "certificate" : certificated ? "migrated_unsigned_certificate" : importedFromPulley(ctx, security) ? "uncertificated" : "book_entry",
+    // An outstanding lot has the certificate Cap Table generates, and a closed lot keeps the one it generated (void).
+    // Otherwise, as recorded: an imported certificate, an imported lot without one (uncertificated), or a lot recorded
+    // in the app before (book entry).
+    form: certificate?.current || recorded?.generated ? "certificate" : certificated ? "migrated_unsigned_certificate" : importedFromPulley(ctx, security) ? "uncertificated" : "book_entry",
     certificate,
     legends: (await legendsOf(ctx, state, security, terms)).map((legend) => legend.name),
     holdingStartDate: typeof terms.x_holding_start_date === "string" ? terms.x_holding_start_date : null,

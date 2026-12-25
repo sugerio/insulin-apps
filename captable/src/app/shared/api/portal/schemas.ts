@@ -117,7 +117,8 @@ export type PortalOptionDetail = z.infer<typeof portalOptionDetailSchema>;
 
 /**
  * How a share lot is held (the product rules, share detail): `certificate` while the lot is outstanding, with the stock
- * certificate Cap Table generates for it; otherwise as recorded before.
+ * certificate Cap Table generates for it, and once it closes when that certificate (now void) is the one Cap Table
+ * generated; otherwise as recorded before.
  */
 export const PORTAL_SHARE_FORMS = ["certificate", "book_entry", "migrated_unsigned_certificate", "uncertificated"] as const;
 

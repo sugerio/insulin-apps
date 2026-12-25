@@ -569,22 +569,31 @@ lines:
     source: >-
       Pub. 590-A, Table 2-1: single, head of household, or married filing separately having lived apart all year;
       married filing jointly or qualifying surviving spouse; married filing separately having lived together, zero
+  # Each refusal that says to take money out says its earnings are income for the year the contribution was made in,
+  # which can be the year after the one it is for, and that Taxi doesn't add them (tax check SUG-9911, T1). US.rothMagi doesn't subtract Worksheet 2-1 line 2 (a conversion or a rollover
+  # to a Roth IRA, which Taxi can't tell from other distributions): with taxable IRA distributions or pensions, the
+  # phase-out refusal says the amount it quotes is before it (T2).
   US.ownIraScope:
     label: This person's IRA contributions this app doesn't work out
     formula: >-
       if(line.US.ownIraExcess > 0,
-      unsupported("{line.US.ownIraExcess} of your traditional IRA contributions for {year} is over your limit: an excess contribution. Take it out with its earnings by the due date of your return (with extensions) and change your contributions on Deductions; an excess left in is taxed 6% a year on Form 5329, Part III, which this app doesn't prepare"),
+      unsupported("{line.US.ownIraExcess} of your traditional IRA contributions for {year} is over your limit: an excess contribution. Take it out with its earnings by the due date of your return (with extensions) and change your contributions on Deductions; the earnings you take out are income for the year you made the contribution in ({year} for one made in {year}: Form 1040, line 4b), which this app doesn't add. An excess left in is taxed 6% a year on Form 5329, Part III, which this app doesn't prepare"),
       0)
       + if(line.US.ownRothExcess > 0,
-      unsupported("{line.US.ownRothExcess} of your Roth IRA contributions for {year} is over your limit, which your traditional IRA contributions share: an excess contribution. Take it out with its earnings by the due date of your return (with extensions) and change your contributions on Deductions; an excess left in is taxed 6% a year on Form 5329, Part IV, which this app doesn't prepare"),
+      unsupported("{line.US.ownRothExcess} of your Roth IRA contributions for {year} is over your limit, which your traditional IRA contributions share: an excess contribution. Take it out with its earnings by the due date of your return (with extensions) and change your contributions on Deductions; the earnings you take out are income for the year you made the contribution in ({year} for one made in {year}: Form 1040, line 4b), which this app doesn't add. An excess left in is taxed 6% a year on Form 5329, Part IV, which this app doesn't prepare"),
       0)
       + if(line.US.ownRothContribution > 0 and line.US.rothMagi > line.US.rothPhaseOutStart,
-      unsupported("Your modified AGI for Roth IRA contributions, {line.US.rothMagi}, is over {line.US.rothPhaseOutStart}, where the Roth IRA limit for {year} starts to be reduced (Pub. 590-A, Worksheet 2-2), which this app doesn't work out: part of your Roth IRA contributions may still be allowed, and what is over the reduced limit is an excess contribution, taxed 6% a year on Form 5329 unless it is taken out with its earnings by the due date of your return (with extensions)"),
+      if(line.F1040.4b + line.F1040.5b > 0,
+      unsupported("Your modified AGI for Roth IRA contributions, {line.US.rothMagi} (before leaving out any income from converting an IRA, or rolling a plan over, to a Roth IRA, which Pub. 590-A, Worksheet 2-1, line 2, subtracts; a conversion is reported on Form 8606, Part II, which this app doesn't prepare), is over {line.US.rothPhaseOutStart}, where the Roth IRA limit for {year} starts to be reduced (Pub. 590-A, Worksheet 2-2), which this app doesn't work out: part of your Roth IRA contributions may still be allowed, and what is over the reduced limit is an excess contribution, taxed 6% a year on Form 5329 unless it is taken out with its earnings by the due date of your return (with extensions); the earnings you take out are income for the year you made the contribution in ({year} for one made in {year}: Form 1040, line 4b), which this app doesn't add"),
+      unsupported("Your modified AGI for Roth IRA contributions, {line.US.rothMagi}, is over {line.US.rothPhaseOutStart}, where the Roth IRA limit for {year} starts to be reduced (Pub. 590-A, Worksheet 2-2), which this app doesn't work out: part of your Roth IRA contributions may still be allowed, and what is over the reduced limit is an excess contribution, taxed 6% a year on Form 5329 unless it is taken out with its earnings by the due date of your return (with extensions); the earnings you take out are income for the year you made the contribution in ({year} for one made in {year}: Form 1040, line 4b), which this app doesn't add")),
       0)
     source: >-
       Pub. 590-A, pp. 35 and 44, Excess Contributions: if the excess contributions for a year aren't withdrawn by the date
       your return for the year is due (including extensions), you are subject to a 6% tax (Form 5329, Parts III and IV);
-      p. 40, Worksheet 2-2, a reduced Roth IRA limit
+      the earnings withdrawn are income for the year in which the contribution was made (p. 32, Earnings Includible in
+      Income; p. 35; p. 44); p. 40, Worksheet 2-2, a reduced Roth IRA limit; p. 41, Worksheet 2-1, line 2, the income from a
+      conversion or a rollover to a Roth IRA, left out of the modified AGI; Form 8606 instructions, Who Must File, a
+      conversion (Part II)
   S1.20:
     label: IRA deduction
     formula: "line.US.ownIraDeduction + if(line.US.joint == 1, spouse.line.US.ownIraDeduction, 0)"
@@ -594,16 +603,19 @@ lines:
     label: The spouse's IRA contributions this app doesn't work out, on a joint return
     formula: >-
       if(spouse.line.US.ownIraExcess > 0,
-      unsupported("{spouse.line.US.ownIraExcess} of your spouse's traditional IRA contributions for {year} is over their limit: an excess contribution. Take it out with its earnings by the due date of your return (with extensions) and change your spouse's contributions on Deductions; an excess left in is taxed 6% a year on your spouse's Form 5329, Part III, which this app doesn't prepare"),
+      unsupported("{spouse.line.US.ownIraExcess} of your spouse's traditional IRA contributions for {year} is over their limit: an excess contribution. Take it out with its earnings by the due date of your return (with extensions) and change your spouse's contributions on Deductions; the earnings your spouse takes out are income for the year they made the contribution in ({year} for one made in {year}: Form 1040, line 4b), which this app doesn't add. An excess left in is taxed 6% a year on your spouse's Form 5329, Part III, which this app doesn't prepare"),
       0)
       + if(spouse.line.US.ownRothExcess > 0,
-      unsupported("{spouse.line.US.ownRothExcess} of your spouse's Roth IRA contributions for {year} is over their limit, which their traditional IRA contributions share: an excess contribution. Take it out with its earnings by the due date of your return (with extensions) and change your spouse's contributions on Deductions; an excess left in is taxed 6% a year on your spouse's Form 5329, Part IV, which this app doesn't prepare"),
+      unsupported("{spouse.line.US.ownRothExcess} of your spouse's Roth IRA contributions for {year} is over their limit, which their traditional IRA contributions share: an excess contribution. Take it out with its earnings by the due date of your return (with extensions) and change your spouse's contributions on Deductions; the earnings your spouse takes out are income for the year they made the contribution in ({year} for one made in {year}: Form 1040, line 4b), which this app doesn't add. An excess left in is taxed 6% a year on your spouse's Form 5329, Part IV, which this app doesn't prepare"),
       0)
       + if(spouse.line.US.ownRothContribution > 0 and line.US.rothMagi > line.US.rothPhaseOutStart,
-      unsupported("Your modified AGI for Roth IRA contributions, {line.US.rothMagi}, is over {line.US.rothPhaseOutStart}, where the Roth IRA limit for {year} starts to be reduced (Pub. 590-A, Worksheet 2-2), which this app doesn't work out: part of your spouse's Roth IRA contributions may still be allowed, and what is over the reduced limit is an excess contribution, taxed 6% a year on your spouse's Form 5329 unless it is taken out with its earnings by the due date of your return (with extensions)"),
+      if(line.F1040.4b + line.F1040.5b > 0,
+      unsupported("Your modified AGI for Roth IRA contributions, {line.US.rothMagi} (before leaving out any income from converting an IRA, or rolling a plan over, to a Roth IRA, which Pub. 590-A, Worksheet 2-1, line 2, subtracts; a conversion is reported on Form 8606, Part II, which this app doesn't prepare), is over {line.US.rothPhaseOutStart}, where the Roth IRA limit for {year} starts to be reduced (Pub. 590-A, Worksheet 2-2), which this app doesn't work out: part of your spouse's Roth IRA contributions may still be allowed, and what is over the reduced limit is an excess contribution, taxed 6% a year on your spouse's Form 5329 unless it is taken out with its earnings by the due date of your return (with extensions); the earnings your spouse takes out are income for the year they made the contribution in ({year} for one made in {year}: Form 1040, line 4b), which this app doesn't add"),
+      unsupported("Your modified AGI for Roth IRA contributions, {line.US.rothMagi}, is over {line.US.rothPhaseOutStart}, where the Roth IRA limit for {year} starts to be reduced (Pub. 590-A, Worksheet 2-2), which this app doesn't work out: part of your spouse's Roth IRA contributions may still be allowed, and what is over the reduced limit is an excess contribution, taxed 6% a year on your spouse's Form 5329 unless it is taken out with its earnings by the due date of your return (with extensions); the earnings your spouse takes out are income for the year they made the contribution in ({year} for one made in {year}: Form 1040, line 4b), which this app doesn't add")),
       0)
     source: >-
-      Pub. 590-A, pp. 35 and 44, Excess Contributions; p. 40, Worksheet 2-2; each spouse files their own Form 5329
+      Pub. 590-A, pp. 35 and 44, Excess Contributions; p. 32, Earnings Includible in Income; p. 40, Worksheet 2-2; p. 41,
+      Worksheet 2-1, line 2; each spouse files their own Form 5329
   SCOPE.ira:
     label: IRA contributions this app doesn't work out
     formula: "line.US.ownIraScope + if(line.US.joint == 1, line.US.spouseIraScope, 0)"

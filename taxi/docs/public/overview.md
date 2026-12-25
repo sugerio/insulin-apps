@@ -259,7 +259,8 @@ qualified dividends more than the ordinary dividends on Forms 1099-DIV (box 1b o
 nondeductible IRA contributions (Finish names it, with the amount) and a traditional IRA distribution in a year with
 them, IRA contributions over the limit, traditional or Roth (an excess contribution, Form 5329: the return says so, with
 the amount), Roth IRA contributions with a modified AGI over the start of the Roth phase-out (a reduced Roth limit,
-Pub. 590-A Worksheet 2-2), an exception to the 10% tax (Form 5329), HSA coverage for
+Pub. 590-A Worksheet 2-2), the earnings taken out with a contribution (income for the year it was made in), a
+conversion to a Roth IRA (Form 8606, Part II), an exception to the 10% tax (Form 5329), HSA coverage for
 part of the year or coverage that changed between self-only and family, HSA contributions over the limit, by someone
 who wasn't eligible in any month of 2025 or by someone who can be claimed as a dependent (an excess contribution, Form
 5329), HSA money not spent on qualified medical expenses,

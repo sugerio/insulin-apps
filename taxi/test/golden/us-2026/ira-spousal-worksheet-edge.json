@@ -105,7 +105,7 @@
 },
 "refused":{
 "p1":[
-"$400.00 of your traditional IRA contributions for 2026 is over your limit: an excess contribution. Take it out with its earnings by the due date of your return (with extensions) and change your contributions on Deductions; an excess left in is taxed 6% a year on Form 5329, Part III, which this app doesn't prepare"
+"$400.00 of your traditional IRA contributions for 2026 is over your limit: an excess contribution. Take it out with its earnings by the due date of your return (with extensions) and change your contributions on Deductions; the earnings you take out are income for the year you made the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add. An excess left in is taxed 6% a year on Form 5329, Part III, which this app doesn't prepare"
 ]
 }
 }

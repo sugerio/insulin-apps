@@ -102,7 +102,7 @@
 },
 "refused":{
 "p1":[
-"$5,200.00 of your spouse's traditional IRA contributions for 2026 is over their limit: an excess contribution. Take it out with its earnings by the due date of your return (with extensions) and change your spouse's contributions on Deductions; an excess left in is taxed 6% a year on your spouse's Form 5329, Part III, which this app doesn't prepare"
+"$5,200.00 of your spouse's traditional IRA contributions for 2026 is over their limit: an excess contribution. Take it out with its earnings by the due date of your return (with extensions) and change your spouse's contributions on Deductions; the earnings your spouse takes out are income for the year they made the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add. An excess left in is taxed 6% a year on your spouse's Form 5329, Part III, which this app doesn't prepare"
 ]
 }
 }

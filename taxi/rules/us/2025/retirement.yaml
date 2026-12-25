@@ -144,7 +144,8 @@ questions:
     ask: You and your spouse lived apart all of {year}
     help: >-
       Filing separately, more of your social security benefits are taxable if you lived with your spouse at any time in
-      {year} (Form 1040, line 6d), and the IRA deduction has a smaller limit. Filing jointly or separately, it also
+      {year} (Form 1040, line 6d), and the IRA deduction and the Roth IRA contribution limit can both be smaller (Pub.
+      590-A, Table 2-1, for the Roth IRA). Filing jointly or separately, it also
       decides the California renter's credit, when one of you had the homeowner's property tax exemption on a home of
       your own.
 

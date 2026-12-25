@@ -235,13 +235,20 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   Sales a broker reports on Form 1099-B with their cost reported to the IRS, and that need no adjustment, go straight
   on Schedule D. Other sales go on Form 8949 or a form of their own, which Taxi doesn't prepare yet, so it asks about
   them and says so instead of leaving them out: a 1099-B with box 2's Ordinary (a gain that may be ordinary income),
-  box 3's Collectibles (taxed at up to 28%, on the 28% Rate Gain Worksheet) or QOF, or box 7 (a loss not allowed as
-  shown) checked, or futures in its boxes 8 to 11 (Form 6781); shares from an employer plan (stock options, an
-  employee stock purchase plan, restricted stock units), whose 1099-B cost often leaves out what the W-2 already
-  counted as wages, or any other 1099-B cost that needs correcting (Form 8949, column (g)); an investment in a
-  qualified opportunity fund (Form 8997 for one made with a deferred gain, Form 8949 for a sale or a gain invested); and sales not on a broker's 1099-B, such as real estate, a home with a Form 1099-S, collectibles,
-  business property (Form 4797), an installment sale (Form 6252), a like-kind exchange (Form 8824) or a fund's
-  undistributed capital gain (Form 2439).
+  box 3's Collectibles (Form 8949 with code C; a long-term gain on them can be taxed at up to 28%, on the 28% Rate
+  Gain Worksheet) or QOF, or box 7 (a loss not allowed as shown) checked, or futures in its boxes 8 to 11 (Form 6781);
+  shares from an employer plan (stock options, an employee stock purchase plan, restricted stock units), whose 1099-B
+  cost often leaves out what the W-2 already counted as wages, or any other sale on a 1099-B that needs a correction
+  the 1099-B doesn't make, such as a wrong cost, inherited shares it shows as short-term, or a wash sale it doesn't
+  show (Form 8949, a code in column (f) and any adjustment in column (g)); an investment in a qualified opportunity
+  fund (Form 8997 for one made with a deferred gain; Form 8949 for a sale, a gain deferred by investing in one (on the
+  return for the year of the gain, even when it is invested after that year ends, within the 180 days allowed), and a
+  deferred gain included in the year; for an investment made before 2027, any gain still deferred is included on
+  December 31, 2026, on the 2026 return); and sales not on a broker's 1099-B, such as real estate, a home with a Form
+  1099-S or a gain you can't exclude in full, collectibles and other personal items you sold yourself at a gain,
+  business property (Form 4797), an installment sale (Form 6252), a like-kind exchange (Form 8824), a fund's
+  undistributed capital gain (Form 2439) or a gain on property destroyed, stolen or condemned (Form 4684 for a casualty
+  or theft), and a loan you made or a stock or bond you owned that became worthless.
 - **The alternative minimum tax.** A second way of working out the tax, with fewer deductions. You pay the larger of
   the two. Few people owe it. Taxi works it out on Form 6251, but not for someone married filing separately whose
   alternative minimum taxable income (line 4) is over $900,350 for 2025: the form then adds part of the exemption back,

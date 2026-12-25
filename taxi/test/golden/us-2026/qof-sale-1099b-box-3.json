@@ -60,8 +60,8 @@
 },
 "refused":{
 "p1":[
-"A 1099-B with box 3's QOF checked reports the sale of an investment in a qualified opportunity fund, which goes on Form 8949 and Form 8997: this app doesn't prepare them yet",
-"An investment in a qualified opportunity fund made with a deferred capital gain is reported on Form 8997, and a sale of any investment in one, or a capital gain invested in one, goes on Form 8949: this app doesn't prepare them yet"
+"A 1099-B with box 3's QOF checked reports the sale of an investment in a qualified opportunity fund, which goes on Form 8949, with Form 8997 for an investment made with a deferred gain: this app doesn't prepare them yet",
+"An investment in a qualified opportunity fund made with a deferred capital gain is reported on Form 8997, and Form 8949 takes a sale of any investment in one, a capital gain deferred by investing in one and a deferred gain included in 2026 (for an investment made before 2027, on December 31, 2026 at the latest): this app doesn't prepare them yet"
 ]
 }
 }

@@ -43,12 +43,17 @@ const shown = (input: EngineInput, personId = "p1") => {
   };
 };
 
-const QOF = /^An investment in a qualified opportunity fund made with a deferred capital gain is reported on Form 8997, and a sale of any investment in one, or a capital gain invested in one, goes on Form 8949/;
-const QOF_SPOUSE = /^Your spouse's investment in a qualified opportunity fund, if made with a deferred capital gain, is reported on Form 8997/;
-const BASIS = /^Sales of shares from an employer plan, or whose 1099-B cost needs correcting, go on Form 8949, a wrong cost corrected in column \(g\)/;
-const BASIS_SPOUSE = /^Your spouse has sales of shares from an employer plan, or whose 1099-B cost needs correcting/;
-const OTHER = /^Sales or exchanges not on a broker's 1099-B .* go on Form 8949 and Schedule D, or on the form for each/;
-const OTHER_SPOUSE = /^Your spouse has sales or exchanges not on a broker's 1099-B/;
+// A deferred gain on an investment made before 2027 is included on December 31, 2026 at the latest (Notice 2026-40 §4.01, SUG-9771 P2).
+const QOF = /^An investment in a qualified opportunity fund made with a deferred capital gain is reported on Form 8997, and Form 8949 takes a sale of any investment in one, a capital gain deferred by investing in one and a deferred gain included in 2026 \(for an investment made before 2027, on December 31, 2026 at the latest\)/;
+const COLLECTIBLES = /^Sales of collectibles \(a 1099-B with box 3's Collectibles checked\) go on Form 8949 with code C, and a long-term gain on them can be taxed at up to 28%, through the 28% Rate Gain Worksheet/;
+const COLLECTIBLES_SPOUSE = /^Your spouse's 1099-B with box 3's Collectibles checked reports sales of collectibles, which go on Form 8949 with code C, and a long-term gain on them can be taxed at up to 28%, through the 28% Rate Gain Worksheet/;
+const QOF_SPOUSE = /^Your spouse's investment in a qualified opportunity fund, if made with a deferred capital gain, is reported on Form 8997, and Form 8949 takes .* a deferred gain included in 2026 \(for an investment made before 2027, on December 31, 2026 at the latest\)/;
+// Any correction, not only to the cost, rules out Schedule D's lines 1a and 8a: a code in column (f) or an adjustment in column (g) (SUG-9771 P5).
+const BASIS = /^A sale of shares from an employer plan, or a sale the 1099-B doesn't get right, may need a correction on Form 8949 \(a code in column \(f\) and any adjustment in column \(g\)\)/;
+const BASIS_SPOUSE = /^Your spouse has a sale of shares from an employer plan, or a sale the 1099-B doesn't get right, which may need a correction on Form 8949 \(a code in column \(f\)/;
+// A worthless loan or security goes on Form 8949 without being a sale (SUG-9771 P4).
+const OTHER = /^Sales or exchanges not on a broker's 1099-B \(.*property destroyed, stolen or condemned\), and a worthless loan or security, go on Form 8949 and Schedule D, or on the form for each/;
+const OTHER_SPOUSE = /^Your spouse has sales or exchanges not on a broker's 1099-B \(.*\), or a worthless loan or security/;
 
 describe("the 2026 US return's sales it can't report yet", () => {
   // Single, $40,000 of wages and $120 of interest: Form 1040 line 24 is $2,635.
@@ -90,19 +95,45 @@ describe("the 2026 US return's sales it can't report yet", () => {
 
   it("refuse a 1099-B with box 2's Ordinary, box 3's Collectibles or QOF, or box 7 checked, each with its form, and nothing when none is", () => {
     expect(total(joint())).toBe("26525");
-    const cases: [string, Record<string, string>, RegExp][] = [
-      ["box 2, Ordinary", { 2: "ORDINARY" }, /^A 1099-B with box 2's Ordinary checked reports a gain or loss that may be ordinary income, such as interest: it goes on Form 8949/],
-      ["box 3, Collectibles", { 3: "COLLECTIBLES" }, /^Sales of collectibles \(a 1099-B with box 3's Collectibles checked\) go on Form 8949, Part II, and their gain is taxed at up to 28% on the 28% Rate Gain Worksheet/],
-      ["box 3, QOF", { 3: "QOF" }, /^A 1099-B with box 3's QOF checked reports the sale of an investment in a qualified opportunity fund, which goes on Form 8949 and Form 8997/],
-      ["box 7", { 7: "CHECKED" }, /^A 1099-B with box 7 checked reports proceeds from a change in a company's control or capital structure, on which you can't take a loss as the 1099-B shows it/],
+    const cases: [string, Record<string, string>, RegExp, RegExp][] = [
+      [
+        "box 2, Ordinary",
+        { 2: "ORDINARY" },
+        /^A 1099-B with box 2's Ordinary checked reports a gain or loss that may be ordinary income, such as interest: it goes on Form 8949/,
+        /^Your spouse's 1099-B with box 2's Ordinary checked reports a gain or loss that may be ordinary income/,
+      ],
+      ["box 3, Collectibles", { 3: "COLLECTIBLES" }, COLLECTIBLES, COLLECTIBLES_SPOUSE],
+      // Form 8997 is only for an investment made with a deferred gain (Form 8997, Definitions; SUG-9771 P2).
+      [
+        "box 3, QOF",
+        { 3: "QOF" },
+        /^A 1099-B with box 3's QOF checked reports the sale of an investment in a qualified opportunity fund, which goes on Form 8949, with Form 8997 for an investment made with a deferred gain/,
+        /^Your spouse's 1099-B with box 3's QOF checked reports the sale of an investment in a qualified opportunity fund, which goes on Form 8949, with Form 8997 for an investment made with a deferred gain/,
+      ],
+      [
+        "box 7",
+        { 7: "CHECKED" },
+        /^A 1099-B with box 7 checked reports proceeds from a change in a company's control or capital structure, on which you can't take a loss as the 1099-B shows it/,
+        /^Your spouse's 1099-B with box 7 checked reports proceeds from a change in a company's control or capital structure/,
+      ],
     ];
-    for (const [what, boxes, message] of cases) {
+    for (const [what, boxes, message, spouses] of cases) {
       const input = withBoxes(joint(), omar, boxes);
       expect(total(input), what).toBeNull();
       expect(refused(input), what).toEqual([expect.stringMatching(message)]);
       // The spouse's 1099-B is named as the spouse's on the joint return.
       const theirs = { ...input, slips: input.slips.map((slip) => (slip.id === omar ? { ...slip, person: "p2" } : slip)) };
-      expect(refused(theirs, "p1"), what).toEqual([expect.stringMatching(/^Your spouse's 1099-B/)]);
+      expect(refused(theirs, "p1"), what).toEqual([expect.stringMatching(spouses)]);
+    }
+    // Only a long-term collectibles gain is 28% rate gain (Instructions for Schedule D, line 18): the words hold for a
+    // short-term part too, which goes on Form 8949 Part I with code C (SUG-9771 P3).
+    for (const part of ["A", "D"]) {
+      const input = withBoxes(joint(), omar, { 3: "COLLECTIBLES", CAT: part });
+      expect(refused(input), part).toEqual([expect.stringMatching(COLLECTIBLES)]);
+      expect(refused(input)[0], part).not.toMatch(/Part II|their gain is taxed/);
+      const theirs = { ...input, slips: input.slips.map((slip) => (slip.id === omar ? { ...slip, person: "p2" } : slip)) };
+      expect(refused(theirs, "p1"), part).toEqual([expect.stringMatching(COLLECTIBLES_SPOUSE)]);
+      expect(refused(theirs, "p1")[0], part).not.toMatch(/Part II|their gain is taxed/);
     }
     // A code another box holds (box 2's short-term or long-term) isn't one of its codes: Confirm refuses it, the rules don't read it.
     expect(rules.slips.get("B")!.codes).toMatchObject({ 2: ["ORDINARY"], 3: ["COLLECTIBLES", "QOF"], 7: ["CHECKED"] });
@@ -175,12 +206,19 @@ describe("the 2026 US return's sales it can't report yet", () => {
       const after = rules.questions.get(id)!;
       expect(`${after.ask} | ${after.help}`, id).toBe(`${before.ask} | ${before.help}`.replaceAll("2025", "2026").replaceAll("2024", "2025"));
     }
-    expect(rules.questions.get("qualifiedOpportunityFund")!.ask).toBe("At any time in 2026, you held an investment in a qualified opportunity fund, or sold one or invested a capital gain in one");
+    // A 2026 gain invested in a QOF in 2027, within the 180 days, is deferred on the 2026 return (Notice 2026-40 §4.02, SUG-9771 P1).
+    expect(rules.questions.get("qualifiedOpportunityFund")!.ask).toBe(
+      "At any time in 2026, you held or sold an investment in a qualified opportunity fund, or you invested a capital gain from 2026 in one, in 2026 or later within the 180 days allowed",
+    );
+    expect(rules.questions.get("qualifiedOpportunityFund")!.help).toMatch(/even when the investment is made after that year ends.*included on December 31, 2026 \(on the 2026 return\)/);
     expect(rules.questions.get("brokerBasisCorrection")!.ask).toBe(
-      "Some sales were of shares from an employer plan (stock options, an employee stock purchase plan, restricted stock units), or a 1099-B's cost needs correcting",
+      "Some sales were of shares from an employer plan (stock options, an employee stock purchase plan, restricted stock units), or a sale on a 1099-B needs a correction the 1099-B doesn't make",
     );
     expect(rules.questions.get("brokerBasisCorrection")!.help).toMatch(/box 1e.*W-2.*Form 8949.*column \(g\)/);
+    expect(rules.questions.get("brokerBasisCorrection")!.help).toMatch(/inherited.*short-term.*wash sale.*someone else's sale.*small business stock.*a code in column \(f\) and any adjustment in column \(g\)/);
+    expect(rules.questions.get("hasOtherSales")!.ask).toBe("Sales or exchanges not on a broker's 1099-B, or a loan you made or a stock or bond you owned that became worthless");
     expect(rules.questions.get("hasOtherSales")!.help).toMatch(/Form 1099-S.*Form 4797.*Form 6252.*Form 6781.*Form 8824.*Form 2439/);
+    expect(rules.questions.get("hasOtherSales")!.help).toMatch(/Form 1099-K.*Form 4684.*nonbusiness bad debt.*stock or bond that became worthless/);
     expect(rules.questions.get("hasBrokerSales")!.help).toMatch(/box 2's Ordinary, box 3's Collectibles or QOF, or box 7/);
     // A futures account's 1099-B is asked about here too, and its boxes 8 to 11 are entered without a sign, as every slip amount is.
     expect(rules.questions.get("hasBrokerSales")!.help).toMatch(/futures.*boxes 8 to 11.*a loss without its minus sign/);

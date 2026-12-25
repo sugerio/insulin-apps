@@ -1,5 +1,5 @@
 {
-"about":"Single, $60,000 of wages and a fund's $3,000 of capital gain distributions, invested in a qualified opportunity fund to defer the gain: refused, Form 8997 and Form 8949, and no Schedule D exception (SUG-8913 schd-G4)",
+"about":"Single, $60,000 of wages and a fund's $3,000 of ordinary dividends and $3,000 of capital gain distributions, the distributions invested in a qualified opportunity fund to defer the gain: refused, Form 8997 and Form 8949, and no Schedule D exception (SUG-8913 schd-G4)",
 "input":{
 "country":"us",
 "year":2026,
@@ -63,7 +63,7 @@
 },
 "refused":{
 "p1":[
-"An investment in a qualified opportunity fund made with a deferred capital gain is reported on Form 8997, and a sale of any investment in one, or a capital gain invested in one, goes on Form 8949: this app doesn't prepare them yet"
+"An investment in a qualified opportunity fund made with a deferred capital gain is reported on Form 8997, and Form 8949 takes a sale of any investment in one, a capital gain deferred by investing in one and a deferred gain included in 2026 (for an investment made before 2027, on December 31, 2026 at the latest): this app doesn't prepare them yet"
 ]
 }
 }

@@ -56,7 +56,7 @@
 },
 "refused":{
 "p1":[
-"Sales of shares from an employer plan, or whose 1099-B cost needs correcting, go on Form 8949, a wrong cost corrected in column (g), which this app doesn't prepare yet"
+"A sale of shares from an employer plan, or a sale the 1099-B doesn't get right, may need a correction on Form 8949 (a code in column (f) and any adjustment in column (g)), which this app doesn't prepare yet"
 ]
 }
 }

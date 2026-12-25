@@ -54,7 +54,7 @@
 },
 "refused":{
 "p1":[
-"Sales or exchanges not on a broker's 1099-B (real estate, a home, collectibles, business property, installment sales, futures, like-kind exchanges, a fund's undistributed gain) go on Form 8949 and Schedule D, or on the form for each, which this app doesn't prepare yet"
+"Sales or exchanges not on a broker's 1099-B (real estate, a home, collectibles and other personal items, business property, installment sales, futures, like-kind exchanges, a fund's undistributed gain, property destroyed, stolen or condemned), and a worthless loan or security, go on Form 8949 and Schedule D, or on the form for each, which this app doesn't prepare yet"
 ]
 }
 }

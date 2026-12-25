@@ -286,25 +286,30 @@ export const usTaxBasics: DocTopic = {
           <ul>
             <li>
               a 1099-B with box 2's Ordinary box checked (its gain may be ordinary income, such as interest), box 3's Collectibles box
-              (collectibles gain is taxed at up to 28%, on the 28% Rate Gain Worksheet) or QOF box, or box 7 checked (a loss you can't take as
-              the 1099-B shows it), and futures and other section 1256 contracts in its boxes 8 to 11 (Form 6781);
+              (Form 8949 with code C; a long-term gain on collectibles can be taxed at up to 28%, on the 28% Rate Gain Worksheet) or QOF box, or
+              box 7 checked (a loss you can't take as the 1099-B shows it), and futures and other section 1256 contracts in its boxes 8 to 11
+              (Form 6781);
             </li>
             <li>
               shares from an employer plan (stock options, an employee stock purchase plan, restricted stock units), whose 1099-B cost often leaves
-              out what your W-2 already counted as wages, and any other sale whose 1099-B cost needs correcting: Form 8949, a wrong cost corrected
-              in column (g);
+              out what your W-2 already counted as wages, and any other sale on a 1099-B that needs a correction the 1099-B doesn't make, such as a
+              wrong cost, inherited shares it shows as short-term, or a wash sale it doesn't show: Form 8949, with a code in column (f) and any
+              adjustment in column (g);
             </li>
             <li>
               an investment in a qualified opportunity fund: one made with a deferred capital gain and held at any time in the year is reported on
-              Form 8997, and a sale of one, or a capital gain invested in one, goes on Form 8949;
+              Form 8997, and Form 8949 takes a sale of one, a capital gain deferred by investing in one, and a deferred gain included in the year. A
+              gain invested within the 180 days allowed is deferred on the return for the year of the gain, even when the investment is made after
+              that year ends; for an investment made before 2027, any gain still deferred is included on December 31, 2026, on the 2026 return;
             </li>
             <li>
               sales and exchanges not on a broker's 1099-B, such as land or other real estate, a home with a Form 1099-S or a gain you can't
-              exclude in full, collectibles you sold yourself, business property (Form 4797), an installment sale (Form 6252), a like-kind exchange
-              (Form 8824) or a fund's undistributed capital gain (Form 2439).
+              exclude in full, collectibles and other personal items you sold yourself at a gain, business property (Form 4797), an installment sale
+              (Form 6252), a like-kind exchange (Form 8824), a fund's undistributed capital gain (Form 2439) or a gain on property destroyed, stolen
+              or condemned (Form 4684 for a casualty or theft), and a loan you made or a stock or bond you owned that became worthless.
             </li>
           </ul>
-          <InApp>income asks about an employer plan's shares only when you have a 1099-B, and about a qualified opportunity fund and other sales on every return. Each Yes, and each of those 1099-B boxes, keeps the return from printing until Taxi prepares that form.</InApp>
+          <InApp>income asks about an employer plan's shares and other 1099-B corrections only when you have a 1099-B, and about a qualified opportunity fund and other sales on every return. Each Yes, and each of those 1099-B boxes, keeps the return from printing until Taxi prepares that form.</InApp>
           <p>
             The alternative minimum tax (AMT) is a second way of working out the tax, with fewer deductions and tax-free interest from some bonds
             added back. You pay the larger of the two. Few people owe it.

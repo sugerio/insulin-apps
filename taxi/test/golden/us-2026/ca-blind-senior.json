@@ -28,6 +28,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "indirectRollover":false,
 "paidForCare":false,
 "livedInCaliforniaAllYear":true,

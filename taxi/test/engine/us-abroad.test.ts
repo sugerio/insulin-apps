@@ -27,6 +27,8 @@ const NO = {
   hasPension: false,
   hasSocialSecurity: false,
   hasOtherIncome: false,
+  qualifiedOpportunityFund: false,
+  hasOtherSales: false,
   died: "no",
   digitalAssets: false,
   hasMarketplace: false,
@@ -295,7 +297,7 @@ describe("a joint return of a couple living in Canada", () => {
       canadianInvestmentTax: "0",
       usHomeHalfYear: false,
       claimForeignExclusion: exclude,
-      ...(exclude ? { foreignBonaFide: true } : {}),
+      ...(exclude ? { foreignBonaFide: true, usGovernmentPay: false } : {}),
     });
     return {
       country: "us",

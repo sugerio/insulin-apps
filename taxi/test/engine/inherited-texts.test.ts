@@ -32,6 +32,7 @@ const EXCEPTIONS: Record<string, Record<string, string>> = {
   "ca-2026": {
     "questions.hasInvestmentIncome.help: $50": "a T5 is issued for $50 or more of interest, which no param holds (Quebec's qcPoliticalFirst was $50 in 2025)",
     "hints.interestWithoutSlip.text: $50": "the same $50 for a T5",
+    "questions.qcForestProducer.help: 85%": "the property tax refund for forest producers is 85% of the eligible expenses, which no param holds (Quebec's qcPoliticalFirstRate was 85% in 2025)",
   },
   "us-2026": {
     "lines.CAL.creditSteps.label: $2,500": "California's AGI limitation goes in steps of $2,500 ($1,250), not the dependent care benefits limit its federal AGI reads",

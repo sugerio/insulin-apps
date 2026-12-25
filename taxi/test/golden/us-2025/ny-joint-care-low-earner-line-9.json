@@ -24,7 +24,8 @@
 "citizenOrResident":true,
 "careExpenses":"8000",
 "careAccountPaid":"5000",
-"cantCareForSelf":false
+"cantCareForSelf":false,
+"releasedToOther":false
 }
 }
 ]
@@ -51,6 +52,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "hasValidSSN":true,
 "paidForCare":true,
 "householdEmployer":false,
@@ -96,6 +99,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "hasValidSSN":true,
 "studentOrDisabledMonths":"0",
 "livedInNewYorkAllYear":true,

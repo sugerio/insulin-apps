@@ -145,9 +145,14 @@ npm ci
 npm run dev        # http://localhost:3000, as a stand-in owner
 npm test
 npm run typecheck
-npm run rules      # after changing rules/: check the YAML, write the compiled JSON
+npm run rules      # check the YAML, write the compiled JSON (not in git: dev, test, typecheck and build run it first)
 npm run golden     # after adding or changing a golden case: write it in the golden form
 npm run rules:try -- test/golden/ca-2025/single-employee-on.json
+TAXI_TEST_OPEN_YEARS=us:2026 npm run dev   # also offer a year that is compiled but not open yet (local and test stacks only)
 ```
+
+A year's rules are compiled before the year opens for people, so its builds can be tested end to end first: on a local
+or test stack, `TAXI_TEST_OPEN_YEARS=us:2026` opens the United States' 2026 (`/e2e-test` sets it on its stack for a
+change in a year not yet open). Production ignores it; `AGENTS.md` says how.
 
 `AGENTS.md` has the layout, the access rules and what to run before finishing a change.

@@ -1,7 +1,10 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import type { Slip } from "#shared";
+import { printedReturn } from "../../src/app/server/lib/forms.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { findHints } from "../../src/app/shared/engine/hints.ts";
 import type { Formula } from "../../src/app/shared/engine/formula.ts";
 import { notesOf } from "../../src/app/shared/print.ts";
@@ -34,7 +37,7 @@ function reasons(formula: Formula): string[] {
   }
 }
 
-const NO = { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasItemized: false, hasValidSSN: true };
+const NO = { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasItemized: false, hasValidSSN: true };
 
 /** One adult with one W-2 in 2026; `taxable` is reached through wages less the 2026 standard deduction. */
 function oneW2(options: { taxable?: string; wages?: string; joint?: boolean; separate?: boolean; hoh?: boolean; dependants?: number; box4?: string; box10?: string }): EngineInput {
@@ -55,7 +58,7 @@ function oneW2(options: { taxable?: string; wages?: string; joint?: boolean; sep
         id: `d${index}`,
         name: `Kid ${index + 1}`,
         birthDate: "2015-01-01",
-        answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true },
+        answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false },
       })),
     },
     answers: {
@@ -83,6 +86,15 @@ describe("the 2026 US rules", () => {
     // Canada's 2026 is open; the United States' 2025 too.
     expect(isOpen("ca", 2026)).toBe(true);
     expect(isOpen("us", 2025)).toBe(true);
+  });
+
+  it("count someone who died in 2026 over the part of the year they were alive, and word the release for a joint return, as 2025 does", () => {
+    expect(rules.questions.get("monthsWithYou")!.help).toContain("For someone who died in 2026 (a child born in 2026 too), only the part of 2026 they were alive counts");
+    // 2026 writes its own question about a spouse who died, with the same rule for a child born or who died.
+    expect(rules.questions.get("spouseDiedIn2023Or2024")!.ask).toBe("Your spouse died in 2024 or 2025");
+    expect(rules.questions.get("spouseDiedIn2023Or2024")!.help).toContain("A child born or who died in 2026 lived with you all year if your home was theirs all of the time they were alive.");
+    expect(rules.questions.get("releasedToOther")!.ask).toBe("You, or your spouse filing jointly, released the claim to them to their other parent for 2026");
+    expect(rules.questions.get("releasedToOther")!.help).toContain("in 2025 or earlier, answer no");
   });
 
   it("carry each 2026 figure of the Figures task (SUG-4230, §1 and the law's changes of §2), and 2025's where it doesn't change", () => {
@@ -258,6 +270,167 @@ describe("what the 2026 US return says it doesn't handle", () => {
   });
 });
 
+describe("Form 8960 line 9b in 2026, from 2025's lines (SUG-8957)", () => {
+  // The golden cases f8960-*.json give the amounts (SUG-8950's Fix D, for 2026); these check the note and the guards.
+  const line = (input: EngineInput, id: string) => new Evaluation(rules, input).line("p1", id);
+  // §D.2's note with D1's and D2's amounts; D2's income taxes are their share of what 2026's $40,400 limit leaves.
+  const method =
+    'a method the Instructions for Form 8960 name as reasonable ("Reasonable method allocations"). Property taxes on your home aren\'t allocated. You may use another reasonable method';
+  const said: Record<string, string> = {
+    "f8960-9b-nyc": `Form 8960, line 9b: $1,500.00 of the $24,000.00 of state and local income taxes you deducted on Schedule A is allocated to your net investment income, by the ratio of Form 8960 line 8 ($20,000.00) to your AGI ($320,000.00), ${method}`,
+    "f8960-9b-salt-cap": `Form 8960, line 9b: $2,992.59 of the $26,933.33 income-tax share of the $40,400.00 of state and local taxes you deducted on Schedule A (line 5e, after the limit) is allocated to your net investment income, by the ratio of Form 8960 line 8 ($50,000.00) to your AGI ($450,000.00), ${method}`,
+  };
+  const allocations = (evaluation: Evaluation, where: "finish" | "worksheet") => notesOf(rules, evaluation, "p1", where).filter((note) => note.startsWith("Form 8960, line 9b:"));
+
+  it("says how line 9b was worked out, with its amounts, on Finish and the worksheet, only when it is more than 0 and the return has the tax", () => {
+    // D1 with $150,000 of wages: MAGI $170,000, under the $200,000 threshold, so no tax and no Form 8960, though line 9b
+    // is still worked out (24,000 × 20,000 / 170,000 = 2,823.53).
+    const under = golden("us-2026", "f8960-9b-nyc").input;
+    const w2 = under.slips.find((slip) => slip.type === "W2")!;
+    for (const box of ["1", "5", "16", "18"]) w2.boxes[box] = "150000";
+    expect(line(under, "F8960.9b").value?.toString()).toBe("2823.53");
+    expect(line(under, "F8960.17").value?.toString()).toBe("0");
+    for (const [name, input, says] of [
+      ["f8960-9b-nyc", golden("us-2026", "f8960-9b-nyc").input, [said["f8960-9b-nyc"]]],
+      ["f8960-9b-salt-cap", golden("us-2026", "f8960-9b-salt-cap").input, [said["f8960-9b-salt-cap"]]],
+      ["f8960-9b-non-itemizer", golden("us-2026", "f8960-9b-non-itemizer").input, []],
+      ["f8960-magi-over-no-nii", golden("us-2026", "f8960-magi-over-no-nii").input, []],
+      ["under the threshold", under, []],
+    ] as const) {
+      const evaluation = new Evaluation(rules, input);
+      for (const where of ["finish", "worksheet"] as const) expect(allocations(evaluation, where), `${name} ${where}`).toEqual(says);
+    }
+  });
+
+  it("lists on the worksheet the amounts the note's method uses, as the note says them: line 8, AGI, the income taxes deducted and line 9b", () => {
+    // D2's income taxes are their share of what the limit leaves: 40,400 × 30,000 / 45,000 = 26,933.33.
+    for (const [name, amounts] of [
+      ["f8960-9b-nyc", { "F8960.8": "$20,000.00", "F1040.11a": "$320,000.00", "F8960.incomeTax": "$24,000.00", "F8960.9b": "$1,500.00" }],
+      ["f8960-9b-salt-cap", { "F8960.8": "$50,000.00", "F1040.11a": "$450,000.00", "F8960.incomeTax": "$26,933.33", "F8960.9b": "$2,992.59" }],
+    ] as const) {
+      const input = golden("us-2026", name).input;
+      const evaluation = new Evaluation(rules, input);
+      const slips = input.slips.map((slip): Slip => ({ ...slip, personId: slip.person, status: "confirmed", source: "manual", documentId: null, unsure: [], confirmedAt: 0, updatedAt: 0 }));
+      const worksheet = printedReturn(rules, evaluation, {
+        year: { year: 2026, country: "us" },
+        joint: false,
+        personId: "p1",
+        name: input.people[0]!.name,
+        facts: personalFacts(evaluation.input, "p1", { joint: false }),
+        language: "en",
+        slips,
+        people: [{ personId: "p1", name: input.people[0]!.name, answers: input.answers.p1 ?? {} }],
+        hints: [],
+        now: 1_798_761_600_000,
+      }).worksheet([]);
+      const rows = (heading: string) => worksheet.sections.find((section) => section.heading === heading)?.rows ?? [];
+      for (const [id, amount] of Object.entries(amounts)) expect(rows("How each line is worked out").find((row) => row.text.startsWith(`${id}  `))?.amount, `${name} ${id}`).toBe(amount);
+      expect(rows("Notes on filing").map((row) => row.text), name).toContain(said[name]);
+    }
+  });
+
+  it("allocates nothing for an itemizer without state and local taxes, and divides by none of them", () => {
+    const input = golden("us-2026", "f8960-9b-nyc").input;
+    const w2 = input.slips.find((slip) => slip.type === "W2")!;
+    for (const box of ["15", "16", "17", "18", "19", "20"]) delete w2.boxes[box];
+    input.people[0]!.province = "FL";
+    expect(line(input, "US.itemizes").value?.toString()).toBe("1");
+    expect(line(input, "SA.5d").value?.toString()).toBe("0");
+    for (const id of ["F8960.incomeTax", "F8960.9b", "F8960.11"]) expect(line(input, id).value?.toString(), id).toBe("0");
+    expect(line(input, "F8960.12").status).toBe("complete");
+    expect(line(input, "F8960.12").value?.toString()).toBe("20000");
+  });
+
+  it("allocates nothing when line 8 is a loss: no negative line 9b", () => {
+    // The interest replaced by a $6,000 capital loss, of which $3,000 is on Form 1040 line 7a and Form 8960 line 8.
+    const input = golden("us-2026", "f8960-9b-nyc").input;
+    input.answers.p1 = { ...input.answers.p1, hasInterest: false, hasBrokerSales: true };
+    input.slips = [...input.slips.filter((slip) => slip.type !== "INT"), { id: "p1-b-0", person: "p1", type: "B", issuer: "Big Broker", boxes: { CAT: "A", "1D": "10000", "1E": "16000" } }];
+    expect(line(input, "F8960.8").value?.toString()).toBe("-3000");
+    for (const id of ["F8960.ratio", "F8960.9b", "F8960.12", "F8960.17"]) expect(line(input, id).value?.toString(), id).toBe("0");
+  });
+
+  it("allocates at most all of the income taxes, when line 8 is more than AGI", () => {
+    // $20,000 of interest and no wages, less a $4,400 HSA deduction: AGI $15,600. Itemized: $20,000 of mortgage interest
+    // and $300 of state income tax, all of it on line 9b (not 300 × 20,000 / 15,600 = 384.62).
+    const input = golden("us-2026", "f8960-9b-nyc").input;
+    input.people[0]!.province = "FL";
+    input.answers.p1 = { ...input.answers.p1, hasWages: false, itemStateTax: "300", hasHsa: true, hsaContributions: "4400", hsaCoverage: "self", hsaAllYear: "yes", hsaNonMedical: "no", hsaDistributed: "no", hsaOtherCases: "no" };
+    input.slips = input.slips.filter((slip) => slip.type !== "W2");
+    expect(line(input, "F1040.11a").value?.toString()).toBe("15600");
+    expect(line(input, "US.itemizes").value?.toString()).toBe("1");
+    expect(line(input, "F8960.ratio").value?.toString()).toBe("1");
+    expect(line(input, "F8960.9b").value?.toString()).toBe("300");
+    expect(line(input, "F8960.12").value?.toString()).toBe("19700");
+  });
+
+  it("asks a joint return's spouse nothing for the note: their income is on the return of the person preparing", () => {
+    // itemized-joint with $20,000 of interest on Ada's Form 1099-INT: MAGI $270,000, over the $250,000 threshold; line 9b
+    // is the $12,000 of state income tax both withheld, × 20,000 / 270,000 = 888.89, and line 17 3.8% of 19,111.11 =
+    // 726.22. Ben has no return of his own, so the note isn't worked out from his side, which would ask him whether the
+    // mortgages qualify (Schedule A line 8a), a question Ada answers for the return. The same in 2025, whose note this is.
+    const input = golden("us-2026", "itemized-joint").input;
+    input.answers.p1 = { ...input.answers.p1, hasInterest: true };
+    input.slips.push({ id: "p1-int-0", person: "p1", type: "INT", issuer: "Harbor Savings", boxes: { 1: "20000" } });
+    for (const [year, yearRules] of [[2026, rules], [2025, rules2025]] as const) {
+      const evaluation = new Evaluation(yearRules, { ...input, year });
+      expect(["F8960.9b", "F8960.17"].map((id) => evaluation.line("p1", id).value?.toString()), `${year}`).toEqual(["888.89", "726.22"]);
+      expect(evaluation.result().people.map((each) => [each.personId, each.missing.map((missing) => missing.question)]), `${year}`).toEqual([["p1", []], ["p2", []]]);
+      expect(notesOf(yearRules, evaluation, "p1", "finish").filter((note) => note.startsWith("Form 8960, line 9b: $888.89 of the $12,000.00")), `${year}`).toHaveLength(1);
+    }
+  });
+
+  // §D.3: from 2026, line 9b's income taxes may be limited above IRC 68's threshold (the draft i8960's Lines 9 and 10
+  // Section 68 Limitation Worksheet), which Taxi doesn't work out yet. The worksheet leaves line 9b whole when it is no
+  // more than the itemized deductions after the limit (SA.17; Regulations 1.1411-4(f)(7)(ii)), so only a line 9b over
+  // SA.17 is refused (tax check SUG-9590, R1).
+  const SECTION_68 =
+    "Above $640,600 of taxable income with the itemized deductions added back ($768,700 married filing jointly or as a qualifying surviving spouse, $384,350 married filing separately), state and local income taxes on Form 8960 line 9b that are more than your itemized deductions after the limit in the 37% bracket may be limited by the Lines 9 and 10 Section 68 Limitation Worksheet of the Instructions for Form 8960, which this app doesn't work out yet";
+  /** D1 (f8960-9b-nyc) with other wages, its state and city tax withheld unchanged. */
+  const withWages = (name: string, wages: string) => {
+    const input = golden("us-2026", name).input;
+    const w2 = input.slips.find((slip) => slip.type === "W2")!;
+    for (const box of ["1", "5", "16", "18"]) if (w2.boxes[box] !== undefined) w2.boxes[box] = wages;
+    return input;
+  };
+  const unhandled = (input: EngineInput, yearRules = rules) => new Evaluation(yearRules, input).result().people.find((each) => each.personId === "p1")!.unhandled;
+
+  it("refuses a line 9b over the itemized deductions after the limit, above the section 68 threshold, until it works out the Lines 9 and 10 Section 68 Limitation Worksheet (§D.3, SUG-9590 R1)", () => {
+    // D1 with $700,000 of wages: AGI $720,000, with no QBI or Schedule 1-A deduction, is $79,400 over $640,600. The
+    // limit on state and local taxes is down to $10,000 there, all of it income tax, so line 9b is
+    // 10,000 × 20,000 / 720,000 = 277.78, no more than SA.17 (35,000 less 5.4% of it, 33,110): the worksheet leaves it whole.
+    const over = withWages("f8960-9b-nyc", "700000");
+    expect(["ITEMW.6", "F8960.incomeTax", "SA.17", "F8960.9b", "F8960.17"].map((id) => line(over, id).value?.toString())).toEqual(["79400", "10000", "33110", "277.78", "749.44"]);
+    expect(unhandled(over)).not.toContain(SECTION_68);
+    // The boundary: separate, the spouse itemizes, $6,000 of state income tax limited to $5,000, SA.17 4,730 (115,650
+    // over $384,350). At it (f8960-9b-section68-separate-at-limit), line 9b 5,000 × 473,000 / 500,000 = 4,730 = SA.17
+    // is worked out; a dollar of wages less and a dollar of interest more, 5,000 × 0.946002 = 4,730.01 > 4,730, refused.
+    const atLimit = golden("us-2026", "f8960-9b-section68-separate-at-limit").input;
+    expect(["SA.17", "F8960.9b"].map((id) => line(atLimit, id).value?.toString())).toEqual(["4730", "4730"]);
+    expect(unhandled(atLimit)).not.toContain(SECTION_68);
+    const centOver = golden("us-2026", "f8960-9b-section68-separate-at-limit").input;
+    for (const box of ["1", "5", "16"]) centOver.slips.find((slip) => slip.type === "W2")!.boxes[box] = "26999";
+    centOver.slips.find((slip) => slip.type === "INT")!.boxes["1"] = "473001";
+    expect(line(centOver, "SA.17").value?.toString()).toBe("4730");
+    expect([line(centOver, "F8960.9b").value, line(centOver, "F1040.23").value]).toEqual([null, null]);
+    expect(unhandled(centOver)).toContain(SECTION_68);
+    // Above it with line 9b at 0, nothing to limit: no investment income, or the standard deduction (D3 at $700,000).
+    const noInterest = withWages("f8960-9b-nyc", "700000");
+    noInterest.answers.p1 = { ...noInterest.answers.p1, hasInterest: false };
+    noInterest.slips = noInterest.slips.filter((slip) => slip.type !== "INT");
+    const standard = withWages("f8960-9b-non-itemizer", "700000");
+    for (const [name, input] of [["no interest", noInterest], ["standard deduction", standard]] as const) {
+      expect(line(input, "F8960.9b").value?.toString(), name).toBe("0");
+      expect(line(input, "F1040.23").status, name).toBe("complete");
+      expect(unhandled(input), name).not.toContain(SECTION_68);
+    }
+    // 2025 has no such limit: D1 a year back at $700,000 of wages works line 9b out (2025's SALT limit is $10,000 there too).
+    const yearBack = { ...over, year: 2025 };
+    expect(new Evaluation(rules2025, yearBack).line("p1", "F8960.9b").value?.toString()).toBe("277.78");
+    expect(unhandled(yearBack, rules2025)).not.toContain(SECTION_68);
+  });
+});
+
 describe("community property in 2026", () => {
   // 2026 inherits 2025's screen (SUG-4241, with SUG-7313's figures, which find no change for 2026). Each of the us-2025
   // cp-*.json cases a year on (the year, and each date in it) is refused, or not, as in 2025, saying so with the year
@@ -300,6 +473,88 @@ describe("community property in 2026", () => {
       expect(rules2025.questions.get(id)!.identifier, id).toBe(true);
     }
     for (const id of ["livedInCommunityState", "spouseLivedInCommunityState", "heldCommunityProperty"]) expect(rules.questions.get(id)!.identifier, id).toBeFalsy();
+  });
+});
+
+// 2026 extends rules/us/2025/ (care.yaml, education.yaml, adjustments.yaml), so these questions are 2025's with the
+// years a year on: each help says what the care credit, the education credits and the HSA deduction leave out or count,
+// so that an amount entered as the help says is one the law allows (incident SUG-8967, Fix B: 2026 Instructions for Form
+// 2441 p. 2 and Pub. 503 (2025) pp. 6 and 7; draft 2026 Instructions for Form 8863 pp. 1, 4 and 6; 2026 Instructions for Form
+// 8889, line 2).
+describe("the 2026 care, education and HSA questions", () => {
+  const help = (ruleSet: typeof rules, id: string) => ruleSet.questions.get(id)!.help ?? "";
+  const yearOn = (text: string) => text.replace(/\b20\d\d\b/g, (year) => String(Number(year) + 1));
+  const QUESTIONS = ["paidForCare", "careExpenses", "educationExpenses", "studentExpenses", "hasHsa", "hsaContributions"];
+
+  it("leave out of care what Form 2441 says isn't care, and count the employment taxes on a care provider's wages", () => {
+    expect(help(rules, "paidForCare")).toContain("Not overnight camp, summer school or tutoring, school from kindergarten up,");
+    const care = help(rules, "careExpenses");
+    expect(care).toContain("including what dependent care benefits from your employer paid, and your share of the employment taxes on a care provider's wages");
+    expect(care).toContain("Care outside your home counts for someone 13 or older only if they regularly spend at least 8 hours a day in your home");
+    expect(care).toContain(
+      "Not food or clothing, unless it is a small part of the care and its cost can't be separated from it; school from kindergarten up, summer school, tutoring or overnight camp; transportation, unless the care provider takes them to or from the care; child support; care paid back to you by a state social service agency; or an expense you also deduct as a medical expense",
+    );
+    expect(care).toContain("For a child who turned 13 in 2026 and can care for themselves, only care before their birthday");
+  });
+
+  it("ask for education expenses with each credit's rule for books, less refunds, and name the Form 1098-T either credit needs", () => {
+    const own = help(rules, "educationExpenses");
+    expect(own).toContain("Tuition and the fees you had to pay the school to enroll or attend, that you paid in 2026 for your own courses");
+    expect(own).toContain("and less refunds of these expenses received in 2026, or after it but before you file");
+    expect(own).toContain(
+      "Books, supplies and equipment your courses need count for the American opportunity credit wherever you bought them, but for the lifetime learning credit only if you had to pay them to the school to enroll or attend",
+    );
+    expect(own).toContain(
+      "Either credit needs a Form 1098-T from the school for 2026, unless the school doesn't have to send one, or didn't send it though you asked for it after its deadline and before you file, and helped it get what it needed: then keep proof of your enrollment and of what you paid",
+    );
+    // Box 1 of Form 1098-T is already less the school's refunds in the year of that year's payments, box 5 is the
+    // scholarships the school handled, and box 10 is an insurer's refunds, on the insurer's own Form 1098-T: the amount
+    // offered from the 1098-T (US.tuitionStatements) takes them off, so taking them off again would count them twice.
+    expect(own).toContain(
+      "Start from box 1 of your Forms 1098-T, less boxes 5 and 10 (an insurer that refunded tuition sends its own Form 1098-T, with box 10): box 1 is already less what the school refunded in 2026 of what it was paid in 2026, box 5 is the scholarships and grants the school handled, and box 10 is what an insurer refunded, so don't take those off again",
+    );
+    expect(own).not.toContain("course materials the school requires");
+    const theirs = help(rules, "studentExpenses");
+    expect(theirs).toContain("Tuition and the fees they had to pay the school to enroll or attend, paid in 2026 by you or by them");
+    expect(theirs).toContain("and less refunds of these expenses received in 2026, or after it but before you file");
+    expect(theirs).toContain(
+      "Books, supplies and equipment their courses need count for the American opportunity credit wherever they were bought, but for the lifetime learning credit only if they had to be paid to the school to enroll or attend",
+    );
+    expect(theirs).toContain(
+      "Either credit needs a Form 1098-T from the school for 2026, unless the school doesn't have to send one, or didn't send it though you or they asked for it after its deadline and before you file, and helped it get what it needed: then keep proof of their enrollment and of what was paid",
+    );
+    expect(theirs).toContain(
+      "Start from box 1 of their Forms 1098-T, less boxes 5 and 10 (an insurer that refunded tuition sends its own Form 1098-T, with box 10): box 1 is already less what the school refunded in 2026 of what it was paid in 2026, box 5 is the scholarships and grants the school handled, and box 10 is what an insurer refunded, so don't take those off again",
+    );
+    expect(theirs).not.toContain("course materials the school requires");
+    // The expenses are asked before the credit is chosen, so both rules are said there, and the choice comes after.
+    const about = [...rules.questions.values()].filter((question) => question.module === "about").map((question) => question.id);
+    expect(about).toEqual(expect.arrayContaining(["educationExpenses", "educationCredit", "studentExpenses", "studentCredit"]));
+    expect(about.indexOf("educationExpenses")).toBeLessThan(about.indexOf("educationCredit"));
+    expect(about.indexOf("studentExpenses")).toBeLessThan(about.indexOf("studentCredit"));
+  });
+
+  it("ask for HSA contributions made by you, or by someone else for you, but not by your employer", () => {
+    expect(rules.questions.get("hsaContributions")!.ask).toBe("HSA contributions for 2026 made by you, or by someone else for you, but not by your employer");
+    expect(help(rules, "hsaContributions")).toContain("Such as money a parent or a relative put in your HSA for you.");
+    expect(help(rules, "hsaContributions")).toContain(
+      "Not your employer's, or your pre-tax contributions through your employer's payroll (a cafeteria plan): those are in box 12 of your W-2, code W",
+    );
+    // Form 5498-SA's box 2 holds every contribution made in the year, the employer's included, and box 3 the next
+    // year's for this one: neither is line 2's amount by itself.
+    expect(help(rules, "hsaContributions")).toContain(
+      "Your HSA's Form 5498-SA isn't this amount by itself: its box 2 also holds your employer's contributions, money moved from an IRA and what was put in during 2026 for 2025, and box 3 what was put in during 2027 for 2026",
+    );
+    expect(help(rules, "hsaContributions")).not.toContain("Form 5498-SA shows them");
+    expect(help(rules, "hasHsa")).toContain("even if only your employer, your payroll or someone else put money in");
+    expect(rules.lines.get("F8889.2")!.label).toBe("HSA contributions you made, or others made for you");
+  });
+
+  it("are 2025's, a year on", () => {
+    for (const id of QUESTIONS) {
+      expect(help(rules, id), id).toBe(yearOn(help(rules2025, id)));
+      expect(rules.questions.get(id)!.ask, id).toBe(yearOn(rules2025.questions.get(id)!.ask));
+    }
   });
 });
 
@@ -700,7 +955,7 @@ describe("the law's changes for 2026", () => {
     expect(person(answering(joint, "p1", { qualifiedTips: "28000.01" })).unhandled).toEqual([TIPS]);
     // The help says code TP is as much as Taxi takes; 2025's starts from box 7.
     expect(rules.questions.get("qualifiedTips")!.help).toContain("Taxi takes no more than that");
-    expect(rules2025.questions.get("qualifiedTips")!.help).toContain("Box 7 of");
+    expect(rules2025.questions.get("qualifiedTips")!.help).toContain("box 7 of your W-2s");
   });
 
   it("says filing separately gives up the earned income credit and the care credit only where their own rules take them away", () => {

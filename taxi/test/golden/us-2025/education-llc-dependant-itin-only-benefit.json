@@ -21,7 +21,8 @@
 "fullTimeStudent":true,
 "studentExpenses":"5000",
 "studentCredit":"llc",
-"dependantTin":"applying"
+"dependantTin":"applying",
+"releasedToOther":false
 }
 }
 ]
@@ -48,6 +49,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "educationExpenses":"0",
 "paidForCare":false,
 "paidHalfOfHome":false,

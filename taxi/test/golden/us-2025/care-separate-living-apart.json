@@ -22,7 +22,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "careExpenses":"2500",
-"cantCareForSelf":false
+"cantCareForSelf":false,
+"releasedToOther":false
 }
 }
 ],
@@ -50,6 +51,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":true,
 "householdEmployer":false,
 "priorYearCare":false,
@@ -88,6 +91,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "spouseItemizes":false,
 "digitalAssets":false,
 "hasValidSSN":true,

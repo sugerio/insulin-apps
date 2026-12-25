@@ -21,7 +21,8 @@
 "fullTimeStudent":true,
 "studentExpenses":"9000",
 "studentCredit":"aotc",
-"nyStudentTuition":"8000"
+"nyStudentTuition":"8000",
+"releasedToOther":false
 }
 }
 ]
@@ -48,6 +49,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "educationExpenses":"3000",
 "educationCredit":"llc",
 "paidForCare":false,

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { decide } from "../../src/app/shared/engine/decide.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { findHints } from "../../src/app/shared/engine/hints.ts";
+import { notesOf } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 
 // The 2025 California return (rules/us/2025/california.yaml) against FTB's own numbers: every row of the 2025
@@ -26,6 +27,8 @@ const NO = {
   hasPension: false,
   hasSocialSecurity: false,
   hasOtherIncome: false,
+  qualifiedOpportunityFund: false,
+  hasOtherSales: false,
   died: "no",
   digitalAssets: false,
   hasMarketplace: false,
@@ -79,7 +82,7 @@ function californian(options: {
         id: `d${index}`,
         name: `Kid ${index + 1}`,
         birthDate: options.childBirthDate ?? "2015-01-01",
-        answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true },
+        answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false },
       })),
     },
     answers: {
@@ -165,18 +168,19 @@ describe("the 2025 California return", () => {
 
   it("works out a single renter's return from the W-2, with the exemption, renter's credit and withholding", () => {
     // $60,000: taxable $54,294; the table's row $54,251 to $54,350 is priced at $54,300.
-    const input = californian({ wages: "60000", box17: "2500", answers: { caPaidRent: true } });
+    const input = californian({ wages: "60000", box17: "2500", answers: { caPaidRent: true, caHomeownerExemption: false } });
     expect(lines(input, ["F540.13", "F540.17", "F540.18", "F540.19", "F540.31", "F540.32", "F540.46", "F540.48", "F540.71", "F540.115", "F540.111"])).toEqual([
       "60000", "60000", "5706", "54294", String(Math.round(1022.01 + 0.06 * (54300 - 41452))), "153",
       // California AGI $60,000 is over the renter's credit limit of $53,994.
       "0", String(Math.round(1022.01 + 0.06 * (54300 - 41452)) - 153), "2500",
       String(2500 - (Math.round(1022.01 + 0.06 * (54300 - 41452)) - 153)), "0",
     ]);
-    const renter = californian({ wages: "40000", answers: { caPaidRent: true } });
+    const renter = californian({ wages: "40000", answers: { caPaidRent: true, caHomeownerExemption: false } });
     expect(lines(renter, ["F540.46"])).toEqual(["60"]);
-    expect(lines(californian({ wages: "90000", joint: true, answers: { caPaidRent: true } }), ["F540.46"])).toEqual(["120"]);
+    const couple = { joint: true, answers: { caPaidRent: true, caHomeownerExemption: false }, spouseAnswers: { caHomeownerExemption: false } };
+    expect(lines(californian({ wages: "90000", ...couple }), ["F540.46"])).toEqual(["120"]);
     // It can't be more than the tax: jointly on $40,000 the tax after exemption credits is $44.
-    expect(lines(californian({ wages: "40000", joint: true, answers: { caPaidRent: true } }), ["F540.35", "F540.46"])).toEqual(["44", "44"]);
+    expect(lines(californian({ wages: "40000", ...couple }), ["F540.35", "F540.46"])).toEqual(["44", "44"]);
   });
 
   it("starts from federal AGI and changes it on Schedule CA: Treasury interest, other states' bonds, social security and the HSA", () => {
@@ -439,5 +443,165 @@ describe("California separate returns: both itemize or both take the standard de
     // Single, or filing jointly, the question isn't asked.
     expect(new Evaluation(rules, californian({ wages: "60000" })).result().people[0]!.questions).not.toContain("caSpouseItemizes");
     expect(new Evaluation(rules, californian({ wages: "60000", joint: true })).result().people[0]!.questions).not.toContain("caSpouseItemizes");
+  });
+});
+
+// The rules 2026 shares with 2025 (rules/us/2026 extends 2025 and has no California folder yet), fixed for incident
+// SUG-9142 (CA1, CA3, CA4): line 10 counts a dependant only with a number on the return, Schedule CA line 2 column C
+// asks for all the tax-exempt interest California doesn't tax, and the renter's credit asks who had the homeowner's
+// exemption. The amounts are the golden cases' (test/golden/us-2026/ca-dependant-*, ca-*-bond-interest, ca-renter-*).
+describe("the 2026 California return, in the rules it shares with 2025", () => {
+  const rules2026 = rulesFor("us", 2026)!;
+  const in2026 = (input: EngineInput): EngineInput => ({ ...input, year: 2026 });
+  const evaluate = (input: EngineInput) => new Evaluation(rules2026, in2026(input));
+  const asked = (input: EngineInput, person = 0) => evaluate(input).result().people[person]!.questions;
+  const renter = (options: Parameters<typeof californian>[0]) => evaluate(californian(options)).line("p1", "CAL.renterCredit").value?.toString() ?? null;
+  const finish = (input: EngineInput) => notesOf(rules2026, evaluate(input), "p1", "finish");
+  const worksheet = (input: EngineInput) => notesOf(rules2026, evaluate(input), "p1", "worksheet");
+
+  it("asks for all the tax-exempt interest California doesn't tax: its own bonds, four territories' and a qualifying fund's part", () => {
+    for (const year of [rules, rules2026]) {
+      const question = year.questions.get("caBondInterest")!;
+      expect(question.ask).toBe("Tax-exempt interest California doesn't tax");
+      expect(question.help).toContain("bonds of California or its cities, counties and districts, or of Puerto Rico, Guam, the U.S. Virgin Islands or the Northern Mariana Islands");
+      expect(question.help).toContain("only if at least half of its assets were in such bonds or U.S. obligations at the end of each quarter");
+      expect(question.help).toContain("otherwise none of the fund's");
+      expect(question.help).toContain("including interest from other states' bonds and American Samoa's");
+      expect(year.lines.get("CAL.ownOtherStateBondInterest")!.label).toBe("This person's tax-exempt interest California taxes");
+    }
+  });
+
+  it("refuses an answer over the tax-exempt interest, on the California return only", () => {
+    const slips: EngineInput["slips"] = [{ id: "i", person: "p1", type: "INT", issuer: "Island Muni Fund", boxes: { 8: "1000" } }];
+    const over = evaluate(californian({ wages: "60000", slips, answers: { hasInterest: true, caBondInterest: "1500" } }));
+    expect(over.result().people[0]!.unhandled).toContain(
+      "The tax-exempt interest California doesn't tax can't be more than your tax-exempt interest (box 8 of your 1099-INT and box 12 of your 1099-DIV): check it on Income",
+    );
+    expect(over.line("p1", "F540.17").status).toBe("missing");
+    expect(over.line("p1", "F1040.24").status).not.toBe("missing");
+    // All of it is fine: nothing added.
+    expect(evaluate(californian({ wages: "60000", slips, answers: { hasInterest: true, caBondInterest: "1000" } })).line("p1", "SCA.2C").value?.toString()).toBe("0");
+  });
+
+  it("asks about the homeowner's property tax exemption apart from the rent, with the mobile home and possessory interest cases", () => {
+    for (const year of [rules, rules2026]) {
+      const rent = year.questions.get("caPaidRent")!.help!;
+      expect(rent).toContain("or on the land under a mobile home you owned there");
+      expect(rent).toContain("unless you or your landlord paid possessory interest taxes on it");
+      expect(rent).not.toContain("homeowner's property tax exemption");
+      expect(year.questions.get("caHomeownerExemption")).toMatchObject({ type: "boolean", module: "credits" });
+      expect(year.questions.get("caSpouseHomeownerExemption")).toMatchObject({ type: "boolean", module: "credits" });
+      expect(year.questions.get("livedApartAllYear")!.help).toContain("the California renter's credit, when one of you had the homeowner's property tax exemption on a home of your own");
+    }
+    expect(rules2026.questions.get("caHomeownerExemption")!.ask).toBe("You got California's homeowner's property tax exemption at any time in 2026");
+  });
+
+  it("gives the renter's credit by who rented and who had the homeowner's exemption (Qualification Record, questions 7 to 11)", () => {
+    const yes = { caPaidRent: true, caHomeownerExemption: false };
+    expect(renter({ wages: "40000", answers: yes })).toBe("60");
+    expect(renter({ wages: "40000", answers: { caPaidRent: true, caHomeownerExemption: true } })).toBe("0");
+    expect(renter({ wages: "40000", hoh: true, answers: yes })).toBe("120");
+    // Joint: neither had it, $120; one, and apart all year, $60, whichever of you it was; one, not apart, or both, $0.
+    expect(renter({ wages: "40000", joint: true, answers: yes, spouseAnswers: { caHomeownerExemption: false } })).toBe("120");
+    expect(renter({ wages: "40000", joint: true, answers: { ...yes, livedApartAllYear: true }, spouseAnswers: { caHomeownerExemption: true } })).toBe("60");
+    expect(renter({ wages: "40000", joint: true, answers: { caPaidRent: false, caHomeownerExemption: true, livedApartAllYear: true }, spouseAnswers: { caPaidRent: true, caHomeownerExemption: false } })).toBe("60");
+    expect(renter({ wages: "40000", joint: true, answers: { ...yes, livedApartAllYear: false }, spouseAnswers: { caHomeownerExemption: true } })).toBe("0");
+    expect(renter({ wages: "40000", joint: true, answers: { caPaidRent: true, caHomeownerExemption: true }, spouseAnswers: { caHomeownerExemption: true } })).toBe("0");
+    // The spouse who had it is the only one who rented: $0, apart or not.
+    expect(renter({ wages: "40000", joint: true, answers: { caPaidRent: false, caHomeownerExemption: false, livedApartAllYear: true }, spouseAnswers: { caPaidRent: true, caHomeownerExemption: true } })).toBe("0");
+    // Neither rented: $0, and the exemption isn't asked.
+    const owners = californian({ wages: "40000", joint: true, spouseAnswers: { caPaidRent: false } });
+    expect(evaluate(owners).line("p1", "CAL.renterCredit").value?.toString()).toBe("0");
+    expect([...asked(owners), ...asked(owners, 1)]).not.toContain("caHomeownerExemption");
+    // Separate, only your return here: your spouse's exemption is asked of you, and living apart only then.
+    const separate = { wages: "40000", married: true } as const;
+    expect(renter({ ...separate, answers: { ...yes, caSpouseHomeownerExemption: false } })).toBe("60");
+    expect(renter({ ...separate, answers: { ...yes, caSpouseHomeownerExemption: true, livedApartAllYear: true } })).toBe("60");
+    expect(renter({ ...separate, answers: { ...yes, caSpouseHomeownerExemption: true, livedApartAllYear: false } })).toBe("0");
+    expect(renter({ ...separate, answers: { caPaidRent: true, caHomeownerExemption: true } })).toBe("0");
+  });
+
+  it("asks the homeowner's exemption of each spouse once either rented, and living apart only when one of them had it", () => {
+    const rent = californian({ wages: "40000", joint: true, answers: { caPaidRent: true, caHomeownerExemption: false }, spouseAnswers: { caHomeownerExemption: false } });
+    expect(asked(rent)).toContain("caHomeownerExemption");
+    expect(asked(rent, 1)).toContain("caHomeownerExemption");
+    expect(asked(rent)).not.toContain("livedApartAllYear");
+    expect(asked(rent, 1)).not.toContain("caPaidRent");
+    const apart = californian({ wages: "40000", joint: true, answers: { caPaidRent: true, caHomeownerExemption: false, livedApartAllYear: true }, spouseAnswers: { caHomeownerExemption: true } });
+    expect(asked(apart)).toContain("livedApartAllYear");
+    expect(asked(apart)).not.toContain("caSpouseHomeownerExemption");
+    // Single, the spouse's exemption and living apart aren't asked.
+    const single = californian({ wages: "40000", answers: { caPaidRent: true, caHomeownerExemption: false } });
+    expect(asked(single)).not.toContain("caSpouseHomeownerExemption");
+    expect(asked(single)).not.toContain("livedApartAllYear");
+  });
+
+  it("reads the spouse's own answer filing separately with both returns here, and asks nothing over the income limit", () => {
+    // ca-separate-both-standard's couple (separate property only), a year on: Bea ($20,000) rents, Ari ($120,000, over the
+    // limit) had the exemption on a home of his own.
+    const both = (apart: boolean) => {
+      const { input } = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2025/ca-separate-both-standard.json"), "utf8")) as { input: EngineInput };
+      input.answers.p1 = { ...input.answers.p1!, caHomeownerExemption: true };
+      input.answers.p2 = { ...input.answers.p2!, caPaidRent: true, caHomeownerExemption: false, livedApartAllYear: apart };
+      return input;
+    };
+    for (const [apart, credit] of [[true, "60"], [false, "0"]] as const) {
+      const line = evaluate(both(apart)).line("p2", "CAL.renterCredit");
+      expect([line.value?.toString(), line.status]).toEqual([credit, "complete"]);
+    }
+    expect(asked(both(true), 1)).not.toContain("caSpouseHomeownerExemption");
+    // Ari's own credit stops at the limit, but his answer is Bea's question 9.
+    expect(evaluate(both(true)).line("p1", "CAL.renterCredit").value?.toString()).toBe("0");
+    expect(asked(both(true))).toContain("caHomeownerExemption");
+    const unanswered = both(true);
+    delete unanswered.answers.p1!.caHomeownerExemption;
+    expect(evaluate(unanswered).result().people[0]!.missing.map((each) => each.question)).toContain("caHomeownerExemption");
+    // Over the limit alone, nothing about renting is asked.
+    const over = californian({ wages: "60000" });
+    delete over.answers.p1!.caPaidRent;
+    expect(asked(over).filter((id) => /caPaidRent|HomeownerExemption|livedApartAllYear/.test(id))).toEqual([]);
+    // Both spouses had it: no credit, and living apart isn't asked.
+    const owners = californian({ wages: "40000", joint: true, answers: { caPaidRent: true, caHomeownerExemption: true }, spouseAnswers: { caHomeownerExemption: true } });
+    expect(asked(owners)).not.toContain("livedApartAllYear");
+    // A qualifying surviving spouse who rents: $120, or nothing with the exemption.
+    const widowed = (exemption: boolean) => {
+      const { input } = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/qualifying-surviving-spouse.json"), "utf8")) as { input: EngineInput };
+      input.people[0]!.province = "CA";
+      input.answers.p1 = { ...input.answers.p1!, ...CALIFORNIAN, caPaidRent: true, caHomeownerExemption: exemption };
+      return input;
+    };
+    expect(evaluate(widowed(false)).line("p1", "US.qss").value?.toString()).toBe("1");
+    expect(evaluate(widowed(false)).line("p1", "CAL.renterCredit").value?.toString()).toBe("120");
+    expect(evaluate(widowed(true)).line("p1", "CAL.renterCredit").value?.toString()).toBe("0");
+  });
+
+  it("counts on line 10 only a dependant whose number is on the return, and says on Finish how to claim one without", () => {
+    const withTin = (dependantTin: string | null) => {
+      const input = californian({ wages: "90000", children: 1, hoh: true });
+      input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, hasSSN: dependantTin === null, ...(dependantTin === null ? {} : { dependantTin }) };
+      return input;
+    };
+    const box = (input: EngineInput) => evaluate(input).line("p1", "F540.10box").value?.toString();
+    expect([null, "ssn", "itin", "renewing", "atin", "applying", "none"].map((tin) => box(withTin(tin)))).toEqual(["1", "1", "1", "1", "1", "0", "0"]);
+    // Kid 1's notes, on Finish only.
+    const california = (notes: string[]) => notes.filter((note) => note.includes("California dependent exemption credit"));
+    expect(california(finish(withTin("applying")))).toEqual([
+      "No California dependent exemption credit for Kid 1 on this return: Form 540, line 10, counts a dependent only with their SSN or ITIN on the return (R&TC 17054(d)). Once the IRS issues the ITIN, you can claim it with an amended Form 540 (check AMENDED at the top) and Schedule X, writing the ITIN on line 10. Or wait to file your California return until the ITIN arrives: filing by October 15, 2027 avoids the late-filing penalty, but any tax you owe is due April 15, 2027",
+    ]);
+    expect(california(finish(withTin("none")))).toEqual([
+      "No California dependent exemption credit for Kid 1: Form 540, line 10, counts a dependent only with their SSN or ITIN on the return (R&TC 17054(d)). Someone living in the United States can get an ITIN whatever their immigration status, so form FTB 3568 isn't for them (FTB 3568 instructions). Once Kid 1 has a number (a social security number if they can get one, otherwise an ITIN applied for with Form W-7 with a federal return that claims a tax benefit for them), you can claim it with an amended Form 540 (check AMENDED at the top) and Schedule X",
+    ]);
+    for (const tin of [null, "ssn", "itin", "renewing", "atin"]) expect(california(finish(withTin(tin)))).toEqual([]);
+    expect(california(worksheet(withTin("applying")))).toEqual([]);
+    expect(california(worksheet(withTin("none")))).toEqual([]);
+    // Someone the return can't count as a dependent (they paid over half their own support) needs no number.
+    const supported = withTin(null);
+    supported.family.dependants[0]!.answers = { ...supported.family.dependants[0]!.answers, paidOwnSupport: true, supportedByYou: false, grossIncome: "0" };
+    delete supported.family.dependants[0]!.answers.hasSSN;
+    // (An estimate here, as the fixture leaves canBeClaimed to its default, never missing.)
+    const line = evaluate(supported).line("p1", "F540.10box");
+    expect([line.value?.toString(), line.status]).toEqual(["0", "estimate"]);
+    // Not a California resident: no California note.
+    expect(california(finish({ ...withTin("none"), people: [{ ...withTin("none").people[0]!, province: "TX" }] }))).toEqual([]);
   });
 });

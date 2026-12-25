@@ -171,6 +171,32 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   Registered domestic partners, partners in a civil union and common-law partners in Canada who never married each other
   aren't married to each other for the federal return, wherever they live, so they can't file jointly or as married
   filing separately with each other.
+- **Dependents and head of household.** A dependent is a qualifying child (your child, stepchild, foster child, brother
+  or sister, or a descendant of one, who lived with you more than half the year and meets the age test) or a qualifying
+  relative (someone related to you, or who lived with you all year, with gross income under $5,200 for 2025, whose
+  support you paid over half of). Someone who is another person's qualifying child is never your qualifying relative,
+  whether or not that person claims them, unless that person doesn't have to file a return and files none, or files only
+  to get back tax withheld or estimated tax paid. Head of household needs, besides being unmarried, either a qualifying
+  person who lived with you more than half the year in a home whose cost you paid over half of, or your father or mother
+  (by birth or adoption), your dependent, whose own home (or rest home) you paid over half the cost of for the whole
+  year: they don't have to live with you. A grandparent or stepparent qualifies you only by living with you more than
+  half the year, or, if they died during it, more than half of the part of it they were alive. Medical bills you pay
+  for a parent count toward their support, not toward the cost of their home.
+  When a child's parents are divorced or separated, or lived apart all of the last 6 months of the year, the parent the
+  child lived with more nights (the custodial parent) can release the claim to the other parent, on Form 8332 or, for a
+  decree or agreement that took effect after 1984 and before 2009, in its pages. When the parents together paid over half
+  of the child's support and had custody of the child for more than half the year, only the other parent then claims the
+  child as a dependent and for the child tax credit or the credit for other dependents, attaching the release to their
+  return every year. The release doesn't move head of household, the earned income credit or the credit for child care:
+  the custodial parent may still claim them, each under its own tests, and a child who makes them head of household
+  without being their dependent is named on page 1 of Form 1040. In
+  Taxi, Personal info asks about a parent who lived with you half the year or less whether they are your father or
+  mother, and whether you paid over half the cost of their home; about your child who lived with you half the year or
+  less, whether their other parent released them to you, and the release's conditions; whether a dependant lived more
+  than half the year with someone else who could count them as a qualifying child; and about your child, whether you
+  released them to their other parent. Finish names Form 8332, or the decree's pages, to attach; for a decree or agreement
+  made before 1985, nothing is attached, and Finish says to keep it with proof that you or your spouse paid at least $600
+  of the child's support. Taxi doesn't check the tie-breaker rules for a qualifying child someone else could also claim.
 - **Forms you get.** A Form W-2 from each employer, by January 31. A Form 1099-INT from a bank that paid you $10 or
   more of interest, and a Form 1099-DIV for dividends. A Form 1099-B from a broker for what you sold. A Form 1099-R for
   money from an IRA or pension, and a Form SSA-1099 for social security benefits. A Form 1099-NEC from a business that
@@ -179,12 +205,19 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
 - **The standard deduction or itemizing.** Most people take the standard deduction. For 2025 it is $15,750 for a
   single person or for each spouse filing separately, $31,500 for a married couple filing jointly, and $23,625 for a
   head of household. It is larger at 65 or older and for a blind person. You itemize instead (Schedule A) when your
-  mortgage interest, state and local taxes, gifts to charity and large medical expenses add up to more. The state and
+  mortgage interest, state and local taxes, gifts to charity and large medical expenses add up to more. If you can take
+  the standard deduction, you may still choose to itemize when the standard deduction is larger (the box on Schedule A,
+  line 18 for 2025 and line 19 for 2026), which can cost less if you owe the alternative minimum tax or the net
+  investment income tax; Taxi takes the larger of the two and doesn't work that choice out yet. The state and
   local income tax is what was withheld during 2025, on your W-2s and on any 1099 that shows it, and what you paid
-  yourself in 2025. If one spouse filing separately itemizes, the other must too.
+  yourself in 2025. If one spouse filing separately itemizes, the other must too. Property tax counts only when paid
+  to a U.S. state, the District of Columbia, a U.S. territory such as Puerto Rico or Guam, or a local government in one
+  of them: foreign real estate and personal property taxes aren't deductible. Medical expenses leave
+  out premiums taken from your pay before tax, and count long-term care premiums only up to a limit by age.
 - **Health savings accounts.** Contributions to an HSA, for someone covered by a high-deductible health plan, are
   deducted on Form 8889, up to $4,300 for self-only coverage or $8,550 for family coverage for 2025, plus $1,000 at 55
-  or older, less what your employer put in. What your employer put in includes your own pre-tax payroll contributions
+  or older, less what your employer put in. What someone else put in for you, such as a parent, counts as yours (Form
+  8889, line 2). What your employer put in includes your own pre-tax payroll contributions
   (box 12 of your W-2, code W): it counts against the limit, and you file Form 8889 even if that is all there is. The
   $1,000 is added to the limit on line 3, or on line 7 if you are married and count as having family coverage. Money
   taken out of an HSA is reported on Form 8889 too: what paid qualified medical expenses isn't taxed; anything else is
@@ -201,11 +234,42 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   (under 65), count from the birthday itself. 65 or older also gives the deduction for seniors (Schedule 1-A), up to
   $6,000 for each person with a social security number valid for work, but none when married filing separately.
 - **Capital gains.** A gain on something you held more than a year, and qualified dividends, are taxed at 0%, 15% or
-  20%, less than other income. A capital loss lowers your income by $3,000 at most in a year; the rest carries over.
+  20%, less than other income. A capital loss lowers your income by $3,000 at most in a year; the rest carries over,
+  worked out on the Capital Loss Carryover Worksheet in the next year's Instructions for Schedule D. Qualified dividends
+  are part of the ordinary dividends, and some in box 1b of a Form 1099-DIV aren't qualified for you, such as those on
+  shares held less than 61 days of the 121 days around the ex-dividend date.
+  Sales a broker reports on Form 1099-B with their cost reported to the IRS, and that need no adjustment, go straight
+  on Schedule D. Other sales go on Form 8949 or a form of their own, which Taxi doesn't prepare yet, so it asks about
+  them and says so instead of leaving them out: a 1099-B with box 2's Ordinary (a gain that may be ordinary income),
+  box 3's Collectibles (Form 8949 with code C; a long-term gain on them can be taxed at up to 28%, on the 28% Rate
+  Gain Worksheet) or QOF, or box 7 (a loss not allowed as shown) checked, or futures in its boxes 8 to 11 (Form 6781);
+  shares from an employer plan (stock options, an employee stock purchase plan, restricted stock units), whose 1099-B
+  cost often leaves out what the W-2 already counted as wages, or any other sale on a 1099-B that needs a correction
+  the 1099-B doesn't make, such as a wrong cost, inherited shares it shows as short-term, or a wash sale it doesn't
+  show (Form 8949, a code in column (f) and any adjustment in column (g)); an investment in a qualified opportunity
+  fund (Form 8997 for one made with a deferred gain; Form 8949 for a sale, a gain deferred by investing in one (on the
+  return for the year of the gain, even when it is invested after that year ends, within the 180 days allowed), and a
+  deferred gain included in the year; for an investment made before 2027, any gain still deferred is included on
+  December 31, 2026, on the 2026 return); and sales not on a broker's 1099-B, such as real estate, a home with a Form
+  1099-S or a gain you can't exclude in full, collectibles and other personal items you sold yourself at a gain,
+  business property (Form 4797), an installment sale (Form 6252), a like-kind exchange (Form 8824), a fund's
+  undistributed capital gain (Form 2439) or a gain on property destroyed, stolen or condemned (Form 4684 for a casualty
+  or theft), and a loan you made or a stock or bond you owned that became worthless.
 - **The alternative minimum tax.** A second way of working out the tax, with fewer deductions. You pay the larger of
   the two. Few people owe it. Taxi works it out on Form 6251, but not for someone married filing separately whose
   alternative minimum taxable income (line 4) is over $900,350 for 2025: the form then adds part of the exemption back,
   which Taxi doesn't work out yet, so it says so instead of giving the tax.
+- **The net investment income tax.** 3.8% of your interest, dividends and gains, or of your modified AGI over $200,000
+  ($250,000 filing jointly or as a qualifying surviving spouse, $125,000 separately or as a head of household married to
+  a nonresident alien) if that is less (Form 8960). If you itemize, part of the state and local income tax you deducted
+  comes off that investment income first (line 9b): Taxi
+  takes the share your investment income (line 8) is of your AGI, a method the IRS's instructions name as reasonable.
+  Within it, Taxi's own choices are these: none when line 8 or your AGI is zero or less, at most all of the tax, and,
+  when the limit on state and local taxes cut your deduction, the income tax's share of what you deducted. Property
+  taxes on your home don't count. You may use another reasonable method. When you owe the tax, Finish and the worksheet
+  say so, with the amounts the method used. From 2026, over the threshold of the limit on itemized deductions in the 37%
+  bracket, line 9b may be limited when it is more than your itemized deductions after that limit, which Taxi doesn't
+  work out yet (2026 US returns, below).
 - **Credits.** A credit lowers the tax itself. Some are refundable: you get them even when they are more than your
   tax, such as the earned income credit and part of the child tax credit.
 - **The social security number.** Each person on the return, and each dependant, needs one (or a taxpayer
@@ -294,8 +358,12 @@ changes:
   spread over the loan's term or 84 months, whichever is shorter (not those for insurance from the Department of Veterans
   Affairs or the Rural Housing Service). In the 37% bracket, the itemized deductions are cut by 2/37 of the smaller of
   them and the income in that bracket (the IRS's worksheet multiplies by 5.4%); that cut doesn't apply to the
-  alternative minimum tax. Gifts over their limit (cash gifts over 60% of your AGI; gifts other than by cash or check,
-  such as clothing or furniture, over 50% of your AGI; gifts to the organizations line 12f doesn't take, such as a
+  alternative minimum tax. Over the same threshold ($640,600 of taxable income with the itemized deductions added back,
+  $768,700 filing jointly or as a qualifying surviving spouse, $384,350 separately), the state and local income tax that
+  comes off your investment income on Form 8960 line 9b may be limited too, by a worksheet in the IRS's instructions for
+  Form 8960, but only when it is more than your itemized deductions after that cut: Taxi then says so instead of giving
+  the tax, as it doesn't work that worksheet out yet. Gifts over their limit (cash gifts over 60% of your AGI; gifts other than by
+  cash or check, such as clothing or furniture, over 50% of your AGI; gifts to the organizations line 12f doesn't take, such as a
   private foundation or a fraternal lodge, over 30%) carry over to later years, even if you don't itemize. How the 60%
   and 50% limits apply together for 2026 is for the IRS's 2026 Publication 526, not out yet: the law changed the rule
   for cash gifts and kept a clause that points the other way.
@@ -338,7 +406,9 @@ premiums not on a Form 1098 aren't deducted. Gifts over 60% of your AGI aren't w
 take that, with your noncash gifts, may be over the 30% limit. The 50% limit holds back no noncash gifts while they and
 your cash gifts come to 50% of your AGI or less; over that, until the IRS's 2026 Publication 526 says how the two
 limits apply together, they aren't worked out. Taxi doesn't take gifts carried
-over from an earlier year. Finish says Taxi assumed you materially participated in each business on Schedule C (line
+over from an earlier year. Unlike a 2025 return, a 2026 return with an AGI below zero is worked out: each of these
+limits is then 0, so any gift is over it and isn't worked out, but with no gifts nothing is over a limit. Finish says
+Taxi assumed you materially participated in each business on Schedule C (line
 G): tick Yes only if you did. While Schedule 3-A's
 questions aren't answered for the other filing status, the hint about filing jointly or separately, and the choice to
 itemize, count its refunded part as not kept: where only that part would make the other filing status cost less, the
@@ -371,6 +441,40 @@ choose it. Finish shows a hint when the other way would cost less this year: on 
 Income offers each return's amounts from the other
 (**Use these amounts**). On the US return they are converted at the IRS's yearly average for the year, which the IRS
 posts after the year ends: until it is out, the panel brings nothing over and says why. A spouse who isn't a U.S. citizen or resident lets you file as head of household with a
-qualifying person. Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian funds, self-employment abroad and
-income from a third country aren't worked out: the return says so. A Canadian who isn't a U.S. citizen or resident and
-earns US income files Form 1040-NR, which Taxi doesn't prepare.
+qualifying person; the net investment income tax then starts at married filing separately's $125,000 of modified AGI,
+not $200,000 (Instructions for Form 8960, line 14). Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian
+funds, self-employment abroad and income from a third country aren't worked out: the return says so. A Canadian who
+isn't a U.S. citizen or resident and earns US income files Form 1040-NR, which Taxi doesn't prepare.
+
+### U.S. Government pay, and tips or overtime, with the exclusion
+
+Pay you received as an employee of the U.S. Government (a federal agency, an embassy or consulate, the armed forces, or
+a military exchange, commissary or club, even one paid from nonappropriated funds) isn't foreign earned income and
+can't be excluded (Instructions for Form 2555, Who Qualifies; Pub. 516). Pay from a private company isn't such pay,
+even when the company works under a contract with the U.S. Government. Someone on a personal services contract directly
+with a U.S. agency or embassy is usually its employee, and that pay can't be excluded either: such a contract creates an
+employer-employee relationship with the government (FAR 37.104(a)). A spouse's government pay doesn't stop the other
+spouse's exclusion.
+
+In Taxi, when you claim the exclusion, Income asks whether any of the wages you would exclude were paid to you as an
+employee of the U.S. Government. Taxi doesn't separate such pay from other wages, so a Yes is refused: if all your wages
+from work in Canada are such pay, answer No to excluding them, and the return is worked out without the exclusion. Taxi
+also doesn't work out the exclusion on a return that deducts qualified tips or overtime (Schedule 1-A), even when the
+tips or overtime aren't the excluded pay, such as one spouse's tips from work in the United States: the return says
+so.
+
+### Foreign tax on Forms 1099 without Form 1116
+
+Foreign tax of $300 or less ($600 jointly) can be a credit without Form 1116 only when all your income from outside
+the United States is passive income, such as interest and dividends, reported on qualified payee statements: Forms
+1099-DIV and 1099-INT, or a Schedule K-1 (Form 1041) or Schedule K-3, which Taxi doesn't take (the election in the
+Instructions for Form 1116). Wages for work done abroad, even on a W-2, aren't passive income, and interest or
+dividends paid in Canada come on no such statement (a T5, or a TFSA's), so either makes it unavailable, for either
+spouse of a joint return.
+
+In Taxi, with Canadian wages, interest or dividends, or a W-2's wages for work in Canada, that tax needs Form 1116, which
+Taxi prepares only for Canadian tax: the return says so. Someone living in the United States with such tax is asked
+whether they had other income from outside the United States in the year, such as wages for days worked abroad,
+interest from a bank account abroad, or rent or a pension from abroad; a Yes, from either spouse of a joint return, is
+refused the same way. Wages excluded on Form 2555 count too: whether they do is left open by the instructions, and Taxi
+takes the safer reading.

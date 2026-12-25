@@ -246,7 +246,7 @@ export type PersonalFact = (typeof PERSONAL_FACTS)[number];
  */
 export const DEPENDANT_FACTS = ["firstName", "lastName", "name", "birthYear"] as const;
 export type DependantFact = (typeof DEPENDANT_FACTS)[number];
-export const FIELD_KINDS = ["amount", "count", "tick", "text", "write"] as const;
+export const FIELD_KINDS = ["amount", "count", "tick", "text", "write", "names"] as const;
 
 /** Where a form's field is (form-layout.yaml): the page, and x and y in PDF points from the bottom left. */
 interface FieldPlace {
@@ -265,13 +265,16 @@ interface FieldPlace {
  * where its box ends; with `digits`, written with that many digits, zeros included, even when it is zero; in a row of
  * one-character boxes of `cell` width, x is where they start, and a comb's `cells` are the most digits it holds), a tick
  * (x and y are the box's centre) and a personal fact as text (x is where it starts; a date's boxes have a cell width).
+ * `names` writes, as text, the names of the return's dependants for whom its formula, worked out from each one's side,
+ * is yes (Form 1040's entry space for a head of household's qualifying child who isn't a dependent).
  */
 export type FormField =
   | (FieldPlace & { kind: "amount"; formula: Formula; text: string; zero: boolean; plain: boolean; decimals?: number; fixed?: true })
   | (FieldPlace & { kind: "count"; formula: Formula; text: string; digits?: number; cell?: number; cells?: number })
   | (FieldPlace & { kind: "tick"; formula: Formula; text: string })
   | (FieldPlace & { kind: "text"; fact: PersonalFact; width?: number; cell?: number })
-  | (FieldPlace & { kind: "write"; text: string; width?: number });
+  | (FieldPlace & { kind: "write"; text: string; width?: number })
+  | (FieldPlace & { kind: "names"; formula: Formula; text: string; width?: number });
 
 /**
  * A field of a form's table of dependants, in the column (or row) of the table it is in: worked out for the dependant
@@ -482,17 +485,17 @@ export function documentName(slipType: SlipType | undefined, id: string): string
 
 /**
  * What a slip's code box holds for a value as typed or read, or null when it can't hold it: one of its codes; or, in a box
- * that holds other names too (`otherNames`, a W-2's box 20), the value in capitals with single spaces, so a code typed in
- * lower case is the code ("yonkers" is YONKERS), a name the code also goes by is the code ("New York City" is NYC:
- * `aliases`), and any other name of up to 40 letters, digits, spaces and . , ' & / ( ) # - is kept as written
- * (PHILADELPHIA, LOWER MERION TWP).
+ * that holds other names too (`otherNames`, a W-2's box 20), the value trimmed, in capitals with single spaces and its
+ * curly apostrophes straight, so a code typed in lower case is the code ("yonkers" is YONKERS), a name the code also goes
+ * by is the code ("New York City" is NYC: `aliases`), and any other name of up to 40 letters, digits, spaces and
+ * . , ' & / ( ) # - is kept as written (PHILADELPHIA, LOWER MERION TWP, O'FALLON for " O’Fallon").
  */
 export function slipCode(slipType: Pick<SlipType, "codes" | "otherNames" | "aliases">, box: string, value: string): string | null {
   const codes = slipType.codes[box];
   if (codes === undefined) return null;
   if (codes.includes(value)) return value;
   if (!slipType.otherNames.includes(box)) return null;
-  const written = value.trim().replace(/\s+/g, " ").toUpperCase();
+  const written = value.trim().replace(/\s+/g, " ").replace(/[‘’]/g, "'").toUpperCase();
   const alias = Object.entries(slipType.aliases[box] ?? {}).find(([, names]) => names.includes(written));
   if (alias !== undefined) return alias[0];
   return codes.includes(written) || /^[\p{L}\p{N}][\p{L}\p{N} .,'&/()#-]{0,39}$/u.test(written) ? written : null;
@@ -1185,6 +1188,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
             }
             if (field.kind === "write") return { ...place, kind: "write", text: text(where, field.value), ...(field.width === undefined ? {} : { width: field.width }) };
             const formula = { formula: parse(where, field.value), text: field.value };
+            if (field.kind === "names") return { ...place, kind: "names", ...formula, ...(field.width === undefined ? {} : { width: field.width }) };
             if (field.kind === "amount") {
               return {
                 ...place,
@@ -1246,6 +1250,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
                       return { ...place, kind: "choice", question: field.value, labels: texts(where, field.labels ?? {}), ...(field.width === undefined ? {} : { width: field.width }) };
                     }
                     if (field.kind === "write") return fail(where, "A table of dependants writes their facts, not the form's words");
+                    if (field.kind === "names") return fail(where, "A table of dependants writes each one's name in their column");
                     const formula = { formula: parse(where, field.value), text: field.value };
                     return field.kind === "amount"
                       ? { ...place, kind: "amount", ...formula, zero: field.zero ?? false, plain: field.plain ?? false }
@@ -1636,6 +1641,8 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
         if (formulaType(ruleSet, field.formula, at(where), new Set()) !== "number") fail(where, `${field.kind === "amount" ? "An amount" : "A count"} on a form must be a number`);
       } else if (field.kind === "tick" && formulaType(ruleSet, field.formula, at(where), new Set()) !== "boolean") {
         fail(where, "A tick must be a yes/no value");
+      } else if (field.kind === "names" && formulaType(ruleSet, field.formula, at(where), new Set(), "dependant") !== "boolean") {
+        fail(where, "Whose names a form writes must be a yes/no value about a dependant");
       }
       if (field.when && formulaType(ruleSet, field.when.formula, at(where), new Set()) !== "boolean") fail(where, "when must be a yes/no value");
     }

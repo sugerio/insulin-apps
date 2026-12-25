@@ -190,6 +190,9 @@ describe("the year in the US rule texts", () => {
         "US.boxTips",
         // IRC 225(a) and 224(a): overtime up to code TT, and tips over code TP refused (tax check SUG-9231, T2 and T4)
         ...["US.ownOvertime", "S1A.4c"],
+        // Form 8960 line 9b, refused over IRC 68's threshold until the Lines 9 and 10 Section 68 Limitation Worksheet is
+        // worked out (SUG-8950 §D.3, SUG-8957)
+        "F8960.9b",
       ].sort(),
     );
     const relabelled = written.filter((id) => compiled2026.lines[id]!.label !== compiled2025.lines[id]!.label);

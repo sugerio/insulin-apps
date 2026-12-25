@@ -1102,6 +1102,33 @@ describe("2025 US forms", () => {
     expect(f3514.marks.find((mark) => mark.key === "38digits")?.kind).toBe("count");
   });
 
+  it("lists FTB 3514 Part III's qualifying children youngest first, and only those with a number FTB 3514 counts (SUG-9157 CA5)", () => {
+    // ca-joint-young-children with $20,000 and four children, entered at 12, 10, 8 and 2: a child under 6 must be listed
+    // under Child 1, 2 or 3 (3514 Booklet, Step 3 and Step 8 notes), so the youngest come first and the oldest, entered
+    // first, is on no line. Three children give the most credit, and the Young Child Tax Credit is for Dee.
+    const four = withWages("ca-joint-young-children", "20000");
+    const child = four.family.dependants[0]!;
+    four.family.dependants = [
+      ["Ann", "2013-01-10"],
+      ["Bo", "2015-02-11"],
+      ["Cy", "2017-03-12"],
+      ["Dee", "2023-04-13"],
+    ].map(([first, birthDate], index) => ({ ...structuredClone(child), id: `d${index + 1}`, name: `${first} Ruiz`, birthDate: birthDate! }));
+    const f3514 = formOf(print(four), "F3514");
+    expect(["firstName@1", "firstName@2", "firstName@3", "lastName@1"].map((key) => at(f3514, key))).toEqual(["Dee", "Cy", "Bo", "Ruiz"]);
+    expect(at(f3514, "28")).toBe("1189");
+
+    // us-2026's cases a year back. Pip, with an ATIN, isn't a qualifying child (line 7): Part III is blank, and FTB 3514
+    // still prints for the credit without one. Without an SSN or ITIN for you, or for your spouse filing jointly, there
+    // is no credit and no FTB 3514 (Step 1 b).
+    const yearBack = (name: string): Golden["input"] => ({ ...(JSON.parse(readFileSync(resolve(GOLDEN, "../us-2026", `${name}.json`), "utf8")) as Golden).input, year: 2025 });
+    const atin = formOf(print(yearBack("ca-eitc-child-atin")), "F3514");
+    expect(["20", "28", "firstName@1", "lastName@1"].map((key) => at(atin, key))).toEqual(["259", undefined, undefined, undefined]);
+    for (const name of ["ca-eitc-filer-no-number", "ca-eitc-joint-spouse-no-number"]) {
+      expect(print(yearBack(name)).map((each) => each.form.id), name).not.toContain("F3514");
+    }
+  });
+
   /**
    * ca-foster-youth as a joint return with Kai Diaz, 22, who has no W-2: Jay (the person preparing, the first name on
    * Form 540) and Kai each say whether they were in California foster care at 13 or older (`null`: not asked, as someone

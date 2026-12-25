@@ -613,4 +613,97 @@ describe("the 2026 California return, in the rules it shares with 2025", () => {
     // Not a California resident: no California note.
     expect(california(finish({ ...withTin("none"), people: [{ ...withTin("none").people[0]!, province: "TX" }] }))).toEqual([]);
   });
+
+  // Incident SUG-9157 (CA5, CA6): FTB 3514 counts a qualifying child, and takes the credits for you and your spouse
+  // filing jointly, only with a valid SSN (any, valid for employment or not) or an ITIN that hasn't expired, never an
+  // ATIN or one applied for (3514 Booklet, Step 1 b and line 7; figures, SUG-9158 §1). The amounts are the golden
+  // cases' (test/golden/us-2026/ca-eitc-*, ca-fytc-*).
+  describe("FTB 3514's numbers", () => {
+    /** A California head of household with $4,000 of wages and a child of 4, whose number is `dependantTin` (null: an SSN valid for employment). */
+    const parent = (dependantTin: string | null, answers: Record<string, string | boolean> = {}, wages = "4000") => {
+      const input = californian({ wages, children: 1, hoh: true, childBirthDate: "2022-03-03", answers });
+      input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, hasSSN: dependantTin === null, ...(dependantTin === null ? {} : { dependantTin }) };
+      return input;
+    };
+    /** A Californian filing alone, or jointly with a spouse who has no wages, by the number each has (null: an SSN valid for employment). */
+    const filer = (tin: string | null, spouseTin?: string | null, wages = "4000") =>
+      californian({
+        wages,
+        ...(spouseTin === undefined ? {} : { joint: true }),
+        answers: tin === null ? {} : { hasValidSSN: false, tin },
+        spouseAnswers: { hasWages: false, ...(spouseTin === undefined || spouseTin === null ? {} : { hasValidSSN: false, tin: spouseTin }) },
+      });
+    const line = (input: EngineInput, id: string, who = "p1") => evaluate(input).line(who, id).value?.toString() ?? null;
+    const fromFtb3514 = (notes: string[]) => notes.filter((note) => note.includes("FTB 3514"));
+
+    it("counts a child with an SSN, valid for employment or not, or an ITIN, renewed included; never an ATIN, one applied for or none", () => {
+      const tins = [null, "ssn", "itin", "renewing", "atin", "applying", "none"];
+      expect(tins.map((tin) => line(parent(tin), "DEP.calEitcChild", "d0"))).toEqual(["1", "1", "1", "1", "0", "0", "0"]);
+      // The no-child credit in their place ($259), and no Young Child Tax Credit.
+      expect(tins.map((tin) => [line(parent(tin), "F3514.20"), line(parent(tin), "F3514.28")])).toEqual([
+        ...Array(4).fill(["1149", "1189"]),
+        ...Array(3).fill(["259", "0"]),
+      ]);
+    });
+
+    it("takes the credits only with a number for you, and for your spouse filing jointly", () => {
+      const tins = [null, "ssn", "itin", "renewing", "applying", "none"];
+      expect(tins.map((tin) => line(filer(tin), "CAL.eitcNumbers"))).toEqual(["1", "1", "1", "1", "0", "0"]);
+      expect(tins.map((tin) => line(filer(tin), "F3514.20"))).toEqual(["259", "259", "259", "259", "0", "0"]);
+      expect(tins.map((tin) => line(filer(null, tin), "CAL.eitcNumbers"))).toEqual(["1", "1", "1", "1", "0", "0"]);
+      expect(tins.map((tin) => line(filer(tin, null), "CAL.eitcNumbers"))).toEqual(["1", "1", "1", "1", "0", "0"]);
+    });
+
+    it("doesn't refuse the Young Child Tax Credit with no earned income when the numbers stop it anyway", () => {
+      const noWages = (spouseTin: string) => {
+        const input = californian({ wages: "0", joint: true, children: 1, childBirthDate: "2023-02-02", spouseAnswers: { hasWages: false, hasValidSSN: false, tin: spouseTin } });
+        input.slips[0]!.boxes = { 1: "0", 2: "0", 15: "CA", 16: "0" };
+        return evaluate(input).result().people[0]!.unhandled.join(" ");
+      };
+      expect(noWages("itin")).toContain("With a child under 6 and no earned income");
+      expect(noWages("none")).not.toContain("Young Child Tax Credit");
+    });
+
+    it("says on Finish, not on the worksheet, how to claim the credits once an ITIN applied for is issued, where it alone stops them", () => {
+      const w7 = (whose: string) =>
+        `No California earned income tax credit (or Young Child or Foster Youth Tax Credit) on this return: FTB 3514 needs ${whose} ITIN on it (3514 Booklet, Step 1 b and line 7). If the IRS issues it by October 15, 2027, you can claim them on an amended Form 540 (check AMENDED at the top, with Schedule X), or wait to file your California return until it arrives: filing by October 15, 2027 avoids the late-filing penalty, but any tax you owe is due April 15, 2027`;
+      expect(fromFtb3514(finish(filer("applying")))).toEqual([w7("your")]);
+      expect(fromFtb3514(finish(filer(null, "applying")))).toEqual([w7("your spouse's")]);
+      expect(fromFtb3514(finish(filer("applying", "applying")))).toEqual([w7("your"), w7("your spouse's")]);
+      // Where the credit isn't for them anyway: over the income limit, or the other spouse has no number to come.
+      expect(fromFtb3514(finish(filer("applying", undefined, "40000")))).toEqual([]);
+      expect(fromFtb3514(finish(filer("none", "applying")))).toEqual([]);
+      expect(fromFtb3514(finish(filer("applying", "none")))).toEqual([]);
+      expect(fromFtb3514(worksheet(filer("applying")))).toEqual([]);
+
+      const child = "Kid 1 isn't counted for California's earned income tax credit or Young Child Tax Credit on this return: FTB 3514 needs their SSN or ITIN on it (3514 Booklet, line 7; an ATIN can't be used). If they get one by October 15, 2027, you can claim them on an amended Form 540 with Schedule X";
+      expect(fromFtb3514(finish(parent("applying")))).toEqual([child]);
+      expect(fromFtb3514(finish(parent("atin")))).toEqual([child]);
+      expect(fromFtb3514(worksheet(parent("atin")))).toEqual([]);
+      // No number to come (line 10's note says how to get one), a parent with no number, or a child who isn't a
+      // qualifying child for other reasons (with them under 7 months).
+      expect(fromFtb3514(finish(parent("none")))).toEqual([]);
+      expect(fromFtb3514(finish(parent("atin", { hasValidSSN: false, tin: "none" })))).toEqual([]);
+      const away = parent("atin");
+      away.family.dependants[0]!.answers = { ...away.family.dependants[0]!.answers, monthsWithYou: "5" };
+      expect(fromFtb3514(finish(away))).toEqual([]);
+    });
+
+    it("says on Finish that a renewed ITIN counts as Taxi's reading, with the Booklet's deadline, where it counts for a credit", () => {
+      const renewed = (whose: string) =>
+        `${whose} ITIN is being renewed with the Form W-7 you send the IRS with your federal return, and Taxi counts it for California's earned income tax credit and its Young Child and Foster Youth Tax Credits. FTB 3514 needs a valid ITIN, one "that is not expired or revoked", and the 3514 Booklet (line 7) says: "If you did not have an SSN or federal ITIN by the due date of your 2026 return (including extensions), you cannot claim the EITC, YCTC, or FYTC on either your original or an amended 2026 return, even if you later get an SSN or federal ITIN." That date is October 15, 2027`;
+      expect(fromFtb3514(finish(filer("renewing")))).toEqual([renewed("Your")]);
+      expect(fromFtb3514(finish(filer(null, "renewing")))).toEqual([renewed("Your spouse's")]);
+      expect(fromFtb3514(finish(parent("renewing")))).toEqual([
+        `Kid 1's ITIN is being renewed with the Form W-7 you send the IRS with your federal return, and Taxi counts Kid 1 for California's earned income tax credit and Young Child Tax Credit. FTB 3514 needs a valid ITIN, one "that is not expired or revoked", and the 3514 Booklet (line 7) says: "Also, if a child did not have an SSN or federal ITIN by the due date of your return (including extensions), you cannot count that child as a qualifying child in figuring the EITC or YCTC on either your original or an amended 2026 return, even if that child later gets an SSN or federal ITIN." That date is October 15, 2027`,
+      ]);
+      // No credit for it to count for, and never on the worksheet.
+      expect(fromFtb3514(finish(filer("renewing", undefined, "40000")))).toEqual([]);
+      expect(fromFtb3514(finish(parent("renewing", {}, "40000")))).toEqual([]);
+      expect(fromFtb3514(worksheet(filer("renewing")))).toEqual([]);
+      expect(fromFtb3514(worksheet(parent("renewing")))).toEqual([]);
+      // Not a California resident: no California note.
+      expect(fromFtb3514(finish({ ...filer("applying"), people: [{ ...filer("applying").people[0]!, province: "TX" }] }))).toEqual([]);
+    });
+  });
 });

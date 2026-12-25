@@ -870,15 +870,36 @@ lines:
     formula: "round(line.CAL.ownEstimated + if(line.US.joint == 1, spouse.line.CAL.ownEstimated, 0), 0)"
 
   # Form FTB 3514: the California EITC (Part V), the Young Child Tax Credit (Part VII) and the Foster Youth Tax Credit
-  # (Part IX). A qualifying child is as for the federal EIC, except that an ITIN is as good as an SSN (3514 Booklet,
-  # Step 3); the home is in California, as the return is a full-year resident's.
-  DEP.calEitcChild:
+  # (Part IX). A qualifying child is as for the federal EIC, except for the number: any social security number, valid
+  # for employment or not, or an ITIN that hasn't expired, and never an ATIN (3514 Booklet, line 7); the home is in
+  # California, as the return is a full-year resident's. The same numbers count for you and your spouse (Step 1 b).
+  # An ITIN applied for with Form W-7 sent with the return isn't on it, so it doesn't count on this return, as on
+  # Form 540 line 10 (the notes CAEITCW7 and CAEITCW7DEP say how to claim the credit once it is issued); one renewed with
+  # the return does, as on line 10 (Taxi Lead's decision, SUG-9158 Q3), and CAEITCRENEWING says by when it must be. A
+  # child born and died in the year counts without a number (line 7), which no answer says yet (SUG-8995):
+  # dependantTin's help names it.
+  DEP.calEitcTests:
     each: dependant
-    label: A qualifying child for the California EITC (1 for yes)
+    label: Meets FTB 3514's tests of a qualifying child other than the number (1 for yes)
     formula: >-
       if(line.DEP.relatedChild == 1 and line.DEP.monthsWithYou >= 7 and line.DEP.ageTest == 1
       and not dependant.answer.filedJointReturn, 1, 0)
     source: "3514 Booklet, Step 3, Qualifying Child Definition"
+  DEP.calEitcNumber:
+    each: dependant
+    label: Has a number FTB 3514 counts a qualifying child by (1 for yes)
+    formula: >-
+      if(dependant.answer.hasSSN, 1, if(dependant.answer.dependantTin == "ssn" or dependant.answer.dependantTin == "itin"
+      or dependant.answer.dependantTin == "renewing", 1, 0))
+    source: >-
+      3514 Booklet, line 7: "The child must have a valid SSN or ITIN": an SSN "without regard to whether it was issued for
+      employment", an ITIN "that is not expired or revoked"; "An Adoption Taxpayer Identification Number (ATIN) cannot be
+      used to claim a qualifying child for the EITC and YCTC"
+  DEP.calEitcChild:
+    each: dependant
+    label: A qualifying child for the California EITC (1 for yes)
+    formula: "if(line.DEP.calEitcTests == 1, line.DEP.calEitcNumber, 0)"
+    source: "3514 Booklet, Step 3 and line 7: a child without a valid SSN or ITIN isn't a qualifying child (Step 1 c)"
   DEP.calYoungChild:
     each: dependant
     label: A qualifying child under 6 for the Young Child Tax Credit (1 for yes)
@@ -927,16 +948,38 @@ lines:
     label: You, or your spouse filing jointly, are 18 or older (1 for yes)
     formula: "if(person.ageDayBefore >= param.calEitcAge, 1, if(line.US.joint == 1, if(spouse.person.ageDayBefore >= param.calEitcAge, 1, 0), 0))"
     source: "3514 Booklet, Step 4: 18 or older means \"born on or before January 1, 2008\", an age reached on the day before the birthday"
+  CAL.ownEitcNumber:
+    label: This person has a number FTB 3514 takes (1 for yes)
+    formula: 'if(answer.hasValidSSN, 1, if(answer.tin == "ssn" or answer.tin == "itin" or answer.tin == "renewing", 1, 0))'
+    source: >-
+      3514 Booklet, line 7, Valid SSN ("without regard to whether it was issued for employment") and Valid ITIN ("not
+      expired or revoked"); General Information: "Any valid SSN can be used, not only those that are valid for work"
+  CAL.eitcNumbers:
+    label: You, and your spouse filing jointly, each have a valid SSN or ITIN (1 for yes)
+    formula: "if(line.CAL.ownEitcNumber == 0, 0, if(line.US.joint == 1, spouse.line.CAL.ownEitcNumber, 1))"
+    source: >-
+      3514 Booklet, Step 1 b: "Do you, and your spouse/RDP if filing a joint return, have a valid SSN or federal ITIN? …
+      No: Stop here, you cannot take the credit", nor the YCTC or FYTC (line 7)
+  # FTB 3514's tests in three parts, which CAL.eitcEligible puts together: income, the numbers and the rest. The
+  # notes on an ITIN applied for (CAEITCW7) read the first and the last, CALSCOPE.youngChild the last two.
+  CAL.eitcIncomeTests:
+    label: Meets the California EITC's tests of income (1 for yes)
+    formula: >-
+      if(line.F3514.19 < 1, 0, if(line.F3514.4 > param.calEitcInvestmentLimit, 0,
+      if(line.F540.13 >= param.calEitcLimit or line.F3514.19 >= param.calEitcLimit, 0, 1)))
+    source: >-
+      3514 Booklet, Step 1 a (federal AGI under $32,901), Step 2 (investment income) and Differences (earned income
+      under $32,901)
+  CAL.eitcOtherTests:
+    label: Meets the California EITC's tests other than income and the numbers (1 for yes)
+    formula: "if(line.US.claimable == 1, 0, if(line.US.separate == 1, 0, if(line.CAL.eitcKids == 0, line.CAL.eitcAge, 1)))"
+    source: >-
+      3514 Booklet, Step 1 d (not married filing separately), Step 4 (no qualifying child: 18 or older); not someone else's
+      qualifying child, which the app takes as not being someone's dependent
   CAL.eitcEligible:
     label: Can take the California EITC (1 for yes)
-    formula: >-
-      if(line.US.claimable == 1, 0, if(line.F3514.19 < 1, 0, if(line.F3514.4 > param.calEitcInvestmentLimit, 0,
-      if(line.F540.13 >= param.calEitcLimit or line.F3514.19 >= param.calEitcLimit, 0,
-      if(line.US.separate == 1, 0, if(line.CAL.eitcKids == 0, line.CAL.eitcAge, 1))))))
-    source: >-
-      3514 Booklet, Step 1 (federal AGI under $32,901, an SSN or ITIN, which a return needs anyway), Step 2 (investment
-      income), Step 4 (no qualifying child: 18 or older) and Differences (earned income under $32,901); not someone
-      else's qualifying child, which the app takes as not being someone's dependent
+    formula: "if(line.CAL.eitcIncomeTests == 0, 0, if(line.CAL.eitcNumbers == 0, 0, line.CAL.eitcOtherTests))"
+    source: "3514 Booklet, Steps 1 to 4: the tests of income, then the numbers (Step 1 b), then the rest"
   CAL.eitcRate:
     label: California EITC rate
     formula: "if(line.CAL.eitcKids == 0, param.calEitcRateNoChild, if(line.CAL.eitcKids == 1, param.calEitcRateOneChild, if(line.CAL.eitcKids == 2, param.calEitcRateTwoChildren, param.calEitcRateThreeChildren)))"
@@ -1114,11 +1157,13 @@ lines:
     label: The health coverage penalty
     formula: 'if(answer.caFullYearCoverage, 0, unsupported("Without health coverage all year, the Individual Shared Responsibility Penalty (Form 540, line 92, and form FTB 3853) applies, which this app doesn''t work out"))'
   # California earned income counts only the wages on a W-2 for California (box 16 with box 15 CA): wages without
-  # them are more likely a W-2 whose state boxes weren't entered than no earned income.
+  # them are more likely a W-2 whose state boxes weren't entered than no earned income. With no earned income, the
+  # Young Child Tax Credit needs the California EITC otherwise allowed (3514 Booklet, Step 8), so a return the tests
+  # other than income stop has none to refuse.
   CALSCOPE.youngChild:
     label: The Young Child Tax Credit with no earned income
     formula: >-
-      if(line.CAL.youngChildren > 0 and line.F3514.19 < 1,
+      if(line.CAL.youngChildren > 0 and line.F3514.19 < 1 and line.CAL.eitcNumbers == 1 and line.CAL.eitcOtherTests == 1,
       if(line.US.ownWages + if(line.US.joint == 1, spouse.line.US.ownWages, 0) > 0,
       unsupported("Your W-2s show wages but no California wages (box 15 CA and box 16), so the Young Child Tax Credit (FTB 3514) can't be worked out: check their state boxes at Confirm"),
       unsupported("With a child under 6 and no earned income, you may still get the Young Child Tax Credit (FTB 3514, line 23), which this app doesn't work out")), 0)
@@ -1172,3 +1217,89 @@ notes:
     worksheet: false
     each: dependant
     when: "line.CAL.files == 1 and line.US.claimsDependants == 1"
+  # FTB 3514 with an ITIN applied for with Form W-7 sent with the return (figures, SUG-9158 §1.3, Taxi Lead's decision Q2):
+  # not on the return, so not counted on it, as on Form 540 line 10 (CADEPAPPLYING). Line 7 bars a claim, original or
+  # amended, only once the due date with extensions has passed, so an ITIN issued by October 15 of the next year can be
+  # claimed on an amended Form 540; or the person waits to file. Said only where the number alone keeps the credit off
+  # the return: its tests of income and the others pass, and the other spouse filing jointly has a number or applies
+  # for one too. On Finish only, like the notes on numbers (forms.yaml, TINSSN).
+  CAEITCW7:
+    text: >-
+      No California earned income tax credit (or Young Child or Foster Youth Tax Credit) on this return: FTB 3514 needs
+      your ITIN on it (3514 Booklet, Step 1 b and line 7). If the IRS issues it by October 15, {nextYear}, you can claim
+      them on an amended Form 540 (check AMENDED at the top, with Schedule X), or wait to file your California return
+      until it arrives: filing by October 15, {nextYear} avoids the late-filing penalty, but any tax you owe is due
+      April 15, {nextYear}
+    applies: >-
+      line.CAL.files == 1 and if(answer.hasValidSSN, false, answer.tin == "applying") and line.CAL.eitcIncomeTests == 1
+      and line.CAL.eitcOtherTests == 1 and (line.US.joint == 0 or spouse.line.CAL.ownEitcNumber == 1
+      or if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "applying"))
+    worksheet: false
+  CAEITCW7SPOUSE:
+    text: >-
+      No California earned income tax credit (or Young Child or Foster Youth Tax Credit) on this return: FTB 3514 needs
+      your spouse's ITIN on it (3514 Booklet, Step 1 b and line 7). If the IRS issues it by October 15, {nextYear}, you
+      can claim them on an amended Form 540 (check AMENDED at the top, with Schedule X), or wait to file your California
+      return until it arrives: filing by October 15, {nextYear} avoids the late-filing penalty, but any tax you owe is
+      due April 15, {nextYear}
+    applies: >-
+      line.CAL.files == 1 and line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "applying")
+      and line.CAL.eitcIncomeTests == 1 and line.CAL.eitcOtherTests == 1 and (line.CAL.ownEitcNumber == 1
+      or if(answer.hasValidSSN, false, answer.tin == "applying"))
+    worksheet: false
+  # A child FTB 3514 would count but for the number, applied for with Form W-7 or an ATIN (line 7: "An Adoption Taxpayer
+  # Identification Number (ATIN) cannot be used to claim a qualifying child for the EITC and YCTC. If your child has an
+  # ATIN and later gets a valid SSN or a valid federal ITIN, you may be able to file an amended return"), on a return
+  # that would have the credit with the child: its tests of income and the numbers pass, and the others with a
+  # qualifying child (not someone's dependent, not filing separately).
+  CAEITCW7DEP:
+    text: >-
+      {name} isn't counted for California's earned income tax credit or Young Child Tax Credit on this return: FTB 3514
+      needs their SSN or ITIN on it (3514 Booklet, line 7; an ATIN can't be used). If they get one by October 15,
+      {nextYear}, you can claim them on an amended Form 540 with Schedule X
+    applies: >-
+      line.DEP.calEitcTests == 1 and if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "applying"
+      or dependant.answer.dependantTin == "atin")
+    worksheet: false
+    each: dependant
+    when: >-
+      line.CAL.files == 1 and line.CAL.eitcIncomeTests == 1 and line.CAL.eitcNumbers == 1 and line.US.claimable == 0
+      and line.US.separate == 0
+  # An expired ITIN renewed with Form W-7 sent with the return counts for FTB 3514 (Taxi Lead's decision, SUG-9158 Q3:
+  # renewed by the IRS, it is "not expired" by the due date with extensions, as on Form 540 line 10). It is a reading of
+  # line 7, not its words, so the to-do says the counting is Taxi's and quotes the Booklet's deadline. Said only where
+  # the renewed number counts for a credit the return has.
+  CAEITCRENEWING:
+    text: >-
+      Your ITIN is being renewed with the Form W-7 you send the IRS with your federal return, and Taxi counts it for
+      California's earned income tax credit and its Young Child and Foster Youth Tax Credits. FTB 3514 needs a valid
+      ITIN, one "that is not expired or revoked", and the 3514 Booklet (line 7) says: "If you did not have an SSN or
+      federal ITIN by the due date of your {year} return (including extensions), you cannot claim the EITC, YCTC, or
+      FYTC on either your original or an amended {year} return, even if you later get an SSN or federal ITIN." That date
+      is October 15, {nextYear}
+    applies: 'line.CAL.files == 1 and if(answer.hasValidSSN, false, answer.tin == "renewing") and line.CAL.eitcEligible == 1'
+    worksheet: false
+  CAEITCRENEWINGSPOUSE:
+    text: >-
+      Your spouse's ITIN is being renewed with the Form W-7 you send the IRS with your federal return, and Taxi counts
+      it for California's earned income tax credit and its Young Child and Foster Youth Tax Credits. FTB 3514 needs a
+      valid ITIN, one "that is not expired or revoked", and the 3514 Booklet (line 7) says: "If you did not have an SSN
+      or federal ITIN by the due date of your {year} return (including extensions), you cannot claim the EITC, YCTC, or
+      FYTC on either your original or an amended {year} return, even if you later get an SSN or federal ITIN." That date
+      is October 15, {nextYear}
+    applies: >-
+      line.CAL.files == 1 and line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "renewing")
+      and line.CAL.eitcEligible == 1
+    worksheet: false
+  CAEITCRENEWINGDEP:
+    text: >-
+      {name}'s ITIN is being renewed with the Form W-7 you send the IRS with your federal return, and Taxi counts {name}
+      for California's earned income tax credit and Young Child Tax Credit. FTB 3514 needs a valid ITIN, one "that is
+      not expired or revoked", and the 3514 Booklet (line 7) says: "Also, if a child did not have an SSN or federal ITIN
+      by the due date of your return (including extensions), you cannot count that child as a qualifying child in
+      figuring the EITC or YCTC on either your original or an amended {year} return, even if that child later gets an
+      SSN or federal ITIN." That date is October 15, {nextYear}
+    applies: 'line.DEP.calEitcChild == 1 and if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "renewing")'
+    worksheet: false
+    each: dependant
+    when: "line.CAL.files == 1 and line.CAL.eitcEligible == 1"

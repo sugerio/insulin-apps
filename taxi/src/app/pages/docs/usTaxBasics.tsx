@@ -604,6 +604,23 @@ export const usTaxBasics: DocTopic = {
             Social Services confirming their eligibility to the FTB: it is optional, and without it you attach a letter from a county or state
             agency, or other proof. Taxi leaves both to you, and the worksheet says so.
           </p>
+          <p>
+            The California earned income tax credit, the Young Child Tax Credit and the Foster Youth Tax Credit need a number: for you, and for
+            your spouse on a joint return, a social security number (any, even one not valid for employment) or an ITIN that hasn't expired.
+            Without one there are none. A child counts as a qualifying child only with such a number too, never with an ATIN, and a parent
+            whose children don't count can still get the credit for a worker without a qualifying child, from 18 with no upper age. An ITIN
+            applied for with Form W-7 sent with the return isn't on it, so Taxi doesn't count it: Finish says how to claim the credits once
+            the IRS issues it by October 15 of the next year, on an amended Form 540 with Schedule X, or by waiting to file. An expired ITIN
+            renewed with the return counts, which is Taxi's reading of FTB's instructions, and Finish says by when the IRS must renew it. A
+            baby born and died in the year who never got a number still counts, but Taxi can't count them yet. Part III of form FTB 3514 lists
+            up to three qualifying children, the youngest first, as a child under 6 must be listed there; three give the most credit.
+          </p>
+          <InApp>
+            If you printed a 2025 California return with a child who has an ATIN or no number (or one applied for), or where you or your spouse
+            filing jointly have no social security number or ITIN (or one applied for), open it and print it again: Taxi used to count such a
+            child, and give the three credits without those numbers, so lines 20, 28 and 39 of form FTB 3514, and Form 540's refund, could be
+            too high. A return already mailed is corrected with Form 540 and Schedule X, which Taxi doesn't prepare.
+          </InApp>
           <InApp>
             If Part III's lines 7 and 9 on Side 1 of your printed form FTB 3506 are blank, print it again: Taxi used to put those two decimals
             on Side 2, on lines 7 and 9 of the worksheet for 2024 expenses. The credit itself (lines 8, 10 and 12) was right. If lines 26, 27,

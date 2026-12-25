@@ -654,17 +654,19 @@ describe("the 2026 California return, in the rules it shares with 2025", () => {
       expect(tins.map((tin) => line(filer(tin, null), "CAL.eitcNumbers"))).toEqual(["1", "1", "1", "1", "0", "0"]);
     });
 
-    it("doesn't refuse the Young Child Tax Credit with no earned income when the numbers stop it anyway", () => {
+    it("doesn't refuse the Young Child Tax Credit with no earned income when the numbers stop it, and none is applied for", () => {
       const noWages = (spouseTin: string) => {
         const input = californian({ wages: "0", joint: true, children: 1, childBirthDate: "2023-02-02", spouseAnswers: { hasWages: false, hasValidSSN: false, tin: spouseTin } });
         input.slips[0]!.boxes = { 1: "0", 2: "0", 15: "CA", 16: "0" };
         return evaluate(input).result().people[0]!.unhandled.join(" ");
       };
       expect(noWages("itin")).toContain("With a child under 6 and no earned income");
+      // An ITIN applied for may still give it on an amended return, which this app doesn't work out either.
+      expect(noWages("applying")).toContain("With a child under 6 and no earned income");
       expect(noWages("none")).not.toContain("Young Child Tax Credit");
     });
 
-    it("says on Finish, not on the worksheet, how to claim the credits once an ITIN applied for is issued, where it alone stops them", () => {
+    it("says on Finish, not on the worksheet, how to claim the credits once a number applied for is issued, where it would give them", () => {
       const w7 = (whose: string) =>
         `No California earned income tax credit (or Young Child or Foster Youth Tax Credit) on this return: FTB 3514 needs ${whose} ITIN on it (3514 Booklet, Step 1 b and line 7). If the IRS issues it by October 15, 2027, you can claim them on an amended Form 540 (check AMENDED at the top, with Schedule X), or wait to file your California return until it arrives: filing by October 15, 2027 avoids the late-filing penalty, but any tax you owe is due April 15, 2027`;
       expect(fromFtb3514(finish(filer("applying")))).toEqual([w7("your")]);
@@ -687,6 +689,26 @@ describe("the 2026 California return, in the rules it shares with 2025", () => {
       const away = parent("atin");
       away.family.dependants[0]!.answers = { ...away.family.dependants[0]!.answers, monthsWithYou: "5" };
       expect(fromFtb3514(finish(away))).toEqual([]);
+
+      // A parent and child both applying: each note, as both numbers are needed. At 17, the parent gets the credit
+      // only with the child (no age test with a qualifying child), so only with a child to come.
+      expect(fromFtb3514(finish(parent("applying", { hasValidSSN: false, tin: "applying" })))).toEqual([w7("your"), child]);
+      const teen = { hasValidSSN: false, tin: "applying" };
+      const teenParent = (dependantTin: string | null) => ({ ...parent(dependantTin, teen), people: [{ ...parent(dependantTin, teen).people[0]!, birthDate: "2009-05-05" }] });
+      expect(fromFtb3514(finish(teenParent("applying")))).toEqual([w7("your"), child]);
+      expect(fromFtb3514(finish(teenParent("none")))).toEqual([]);
+
+      // Only where the child would change a credit: with three children counted, a fourth changes the EITC no more,
+      // and the Young Child Tax Credit only when none of the three is under 6.
+      const fourth = (birthDates: string[], tin: string) => {
+        const input = parent(tin);
+        const kid = input.family.dependants[0]!;
+        input.family.dependants = [...birthDates.map((birthDate, index) => ({ ...structuredClone(kid), id: `d${index + 1}`, name: `Kid ${index + 2}`, birthDate, answers: { ...kid.answers, hasSSN: true } })), kid];
+        return input;
+      };
+      expect(fromFtb3514(finish(fourth(["2014-01-01", "2016-01-01", "2018-01-01"], "atin")))).toEqual([child]);
+      expect(fromFtb3514(finish(fourth(["2014-01-01", "2016-01-01", "2023-01-01"], "atin")))).toEqual([]);
+      expect(fromFtb3514(finish(fourth(["2014-01-01", "2016-01-01"], "applying")))).toEqual([child]);
     });
 
     it("says on Finish that a renewed ITIN counts as Taxi's reading, with the Booklet's deadline, where it counts for a credit", () => {
@@ -697,6 +719,13 @@ describe("the 2026 California return, in the rules it shares with 2025", () => {
       expect(fromFtb3514(finish(parent("renewing")))).toEqual([
         `Kid 1's ITIN is being renewed with the Form W-7 you send the IRS with your federal return, and Taxi counts Kid 1 for California's earned income tax credit and Young Child Tax Credit. FTB 3514 needs a valid ITIN, one "that is not expired or revoked", and the 3514 Booklet (line 7) says: "Also, if a child did not have an SSN or federal ITIN by the due date of your return (including extensions), you cannot count that child as a qualifying child in figuring the EITC or YCTC on either your original or an amended 2026 return, even if that child later gets an SSN or federal ITIN." That date is October 15, 2027`,
       ]);
+      // With three other children counted and one of them under 6, Kid 1's number changes no credit.
+      const fourth = parent("renewing");
+      const kid = fourth.family.dependants[0]!;
+      fourth.family.dependants.push(...["2014-01-01", "2016-01-01", "2023-01-01"].map((birthDate, index) => ({ ...structuredClone(kid), id: `d${index + 1}`, name: `Kid ${index + 2}`, birthDate, answers: { ...kid.answers, hasSSN: true } })));
+      expect(fromFtb3514(finish(fourth))).toEqual([]);
+      fourth.family.dependants[3]!.birthDate = "2018-01-01";
+      expect(fromFtb3514(finish(fourth))).toHaveLength(1);
       // No credit for it to count for, and never on the worksheet.
       expect(fromFtb3514(finish(filer("renewing", undefined, "40000")))).toEqual([]);
       expect(fromFtb3514(finish(parent("renewing", {}, "40000")))).toEqual([]);

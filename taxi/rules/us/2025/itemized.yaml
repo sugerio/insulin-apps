@@ -4,8 +4,15 @@
 # Instructions for Schedule A.
 #
 # Not worked out, each said on the return: general sales taxes instead of income taxes, other taxes (line 6), mortgage
-# interest not on a Form 1098 or on more than $750,000 of debt, investment interest (Form 4952), noncash gifts over $500
-# (Form 8283), gifts over the percentage-of-AGI limits or carried over, casualty losses and other itemized deductions.
+# interest not on a Form 1098 or on more than $750,000 of debt ($375,000 for a married individual filing a separate
+# return), investment interest (Form 4952), noncash gifts over $500 (Form 8283), gifts over the percentage-of-AGI limits
+# or carried over, casualty losses and other itemized deductions.
+#
+# The Code's amounts for "a married individual filing a separate return" (the state and local tax limit, the mortgage
+# debt limit) also apply to a married head of household who isn't unmarried under 7703(b), such as one considered
+# unmarried only because their spouse was a nonresident alien (US.marriedNotJoint, federal.yaml; Chengjun Yuan's answer
+# to Q1 of SUG-10060, incident SUG-10080). Each reads US.marriedNotJoint only where
+# the amount can differ, so no one is asked whether they lived apart from their spouse for nothing.
 
 slips:
   F1098:
@@ -153,8 +160,8 @@ questions:
       no: No
     help: >-
       Each loan was taken out to buy, build or improve the home it is secured by (your main home or a second home), and
-      all of them together are $750,000 or less ($375,000 filing separately; $1,000,000 for loans before December 16,
-      2017).
+      all of them together are $750,000 or less ($375,000 filing separately, or as head of household only because your
+      spouse was a nonresident alien; $1,000,000 for loans before December 16, 2017).
   itemCashGifts:
     type: money
     module: deductions
@@ -233,15 +240,28 @@ lines:
   SA.5d:
     label: State and local taxes
     formula: "line.SA.5a + line.SA.5b + line.SA.5c"
+  # Married filing separately's limit, or a married head of household's who isn't unmarried under 7703(b), read only
+  # where it can matter: over half the $10,000 floor, the smallest limit a separate return can have.
+  US.saltSeparate:
+    label: The state and local tax limit is a married individual's filing a separate return (1 for yes)
+    formula: "if(line.US.separate == 1, 1, if(line.SA.5d > param.saltFloor * param.saltHalfSeparate, line.US.marriedNotJoint, 0))"
+    source: >-
+      IRC 164(b)(6) and (7)(B) (P.L. 119-21 sec. 70120(a)): "half the applicable limitation amount in the case of a
+      married individual filing a separate return", reduced by 30% of modified AGI over "the threshold amount (half the
+      threshold amount in the case of a married individual filing a separate return)"; Chengjun Yuan's answer to Q1 of
+      SUG-10060 (incident SUG-10080): the Code's married amounts for a head of household only through a
+      nonresident-alien spouse (US.marriedNotJoint). Schedule A instructions, State and Local Tax
+      Deduction Worksheet, lines 5, 9 and 10. At $5,000 or less of taxes (line 5d) the limit can't bind either way
   SA.saltLimit:
     label: Limit on state and local taxes
     formula: >-
-      round(max(param.saltFloor, param.saltCap - round(max(0, line.F1040.11a + line.US.excludedForeign - if(line.US.separate == 1, param.saltPhaseOutStartSeparate, param.saltPhaseOutStart))
-      * param.saltPhaseOutRate, 2)) * if(line.US.separate == 1, param.saltHalfSeparate, 1), 2)
+      round(max(param.saltFloor, param.saltCap - round(max(0, line.F1040.11a + line.US.excludedForeign - if(line.US.saltSeparate == 1, param.saltPhaseOutStartSeparate, param.saltPhaseOutStart))
+      * param.saltPhaseOutRate, 2)) * if(line.US.saltSeparate == 1, param.saltHalfSeparate, 1), 2)
     source: >-
       Schedule A instructions, State and Local Tax Deduction Worksheet, lines 1 to 10: $40,000 less 30% of modified AGI
       (here, line 11b) over $500,000 ($250,000 if married filing separately), at least $10,000, and half of that if
-      married filing separately
+      married filing separately; the separate return's amounts also for a head of household only through a
+      nonresident-alien spouse (US.saltSeparate, IRC 164(b)(6) and (7))
   SA.5e:
     label: State and local taxes deducted
     formula: "min(line.SA.5d, line.SA.saltLimit)"
@@ -249,15 +269,25 @@ lines:
     label: Taxes you paid
     formula: "line.SA.5e"
     source: "Schedule A, line 7: line 5e (no other taxes on line 6)"
+  # Married filing separately's debt limit, or a married head of household's who isn't unmarried under 7703(b), read
+  # only where it can matter: debt over $375,000.
+  US.mortgageDebtSeparate:
+    label: The mortgage debt limit is a married individual's filing a separate return (1 for yes)
+    formula: "if(line.US.separate == 1, 1, if(line.US.ownMortgageDebt > param.mortgageDebtLimitSeparate, line.US.marriedNotJoint, 0))"
+    source: >-
+      IRC 163(h)(3)(B)(ii) with (F)(i)(II) (made permanent by P.L. 119-21 sec. 70108): "$750,000 ($375,000" for "a
+      married individual filing a separate return"; Chengjun Yuan's answer to Q1 of SUG-10060 (incident SUG-10080): the
+      Code's married amounts for a head of household only through a nonresident-alien spouse (US.marriedNotJoint).
+      Schedule A instructions, line 8: "$750,000 ($375,000 if you are married filing separately)"
   SA.8a:
     label: Home mortgage interest and points on Form 1098
     formula: >-
       if(line.US.ownMortgage + if(line.US.joint == 1, spouse.line.US.ownMortgage, 0) == 0, 0,
-      if(line.US.ownMortgageDebt + if(line.US.joint == 1, spouse.line.US.ownMortgageDebt, 0) > if(line.US.separate == 1, param.mortgageDebtLimitSeparate, param.mortgageDebtLimit)
+      if(line.US.ownMortgageDebt + if(line.US.joint == 1, spouse.line.US.ownMortgageDebt, 0) > if(line.US.mortgageDebtSeparate == 1, param.mortgageDebtLimitSeparate, param.mortgageDebtLimit)
       or answer.mortgageQualifies == "no",
-      unsupported("Mortgage interest on more than $750,000 of debt, or on a loan not used to buy, build or improve the home, is limited with Pub. 936, which this app doesn't work out"),
+      unsupported("Mortgage interest on more than $750,000 of debt ($375,000 married filing separately, or as head of household only through a nonresident-alien spouse), or on a loan not used to buy, build or improve the home, is limited with Pub. 936, which this app doesn't work out"),
       line.US.ownMortgage + if(line.US.joint == 1, spouse.line.US.ownMortgage, 0)))
-    source: "Schedule A, line 8a: Form 1098, boxes 1 and 6"
+    source: "Schedule A, line 8a: Form 1098, boxes 1 and 6; debt over the limit (US.mortgageDebtSeparate) is refused"
   SA.8b:
     label: Mortgage interest not on Form 1098
     formula: >-

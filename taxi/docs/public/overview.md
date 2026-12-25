@@ -140,7 +140,8 @@ The US return covers:
 - Investments: dividends on Form 1099-DIV, and sales of stocks, bonds and funds on Form 1099-B. A broker's 1099-B is
   entered as one summary for each part of Form 8949 (box A, B, D or E). Sales whose basis was reported to the IRS (box A
   or D) and that need no adjustment go on Schedule D, lines 1a and 8a. A capital loss is deducted up to $3,000 ($1,500
-  filing separately), and a loss carried over from the year before is asked. Qualified dividends and long-term gains are taxed at
+  filing separately, or as head of household only because your spouse was a nonresident alien), and a loss carried over
+  from the year before is asked. Qualified dividends and long-term gains are taxed at
   0%, 15% or 20% (the Qualified Dividends and Capital Gain Tax Worksheet). Foreign tax on these forms of $300 or less
   ($600 jointly) is a credit, without Form 1116, when all the income from outside the United States is interest and
   dividends on Forms 1099: someone living in the United States with such tax is asked whether they had any other.
@@ -224,11 +225,12 @@ The US return covers:
   credit is all of the first $2,000 and 25% of the next $2,000 for each student, and 40% of it is refundable. The
   lifetime learning credit is 20% of up to $10,000 for the return. Both are smaller from $80,000 of modified AGI
   ($160,000 jointly), and none is left at $90,000 ($180,000). They come after the care credit and before the child tax
-  credit. A married person takes them only on a joint return: not filing separately, nor as head of household only
-  because their spouse was a nonresident alien, unless they lived apart from their spouse all of the last 6 months of
-  the year, paid over half the cost of their home and their child, whom they can claim or released to their other
-  parent, lived there more than half the year. If someone
-  claims you as a dependent on their return, you can't take them either. If someone
+  credit. A married person takes them only on a joint return, or as head of household when they lived apart from their
+  spouse all of the last 6 months of the year, paid over half the cost of their home and their child, whom they can
+  claim or released to their other parent, lived there more than half the year: not filing separately, and not when
+  their spouse was a nonresident alien at any time in the year, living apart or not (the instructions for Form 8863,
+  unless they chose to treat the spouse as a resident on a joint return). If someone claims you as a dependent on their
+  return, you can't take them either. If someone
   can claim you, you claim no one, so your return counts no dependant's courses; your own still count unless someone
   does claim you. For 2025, the American opportunity credit needs a social security number or an ITIN for you (and your
   spouse, filing jointly) and a number for the student (a social security number, an ITIN or, for a dependant, an
@@ -238,7 +240,9 @@ The US return covers:
 - Deductions: the standard deduction, with the additional amounts at 65 or older (born before January 2, 1961: the
   IRS counts 65 as reached on the day before the birthday) and for blindness, the smaller
   deduction of someone who can be claimed as a dependent, or itemized deductions (Schedule A) when they are larger:
-  medical expenses over 7.5% of AGI (all of them at an AGI of zero or less), state and local taxes up to the 2025 limit of $40,000 (less at a higher income:
+  medical expenses over 7.5% of AGI (all of them at an AGI of zero or less), state and local taxes up to the 2025 limit of $40,000 (half
+  of it, reduced from half the income, filing separately or as head of household only because your spouse was a
+  nonresident alien; less at a higher income:
   the income tax withheld on each W-2, 1099-INT, 1099-DIV, 1099-NEC and 1099-R is counted, and you add what you paid and
   what other forms show; only property tax paid to a U.S. state, the District of Columbia, a U.S. territory such as Puerto
   Rico or Guam, or a local government in one of them, as foreign real estate and personal property taxes aren't
@@ -258,7 +262,10 @@ The US return covers:
   (they are then considered unmarried for these deductions
   too). An employee's tips start from box 7 of the W-2: only tips in your income count. A business's tips when the
   tips deduction is limited (more than $25,000 of tips, or modified AGI of $151,000 or more, $301,000 jointly) aren't
-  worked out: the return says so.
+  worked out: the return says so. Such a head of household, married to a nonresident alien and not living apart that
+  way, also has married filing separately's limits on state and local taxes, on a capital loss, on mortgage debt
+  ($375,000) and, from 2026, on mortgage insurance premiums, and on the alternative minimum tax's 26% band; the
+  standard deduction, the tax rates, the AMT exemption and student loan interest stay head of household's.
 - Student loan interest: up to $2,500 (Schedule 1, line 21), smaller from $85,000 of modified AGI ($170,000 jointly).
   It lowers the AGI. Filing separately, or if someone claims you (or your spouse, filing jointly) as a dependent on
   their return, you can't deduct it; someone who could claim you but doesn't takes nothing away.
@@ -275,7 +282,8 @@ The US return covers:
   split, filing jointly or separately (with only your return here, Deductions asks about your spouse's). Someone who
   can be claimed as a dependent, or wasn't eligible for an HSA in any month of 2025, gets no HSA deduction.
 - Tax: the IRS Tax Table under $100,000 and the Tax Computation Worksheet from $100,000, the capital gain rates, the
-  alternative minimum tax (Form 6251, with private activity bond interest), the Additional Medicare Tax, the net
+  alternative minimum tax (Form 6251, with private activity bond interest; its 26% band is half as wide filing
+  separately or as head of household only because your spouse was a nonresident alien), the Additional Medicare Tax, the net
   investment income tax on interest, dividends and gains (less, if you itemize, the share of your state and local
   income tax that line 8 of Form 8960 is of your AGI, on line 9b), and a credit for excess social security tax withheld
   by two or more employers.
@@ -313,7 +321,8 @@ who wasn't eligible in any month of 2025 or by someone who can be claimed as a d
 5329), HSA money not spent on qualified medical expenses,
 the HSA cases Deductions asks about together (box 12, code W, with another year's contributions, money moved from an
 IRA, excess contributions from earlier years, a failed testing period), medical expenses paid from an HSA by a
-California itemizer, mortgage interest on more than $750,000 of debt, noncash gifts over $500 (Form 8283), gifts
+California itemizer, mortgage interest on more than $750,000 of debt ($375,000 filing separately, or as head of
+household only because your spouse was a nonresident alien), noncash gifts over $500 (Form 8283), gifts
 to charity over 60% of AGI in cash or 20% otherwise, which may be limited and carried over (a 2025 return with an AGI
 below zero stops there even with no gifts, as each limit is then below zero), and the
 alternative minimum tax of someone married filing separately whose alternative minimum taxable income is over $900,350
@@ -487,13 +496,33 @@ spouse was a nonresident alien. A married person gets these deductions and credi
 considered unmarried because of a nonresident-alien spouse is for head of household only, so such a return deducted or
 credited too much and its tax could be too low. A married head of household who lived apart from their spouse all of the
 last 6 months of 2025, paid over half the cost of their home, and whose child, whom they can claim or released to their
-other parent, lived there more than half the year still gets them, whether or not the spouse was a nonresident alien. If
+other parent, lived there more than half the year still gets the deductions, whether or not the spouse was a nonresident
+alien, and the education credits only if the spouse wasn't (next paragraph). If
 you printed a 2025 US return as head of household married to a nonresident alien, with the deduction for seniors (65 or
 older), qualified tips, qualified overtime or an education credit, check it: answer on Personal info whether you lived
 apart from your spouse all of the last 6 months of 2025 if it asks, and print it again. Schedule 1-A, Form 1040 line
 13b, Form 8863, Schedule 3 line 3, Form 1040 line 29, the tax and the refund or amount owed can change, and with tips
 from your own business Form 8995 too. If you already mailed it, a return already filed is corrected with Form 1040-X,
 which Taxi doesn't prepare.
+
+**A 2025 US return of a head of household married to a nonresident alien, with itemized deductions, a capital loss, the
+alternative minimum tax or an education credit, printed earlier.** Where the law gives a married person filing a
+separate return limits of their own, Taxi used to give a married person filing as head of household only because their
+spouse was a nonresident alien head of household's instead: the limit on state and local taxes ($20,000 for 2025,
+reduced from $250,000 of modified AGI, where head of household's is $40,000 from $500,000), the capital loss deducted
+($1,500, not $3,000), the mortgage debt whose interest is deducted ($375,000, not $750,000) and the alternative minimum
+tax's 26% band ($119,550, not $239,100). It also gave the education credits to a head of household who lived apart from
+a nonresident-alien spouse with their child, where the instructions for Form 8863 allow none when the spouse was a
+nonresident alien at any time in the year. Such a return could deduct or credit too much, and its tax be too low. If you
+printed a 2025 US return as head of household married to a nonresident alien, check it if it has state and local taxes
+over $5,000 or mortgage interest on more than $375,000 of debt on Schedule A, a capital loss over $1,500 (and so the loss
+you carry over to 2026), or the alternative minimum tax, unless you lived apart from your spouse all of the last 6 months
+of 2025, paid over half the cost of your home and your child lived there more than half the year; and if it has an
+education credit, check it whether or not you lived apart. Answer on Personal info whether you lived apart from your
+spouse if it asks, and print it again: Schedule A, Schedule D, Form 6251, Form 8863, Schedule 3 line 3, Form 1040 line
+29, the tax and the refund or amount owed can change. With mortgage debt over $375,000, Taxi now says the interest is
+limited with Pub. 936, which it doesn't work out. If you already mailed it, a return already filed is corrected with Form
+1040-X, which Taxi doesn't prepare.
 
 **Form 2441's line 2 and New York's Form IT-216 line 3, printed earlier.** Taxi used to list on these lines only the
 people with care paid, in the order Profile lists them (children before other dependants, the oldest first), three at

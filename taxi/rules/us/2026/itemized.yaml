@@ -147,8 +147,8 @@ questions:
       no: No
     help: >-
       Each loan was taken out to buy, build or improve the home it is secured by (your main home or a second home), and
-      all of them together are $750,000 or less ($375,000 filing separately; $1,000,000 for loans before December 16,
-      2017).
+      all of them together are $750,000 or less ($375,000 filing separately, or as head of household only because your
+      spouse was a nonresident alien; $1,000,000 for loans before December 16, 2017).
   # Premiums in box 5 for periods after 2026 (prepaid) are spread over the shorter of the loan's stated term and 84
   # months, beginning with the month the insurance was obtained, but for the Department of Veterans Affairs' and the Rural
   # Housing Service's (draft instructions, line 8d, Prepaid mortgage insurance; IRC 163(h)(4)(F)). Taxi Lead decided on
@@ -220,12 +220,13 @@ lines:
   SA.saltLimit:
     label: Limit on state and local taxes
     formula: >-
-      round(max(param.saltFloor, param.saltCap - round(max(0, line.F1040.11a + line.US.excludedForeign - if(line.US.separate == 1, param.saltPhaseOutStartSeparate, param.saltPhaseOutStart))
-      * param.saltPhaseOutRate, 2)) * if(line.US.separate == 1, param.saltHalfSeparate, 1), 2)
+      round(max(param.saltFloor, param.saltCap - round(max(0, line.F1040.11a + line.US.excludedForeign - if(line.US.saltSeparate == 1, param.saltPhaseOutStartSeparate, param.saltPhaseOutStart))
+      * param.saltPhaseOutRate, 2)) * if(line.US.saltSeparate == 1, param.saltHalfSeparate, 1), 2)
     source: >-
       Draft 2026 Schedule A instructions, State and Local Tax Deduction Worksheet, lines 1 to 10: $40,400 less 30% of
       modified AGI (here, line 11b) over $505,000 ($252,500 if married filing separately), at least $10,000, and half of
-      that if married filing separately
+      that if married filing separately; the separate return's amounts also for a head of household only through a
+      nonresident-alien spouse (US.saltSeparate, IRC 164(b)(6) and (7))
 
   # Mortgage insurance premiums (line 8d)
   US.ownMortgageInsurance:
@@ -239,14 +240,15 @@ lines:
     label: Mortgage insurance premiums
     formula: >-
       if(line.US.mortgageInsurance == 0, 0,
-      if(line.US.ownMortgageDebt + if(line.US.joint == 1, spouse.line.US.ownMortgageDebt, 0) > if(line.US.separate == 1, param.mortgageDebtLimitSeparate, param.mortgageDebtLimit)
+      if(line.US.ownMortgageDebt + if(line.US.joint == 1, spouse.line.US.ownMortgageDebt, 0) > if(line.US.mortgageDebtSeparate == 1, param.mortgageDebtLimitSeparate, param.mortgageDebtLimit)
       or answer.mortgageQualifies == "no",
-      unsupported("Mortgage insurance premiums on a loan of more than $750,000, or on a loan not used to buy, build or improve the home, aren't worked out by this app"),
+      unsupported("Mortgage insurance premiums on a loan of more than $750,000 ($375,000 married filing separately, or as head of household only through a nonresident-alien spouse), or on a loan not used to buy, build or improve the home, aren't worked out by this app"),
       if(if(line.US.ownMortgageInsurance > 0 and answer.mortgageInsurancePrepaid == "yes", 1, 0)
       + if(line.US.joint == 1 and spouse.line.US.ownMortgageInsurance > 0 and spouse.answer.mortgageInsurancePrepaid == "yes", 1, 0) > 0,
       unsupported("Mortgage insurance premiums in box 5 of a Form 1098 for periods after {year} are spread over the shorter of the loan's term and 84 months, which this app doesn't work out"),
       max(0, line.US.mortgageInsurance - round(line.US.mortgageInsurance * min(1, param.mortgageInsuranceStepRate
-      * if(line.US.separate == 1, (0 - floor(min(0, param.mortgageInsuranceStartSeparate - line.F1040.11a), 500)) / 500,
+      * if(if(line.US.separate == 1, 1, if(line.F1040.11a > param.mortgageInsuranceStartSeparate, line.US.marriedNotJoint, 0)) == 1,
+      (0 - floor(min(0, param.mortgageInsuranceStartSeparate - line.F1040.11a), 500)) / 500,
       (0 - floor(min(0, param.mortgageInsuranceStart - line.F1040.11a), 1000)) / 1000)), 2)))))
     source: >-
       Draft Schedule A, line 8d, and the draft instructions' Mortgage Insurance Premiums Deduction Worksheet: the premiums
@@ -255,7 +257,11 @@ lines:
       line 5. Nothing is deducted over $109,000 ($54,500). Only premiums on acquisition debt qualify (IRC
       163(h)(3)(E)(i)): premiums on more than $750,000 ($375,000) of debt, or on a loan that doesn't qualify, are refused,
       as the interest is on line 8a. Prepaid premiums, allocated over the shorter of the loan's term and 84 months (draft
-      instructions, line 8d), are refused
+      instructions, line 8d), are refused. The separate return's amounts ("$500 in the case of a married individual filing
+      a separate return ... $50,000 in the case of a married individual filing a separate return", IRC 163(h)(3)(E)(ii))
+      also apply to a head of household only through a nonresident-alien spouse
+      (US.marriedNotJoint, read only over $50,000 of AGI; Chengjun Yuan's answer to Q1 of SUG-10060, incident SUG-10080),
+      as does the $375,000 debt limit (US.mortgageDebtSeparate)
   SA.10:
     label: Interest you paid
     formula: "line.SA.8a + line.SA.8b + line.SA.8d"

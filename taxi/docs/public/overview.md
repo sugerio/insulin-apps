@@ -61,7 +61,10 @@ download is the worksheet alone until they are. Don't file until every form is o
 
 Residents of every Canadian province and territory, including people who moved to or from Canada during the year,
 except in Quebec. For a resident of Quebec, Taxi prepares both returns: the federal return and Revenu Québec's TP-1;
-a Quebec return for the year of a move to or from Canada isn't handled yet.
+a Quebec return for the year of a move to or from Canada isn't handled yet, nor one with Quebec's measures for forest
+producers: income averaging for forest producers (form TP-726.30-V) and the property tax refund for forest producers.
+Deductions asks every resident of Quebec whether one of them applies, with no answer assumed, so the Quebec return
+isn't worked out until it is answered; a yes is refused, saying so.
 
 The returns cover:
 

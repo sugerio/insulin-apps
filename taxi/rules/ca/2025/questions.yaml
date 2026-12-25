@@ -11,6 +11,7 @@
 # - a count is a whole number from 0 to 999, or to its `max` where the year sets one (12 months, 365 days).
 # A question without a module and with `decision: true` is a choice the app makes (its default) until a hint, accepted,
 # changes it: the result stays complete without an answer.
+# A help is plain text: a line break in it (a blank line in a folded `>-` text) starts a new line on screen.
 
 questions:
   # Income
@@ -566,6 +567,46 @@ questions:
     optionLabels:
       alone: No one else in my home claims the northern residents deduction
       shared: Someone else in my home claims it too
+
+  # Quebec's measures for forest producers (Taxi Tax Analyst's figures for SUG-8352, sections 2 to 4, and SUG-8384,
+  # section 2e): income averaging (Taxation Act ss. 726.42 to 726.43.2, form TP-726.30-V: the deduction on TP-1 line 297,
+  # point 21, and the earlier years' deductions added back on line 276, point 8) and the property tax refund for forest
+  # producers (line 462, point 05, Schedule E, Part C). A yes is refused (qc.yaml QC.scope). Asked on every Quebec return
+  # no earlier QC.scope branch refuses, with or without self-employment or a property sale: what comes back is owed with
+  # no business that year, and most of all the year the forest is sold or the person leaves the partnership. No default:
+  # unanswered, the TP-1 isn't worked out. Only yes or no is stored, never an amount, a year or a certificate number.
+  qcForestProducer:
+    type: boolean
+    module: deductions
+    ask: Forest producers (Quebec)
+    help: >-
+      Answer Yes if any of these applies to you:
+
+      - An earlier deduction still coming back. You deducted an amount for income averaging for forest producers on a
+      Quebec return for an earlier year (line 297, point 21, with form TP-726.30-V), and some of it was still to be added
+      back to your taxable income at the start of {year} (line 276, point 8), after what you added back for earlier
+      years. It comes back over up to 7 or 10 years; selling or giving away the forest, or leaving the partnership, brings
+      back some or all of it at once. Answer Yes even if you sold the forest in {year}, no longer hold a certificate or no
+      longer run a business.
+
+      - A deduction you could claim for {year}. At the end of {year}, you were a certified forest producer for a private
+      forest in Quebec, or a member (directly or through another partnership) of a partnership that was one at the end of
+      its fiscal period ending in {year}. The certificate is the one issued under Quebec's Sustainable Forest Development
+      Act, in your name or the partnership's. And your income for {year} from selling timber from such forests, other than
+      at retail, to buyers with an establishment in Quebec (with your share of the partnership's, for that fiscal period)
+      was more than your losses from such sales. The sale itself may have been in an earlier year.
+
+      - A property tax refund for forest producers that you are claiming for {year} (line 462, point 05; Schedule E, Part
+      C). It is open to you if, in {year}, you held a valid forest producer's certificate in your name and were actively
+      developing your woodlots, paid municipal or school taxes on assessment units whose forest area is registered on it,
+      and have a forest engineer's report of your eligible development expenses for {year}, or unused expenses from
+      earlier years. It is 85% of the lesser of those expenses and the taxes on the land's share of those units. If you
+      aren't claiming it, this point doesn't apply.
+
+      Answer No if none applies. On their own, these don't make it Yes: a woodlot with no forest producer's certificate;
+      a certificate with no such income in {year} and no refund claimed for {year}; firewood sold only to individuals; a
+      sawmill that saws logs it buys or its customers' logs; a woodlot outside Quebec. None of these overrides a Yes
+      above.
 
   # Credits
   hasDisability:

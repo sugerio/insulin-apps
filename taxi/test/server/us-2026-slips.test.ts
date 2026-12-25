@@ -151,7 +151,8 @@ describe("the 2026 W-2's new boxes beside another box 20 locality", () => {
 
 // The W-2's box 12 codes, box 13 and box 14a that change the return beyond box 1 (rules/us/2025/screening.yaml SCOPE.w2,
 // rules/us/2026/screening.yaml SCOPE.w2Form; Figures SUG-8970 §1, §2 and §6, for SUG-9845): AI reading reports them, and
-// leaves out the codes that change nothing, which then neither refuse the return nor show as not handled.
+// leaves out the codes that change nothing, which then neither refuse the return nor show as not handled. Each W-2 has
+// Pennsylvania's wages (box 15 PA, box 16), which the PA-40 needs (rules/us/2026/states/pa/scope.yaml, PASCOPE.w2).
 describe("the 2026 W-2's box 12 codes, box 13 and box 14a, as AI reads them", () => {
   async function read(boxes: Record<string, string>) {
     const { alex, key } = await pennsylvania(2026);
@@ -167,8 +168,8 @@ describe("the 2026 W-2's box 12 codes, box 13 and box 14a, as AI reads them", ()
   }
 
   it("leaves out codes C and DD, which change nothing: kept by no box, they neither refuse the return nor show as not handled", async () => {
-    const { boxes, person, prompt } = await read({ 1: "60000.00", 2: "6000.00", "12C": "1200.00", "12DD": "8000.00", "12D": "5000.00", "12AA": "1000.00" });
-    expect(boxes).toEqual({ 1: "60000", 2: "6000", "12D": "5000", "12AA": "1000" });
+    const { boxes, person, prompt } = await read({ 1: "60000.00", 2: "6000.00", "12C": "1200.00", "12DD": "8000.00", "12D": "5000.00", "12AA": "1000.00", 15: "PA", 16: "60000.00" });
+    expect(boxes).toEqual({ 1: "60000", 2: "6000", "12D": "5000", "12AA": "1000", 15: "PA", 16: "60000" });
     expect(person.unhandled).toEqual([]);
     // $6,000 of deferrals is under the lowest plan limit, $17,000: excess deferrals aren't asked.
     expect(person.questions).not.toContain("excessDeferrals");
@@ -178,8 +179,8 @@ describe("the 2026 W-2's box 12 codes, box 13 and box 14a, as AI reads them", ()
   });
 
   it("keeps code Q, the Statutory employee box and railroad retirement as read, and the return says why it can't be printed", async () => {
-    const { boxes, person } = await read({ 1: "40000.00", 2: "3000.00", "12Q": "9000.00", "13S": "X", "14R": "X" });
-    expect(boxes).toEqual({ 1: "40000", 2: "3000", "12Q": "9000", "13S": "X", "14R": "X" });
+    const { boxes, person } = await read({ 1: "40000.00", 2: "3000.00", "12Q": "9000.00", "13S": "X", "14R": "X", 15: "PA", 16: "40000.00" });
+    expect(boxes).toEqual({ 1: "40000", 2: "3000", "12Q": "9000", "13S": "X", "14R": "X", 15: "PA", 16: "40000" });
     expect(person.unhandled).toEqual([
       "A W-2 shows box 12 code Q: nontaxable combat pay counts as earned income for the additional child tax credit and an IRA, and you can choose to count it for the earned income credit (Form 1040, line 1i) and the child and dependent care credit. This app doesn't work it out yet",
       "A W-2 has the 'Statutory employee' box in box 13 checked: its box 1 wages go on Schedule C with their expenses, without self-employment tax, and may get the qualified business income deduction, which this app doesn't work out yet",

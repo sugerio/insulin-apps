@@ -58,7 +58,8 @@
 "paPriorYearCredit":"0",
 "paEstimatedPayments":"0",
 "paExtensionPayment":"0",
-"paUseTax":"0"
+"paUseTax":"0",
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":true,
@@ -90,7 +91,8 @@
 "paLocality":"elsewhere",
 "livedInStateAllYear":true,
 "pa529":"0",
-"paAble":"0"
+"paAble":"0",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

@@ -55,6 +55,18 @@ describe("Virginia's 2026 return", () => {
     expect(blockers(input)).toEqual([]);
   });
 
+  it("gives each spouse their own income on the spouse tax adjustment's worksheet, a capital gain distribution too", () => {
+    // va-joint-children, the spouse also with $5,000 of capital gain distributions (Form 1099-DIV, box 2a).
+    const input = caseInput("va-joint-children.json");
+    input.answers.p2!.hasDividends = true;
+    input.slips.push({ id: "p2-div-0", person: "p2", type: "DIV", issuer: "Example Fund", boxes: { "1A": "0", "2A": "5000" } });
+    const evaluation = new Evaluation(rules, input);
+    const line = (id: string) => evaluation.line("p1", id).value?.toString();
+    expect([line("F760.9"), line("VASTA.1you"), line("VASTA.1spouse"), line("F760.17spouseVagi")]).toEqual(["125000", "90000", "35000", "35000"]);
+    // The spouse's context holds no second joint return.
+    expect(["F760.1", "F760.9", "F760.36", "VASTA.1you"].map((id) => evaluation.line("p2", id).value?.toString())).toEqual(["0", "0", "0", "0"]);
+  });
+
   it("refuses a Schedule CR credit (R1), and stops the printing", () => {
     const input = caseInput("va-single.json");
     input.answers.p1!.vaCredits = true;
@@ -95,6 +107,22 @@ describe("Virginia's 2026 return", () => {
     expect(blockers(input).join(" ")).toContain(SEPARATE);
     // Over it: va-separate itself.
     expect(unhandled(caseInput("va-separate.json"))).toEqual([]);
+  });
+
+  it("bars the credit for low-income individuals on a separate return when the spouse is 65 or older", () => {
+    // va-separate at a low income, the spouse 71: the family is over the guideline for two before the age deduction.
+    const input = caseInput("va-separate.json");
+    input.people.find((person) => person.id === "p2")!.birthDate = "1955-05-05";
+    for (const slip of input.slips.filter((each) => each.type === "W2")) {
+      const wages = slip.person === "p1" ? "14000" : "8000";
+      Object.assign(slip.boxes, { "1": wages, "2": "0", "4": String(Number(wages) * 0.062), "5": wages, "6": String(Number(wages) * 0.0145), "16": wages, "17": "100" });
+    }
+    const evaluation = new Evaluation(rules, input);
+    expect(unhandled(input, "p1")).toEqual([]);
+    expect(unhandled(input, "p2")).toEqual([]);
+    expect(evaluation.line("p1", "F760.18").value!.isZero()).toBe(false);
+    expect(evaluation.line("p1", "VA.barred").value?.toString()).toBe("1");
+    expect(evaluation.line("p1", "VAADJ.13").value?.toString()).toBe("0");
   });
 
   it("refuses a separate return whose spouse isn't in the year when the age deduction or the credit needs their income (R3c)", () => {

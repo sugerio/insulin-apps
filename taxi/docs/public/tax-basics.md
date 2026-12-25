@@ -425,14 +425,17 @@ tax: they come off below it. It adds the tax-exempt interest of other states' bo
 and taxable social security benefits. Someone 65 or older may take an age deduction of up to $12,000, less as income
 rises. For 2026, the standard deduction is $8,750 ($17,500 filing jointly), each exemption $930 and each 65 or older or
 blind box $800 more, and the tax is 2% to 5.75%. A couple filing jointly gets a spouse tax adjustment of up to $259. A
-family at or under the poverty guideline gets $300 for each exemption, or else the refundable Virginia earned income
-credit, 20% of the federal one, whichever is larger. Virginia's return is due May 1.
+family at or under the poverty guideline gets a credit of $300 for each exemption, up to its tax, or else the refundable
+Virginia earned income credit, 20% of the federal one, whichever is larger; neither goes to a family that claims the age
+deduction or the 65 or older or blind exemptions, or to someone another taxpayer can claim. Virginia's return is due
+May 1.
 
 In Taxi, Virginia's 2026 return comes when **Returns** offers 2026 for the United States. Taxi will then prepare Form 760
 with Schedule ADJ and Virginia Schedule A, from your federal return: Virginia's standard or itemized deductions
-(Virginia's itemized deductions take medical expenses over 10% of AGI and no limit on property taxes), its exemptions and
-age deduction, the deductions for child care and Commonwealth Savers contributions, the spouse tax adjustment, and the
-credit for low-income individuals or the Virginia earned income credit. Taxi doesn't prepare:
+(Virginia's itemized deductions take medical expenses over 10% of AGI, and state and local taxes without the federal
+limit, with Virginia's own limit at a high income), its exemptions and age deduction, the deductions for child care and
+Commonwealth Savers contributions, the spouse tax adjustment, and the credit for low-income individuals or the Virginia
+earned income credit. Taxi doesn't prepare:
 
 - a part-year or nonresident return, or the credit for tax paid to another state;
 - Virginia's Schedule CR credits, or its subtractions for military pay or retirement, National Guard pay or disability

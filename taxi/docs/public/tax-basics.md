@@ -171,6 +171,32 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   Registered domestic partners, partners in a civil union and common-law partners in Canada who never married each other
   aren't married to each other for the federal return, wherever they live, so they can't file jointly or as married
   filing separately with each other.
+- **Dependents and head of household.** A dependent is a qualifying child (your child, stepchild, foster child, brother
+  or sister, or a descendant of one, who lived with you more than half the year and meets the age test) or a qualifying
+  relative (someone related to you, or who lived with you all year, with gross income under $5,200 for 2025, whose
+  support you paid over half of). Someone who is another person's qualifying child is never your qualifying relative,
+  whether or not that person claims them, unless that person doesn't have to file a return and files none, or files only
+  to get back tax withheld or estimated tax paid. Head of household needs, besides being unmarried, either a qualifying
+  person who lived with you more than half the year in a home whose cost you paid over half of, or your father or mother
+  (by birth or adoption), your dependent, whose own home (or rest home) you paid over half the cost of for the whole
+  year: they don't have to live with you. A grandparent or stepparent qualifies you only by living with you more than
+  half the year, or, if they died during it, more than half of the part of it they were alive. Medical bills you pay
+  for a parent count toward their support, not toward the cost of their home.
+  When a child's parents are divorced or separated, or lived apart all of the last 6 months of the year, the parent the
+  child lived with more nights (the custodial parent) can release the claim to the other parent, on Form 8332 or, for a
+  decree or agreement that took effect after 1984 and before 2009, in its pages. When the parents together paid over half
+  of the child's support and had custody of the child for more than half the year, only the other parent then claims the
+  child as a dependent and for the child tax credit or the credit for other dependents, attaching the release to their
+  return every year. The release doesn't move head of household, the earned income credit or the credit for child care:
+  the custodial parent may still claim them, each under its own tests, and a child who makes them head of household
+  without being their dependent is named on page 1 of Form 1040. In
+  Taxi, Personal info asks about a parent who lived with you half the year or less whether they are your father or
+  mother, and whether you paid over half the cost of their home; about your child who lived with you half the year or
+  less, whether their other parent released them to you, and the release's conditions; whether a dependant lived more
+  than half the year with someone else who could count them as a qualifying child; and about your child, whether you
+  released them to their other parent. Finish names Form 8332, or the decree's pages, to attach; for a decree or agreement
+  made before 1985, nothing is attached, and Finish says to keep it with proof that you or your spouse paid at least $600
+  of the child's support. Taxi doesn't check the tie-breaker rules for a qualifying child someone else could also claim.
 - **Forms you get.** A Form W-2 from each employer, by January 31. A Form 1099-INT from a bank that paid you $10 or
   more of interest, and a Form 1099-DIV for dividends. A Form 1099-B from a broker for what you sold. A Form 1099-R for
   money from an IRA or pension, and a Form SSA-1099 for social security benefits. A Form 1099-NEC from a business that
@@ -184,7 +210,8 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   yourself in 2025. If one spouse filing separately itemizes, the other must too.
 - **Health savings accounts.** Contributions to an HSA, for someone covered by a high-deductible health plan, are
   deducted on Form 8889, up to $4,300 for self-only coverage or $8,550 for family coverage for 2025, plus $1,000 at 55
-  or older, less what your employer put in. What your employer put in includes your own pre-tax payroll contributions
+  or older, less what your employer put in. What someone else put in for you, such as a parent, counts as yours (Form
+  8889, line 2). What your employer put in includes your own pre-tax payroll contributions
   (box 12 of your W-2, code W): it counts against the limit, and you file Form 8889 even if that is all there is. The
   $1,000 is added to the limit on line 3, or on line 7 if you are married and count as having family coverage. Money
   taken out of an HSA is reported on Form 8889 too: what paid qualified medical expenses isn't taxed; anything else is
@@ -371,6 +398,40 @@ choose it. Finish shows a hint when the other way would cost less this year: on 
 Income offers each return's amounts from the other
 (**Use these amounts**). On the US return they are converted at the IRS's yearly average for the year, which the IRS
 posts after the year ends: until it is out, the panel brings nothing over and says why. A spouse who isn't a U.S. citizen or resident lets you file as head of household with a
-qualifying person. Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian funds, self-employment abroad and
-income from a third country aren't worked out: the return says so. A Canadian who isn't a U.S. citizen or resident and
-earns US income files Form 1040-NR, which Taxi doesn't prepare.
+qualifying person; the net investment income tax then starts at married filing separately's $125,000 of modified AGI,
+not $200,000 (Instructions for Form 8960, line 14). Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian
+funds, self-employment abroad and income from a third country aren't worked out: the return says so. A Canadian who
+isn't a U.S. citizen or resident and earns US income files Form 1040-NR, which Taxi doesn't prepare.
+
+### U.S. Government pay, and tips or overtime, with the exclusion
+
+Pay you received as an employee of the U.S. Government (a federal agency, an embassy or consulate, the armed forces, or
+a military exchange, commissary or club, even one paid from nonappropriated funds) isn't foreign earned income and
+can't be excluded (Instructions for Form 2555, Who Qualifies; Pub. 516). Pay from a private company isn't such pay,
+even when the company works under a contract with the U.S. Government. Someone on a personal services contract directly
+with a U.S. agency or embassy is usually its employee, and that pay can't be excluded either: such a contract creates an
+employer-employee relationship with the government (FAR 37.104(a)). A spouse's government pay doesn't stop the other
+spouse's exclusion.
+
+In Taxi, when you claim the exclusion, Income asks whether any of the wages you would exclude were paid to you as an
+employee of the U.S. Government. Taxi doesn't separate such pay from other wages, so a Yes is refused: if all your wages
+from work in Canada are such pay, answer No to excluding them, and the return is worked out without the exclusion. Taxi
+also doesn't work out the exclusion on a return that deducts qualified tips or overtime (Schedule 1-A), even when the
+tips or overtime aren't the excluded pay, such as one spouse's tips from work in the United States: the return says
+so.
+
+### Foreign tax on Forms 1099 without Form 1116
+
+Foreign tax of $300 or less ($600 jointly) can be a credit without Form 1116 only when all your income from outside
+the United States is passive income, such as interest and dividends, reported on qualified payee statements: Forms
+1099-DIV and 1099-INT, or a Schedule K-1 (Form 1041) or Schedule K-3, which Taxi doesn't take (the election in the
+Instructions for Form 1116). Wages for work done abroad, even on a W-2, aren't passive income, and interest or
+dividends paid in Canada come on no such statement (a T5, or a TFSA's), so either makes it unavailable, for either
+spouse of a joint return.
+
+In Taxi, with Canadian wages, interest or dividends, or a W-2's wages for work in Canada, that tax needs Form 1116, which
+Taxi prepares only for Canadian tax: the return says so. Someone living in the United States with such tax is asked
+whether they had other income from outside the United States in the year, such as wages for days worked abroad,
+interest from a bank account abroad, or rent or a pension from abroad; a Yes, from either spouse of a joint return, is
+refused the same way. Wages excluded on Form 2555 count too: whether they do is left open by the instructions, and Taxi
+takes the safer reading.

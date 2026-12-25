@@ -97,7 +97,9 @@ return (such as Texas or Florida) needs none.
 **State returns.** A state's return is prepared beside the federal one for a full-year resident of a state whose rules
 Taxi has for the year: its result and refund or amount owed are on the summary and on Finish, and its forms print after
 the federal ones, with where to mail them. The state tax withheld on W-2s (boxes 15 to 17) and in the state boxes of
-1099s goes to the state you lived in on December 31. Taxi asks whether you lived in that state all year, and says what
+1099s goes to the state you lived in on December 31, except New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC:
+no New York form takes it, so the New York return says so instead, and isn't printed (check with the payer whether it
+was paid to New York). Taxi asks whether you lived in that state all year, and says what
 it doesn't prepare, and doesn't print the return, when:
 
 - you or your spouse didn't live in the state all year: the state's part-year or nonresident return;
@@ -128,12 +130,14 @@ The US return covers:
   or D) and that need no adjustment go on Schedule D, lines 1a and 8a. A capital loss is deducted up to $3,000 ($1,500
   filing separately), and a loss carried over from the year before is asked. Qualified dividends and long-term gains are taxed at
   0%, 15% or 20% (the Qualified Dividends and Capital Gain Tax Worksheet). Foreign tax on these forms of $300 or less
-  ($600 jointly) is a credit, without Form 1116.
+  ($600 jointly) is a credit, without Form 1116, when all the income from outside the United States is interest and
+  dividends on Forms 1099: someone living in the United States with such tax is asked whether they had any other.
 - Living in Canada: Canadian wages, interest and dividends in US dollars, and the foreign tax credit for the Canadian
   income tax on Form 1116 (the general and passive categories, the high-tax kickout), or the foreign earned income
   exclusion on Form 2555 for a qualifying period of the whole tax year, with hints when the other way would cost less this
-  year. The earned income credit needs a main home in the United States; a spouse who wasn't a U.S. citizen or resident
-  allows head of household. Accounts and assets abroad add Schedule B, the FBAR and Form 8938 as forms to file, and
+  year (whoever claims the exclusion is asked whether any of the wages are pay as an employee of the U.S. Government,
+  which can't be excluded). The earned income credit needs a main home in the United States; a spouse who wasn't a U.S.
+  citizen or resident allows head of household, with the net investment income tax from $125,000 of modified AGI. Accounts and assets abroad add Schedule B, the FBAR and Form 8938 as forms to file, and
   state tax withheld a state's nonresident return.
 - Retirement income: IRA distributions and pensions on Form 1099-R, with the taxable amount in box 2a and the
   distribution code in box 7 (codes 1, 2, 3, 4 and 7, and direct rollovers G and H). An early distribution (code 1)
@@ -158,7 +162,11 @@ The US return covers:
   who can take it (income, investment income, valid SSNs, age without a child, filing separately), and the smaller of
   the credits on earned income and on AGI when the worksheet asks for both.
 - The credit for child and dependent care expenses (Form 2441): care for a child under 13, or for a dependant who
-  can't care for themselves, so you could work. The care for each person is asked on their card. The credit is 35% to
+  can't care for themselves, so you could work. The care for each person is asked on their card, and its help says what
+  Form 2441's instructions leave out: summer school, tutoring, overnight camp and school from kindergarten up;
+  transportation the care provider doesn't give; food or clothing, unless it is a small part of the care and can't be priced apart; child support; care a state social service agency paid back; an
+  expense also deducted as a medical expense; and care outside your home of someone 13 or older who doesn't spend at
+  least 8 hours a day in it. Your share of the employment taxes on a care provider's wages counts. The credit is 35% to
   20% of up to $3,000 of care ($6,000 for two or more people), limited by the earned income of each spouse. It is
   taken before the child tax credit, so more of that one can be refunded. Dependent care benefits from an employer
   (box 10 of the W-2) are excluded up to $5,000, and the rest is taxed as wages; so are 2024 benefits used in 2025's
@@ -176,7 +184,16 @@ The US return covers:
   Filing jointly, a spouse who was a full-time student or couldn't care for themselves, and had no wages, counts as
   earning $250 ($500) a month.
 - The education credits (Form 8863), for you, your spouse filing jointly, or a dependant 14 or older. You enter each
-  student's tuition and required fees, less tax-free scholarships, and choose the credit. The American opportunity
+  student's tuition and the fees they had to pay the school, less tax-free scholarships and grants and less refunds of
+  these expenses received in the year, or after it but before you file (box 1 of the Forms 1098-T, less boxes 5 and 10,
+  an insurer's being its own form, already leaves out the school's refunds in the year of that year's payments, its
+  scholarships and grants, and an insurer's refunds: don't take those off again), and choose the credit. Books, supplies
+  and equipment for the courses count for the American opportunity credit wherever they were bought, and for the
+  lifetime learning credit only if they had to be paid to the school: the expenses are asked before the credit is
+  chosen, so the help says both. Either credit needs a Form 1098-T from the school, unless it doesn't have to send one,
+  or didn't though it was asked for one after its deadline and before you file, and given what it needed (then keep
+  proof of the enrollment and of what was paid).
+  The American opportunity
   credit is all of the first $2,000 and 25% of the next $2,000 for each student, and 40% of it is refundable. The
   lifetime learning credit is 20% of up to $10,000 for the return. Both are smaller from $80,000 of modified AGI
   ($160,000 jointly), and none is left at $90,000 ($180,000). They come after the care credit and before the child tax
@@ -203,8 +220,8 @@ The US return covers:
   It lowers the AGI. Filing separately, or if someone can claim you, you can't deduct it.
 - Adjustments: contributions to a traditional IRA (up to $7,000, $8,000 at 50 or older), smaller in the phase-out
   when you or your spouse are covered by a retirement plan at work (filing separately while you lived together, it is
-  gone at $10,000 of modified AGI); and contributions to a health savings account
-  (Form 8889), up to the year's limit less what your employer put in (box 12 of the W-2, code W, which alone puts the
+  gone at $10,000 of modified AGI); and contributions to a health savings account made by you, or by someone else for
+  you such as a parent, but not by your employer (Form 8889, line 2), up to the year's limit less what your employer put in (box 12 of the W-2, code W, which alone puts the
   HSA on your return), with money taken out of it for qualified medical expenses on Form 8889, Part II. When both spouses can
   contribute and either has family coverage, they share the family limit, half each unless they agree on another
   split, filing jointly or separately (with only your return here, Deductions asks about your spouse's). Someone who
@@ -214,13 +231,15 @@ The US return covers:
   investment income tax on interest, dividends and gains, and a credit for excess social security tax withheld by two
   or more employers.
 
-These come in later versions: a parent's release of the claim to a child (Form 8332), allocated tips (box 8 of the
-W-2) and unreported tips (Form 4137), a business loss, a household employee (Schedule H), other income (unemployment,
+These come in later versions: allocated tips (box 8 of the W-2) and unreported tips (Form 4137), a business loss, a
+household employee (Schedule H), other income (unemployment,
 rent, alimony and the like: asked on Income), sales that need Form 8949, the 28% and section 1250 rates (the Schedule D
 Tax Worksheet), foreign tax on Forms 1099 over $300 without Canadian tax (Form 1116 is prepared only for Canadian tax),
 Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian mutual funds (Form 8621), self-employment abroad,
 income from a country other than Canada, itemized deductions with Form 1116, a qualifying period of part of the year for
-Form 2555, a 1099-R code other than those above or a taxable amount the payer
+Form 2555, pay as an employee of the U.S. Government excluded on Form 2555, the exclusion on a return with a qualified
+tips or overtime deduction, foreign tax on Forms 1099 with Canadian income or other income from outside the United
+States (Form 1116), a 1099-R code other than those above or a taxable amount the payer
 didn't figure, nondeductible IRA contributions (Form 8606), an exception to the 10% tax (Form 5329), HSA coverage for
 part of the year or coverage that changed between self-only and family, HSA contributions over the limit, by someone
 who wasn't eligible in any month of 2025 or by someone who can be claimed as a dependent (an excess contribution, Form
@@ -271,6 +290,21 @@ return with Form 8863 before this changed and any of these was yours, print it a
 Form 1040 line 29 can be lower or gone, and the refund smaller. If you already mailed it, a return already filed is
 corrected with Form 1040-X, which Taxi doesn't prepare.
 
+**A 2025 US return with care, education or an HSA, printed earlier.** The help of these questions used to leave out
+what the credits and deductions don't count, or count: summer school, tutoring, transportation, child support and the
+rest of what isn't care (above); that books count for the lifetime learning credit only if paid to the school, and that
+refunds reduce the education expenses (those not already out of box 1 of the Forms 1098-T less boxes 5 and 10, above);
+and HSA contributions someone else made for you. If you printed a 2025 US return
+before this changed and counted care or education expenses these credits don't count, take them out, print it again and
+compare: the care credit (Form 2441) or the education credit (Form 8863) may have been too high and, with dependent care
+benefits from your employer (box 10 of your W-2), the benefits taxed on Form 1040 line 1e too low. If someone else put
+money into your HSA for 2025 and you left it out, add it, print it again and compare: the HSA deduction (Form 8889, line
+13) may have been too low. If you already mailed it and it differs, a return already filed is corrected with Form 1040-X
+(and New York's Form IT-201-X, or California's Form 540 with Schedule X, when it changes them), which Taxi doesn't
+prepare. An education expense refunded after you filed is different: it doesn't change that return, and the part of the
+credit it undoes is added to the tax of the year you received the refund (Form 1040, line 16, "ECR"), which Taxi doesn't
+work out yet.
+
 **A 2025 US return filed separately with a high income, printed earlier.** Taxi used to work out the alternative
 minimum tax of a married person filing separately with alternative minimum taxable income over $900,350 (Form 6251,
 line 4) without adding back the part of the exemption the IRS's instructions for that line add back, so it could be too
@@ -288,6 +322,37 @@ no Form 2441 then: the care credit (Form 2441, Schedule 3 line 2), your income (
 on Form IT-216 (lines 14, 24 and 25, and line 64 of Form IT-201) and California's on FTB 3506 can change. If you already
 mailed it and they differ, a return already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or
 California's Form 540 with Schedule X), which Taxi doesn't prepare.
+
+**A 2025 US return with a parent or a child living elsewhere, printed earlier.** Taxi used to make you head of household
+through a parent who didn't live with you whenever you paid over half the cost of your own home, for a grandparent or
+stepparent too, instead of only through your father or mother when you paid over half the cost of their home; to count
+as your dependent someone who lived more than half the year with another person who could count them as a qualifying
+child, such as a child who lived mostly with their other parent; and to give the child tax credit, or the credit for
+other dependents, to a parent who had released their child to the other parent on Form 8332. A child released to you got
+at most the credit for other dependents, never the child tax credit. If you printed a 2025 US return before this changed
+with a parent, grandparent or stepparent who lived with you half the year or less, a dependant who lived with you half
+the year or less, an aunt, uncle, cousin, in-law or other relative, or an unrelated dependant, or if you released your
+child to their other parent, answer the new questions on each dependant's card and print it again: the filing status,
+the credits on lines 19 and 28 of Form 1040, and the refund or amount owed can change, and so can the New York and
+California returns, which count your federal dependents. Answers saved before keep the months you entered, and the new
+questions don't change them: if a dependant died in 2025, check their months, counting only the part of 2025 they were
+alive (12 if your home was theirs all of that time, 7 if it was theirs more than half of that time, and otherwise the
+months they lived with you, or 0 for a child also born in 2025). A grandparent or stepparent who lived with you until
+they died makes you head of household only when their months say so. If you already mailed it and the amounts differ, a
+return already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or California's Form 540 with Schedule
+X), which Taxi doesn't prepare.
+
+**A 2025 US return with income from abroad, printed earlier.** Taxi used to take foreign tax on Forms 1099-DIV and
+1099-INT of $300 or less ($600 jointly) as a credit without Form 1116 even when you, or your spouse filing jointly, had
+Canadian wages, a W-2's wages for work in Canada, or interest or dividends paid in Canada, or other income from outside
+the United States; to exclude wages on Form 2555 without asking whether they were pay as an employee of the U.S.
+Government, which can't be excluded; to take the exclusion together with a qualified tips or overtime deduction
+(Schedule 1-A); and to start the net investment income tax at $200,000 of modified AGI for a head of household married to
+a nonresident alien, where it starts at $125,000. If you printed a 2025 US return before this changed and any of these
+was yours, answer the new questions on Income and print it again. For the first three, Taxi now says it doesn't work the
+return out (with only U.S. Government pay from work in Canada, answer No to excluding it: the return is worked out
+without the exclusion, and the tax can be higher). For the last, Form 8960 line 14 is now $125,000, so the net investment
+income tax (Schedule 2, line 12) and the total tax can be higher. If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
 
 **Form 2441's line 2 and New York's Form IT-216 line 3, printed earlier.** Taxi used to list on these lines only the
 people with care paid, in the order Profile lists them (children before other dependants, the oldest first), three at

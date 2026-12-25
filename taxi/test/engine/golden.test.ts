@@ -40,6 +40,9 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.otherIncome": "other income (unemployment, rent and the like): zero, or says so",
   "SCOPE.investments": "1099-B summaries that need Form 8949: zero, or says so",
   "SCOPE.retirement": "Forms 1099-R this app doesn't work out: zero, or says so",
+  "SCOPE.ira": "IRA contributions over the limit, or Roth contributions in the Roth phase-out: zero, or says so (ira-*.json, test/engine/us-2026.test.ts)",
+  "US.ownIraScope": "one person's IRA contributions this app doesn't work out: zero, or says so",
+  "US.spouseIraScope": "a spouse's IRA contributions this app doesn't work out, on a joint return: zero, or says so",
   "SCOPE.tips": "tips not reported to an employer (Form 4137, Form 1040 line 1c): zero, or says so (tips-not-reported.json)",
   "SCOPE.dividends": "qualified dividends on Forms 1099-DIV more than the ordinary dividends: zero, or says so (test/engine/us-help-checks.test.ts)",
   "SCOPE.socialSecurity": "social security benefits repaid, more than the benefits (Pub. 915): zero, or says so (ss-repaid-more-than-benefits.json)",
@@ -99,10 +102,25 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
   "us-2025": {
     // Form 8960 line 9b (SUG-8957): non-zero in us-2026's f8960-9b-nyc.json and f8960-9b-salt-cap.json; 2025's rows of
     // them are printed from those cases a year back in us-forms.test.ts.
+    // The IRA limits, excess contributions and Roth contributions (SUG-8916 D2) and the spouse's Form 8606 (D1): non-zero
+    // in us-2026's ira-*.json.
     // SUG-8916 D4 and SUG-9157 CA7 (SUG-9798): a W-2 pension from a nonqualified plan (box NQ) on Schedule 1 line 8t,
     // New York's line 16 and FTB 3514 line 15: non-zero in us-2026's w2-*.json; 2025's printed rows of them are checked a
     // year back in us-forms.test.ts.
-    lines: only("F8960.9b", "F8960.9d", "F8960.11", "US.ownNqdcPension", "S1.8t", "IT201.16", "CAL.ownNqdcPension", "F3514.15"),
+    lines: only(
+      "F8960.9b",
+      "F8960.9d",
+      "F8960.11",
+      "US.spouseIraNondeductible",
+      "US.ownRothContribution",
+      "US.ownIraExcess",
+      "US.ownRothExcess",
+      "US.ownNqdcPension",
+      "S1.8t",
+      "IT201.16",
+      "CAL.ownNqdcPension",
+      "F3514.15",
+    ),
     why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
   },
   // US 2026: a dependant's lifetime learning credit on an ITIN applied for with no other benefit claimed for them (SUG-8920

@@ -268,9 +268,10 @@ questions:
     ask: Virginia consumer's use tax
     help: >-
       The sales tax due on things you bought in {year} from sellers who didn't charge Virginia sales tax, such as online
-      or out of state: 5.3% of the price; 6% in Northern Virginia, Hampton Roads and Central Virginia; 6.3% in the
-      localities of the Historic Triangle region outside it, and 7% in the Historic Triangle; 1% on food and personal
-      hygiene products (Form 760, line 33). Enter 0 if none.
+      or out of state: 5.3% of the price; 6% in Northern Virginia, Hampton Roads and Central Virginia; 7% in the Historic
+      Triangle (James City County, Williamsburg and York County); 6.3% in the City of Danville and the counties of
+      Charlotte, Gloucester, Halifax, Henry, Northampton, Patrick and Pittsylvania; 1% on food and personal hygiene
+      products (Form 760, line 33). Enter 0 if none.
     default: 0
   vaDependantIncome:
     type: money
@@ -479,9 +480,11 @@ lines:
   VAAGE.1:
     label: Age Deduction Worksheet, filers whose age deduction is income based
     formula: >-
-      if(line.VA.return == 0, 0, line.VA.ownAgeIncome + if(line.VA.joint == 1 or (line.US.separate == 1 and family.partnerInYear),
+      if(line.VA.return == 0, 0, line.VA.ownAgeIncome + if(line.VA.joint == 1 or (line.US.separate == 1 and family.partnerInYear and spouse.line.VA.files == 1),
       if(spouse.person.ageDayBefore >= 65 and spouse.person.ageDayBefore < 88, 1, 0), 0))
-    source: "Instructions, p.11, Age Deduction Worksheet, line 1"
+    source: >-
+      Instructions, p.11, Age Deduction Worksheet, line 1: the filers who claim it, so filing separately the spouse only
+      when they file a Virginia return too (SUG-7126's figures, revision 3); line 2's income is still both spouses'
   VAAGE.2:
     label: Age Deduction Worksheet, federal AGI (both spouses' when married)
     formula: >-
@@ -689,8 +692,8 @@ lines:
     source: "Instructions, p.13, Spouse Tax Adjustment Worksheet, line 6"
   VASTA.7:
     label: Spouse tax adjustment, half of line 4
-    formula: "if(line.VA.staApplies == 1 and line.VA.staMost == 0, line.VASTA.4 / 2, 0)"
-    source: "Instructions, p.13, Spouse Tax Adjustment Worksheet, line 7"
+    formula: "if(line.VA.staApplies == 1 and line.VA.staMost == 0, round(line.VASTA.4 / 2, 0), 0)"
+    source: "Instructions, p.13, Spouse Tax Adjustment Worksheet, line 7, rounded to the dollar, 50 cents up (p.10, Dollar Amounts)"
   VASTA.8:
     label: Spouse tax adjustment, tax on the smaller of lines 5 and 7
     formula: "if(line.VA.staApplies == 1 and line.VA.staMost == 0, round(bracket(param.vaRates, min(line.VASTA.5, line.VASTA.7)), 0), 0)"

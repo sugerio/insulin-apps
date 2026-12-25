@@ -481,10 +481,10 @@ tax: they come off below it. It adds the tax-exempt interest of other states' bo
 and taxable social security benefits. Someone 65 or older may take an age deduction of up to $12,000, less as income
 rises. For 2026, the standard deduction is $8,750 ($17,500 filing jointly), each exemption $930 and each 65 or older or
 blind box $800 more, and the tax is 2% to 5.75%. A couple filing jointly gets a spouse tax adjustment of up to $259. A
-family at or under the poverty guideline gets a credit of $300 for each exemption, up to its tax, or else the refundable
-Virginia earned income credit, 20% of the federal one, whichever is larger; neither goes to a family that claims the age
-deduction or the 65 or older or blind exemptions, or to someone another taxpayer can claim. Virginia's return is due
-May 1.
+family at or under the poverty guideline can get a credit of $300 for each exemption, up to its tax, and a family with a
+federal earned income credit the refundable Virginia earned income credit, 20% of the federal one, whatever its income:
+it takes whichever is larger. Neither goes to a family that claims the age deduction or the 65 or older or blind
+exemptions, or to someone another taxpayer can claim. Virginia's return is due May 1.
 
 In Taxi, Virginia's 2026 return comes when **Returns** offers 2026 for the United States. Taxi will then prepare Form 760
 with Schedule ADJ and Virginia Schedule A, from your federal return: Virginia's standard or itemized deductions

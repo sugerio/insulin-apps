@@ -86,6 +86,32 @@ describe("Virginia's 2026 return", () => {
     expect([line("S1.8t"), line("F760.9"), line("VASTA.1you"), line("VASTA.1spouse"), line("F760.17spouseVagi")]).toEqual(["5000", "125000", "90000", "35000", "35000"]);
   });
 
+  it("rounds the spouse tax adjustment's line 7, half of line 4, to the dollar", () => {
+    // va-retirees-joint with $9 more of pension: line 4 is $5,049, so line 7 is $2,525 (50 cents up, Instructions p.10),
+    // and lines 8 and 9 are $51 each on the rate schedule: the adjustment is $122 less $102.
+    const input = caseInput("va-retirees-joint.json");
+    const pension = input.slips.find((slip) => slip.type === "R")!;
+    for (const box of ["1", "2A"]) pension.boxes[box] = String(Number(pension.boxes[box]) + 9);
+    const evaluation = new Evaluation(rules, input);
+    expect(["VASTA.4", "VASTA.7", "VASTA.8", "VASTA.9", "VASTA.12"].map((id) => evaluation.line("p1", id).value?.toString())).toEqual(["5049", "2525", "51", "51", "20"]);
+  });
+
+  it("counts on the age deduction worksheet's line 1 only a spouse who files a Virginia return", () => {
+    // va-separate-seniors with Karl in North Carolina, with $45,000 of wages there, and Rosa's pension $40,000: their
+    // combined adjusted federal AGI, $85,000, is $10,000 over the married limit. Karl files no Form 760, so Rosa's
+    // worksheet has 1 on line 1 (Figures, revision 3: "if Rosa chose not to file …, Karl's worksheet would have 1 on
+    // line 1"): $12,000 less $10,000, all hers.
+    const input = caseInput("va-separate-seniors.json");
+    input.people.find((person) => person.id === "p2")!.province = "NC";
+    Object.assign(input.slips.find((slip) => slip.person === "p1" && slip.type === "R")!.boxes, { "1": "40000", "2A": "40000" });
+    Object.assign(input.slips.find((slip) => slip.person === "p2" && slip.type === "W2")!.boxes, {
+      "1": "45000", "4": "2790", "5": "45000", "6": "652.5", "15": "NC", "16": "45000", "17": "2500",
+    });
+    const evaluation = new Evaluation(rules, input);
+    expect(["VAAGE.1", "VAAGE.8", "VAAGE.14", "F760.4"].map((id) => evaluation.line("p1", id).value?.toString())).toEqual(["1", "85000", "2000", "2000"]);
+    expect(unhandled(input)).toEqual([]);
+  });
+
   it("counts a dependant's W-2 pension from a nonqualified plan (Schedule 1 line 8t) as earned income for the standard deduction", () => {
     // va-dependent-student, the student also with a $2,000 pension from a nonqualified deferred compensation plan on a
     // W-2 (box 11; box NQ). Line 11 is the smaller of the standard deduction and the earned income (Instructions, p.12),

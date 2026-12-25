@@ -370,7 +370,8 @@ lines:
     source: >-
       Instructions, p.26, line 10: filing separately, the spouse's VAGI from their Form 760 (with their dependants'
       income), or worked out as if they filed one: here, for a spouse who isn't a Virginia resident, federal AGI less the
-      taxable social security benefits
+      taxable social security benefits (their other Virginia additions and subtractions, age deduction and dependants'
+      income aren't counted)
   VA.familyGuideline:
     label: 2026 poverty guideline for the family, the spouse and their dependants too filing separately
     formula: >-
@@ -729,7 +730,7 @@ lines:
   VAADJ.10:
     label: Family Virginia adjusted gross income
     formula: >-
-      if(line.VA.return == 0, 0, line.F760.9 + if(line.VA.ownDependants > 0 and line.F760.9 + line.F760.4 <= line.VA.guideline,
+      if(line.VA.return == 0, 0, line.F760.9 + if(line.VA.ownDependants > 0 and line.F760.9 + line.F760.4 <= line.VA.familyGuideline,
       round(answer.vaDependantIncome, 0), 0))
     source: >-
       Schedule ADJ, line 10: the VAGI of the filers and of each dependant claimed. Asked only when the family's VAGI

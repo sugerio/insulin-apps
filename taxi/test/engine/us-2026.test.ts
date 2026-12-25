@@ -1,7 +1,10 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import type { Slip } from "#shared";
+import { printedReturn } from "../../src/app/server/lib/forms.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { findHints } from "../../src/app/shared/engine/hints.ts";
 import type { Formula } from "../../src/app/shared/engine/formula.ts";
 import { notesOf } from "../../src/app/shared/print.ts";
@@ -264,6 +267,167 @@ describe("what the 2026 US return says it doesn't handle", () => {
       "The care a dependent care account paid for someone can't be more than their care: check it on their card on Personal info",
     ]);
     expect(paid("8000.01").lines.find((line) => line.id === "F1040.24")!.value).toBeNull();
+  });
+});
+
+describe("Form 8960 line 9b in 2026, from 2025's lines (SUG-8957)", () => {
+  // The golden cases f8960-*.json give the amounts (SUG-8950's Fix D, for 2026); these check the note and the guards.
+  const line = (input: EngineInput, id: string) => new Evaluation(rules, input).line("p1", id);
+  // §D.2's note with D1's and D2's amounts; D2's income taxes are their share of what 2026's $40,400 limit leaves.
+  const method =
+    'a method the Instructions for Form 8960 name as reasonable ("Reasonable method allocations"). Property taxes on your home aren\'t allocated. You may use another reasonable method';
+  const said: Record<string, string> = {
+    "f8960-9b-nyc": `Form 8960, line 9b: $1,500.00 of the $24,000.00 of state and local income taxes you deducted on Schedule A is allocated to your net investment income, by the ratio of Form 8960 line 8 ($20,000.00) to your AGI ($320,000.00), ${method}`,
+    "f8960-9b-salt-cap": `Form 8960, line 9b: $2,992.59 of the $26,933.33 income-tax share of the $40,400.00 of state and local taxes you deducted on Schedule A (line 5e, after the limit) is allocated to your net investment income, by the ratio of Form 8960 line 8 ($50,000.00) to your AGI ($450,000.00), ${method}`,
+  };
+  const allocations = (evaluation: Evaluation, where: "finish" | "worksheet") => notesOf(rules, evaluation, "p1", where).filter((note) => note.startsWith("Form 8960, line 9b:"));
+
+  it("says how line 9b was worked out, with its amounts, on Finish and the worksheet, only when it is more than 0 and the return has the tax", () => {
+    // D1 with $150,000 of wages: MAGI $170,000, under the $200,000 threshold, so no tax and no Form 8960, though line 9b
+    // is still worked out (24,000 × 20,000 / 170,000 = 2,823.53).
+    const under = golden("us-2026", "f8960-9b-nyc").input;
+    const w2 = under.slips.find((slip) => slip.type === "W2")!;
+    for (const box of ["1", "5", "16", "18"]) w2.boxes[box] = "150000";
+    expect(line(under, "F8960.9b").value?.toString()).toBe("2823.53");
+    expect(line(under, "F8960.17").value?.toString()).toBe("0");
+    for (const [name, input, says] of [
+      ["f8960-9b-nyc", golden("us-2026", "f8960-9b-nyc").input, [said["f8960-9b-nyc"]]],
+      ["f8960-9b-salt-cap", golden("us-2026", "f8960-9b-salt-cap").input, [said["f8960-9b-salt-cap"]]],
+      ["f8960-9b-non-itemizer", golden("us-2026", "f8960-9b-non-itemizer").input, []],
+      ["f8960-magi-over-no-nii", golden("us-2026", "f8960-magi-over-no-nii").input, []],
+      ["under the threshold", under, []],
+    ] as const) {
+      const evaluation = new Evaluation(rules, input);
+      for (const where of ["finish", "worksheet"] as const) expect(allocations(evaluation, where), `${name} ${where}`).toEqual(says);
+    }
+  });
+
+  it("lists on the worksheet the amounts the note's method uses, as the note says them: line 8, AGI, the income taxes deducted and line 9b", () => {
+    // D2's income taxes are their share of what the limit leaves: 40,400 × 30,000 / 45,000 = 26,933.33.
+    for (const [name, amounts] of [
+      ["f8960-9b-nyc", { "F8960.8": "$20,000.00", "F1040.11a": "$320,000.00", "F8960.incomeTax": "$24,000.00", "F8960.9b": "$1,500.00" }],
+      ["f8960-9b-salt-cap", { "F8960.8": "$50,000.00", "F1040.11a": "$450,000.00", "F8960.incomeTax": "$26,933.33", "F8960.9b": "$2,992.59" }],
+    ] as const) {
+      const input = golden("us-2026", name).input;
+      const evaluation = new Evaluation(rules, input);
+      const slips = input.slips.map((slip): Slip => ({ ...slip, personId: slip.person, status: "confirmed", source: "manual", documentId: null, unsure: [], confirmedAt: 0, updatedAt: 0 }));
+      const worksheet = printedReturn(rules, evaluation, {
+        year: { year: 2026, country: "us" },
+        joint: false,
+        personId: "p1",
+        name: input.people[0]!.name,
+        facts: personalFacts(evaluation.input, "p1", { joint: false }),
+        language: "en",
+        slips,
+        people: [{ personId: "p1", name: input.people[0]!.name, answers: input.answers.p1 ?? {} }],
+        hints: [],
+        now: 1_798_761_600_000,
+      }).worksheet([]);
+      const rows = (heading: string) => worksheet.sections.find((section) => section.heading === heading)?.rows ?? [];
+      for (const [id, amount] of Object.entries(amounts)) expect(rows("How each line is worked out").find((row) => row.text.startsWith(`${id}  `))?.amount, `${name} ${id}`).toBe(amount);
+      expect(rows("Notes on filing").map((row) => row.text), name).toContain(said[name]);
+    }
+  });
+
+  it("allocates nothing for an itemizer without state and local taxes, and divides by none of them", () => {
+    const input = golden("us-2026", "f8960-9b-nyc").input;
+    const w2 = input.slips.find((slip) => slip.type === "W2")!;
+    for (const box of ["15", "16", "17", "18", "19", "20"]) delete w2.boxes[box];
+    input.people[0]!.province = "FL";
+    expect(line(input, "US.itemizes").value?.toString()).toBe("1");
+    expect(line(input, "SA.5d").value?.toString()).toBe("0");
+    for (const id of ["F8960.incomeTax", "F8960.9b", "F8960.11"]) expect(line(input, id).value?.toString(), id).toBe("0");
+    expect(line(input, "F8960.12").status).toBe("complete");
+    expect(line(input, "F8960.12").value?.toString()).toBe("20000");
+  });
+
+  it("allocates nothing when line 8 is a loss: no negative line 9b", () => {
+    // The interest replaced by a $6,000 capital loss, of which $3,000 is on Form 1040 line 7a and Form 8960 line 8.
+    const input = golden("us-2026", "f8960-9b-nyc").input;
+    input.answers.p1 = { ...input.answers.p1, hasInterest: false, hasBrokerSales: true };
+    input.slips = [...input.slips.filter((slip) => slip.type !== "INT"), { id: "p1-b-0", person: "p1", type: "B", issuer: "Big Broker", boxes: { CAT: "A", "1D": "10000", "1E": "16000" } }];
+    expect(line(input, "F8960.8").value?.toString()).toBe("-3000");
+    for (const id of ["F8960.ratio", "F8960.9b", "F8960.12", "F8960.17"]) expect(line(input, id).value?.toString(), id).toBe("0");
+  });
+
+  it("allocates at most all of the income taxes, when line 8 is more than AGI", () => {
+    // $20,000 of interest and no wages, less a $4,400 HSA deduction: AGI $15,600. Itemized: $20,000 of mortgage interest
+    // and $300 of state income tax, all of it on line 9b (not 300 × 20,000 / 15,600 = 384.62).
+    const input = golden("us-2026", "f8960-9b-nyc").input;
+    input.people[0]!.province = "FL";
+    input.answers.p1 = { ...input.answers.p1, hasWages: false, itemStateTax: "300", hasHsa: true, hsaContributions: "4400", hsaCoverage: "self", hsaAllYear: "yes", hsaNonMedical: "no", hsaDistributed: "no", hsaOtherCases: "no" };
+    input.slips = input.slips.filter((slip) => slip.type !== "W2");
+    expect(line(input, "F1040.11a").value?.toString()).toBe("15600");
+    expect(line(input, "US.itemizes").value?.toString()).toBe("1");
+    expect(line(input, "F8960.ratio").value?.toString()).toBe("1");
+    expect(line(input, "F8960.9b").value?.toString()).toBe("300");
+    expect(line(input, "F8960.12").value?.toString()).toBe("19700");
+  });
+
+  it("asks a joint return's spouse nothing for the note: their income is on the return of the person preparing", () => {
+    // itemized-joint with $20,000 of interest on Ada's Form 1099-INT: MAGI $270,000, over the $250,000 threshold; line 9b
+    // is the $12,000 of state income tax both withheld, × 20,000 / 270,000 = 888.89, and line 17 3.8% of 19,111.11 =
+    // 726.22. Ben has no return of his own, so the note isn't worked out from his side, which would ask him whether the
+    // mortgages qualify (Schedule A line 8a), a question Ada answers for the return. The same in 2025, whose note this is.
+    const input = golden("us-2026", "itemized-joint").input;
+    input.answers.p1 = { ...input.answers.p1, hasInterest: true };
+    input.slips.push({ id: "p1-int-0", person: "p1", type: "INT", issuer: "Harbor Savings", boxes: { 1: "20000" } });
+    for (const [year, yearRules] of [[2026, rules], [2025, rules2025]] as const) {
+      const evaluation = new Evaluation(yearRules, { ...input, year });
+      expect(["F8960.9b", "F8960.17"].map((id) => evaluation.line("p1", id).value?.toString()), `${year}`).toEqual(["888.89", "726.22"]);
+      expect(evaluation.result().people.map((each) => [each.personId, each.missing.map((missing) => missing.question)]), `${year}`).toEqual([["p1", []], ["p2", []]]);
+      expect(notesOf(yearRules, evaluation, "p1", "finish").filter((note) => note.startsWith("Form 8960, line 9b: $888.89 of the $12,000.00")), `${year}`).toHaveLength(1);
+    }
+  });
+
+  // §D.3: from 2026, line 9b's income taxes may be limited above IRC 68's threshold (the draft i8960's Lines 9 and 10
+  // Section 68 Limitation Worksheet), which Taxi doesn't work out yet. The worksheet leaves line 9b whole when it is no
+  // more than the itemized deductions after the limit (SA.17; Regulations 1.1411-4(f)(7)(ii)), so only a line 9b over
+  // SA.17 is refused (tax check SUG-9590, R1).
+  const SECTION_68 =
+    "Above $640,600 of taxable income with the itemized deductions added back ($768,700 married filing jointly or as a qualifying surviving spouse, $384,350 married filing separately), state and local income taxes on Form 8960 line 9b that are more than your itemized deductions after the limit in the 37% bracket may be limited by the Lines 9 and 10 Section 68 Limitation Worksheet of the Instructions for Form 8960, which this app doesn't work out yet";
+  /** D1 (f8960-9b-nyc) with other wages, its state and city tax withheld unchanged. */
+  const withWages = (name: string, wages: string) => {
+    const input = golden("us-2026", name).input;
+    const w2 = input.slips.find((slip) => slip.type === "W2")!;
+    for (const box of ["1", "5", "16", "18"]) if (w2.boxes[box] !== undefined) w2.boxes[box] = wages;
+    return input;
+  };
+  const unhandled = (input: EngineInput, yearRules = rules) => new Evaluation(yearRules, input).result().people.find((each) => each.personId === "p1")!.unhandled;
+
+  it("refuses a line 9b over the itemized deductions after the limit, above the section 68 threshold, until it works out the Lines 9 and 10 Section 68 Limitation Worksheet (§D.3, SUG-9590 R1)", () => {
+    // D1 with $700,000 of wages: AGI $720,000, with no QBI or Schedule 1-A deduction, is $79,400 over $640,600. The
+    // limit on state and local taxes is down to $10,000 there, all of it income tax, so line 9b is
+    // 10,000 × 20,000 / 720,000 = 277.78, no more than SA.17 (35,000 less 5.4% of it, 33,110): the worksheet leaves it whole.
+    const over = withWages("f8960-9b-nyc", "700000");
+    expect(["ITEMW.6", "F8960.incomeTax", "SA.17", "F8960.9b", "F8960.17"].map((id) => line(over, id).value?.toString())).toEqual(["79400", "10000", "33110", "277.78", "749.44"]);
+    expect(unhandled(over)).not.toContain(SECTION_68);
+    // The boundary: separate, the spouse itemizes, $6,000 of state income tax limited to $5,000, SA.17 4,730 (115,650
+    // over $384,350). At it (f8960-9b-section68-separate-at-limit), line 9b 5,000 × 473,000 / 500,000 = 4,730 = SA.17
+    // is worked out; a dollar of wages less and a dollar of interest more, 5,000 × 0.946002 = 4,730.01 > 4,730, refused.
+    const atLimit = golden("us-2026", "f8960-9b-section68-separate-at-limit").input;
+    expect(["SA.17", "F8960.9b"].map((id) => line(atLimit, id).value?.toString())).toEqual(["4730", "4730"]);
+    expect(unhandled(atLimit)).not.toContain(SECTION_68);
+    const centOver = golden("us-2026", "f8960-9b-section68-separate-at-limit").input;
+    for (const box of ["1", "5", "16"]) centOver.slips.find((slip) => slip.type === "W2")!.boxes[box] = "26999";
+    centOver.slips.find((slip) => slip.type === "INT")!.boxes["1"] = "473001";
+    expect(line(centOver, "SA.17").value?.toString()).toBe("4730");
+    expect([line(centOver, "F8960.9b").value, line(centOver, "F1040.23").value]).toEqual([null, null]);
+    expect(unhandled(centOver)).toContain(SECTION_68);
+    // Above it with line 9b at 0, nothing to limit: no investment income, or the standard deduction (D3 at $700,000).
+    const noInterest = withWages("f8960-9b-nyc", "700000");
+    noInterest.answers.p1 = { ...noInterest.answers.p1, hasInterest: false };
+    noInterest.slips = noInterest.slips.filter((slip) => slip.type !== "INT");
+    const standard = withWages("f8960-9b-non-itemizer", "700000");
+    for (const [name, input] of [["no interest", noInterest], ["standard deduction", standard]] as const) {
+      expect(line(input, "F8960.9b").value?.toString(), name).toBe("0");
+      expect(line(input, "F1040.23").status, name).toBe("complete");
+      expect(unhandled(input), name).not.toContain(SECTION_68);
+    }
+    // 2025 has no such limit: D1 a year back at $700,000 of wages works line 9b out (2025's SALT limit is $10,000 there too).
+    const yearBack = { ...over, year: 2025 };
+    expect(new Evaluation(rules2025, yearBack).line("p1", "F8960.9b").value?.toString()).toBe("277.78");
+    expect(unhandled(yearBack, rules2025)).not.toContain(SECTION_68);
   });
 });
 

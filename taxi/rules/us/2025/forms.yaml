@@ -850,12 +850,16 @@ forms:
     applies: "line.F8960.17 > 0"
     fields:
       names: { text: returnNames }
-      # Taxable interest, ordinary dividends and the net gain or loss of Form 1040 line 7a, with no expenses against them.
+      # Taxable interest, ordinary dividends and the net gain or loss of Form 1040 line 7a; against them, only the state and
+      # local income taxes allocated on line 9b (SUG-8957; nothing on 9a, 9c or 10).
       "1": line.F1040.2b
       "2": line.F1040.3b
       5a: line.F1040.7a
       5d: line.F1040.7a
       "8": line.F8960.8
+      9b: line.F8960.9b
+      9d: line.F8960.9d
+      "11": line.F8960.11
       "12": line.F8960.12
       "13": line.F8960.13
       "14": line.F8960.14
@@ -1933,3 +1937,25 @@ notes:
       Digital assets your spouse received in their business are business income: include them in what they enter
       for the business on Income
     applies: 'if(line.US.joint == 1, if(spouse.answer.digitalAssets, spouse.answer.digitalAssetsBusiness == "yes", false), false)'
+  # How line 9b of Form 8960 was worked out (SUG-8950, Fix D, §D.2, in its words and with its amounts): one reasonable
+  # method among others, so the person is told which, and that another is allowed. Only income taxes are allocated:
+  # Taxi takes no property taxes on investment property. Only on a return that has the tax, where Form 8960 prints (its
+  # `applies`, line 17 over 0): under the threshold, line 9b is worked out but changes nothing. Not from a joint return's
+  # spouse's side, who has no return of their own (year.yaml `resultWhen`): it would ask them what the person preparing
+  # answers for the return, such as whether the mortgages qualify. When the limit cut Schedule A's state and local taxes
+  # (line 5e under 5d), the income taxes allocated are their share of line 5e, and F8960ALLOCATIONLIMIT says so instead.
+  F8960ALLOCATION:
+    text: >-
+      Form 8960, line 9b: {line.F8960.9b} of the {line.F8960.incomeTax} of state and local income taxes you deducted on
+      Schedule A is allocated to your net investment income, by the ratio of Form 8960 line 8 ({line.F8960.8}) to your
+      AGI ({line.F1040.11a}), a method the Instructions for Form 8960 name as reasonable ("Reasonable method
+      allocations"). Property taxes on your home aren't allocated. You may use another reasonable method
+    applies: '(person.role == "self" or line.US.joint == 0) and line.F8960.9b > 0 and line.F8960.17 > 0 and line.SA.5e >= line.SA.5d'
+  F8960ALLOCATIONLIMIT:
+    text: >-
+      Form 8960, line 9b: {line.F8960.9b} of the {line.F8960.incomeTax} income-tax share of the {line.SA.5e} of state
+      and local taxes you deducted on Schedule A (line 5e, after the limit) is allocated to your net investment income,
+      by the ratio of Form 8960 line 8 ({line.F8960.8}) to your AGI ({line.F1040.11a}), a method the Instructions for
+      Form 8960 name as reasonable ("Reasonable method allocations"). Property taxes on your home aren't allocated. You
+      may use another reasonable method
+    applies: '(person.role == "self" or line.US.joint == 0) and line.F8960.9b > 0 and line.F8960.17 > 0 and line.SA.5e < line.SA.5d'

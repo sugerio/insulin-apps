@@ -142,7 +142,10 @@ export const usTaxBasics: DocTopic = {
               <b>Form 1099-INT:</b> interest from a bank, sent when it paid you $10 or more.
             </li>
             <li>
-              <b>Form 1099-DIV:</b> dividends and capital gain distributions from a fund or company.
+              <b>Form 1099-DIV:</b> dividends and capital gain distributions from a fund or company. Box 1b, the qualified dividends, is part of
+              box 1a, and some of it may not be qualified for you: those on shares held less than 61 days of the 121 days around the
+              ex-dividend date (91 of 181 for some preferred stock), not counting days your risk of loss was reduced.
+              Leave those out of box 1b.
             </li>
             <li>
               <b>Form 1099-B:</b> what a broker sold for you. Its yearly statement sums the sales up by part of Form 8949 (box A, B, D or E).
@@ -151,7 +154,9 @@ export const usTaxBasics: DocTopic = {
               <b>Form 1099-R:</b> money from an IRA, a pension or a 401(k). Box 7 holds a code that says what kind of distribution it was.
             </li>
             <li>
-              <b>Form SSA-1099:</b> social security benefits. Up to 85% of them can be taxable.
+              <b>Form SSA-1099:</b> social security benefits. Up to 85% of them can be taxable. Benefits repaid in the year that are more than
+              those paid (box 4 over box 3) leave net benefits below zero: none of that person's are taxable (filing jointly, they lower the
+              spouse's), and the repayments may give a deduction or a credit (IRS Publication 915), which Taxi doesn't work out: the return says so.
             </li>
             <li>
               <b>Form 1098:</b> the interest you paid on a mortgage.
@@ -201,6 +206,15 @@ export const usTaxBasics: DocTopic = {
             also gives the deduction for seniors (Schedule 1-A), up to $6,000 for each person with a social security number valid for work, but
             none when married filing separately.
           </p>
+          <p>
+            The deduction for qualified tips (Schedule 1-A) counts only tips in your income: those in box 7 of your W-2s, which you reported to
+            your employer, and those reported on Form 4137. Tips you didn't report to your employer are income on Form 1040, line 1c, and cash
+            and charge tips of $20 or more in a month not all reported owe social security and Medicare tax on Form 4137.
+          </p>
+          <InApp>
+            income asks someone with tips or overtime whether some of their tips weren't reported to their employer. Taxi doesn't prepare
+            Form 4137 or take line 1c yet, so a Yes is said on the return, which doesn't print until it is worked out.
+          </InApp>
           <InApp>
             Taxi used to count every age from the birthday. If you printed a 2025 US return before this changed and you or your spouse was born
             on January 1, or someone 65 or older on it has no valid social security number, print it again and compare.
@@ -209,6 +223,13 @@ export const usTaxBasics: DocTopic = {
             You itemize instead (Schedule A) when your mortgage interest, state and local taxes (up to $40,000 for 2025), gifts to charity and
             medical expenses over 7.5% of your income (all of them when that income is zero or less) add up to more. The state and local income tax is what was withheld during 2025, on your
             W-2s and on any 1099 that shows it, and what you paid yourself in 2025. If one spouse filing separately itemizes, the other must too.
+          </p>
+          <p>
+            Real estate and personal property taxes count only when paid to a U.S. state, the District of Columbia, a U.S. territory such as
+            Puerto Rico or Guam, or a local government in one of them: foreign ones, such as the property tax on a home in Canada, aren't
+            deductible. Medical expenses leave out insurance premiums taken from your pay before tax (a cafeteria plan), as they are already
+            left out of your income, and count long-term care insurance premiums only up to a limit set by the covered person's age at the end
+            of the year.
           </p>
           <InApp>
             enter the expenses under "Expenses you can itemize" on Deductions: the app takes the larger of the two. If you can take the
@@ -276,6 +297,22 @@ export const usTaxBasics: DocTopic = {
             A gain on something you held more than a year, and qualified dividends, are taxed at 0%, 15% or 20%, less than other income. A capital
             loss lowers your income by $3,000 at most in a year ($1,500 filing separately); the rest carries over to the next year.
           </p>
+          <p>
+            The carryover is worked out on the Capital Loss Carryover Worksheet in the next year's Instructions for Schedule D, from the year's
+            return: line 8 is the short-term carryover (Schedule D, line 6) and line 13 the long-term (line 14). There can be one even with a
+            loss under $3,000, when Form 1040's line 15 would be less than zero. A loss on a joint return carries over, on separate returns, only
+            to the spouse who had it.
+          </p>
+          <InApp>
+            Taxi's help for these questions used to say less: that property tax paid to another country isn't deductible, that premiums taken
+            from your pay before tax aren't medical expenses and long-term care premiums are limited by age, that only tips in your income count,
+            that the carryover is the worksheet's (not the line 6 and 14 of last year's Schedule D), which dividends in box 1b aren't qualified,
+            and how joint estimated tax is divided on separate returns. Nor did Taxi stop at tips not reported to your employer, a 1099-DIV
+            whose box 1b is more than box 1a, or an SSA-1099 whose box 4 is more than box 3. If you printed a US return before this changed and
+            one of them applies to you, check that answer or slip and print it again; for tips not reported, or benefits repaid over those
+            paid, Taxi now says so and doesn't print the return. A return already filed is corrected with Form 1040-X, which Taxi doesn't
+            prepare.
+          </InApp>
           <p>
             The alternative minimum tax (AMT) is a second way of working out the tax, with fewer deductions and tax-free interest from some bonds
             added back. You pay the larger of the two. Few people owe it.

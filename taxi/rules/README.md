@@ -21,7 +21,7 @@ kept in git: `npm run dev`, `typecheck`, `test` and `build` run `npm run rules` 
 
 An `unsupported()` reason, what the return says it doesn't work out, can name an amount: `{line.<id>}` is that line's
 amount from the side of the line the reason is in, `{spouse.line.<id>}` the spouse's (an excess IRA contribution,
-`rules/us/2025/adjustments.yaml`).
+`rules/us/2025/adjustments.yaml`); a line for each dependant names no spouse's line.
 
 ## A US state's folder
 

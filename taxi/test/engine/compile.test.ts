@@ -134,6 +134,10 @@ describe("compiling rule files", () => {
     expect(compileError(withLines({ "A.3": { label: "X", formula: "sum(dependants.A.1)" } }))).toContain("A.1 isn't worked out for each dependant");
     expect(compileError(withLines({ "A.3": { label: "X", formula: "answer.kidAge" } }))).toContain("kidAge is asked about each dependant");
     expect(compileError(withLines({ "D.kid": each('if(dependant.answer.status == "single", 1, 0)') }))).toContain("status is asked about an adult");
+    // A dependant's reason names the dependant's own lines: not an adult's, and no spouse's.
+    expect(() => compileRules(withLines({ "D.kid": each('if(line.D.age > 9, unsupported("{line.D.age} is over 9"), 0)'), "D.age": each("dependant.age") }), hash)).not.toThrow();
+    expect(compileError(withLines({ "D.kid": each('unsupported("{line.A.1} is over 9")') }))).toContain("{line.A.1}: a reason names a line of the same side as its own");
+    expect(compileError(withLines({ "D.kid": each('unsupported("{spouse.line.D.age} is over 9")'), "D.age": each("dependant.age") }))).toContain("{spouse.line.D.age}: a line for each dependant has no spouse");
   });
 
   it("refuses values of the wrong kind", () => {

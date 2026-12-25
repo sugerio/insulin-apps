@@ -332,11 +332,13 @@ export const usTaxBasics: DocTopic = {
             contributions, partly tax free by Form 8606: the return says so instead, with the excess amount. It doesn't add the earnings
             you take out with a contribution: the return and Finish say so where they tell you to take one out. The modified AGI it quotes
             for the Roth phase-out doesn't leave out a conversion or a rollover to a Roth IRA, which it can't tell from other distributions:
-            with IRA distributions or pensions on the return, it says so. Taxi used to
-            refuse the IRA deduction for someone covered by a plan at work with social security benefits in the phase-out, to give the spousal
-            limit to the spouse who earns more, and to deny student loan interest to someone who could be claimed but wasn't: if you printed a
-            2025 US return before this changed, check it again. The Roth IRA question is new: a return saved before it was asked shows it on
-            Deductions as still to answer, even if you said No about a traditional IRA.
+            with IRA distributions or pensions on the return, it says so. Taxi used to leave social security benefits out of the modified
+            AGI of the IRA phase-out, so someone covered by a plan at work could deduct too much (and had the deduction refused when their
+            other income was already over the start of the phase-out), to give the spousal limit to the spouse who earns more too, and to
+            deny student loan interest to someone who could be claimed but wasn't: if you printed a 2025 US return before this changed,
+            check it again. A return already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or California's Form 540
+            with Schedule X, when it changes them), which Taxi doesn't prepare. The Roth IRA question is new: a return saved before it was
+            asked shows it on Deductions as still to answer, even if you said No about a traditional IRA.
           </InApp>
         </>
       ),

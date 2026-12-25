@@ -1316,6 +1316,14 @@ describe("IRA contributions and student loan interest (incident SUG-8916 D1, D2 
     }
   });
 
+  it("writes a dependant's name into a form to add as it is typed, after the amounts its words name", () => {
+    // A name is the person's text: braces in it are neither an amount nor the due date.
+    const input = golden("us-2026", "noncustodial-child-form-8332").input;
+    input.family.dependants[0]!.name = "Mia {line.F1040.11a} {line.nope} {due}";
+    const why = formsToAdd(rules, evaluate(input), "p1").find((each) => each.form.startsWith("Form 8332"))?.why;
+    expect(why).toContain("Mia {line.F1040.11a} {line.nope} {due}");
+  });
+
   it("refuses a traditional IRA distribution in a year with nondeductible contributions, as Form 8606 makes part of it tax free", () => {
     // ira-benefits-partial, with a code 7 distribution of $5,000 from a traditional IRA: the distribution adds to the
     // modified AGI, so none of the $8,600 is deductible, and its taxable part is Form 8606's (Part I), whatever the

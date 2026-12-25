@@ -133,9 +133,10 @@ export function formsToAdd(rules: RuleSet, evaluation: Evaluation, personId: str
 function rulesFormsToAdd(rules: RuleSet, evaluation: Evaluation, personId: string): { form: string; why: string }[] {
   return rules.formsToAdd.flatMap((each) =>
     whoFor(evaluation, personId, each).map((name) => {
-      // Each sentence follows the one before it, as `why` is shown with its full stop after it.
+      // Each sentence follows the one before it, as `why` is shown with its full stop after it. The name goes in last,
+      // so braces typed in it stay as typed.
       const more = each.more.filter((part) => evaluation.evaluate(personId, part.when).value === true).map((part) => `. ${part.text}`);
-      return { form: named(each.form, name), why: noteWords(rules, evaluation, personId, named(`${each.why}${more.join("")}`, name)) };
+      return { form: named(each.form, name), why: named(noteWords(rules, evaluation, personId, `${each.why}${more.join("")}`), name) };
     }),
   );
 }

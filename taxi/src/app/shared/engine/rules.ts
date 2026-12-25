@@ -1526,9 +1526,10 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     if (formulaType(ruleSet, line.formula, (message, column) => fail(entry, message, column), reads, line.each ?? "person") !== "number") fail(entry, "A line must be a number");
     // An unsupported() reason's amounts ({line.<id>}, or the spouse's {spouse.line.<id>}: evaluate.ts) are lines it reads.
     withReasons(line.formula, (reason) => {
-      for (const [, , id] of reason.matchAll(/\{(spouse\.)?line\.([^}]+)\}/g)) {
+      for (const [, spouse, id] of reason.matchAll(/\{(spouse\.)?line\.([^}]+)\}/g)) {
         const named = ruleSet.lines.get(id!) ?? fail(entry, `{line.${id}}: no line ${id}`);
         if ((named.each === "dependant") !== (line.each === "dependant")) fail(entry, `{line.${id}}: a reason names a line of the same side as its own`);
+        if (spouse && line.each === "dependant") fail(entry, `{spouse.line.${id}}: a line for each dependant has no spouse`);
         reads.add(id!);
       }
       return reason;

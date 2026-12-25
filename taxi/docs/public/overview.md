@@ -419,6 +419,22 @@ persons; on Form IT-216, a person who can't care for themselves, or two or more 
 when you could be claimed as someone else's dependent, a child listed who can care for themselves and wasn't counted. The credits and every amount stay the same:
 only the lists, and the sheet or statement for the people past the form's rows, change.
 
+**A 2025 US return with an IRA contribution or student loan interest, printed earlier.** Taxi used to leave social
+security benefits out of the modified AGI of the IRA phase-out, so someone covered by a retirement plan at work could
+deduct too much (and had the deduction refused when their other income was already over the start of the phase-out); to
+give the spousal IRA limit to the spouse who earns more too; and to deny the student loan interest deduction to someone
+who could be claimed as a dependent but wasn't. If you printed a 2025 US return before this changed, check it again: the
+IRA deduction (Schedule 1, line 20), the student loan interest deduction (line 21), the taxable social security benefits
+(Form 1040, line 6b) and the refund or amount owed can change. Deductions now also asks about Roth IRA contributions,
+even if you said No about a traditional IRA, and Personal info whether someone claims you as a dependent when someone
+can and you paid student loan interest: the return isn't finished until you answer. Finish now names Form 8606 for
+traditional IRA contributions you can't deduct, and the return says it isn't worked out, and doesn't print, when IRA
+contributions are over the limit (traditional or Roth), when there are Roth IRA contributions with a modified AGI over
+the start of the Roth phase-out, or when a traditional IRA distribution comes in a year with nondeductible
+contributions. If you already mailed it and the amounts differ, a return already filed is corrected with Form 1040-X
+(and New York's Form IT-201-X, or California's Form 540 with Schedule X, when it changes them), which Taxi doesn't
+prepare.
+
 ### California
 
 For a person who lived in California all year, Taxi also prepares Form 540, from the federal return:

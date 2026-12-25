@@ -173,28 +173,82 @@ describe("record exercise", () => {
     expect(errorOf(/Date full payment received/)).toBe("The exercise date is 2026-10-20");
   }, 60_000);
 
-  it("offers the deadline extension when the exercise is after the contractual deadline", async () => {
+  it("asks an app admin why an exercise after the exercise deadline is recorded late, and sends the reason with it", async () => {
     const late = detailOf(security({ ...SECURITIES.opt1, deadlines: { contractual: "2026-10-01", iso: "2026-10-01", reason: "3 months after voluntary termination" } }));
-    const exercise = commandRoute(api.routes.exerciseOption, { preview: refused([{ code: "AFTER_CONTRACTUAL_DEADLINE", message: "The exercise date is after the contractual deadline" }]) });
-    renderPage(`securities/${IDS.opt1}/exercise`, handlers(exercise, { [IDS.opt1]: late }));
+    const warned = preview({ warnings: [{ code: "AFTER_CONTRACTUAL_DEADLINE", message: "Exercised after the contractual deadline 2026-10-01", details: { securityId: IDS.opt1 } }] });
+    const exercise = commandRoute(api.routes.exerciseOption, { preview: warned, commit: recorded });
+    const { callsTo, router } = renderPage(`securities/${IDS.opt1}/exercise`, handlers(exercise, { [IDS.opt1]: late }));
     await fillExercise();
     expect(screen.getByText(/Exercise date is after the ISO deadline \(Oct 1, 2026\)/)).toBeTruthy();
+    expect(screen.getByText("The exercise date is after the exercise deadline (Oct 1, 2026)")).toBeTruthy();
     // After the ISO deadline every share is NSO, so the W-2 spread needs its withholding or a reason.
     type("Reason if $0", "Collected by payroll later");
     click("Review");
-    expect(await screen.findByText("An app admin can extend the contractual deadline")).toBeTruthy();
-    click("Extend exercise deadline");
-    expect(await screen.findByRole("dialog", { name: "Extend the exercise deadline — OPT-1" })).toBeTruthy();
+    await waitFor(() => expect(errorOf(/Why it is recorded late/)).toBe("Say why this exercise is recorded after the deadline (audited)."));
+    expect(dryRuns(callsTo(api.routes.exerciseOption))).toHaveLength(0);
+    type(/Why it is recorded late/, "The notice arrived before the deadline; the payment after it");
+    click("Review");
+    const record = await screen.findByRole("button", { name: "Record exercise" }) as HTMLButtonElement;
+    expect(dryRuns(callsTo(api.routes.exerciseOption))[0]!.body).toMatchObject({ lateExercise: { reason: "The notice arrived before the deadline; the payment after it" } });
+    fireEvent.click(screen.getByLabelText(/Exercised after the contractual deadline/));
+    expect(record.disabled).toBe(false);
+    click("Record exercise");
+    await waitFor(() => expect(router.state.location.pathname).toBe(`${base}/securities/${IDS.opt1}`));
+    expect(realCalls(callsTo(api.routes.exerciseOption))[0]!.body).toMatchObject({
+      lateExercise: { reason: "The notice arrived before the deadline; the payment after it" }, acknowledge: ["AFTER_CONTRACTUAL_DEADLINE"],
+    });
   }, 60_000);
 
-  it("doesn't offer an editor the deadline extension, which only an app admin records", async () => {
-    const late = detailOf(security({ ...SECURITIES.opt1, deadlines: { contractual: "2026-10-01", iso: "2026-10-01", reason: "3 months after voluntary termination" } }));
-    const exercise = commandRoute(api.routes.exerciseOption, { preview: refused([{ code: "AFTER_CONTRACTUAL_DEADLINE", message: "The exercise date is after the contractual deadline" }]) });
-    renderPage(`securities/${IDS.opt1}/exercise`, handlers(exercise, { [IDS.opt1]: late }), { role: "editor" });
+  it("asks for the late reason by the deadline in force on the exercise date, though it was extended since", async () => {
+    // Extended after the exercise date: as of Oct 20 the deadline was still Oct 1, as the server judges it.
+    const extended = detailOf(security({ ...SECURITIES.opt1, deadlines: { contractual: "2027-01-31", iso: "2026-10-01", reason: "extended by a recorded document" } }));
+    const onExerciseDate = detailOf(security({ ...SECURITIES.opt1, deadlines: { contractual: "2026-10-01", iso: "2026-10-01", reason: "3 months after voluntary termination" } }));
+    const exercise = commandRoute(api.routes.exerciseOption, { preview: preview() });
+    const { callsTo } = renderPage(`securities/${IDS.opt1}/exercise`, [
+      mock(api.routes.getSecurity, (request: MockRequest) =>
+        request.params.id === IDS.opt1 ? (request.query.get("asOf") === "2026-10-20" ? onExerciseDate : extended) : DETAILS[request.params.id!]),
+      ...handlers(exercise).filter((handler) => handler.route !== api.routes.getSecurity),
+    ]);
     await fillExercise();
+    expect(await screen.findByText("The exercise date is after the exercise deadline (Oct 1, 2026)")).toBeTruthy();
     type("Reason if $0", "Collected by payroll later");
     click("Review");
-    expect(await screen.findByText("An app admin can extend the contractual deadline")).toBeTruthy();
+    await waitFor(() => expect(errorOf(/Why it is recorded late/)).toBe("Say why this exercise is recorded after the deadline (audited)."));
+    expect(dryRuns(callsTo(api.routes.exerciseOption))).toHaveLength(0);
+  }, 60_000);
+
+  it("opens the late-exercise reason when the server finds the exercise late", async () => {
+    // When the page can't tell (its read of the option as of the exercise date isn't back, or failed), the server's answer opens it.
+    const exercise = commandRoute(api.routes.exerciseOption, {
+      preview: [
+        refused([{ code: "LATE_EXERCISE_REASON_REQUIRED", message: "The exercise date is after OPT-1's exercise deadline (2026-10-01)", securityId: IDS.opt1 }]),
+        preview(),
+      ],
+    });
+    const { callsTo } = renderPage(`securities/${IDS.opt1}/exercise`, handlers(exercise), { role: "admin_rw" });
+    await fillExercise();
+    expect(screen.queryByLabelText(/Why it is recorded late/)).toBeNull();
+    click("Review");
+    await waitFor(() => expect(errorOf(/Why it is recorded late/)).toBe("The exercise date is after OPT-1's exercise deadline (2026-10-01)"));
+    type(/Why it is recorded late/, "Paid after the deadline");
+    click("Review");
+    await screen.findByRole("region", { name: "Server preview" });
+    expect(dryRuns(callsTo(api.routes.exerciseOption))[1]!.body).toMatchObject({ lateExercise: { reason: "Paid after the deadline" } });
+  }, 60_000);
+
+  it("tells an editor that only an app admin records a late exercise, with no reason field", async () => {
+    const late = detailOf(security({ ...SECURITIES.opt1, deadlines: { contractual: "2026-10-01", iso: "2026-10-01", reason: "3 months after voluntary termination" } }));
+    const exercise = commandRoute(api.routes.exerciseOption, {
+      preview: refused([{ code: "LATE_EXERCISE_REASON_REQUIRED", message: "Only an app admin can record it, as a late exercise with the reason" }]),
+    });
+    renderPage(`securities/${IDS.opt1}/exercise`, handlers(exercise, { [IDS.opt1]: late }), { role: "editor" });
+    await fillExercise();
+    expect(screen.getByText("The exercise date is after the exercise deadline (Oct 1, 2026). Only an app admin can record a late exercise.")).toBeTruthy();
+    expect(screen.queryByLabelText(/Why it is recorded late/)).toBeNull();
+    type("Reason if $0", "Collected by payroll later");
+    click("Review");
+    // The server's refusal shows in the banner, as the editor has no field for it.
+    expect(await screen.findByText("Only an app admin can record it, as a late exercise with the reason")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Extend exercise deadline" })).toBeNull();
   }, 60_000);
 

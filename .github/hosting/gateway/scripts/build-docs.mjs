@@ -10,15 +10,19 @@
 // navigation (the sections, each with its icon, then the open section's pages), the article, its table of contents,
 // previous and next. The module also holds each page's Markdown, for llms.txt,
 // llms-full.txt and the .md address of every page; the search index (each page's passages, scripts/docs/search-index.mjs)
-// and the navigation around /docs/search, for src/docs-search.ts, the search page, its JSON and the docs' MCP server. The
-// result is committed, so the deploy needs no docs step.
+// and the navigation around /docs/search, for src/docs-search.ts, the search page, its JSON and the docs' MCP server.
 //
-// npm run check:docs (`--check`) writes nothing and fails while the committed module differs from a fresh build; the
-// test suite runs the same check. `--allow-todo` and `--allow-missing-images` render diagram placeholders and missing
-// screenshots while writing, and can't be combined with --check.
-import { createHash } from 'node:crypto'
+// The module is generated, never committed (.gitignore): every change to a docs page would rewrite it, so open pull
+// requests would conflict there. `npm run typecheck` and `npm test` write it first (their npm pre scripts), startDev
+// (scripts/dev.mjs) before wrangler starts, and the deploy before it migrates or deploys the gateway
+// (.github/scripts/deploy-apps.mjs).
+//
+// npm run check:docs (`--check`) builds the docs and writes nothing: it fails on a page that doesn't build, as the
+// build does. `--allow-todo` and `--allow-missing-images` render diagram placeholders and missing screenshots while
+// writing, and can't be combined with --check.
+import { createHash, randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { readFile, readdir, writeFile } from 'node:fs/promises'
+import { readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createElement as h } from 'react'
@@ -139,7 +143,7 @@ export async function loadDocs({ allowTodo = false, allowMissingImages = false }
   return { sections, pages, site }
 }
 
-/** The module's text: every page's HTML and Markdown, the sections' first pages, and llms.txt. */
+/** The module's text (`module`): every page's HTML and Markdown, the sections' first pages, and llms.txt; and how many pages. */
 export async function buildDocs({ allowTodo = false, allowMissingImages = false } = {}) {
   const { sections, pages, site } = await loadDocs({ allowTodo, allowMissingImages })
   const out = {}
@@ -160,7 +164,8 @@ export async function buildDocs({ allowTodo = false, allowMissingImages = false 
   }
   const search = render(h(DocsSearch, { site }), 'the search page')
   if (search.split(SEARCH_SLOT).length !== 2) throw new DocsError('the search page needs its slot once')
-  return docsModule(out, Object.fromEntries(sections.map((section) => [section.slug, section.pages[0].path])), llmsTxt(sections), searchIndex(sections), search)
+  const module = docsModule(out, Object.fromEntries(sections.map((section) => [section.slug, section.pages[0].path])), llmsTxt(sections), searchIndex(sections), search)
+  return { module, pages: pages.length }
 }
 
 /** React's static markup, refused if anything in it could run or style itself. */
@@ -232,10 +237,26 @@ function docsModule(pages, sections, llms, search, searchHtml) {
   ].join('\n')
 }
 
-/** Whether the module at `path` matches a fresh build. */
+/** Whether the module at `path` matches a fresh build: the tests check that they bundled the docs on disk. */
 export async function docsAreCurrent(path = DOCS_MODULE) {
-  const [expected, committed] = await Promise.all([buildDocs(), readFile(path, 'utf8').catch(() => '')])
-  return expected === committed
+  const [{ module }, written] = await Promise.all([buildDocs(), readFile(path, 'utf8').catch(() => '')])
+  return module === written
+}
+
+/**
+ * Builds the module and writes it to `out`, beside it first and then renamed in, so a running `wrangler dev` never
+ * bundles half a file. Returns its size in bytes.
+ */
+export async function writeDocs({ out = DOCS_MODULE, ...options } = {}) {
+  const { module } = await buildDocs(options)
+  const partial = `${out}.${randomUUID()}.tmp`
+  try {
+    await writeFile(partial, module)
+    await rename(partial, out)
+  } finally {
+    await rm(partial, { force: true })
+  }
+  return Buffer.byteLength(module)
 }
 
 async function main(argv) {
@@ -246,14 +267,12 @@ async function main(argv) {
   try {
     if (check) {
       if (options.allowTodo || options.allowMissingImages) throw new DocsError('--check takes no --allow-* option')
-      if (await docsAreCurrent(out)) return
-      console.error(`${posix(relative(gatewayDir, out))} is stale: run \`npm run build:docs\` and commit the result.`)
-      process.exitCode = 1
+      const { pages } = await buildDocs()
+      console.log(`check:docs: ${pages} pages build`)
       return
     }
-    const module = await buildDocs(options)
-    await writeFile(out, module)
-    console.log(`${posix(relative(gatewayDir, out))}: ${Buffer.byteLength(module)} bytes`)
+    const bytes = await writeDocs({ out, ...options })
+    console.log(`${posix(relative(gatewayDir, out))}: ${bytes} bytes`)
   } catch (error) {
     if (!(error instanceof DocsError)) throw error
     console.error(`build:docs: ${error.message}`)

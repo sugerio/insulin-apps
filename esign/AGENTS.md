@@ -153,7 +153,8 @@ and `captable/src/app/components/Docs.tsx` (Esign's are `.ts` for the reason und
 
 The public docs at `https://insulinapps.com/docs/esign/` are `docs/public/*.md` (front matter `title`, `description`,
 `order`), for people and AI agents; update the page that describes a behaviour in the same change, then run
-`npm run build:docs` in `.github/hosting/gateway/` and commit its `src/assets/docs-content.ts`.
+`npm run check:docs` in `.github/hosting/gateway/` (the gateway renders the pages itself, so nothing generated is
+committed).
 
 ## UI
 

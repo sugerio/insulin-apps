@@ -21,10 +21,10 @@ export async function loadEdges(db: D1Database, orgId: string, dependsOn?: reado
 
 /**
  * Reversible commands: an exercise with its resulting shares, a grant, a termination (an applied scheduled one
- * included), a cancellation, a recorded repurchase with its balance lot, Mark executed and stakeholder merge. Leaves,
- * extensions, plan terms and expiries are facts corrected by recording them again, never by reversal; a reversal
- * can't be reversed and imported history isn't
- * reversible in the app (their own refusals).
+ * included), a cancellation, a recorded repurchase with its balance lot, Mark executed, stakeholder merge, and an
+ * expiry (to record a late exercise; automatic expiry doesn't redo it, though a new deadline expires again). Leaves,
+ * extensions and plan terms are facts corrected by recording them again, never by reversal; a reversal can't be
+ * reversed and imported history isn't reversible in the app (their own refusals).
  */
 export const REVERSIBLE_COMMAND_TYPES: ReadonlySet<string> = new Set([
   "exercise-option",
@@ -34,6 +34,7 @@ export const REVERSIBLE_COMMAND_TYPES: ReadonlySet<string> = new Set([
   "record-repurchase",
   "mark-executed",
   "merge-stakeholders",
+  "expire-securities",
 ]);
 
 export type ReversalBlock = engine.ReversalRefusal | "not_reversible";
@@ -104,7 +105,7 @@ export async function planReversal(
     if (refusal === "not_reversible") {
       throw invariantViolation([{
         code: "COMMAND_NOT_REVERSIBLE",
-        message: `A ${target.type} command can't be reversed in the app: only an exercise, a grant, a termination, a cancellation, a repurchase, Mark executed or stakeholder merge can`,
+        message: `A ${target.type} command can't be reversed in the app: only an exercise, a grant, a termination, a cancellation, a repurchase, Mark executed, stakeholder merge or an expiry can`,
       }]);
     }
     if (refusal === "dependents_exist") {

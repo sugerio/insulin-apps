@@ -1,5 +1,5 @@
 {
-"about":"Virginia, married filing separately, 68 and 67: the age deduction uses both spouses' AFAGI together ($15,000 + $30,000, under $75,000), so $12,000 on each return; one return under the $11,950 threshold",
+"about":"Virginia, married filing separately, 68 and 67: the age deduction uses both spouses' AFAGI together ($15,000 + $30,000, under $75,000), so $12,000 on each return; one return under the $11,950 threshold; each return's Schedule ADJ line 10 is both spouses' VAGI ($3,000 + $18,000 = $21,000, 2 people), at or under the $21,640 guideline, but the age deduction and the 65-or-older exemptions bar the credit, and without the age deduction the family's VAGI is $45,000, so nothing is refused",
 "input":{
 "country":"us",
 "year":2026,
@@ -180,8 +180,8 @@
 "F760.20":"0",
 "F760.21":"0",
 "F760.22":"0",
-"VAADJ.10":"3000",
-"VAADJ.11":"1",
+"VAADJ.10":"21000",
+"VAADJ.11":"2",
 "VAADJ.12":"0",
 "VAADJ.13":"0",
 "VAADJ.14":"0",
@@ -267,8 +267,8 @@
 "F760.20":"0",
 "F760.21":"0",
 "F760.22":"0",
-"VAADJ.10":"18000",
-"VAADJ.11":"1",
+"VAADJ.10":"21000",
+"VAADJ.11":"2",
 "VAADJ.12":"0",
 "VAADJ.13":"0",
 "VAADJ.14":"0",

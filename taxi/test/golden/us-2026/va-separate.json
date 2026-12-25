@@ -1,5 +1,5 @@
 {
-"about":"Virginia, married filing separately (Filing Status 3): two returns, each with the $8,750 standard deduction and one exemption; Virginia estimated payments and a 2025 overpayment applied on one, consumer's use tax on the other",
+"about":"Virginia, married filing separately (Filing Status 3): two returns, each with the $8,750 standard deduction and one exemption; Virginia estimated payments and a 2025 overpayment applied on one, consumer's use tax on the other; each return's Schedule ADJ line 10 is the family's VAGI, both spouses' ($140,000 + $52,000 = $192,000, 2 people), over the $21,640 guideline, so no credit",
 "input":{
 "country":"us",
 "year":2026,
@@ -177,8 +177,8 @@
 "F760.20":"1500",
 "F760.21":"200",
 "F760.22":"0",
-"VAADJ.10":"140000",
-"VAADJ.11":"1",
+"VAADJ.10":"192000",
+"VAADJ.11":"2",
 "VAADJ.12":"0",
 "VAADJ.13":"0",
 "VAADJ.14":"0",
@@ -255,8 +255,8 @@
 "F760.20":"0",
 "F760.21":"0",
 "F760.22":"0",
-"VAADJ.10":"52000",
-"VAADJ.11":"1",
+"VAADJ.10":"192000",
+"VAADJ.11":"2",
 "VAADJ.12":"0",
 "VAADJ.13":"0",
 "VAADJ.14":"0",

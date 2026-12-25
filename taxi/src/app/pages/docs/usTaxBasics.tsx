@@ -835,8 +835,9 @@ export const usTaxBasics: DocTopic = {
             spouse tax adjustment, and the credit for low-income individuals or the Virginia earned income credit. Taxi doesn't prepare a
             part-year or nonresident return, the credit for tax paid to another state, Virginia's Schedule CR credits, its subtractions for
             military pay or retirement, National Guard pay or disability income, or the return of someone 65 or older or blind who could
-            take a low-income credit instead, of a couple filing separately at a low income, or of someone whose federal return gives back
-            refundable credits on Schedule 3-A while claiming the earned income credit: the return says so, and isn't printed. It doesn't
+            take a low-income credit instead, of a couple filing separately at a low income, of someone filing separately whose spouse isn't
+            in Taxi when Virginia's age deduction or its low-income credit needs the spouse's income, or of someone whose federal return
+            gives back refundable credits on Schedule 3-A while claiming the earned income credit: the return says so, and isn't printed. It doesn't
             claim some of Virginia's deductions (such as foster care, long-term health care premiums, ABLEnow contributions or the $500
             eligible educator deduction) or subtract a fund's dividends from Treasury securities, and it prepares a joint Virginia return
             for a joint federal one, though separate Virginia returns can cost less: <b>Finish</b> and the worksheet say so. With an ITIN

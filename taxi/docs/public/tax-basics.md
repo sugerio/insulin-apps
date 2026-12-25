@@ -452,8 +452,9 @@ earned income credit. Taxi doesn't prepare:
 - Virginia's Schedule CR credits, or its subtractions for military pay or retirement, National Guard pay or disability
   income;
 - the return of someone 65 or older or blind who could take a low-income credit instead, of a couple filing separately at
-  a low income, or of someone whose federal return gives back refundable credits on Schedule 3-A while claiming the
-  earned income credit.
+  a low income, of someone filing separately whose spouse isn't in Taxi when Virginia's age deduction or its low-income
+  credit needs the spouse's income, or of someone whose federal return gives back refundable credits on Schedule 3-A
+  while claiming the earned income credit.
 
 The return says so, and isn't printed. Taxi doesn't claim some of Virginia's deductions (such as foster care, long-term
 health care premiums, ABLEnow contributions or the $500 eligible educator deduction) or subtract a fund's dividends from

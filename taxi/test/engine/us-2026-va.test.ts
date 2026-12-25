@@ -75,6 +75,17 @@ describe("Virginia's 2026 return", () => {
     expect(["F760.1", "F760.9", "F760.36", "VASTA.1you"].map((id) => evaluation.line("p2", id).value?.toString())).toEqual(["0", "0", "0", "0"]);
   });
 
+  it("gives a W-2 pension from a nonqualified plan (Schedule 1 line 8t) to the spouse who received it, on the spouse tax adjustment's worksheet", () => {
+    // va-joint-children, the spouse also with a $5,000 pension from a former employer's nonqualified deferred compensation
+    // plan, on a W-2 (box 11; the part of box 1 the person enters, box NQ). Instructions, p.13, the Worksheet for
+    // Determining Separate Virginia Adjusted Gross Income, line 6: each spouse's own pensions and annuities.
+    const input = caseInput("va-joint-children.json");
+    input.slips.push({ id: "p2-w2-1", person: "p2", type: "W2", issuer: "Example Pension Plan", boxes: { "1": "5000", "2": "0", "11": "5000", NQ: "5000", "15": "VA", "16": "5000", "17": "0" } });
+    const evaluation = new Evaluation(rules, input);
+    const line = (id: string) => evaluation.line("p1", id).value?.toString();
+    expect([line("S1.8t"), line("F760.9"), line("VASTA.1you"), line("VASTA.1spouse"), line("F760.17spouseVagi")]).toEqual(["5000", "125000", "90000", "35000", "35000"]);
+  });
+
   it("says on the worksheet what it doesn't claim, separate returns on a joint one, and where an ITIN goes", () => {
     const virginia = rules.states.find((state) => state.code === "VA")!;
     const toDo = (file: string) => {
@@ -141,6 +152,30 @@ describe("Virginia's 2026 return", () => {
     expect(unhandled(caseInput("va-separate.json"))).toEqual([]);
   });
 
+  it("asks a separate return's dependants' income when the spouse's loss brings the family under the guideline", () => {
+    // va-separate, with a child the filer claims: the filer's VAGI ($27,500) is over the guideline for three ($27,320),
+    // but the spouse's capital loss ($1,500, the limit filing separately) brings the two under it, so the child's $3,000
+    // counts on line 10: $29,000, over the guideline, and no separate return is refused (R3b).
+    const input = caseInput("va-separate.json");
+    const child = structuredClone(caseInput("va-joint-children.json").family.dependants[1]!);
+    input.family.dependants = [child];
+    Object.assign(input.slips.find((slip) => slip.person === "p1" && slip.type === "W2")!.boxes, {
+      "1": "27500", "2": "0", "4": "1705", "5": "27500", "6": "398.75", "16": "27500", "17": "100",
+    });
+    input.slips = input.slips.filter((slip) => slip.person === "p1");
+    input.slips.push({ id: "p2-b-0", person: "p2", type: "B", issuer: "Example Broker", boxes: { CAT: "A", "1D": "1000", "1E": "3000" } });
+    Object.assign(input.answers.p2!, { hasWages: false, hasInterest: false, hasBrokerSales: true, brokerBasisCorrection: false });
+    input.answers.p1!.vaDependantIncome = "3000";
+    const evaluation = new Evaluation(rules, input);
+    const line = (id: string, person = "p1") => evaluation.line(person, id).value?.toString();
+    expect([line("F760.9"), line("F1040.11a", "p2"), line("VAADJ.10"), line("VAADJ.11"), line("VA.guideline")]).toEqual(["27500", "-1500", "29000", "3", "27320"]);
+    expect(unhandled(input, "p1")).toEqual([]);
+    expect(unhandled(input, "p2")).toEqual([]);
+    // A dependant's loss isn't counted: line 10 is then at least the family's VAGI, so the gate above still holds.
+    input.answers.p1!.vaDependantIncome = "-2000";
+    expect(new Evaluation(rules, input).line("p1", "VAADJ.10").value?.toString()).toBe("26000");
+  });
+
   it("bars the credit for low-income individuals on a separate return when the spouse is 65 or older", () => {
     // va-separate at a low income, the spouse 71: the family is over the guideline for two before the age deduction.
     const input = caseInput("va-separate.json");
@@ -166,6 +201,18 @@ describe("Virginia's 2026 return", () => {
     expect(unhandled(input)).toContain(SPOUSE_AWAY);
     input.people[0]!.birthDate = "1980-05-05";
     expect(unhandled(input)).not.toContain(SPOUSE_AWAY);
+    // Figures revision 3 (SUG-10006): line 11 lists the spouse on every separate return, so the filer's VAGI is compared
+    // with the guideline for two. Born 1990, VAGI $17,000, no dependants: over $15,960 for one, under $21,640 for two.
+    input.people[0]!.birthDate = "1990-05-05";
+    const wages = (amount: string) => Object.assign(input.slips.find((slip) => slip.type === "W2")!.boxes, {
+      "1": amount, "2": "0", "4": String(Number(amount) * 0.062), "5": amount, "6": String(Number(amount) * 0.0145), "16": amount, "17": "100",
+    });
+    wages("17000");
+    const evaluation = new Evaluation(rules, input);
+    expect(["F760.9", "VAADJ.10", "VAADJ.11"].map((id) => evaluation.line("p1", id).value?.toString())).toEqual(["17000", "17000", "2"]);
+    expect(unhandled(input)).toEqual([SPOUSE_AWAY]);
+    wages("22000");
+    expect(unhandled(input)).toEqual([]);
   });
 
   it("refuses a federal earned income credit with Schedule 3-A's benefit taken back (R4), and nothing when either is 0", () => {

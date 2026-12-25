@@ -278,7 +278,7 @@ questions:
     ask: The Virginia adjusted gross income of your dependants who had income
     help: >-
       Virginia's credit for low-income individuals counts the income of the whole family, your dependants' too (Schedule
-      ADJ, line 10). Enter 0 if your dependants had no income.
+      ADJ, line 10). Enter 0 if your dependants had no income. Taxi counts a dependant's income, not a loss.
     default: 0
   vaCredits:
     type: boolean
@@ -349,9 +349,9 @@ lines:
     label: A choice between Virginia's age benefits and its low-income credits Taxi doesn't make yet (R3)
     formula: >-
       if(line.VA.return == 0, 0, if(line.VA.familyAgeOrBlind > 0 and (line.F1040.27a > 0
-      or (line.VA.familyVagi + line.F760.4 + if(line.VA.separateCouple == 1, spouse.line.F760.4, 0) <= line.VA.familyGuideline and line.VA.tax - line.F760.17 > 0)),
+      or (line.VA.familyVagi + line.F760.4 + if(line.VA.separateCouple == 1, spouse.line.F760.4, 0) <= line.VA.guideline and line.VA.tax - line.F760.17 > 0)),
       unsupported("You (or your spouse) are 65 or older or blind and could instead claim Virginia's credit for low-income individuals or its earned income credit; Virginia lets you take whichever is better, and Taxi doesn't compare the two yet"), 0)
-      + if(line.VA.separateCouple == 1 and line.VA.familyAgeOrBlind == 0 and line.US.claimable == 0 and line.VA.familyVagi <= line.VA.familyGuideline,
+      + if(line.VA.separateCouple == 1 and line.VA.familyAgeOrBlind == 0 and line.US.claimable == 0 and line.VA.familyVagi <= line.VA.guideline,
       unsupported("Filing separately, only one of you may claim Virginia's credit for low-income individuals, and Taxi doesn't choose which yet"), 0)
       + if(line.US.separate == 1 and family.partnerInYear == false, if(line.VA.ownAgeIncome == 1 or line.F760.9 <= line.VA.guideline,
       unsupported("Filing separately, Virginia's age deduction and its credit for low-income individuals count your spouse's income too, and your spouse isn't in this year in Taxi"), 0), 0))
@@ -360,8 +360,9 @@ lines:
       family VAGI): someone who claims the age deduction or the 65 or blind exemptions can't claim the credit for
       low-income individuals or the Virginia earned income credit, so a family that could has to choose; filing
       separately, the family's VAGI counts the spouse's, and only one spouse may claim the credit (Va. Code
-      58.1-339.8(B)(1), (D)); the age deduction counts both spouses' income (Va. Code 58.1-322.03(5)(b)). Refused for
-      now (Taxi Lead, 2026-12-20, R3)
+      58.1-339.8(B)(1), (D)); the age deduction counts both spouses' income (Va. Code 58.1-322.03(5)(b)). With the
+      spouse not in this year, the filer's VAGI is compared with the guideline for the family with the spouse in it
+      (line 11; SUG-7126's figures, revision 3). Refused for now (Taxi Lead, 2026-12-20, R3)
   VA.separateCouple:
     label: Filing separately, with the spouse's return in this year too (1 for yes)
     formula: "if(line.VA.return == 1 and line.US.separate == 1 and family.partnerInYear, 1, 0)"
@@ -369,22 +370,35 @@ lines:
     label: The family's Section B exemptions, the spouse's too filing separately
     formula: >-
       line.VA.ageOrBlind + if(line.VA.separateCouple == 1, if(spouse.person.ageDayBefore >= 65, 1, 0) + if(spouse.answer.isBlind, 1, 0), 0)
+  VA.ownFamilyVagi:
+    label: This return's VAGI and its dependants'
+    formula: >-
+      if(line.VA.return == 0, 0, line.F760.9 + if(line.VA.ownDependants > 0 and line.F760.9 + line.F760.4
+      + if(line.VA.separateCouple == 1, line.VA.spouseVagi + if(spouse.line.VA.files == 1, spouse.line.F760.4, 0), 0) <= line.VA.guideline,
+      round(max(0, answer.vaDependantIncome), 0), 0))
+    source: >-
+      Instructions, p.26, line 10: the VAGI of the filer, and of each dependant claimed. Asked only when the family's
+      VAGI before the age deduction, without the dependants' income, is at or under the guideline (filing separately,
+      with the spouse's, which can be a loss): over it, the dependants' income can't change the credits or the choice
+      between them (VA.scopeChoice). A dependant's loss isn't counted, so line 10 is at least the family's VAGI: Taxi
+      can miss a credit then, never claim one the family can't
+  VA.spouseVagi:
+    label: Filing separately, the spouse's VAGI, without their dependants' income
+    formula: >-
+      if(line.VA.separateCouple == 0, 0, if(spouse.line.VA.files == 1, spouse.line.F760.9,
+      round(spouse.line.F1040.11a, 0) - round(spouse.line.F1040.6b, 0)))
+    source: >-
+      Instructions, p.26, line 10: filing separately, the spouse's VAGI from their Form 760, or worked out as if they
+      filed one: here, for a spouse who isn't a Virginia resident, federal AGI less the taxable social security benefits
+      (their other Virginia additions and subtractions, age deduction and dependants' income aren't counted)
   VA.familyVagi:
     label: The family's VAGI for Virginia's low-income credits, the spouse's too filing separately
     formula: >-
-      line.VAADJ.10 + if(line.VA.separateCouple == 1, if(spouse.line.VA.files == 1, spouse.line.VAADJ.10,
-      round(spouse.line.F1040.11a, 0) - round(spouse.line.F1040.6b, 0)), 0)
+      line.VA.ownFamilyVagi + if(line.VA.separateCouple == 1, if(spouse.line.VA.files == 1, spouse.line.VA.ownFamilyVagi,
+      line.VA.spouseVagi), 0)
     source: >-
-      Instructions, p.26, line 10: filing separately, the spouse's VAGI from their Form 760 (with their dependants'
-      income), or worked out as if they filed one: here, for a spouse who isn't a Virginia resident, federal AGI less the
-      taxable social security benefits (their other Virginia additions and subtractions, age deduction and dependants'
-      income aren't counted)
-  VA.familyGuideline:
-    label: 2026 poverty guideline for the family, the spouse and their dependants too filing separately
-    formula: >-
-      if(line.VA.return == 0, 0, param.vaPovertyFirst + param.vaPovertyEach * (line.VA.exemptionCount
-      + if(line.VA.separateCouple == 1, 1 + spouse.line.VA.ownDependants, 0) - 1))
-    source: "Instructions, p.26, line 11 and the Poverty Guidelines table: the family members listed on line 10"
+      Instructions, p.26, line 10: filing separately, the spouse's VAGI with their dependants' income from their Form
+      760, or worked out as if they filed one (VA.spouseVagi)
   VA.scopePublicBenefit:
     label: A federal earned income credit with Schedule 3-A's public benefit taken back (R4)
     formula: >-
@@ -432,11 +446,12 @@ lines:
       if(line.VA.files == 0, 0, line.US.ownWages + line.US.ownTaxableInterest + line.US.ownOrdinaryDividends
       + line.US.ownShortProceeds - line.US.ownShortCost - line.US.ownCarryoverShort + line.US.ownLongProceeds - line.US.ownLongCost
       - line.US.ownCarryoverLong + line.US.ownCapitalGainDistributions + line.US.ownIraTaxable + line.US.ownPensionTaxable
-      + line.SC.31 - line.SE.13 - line.US.ownIraDeduction - line.F8889.13)
+      + line.US.ownNqdcPension + line.SC.31 - line.SE.13 - line.US.ownIraDeduction - line.F8889.13)
     source: >-
       Instructions, p.13, Worksheet for Determining Separate Virginia Adjusted Gross Income, lines 1 to 11: each
       spouse's wages, interest and dividends, business income, capital gains and losses, pensions and IRA
-      distributions, less their adjustments (half the self-employment tax, the IRA and HSA deductions)
+      distributions (line 6, a W-2 pension from a nonqualified plan on Schedule 1 line 8t too), less their adjustments
+      (half the self-employment tax, the IRA and HSA deductions)
 
   # Form 760, page 1: the starting point and its adjustments.
   F760.1:
@@ -736,21 +751,24 @@ lines:
       A spouse 65 or older or blind claims that exemption, and an age deduction is only theirs
   VAADJ.10:
     label: Family Virginia adjusted gross income
-    formula: >-
-      if(line.VA.return == 0, 0, line.F760.9 + if(line.VA.ownDependants > 0 and line.F760.9 + line.F760.4 <= line.VA.familyGuideline,
-      round(answer.vaDependantIncome, 0), 0))
+    formula: "if(line.VA.return == 0, 0, line.VA.familyVagi)"
     source: >-
-      Schedule ADJ, line 10: the VAGI of the filers and of each dependant claimed. Asked only when the family's VAGI
-      before the age deduction is at or under the guideline: over it, the dependants' income can't change the credits
-      or the choice between them (VA.scopeChoice)
+      Schedule ADJ, line 10, and Instructions, p.26: the VAGI of the filers and of each dependant claimed; filing
+      separately, the same family total on each spouse's return, both spouses' and every dependant's of either (Va. Code
+      58.1-339.8(A); SUG-7126's figures, revision 3). With the spouse not in this year, the filer's and their dependants'
   VAADJ.11:
     label: People in the family
-    formula: "line.VA.exemptionCount"
-    source: "Schedule ADJ, line 11: the filers and the dependants claimed"
+    formula: >-
+      line.VA.exemptionCount + if(line.VA.return == 1 and line.US.separate == 1,
+      1 + if(line.VA.separateCouple == 1, spouse.line.VA.ownDependants, 0), 0)
+    source: >-
+      Schedule ADJ, line 11: "the number of family members listed in Line 10", the filers and the dependants claimed;
+      filing separately, the spouse on every return, and the dependants the spouse claims when their return is in this
+      year (SUG-7126's figures, revision 3)
   VA.guideline:
     label: 2026 poverty guideline for the family
     formula: "if(line.VA.return == 0, 0, param.vaPovertyFirst + param.vaPovertyEach * (line.VAADJ.11 - 1))"
-    source: "Instructions, p.26, Poverty Guidelines table"
+    source: "Instructions, p.26, line 11 and the Poverty Guidelines table: the family members listed on line 10"
   VAADJ.12:
     label: Exemptions for the credit for low-income individuals
     formula: "if(line.VA.return == 0, 0, if(line.VA.barred == 0 and line.VAADJ.10 <= line.VA.guideline, line.VA.exemptionCount, 0))"

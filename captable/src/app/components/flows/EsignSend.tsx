@@ -169,7 +169,7 @@ export function useSigners({ signers, stakeholder, onChange, onInvite }: { signe
             <div className="mt-2 flex flex-wrap gap-2">
               {unseen.some((entry) => entry.holder) && invitable(stakeholder) ? <Button type="button" size="sm" variant="outline" onClick={onInvite} disabled={busy}>Invite to Cap Table</Button> : null}
               {unseen.some((entry) => !entry.holder)
-                ? (people ? <Button asChild size="sm" variant="outline"><a href={people} target="_blank" rel="noreferrer">Invite on the platform's People page</a></Button> : <span>Invite the signatory on the platform's People page.</span>)
+                ? (people ? <Button asChild size="sm" variant="outline"><a href={people}>Invite on the platform's People page</a></Button> : <span>Invite the signatory on the platform's People page.</span>)
                 : null}
             </div>
           </Banner>

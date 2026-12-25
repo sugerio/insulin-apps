@@ -139,6 +139,13 @@ function useSession(c: Context<AppEnv>, session: EditorSessionRow, now: number):
 
 const changedMeanwhile = () => new ApiError('conflict', 'It changed meanwhile; reload and try again', undefined, { reason: 'state_changed' })
 
+/** A document (?2) of the company (?1) that a template's save may archive: uploaded by the person saving it (?3). */
+const ONLY_TEMPLATE_SQL = `d.org_id = ?1 AND d.id = ?2 AND d.uploaded_by = ?3 AND d.archived_at IS NULL
+  AND d.frozen_at IS NULL AND d.holder_published_at IS NULL
+  AND (SELECT COUNT(*) FROM document_links l WHERE l.org_id = d.org_id AND l.document_id = d.id AND l.revoked_at IS NULL) <= 1
+  AND NOT EXISTS (SELECT 1 FROM esign_packet_documents pd JOIN esign_packets p ON p.org_id = pd.org_id AND p.id = pd.packet_id
+    WHERE pd.org_id = d.org_id AND pd.document_id = d.id AND p.esign_envelope_id IS NOT NULL)`
+
 function conflictOn(error: unknown): never {
   if (error instanceof Error && /batch assertion failed|stale version|an editing session is used once|a sent packet is final/i.test(error.message)) throw changedMeanwhile()
   throw error
@@ -306,19 +313,16 @@ export function esignTemplateRoutes(deps: AppDeps) {
     }
     // Uploaded only to make this template: it leaves the grant's documents, and the template finds it archived. Only the
     // person's own upload, on one record at most, and never one relied on, published or sent.
-    const onlyHere = input.onlyTemplate !== true ? null : await db.prepare(
-      `SELECT d.id, d.version FROM documents d WHERE d.org_id = ?1 AND d.id = ?2 AND d.uploaded_by = ?3 AND d.archived_at IS NULL
-         AND d.frozen_at IS NULL AND d.holder_published_at IS NULL
-         AND (SELECT COUNT(*) FROM document_links l WHERE l.org_id = d.org_id AND l.document_id = d.id AND l.revoked_at IS NULL) <= 1
-         AND NOT EXISTS (SELECT 1 FROM esign_packet_documents pd JOIN esign_packets p ON p.org_id = pd.org_id AND p.id = pd.packet_id
-           WHERE pd.org_id = d.org_id AND pd.document_id = d.id AND p.esign_envelope_id IS NOT NULL)`,
-    ).bind(orgId, session.document_id, userId).first<{ id: string; version: number }>()
+    const onlyHere = input.onlyTemplate !== true ? null : await db.prepare(`SELECT d.id, d.version FROM documents d WHERE ${ONLY_TEMPLATE_SQL}`)
+      .bind(orgId, session.document_id, userId).first<{ id: string; version: number }>()
     if (onlyHere) await refuseOwnDocument(c, deps, onlyHere.id)
     const [body] = await templatesJson(db, [row], c.get('org').pii)
     try {
       const replay = await commitIdempotent(db, mutation, [
         ...useSession(c, session, now),
         ...(onlyHere ? [
+          // Still so: a link or a send since doesn't bump the document's version.
+          db.prepare(`INSERT INTO batch_assertions (ok) SELECT EXISTS (SELECT 1 FROM documents d WHERE ${ONLY_TEMPLATE_SQL})`).bind(orgId, onlyHere.id, userId),
           db.prepare('UPDATE documents SET archived_at = ?1, updated_at = ?1, version = ?2 + 1 WHERE org_id = ?3 AND id = ?4').bind(now, onlyHere.version, orgId, onlyHere.id),
           audit(c, now, 'document.update', onlyHere.id, { changedFields: ['archived'], summary: 'Kept only as a signing template' }, 'document'),
         ] : []),
@@ -486,7 +490,7 @@ export function esignTemplateRoutes(deps: AppDeps) {
         // The client the template was uploaded with is still the company's.
         db.prepare('INSERT INTO batch_assertions (ok) VALUES ((SELECT config_version FROM esign_connections WHERE org_id = ?) IS ?)').bind(orgId, connection.version),
         // The ledger is still the one read before Esign's calls: a signature reversed meanwhile would otherwise look known to
-        // whoever prepared it (`newlyAwaited` compares with `created_at`), and its signer be left out without a word.
+        // whoever prepared it, and its signer be left out without a word. The audit row keeps that head (`newlyAwaited`).
         db.prepare('INSERT INTO batch_assertions (ok) SELECT (SELECT seq FROM ledger_heads WHERE org_id = ?) IS ?').bind(orgId, ctx.ledger.seq),
         db.prepare(
           `INSERT INTO esign_packets
@@ -501,7 +505,7 @@ export function esignTemplateRoutes(deps: AppDeps) {
         audit(c, now, 'esign.packet_prepared', id, {
           securityId: detail.id, documentIds: rows.map((row) => row.document_id), templateIds: rows.map((row) => row.template_id), pages: packet.page_count,
           ...(input.documents.some((entry) => entry.sessionId !== undefined) ? { boxesPlacedOn: input.documents.filter((entry) => entry.sessionId !== undefined).map((entry) => entry.documentId) } : {}),
-          boxes: boxes.length, summary: `${detail.displayId} prepared for signature`,
+          boxes: boxes.length, ledgerSeq: ctx.ledger.seq, summary: `${detail.displayId} prepared for signature`,
         }, 'esign_packet'),
       ], 201, body, now)
       return replay ?? c.json(body, 201)

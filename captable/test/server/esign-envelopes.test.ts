@@ -480,6 +480,29 @@ describe('following an envelope', () => {
       expect(await executionStatus(s)).toBe('pending_both')
     })
 
+    // A ledger entry carries the time its request started, not when it was committed: a reversal under way while the
+    // packet was prepared, and committed after it, looks older than the packet.
+    const startedBeforeThePacket = (s: Setup) => { s.l.clock.time -= HOUR + 60_000 }
+
+    it('sends no packet that left out a signer whose reversal was under way while it was prepared', async () => {
+      const { s, reverse } = await companySigned()
+      startedBeforeThePacket(s)
+      await reverse()
+      expect((await refusal(await send(s, { companySignatoryId: undefined })))[2]).toEqual(['ESIGN_PACKET_STALE'])
+      expect(s.esign.envelopes.size).toBe(0)
+    })
+
+    it('leaves the grant to a person when a reversal under way while the packet was prepared commits after it was sent', async () => {
+      const { s, reverse } = await companySigned()
+      const envelope = await sent(s, { companySignatoryId: undefined })
+      startedBeforeThePacket(s)
+      await reverse()
+      s.l.clock.time += 2 * HOUR
+      await s.esign.complete(envelope.envelopeId, s.l.clock.time + HOUR)
+      expect((await refreshed(s, envelope.id)).execution).toMatchObject({ status: 'refused', signed: null, refusal: { code: 'ESIGN_SIGNATURES_CHANGED' } })
+      expect(await executionStatus(s)).toBe('pending_both')
+    })
+
     it('keeps no packet when it is reversed while the documents upload, and says who is awaited when they are prepared again', async () => {
       const { s, reverse, place } = await companySigned()
       const body = { securityId: s.l.id('OPT-2'), documents: [{ documentId: s.notice, templateId: null, sessionId: (await place()).sessionId }] }

@@ -825,7 +825,8 @@ Insulin organization (`src/app/server/lib/esign/`, `routes/esign-connection.ts`)
   Self-dealing applies: nobody prepares or reviews an agreement on their own holdings.
 - **Sending** (`POST …/esign/envelopes`; `esign_envelopes`, `routes/esign-envelopes.ts`, `lib/esign/envelopes.ts`). A
   packet still open goes to its signers, while the grant still waits for them and for nobody it didn't when the packet was prepared
-  (`newlyAwaited`, else `ESIGN_PACKET_STALE`), holder first: the holder at one of their live addresses
+  (`newlyAwaited`, by the ledger head the packet was prepared at, which its `esign.packet_prepared` audit row keeps; else
+  `ESIGN_PACKET_STALE`), holder first: the holder at one of their live addresses
   (`ESIGN_HOLDER_EMAIL_UNKNOWN`), the company through an active signatory with an e-mail who isn't the holder
   (`ESIGN_SIGNATORY_REQUIRED`, `ESIGN_SIGNATORY_IS_HOLDER`), signing by a date after today and within 399 days
   (`ESIGN_EXPIRY_INVALID`; by default the leaver's exercise deadline, else 30 days), ending at midnight in the company's

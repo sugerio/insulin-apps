@@ -70,12 +70,26 @@ export const ROLE_OF_PARTY: Record<EsignParty, "HOLDER" | "COMPANY_SIGNATORY"> =
 const PARTY_OF_ROLE: Record<string, EsignParty> = { HOLDER: "holder", COMPANY_SIGNATORY: "company" };
 const OPEN = "('IN_PROGRESS', 'FINALIZING')";
 
+/** When a packet was prepared: the ledger head its batch asserted, kept with its audit row, and its time. */
+export interface PreparedAt { seq: number | null; at: number }
+
+export async function preparedAt(db: D1Database, orgId: string, packet: { id: string; created_at: number }): Promise<PreparedAt> {
+  const row = await db.prepare(
+    "SELECT json_extract(details, '$.ledgerSeq') AS seq FROM audit_events WHERE target_id = ? AND org_id = ? AND action = 'esign.packet_prepared' ORDER BY id LIMIT 1",
+  ).bind(packet.id, orgId).first<{ seq: unknown }>();
+  return { seq: typeof row?.seq === "number" ? row.seq : null, at: packet.created_at };
+}
+
 /**
- * Whoever the grant waits for now but didn't at `since`, as the ledger knew it then: a signature recorded by hand was
- * reversed meanwhile. An agreement prepared before that never asked them, and nobody was told they'd be left out.
+ * Whoever the grant waits for now but didn't when the packet was prepared, as the ledger knew it then: a signature
+ * recorded by hand was reversed meanwhile. An agreement prepared before that never asked them, and nobody was told
+ * they'd be left out. A ledger entry carries the time its request started, so a reversal under way while the packet was
+ * prepared looks older than the packet: the ledger head the packet was prepared at decides, and only a packet that
+ * didn't keep it goes by its time.
  */
-export function newlyAwaited(ledger: LoadedLedger, input: { securityId: string; since: number; today: string }): EsignParty[] {
-  const known = ledger.transactions.reduce((seq, tx) => ((ledger.txMeta.get(tx.id)?.recordedAt ?? 0) <= input.since ? Math.max(seq, tx.seq) : seq), 0);
+export function newlyAwaited(ledger: LoadedLedger, input: { securityId: string; since: PreparedAt; today: string }): EsignParty[] {
+  const known = input.since.seq
+    ?? ledger.transactions.reduce((seq, tx) => ((ledger.txMeta.get(tx.id)?.recordedAt ?? 0) <= input.since.at ? Math.max(seq, tx.seq) : seq), 0);
   const waitsFor = (asKnownAt: number | null) => {
     const status = stateAt(ledger, { asOf: input.today, asKnownAt }).securities.get(input.securityId)?.executionStatus;
     return api.ESIGN_PARTIES.filter((party) => status === "pending_both" || status === `pending_${party}`);

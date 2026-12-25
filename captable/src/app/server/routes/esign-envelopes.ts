@@ -7,7 +7,7 @@ import { parseBoxes, partiesStillSign, prefillLabel } from '../lib/esign/boxes.t
 import { EsignError, type EsignClient, type EsignEnvelopeRequest, type EsignRecipient } from '../lib/esign/client.ts'
 import {
   closeStatements, endOfLocalDay, envelopeDocumentsJson, envelopeList, envelopeRow, envelopesJson, newlyAwaited, openEnvelopeOf, raced, ROLE_OF_PARTY,
-  seenAddresses, signingLinkStatements, syncEnvelope, tasksOf, uuidFromSeed, type EnvelopeRow, type EsignParty, type SyncActor, type TaskRecord,
+  preparedAt, seenAddresses, signingLinkStatements, syncEnvelope, tasksOf, uuidFromSeed, type EnvelopeRow, type EsignParty, type SyncActor, type TaskRecord,
 } from '../lib/esign/envelopes.ts'
 import { executeSignedEnvelope } from '../lib/esign/execute.ts'
 import { packetPrefill, prefillSource, PrefillRefused } from '../lib/esign/prefill.ts'
@@ -170,7 +170,7 @@ export function esignEnvelopeRoutes(deps: AppDeps) {
       // Whoever the packet was prepared for signs, holder first, while the grant still waits for them all
       // and for nobody it didn't then: the sender was never told that one would be left out.
       const parties = packet.parties.split(',') as EsignParty[]
-      if (!partiesStillSign(parties, missing) || newlyAwaited(ctx.ledger, { securityId: detail.id, since: packet.created_at, today: ctx.today }).length > 0) {
+      if (!partiesStillSign(parties, missing) || newlyAwaited(ctx.ledger, { securityId: detail.id, since: await preparedAt(db, orgId, packet), today: ctx.today }).length > 0) {
         violation('ESIGN_PACKET_STALE', `${detail.displayId}'s signatures changed since this packet was prepared: prepare it again`)
       }
       if (await openEnvelopeOf(db, orgId, detail.id)) {

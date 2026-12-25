@@ -110,7 +110,9 @@ describe('preparing a packet', () => {
     ])
     const audit = await l.db.prepare("SELECT target_type, target_id, details FROM audit_events WHERE action = 'esign.packet_prepared'").first<{ target_type: string; target_id: string; details: string }>()
     expect([audit!.target_type, audit!.target_id, JSON.parse(audit!.details)]).toEqual(['esign_packet', packet.id, {
-      securityId: l.id('OPT-2'), documentIds: [summary, notice], templateIds: [null, template.id], pages: 3, boxes: 6, summary: 'OPT-2 prepared for signature',
+      securityId: l.id('OPT-2'), documentIds: [summary, notice], templateIds: [null, template.id], pages: 3, boxes: 6,
+      ledgerSeq: (await l.db.prepare('SELECT seq FROM ledger_heads WHERE org_id = ?').bind(l.orgId).first<{ seq: number }>())!.seq,
+      summary: 'OPT-2 prepared for signature',
     }])
 
     // The same request again is answered as before, and uploads nothing more.
@@ -523,6 +525,43 @@ describe('boxes placed for one send', () => {
     esign.save(both.sessionId, FIELDS)
     await json(await call(l, esign.env(), 'POST', '/esign/templates', l.rw, { sessionId: both.sessionId, name: 'Shared', onlyTemplate: true }, crypto.randomUUID()), 201)
     expect(await l.db.prepare('SELECT archived_at FROM documents WHERE id = ?').bind(shared).first('archived_at')).toBeNull()
+  })
+
+  it('leaves a document a second record takes up while its boxes are saved as a template where it is', async () => {
+    const { l, esign, place } = await uploaded()
+    const user = (await l.db.prepare('SELECT created_by AS id FROM esign_editor_sessions WHERE id = ?').bind((await place(FIELDS)).sessionId).first<{ id: string }>())!.id
+    const own = await addFile(l, await pdf(5), { filename: 'Own.pdf', uploadedBy: user })
+    await attach(l, own, { securityId: l.id('OPT-2') })
+    const session = await openEditor(l, esign, { documentId: own, securityId: l.id('OPT-2') })
+    esign.save(session.sessionId, FIELDS)
+    // A link added by another request once the save has found the document used nowhere else, before its write.
+    const plan = await planOf(l, l.id('OPT-2'))
+    const prepare = l.db.prepare.bind(l.db)
+    l.db.prepare = (query: string) => {
+      const statement = prepare(query)
+      if (!query.includes('d.uploaded_by = ?3')) return statement
+      const bind = statement.bind.bind(statement)
+      statement.bind = (...values: unknown[]) => {
+        const bound = bind(...values)
+        const first = bound.first.bind(bound) as () => Promise<unknown>
+        bound.first = (async () => {
+          const row = await first()
+          await attach(l, own, { stockPlanId: plan })
+          return row
+        }) as typeof bound.first
+        return bound
+      }
+      return statement
+    }
+    const raced = await call(l, esign.env(), 'POST', '/esign/templates', l.rw, { sessionId: session.sessionId, name: 'Own', onlyTemplate: true }, crypto.randomUUID())
+    l.db.prepare = prepare
+    expect([raced.status, (await raced.json() as { error?: { reason?: string } }).error?.reason]).toEqual([409, 'state_changed'])
+    expect(await l.db.prepare('SELECT archived_at FROM documents WHERE id = ?').bind(own).first('archived_at')).toBeNull()
+    // Tried again, the template is saved and the document stays on both records.
+    const again = await openEditor(l, esign, { documentId: own, securityId: l.id('OPT-2') })
+    esign.save(again.sessionId, FIELDS)
+    await json(await call(l, esign.env(), 'POST', '/esign/templates', l.rw, { sessionId: again.sessionId, name: 'Own', onlyTemplate: true }, crypto.randomUUID()), 201)
+    expect(await l.db.prepare('SELECT archived_at FROM documents WHERE id = ?').bind(own).first('archived_at')).toBeNull()
   })
 
   it.each([

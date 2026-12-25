@@ -8,7 +8,7 @@ import { loadCommandContext, runCommand } from "../ledger/run.ts";
 import type { Actor } from "../ledger/types.ts";
 import { orgLocalDate } from "../read/org.ts";
 import { parseBoxes, withoutSignature } from "./boxes.ts";
-import { newlyAwaited, partiesOf, signedWith, tasksOf, type EnvelopeRow } from "./envelopes.ts";
+import { newlyAwaited, partiesOf, preparedAt, signedWith, tasksOf, type EnvelopeRow } from "./envelopes.ts";
 
 // Marking a grant executed once its packet is signed (docs/architecture.md, E-signature). A packet envelope Esign
 // completed has every box placed filled in, under Esign's sealed certificate, and that executes the grant: the system
@@ -62,7 +62,7 @@ export async function executeSignedEnvelope(db: D1Database, config: AppConfig | 
     }
     // Someone awaited only since the packet was prepared (their signature, recorded by hand, was reversed) was never asked,
     // and the sender never told they'd be left out: a person decides.
-    if (newlyAwaited(ctx.ledger, { securityId: row.security_id, since: packet.created_at, today: ctx.today }).length > 0) {
+    if (newlyAwaited(ctx.ledger, { securityId: row.security_id, since: await preparedAt(db, row.org_id, packet), today: ctx.today }).length > 0) {
       await record("refused", {
         code: "ESIGN_SIGNATURES_CHANGED",
         message: "The grant waits for a signature this envelope didn't ask for: its signatures changed since it was prepared",

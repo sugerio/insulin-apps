@@ -7,6 +7,7 @@ import { refused, stage, unavailable, uploads } from "./support/flows.ts";
 import { mock, type MockHandler, type MockRequest } from "./support/mockApi.ts";
 import { detailOf, securityHandlers } from "./support/securities.ts";
 import { base, renderPage } from "./support/render.tsx";
+import { APEX, platformAccount } from "./support/platform.ts";
 
 // Send for signature and the E-signature panel on a security's page: the grant's documents in order with each one's
 // boxes, the packet, then who signs and by when, holder first; the envelopes followed, checked now and voided.
@@ -206,6 +207,16 @@ describe("uploading a document, placing its boxes and sending it", () => {
     // Kept as a template only: not offered as a document too.
     expect(screen.queryByLabelText("Or a document already here")).toBeNull();
   }, 60_000);
+
+  it("links the platform's People page for a signatory never seen signed in, opening no new window", async () => {
+    const unseen = { ...one, signatories: [{ ...one.signatories[0]!, member: false }] };
+    renderPage(`securities/${IDS.opt49}`, handlers({ ...bare, signers: unseen, prepare: oneOff() }), { role: "admin_rw", platform: platformAccount() });
+    await upload();
+    const link = await screen.findByRole("link", { name: "Invite on the platform's People page" });
+    expect(link.getAttribute("href")).toBe(`${APEX}/apps/captable/settings/users`);
+    // The app's pages open no new window (captable/AGENTS.md: in the console they run in a sandboxed frame).
+    expect(link.getAttribute("target")).toBeNull();
+  });
 
   it("suggests a template name of at most 120 characters that never ends in half an emoji", async () => {
     renderPage(`securities/${IDS.opt49}`, handlers(bare), { role: "admin_rw" });

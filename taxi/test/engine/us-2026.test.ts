@@ -561,6 +561,136 @@ describe("community property in 2026", () => {
   });
 });
 
+// A business's tips (Schedule 1-A line 5), a rule 2026 shares with 2025 (SUG-8954, incident SUG-8947 F1; the figures of
+// SUG-8950 Fix A). The amounts are the golden cases'; these are the questions and the checks around them.
+describe("Schedule 1-A: tips received in your own business, in 2026", () => {
+  /** SUG-8950's case A1: a W-2 without tips, and a rideshare business with $3,000 of tips; `answers` changes p1's. */
+  const a1 = (answers: Record<string, string | boolean> = {}, change: (input: EngineInput) => void = () => {}) => {
+    const input = golden("us-2026", "s1a-business-tips-over-profit").input;
+    input.answers.p1 = { ...input.answers.p1, ...answers };
+    change(input);
+    return new Evaluation(rules, input);
+  };
+  const value = (evaluation: Evaluation, id: string) => evaluation.line("p1", id).value?.toString() ?? null;
+
+  it("asks a business's tips only of someone with a business, and relabels the employee's", () => {
+    const questions = (answers: Record<string, string | boolean>) => a1(answers).result().people[0]!.questions;
+    expect(questions({})).toEqual(expect.arrayContaining(["qualifiedTips", "businessTips"]));
+    expect(questions({ hasSelfEmployment: false })).toContain("qualifiedTips");
+    expect(questions({ hasSelfEmployment: false })).not.toContain("businessTips");
+    expect(rules.questions.get("businessTips")).toMatchObject({ module: "income", parent: "hasTipsOrOvertime", askedWhen: { line: "US.ownBusiness" } });
+    expect(rules.questions.get("businessTips")!.default).toBeUndefined();
+    expect(rules.questions.get("qualifiedTips")!.ask).toBe("Qualified tips as an employee");
+    // 2026's help names the 1099s' tip boxes; 2025's, Notice 2025-69's rule that the tips be part of a 1099's amount.
+    expect(rules.questions.get("businessTips")!.help).toContain("box 1b of a Form 1099-NEC, box 13a of a Form 1099-MISC or box 1c of a Form 1099-K");
+    expect(rules.questions.get("businessTips")!.help).not.toContain("part of the amounts");
+    expect(rules2025.questions.get("businessTips")!.help).toContain("part of the amounts on a Form 1099-NEC, 1099-MISC or 1099-K");
+    expect([value(a1(), "US.ownBusiness"), value(a1({ hasSelfEmployment: false }), "US.ownBusiness")]).toEqual(["1", "0"]);
+  });
+
+  it("asks about tips not reported to an employer as an employee's, and tells someone with only business tips to answer No", () => {
+    // A business's tips are part of its income, never tips kept from an employer: a Yes is refused (Form 4137).
+    const unreported = rules.questions.get("unreportedTips")!;
+    expect(unreported.ask).toBe("Some of your tips as an employee weren't reported to your employer");
+    expect(unreported.help).toContain("Answer No if you only had overtime, or only tips in your own business");
+  });
+
+  it("keeps the Figures' cases finished returns, with every question they ask answered", () => {
+    for (const name of ["s1a-business-tips-over-profit", "s1a-w2-and-business-tips", "s1a-joint-spouse-business-tips", "s1a-business-tips-no-se-tax", "s1a-business-tips-zero-profit", "s1a-business-tips-magi-150999"]) {
+      const people = new Evaluation(rules, golden("us-2026", name).input).result().people;
+      expect(people.flatMap((person) => person.missing.map((item) => item.question)), name).toEqual([]);
+    }
+  });
+
+  it("leaves a return saved before the question unfinished until it is answered, so no tips count twice", () => {
+    const { businessTips: _, ...saved } = golden("us-2026", "s1a-business-tips-over-profit").input.answers.p1!;
+    const evaluation = a1({}, (input) => {
+      input.answers.p1 = { ...saved, qualifiedTips: "3000" };
+    });
+    expect(evaluation.line("p1", "S1A.5").status).toBe("missing");
+    expect(evaluation.line("p1", "S1A.13").status).toBe("missing");
+    expect(evaluation.result().people[0]!.missing.map((item) => item.question)).toContain("businessTips");
+  });
+
+  it("reads a business's tips saved earlier no more once the tips or the business is taken off", () => {
+    // Taking the tips card or the business off saves only its yes or no (ModuleStep), so the amount stays stored: no line
+    // may read it then, nor ask for it.
+    for (const off of [{ hasTipsOrOvertime: false }, { hasSelfEmployment: false }] as Record<string, boolean>[]) {
+      const name = Object.keys(off)[0]!;
+      const saved = a1(off);
+      const never = a1(off, (input) => {
+        delete input.answers.p1!.businessTips;
+      });
+      // What the return reads, as its printing notes it (forms.ts): its result lines, and through them every line.
+      const read = saved.reading();
+      read.during(() => {
+        for (const id of saved.resultOf("p1")) saved.line("p1", id);
+      });
+      expect(read.answers("p1"), name).not.toContain("businessTips");
+      expect(value(saved, "S1A.5"), name).toBe("0");
+      for (const id of ["US.ownBusinessTips", "US.ownLine5", "S1A.5", "S1A.6", "S1A.13", "F8995.2", "F1040.15"]) {
+        expect([saved.line("p1", id).status, value(saved, id)], `${name}: ${id}`).toEqual([never.line("p1", id).status, value(never, id)]);
+      }
+      const [person] = saved.result().people;
+      expect(person!.unhandled, name).toEqual(never.result().people[0]!.unhandled);
+      expect(person!.questions, name).not.toContain("businessTips");
+      // Nor is a return without it waiting for it.
+      expect(never.result().people[0]!.missing.map((item) => item.question), name).not.toContain("businessTips");
+    }
+  });
+
+  it("gives no line 5 filing separately or without a valid social security number", () => {
+    expect([value(a1({ hasValidSSN: false }), "US.ownLine5"), value(a1({ hasValidSSN: false }), "S1A.5")]).toEqual(["0", "0"]);
+    const separate = a1({ partnerNotMarried: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, spouseItemizes: false }, (input) => {
+      input.family = { ...input.family, maritalStatus: "married", filingStatus: "separate" };
+    });
+    expect([value(separate, "US.ownLine5"), value(separate, "S1A.5"), value(separate, "S1A.13")]).toEqual(["1858.7", "0", "0"]);
+    // Without the deduction, the business's tips stay in qualified business income.
+    expect(value(separate, "F8995.2")).toBe("1858.7");
+    // So they aren't asked there, though 2026 shows the tips card on every return (its code TP cap reads it).
+    expect(separate.result().people[0]!.questions).toContain("hasTipsOrOvertime");
+    const asked = (evaluation: Evaluation) => partApplies(rules, rules.questions.get("businessTips")!, () => "", (line) => value(evaluation, line) !== "0");
+    expect([asked(separate), asked(a1())]).toEqual([false, true]);
+    // While the marital or filing status isn't chosen yet, someone with a business is asked them (a line that can't be
+    // worked out yet shows its part), but never someone without one.
+    for (const family of [{ maritalStatus: "married", filingStatus: null }, { maritalStatus: null }]) {
+      const unset = (answers: Record<string, string | boolean>) =>
+        a1(answers, (input) => {
+          input.family = { ...input.family, ...family };
+        });
+      expect([asked(unset({})), asked(unset({ hasSelfEmployment: false }))], JSON.stringify(family)).toEqual([true, false]);
+    }
+  });
+
+  it("limits each spouse's business tips by their own business, and refuses only past $25,000 of tips", () => {
+    // Case A3 with case A1's business for the employee spouse too (its limit 1,858.70) and $500 of tips there: that
+    // business's unused room never goes to the other spouse's tips (1,394.03 of their $3,000 count).
+    const joint = golden("us-2026", "s1a-joint-spouse-business-tips").input;
+    joint.answers.p1 = { ...joint.answers.p1, hasSelfEmployment: true, businessTips: "500" };
+    const both = new Evaluation(rules, joint);
+    expect([...["p1", "p2"].map((id) => both.line(id, "US.ownLine5").value?.toString()), value(both, "S1A.5")]).toEqual(["500", "1394.03", "1894.03"]);
+    // Case A6 at exactly $25,000 of tips (20,000 as an employee, 5,000 of the business's): line 13 is all of line 6, so
+    // the deduction isn't limited; a cent more, and it is.
+    const a6 = golden("us-2026", "s1a-business-tips-over-25000-refused");
+    const at = (businessTips: string) => new Evaluation(rules, { ...a6.input, answers: { p1: { ...a6.input.answers.p1, businessTips } } });
+    expect(["S1A.6", "S1A.13", "F8995.2"].map((id) => value(at("5000"), id))).toEqual(["25000", "25000", "22880.56"]);
+    expect(at("5000").result().people[0]!.unhandled).toEqual([]);
+    expect(at("5000.01").result().people[0]!.unhandled).toEqual(a6.refused!.p1);
+  });
+
+  it("refuses an employee's tips without a W-2, and a business's tips over its income", () => {
+    const noW2 = a1({ qualifiedTips: "500" }, (input) => {
+      input.slips = [];
+    });
+    // 2026's code TP cap (PR #92) refuses them first: without a W-2 there is no code TP.
+    expect(noW2.result().people[0]!.unhandled).toEqual([expect.stringMatching(/^Your qualified tips are more than box 12, code TP, of your Forms W-2/)]);
+    expect(a1({ businessTips: "15000" }).result().people[0]!.unhandled).toEqual([]);
+    expect(a1({ businessTips: "15000.01" }).result().people[0]!.unhandled).toEqual([
+      "Your business's tips can't be more than its income (Schedule C, line 1): check both amounts",
+    ]);
+  });
+});
+
 // 2026 extends rules/us/2025/ (care.yaml, education.yaml, adjustments.yaml), so these questions are 2025's with the
 // years a year on: each help says what the care credit, the education credits and the HSA deduction leave out or count,
 // so that an amount entered as the help says is one the law allows (incident SUG-8967, Fix B: 2026 Instructions for Form
@@ -910,9 +1040,9 @@ describe("the law's changes for 2026", () => {
     // Box 1c, a code of three digits, is kept as printed (000 too), as the W-2's box 14b, and only shown.
     Object.assign(nec.boxes, { "1C": "101" });
     expect([value(input, "SC.1"), person(input).unhandled]).toEqual([before, []]);
-    // Taxi takes no tips or overtime on a Form 1099, though Schedule 1-A takes them on lines 6 and 18 (Taxi Lead on card
-    // e7e43204, T2 and T4): an amount in box 1b or 1d is named as not handled, never left out without a word. A blank
-    // box (0) needs nothing.
+    // Taxi reads no tips or overtime from a Form 1099's boxes, though Schedule 1-A takes them on lines 6 and 18 (Taxi
+    // Lead on card e7e43204, T2 and T4; a business's tips are asked as businessTips): an amount in box 1b or 1d is named
+    // as not handled, never left out without a word. A blank box (0) needs nothing.
     Object.assign(nec.boxes, { "1B": "300", "1D": "200" });
     expect(value(input, "SC.1")).toBe(before);
     expect(person(input).unhandled).toEqual([`1099-NEC from ${nec.issuer}: box 1B isn't handled by this app`, `1099-NEC from ${nec.issuer}: box 1D isn't handled by this app`]);
@@ -964,8 +1094,8 @@ describe("the law's changes for 2026", () => {
   // SUG-9418, F24). Taxi Lead decided on card e7e43204 (tax check SUG-9231, T2 and T4): overtime over code TT is capped,
   // with a note; tips over code TP are refused, on every return.
   const OVERTIME = "Schedule 1-A, line 16: the qualified overtime pay you entered is more than box 12, code TT, of your Forms W-2, so line 16 has $1,500.00 for you, the amount there: from 2026, overtime on a W-2 is deducted only up to the amount the W-2 shows with code TT. If your W-2 is wrong, ask your employer for a corrected one";
-  const TIPS = "Your qualified tips are more than box 12, code TP, of your Forms W-2, and this app can't take the part over it: tips you didn't report to your employer are income on Form 1040, line 1c, and may need Form 4137, which this app doesn't prepare, and a W-2 that is wrong needs a corrected one from your employer. Tips from your own business aren't taken here";
-  const TIPS_SPOUSE = "Your spouse's qualified tips are more than box 12, code TP, of their Forms W-2, and this app can't take the part over it: tips they didn't report to their employer are income on Form 1040, line 1c, and may need Form 4137, which this app doesn't prepare, and a W-2 that is wrong needs a corrected one from their employer. Tips from their own business aren't taken here";
+  const TIPS = "Your qualified tips are more than box 12, code TP, of your Forms W-2, and this app can't take the part over it: tips you didn't report to your employer are income on Form 1040, line 1c, and may need Form 4137, which this app doesn't prepare, and a W-2 that is wrong needs a corrected one from your employer";
+  const TIPS_SPOUSE = "Your spouse's qualified tips are more than box 12, code TP, of their Forms W-2, and this app can't take the part over it: tips they didn't report to their employer are income on Form 1040, line 1c, and may need Form 4137, which this app doesn't prepare, and a W-2 that is wrong needs a corrected one from their employer";
   const finishNotes = (input: EngineInput, where: "finish" | "worksheet" = "finish") => notesOf(rules, new Evaluation(rules, input), "p1", where);
 
   it("takes no more qualified overtime than box 12, code TT, of the person's W-2s, and says on Finish and the worksheet what it took", () => {

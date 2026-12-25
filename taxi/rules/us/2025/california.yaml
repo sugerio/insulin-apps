@@ -1140,7 +1140,9 @@ notes:
     when: "line.CAL.files == 1 and line.US.claimsDependants == 1"
   # A dependant in the United States can get an ITIN whatever their immigration status, so form FTB 3568 (no
   # identifying number) isn't for them (FTB 3568 instructions, A; Instructions for Form W-7: an ITIN for a dependant
-  # claimed for a tax benefit).
+  # claimed for a tax benefit). One living in Canada or Mexico gets an ITIN only for some of those benefits, never the
+  # credit for other dependents, so FTB 3568 is for them (FTB 3568, Part I, lines 2a and 2b): CADEPNONECAMX (tax check
+  # N4, SUG-9990).
   CADEPNONE:
     text: >-
       No California dependent exemption credit for {name}: Form 540, line 10, counts a dependent only with their SSN or
@@ -1148,7 +1150,25 @@ notes:
       status, so form FTB 3568 isn't for them (FTB 3568 instructions). Once {name} has a number (a social security
       number if they can get one, otherwise an ITIN applied for with Form W-7 with a federal return that claims a tax
       benefit for them), you can claim it with an amended Form 540 (check AMENDED at the top) and Schedule X
-    applies: 'if(line.DEP.dependent == 1, if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "none"), false)'
+    applies: >-
+      if(line.DEP.dependent == 1, if(dependant.answer.hasSSN, false, if(dependant.answer.dependantTin == "none",
+      dependant.answer.citizenOrResident, false)), false)
+    worksheet: false
+    each: dependant
+    when: "line.CAL.files == 1 and line.US.claimsDependants == 1"
+  CADEPNONECAMX:
+    text: >-
+      No California dependent exemption credit for {name} on this return: Form 540, line 10, counts a dependent only
+      with their SSN or ITIN on the return (R&TC 17054(d)), or, for a dependent who lived in Canada or Mexico and can't
+      get either number, with form FTB 3568 and documents of their identity and residence there, which Taxi doesn't
+      prepare. The IRS issues {name} an ITIN only with a federal return that claims head of household or qualifying
+      surviving spouse status, the credit for child and dependent care, the American opportunity credit or the premium
+      tax credit for them (not the credit for other dependents, which a resident of Canada or Mexico can't get), or for
+      a return of their own (Instructions for Form W-7). If {name} can get neither number, you can claim the credit with
+      an amended Form 540 (check AMENDED at the top), Schedule X and form FTB 3568 (FTB 3568 instructions)
+    applies: >-
+      if(line.DEP.dependent == 1, if(dependant.answer.hasSSN, false, if(dependant.answer.dependantTin == "none",
+      if(dependant.answer.citizenOrResident, false, dependant.answer.residentCanadaMexico), false)), false)
     worksheet: false
     each: dependant
     when: "line.CAL.files == 1 and line.US.claimsDependants == 1"

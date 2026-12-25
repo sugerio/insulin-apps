@@ -63,21 +63,25 @@ lines:
       unsupported("Dependent care benefits over $7,500 in box 10 of a W-2: the part over the plan's limit is already in box 1, which this app doesn't separate"),
       sum(W2.box10))
     source: "2441 instructions, line 12: box 10 of Form W-2, less amounts over the plan's exclusion that are reported as wages in box 1"
-  # 2025's, with a source that quotes 2026's figures (its formula unchanged).
+  # 2025's, with a source that quotes 2026's figures, and 2025's citizen test (DEP.citizenTest).
   DEP.careDependant:
     each: dependant
     label: Your dependent, or would be but for their gross income or a joint return (1 for yes)
     formula: >-
-      if(line.DEP.relatedChild == 1 and line.DEP.ageTest == 1 and not dependant.answer.paidOwnSupport and dependant.answer.citizenOrResident, 1,
+      if(line.DEP.relatedChild == 1 and line.DEP.ageTest == 1 and not dependant.answer.paidOwnSupport and line.DEP.citizenTest == 1, 1,
       if(dependant.answer.relationship == "none" and line.DEP.withYouAllYear == 0, 0,
-      if(dependant.answer.supportedByYou and dependant.answer.citizenOrResident, 1, 0)))
+      if(dependant.answer.supportedByYou and line.DEP.citizenTest == 1, 1, 0)))
     source: >-
-      2441 instructions, Qualifying Person(s), 3: a dependent, or one but for a gross income of $5,300 or more or a joint return
+      2441 instructions, Qualifying Person(s), 3: a dependent, or one but for a gross income of $5,300 or more or a joint
+      return; a dependent meets the citizen test as a U.S. citizen, national or resident alien, or a resident of Canada
+      or Mexico (draft 2026 Instructions for Form 1040, Step 2, question 1; 26 USC §21(b)(1), §152(b)(3))
   F2441.21:
     label: Most benefits that can be excluded
-    formula: "if(line.US.separate == 1, if(line.US.careUnmarried == 1, param.careBenefitsMax, param.careBenefitsMaxSeparate), param.careBenefitsMax)"
+    formula: "if(line.US.separate == 1 or line.US.marriedHoh == 1, if(line.US.careUnmarried == 1, param.careBenefitsMax, param.careBenefitsMaxSeparate), param.careBenefitsMax)"
     source: >-
-      Form 2441 (2026), line 21: $7,500; $3,750 filing separately with the spouse's earned income on line 19. A plan
+      Form 2441 (2026), line 21: $7,500; $3,750 filing separately with the spouse's earned income on line 19, which
+      is a separate return by a married individual (26 USC §129(a)(2)(A) as amended by P.L. 119-21 sec. 70404), married
+      filing separately or a married head of household, not treated as unmarried under §21(e)(4) (§129(a)(2)(C)). A plan
       with a lower limit isn't asked about
   SCOPE.care:
     label: Care this app doesn't handle yet

@@ -31,7 +31,7 @@ async function blank(pages: number): Promise<Uint8Array> {
   return pdf.save();
 }
 
-const CHILD = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, cantCareForSelf: false };
+const CHILD = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, cantCareForSelf: false, releasedToOther: false };
 /** ny-nyc-hoh-care with $80,000 of wages (Form 2441 prints) and these children, in this order. */
 function withChildren(children: { name: string; birthDate: string; care: string; disabled?: boolean }[]): EngineInput {
   const { input } = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2025/ny-nyc-hoh-care.json"), "utf8")) as { input: EngineInput };

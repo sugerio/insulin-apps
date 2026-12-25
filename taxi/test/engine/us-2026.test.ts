@@ -268,6 +268,30 @@ describe("what the 2026 US return says it doesn't handle", () => {
     ]);
     expect(paid("8000.01").lines.find((line) => line.id === "F1040.24")!.value).toBeNull();
   });
+
+  it("limits a married head of household's excluded benefits to the spouse's earned income and $3,750 (Form 2441 lines 19 and 21)", () => {
+    // Figures, SUG-8992 §3.3 and §3.5: married to a nonresident alien who lives with them (not treated as unmarried under
+    // 21(e)(4)), head of household through their child of 11, $5,000 of care paid with $5,000 of box 10 benefits.
+    const marriedHoh = (careSpouseEarned: string) => {
+      const input = oneW2({ wages: "40000", separate: true, hoh: true, box10: "5000" });
+      input.answers.p1 = {
+        ...input.answers.p1,
+        spouseNonresidentAlien: true,
+        livedApartLastSixMonths: false,
+        paidForCare: true,
+        householdEmployer: false,
+        priorYearCare: false,
+        careBenefitsCarriedOver: "0",
+        careBenefitsForfeited: "0",
+        careSpouseEarned,
+      };
+      input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, releasedToOther: false, careExpenses: "5000", careAccountPaid: "5000", cantCareForSelf: false };
+      const evaluation = new Evaluation(rules, input);
+      return Object.fromEntries(["US.marriedHoh", "US.careUnmarried", "F2441.19", "F2441.21", "F2441.25", "F2441.26"].map((id) => [id, evaluation.line("p1", id).value?.toString() ?? null]));
+    };
+    expect(marriedHoh("0")).toMatchObject({ "US.marriedHoh": "1", "US.careUnmarried": "0", "F2441.19": "0", "F2441.25": "0", "F2441.26": "5000" });
+    expect(marriedHoh("20000")).toMatchObject({ "F2441.19": "20000", "F2441.21": "3750", "F2441.25": "3750", "F2441.26": "1250" });
+  });
 });
 
 describe("Form 8960 line 9b in 2026, from 2025's lines (SUG-8957)", () => {
@@ -428,6 +452,65 @@ describe("Form 8960 line 9b in 2026, from 2025's lines (SUG-8957)", () => {
     const yearBack = { ...over, year: 2025 };
     expect(new Evaluation(rules2025, yearBack).line("p1", "F8960.9b").value?.toString()).toBe("277.78");
     expect(unhandled(yearBack, rules2025)).not.toContain(SECTION_68);
+  });
+});
+
+describe("a qualifying surviving spouse in 2026", () => {
+  it("asks whether they could have filed jointly for the year of death only of a widow or widower with a child who could make them one", () => {
+    const asked = (input: EngineInput) => new Evaluation(rules, input).result().people[0]!.questions;
+    const input = golden("us-2026", "qualifying-surviving-spouse").input;
+    delete input.answers.p1!.couldFileJointlyYearOfDeath;
+    expect(asked(input)).toContain("couldFileJointlyYearOfDeath");
+    input.family.dependants = [];
+    expect(asked(input)).not.toContain("couldFileJointlyYearOfDeath");
+    expect(new Evaluation(rules, input).line("p1", "US.qss").value?.toString()).toBe("0");
+  });
+
+  it("asks the child's number last, once the other conditions hold", () => {
+    // The son of 22 isn't a dependent (his income), so only qualifying surviving spouse reads his number.
+    const input = golden("us-2026", "qss-child-gross-income").input;
+    input.answers.p1!.couldFileJointlyYearOfDeath = false;
+    for (const dependant of input.family.dependants) delete dependant.answers!.hasSSN;
+    const evaluation = new Evaluation(rules, input);
+    expect(evaluation.result().dependants.flatMap((dependant) => dependant.questions)).not.toContain("hasSSN");
+    expect(evaluation.line("p1", "US.qss").value?.toString()).toBe("0");
+  });
+});
+
+describe("Form 8960 line 14 for a married head of household in 2026 (F7, SUG-9718)", () => {
+  // The golden cases niit-hoh-married-lived-apart and niit-hoh-nra-spouse-in-us give the amounts; these check each way to
+  // be considered unmarried, and that the threshold asks nothing new.
+  const line = (evaluation: Evaluation, id: string, personId = "p1") => evaluation.line(personId, id).value?.toString() ?? null;
+
+  it("gives a married person who lived apart head of household's $200,000, whether or not their spouse's return is prepared here", () => {
+    expect(line(new Evaluation(rules, golden("us-2026", "niit-hoh-married-lived-apart").input), "F8960.14")).toBe("200000");
+    // Both spouses' returns prepared here: the spouse's status isn't asked, and the one who lived apart with the child is
+    // head of household.
+    const both = new Evaluation(rules, golden("us-2026", "care-separate-living-apart").input);
+    expect([line(both, "US.considerUnmarried"), line(both, "US.hoh"), line(both, "F8960.14")]).toEqual(["1", "1", "200000"]);
+    expect(both.result().people.flatMap((person) => person.questions)).not.toContain("spouseNonresidentAlien");
+  });
+
+  it("keeps married filing separately's $125,000 for a head of household whose spouse was a nonresident alien, in the United States or abroad", () => {
+    for (const name of ["niit-hoh-nra-spouse-in-us", "abroad-niit-hoh-nra-spouse-125000", "niit-hoh-lived-apart-spouse-not-resident"]) {
+      const evaluation = new Evaluation(rules, golden("us-2026", name).input);
+      expect([line(evaluation, "US.hoh"), line(evaluation, "F8960.14")], name).toEqual(["1", "125000"]);
+    }
+    // Both spouses' returns prepared here, the spouse not a resident all year (tax check D1, SUG-9990): still
+    // $125,000, as when the filer answers spouseNonresidentAlien; the spouse's own return is refused.
+    const input = golden("us-2026", "care-separate-living-apart").input;
+    input.people.find((person) => person.id === "p2")!.residentAllYear = false;
+    const both = new Evaluation(rules, input);
+    expect([line(both, "US.considerUnmarried"), line(both, "US.hoh"), line(both, "F8960.14")]).toEqual(["1", "1", "125000"]);
+  });
+
+  it("asks the spouse's status only where being considered unmarried asks it: not of someone with no one who could make them head of household", () => {
+    const input = golden("us-2026", "niit-hoh-married-lived-apart").input;
+    delete input.answers.p1!.spouseNonresidentAlien;
+    input.family.dependants = [];
+    const alone = new Evaluation(rules, input);
+    expect(alone.result().people[0]!.questions).not.toContain("spouseNonresidentAlien");
+    expect([line(alone, "US.separate"), line(alone, "F8960.14")]).toEqual(["1", "125000"]);
   });
 });
 
@@ -656,10 +739,11 @@ describe("the law's changes for 2026", () => {
 
   it("asks line 8 again when the filing status changes: a joint return's answer is about either spouse, any other return's about the filer", () => {
     // Alex, with $20,000 of wages and two children: the EIC and ACTC are more than the tax, filed jointly or separately
-    // (living apart). The answers stay stored when the filing status changes; line 8's don't carry over.
+    // (living apart, with a spouse who isn't a nonresident alien, and not paying over half the cost of the home, so not
+    // head of household). The answers stay stored when the filing status changes; line 8's don't carry over.
     const LINES_7_8 = ["wantsPublicBenefit", "publicBenefitEligible", "publicBenefitEligibleJoint"];
     const joint = answering(oneW2({ wages: "20000", joint: true, dependants: 2 }), "p1", { wantsPublicBenefit: "yes", publicBenefitEligibleJoint: "yes" });
-    const separate = answering(oneW2({ wages: "20000", separate: true, dependants: 2 }), "p1", { livedApartLastSixMonths: true, wantsPublicBenefit: "yes", publicBenefitEligible: "yes" });
+    const separate = answering(oneW2({ wages: "20000", separate: true, dependants: 2 }), "p1", { livedApartLastSixMonths: true, spouseNonresidentAlien: false, paidHalfOfHome: false, wantsPublicBenefit: "yes", publicBenefitEligible: "yes" });
     for (const [input, asked] of [[joint, "publicBenefitEligibleJoint"], [separate, "publicBenefitEligible"]] as const) {
       expect(Number(value(input, "S3A.6")), asked).toBeGreaterThan(0);
       expect(person(input).missing, asked).toEqual([]);

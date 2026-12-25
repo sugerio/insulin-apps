@@ -45,15 +45,21 @@
     "#/*": "./src/*"
   },
   "scripts": {
+    "predev": "npm run rules",
     "dev": "vite --configLoader native --host 0.0.0.0 --port 3000",
+    "prebuild": "npm run rules",
     "build": "vite build --configLoader native",
     "db:generate": "drizzle-kit generate",
+    "pretypecheck": "npm run rules",
     "typecheck": "tsc --noEmit",
+    "pretest": "npm run rules",
     "test": "vitest run",
     "rules": "node scripts/compile-rules.ts",
     "golden": "node scripts/format-golden.ts",
     "form-layout": "node scripts/form-layout.ts",
+    "prerules:try": "npm run rules",
     "rules:try": "node scripts/try-rules.ts",
+    "presample-slips": "npm run rules",
     "sample-slips": "node scripts/sample-slips.ts"
   },
   "dependencies": {

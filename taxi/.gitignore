@@ -6,3 +6,6 @@ node_modules
 .env
 .env.*
 .DS_Store
+# Generated from rules/ by npm run rules, which dev, typecheck, test and build run first
+src/app/shared/rules/*.json
+src/app/shared/rules/*.tmp

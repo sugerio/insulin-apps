@@ -118,7 +118,14 @@ questions:
     module: income
     slip: DIV
     ask: Dividends
-    help: A Form 1099-DIV from each fund, broker or company that paid you $10 or more of dividends or capital gain distributions.
+    # The qualified dividends that aren't: the Instructions, line 3a, Exception (schd-G8, SUG-8913).
+    help: >-
+      A Form 1099-DIV from each fund, broker or company that paid you $10 or more of dividends or capital gain
+      distributions. Box 1b, qualified dividends, is part of box 1a. Some dividends in box 1b aren't qualified for you:
+      those on shares you held less than 61 days of the 121 days that began 60 days before the ex-dividend date
+      (preferred stock, for dividends for periods of more than 366 days: less than 91 of the 181 days that began 90 days
+      before), not counting days your risk of loss was reduced. Leave them out of box 1b when you enter it. The
+      Instructions for Form 1040, line 3a, list the other exceptions (such as payments in lieu of dividends).
   hasBrokerSales:
     type: boolean
     module: income
@@ -131,22 +138,29 @@ questions:
     type: boolean
     module: income
     ask: A capital loss carried over from {lastYear}
+    # The carryover is worked out on the Capital Loss Carryover Worksheet of the {year} Instructions for Schedule D, from
+    # the {lastYear} return; the {lastYear} Schedule D's lines 6 and 14 are the carryover into {lastYear} (schd-G10,
+    # SUG-8913).
     help: >-
-      A capital loss larger than the $3,000 ($1,500 filing separately) you could deduct in an earlier year carries over.
-      Your {lastYear} Schedule D, or its Capital Loss Carryover Worksheet, shows it.
+      A capital loss carries over from {lastYear} when your {lastYear} Schedule D, line 21, is a loss and either it is
+      smaller than the loss on line 16 (more than the $3,000, or $1,500 filing separately, you could deduct), or your
+      {lastYear} Form 1040, line 15, would be less than zero if it could be. Work it out with the Capital Loss Carryover
+      Worksheet in the {year} Instructions for Schedule D, from your {lastYear} return: your {lastYear} Schedule D's
+      lines 6 and 14 show the carryover into {lastYear}, not out of it. A carryover from a joint return you now file
+      separately from is deducted only on the return of the spouse who had the loss.
     default: false
   shortLossCarryover:
     type: money
     module: income
     parent: hasLossCarryover
     ask: Short-term capital loss carryover
-    help: Schedule D, line 6. Enter it as a positive amount.
+    help: Line 8 of the Capital Loss Carryover Worksheet, which goes on Schedule D, line 6. Enter it as a positive amount.
   longLossCarryover:
     type: money
     module: income
     parent: hasLossCarryover
     ask: Long-term capital loss carryover
-    help: Schedule D, line 14. Enter it as a positive amount.
+    help: Line 13 of the Capital Loss Carryover Worksheet, which goes on Schedule D, line 14. Enter it as a positive amount.
   # Asked of each adult living in the United States when the return has foreign tax on Forms 1099 the credit without
   # Form 1116 could take (S3.1); someone living outside it gives their Canadian income instead (foreign.yaml).
   foreignIncomeBeyond1099:
@@ -204,6 +218,16 @@ lines:
       if(countWhere(B.box1D, B.boxCAT, "B", "E") > 0,
       unsupported("Sales whose basis wasn't reported to the IRS (Form 8949 box B or E) go on Form 8949, which this app doesn't prepare yet"), 0))
     source: "Instructions, line 7a, Exception 2, and Schedule D, lines 1a and 8a: only sales with basis reported to the IRS and no adjustments go straight there"
+  # Qualified dividends are part of the ordinary dividends (Instructions, line 3a), as SCOPE.foreign checks the Canadian
+  # ones: more in box 1b than in box 1a is an entry to check (schd-G8, SUG-8913).
+  SCOPE.dividends:
+    label: Qualified dividends more than the ordinary dividends
+    formula: >-
+      if(sum(DIV.box1B) > sum(DIV.box1A),
+      unsupported("The qualified dividends on your Forms 1099-DIV (box 1b) are more than their ordinary dividends (box 1a), which include them: check them on Income"), 0)
+      + if(line.US.joint == 1, if(sum(spouse.DIV.box1B) > sum(spouse.DIV.box1A),
+      unsupported("The qualified dividends on your spouse's Forms 1099-DIV (box 1b) are more than their ordinary dividends (box 1a), which include them: check them on your spouse's Income"), 0), 0)
+    source: "Instructions, line 3a: qualified dividends are also included in the ordinary dividend total required to be shown on line 3b"
 
   F1040.3a:
     label: Qualified dividends

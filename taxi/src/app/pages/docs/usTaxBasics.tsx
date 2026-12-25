@@ -634,7 +634,8 @@ export const usTaxBasics: DocTopic = {
             If you printed a 2025 California return with a child who has an ATIN or no number (or one applied for), or where you or your spouse
             filing jointly have no social security number or ITIN (or one applied for), open it and print it again: Taxi used to count such a
             child, and give the three credits without those numbers, so lines 20, 28 and 39 of form FTB 3514, and Form 540's refund, could be
-            too high. A return already mailed is corrected with Form 540 and Schedule X, which Taxi doesn't prepare.
+            too high, or the amount you owe too low. A return already mailed is corrected with Form 540 and Schedule X, which Taxi doesn't
+            prepare.
           </InApp>
           <InApp>
             If Part III's lines 7 and 9 on Side 1 of your printed form FTB 3506 are blank, print it again: Taxi used to put those two decimals

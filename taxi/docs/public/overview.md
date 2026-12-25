@@ -568,8 +568,8 @@ name in foster care was different, and line 33 or the proof.
 no number or applying for an ITIN as a qualifying child for the California earned income tax credit and the Young Child
 Tax Credit, and to give the three credits of FTB 3514 to someone with no social security number or ITIN (or one applied
 for), or whose spouse filing jointly had none. If you printed such a return, open it and print it again: lines 20, 28
-and 39 of form FTB 3514, and the refund, could be too high. A return already mailed is corrected with Form 540 and
-Schedule X, which Taxi doesn't prepare.
+and 39 of form FTB 3514, and the refund, could be too high, or the amount you owe too low. A return already mailed is
+corrected with Form 540 and Schedule X, which Taxi doesn't prepare.
 
 **A 2025 joint California return where both spouses claim the Foster Youth Tax Credit.** Taxi used to work out line 38
 of form FTB 3514 as twice one spouse's reduction, each cut to the cent, instead of line 37 times $43.42 cut once. With

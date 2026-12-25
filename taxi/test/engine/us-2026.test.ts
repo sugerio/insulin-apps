@@ -575,6 +575,13 @@ describe("Schedule 1-A: tips received in your own business, in 2026", () => {
     return new Evaluation(rules, input);
   };
   const value = (evaluation: Evaluation, id: string) => evaluation.line("p1", id).value?.toString() ?? null;
+  // From 2026 only tips a payer's statement reports count (IRC 224(a); 26 CFR 1.224-1(d)(1)), and Taxi reads only the
+  // 1099-NEC's box 1b: an answer over it is refused, the person's own or, on a joint return, the spouse's (SUG-9801 §2).
+  const BUSINESS_TIPS =
+    "Your business's qualified tips are more than the cash tips in box 1b of your Forms 1099-NEC (not counting a form whose box 1c shows only the code 000), and this app can't take the part over it: from 2026, only tips a payer's statement reports count. This app reads only the 1099-NEC, so tips on a Form 1099-MISC (box 13a) or a Form 1099-K (box 1c) aren't taken, and tips no statement reports aren't deducted";
+  const BUSINESS_TIPS_SPOUSE =
+    "Your spouse's business's qualified tips are more than the cash tips in box 1b of their Forms 1099-NEC (not counting a form whose box 1c shows only the code 000), and this app can't take the part over it: from 2026, only tips a payer's statement reports count. This app reads only the 1099-NEC, so tips on a Form 1099-MISC (box 13a) or a Form 1099-K (box 1c) aren't taken, and tips no statement reports aren't deducted";
+  const necOf = (input: EngineInput, person = "p1") => input.slips.find((slip) => slip.type === "NEC" && slip.person === person)!;
 
   it("asks a business's tips only of someone with a business, and relabels the employee's", () => {
     const questions = (answers: Record<string, string | boolean>) => a1(answers).result().people[0]!.questions;
@@ -584,10 +591,19 @@ describe("Schedule 1-A: tips received in your own business, in 2026", () => {
     expect(rules.questions.get("businessTips")).toMatchObject({ module: "income", parent: "hasTipsOrOvertime", askedWhen: { line: "US.ownBusiness" } });
     expect(rules.questions.get("businessTips")!.default).toBeUndefined();
     expect(rules.questions.get("qualifiedTips")!.ask).toBe("Qualified tips as an employee");
-    // 2026's help names the 1099s' tip boxes; 2025's, Notice 2025-69's rule that the tips be part of a 1099's amount.
-    expect(rules.questions.get("businessTips")!.help).toContain("box 1b of a Form 1099-NEC, box 13a of a Form 1099-MISC or box 1c of a Form 1099-K");
-    expect(rules.questions.get("businessTips")!.help).not.toContain("part of the amounts");
+    // 2026's starts from box 1b of the person's Forms 1099-NEC and says only tips a statement reports count (SUG-9801 §7);
+    // 2025's keeps Notice 2025-69's rule that the tips be part of a 1099's amount.
+    expect(rules.questions.get("businessTips")).toMatchObject({ ask: "Qualified tips in box 1b of your Forms 1099-NEC", suggest: "US.boxBusinessTips" });
+    const help = rules.questions.get("businessTips")!.help!;
+    expect(help).toContain("From 2026, only tips a payer's statement reports count: Taxi takes them from box 1b of the Forms 1099-NEC you added, and no more than that.");
+    expect(help).toContain("Leave out a form whose box 1c shows only 000, and, when box 1c shows 000 with another code, the part of box 1b from the occupation not on the list.");
+    expect(help).toContain("If box 1c is blank, count only tips from an occupation on the list, and ask the payer for a corrected form.");
+    expect(help).toContain("Tips on a Form 1099-MISC (box 13a) or a Form 1099-K (box 1c) aren't read by Taxi yet, and cash tips no statement reports don't count.");
+    expect(help).toContain("unless the customer could leave it off or change it without consequence");
+    expect(help).not.toContain("part of the amounts");
     expect(rules2025.questions.get("businessTips")!.help).toContain("part of the amounts on a Form 1099-NEC, 1099-MISC or 1099-K");
+    expect(rules.questions.get("businessIncome")!.help).toContain("Cash tips go here too, but only tips a Form 1099-NEC reports in box 1b are deducted.");
+    expect(rules2025.questions.get("businessIncome")!.help).not.toContain("box 1b");
     expect([value(a1(), "US.ownBusiness"), value(a1({ hasSelfEmployment: false }), "US.ownBusiness")]).toEqual(["1", "0"]);
   });
 
@@ -669,7 +685,8 @@ describe("Schedule 1-A: tips received in your own business, in 2026", () => {
     // Case A3 with case A1's business for the employee spouse too (its limit 1,858.70) and $500 of tips there: that
     // business's unused room never goes to the other spouse's tips (1,394.03 of their $3,000 count).
     const joint = golden("us-2026", "s1a-joint-spouse-business-tips").input;
-    joint.answers.p1 = { ...joint.answers.p1, hasSelfEmployment: true, businessTips: "500" };
+    joint.answers.p1 = { ...joint.answers.p1, hasSelfEmployment: true, businessIncome: "0", businessTips: "500", notaryFees: false };
+    joint.slips.push({ id: "p1-nec-0", person: "p1", type: "NEC", issuer: "Lumen Rides Inc.", boxes: { "1A": "15000", "1B": "500", "1C": "802" } });
     const both = new Evaluation(rules, joint);
     expect([...["p1", "p2"].map((id) => both.line(id, "US.ownLine5").value?.toString()), value(both, "S1A.5")]).toEqual(["500", "1394.03", "1894.03"]);
     // Case A6 at exactly $25,000 of tips (20,000 as an employee, 5,000 of the business's): line 13 is all of line 6, so
@@ -681,16 +698,85 @@ describe("Schedule 1-A: tips received in your own business, in 2026", () => {
     expect(at("5000.01").result().people[0]!.unhandled).toEqual(a6.refused!.p1);
   });
 
-  it("refuses an employee's tips without a W-2, and a business's tips over its income", () => {
+  it("refuses an employee's tips without a W-2, and a business's tips over box 1b of its Forms 1099-NEC or over its income", () => {
     const noW2 = a1({ qualifiedTips: "500" }, (input) => {
-      input.slips = [];
+      input.slips = input.slips.filter((slip) => slip.type !== "W2");
     });
     // 2026's code TP cap (PR #92) refuses them first: without a W-2 there is no code TP.
     expect(noW2.result().people[0]!.unhandled).toEqual([expect.stringMatching(/^Your qualified tips are more than box 12, code TP, of your Forms W-2/)]);
-    expect(a1({ businessTips: "15000" }).result().people[0]!.unhandled).toEqual([]);
-    expect(a1({ businessTips: "15000.01" }).result().people[0]!.unhandled).toEqual([
-      "Your business's tips can't be more than its income (Schedule C, line 1): check both amounts",
-    ]);
+    // Up to box 1b (3,000) the answer is taken; a cent more is refused, never capped: the part over it may be tips a
+    // 1099-MISC or 1099-K reports, which Taxi doesn't read, or tips no statement reports (SUG-9801 §2).
+    expect([value(a1({ businessTips: "3000" }), "S1A.5"), a1({ businessTips: "3000" }).result().people[0]!.unhandled]).toEqual(["1858.7", []]);
+    const over = a1({ businessTips: "3000.01" });
+    expect([over.result().people[0]!.unhandled, value(over, "S1A.5"), value(over, "F8995.2"), value(over, "F1040.15")]).toEqual([[BUSINESS_TIPS], null, null, null]);
+    // #103's check against Schedule C line 1 stays behind it, for a slip whose box 1b is more than its box 1a, which
+    // includes it.
+    const odd = a1({ businessTips: "15000.01" }, (input) => {
+      Object.assign(necOf(input).boxes, { "1B": "16000" });
+    });
+    expect(odd.result().people[0]!.unhandled).toEqual(["Your business's tips can't be more than its income (Schedule C, line 1): check both amounts"]);
+  });
+
+  it("reads box 1b of the person's own Forms 1099-NEC, leaving out a form whose box 1c is only 000", () => {
+    const boxes = (code: string | null, answers: Record<string, string | boolean> = {}) =>
+      a1(answers, (input) => {
+        const nec = necOf(input);
+        if (code === null) delete nec.boxes["1C"];
+        else nec.boxes["1C"] = code;
+      });
+    // Box 1c only 000: the form's tips aren't qualified tips (Form 1099-NEC, box 1c). 000 with another code, in either
+    // order, or a blank box 1c leave the form counted (SUG-9801 §4; Taxi Lead's answer to its Q1).
+    expect(["802", "000", "802, 000", "000, 802", null].map((code) => value(boxes(code), "US.boxBusinessTips"))).toEqual(["3000", "0", "3000", "3000", "3000"]);
+    expect(boxes("000").result().people[0]!.unhandled).toEqual([BUSINESS_TIPS]);
+    expect(boxes("000", { businessTips: "0" }).result().people[0]!.unhandled).toEqual([]);
+    // The box is inside box 1a: Schedule C line 1 doesn't add it, and no box 1B "isn't handled" any more.
+    expect(value(a1(), "SC.1")).toBe("15000");
+    // The answer starts from the box (the question's suggestion).
+    expect(rules.questions.get("businessTips")!.suggest).toBe("US.boxBusinessTips");
+  });
+
+  it("checks each spouse's business tips against their own forms on a joint return, and names the spouse's", () => {
+    // SUG-9801's N9 with the answers the other way round: Lee's 2,600 is over Lee's own box 1b (2,500), though under the
+    // two spouses' 3,700; the joint return (the first spouse's) says it is the spouse's.
+    const input = golden("us-2026", "s1a-nec-tips-joint-spouse-form-refused").input;
+    input.answers.p1 = { ...input.answers.p1, businessTips: "1200" };
+    input.answers.p2 = { ...input.answers.p2, businessTips: "2600" };
+    const evaluation = new Evaluation(rules, input);
+    expect([evaluation.line("p1", "US.boxBusinessTips").value?.toString(), evaluation.line("p2", "US.boxBusinessTips").value?.toString()]).toEqual(["1200", "2500"]);
+    expect([evaluation.result().people[0]!.unhandled, value(evaluation, "S1A.5"), value(evaluation, "F1040.15")]).toEqual([[BUSINESS_TIPS_SPOUSE], null, null]);
+    // Each at their own box: taken, each limited by their own business (N8's lines).
+    input.answers.p2 = { ...input.answers.p2, businessTips: "2500" };
+    const both = new Evaluation(rules, input);
+    expect([both.result().people[0]!.unhandled, value(both, "S1A.5")]).toEqual([[], "3700"]);
+  });
+
+  it("refuses business tips over the boxes without a valid social security number too, and neither asks nor reads them filing separately", () => {
+    // Without a valid SSN the question is asked (line 5 then takes 0), so its answer is checked.
+    expect(a1({ hasValidSSN: false, businessTips: "3000.01" }).result().people[0]!.unhandled).toEqual([BUSINESS_TIPS]);
+    expect(value(a1({ hasValidSSN: false }), "S1A.5")).toBe("0");
+    // Filing separately it isn't asked (US.ownBusiness is 0) and line 5 takes nothing: an answer saved earlier isn't
+    // read, whatever it is, and a return that never answered it isn't left waiting for it.
+    const separate = (change: (input: EngineInput) => void) =>
+      a1({ partnerNotMarried: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, spouseItemizes: false }, (input) => {
+        input.family = { ...input.family, maritalStatus: "married", filingStatus: "separate" };
+        change(input);
+      });
+    const saved = separate((input) => {
+      input.answers.p1!.businessTips = "9000";
+    });
+    const never = separate((input) => {
+      delete input.answers.p1!.businessTips;
+    });
+    for (const evaluation of [saved, never]) {
+      const [person] = evaluation.result().people;
+      expect([value(evaluation, "S1A.5"), value(evaluation, "F8995.2"), person!.unhandled, person!.missing, person!.questions.includes("businessTips")]).toEqual(["0", "1858.7", [], [], false]);
+    }
+  });
+
+  it("deducts no business tips from box 1b without the tips card, and doesn't say box 1B isn't handled", () => {
+    const off = a1({ hasTipsOrOvertime: false });
+    expect([value(off, "US.boxBusinessTips"), value(off, "S1A.5"), value(off, "S1A.13"), value(off, "F8995.2")]).toEqual(["3000", "0", "0", "1858.7"]);
+    expect(off.result().people[0]!.unhandled).toEqual([]);
   });
 });
 
@@ -1035,7 +1121,7 @@ describe("the law's changes for 2026", () => {
     expect(value(input, "ITEMW.6", "p2")).toBe("0");
   });
 
-  it("reads a 2026 Form 1099-NEC's box 1a, keeps box 1c's code, and says boxes 1b and 1d, tips and overtime it doesn't take, aren't handled", () => {
+  it("reads a 2026 Form 1099-NEC's box 1a, keeps box 1c's code, reads box 1b into the business's tips, and refuses overtime in box 1d", () => {
     const input = golden("us-2026", "freelancer-single").input;
     const nec = input.slips.find((each) => each.type === "NEC")!;
     expect(nec.boxes).toHaveProperty("1A");
@@ -1043,14 +1129,27 @@ describe("the law's changes for 2026", () => {
     // Box 1c, a code of three digits, is kept as printed (000 too), as the W-2's box 14b, and only shown.
     Object.assign(nec.boxes, { "1C": "101" });
     expect([value(input, "SC.1"), person(input).unhandled]).toEqual([before, []]);
-    // Taxi reads no tips or overtime from a Form 1099's boxes, though Schedule 1-A takes them on lines 6 and 18 (Taxi
-    // Lead on card e7e43204, T2 and T4; a business's tips are asked as businessTips): an amount in box 1b or 1d is named
-    // as not handled, never left out without a word. A blank box (0) needs nothing.
-    Object.assign(nec.boxes, { "1B": "300", "1D": "200" });
-    expect(value(input, "SC.1")).toBe(before);
-    expect(person(input).unhandled).toEqual([`1099-NEC from ${nec.issuer}: box 1B isn't handled by this app`, `1099-NEC from ${nec.issuer}: box 1D isn't handled by this app`]);
+    // Box 1b is read into US.boxBusinessTips, the most of the business's tips taken (Schedule 1-A line 6), and box 1d,
+    // overtime on line 18, is refused, on every return (SUG-9801 §2 and §6). Both are inside box 1a: Schedule C line 1
+    // doesn't change. A blank box (0) needs nothing.
+    Object.assign(nec.boxes, { "1B": "300" });
+    expect([value(input, "SC.1"), value(input, "US.boxBusinessTips"), person(input).unhandled]).toEqual([before, "300", []]);
+    const BOX_1D = "Overtime compensation in box 1d of a Form 1099-NEC: its deduction (Schedule 1-A, line 18) isn't worked out by this app yet";
+    Object.assign(nec.boxes, { "1D": "200" });
+    expect([value(input, "SC.1"), person(input).unhandled, value(input, "S1A.14c"), value(input, "F1040.15")]).toEqual([before, [BOX_1D], null, null]);
+    // Without a valid social security number too, though no overtime is deducted then.
+    expect(person({ ...input, answers: { ...input.answers, p1: { ...input.answers.p1, hasValidSSN: false } } }).unhandled).toEqual([BOX_1D]);
     Object.assign(nec.boxes, { "1B": "0", "1D": "0" });
     expect(person(input).unhandled).toEqual([]);
+    // A spouse's box 1d on a joint return, and box 1d on a separate return, are refused too.
+    const joint = golden("us-2026", "s1a-nec-tips-joint-two-businesses").input;
+    expect(person(joint).unhandled).toEqual([]);
+    Object.assign(joint.slips.find((slip) => slip.type === "NEC" && slip.person === "p2")!.boxes, { "1D": "500" });
+    expect([person(joint).unhandled, value(joint, "S1A.14c")]).toEqual([[BOX_1D], null]);
+    const separate = golden("us-2026", "overtime-and-car-loan-separate").input;
+    separate.answers.p1 = { ...separate.answers.p1, hasSelfEmployment: true, businessIncome: "0", businessExtras: "none", notaryFees: false };
+    separate.slips.push({ id: "p1-nec-0", person: "p1", type: "NEC", issuer: "Metro Staffing Partners", boxes: { "1A": "5000", "1D": "400" } });
+    expect(person(separate).unhandled).toContain(BOX_1D);
     const necType = rules.slips.get("NEC")!;
     expect([necType.codes["1C"], necType.otherNames, necType.informational]).toEqual([["000"], ["1C"], ["7"]]);
   });

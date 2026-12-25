@@ -496,10 +496,14 @@ describe("2025 US forms", () => {
     expect(printed("separate-senior-born-january-1")).toEqual(["X", undefined, "no S1A"]);
   });
 
+  /** A us-2026 case printed as 2025's: 2025's Form 1099-NEC has box 1 where 2026's has box 1a, and no tip boxes. */
+  const as2025 = (input: Golden["input"]) =>
+    ({ ...input, year: 2025, slips: input.slips.map((slip) => (slip.type === "NEC" ? { ...slip, boxes: { "1": slip.boxes["1A"]! } } : slip)) }) as Golden["input"];
+
   it("prints a business's tips on Schedule 1-A line 5, in line 6, and Part II's rows with them", () => {
     // SUG-8950's case A1 (its golden case is us-2026's), with its printed lines: business tips only, none as an employee.
     const input = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/s1a-business-tips-over-profit.json"), "utf8")).input as Golden["input"];
-    const s1a = formOf(print({ ...input, year: 2025 }), "S1A");
+    const s1a = formOf(print(as2025(input)), "S1A");
     expect(["1", "3", "4", "4c", "5", "6", "7", "8", "9", "10", "11", "12", "13", "38"].map((key) => at(s1a, key))).toEqual([
       "41858.7",
       "41858.7",
@@ -520,8 +524,8 @@ describe("2025 US forms", () => {
 
   it("leaves each person's deducted business tips out of Form 8995 line 1(c), as line 2 does", () => {
     // SUG-8950's case A2: 12,000 of profit less 847.78 (half the SE tax) less the 2,500 of tips on Schedule 1-A line 5.
-    const a2 = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/s1a-w2-and-business-tips.json"), "utf8")).input as Golden["input"];
-    const single = formOf(print({ ...a2, year: 2025 }), "F8995");
+    const a2 = as2025(JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/s1a-w2-and-business-tips.json"), "utf8")).input as Golden["input"]);
+    const single = formOf(print(a2), "F8995");
     expect(["qbi1", "2", "4"].map((key) => at(single, key))).toEqual(["8652.22", "8652.22", "8652.22"]);
     // Filing jointly, each spouse's column (c) loses only their own tips: the spouse's business makes 2,000, less 141.30,
     // less 500 of tips (under its own limit of 1,858.70).

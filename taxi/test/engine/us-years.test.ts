@@ -193,6 +193,9 @@ describe("the year in the US rule texts", () => {
         "US.boxTips",
         // IRC 225(a) and 224(a): overtime up to code TT, and tips over code TP refused (tax check SUG-9231, T2 and T4)
         ...["US.ownOvertime", "S1A.4c"],
+        // IRC 224(a) and 26 CFR 1.224-1(d)(1): a business's tips over box 1b of the person's Forms 1099-NEC refused, and
+        // overtime in box 1d (Schedule 1-A line 18) refused (SUG-9801, for SUG-9799)
+        ...["S1A.5", "S1A.14c"],
         // Form 8960 line 9b, refused over IRC 68's threshold until the Lines 9 and 10 Section 68 Limitation Worksheet is
         // worked out (SUG-8950 §D.3, SUG-8957)
         "F8960.9b",

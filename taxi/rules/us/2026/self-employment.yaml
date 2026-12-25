@@ -29,10 +29,10 @@ params:
 
 slips:
   # The 1099-NEC (Rev. 12-2026, f1099nec.pdf at https://www.irs.gov/pub/irs-pdf/): box 1 becomes 1a, read as 1A, with new
-  # boxes 1b (cash tips), 1c (the Treasury tipped occupation code) and 1d (overtime compensation). A business's tips are
-  # asked as businessTips (schedule1a.yaml), and box 1b isn't read into them yet; overtime on a Form 1099 (Schedule 1-A
-  # line 18) isn't taken. So an amount in box 1b or 1d shows as not handled, never left out without a word (Taxi Lead on
-  # SUG-4237, card e7e43204). Boxes 4 to 7 are 2025's.
+  # boxes 1b (cash tips), 1c (the Treasury tipped occupation code, TTOC) and 1d (overtime compensation), each inside box
+  # 1a. Box 1b is read into US.boxBusinessTips, the most of the business's tips taken (schedule1a.yaml), leaving out a
+  # form whose box 1c is only 000 (its tips aren't qualified tips); box 1d, overtime on Schedule 1-A line 18, is refused
+  # there (S1A.14c). Figures: SUG-9801 §4 and §6. Boxes 4 to 7 are 2025's.
   NEC:
     title: Form 1099-NEC Nonemployee Compensation
     name: 1099-NEC
@@ -40,7 +40,7 @@ slips:
     boxes:
       1A: Nonemployee compensation
       1B: Cash tips
-      1C: Treasury tipped occupation code
+      1C: Treasury tipped occupation code (TTOC)
       1D: Overtime compensation
       4: Federal income tax withheld
       5: State tax withheld
@@ -48,7 +48,8 @@ slips:
       7: State income
     # Box 6 is the state's code (the payer's state number after it isn't read); box 5, with it, is California's
     # withholding (california.yaml). Box 7 is in box 1a already. Box 1c, the Treasury tipped occupation code, is kept as
-    # printed (000 for an occupation not on the IRS's list), as the W-2's box 14b (slips.yaml), and only shown.
+    # printed (000 for an occupation not on the IRS's list), as the W-2's box 14b (slips.yaml): a form whose box 1c is
+    # exactly 000 has its box 1b left out of US.boxBusinessTips.
     codes:
       1C: ["000"]
       6: [AL, AK, AZ, AR, CA, CO, CT, DE, DC, FL, GA, HI, ID, IL, IN, IA, KS, KY, LA, ME, MD, MA, MI, MN, MS, MO, MT, NE, NV, NH, NJ, NM, NY, NC, ND, OH, OK, OR, PA, RI, SC, SD, TN, TX, UT, VT, VA, WA, WV, WI, WY]
@@ -56,13 +57,17 @@ slips:
     informational: [7]
 
 lines:
-  # 2025's, with box 1a for box 1.
+  # 2025's, with box 1a for box 1 (boxes 1b and 1d are inside it: never added), and the refusal of a 1099-NEC without a
+  # business naming the 1099-NEC incomes that aren't a business's, which this app doesn't take (Form 1099-NEC, Rev.
+  # December 2026, Instructions for Recipient, box 1: a hobby or sporadic activity goes on Schedule 1's other income,
+  # and a worker who believes they are an employee files Form 8919; SUG-9801 §5). Every 1099-NEC is its person's one
+  # business's.
   SC.1:
     label: Gross receipts
     formula: >-
       if(answer.hasSelfEmployment, answer.businessIncome + sum(NEC.box1A),
-      if(count(NEC.box1A) > 0, unsupported("A Form 1099-NEC is added, but no self-employment income: say you had it on Income, or remove the 1099-NEC"), 0))
-    source: "Schedule C, line 1: the 1099-NEC amounts (box 1a from 2026) and the business's other income"
+      if(count(NEC.box1A) > 0, unsupported("A Form 1099-NEC is added, but no self-employment income: if it is your business's income, say you had self-employment income on Income; if it is from a hobby or a sporadic activity (Schedule 1, other income), or from a payer that should have treated you as an employee (Form 8919), this app doesn't take it yet; otherwise remove the 1099-NEC"), 0))
+    source: "Schedule C, line 1: the 1099-NEC amounts (box 1a from 2026, which includes boxes 1b and 1d) and the business's other income"
   # 2025's, quoting 2026's thresholds, with 2025's refusal of a loss carried forward (qbiLossCarryforward, SUG-8913
   # sbiz-G9): the draft 2026 Form 8995 keeps lines 3 and 7. Asked also where line 14 is 0 but line 16 gives the $400
   # minimum (line 17 is the larger of lines 15 and 16): the loss still changes lines 3 to 5, 10 and 15, and may take line
@@ -103,6 +108,17 @@ lines:
     source: "Draft 2026 Form 8995, line 17: the larger of lines 15 and 16"
 
 questions:
+  # 2025's, saying that only cash tips a Form 1099-NEC reports in box 1b are deducted (SUG-9801 §7).
+  businessIncome:
+    type: money
+    module: income
+    parent: hasSelfEmployment
+    receipts: NEC
+    ask: Business income not on a 1099-NEC
+    help: >-
+      Each Form 1099-NEC you add is counted. Enter everything else the business was paid in {year}: cash, cards, payment
+      apps and platforms (a Form 1099-K), checks. Leave out sales tax you collected. Cash tips go here too, but only
+      tips a Form 1099-NEC reports in box 1b are deducted.
   # 2025's, without 2025's standard mileage rate (70 cents), which the figures for 2026 don't give.
   businessCar:
     type: money

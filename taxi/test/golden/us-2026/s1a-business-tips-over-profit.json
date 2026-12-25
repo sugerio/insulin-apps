@@ -1,5 +1,5 @@
 {
-"about":"Single, Florida: a W-2 job with no tips and a rideshare business whose $3,000 of tips are more than its net profit less half the self-employment tax (Schedule 1-A line 5: 1,858.70), and those tips left out of qualified business income (IRC 199A(c)(4)(D)), so Form 8995 has none. For 2026: SUG-8950 Fix A's case A1, with its inputs: the lines here (the 2025 form's numbers, which the ids keep) come out the same in 2026, as the 2026 figures they read (the standard deduction, Form 8995's threshold, the social security wage base) don't change them (taxable income, tax and the refund change, and aren't asserted). Incident SUG-8947 F1",
+"about":"Single, Florida: a W-2 job with no tips and a rideshare business whose $3,000 of tips are more than its net profit less half the self-employment tax (Schedule 1-A line 5: 1,858.70), and those tips left out of qualified business income (IRC 199A(c)(4)(D)), so Form 8995 has none. For 2026: SUG-8950 Fix A's case A1, with the business's income on a Form 1099-NEC whose box 1b reports the tips (from 2026 only tips a statement reports count: IRC 224(a), 26 CFR 1.224-1(d)); the lines here (the 2025 form's numbers, which the ids keep) are #103's. SUG-9801 (for SUG-9799), incident SUG-8947 F1",
 "input":{
 "country":"us",
 "year":2026,
@@ -28,7 +28,7 @@
 "hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
-"businessIncome":"15000",
+"businessIncome":"0",
 "businessExtras":"none",
 "businessAdvertising":"0",
 "businessCar":"13000",
@@ -53,7 +53,9 @@
 "businessTips":"3000",
 "unreportedTips":"no",
 "notaryFees":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false
 }
 },
 "slips":[
@@ -63,7 +65,8 @@
 "type":"W2",
 "issuer":"Lumen Warehouse",
 "boxes":{"1":"40000","2":"3000","3":"40000","4":"2480.00","5":"40000","6":"580.00"}
-}
+},
+{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Lumen Rides Inc.","boxes":{"1A":"15000","1B":"3000","1C":"802"}}
 ]
 },
 "expected":{
@@ -81,7 +84,18 @@
 "F8995.2":"0",
 "F1040.13a":"0",
 "F1040.13b":"1858.7",
-"S2.4":"282.59"
+"S2.4":"282.59",
+"US.boxBusinessTips":"3000",
+"SC.1":"15000",
+"SE.12":"282.59",
+"F8995.15":"0",
+"F8995.16":"0",
+"F8995.17":"0",
+"F1040.15":"23900",
+"F1040.16":"2623",
+"F1040.24":"2905.59",
+"F1040.34":"94.41",
+"F1040.37":"0"
 }
 }
 }

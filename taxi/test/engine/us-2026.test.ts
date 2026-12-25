@@ -1677,13 +1677,17 @@ describe("Schedule 1-A for a married head of household without a joint return (i
     const apart = answering(golden("us-2026", "s1a-hoh-nra-spouse-apart-senior-tips-overtime").input, { qualifiedOvertime: "3000" });
     expect([lines(evaluate(apart), ["S1A.14c"]), overtimeNote(apart)]).toEqual([{ "S1A.14c": "2400" }, true]);
     // With no code TT there is no overtime to take, whatever the answer: the note alone doesn't ask about living apart
-    // (here with no tips either, and under 65).
+    // (here with no tips either, and under 65), and it says line 16 has $0.00, as on any route.
     const noCode = answering(together, { qualifiedTips: "0" });
     delete noCode.answers.p1!.livedApartLastSixMonths;
     noCode.family.dependants = apart.family.dependants;
     delete noCode.slips[0]!.boxes["12TT"];
     expect(evaluate(noCode).result().people[0]!.questions).not.toContain("livedApartLastSixMonths");
-    expect([lines(evaluate(noCode), ["S1A.14c"]), overtimeNote(noCode)]).toEqual([{ "S1A.14c": "0" }, false]);
+    expect([lines(evaluate(noCode), ["S1A.14c"]), overtimeNote(noCode)]).toEqual([{ "S1A.14c": "0" }, true]);
+    // A married head of household who lived apart (7703(b), route ii: s1a-hoh-apart-senior) with overtime answered and
+    // no code TT keeps the note an unmarried filer gets: line 16 has $0.00, the amount there.
+    const routeTwo = answering(golden("us-2026", "s1a-hoh-apart-senior").input, { hasTipsOrOvertime: true, qualifiedTips: "0", qualifiedOvertime: "2400", unreportedTips: "no" });
+    expect([lines(evaluate(routeTwo), ["US.livingApart", "S1A.14c"]), overtimeNote(routeTwo)]).toEqual([{ "US.livingApart": "1", "S1A.14c": "0" }, true]);
   });
 
   it("keeps the refusal of tips over code TP on such a return, which deducts none", () => {

@@ -293,8 +293,9 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   when married filing separately, and none as head of household when you are considered unmarried only because your
   spouse was a nonresident alien, which is for head of household only. A married person who lived apart from their
   spouse all of the last 6 months of the year, paid over half the cost of their home, and whose child, stepchild or
-  foster child lived there more than half the year is considered unmarried for these too, whether or not the spouse was
-  a nonresident alien, so they get them as any head of household does. In Taxi, Personal info asks a head of household
+  foster child, whom they can claim (with their number) or released to their other parent, lived there more than half
+  the year is considered unmarried for these too, whether or not the spouse was a nonresident alien, so they get them as
+  any head of household does. In Taxi, Personal info asks a head of household
   married to a nonresident alien, with a child at home, whether they lived apart, when they are 65 or older, have tips
   or overtime, or paid for education. The car loan interest deduction needs no joint return.
 - **Capital gains.** A gain on something you held more than a year, and qualified dividends, are taxed at 0%, 15% or

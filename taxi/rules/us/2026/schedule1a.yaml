@@ -111,7 +111,7 @@ lines:
 # Finish and the worksheet say when the overtime answered was more than code TT, with the amount taken, only where the
 # person can take the deduction (a valid social security number, and a joint return if married: US.marriedNotJoint). A
 # married head of household's test is read only where line 16 has overtime to take, as S1A.14c reads it, so the note
-# alone never asks whether they lived apart.
+# alone never asks whether they lived apart; with no code TT, line 16 has none on any route, and the note says so.
 notes:
   OVERTIMECAP:
     text: >-
@@ -120,7 +120,7 @@ notes:
       the amount the W-2 shows with code TT. If your W-2 is wrong, ask your employer for a corrected one
     applies: >-
       line.US.separate == 0 and answer.hasTipsOrOvertime and answer.hasValidSSN and answer.qualifiedOvertime > line.US.boxOvertime
-      and (line.US.marriedHoh == 0 or (line.US.ownOvertime > 0 and line.US.marriedNotJoint == 0))
+      and (line.US.marriedHoh == 0 or line.US.ownOvertime == 0 or line.US.marriedNotJoint == 0)
   OVERTIMECAPSPOUSE:
     text: >-
       Schedule 1-A, line 16: the qualified overtime pay entered for your spouse is more than box 12, code TT, of their

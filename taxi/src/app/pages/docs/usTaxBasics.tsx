@@ -296,9 +296,9 @@ export const usTaxBasics: DocTopic = {
             Form 8863), are a married person's only on a joint return: none when married filing separately, and none as head of household when
             you are considered unmarried only because your spouse was a nonresident alien, which is for head of household only. A married
             person who lived apart from their spouse all of the last 6 months of the year, paid over half the cost of their home, and whose
-            child, stepchild or foster child lived there more than half the year is considered unmarried for these too, whether or not the
-            spouse was a nonresident alien, so they get them as any head of household does. The car loan interest deduction needs no joint
-            return.
+            child, stepchild or foster child, whom they can claim (with their number) or released to their other parent, lived there more
+            than half the year is considered unmarried for these too, whether or not the spouse was a nonresident alien, so they get them as
+            any head of household does. The car loan interest deduction needs no joint return.
           </p>
           <InApp>
             Personal info asks a head of household married to a nonresident alien, with a child at home, whether they lived apart from their

@@ -226,7 +226,8 @@ The US return covers:
   ($160,000 jointly), and none is left at $90,000 ($180,000). They come after the care credit and before the child tax
   credit. A married person takes them only on a joint return: not filing separately, nor as head of household only
   because their spouse was a nonresident alien, unless they lived apart from their spouse all of the last 6 months of
-  the year, paid over half the cost of their home and their child lived there more than half the year. If someone
+  the year, paid over half the cost of their home and their child, whom they can claim or released to their other
+  parent, lived there more than half the year. If someone
   claims you as a dependent on their return, you can't take them either. If someone
   can claim you, you claim no one, so your return counts no dependant's courses; your own still count unless someone
   does claim you. For 2025, the American opportunity credit needs a social security number or an ITIN for you (and your
@@ -253,7 +254,8 @@ The US return covers:
   Each is smaller at a higher income. A married person takes the deductions for seniors, tips and overtime only on a
   joint return: not filing separately, nor as head of household only because their spouse was a nonresident alien,
   unless they lived apart from their spouse all of the last 6 months of the year, paid over half the cost of their
-  home and their child lived there more than half the year (they are then considered unmarried for these deductions
+  home and their child, whom they can claim or released to their other parent, lived there more than half the year
+  (they are then considered unmarried for these deductions
   too). An employee's tips start from box 7 of the W-2: only tips in your income count. A business's tips when the
   tips deduction is limited (more than $25,000 of tips, or modified AGI of $151,000 or more, $301,000 jointly) aren't
   worked out: the return says so.
@@ -463,19 +465,20 @@ settled. If you already mailed it and they differ, a return already filed is cor
 Form IT-201-X, or California's Form 540 with Schedule X), which Taxi doesn't prepare.
 
 **A 2025 US return of a married head of household with the senior, tips or overtime deduction or an education credit,
-printed earlier.** Taxi used to give the enhanced deduction for seniors, the qualified tips deduction (an employee's tips
-and a business's) and the qualified overtime deduction (Schedule 1-A), and the education credits (the American
+printed earlier.** Taxi used to give the enhanced deduction for seniors, the qualified tips deduction (an employee's
+tips and a business's) and the qualified overtime deduction (Schedule 1-A), and the education credits (the American
 opportunity and lifetime learning credits, Form 8863), to a married person filing as head of household because their
 spouse was a nonresident alien. A married person gets these deductions and credits only on a joint return, and being
 considered unmarried because of a nonresident-alien spouse is for head of household only, so such a return deducted or
-credited too much and its tax could be too low. A married head of household who lived apart from their spouse all of
-the last 6 months of 2025, paid over half the cost of their home, and whose child lived there more than half the year
-still gets them, whether or not the spouse was a nonresident alien. If you printed a 2025 US return as head of
-household married to a nonresident alien, with the deduction for seniors (65 or older), qualified tips, qualified
-overtime or an education credit, check it: answer on Personal info whether you lived apart from your spouse all of the
-last 6 months of 2025 if it asks, and print it again. Schedule 1-A, Form 1040 line 13b, Form 8863, Schedule 3 line 3,
-Form 1040 line 29, the tax and the refund or amount owed can change, and with tips from your own business Form 8995 too.
-If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
+credited too much and its tax could be too low. A married head of household who lived apart from their spouse all of the
+last 6 months of 2025, paid over half the cost of their home, and whose child, whom they can claim or released to their
+other parent, lived there more than half the year still gets them, whether or not the spouse was a nonresident alien. If
+you printed a 2025 US return as head of household married to a nonresident alien, with the deduction for seniors (65 or
+older), qualified tips, qualified overtime or an education credit, check it: answer on Personal info whether you lived
+apart from your spouse all of the last 6 months of 2025 if it asks, and print it again. Schedule 1-A, Form 1040 line
+13b, Form 8863, Schedule 3 line 3, Form 1040 line 29, the tax and the refund or amount owed can change, and with tips
+from your own business Form 8995 too. If you already mailed it, a return already filed is corrected with Form 1040-X,
+which Taxi doesn't prepare.
 
 **Form 2441's line 2 and New York's Form IT-216 line 3, printed earlier.** Taxi used to list on these lines only the
 people with care paid, in the order Profile lists them (children before other dependants, the oldest first), three at

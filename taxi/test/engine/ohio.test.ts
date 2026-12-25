@@ -145,6 +145,23 @@ describe("Ohio's 2026 return (Form IT 1040)", () => {
     expect(blockers(golden("oh-joint-children"))).toEqual({ p1: [], p2: [] });
   });
 
+  it("refuses a W-2 pension from a nonqualified plan when it could change the retirement income credit, the person's and the spouse's", () => {
+    const own = golden("oh-nqdc-pension-refused");
+    const [reason] = unhandled(own);
+    expect(reason).toMatch(/^You received a pension or annuity from a nonqualified deferred compensation plan or a nongovernmental 457 plan on a Form W-2/);
+    expect(blockers(own).p1).toContain(reason);
+    const couple = golden("oh-joint-nqdc-spouse-refused");
+    const [spouseReason] = unhandled(couple);
+    expect(spouseReason).toMatch(/^Your spouse received a pension or annuity from a nonqualified deferred compensation plan/);
+    const stopped = blockers(couple);
+    expect(stopped.p1).toContain(spouseReason);
+    expect(stopped.p2).toContain(`Spouse: ${spouseReason}`);
+    // Not when it can't change line 2: the other retirement income already gives $200, or MAGI less exemptions is over
+    // the $100,000 limit.
+    expect(unhandled(golden("oh-nqdc-pension-credit-at-max"))).toEqual([]);
+    expect(unhandled(golden("oh-nqdc-pension-over-credit-limit"))).toEqual([]);
+  });
+
   it("refuses a part-year resident in Ohio's words, as every state's return does (ST.scope)", () => {
     const input = golden("oh-single-wages", { p1: { livedInStateAllYear: false } });
     expect(unhandled(input)).toEqual([

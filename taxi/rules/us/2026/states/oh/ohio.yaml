@@ -11,9 +11,9 @@
 # S1.3 and SC.31 (Schedule C profit), F1040.27a (the earned income credit), F2441.9a and F2441.11 (the care credit
 # before and after its tax limit, with the federal eligibility tests US.careExpenses, F2441.2 and US.careUnmarried),
 # the dependents the federal return claims (US.claimsDependants, DEP.dependent), and the forms' boxes: 1099-INT boxes 3
-# and 8 and 1099-DIV box 12 (US.ownExemptInterest), W-2 box 1, the 1099-R's boxes 2a and 7a (US.ownPensionTaxable), and
-# each form's Ohio withholding. From 2026 the return refuses what every state return refuses (ST.scope,
-# rules/us/2026/state-returns.yaml), and Ohio's own cases (OH.scope).
+# and 8 and 1099-DIV box 12 (US.ownExemptInterest), W-2 box 1 and its pension from a nonqualified plan (US.ownNqdcPension),
+# the 1099-R's boxes 2a and 7a (US.ownPensionTaxable), and each form's Ohio withholding. From 2026 the return refuses
+# what every state return refuses (ST.scope, rules/us/2026/state-returns.yaml), and Ohio's own cases (OH.scope).
 #
 # Ohio's municipal income taxes (to the city or village, or the agency that collects for it, such as RITA or CCA) and
 # its school district income tax (Form SD 100, a separate return to the department) are named, not prepared: the
@@ -597,6 +597,20 @@ lines:
     label: Retirement income credit
     formula: "if(line.OH.magiLessExemptions >= param.ohCreditIncomeLimit, 0, step(param.ohRetirementCredit, line.OH.retirementIncome))"
     source: "R.C. 5747.055(B); IT 1040 Instructions (2026 draft), p. 34, line 2, and p. 53, Table 2: one a return"
+  # A pension or annuity from a nonqualified deferred compensation plan or a nongovernmental 457 plan on a W-2 (Schedule
+  # 1 line 8t): whether it is retirement income for line 2 the sources leave open (the tax check of PR #132, SUG-10276).
+  # It is refused (OH.ownScope, OH.scope) only when it could change line 2: both spouses' pensions added, uncapped, as
+  # ohRetirementIncome never asks about them.
+  OH.nqdcPension:
+    label: Pensions from a nonqualified plan on the return's Forms W-2 (Schedule 1 line 8t)
+    formula: "line.US.ownNqdcPension + if(line.OH.joint == 1, spouse.line.US.ownNqdcPension, 0)"
+  OH.nqdcCouldCount:
+    label: A pension from a nonqualified plan could change the retirement income credit (1 for yes)
+    formula: >-
+      if(line.OH.nqdcPension > 0 and line.OH.magiLessExemptions < param.ohCreditIncomeLimit
+      and step(param.ohRetirementCredit, round(line.OH.ownRetirementIncome + if(line.OH.joint == 1, spouse.line.OH.ownRetirementIncome, 0)
+      + line.OH.nqdcPension, 0)) > line.OHCR.2, 1, 0)
+    source: "R.C. 5747.055(A): \"retirement benefits, annuities, or distributions that are made from or pursuant to a pension, retirement, or profit-sharing plan\"; Retirement income FAQ, #2 and #5"
   OHCR.4:
     label: Senior citizen credit
     formula: >-
@@ -771,7 +785,7 @@ lines:
 
   # What the Ohio return doesn't handle: it refuses what every state's return refuses (ST.scope), and Ohio's own
   # cases, each the person's (OH.ownScope) and, on a joint return, the spouse's. Each says what Taxi doesn't work out,
-  # and stops the printing (Figures §8, R-OH1 to R-OH6).
+  # and stops the printing (Figures §8, R-OH1 to R-OH6; a W-2 pension from a nonqualified plan, the tax check SUG-10276).
   OH.ownScope:
     label: This person's Ohio situations the return doesn't handle
     formula: >-
@@ -780,11 +794,13 @@ lines:
       + if(answer.ohOtherCredits, unsupported("Other Ohio credits (Schedule of Credits), such as the scholarship donation, nonchartered nonpublic school tuition, home school expenses or displaced worker training credits, the lump sum retirement or lump sum distribution credit, credits claimed with a certificate, or the pass-through entity credit on an Ohio IT K-1, aren't worked out by Taxi"), 0)
       + if(answer.ohLumpSumBefore, unsupported("You took Ohio's lump sum retirement credit or lump sum distribution credit on an earlier return: it rules out this year's retirement income or senior citizen credit, and may carry a credit forward, which Taxi doesn't work out"), 0)
       + if(sumWhere(RIRA.box2A, RIRA.box7A, "3", "4") + sumWhere(R.box2A, R.box7A, "3", "4") > 0, unsupported("A Form 1099-R for a disability (code 3) or paid after someone's death (code 4): Ohio may let you deduct it as disability or survivor benefits (Schedule of Adjustments lines 45 and 46), which Taxi doesn't work out"), 0)
+      + if(line.US.ownNqdcPension > 0 and line.OH.nqdcCouldCount == 1, unsupported("You received a pension or annuity from a nonqualified deferred compensation plan or a nongovernmental 457 plan on a Form W-2 (Schedule 1, line 8t): whether it counts toward Ohio's retirement income credit (Schedule of Credits line 2) isn't worked out by Taxi"), 0)
       + if(answer.ohOtherBusinessIncome, unsupported("Pay from a business you own 20% or more of, or interest, dividends or gains that belong to a business, are business income in Ohio, which may be deducted on the Ohio Schedule of Business Income; Taxi only works out a Schedule C business's income"), 0)
     source: >-
       IT 1040 Instructions (2026 draft): the Schedule of Adjustments' other lines (pp. 23-31), the Schedule of Credits'
       other credits (pp. 34-40), the lump sum credits (p. 34; R.C. 5747.055(C), (D), (G)), disability and survivor
-      benefits (p. 30, lines 45 and 46; R.C. 5747.01(A)(4)), and business income other than Schedule C's (pp. 13-14, 32)
+      benefits (p. 30, lines 45 and 46; R.C. 5747.01(A)(4)), a W-2 pension from a nonqualified plan that could change the
+      retirement income credit (p. 34, line 2; R.C. 5747.055(A)), and business income other than Schedule C's (pp. 13-14, 32)
   OH.scope:
     label: Situations the Ohio return doesn't handle
     formula: >-
@@ -794,5 +810,6 @@ lines:
       + if(spouse.answer.ohOtherCredits, unsupported("Your spouse has other Ohio credits (Schedule of Credits), such as the scholarship donation, nonchartered nonpublic school tuition, home school expenses or displaced worker training credits, the lump sum retirement or lump sum distribution credit, credits claimed with a certificate, or the pass-through entity credit on an Ohio IT K-1, which Taxi doesn't work out"), 0)
       + if(spouse.answer.ohLumpSumBefore, unsupported("Your spouse took Ohio's lump sum retirement credit or lump sum distribution credit on an earlier return: it rules out this year's retirement income or senior citizen credit, and may carry a credit forward, which Taxi doesn't work out"), 0)
       + if(sumWhere(spouse.RIRA.box2A, spouse.RIRA.box7A, "3", "4") + sumWhere(spouse.R.box2A, spouse.R.box7A, "3", "4") > 0, unsupported("A Form 1099-R of your spouse's for a disability (code 3) or paid after someone's death (code 4): Ohio may let you deduct it as disability or survivor benefits (Schedule of Adjustments lines 45 and 46), which Taxi doesn't work out"), 0)
+      + if(spouse.line.US.ownNqdcPension > 0 and line.OH.nqdcCouldCount == 1, unsupported("Your spouse received a pension or annuity from a nonqualified deferred compensation plan or a nongovernmental 457 plan on a Form W-2 (Schedule 1, line 8t): whether it counts toward Ohio's retirement income credit (Schedule of Credits line 2) isn't worked out by Taxi"), 0)
       + if(spouse.answer.ohOtherBusinessIncome, unsupported("Your spouse has pay from a business they own 20% or more of, or interest, dividends or gains that belong to a business: these are business income in Ohio, which may be deducted on the Ohio Schedule of Business Income; Taxi only works out a Schedule C business's income"), 0), 0)
     source: "Each state return's refusals (rules/us/2026/state-returns.yaml), and Ohio's own (OH.ownScope)"

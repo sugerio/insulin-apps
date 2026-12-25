@@ -403,8 +403,9 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   retirement income, senior citizen, child care, exemption, joint filing and earned income credits. It doesn't prepare
   a part-year or nonresident return, the resident credit for tax paid to another state (Form IT RC), the business
   income of a business you own through a partnership or corporation, or credits claimed with a certificate, and it
-  stops if you took a lump sum credit on an earlier return: the return says so, and isn't printed. Nor does it make
-  this year's lump sum retirement or lump sum distribution election, or work out the interest penalty for underpaid
+  stops if you took a lump sum credit on an earlier return, or if a pension from a nonqualified deferred compensation
+  plan or a nongovernmental 457 plan on a W-2 could change the retirement income credit: the return says so, and isn't
+  printed. Nor does it make this year's lump sum retirement or lump sum distribution election, or work out the interest penalty for underpaid
   estimated tax (Form IT/SD 2210): the worksheet names both. Taxi tells you about, but doesn't prepare, the school
   district income tax return (Form SD 100) and your city's or village's income tax return. Ohio's 2026 forms aren't
   out yet: Finish names Form IT 1040 as not out yet, by the Ohio Department of Taxation, and the worksheet holds its

@@ -57,7 +57,8 @@
 "qualifiedTips":"4000",
 "qualifiedOvertime":"0",
 "coveredByPlan":false,
-"unreportedTips":"no"
+"unreportedTips":"no",
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":false,

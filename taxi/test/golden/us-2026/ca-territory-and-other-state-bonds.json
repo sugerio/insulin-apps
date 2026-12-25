@@ -41,7 +41,8 @@
 "hasValidSSN":true,
 "died":"no",
 "hasMarketplace":false,
-"caBondInterest":"2000"
+"caBondInterest":"2000",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

@@ -53,7 +53,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"registeredPartnerInCommunityState":false
+"registeredPartnerInCommunityState":false,
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -98,7 +99,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"registeredPartnerInCommunityState":false
+"registeredPartnerInCommunityState":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

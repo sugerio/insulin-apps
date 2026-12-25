@@ -46,7 +46,8 @@
 "died":"no",
 "hasMarketplace":false,
 "coveredByPlan":true,
-"foreignIncomeBeyond1099":false
+"foreignIncomeBeyond1099":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

@@ -67,7 +67,8 @@
 "publicBenefitEligibleJoint":"yes",
 "hasRothContribution":false,
 "qualifiedOpportunityFund":false,
-"hasOtherSales":false
+"hasOtherSales":false,
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":false,

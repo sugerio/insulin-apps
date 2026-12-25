@@ -41,7 +41,8 @@
 "digitalAssetsGift":"yes",
 "digitalAssetsDisposed":"no",
 "digitalAssetsBusiness":"no",
-"digitalAssetsRewards":"no"
+"digitalAssetsRewards":"no",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

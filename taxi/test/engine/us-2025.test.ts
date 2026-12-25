@@ -1489,6 +1489,27 @@ describe("filing status where the person qualifies (SUG-8914 A1, A2, A3 and A6)"
     expect(evaluate(input).result().people[0]!.estimates.map((item) => item.question)).toEqual(["couldFileJointlyYearOfDeath"]);
     input.answers.p1!.spouseDiedIn2023Or2024 = false;
     expect(questions(input).you).not.toContain("couldFileJointlyYearOfDeath");
+    // With no child or stepchild who could make them a qualifying surviving spouse, it can't decide anything.
+    const alone = goldenInput("qss-child-gross-income");
+    delete alone.answers.p1!.couldFileJointlyYearOfDeath;
+    alone.family.dependants = [];
+    expect(questions(alone).you).not.toContain("couldFileJointlyYearOfDeath");
+    expect(lines(alone, ["US.qss"])).toEqual({ "US.qss": "0" });
+  });
+
+  it("asks a qualifying surviving spouse's child's number last, once the other conditions hold", () => {
+    // The son of 22 isn't a dependent (his income), so only qualifying surviving spouse reads his number: not asked when
+    // the widower couldn't have filed jointly, or didn't pay over half the cost of the home.
+    for (const answers of [{ couldFileJointlyYearOfDeath: false }, { paidHalfOfHome: false }]) {
+      const input = goldenInput("qss-child-gross-income");
+      Object.assign(input.answers.p1!, answers);
+      delete input.family.dependants[0]!.answers!.hasSSN;
+      expect(questions(input).dependant, JSON.stringify(answers)).not.toContain("hasSSN");
+      expect(lines(input, ["US.qss", "US.single"]), JSON.stringify(answers)).toEqual({ "US.qss": "0", "US.single": "1" });
+    }
+    const asked = goldenInput("qss-child-gross-income");
+    delete asked.family.dependants[0]!.answers!.hasSSN;
+    expect(questions(asked).dependant).toContain("hasSSN");
   });
 
   it("takes an ITIN applied for with Form W-7 for a qualifying surviving spouse's child only when the child is listed as a dependent", () => {

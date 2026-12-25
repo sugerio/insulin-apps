@@ -455,6 +455,28 @@ describe("Form 8960 line 9b in 2026, from 2025's lines (SUG-8957)", () => {
   });
 });
 
+describe("a qualifying surviving spouse in 2026", () => {
+  it("asks whether they could have filed jointly for the year of death only of a widow or widower with a child who could make them one", () => {
+    const asked = (input: EngineInput) => new Evaluation(rules, input).result().people[0]!.questions;
+    const input = golden("us-2026", "qualifying-surviving-spouse").input;
+    delete input.answers.p1!.couldFileJointlyYearOfDeath;
+    expect(asked(input)).toContain("couldFileJointlyYearOfDeath");
+    input.family.dependants = [];
+    expect(asked(input)).not.toContain("couldFileJointlyYearOfDeath");
+    expect(new Evaluation(rules, input).line("p1", "US.qss").value?.toString()).toBe("0");
+  });
+
+  it("asks the child's number last, once the other conditions hold", () => {
+    // The son of 22 isn't a dependent (his income), so only qualifying surviving spouse reads his number.
+    const input = golden("us-2026", "qss-child-gross-income").input;
+    input.answers.p1!.couldFileJointlyYearOfDeath = false;
+    for (const dependant of input.family.dependants) delete dependant.answers!.hasSSN;
+    const evaluation = new Evaluation(rules, input);
+    expect(evaluation.result().dependants.flatMap((dependant) => dependant.questions)).not.toContain("hasSSN");
+    expect(evaluation.line("p1", "US.qss").value?.toString()).toBe("0");
+  });
+});
+
 describe("Form 8960 line 14 for a married head of household in 2026 (F7, SUG-9718)", () => {
   // The golden cases niit-hoh-married-lived-apart and niit-hoh-nra-spouse-in-us give the amounts; these check each way to
   // be considered unmarried, and that the threshold asks nothing new.

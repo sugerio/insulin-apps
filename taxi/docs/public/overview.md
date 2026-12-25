@@ -381,10 +381,14 @@ States, to a person whose spouse was a nonresident alien; to a person whose step
 or Mexico; and to a person someone else can claim, living with their own child. It refused qualifying surviving spouse
 when the child had too much income or filed a joint return, or the widow or widower could be claimed. It also gave a
 married head of household who didn't live apart from their spouse the credit for child care, and excluded their
-dependent care benefits up to $5,000 instead of up to their spouse's earned income and $2,500. If you printed a 2025 US
-return before this changed in any of these situations, answer the new questions (whether a dependant lives in Canada or
-Mexico, whether you could have filed jointly for the year your spouse died, whether your spouse was a nonresident alien)
-and print it again: the filing status, the standard deduction, the tax, the credits and the refund or amount owed can
+dependent care benefits up to $5,000 instead of up to their spouse's earned income and $2,500. And it gave head of
+household through a parent or another relative, and qualifying surviving spouse, when that person or child had no SSN,
+ITIN or ATIN and none was applied for, or when the widow or widower couldn't have filed jointly for the year their
+spouse died, and it listed a dependant with no number and none applied for in Form 1040's Dependents. If you printed a
+2025 US return before this changed in any of these situations, answer the new questions (whether a dependant lives in
+Canada or Mexico, whether a child was married, whether you could have filed jointly for the year your spouse died,
+whether your spouse was a nonresident alien, whether you lived apart from your spouse all of the last 6 months of the
+year, whether you paid over half the cost of your home) and print it again: the filing status, the standard deduction, the tax, the credits and the refund or amount owed can
 change, and a New York return of a married head of household with care isn't prepared until the rule New York applies is
 settled. If you already mailed it and they differ, a return already filed is corrected with Form 1040-X (and New York's
 Form IT-201-X, or California's Form 540 with Schedule X), which Taxi doesn't prepare.

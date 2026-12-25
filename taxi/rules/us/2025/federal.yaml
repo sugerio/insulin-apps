@@ -172,7 +172,8 @@ lines:
     label: Filing status is Qualifying surviving spouse (1 for yes)
     formula: >-
       if(family.maritalStatus == "widowed", if(answer.spouseDiedIn2025, 0, if(answer.spouseDiedIn2023Or2024,
-      if(answer.couldFileJointlyYearOfDeath, if(sum(dependants.DEP.qssChild) == 0, 0, if(answer.paidHalfOfHome, 1, 0)), 0), 0)), 0)
+      if(sum(dependants.DEP.qssPossible) == 0, 0, if(answer.couldFileJointlyYearOfDeath, if(answer.paidHalfOfHome,
+      if(sum(dependants.DEP.qssChild) == 0, 0, 1), 0), 0)), 0)), 0)
     source: >-
       Instructions, Qualifying Surviving Spouse: spouse died in 2023 or 2024, not remarried, a child or stepchild who
       lived with you all year whom you can claim, or could but for their gross income, their joint return or someone

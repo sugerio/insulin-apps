@@ -1801,8 +1801,8 @@ lines:
   NYSCOPE.care:
     label: A married head of household's child and dependent care credit
     formula: >-
-      if(line.US.marriedHoh == 0, 0, if(line.US.careUnmarried == 1, 0, if(line.US.careExpenses > 0 or line.US.carePartIII == 1,
-      unsupported("New York's instructions let a head of household claim its credit for child and dependent care, while the federal credit isn't allowed to a married person who didn't live apart from their spouse. Which rule New York applies to you isn't settled, so Taxi doesn't prepare this New York return"), 0)))
+      if(line.US.marriedHoh == 0, 0, if(line.US.careExpenses > 0 or line.US.carePartIII == 1, if(line.US.careUnmarried == 1, 0,
+      unsupported("New York's instructions let a head of household claim its credit for child and dependent care, while the federal credit isn't allowed to a married person who didn't live apart from their spouse. Which rule New York applies to you isn't settled, so Taxi doesn't prepare this New York return")), 0))
     source: >-
       IT-216-I, Who is eligible (page 1): filing status Single, Head of household, Qualifying surviving spouse, or
       Married filing joint return; Pub. 503, Joint Return Test; 26 USC §21(e)(2) and (4)

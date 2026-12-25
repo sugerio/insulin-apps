@@ -601,9 +601,9 @@ describe("the 2025 New York return", () => {
     // child of 5, with care expenses, box 10 benefits or a carryover. Living apart (21(e)(4)) keeps the New York credit.
     const REFUSED = /Which rule New York applies to you isn't settled, so Taxi doesn't prepare this New York return/;
     const CARE = { householdEmployer: false, priorYearCare: false, careBenefitsCarriedOver: "0", careBenefitsForfeited: "0", careSpouseEarned: "0" };
-    const marriedHoh = (options: { answers?: Record<string, string | boolean>; expenses?: string; box10?: string; apart?: boolean }) => {
+    const marriedHoh = (options: { answers?: Record<string, string | boolean>; expenses?: string; box10?: string; apart?: boolean; wages?: string }) => {
       const input = newYorker({
-        wages: "40000",
+        wages: options.wages ?? "40000",
         kids: [{ birthDate: "2020-03-03", answers: { careExpenses: options.expenses ?? "0", careAccountPaid: "0" } }],
         answers: { spouseNonresidentAlien: true, livedApartLastSixMonths: options.apart ?? false, ...CARE, ...options.answers },
       });
@@ -627,8 +627,14 @@ describe("the 2025 New York return", () => {
     // Benefits only (line 12), and a carryover only (line 13), with no care expenses of {year}.
     expect(check(marriedHoh({ answers: { paidForCare: false }, box10: "3000" })).unhandled).toMatch(REFUSED);
     expect(check(marriedHoh({ answers: { paidForCare: true, careBenefitsCarriedOver: "1000" } })).unhandled).toMatch(REFUSED);
-    // No care: nothing to refuse.
+    // No care: nothing to refuse, and whether they lived apart, which only the care credit would read, isn't asked.
     expect(check(marriedHoh({ answers: { paidForCare: false } })).unhandled).not.toMatch(REFUSED);
+    // (Over the earned income credit's limit, whose own test of living apart would ask it.)
+    const noCare = marriedHoh({ answers: { paidForCare: false }, wages: "70000" });
+    delete noCare.answers.p1!.livedApartLastSixMonths;
+    const notAsked = new Evaluation(rules, noCare);
+    expect(notAsked.result().people[0]!.questions).not.toContain("livedApartLastSixMonths");
+    expect(notAsked.line("p1", "IT201.61").status).not.toBe("missing");
     // Lived apart all of the last 6 months: treated as unmarried (21(e)(4)), so the New York credit is worked out as before.
     const apart = check(marriedHoh({ answers: { paidForCare: true }, expenses: "3000", apart: true }));
     expect(apart).toMatchObject({ hoh: "1", careUnmarried: "1" });

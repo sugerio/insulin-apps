@@ -150,9 +150,9 @@ export const usTaxBasics: DocTopic = {
             aren't listed as your dependent), and you must have been able to file jointly for the year your spouse died.
           </p>
           <InApp>
-            a dependant's card asks whether someone who isn't a U.S. citizen, national or resident alien lives in Canada or Mexico, and, only
-            when it decides, whether a child was married at the end of the year. Personal info asks a widow or widower whether they could have
-            filed jointly for the year their spouse died, and a married person filing separately whose spouse's return isn't prepared here
+            a dependant's card asks whether someone who isn't a U.S. citizen, national or resident alien lives in Canada or Mexico, and, of a
+            child who is neither or who has no number, whether they were married at the end of the year. Personal info asks a widow or widower with a child
+            who could make them a qualifying surviving spouse whether they could have filed jointly for the year their spouse died, and a married person filing separately whose spouse's return isn't prepared here
             whether their spouse was a nonresident alien, in the United States too when someone could make them head of household.
           </InApp>
           <InApp>
@@ -161,9 +161,13 @@ export const usTaxBasics: DocTopic = {
             dependant lived in Canada or Mexico; and to a person someone else can claim, living with their own child. It refused qualifying
             surviving spouse when the child had too much income or filed a joint return, or the widow or widower could be claimed. It also gave
             a married head of household who didn't live apart from their spouse the credit for child care, and excluded their dependent care
-            benefits up to $5,000 instead of up to their spouse's earned income and $2,500. If you printed a 2025 US return before this changed
-            in any of these situations, answer the new questions (whether a dependant lives in Canada or Mexico, whether you could have filed
-            jointly for the year your spouse died, whether your spouse was a nonresident alien) and print it again: the filing status, the
+            benefits up to $5,000 instead of up to their spouse's earned income and $2,500. And it gave head of household through a parent or
+            another relative, and qualifying surviving spouse, when that person or child had no SSN, ITIN or ATIN and none was applied for, or
+            when the widow or widower couldn't have filed jointly for the year their spouse died, and it listed a dependant with no number and
+            none applied for in Form 1040's Dependents. If you printed a 2025 US return before this changed in any of these situations, answer
+            the new questions (whether a dependant lives in Canada or Mexico, whether a child was married, whether you could have filed jointly
+            for the year your spouse died, whether your spouse was a nonresident alien, whether you lived apart from your spouse all of the last
+            6 months of the year, whether you paid over half the cost of your home) and print it again: the filing status, the
             standard deduction, the tax, the credits and the refund or amount owed can change, and a New York return of a married head of
             household with care isn't prepared until the rule New York applies is settled. If you already mailed it and they differ, a return
             already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or California's Form 540 with Schedule X), which Taxi
@@ -377,8 +381,8 @@ export const usTaxBasics: DocTopic = {
             excluded up to $5,000 and taxed above it (Form 2441, Part III); the credit counts only the care they didn't pay for. Married and
             filing separately, or married as head of household, without living apart from your spouse all of the last 6 months of the year,
             you get no credit, and the benefits are excluded only up to your spouse's earned income (pay in their U.S. gross income: a
-            nonresident alien's pay for work outside the United States counts as 0) and $2,500. Taxi doesn't prepare a New York return then
-            with care or benefits: New York's instructions let a head of household claim its credit, and which rule New York applies to a
+            nonresident alien's pay for work outside the United States counts as 0) and $2,500. For a married head of household, Taxi doesn't
+            prepare a New York return then with care or benefits: New York's instructions let a head of household claim its credit, and which rule New York applies to a
             married head of household isn't settled. With either,
             Taxi asks on each person's card how much of their care the account paid or reimbursed. With one person in care it offers the
             smaller of their care and your benefits for 2025. It can't be more than their care, and Taxi warns you when the answers don't

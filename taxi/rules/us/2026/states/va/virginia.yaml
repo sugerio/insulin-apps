@@ -588,9 +588,11 @@ lines:
       + line.VA.ownAddition - line.F760.4you - line.VA.ownTreasury)
     source: >-
       Instructions, p.13, Spouse Tax Adjustment Worksheet, line 1: each spouse's income items, less each one's age
-      deduction, social security and subtractions, plus additions. Federal AGI less the taxable benefits that neither
-      spouse's own items account for (a capital gain or loss netted on the joint Schedule D, a joint adjustment) is
-      shared equally
+      deduction, social security and subtractions, plus additions, from the Worksheet for Determining Separate Virginia
+      Adjusted Gross Income (each spouse's wages, interest and dividends, business income, pensions and IRA
+      distributions, less their adjustments). What of federal AGI, less the taxable benefits, neither spouse's own items
+      account for (a capital gain or loss netted on the joint Schedule D, a joint adjustment) is shared equally: the
+      instructions don't say how to divide it
   VASTA.1spouse:
     label: Spouse tax adjustment, your spouse's VAGI
     formula: "if(line.VA.jointReturn == 0, 0, line.F760.9 - line.VASTA.1you)"
@@ -689,10 +691,13 @@ lines:
   # The credit for low-income individuals or the Virginia earned income credit (Schedule ADJ, lines 10 to 17).
   VA.barred:
     label: The family can't claim the credit for low-income individuals or the Virginia earned income credit (1 for yes)
-    formula: "if(line.US.claimable == 1, 1, if(line.VA.ageOrBlind > 0, 1, if(line.F760.4 > 0, 1, 0)))"
+    formula: >-
+      if(line.US.claimable == 1, 1, if(line.VA.ageOrBlind > 0, 1, if(line.F760.4 > 0, 1,
+      if(line.US.separate == 1 and family.partnerInYear, if(spouse.line.VA.ownAgeOrBlind > 0, 1, 0), 0))))
     source: >-
       Instructions, p.26, Eligibility Requirements: not someone claimed as a dependant, nor anyone in a family that
-      claims the age deduction or the 65 or blind exemptions (Va. Code 58.1-339.8(D))
+      claims the age deduction or the 65 or blind exemptions, on this return or the spouse's (Va. Code 58.1-339.8(D)).
+      A spouse 65 or older or blind claims that exemption, and an age deduction is only theirs
   VAADJ.10:
     label: Family Virginia adjusted gross income
     formula: >-

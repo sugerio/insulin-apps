@@ -1,0 +1,139 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { printBlockers, statesOf } from "../../src/app/shared/print.ts";
+import type { Slip } from "../../src/app/shared/returns.ts";
+import { rulesFor } from "../../src/app/shared/rules/index.ts";
+
+// Virginia's 2026 resident return (rules/us/2026/states/va/, SUG-7134): what it refuses, each in its own words, and
+// that a refusal stops the printing. The amounts are in its golden cases (test/golden/us-2026/va-*.json, from SUG-7126);
+// these cases are those, or SUG-4230's federal cases moved to Virginia, changed only as each test says (Figures §8).
+
+const rules = rulesFor("us", 2026)!;
+const GOLDEN = resolve(import.meta.dirname, "../golden/us-2026");
+const caseInput = (file: string): EngineInput => structuredClone(JSON.parse(readFileSync(resolve(GOLDEN, file), "utf8")).input);
+
+/** A federal case moved to Virginia, with the Virginia answers every return there carries. */
+function movedToVirginia(file: string, answers: Record<string, string | boolean> = {}): EngineInput {
+  const input = caseInput(file);
+  for (const person of input.people) {
+    person.province = "VA";
+    Object.assign(input.answers[person.id]!, { livedInStateAllYear: true, vaSubtractions: false, ...(person.role === "self" ? { vaCredits: false } : {}), ...answers });
+  }
+  return input;
+}
+
+const unhandled = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.unhandled;
+
+/** What stands between each adult's return and its printing (Finish's "Before you file"). */
+function blockers(input: EngineInput, personId = "p1"): string[] {
+  const result = new Evaluation(rules, input).result();
+  const slips: Slip[] = input.slips.map((slip) => ({
+    id: slip.id, personId: slip.person, type: slip.type, issuer: slip.issuer, boxes: slip.boxes, status: "confirmed", source: "manual",
+    documentId: null, unsure: [], confirmedAt: 1, createdAt: 1, updatedAt: 1,
+  })) as Slip[];
+  const year = { rules, issues: [], answers: input.answers, slips };
+  const person = result.people.find((each) => each.personId === personId)!;
+  const other = result.people.find((each) => each.personId !== personId);
+  const spouse = other ? { name: "Spouse", result: other, joint: input.family.filingStatus === "joint" } : undefined;
+  return printBlockers(year, person, spouse).map((blocker) => blocker.text);
+}
+
+const CREDITS = "You claim a Virginia tax credit on Schedule CR (such as the firearm safety device, Livable Home, Neighborhood Assistance, Land Preservation or foreign source retirement income credit): Taxi doesn't prepare Schedule CR";
+const SUBTRACTIONS = "Virginia subtracts some of your income on Schedule ADJ (military pay or retirement, National Guard pay, disability income, a small federal or state salary and the like), which Taxi doesn't work out yet";
+const SENIOR = "You (or your spouse) are 65 or older or blind and could instead claim Virginia's credit for low-income individuals or its earned income credit; Virginia lets you take whichever is better, and Taxi doesn't compare the two yet";
+const SEPARATE = "Filing separately, only one of you may claim Virginia's credit for low-income individuals, and Taxi doesn't choose which yet";
+const SPOUSE_AWAY = "Filing separately, Virginia's age deduction and its credit for low-income individuals count your spouse's income too, and your spouse isn't in this year in Taxi";
+const PUBLIC_BENEFIT = "Your federal return gives back refundable credits on Schedule 3-A (Form 1040 line 32b), and Virginia hasn't said which earned income credit its 20% credit starts from in that case: Taxi doesn't prepare this Virginia return yet";
+
+describe("Virginia's 2026 return", () => {
+  it("is prepared beside the federal one for a full-year resident, refusing nothing, and prints", () => {
+    const input = caseInput("va-joint-children.json");
+    expect(statesOf(rules, new Evaluation(rules, input), "p1").map((state) => state.code)).toEqual(["VA"]);
+    expect(unhandled(input)).toEqual([]);
+    expect(blockers(input)).toEqual([]);
+  });
+
+  it("refuses a Schedule CR credit (R1), and stops the printing", () => {
+    const input = caseInput("va-single.json");
+    input.answers.p1!.vaCredits = true;
+    expect(unhandled(input)).toEqual([CREDITS]);
+    expect(blockers(input).join(" ")).toContain(CREDITS);
+  });
+
+  it("refuses income Virginia subtracts that Taxi doesn't work out (R2), the person's and, filing jointly, the spouse's", () => {
+    const input = caseInput("va-joint-children.json");
+    input.answers.p2!.vaSubtractions = true;
+    expect(unhandled(input)).toEqual([SUBTRACTIONS]);
+    expect(blockers(input).join(" ")).toContain(SUBTRACTIONS);
+    input.answers.p2!.vaSubtractions = false;
+    input.answers.p1!.vaSubtractions = true;
+    expect(unhandled(input)).toEqual([SUBTRACTIONS]);
+  });
+
+  it("refuses a senior or blind filer who could take a low-income credit instead (R3a), and not one who couldn't", () => {
+    // va-hoh-care's head of household, born in 1960: 66, with a federal earned income credit.
+    const input = caseInput("va-hoh-care.json");
+    input.people[0]!.birthDate = "1960-05-05";
+    expect(unhandled(input)).toEqual([SENIOR]);
+    expect(blockers(input).join(" ")).toContain(SENIOR);
+    // Seniors over the guideline, or under it with no tax left: nothing to choose.
+    expect(unhandled(caseInput("va-senior-blind.json"))).toEqual([]);
+    expect(unhandled(caseInput("va-separate-seniors.json"))).toEqual([]);
+    expect(unhandled(caseInput("va-separate-seniors.json"), "p2")).toEqual([]);
+  });
+
+  it("refuses separate returns whose family is at or under the poverty guideline (R3b), on both returns", () => {
+    const input = caseInput("va-separate.json");
+    for (const slip of input.slips.filter((each) => each.type === "W2")) {
+      const wages = slip.person === "p1" ? "9000" : "8000";
+      Object.assign(slip.boxes, { "1": wages, "2": "0", "4": String(Number(wages) * 0.062), "5": wages, "6": String(Number(wages) * 0.0145), "16": wages, "17": "100" });
+    }
+    expect(unhandled(input, "p1")).toEqual([SEPARATE]);
+    expect(unhandled(input, "p2")).toEqual([SEPARATE]);
+    expect(blockers(input).join(" ")).toContain(SEPARATE);
+    // Over it: va-separate itself.
+    expect(unhandled(caseInput("va-separate.json"))).toEqual([]);
+  });
+
+  it("refuses a separate return whose spouse isn't in the year when the age deduction or the credit needs their income (R3c)", () => {
+    const input = caseInput("va-separate.json");
+    input.people = input.people.filter((person) => person.id === "p1");
+    delete input.answers.p2;
+    input.slips = input.slips.filter((slip) => slip.person === "p1");
+    input.people[0]!.birthDate = "1960-05-05";
+    expect(unhandled(input)).toContain(SPOUSE_AWAY);
+    input.people[0]!.birthDate = "1980-05-05";
+    expect(unhandled(input)).not.toContain(SPOUSE_AWAY);
+  });
+
+  it("refuses a federal earned income credit with Schedule 3-A's benefit taken back (R4), and nothing when either is 0", () => {
+    for (const file of ["public-benefit-declined.json", "public-benefit-not-eligible.json"]) {
+      const input = movedToVirginia(file);
+      expect(unhandled(input), file).toContain(PUBLIC_BENEFIT);
+      expect(blockers(input).join(" "), file).toContain(PUBLIC_BENEFIT);
+    }
+    // Line 32b at 0, and line 27a at 0 with line 32b over it ($306): the Virginia credit is 20% of 0.
+    expect(unhandled(movedToVirginia("public-benefit-eligible.json"))).not.toContain(PUBLIC_BENEFIT);
+    const declined = movedToVirginia("actc-part-ii-b.json", { wantsPublicBenefit: "no" });
+    const evaluation = new Evaluation(rules, declined);
+    expect([evaluation.line("p1", "F1040.27a").value?.toString(), evaluation.line("p1", "F1040.32b").value?.toString()]).toEqual(["0", "306"]);
+    expect(unhandled(declined)).not.toContain(PUBLIC_BENEFIT);
+    expect(evaluation.line("p1", "VAADJ.16b").value?.toString()).toBe("0");
+  });
+
+  it("refuses a part-year resident, in Virginia's words (ST.scope)", () => {
+    const input = caseInput("va-single.json");
+    input.answers.p1!.livedInStateAllYear = false;
+    expect(unhandled(input)).toEqual(["You didn't live in Virginia all of 2026: you file Form 760PY, which Taxi doesn't prepare"]);
+  });
+
+  it("deducts the mortgage insurance premiums of federal Schedule A line 8d on Virginia Schedule A line 8e", () => {
+    const input = movedToVirginia("mortgage-insurance-premiums.json");
+    const evaluation = new Evaluation(rules, input);
+    const premiums = evaluation.line("p1", "SA.8d").value!;
+    expect(premiums.isZero()).toBe(false);
+    expect(evaluation.line("p1", "VASA.8e").value!.sub(evaluation.line("p1", "VASA.8a").value!).toString()).toBe(premiums.roundTo(0, "HALF_UP").toString());
+  });
+});

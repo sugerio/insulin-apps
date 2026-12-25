@@ -217,8 +217,9 @@ export const usTaxBasics: DocTopic = {
               yet, so a Yes is said on the return.
             </li>
             <li>
-              <b>Form 1099-INT:</b> interest from a bank, sent when it paid you $10 or more. Bond premium (boxes 11 to 13) lowers the
-              interest on Schedule B, which Taxi doesn't work out yet: an amount there keeps the return from printing.
+              <b>Form 1099-INT:</b> interest from a bank, sent when it paid you $10 or more. Bond premium lowers the interest: boxes 11
+              and 12 lower the taxable interest on Schedule B, and box 13, on a tax-exempt bond, the tax-exempt interest on Form
+              1040, line 2a. Taxi doesn't work it out yet: an amount there keeps the return from printing.
             </li>
             <li>
               <b>Form 1099-DIV:</b> dividends and capital gain distributions from a fund or company. Box 1b, the qualified dividends, is part of

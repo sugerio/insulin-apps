@@ -184,7 +184,10 @@ questions:
       Fees for your services as a notary public are business income on Schedule C, but no self-employment tax is owed
       on them: Schedule SE leaves them out.
   # A loss carried forward to Form 8995 (SUG-8913 sbiz-G9): asked of each person whenever Form 8995 applies (a business,
-  # or REIT dividends without one), with no default. Yes is refused (F8995.15). Stored only as this answer, as above.
+  # or REIT dividends without one). Yes is refused (F8995.15). Stored only as this answer, as above. It defaults to No:
+  # filed jointly, one Form 8995 reads both spouses' answers, so a couple filing separately where only one has a Form
+  # 8995 has one answer never asked, and the joint what-if (the fileJointly hint) would otherwise have no outcome.
+  # Unanswered where asked, it still holds the return (Not answered yet).
   qbiLossCarryforward:
     type: boolean
     module: deductions
@@ -193,6 +196,7 @@ questions:
       Your {lastYear} Form 8995 shows it as a negative amount on line 16 (a qualified business loss) or line 17 (a REIT
       dividend and publicly traded partnership loss); Form 8995-A on line 6 of its Schedule C, or line 40. A loss carries
       forward even from a business you no longer have, or a partnership interest you no longer hold.
+    default: false
 
 lines:
   # Schedule C: this person's business.

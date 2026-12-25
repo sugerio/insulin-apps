@@ -2,7 +2,8 @@
 # is 1A). `informational` boxes never change a return; `codes` boxes hold a code from a list, not an amount. Any other
 # box no formula reads is kept and, unless it holds 0, shown as not handled by this app (on the W-2: allocated tips in
 # box 8; on the 1099-INT: an early withdrawal penalty, market discount, and bond premium on taxable bonds, on Treasury
-# obligations and on tax-exempt bonds, boxes 11 to 13, which Schedule B nets against the interest, SUG-8913 schd-G11).
+# obligations and on tax-exempt bonds, boxes 11 to 13, which Schedule B nets against the taxable interest and line 2a
+# against the tax-exempt interest, SUG-8913 schd-G11).
 # The other forms are with the rules that read them: 1099-NEC (self-employment.yaml), 1098-T and 1098-E (education.yaml), 1099-DIV and 1099-B
 # (investments.yaml), 1099-R and SSA-1099 (retirement.yaml), and 1098 (itemized.yaml).
 

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { findHints } from "../../src/app/shared/engine/hints.ts";
 import { formsToAdd, mailOf, notesOf } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 
@@ -95,6 +96,34 @@ describe("the earned income and business questions the US return asks (SUG-9845)
     // On a joint return both spouses are asked: one Form 8995 takes the carryforward of either.
     const joint = golden("joint-spouse-qbi-carryforward-refused");
     expect([asked(joint, "p1"), asked(joint, "p2")].map((questions) => questions.includes("qbiLossCarryforward"))).toEqual([true, true]);
+  });
+
+  it("still says filing jointly costs less when only one spouse filing separately is asked about a loss carried forward", () => {
+    // Filed separately, only the spouse with a business has a Form 8995 to ask about; the joint what-if reads both
+    // spouses' answers, so the other's, never asked, is its default (No) there, as with any answer not given yet.
+    const separate = golden("joint-spouse-qbi-carryforward-refused");
+    separate.family.filingStatus = "separate";
+    separate.slips[0]!.boxes = { ...separate.slips[0]!.boxes, 1: "200000", 2: "30000", 5: "200000" };
+    for (const personId of ["p1", "p2"]) {
+      Object.assign(separate.answers[personId]!, {
+        livedInCommunityState: false,
+        spouseLivedInCommunityState: false,
+        heldCommunityProperty: false,
+        registeredPartnerInCommunityState: false,
+      });
+    }
+    delete separate.answers.p1!.qbiLossCarryforward;
+    separate.answers.p2!.qbiLossCarryforward = false;
+    for (const rules of [rules2026, rules2025]) {
+      const input = { ...structuredClone(separate), year: rules === rules2026 ? 2026 : 2025 };
+      // The 2025 W-2 has no code TA.
+      if (rules === rules2025) delete input.slips[0]!.boxes["12TA"];
+      expect(new Evaluation(rules, input).result().people.map((person) => person.unhandled)).toEqual([[], []]);
+      expect([asked(input, "p1", rules), asked(input, "p2", rules)].map((questions) => questions.includes("qbiLossCarryforward"))).toEqual([false, true]);
+      const saving = (each: EngineInput) => findHints(rules, each).find((hint) => hint.id === "fileJointly")?.effect;
+      expect(Number(saving(input))).toBeGreaterThan(1000);
+      expect(saving(input)).toBe(saving(withAnswers(input, { qbiLossCarryforward: false })));
+    }
   });
 
   it("changes nothing with an answer to a question the return no longer asks: no line, message, form or note", () => {

@@ -8,6 +8,16 @@ export function expiryCandidatesToday(ctx: CommandContext): engine.ExpiryCandida
   return engine.expiryCandidates(currentState(ctx), ctx.today);
 }
 
+/**
+ * Whether an admin reversed an expiry of the security (to record a late exercise, say): automatic expiry leaves it to a
+ * person instead of expiring it again.
+ */
+export function expiryReversed(ctx: CommandContext, securityId: string): boolean {
+  const reversed = currentState(ctx).reversedTransactionIds;
+  return ctx.ledger.transactions.some((tx) =>
+    tx.securityId === securityId && reversed.has(tx.id) && ctx.ledger.commands.get(tx.commandId)?.type === "expire-securities");
+}
+
 export interface ExpiryProposal {
   securityId: string;
   displayId: string;

@@ -7,12 +7,11 @@ import { DescriptionList } from "../components/DescriptionList.tsx";
 import { DocumentUpload, type UploadedDocument } from "../components/DocumentUpload.tsx";
 import { Banner, ResourceView } from "../components/Feedback.tsx";
 import { CommandPreview, FlowProblemBanner, WarningsToAcknowledge } from "../components/FlowParts.tsx";
-import { AmountField, BlockList, DateField, RadioCards, SelectField, TextField } from "../components/Form.tsx";
+import { AmountField, BlockList, DateField, RadioCards, SelectField, TextAreaField, TextField } from "../components/Form.tsx";
 import { useWorkspace } from "../components/OrgWorkspace.tsx";
 import { Card, Page } from "../components/Page.tsx";
 import { useToast } from "../components/Toast.tsx";
 import { WizardHead, WriteGate } from "../components/WritePage.tsx";
-import { ExtendDeadlineDialog } from "../components/flows/ExtendDeadlineDialog.tsx";
 import { amountOf, exactMoney, parseAmount } from "../lib/amounts.ts";
 import { DASH, formatDate } from "../lib/format.ts";
 import { fieldProblem, ledgerUnmoved, useWriteFlow, type FieldMap } from "../lib/flow.ts";
@@ -26,6 +25,7 @@ import { notFoundAsNull, useResource } from "../lib/useResource.ts";
 // check, the FMV at the exercise date and the tax fields entered (never computed) are reviewed, then the server's dry
 // run shows the exercise and its book-entry shares before anything is recorded. The server derives the ISO and NSO lots
 // for the date (ISO first, the $100,000 limit, the ISO deadline) and the share IDs; the real call sends exactly those.
+// An exercise dated after the option's exercise deadline is a late exercise: only an app admin records it, with the reason.
 
 type Result = api.CommandResult;
 type TaxTreatment = (typeof api.TAX_TREATMENTS)[number];
@@ -59,6 +59,8 @@ interface ExerciseValues {
   stateCode: string;
   zeroReason: string;
   nonUsNote: string;
+  /** App admins: why an exercise after the exercise deadline is recorded (audited). */
+  lateReason: string;
 }
 
 const VIOLATION_FIELDS: Record<string, keyof ExerciseValues> = {
@@ -74,6 +76,8 @@ const VIOLATION_FIELDS: Record<string, keyof ExerciseValues> = {
   LOT_CHOICE_NEEDS_REASON: "lotReason",
   ZERO_WITHHOLDING_NEEDS_REASON: "zeroReason",
   NON_US_NOTE_REQUIRED: "nonUsNote",
+  LATE_EXERCISE_REASON_REQUIRED: "lateReason",
+  LATE_EXERCISE_NOT_NEEDED: "lateReason",
 };
 
 function issueField(path: string): keyof ExerciseValues | null {
@@ -92,10 +96,17 @@ function issueField(path: string): keyof ExerciseValues | null {
   if (path.startsWith("tax.zeroReason")) return "zeroReason";
   if (path.startsWith("tax.nonUsNote")) return "nonUsNote";
   if (path.startsWith("tax")) return "treatment";
+  if (path.startsWith("lateExercise")) return "lateReason";
   return null;
 }
 
-const FIELDS: FieldMap = { issue: issueField, violation: (violation) => VIOLATION_FIELDS[violation.code] ?? null };
+/** The late-exercise reason is an app admin's field: anyone else reads the server's refusal in the banner. */
+function fieldsFor(appAdmin: boolean): FieldMap {
+  return {
+    issue: issueField,
+    violation: (violation) => (!appAdmin && violation.code.startsWith("LATE_EXERCISE_") ? null : VIOLATION_FIELDS[violation.code] ?? null),
+  };
+}
 
 /** The request's lots: one per non-zero lot (a lot's quantity must be positive). */
 function lotsOf(isoLots: string, nsoLots: string): { portion: api.OptionType; quantity: string }[] {
@@ -154,11 +165,11 @@ function ExerciseForm({ security, back }: { security: api.SecurityDetail; back: 
   const stakeholder = useResource((signal) => apiRequest(api.routes.getStakeholder, { params: { orgId, id: security.stakeholderId }, signal }), [orgId, security.stakeholderId]);
   const plan = useResource((signal) => apiRequest(api.routes.getStockPlan, { params: { orgId, id: security.stockPlanId ?? "" }, signal }), [orgId, security.stockPlanId], security.stockPlanId !== null);
   const instructions = notFoundAsNull(useResource((signal) => apiRequest(api.routes.getPaymentInstructions, { params: { orgId }, signal }), [orgId]));
-  const [extending, setExtending] = useState(false);
   const [values, setValues] = useState<ExerciseValues>({
     notice: null, noticeDate: "", amount: "", payDate: "", method: "ACH", reference: "", payer: "", quantity: "", lotMode: "auto", isoLots: "", nsoLots: "", lotReason: "",
     manualFmv: "", fmvSource: "", fmvDocument: null, treatment: defaultTreatment(security, undefined), federal: "", socialSecurity: "", medicare: "",
     stateAmount: "", stateCode: "CA", zeroReason: "", nonUsNote: security.exemption.country ? `Handled by local payroll in ${security.exemption.country}` : "",
+    lateReason: "",
   });
   const [touched, setTouched] = useState({ amount: false, treatment: false });
   const [errors, setErrors] = useState<Partial<Record<keyof ExerciseValues, string>>>({});
@@ -172,6 +183,11 @@ function ExerciseForm({ security, back }: { security: api.SecurityDetail; back: 
   const unit = org.shareUnit;
   const total = engine.Dec.parse(amountOf(values.quantity, { unit, unitName: "options" }) ?? "0");
   const exerciseDate = DATE.test(values.noticeDate) && DATE.test(values.payDate) ? (values.noticeDate > values.payDate ? values.noticeDate : values.payDate) : null;
+  const contractual = security.deadlines?.contractual ?? null;
+  const expiration = terms.expirationDate(security.terms);
+  const afterExpiration = exerciseDate !== null && expiration !== null && exerciseDate > expiration;
+  // After the deadline as the page knows it; the server decides by the deadline in force on the exercise date.
+  const pastDeadline = !afterExpiration && exerciseDate !== null && contractual !== null && exerciseDate > contractual;
   const isoDeadline = security.deadlines?.iso ?? null;
   const afterIsoDeadline = iso && isoDeadline !== null && exerciseDate !== null && exerciseDate > isoDeadline;
   const manual = iso && values.lotMode === "manual";
@@ -233,6 +249,7 @@ function ExerciseForm({ security, back }: { security: api.SecurityDetail; back: 
         ...(zeroReason ? { zeroReason } : {}),
         ...(treatment === "NON_US" && values.nonUsNote.trim() ? { nonUsNote: values.nonUsNote.trim() } : {}),
       },
+      ...(appAdmin && values.lateReason.trim() ? { lateExercise: { reason: values.lateReason.trim() } } : {}),
     };
   }
 
@@ -248,7 +265,7 @@ function ExerciseForm({ security, back }: { security: api.SecurityDetail; back: 
     }),
     send: (body, key) => apiRequest(api.routes.exerciseOption, { params: { orgId }, body, idempotencyKey: key }),
     reconcile: ({ request: frozen, preview }) => ledgerUnmoved(() => dryRun(frozen), preview!.ledgerSeq),
-    fields: FIELDS,
+    fields: fieldsFor(appAdmin),
     onCommitted: (result: Result) => {
       const ids = result.created.securityIds.map((id) => result.changes.find((change) => change.entity === "security" && change.id === id)?.after?.displayId).filter((id): id is string => typeof id === "string");
       const first = result.created.securityIds[0];
@@ -309,6 +326,7 @@ function ExerciseForm({ security, back }: { security: api.SecurityDetail; back: 
       if (spread?.isPositive() && withheld.isZero() && !values.zeroReason.trim()) found.zeroReason = "$0 withheld on a W-2 NSO spread needs a reason.";
     }
     if (treatment === "NON_US" && !values.nonUsNote.trim()) found.nonUsNote = "Note how local payroll handles this exercise.";
+    if (appAdmin && pastDeadline && !values.lateReason.trim()) found.lateReason = "Say why this exercise is recorded after the deadline (audited).";
     return found;
   }
 
@@ -320,19 +338,20 @@ function ExerciseForm({ security, back }: { security: api.SecurityDetail; back: 
   };
   const errorOf = (key: keyof ExerciseValues) => errors[key] ?? fieldProblem(flow.problem, key);
   const editing = flow.phase === "edit" || flow.phase === "previewing";
-  const deadlineViolation = flow.problem?.kind === "invalid" && flow.problem.fields.payDate !== undefined && security.deadlines?.contractual && exerciseDate && exerciseDate > security.deadlines.contractual;
+  // Shown past the deadline, when the server asks for it, and while it holds a reason (the server refuses one an
+  // exercise doesn't need, next to the field).
+  const askLate = appAdmin && (pastDeadline || errorOf("lateReason") !== undefined || values.lateReason !== "");
 
   // The review card's hints: the server's dry run is the authority.
   const blocks: string[] = [];
   const warns: string[] = [];
-  const exercisable = security.numbers?.exercisable ?? null;
+  // Past the deadline nothing is exercisable on time: an app admin's late exercise takes what is vested and unexercised.
+  const exercisable = (appAdmin && contractual !== null && today > contractual ? security.numbers?.vestedOutstanding : security.numbers?.exercisable) ?? null;
   if (exercisable !== null && total.gt(exercisable)) blocks.push(`Exceeds the ${format.shares(exercisable)} options vested and unexercised today.`);
   if (exerciseDate && exerciseDate > today) blocks.push("The exercise date can't be in the future.");
-  const expiration = terms.expirationDate(security.terms);
-  if (exerciseDate && expiration && exerciseDate > expiration) blocks.push(`The option expired on ${formatDate(expiration)}. No exercise can be recorded after the expiration date, and no extension can go past it.`);
-  else if (exerciseDate && security.deadlines?.contractual && exerciseDate > security.deadlines.contractual) {
-    blocks.push(`The exercise date is after the contractual deadline (${formatDate(security.deadlines.contractual)}). An admin can record a counsel-approved extension first.`);
-  }
+  if (afterExpiration) blocks.push(`The option expired on ${formatDate(expiration)}. No exercise can be recorded after the expiration date, and no extension can go past it.`);
+  else if (pastDeadline && appAdmin) warns.push(`A late exercise, after the exercise deadline (${formatDate(contractual)}): recorded with your reason.`);
+  else if (pastDeadline) blocks.push(`The exercise date is after the exercise deadline (${formatDate(contractual)}). Only an app admin can record a late exercise.`);
   const paid = amountOf(values.amount, { positive: true });
   if (cost && paid && engine.Dec.parse(paid).lt(cost)) blocks.push(`The payment is below the exercise cost (${formatComputedMoney(cost).text}).`);
   if (cost && paid && engine.Dec.parse(paid).gt(cost)) warns.push(`The payment exceeds the cost by ${exactMoney(engine.Dec.parse(paid).sub(cost).toString())}: the excess is recorded and refunded off-platform.`);
@@ -367,11 +386,6 @@ function ExerciseForm({ security, back }: { security: api.SecurityDetail; back: 
           </Banner>
         ) : null}
         {editing ? <FlowProblemBanner problem={flow.problem} onRetry={review} busy={flow.busy} /> : null}
-        {deadlineViolation ? (
-          <Banner kind="info" title="An app admin can extend the contractual deadline" action={appAdmin ? <Button type="button" variant="outline" size="sm" onClick={() => setExtending(true)}>Extend exercise deadline</Button> : undefined}>
-            Record the counsel-approved extension with its document, then review this exercise again.
-          </Banner>
-        ) : null}
         <fieldset className="flex min-w-0 flex-col gap-4" disabled={!editing} aria-label="Exercise details">
           <Section title="1. Notice of exercise">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -391,6 +405,15 @@ function ExerciseForm({ security, back }: { security: api.SecurityDetail; back: 
             <div className="text-xs">
               {exerciseDate ? <>Exercise date: <b>{formatDate(exerciseDate)}</b> <span className="text-muted-foreground">(the later of the notice and full payment)</span></> : <span className="text-muted-foreground">The exercise date is the later of the notice date and the full-payment date.</span>}
             </div>
+            {askLate ? (
+              <div className="flex flex-col gap-2">
+                <Banner kind="warn" title={pastDeadline ? `The exercise date is after the exercise deadline (${formatDate(contractual)})` : "A late exercise"}>
+                  As an app admin, you can record it as a late exercise, with the real dates: say why. The reason is kept with the exercise and in Recent Activity. A grant the holder signed after the exercise date is accepted too, once it is marked executed.
+                </Banner>
+                <TextAreaField label="Why it is recorded late" required value={values.lateReason} onChange={(value) => set("lateReason", value)}
+                  placeholder="e.g. The notice arrived before the deadline; the payment after it" error={errorOf("lateReason")} />
+              </div>
+            ) : null}
           </Section>
           <Section title="3. Quantity">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -478,6 +501,7 @@ function ExerciseForm({ security, back }: { security: api.SecurityDetail; back: 
               ["Quantities", reviewedSplit ? `${format.shares(reviewedSplit.lots.iso)} ISO + ${format.shares(reviewedSplit.lots.nso)} NSO lots (the server's split)`
                 : total.isPositive() ? `${format.shares(total.toString())} options${manual ? ` — ${format.shares(manualIso)} ISO + ${format.shares(manualNso)} NSO lots, as chosen` : iso ? " — ISO lots first; the review shows the split" : ""}` : DASH],
               ["Exercise date", formatDate(exerciseDate)],
+              askLate && values.lateReason.trim() ? ["Late exercise", values.lateReason.trim()] : null,
               ["Cost", cost ? `${formatComputedMoney(cost).text}${formatComputedMoney(cost).rounded ? ", rounded to the cent" : ""}` : DASH],
               ["Payment", `${paid ? exactMoney(paid) : DASH} · ${values.method === "WIRE" ? "Wire" : values.method === "CHECK" ? "Check" : values.method === "CASH" ? "Cash" : "ACH"}${values.reference.trim() ? ` · ref ${values.reference.trim()}` : ""}`],
               ["FMV at exercise", fmvPrice ? format.price(fmvPrice) : DASH],
@@ -529,7 +553,6 @@ function ExerciseForm({ security, back }: { security: api.SecurityDetail; back: 
           )}
         </Card>
       </div>
-      {extending ? <ExtendDeadlineDialog security={security} onClose={() => setExtending(false)} onDone={() => setExtending(false)} /> : null}
     </div>
   );
 }

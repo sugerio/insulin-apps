@@ -107,13 +107,22 @@ export const everydayTasks: DocTopic = {
           <ol>
             <li><b>Notice of exercise:</b> upload the signed notice and the date you received it.</li>
             <li><b>Payment:</b> the amount, the date it arrived, the method (ACH, wire, check or cash) and a reference.</li>
-            <li><b>Exercise date:</b> the later of the notice date and the full-payment date. It can't be in the future or after the option's exercise deadline, unless the deadline is extended (from the same page).</li>
+            <li><b>Exercise date:</b> the later of the notice date and the full-payment date. It can't be in the future. After the option's exercise deadline, only an app admin can record it, as a late exercise (below).</li>
             <li><b>Quantity:</b> at most what is vested and not yet exercised on that date. ISO options exercised after the ISO deadline are recorded as NSO, and the page says so.</li>
             <li><b>Fair market value</b> on the exercise date, from the valuation valid that day, and the <b>tax details</b>: the treatment and the withholding collected. These are entered, not calculated.</li>
           </ol>
           <p>
             The option goes down, the new shares appear as book entries, and the company's capital contribution goes up. Cap
             Table e-mails the holder that the exercise was recorded, with the ID of their new shares.
+          </p>
+          <p>
+            <b>A late exercise.</b> When the notice or the full payment arrived after the option's exercise deadline, an app
+            admin can still record the exercise with its real dates, one option at a time. The page asks why, and the reason is
+            kept with the exercise and in Recent Activity. Extending the deadline doesn't help here: an extension starts on the
+            day it is recorded. If the option has already expired, reverse the expiry first, from the option's page. If the
+            holder signed the grant after the exercise date, mark it executed with the real signature dates first. The shares
+            follow the usual ISO rules (after the ISO deadline they are NSO), and nothing is exercised after the option's
+            expiration date.
           </p>
         </>
       ),
@@ -301,8 +310,9 @@ export const everydayTasks: DocTopic = {
           </p>
           <ul>
             <li>A reversal undoes the whole change: reversing an exercise removes the exercise and the shares it created together.</li>
-            <li>You can reverse a grant, an exercise, a termination, a cancellation, a recorded repurchase, a Mark executed or a merge: look for <b>Reverse last transaction</b> on a security's page, and <b>Reverse termination</b> or <b>Undo stakeholder merge</b> on a stakeholder's page. Reversing a cancellation or a repurchase takes back the pool capacity it returned, so it is refused once a later grant has used that capacity.</li>
+            <li>You can reverse a grant, an exercise, a termination, a cancellation, a recorded repurchase, a Mark executed, a merge or an expiry: look for <b>Reverse last transaction</b> on a security's page, and <b>Reverse termination</b> or <b>Undo stakeholder merge</b> on a stakeholder's page. Reversing a cancellation or a repurchase takes back the pool capacity it returned, so it is refused once a later grant has used that capacity.</li>
             <li>If something later depends on it (an exercise from a grant, say), reverse that first. The preview shows what depends on what.</li>
+            <li>Once an expiry is reversed, automatic expiry leaves that option alone: a person decides what becomes of it (a late exercise, say). A report-only expiry run still lists it.</li>
             <li>The original stays visible in the history, marked as reversed, with who reversed it, when and why.</li>
             <li>Reversing a termination or an exercise that e-mailed the holder sends a short correction notice to the same addresses, unless you untick it.</li>
             <li>A 409A valuation isn't reversed: record a corrected one, or void it. Imported history can't be reversed in the app.</li>

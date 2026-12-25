@@ -120,6 +120,30 @@ describe("option detail", () => {
     expect(labels.some((label) => label.startsWith("Extend exercise deadline"))).toBe(false);
   });
 
+  // Today (Oct 21, 2026) is after this deadline: nothing is exercisable on time, but vested options are unexercised.
+  async function menuPastDeadline(role: "admin_rw" | "editor"): Promise<string[]> {
+    const past = {
+      ...DETAILS[IDS.opt1]!,
+      deadlines: { contractual: "2026-10-01", iso: "2026-10-01", reason: "Synthetic deadline" },
+      numbers: { ...DETAILS[IDS.opt1]!.numbers!, exercisable: "0" },
+    };
+    renderPage(`securities/${IDS.opt1}`, [
+      mock(api.routes.getSecurity, (request: MockRequest) => (request.params.id === IDS.opt1 ? past : DETAILS[request.params.id!])),
+      ...handlers.filter((handler) => handler.route !== api.routes.getSecurity),
+    ], { role });
+    await screen.findByRole("heading", { name: "OPT-1 Options", level: 1 });
+    fireEvent.click(screen.getByRole("button", { name: "Actions" }));
+    return within(screen.getByRole("menu")).getAllByRole("menuitem").map((item) => item.textContent ?? "");
+  }
+
+  it("offers an app admin Record exercise past the exercise deadline, for a late exercise", async () => {
+    expect((await menuPastDeadline("admin_rw")).some((label) => label.startsWith("Record exercise"))).toBe(true);
+  });
+
+  it("doesn't offer an editor Record exercise past the exercise deadline", async () => {
+    expect((await menuPastDeadline("editor")).some((label) => label.startsWith("Record exercise"))).toBe(false);
+  });
+
   it("shows no write actions on the admin's own holding", async () => {
     renderPage(`securities/${IDS.opt1}`, handlers, { role: "admin_rw", ownStakeholderId: IDS.daniel });
     expect(await screen.findByText("Your own holding")).toBeTruthy();

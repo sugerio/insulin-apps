@@ -241,6 +241,10 @@ class Replayer {
   private readonly issueDates = new Map<string, IsoDate>();
   /** The first seq of each known command: a transaction only relies on commands recorded before its own. */
   private readonly commandFirstSeq = new Map<string, number>();
+  /** Each lot's last execution status in effective order: whether a grant was signed after a late exercise's date. */
+  private readonly lastExecutionStatus = new Map<string, LedgerTransactionOf<"X_EXECUTION_STATUS">>();
+  /** The late exercises applied so far: a lot one of them closed still takes its grant's signature. */
+  private readonly lateExercises = new Set<string>();
   /**
    * The transaction being applied, the command its interpretation is attributed to (the correction that replaced its
    * payload, else its own), and that command's reads (LedgerState.commandReads).
@@ -424,6 +428,8 @@ class Replayer {
       .map((tx) => corrections.get(tx.id) ?? tx)
       .sort((a, b) => (a.effectiveDate < b.effectiveDate ? -1 : a.effectiveDate > b.effectiveDate ? 1 : a.seq - b.seq));
 
+    for (const tx of effective) if (tx.type === "X_EXECUTION_STATUS") this.lastExecutionStatus.set(tx.payload.security_id, tx);
+
     // A merge is an identity fact, not an economic event. Once it is known, it canonicalizes the person before any
     // dated transaction is interpreted, including views whose as-of date precedes the merge transaction's date.
     this.applyIdentityMerges(effective.filter((tx): tx is LedgerTransactionOf<"X_STAKEHOLDER_MERGE"> => tx.type === "X_STAKEHOLDER_MERGE"));
@@ -571,12 +577,19 @@ class Replayer {
   /**
    * The execution gate of an exercise (the ledger rules): a missing holder-side signature blocks it. A grant awaiting
    * only the company signatory's signature can be exercised; an exercise recorded in the app says so, as a warning the
-   * admin acknowledges.
+   * admin acknowledges. A late exercise may come before the holder's signature, once the signature is on record
+   * (the product rules).
    */
-  private executionGate(tx: LedgerTransaction, security: SecurityState, what: "grant" | "warrant"): void {
+  private executionGate(tx: LedgerTransaction, security: SecurityState, what: "grant" | "warrant", late = false): void {
     const id = security.identity.id;
     if (blocksExercise(security.executionStatus)) {
-      this.violation("EXECUTION_PENDING", this.importTolerant(tx), `A ${what} awaiting the holder's signature can't be exercised until it is marked executed`, tx, id);
+      // The lot's last status: it counts when the holder signed after this exercise's date.
+      const signed = late ? this.lastExecutionStatus.get(id) : undefined;
+      if (signed !== undefined && !blocksExercise(signed.payload.status) && signed.effectiveDate > tx.effectiveDate) {
+        this.violation("EXECUTED_AFTER_EXERCISE", "warning", `The holder signed the ${what} on ${signed.effectiveDate}, after this late exercise's date`, tx, id);
+      } else {
+        this.violation("EXECUTION_PENDING", this.importTolerant(tx), `A ${what} awaiting the holder's signature can't be exercised until it is marked executed`, tx, id);
+      }
     } else if (security.executionStatus === "pending_company" && tx.source !== "import") {
       this.violation("EXECUTION_PENDING_COMPANY", "warning", `The ${what} still awaits the company signatory's signature; it can be exercised meanwhile`, tx, id);
     }
@@ -1076,7 +1089,13 @@ class Replayer {
         return; // consumed before dated replay as an identity fact
       case "X_EXECUTION_STATUS": {
         const security = this.security(tx, tx.payload.security_id);
-        if (!security || !this.open(tx, security)) return;
+        if (!security) return;
+        if (security.closedBy !== null && this.lateExercises.has(security.closedBy.transactionId) && tx.effectiveDate > security.closedBy.date) {
+          // A grant signed after a late exercise closed it: the signature is still a fact of the lot, which the exercise
+          // stands on.
+          this.readLot(security);
+          this.actOn(tx, security);
+        } else if (!this.open(tx, security)) return;
         security.executionStatus = tx.payload.status;
         security.executionStatusSetBy = this.ref(tx);
         return;
@@ -1362,6 +1381,8 @@ class Replayer {
     const quantity = Dec.parse(p.quantity);
     const withheld = p.x_withheld_quantity ? Dec.parse(p.x_withheld_quantity) : Dec.ZERO;
     const date = tx.effectiveDate;
+    const late = p.x_late_exercise !== undefined;
+    if (late) this.lateExercises.add(tx.id);
     const position = positionAt(this.state, security, date);
     const early = p.x_early_exercise === true || (security.earlyExercisable && quantity.gt(position.vestedOutstanding));
     if (!security.earlyExercisable && quantity.gt(position.vestedOutstanding)) {
@@ -1374,9 +1395,10 @@ class Replayer {
     }
     const deadline = contractualDeadline(security);
     if (deadline !== null && date > deadline.date) {
-      this.violation("AFTER_CONTRACTUAL_DEADLINE", "error", `Exercised after the contractual deadline ${deadline.date}`, tx, id);
+      // An app admin's late exercise, with its reason, is a reviewed exception (the product rules).
+      this.violation("AFTER_CONTRACTUAL_DEADLINE", late ? "warning" : "error", `Exercised after the contractual deadline ${deadline.date}`, tx, id);
     }
-    this.executionGate(tx, security, "grant");
+    this.executionGate(tx, security, "grant", late);
     // Portions and lots are part of every exercise (the ledger rules): each resulting lot's tax portion, which Form 3921
     // reads, and the ISO and NSO lots consumed, frozen here. The schema requires both; these are the totals and their
     // consistency (I4).

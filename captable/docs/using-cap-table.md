@@ -214,9 +214,8 @@ Open the option and choose **Record exercise**:
 
 1. **Notice of exercise:** upload the signed notice and the date you received it.
 2. **Payment:** the amount, the date it arrived, the method (ACH, wire, check or cash) and a reference.
-3. **Exercise date:** Cap Table uses the later of the notice date and the full-payment date. It can't be in the future or
-   after the option's exercise deadline, unless the deadline is extended (anyone who records changes can do that from
-   the same page).
+3. **Exercise date:** Cap Table uses the later of the notice date and the full-payment date. It can't be in the future.
+   After the option's exercise deadline, only an app admin can record it, as a late exercise (below).
 4. **Quantity:** at most what is vested and not yet exercised on that date. Unvested options can't be exercised.
 5. **ISO check:** ISO shares exercised after the ISO deadline are recorded as NSO, and the page says so.
 6. **Fair market value** on the exercise date, from the valuation valid that day; if none applies, enter it with its
@@ -227,6 +226,13 @@ Open the option and choose **Record exercise**:
 
 Then **Record exercise**. The option goes down, the new shares appear, and the company's capital contribution goes up.
 Cap Table e-mails the holder that the exercise was recorded.
+
+**A late exercise.** When the notice or the full payment arrived after the option's exercise deadline, an app admin
+can still record the exercise with its real dates, one option at a time. The page asks why, and the reason is kept with
+the exercise and in Recent Activity. Extending the deadline doesn't help here: an extension starts on the day it is
+recorded. If the option has already expired, reverse the expiry first, from the option's page. If the holder signed the
+grant after the exercise date, mark it executed with the real signature dates first. The shares follow the usual ISO
+rules (after the ISO deadline they are NSO), and nothing is exercised after the option's expiration date.
 
 ### Grants waiting for signatures
 
@@ -417,12 +423,14 @@ Cap Table never edits history. To correct something, an owner, admin or editor *
 reason, and then records it again correctly if needed.
 
 - A reversal undoes the whole change: reversing an exercise removes the exercise and the shares it created together.
-- You can reverse a grant, an exercise, a termination, a cancellation, a recorded repurchase, a Mark executed, or a
-  merge. The buttons are on the security's page (**Reverse last transaction**, **Reverse the exercise**) and on the
+- You can reverse a grant, an exercise, a termination, a cancellation, a recorded repurchase, a Mark executed, a merge,
+  or an expiry. The buttons are on the security's page (**Reverse last transaction**, **Reverse the exercise**) and on the
   stakeholder's page (**Reverse termination**, **Undo stakeholder merge**). Reversing a cancellation or a repurchase
   takes back the pool capacity it returned, so it is refused once a later grant has used that capacity.
 - If something later depends on it (an exercise from a grant, say), reverse that first. The reversal preview shows what
   depends on what.
+- Once an expiry is reversed, automatic expiry leaves that option alone: a person decides what becomes of it (a late
+  exercise, say). A report-only expiry run still lists it.
 - The original stays visible in the history, marked as reversed, with who reversed it, when and why.
 - A 409A valuation isn't reversed: record a corrected one, or void it.
 - Imported history isn't reversible in the app.

@@ -48,6 +48,7 @@
 "canadianQualifiedDividends":"0",
 "canadianInvestmentTax":"300",
 "iraContribution":"2000",
+"hasRothContribution":false,
 "coveredByPlan":false,
 "claimForeignExclusion":false,
 "registeredPartnerInCommunityState":false,

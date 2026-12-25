@@ -12,11 +12,16 @@ kept in git: `npm run dev`, `typecheck`, `test` and `build` run `npm run rules` 
   AI reading is told.
 - Any other `.yaml` file holds entries, in any split: `params` (each figure with its official source), `lines`
   (formulas), `questions`, `slips`, `hints`, `forms` (what goes in each row of an official form), `formLayout` (where,
-  measured from the form's PDF by `npm run form-layout`; `form-layout.yaml`), `formsToAdd`, `notes` (what Finish and
-  the worksheet say about filing that names no form, with sentences that apply only sometimes, `more`, and a line's
-  amount, `{line.<id>}`, or the due date, `{due}`, written in), `otherStates` (how each US state treats the wages a resident of
+  measured from the form's PDF by `npm run form-layout`; `form-layout.yaml`), `formsToAdd` (with a line's amount,
+  `{line.<id>}`, written in), `notes` (what Finish and the worksheet say about filing that names no form, with
+  sentences that apply only sometimes, `more`, and a line's amount, `{line.<id>}`, or the due date, `{due}`, written
+  in), `otherStates` (how each US state treats the wages a resident of
   another earns there: `other-states.yaml`), and `states` (below). A year defines each entry once, wherever it is.
 - `states/<code>/`: a US state's own folder (below). Nothing else may be a folder.
+
+An `unsupported()` reason, what the return says it doesn't work out, can name an amount: `{line.<id>}` is that line's
+amount from the side of the line the reason is in, `{spouse.line.<id>}` the spouse's (an excess IRA contribution,
+`rules/us/2025/adjustments.yaml`); a line for each dependant names no spouse's line.
 
 ## A US state's folder
 

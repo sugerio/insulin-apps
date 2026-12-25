@@ -201,8 +201,8 @@ questions:
     ask: Interest on a student loan
     help: >-
       Interest you paid in {year} on a loan taken out only to pay higher education expenses for you, your spouse or your
-      dependant (Schedule 1, line 21). Your lender's Form 1098-E shows it. Filing separately, or if someone can claim
-      you as a dependent, you can't deduct it.
+      dependant (Schedule 1, line 21). Your lender's Form 1098-E shows it. Filing separately, or if someone claims you as
+      a dependent on their return, you can't deduct it.
     default: false
   studentLoanInterest:
     type: money
@@ -215,8 +215,9 @@ questions:
       or more): the interest only, not the payments of the loan itself.
 
 lines:
-  # Who can take the credits: not filing separately, and not someone another person claims as a dependent (someone who
-  # could be claimed but isn't can take them). The student loan interest deduction: not someone who can be claimed.
+  # Who can take the credits and the student loan interest deduction: not filing separately, and not someone another
+  # person claims as a dependent (someone who could be claimed but isn't can take them; incident SUG-8916 D5). Whether
+  # someone can claim you still decides the standard deduction (line 12a, US.claimable) and the earned income credit.
   US.ownClaimedOnAnother:
     label: Someone claims this person as a dependent on their return (1 for yes)
     formula: "if(answer.canBeClaimed, if(answer.claimedAsDependent, 1, 0), 0)"
@@ -231,8 +232,11 @@ lines:
       dependent on another's return
   US.studentLoanAllowed:
     label: This return can take the student loan interest deduction (1 for yes)
-    formula: "if(line.US.separate == 1, 0, if(line.US.claimable == 1, 0, 1))"
-    source: "Instructions, Schedule 1, line 21: not married filing separately, and not someone who can be claimed as a dependent"
+    formula: "if(line.US.separate == 1, 0, if(line.US.claimedOnAnother == 1, 0, 1))"
+    source: >-
+      Instructions, Schedule 1, line 21: not married filing separately, and "You, or your spouse if filing jointly, aren't
+      claimed as a dependent on someone else's (such as your parent's) {year} tax return"; Pub. 970, ch. 4: no one else is
+      claiming you as a dependent on their tax return
   # Whether someone claims you is asked only of someone who can be claimed and paid for education.
   US.educationAsked:
     label: You, or your spouse on a joint return, paid for higher education, and this return can take the credits (1 for yes)
@@ -485,4 +489,4 @@ lines:
   S1.21:
     label: Student loan interest deduction
     formula: "if(line.SLW.1 == 0, 0, if(line.US.studentLoanAllowed == 0, 0, line.SLW.1 - line.SLW.8))"
-    source: "Student Loan Interest Deduction Worksheet, line 9: line 1 less line 8; not filing separately, or when someone can claim you"
+    source: "Student Loan Interest Deduction Worksheet, line 9: line 1 less line 8; not filing separately, or when someone claims you"

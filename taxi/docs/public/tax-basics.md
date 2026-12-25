@@ -256,6 +256,21 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   spouses can contribute and either has family coverage, both count as having family coverage and share one limit of
   $8,550, half each unless they agree on another split, filing jointly or separately; each keeps their own $1,000 at 55
   or older and their employer's contributions.
+- **IRA contributions and student loan interest.** Contributions to a traditional IRA are deducted on Schedule 1, line
+  20, up to $7,000 for 2025 ($8,000 at 50 or older) and never more than your compensation. Roth IRA contributions aren't
+  deducted but share the limit, which is reduced for them as the modified AGI rises over $150,000 ($236,000 filing
+  jointly), a modified AGI that leaves out income from converting an IRA, or rolling a plan over, to a Roth IRA (a
+  conversion goes on Form 8606, Part II). Filing jointly, the spouse with less compensation has the spousal limit: the
+  dollar limit or both compensations less the other spouse's traditional and Roth contributions. Money over a limit is
+  an excess contribution, taxed 6% a year on Form 5329 unless taken out with its earnings by the due date; the earnings
+  taken out are income for the year the contribution was made in (Form 1040, line 4b). With a retirement plan at work,
+  the deduction is phased out as the modified AGI rises; with social security benefits, that modified AGI counts the
+  benefits as Pub. 590-A, Appendix B, works them out without the deduction. Contributions within the limit that aren't
+  deductible go on Form 8606. Student loan interest, up to $2,500, is deducted on line 21 unless you file separately or
+  someone claims you as a dependent on their return: someone who only could claim you takes nothing away. In Taxi,
+  Deductions asks about both kinds of IRA, and the return says so instead of working out an excess or a reduced Roth
+  limit. Taxi doesn't add the earnings taken out with a contribution, or leave a conversion or a rollover to a Roth IRA
+  out of the Roth modified AGI it quotes: the return says so.
 - **Ages.** For 65 or older, the IRS counts an age as reached on the day before the birthday: 65 or older for 2025 means
   born before January 2, 1961, so someone born on January 1, 1961 counts as 65. The same rule sets the earned income
   credit's lowest age (25), the ages of Form 8615 (the tax on a young person's investment income, which also decide
@@ -263,6 +278,13 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   credit's age of 18 and its AMT limit for a dependent under 24. A child's age, and the earned income credit's upper age
   (under 65), count from the birthday itself. 65 or older also gives the deduction for seniors (Schedule 1-A), up to
   $6,000 for each person with a social security number valid for work, but none when married filing separately.
+- **Tips.** Tips received in a job on the IRS's list of tipped occupations are deducted on Schedule 1-A, up to $25,000
+  for the return, and less from $150,000 of modified AGI ($300,000 jointly): an employee's tips (box 7 of the W-2 shows
+  those reported to the employer), and tips received in your own business, which can't be more than that business's net
+  profit less the deductible half of its self-employment tax. The business tips deducted aren't qualified business
+  income (Form 8995). Married filing separately, or without a social security number valid for work, there is no tips
+  deduction. Taxi doesn't work out a business's tips when the deduction is limited (more than $25,000 of tips, or
+  modified AGI of $151,000 or more, $301,000 jointly): it says so.
 - **Capital gains.** A gain on something you held more than a year, and qualified dividends, are taxed at 0%, 15% or
   20%, less than other income. A capital loss lowers your income by $3,000 at most in a year; the rest carries over,
   worked out on the Capital Loss Carryover Worksheet in the next year's Instructions for Schedule D. Qualified dividends
@@ -429,8 +451,9 @@ gifts, whether any of them went to an organization line 12f doesn't take, and ho
 the return can't be finished until it is answered. Taxi takes the gifts on line 12f or Schedule A, whichever deducts
 more. Income still asks your qualified tips and overtime pay, and starts them from box 12 of your W-2s, codes TP and TT.
 Taxi takes no more overtime than code TT, and Finish and the worksheet say when your answer was more and what was
-taken; tips over code TP aren't worked out, on any return, as Taxi doesn't prepare Form 4137. Tips and overtime on a
-Form 1099 aren't taken: an amount in a 1099-NEC's box 1b or 1d shows as not handled. The other new W-2 boxes change
+taken; tips over code TP aren't worked out, on any return, as Taxi doesn't prepare Form 4137. A business's tips are the
+amount you enter on the tips card, not read from a Form 1099, and overtime on a Form 1099 isn't taken: an amount in a
+1099-NEC's box 1b or 1d shows as not handled. The other new W-2 boxes change
 nothing. A Form 1099-R from a Trump account (box 7c checked) isn't worked out. With
 mortgage insurance premiums in box 5 of
 a Form 1098, Taxi asks whether any are for periods after 2026 (each of you about your own Forms 1098, on a joint

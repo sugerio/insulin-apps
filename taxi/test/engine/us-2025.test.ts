@@ -58,8 +58,8 @@ function oneW2(options: {
       })),
     },
     answers: {
-      p1: { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasItemized: false, spouseItemizes: false, hasValidSSN: true, paidHalfOfHome: true, paidForCare: false, ...options.answers },
-      ...(options.joint ? { p2: { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasItemized: false, hasValidSSN: true, ...options.spouseAnswers } } : {}),
+      p1: { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, spouseItemizes: false, hasValidSSN: true, paidHalfOfHome: true, paidForCare: false, ...options.answers },
+      ...(options.joint ? { p2: { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasValidSSN: true, ...options.spouseAnswers } } : {}),
     },
     slips: [
       {
@@ -697,10 +697,12 @@ describe("education: Form 8863 and the student loan interest deduction", () => {
     expect(evaluation(oneW2({ wages: "50000", answers: { canBeClaimed: true } })).result().people[0]!.questions).not.toContain("claimedAsDependent");
   });
 
-  it("gives the credits, but not the student loan deduction, to someone who could be claimed and isn't", () => {
+  // Schedule 1, line 21: "aren't claimed as a dependent", not "can't be claimed" (incident SUG-8916 D5); until then the
+  // deduction was 0 here.
+  it("gives the credits and the student loan deduction to someone who could be claimed and isn't", () => {
     const answers = { ...course("4000", "aotc"), ...loan("1000"), canBeClaimed: true, claimedAsDependent: false };
     const [credit, deduction] = lines(oneW2({ wages: "50000", answers }), ["F8863.1", "S1.21"]);
-    expect([Number(credit) > 0, deduction]).toEqual([true, "0"]);
+    expect([Number(credit) > 0, deduction]).toEqual([true, "1000"]);
   });
 
   it("makes none of the credit refundable for someone under 24, not filing jointly, with a parent alive, as Form 8863 line 7 says", () => {
@@ -853,8 +855,13 @@ describe("part 6: investments, retirement income, adjustments, itemized deductio
     expect(line(ira("88900", true), "S1.20")).toBe("200"); // $70, raised to the $200 minimum
     expect(line(ira("89000", true), "S1.20")).toBe("0");
     expect(line(ira("5000", true, true, { livedApartAllYear: false }), "S1.20")).toBe("3500"); // filing separately and covered: phased out from $0
+    // With social security benefits, Pub. 590-A, Appendix B (incident SUG-8916 D1; until then refused): Worksheet 1 puts
+    // the benefits' taxable part worked out without the IRA deduction, $850 (85% of $1,000), in the modified AGI,
+    // $85,171: $7,000 x $3,829 / $10,000 = $2,680.30, rounded up to $2,690; line 6b, worked out with it, is still $850.
     const withBenefits = withSlips(ira("84321", true), { type: "SSA", issuer: "Social Security Administration", boxes: { 5: "1000" } });
-    expect(notes({ ...withBenefits, answers: { ...withBenefits.answers, p1: { ...withBenefits.answers.p1!, hasSocialSecurity: true } } })).toMatch(/Pub. 590-A/);
+    const benefits = { ...withBenefits, answers: { ...withBenefits.answers, p1: { ...withBenefits.answers.p1!, hasSocialSecurity: true } } };
+    expect(["US.iraBenefits", "US.iraMagi", "S1.20", "F1040.6b"].map((id) => line(benefits, id))).toEqual(["850", "85171", "2690", "850"]);
+    expect(notes(benefits)).toBe("");
   });
 
   it("phases the IRA deduction out filing separately only with a plan, as single after living apart all year, and jointly for a surviving spouse", () => {

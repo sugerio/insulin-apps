@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { Slip } from "#shared";
 import { printedReturn } from "../../src/app/server/lib/forms.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
-import { personalFacts } from "../../src/app/shared/engine/forms.ts";
+import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { findHints } from "../../src/app/shared/engine/hints.ts";
 import type { Formula } from "../../src/app/shared/engine/formula.ts";
 import { formsToAdd, notesOf } from "../../src/app/shared/print.ts";
@@ -1716,5 +1716,114 @@ describe("Schedule 1-A for a married head of household without a joint return (i
       const evaluation = evaluate(input, rules2025);
       expect(["F1040.13b", "F1040.15", "F1040.16", "F1040.24"].map((id) => evaluation.line("p1", id).value?.toString() ?? null), name).toEqual(right);
     }
+  });
+});
+
+describe("The education credits for a married head of household without a joint return (incident SUG-10080, SUG-10079 B1)", () => {
+  // IRC 25A(g)(6): a married individual (within 7703) takes the American opportunity and lifetime learning credits only
+  // on a joint return, the same test as Schedule 1-A's (US.marriedNotJoint). education-hoh-nra-spouse-aotc: head of
+  // household through a son of 19 at home all year, the spouse a nonresident alien who lived there the last 6 months
+  // (route i). Student loan interest isn't in this change (SUG-10060 §B.3, Q1).
+  const evaluate = (input: EngineInput, yearRules = rules) => new Evaluation(yearRules, input);
+  const lines = (evaluation: Evaluation, ids: string[]) => Object.fromEntries(ids.map((id) => [id, evaluation.line("p1", id).value?.toString() ?? null]));
+  const b1 = () => structuredClone(golden("us-2026", "education-hoh-nra-spouse-aotc").input);
+  const credit = (input: EngineInput, studentCredit: string) => {
+    input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, studentCredit };
+    return input;
+  };
+  const CREDITS = ["US.marriedNotJoint", "US.educationAllowed", "F8863.1", "F8863.10", "S3.3", "F1040.29"];
+
+  it("takes the lifetime learning credit away too on route (i)", () => {
+    expect(lines(evaluate(credit(b1(), "llc")), CREDITS)).toEqual({
+      "US.marriedNotJoint": "1",
+      "US.educationAllowed": "0",
+      "F8863.1": "0",
+      "F8863.10": "0",
+      "S3.3": "0",
+      "F1040.29": "0",
+    });
+  });
+
+  it("keeps the credits of someone unmarried under 7703(b), nonresident-alien spouse or not (route iii)", () => {
+    // The Code's result; the 8863 instructions' item 3 would deny it (SUG-10060 §B.3, Q2, open). AOTC on 6,000:
+    // 2,000 + 25% of 2,000 = 2,500, 40% of it refundable; the lifetime learning credit 20% of 6,000.
+    const apart = b1();
+    apart.answers.p1 = { ...apart.answers.p1, livedApartLastSixMonths: true } as EngineInput["answers"][string];
+    expect(lines(evaluate(apart), ["US.livingApart", ...CREDITS])).toEqual({
+      "US.livingApart": "1",
+      "US.marriedNotJoint": "0",
+      "US.educationAllowed": "1",
+      "F8863.1": "2500",
+      "F8863.10": "0",
+      "S3.3": "1500",
+      "F1040.29": "1000",
+    });
+    expect(lines(evaluate(credit(apart, "llc")), ["F8863.10", "S3.3", "F1040.29"])).toEqual({ "F8863.10": "6000", "S3.3": "1200", "F1040.29": "0" });
+    // The same with a spouse who isn't a nonresident alien (route ii), whom the change never reached.
+    const resident = structuredClone(apart);
+    resident.answers.p1 = { ...resident.answers.p1, spouseNonresidentAlien: false } as EngineInput["answers"][string];
+    expect(lines(evaluate(resident), ["US.hoh", "US.livingApart", ...CREDITS])).toEqual({ "US.hoh": "1", ...lines(evaluate(apart), ["US.livingApart", ...CREDITS]) });
+  });
+
+  it("asks whether they lived apart only of someone who paid for education", () => {
+    const unanswered = b1();
+    delete unanswered.answers.p1!.livedApartLastSixMonths;
+    const person = (input: EngineInput) => evaluate(input).result().people[0]!;
+    expect(person(unanswered).questions).toContain("livedApartLastSixMonths");
+    expect(person(unanswered).missing.map((item) => item.question)).toContain("livedApartLastSixMonths");
+    expect(evaluate(unanswered).line("p1", "S3.3").status).toBe("missing");
+    // No (route i): the expenses and the credit aren't asked; Yes (route iii): they are.
+    const asked = (livedApart: boolean) => {
+      const input = b1();
+      input.answers.p1 = { ...input.answers.p1, livedApartLastSixMonths: livedApart } as EngineInput["answers"][string];
+      const result = evaluate(input).result();
+      return [...result.people[0]!.questions, ...result.dependants[0]!.questions].filter((each) => ["educationExpenses", "studentExpenses", "studentCredit"].includes(each));
+    };
+    expect([asked(false), asked(true)]).toEqual([[], ["educationExpenses", "studentExpenses", "studentCredit"]]);
+    // No education and nothing for Schedule 1-A: no new question for this married head of household.
+    unanswered.answers.p1 = { ...unanswered.answers.p1, paidForEducation: false } as EngineInput["answers"][string];
+    expect(person(unanswered).questions).not.toContain("livedApartLastSixMonths");
+    expect(person(unanswered).missing).toEqual([]);
+  });
+
+  it("fixes 2025 through the rule it shares, and leaves the student loan interest deduction as it was", () => {
+    // SUG-10079 B1, 2025: the same people a year back (the son born in 2006).
+    const input = b1();
+    input.year = 2025;
+    input.family.dependants[0]!.birthDate = "2006-09-09";
+    expect(lines(evaluate(input, rules2025), ["US.educationAllowed", "S3.3", "F1040.24", "F1040.29", "F1040.34"])).toEqual({
+      "US.educationAllowed": "0",
+      "S3.3": "0",
+      "F1040.24": "4725",
+      "F1040.29": "0",
+      "F1040.34": "1775",
+    });
+    // Student loan interest of 1,000, under the $85,000 at which the deduction starts to shrink: deducted in both
+    // years, as before this change.
+    for (const [yearRules, year] of [[rules2025, input], [rules, b1()]] as const) {
+      year.answers.p1 = { ...year.answers.p1, hasStudentLoan: true, studentLoanInterest: "1000" } as EngineInput["answers"][string];
+      expect(lines(evaluate(year, yearRules), ["US.marriedNotJoint", "US.studentLoanAllowed", "S1.21"])).toEqual({ "US.marriedNotJoint": "1", "US.studentLoanAllowed": "1", "S1.21": "1000" });
+    }
+  });
+
+  it("prints Form 8863 and says what its credit needs only where the credit is taken (2025, whose forms are out)", () => {
+    // The son applying for an ITIN with Form W-7: route (i) prints no Form 8863 or Schedule 3 and says nothing of the
+    // education credit's ITIN (forms.yaml W7DEPEDU); route (iii) does both. Form W-7 is still to add on either.
+    const printed = (livedApart: boolean) => {
+      const input = b1();
+      input.year = 2025;
+      input.family.dependants[0]!.birthDate = "2006-09-09";
+      input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, hasSSN: false, dependantTin: "applying" };
+      input.answers.p1 = { ...input.answers.p1, livedApartLastSixMonths: livedApart } as EngineInput["answers"][string];
+      const evaluation = evaluate(input, rules2025);
+      return {
+        forms: fillForms(rules2025, evaluation, "p1", personalFacts(evaluation.input, "p1", { joint: false })).map((each) => each.form.id),
+        toAdd: formsToAdd(rules2025, evaluation, "p1").map((each) => each.form.split(",")[0]),
+        notes: notesOf(rules2025, evaluation, "p1", "finish").filter((note) => note.startsWith("The education credit")),
+      };
+    };
+    const itin = "The education credit for Sam Wells's courses needs Sam Wells's ITIN. It counts as issued in time if this application is made by the return's due date (with extensions) and the IRS issues the ITIN from it";
+    expect(printed(false)).toEqual({ forms: ["F1040", "S8812"], toAdd: ["Form W-7"], notes: [] });
+    expect(printed(true)).toEqual({ forms: ["F1040", "S3", "S8812", "F8863"], toAdd: ["Form W-7"], notes: [itin] });
   });
 });

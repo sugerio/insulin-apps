@@ -143,7 +143,7 @@ export const usTaxBasics: DocTopic = {
             main home for more than half the year of your child, stepchild or foster child whom you can claim (with their number) or released to
             their other parent. Being considered unmarried is for head of household only: the earned income credit and the credit for child
             care each ask, of a married person, that you lived apart all of the last 6 months of the year, and the deductions for seniors, tips
-            and overtime need a joint return unless you lived apart that way with your child (below).
+            and overtime and the education credits need a joint return unless you lived apart that way with your child (below).
           </p>
           <p>
             A qualifying surviving spouse's child, or stepchild, must have lived with you all year and be your dependent, or would be but for
@@ -233,7 +233,9 @@ export const usTaxBasics: DocTopic = {
               the fees the student had to pay the school, less tax-free scholarships, grants and refunds (box 1 of the Forms 1098-T, less boxes 5
               and 10, an insurer's being its own form, already leaves out the school's refunds in the year of that year's payments, its scholarships
               and grants, and an insurer's refunds); books, supplies and equipment for the courses count for the American opportunity credit
-              wherever they were bought, and for the lifetime learning credit only if they had to be paid to the school.
+              wherever they were bought, and for the lifetime learning credit only if they had to be paid to the school. A married person takes
+              either credit only on a joint return, whether they would file separately or as head of household, unless they lived apart from
+              their spouse with their child (below).
             </li>
             <li>
               <b>Form 1098-E:</b> interest a lender received on a student loan, sent when it was $600 or more.
@@ -290,22 +292,25 @@ export const usTaxBasics: DocTopic = {
             valid for work there is no tips deduction, and a married person gets it only on a joint return (below).
           </p>
           <p>
-            The deductions for seniors, tips and overtime are a married person's only on a joint return: none when married filing separately,
-            and none as head of household when you are considered unmarried only because your spouse was a nonresident alien, which is for
-            head of household only. A married person who lived apart from their spouse all of the last 6 months of the year, paid over half
-            the cost of their home, and whose child, stepchild or foster child lived there more than half the year is considered unmarried for
-            these deductions too, whether or not the spouse was a nonresident alien, so they get them as any head of household does. The car
-            loan interest deduction needs no joint return.
+            The deductions for seniors, tips and overtime, and the education credits (the American opportunity and lifetime learning credits,
+            Form 8863), are a married person's only on a joint return: none when married filing separately, and none as head of household when
+            you are considered unmarried only because your spouse was a nonresident alien, which is for head of household only. A married
+            person who lived apart from their spouse all of the last 6 months of the year, paid over half the cost of their home, and whose
+            child, stepchild or foster child lived there more than half the year is considered unmarried for these too, whether or not the
+            spouse was a nonresident alien, so they get them as any head of household does. The car loan interest deduction needs no joint
+            return.
           </p>
           <InApp>
             Personal info asks a head of household married to a nonresident alien, with a child at home, whether they lived apart from their
-            spouse all of the last 6 months of the year, when they are 65 or older or have tips or overtime: it decides these deductions. The
-            tips card doesn't ask a business's tips of a married person who can't deduct them. Taxi used to give the three deductions to a
-            head of household married to a nonresident alien who didn't live apart that way. If you printed a 2025 US return before this
-            changed as such a head of household, with the deduction for seniors, tips or overtime, answer whether you lived apart if Personal
-            info asks and print it again: it deducted too much, so Schedule 1-A, Form 1040 line 13b, the tax and the refund or amount owed can
-            change, and with tips from your own business Form 8995 too. If you already mailed it, a return already filed is corrected with
-            Form 1040-X, which Taxi doesn't prepare.
+            spouse all of the last 6 months of the year, when they are 65 or older, have tips or overtime, or paid for education: it decides
+            these deductions and credits. The tips card doesn't ask a business's tips of a married person who can't deduct them, and the
+            education expenses and the credit chosen aren't asked of one who can't take the credits. Taxi used to give the three deductions
+            and the education credits to a head of household married to a nonresident alien who didn't live apart that way. If you printed a
+            2025 US return before this changed as such a head of household, with the deduction for seniors, tips or overtime or an education
+            credit, answer whether you lived apart if Personal info asks and print it again: it deducted or credited too much, so Schedule
+            1-A, Form 1040 line 13b, Form 8863, Schedule 3 line 3, Form 1040 line 29, the tax and the refund or amount owed can change, and
+            with tips from your own business Form 8995 too. If you already mailed it, a return already filed is corrected with Form 1040-X,
+            which Taxi doesn't prepare.
           </InApp>
           <InApp>
             The tips card asks an employee's tips and, if you have a business and can deduct its tips, the tips included in its income: they are already in the

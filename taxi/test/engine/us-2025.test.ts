@@ -842,7 +842,7 @@ describe("part 6: investments, retirement income, adjustments, itemized deductio
 
   it("deducts an HSA up to the limit less the employer's part, and says what it doesn't work out", () => {
     const hsa = (answers: Record<string, string | boolean>) =>
-      oneW2({ wages: "50000", answers: { hasHsa: true, hsaContributions: "3000", hsaCoverage: "self", hsaAllYear: "yes", hsaDistributed: "no", hsaOtherCases: "no", ...answers } });
+      oneW2({ wages: "50000", answers: { hasHsa: true, hsaContributions: "3000", hsaCoverage: "self", hsaAllYear: "yes", hsaDistributed: "no", hsaOtherCases: "no", hsaArcherMsa: "no", ...answers } });
     expect(line(hsa({}), "S1.13")).toBe("3000");
     expect(notes(hsa({ hsaContributions: "5000" }))).toMatch(/excess contribution/);
     expect(notes(hsa({ hsaAllYear: "no" }))).toMatch(/last-month rule/);

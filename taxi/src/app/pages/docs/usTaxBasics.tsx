@@ -369,17 +369,23 @@ export const usTaxBasics: DocTopic = {
           </p>
           <p>
             When both spouses can contribute and either has family coverage, both count as having family coverage and share one limit of $8,550,
-            half each unless they agree on another split, filing jointly or separately. Each spouse's $1,000 at 55 or older, and their employer's
-            contributions, stay their own.
+            half each unless they agree on another split, whatever their filing status: jointly, separately, or as head of household while
+            married. Each spouse's $1,000 at 55 or older, and their employer's contributions, stay their own.
           </p>
           <InApp>
             Deductions asks whether you had an HSA in 2025; a W-2 with an amount in box 12, code W, puts it on your return by itself. Then it asks
             what you, or someone else for you, put in (not your employer) and, once money went in for 2025, your coverage and whether you were eligible every month; whether you took
-            money out, how much, and whether all of it paid qualified medical expenses; and whether one of the cases it doesn't work out applies
+            money out, how much, and whether all of it paid qualified medical expenses; whether one of the cases it doesn't work out applies
             (box 12, code W, with another year's contributions, money moved from an IRA, excess contributions from earlier years, or a
-            contribution under the last-month rule). With both your returns here, Deductions asks each of you about your HSA and works out the
-            split; with only yours, filing separately, it asks whether your spouse has an HSA of their own too. Taxi used to give a spouse with
-            self-only coverage their own limit in that case: if you printed a 2025 US return before this changed, print it again and compare. Print
+            contribution under the last-month rule); and whether money went into an Archer MSA for 2025, yours, your employer's or, with family
+            coverage, your spouse's (Form 8889, line 4, which lowers the limit and which Taxi doesn't work out: a Yes keeps the return from
+            printing). A return saved before that question was asked has it left to answer on Deductions. With both your returns here, Deductions
+            asks each of you about your HSA and works out the split; with only yours, married and not filing a joint return (separately, or as
+            head of household), it asks whether your spouse has an HSA of their own too. Taxi used to give a spouse with self-only coverage their
+            own limit in that case: if you printed a 2025 US return before this changed, print it again and compare. It used to ask a married head
+            of household nothing about their spouse's HSA, so their return kept the whole limit and put the $1,000 at 55 or older on line 3: if you
+            printed a 2025 US return as a married head of household with an HSA, and you or your spouse had family coverage, answer the questions
+            about your spouse's HSA and print it again. Print
             it again too if you had $1,000 more at 55 or older and weren't married with family coverage: that $1,000 is now on line 3 of Form 8889.
             If you took money out of an HSA in 2025, add A health savings account (HSA) on Deductions if it isn't on your return (it used to ask
             only about money you put in yourself), say what you took out, then print it again: Form 8889 now has Part II. If someone else, such as

@@ -261,8 +261,9 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   taxed, with 20% more unless an exception applies, which Taxi doesn't work out yet. Someone who can be claimed as a
   dependent, or who wasn't eligible for an HSA in any month of 2025, can't deduct any. When both
   spouses can contribute and either has family coverage, both count as having family coverage and share one limit of
-  $8,550, half each unless they agree on another split, filing jointly or separately; each keeps their own $1,000 at 55
-  or older and their employer's contributions.
+  $8,550, half each unless they agree on another split, whatever their filing status (head of household while married
+  too); each keeps their own $1,000 at 55 or older and their employer's contributions. Contributions to an Archer MSA,
+  yours, your employer's or, with family coverage, your spouse's, lower the HSA limit (Form 8889, line 4).
 - **IRA contributions and student loan interest.** Contributions to a traditional IRA are deducted on Schedule 1, line
   20, up to $7,000 for 2025 ($8,000 at 50 or older) and never more than your compensation. Roth IRA contributions aren't
   deducted but share the limit, which is reduced for them as the modified AGI rises over $150,000 ($236,000 filing

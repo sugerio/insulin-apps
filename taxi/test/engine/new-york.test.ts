@@ -659,7 +659,7 @@ describe("the 2025 New York return", () => {
 
 // 2026 extends rules/us/2025/new-york.yaml, so its New York questions are 2025's with the years a year on: each help
 // below says what New York's instructions say a line takes and leaves out (incident SUG-9192, Fix A; IT-201-I (2025)
-// pp. 8, 9 and 22, IT-225-I p. 6, IT-272-I pp. 1 and 2).
+// pp. 8, 9 and 22, IT-225-I p. 7, IT-272-I pp. 1 and 2).
 describe("the 2026 New York questions", () => {
   const rules2026 = rulesFor("us", 2026)!;
   const help = (ruleSet: typeof rules, id: string) => ruleSet.questions.get(id)!.help ?? "";
@@ -682,11 +682,17 @@ describe("the 2026 New York questions", () => {
       "Leave out the part from working for an employer that isn't one of these (such as a private university), the part from your own contributions to a supplemental annuity plan funded through salary reduction, and distributions from a government deferred compensation plan (IRC 457)",
     );
     expect(pension).toContain("The first two, and periodic 457 distributions, may count toward the pension and annuity income exclusion instead (line 29)");
+    // The Tax Department lists the New York City Teachers' Retirement System's 403(b) plan, a salary-reduction plan, among
+    // the local government plans of line 26, subtracted at any age and in any form (tax.ny.gov, "Information for retired
+    // persons", updated 2026-12-01; the 2026 IT-201-I's line 26 points to it): the leave-out above doesn't reach it.
+    expect(pension).toContain(
+      "A plan the Tax Department lists as a New York local government plan counts here in full, though, such as the New York City Teachers' Retirement System's IRC 403(b) plan, a New York City variable supplemental fund or a listed union annuity fund (tax.ny.gov, search: seniors)",
+    );
     const after59 = help(rules2026, "nyPensionAfter59");
     expect(after59).toContain("You turned 59½ during 2026");
     expect(after59).toContain("Leave out the government pension you entered for line 26.");
     expect(after59).toContain(
-      "Periodic distributions from a government deferred compensation plan (IRC 457), and periodic payments from your own contributions to a supplemental annuity plan funded through salary reduction, aren't a government pension: include them here",
+      "Periodic distributions from a government deferred compensation plan (IRC 457), and periodic payments from your own contributions to a supplemental annuity plan funded through salary reduction, aren't a government pension: include them here, unless they are from a plan you entered for line 26, such as the New York City Teachers' Retirement System's 403(b) plan",
     );
   });
 

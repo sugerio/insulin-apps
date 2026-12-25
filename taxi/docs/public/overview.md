@@ -477,9 +477,10 @@ where in New York you lived.
   federal government, a U.S. territory or possession, or the District of Columbia), and New York 529 contributions (up
   to $5,000, or $10,000 on a joint return whichever of you contributed) are
   subtracted. The government pension leaves out the part from working for another employer (such as a private
-  university) or from a supplemental annuity funded through salary reduction, and distributions from a government 457
-  deferred compensation plan. Someone who was 59½ or older can exclude up to $20,000 of other pension and IRA income, periodic
-  457 distributions included.
+  university) or from a supplemental annuity funded through salary reduction (but not the plans the Tax Department lists
+  as local government plans, such as the New York City Teachers' Retirement System's 403(b) plan), and distributions
+  from a government 457 deferred compensation plan. Someone who was 59½ or older can exclude up to $20,000 of other
+  pension and IRA income, periodic 457 distributions included.
 - The New York standard deduction ($8,000, $16,050 jointly, $11,200 as head of household, $3,100 for someone another
   person can claim), or Form IT-196 itemized deductions when they are larger, whatever the federal return does (filing
   separately with both New York returns here, both of you itemize or neither does, whichever costs the two of you less). Form

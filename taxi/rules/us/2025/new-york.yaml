@@ -815,7 +815,9 @@ questions:
       these (such as a private university), the part from your own contributions to a supplemental annuity plan funded
       through salary reduction, and distributions from a government deferred compensation plan (IRC 457). The first
       two, and periodic 457 distributions, may count toward the pension and annuity income exclusion instead (line 29).
-      Enter 0 if none of it is.
+      A plan the Tax Department lists as a New York local government plan counts here in full, though, such as the New
+      York City Teachers' Retirement System's IRC 403(b) plan, a New York City variable supplemental fund or a listed
+      union annuity fund (tax.ny.gov, search: seniors). Enter 0 if none of it is.
     default: 0
   nyPensionAfter59:
     type: money
@@ -826,7 +828,8 @@ questions:
       day, up to $20,000 (Form IT-201, line 29). Leave out the government pension you entered for line 26. Periodic
       distributions from a government deferred compensation plan (IRC 457), and periodic payments from your own
       contributions to a supplemental annuity plan funded through salary reduction, aren't a government pension:
-      include them here.
+      include them here, unless they are from a plan you entered for line 26, such as the New York City Teachers'
+      Retirement System's 403(b) plan.
   nyOtherSubtractions:
     type: boolean
     module: income

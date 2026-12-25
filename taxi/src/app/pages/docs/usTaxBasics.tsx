@@ -7,7 +7,7 @@ export const usTaxBasics: DocTopic = {
   slug: "us-tax-basics",
   title: "US tax basics",
   summary:
-    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026) and Washington's capital gains excise tax, in plain words.",
+    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026), Washington's capital gains excise tax and Pennsylvania's PA-40, in plain words.",
   group: "tax",
   generalInformation: "us",
   sections: [
@@ -946,6 +946,36 @@ export const usTaxBasics: DocTopic = {
             the deduction, and <b>Finish</b> and the worksheet say when the return is due, or may be (with a loss carried over from earlier
             years, or a spouse who lived in another state); the federal return still prints. Taxi doesn't know a state registered domestic
             partner's gains, or which sales were made before a move. If either applies, work out Washington's figure yourself.
+          </InApp>
+        </>
+      ),
+    },
+    {
+      id: "pennsylvania",
+      title: "Pennsylvania's PA-40",
+      body: (
+        <>
+          <p>
+            Pennsylvania doesn't start from the federal return. Its PA-40 taxes eight classes of income it defines itself, among them
+            compensation (box 16 of a W-2, with 401(k) contributions, tips and overtime), interest (other states' bond interest too), dividends
+            with capital gain distributions, business income and gains on sales, at one rate (3.07% for 2026), with no standard deduction,
+            exemptions or itemized deductions. A loss in one class reduces no other, and one spouse's loss never reduces the other's income.
+            Social security, retirement benefits received after retiring under an employer's plan and IRA distributions from age 59½ aren't
+            taxed. Tax forgiveness (Schedule SP) cancels some or all of the tax at low incomes, counting the income Pennsylvania doesn't tax
+            too; the child and dependent care credit (Schedule DC) is worked out at the federal percentages of 2022, for someone who gets the
+            federal credit; and the Working Pennsylvanians Tax Credit, 10% of the federal earned income credit, is worked out by the
+            Department of Revenue itself. A resident with wages or self-employment income also files a local earned income tax return with
+            the local tax collector, outside Philadelphia; a Philadelphia resident owes the City's Wage Tax and School Income Tax instead.
+          </p>
+          <InApp>
+            Pennsylvania's 2026 return comes when Taxi opens 2026 US returns. For a full-year Pennsylvania resident, Taxi will then prepare
+            the PA-40 with the federal return, including tax forgiveness (Schedule SP), the child and dependent care credit, and the 529, ABLE,
+            HSA and student loan deductions. It doesn't prepare part-year or nonresident returns, the credit for tax paid to another state,
+            unreimbursed employee expenses or restricted tax credits, and says so. It only estimates the Working Pennsylvanians Tax Credit,
+            beside the return, as the Department works it out. Taxi tells you about, but doesn't prepare, the local earned income tax return
+            you file with your local tax collector, and Philadelphia's Wage, School Income and Net Profits Taxes: it asks whether you lived in
+            Philadelphia. Until the Department of Revenue publishes the 2026 PA-40 (expected from late January 2027), <b>Finish</b> names it as
+            not out yet.
           </InApp>
         </>
       ),

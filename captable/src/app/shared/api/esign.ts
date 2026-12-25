@@ -236,6 +236,7 @@ export const esignPacketSchema = z.object({
   id: uuidSchema,
   securityId: uuidSchema,
   parties: z.array(z.enum(ESIGN_PARTIES)), // in signing order, holder first: of those the grant waits for, whoever has a box of any type, or everyone when nobody has
+  waiting: z.array(z.enum(ESIGN_PARTIES)), // whom the grant waits for now: one not in `parties` has no box and isn't asked
   documents: z.array(z.object({
     documentId: uuidSchema,
     filename: z.string(),

@@ -480,11 +480,14 @@ export function esignTemplateRoutes(deps: AppDeps) {
       packet_id: id, position, org_id: orgId, document_id: doc.entry.documentId, template_id: doc.template?.id ?? null,
       first_page: doc.firstPage, page_count: doc.pageCount, signed_document_id: null,
     }))
-    const body = await packetJson(db, packet, rows)
+    const body = await packetJson(db, packet, rows, missing)
     try {
       const replay = await commitIdempotent(db, mutation, [
         // The client the template was uploaded with is still the company's.
         db.prepare('INSERT INTO batch_assertions (ok) VALUES ((SELECT config_version FROM esign_connections WHERE org_id = ?) IS ?)').bind(orgId, connection.version),
+        // The ledger is still the one read before Esign's calls: a signature reversed meanwhile would otherwise look known to
+        // whoever prepared it (`newlyAwaited` compares with `created_at`), and its signer be left out without a word.
+        db.prepare('INSERT INTO batch_assertions (ok) SELECT (SELECT seq FROM ledger_heads WHERE org_id = ?) IS ?').bind(orgId, ctx.ledger.seq),
         db.prepare(
           `INSERT INTO esign_packets
            (id, org_id, security_id, parties, page_count, byte_size, sha256, fields, esign_template_id, connection_version, created_by, created_at, expires_at, version)
@@ -504,7 +507,7 @@ export function esignTemplateRoutes(deps: AppDeps) {
       return replay ?? c.json(body, 201)
     } catch (error) {
       if (error instanceof Error && /batch assertion failed/i.test(error.message)) {
-        throw new ApiError('conflict', 'The company\'s Esign client changed meanwhile; prepare it again', undefined, { reason: 'state_changed' })
+        throw new ApiError('conflict', 'The company\'s records or its Esign client changed meanwhile; prepare it again', undefined, { reason: 'state_changed' })
       }
       throw error
     }
@@ -540,7 +543,7 @@ export function esignTemplateRoutes(deps: AppDeps) {
     }
     const now = deps.now()
     const next: PacketRow = { ...packet, fields: JSON.stringify(boxes), esign_template_id: saved.esignTemplateId, version: packet.version + 1 }
-    const body = await packetJson(db, next, await packetDocuments(db, orgId, packet.id))
+    const body = await packetJson(db, next, await packetDocuments(db, orgId, packet.id), MISSING_PARTIES[detail.executionStatus] ?? [])
     try {
       const replay = await commitIdempotent(db, mutation, [
         ...useSession(c, saved.session, now),

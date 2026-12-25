@@ -97,7 +97,7 @@ export async function executeSignedEnvelope(db: D1Database, config: AppConfig | 
       expectedDiffSha256: null,
       acknowledge: [],
       autoAcknowledge: true,
-    }, (current) => planMarkExecuted(current, body, { confirm: false, completed: { unsigned: withoutSignature(parseBoxes(packet.fields), parties) } }));
+    }, (current) => planMarkExecuted(current, body, { confirm: false, completed: { parties, unsigned: withoutSignature(parseBoxes(packet.fields), parties) } }));
     const transactionId = outcome.result.transactions[0]?.id ?? null;
     if (transactionId === null) throw new Error("mark-executed recorded no transaction");
     await record("executed", { transactionId });

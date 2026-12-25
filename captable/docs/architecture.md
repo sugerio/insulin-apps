@@ -758,7 +758,9 @@ Insulin organization (`src/app/server/lib/esign/`, `routes/esign-connection.ts`)
   executed without them; one with no signature box fills in the others; with no box for anyone, Cap Table adds a page at the end with a signature and a date box for each
   (`signaturePage`, counted with the last document), since Esign needs a box for every signer (one from before 2026-12-24 needs a signature box, and refuses the packet:
   update Esign first). The dialog says
-  so and asks before it sends. Cap Table merges the PDFs (at most 100 pages and 5
+  so and asks before it sends, by whom the grant waited for as the packet was prepared (`waiting`), not as the page had
+  it. The packet is kept only while the ledger is the one read before Esign's calls (else `409 state_changed`: prepare it
+  again), so a signature reversed meanwhile never leaves its signer out unnoticed. Cap Table merges the PDFs (at most 100 pages and 5
   MB together, `ESIGN_PACKET_TOO_LARGE`), moves each template's boxes to the pages its document starts on (a template
   placed on another page count is `ESIGN_TEMPLATE_PAGES`), drops boxes of a party that doesn't sign, and checks the grant's value for each
   pre-filled box: one the grant hasn't, one with no exact decimal form, or one Esign can't print (plain ASCII, at most
@@ -828,7 +830,8 @@ Insulin organization (`src/app/server/lib/esign/`, `routes/esign-connection.ts`)
   `mark-executed` for a completed packet envelope, with each signer's date in the company's time zone and the signed
   copy as the agreement, under the idempotency key `system:esign-execute:<id>`. Every box placed being
   signed is enough: a copy one signer alone signed, nobody else having a box, executes the grant too. The ledger then
-  keeps an attestation naming who had boxes and who had none to sign, never that the copy bears a signature it doesn't, and the envelope's
+  keeps an attestation naming who had boxes and who had none to sign, never that the copy bears a signature it doesn't (a
+  signature recorded by hand before is on another document: it says the grant wasn't waiting for that party), and the envelope's
   `execution.signed` says `"company"` or `"holder"`. A person's Mark executed keeps recording one party's signature at a
   time. A grant that has come to wait for someone it didn't when the packet was prepared (a signature recorded by hand
   was reversed) is left to a person (`ESIGN_SIGNATURES_CHANGED`): nobody was told that signer would be left out. What the ledger refuses is recorded with

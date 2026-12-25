@@ -809,7 +809,7 @@ export const routes = {
     method: "POST",
     path: "/api/orgs/:orgId/esign/envelopes",
     section: "E-signature",
-    summary: "Send a prepared packet for signature through Esign: everyone the grant waits for signs, the holder first, inside Cap Table",
+    summary: "Send a prepared packet for signature through Esign: everyone in its `parties` fills in their boxes, the holder first, inside Cap Table",
     auth: "admin",
     permission: "Never on the administrator's own holdings (403 self_dealing). An envelope an AI app or API client sends is never marked executed by the system",
     body: jsonBody(sendForSignatureRequestSchema),

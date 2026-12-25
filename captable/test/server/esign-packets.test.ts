@@ -75,7 +75,7 @@ describe('preparing a packet', () => {
       ],
       pageCount: 3, byteSize: expect.any(Number),
       summary: { holder: { signatures: 1, dates: 1, titles: 0, texts: 1 }, company: { signatures: 1, dates: 1, titles: 0, texts: 0 }, prefill: ['holder.name'] },
-      signaturePage: false, reviewed: false, expiresAt: l.clock.time + DAY, version: 1,
+      waiting: ['holder', 'company'], signaturePage: false, reviewed: false, expiresAt: l.clock.time + DAY, version: 1,
     })
 
     // One Esign template: the merged PDF, signed by both parties in the boxes moved one page down.

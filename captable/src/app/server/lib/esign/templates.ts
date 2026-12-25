@@ -120,7 +120,7 @@ export async function packetDocuments(db: D1Database, orgId: string, packetId: s
 }
 
 /** A packet as the API returns it, its documents named. Only a review of its boxes moves its version before it is sent. */
-export async function packetJson(db: D1Database, row: PacketRow, docs: readonly PacketDocumentRow[]): Promise<api.EsignPacket> {
+export async function packetJson(db: D1Database, row: PacketRow, docs: readonly PacketDocumentRow[], waiting: readonly api.EsignParty[]): Promise<api.EsignPacket> {
   const names = new Map((await db.prepare("SELECT id, filename FROM documents WHERE org_id = ? AND id IN (SELECT value FROM json_each(?))")
     .bind(row.org_id, JSON.stringify(docs.map((doc) => doc.document_id))).all<{ id: string; filename: string }>()).results.map((doc) => [doc.id, doc.filename]));
   const templateIds = docs.map((doc) => doc.template_id).filter((id): id is string => id !== null);
@@ -131,6 +131,7 @@ export async function packetJson(db: D1Database, row: PacketRow, docs: readonly 
     id: row.id,
     securityId: row.security_id,
     parties: row.parties.split(","),
+    waiting: [...waiting],
     documents: docs.map((doc) => ({
       documentId: doc.document_id,
       filename: names.get(doc.document_id) ?? "Document",

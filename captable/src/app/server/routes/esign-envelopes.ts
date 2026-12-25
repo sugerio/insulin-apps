@@ -21,7 +21,7 @@ import { audit, esignConnectionFor, esignFailure, grantOf, MISSING_PARTIES, refu
 import { viewerOf } from './reads.ts'
 
 // Sending a grant for signature (docs/architecture.md, E-signature): someone who records changes sends a packet prepared
-// for an execution-pending grant (routes/esign-templates.ts) to everyone the grant waits for, holder first; each signs
+// for an execution-pending grant (routes/esign-templates.ts) to its `parties`, holder first; each signs
 // inside Cap Table when their turn comes (routes/signing.ts). Cap Table follows the envelope ("Check now"; the tick does
 // the same) and can void it. The signed copy comes back as a document linked to the security, with each document's
 // signed pages, and the system marks the grant executed (lib/esign/execute.ts).

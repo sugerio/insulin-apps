@@ -116,6 +116,7 @@ const esignPacket = {
   pageCount: 3,
   byteSize: 48_213,
   summary: { holder: { signatures: 1, dates: 1, titles: 0, texts: 0 }, company: { signatures: 1, dates: 1, titles: 0, texts: 0 }, prefill: ["holder.name"] },
+  waiting: ["holder", "company"],
   signaturePage: false,
   reviewed: false,
   expiresAt: T + 86_400_000,

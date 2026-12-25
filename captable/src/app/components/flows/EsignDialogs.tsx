@@ -20,7 +20,7 @@ import { usePii } from "../Pii.tsx";
 import { useToast } from "../Toast.tsx";
 import { securityLinkIntent, UploadDocumentDialog } from "./DocumentDialogs.tsx";
 import { EsignEditorDialog, PlaceBoxesDialog, summaryText } from "./EsignBoxes.tsx";
-import { ConfirmSend, LEFT_OUT, missingBoxes, SendDocument, useSigners, WHO_SIGNS, whoSigns, type Pending } from "./EsignSend.tsx";
+import { ConfirmSend, LEFT_OUT, missingBoxes, SendDocument, useSigners, WHO_SIGNS, whoSigns, type Chosen, type Pending } from "./EsignSend.tsx";
 import { InvitationsResult, InviteDialog } from "./InviteDialogs.tsx";
 
 // E-signature (docs/architecture.md, E-signature). Send for signature prepares an execution-pending grant's documents
@@ -49,6 +49,11 @@ function Refusal({ error, title }: { error: unknown; title: string }) {
 export function SendForSignatureDialog({ security, onUploaded, onClose, onDone }: { security: api.SecurityDetail; onUploaded: () => void; onClose: () => void; onDone: (envelope: api.EsignEnvelope) => void }) {
   const { orgId } = useWorkspace();
   const [several, setSeveral] = useState(false);
+  // What was uploaded and saved in this dialog, for one document and several alike: the page's own lists reload later.
+  const [uploaded, setUploaded] = useState<Chosen[]>([]);
+  const [added, setAdded] = useState<api.EsignTemplate[]>([]);
+  // Uploaded here and kept only as a template: not one of the grant's documents any more.
+  const [kept, setKept] = useState<string[]>([]);
   const signers = useResource((signal) => apiRequest(api.routes.listEsignSigners, { params: { orgId }, query: { securityId: security.id }, signal }), [orgId, security.id]);
   const stakeholder = useResource((signal) => apiRequest(api.routes.getStakeholder, { params: { orgId, id: security.stakeholderId }, signal }), [orgId, security.stakeholderId]);
   const templates = useResource((signal) => apiRequest(api.routes.listEsignTemplates, { params: { orgId }, query: {}, signal }), [orgId]);
@@ -67,14 +72,29 @@ export function SendForSignatureDialog({ security, onUploaded, onClose, onDone }
       </Modal>
     );
   }
-  const active = templates.data!.items.filter((template) => template.archivedAt === null);
+  const active = [...templates.data!.items.filter((template) => template.archivedAt === null), ...added];
   const planPdfs = (planDocuments.data!.items as readonly api.Document[]).filter((document) => document.contentType === "application/pdf" && document.archivedAt === null);
+  const documents: Listed[] = [
+    ...security.documents.map((document) => ({ id: document.id, filename: document.filename, uploaded: false, source: "grant" as const, agreement: document.kind === "GRANT_AGREEMENT" })),
+    ...uploaded.map((document) => ({ ...document, uploaded: true, source: "grant" as const, agreement: true })),
+    ...planPdfs.map((document) => ({ id: document.id, filename: document.filename, uploaded: false, source: "plan" as const, agreement: false })),
+  ].filter((entry, index, all) => all.findIndex((other) => other.id === entry.id) === index && !kept.includes(entry.id));
   if (!several) {
     return (
       <SendDocument
         security={security} signers={signers.data!} stakeholder={stakeholder.data!} templates={active} reloadStakeholder={stakeholder.reload}
-        planDocuments={planPdfs.map((document) => ({ id: document.id, filename: document.filename }))}
-        onUploaded={onUploaded} onSeveral={() => setSeveral(true)} onClose={onClose} onDone={onDone}
+        documents={documents}
+        onStored={(document) => {
+          setUploaded((current) => [...current, document]);
+          onUploaded();
+        }}
+        onTemplate={(template, keptFrom) => {
+          setAdded((current) => [...current, template]);
+          if (keptFrom === null) return;
+          setKept((current) => [...current, keptFrom]);
+          onUploaded();
+        }}
+        onSeveral={() => setSeveral(true)} onClose={onClose} onDone={onDone}
       />
     );
   }
@@ -82,11 +102,14 @@ export function SendForSignatureDialog({ security, onUploaded, onClose, onDone }
     <SendWizard
       security={security} signers={signers.data!} stakeholder={stakeholder.data!} templates={active}
       reloadStakeholder={stakeholder.reload}
-      planDocuments={planPdfs.map((document) => ({ id: document.id, filename: document.filename }))}
+      documents={documents}
       onUploaded={onUploaded} onClose={onClose} onDone={onDone}
     />
   );
 }
+
+/** A document either way of sending offers: the grant's or its plan's, and whether it was uploaded in this dialog. */
+interface Listed extends Chosen { uploaded: boolean; source: "grant" | "plan"; agreement: boolean }
 
 /** `boxes` is a template's id, NO_BOXES, or PLACED: those `sessionId`'s editor saved on it for this send. */
 interface Row { id: string; filename: string; source: "grant" | "plan"; include: boolean; boxes: string; sessionId: string | null }
@@ -100,23 +123,18 @@ type Aside = { kind: "upload" } | { kind: "place"; row: Row } | { kind: "review"
  * Several documents sent together: the documents in order, one uploaded here included, each with boxes placed for this send, a
  * signing template's or none (it is there to be read); the packet Cap Table prepares from them, whose boxes can be reviewed; then who signs and by when.
  */
-function SendWizard({ security, signers, stakeholder, templates, reloadStakeholder, planDocuments, onUploaded, onClose, onDone }: {
+function SendWizard({ security, signers, stakeholder, templates, reloadStakeholder, documents, onUploaded, onClose, onDone }: {
   security: api.SecurityDetail; signers: api.EsignSigners; stakeholder: api.StakeholderDetail; templates: readonly api.EsignTemplate[];
-  reloadStakeholder: () => void; planDocuments: readonly { id: string; filename: string }[];
+  reloadStakeholder: () => void; documents: readonly Listed[];
   onUploaded: () => void; onClose: () => void; onDone: (envelope: api.EsignEnvelope) => void;
 }) {
   const { orgId } = useWorkspace();
   const toast = useToast();
   const pending = security.executionStatus as Pending;
   const [rows, setRows] = useState<Row[]>(() => {
-    const grant = security.documents.map((document) => ({ id: document.id, filename: document.filename, source: "grant" as const, include: document.kind === "GRANT_AGREEMENT", boxes: NO_BOXES, sessionId: null }));
     // With one template, it goes on the grant's agreements to start with.
     const only = templates.length === 1 ? templates[0]!.id : NO_BOXES;
-    return [
-      ...grant.map((row) => (row.include ? { ...row, boxes: only } : row)),
-      ...planDocuments.filter((document) => !grant.some((row) => row.id === document.id))
-        .map((document) => ({ id: document.id, filename: document.filename, source: "plan" as const, include: false, boxes: NO_BOXES, sessionId: null })),
-    ];
+    return documents.map(({ id, filename, source, agreement }) => ({ id, filename, source, include: agreement, boxes: agreement ? only : NO_BOXES, sessionId: null }));
   });
   const [step, setStep] = useState<"documents" | "signers">("documents");
   const [packet, setPacket] = useState<api.EsignPacket | null>(null);
@@ -214,7 +232,7 @@ function SendWizard({ security, signers, stakeholder, templates, reloadStakehold
     if (!packet) return;
     setConfirming(false);
     if (!people.check(packet.parties)) return;
-    if (!confirmed && missingBoxes(packet, pending, security, signers).length > 0) {
+    if (!confirmed && missingBoxes(packet, security, signers).length > 0) {
       setConfirming(true);
       return;
     }
@@ -389,7 +407,7 @@ function SendWizard({ security, signers, stakeholder, templates, reloadStakehold
       ) : null}
       {people.fields(packet.parties, busy)}
       <Refusal error={refusal} title="Not sent" />
-      {confirming ? <ConfirmSend notes={missingBoxes(packet, pending, security, signers)} busy={busy} onBack={() => setConfirming(false)} onSend={() => void send(true)} /> : null}
+      {confirming ? <ConfirmSend notes={missingBoxes(packet, security, signers)} busy={busy} onBack={() => setConfirming(false)} onSend={() => void send(true)} /> : null}
     </Modal>
   );
 }

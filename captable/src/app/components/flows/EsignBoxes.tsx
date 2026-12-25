@@ -97,8 +97,8 @@ export function EsignEditorDialog({ title, description, openSession, onOpened, s
   onSaved: (sessionId: string) => Promise<string | void>;
   onBack?: () => void;
   onClose: () => void;
-  /** Shown over the editor. */
-  above?: ReactNode;
+  /** Shown over the editor; `busy` from a save until its boxes are used, when nothing there may change. */
+  above?: (busy: boolean) => ReactNode;
   children?: ReactNode;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -185,7 +185,7 @@ export function EsignEditorDialog({ title, description, openSession, onOpened, s
   return (
     <Modal title={title} onClose={onClose} footer={footer} dismissible={!busy} className="sm:max-w-5xl">
       <p className="text-sm text-muted-foreground">{description}</p>
-      {above}
+      {above?.(busy)}
       {opening !== undefined ? <Banner kind="danger" title="Esign's editor didn't open">{problemText(opening)}</Banner> : null}
       {session ? (
         // Esign checks who frames its editor: the session is bound to Cap Table's origin, which the frame's request

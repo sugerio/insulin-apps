@@ -28,6 +28,8 @@
 "hasRothContribution":false,
 "hasItemized":true,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "itemMedical":"0",
 "itemStateTax":"0",

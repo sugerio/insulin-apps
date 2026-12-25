@@ -1,0 +1,61 @@
+{
+"about":"Single, $70,000 of wages, and a futures account's 1099-B with $6,000 in boxes 8 and 11 (regulated futures contracts): refused, box 11 goes on Form 6781, which this app doesn't take (SUG-8913 schd-G7)",
+"input":{
+"country":"us",
+"year":2026,
+"people":[
+{"id":"p1","name":"Avery Patel","role":"self","birthDate":"1988-01-25","province":"FL","residentAllYear":true}
+],
+"family":{"maritalStatus":"single","dependants":[]},
+"answers":{
+"p1":{
+"hasWages":true,
+"hasInterest":false,
+"hasTipsOrOvertime":false,
+"canBeClaimed":false,
+"isBlind":false,
+"estimatedPayments":"0",
+"hasCarLoan":false,
+"hasSelfEmployment":false,
+"hasStudentLoan":false,
+"paidForEducation":false,
+"hasDividends":false,
+"hasBrokerSales":true,
+"hasIraDistribution":false,
+"hasPension":false,
+"hasSocialSecurity":false,
+"hasLossCarryover":false,
+"hasHsa":false,
+"hasIraContribution":false,
+"hasRothContribution":false,
+"hasItemized":false,
+"hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
+"paidForCare":false,
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"hasValidSSN":true,
+"died":"no",
+"hasMarketplace":false
+}
+},
+"slips":[
+{
+"id":"p1-w2-0",
+"person":"p1",
+"type":"W2",
+"issuer":"Ridgeway Clinic",
+"boxes":{"1":"70000","2":"8000","4":"4340","5":"70000","6":"1015"}
+},
+{"id":"p1-b-0","person":"p1","type":"B","issuer":"Pinecrest Futures","boxes":{"8":"6000","11":"6000"}}
+]
+},
+"expected":{"p1":{"F1040.1a":"70000","F1040.12e":"16100","F1040.25a":"8000","F1040.33":"8000"}},
+"refused":{
+"p1":[
+"1099-B from Pinecrest Futures: box 8 isn't handled by this app",
+"1099-B from Pinecrest Futures: box 11 isn't handled by this app"
+]
+}
+}

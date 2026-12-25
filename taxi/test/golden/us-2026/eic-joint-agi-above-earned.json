@@ -50,6 +50,8 @@
 "hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "hasValidSSN":true,
 "partnerNotMarried":false,
@@ -82,6 +84,8 @@
 "hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "hasValidSSN":true,
 "digitalAssets":false,
 "died":"no"

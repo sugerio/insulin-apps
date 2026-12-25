@@ -50,6 +50,8 @@
 "hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "educationExpenses":"3000",
 "educationCredit":"llc",
 "paidForCare":false,

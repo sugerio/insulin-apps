@@ -47,6 +47,8 @@
 "hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,

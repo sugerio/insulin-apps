@@ -27,6 +27,8 @@
 "hasIraContribution":true,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "hsaContributions":"3000",
 "hsaCoverage":"self",
 "hsaAllYear":"yes",

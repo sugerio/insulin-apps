@@ -28,6 +28,8 @@
 "hasRothContribution":false,
 "hasItemized":true,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "itemMedical":"40000",
 "itemStateTax":"0",
 "itemRealEstateTax":"120000",

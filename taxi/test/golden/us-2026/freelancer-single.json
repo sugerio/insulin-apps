@@ -28,6 +28,8 @@
 "hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "businessIncome":"8000",
 "businessExtras":"none",
 "businessAdvertising":"0",

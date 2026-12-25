@@ -49,6 +49,8 @@
 "hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "educationExpenses":"0",
 "paidForCare":false,
 "paidHalfOfHome":true,

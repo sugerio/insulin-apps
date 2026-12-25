@@ -776,3 +776,54 @@ describe("the 2026 California return, in the rules it shares with 2025", () => {
     });
   });
 });
+
+// PR #58's review, F5, and PR #65's, F18 (SUG-5187), on 2026, which runs 2025's California rules until its own folder:
+// CalEITC's age of 18 (calEitcAge, SUG-4232's figures: 18 for 2026 too), reached on the day before the birthday as
+// SUG-4225's ruling (F4) reads the 3514 Booklet's "born on or before January 1", a year on; and each condition of the
+// warning that a spouse filing a separate California return must itemize too (hints.yaml, caSpouseMustItemize).
+describe("the 2026 California return: CalEITC's age, and when a spouse must itemize too", () => {
+  const rules2026 = rulesFor("us", 2026)!;
+  const in2026 = (input: EngineInput): EngineInput => ({ ...input, year: 2026 });
+  const line = (input: EngineInput, id: string, personId = "p1") => new Evaluation(rules2026, in2026(input)).line(personId, id).value?.toString() ?? null;
+  const ITEMS = { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "9000", itemNoncashGifts: "0", cashGiftsNot12f: "no" };
+  const warned = (input: EngineInput) => findHints(rules2026, in2026(input)).filter((hint) => hint.id === "caSpouseMustItemize").map((hint) => hint.personId);
+
+  it("counts a spouse filing jointly 18 for the CalEITC when born on January 1, 2009, and not a day later", () => {
+    // Alex is 16: only Sam's age counts.
+    const joint = (spouseBirthDate: string) => californian({ wages: "20000", joint: true, birthDate: "2010-03-03", spouseBirthDate });
+    expect(line(joint("2009-01-01"), "CAL.eitcAge")).toBe("1");
+    expect(line(joint("2009-01-02"), "CAL.eitcAge")).toBe("0");
+  });
+
+  it("warns that a spouse must itemize on their separate California return only when each condition holds", () => {
+    // Filing separately, only Alex's return here, $9,000 of gifts, more than the California standard deduction, and the
+    // spouse doesn't itemize: Alex itemizes, and the spouse must too.
+    const separate = californian({ wages: "60000", married: true, answers: { ...ITEMS, caSpouseItemizes: false } });
+    expect(line(separate, "CAL.itemizes")).toBe("1");
+    expect(warned(separate)).toEqual(["p1"]);
+    // The spouse itemizes already.
+    expect(warned(californian({ wages: "60000", married: true, answers: { ...ITEMS, caSpouseItemizes: true } }))).toEqual([]);
+    // Not itemizing: $300 of gifts.
+    const standard = californian({ wages: "60000", married: true, answers: { ...ITEMS, itemCashGifts: "300", caSpouseItemizes: false } });
+    expect(line(standard, "CAL.itemizes")).toBe("0");
+    expect(warned(standard)).toEqual([]);
+    // Not filing separately: single, with an answer saved while married.
+    const single = californian({ wages: "60000", answers: { ...ITEMS, caSpouseItemizes: false } });
+    expect(line(single, "CAL.itemizes")).toBe("1");
+    expect(warned(single)).toEqual([]);
+    // Not a California return: an Oregon resident.
+    expect(warned(californian({ wages: "60000", married: true, state: "OR", answers: { ...ITEMS, caSpouseItemizes: false } }))).toEqual([]);
+    // Both returns here, Sam with $60,000 of wages and $9,000 of gifts too: the app has both itemize or neither (here
+    // both), so no warning, even with the answer saved while only Alex's return was here.
+    const both = californian({
+      wages: "60000",
+      joint: true,
+      answers: { ...ITEMS, caSpouseItemizes: false },
+      spouseAnswers: { ...CALIFORNIAN, ...ITEMS, spouseItemizes: false, paidHalfOfHome: true, paidForCare: false },
+      slips: [{ id: "w2", person: "p2", type: "W2", issuer: "Bolt", boxes: { 1: "60000", 2: "0", 5: "60000", 6: "870", 15: "CA", 16: "60000", 17: "0" } }],
+    });
+    both.family = { ...both.family, filingStatus: "separate" };
+    expect([line(both, "CAL.itemizes"), line(both, "CAL.itemizes", "p2")]).toEqual(["1", "1"]);
+    expect(warned(both)).toEqual([]);
+  });
+});

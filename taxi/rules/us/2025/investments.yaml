@@ -68,7 +68,8 @@ slips:
       3: [COLLECTIBLES, QOF]
       7: [CHECKED]
     # 1F and 1G need Form 8949, and boxes 8 to 11, regulated futures, foreign currency and section 1256 option contracts,
-    # Form 6781 (the 1099-B's box 11): they aren't read, so an amount in them says so.
+    # Form 6781 (the 1099-B's box 11): they aren't read, so an amount in them says so. A slip amount has no sign, so a loss
+    # in boxes 8 to 11 is entered without it (hasBrokerSales, the reading note): any amount there refuses.
 
 params:
   zeroRateTopSingle:
@@ -141,6 +142,8 @@ questions:
       A Form 1099-B from each broker. A broker's yearly statement usually sums the sales up by part of Form 8949 (box A,
       B, D or E): enter one 1099-B for each part, with its proceeds and cost. When a sale in a part has box 2's Ordinary,
       box 3's Collectibles or QOF, or box 7 checked, check it on that part's 1099-B too: such a sale goes on Form 8949.
+      A futures account's 1099-B goes here too: enter its boxes 8 to 11 (futures and other section 1256 contracts, Form
+      6781) on a 1099-B of its own, a loss without its minus sign. This app doesn't take them yet, and the return says so.
   # Shares from an employer plan, or a 1099-B whose cost needs correcting (SUG-8913 schd-G6): asked of someone with a
   # 1099-B summary (US.salesScope), as only their sales can have a cost to correct.
   brokerBasisCorrection:

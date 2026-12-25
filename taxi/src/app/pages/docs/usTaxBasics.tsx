@@ -147,7 +147,7 @@ export const usTaxBasics: DocTopic = {
             <li>
               <b>Form 1099-B:</b> what a broker sold for you. Its yearly statement sums the sales up by part of Form 8949 (box A, B, D or E). Its
               boxes 2, 3 and 7 are checkboxes (Ordinary, Collectibles or QOF, a loss not allowed), and boxes 8 to 11 are for futures and other
-              section 1256 contracts.
+              section 1256 contracts: a futures account's 1099-B is entered on its own, a loss without its minus sign.
             </li>
             <li>
               <b>Form 1099-R:</b> money from an IRA, a pension or a 401(k). Box 7 holds a code that says what kind of distribution it was.

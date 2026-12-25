@@ -51,7 +51,8 @@ Collectibles, QOF or box 7 checkbox), is kept only when the
 code is one the form can have; any other is marked for a person to enter at Confirm. It answers in a fixed shape: each slip's type, the name on it, the
 issuer, its boxes and the boxes it couldn't read clearly. It is told never to return an identification number (a
 social insurance, social security or employer identification number), and no field of the answer can hold one. Taxi then checks the answer itself: only known
-slip types and boxes are kept, amounts must be numbers, a slip for another year is left out (the message says which),
+slip types and boxes are kept, amounts must be numbers (with no sign: a futures 1099-B's loss in boxes 8 to 11 is read without
+it, which is enough for Taxi to say it can't take those boxes yet), a slip for another year is left out (the message says which),
 and a slip already in the year, or printed twice in the file, isn't added again. Slips are never merged: a reading is
 left out when it adds nothing to a slip already here (or to a fuller copy in the same file) of the same type, person
 and issuer, that is, it has at least one amount, each of its amounts is on that slip with the same value, and each box

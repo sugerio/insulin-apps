@@ -182,8 +182,13 @@ describe("the 2026 US return's sales it can't report yet", () => {
     expect(rules.questions.get("brokerBasisCorrection")!.help).toMatch(/box 1e.*W-2.*Form 8949.*column \(g\)/);
     expect(rules.questions.get("hasOtherSales")!.help).toMatch(/Form 1099-S.*Form 4797.*Form 6252.*Form 6781.*Form 8824.*Form 2439/);
     expect(rules.questions.get("hasBrokerSales")!.help).toMatch(/box 2's Ordinary, box 3's Collectibles or QOF, or box 7/);
-    const notes = rules.reading.notes.join("\n");
-    expect(notes).toMatch(/ORDINARY under 2.*COLLECTIBLES or QOF under 3.*CHECKED under 7/);
-    expect(notes).toMatch(/boxes 8 to 11/);
+    // A futures account's 1099-B is asked about here too, and its boxes 8 to 11 are entered without a sign, as every slip amount is.
+    expect(rules.questions.get("hasBrokerSales")!.help).toMatch(/futures.*boxes 8 to 11.*a loss without its minus sign/);
+    // 2026 has its own copy of the notes; 2025's is the one AI reading uses while 2026 isn't open.
+    for (const year of [rules2025, rules]) {
+      const notes = year.reading.notes.join("\n");
+      expect(notes, String(year.year)).toMatch(/ORDINARY under 2.*COLLECTIBLES or QOF under 3.*CHECKED under 7/);
+      expect(notes, String(year.year)).toMatch(/boxes 8 to 11.*without its sign or parentheses/);
+    }
   });
 });

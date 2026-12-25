@@ -1,5 +1,5 @@
 {
-"about":"Single, 60, a W-2 with $20,000 in box 1, of it $15,000 a nonqualified plan distribution (box 11), $7,500 to a traditional IRA, no plan: compensation $5,000, $5,000 deductible, $2,500 excess; the EIC on $5,000 of earned income",
+"about":"Single, 60, a W-2 with $20,000 in box 1, of it $15,000 a nonqualified plan distribution (box 11), $7,500 to a traditional IRA, no plan: compensation $5,000, $5,000 deductible, $2,500 excess, which the return refuses; the EIC on $5,000 of earned income",
 "input":{
 "country":"us",
 "year":2026,
@@ -36,8 +36,8 @@
 "registeredPartnerInCommunityState":false,
 "hasMarketplace":false,
 "iraContribution":"7500",
+"hasRothContribution":false,
 "coveredByPlan":false,
-"rothContribution":"0",
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes"
 }
@@ -71,12 +71,17 @@
 "F1040.13b":"0",
 "F1040.15":"0",
 "F1040.16":"0",
-"F1040.24":"0",
+"F1040.24":null,
 "F1040.27a":"345",
-"F1040.33":"1845",
-"F1040.34":"1845",
-"F1040.37":"0",
+"F1040.33":null,
+"F1040.34":null,
+"F1040.37":null,
 "S1.8t":"15000"
 }
+},
+"refused":{
+"p1":[
+"$2,500.00 of your traditional IRA contributions for 2026 is over your limit: an excess contribution. Take it out with its earnings by the due date of your return (with extensions) and change your contributions on Deductions; the earnings you take out are income for the year you made the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add. An excess left in is taxed 6% a year on Form 5329, Part III, which this app doesn't prepare"
+]
 }
 }

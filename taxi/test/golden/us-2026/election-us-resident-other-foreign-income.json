@@ -1,0 +1,66 @@
+{
+"about":"E3 for a US resident (SUG-8927), for 2026: the same, with other income from outside the United States (such as wages for days worked abroad): no election: refused",
+"input":{
+"country":"us",
+"year":2026,
+"people":[
+{"id":"p1","name":"Harper Cole","role":"self","birthDate":"1975-10-10","province":"TX","residentAllYear":true}
+],
+"family":{"maritalStatus":"single","dependants":[]},
+"answers":{
+"p1":{
+"hasWages":true,
+"hasInterest":false,
+"hasTipsOrOvertime":false,
+"canBeClaimed":false,
+"isBlind":false,
+"estimatedPayments":"0",
+"hasCarLoan":false,
+"hasSelfEmployment":false,
+"hasStudentLoan":false,
+"paidForEducation":false,
+"hasDividends":true,
+"hasBrokerSales":false,
+"hasIraDistribution":false,
+"hasPension":false,
+"hasSocialSecurity":false,
+"hasLossCarryover":false,
+"hasHsa":false,
+"hasIraContribution":false,
+"hasItemized":false,
+"hasOtherIncome":false,
+"paidForCare":false,
+"hasValidSSN":true,
+"hasOtherForeignIncome":false,
+"hasCanadianFunds":false,
+"hasCanadianPension":false,
+"hasForeignAccounts":false,
+"hasForeignAssets8938":false,
+"usHomeHalfYear":false,
+"hasCanadianIncome":false,
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"died":"no",
+"hasMarketplace":false,
+"coveredByPlan":true,
+"foreignIncomeBeyond1099":true
+}
+},
+"slips":[
+{
+"id":"p1-w2-0",
+"person":"p1",
+"type":"W2",
+"issuer":"Example Freight Inc.",
+"boxes":{"1":"70000","2":"7000","3":"70000","4":"4340","5":"70000","6":"1015"}
+},
+{"id":"p1-div-0","person":"p1","type":"DIV","issuer":"Example International Fund","boxes":{"7":"120","1A":"4000"}}
+]
+},
+"expected":{"p1":{"F1040.16":"7456","US.foreignTax":"120"}},
+"refused":{
+"p1":[
+"Foreign tax on Forms 1099 can be taken without Form 1116 only when all your income from outside the United States is interest and dividends reported on Forms 1099; otherwise it is figured on Form 1116, which this app prepares only for Canadian tax"
+]
+}
+}

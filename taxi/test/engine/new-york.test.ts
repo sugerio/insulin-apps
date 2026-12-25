@@ -95,6 +95,7 @@ function newYorker(options: {
       citizenOrResident: true,
       fullTimeStudent: false,
       disabled: false,
+      releasedToOther: false,
       ...each.answers,
     },
   });

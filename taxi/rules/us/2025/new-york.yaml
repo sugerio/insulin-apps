@@ -1096,7 +1096,8 @@ lines:
     formula: "round(line.SA.1, 0)"
   IT196.3:
     label: 10% of federal AGI
-    formula: "round(line.IT201.19 * param.nysMedicalFloor, 0)"
+    formula: "round(max(0, line.IT201.19) * param.nysMedicalFloor, 0)"
+    source: "IT-196, line 3: line 2 multiplied by 10%; 0 at a federal AGI of zero or less, so line 4 is never more than the expenses (IRC 213(a) before 2018; SUG-4944)"
   IT196.4:
     label: Medical and dental expenses over 10% of federal AGI
     formula: "max(0, line.IT196.1 - line.IT196.3)"
@@ -1129,10 +1130,10 @@ lines:
   IT196.19:
     label: Gifts to charity
     formula: >-
-      if(line.SA.14 > round(line.IT201.19 * param.nysGiftLimit, 2),
+      if(line.SA.14 > round(max(0, line.IT201.19) * param.nysGiftLimit, 2),
       unsupported("Gifts to charity over 50% of federal AGI are limited and carried over in New York, which this app doesn't work out"),
       line.IT196.16 + line.IT196.17)
-    source: "IT-196, line 19: lines 16 to 18 (no carryover), while under 50% of federal AGI"
+    source: "IT-196, line 19: lines 16 to 18 (no carryover), while under 50% of federal AGI, a limit of 0 at an AGI of zero or less (SUG-4944)"
   NYS.peaseFloor:
     label: Federal AGI over which IT-196's total itemized deductions are limited
     formula: >-

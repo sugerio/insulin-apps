@@ -123,7 +123,8 @@ async function camilleInQuebec(answers: Record<string, string | boolean> = {}): 
     }),
     201,
   );
-  await finish(camille, year.revision, answers);
+  // The forest producers' question has no default: a no, unless the test says otherwise.
+  await finish(camille, year.revision, { qcForestProducer: false, ...answers });
   return camille;
 }
 

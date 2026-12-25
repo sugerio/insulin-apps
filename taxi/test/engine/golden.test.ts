@@ -51,8 +51,8 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.digitalAssets": "digital assets sold, or received as income other than wages or business income: zero, or says so (digital-assets-*.json)",
   "SCOPE.foreign": "living outside the United States, what isn't handled (Canadian funds and pensions, another country's income): zero, or says so (test/engine/us-abroad.test.ts)",
   "US.ownForeignScope": "one person's foreign situations this app doesn't work out: zero, or says so",
-  "SCOPE.feie": "the foreign earned income exclusion cases this app doesn't work out (part of 2025, with qualified dividends or capital gains, the AMT): zero, or says so (test/engine/us-abroad.test.ts)",
-  "US.ownFeieScope": "one person's qualifying period of part of 2025: zero, or says so",
+  "SCOPE.feie": "the foreign earned income exclusion cases this app doesn't work out (part of 2025, U.S. Government pay, with qualified dividends or capital gains, the AMT, with a tips or overtime deduction): zero, or says so (test/engine/us-abroad.test.ts, us-abroad-2026.test.ts)",
+  "US.ownFeieScope": "one person's qualifying period of part of 2025, or U.S. Government pay: zero, or says so",
   "F1116G.16": "a loss in the passive category reducing general income: passive income is never less than its share of the deductions unless the deductions are more than all of the gross income, and then the tax is 0",
   "SCOPE.ftc": "Form 1116 cases this app doesn't work out (1099 foreign tax with Canadian tax, itemizing, interest expense, qualified dividends outside the exception, the AMT): zero, or says so (test/engine/us-abroad.test.ts)",
   // California: each CALSCOPE line is zero, or says what the California return doesn't handle (test/engine/california.test.ts).
@@ -86,9 +86,16 @@ const only = (...ids: string[]) => new RegExp(`^(${ids.map((id) => id.replaceAll
 
 /**
  * Lines a year's golden cases don't test yet, by folder, and why. Each goes with the build that brings the year's cases
- * for them.
+ * for them; or, for a line 2026 shares with 2025, is tested in us-2026 only, where nothing exempts it: the year in focus
+ * is 2026, and a fix of a shared rule brings no new 2025 case (Chengjun Yuan's decision of 2026-12-23, SUG-9168).
  */
 const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
+  "us-2025": {
+    // Form 8960 line 9b (SUG-8957): non-zero in us-2026's f8960-9b-nyc.json and f8960-9b-salt-cap.json; 2025's rows of
+    // them are printed from those cases a year back in us-forms.test.ts.
+    lines: only("F8960.9b", "F8960.9d", "F8960.11"),
+    why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
+  },
   // US 2026: a dependant's lifetime learning credit on an ITIN applied for with no other benefit claimed for them (SUG-8920
   // item 2, 2025's refusal). It is 0 in 2026, where a dependent student's lifetime learning credit needs their own social
   // security number (DEP.llc31) and a student who applies for an ITIN has none.

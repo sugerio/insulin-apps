@@ -180,6 +180,7 @@ describe("the worksheet's answers on a US return", () => {
     const { alex } = await finished("CA", { ...CALIFORNIA, caFullYearCoverage: true, caUseTax: "0", caPaidRent: false, livedInNewYorkAllYear: true }, {
       ...CALIFORNIA,
       isBlind: true,
+      caPaidRent: false,
       livedInNewYorkAllYear: true,
       hasValidSSN: false,
       tin: "itin",
@@ -228,9 +229,11 @@ describe("the worksheet's answers on a Canadian return", () => {
       for (const slip of SLIPS[province]!) year = await json<TaxYear>(api().call("POST", "/api/years/2025-ca/slips", { body: { revision: year.revision, personId: each.id, ...slip } }), 201);
     }
     const estimate = await json<Estimate>(api().call("GET", "/api/years/2025-ca/estimate"));
+    // A Quebec return's forest producers' question has no default: a no.
+    const noDefault = province === "QC" ? { qcForestProducer: false } : {};
     for (const [index, each] of added.entries()) {
       const assumed = Object.fromEntries(estimate.result.people.find((person) => person.personId === each.id)!.estimates.map((item) => [item.question, item.assumed]));
-      year = await json<TaxYear>(api().call("PUT", "/api/years/2025-ca/answers", { body: { revision: year.revision, personId: each.id, answers: { ...assumed, ...people[index]!.answers } } }));
+      year = await json<TaxYear>(api().call("PUT", "/api/years/2025-ca/answers", { body: { revision: year.revision, personId: each.id, answers: { ...assumed, ...noDefault, ...people[index]!.answers } } }));
     }
     year = await json<TaxYear>(api().call("POST", "/api/years/2025-ca/slips/confirm", { body: { revision: year.revision } }));
     for (const each of year.returns) expect(each.steps.finish).toBe("done");

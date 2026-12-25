@@ -23,7 +23,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "careExpenses":"3500",
-"cantCareForSelf":false
+"cantCareForSelf":false,
+"releasedToOther":false
 }
 },
 {
@@ -38,7 +39,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "careExpenses":"2500",
-"cantCareForSelf":false
+"cantCareForSelf":false,
+"releasedToOther":false
 }
 }
 ]

@@ -1,7 +1,7 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { COUNTRIES, FORM_LANGUAGES, PROFILE_QUERY, ROUTE_TABLE, fileRoutes, routes, yearKeySchema, type AnyRoute, type ApiCatalog, type Me, type YearKey } from "#shared";
-import { openYears } from "../shared/rules/index.ts";
+import { openForTests, openYears, openedForTests } from "../shared/rules/index.ts";
 import { platformReader } from "./lib/ai.ts";
 import * as documents from "./lib/documents.ts";
 import { getEstimate } from "./lib/estimate.ts";
@@ -13,6 +13,7 @@ import { ApiError, forbidden, logError, notFound, parseOr400, readJson } from ".
 import { isScheduleTick, openProfile, profileParam, readPerson, type Caller, type Person } from "./lib/identity.ts";
 import * as sharing from "./lib/sharing.ts";
 import type { SlipReader } from "./lib/reader.ts";
+import { testYearsOf, type TestYearsEnv } from "./lib/test-years.ts";
 import { reportUsage, type MetricsEnv } from "./lib/usage-metrics.ts";
 import { requireSameOrigin } from "./middleware/same-origin.ts";
 import { securityHeaders } from "./middleware/security-headers.ts";
@@ -20,9 +21,10 @@ import { securityHeaders } from "./middleware/security-headers.ts";
 export type AppEnv = {
   /**
    * The D1 database, where the hourly usage report goes and where a share's e-mail is sent (router.ts): the platform's
-   * addresses are absent in the local preview and in tests.
+   * addresses are absent in the local preview and in tests. On a local or test stack, the years it opens besides OPEN
+   * (lib/test-years.ts).
    */
-  Bindings: { DB: D1Database } & MetricsEnv & sharing.MailEnv;
+  Bindings: { DB: D1Database } & MetricsEnv & sharing.MailEnv & TestYearsEnv;
   Variables: { person: Person; origin: string };
 };
 
@@ -67,6 +69,9 @@ export function createApp(options: AppOptions = {}) {
   app.use("*", securityHeaders());
   app.use("*", async (c, next) => {
     c.set("origin", new URL(c.req.url).origin);
+    // The years a local or test stack opens besides OPEN, from its switch (lib/test-years.ts): none in production. Set
+    // for each request, from the Worker's environment, which is the same for every request it serves.
+    openForTests(testYearsOf(c.env));
     await next();
   });
   app.get("/api/health", (c) => c.json({ ok: true, service: "taxi" }));
@@ -221,6 +226,7 @@ function forbiddenMessage(permission: string): string {
 
 function meOf(caller: Caller): Me {
   const own = caller.owner === caller.email;
+  const opened = openedForTests();
   return {
     user: { id: caller.userId, email: caller.email, displayName: caller.name },
     role: caller.role,
@@ -229,6 +235,8 @@ function meOf(caller: Caller): Me {
     preview: caller.preview,
     // Your own profile is named after you until you save something in it (people.ts keeps the name then).
     profile: { id: caller.profileId, owner: { email: caller.owner, name: caller.ownerName ?? (own ? caller.name : null) }, own },
+    // A local or test stack's years, for the browser's own checks of a year (lib/test-years.ts); never in production.
+    ...(opened.length === 0 ? {} : { openedForTests: opened }),
   };
 }
 

@@ -310,7 +310,8 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
 - **The alternative minimum tax.** A second way of working out the tax, with fewer deductions. You pay the larger of
   the two. Few people owe it. Taxi works it out on Form 6251, but not for someone married filing separately whose
   alternative minimum taxable income (line 4) is over $900,350 for 2025: the form then adds part of the exemption back,
-  which Taxi doesn't work out yet, so it says so instead of giving the tax.
+  which Taxi doesn't work out yet, so it says so instead of giving the tax. With Form 1116 or Form 2555, see "The
+  alternative minimum tax with Form 1116 or Form 2555", below.
 - **The net investment income tax.** 3.8% of your interest, dividends and gains, or of your modified AGI over $200,000
   ($250,000 filing jointly or as a qualifying surviving spouse, $125,000 separately or as a head of household married to
   a nonresident alien; a married head of household who lived apart from their spouse otherwise has $200,000) if that is
@@ -518,6 +519,20 @@ from work in Canada are such pay, answer No to excluding them, and the return is
 also doesn't work out the exclusion on a return that deducts qualified tips or overtime (Schedule 1-A), even when the
 tips or overtime aren't the excluded pay, such as one spouse's tips from work in the United States: the return says
 so.
+
+### The alternative minimum tax with Form 1116 or Form 2555
+
+The alternative minimum tax has a foreign tax credit of its own (Form 6251, line 8), needed only when the tentative
+minimum tax (line 7) is more than the regular tax less the foreign tax credit (line 10). With the credit taken without
+Form 1116, it is the credit of Schedule 3, line 1; otherwise it is figured on a second Form 1116, for the AMT, with the
+AMT's income and tax (Instructions for Form 6251, line 8). With Form 2555, line 7 comes from the instructions' Foreign
+Earned Income Tax Worksheet, which taxes the rest of the income at the AMT rates it would have with the excluded income
+included (Instructions for Form 6251, line 7).
+
+In Taxi, with Form 1116, a return whose Form 6251 line 7 is more than line 10 isn't worked out, because Taxi doesn't
+prepare the Form 1116 for the AMT: the return says so, even when the AMT would come to nothing. When line 7 is at most
+line 10, line 8 is blank and there is no AMT. With the credit taken without Form 1116, line 8 is Schedule 3, line 1. With
+Form 2555, line 7 is the worksheet's, and an AMT to pay with the exclusion isn't worked out either: the return says so.
 
 ### Foreign tax on Forms 1099 without Form 1116
 

@@ -180,7 +180,8 @@ lines:
       being able to claim you (DEP.qssChild), you paid over half the cost of the home, and you could have filed a joint
       return for the year your spouse died
   # Married and head of household (considered unmarried, foreign.yaml): the earned income credit and the credit for
-  # child care each have their own test of a married person living apart (eic.yaml, care.yaml), as "considered
+  # child care each have their own test of a married person living apart (eic.yaml, care.yaml), and the enhanced
+  # deduction for seniors and the tips and overtime deductions need 7703(b)'s (US.marriedNotJoint), as "considered
   # unmarried" is for head of household only (Pub. 501, Head of Household).
   US.marriedHoh:
     label: Married, filing as head of household (1 for yes)
@@ -205,6 +206,27 @@ lines:
   US.separate:
     label: Filing status is Married filing separately (1 for yes)
     formula: 'if(family.maritalStatus == "married", if(family.filingStatus == "separate", if(line.US.hoh == 1, 0, 1), 0), 0)'
+  # Married (IRC 7703) and not filing a joint return: a separate return, or a married head of household who isn't
+  # unmarried under 7703(b) (US.livingApart), such as one considered unmarried only because their spouse was a
+  # nonresident alien (2(b)(2)(B), for head of household only). The sections that allow something to a married
+  # individual only on a joint return read it: the enhanced deduction for seniors (S1A.36a), qualified tips (S1A.4c,
+  # S1A.5, and so US.ownBusiness) and qualified overtime (S1A.14c), tax check SUG-10060 Part A; and the education
+  # credits (US.educationAllowed, education.yaml), Part B1. The filing status, its rates and what else the instructions
+  # give married filing separately keep US.separate. Living apart is asked of a married head of household with a child
+  # at home, nonresident-alien spouse or not, as it decides here.
+  US.marriedNotJoint:
+    label: Married and not filing a joint return, for the deductions and credits that need one (1 for yes)
+    formula: "if(line.US.separate == 1, 1, if(line.US.marriedHoh == 1, if(line.US.livingApart == 1, 0, 1), 0))"
+    source: >-
+      IRC 151(d)(5)(C)(v), 224(f) and 225(e) (P.L. 119-21, secs. 70103, 70201 and 70202), and 25A(g)(6) for the education
+      credits: "If the taxpayer is a married individual (within the meaning of section 7703), this ... shall apply only
+      if the taxpayer and the taxpayer's spouse file a joint return for the taxable year"; Treas. Reg. 1.224-1(f)(2):
+      "Taxpayers who are married, as defined by section 7703, must file a joint return to claim the deduction allowed by
+      section 224"; Instructions, Schedule 1-A, Parts II, III and V: "If you are married, you must file a joint return
+      with your spouse to claim this deduction". 26 USC §2(b)(2)(B) makes someone whose spouse was a nonresident alien
+      unmarried for head of household only (Pub. 501, Considered Unmarried: "but not for other purposes"); §7703(b)
+      (Instructions, Married persons who live apart: "you are considered unmarried") is part of the 7703 these sections
+      name
 
   # Each person's own amounts. A joint return adds the spouse's (`spouse.line.US.own…`); a separate one doesn't.
   US.ownWages:
@@ -324,6 +346,13 @@ lines:
     source: >-
       Instructions, Standard Deduction Worksheet for Dependents, lines 2 to 4: line 3 by filing status; a qualifying
       surviving spouse, whom it doesn't list, takes Married filing jointly's (Form 1040, line 12e; 26 USC §63(c)(2)(A))
+  # Every head of household gets the unmarried amount for each box, as the instructions' Standard Deduction Chart gives
+  # it: $2,000 (2025), $2,050 (2026). The Code gives someone married within 7703 the married amount (IRC 63(f)(1) to
+  # (3), with 63(g) reading marital status under 7703): $1,600 (2025), $1,650 (2026) for a head of household through a
+  # nonresident-alien spouse. Taxi follows the chart: Chengjun Yuan's O3 answer on SUG-8914 (2026-12-25), under their
+  # rule that where the instructions state a figure, Taxi follows them. Anyone unmarried under 7703(b) gets the unmarried
+  # amount either way. Golden cases: us-2026 s1a-hoh-nra-spouse-senior and -senior-blind, s1a-hoh-apart-senior and
+  # -senior-blind.
   US.standard:
     label: Standard deduction with line 12d's boxes
     formula: >-
@@ -336,7 +365,8 @@ lines:
     source: "Form 1040, line 12e: the standard deduction, or itemized deductions from Schedule A (itemized.yaml)"
 
   # Schedule 1-A, Part V: the enhanced deduction for seniors, for each spouse 65 or older on a joint return. A married
-  # person filing separately can't claim it.
+  # person without a joint return can't claim it: one filing separately, or a head of household considered unmarried
+  # only through a nonresident-alien spouse (US.marriedNotJoint); one who lives apart (7703(b)) isn't married for it.
   S1A.3:
     label: Modified adjusted gross income
     formula: "line.F1040.11a + line.US.excludedForeign"
@@ -352,12 +382,12 @@ lines:
   # asks hasValidSSN too (it has no default): the year filed jointly (hints.yaml) then has both spouses' answers.
   S1A.36a:
     label: Enhanced deduction for seniors, for you
-    formula: "if(person.ageDayBefore >= 65, if(answer.hasValidSSN, if(line.US.separate == 1, 0, line.S1A.35), 0), 0)"
+    formula: "if(person.ageDayBefore >= 65, if(answer.hasValidSSN, if(line.US.marriedNotJoint == 1, 0, line.S1A.35), 0), 0)"
     source: >-
       Schedule 1-A, line 36a: you have a valid social security number and were born before January 2, 1961 ("a person
       is considered to reach age 65 on the day before the person's 65th birthday", Instructions, Schedule 1-A Part V,
-      p.110). Married filing separately, no deduction: "you must file a joint return with your spouse to claim this
-      deduction"
+      p.110). Married and not filing a joint return, no deduction: "If you are married, you must file a joint return
+      with your spouse to claim this deduction" (IRC 151(d)(5)(C)(v), a married individual within 7703: US.marriedNotJoint)
   S1A.36b:
     label: Enhanced deduction for seniors, for your spouse
     formula: "if(line.US.joint == 1, if(spouse.person.ageDayBefore >= 65, if(spouse.answer.hasValidSSN, line.S1A.35, 0), 0), 0)"

@@ -224,7 +224,11 @@ The US return covers:
   credit is all of the first $2,000 and 25% of the next $2,000 for each student, and 40% of it is refundable. The
   lifetime learning credit is 20% of up to $10,000 for the return. Both are smaller from $80,000 of modified AGI
   ($160,000 jointly), and none is left at $90,000 ($180,000). They come after the care credit and before the child tax
-  credit. Filing separately, or if someone claims you as a dependent on their return, you can't take them. If someone
+  credit. A married person takes them only on a joint return: not filing separately, nor as head of household only
+  because their spouse was a nonresident alien, unless they lived apart from their spouse all of the last 6 months of
+  the year, paid over half the cost of their home and their child, whom they can claim or released to their other
+  parent, lived there more than half the year. If someone
+  claims you as a dependent on their return, you can't take them either. If someone
   can claim you, you claim no one, so your return counts no dependant's courses; your own still count unless someone
   does claim you. For 2025, the American opportunity credit needs a social security number or an ITIN for you (and your
   spouse, filing jointly) and a number for the student (a social security number, an ITIN or, for a dependant, an
@@ -243,14 +247,18 @@ The US return covers:
   person's age. Filing separately, you itemize when your spouse
   does: with both returns prepared here, Taxi works out your two returns both ways (both of you itemizing, or both
   taking the standard deduction) and keeps whichever costs the two of you less in tax, state returns included; with
-  only yours, Personal info asks whether your spouse itemizes. Also the deductions on Schedule 1-A: for seniors (each 65 or older with their own valid social security number, none when married filing separately), for
+  only yours, Personal info asks whether your spouse itemizes. Also the deductions on Schedule 1-A: for seniors (each 65 or older with their own valid social security number), for
   qualified tips (up to $25,000 for the return: an employee's, and those included in your own business's income, up to
   its net profit less the deductible half of its self-employment tax), for the "half" of time-and-a-half overtime pay
   (up to $12,500, or $25,000 jointly), and for interest on a loan for a new car assembled in the U.S. (up to $10,000).
-  Each is smaller at a higher income. Filing separately, the tips and overtime deductions can't be taken. An
-  employee's tips start from box 7 of the W-2: only tips in your income count. A business's tips when the tips
-  deduction is limited (more than $25,000 of tips, or modified AGI of $151,000 or more, $301,000 jointly) aren't worked
-  out: the return says so.
+  Each is smaller at a higher income. A married person takes the deductions for seniors, tips and overtime only on a
+  joint return: not filing separately, nor as head of household only because their spouse was a nonresident alien,
+  unless they lived apart from their spouse all of the last 6 months of the year, paid over half the cost of their
+  home and their child, whom they can claim or released to their other parent, lived there more than half the year
+  (they are then considered unmarried for these deductions
+  too). An employee's tips start from box 7 of the W-2: only tips in your income count. A business's tips when the
+  tips deduction is limited (more than $25,000 of tips, or modified AGI of $151,000 or more, $301,000 jointly) aren't
+  worked out: the return says so.
 - Student loan interest: up to $2,500 (Schedule 1, line 21), smaller from $85,000 of modified AGI ($170,000 jointly).
   It lowers the AGI. Filing separately, or if someone claims you (or your spouse, filing jointly) as a dependent on
   their return, you can't deduct it; someone who could claim you but doesn't takes nothing away.
@@ -470,6 +478,22 @@ year, whether you paid over half the cost of your home) and print it again: the 
 change, and a New York return of a married head of household with care isn't prepared until the rule New York applies is
 settled. If you already mailed it and they differ, a return already filed is corrected with Form 1040-X (and New York's
 Form IT-201-X, or California's Form 540 with Schedule X), which Taxi doesn't prepare.
+
+**A 2025 US return of a married head of household with the senior, tips or overtime deduction or an education credit,
+printed earlier.** Taxi used to give the enhanced deduction for seniors, the qualified tips deduction (an employee's
+tips and a business's) and the qualified overtime deduction (Schedule 1-A), and the education credits (the American
+opportunity and lifetime learning credits, Form 8863), to a married person filing as head of household because their
+spouse was a nonresident alien. A married person gets these deductions and credits only on a joint return, and being
+considered unmarried because of a nonresident-alien spouse is for head of household only, so such a return deducted or
+credited too much and its tax could be too low. A married head of household who lived apart from their spouse all of the
+last 6 months of 2025, paid over half the cost of their home, and whose child, whom they can claim or released to their
+other parent, lived there more than half the year still gets them, whether or not the spouse was a nonresident alien. If
+you printed a 2025 US return as head of household married to a nonresident alien, with the deduction for seniors (65 or
+older), qualified tips, qualified overtime or an education credit, check it: answer on Personal info whether you lived
+apart from your spouse all of the last 6 months of 2025 if it asks, and print it again. Schedule 1-A, Form 1040 line
+13b, Form 8863, Schedule 3 line 3, Form 1040 line 29, the tax and the refund or amount owed can change, and with tips
+from your own business Form 8995 too. If you already mailed it, a return already filed is corrected with Form 1040-X,
+which Taxi doesn't prepare.
 
 **Form 2441's line 2 and New York's Form IT-216 line 3, printed earlier.** Taxi used to list on these lines only the
 people with care paid, in the order Profile lists them (children before other dependants, the oldest first), three at

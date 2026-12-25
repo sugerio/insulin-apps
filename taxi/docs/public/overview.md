@@ -235,8 +235,9 @@ The US return covers:
   can be claimed as a dependent, or wasn't eligible for an HSA in any month of 2025, gets no HSA deduction.
 - Tax: the IRS Tax Table under $100,000 and the Tax Computation Worksheet from $100,000, the capital gain rates, the
   alternative minimum tax (Form 6251, with private activity bond interest), the Additional Medicare Tax, the net
-  investment income tax on interest, dividends and gains, and a credit for excess social security tax withheld by two
-  or more employers.
+  investment income tax on interest, dividends and gains (less, if you itemize, the share of your state and local
+  income tax that line 8 of Form 8960 is of your AGI, on line 9b), and a credit for excess social security tax withheld
+  by two or more employers.
 
 These come in later versions: allocated tips (box 8 of the W-2) and unreported tips (Form 4137), a business loss, a
 household employee (Schedule H), other income (unemployment,
@@ -331,6 +332,12 @@ line 4) without adding back the part of the exemption the IRS's instructions for
 low, or none where some was due. Taxi now says it doesn't work this case out. If you printed such a 2025 return, check
 Form 6251 line 4 against the IRS's Instructions for Form 6251; if you already mailed it, a return already filed is
 corrected with Form 1040-X, which Taxi doesn't prepare.
+
+**A 2025 US return with the net investment income tax, printed earlier.** Taxi used to take nothing off your investment
+income on Form 8960 line 9b, so a 2025 return that itemized state or local income tax and owed the net investment
+income tax could have paid too much of it. If you printed such a return before this changed, print it again: Form 8960 now
+fills in lines 9b, 9d and 11, and its lines 12 and 17, Schedule 2 line 12 and the tax can be lower. If you already mailed it, a return already filed is corrected with
+Form 1040-X, which Taxi doesn't prepare.
 
 **A 2025 US return with child care printed earlier.** Taxi used to count care paid through a dependent care account in
 New York's Form IT-216 line 3 and in each person's amount on line 2 of Form 2441, to leave out 2024 benefits used in

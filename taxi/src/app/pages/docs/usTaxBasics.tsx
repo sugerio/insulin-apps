@@ -231,7 +231,10 @@ export const usTaxBasics: DocTopic = {
             person's age at the end of the year.
           </p>
           <InApp>
-            enter the expenses under "Expenses you can itemize" on Deductions: the app takes the larger of the two. The state and local tax
+            enter the expenses under "Expenses you can itemize" on Deductions: the app takes the larger of the two. If you can take the
+            standard deduction, you may still choose to itemize when the standard deduction is larger (the box on Schedule A, line 18 for 2025
+            and line 19 for 2026), which can cost less if you owe the alternative minimum tax or the net investment income tax; Taxi takes the
+            larger of the two and doesn't work that choice out yet. The state and local tax
             withheld on the W-2s and 1099s you enter (1099-INT, 1099-DIV, 1099-NEC and 1099-R) is counted for you; add what other forms show,
             such as a 1099-G, with what you paid yourself. Filing separately with both returns here, it works out both ways (both of you
             itemizing, or both taking the standard deduction) and keeps whichever costs the two of you less in tax. Taxi used to leave the tax
@@ -283,7 +286,7 @@ export const usTaxBasics: DocTopic = {
     },
     {
       id: "capital-gains",
-      title: "Capital gains and the alternative minimum tax",
+      title: "Capital gains, the alternative minimum tax and the net investment income tax",
       body: (
         <>
           <p>
@@ -313,6 +316,24 @@ export const usTaxBasics: DocTopic = {
             giving the tax. Taxi used to leave that add-back out, so the 2025 AMT it worked out in that case could be too low: if you printed
             such a return before this changed, check Form 6251 line 4 against the IRS's instructions for it. A return already filed is
             corrected with Form 1040-X, which Taxi doesn't prepare.
+          </p>
+          <p>
+            The net investment income tax (Form 8960) is 3.8% of your interest, dividends and gains, or of your modified AGI over $200,000
+            ($250,000 filing jointly or as a qualifying surviving spouse, $125,000 separately or as a head of household married to a nonresident
+            alien) if that is less. If you itemize, part of the state and local income tax you deducted on Schedule A comes off that investment
+            income first (line 9b): Taxi takes the share your
+            investment income (line 8) is of your AGI, a method the IRS's instructions name as reasonable, and, when you owe the tax, says so on
+            Finish and the worksheet, with the amounts it used. Within that method, Taxi's own choices are these: none when line 8 or your AGI
+            is zero or less, at most all of the tax, and, when the limit on state and local taxes cut your deduction, the income tax's share of
+            what you deducted. Property taxes on your home don't count. You may use another reasonable method. From 2026, over the threshold of
+            the limit on itemized deductions in the 37% bracket, line 9b may be limited when it is more than your itemized deductions after
+            that limit, which Taxi doesn't work out yet (2026 US returns, below).
+          </p>
+          <p>
+            Taxi used to take nothing off on line 9b, so a 2025 return that itemized state or local income tax and owed this tax could have paid
+            too much of it. If you printed such a return before this changed, print it again: Form 8960 now fills in lines 9b, 9d and 11, and its
+            lines 12 and 17, Schedule 2 line 12 and the tax can be lower. A return already filed is corrected with Form 1040-X, which Taxi
+            doesn't prepare.
           </p>
         </>
       ),
@@ -773,9 +794,13 @@ export const usTaxBasics: DocTopic = {
               ($50,000), and none over $109,000 ($54,500). Premiums paid for periods after 2026 are spread over the loan's term or 84 months,
               whichever is shorter (not those for insurance from the Department of Veterans Affairs or the Rural Housing Service). In the 37%
               bracket, the itemized deductions are cut by 2/37 of the smaller of them and the income in that bracket (the IRS's worksheet
-              multiplies by 5.4%); that cut doesn't apply to the alternative minimum tax. Gifts over their limit (cash gifts over 60% of your
-              AGI; gifts other than by cash or check, such as clothing or furniture, over 50% of your AGI; gifts to the organizations line 12f
-              doesn't take, such as a private foundation or a fraternal lodge, over 30%) carry over to later years, even if you don't itemize.
+              multiplies by 5.4%); that cut doesn't apply to the alternative minimum tax. Over the same threshold ($640,600 of taxable income
+              with the itemized deductions added back, $768,700 filing jointly or as a qualifying surviving spouse, $384,350 separately), the
+              state and local income tax that comes off your investment income on Form 8960 line 9b may be limited too, by a worksheet in the
+              IRS's instructions for Form 8960, but only when it is more than your itemized deductions after that cut: Taxi then says so
+              instead of giving the tax, as it doesn't work that worksheet out yet. Gifts over their limit (cash gifts over 60% of your AGI; gifts other than by
+              cash or check, such as clothing or furniture, over 50% of your AGI; gifts to the organizations line 12f doesn't take, such as a
+              private foundation or a fraternal lodge, over 30%) carry over to later years, even if you don't itemize.
               How the 60% and 50% limits apply together for 2026 is for the IRS's 2026 Publication 526, not out yet: the law changed the rule
               for cash gifts and kept a clause that points the other way.
             </li>

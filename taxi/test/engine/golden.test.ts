@@ -89,9 +89,16 @@ const only = (...ids: string[]) => new RegExp(`^(${ids.map((id) => id.replaceAll
 
 /**
  * Lines a year's golden cases don't test yet, by folder, and why. Each goes with the build that brings the year's cases
- * for them.
+ * for them; or, for a line 2026 shares with 2025, is tested in us-2026 only, where nothing exempts it: the year in focus
+ * is 2026, and a fix of a shared rule brings no new 2025 case (Chengjun Yuan's decision of 2026-12-23, SUG-9168).
  */
 const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
+  "us-2025": {
+    // Form 8960 line 9b (SUG-8957): non-zero in us-2026's f8960-9b-nyc.json and f8960-9b-salt-cap.json; 2025's rows of
+    // them are printed from those cases a year back in us-forms.test.ts.
+    lines: only("F8960.9b", "F8960.9d", "F8960.11"),
+    why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
+  },
   // US 2026: a dependant's lifetime learning credit on an ITIN applied for with no other benefit claimed for them (SUG-8920
   // item 2, 2025's refusal). It is 0 in 2026, where a dependent student's lifetime learning credit needs their own social
   // security number (DEP.llc31) and a student who applies for an ITIN has none.

@@ -7,6 +7,7 @@
 "answers":{
 "p1":{
 "hasSelfEmployment":true,
+"businessOutsideProvince":false,
 "selfEmploymentKind":"professional",
 "selfEmploymentGross":"131000",
 "selfEmploymentExpenses":"26000",

@@ -268,17 +268,32 @@ export const usTaxBasics: DocTopic = {
             none when married filing separately.
           </p>
           <p>
-            The deduction for qualified tips (Schedule 1-A) counts only tips in your income: those in box 7 of your W-2s, which you reported to
-            your employer, and those reported on Form 4137. Tips you didn't report to your employer are income on Form 1040, line 1c, and cash
-            and charge tips of $20 or more in a month not all reported owe social security and Medicare tax on Form 4137.
+            The deduction for an employee's qualified tips (Schedule 1-A) counts only tips in your income: those in box 7 of your W-2s, which you
+            reported to your employer, and those reported on Form 4137. Tips you didn't report to your employer are income on Form 1040, line
+            1c, and cash and charge tips of $20 or more in a month not all reported owe social security and Medicare tax on Form 4137.
           </p>
           <InApp>
-            income asks someone with tips or overtime whether some of their tips weren't reported to their employer. Taxi doesn't prepare
-            Form 4137 or take line 1c yet, so a Yes is said on the return, which doesn't print until it is worked out.
+            income asks someone with tips or overtime whether some of their tips as an employee weren't reported to their employer (a
+            business's tips are part of its income). Taxi doesn't prepare Form 4137 or take line 1c yet, so a Yes is said on the return, which
+            doesn't print until it is worked out.
           </InApp>
           <InApp>
             Taxi used to count every age from the birthday. If you printed a 2025 US return before this changed and you or your spouse was born
             on January 1, or someone 65 or older on it has no valid social security number, print it again and compare.
+          </InApp>
+          <p>
+            Tips received in a job on the IRS's list of tipped occupations are deducted on Schedule 1-A, up to $25,000 for the return, and less
+            from $150,000 of modified AGI ($300,000 jointly): an employee's tips (box 7 of the W-2 shows those reported to the employer), and
+            tips received in your own business, which can't be more than that business's net profit less the deductible half of its
+            self-employment tax. The business tips deducted aren't qualified business income (Form 8995). Married filing separately, or
+            without a social security number valid for work, there is no tips deduction.
+          </p>
+          <InApp>
+            The tips card asks an employee's tips and, if you have a business and don't file separately, the tips included in its income: they are already in the
+            business's income, so don't add them to it again. Taxi doesn't work out a business's tips when the deduction is limited (more than
+            $25,000 of tips, or modified AGI of $151,000 or more, $301,000 jointly): it says so. Taxi used to deduct a business's tips as an
+            employee's, without the business's limit and still in its qualified business income. If you printed a 2025 US return before this
+            changed with tips from your own business, move them to the business's tips on the tips card and print it again.
           </InApp>
           <p>
             You itemize instead (Schedule A) when your mortgage interest, state and local taxes (up to $40,000 for 2025), gifts to charity and
@@ -345,6 +360,59 @@ export const usTaxBasics: DocTopic = {
             only about money you put in yourself), say what you took out, then print it again: Form 8889 now has Part II. If someone else, such as
             a parent, put money into your HSA for 2025 and you left it out, as the question used to ask only for what you put in yourself, add it
             and print the return again to compare: the HSA deduction may have been too low.
+          </InApp>
+        </>
+      ),
+    },
+    {
+      id: "ira",
+      title: "IRA contributions and student loan interest",
+      body: (
+        <>
+          <p>
+            Contributions to a traditional IRA can be deducted on Schedule 1, line 20, up to a yearly limit: for 2025, $7,000, or $8,000 at 50
+            or older, and never more than your compensation (wages and self-employment income). Contributions to a Roth IRA aren't deducted, but
+            they share the same limit: what you put into a Roth IRA can be at most the limit less your traditional IRA contributions for the
+            year, and it is reduced, down to nothing, as your modified AGI rises over $150,000 ($236,000 filing jointly, from $0 filing
+            separately when you lived together at some time in the year). That modified AGI leaves out the income from converting an IRA,
+            or rolling a plan over, to a Roth IRA (Pub. 590-A, Worksheet 2-1, line 2); a conversion is reported on Form 8606, Part II.
+          </p>
+          <p>
+            Filing jointly, the spouse with less compensation than the other can contribute on the two compensations together (the spousal IRA
+            limit): the dollar limit, or both compensations less the other spouse's traditional and Roth IRA contributions, whichever is smaller.
+            With the same compensation, or filing separately, each has their own limit only. Money put in over a limit is an excess
+            contribution: unless you take it out with its earnings by the due date of your return (with extensions), it is taxed 6% a year on
+            Form 5329. The earnings you take out are income for the year you made the contribution in, not the year you take them out
+            (Form 1040, line 4b): a contribution for one year made early the next, before the due date of the return, makes its earnings
+            income of the next year. The same goes for a nondeductible contribution you take out instead of reporting it on Form 8606.
+          </p>
+          <p>
+            If you or your spouse are covered by a retirement plan at work, the deduction is smaller as your modified AGI rises: for 2025 it is
+            gone at $89,000 single ($146,000 filing jointly, $246,000 for someone not covered whose spouse is). With social security benefits,
+            that modified AGI counts the taxable part of the benefits worked out without the IRA deduction (Pub. 590-A, Appendix B), and the
+            taxable benefits on line 6b are then worked out with it. What you contributed within the limit but can't deduct is a nondeductible
+            contribution, reported on Form 8606.
+          </p>
+          <p>
+            Student loan interest, up to $2,500, is deducted on Schedule 1, line 21, unless you file separately or someone claims you (or your
+            spouse, filing jointly) as a dependent on their return. Someone who could claim you but doesn't takes nothing away: you can deduct
+            it, though your standard deduction is still a dependent's.
+          </p>
+          <InApp>
+            Deductions asks about contributions to a traditional IRA and, beside it, to a Roth IRA, and each amount after a Yes. Taxi works out
+            the limit, the spousal limit and the phase-out, social security benefits included, and names Form 8606 on Finish for the
+            contributions you can't deduct (it doesn't prepare it). It doesn't work out an excess contribution (Form 5329), a Roth IRA limit
+            reduced by a modified AGI over the start of the Roth phase-out, or a traditional IRA distribution in a year with nondeductible
+            contributions, partly tax free by Form 8606: the return says so instead, with the excess amount. It doesn't add the earnings
+            you take out with a contribution: the return and Finish say so where they tell you to take one out. The modified AGI it quotes
+            for the Roth phase-out doesn't leave out a conversion or a rollover to a Roth IRA, which it can't tell from other distributions:
+            with IRA distributions or pensions on the return, it says so. Taxi used to leave social security benefits out of the modified
+            AGI of the IRA phase-out, so someone covered by a plan at work could deduct too much (and had the deduction refused when their
+            other income was already over the start of the phase-out), to give the spousal limit to the spouse who earns more too, and to
+            deny student loan interest to someone who could be claimed but wasn't: if you printed a 2025 US return before this changed,
+            check it again. A return already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or California's Form 540
+            with Schedule X, when it changes them), which Taxi doesn't prepare. The Roth IRA question is new: a return saved before it was
+            asked shows it on Deductions as still to answer, even if you said No about a traditional IRA.
           </InApp>
         </>
       ),
@@ -955,8 +1023,9 @@ export const usTaxBasics: DocTopic = {
             much: that question has no default, so the return can't be finished until it is answered. Taxi takes the gifts on line 12f or
             Schedule A, whichever deducts more. Income still asks your qualified tips and overtime pay, and starts them from box 12 of your
             W-2s, codes TP and TT. Taxi takes no more overtime than code TT, and Finish and the worksheet say when your answer was more and
-            what was taken; tips over code TP aren't worked out, on any return, as Taxi doesn't prepare Form 4137. Tips and overtime on a
-            Form 1099 aren't taken: an amount in a 1099-NEC's box 1b or 1d shows as not handled. The other new W-2 boxes change nothing. A
+            what was taken; tips over code TP aren't worked out, on any return, as Taxi doesn't prepare Form 4137. A business's tips are the amount
+            you enter on the tips card, not read from a Form 1099, and overtime on a Form 1099 isn't taken: an amount in a 1099-NEC's box 1b or
+            1d shows as not handled. The other new W-2 boxes change nothing. A
             Form 1099-R from a Trump account (box 7c checked) isn't worked out. With mortgage insurance
             premiums in box 5 of a Form 1098, Taxi asks whether any are for periods after 2026 (each of you about your own Forms 1098,
             on a joint return too); it doesn't spread those, so a Yes isn't worked

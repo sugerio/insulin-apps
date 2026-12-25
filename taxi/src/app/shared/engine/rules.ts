@@ -1575,6 +1575,16 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     const entry = `lines.${line.id}`;
     const reads = new Set<string>();
     if (formulaType(ruleSet, line.formula, (message, column) => fail(entry, message, column), reads, line.each ?? "person") !== "number") fail(entry, "A line must be a number");
+    // An unsupported() reason's amounts ({line.<id>}, or the spouse's {spouse.line.<id>}: evaluate.ts) are lines it reads.
+    withReasons(line.formula, (reason) => {
+      for (const [, spouse, id] of reason.matchAll(/\{(spouse\.)?line\.([^}]+)\}/g)) {
+        const named = ruleSet.lines.get(id!) ?? fail(entry, `{line.${id}}: no line ${id}`);
+        if ((named.each === "dependant") !== (line.each === "dependant")) fail(entry, `{line.${id}}: a reason names a line of the same side as its own`);
+        if (spouse && line.each === "dependant") fail(entry, `{spouse.line.${id}}: a line for each dependant has no spouse`);
+        reads.add(id!);
+      }
+      return reason;
+    });
     edges.set(line.id, reads);
   }
 
@@ -1749,6 +1759,13 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
   for (const each of ruleSet.formsToAdd) {
     const at = (message: string, column?: number) => fail(`formsToAdd.${each.id}`, message, column);
     if (formulaType(ruleSet, each.applies, at, new Set(), each.each ?? "person") !== "boolean") at("applies must be a yes/no value");
+    // An amount it names is a line's, on the return: of an adult, not one for each dependant (print.ts formsToAdd).
+    for (const words of [each.why, ...each.more.map((part) => part.text)]) {
+      for (const [, id] of words.matchAll(/\{line\.([^}]+)\}/g)) {
+        const line = ruleSet.lines.get(id!) ?? at(`{line.${id}}: no line ${id}`);
+        if (line.each === "dependant") at(`{line.${id}}: a line for each dependant has no amount on the return`);
+      }
+    }
     checkWhen(each, at);
     for (const part of each.more) if (formulaType(ruleSet, part.when, at, new Set()) !== "boolean") at("A sentence's when must be a yes/no value");
   }

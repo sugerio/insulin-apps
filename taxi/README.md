@@ -91,7 +91,8 @@ Québec's TP-1, from the RL slips. The returns cover employment, pension, benefi
 farming and fishing), rental and foreign income, the sale of real estate, the usual deductions (RRSP, FHSA, pension
 splitting, child care, moving, home office, support) and the federal, provincial and territorial credits a family
 claims. Not handled, and said so when it applies: property treated as sold when you leave Canada, business and
-investment tax credits, and a few Quebec cases (a Quebec return for the year of a move to or from Canada; a T-slip
+investment tax credits, a business with a permanent establishment outside the province or territory, or outside Canada
+(Form T2203; asked of every return with self-employment), and a few Quebec cases (a Quebec return for the year of a move to or from Canada; a T-slip
 without the RL slip issued with it, such as a T4 for work outside Quebec or a T2202 from a school outside Quebec;
 on the TP-1, rental and foreign income, scholarships, RDSP income, taxable FHSA withdrawals and workers'
 compensation).

@@ -124,13 +124,14 @@ hash they were reviewed against (see [Commands](#commands)).
   declared at `ADMIN` level, so a custom role never arrives as one. Routes and commands marked `adminOnly` in the route
   table (reversals, merges, deadline extensions, plan terms, cancelling a scheduled termination, admin links, payment
   instructions, confirming an expiry run) answer 403 to anyone else, and the catalog lists them only for app admins.
-  Pricing a grant on counsel's memo without a presumptively valid 409A, and a repurchase past its deadline, are an app
-  admin's too (`override.role` `app_admin`), and so is turning on automatic expiry: a `PATCH` of the company that moves
-  `settings.expiry.mode` to `automatic` answers 403 to anyone else, while anyone who records changes may move it back to
-  `report_only` (Expiry runs → **Switch to report-only**). Changing the company's e-mail domains or holder window
-  (`settings.access`) is an app admin's too; the first-run setup doesn't take them. So is a change of a stakeholder's
-  `portalAccess` (403 to anyone else; sending the current value is allowed), while anyone who records changes may set
-  `outsideCounsel`.
+  Pricing a grant on counsel's memo without a presumptively valid 409A, a repurchase past its deadline, and an exercise
+  past the option's exercise deadline (a late exercise, with its reason in `lateExercise`, the audit record and
+  `x_late_exercise`) are an app admin's too (`override.role` `app_admin`), and so is turning on automatic expiry: a
+  `PATCH` of the company that moves `settings.expiry.mode` to `automatic` answers 403 to anyone else, while anyone who
+  records changes may move it back to `report_only` (Expiry runs → **Switch to report-only**). Changing the company's
+  e-mail domains or holder window (`settings.access`) is an app admin's too; the first-run setup doesn't take them. So
+  is a change of a stakeholder's `portalAccess` (403 to anyone else; sending the current value is allowed), while
+  anyone who records changes may set `outsideCounsel`.
 - **What stays in a browser.** A request whose `x-suger-access-via` isn't `browser` (an AI agent, an API client, or a
   channel added later) is refused the routes in `api.BROWSER_ONLY_ROUTES` (admin links, stakeholder e-mail addresses,
   marking an agreement executed, payment instructions, signatories) and the body fields in `api.BROWSER_ONLY_FIELDS` (sign-in
@@ -490,7 +491,7 @@ A new company is set up by importing Pulley's standard reports or the app's own 
 
 | Missing on the platform | What Cap Table does instead |
 |---|---|
-| Cron triggers | The platform's five-minute tick (`POST /api/scheduled`) runs a bounded slice of each job: the outbox, due work for the companies that turned it on, member events, the daily checks, housekeeping and the hourly usage report (see [The tick](#the-tick)). Due work also runs on demand: when someone with write access loads the dashboard (a check against the engine's own expiry candidates first, and at most 10 automatic expiries per load), and with `POST /api/orgs/:orgId/process-due`, which has no cap. Deterministic idempotency keys (`system:terminate:<id>`, `system:expire:<company>:<date>:<security>`) make repeated runs harmless. While expiry is report-only, processing records an `expiry_runs` row for an admin to confirm instead of expiring. |
+| Cron triggers | The platform's five-minute tick (`POST /api/scheduled`) runs a bounded slice of each job: the outbox, due work for the companies that turned it on, member events, the daily checks, housekeeping and the hourly usage report (see [The tick](#the-tick)). Due work also runs on demand: when someone with write access loads the dashboard (a check against the engine's own expiry candidates first, and at most 10 automatic expiries per load), and with `POST /api/orgs/:orgId/process-due`, which has no cap. Deterministic idempotency keys (`system:terminate:<id>`, `system:expire:<company>:<date>:<security>`) make repeated runs harmless. An expiry an admin reversed isn't redone automatically (the same option and date); a new deadline expires the option again. While expiry is report-only, processing records an `expiry_runs` row for an admin to confirm instead of expiring. |
 | Object storage (R2) | Document bytes in D1, in chunks. |
 | E-mail | The platform's mail relay (`POST <SUGER_MAIL_URL>`), from Cap Table's own address: see [Mail](#mail). |
 | Durable Objects | Per-company write serialization from the ledger's triggers in D1. |

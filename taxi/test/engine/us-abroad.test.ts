@@ -39,7 +39,7 @@ const NO = {
   partnerNotMarried: false,
   earlierMarriageInCommunityState: false,
   hasHsa: false,
-  hasIraContribution: false,
+  hasIraContribution: false, hasRothContribution: false,
   hasItemized: false,
   canBeClaimed: false,
   isBlind: false,

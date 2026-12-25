@@ -143,9 +143,12 @@ The US return covers:
   citizen or resident allows head of household, with the net investment income tax from $125,000 of modified AGI. Accounts and assets abroad add Schedule B, the FBAR and Form 8938 as forms to file, and
   state tax withheld a state's nonresident return.
 - Retirement income: IRA distributions and pensions on Form 1099-R, with the taxable amount in box 2a and the
-  distribution code in box 7 (codes 1, 2, 3, 4 and 7, and direct rollovers G and H). An early distribution (code 1)
-  adds the 10% additional tax. Social security benefits on Form SSA-1099 are taxed by the Social Security Benefits
-  Worksheet: none, up to 50% or up to 85% of them.
+  distribution code in box 7 (7a from 2026: codes 1, 2, 3, 4 and 7, and direct rollovers G and H). A direct rollover
+  with code G is taxed by its box 2a: 0 when it went to another plan or a traditional IRA, the taxable amount when it
+  went to a Roth IRA or a Roth account in the same plan, as for employer contributions you chose to make Roth, which
+  have code G too (a form without box 2a waits until you enter it). Code H, from a Roth account to a Roth IRA, has 0.
+  An early distribution (code 1) adds the 10% additional tax; a rollover doesn't. Social security benefits on Form
+  SSA-1099 are taxed by the Social Security Benefits Worksheet: none, up to 50% or up to 85% of them.
 - Self-employment: one business for each person, as a sole proprietor (Schedule C). Its income is each Form 1099-NEC
   you add plus what you enter, and its expenses are asked line by line, with half of business meals. The app works out
   the self-employment tax (Schedule SE), deducts half of it (Schedule 1), and takes the qualified business income
@@ -366,6 +369,16 @@ return out (with only U.S. Government pay from work in Canada, answer No to excl
 without the exclusion, and the tax can be higher). For the last, Form 8960 line 14 is now $125,000, so the net investment
 income tax (Schedule 2, line 12) and the total tax can be higher. If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
 
+**A 2025 US return with a direct rollover to a Roth IRA, printed earlier.** Taxi used to leave box 2a of a Form 1099-R
+with code G in box 7 off Form 1040 lines 4b and 5b, so a direct rollover from a 401(k), 403(b) or other plan to a Roth
+IRA, an in-plan Roth rollover, or employer contributions made Roth, went untaxed. Taxi now counts box 2a of a code G
+form (0 for a direct rollover to another plan or a traditional IRA), and refuses one without box 2a until you enter it
+at Confirm. If you printed a 2025 US return with such a form before this changed, print it again: lines 4b or 5b, your
+AGI, the tax and the amount owed can be higher (there is still no 10% additional tax on it). A New York return carries
+it on line 9 or 10, but not in the pension and annuity exclusion on line 29. If you already mailed it, a return already
+filed is corrected with Form 1040-X (and New York's Form IT-201-X, or California's Form 540 with Schedule X), which Taxi
+doesn't prepare.
+
 **Form 2441's line 2 and New York's Form IT-216 line 3, printed earlier.** Taxi used to list on these lines only the
 people with care paid, in the order Profile lists them (children before other dependants, the oldest first), three at
 most on Form IT-216 with no mark in column D, and to
@@ -475,7 +488,9 @@ where in New York you lived.
   414(h) retirement contributions of a public employee. Social security benefits, interest on U.S. obligations, a New
   York State, local or federal government pension, and New York 529 contributions (up to $5,000, or $10,000 on a joint
   return whichever of you contributed) are
-  subtracted. Someone who was 59½ or older can exclude up to $20,000 of other pension and IRA income.
+  subtracted. Someone who was 59½ or older can exclude up to $20,000 of other pension and IRA income, but not a direct
+  rollover to a Roth IRA or a Roth account, or employer contributions made Roth (code G on Form 1099-R), which stay
+  taxed.
 - The New York standard deduction ($8,000, $16,050 jointly, $11,200 as head of household, $3,100 for someone another
   person can claim), or Form IT-196 itemized deductions when they are larger, whatever the federal return does (filing
   separately with both New York returns here, both of you itemize or neither does, whichever costs the two of you less). Form

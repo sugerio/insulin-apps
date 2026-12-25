@@ -148,7 +148,11 @@ export const usTaxBasics: DocTopic = {
               <b>Form 1099-B:</b> what a broker sold for you. Its yearly statement sums the sales up by part of Form 8949 (box A, B, D or E).
             </li>
             <li>
-              <b>Form 1099-R:</b> money from an IRA, a pension or a 401(k). Box 7 holds a code that says what kind of distribution it was.
+              <b>Form 1099-R:</b> money from an IRA, a pension or a 401(k). Box 7 (7a from 2026) holds a code that says what kind of distribution
+              it was, and box 2a the taxable amount. Code G is mostly a direct rollover: box 2a is 0 when it went to another plan or a
+              traditional IRA, and the taxable amount when it went to a Roth IRA or a Roth account in the same plan, which is taxed (without the
+              10% additional tax). Employer contributions you chose to make Roth have code G too, taxed the same way. Code H, from a Roth account
+              to a Roth IRA, has 0.
             </li>
             <li>
               <b>Form SSA-1099:</b> social security benefits. Up to 85% of them can be taxable.
@@ -180,6 +184,14 @@ export const usTaxBasics: DocTopic = {
             return already filed is corrected with Form 1040-X, which Taxi doesn't prepare. An expense refunded after you filed is different: it
             doesn't change that return, and the part of the credit it undoes is added to the tax of the year you received the refund (Form 1040,
             line 16, "ECR"), which Taxi doesn't work out yet.
+          </InApp>
+          <InApp>
+            Taxi used to leave box 2a of a Form 1099-R with code G off Form 1040 lines 4b and 5b, so a direct rollover to a Roth IRA, an
+            in-plan Roth rollover, or employer contributions made Roth, went untaxed. It now counts box 2a, and refuses a code G form without it until you enter it at Confirm (0
+            for a direct rollover to another plan or a traditional IRA). If you printed a 2025 US return with such a form before this
+            changed, print it again: lines 4b or 5b, the tax and the amount owed can be higher, and a New York return carries it on line 9 or
+            10 but not in the pension and annuity exclusion (line 29). A return already filed is corrected with Form 1040-X (and New York's
+            Form IT-201-X, or California's Form 540 with Schedule X), which Taxi doesn't prepare.
           </InApp>
         </>
       ),
@@ -461,7 +473,8 @@ export const usTaxBasics: DocTopic = {
             A full-year resident of New York State files Form IT-201 with the Department of Taxation and Finance, by the same April 15 deadline. It
             starts from the federal AGI. New York adds interest on other states' bonds, and subtracts what it doesn't tax, such as social security
             benefits, interest on U.S. bonds and government pensions. Someone 59½ or older can exclude up to $20,000 of other pension and IRA
-            income. Contributions to New York's 529 college savings program are subtracted too: up to $5,000, or $10,000 on a joint return
+            income, but not a direct rollover to a Roth IRA or a Roth account, or employer contributions made Roth (code G on Form 1099-R),
+            which stay taxed. Contributions to New York's 529 college savings program are subtracted too: up to $5,000, or $10,000 on a joint return
             whichever spouse put the money in.
           </p>
           <p>

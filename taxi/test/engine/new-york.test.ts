@@ -461,6 +461,27 @@ describe("the 2025 New York return", () => {
     expect(retiree["IT201.29"]).toBe("20000");
     expect(retiree["IT201.27"]).toBe(retiree["IT201.15"]);
     expect(retiree["IT201.33"]).toBe(String(Number(retiree["IT201.19"]) - Number(retiree["IT201.32"])));
+    // A direct rollover with code G to a Roth IRA (box 2a $20,000) is on line 10 but not line 29: only the $8,000 pension
+    // and the $4,000 IRA distribution are excluded (incident SUG-8916 D3; Taxi Lead's decision, SUG-8919).
+    const rollover = (pension: string, nyGovernmentPension = "0") =>
+      values(
+        newYorker({
+          wages: "70000",
+          birthDate: "1962-03-03",
+          answers: { hasPension: true, hasIraDistribution: true, iraBasis: false, indirectRollover: false, earlyException: false, nyGovernmentPension },
+          slips: [
+            { id: "r", person: "p1", type: "R", issuer: "Old Employer 401k", boxes: { 1: "20000", "2A": "20000", 7: "G" } },
+            { id: "p", person: "p1", type: "R", issuer: "Pension Co", boxes: { 1: pension, "2A": pension, 7: "7" } },
+            { id: "i", person: "p1", type: "RIRA", issuer: "IRA Co", boxes: { 1: "4000", "2A": "4000", 7: "7" } },
+          ],
+        }),
+        ["IT201.9", "IT201.10", "IT201.26", "IT201.29"],
+      );
+    expect(rollover("8000")).toEqual({ "IT201.9": "4000", "IT201.10": "28000", "IT201.26": "0", "IT201.29": "12000" });
+    // With a $22,000 pension, the other $26,000 reaches the $20,000 limit by itself.
+    expect(rollover("22000")).toEqual({ "IT201.9": "4000", "IT201.10": "42000", "IT201.26": "0", "IT201.29": "20000" });
+    // The $8,000 pension from a New York government on line 26 leaves the IRA's $4,000 for line 29.
+    expect(rollover("8000", "8000")).toEqual({ "IT201.9": "4000", "IT201.10": "28000", "IT201.26": "8000", "IT201.29": "4000" });
     // Interest on U.S. obligations subtracted; tax-exempt interest from other states' bonds added.
     const interest = values(
       newYorker({

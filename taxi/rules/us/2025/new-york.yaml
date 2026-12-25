@@ -972,7 +972,12 @@ lines:
   # New York subtractions (lines 25 to 33)
   NYS.ownRetirementIncome:
     label: This person's taxable pensions, annuities and IRA distributions
-    formula: "line.US.ownIraTaxable + line.US.ownPensionTaxable"
+    formula: "line.US.ownIraTaxable + line.US.ownPensionTaxable - line.US.ownRothRolloverTaxable"
+    source: >-
+      Instructions, line 29: periodic payments and IRA distributions; box 2a with code G (a direct rollover to a Roth
+      IRA or a Roth account, or employer contributions designated as Roth: retirement.yaml US.ownRothRolloverTaxable)
+      isn't one: it stays on lines 9 and 10 and out of line 29 (employer contributions designated to a Roth account
+      under the SECURE 2.0 Act are excluded by name; Taxi Lead's decision, SUG-8919 D3)
   NYS.ownGovernmentPension:
     label: This person's pension from New York State, a New York local government or the federal government
     formula: "if(line.NYS.ownRetirementIncome == 0, 0, min(answer.nyGovernmentPension, line.NYS.ownRetirementIncome))"

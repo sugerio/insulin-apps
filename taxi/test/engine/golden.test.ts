@@ -92,8 +92,9 @@ const only = (...ids: string[]) => new RegExp(`^(${ids.map((id) => id.replaceAll
 const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
   "us-2025": {
     // Form 8960 line 9b (SUG-8957): non-zero in us-2026's f8960-9b-nyc.json and f8960-9b-salt-cap.json; 2025's rows of
-    // them are printed from those cases a year back in us-forms.test.ts.
-    lines: only("F8960.9b", "F8960.9d", "F8960.11"),
+    // them are printed from those cases a year back in us-forms.test.ts. Box 2a of a code G rollover (SUG-8916 D3): non-zero
+    // in us-2026's rollover-code-g-*.json; 2025's copy of the line (box 7) is tested in us-2025.test.ts and new-york.test.ts.
+    lines: only("F8960.9b", "F8960.9d", "F8960.11", "US.ownRothRolloverTaxable"),
     why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
   },
   // US 2026: a dependant's lifetime learning credit on an ITIN applied for with no other benefit claimed for them (SUG-8920

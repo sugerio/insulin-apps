@@ -4,9 +4,12 @@
 #
 # A 1099-R is one of two types, by its IRA/SEP/SIMPLE box: RIRA when it is checked (lines 4a and 4b), R otherwise (5a
 # and 5b). Box 2a is the taxable amount, and box 7 the distribution code. Worked out: codes 1, 2, 3, 4 and 7, and a
-# direct rollover (G, H). Not worked out: other codes (a Roth IRA's, a loan offset, a corrective distribution), two
-# codes in box 7, a taxable amount the payer didn't figure (the Simplified Method, nondeductible IRA contributions on
-# Form 8606), a rollover you made yourself within 60 days, and an exception to the 10% tax (Form 5329). Each says so.
+# direct rollover (G, H): box 2a with code G is taxed (a direct rollover to a Roth IRA, an in-plan Roth rollover, or
+# employer contributions designated as Roth; 0 for a direct rollover to another plan or a traditional IRA), and code
+# H's box 2a is always 0 (incident SUG-8916 D3). Not worked out: other codes (a Roth IRA's, a loan
+# offset, a corrective distribution), two codes in box 7, a taxable amount the payer didn't figure (the Simplified
+# Method, nondeductible IRA contributions on Form 8606), a rollover you made yourself within 60 days, and an exception
+# to the 10% tax (Form 5329). Each says so.
 
 slips:
   RIRA:
@@ -155,14 +158,29 @@ lines:
     formula: "sum(RIRA.box1)"
   US.ownIraTaxable:
     label: Taxable IRA distributions on this person's Forms 1099-R, box 2a
-    formula: 'sumWhere(RIRA.box2A, RIRA.box7, "1", "2", "3", "4", "7")'
-    source: "Instructions, lines 4a and 4b: box 2a of each distribution not rolled over; a direct rollover (code G or H) is 0"
+    formula: 'sumWhere(RIRA.box2A, RIRA.box7, "1", "2", "3", "4", "7", "G")'
+    source: >-
+      Instructions, lines 4a and 4b, and lines 5a and 5b, Rollovers ("a rollover to a Roth IRA or a designated Roth
+      account is generally not a tax-free distribution"): box 2a of each distribution with code 1, 2, 3, 4, 7 or G in box
+      7. A direct rollover with code G has its taxable amount in box 2a, 0 unless it went to a Roth IRA or a designated
+      Roth account; code H has 0 in box 2a (Instructions for Forms 1099-R and 5498 (2025), Direct Rollovers)
   US.ownPensionGross:
     label: Pensions and annuities on this person's Forms 1099-R, box 1
     formula: "sum(R.box1)"
   US.ownPensionTaxable:
     label: Taxable pensions and annuities on this person's Forms 1099-R, box 2a
-    formula: 'sumWhere(R.box2A, R.box7, "1", "2", "3", "4", "7")'
+    formula: 'sumWhere(R.box2A, R.box7, "1", "2", "3", "4", "7", "G")'
+    source: >-
+      Instructions, lines 5a and 5b: box 2a of each distribution with code 1, 2, 3, 4, 7 or G in box 7, as on lines 4a
+      and 4b; an in-plan Roth rollover, and employer nonelective or matching contributions designated as Roth (code G),
+      have their taxable amount in box 2a (Instructions for Forms 1099-R and 5498 (2025), Designated Roth accounts)
+  US.ownRothRolloverTaxable:
+    label: Taxable amounts with code G on this person's Forms 1099-R, box 2a
+    formula: 'sumWhere(RIRA.box2A, RIRA.box7, "G") + sumWhere(R.box2A, R.box7, "G")'
+    source: >-
+      Instructions for Forms 1099-R and 5498 (2025), Direct Rollovers and Designated Roth accounts: box 2a with code G is
+      taxable only for money that went to a Roth IRA or a designated Roth account (a rollover, or employer contributions
+      designated as Roth), which New York's pension and annuity exclusion leaves out (NYS.ownRetirementIncome)
   US.ownIraRollover:
     label: This person rolled an IRA distribution over directly (1 for yes)
     formula: 'if(countWhere(RIRA.box1, RIRA.box7, "G", "H") > 0, 1, 0)'
@@ -179,9 +197,9 @@ lines:
       unsupported("A Form 1099-R has a distribution code in box 7 this app doesn't work out yet (only 1, 2, 3, 4, 7, G and H), or none: check box 7 at Confirm"),
       if(countWhere(RIRA.box1, RIRA.box7B, "1", "2", "3", "4", "5", "6", "7", "8", "9", "A", "B", "C", "D", "E", "F", "G", "H", "J", "K", "L", "M", "N", "P", "Q", "R", "S", "T", "U", "W", "Y") + countWhere(R.box1, R.box7B, "1", "2", "3", "4", "5", "6", "7", "8", "9", "A", "B", "C", "D", "E", "F", "G", "H", "J", "K", "L", "M", "N", "P", "Q", "R", "S", "T", "U", "W", "Y") > 0,
       unsupported("A Form 1099-R has two codes in box 7, which this app doesn't work out yet"),
-      if(countWhere(RIRA.box1, RIRA.box7, "1", "2", "3", "4", "7") + countWhere(R.box1, R.box7, "1", "2", "3", "4", "7")
-      > countWhere(RIRA.box2A, RIRA.box7, "1", "2", "3", "4", "7") + countWhere(R.box2A, R.box7, "1", "2", "3", "4", "7"),
-      unsupported("A Form 1099-R has no taxable amount in box 2a: enter it at Confirm (for a traditional IRA without nondeductible contributions, box 1). A pension's taxable part may need the Simplified Method, which this app doesn't work out"),
+      if(countWhere(RIRA.box1, RIRA.box7, "1", "2", "3", "4", "7", "G") + countWhere(R.box1, R.box7, "1", "2", "3", "4", "7", "G")
+      > countWhere(RIRA.box2A, RIRA.box7, "1", "2", "3", "4", "7", "G") + countWhere(R.box2A, R.box7, "1", "2", "3", "4", "7", "G"),
+      unsupported("A Form 1099-R has no taxable amount in box 2a: enter it at Confirm (for a traditional IRA without nondeductible contributions, box 1; for code G in box 7, 0 unless the money went to a Roth IRA or a Roth account in the plan). A pension's taxable part may need the Simplified Method, which this app doesn't work out"),
       if(count(RIRA.box1) + count(R.box1) == 0, 0,
       if(line.US.ownIraTaxable > 0 and answer.iraBasis,
       unsupported("Nondeductible contributions make part of an IRA distribution tax free, figured on Form 8606, which this app doesn't prepare"),

@@ -356,7 +356,8 @@ questions:
     module: credits
     ask: Ohio estimated and extension payments for {year}
     help: >-
-      Including a {lastYear} Ohio overpayment credited to {year} (IT 1040 line 15). Enter 0 if you made none.
+      Including a {lastYear} Ohio overpayment credited to {year} (IT 1040 line 15). Filing jointly, Taxi adds the two of
+      yours: enter joint payments under one of you only. Enter 0 if you made none.
     default: 0
   ohUseTax:
     type: money

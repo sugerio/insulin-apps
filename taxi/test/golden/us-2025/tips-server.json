@@ -36,7 +36,8 @@
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"unreportedTips":"no"
 }
 },
 "slips":[

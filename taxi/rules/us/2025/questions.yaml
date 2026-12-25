@@ -6,7 +6,7 @@ questions:
     type: boolean
     module: about
     ask: Someone can claim you as a dependent
-    help: A parent or other person can claim you as a dependent on their {year} return, even if they don't. Your standard deduction is then smaller (Form 1040, line 12a).
+    help: A parent or other person can claim you as a dependent on their {year} return, even if they don't. Your standard deduction may then be smaller (Form 1040, line 12a).
     default: false
   claimedAsDependent:
     type: boolean
@@ -89,5 +89,10 @@ questions:
     type: money
     module: credits
     ask: Estimated tax payments
-    help: Estimated tax you paid for {year}, and any {lastYear} refund you applied to {year} (Form 1040, line 26).
+    # Joint payments: the Instructions, line 26 (f1040-G14, SUG-8913).
+    help: >-
+      Estimated tax you paid for {year}, and any {lastYear} refund you applied to {year} (Form 1040, line 26). If you and
+      your spouse paid joint estimated tax and now file separately, divide it as the two of you agree; if you can't agree,
+      in proportion to each one's tax on your separate returns. If you divorced in {year} and paid joint estimated tax
+      with your former spouse, write your former spouse's social security number on line 26 yourself.
     default: 0

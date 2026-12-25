@@ -239,10 +239,15 @@ The US return covers:
   Filing separately, the tips and overtime deductions can't be taken. The tips amount starts from box 7 of the W-2: only
   tips in your income count.
 - Student loan interest: up to $2,500 (Schedule 1, line 21), smaller from $85,000 of modified AGI ($170,000 jointly).
-  It lowers the AGI. Filing separately, or if someone can claim you, you can't deduct it.
-- Adjustments: contributions to a traditional IRA (up to $7,000, $8,000 at 50 or older), smaller in the phase-out
-  when you or your spouse are covered by a retirement plan at work (filing separately while you lived together, it is
-  gone at $10,000 of modified AGI); and contributions to a health savings account made by you, or by someone else for
+  It lowers the AGI. Filing separately, or if someone claims you (or your spouse, filing jointly) as a dependent on
+  their return, you can't deduct it; someone who could claim you but doesn't takes nothing away.
+- Adjustments: contributions to a traditional IRA (up to $7,000, $8,000 at 50 or older, and at most your compensation;
+  filing jointly, the spouse with less compensation has the spousal limit, on both compensations less the other's
+  traditional and Roth IRA contributions), smaller in the phase-out when you or your spouse are covered by a retirement
+  plan at work (filing separately while you lived together, it is gone at $10,000 of modified AGI), with social security
+  benefits counted in that modified AGI as Pub. 590-A, Appendix B, works them out; Deductions also asks about Roth IRA
+  contributions, which share the limit, and Finish names Form 8606 for contributions within the limit you can't deduct;
+  and contributions to a health savings account made by you, or by someone else for
   you such as a parent, but not by your employer (Form 8889, line 2), up to the year's limit less what your employer put in (box 12 of the W-2, code W, which alone puts the
   HSA on your return), with money taken out of it for qualified medical expenses on Form 8889, Part II. When both spouses can
   contribute and either has family coverage, they share the family limit, half each unless they agree on another
@@ -271,7 +276,12 @@ Form 2555, pay as an employee of the U.S. Government excluded on Form 2555, the 
 tips or overtime deduction, foreign tax on Forms 1099 with Canadian income or other income from outside the United
 States (Form 1116), a 1099-R code other than those above or a taxable amount the payer
 didn't figure, social security benefits repaid in the year more than those paid (Form SSA-1099, box 4 over box 3),
-qualified dividends more than the ordinary dividends on Forms 1099-DIV (box 1b over box 1a), nondeductible IRA contributions (Form 8606), an exception to the 10% tax (Form 5329), HSA coverage for
+qualified dividends more than the ordinary dividends on Forms 1099-DIV (box 1b over box 1a), preparing Form 8606 for
+nondeductible IRA contributions (Finish names it, with the amount) and a traditional IRA distribution in a year with
+them, IRA contributions over the limit, traditional or Roth (an excess contribution, Form 5329: the return says so, with
+the amount), Roth IRA contributions with a modified AGI over the start of the Roth phase-out (a reduced Roth limit,
+Pub. 590-A Worksheet 2-2), the earnings taken out with a contribution (income for the year it was made in), a
+conversion to a Roth IRA (Form 8606, Part II), an exception to the 10% tax (Form 5329), HSA coverage for
 part of the year or coverage that changed between self-only and family, HSA contributions over the limit, by someone
 who wasn't eligible in any month of 2025 or by someone who can be claimed as a dependent (an excess contribution, Form
 5329), HSA money not spent on qualified medical expenses,
@@ -435,6 +445,22 @@ and its Form 2441 or Form IT-216 had any of these: a qualifying person with no c
 persons; on Form IT-216, a person who can't care for themselves, or two or more people not listed youngest first; or,
 when you could be claimed as someone else's dependent, a child listed who can care for themselves and wasn't counted. The credits and every amount stay the same:
 only the lists, and the sheet or statement for the people past the form's rows, change.
+
+**A 2025 US return with an IRA contribution or student loan interest, printed earlier.** Taxi used to leave social
+security benefits out of the modified AGI of the IRA phase-out, so someone covered by a retirement plan at work could
+deduct too much (and had the deduction refused when their other income was already over the start of the phase-out); to
+give the spousal IRA limit to the spouse who earns more too; and to deny the student loan interest deduction to someone
+who could be claimed as a dependent but wasn't. If you printed a 2025 US return before this changed, check it again: the
+IRA deduction (Schedule 1, line 20), the student loan interest deduction (line 21), the taxable social security benefits
+(Form 1040, line 6b) and the refund or amount owed can change. Deductions now also asks about Roth IRA contributions,
+even if you said No about a traditional IRA, and Personal info whether someone claims you as a dependent when someone
+can and you paid student loan interest: the return isn't finished until you answer. Finish now names Form 8606 for
+traditional IRA contributions you can't deduct, and the return says it isn't worked out, and doesn't print, when IRA
+contributions are over the limit (traditional or Roth), when there are Roth IRA contributions with a modified AGI over
+the start of the Roth phase-out, or when a traditional IRA distribution comes in a year with nondeductible
+contributions. If you already mailed it and the amounts differ, a return already filed is corrected with Form 1040-X
+(and New York's Form IT-201-X, or California's Form 540 with Schedule X, when it changes them), which Taxi doesn't
+prepare.
 
 ### California
 

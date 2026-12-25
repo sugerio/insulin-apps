@@ -19,8 +19,17 @@
 # qualified medical expenses (Schedule 1, line 8f, and the 20% on Schedule 2, line 17c), rolled over, or from an HSA
 # inherited from someone other than a spouse; the Employer Contribution Worksheet, a transfer from an IRA (line 10),
 # earlier years' excess contributions and a failed testing period (Part III), all asked in one question
-# (hsaOtherCases); and an IRA deduction phased out when you also have social security benefits (Pub. 590-A,
-# Appendix B).
+# (hsaOtherCases).
+#
+# The traditional IRA deduction follows IRC 219 and Pub. 590-A where the IRA Deduction Worksheet allows more (Taxi
+# Lead's decision, incident SUG-8916 D2): each person's limit is the dollar limit or their compensation, and on a joint
+# return the spouse with less compensation has the spousal limit (IRC 219(c)). With social security benefits, the
+# phase-out's modified AGI counts the benefits as Pub. 590-A, Appendix B, works them out without the IRA deduction
+# (Worksheet 1), and line 6b is then worked out with it (Worksheet 3: the Social Security Benefits Worksheet, retirement.yaml).
+# Roth IRA contributions are asked too: they share the limit (Pub. 590-A, p. 40) and lower a spouse's spousal limit.
+# Not worked out, each said on the return: contributions over the limit, traditional or Roth (an excess contribution,
+# Form 5329), and Roth contributions with a modified AGI over the start of the Roth phase-out (a reduced Roth limit,
+# Pub. 590-A, Worksheet 2-2). Nondeductible contributions within the limit are told on Finish (Form 8606, line 1).
 
 params:
   hsaSelfOnly:
@@ -73,6 +82,18 @@ params:
     label: Smallest IRA deduction left in the phase-out
     source: "Instructions, the same worksheet: if the result is more than zero but less than $200, enter $200"
     value: 200
+  rothPhaseOutSingle:
+    label: Modified AGI from which the Roth IRA limit is reduced, single, head of household, or filing separately having lived apart all year
+    source: "Pub. 590-A (2025), Table 2-1: less than $150,000 for the full contribution"
+    value: 150000
+  rothPhaseOutJoint:
+    label: Modified AGI from which the Roth IRA limit is reduced, married filing jointly or qualifying surviving spouse
+    source: "Pub. 590-A (2025), Table 2-1: less than $236,000 for the full contribution"
+    value: 236000
+  rothPhaseOutSeparate:
+    label: Modified AGI from which the Roth IRA limit is reduced, filing separately having lived with the spouse at some time in {year}
+    source: "Pub. 590-A (2025), Table 2-1: zero (the limit is reduced from the first dollar, none left at $10,000)"
+    value: 0
 
 questions:
   # Answered before this question meant "an HSA you have": a "yes" saved when it asked about money put in yourself still
@@ -218,8 +239,8 @@ questions:
     module: deductions
     ask: Contributions to a traditional IRA
     help: >-
-      Money you put into a traditional IRA for {year}, by April 15, {nextYear} (Schedule 1, line 20). Not a Roth IRA, and not a
-      rollover.
+      Money you put into a traditional IRA for {year}, by April 15, {nextYear} (Schedule 1, line 20). Not a Roth IRA (asked
+      next), and not a rollover.
     default: false
   iraContribution:
     type: money
@@ -227,6 +248,26 @@ questions:
     parent: hasIraContribution
     ask: Traditional IRA contributions for {year}
     help: Your IRA's Form 5498 shows them, or your statements if you contributed in {nextYear}.
+  # A Roth IRA contribution changes the return only through the limit it shares (Pub. 590-A, p. 40: an excess, or a
+  # reduced Roth limit, is refused, US.ownIraScope) and a spouse's spousal limit on a joint return (IRC 219(c)), but
+  # any can be an excess: it is asked of everyone asked the traditional question, with no default, so a return saved
+  # before it was asked (a No to hasIraContribution included) has it still to answer. Stored only as this answer: never
+  # copied to another field, a document or a table, never logged, and never in the usage report (Chengjun Yuan,
+  # 2026-12-19 and 2026-12-25, incident SUG-8916 D2).
+  hasRothContribution:
+    type: boolean
+    module: deductions
+    ask: Contributions to a Roth IRA
+    help: >-
+      Money you put into a Roth IRA for {year}, by April 15, {nextYear}. It isn't deducted, but it shares the yearly IRA limit
+      with your traditional IRA contributions, and filing jointly it lowers what the spouse who earns less can put into a
+      traditional IRA. Not a rollover or a conversion.
+  rothContribution:
+    type: money
+    module: deductions
+    parent: hasRothContribution
+    ask: Roth IRA contributions for {year}
+    help: Your Roth IRA's Form 5498 shows them (box 10), or your statements if you contributed in {nextYear}.
   coveredByPlan:
     type: boolean
     module: deductions
@@ -394,15 +435,39 @@ lines:
     label: This person's compensation for an IRA
     formula: "line.US.ownWages - line.F2555.45 + max(0, line.SC.31 - line.SE.13)"
     source: "Instructions, IRA Deduction Worksheet, line 7: wages, less those excluded on Form 2555, plus self-employment income less the deductible part of self-employment tax"
+  # Pub. 590-A, Appendix B, Worksheet 1: the taxable social security benefits that go into the phase-out's modified
+  # AGI, worked out without the IRA deduction (IRC 219(g)(3)(A)): the Social Security Benefits Worksheet's steps with
+  # only Schedule 1 lines 13 and 15 subtracted, both spouses' benefits on a joint return. Line 6b is then worked out
+  # with the deduction (Worksheet 3: SSW, retirement.yaml).
+  US.iraBenefitsIncome:
+    label: Income with half the benefits, less the adjustments but the IRA deduction
+    formula: "max(0, line.SSW.5 - line.S1.13 - line.S1.15)"
+    source: >-
+      Pub. 590-A, Appendix B, Worksheet 1, lines 1 to 6: the AGI without the benefits, the IRA and student loan interest
+      deductions, plus half the benefits, the excluded foreign income and the tax-exempt interest
+  US.iraBenefitsOverBase:
+    label: That income over the base amount
+    formula: "max(0, line.US.iraBenefitsIncome - if(line.US.joint == 1, param.benefitsBaseJoint, param.benefitsBase))"
+    source: "Pub. 590-A, Appendix B, Worksheet 1, lines 7 and 8: $32,000 jointly, else $25,000"
+  US.iraBenefits:
+    label: Taxable social security benefits for the IRA deduction
+    formula: >-
+      if(line.SSW.1 == 0, 0, min(round(line.SSW.1 * param.benefitsMost, 2),
+      if(line.US.livedWithSpouse == 1, round(line.US.iraBenefitsIncome * param.benefitsMost, 2),
+      min(round(line.SSW.1 * param.benefitsHalf, 2), round(min(line.US.iraBenefitsOverBase, line.SSW.10) * param.benefitsHalf, 2))
+      + round(max(0, line.US.iraBenefitsOverBase - line.SSW.10) * param.benefitsMost, 2))))
+    source: >-
+      Pub. 590-A, Appendix B, Worksheet 1, lines 9 to 17: the taxable benefits for traditional IRA deduction purposes
+      (married filing separately and living together, 85% of line 8)
   US.iraMagi:
     label: Modified AGI for the IRA deduction
     formula: >-
       line.F1040.1z + line.F1040.2b + line.F1040.3b + line.F1040.4b + line.F1040.5b + line.F1040.7a + line.F1040.8
-      + line.US.excludedForeign - line.S1.13 - line.S1.15
+      + line.US.excludedForeign - line.S1.13 - line.S1.15 + line.US.iraBenefits
     source: >-
-      Instructions, IRA Deduction Worksheet, line 3: Form 1040 line 9 less Schedule 1 lines 11 to 19, 23 and 25, without
-      the IRA and student loan interest deductions. Social security benefits are left out: with them, a phase-out is
-      figured with Pub. 590-A, which this app doesn't do
+      Pub. 590-A, Appendix B, Worksheet 1, line 19, and the Instructions, IRA Deduction Worksheet, line 3: Form 1040 line 9
+      less Schedule 1 lines 11 to 19, 23 and 25, without the IRA and student loan interest deductions, with the excluded
+      foreign income, and the taxable benefits worked out without the IRA deduction
   US.iraLimit:
     label: This person's IRA contribution limit
     formula: "if(person.age >= 50, param.iraLimitOlder, param.iraLimit)"
@@ -437,21 +502,120 @@ lines:
     label: This person's IRA limit after the phase-out
     formula: >-
       if(line.US.iraPhasedOut == 0, line.US.iraLimit, if(line.US.iraMagi <= line.US.iraPhaseOutStart, line.US.iraLimit,
-      if(sum(SSA.box5) + if(line.US.joint == 1, sum(spouse.SSA.box5), 0) > 0,
-      unsupported("With social security benefits and a retirement plan at work, the IRA deduction is figured with Pub. 590-A, which this app doesn't do"),
       if(line.US.iraMagi >= line.US.iraPhaseOutStart + line.US.iraPhaseOutRange, 0,
       max(param.iraMinimum, 0 - floor(0 - line.US.iraLimit * (line.US.iraPhaseOutStart + line.US.iraPhaseOutRange - line.US.iraMagi)
-      / line.US.iraPhaseOutRange, 10))))))
-    source: "Instructions, IRA Deduction Worksheet, lines 3 to 6: the limit times the part of the range left, rounded up to $10, and at least $200"
+      / line.US.iraPhaseOutRange, 10)))))
+    source: >-
+      Pub. 590-A, Appendix B, Worksheet 2, lines 1 to 4, and the Instructions, IRA Deduction Worksheet, lines 3 to 6: a
+      modified AGI that isn't over the start keeps the limit, one equal to or more than the end deducts nothing, and in
+      between the limit times the part of the range left, rounded up to $10, and at least $200
+  # Each person's contribution limit (IRC 219(b)(1) and (c); Pub. 590-A, pp. 9 and 10): the dollar limit or their
+  # compensation; on a joint return, for the spouse with less compensation than the other (neither, with the same), the
+  # spousal limit: their compensation and the other's, less the other's traditional contributions up to the other's own
+  # limit (deducted or nondeductible) and Roth contributions. Filing separately, no one has it.
+  US.ownIraBasicLimit:
+    label: This person's IRA limit on their own compensation
+    formula: "min(line.US.iraLimit, max(0, line.US.ownCompensation))"
+    source: "IRC 219(b)(1); Pub. 590-A, p. 9: the smaller of the dollar limit and your taxable compensation"
+  US.ownIraLimit:
+    label: This person's IRA contribution limit, traditional and Roth together
+    formula: >-
+      if(line.US.joint == 1 and line.US.ownCompensation < spouse.line.US.ownCompensation,
+      min(line.US.iraLimit, max(0, max(0, line.US.ownCompensation) + spouse.line.US.ownCompensation
+      - min(spouse.line.US.ownIraContribution, spouse.line.US.ownIraBasicLimit) - spouse.line.US.ownRothContribution)),
+      line.US.ownIraBasicLimit)
+    source: >-
+      IRC 219(c): filing jointly, with less compensation than the spouse, the smaller of the dollar limit and both
+      compensations less the spouse's deducted and nondeductible traditional IRA contributions and their Roth IRA
+      contributions; Pub. 590-A, p. 10 (Kay Bailey Hutchison Spousal IRA Limit)
   US.ownIraDeduction:
     label: This person's IRA deduction
-    formula: >-
-      if(answer.hasIraContribution, min(answer.iraContribution, line.US.iraReduced,
-      line.US.ownCompensation + if(line.US.joint == 1, max(0, spouse.line.US.ownCompensation - spouse.line.US.ownIraContribution), 0)), 0)
-    source: "Instructions, IRA Deduction Worksheet, lines 7 to 9: the smallest of the contributions, the limit and the compensation (with a spouse's, less their contributions, on a joint return)"
+    formula: "if(answer.hasIraContribution, min(answer.iraContribution, line.US.ownIraLimit, line.US.iraReduced), 0)"
+    source: >-
+      Pub. 590-A, Appendix B, Worksheet 2, line 7: the smallest of the reduced limit, the compensation (with the spousal
+      limit) and the contributions up to the limit
   US.ownIraContribution:
     label: This person's traditional IRA contributions
     formula: "if(answer.hasIraContribution, answer.iraContribution, 0)"
+  US.ownIraNondeductible:
+    label: This person's nondeductible traditional IRA contributions, within the limit
+    formula: "max(0, min(line.US.ownIraContribution, line.US.ownIraLimit) - line.US.ownIraDeduction)"
+    source: "Pub. 590-A, Appendix B, Worksheet 2, line 8: the smaller of lines 5 and 6, less line 7, to Form 8606, line 1"
+  US.spouseIraNondeductible:
+    label: The spouse's nondeductible traditional IRA contributions, on a joint return
+    formula: "if(line.US.joint == 1, spouse.line.US.ownIraNondeductible, 0)"
+  US.ownRothContribution:
+    label: This person's Roth IRA contributions
+    formula: "if(answer.hasRothContribution, answer.rothContribution, 0)"
+  US.ownIraExcess:
+    label: This person's traditional IRA contributions over their limit
+    formula: "max(0, line.US.ownIraContribution - line.US.ownIraLimit)"
+    source: "Pub. 590-A, p. 35, Excess Contributions; Form 5329, Part III"
+  US.ownRothExcess:
+    label: This person's Roth IRA contributions over their limit less their traditional ones
+    formula: "max(0, line.US.ownRothContribution - max(0, line.US.ownIraLimit - line.US.ownIraContribution))"
+    source: >-
+      Pub. 590-A, p. 40: the Roth IRA limit is the limit for Roth contributions alone, reduced by all contributions for
+      the year to IRAs other than Roth IRAs; p. 44, Excess Contributions; Form 5329, Part IV
+  # The Roth IRA phase-out (Pub. 590-A, Table 2-1 and Worksheet 2-1): its modified AGI is the AGI with the IRA and
+  # student loan interest deductions and the excluded foreign income added back.
+  US.rothMagi:
+    label: Modified AGI for Roth IRA contributions
+    formula: "line.F1040.11a + line.S1.20 + line.S1.21 + line.US.excludedForeign"
+    source: "Pub. 590-A, Worksheet 2-1, lines 1 to 7: AGI, plus the traditional IRA deduction, the student loan interest deduction and the foreign earned income exclusion"
+  US.rothPhaseOutStart:
+    label: Where the Roth IRA limit starts to be reduced
+    formula: "if(line.US.jointRates == 1, param.rothPhaseOutJoint, if(line.US.iraSeparate == 1, param.rothPhaseOutSeparate, param.rothPhaseOutSingle))"
+    source: >-
+      Pub. 590-A, Table 2-1: single, head of household, or married filing separately having lived apart all year;
+      married filing jointly or qualifying surviving spouse; married filing separately having lived together, zero
+  # Each refusal that says to take money out says its earnings are income for the year the contribution was made in,
+  # which can be the year after the one it is for, and that Taxi doesn't add them (tax check SUG-9911, T1). US.rothMagi doesn't subtract Worksheet 2-1 line 2 (a conversion or a rollover
+  # to a Roth IRA, which Taxi can't tell from other distributions): with taxable IRA distributions or pensions, the
+  # phase-out refusal says the amount it quotes is before it (T2).
+  US.ownIraScope:
+    label: This person's IRA contributions this app doesn't work out
+    formula: >-
+      if(line.US.ownIraExcess > 0,
+      unsupported("{line.US.ownIraExcess} of your traditional IRA contributions for {year} is over your limit: an excess contribution. Take it out with its earnings by the due date of your return (with extensions) and change your contributions on Deductions; the earnings you take out are income for the year you made the contribution in ({year} for one made in {year}: Form 1040, line 4b), which this app doesn't add. An excess left in is taxed 6% a year on Form 5329, Part III, which this app doesn't prepare"),
+      0)
+      + if(line.US.ownRothExcess > 0,
+      unsupported("{line.US.ownRothExcess} of your Roth IRA contributions for {year} is over your limit, which your traditional IRA contributions share: an excess contribution. Take it out with its earnings by the due date of your return (with extensions) and change your contributions on Deductions; the earnings you take out are income for the year you made the contribution in ({year} for one made in {year}: Form 1040, line 4b), which this app doesn't add. An excess left in is taxed 6% a year on Form 5329, Part IV, which this app doesn't prepare"),
+      0)
+      + if(line.US.ownRothContribution > 0 and line.US.rothMagi > line.US.rothPhaseOutStart,
+      if(line.F1040.4b + line.F1040.5b > 0,
+      unsupported("Your modified AGI for Roth IRA contributions, {line.US.rothMagi} (before leaving out any income from converting an IRA, or rolling a plan over, to a Roth IRA, which Pub. 590-A, Worksheet 2-1, line 2, subtracts; a conversion is reported on Form 8606, Part II, which this app doesn't prepare), is over {line.US.rothPhaseOutStart}, where the Roth IRA limit for {year} starts to be reduced (Pub. 590-A, Worksheet 2-2), which this app doesn't work out: part of your Roth IRA contributions may still be allowed, and what is over the reduced limit is an excess contribution, taxed 6% a year on Form 5329 unless it is taken out with its earnings by the due date of your return (with extensions); the earnings you take out are income for the year you made the contribution in ({year} for one made in {year}: Form 1040, line 4b), which this app doesn't add"),
+      unsupported("Your modified AGI for Roth IRA contributions, {line.US.rothMagi}, is over {line.US.rothPhaseOutStart}, where the Roth IRA limit for {year} starts to be reduced (Pub. 590-A, Worksheet 2-2), which this app doesn't work out: part of your Roth IRA contributions may still be allowed, and what is over the reduced limit is an excess contribution, taxed 6% a year on Form 5329 unless it is taken out with its earnings by the due date of your return (with extensions); the earnings you take out are income for the year you made the contribution in ({year} for one made in {year}: Form 1040, line 4b), which this app doesn't add")),
+      0)
+    source: >-
+      Pub. 590-A, pp. 35 and 44, Excess Contributions: if the excess contributions for a year aren't withdrawn by the date
+      your return for the year is due (including extensions), you are subject to a 6% tax (Form 5329, Parts III and IV);
+      the earnings withdrawn are income for the year in which the contribution was made (p. 32, Earnings Includible in
+      Income; p. 35; p. 44); p. 40, Worksheet 2-2, a reduced Roth IRA limit; p. 41, Worksheet 2-1, line 2, the income from a
+      conversion or a rollover to a Roth IRA, left out of the modified AGI; Form 8606 instructions, Who Must File, a
+      conversion (Part II)
   S1.20:
     label: IRA deduction
     formula: "line.US.ownIraDeduction + if(line.US.joint == 1, spouse.line.US.ownIraDeduction, 0)"
+  # On a joint return the refusal of a spouse's contributions is said on the return, as it is the return that isn't
+  # worked out: from the return's side, in the spouse's words.
+  US.spouseIraScope:
+    label: The spouse's IRA contributions this app doesn't work out, on a joint return
+    formula: >-
+      if(spouse.line.US.ownIraExcess > 0,
+      unsupported("{spouse.line.US.ownIraExcess} of your spouse's traditional IRA contributions for {year} is over their limit: an excess contribution. Take it out with its earnings by the due date of your return (with extensions) and change your spouse's contributions on Deductions; the earnings your spouse takes out are income for the year they made the contribution in ({year} for one made in {year}: Form 1040, line 4b), which this app doesn't add. An excess left in is taxed 6% a year on your spouse's Form 5329, Part III, which this app doesn't prepare"),
+      0)
+      + if(spouse.line.US.ownRothExcess > 0,
+      unsupported("{spouse.line.US.ownRothExcess} of your spouse's Roth IRA contributions for {year} is over their limit, which their traditional IRA contributions share: an excess contribution. Take it out with its earnings by the due date of your return (with extensions) and change your spouse's contributions on Deductions; the earnings your spouse takes out are income for the year they made the contribution in ({year} for one made in {year}: Form 1040, line 4b), which this app doesn't add. An excess left in is taxed 6% a year on your spouse's Form 5329, Part IV, which this app doesn't prepare"),
+      0)
+      + if(spouse.line.US.ownRothContribution > 0 and line.US.rothMagi > line.US.rothPhaseOutStart,
+      if(line.F1040.4b + line.F1040.5b > 0,
+      unsupported("Your modified AGI for Roth IRA contributions, {line.US.rothMagi} (before leaving out any income from converting an IRA, or rolling a plan over, to a Roth IRA, which Pub. 590-A, Worksheet 2-1, line 2, subtracts; a conversion is reported on Form 8606, Part II, which this app doesn't prepare), is over {line.US.rothPhaseOutStart}, where the Roth IRA limit for {year} starts to be reduced (Pub. 590-A, Worksheet 2-2), which this app doesn't work out: part of your spouse's Roth IRA contributions may still be allowed, and what is over the reduced limit is an excess contribution, taxed 6% a year on your spouse's Form 5329 unless it is taken out with its earnings by the due date of your return (with extensions); the earnings your spouse takes out are income for the year they made the contribution in ({year} for one made in {year}: Form 1040, line 4b), which this app doesn't add"),
+      unsupported("Your modified AGI for Roth IRA contributions, {line.US.rothMagi}, is over {line.US.rothPhaseOutStart}, where the Roth IRA limit for {year} starts to be reduced (Pub. 590-A, Worksheet 2-2), which this app doesn't work out: part of your spouse's Roth IRA contributions may still be allowed, and what is over the reduced limit is an excess contribution, taxed 6% a year on your spouse's Form 5329 unless it is taken out with its earnings by the due date of your return (with extensions); the earnings your spouse takes out are income for the year they made the contribution in ({year} for one made in {year}: Form 1040, line 4b), which this app doesn't add")),
+      0)
+    source: >-
+      Pub. 590-A, pp. 35 and 44, Excess Contributions; p. 32, Earnings Includible in Income; p. 40, Worksheet 2-2; p. 41,
+      Worksheet 2-1, line 2; each spouse files their own Form 5329
+  SCOPE.ira:
+    label: IRA contributions this app doesn't work out
+    formula: "line.US.ownIraScope + if(line.US.joint == 1, line.US.spouseIraScope, 0)"

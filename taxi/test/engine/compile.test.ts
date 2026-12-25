@@ -135,6 +135,10 @@ describe("compiling rule files", () => {
     expect(compileError(withLines({ "A.3": { label: "X", formula: "sum(dependants.A.1)" } }))).toContain("A.1 isn't worked out for each dependant");
     expect(compileError(withLines({ "A.3": { label: "X", formula: "answer.kidAge" } }))).toContain("kidAge is asked about each dependant");
     expect(compileError(withLines({ "D.kid": each('if(dependant.answer.status == "single", 1, 0)') }))).toContain("status is asked about an adult");
+    // A dependant's reason names the dependant's own lines: not an adult's, and no spouse's.
+    expect(() => compileRules(withLines({ "D.kid": each('if(line.D.age > 9, unsupported("{line.D.age} is over 9"), 0)'), "D.age": each("dependant.age") }), hash)).not.toThrow();
+    expect(compileError(withLines({ "D.kid": each('unsupported("{line.A.1} is over 9")') }))).toContain("{line.A.1}: a reason names a line of the same side as its own");
+    expect(compileError(withLines({ "D.kid": each('unsupported("{spouse.line.D.age} is over 9")'), "D.age": each("dependant.age") }))).toContain("{spouse.line.D.age}: a line for each dependant has no spouse");
   });
 
   it("refuses values of the wrong kind", () => {
@@ -153,6 +157,11 @@ describe("compiling rule files", () => {
     expect(compileError(withLine("S.slip"))).toContain("S.slip: S has boxes 1, 2 (and S.slips counts them)");
     expect(compileError(withLine("spouse.param.rate"))).toContain("params are the same for both spouses");
     expect(compileError(withLine("unsupported(1)"))).toContain("unsupported takes the reason, as text in quotes");
+    // A reason's amount is a line of the rules, of the same side as the line, and counts as one it reads.
+    expect(() => compileRules(withLine('if(line.A.1 > 9, unsupported("{line.A.1} is over 9, and {spouse.line.A.2} too"), 0)'), hash)).not.toThrow();
+    expect(compileError(withLine('unsupported("{line.A.9} is over")'))).toContain("{line.A.9}: no line A.9");
+    expect(compileError(withLine('unsupported("{spouse.line.A.9} is over")'))).toContain("{line.A.9}: no line A.9");
+    expect(compileError([year(2025, null, { "a.yaml": { ...base, lines: { ...base.lines, "A.1": { label: "Income", formula: 'if(sum(S.box1) > 9, unsupported("{line.A.2} is too much"), sum(S.box1))' } } } })])).toContain("depends on itself");
   });
 
   it("checks a group's parts: a yes/no parent without a slip, in the same module, and labels for its options", () => {
@@ -386,6 +395,12 @@ describe("notes and identifier answers", () => {
       F: { text: "For you only", applies: 'answer.idStatus == "have"', worksheet: false },
     },
   };
+
+  it("checks that a form to add names amounts of lines of the return", () => {
+    const toAdd = (why: string) => [year(2025, null, { "rules.yaml": { ...base, formsToAdd: { F: { form: "Form F", why, applies: "line.A.2 > 0" } } } })];
+    expect(() => compileRules(toAdd("because {line.A.2} is due"), hash)).not.toThrow();
+    expect(compileError(toAdd("because {line.A.9} is due"))).toContain("{line.A.9}: no line A.9");
+  });
 
   it("compiles a note with its years written in, on the worksheet unless it says not, and keeps it in a later year", () => {
     const compiled = compileRules([year(2025, null, { "rules.yaml": withNote })], hash);

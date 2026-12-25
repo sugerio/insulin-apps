@@ -254,6 +254,30 @@ describe("2025 US forms", () => {
     expect(["taxTable", "rateSchedule"].map((key) => at(high, key))).toEqual([undefined, "X"]);
   });
 
+  it("names the statement of Form 540's other dependents for each one counted on line 10 past its three rows", () => {
+    // Four children (five with Zoe), in the year's order; the one named has no number, and line 10 doesn't count them.
+    const family = (without: string | null, zoe = false) => {
+      const input = structuredClone(golden("ca-joint-young-children").input);
+      const leo = input.family.dependants[1]!;
+      input.family.dependants.push({ ...structuredClone(leo), id: "d3", name: "Ava Ruiz" }, { ...structuredClone(leo), id: "d4", name: "Kai Ruiz" });
+      if (zoe) input.family.dependants.push({ ...structuredClone(leo), id: "d5", name: "Zoe Ruiz" });
+      for (const each of input.family.dependants) if (each.name === without) each.answers = { ...each.answers, hasSSN: false, dependantTin: "none" };
+      return input;
+    };
+    const statement = (input: Golden["input"]) =>
+      formsToAdd(rules, new Evaluation(rules, input), "p1").filter(({ form }) => form === "A statement of your other dependents, for Form 540, line 10").map(({ why }) => why);
+    const listing = (name: string) => `because line 10 has room for three dependents: list ${name}'s name, SSN or ITIN and relationship to you on it, and attach it to Form 540`;
+    // Mia has no number: line 10 counts three, but its rows still print Mia, Leo and Ava, so Kai goes on the statement.
+    const f540 = formOf(print(family("Mia Ruiz")), "F540");
+    expect(["10box", "firstName@1", "firstName@2", "firstName@3"].map((key) => at(f540, key))).toEqual(["3", "Mia", "Leo", "Ava"]);
+    expect(statement(family("Mia Ruiz"))).toEqual([listing("Kai Ruiz")]);
+    // Kai, past the rows, has no number: the three counted fit, and Kai isn't claimed on line 10.
+    expect(statement(family("Kai Ruiz"))).toEqual([]);
+    expect(statement(family(null))).toEqual([listing("Kai Ruiz")]);
+    expect(statement(family("Mia Ruiz", true))).toEqual([listing("Kai Ruiz"), listing("Zoe Ruiz")]);
+    expect(statement(golden("ca-joint-young-children").input)).toEqual([]);
+  });
+
   it("fills Schedule CA's columns and Part II, and Schedule P's AMT", () => {
     const filled = print(golden("ca-amt-property-tax").input);
     const sca = formOf(filled, "SCA540");

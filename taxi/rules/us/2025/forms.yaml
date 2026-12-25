@@ -1674,12 +1674,18 @@ formsToAdd:
     each: dependant
     # A return that claims no dependants (someone who can be claimed) has none of theirs on it.
     when: "line.US.claimsDependants == 1"
+  # Each dependent counted on Form 540's line 10 past its three rows. The rows list every dependent, in the year's order
+  # (F540, `dependants`), and the count leaves out one without a number, who still takes a row: so a counted one can be
+  # past the rows with three counted, and one past them can be someone not counted. A year whose Form 540 lists only
+  # the counted ones (2026's, SUG-9210) counts the rows before them with DEP.caDependentCredit instead.
   CA540DEP:
     form: A statement of your other dependents, for Form 540, line 10
     why: >-
-      because you claim more than three dependents: list each other dependent's name, SSN or ITIN and relationship to
-      you, and attach it to Form 540
-    applies: "line.CAL.files == 1 and line.F540.10box > 3"
+      because line 10 has room for three dependents: list {name}'s name, SSN or ITIN and relationship to you on it, and
+      attach it to Form 540
+    applies: "if(line.DEP.caDependentCredit == 1, sumBefore(return.dependants.DEP.dependent) >= 3, false)"
+    each: dependant
+    when: "line.CAL.files == 1 and line.US.claimsDependants == 1"
   # A digital asset given as a gift (SUG-4226 §4.3, U4.6): Form 709 may be needed, and isn't part of this return.
   DA709:
     form: Form 709, United States Gift (and Generation-Skipping Transfer) Tax Return

@@ -210,7 +210,9 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   while still lives with you), paid over half the cost of your home, and it was the main home for more than half the
   year of your child, stepchild or foster child whom you can claim (with their number) or released to their other
   parent. Being considered unmarried is for head of household only: the earned income credit and the credit for child
-  care each ask, of a married person, that you lived apart all of the last 6 months of the year. A qualifying surviving
+  care each ask, of a married person, that you lived apart all of the last 6 months of the year, and the deductions for
+  seniors, tips and overtime and the education credits need a joint return unless you lived apart that way with your
+  child (below). A qualifying surviving
   spouse's child, or stepchild, must have lived with you all year and be your dependent, or would be but for their gross
   income, their joint return or someone being able to claim you; you need their number (one already issued when they
   aren't listed as your dependent), and you must have been able to file jointly for the year your spouse died. In Taxi, a dependant's card asks whether someone who isn't a U.S. citizen,
@@ -284,14 +286,25 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   whether the American opportunity credit can be refunded), and California's senior exemption, its earned income tax
   credit's age of 18 and its AMT limit for a dependent under 24. A child's age, and the earned income credit's upper age
   (under 65), count from the birthday itself. 65 or older also gives the deduction for seniors (Schedule 1-A), up to
-  $6,000 for each person with a social security number valid for work, but none when married filing separately.
+  $6,000 for each person with a social security number valid for work, but a married person gets it only on a joint
+  return (below).
 - **Tips.** Tips received in a job on the IRS's list of tipped occupations are deducted on Schedule 1-A, up to $25,000
   for the return, and less from $150,000 of modified AGI ($300,000 jointly): an employee's tips (box 7 of the W-2 shows
   those reported to the employer), and tips received in your own business, which can't be more than that business's net
   profit less the deductible half of its self-employment tax. The business tips deducted aren't qualified business
-  income (Form 8995). Married filing separately, or without a social security number valid for work, there is no tips
-  deduction. Taxi doesn't work out a business's tips when the deduction is limited (more than $25,000 of tips, or
-  modified AGI of $151,000 or more, $301,000 jointly): it says so.
+  income (Form 8995). Without a social security number valid for work there is no tips deduction, and a married person
+  gets it only on a joint return (below). Taxi doesn't work out a business's tips when the deduction is limited (more
+  than $25,000 of tips, or modified AGI of $151,000 or more, $301,000 jointly): it says so.
+- **Married, without a joint return.** The deductions for seniors, tips and overtime, and the education credits (the
+  American opportunity and lifetime learning credits, Form 8863), are a married person's only on a joint return: none
+  when married filing separately, and none as head of household when you are considered unmarried only because your
+  spouse was a nonresident alien, which is for head of household only. A married person who lived apart from their
+  spouse all of the last 6 months of the year, paid over half the cost of their home, and whose child, stepchild or
+  foster child, whom they can claim (with their number) or released to their other parent, lived there more than half
+  the year is considered unmarried for these too, whether or not the spouse was a nonresident alien, so they get them as
+  any head of household does. In Taxi, Personal info asks a head of household
+  married to a nonresident alien, with a child at home, whether they lived apart, when they are 65 or older, have tips
+  or overtime, or paid for education. The car loan interest deduction needs no joint return.
 - **Capital gains.** A gain on something you held more than a year, and qualified dividends, are taxed at 0%, 15% or
   20%, less than other income. A capital loss lowers your income by $3,000 at most in a year; the rest carries over,
   worked out on the Capital Loss Carryover Worksheet in the next year's Instructions for Schedule D. Qualified dividends
@@ -317,7 +330,8 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
 - **The alternative minimum tax.** A second way of working out the tax, with fewer deductions. You pay the larger of
   the two. Few people owe it. Taxi works it out on Form 6251, but not for someone married filing separately whose
   alternative minimum taxable income (line 4) is over $900,350 for 2025: the form then adds part of the exemption back,
-  which Taxi doesn't work out yet, so it says so instead of giving the tax.
+  which Taxi doesn't work out yet, so it says so instead of giving the tax. With Form 1116 or Form 2555, see "The
+  alternative minimum tax with Form 1116 or Form 2555", below.
 - **The net investment income tax.** 3.8% of your interest, dividends and gains, or of your modified AGI over $200,000
   ($250,000 filing jointly or as a qualifying surviving spouse, $125,000 separately or as a head of household married to
   a nonresident alien; a married head of household who lived apart from their spouse otherwise has $200,000) if that is
@@ -451,7 +465,8 @@ changes:
   businesses in which you materially participate (Schedule C, line G).
 - **Education credits.** The American opportunity and lifetime learning credits need a social security number valid
   for work, issued before the due date of the return, including extensions: yours (filing jointly, one of yours, even
-  when the other spouse is the student) and a dependent student's own.
+  when the other spouse is the student) and a dependent student's own. Married, they still need a joint return, as in
+  2025 (Married, without a joint return, above).
 - **Schedule 3-A, the federal public benefit.** The part of your earned income credit, additional child tax credit and
   refundable American opportunity credit that is more than your income tax is a "federal public benefit". Only a U.S.
   citizen, U.S. national or qualified alien keeps it (on a joint return, either spouse is enough; filing separately, only
@@ -581,6 +596,20 @@ from work in Canada are such pay, answer No to excluding them, and the return is
 also doesn't work out the exclusion on a return that deducts qualified tips or overtime (Schedule 1-A), even when the
 tips or overtime aren't the excluded pay, such as one spouse's tips from work in the United States: the return says
 so.
+
+### The alternative minimum tax with Form 1116 or Form 2555
+
+The alternative minimum tax has a foreign tax credit of its own (Form 6251, line 8), needed only when the AMT worked
+out before it (line 7) is more than the regular tax less the foreign tax credit (line 10). With the credit taken without
+Form 1116, it is the credit of Schedule 3, line 1; otherwise it is figured on a second Form 1116, for the AMT, with the
+AMT's income and tax (Instructions for Form 6251, line 8). With Form 2555, line 7 comes from the instructions' Foreign
+Earned Income Tax Worksheet, which taxes the rest of the income at the AMT rates it would have with the excluded income
+included (Instructions for Form 6251, line 7).
+
+In Taxi, with Form 1116, a return whose Form 6251 line 7 is more than line 10 isn't worked out, because Taxi doesn't
+prepare the Form 1116 for the AMT: the return says so, even when the AMT would come to nothing. When line 7 is at most
+line 10, line 8 is blank and there is no AMT. With the credit taken without Form 1116, line 8 is Schedule 3, line 1. With
+Form 2555, line 7 is the worksheet's, and an AMT to pay with the exclusion isn't worked out either: the return says so.
 
 ### Foreign tax on Forms 1099 without Form 1116
 

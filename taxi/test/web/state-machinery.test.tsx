@@ -85,15 +85,37 @@ describe("a 2026 US year", () => {
     const form = screen.getByRole("form", { name: "Add a slip" });
     fireEvent.change(within(form).getByLabelText("Slip"), { target: { value: "W2" } });
     fireEvent.change(within(form).getByLabelText("Issued by"), { target: { value: "Example Diner" } });
-    // The 2026 W-2's new boxes, in the form's order: box 12's codes, then 14a and 14b.
+    // The 2026 W-2's box 12 codes, in the form's order (the ones that change the return beyond box 1, SUG-9845, with the
+    // 2026 form's TA, TP and TT), then box 14a's railroad retirement, 14a and 14b.
     const labels = within(form)
       .getAllByLabelText(/^Box 1[24]/)
       .map((input) => input.getAttribute("aria-label"));
     expect(labels).toEqual([
+      "Box 12A Box 12, code A: uncollected social security or RRTA tax on tips",
+      "Box 12AA Box 12, code AA: designated Roth contributions to a 401(k) plan",
+      "Box 12B Box 12, code B: uncollected Medicare tax on tips",
+      "Box 12BB Box 12, code BB: designated Roth contributions to a 403(b) plan",
+      "Box 12D Box 12, code D: elective deferrals to a 401(k) plan",
+      "Box 12E Box 12, code E: elective deferrals to a 403(b) plan",
+      "Box 12EE Box 12, code EE: designated Roth contributions to a governmental 457(b) plan",
+      "Box 12F Box 12, code F: elective deferrals to a salary reduction SEP",
+      "Box 12G Box 12, code G: elective deferrals and employer contributions to a 457(b) plan",
+      "Box 12H Box 12, code H: elective deferrals to a 501(c)(18)(D) plan",
+      "Box 12II Box 12, code II: Medicaid waiver payments left out of box 1",
+      "Box 12K Box 12, code K: 20% excise tax on excess golden parachute payments",
+      "Box 12M Box 12, code M: uncollected social security or RRTA tax on group-term life insurance (former employees)",
+      "Box 12N Box 12, code N: uncollected Medicare tax on group-term life insurance (former employees)",
+      "Box 12P Box 12, code P: moving expense reimbursements left out of box 1 (Armed Forces, intelligence community)",
+      "Box 12Q Box 12, code Q: nontaxable combat pay",
+      "Box 12R Box 12, code R: employer contributions to your Archer MSA",
+      "Box 12S Box 12, code S: salary reduction contributions to a SIMPLE plan",
+      "Box 12T Box 12, code T: adoption benefits",
       "Box 12TA Box 12, code TA: employer contributions to a Trump account",
       "Box 12TP Box 12, code TP: cash tips reported to your employer",
       "Box 12TT Box 12, code TT: qualified overtime compensation",
       "Box 12W Box 12, code W: employer contributions to your health savings account",
+      "Box 12Z Box 12, code Z: income from a nonqualified deferred compensation plan that fails section 409A",
+      "Box 14R Box 14a shows railroad retirement (RRTA) compensation or tax (X when it does)",
       "Box 14A Other",
       "Box 14B Treasury tipped occupation code(s)",
     ]);

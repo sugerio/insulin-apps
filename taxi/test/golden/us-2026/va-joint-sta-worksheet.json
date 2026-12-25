@@ -84,7 +84,8 @@
 "died":"no",
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
-"publicBenefitEligibleJoint":"yes"
+"publicBenefitEligibleJoint":"yes",
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":true,
@@ -116,7 +117,8 @@
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
 "digitalAssets":false,
-"died":"no"
+"died":"no",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

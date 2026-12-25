@@ -109,7 +109,8 @@
 "ohOtherCredits":false,
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
-"ohUseTax":"0"
+"ohUseTax":"0",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

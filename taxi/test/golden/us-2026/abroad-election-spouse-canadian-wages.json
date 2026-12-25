@@ -52,7 +52,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"coveredByPlan":true
+"coveredByPlan":true,
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":false,

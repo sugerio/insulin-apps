@@ -64,7 +64,10 @@
 "ohOtherCredits":false,
 "ohUseTax":"0",
 "qualifiedOpportunityFund":false,
-"hasOtherSales":false
+"hasOtherSales":false,
+"qbiLossCarryforward":false,
+"medicaidWaiverPayments":false,
+"notaryFees":false
 }
 },
 "slips":[

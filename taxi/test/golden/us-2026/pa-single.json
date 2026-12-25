@@ -46,7 +46,8 @@
 "paAble":"0",
 "paPriorYearCredit":"0",
 "paEstimatedPayments":"0",
-"paExtensionPayment":"0"
+"paExtensionPayment":"0",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

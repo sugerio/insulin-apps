@@ -56,7 +56,8 @@
 "paEstimatedPayments":"0",
 "paExtensionPayment":"0",
 "paUseTax":"0",
-"livedApartAllYear":false
+"livedApartAllYear":false,
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":true,
@@ -102,7 +103,8 @@
 "paEstimatedPayments":"0",
 "paExtensionPayment":"0",
 "paUseTax":"0",
-"livedApartAllYear":false
+"livedApartAllYear":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

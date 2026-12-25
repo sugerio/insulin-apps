@@ -47,6 +47,10 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.tips": "tips not reported to an employer (Form 4137, Form 1040 line 1c): zero, or says so (tips-not-reported.json)",
   "SCOPE.dividends": "qualified dividends on Forms 1099-DIV more than the ordinary dividends: zero, or says so (test/engine/us-help-checks.test.ts)",
   "SCOPE.socialSecurity": "social security benefits repaid, more than the benefits (Pub. 915): zero, or says so (ss-repaid-more-than-benefits.json)",
+  "SCOPE.w2": "W-2 box 12 codes and box 13's Statutory employee box this app doesn't work out: zero, or says so (us-2026 w2-*.json, joint-spouse-w2-*.json, statutory-employee-refused.json)",
+  "SCOPE.w2Form": "railroad retirement in box 14 (14a from 2026), and Trump account contributions over $2,500 (2026): zero, or says so (us-2026 w2-rrta-refused.json, w2-trump-account-*.json)",
+  "SCOPE.selfEmployment": "notary public fees in a business: zero, or says so (us-2026 sbiz-notary-refused.json, joint-spouse-notary-refused.json)",
+  "SCOPE.medicaidWaiver": "Medicaid waiver payments in W-2 wages or a business: zero, or says so (us-2026 medicaid-waiver-w2-refused.json, joint-spouse-medicaid-waiver-refused.json)",
   "US.ownBrokerUnsupported": "one person's 1099-B summaries that need Form 8949: zero, or says so",
   "US.salesScope": "sales the return can't report yet (a 1099-B's checkboxes, a cost to correct, a qualified opportunity fund, sales not on a 1099-B): zero, or says so (test/engine/us-sales-screening.test.ts)",
   "US.ownRetirementScope": "one person's Forms 1099-R this app doesn't work out: zero, or says so",
@@ -127,7 +131,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // in us-2026's ira-*.json.
     // SUG-8916 D4 and SUG-9157 CA7 (SUG-9798): a W-2 pension from a nonqualified plan (box NQ) on Schedule 1 line 8t,
     // New York's line 16 and FTB 3514 line 15: non-zero in us-2026's w2-*.json; 2025's printed rows of them are checked a
-    // year back in us-forms.test.ts.
+    // year back in us-forms.test.ts. A child under 6 whose number is to come, for CALSCOPE.youngChild (SUG-10056):
+    // non-zero in us-2026's ca-eitc-child-atin.json and ca-eitc-child-itin-applying.json.
     lines: only(
       "F8960.9b",
       "F8960.9d",
@@ -144,6 +149,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "IT201.16",
       "CAL.ownNqdcPension",
       "F3514.15",
+      "DEP.calYoungChildToCome",
+      "CAL.youngChildrenToCome",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
   },

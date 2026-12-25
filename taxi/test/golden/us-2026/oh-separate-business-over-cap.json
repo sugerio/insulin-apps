@@ -72,7 +72,10 @@
 "ohOtherCredits":false,
 "ohUseTax":"0",
 "qualifiedOpportunityFund":false,
-"hasOtherSales":false
+"hasOtherSales":false,
+"qbiLossCarryforward":false,
+"medicaidWaiverPayments":false,
+"notaryFees":false
 },
 "p2":{
 "hasWages":true,
@@ -121,7 +124,8 @@
 "ohOtherCredits":false,
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
-"ohUseTax":"0"
+"ohUseTax":"0",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

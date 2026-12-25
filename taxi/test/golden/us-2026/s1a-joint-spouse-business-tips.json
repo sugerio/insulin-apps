@@ -53,7 +53,8 @@
 "qualifiedTips":"6000",
 "qualifiedOvertime":"0",
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"unreportedTips":"no"
 },
 "p2":{
 "hasWages":false,
@@ -98,7 +99,8 @@
 "hasMarketplace":false,
 "qualifiedTips":"0",
 "qualifiedOvertime":"0",
-"businessTips":"3000"
+"businessTips":"3000",
+"unreportedTips":"no"
 }
 },
 "slips":[

@@ -403,8 +403,9 @@ gifts, whether any of them went to an organization line 12f doesn't take, and ho
 the return can't be finished until it is answered. Taxi takes the gifts on line 12f or Schedule A, whichever deducts
 more. Income still asks your qualified tips and overtime pay, and starts them from box 12 of your W-2s, codes TP and TT.
 Taxi takes no more overtime than code TT, and Finish and the worksheet say when your answer was more and what was
-taken; tips over code TP aren't worked out, on any return, as Taxi doesn't prepare Form 4137. Tips and overtime on a
-Form 1099 aren't taken: an amount in a 1099-NEC's box 1b or 1d shows as not handled. The other new W-2 boxes change
+taken; tips over code TP aren't worked out, on any return, as Taxi doesn't prepare Form 4137. A business's tips are the
+amount you enter on the tips card, not read from a Form 1099, and overtime on a Form 1099 isn't taken: an amount in a
+1099-NEC's box 1b or 1d shows as not handled. The other new W-2 boxes change
 nothing. A Form 1099-R from a Trump account (box 7c checked) isn't worked out. With
 mortgage insurance premiums in box 5 of
 a Form 1098, Taxi asks whether any are for periods after 2026 (each of you about your own Forms 1098, on a joint

@@ -49,7 +49,8 @@
 "hasMarketplace":false,
 "qualifiedTips":"20000",
 "qualifiedOvertime":"0",
-"businessTips":"8000"
+"businessTips":"8000",
+"unreportedTips":"no"
 }
 },
 "slips":[

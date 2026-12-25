@@ -209,13 +209,14 @@ export const usTaxBasics: DocTopic = {
             none when married filing separately.
           </p>
           <p>
-            The deduction for qualified tips (Schedule 1-A) counts only tips in your income: those in box 7 of your W-2s, which you reported to
-            your employer, and those reported on Form 4137. Tips you didn't report to your employer are income on Form 1040, line 1c, and cash
-            and charge tips of $20 or more in a month not all reported owe social security and Medicare tax on Form 4137.
+            The deduction for an employee's qualified tips (Schedule 1-A) counts only tips in your income: those in box 7 of your W-2s, which you
+            reported to your employer, and those reported on Form 4137. Tips you didn't report to your employer are income on Form 1040, line
+            1c, and cash and charge tips of $20 or more in a month not all reported owe social security and Medicare tax on Form 4137.
           </p>
           <InApp>
-            income asks someone with tips or overtime whether some of their tips weren't reported to their employer. Taxi doesn't prepare
-            Form 4137 or take line 1c yet, so a Yes is said on the return, which doesn't print until it is worked out.
+            income asks someone with tips or overtime whether some of their tips as an employee weren't reported to their employer (a
+            business's tips are part of its income). Taxi doesn't prepare Form 4137 or take line 1c yet, so a Yes is said on the return, which
+            doesn't print until it is worked out.
           </InApp>
           <InApp>
             Taxi used to count every age from the birthday. If you printed a 2025 US return before this changed and you or your spouse was born
@@ -902,8 +903,9 @@ export const usTaxBasics: DocTopic = {
             much: that question has no default, so the return can't be finished until it is answered. Taxi takes the gifts on line 12f or
             Schedule A, whichever deducts more. Income still asks your qualified tips and overtime pay, and starts them from box 12 of your
             W-2s, codes TP and TT. Taxi takes no more overtime than code TT, and Finish and the worksheet say when your answer was more and
-            what was taken; tips over code TP aren't worked out, on any return, as Taxi doesn't prepare Form 4137. Tips and overtime on a
-            Form 1099 aren't taken: an amount in a 1099-NEC's box 1b or 1d shows as not handled. The other new W-2 boxes change nothing. A
+            what was taken; tips over code TP aren't worked out, on any return, as Taxi doesn't prepare Form 4137. A business's tips are the amount
+            you enter on the tips card, not read from a Form 1099, and overtime on a Form 1099 isn't taken: an amount in a 1099-NEC's box 1b or
+            1d shows as not handled. The other new W-2 boxes change nothing. A
             Form 1099-R from a Trump account (box 7c checked) isn't worked out. With mortgage insurance
             premiums in box 5 of a Form 1098, Taxi asks whether any are for periods after 2026 (each of you about your own Forms 1098,
             on a joint return too); it doesn't spread those, so a Yes isn't worked

@@ -295,9 +295,9 @@ Operation's address instead of the usual one, and the credit for other dependent
 education credits follow the numbers each needs. A dependant's lifetime learning credit that rests on an ITIN applied for
 or renewed with the return, when the return claims nothing else for them (such as the credit for other dependents or
 head of household status), isn't worked out: the IRS issues a dependant's ITIN only for such a benefit, so Taxi says so.
-Someone with tips or overtime is asked whether some of their tips weren't reported to their employer: those are income
-on Form 1040, line 1c, with Form 4137 for cash and charge tips of $20 or more in a month, which Taxi doesn't prepare yet,
-so the return says so.
+Someone with tips or overtime is asked whether some of their tips as an employee weren't reported to their employer:
+those are income on Form 1040, line 1c, with Form 4137 for cash and charge tips of $20 or more in a month, which Taxi
+doesn't prepare yet, so the return says so. A business's tips are part of its income, not these.
 
 **A US return printed earlier, with the help this change corrects.** Taxi's question help used to leave out that
 property tax paid to another country isn't deductible, that premiums taken from pay before tax aren't medical expenses

@@ -503,6 +503,20 @@ describe("Schedule 1-A: tips received in your own business, in 2026", () => {
     expect([value(a1(), "US.ownBusiness"), value(a1({ hasSelfEmployment: false }), "US.ownBusiness")]).toEqual(["1", "0"]);
   });
 
+  it("asks about tips not reported to an employer as an employee's, and tells someone with only business tips to answer No", () => {
+    // A business's tips are part of its income, never tips kept from an employer: a Yes is refused (Form 4137).
+    const unreported = rules.questions.get("unreportedTips")!;
+    expect(unreported.ask).toBe("Some of your tips as an employee weren't reported to your employer");
+    expect(unreported.help).toContain("Answer No if you only had overtime, or only tips in your own business");
+  });
+
+  it("keeps the Figures' cases finished returns, with every question they ask answered", () => {
+    for (const name of ["s1a-business-tips-over-profit", "s1a-w2-and-business-tips", "s1a-joint-spouse-business-tips", "s1a-business-tips-no-se-tax", "s1a-business-tips-zero-profit", "s1a-business-tips-magi-150999"]) {
+      const people = new Evaluation(rules, golden("us-2026", name).input).result().people;
+      expect(people.flatMap((person) => person.missing.map((item) => item.question)), name).toEqual([]);
+    }
+  });
+
   it("leaves a return saved before the question unfinished until it is answered, so no tips count twice", () => {
     const { businessTips: _, ...saved } = golden("us-2026", "s1a-business-tips-over-profit").input.answers.p1!;
     const evaluation = a1({}, (input) => {

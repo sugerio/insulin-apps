@@ -71,7 +71,7 @@ questions:
     type: choice
     module: income
     parent: hasTipsOrOvertime
-    ask: Some of your tips weren't reported to your employer
+    ask: Some of your tips as an employee weren't reported to your employer
     options: [no, yes]
     optionLabels:
       no: "No"
@@ -80,7 +80,8 @@ questions:
       Cash and charge tips you kept without reporting them to your employer, and tips given as tickets or other things
       of value, aren't in box 1 or box 7 of your W-2. They are income on Form 1040, line 1c, and if your cash and charge
       tips were $20 or more in a month and you didn't report all of them, you owe social security and Medicare tax on
-      them, figured on Form 4137. Taxi doesn't prepare Form 4137 or take line 1c yet. Answer No if you only had overtime.
+      them, figured on Form 4137. Taxi doesn't prepare Form 4137 or take line 1c yet. Answer No if you only had overtime,
+      or only tips in your own business: those are part of its income, not these.
   # Asked only of someone with a business of their own (self-employment.yaml), and not filing separately, where line 5
   # is 0. It has no default: a return saved before it was asked isn't finished until it is answered, so tips entered
   # above for a business aren't counted twice.

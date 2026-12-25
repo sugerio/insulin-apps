@@ -365,6 +365,73 @@ describe("2025 US forms", () => {
     expect(["hoh", "qualifyingChildName", "firstName@1", "firstName@2"].map((key) => at(f1040both, key))).toEqual(["X", undefined, "Ben", undefined]);
   });
 
+  it("names in the entry space a qualifying surviving spouse's child who isn't their dependent, a child with no number, and a claimable filer's child (figures, SUG-8917 §5)", () => {
+    const page1 = (input: EngineInput) => {
+      const f1040 = formOf(print(input), "F1040");
+      return ["single", "separate", "hoh", "qss", "qualifyingChildName", "firstName@1"].map((key) => at(f1040, key));
+    };
+    // The son of 22 with $8,000 of income isn't a dependent: named, not listed.
+    expect(page1(golden("qss-child-gross-income").input)).toEqual([undefined, undefined, undefined, "X", "Rory Grant", undefined]);
+    // A dependent child qualifies: listed, and the entry space stays blank.
+    const listed = golden("qualifying-surviving-spouse").input;
+    expect(page1(listed).slice(3, 5)).toEqual(["X", undefined]);
+    expect(page1(listed)[5]).toBeDefined();
+    // A stepchild resident in Canada, a dependent with no number: not listed, named.
+    expect(page1(golden("hoh-canadian-stepchild").input)).toEqual([undefined, undefined, "X", undefined, "Riley Lee", undefined]);
+    // Someone who can be claimed lists no dependents; their unmarried qualifying child makes them head of household.
+    const claimable = golden("hoh-claimable-filer").input;
+    expect(page1(claimable).slice(0, 4)).toEqual([undefined, undefined, "X", undefined]);
+    expect(page1(claimable)[4]).toBe(claimable.family.dependants[0]!.name);
+    expect(page1(claimable)[5]).toBeUndefined();
+  });
+
+  it("ticks the box below Dependents for a married person who lived apart, filing separately or as head of household, and lists no child with no number", () => {
+    const page1 = (name: string) => {
+      const f1040 = formOf(print(golden(name).input), "F1040");
+      return ["separate", "hoh", "livedApart"].map((key) => at(f1040, key) === undefined ? "" : key).filter(Boolean);
+    };
+    expect(page1("hoh-married-lived-apart")).toEqual(["hoh", "livedApart"]);
+    expect(page1("hoh-married-apart-not-half-home")).toEqual(["separate", "livedApart"]);
+    expect(page1("hoh-married-not-apart")).toEqual(["separate"]);
+    expect(page1("hoh-canadian-stepchild")).toEqual(["hoh"]);
+    // The son with no number, none applied for: no Dependents row, and married filing separately.
+    const noNumber = formOf(print(golden("hoh-married-lived-apart-no-number").input), "F1040");
+    expect(["separate", "hoh", "qualifyingChildName", "firstName@1", "childTaxCredit@1", "otherDependents@1"].map((key) => at(noNumber, key))).toEqual([
+      "X",
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    // With an ITIN applied for on Form W-7, the same son is listed.
+    const applying = golden("hoh-married-lived-apart-no-number").input;
+    applying.family.dependants[0]!.answers!.dependantTin = "applying";
+    expect(at(formOf(print(applying), "F1040"), "firstName@1")).toBe(applying.family.dependants[0]!.name.split(" ")[0]);
+  });
+
+  it("lists a dependant resident in Canada with a number, ticks neither credit, and never asks a number for that credit: the return gives them none", () => {
+    for (const number of [{ hasSSN: false, dependantTin: "itin" }, { hasSSN: true, dependantTin: "ssn" }]) {
+      const input = golden("hoh-canadian-stepchild").input;
+      Object.assign(input.family.dependants[0]!.answers!, number);
+      const evaluation = new Evaluation(rules, input);
+      expect(["S8812.4", "S8812.6", "F1040.19"].map((id) => evaluation.line("p1", id).value?.toString())).toEqual(["0", "0", "0"]);
+      const f1040 = formOf(print(input), "F1040");
+      expect(["hoh", "qualifyingChildName", "firstName@1", "childTaxCredit@1", "otherDependents@1"].map((key) => at(f1040, key)), number.dependantTin).toEqual([
+        "X",
+        undefined,
+        "Riley",
+        undefined,
+        undefined,
+      ]);
+    }
+    // With no number she isn't listed, and Finish doesn't say a number would count her for the credit.
+    const none = golden("hoh-canadian-stepchild").input;
+    expect(notesOf(rules, new Evaluation(rules, none), "p1", "finish").filter((note) => note.includes("credit for other dependents"))).toEqual([]);
+    none.family.dependants[0]!.answers!.citizenOrResident = true;
+    expect(notesOf(rules, new Evaluation(rules, none), "p1", "finish")).toEqual([expect.stringContaining("Riley Lee needs a social security number, an ITIN or an ATIN")]);
+  });
+
   it("ticks the credit for other dependents for each child when the filer has no valid social security number", () => {
     const f1040 = formOf(print(golden("filer-without-ssn").input), "F1040");
     expect([at(f1040, "childTaxCredit@1"), at(f1040, "otherDependents@1")]).toEqual([undefined, "X"]);
@@ -427,6 +494,58 @@ describe("2025 US forms", () => {
     expect(printed("joint-seniors-one-ssn")).toEqual(["X", "X", "6000", undefined, "6000"]);
     // Filing separately: 65 or older, and no deduction for seniors.
     expect(printed("separate-senior-born-january-1")).toEqual(["X", undefined, "no S1A"]);
+  });
+
+  it("prints a business's tips on Schedule 1-A line 5, in line 6, and Part II's rows with them", () => {
+    // SUG-8950's case A1 (its golden case is us-2026's), with its printed lines: business tips only, none as an employee.
+    const input = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/s1a-business-tips-over-profit.json"), "utf8")).input as Golden["input"];
+    const s1a = formOf(print({ ...input, year: 2025 }), "S1A");
+    expect(["1", "3", "4", "4c", "5", "6", "7", "8", "9", "10", "11", "12", "13", "38"].map((key) => at(s1a, key))).toEqual([
+      "41858.7",
+      "41858.7",
+      undefined,
+      undefined,
+      "1858.7",
+      "1858.7",
+      "1858.7",
+      "41858.7",
+      "150000",
+      undefined,
+      undefined,
+      undefined,
+      "1858.7",
+      "1858.7",
+    ]);
+  });
+
+  it("leaves each person's deducted business tips out of Form 8995 line 1(c), as line 2 does", () => {
+    // SUG-8950's case A2: 12,000 of profit less 847.78 (half the SE tax) less the 2,500 of tips on Schedule 1-A line 5.
+    const a2 = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/s1a-w2-and-business-tips.json"), "utf8")).input as Golden["input"];
+    const single = formOf(print({ ...a2, year: 2025 }), "F8995");
+    expect(["qbi1", "2", "4"].map((key) => at(single, key))).toEqual(["8652.22", "8652.22", "8652.22"]);
+    // Filing jointly, each spouse's column (c) loses only their own tips: the spouse's business makes 2,000, less 141.30,
+    // less 500 of tips (under its own limit of 1,858.70).
+    const self = a2.answers.p1;
+    const joint = {
+      ...a2,
+      year: 2025,
+      people: [...a2.people, { id: "p2", name: "Wren Marsh", role: "spouse", birthDate: "1989-04-04", province: "FL", residentAllYear: true }],
+      family: { maritalStatus: "married", filingStatus: "joint", dependants: [] },
+      answers: {
+        p1: { ...self, partnerNotMarried: false, earlierMarriageInCommunityState: false },
+        p2: { ...self, hasWages: false, qualifiedTips: "0", businessIncome: "15000", businessCar: "13000", businessTips: "500" },
+      },
+    } as Golden["input"];
+    const both = formOf(print(joint), "F8995");
+    expect(["qbi1", "qbi2", "2"].map((key) => at(both, key))).toEqual(["8652.22", "1358.7", "10010.92"]);
+    // Filing separately, line 5 is 0: a business tips answer saved earlier leaves column (c) and line 2 alone.
+    const separate = {
+      ...joint,
+      family: { maritalStatus: "married", filingStatus: "separate", dependants: [] },
+      answers: { p1: { ...self, spouseItemizes: false, partnerNotMarried: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false } },
+    } as Golden["input"];
+    const alone = formOf(print(separate), "F8995");
+    expect(["qbi1", "2"].map((key) => at(alone, key))).toEqual(["11152.22", "11152.22"]);
   });
 
   it("fills Schedule 1-A's tips, overtime and car loan parts, each only when it has something", () => {
@@ -519,8 +638,14 @@ describe("2025 US forms", () => {
     const parent = print(golden("care-parent-who-cant-care").input);
     expect([at(formOf(parent, "F2441"), "firstName@1"), at(formOf(parent, "F2441"), "disabled@1")]).toEqual(["Grace", "X"]);
     expect(at(formOf(parent, "F1040"), "firstName@1")).toBeUndefined();
-    // Filing separately while living apart: box A.
-    expect(at(formOf(print(golden("care-separate-living-apart").input), "F2441"), "livedApart")).toBe("X");
+    // Filing separately while living apart: box A, with a niece in care (married persons who live apart need a child of
+    // yours, so this return stays married filing separately). With the daughter, the return is head of household, and
+    // box A is for married filing separately only (figures, SUG-8992 §3.3).
+    const separate = golden("care-separate-living-apart").input;
+    expect(at(formOf(print(separate), "F2441"), "livedApart")).toBeUndefined();
+    separate.family.dependants[0]!.answers!.relationship = "descendant";
+    expect(at(formOf(print(separate), "F1040"), "separate")).toBe("X");
+    expect(at(formOf(print(separate), "F2441"), "livedApart")).toBe("X");
   });
 
   it("fills FTB 3506's decimals (lines 7 and 9) on Side 1, one digit per box after the printed point, and nothing on Side 2", () => {
@@ -846,6 +971,35 @@ describe("2025 US forms", () => {
       const notes = notesOf(rules, new Evaluation(rules, yearBack(name)), "p1", "finish");
       expect(notes.filter((each) => each.startsWith("Form 8960, line 9b:")), name).toEqual([note]);
     }
+  });
+
+  it("prints Schedule 1 line 8t, New York's line 16 and FTB 3514 lines 15, 16 and 18 for a W-2 pension from a nonqualified plan (SUG-8916 D4, SUG-9157 CA7)", () => {
+    // us-2026's w2-box11-nqdc-eic.json and w2-box11-nqdc-new-york.json a year back: box 1's $9,000, all such a pension
+    // (box NQ), is on Schedule 1 line 8t, not line 1a, and New York's line 16, not line 1. The lines are 2026's too, whose
+    // golden cases they have: 2025 has only its printed rows (Chengjun Yuan's decision, SUG-9798).
+    const yearBack = (name: string): Golden["input"] => ({ ...(JSON.parse(readFileSync(resolve(GOLDEN, "../us-2026", `${name}.json`), "utf8")) as Golden).input, year: 2025 });
+    const federal = print(yearBack("w2-box11-nqdc-eic"));
+    expect(["8d", "8t", "9", "10"].map((key) => at(formOf(federal, "S1"), key))).toEqual([undefined, "9000", "9000", "9000"]);
+    expect(["1a", "1z", "8", "9", "11a"].map((key) => at(formOf(federal, "F1040"), key))).toEqual([undefined, undefined, "9000", "9000", "9000"]);
+    const ny = formOf(print(yearBack("w2-box11-nqdc-new-york")), "IT201");
+    expect(["1", "16", "17", "19"].map((key) => at(ny, key))).toEqual([undefined, "9000", "9000", "9000"]);
+
+    // FTB 3514, for a self-employed parent with a California W-2 of $6,000, $4,000 of it such a pension: line 16 is line 13
+    // less line 15 (no line 14), and line 18, the business's earned income, is line 19 less line 16.
+    const input = structuredClone(golden("ca-self-employed-parent").input);
+    input.answers.p1 = { ...input.answers.p1, hasWages: true };
+    input.slips.push({ id: "p1-w2-0", person: "p1", type: "W2", issuer: "Former Employer", boxes: { 1: "6000", 3: "2000", 5: "2000", 11: "4000", 15: "CA", 16: "6000", NQ: "4000" } });
+    const f3514 = formOf(print(input), "F3514");
+    expect(["13", "14", "15", "16", "17", "18", "19"].map((key) => at(f3514, key))).toEqual(["6000", undefined, "4000", "2000", undefined, "20446", "22446"]);
+  });
+
+  it("prints Schedule CA (540) rows 8tA and 9aA for such a pension, so column A's line 10 adds up (SUG-9912 M3)", () => {
+    // ca-hsa-wages, whose HSA prints Schedule CA, with a second California W-2 of $9,000, all such a pension. Line 10
+    // adds Section A's lines 1z to 7a, Section B's lines 1 to 7 and line 9a, not line 8t: line 9a is Schedule 1 line 9.
+    const input = structuredClone(golden("ca-hsa-wages").input);
+    input.slips.push({ id: "p1-w2-1", person: "p1", type: "W2", issuer: "Former Employer", boxes: { 1: "9000", 3: "0", 5: "0", 11: "9000", 15: "CA", 16: "9000", NQ: "9000" } });
+    const sca = formOf(print(input), "SCA540");
+    expect(["1aA", "1zA", "8tA", "9aA", "10A"].map((key) => at(sca, key))).toEqual(["70000", "70000", "9000", "9000", "79000"]);
   });
 
   it("writes Form 8863's decimals as a digit and three more, and fills page 2 for a dependant when no adult is a student", () => {

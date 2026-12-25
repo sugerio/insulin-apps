@@ -93,6 +93,18 @@ describe("the in-app Docs", () => {
     );
   });
 
+  it("tell someone who printed a 2025 US return with an IRA contribution or student loan interest to check it, and how to correct one filed", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const section = screen.getByRole("heading", { level: 2, name: "IRA contributions and student loan interest" }).closest("section")!.textContent;
+    // Leaving the benefits out of the phase-out's modified AGI gave too large a deduction to returns that printed.
+    expect(section).toMatch(/Taxi used to leave social security benefits out of the modified AGI of the IRA phase-out, so someone covered by a plan at work could deduct too much/);
+    // The IRA deduction and student loan interest change the AGI, which New York's and California's returns start from.
+    expect(section).toMatch(
+      /if you printed a 2025 US return before this changed, check it again\. A return already filed is corrected with Form 1040-X \(and New York's Form IT-201-X, or California's Form 540 with Schedule X, when it changes them\), which Taxi doesn't prepare\./,
+    );
+  });
+
   it("say that someone eligible for an HSA in no month of 2025 can't deduct any", async () => {
     await renderApp("/docs/us-tax-basics");
     await screen.findByRole("heading", { level: 1, name: "US tax basics" });

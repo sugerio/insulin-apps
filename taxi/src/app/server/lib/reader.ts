@@ -94,6 +94,8 @@ export function promptFor(context: ReadContext): string {
   const types = [...context.rules.slips.values()].map(
     (slip) =>
       `- ${slip.id}, ${slip.title}: ${slip.about}. Boxes: ${Object.entries(slip.boxes)
+        // A box the person enters, not printed on the slip (a W-2's box NQ), isn't read.
+        .filter(([box]) => !(box in slip.asked))
         .map(([box, label]) =>
           slip.codes[box]
             ? `${box} (${label}; a code, one of ${slip.codes[box].join(", ")}${slip.otherNames.includes(box) ? ", or any other name as printed" : ""})`

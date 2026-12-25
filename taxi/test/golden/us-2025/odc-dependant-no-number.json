@@ -19,7 +19,8 @@
 "paidOwnSupport":false,
 "filedJointReturn":false,
 "citizenOrResident":true,
-"releasedToOther":false
+"releasedToOther":false,
+"childMarried":false
 }
 }
 ]
@@ -44,6 +45,7 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
 "qualifiedOpportunityFund":false,

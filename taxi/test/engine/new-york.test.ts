@@ -38,7 +38,7 @@ const NO = {
   partnerNotMarried: false,
   earlierMarriageInCommunityState: false,
   hasHsa: false,
-  hasIraContribution: false,
+  hasIraContribution: false, hasRothContribution: false,
   hasItemized: false,
   hasValidSSN: true,
   canBeClaimed: false,
@@ -596,6 +596,52 @@ describe("the 2025 New York return", () => {
     expect(check(newYorker({ wages: "12000", answers: { nyRealPropertyCredit: true } }))[2]).toContain("IT-214");
     // New York City and Yonkers withholding count when the locality is named.
     expect(value(newYorker({ wages: "60000", locality: "nyc", box19: "1200", box20: "NYC" }), "IT201.73")).toBe("1200");
+  });
+
+  it("refuses the return of a married head of household not treated as unmarried for the care credit, which New York's rule isn't settled for", () => {
+    // Figures, SUG-8992 §3.4 and O9: married to a nonresident alien who lives with them, head of household through their
+    // child of 5, with care expenses, box 10 benefits or a carryover. Living apart (21(e)(4)) keeps the New York credit.
+    const REFUSED = /Which rule New York applies to you isn't settled, so Taxi doesn't prepare this New York return/;
+    const CARE = { householdEmployer: false, priorYearCare: false, careBenefitsCarriedOver: "0", careBenefitsForfeited: "0", careSpouseEarned: "0" };
+    const marriedHoh = (options: { answers?: Record<string, string | boolean>; expenses?: string; box10?: string; apart?: boolean; wages?: string }) => {
+      const input = newYorker({
+        wages: options.wages ?? "40000",
+        kids: [{ birthDate: "2020-03-03", answers: { careExpenses: options.expenses ?? "0", careAccountPaid: "0" } }],
+        answers: { spouseNonresidentAlien: true, livedApartLastSixMonths: options.apart ?? false, ...CARE, ...options.answers },
+      });
+      if (options.box10) input.slips[0]!.boxes["10"] = options.box10;
+      return { ...input, family: { ...input.family, maritalStatus: "married", filingStatus: "separate" } } as EngineInput;
+    };
+    const check = (input: EngineInput) => {
+      const evaluation = new Evaluation(rules, input);
+      return {
+        hoh: evaluation.line("p1", "US.marriedHoh").value?.toString(),
+        careUnmarried: evaluation.line("p1", "US.careUnmarried").value?.toString(),
+        federal: evaluation.line("p1", "F1040.24").status,
+        unhandled: evaluation.result().people[0]!.unhandled.join(" "),
+        credit: evaluation.line("p1", "IT216.14").value?.toString() ?? null,
+      };
+    };
+    const expenses = check(marriedHoh({ answers: { paidForCare: true }, expenses: "3000" }));
+    expect(expenses).toMatchObject({ hoh: "1", careUnmarried: "0" });
+    expect(expenses.federal).not.toBe("missing");
+    expect(expenses.unhandled).toMatch(REFUSED);
+    // Benefits only (line 12), and a carryover only (line 13), with no care expenses of {year}.
+    expect(check(marriedHoh({ answers: { paidForCare: false }, box10: "3000" })).unhandled).toMatch(REFUSED);
+    expect(check(marriedHoh({ answers: { paidForCare: true, careBenefitsCarriedOver: "1000" } })).unhandled).toMatch(REFUSED);
+    // No care: nothing to refuse, and whether they lived apart, which only the care credit would read, isn't asked.
+    expect(check(marriedHoh({ answers: { paidForCare: false } })).unhandled).not.toMatch(REFUSED);
+    // (Over the earned income credit's limit, whose own test of living apart would ask it.)
+    const noCare = marriedHoh({ answers: { paidForCare: false }, wages: "70000" });
+    delete noCare.answers.p1!.livedApartLastSixMonths;
+    const notAsked = new Evaluation(rules, noCare);
+    expect(notAsked.result().people[0]!.questions).not.toContain("livedApartLastSixMonths");
+    expect(notAsked.line("p1", "IT201.61").status).not.toBe("missing");
+    // Lived apart all of the last 6 months: treated as unmarried (21(e)(4)), so the New York credit is worked out as before.
+    const apart = check(marriedHoh({ answers: { paidForCare: true }, expenses: "3000", apart: true }));
+    expect(apart).toMatchObject({ hoh: "1", careUnmarried: "1" });
+    expect(apart.unhandled).not.toMatch(REFUSED);
+    expect(Number(apart.credit)).toBeGreaterThan(0);
   });
 
   it("refuses New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC, which no New York form takes to line 72, for either spouse", () => {

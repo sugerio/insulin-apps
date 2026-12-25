@@ -43,6 +43,7 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
 "qualifiedOpportunityFund":false,
@@ -55,7 +56,8 @@
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"couldFileJointlyYearOfDeath":true
 }
 },
 "slips":[

@@ -39,7 +39,7 @@ const NO = {
   partnerNotMarried: false,
   earlierMarriageInCommunityState: false,
   hasHsa: false,
-  hasIraContribution: false,
+  hasIraContribution: false, hasRothContribution: false,
   hasItemized: false,
   hasValidSSN: true,
   estimatedPayments: "0",
@@ -591,6 +591,15 @@ describe("the 2026 California return, in the rules it shares with 2025", () => {
     expect(california(finish(withTin("none")))).toEqual([
       "No California dependent exemption credit for Kid 1: Form 540, line 10, counts a dependent only with their SSN or ITIN on the return (R&TC 17054(d)). Someone living in the United States can get an ITIN whatever their immigration status, so form FTB 3568 isn't for them (FTB 3568 instructions). Once Kid 1 has a number (a social security number if they can get one, otherwise an ITIN applied for with Form W-7 with a federal return that claims a tax benefit for them), you can claim it with an amended Form 540 (check AMENDED at the top) and Schedule X",
     ]);
+    // A dependant living in Canada or Mexico may get no ITIN (only for a benefit such as head of household status, never
+    // the credit for other dependents), so form FTB 3568 is for them (tax check N4, SUG-9990).
+    const neighbour = withTin("none");
+    neighbour.family.dependants[0]!.answers = { ...neighbour.family.dependants[0]!.answers, citizenOrResident: false, residentCanadaMexico: true, childMarried: false };
+    expect(evaluate(neighbour).line("d0", "DEP.dependent").value?.toString()).toBe("1");
+    expect(california(finish(neighbour))).toEqual([
+      "No California dependent exemption credit for Kid 1 on this return: Form 540, line 10, counts a dependent only with their SSN or ITIN on the return (R&TC 17054(d)), or, for a dependent who lived in Canada or Mexico and can't get either number, with form FTB 3568 and documents of their identity and residence there, which Taxi doesn't prepare. The IRS issues Kid 1 an ITIN only with a federal return that claims head of household or qualifying surviving spouse status, the credit for child and dependent care, the American opportunity credit or the premium tax credit for them (not the credit for other dependents, which a resident of Canada or Mexico can't get), or for a return of their own (Instructions for Form W-7). If Kid 1 can get neither number, you can claim the credit with an amended Form 540 (check AMENDED at the top), Schedule X and form FTB 3568 (FTB 3568 instructions)",
+    ]);
+    expect(california(worksheet(neighbour))).toEqual([]);
     for (const tin of [null, "ssn", "itin", "renewing", "atin"]) expect(california(finish(withTin(tin)))).toEqual([]);
     expect(california(worksheet(withTin("applying")))).toEqual([]);
     expect(california(worksheet(withTin("none")))).toEqual([]);

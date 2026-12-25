@@ -25,6 +25,7 @@
 "hasLossCarryover":false,
 "hasHsa":true,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
 "qualifiedOpportunityFund":false,

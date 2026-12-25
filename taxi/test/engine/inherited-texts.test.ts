@@ -48,6 +48,10 @@ const EXCEPTIONS: Record<string, Record<string, string>> = {
     "lines.CAL.ownSenior.source: born 2026": "the Form 540 Booklet's 2025 sentence on a 65th birthday on January 1, 2026: SUG-4238",
     "lines.NYS.carePlanLimit.label: $5,000": "the dependent care benefits limit (careBenefitsMax) in New York's 2025 rules: SUG-4238",
     "lines.NYS.carePlanLimit.source: $5,000": "the same limit: SUG-4238",
+    // A qualifying surviving spouse's child (main's #99), whose source quotes the qualifying relative's gross income limit:
+    // it waits on a change of its own, which writes ${param.relativeIncomeLimit} ($5,300 in 2026), as
+    // rules/us/2025/dependants.yaml is held by other pull requests (#125, #127).
+    "lines.DEP.qssChild.source: $5,200": "the qualifying relative's gross income limit (relativeIncomeLimit) in the 2025 QSS condition 2: a change of its own",
   },
 };
 

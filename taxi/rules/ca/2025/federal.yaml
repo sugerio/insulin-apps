@@ -1044,7 +1044,7 @@ lines:
       line.T1.10100 + line.T1.10400 + line.T1.11300 + line.T1.11400 + line.T1.11500 + line.T1.11600 + line.T1.11900 + line.T1.12000
       + line.T1.12100 + line.T1.12500 + line.T1.12600 + line.T1.12700 + line.T1.12800 + line.T1.12900 + line.T1.12905 + line.T1.12906
       + line.T1.13000 + line.T1.13010 + line.T1.13500 + line.T1.13700 + line.T1.13900 + line.T1.14100 + line.T1.14300 + line.T1.14700
-      + line.SCOPE.departure + line.SCOPE.died + line.SCOPE.crypto
+      + line.SCOPE.departure + line.SCOPE.died + line.SCOPE.crypto + line.SCOPE.establishment
 
   # Leaving Canada: property other than Canadian real estate and registered plans is deemed sold on the day you left.
   SCOPE.departure:
@@ -1074,6 +1074,19 @@ lines:
     formula: >-
       if(answer.cryptoDisposed,
       unsupported("Selling, trading, spending or giving away crypto-assets may result in a disposition, which gives a capital gain or loss, or business income or a business loss. This app doesn't work them out yet"), 0)
+  # A business with a permanent establishment outside the province or territory of residence on December 31 (or on
+  # leaving Canada), or outside Canada (figures for SUG-8384, section 3): its income may have to be allocated on Form
+  # T2203, which replaces Form 428, can add the federal surtax on income earned outside Canada (row 127; 131 on the
+  # 5005-R) and changes the Quebec abatement (line 44000); a resident of Quebec works out Quebec's tax on form TP-22-V,
+  # and one of elsewhere with an establishment in Quebec may owe a TP-1 with form TP-25-V. Not worked out: refused,
+  # for a resident of Quebec on the TP-1 too, with the same words (qc.yaml QC.scope). Read only with self-employment,
+  # so a yes saved before self-employment was taken off changes nothing. Sources: Income Tax Regulations 2600 to 2606;
+  # Form T2203 (2025), page 1; canada.ca/line-42800; Guide 5000-G (2025), pages 49 and 50.
+  SCOPE.establishment:
+    label: A business with a permanent establishment outside the province or territory
+    formula: >-
+      if(answer.hasSelfEmployment and answer.businessOutsideProvince,
+      unsupported("A business with a permanent establishment outside the province or territory where you lived at the end of {year} (or when you left Canada), or outside Canada, isn't handled by this app yet. Its income may have to be allocated on Form T2203, Provincial and Territorial Taxes for Multiple Jurisdictions, which replaces Form 428 and can add a federal surtax on income earned outside Canada or change the Quebec abatement. If you lived in Quebec and the establishment was elsewhere in Canada, Quebec's tax is worked out on form TP-22-V; if you lived elsewhere and it was in Quebec, you may also have to file a Quebec return, with form TP-25-V"), 0)
 
   # Step 3 – Net income
   T1.20700:
@@ -1871,7 +1884,7 @@ lines:
   T1.42800:
     label: Provincial tax
     formula: 'if(person.province == "ON", line.ON428.90, if(person.province == "BC", line.BC428.91, if(person.province == "AB", line.AB428.75, if(person.province == "MB", line.MB428.82, if(person.province == "SK", line.SK428.82, if(person.province == "NB", line.NB428.97, if(person.province == "NL", line.NL428.105, if(person.province == "NS", line.NS428.99, if(person.province == "PE", line.PE428.97, if(person.province == "YT", line.YT428.79, if(person.province == "NT", line.NT428.66, if(person.province == "NU", line.NU428.66, if(person.province == "QC", 0, unsupported("Provincial tax for this province isn''t handled by this app"))))))))))))))'
-    source: "The Form 428 of your province or territory. A resident of Quebec has none: Quebec's tax is on the TP-1, and 5005-R line 42800 is only for Form T2203 (a business with a permanent establishment outside Quebec), which isn't handled"
+    source: "The Form 428 of your province or territory. A resident of Quebec has none: Quebec's tax is on the TP-1, and 5005-R line 42800 is only for Form T2203. A return with a business that had a permanent establishment outside the province or territory, or outside Canada, which may need Form T2203 in place of Form 428, is refused (SCOPE.establishment)"
   T1.42100:
     label: CPP contributions payable on self-employment income
     formula: 'if(person.province == "QC", 0, max(0, line.CPP.base + line.CPP.first + line.CPP.second - 2 * line.CPP.offset))'
@@ -1906,7 +1919,7 @@ lines:
   T1.44000:
     label: Refundable Quebec abatement
     formula: 'if(person.province == "QC", round(line.T1.42900 * param.quebecAbatementRate, 2), 0)'
-    source: "5005-R line 44000 (row 156) and canada.ca/line-44000: line 42900 × 16.5%, for a resident of Quebec on December 31. Form T2203 (a business with a permanent establishment outside Quebec) isn't handled"
+    source: "5005-R line 44000 (row 156) and canada.ca/line-44000: line 42900 × 16.5%, for a resident of Quebec on December 31. A return with a business that had a permanent establishment outside Quebec, where Form T2203 works out the abatement on Quebec's share of the income only, is refused (SCOPE.establishment)"
   # Federal Worksheet, line 45200 – the refundable medical expense supplement
   MED.earned:
     label: Earnings for the refundable medical expense supplement

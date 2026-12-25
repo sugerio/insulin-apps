@@ -2,14 +2,13 @@
 // one <h1>, the gateway's CSP and no inline script or style; the two-level navigation lists every section in level 1
 // and the open section's pages in level 2, in a menu on narrow screens too, and is all the layout adds around the
 // breadcrumb, article, previous and next and table of contents; unknown pages are 404; images come only from the
-// DOCS_ASSETS binding, at /docs/assets/*; llms.txt lists every page; and check:docs fails while the generated module
-// is stale.
+// DOCS_ASSETS binding, at /docs/assets/*; llms.txt lists every page; and the generated module is never committed:
+// typecheck and test build it, and check:docs builds the docs without writing anything.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { readFile, readdir, stat } from 'node:fs/promises'
+import { join, relative, sep } from 'node:path'
 import { createElement, Fragment } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { listApps } from '../../../scripts/list-apps.mjs'
@@ -371,6 +370,17 @@ test('llms.txt lists every page, llms-full.txt and the .md addresses carry their
   }
 })
 
+function runGit(args) {
+  return new Promise((accept, reject) => {
+    const child = spawn('git', args, { cwd: repositoryDir, stdio: ['ignore', 'pipe', 'pipe'] })
+    let output = ''
+    child.stdout.on('data', (chunk) => { output += chunk })
+    child.stderr.on('data', (chunk) => { output += chunk })
+    child.on('error', reject)
+    child.on('exit', (code) => accept({ code, output }))
+  })
+}
+
 function runCheck(args) {
   return new Promise((accept, reject) => {
     const child = spawn(process.execPath, [join(gatewayDir, 'scripts', 'build-docs.mjs'), ...args], { stdio: ['ignore', 'pipe', 'pipe'] })
@@ -382,21 +392,27 @@ function runCheck(args) {
   })
 }
 
-test('the committed docs module matches a fresh build (npm run check:docs), and the check fails while it is stale', async () => {
-  assert.ok(await docsAreCurrent(), 'src/assets/docs-content.ts is stale: run `npm run build:docs`')
-  const dir = await mkdtemp(join(tmpdir(), 'docs-check-'))
-  try {
-    const stale = join(dir, 'docs-content.ts')
-    await writeFile(stale, (await readFile(DOCS_MODULE, 'utf8')).replace('Insulin Apps documentation', 'Insulin Apps documentation, edited'))
-    const failed = await runCheck(['--check', '--out', stale])
-    assert.equal(failed.code, 1)
-    assert.match(failed.output, /is stale: run `npm run build:docs`/)
-    await writeFile(stale, await readFile(DOCS_MODULE, 'utf8'))
-    assert.equal((await runCheck(['--check', '--out', stale])).code, 0, 'a current copy passes')
-    assert.equal((await runCheck(['--check', '--allow-todo'])).code, 1, '--check takes no --allow-* option')
-  } finally {
-    await rm(dir, { recursive: true, force: true })
-  }
+test('docs-content.ts is generated, never committed: git ignores it, and typecheck and test build it first', async () => {
+  const module = relative(repositoryDir, DOCS_MODULE).split(sep).join('/')
+  const tracked = await runGit(['ls-files', '--', module])
+  assert.equal(tracked.code, 0, tracked.output)
+  assert.equal(tracked.output, '', `${module} is generated: \`git rm --cached\` it`)
+  assert.equal((await runGit(['check-ignore', '--quiet', '--no-index', '--', module])).code, 0, `.gitignore leaves ${module} out`)
+  const { scripts } = JSON.parse(await readFile(join(gatewayDir, 'package.json'), 'utf8'))
+  assert.equal(scripts.pretypecheck, 'npm run build:docs')
+  assert.equal(scripts.pretest, 'npm run build:docs')
+})
+
+test('npm run check:docs builds the docs and writes nothing; the tests ran on a fresh build', async () => {
+  assert.ok(await docsAreCurrent(), 'src/assets/docs-content.ts is older than the docs: run the tests with `npm test`, which builds it first')
+  const before = await stat(DOCS_MODULE)
+  const checked = await runCheck(['--check'])
+  assert.equal(checked.code, 0, checked.output)
+  assert.match(checked.output, /^check:docs: \d+ pages build\n$/)
+  assert.equal((await stat(DOCS_MODULE)).mtimeMs, before.mtimeMs, 'the module is left as it was')
+  const refused = await runCheck(['--check', '--allow-todo'])
+  assert.equal(refused.code, 1, '--check takes no --allow-* option')
+  assert.match(refused.output, /^build:docs: --check takes no --allow-\* option\n$/)
   const module = await readFile(DOCS_MODULE, 'utf8')
   assert.doesNotMatch(module, /<script|<style|\\u003cscript|\sstyle=\\"/i, 'no script or style in the generated pages')
 })

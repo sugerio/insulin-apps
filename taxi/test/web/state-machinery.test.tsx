@@ -35,9 +35,12 @@ describe("a 2026 US year", () => {
     await renderApp("/returns/2026-us", { seed: async (server) => void (await seed(server)) });
     expect(await screen.findByRole("heading", { name: "Personal info" })).toBeTruthy();
     const state = screen.getByLabelText("State on December 31") as HTMLSelectElement;
-    expect(within(state).getByRole("group", { name: "State return prepared here too" }).textContent).toBe("CaliforniaNew YorkOhioVermont");
+    expect(within(state).getByRole("group", { name: "State return prepared here too" }).textContent).toBe("CaliforniaNew YorkOhioPennsylvaniaVirginiaVermont");
     expect(within(within(state).getByRole("group", { name: "Federal return only" })).queryByRole("option", { name: "Vermont" })).toBeNull();
-    expect(screen.getByText("Taxi prepares your federal return only. File your Pennsylvania return with other software.")).toBeTruthy();
+    // Pennsylvania has a folder of its own for 2026 (rules/us/2026/states/pa/); Oregon has none.
+    expect(screen.queryByText(/Taxi prepares your federal return only/)).toBeNull();
+    fireEvent.change(state, { target: { value: "OR" } });
+    expect(screen.getByText("Taxi prepares your federal return only. File your Oregon return with other software.")).toBeTruthy();
     fireEvent.change(state, { target: { value: "VT" } });
     expect(screen.queryByText(/Taxi prepares your federal return only/)).toBeNull();
     fireEvent.change(state, { target: { value: "WA" } });

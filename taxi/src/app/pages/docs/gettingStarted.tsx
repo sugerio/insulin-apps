@@ -45,8 +45,9 @@ export const gettingStarted: DocTopic = {
             California earned income tax credit and the renter's credit), and for a New York resident New York's Form IT-201 (with the New York
             City tax, the Empire State child credit and Form IT-2), each printed after the federal forms on the state's own forms and mailed apart
             (New York's amounts with a minus sign for a loss and no commas, as New York asks).
-            For another state, it prepares the federal return only; Ohio's 2026 return (Form IT 1040) comes when Taxi offers 2026 for the
-            United States. A state's return is a full-year resident's: it says so, and isn't printed,
+            Virginia's Form 760 comes with the 2026 US year, when <b>Returns</b> offers it. Ohio's 2026 return (Form IT 1040) comes when Taxi
+            offers 2026 for the United States.
+            For another state, it prepares the federal return only. A state's return is a full-year resident's: it says so, and isn't printed,
             for a part-year resident or nonresident, state tax withheld for another state, or a couple filing jointly who lived in two states. For a
             Washington resident, Finish says when Washington's capital gains excise tax return, which Taxi doesn't prepare, is due (from
             2026). It says on the return when something it doesn't handle yet applies. See{" "}

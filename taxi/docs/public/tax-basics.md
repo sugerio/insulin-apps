@@ -278,6 +278,13 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   credit's age of 18 and its AMT limit for a dependent under 24. A child's age, and the earned income credit's upper age
   (under 65), count from the birthday itself. 65 or older also gives the deduction for seniors (Schedule 1-A), up to
   $6,000 for each person with a social security number valid for work, but none when married filing separately.
+- **Tips.** Tips received in a job on the IRS's list of tipped occupations are deducted on Schedule 1-A, up to $25,000
+  for the return, and less from $150,000 of modified AGI ($300,000 jointly): an employee's tips (box 7 of the W-2 shows
+  those reported to the employer), and tips received in your own business, which can't be more than that business's net
+  profit less the deductible half of its self-employment tax. The business tips deducted aren't qualified business
+  income (Form 8995). Married filing separately, or without a social security number valid for work, there is no tips
+  deduction. Taxi doesn't work out a business's tips when the deduction is limited (more than $25,000 of tips, or
+  modified AGI of $151,000 or more, $301,000 jointly): it says so.
 - **Capital gains.** A gain on something you held more than a year, and qualified dividends, are taxed at 0%, 15% or
   20%, less than other income. A capital loss lowers your income by $3,000 at most in a year; the rest carries over,
   worked out on the Capital Loss Carryover Worksheet in the next year's Instructions for Schedule D. Qualified dividends
@@ -462,8 +469,9 @@ gifts, whether any of them went to an organization line 12f doesn't take, and ho
 the return can't be finished until it is answered. Taxi takes the gifts on line 12f or Schedule A, whichever deducts
 more. Income still asks your qualified tips and overtime pay, and starts them from box 12 of your W-2s, codes TP and TT.
 Taxi takes no more overtime than code TT, and Finish and the worksheet say when your answer was more and what was
-taken; tips over code TP aren't worked out, on any return, as Taxi doesn't prepare Form 4137. Tips and overtime on a
-Form 1099 aren't taken: an amount in a 1099-NEC's box 1b or 1d shows as not handled. The other new W-2 boxes change
+taken; tips over code TP aren't worked out, on any return, as Taxi doesn't prepare Form 4137. A business's tips are the
+amount you enter on the tips card, not read from a Form 1099, and overtime on a Form 1099 isn't taken: an amount in a
+1099-NEC's box 1b or 1d shows as not handled. The other new W-2 boxes change
 nothing. A Form 1099-R from a Trump account (box 7c checked) isn't worked out. With
 mortgage insurance premiums in box 5 of
 a Form 1098, Taxi asks whether any are for periods after 2026 (each of you about your own Forms 1098, on a joint

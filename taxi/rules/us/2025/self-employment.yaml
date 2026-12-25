@@ -297,10 +297,19 @@ lines:
     source: "Schedule 1, line 26: the HSA deduction and the IRA deduction (adjustments.yaml), the deductible part of self-employment tax, and the student loan interest deduction (education.yaml); no other adjustment is worked out"
 
   # Form 8995: qualified business income deduction, at or below the threshold.
+  # The business tips deducted on Schedule 1-A line 5 aren't qualified business income. When the tips deduction is
+  # limited (line 13 less than line 6), no source says how much of the business tips that leaves out: refused, a scope
+  # boundary of this app (SUG-8950 Fix A, Taxi Lead's answer on card 4dcdea9e), not a tax position.
   F8995.2:
     label: Qualified business income
-    formula: "line.S1.3 - line.S1.15"
-    source: "Form 8995, lines 1 and 2: each business's net profit less the deductible part of its self-employment tax (Instructions for Form 8995)"
+    formula: >-
+      if(line.S1A.5 > 0, if(line.S1A.13 < line.S1A.6,
+      unsupported("Tips from your business when the tips deduction is limited (more than $25,000 of tips, or modified AGI of $151,000 or more, $301,000 jointly): the IRS gives no rule yet for how much of them Form 8995 leaves out of qualified business income, and this app doesn't work it out"),
+      line.S1.3 - line.S1.15 - line.S1A.5), line.S1.3 - line.S1.15)
+    source: >-
+      Form 8995, lines 1 and 2: each business's net profit less the deductible part of its self-employment tax, less the
+      qualified tips deducted from it on Schedule 1-A, line 5 (IRC 199A(c)(4)(D), P.L. 119-21 sec. 70201(d); Instructions
+      for Form 8995, "Excludable tip income")
   F8995.5:
     label: Qualified business income component
     formula: "round(max(0, line.F8995.2) * param.qbiRate, 2)"

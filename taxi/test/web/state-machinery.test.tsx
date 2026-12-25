@@ -110,7 +110,7 @@ describe("a 2026 US year", () => {
 
     // Income asks the qualified tips and overtime, each starting from its code, not from box 7.
     await router.navigate(`/returns/2026-us/${alexId}/income`);
-    const tips = (await screen.findByRole("textbox", { name: "Qualified tips" })) as HTMLInputElement;
+    const tips = (await screen.findByRole("textbox", { name: "Qualified tips as an employee" })) as HTMLInputElement;
     const card = tips.closest("[data-slot=card]") as HTMLElement;
     expect(within(card).getByText(/From your documents: \$9,000\.00/)).toBeTruthy();
     expect(within(card).getByText(/From your documents: \$1,200\.00/)).toBeTruthy();

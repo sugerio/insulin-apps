@@ -59,7 +59,8 @@
 "w2WagesWorkInCanada":"0",
 "foreignBonaFide":true,
 "usGovernmentPay":false,
-"unreportedTips":"no"
+"unreportedTips":"no",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

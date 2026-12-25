@@ -36,7 +36,8 @@
 "died":"no",
 "registeredPartnerInCommunityState":false,
 "hasMarketplace":false,
-"indirectRollover":false
+"indirectRollover":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

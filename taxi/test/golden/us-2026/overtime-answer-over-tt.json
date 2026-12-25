@@ -38,7 +38,8 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
-"unreportedTips":"no"
+"unreportedTips":"no",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

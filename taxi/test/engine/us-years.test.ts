@@ -182,6 +182,9 @@ describe("the year in the US rule texts", () => {
       [
         ...["F6251.4", "F2441.8", "US.educationAllowed", "DEP.aotc30", "DEP.llc31", "F1040.13a", "F1040.14", "SA.10", "SA.11", "SA.12", "SA.17"],
         ...["US.itemizes", "F1040.33", "F8995.11"],
+        // the $400 minimum (line 16) gives a deduction with line 14 at 0, so a loss carried forward is asked there too
+        // (SUG-10214 M1)
+        "F8995.15",
         // the 30% limit's guard on gifts (SUG-8677 §8.3)
         "SA.14",
         // the 2026 Form 1099-R's box 7a and 7c, and the 1099-NEC's box 1a
@@ -195,6 +198,8 @@ describe("the year in the US rule texts", () => {
         // Form 8960 line 9b, refused over IRC 68's threshold until the Lines 9 and 10 Section 68 Limitation Worksheet is
         // worked out (SUG-8950 §D.3, SUG-8957)
         "F8960.9b",
+        // the 2026 W-2's railroad retirement in box 14a and its code TA (SUG-8970 §1.1 and §2)
+        "SCOPE.w2Form",
       ].sort(),
     );
     const relabelled = written.filter((id) => compiled2026.lines[id]!.label !== compiled2025.lines[id]!.label);

@@ -16,6 +16,7 @@
 "answers":{
 "p1":{
 "hasSelfEmployment":true,
+"businessOutsideProvince":false,
 "businessCcaClass":"class10",
 "hasRentalIncome":false,
 "rentalCcaClass":"none",

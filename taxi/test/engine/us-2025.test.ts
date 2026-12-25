@@ -581,6 +581,9 @@ describe("self-employment: Schedules C, SE and 1, and Form 8995", () => {
         businessIncome: income,
         businessExtras: "none",
         ...Object.fromEntries(expenses.map((name) => [`business${name}`, "0"])),
+        // No notary public fees, and no loss carried forward to Form 8995 (SUG-9845).
+        notaryFees: false,
+        qbiLossCarryforward: false,
         ...extra,
       },
     });

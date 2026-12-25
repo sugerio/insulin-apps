@@ -481,6 +481,44 @@ test('--gateway-only deploys the gateway with every discovered app binding and n
   ])
 })
 
+test("the gateway's deploy builds its docs module first, without any deploy setting; a page that doesn't build stops it", async () => {
+  const root = await fixtureRepository()
+  const gatewayDirectory = join(root, '.github', 'hosting', 'gateway')
+  const buildDocs = { command: 'npm', args: ['run', 'build:docs'], cwd: gatewayDirectory }
+  for (const options of [{ gatewayOnly: true }, {}, { skipBuild: true }]) {
+    const out = await tempDirectory('deploy-gateway-docs-')
+    await deployApps({ root, out, environment: settings(), dryRun: true, ...options })
+    const { commands } = JSON.parse(await readFile(join(out, 'plan.json'), 'utf8'))
+    assert.deepEqual(commands[0], buildDocs, `${JSON.stringify(options)}: the docs before anything is built, migrated or deployed`)
+    assert.equal(commands.filter(({ args }) => args[1] === 'build:docs').length, 1)
+  }
+  const appOnly = await tempDirectory('deploy-app-docs-')
+  await deployApps({ root, out: appOnly, environment: settings(), dryRun: true, skipBuild: true, only: 'beta' })
+  const { commands } = JSON.parse(await readFile(join(appOnly, 'plan.json'), 'utf8'))
+  assert.ok(!commands.some(({ args }) => args[1] === 'build:docs'), "an app's deploy doesn't build the gateway's docs")
+
+  // Run for real: the build sees none of the deploy's settings, and its failure stops the deploy there.
+  await gatewayFiles(root)
+  const environment = settings({ GATEWAY_SECRET_KEY: Buffer.alloc(32, 7).toString('base64'), APP_SECRETS_JSON: '{}', APP_VARS_JSON: '{}', SUPER_CLOUDFLARE_API_TOKEN: 'dummy-super-token' })
+  const calls = []
+  await assert.rejects(
+    () => deployApps({
+      root, environment, gatewayOnly: true, fetchImpl: () => assert.fail('called Cloudflare'),
+      spawn: (command, args, options) => {
+        calls.push([command, ...args])
+        assert.equal(options.cwd, gatewayDirectory)
+        for (const name of ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'GOOGLE_CLIENT_SECRET', 'TURNSTILE_SECRET_KEY', 'GATEWAY_SECRET_KEY', 'SUPER_CLOUDFLARE_API_TOKEN', 'APP_SECRETS_JSON', 'APP_VARS_JSON']) {
+          assert.ok(!(name in options.env), `${name} reached the docs build`)
+        }
+        assert.notEqual(options.env.NODE_ENV, 'production', 'the docs build as the tests build them')
+        return { status: 1, stdout: '', stderr: 'build:docs: a page failed\n' }
+      },
+    }),
+    /npm run build:docs failed with exit code 1/,
+  )
+  assert.deepEqual(calls, [['npm', 'run', 'build:docs']], 'nothing migrated or deployed')
+})
+
 test('a release deploy tags every Worker version with the release and its commit, and takes nothing else', async () => {
   const root = await fixtureRepository()
   const out = await tempDirectory('deploy-apps-release-')
@@ -523,6 +561,12 @@ test('a mocked deployment creates missing databases and removes its mode-600 sec
   let secretFile
   const spawn = (command, args, options) => {
     commands.push(args)
+    // The docs module, built before anything else and without the deploy's settings.
+    if (args[1] === 'build:docs') {
+      assert.equal(commands.length, 1)
+      assert.ok(!('CLOUDFLARE_API_TOKEN' in options.env))
+      return { status: 0, stdout: '', stderr: '' }
+    }
     assert.equal(options.env.CLOUDFLARE_API_TOKEN, 'dummy-api-token-value')
     assert.equal(options.env.CLOUDFLARE_ACCOUNT_ID, 'dummy-account')
     assert.ok(!('GOOGLE_CLIENT_SECRET' in options.env))

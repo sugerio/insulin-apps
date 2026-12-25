@@ -1,0 +1,172 @@
+# What Pennsylvania's return asks a full-year resident, beyond the federal return's questions (SUG-7127, Appendix A.3).
+# Each is asked only when a line or a form to add reads it, so only of a Pennsylvania resident, and most only when they
+# matter. On a joint PA-40, the questions about the return as a whole (where you lived, the payments, tax forgiveness) are
+# asked of the person preparing, for both of you; those about one person's own forms or contributions, of each.
+questions:
+  paLocality:
+    type: choice
+    module: about
+    ask: Did you live in Philadelphia on December 31, {year}?
+    options: [philadelphia, elsewhere]
+    optionLabels:
+      philadelphia: Yes, in the City of Philadelphia
+      elsewhere: No, elsewhere in Pennsylvania
+    help: >-
+      Philadelphia has its own Wage Tax and School Income Tax; the rest of Pennsylvania has a local earned income tax,
+      filed with the local tax collector. Taxi prepares neither, and says on Finish what to file. On a joint return,
+      answer for where you both lived.
+  paOtherItems:
+    type: boolean
+    module: income
+    ask: >-
+      In {year}, you had unreimbursed employee business expenses, Pennsylvania restricted tax credits (Schedule OC),
+      active-duty military pay, distributions from a nonqualified deferred compensation plan, or a sale of U.S. or
+      Pennsylvania bonds issued before February 1, 1994
+    help: >-
+      Pennsylvania's return treats these its own way (PA Schedules UE and OC, and the PA-40 instructions), which Taxi's
+      Pennsylvania return doesn't cover yet. On a joint return, answer for both of you.
+  paSeparateRequired:
+    type: boolean
+    module: about
+    ask: >-
+      Either of you owes child or spousal support, another debt to the Pennsylvania Department of Human Services, or a
+      court-ordered obligation from a criminal case
+    help: >-
+      A married couple then files separate PA-40s, even with a joint federal return (PA-40 instructions, Married, Filing
+      Separately).
+  paRetiredFromPlan:
+    type: boolean
+    module: income
+    ask: >-
+      These pension or annuity payments (Form 1099-R, code 7 or 2) are from an employer's retirement plan you retired from
+      after meeting its age or years-of-service conditions
+    help: >-
+      Pennsylvania doesn't tax those payments. It taxes other pensions and annuities by its own rules, which Taxi doesn't
+      work out yet. Ask the plan's administrator if you aren't sure.
+  paExemptInterestPa:
+    type: money
+    module: income
+    default: 0
+    ask: Of your tax-exempt interest (Form 1099-INT, box 8), the part from bonds of Pennsylvania or its towns, school districts and authorities
+    help: >-
+      Pennsylvania taxes interest from other states' bonds, and doesn't tax interest from Pennsylvania's own (PA Schedule
+      A, line 6). Enter 0 if none of it is.
+  paExemptDividends:
+    type: money
+    module: income
+    default: 0
+    ask: Of your dividends (Form 1099-DIV, boxes 1a and 12), the part a fund paid from U.S. government or Pennsylvania obligations
+    help: >-
+      The fund's year-end statement gives the share from such obligations, which Pennsylvania doesn't tax (PA Schedule B,
+      line 3). Usually 0.
+  pa529:
+    type: money
+    module: deductions
+    ask: Your contributions in {year} to 529 college savings plans
+    default: 0
+    help: >-
+      Pennsylvania deducts them (PA Schedule O, line 2): count no more than $19,000 for each beneficiary, contributions
+      made by December 31, and no rollovers. Each beneficiary's name and SSN go on Schedule O, by hand.
+  paAble:
+    type: money
+    module: deductions
+    ask: Your contributions in {year} to PA ABLE accounts
+    default: 0
+    help: >-
+      Pennsylvania deducts up to $19,000 for each contributor (PA Schedule O, line 4), and no more than $19,000 can go into
+      one account from everyone together.
+  paEstimatedPayments:
+    type: money
+    module: credits
+    ask: Pennsylvania estimated tax you paid for {year}
+    default: 0
+    help: Paid with Form PA-40 ES or on myPATH (PA-40, line 15). On a joint return, both of yours.
+  paPriorYearCredit:
+    type: money
+    module: credits
+    ask: Your {lastYear} Pennsylvania overpayment applied to {year}
+    default: 0
+    help: The part of your {lastYear} PA-40 refund you asked to be credited to {year} (PA-40, line 14).
+  paExtensionPayment:
+    type: money
+    module: credits
+    ask: Pennsylvania tax paid with a {year} extension request
+    default: 0
+    help: Paid with Form REV-276 (PA-40, line 16).
+  paUseTax:
+    type: money
+    module: credits
+    ask: Pennsylvania use tax you owe on {year} purchases
+    default: 0
+    help: >-
+      Use tax is due on things bought online, by mail or out of state without Pennsylvania sales tax. The PA-40
+      booklet's Use Tax Worksheet, or its Table 1 by income, works it out (PA-40, line 25, where 0 is written if you owe
+      none).
+  # Schedule SP's eligibility income that isn't on Taxi's slips (Section III, lines 3, 4, 5, 9 and 10): asked only when
+  # tax forgiveness could apply.
+  paSpAlimony:
+    type: money
+    module: credits
+    ask: Alimony you received in {year}
+    default: 0
+    help: Pennsylvania counts it in the income that decides tax forgiveness (PA Schedule SP, line 3). On a joint return, both of yours.
+  paSpInsurance:
+    type: money
+    module: credits
+    ask: Life insurance proceeds, inheritances and survivor annuities you received in {year}
+    default: 0
+    help: >-
+      Pennsylvania counts them in the income that decides tax forgiveness (PA Schedule SP, line 4), with a survivor's
+      annuity reported on a Form 1099-R with code 7. A death distribution on a 1099-R with code 4 is counted already. On a
+      joint return, both of yours.
+  paSpGifts:
+    type: money
+    module: credits
+    ask: Nontaxable gifts, awards and prizes you received in {year}
+    default: 0
+    help: Pennsylvania counts them in the income that decides tax forgiveness (PA Schedule SP, line 5). On a joint return, both of yours.
+  paSpEducation:
+    type: money
+    module: credits
+    ask: Nontaxable scholarships, grants and tuition reductions you received in {year}
+    default: 0
+    help: Pennsylvania counts them in the income that decides tax forgiveness (PA Schedule SP, line 9). On a joint return, both of yours.
+  paSpOther:
+    type: money
+    module: credits
+    ask: Other money you received in {year} for your own use that isn't taxed
+    default: 0
+    help: >-
+      Foster care payments, support from outside your household, cash or property from others for your personal use,
+      nontaxable payments from a cafeteria plan for hospitalization, sickness, disability or death, and personal use of
+      an employer's property (PA Schedule SP, line 10). Someone claimed as a dependent also counts the child support paid
+      to their parent for them. Not social security, retirement benefits, child support you received or workers'
+      compensation. On a joint return, both of yours.
+  paSeparated:
+    type: boolean
+    module: credits
+    ask: >-
+      You and your spouse were separated in {year}: under a written separation agreement, or living apart for all of the
+      last six months of {year}
+    help: >-
+      Filing separately, a married couple who weren't separated claim Pennsylvania's tax forgiveness on both of their
+      incomes (PA Schedule SP, Section I, lines 2 and 3), which Taxi doesn't work out yet; separated, each claims it on
+      their own income.
+  paClaimerQualifies:
+    type: boolean
+    module: credits
+    ask: >-
+      The person who claims you as a dependent is your parent (natural, adoptive or step), grandparent or foster parent,
+      and qualifies for Pennsylvania tax forgiveness
+    help: >-
+      A dependent gets tax forgiveness only as a dependent on the PA Schedule SP of a parent, grandparent or foster parent
+      who qualifies for it (PA Schedule SP, line 1b; its instructions, Who Is Eligible and Section II). An aunt, uncle or unrelated person
+      can't claim you for it, even when they claim you on their federal return.
+  paGrandchild:
+    type: boolean
+    module: about
+    dependant: true
+    ask: This dependant is your grandchild
+    help: >-
+      Pennsylvania's tax forgiveness counts a grandchild as a dependent child, but not a niece or nephew (PA Schedule SP,
+      Section II).

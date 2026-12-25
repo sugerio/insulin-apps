@@ -35,7 +35,8 @@
 "hasValidSSN":true,
 "died":"no",
 "registeredPartnerInCommunityState":false,
-"hasMarketplace":false
+"hasMarketplace":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

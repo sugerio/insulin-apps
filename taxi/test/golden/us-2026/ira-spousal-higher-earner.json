@@ -43,7 +43,8 @@
 "hasRothContribution":false,
 "coveredByPlan":false,
 "wantsPublicBenefit":"yes",
-"publicBenefitEligibleJoint":"yes"
+"publicBenefitEligibleJoint":"yes",
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":true,
@@ -72,7 +73,8 @@
 "digitalAssets":false,
 "hasValidSSN":true,
 "died":"no",
-"coveredByPlan":false
+"coveredByPlan":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

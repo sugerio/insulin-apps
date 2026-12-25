@@ -78,7 +78,8 @@
 "died":"no",
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
-"caHomeownerExemption":false
+"caHomeownerExemption":false,
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":false,

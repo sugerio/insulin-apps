@@ -45,6 +45,7 @@ export const gettingStarted: DocTopic = {
             California earned income tax credit and the renter's credit), and for a New York resident New York's Form IT-201 (with the New York
             City tax, the Empire State child credit and Form IT-2), each printed after the federal forms on the state's own forms and mailed apart
             (New York's amounts with a minus sign for a loss and no commas, as New York asks).
+            Virginia's Form 760 comes with the 2026 US year, when <b>Returns</b> offers it.
             For another state, it prepares the federal return only. A state's return is a full-year resident's: it says so, and isn't printed,
             for a part-year resident or nonresident, state tax withheld for another state, or a couple filing jointly who lived in two states. For a
             Washington resident, Finish says when Washington's capital gains excise tax return, which Taxi doesn't prepare, is due (from
@@ -53,7 +54,11 @@ export const gettingStarted: DocTopic = {
           </p>
           <p>
             <b>Who it is for in Canada:</b> residents of every province and territory, also in the year they moved to or from Canada (except in Quebec),
-            with income from work, pensions, EI, investments, self-employment (a business, a profession, farming or fishing), rent or abroad. For
+            with income from work, pensions, EI, investments, self-employment (a business, a profession, farming or fishing), rent or abroad. It
+            doesn't yet handle a business with a permanent establishment (a fixed place of business, such as an office, a shop or a woodlot)
+            outside the province or territory where you lived at the end of the year, or outside Canada, whose income may have to be allocated on
+            Form T2203 in place of Form 428 (and, for Quebec's tax, on form TP-22-V or TP-25-V): Income asks it of every return with
+            self-employment, and a yes isn't handled. For
             a Quebec resident it also prepares the Quebec return (TP-1) from the RL slips, and prints it on Revenu Québec's forms, in English or
             French, after the federal ones: the two returns are mailed apart, the federal one to the CRA and the TP-1 to Revenu Québec, each
             signed. It doesn't yet prepare a Quebec return for the year of a move to or from Canada, with a T-slip that comes without its RL slip
@@ -112,7 +117,10 @@ export const gettingStarted: DocTopic = {
               Under <b>Add to your return</b>, add the other kinds of income you had. One added without its slip is missing, to upload or enter
               right there. Self-employment, rental income, income earned abroad and a sale of real estate are groups: their card asks what
               they need, and shows a part only once it applies (a class's capital cost allowance once you pick the class, the years of a
-              home that was your residence only some of the years). What you don't add counts as none. For a Quebec resident whose T4s show
+              home that was your residence only some of the years). What you don't add counts as none. Once self-employment is on the return,
+              Income also asks whether a business of yours had a place of business outside the province or territory where you lived at the end
+              of the year, or outside Canada. No answer is assumed, so the return isn't worked out until you answer (saving Income without adding
+              it answers no), and a yes isn't handled yet. For a Quebec resident whose T4s show
               more employment income than their RL-1s, Income also asks for the benefits Quebec doesn't tax, such as a monthly public transit
               pass your employer provided for getting to work: it is in T4 box 14 but not in RL-1 box A. Enter the whole difference, to the
               cent, if all of it is such benefits; Finish points back to this question when the slips still don't match.

@@ -38,7 +38,8 @@
 "iraContribution":"7500",
 "hasRothContribution":true,
 "rothContribution":"7500",
-"coveredByPlan":false
+"coveredByPlan":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[{"id":"p1-w2-0","person":"p1","type":"W2","issuer":"Harbor Co","boxes":{"1":"60000","2":"6000"}}]

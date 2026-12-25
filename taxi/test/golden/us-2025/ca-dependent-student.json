@@ -39,7 +39,8 @@
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
 "hasValidSSN":true,
-"died":"no"
+"died":"no",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

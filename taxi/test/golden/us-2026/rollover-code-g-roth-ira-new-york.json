@@ -46,7 +46,8 @@
 "nySalesTax":"0",
 "nyGovernmentPension":"0",
 "nyRealPropertyCredit":false,
-"indirectRollover":false
+"indirectRollover":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

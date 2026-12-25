@@ -64,7 +64,10 @@
 "hasValidSSN":true,
 "died":"no",
 "hasMarketplace":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"qbiLossCarryforward":false,
+"notaryFees":false,
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":true,
@@ -102,7 +105,9 @@
 "nyRealPropertyCredit":false,
 "digitalAssets":false,
 "hasValidSSN":true,
-"died":"no"
+"died":"no",
+"qbiLossCarryforward":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

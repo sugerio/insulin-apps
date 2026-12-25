@@ -327,7 +327,10 @@ questions:
     help: >-
       Taxi doesn't ask for the number or keep it: you write it on the return. An ITIN not used on a federal tax return for
       2022, 2023 or 2024 has expired, and so has one issued before 2013 that was never renewed. It is renewed with Form
-      W-7 sent with the return.
+      W-7 sent with the return. An ATIN never counts for California's earned income tax credit or Young Child Tax Credit
+      (FTB 3514). A baby born and died in {year} who never got a number still counts for them (write "Died" on FTB 3514
+      line 7, with the birth certificate, death certificate or hospital records), and for the dependent exemption credit
+      on Form 540 line 10: this app can't count them yet.
     options: [ssn, itin, renewing, applying, atin, none]
     optionLabels:
       ssn: A social security number that isn't valid for employment
@@ -357,7 +360,8 @@ questions:
       isn't a social security number, and a card marked "Not Valid for Employment" doesn't count. The child tax credit
       needs one (filing jointly, one spouse's is enough); the earned income credit needs one for you and, filing
       jointly, for your spouse; the deductions for tips and overtime need one for the person who received them, and the
-      deduction for seniors one for each person 65 or older.
+      deduction for seniors one for each person 65 or older. California's earned income tax credit and its Young Child
+      and Foster Youth Tax Credits take any social security number, or an ITIN that hasn't expired (FTB 3514).
   # Which number the IRS knows the person by when it isn't a social security number valid for employment, never the
   # number (figures, SUG-4226 §1.2): asked once hasValidSSN is No. `ssn` keeps someone whose social security number
   # isn't valid for employment from being told to apply for an ITIN. It decides the credits that need a number

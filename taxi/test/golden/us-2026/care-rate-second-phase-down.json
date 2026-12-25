@@ -59,7 +59,8 @@
 "digitalAssets":false,
 "careBenefitsCarriedOver":"0",
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

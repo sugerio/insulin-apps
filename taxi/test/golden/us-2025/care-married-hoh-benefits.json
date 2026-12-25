@@ -85,7 +85,8 @@
 "householdEmployer":false,
 "priorYearCare":false,
 "careSpouseEarned":"0",
-"careBenefitsForfeited":"0"
+"careBenefitsForfeited":"0",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

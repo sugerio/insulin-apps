@@ -67,7 +67,8 @@
 "died":"no",
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
-"careBenefitsCarriedOver":"0"
+"careBenefitsCarriedOver":"0",
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":false,

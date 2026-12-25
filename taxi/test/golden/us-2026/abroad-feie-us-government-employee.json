@@ -72,7 +72,8 @@
 "died":"no",
 "hasMarketplace":false,
 "w2WagesWorkInCanada":"90000",
-"usGovernmentPay":true
+"usGovernmentPay":true,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

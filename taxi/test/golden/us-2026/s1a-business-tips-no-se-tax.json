@@ -51,7 +51,9 @@
 "qualifiedTips":"0",
 "qualifiedOvertime":"0",
 "businessTips":"1000",
-"unreportedTips":"no"
+"unreportedTips":"no",
+"notaryFees":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

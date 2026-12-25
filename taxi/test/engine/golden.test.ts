@@ -27,6 +27,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.departure": "property deemed sold on leaving Canada is not handled: the line is zero or says so",
   "SCOPE.died": "a return for someone who has died is not prepared, in Canada or the United States: the line is zero or says so (died-*.json)",
   "SCOPE.crypto": "crypto-assets sold, traded, spent or given away are not worked out: the line is zero or says so (crypto-*.json)",
+  "SCOPE.establishment": "a business with a permanent establishment outside the province or territory (Form T2203) is not worked out: the line is zero or says so (test/engine/ca-establishment.test.ts)",
   "QC.scope": "the Quebec return's cases this app doesn't handle: the line is zero or says so",
   "QCD.check": "Schedule D answers that don't fit together: the line is zero or says so",
   "QC.newMeasures": "Quebec's measures for 2026 this app doesn't handle yet (farming or fishing income and the health services fund, the transfer duties credit): zero, or says so (test/engine/qc-2026.test.ts)",
@@ -46,6 +47,10 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.tips": "tips not reported to an employer (Form 4137, Form 1040 line 1c): zero, or says so (tips-not-reported.json)",
   "SCOPE.dividends": "qualified dividends on Forms 1099-DIV more than the ordinary dividends: zero, or says so (test/engine/us-help-checks.test.ts)",
   "SCOPE.socialSecurity": "social security benefits repaid, more than the benefits (Pub. 915): zero, or says so (ss-repaid-more-than-benefits.json)",
+  "SCOPE.w2": "W-2 box 12 codes and box 13's Statutory employee box this app doesn't work out: zero, or says so (us-2026 w2-*.json, joint-spouse-w2-*.json, statutory-employee-refused.json)",
+  "SCOPE.w2Form": "railroad retirement in box 14 (14a from 2026), and Trump account contributions over $2,500 (2026): zero, or says so (us-2026 w2-rrta-refused.json, w2-trump-account-*.json)",
+  "SCOPE.selfEmployment": "notary public fees in a business: zero, or says so (us-2026 sbiz-notary-refused.json, joint-spouse-notary-refused.json)",
+  "SCOPE.medicaidWaiver": "Medicaid waiver payments in W-2 wages or a business: zero, or says so (us-2026 medicaid-waiver-w2-refused.json, joint-spouse-medicaid-waiver-refused.json)",
   "US.ownBrokerUnsupported": "one person's 1099-B summaries that need Form 8949: zero, or says so",
   "US.salesScope": "sales the return can't report yet (a 1099-B's checkboxes, a cost to correct, a qualified opportunity fund, sales not on a 1099-B): zero, or says so (test/engine/us-sales-screening.test.ts)",
   "US.ownRetirementScope": "one person's Forms 1099-R this app doesn't work out: zero, or says so",
@@ -88,6 +93,21 @@ const ALWAYS_ZERO: Record<string, string> = {
   "ST.scopeSpouse": "spouses filing jointly who lived in two states: zero, or says so",
   "ST.scopeResidency": "a part-year resident or nonresident of the state: zero, or says so",
   "ST.scopeOtherState": "wages or state tax withheld for another state: zero, or says so",
+  // Pennsylvania (2026, rules/us/2026/states/pa/scope.yaml): each PASCOPE line is zero, or says what the PA-40 doesn't
+  // handle (test/engine/pennsylvania.test.ts checks each says so and stops the printing).
+  "PASCOPE.return": "situations Taxi's Pennsylvania return doesn't handle: zero, or says so",
+  "PASCOPE.w2": "a Form W-2 without Pennsylvania wages (box 16, the PA-40 W-2 RW): zero, or says so",
+  "PASCOPE.earlyDistribution": "an early distribution from an IRA or plan (Form 1099-R, code 1 or 2; cost recovery): zero, or says so",
+  "PASCOPE.pension": "a pension not from an employer plan retired from (cost recovery): zero, or says so",
+  "PASCOPE.separate": "spouses who must file separate PA-40s with a joint federal return: zero, or says so",
+  "PASCOPE.other": "Pennsylvania items the PA-40 doesn't cover (Schedules UE and OC, military pay and the rest): zero, or says so",
+  "PASCOPE.forgiveness": "tax forgiveness on both spouses' income on separate returns (Schedule SP, Columns B and C): zero, or says so",
+  // Virginia (2026): each VA.scope line is zero, or says what Virginia's return doesn't handle (test/engine/us-2026-va.test.ts).
+  "VA.scope": "situations Virginia's return doesn't handle: zero, or says so",
+  "VA.scopeCredits": "a Virginia credit on Schedule CR: zero, or says so",
+  "VA.scopeSubtractions": "income Virginia subtracts that Taxi doesn't work out: zero, or says so",
+  "VA.scopeChoice": "a choice between Virginia's age benefits and its low-income credits: zero, or says so",
+  "VA.scopePublicBenefit": "a federal earned income credit with Schedule 3-A's public benefit taken back: zero, or says so",
 };
 
 /** A pattern that matches exactly these line ids. */
@@ -107,7 +127,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // in us-2026's ira-*.json.
     // SUG-8916 D4 and SUG-9157 CA7 (SUG-9798): a W-2 pension from a nonqualified plan (box NQ) on Schedule 1 line 8t,
     // New York's line 16 and FTB 3514 line 15: non-zero in us-2026's w2-*.json; 2025's printed rows of them are checked a
-    // year back in us-forms.test.ts.
+    // year back in us-forms.test.ts. A child under 6 whose number is to come, for CALSCOPE.youngChild (SUG-10056):
+    // non-zero in us-2026's ca-eitc-child-atin.json and ca-eitc-child-itin-applying.json.
     // Box 2a of a code G rollover to a Roth IRA (SUG-8916 D3): non-zero in us-2026's rollover-code-g-*.json; 2025's copy of
     // the line (box 7) is tested in new-york.test.ts, and its lines 4b and 5b in us-2025.test.ts.
     lines: only(
@@ -127,6 +148,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "CAL.ownNqdcPension",
       "F3514.15",
       "US.ownRothRolloverTaxable",
+      "DEP.calYoungChildToCome",
+      "CAL.youngChildrenToCome",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
   },

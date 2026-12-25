@@ -81,7 +81,8 @@
 "paidHalfOfHome":true,
 "careBenefitsCarriedOver":"0",
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":true,
@@ -124,7 +125,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"registeredPartnerInCommunityState":false
+"registeredPartnerInCommunityState":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

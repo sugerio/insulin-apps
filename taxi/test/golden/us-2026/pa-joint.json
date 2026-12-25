@@ -49,7 +49,8 @@
 "paSeparateRequired":false,
 "paOtherItems":false,
 "pa529":"0",
-"paUseTax":"0"
+"paUseTax":"0",
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":true,
@@ -81,7 +82,8 @@
 "paLocality":"elsewhere",
 "pa529":"1500",
 "livedInStateAllYear":true,
-"paAble":"0"
+"paAble":"0",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

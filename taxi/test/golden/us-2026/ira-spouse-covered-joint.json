@@ -47,7 +47,8 @@
 "hasValidSSN":true,
 "died":"no",
 "hasMarketplace":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":true,
@@ -76,7 +77,8 @@
 "coveredByPlan":true,
 "digitalAssets":false,
 "hasValidSSN":true,
-"died":"no"
+"died":"no",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

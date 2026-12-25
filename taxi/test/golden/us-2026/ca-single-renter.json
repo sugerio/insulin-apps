@@ -41,7 +41,8 @@
 "hasValidSSN":true,
 "died":"no",
 "hasMarketplace":false,
-"caHomeownerExemption":false
+"caHomeownerExemption":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

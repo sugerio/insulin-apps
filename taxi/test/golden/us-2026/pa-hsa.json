@@ -52,7 +52,8 @@
 "paPriorYearCredit":"0",
 "paEstimatedPayments":"0",
 "paExtensionPayment":"0",
-"paUseTax":"0"
+"paUseTax":"0",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

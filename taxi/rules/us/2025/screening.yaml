@@ -5,6 +5,21 @@
 # 1095-A (2025). Each question is asked only where its answer changes the return, and an answer to a question the return
 # no longer asks changes nothing. The option keys mean the same in any year: the words come from {year} and {nextYear}.
 # What these lead to that names no block is in forms.yaml (formsToAdd.DA709, notes.MARKETPLACE, notes.DAWAGES and the like).
+#
+# The W-2 boxes that change the return beyond box 1 (SCOPE.w2, SCOPE.w2Form): box 12's codes, box 13's Statutory
+# employee box and railroad retirement in box 14. The rules, the two questions and every word are Taxi Tax Analyst's
+# figures (SUG-8970 §1 to §3 and §6, for the audit's f1040-G8, sbiz-G1, kids-G6, s1a23-G6 and sbiz-G13, SUG-8913), read
+# from the General Instructions for Forms W-2 and W-3, the Form W-2's Instructions for Employee, the Instructions for
+# Form 1040 (line 1h) and Form 3903.
+
+params:
+  deferralFloor:
+    label: Elective deferrals on a person's Forms W-2 up to which none can be over a plan's limit
+    source: >-
+      Form W-2 (2025), Instructions for Employee, box 12: $16,500, the limit for SIMPLE plans and the lowest of the
+      elective deferral limits (codes D, E, F, G and S, with designated Roth contributions under codes AA, BB and EE);
+      Instructions, line 1h, Excess elective deferrals
+    value: 16500
 
 questions:
   # Someone who has died before this return was filed, in the year or after it (SUG-4226 §2.2). Asked of each adult in
@@ -112,6 +127,36 @@ questions:
       yes: "Yes"
     default: "no"
 
+  # Excess elective deferrals (SUG-8970 §3.2): asked of each adult whose W-2s' deferral codes add up to more than the
+  # lowest plan limit (param.deferralFloor), with one employer too (General Instructions for Forms W-2 and W-3, code D's
+  # example of one employer over the limit), and some of them aren't designated Roth contributions (codes D, E, F, G or
+  # S): an excess of Roth contributions alone is already in box 1, so it isn't on line 1h (Instructions, line 1h) and the
+  # answer would change nothing (the second opinion's finding). Yes is refused (SCOPE.w2). Like every question here, it is stored only as
+  # this answer: never copied to another field, a document or a table, never logged, and never in the usage report.
+  excessDeferrals:
+    type: boolean
+    module: income
+    ask: Your elective deferrals for {year} were more than your plan's limit (an excess deferral)
+    help: >-
+      Box 12 codes D, E, F, G, S, AA, BB and EE are what you put into employer retirement plans from your pay. Each kind
+      of plan has a limit for the year, which the back of your W-2 and the Form 1040 instructions for line 1h give, and
+      catch-up contributions can add to it if you were 50 or older at the end of {year}. A plan usually tells you of an
+      excess and pays it back. Leave out amounts with a year after the code: they count for that year. If the excess is
+      only Roth contributions (codes AA, BB and EE, or the Roth part of codes F and S), answer No: those are already in
+      box 1.
+  # Moving expenses that differ from W-2 code P (SUG-8970 §3.3): asked of each adult whose W-2s have a code P amount. Yes
+  # is refused (SCOPE.w2). 2026's help names the intelligence community too (rules/us/2026/screening.yaml).
+  movingExpensesDiffer:
+    type: boolean
+    module: income
+    ask: Your moving expenses were different from the total in box 12 code P of your W-2s
+    help: >-
+      Code P is what was paid for a move as a member of the Armed Forces on active duty (a permanent change of station),
+      left out of box 1. Count only the costs Form 3903 takes: moving your household goods and personal effects, and
+      travel and lodging to the new home, but not meals. If they were more than the code P total, the difference is a
+      deduction on Form 3903; if they were less, the difference is income on Form 1040, line 1h. If they were the same,
+      answer No.
+
 lines:
   # Someone who has died (SUG-4226 §2.3). On a joint return, the spouse's death too: the return is theirs together.
   SCOPE.died:
@@ -166,3 +211,79 @@ lines:
       Instructions, Digital Assets and How To Report Digital Asset Transactions, pp. 15-16, and Schedule 1, Line 8v, p.
       92: a disposal of a capital asset goes on Form 8949 and Schedule D; other ordinary income from digital assets, such
       as forks, staking and mining, on Schedule 1, line 8v
+
+  # The W-2 boxes that change the return beyond box 1 (SUG-8970 §1.1 to §3): each person's own, and on a joint return
+  # the spouse's, read from this side so the joint return says why it is refused. Codes A, B, M and N are tax the
+  # person owes on Schedule 2; H a deduction on Schedule 1; K and Z taxes on Schedule 2; Q and II earned income for the
+  # credits (Q also the combat pay election of Form 2441, SUG-8913 cared-G10 (d)); R Form 8853; T Form 8839; P and the
+  # deferral codes only through their questions; box 13's Statutory employee box Schedule C. Railroad retirement in box
+  # 14, which the 2026 form calls 14a, is in SCOPE.w2Form, the year's own.
+  SCOPE.w2:
+    label: W-2 boxes this app doesn't work out yet
+    formula: >-
+      if(sum(W2.box12A) + sum(W2.box12B) + sum(W2.box12M) + sum(W2.box12N) > 0,
+      unsupported("A W-2 shows box 12 code A, B, M or N: social security, Medicare or RRTA tax the employer couldn't collect on tips or group-term life insurance, which you owe on Schedule 2. This app doesn't work it out yet"), 0)
+      + if(sum(W2.box12H) > 0,
+      unsupported("A W-2 shows box 12 code H: elective deferrals to a section 501(c)(18)(D) plan can be deducted on Schedule 1, line 24f, which this app doesn't work out yet"), 0)
+      + if(sum(W2.box12K) > 0,
+      unsupported("A W-2 shows box 12 code K: the 20% excise tax on excess golden parachute payments, which you owe on Schedule 2. This app doesn't work it out yet"), 0)
+      + if(sum(W2.box12Q) > 0,
+      unsupported("A W-2 shows box 12 code Q: nontaxable combat pay counts as earned income for the additional child tax credit and an IRA, and you can choose to count it for the earned income credit (Form 1040, line 1i) and the child and dependent care credit. This app doesn't work it out yet"), 0)
+      + if(sum(W2.box12R) > 0,
+      unsupported("A W-2 shows box 12 code R: employer contributions to an Archer MSA are reported on Form 8853, which this app doesn't prepare"), 0)
+      + if(sum(W2.box12T) > 0,
+      unsupported("A W-2 shows box 12 code T: employer-provided adoption benefits are worked out on Form 8839, and any taxable part goes on Form 1040, line 1f, which this app doesn't prepare yet"), 0)
+      + if(sum(W2.box12Z) > 0,
+      unsupported("A W-2 shows box 12 code Z: income from a nonqualified deferred compensation plan that fails section 409A owes an additional 20% tax plus interest on Schedule 2, which this app doesn't work out"), 0)
+      + if(sum(W2.box12II) > 0,
+      unsupported("A W-2 shows box 12 code II: Medicaid waiver payments left out of box 1, which you can choose to count as earned income for the earned income credit and the additional child tax credit (Form 1040, line 1d, and Schedule 1, line 8s). This app doesn't make that choice yet"), 0)
+      + if(sum(W2.box12P) > 0, if(answer.movingExpensesDiffer,
+      unsupported("Moving expenses different from the code P amounts of your W-2s are worked out on Form 3903, which this app doesn't prepare"), 0), 0)
+      + if(countWhere(W2.box1, W2.box13S, "X") > 0,
+      unsupported("A W-2 has the 'Statutory employee' box in box 13 checked: its box 1 wages go on Schedule C with their expenses, without self-employment tax, and may get the qualified business income deduction, which this app doesn't work out yet"), 0)
+      + if(sum(W2.box12D) + sum(W2.box12E) + sum(W2.box12F) + sum(W2.box12G) + sum(W2.box12S) > 0
+      and sum(W2.box12D) + sum(W2.box12E) + sum(W2.box12F) + sum(W2.box12G) + sum(W2.box12S) + sum(W2.box12AA) + sum(W2.box12BB) + sum(W2.box12EE) > param.deferralFloor,
+      if(answer.excessDeferrals, unsupported("Elective deferrals over the plan limit go on Form 1040, line 1h, which this app doesn't work out yet"), 0), 0)
+      + if(line.US.joint == 1,
+      if(sum(spouse.W2.box12A) + sum(spouse.W2.box12B) + sum(spouse.W2.box12M) + sum(spouse.W2.box12N) > 0,
+      unsupported("Your spouse's W-2 shows box 12 code A, B, M or N: social security, Medicare or RRTA tax the employer couldn't collect on tips or group-term life insurance, which is owed on Schedule 2. This app doesn't work it out yet"), 0)
+      + if(sum(spouse.W2.box12H) > 0,
+      unsupported("Your spouse's W-2 shows box 12 code H: elective deferrals to a section 501(c)(18)(D) plan can be deducted on Schedule 1, line 24f, which this app doesn't work out yet"), 0)
+      + if(sum(spouse.W2.box12K) > 0,
+      unsupported("Your spouse's W-2 shows box 12 code K: the 20% excise tax on excess golden parachute payments, which is owed on Schedule 2. This app doesn't work it out yet"), 0)
+      + if(sum(spouse.W2.box12Q) > 0,
+      unsupported("Your spouse's W-2 shows box 12 code Q: nontaxable combat pay counts as earned income for the additional child tax credit and an IRA, and can be counted by choice for the earned income credit (Form 1040, line 1i) and the child and dependent care credit. This app doesn't work it out yet"), 0)
+      + if(sum(spouse.W2.box12R) > 0,
+      unsupported("Your spouse's W-2 shows box 12 code R: employer contributions to an Archer MSA are reported on Form 8853, which this app doesn't prepare"), 0)
+      + if(sum(spouse.W2.box12T) > 0,
+      unsupported("Your spouse's W-2 shows box 12 code T: employer-provided adoption benefits are worked out on Form 8839, and any taxable part goes on Form 1040, line 1f, which this app doesn't prepare yet"), 0)
+      + if(sum(spouse.W2.box12Z) > 0,
+      unsupported("Your spouse's W-2 shows box 12 code Z: income from a nonqualified deferred compensation plan that fails section 409A owes an additional 20% tax plus interest on Schedule 2, which this app doesn't work out"), 0)
+      + if(sum(spouse.W2.box12II) > 0,
+      unsupported("Your spouse's W-2 shows box 12 code II: Medicaid waiver payments left out of box 1, which your spouse can choose to count as earned income for the earned income credit and the additional child tax credit (Form 1040, line 1d, and Schedule 1, line 8s). This app doesn't make that choice yet"), 0)
+      + if(sum(spouse.W2.box12P) > 0, if(spouse.answer.movingExpensesDiffer,
+      unsupported("Your spouse's moving expenses differ from the code P amounts of their W-2s, which is worked out on Form 3903. This app doesn't prepare it"), 0), 0)
+      + if(countWhere(spouse.W2.box1, spouse.W2.box13S, "X") > 0,
+      unsupported("Your spouse's W-2 has the 'Statutory employee' box in box 13 checked: its box 1 wages go on Schedule C with their expenses, without self-employment tax, and may get the qualified business income deduction, which this app doesn't work out yet"), 0)
+      + if(sum(spouse.W2.box12D) + sum(spouse.W2.box12E) + sum(spouse.W2.box12F) + sum(spouse.W2.box12G) + sum(spouse.W2.box12S) > 0
+      and sum(spouse.W2.box12D) + sum(spouse.W2.box12E) + sum(spouse.W2.box12F) + sum(spouse.W2.box12G) + sum(spouse.W2.box12S) + sum(spouse.W2.box12AA) + sum(spouse.W2.box12BB) + sum(spouse.W2.box12EE) > param.deferralFloor,
+      if(spouse.answer.excessDeferrals, unsupported("Your spouse's elective deferrals over the plan limit go on Form 1040, line 1h, which this app doesn't work out yet"), 0), 0), 0)
+    source: >-
+      General Instructions for Forms W-2 and W-3 and Form W-2, Instructions for Employee, box 12 and box 13; Instructions,
+      lines 1a to 1i (code T on line 1f, code II on line 1d, combat pay on line 1i, excess deferrals on line 1h, a
+      statutory employee's wages on Schedule C), Schedule 1, line 24f, and Schedule 2 (uncollected social security and
+      Medicare tax, the golden parachute excise tax, the section 409A tax); Schedule 8812, earned income; Form 3903, lines
+      1 to 5; Form 8853; Form 8839
+  # The W-2 boxes of the year's own form (SUG-8970 §2): railroad retirement, in box 14 of the 2025 W-2 (box 14a from
+  # 2026, rules/us/2026/screening.yaml, which also reads code TA). It is refused whenever the box shows it: the box holds
+  # no amount the return could test against Form 8959's threshold or the tier 1 maximum.
+  SCOPE.w2Form:
+    label: W-2 boxes of the {year} form this app doesn't work out yet
+    formula: >-
+      if(countWhere(W2.box1, W2.box14R, "X") > 0,
+      unsupported("A W-2 shows railroad retirement (RRTA) compensation or tax in box 14: it counts on Form 8959 and for excess tier 1 RRTA tax withheld (Schedule 3, line 11), which this app doesn't work out yet"), 0)
+      + if(line.US.joint == 1, if(countWhere(spouse.W2.box1, spouse.W2.box14R, "X") > 0,
+      unsupported("Your spouse's W-2 shows railroad retirement (RRTA) compensation or tax in box 14: it counts on Form 8959 and for excess tier 1 RRTA tax withheld (Schedule 3, line 11), which this app doesn't work out yet"), 0), 0)
+    source: >-
+      Form W-2 (2025), box 14: railroad retirement (RRTA) compensation, tier 1 and tier 2 tax, Medicare tax and
+      Additional Medicare Tax; Form 8959, Part III, and Instructions, Schedule 3, line 11 (excess tier 1 RRTA tax)

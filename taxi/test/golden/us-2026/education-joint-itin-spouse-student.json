@@ -39,7 +39,8 @@
 "hasValidSSN":true,
 "partnerNotMarried":false,
 "hasMarketplace":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":false,

@@ -63,7 +63,10 @@
 "paAble":"0",
 "paPriorYearCredit":"0",
 "paExtensionPayment":"0",
-"paUseTax":"0"
+"paUseTax":"0",
+"qbiLossCarryforward":false,
+"medicaidWaiverPayments":false,
+"notaryFees":false
 },
 "p2":{
 "hasWages":false,
@@ -109,7 +112,10 @@
 "paLocality":"elsewhere",
 "livedInStateAllYear":true,
 "pa529":"0",
-"paAble":"0"
+"paAble":"0",
+"qbiLossCarryforward":false,
+"medicaidWaiverPayments":false,
+"notaryFees":false
 }
 },
 "slips":[

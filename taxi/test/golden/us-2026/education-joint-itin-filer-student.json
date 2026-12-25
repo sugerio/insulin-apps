@@ -71,7 +71,8 @@
 "digitalAssets":false,
 "died":"no",
 "paidForEducation":false,
-"hasValidSSN":true
+"hasValidSSN":true,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

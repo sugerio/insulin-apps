@@ -90,7 +90,8 @@
 "paUseTax":"0",
 "paSpAlimony":"0",
 "paSpGifts":"0",
-"paSpEducation":"0"
+"paSpEducation":"0",
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":false,

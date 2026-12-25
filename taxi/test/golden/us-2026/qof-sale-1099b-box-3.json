@@ -36,7 +36,8 @@
 "hasValidSSN":true,
 "died":"no",
 "hasMarketplace":false,
-"brokerBasisCorrection":false
+"brokerBasisCorrection":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

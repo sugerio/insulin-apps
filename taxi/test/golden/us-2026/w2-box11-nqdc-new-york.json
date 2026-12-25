@@ -47,7 +47,8 @@
 "nyGovernmentPension":"0",
 "nyRealPropertyCredit":false,
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

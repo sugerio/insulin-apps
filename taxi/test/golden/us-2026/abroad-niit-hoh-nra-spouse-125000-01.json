@@ -71,7 +71,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "spouseNonresidentAlien":true,
-"coveredByPlan":true
+"coveredByPlan":true,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

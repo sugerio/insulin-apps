@@ -39,7 +39,8 @@
 "hasRothContribution":false,
 "coveredByPlan":false,
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

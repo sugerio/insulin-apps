@@ -63,6 +63,7 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "registeredPartnerInCommunityState":false,
+"paidHalfOfHome":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes"
 },

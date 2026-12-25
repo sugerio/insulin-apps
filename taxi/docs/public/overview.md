@@ -160,7 +160,11 @@ The US return covers:
 - Filing status: single, married filing jointly, married filing separately, head of household, or qualifying
   surviving spouse. A married couple chooses on Personal info. Jointly, both spouses are on one return, the person
   preparing's: each enters their own W-2s and answers on it. Separately, each spouse prepared here gets their own
-  return. Head of household and qualifying surviving spouse apply when the dependants and answers say so.
+  return. Head of household and qualifying surviving spouse apply when the dependants and answers say so, head of
+  household also for a married person filing separately who is considered unmarried (a spouse who was a nonresident
+  alien for some or all of the year, wherever you live, or living apart all of the last 6 months of the year with your
+  child). A dependant who lives in Canada or Mexico counts as a dependent, but not for the child tax credit or the credit
+  for other dependents.
 - Dependants: each dependant in the year gets a few questions on Personal info (relationship, months with you, school,
   support, social security number). The app works out who is a qualifying child or qualifying relative, the child tax
   credit ($2,200 for each child under 17 with a social security number), the credit for other dependents ($500), the
@@ -189,6 +193,11 @@ The US return covers:
   and SSN on it. A child who can't care for themselves is a qualifying person at any age, counted once, even when you could be claimed
   as someone else's dependent; a child under 13 who can care for themselves isn't one then. Filing jointly, 2024
   benefits used in the grace period with no box 10 on either W-2 and partly taxed aren't worked out: Taxi says so.
+  Married and filing separately, or married as head of household, without living apart from your spouse all of the last
+  6 months of the year, there is no credit, and the benefits are excluded only up to your spouse's earned income (pay in
+  their U.S. gross income) and $2,500; Taxi then doesn't prepare a New York return with care or benefits for a married
+  head of household, as New York's instructions let a head of household claim its credit and which rule applies isn't
+  settled.
   Filing jointly, a spouse who was a full-time student or couldn't care for themselves, and had no wages, counts as
   earning $250 ($500) a month.
 - The education credits (Form 8863), for you, your spouse filing jointly, or a dependant 14 or older. You enter each
@@ -398,6 +407,24 @@ was yours, answer the new questions on Income and print it again. For the first 
 return out (with only U.S. Government pay from work in Canada, answer No to excluding it: the return is worked out
 without the exclusion, and the tax can be higher). For the last, Form 8960 line 14 is now $125,000, so the net investment
 income tax (Schedule 2, line 12) and the total tax can be higher. If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
+
+**A 2025 US return printed earlier with a filing status Taxi refused.** Taxi used to refuse head of household to a married
+person who lived apart from their spouse all of the last 6 months of the year with their child, and, in the United
+States, to a person whose spouse was a nonresident alien; to a person whose stepchild or other dependant lived in Canada
+or Mexico; and to a person someone else can claim, living with their own child. It refused qualifying surviving spouse
+when the child had too much income or filed a joint return, or the widow or widower could be claimed. It also gave a
+married head of household who didn't live apart from their spouse the credit for child care, and excluded their
+dependent care benefits up to $5,000 instead of up to their spouse's earned income and $2,500. And it gave head of
+household through a parent or another relative, and qualifying surviving spouse, when that person or child had no SSN,
+ITIN or ATIN and none was applied for, or when the widow or widower couldn't have filed jointly for the year their
+spouse died, and it listed a dependant with no number and none applied for in Form 1040's Dependents. If you printed a
+2025 US return before this changed in any of these situations, answer the new questions (whether a dependant lives in
+Canada or Mexico, whether a child was married, whether you could have filed jointly for the year your spouse died,
+whether your spouse was a nonresident alien, whether you lived apart from your spouse all of the last 6 months of the
+year, whether you paid over half the cost of your home) and print it again: the filing status, the standard deduction, the tax, the credits and the refund or amount owed can
+change, and a New York return of a married head of household with care isn't prepared until the rule New York applies is
+settled. If you already mailed it and they differ, a return already filed is corrected with Form 1040-X (and New York's
+Form IT-201-X, or California's Form 540 with Schedule X), which Taxi doesn't prepare.
 
 **Form 2441's line 2 and New York's Form IT-216 line 3, printed earlier.** Taxi used to list on these lines only the
 people with care paid, in the order Profile lists them (children before other dependants, the oldest first), three at

@@ -1489,7 +1489,7 @@ describe("the earned income credit", () => {
     expect(await questions()).not.toContain("livedApartLastSixMonths");
     await json<TaxYear>(
       server.call("PUT", "/api/years/2025/answers", {
-        body: { revision: year.revision, personId: kit.id, answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, filedJointReturn: false } },
+        body: { revision: year.revision, personId: kit.id, answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, filedJointReturn: false, releasedToOther: false } },
       }),
     );
     expect(await questions()).toContain("livedApartLastSixMonths");

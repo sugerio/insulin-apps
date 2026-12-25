@@ -1791,7 +1791,7 @@ lines:
     label: New York situations this app doesn't handle yet
     formula: >-
       line.NYSCOPE.residency + line.NYSCOPE.locality + line.NYSCOPE.adjustments + line.NYSCOPE.withholding
-      + line.NYSCOPE.mctmt + line.NYSCOPE.realProperty + line.NYSCOPE.pension
+      + line.NYSCOPE.mctmt + line.NYSCOPE.realProperty + line.NYSCOPE.care + line.NYSCOPE.pension
   NYSCOPE.residency:
     label: A nonresident or part-year resident of New York
     formula: >-
@@ -1829,6 +1829,20 @@ lines:
     formula: >-
       if(line.SE.6 > param.mctmtThreshold, if(answer.nyBusinessZone == "both", unsupported("Your business is carried on both inside and outside the MCTMT zones: the net earnings are allocated on Form IT-203-A, which this app doesn't prepare"), 0), 0)
       + if(line.US.joint == 1, if(spouse.line.SE.6 > param.mctmtThreshold, if(spouse.answer.nyBusinessZone == "both", unsupported("Your spouse's business is carried on both inside and outside the MCTMT zones: the net earnings are allocated on Form IT-203-A, which this app doesn't prepare"), 0), 0), 0)
+  # A married head of household not treated as unmarried for the care credit (21(e)(4)), with care expenses or Part III
+  # of Form 2441 (benefits on line 12, a carryover on line 13): IT-216-I lists head of household with no married test,
+  # while this app reads New York's credit, its excluded benefits and the spouse's earned income (IT216.14,
+  # NYS.careExcluded, NYS.careEarnedSpouse) from the federal Form 2441, which takes the married test. Until a person
+  # decides which rule New York applies, the New York return is refused here, where every New York result reads it
+  # (IT201.61; figures, SUG-8992 §3.4, O9).
+  NYSCOPE.care:
+    label: A married head of household's child and dependent care credit
+    formula: >-
+      if(line.US.marriedHoh == 0, 0, if(line.US.careExpenses > 0 or line.US.carePartIII == 1, if(line.US.careUnmarried == 1, 0,
+      unsupported("New York's instructions let a head of household claim its credit for child and dependent care, while the federal credit isn't allowed to a married person who didn't live apart from their spouse. Which rule New York applies to you isn't settled, so Taxi doesn't prepare this New York return")), 0))
+    source: >-
+      IT-216-I, Who is eligible (page 1): filing status Single, Head of household, Qualifying surviving spouse, or
+      Married filing joint return; Pub. 503, Joint Return Test; 26 USC §21(e)(2) and (4)
   # Line 29 counts periodic payments from an employer plan for services before retiring, and not a lump sum: a pension
   # from a nonqualified deferred compensation or nongovernmental 457 plan (federal Schedule 1, line 8t) can count, which
   # this app doesn't work out yet. It can change the return only when that person's exclusion is still under $20,000

@@ -22,7 +22,10 @@ hints:
       the end of the year; and most of the child care credit, unless the person you paid care for lived in your home for
       more than half the year, you paid more than half the cost of keeping it up, and your spouse didn't live there for
       the last 6 months of the year. To file jointly, choose it on Personal info.
-    when: 'person.role == "self" and line.US.separate == 1 and spouse.line.US.separate == 1'
+    # Filing separately: married filing separately, or a head of household considered unmarried (US.marriedHoh).
+    when: >-
+      person.role == "self" and (line.US.separate == 1 or line.US.marriedHoh == 1)
+      and (spouse.line.US.separate == 1 or spouse.line.US.marriedHoh == 1)
     filingStatus: joint
     onlyIfSaving: true
     effectLabel: Filing jointly saves

@@ -86,6 +86,18 @@ describe("Virginia's 2026 return", () => {
     expect([line("S1.8t"), line("F760.9"), line("VASTA.1you"), line("VASTA.1spouse"), line("F760.17spouseVagi")]).toEqual(["5000", "125000", "90000", "35000", "35000"]);
   });
 
+  it("counts a dependant's W-2 pension from a nonqualified plan (Schedule 1 line 8t) as earned income for the standard deduction", () => {
+    // va-dependent-student, the student also with a $2,000 pension from a nonqualified deferred compensation plan on a
+    // W-2 (box 11; box NQ). Line 11 is the smaller of the standard deduction and the earned income (Instructions, p.12),
+    // which 23VAC10-110-143(C) defines as compensation for services rendered, with no exclusion for pensions, like the
+    // federal Standard Deduction Worksheet for Dependents (Taxi Lead's answer on SUG-7134): min($8,750, $3,000 + $2,000).
+    const input = caseInput("va-dependent-student.json");
+    input.slips.push({ id: "p1-w2-1", person: "p1", type: "W2", issuer: "Example Pension Plan", boxes: { "1": "2000", "2": "0", "11": "2000", NQ: "2000", "15": "VA", "16": "2000", "17": "0" } });
+    const evaluation = new Evaluation(rules, input);
+    const line = (id: string) => evaluation.line("p1", id).value?.toString();
+    expect([line("S1.8t"), line("F760.1"), line("F760.11")]).toEqual(["2000", "5000", "5000"]);
+  });
+
   it("says on the worksheet what it doesn't claim, separate returns on a joint one, and where an ITIN goes", () => {
     const virginia = rules.states.find((state) => state.code === "VA")!;
     const toDo = (file: string) => {

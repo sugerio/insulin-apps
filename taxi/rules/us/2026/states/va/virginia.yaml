@@ -588,10 +588,14 @@ lines:
     label: Standard deduction
     formula: >-
       if(line.VA.return == 0, 0, if(line.US.itemizes == 1, 0,
-      if(line.US.claimable == 1, min(line.VA.standard, max(0, round(line.US.ownEarned + if(line.VA.joint == 1, spouse.line.US.ownEarned, 0), 0))), line.VA.standard)))
+      if(line.US.claimable == 1, min(line.VA.standard, max(0, round(line.US.ownEarned + line.US.ownNqdcPension
+      + if(line.VA.joint == 1, spouse.line.US.ownEarned + spouse.line.US.ownNqdcPension, 0), 0))), line.VA.standard)))
     source: >-
       Instructions, p.12, line 11; Dependent on Another's Return: the smaller of the earned income and the standard
-      deduction (Va. Code 58.1-322.03(1)(b))
+      deduction (Va. Code 58.1-322.03(1)(b)). Earned income is "wages, salaries or professional fees, and other amounts
+      received as compensation for ... services actually rendered" (23VAC10-110-143(C)), with no exclusion for pensions,
+      so a W-2 pension from a nonqualified plan (Schedule 1 line 8t, US.ownNqdcPension) counts, as on the federal
+      Standard Deduction Worksheet for Dependents
   VA.standard:
     label: Virginia standard deduction for the filing status
     formula: "if(line.VA.return == 0, 0, if(line.VA.joint == 1, param.vaStandardJoint, param.vaStandardSingle))"

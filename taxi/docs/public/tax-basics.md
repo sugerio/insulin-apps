@@ -383,7 +383,9 @@ premiums not on a Form 1098 aren't deducted. Gifts over 60% of your AGI aren't w
 take that, with your noncash gifts, may be over the 30% limit. The 50% limit holds back no noncash gifts while they and
 your cash gifts come to 50% of your AGI or less; over that, until the IRS's 2026 Publication 526 says how the two
 limits apply together, they aren't worked out. Taxi doesn't take gifts carried
-over from an earlier year. Finish says Taxi assumed you materially participated in each business on Schedule C (line
+over from an earlier year. Unlike a 2025 return, a 2026 return with an AGI below zero is worked out: each of these
+limits is then 0, so any gift is over it and isn't worked out, but with no gifts nothing is over a limit. Finish says
+Taxi assumed you materially participated in each business on Schedule C (line
 G): tick Yes only if you did. While Schedule 3-A's
 questions aren't answered for the other filing status, the hint about filing jointly or separately, and the choice to
 itemize, count its refunded part as not kept: where only that part would make the other filing status cost less, the

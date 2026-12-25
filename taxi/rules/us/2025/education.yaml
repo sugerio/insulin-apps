@@ -304,8 +304,8 @@ lines:
       8863 instructions, Who Can Claim an Education Credit: expenses for a dependent you claim, paid by you or by the
       dependent; if a student isn't claimed as a dependent on another person's return, only the student can claim the
       credit. Someone who can be claimed as a dependent claims no one (Publication 501, Dependent Taxpayer Test), so
-      their return counts no dependant's expenses. They aren't asked for a child under 14 at the end of {year}, who
-      isn't likely to be in college
+      their return counts no dependant's expenses. They aren't asked for a child under 14 at the end of {year}: Taxi's
+      own shortcut, not a test of the credits, as a child that young isn't likely to be in college
   DEP.aotcStudent:
     each: dependant
     label: This dependant takes the American opportunity credit (1 for yes)

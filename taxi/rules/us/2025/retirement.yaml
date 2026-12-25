@@ -136,13 +136,17 @@ questions:
       IRA, or a separation from service in or after the year you turned 55). An exception is claimed on Form 5329, which
       this app doesn't prepare.
     default: false
+  # Also California's renter's credit, filing jointly or separately (california.yaml, CAL.renterCredit): the
+  # Qualification Record's question 10, "maintain separate residences for the entire year".
   livedApartAllYear:
     type: boolean
     module: about
     ask: You and your spouse lived apart all of {year}
     help: >-
       Filing separately, more of your social security benefits are taxable if you lived with your spouse at any time in
-      {year} (Form 1040, line 6d), and the IRA deduction has a smaller limit.
+      {year} (Form 1040, line 6d), and the IRA deduction has a smaller limit. Filing jointly or separately, it also
+      decides the California renter's credit, when one of you had the homeowner's property tax exemption on a home of
+      your own.
 
 lines:
   # Lines 4a to 5b: the gross and taxable amounts, for distributions with a code this app works out.

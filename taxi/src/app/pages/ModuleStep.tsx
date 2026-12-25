@@ -735,7 +735,7 @@ function ModuleForm({
                     ) : part.receipts ? (
                       <div key={part.id} id={fieldId(part.id)} tabIndex={-1} className="flex flex-col gap-1 outline-none">
                         <p className="text-sm font-medium">{part.ask}</p>
-                        {part.help ? <p className="text-xs text-muted-foreground">{part.help}</p> : null}
+                        {part.help ? <p className="whitespace-pre-line text-xs text-muted-foreground">{part.help}</p> : null}
                         <AmountItem
                           question={part}
                           receipts={receiptsOf(part)}
@@ -804,7 +804,7 @@ function ModuleForm({
                     <span className="flex flex-wrap items-center gap-2 text-sm font-medium">
                       {question.ask}
                     </span>
-                    {question.help ? <span className="text-xs text-muted-foreground">{question.help}</span> : null}
+                    {question.help ? <span className="whitespace-pre-line text-xs text-muted-foreground">{question.help}</span> : null}
                   </span>
                 </button>
               </li>
@@ -879,7 +879,7 @@ function ItemCard({
               {kind === "slip" ? <Badge variant="secondary">{slipName(year.country, year.year, question.slip!)}</Badge> : null}
             </h3>
           </CardTitle>
-          {question.help ? <p className="text-xs text-muted-foreground">{question.help}</p> : null}
+          {question.help ? <p className="whitespace-pre-line text-xs text-muted-foreground">{question.help}</p> : null}
         </div>
         {editable && !asking && onRemove ? (
           <Button variant="ghost" size="sm" onClick={() => (slips.length > 0 ? setAsking(true) : onRemove([]))} disabled={busy} aria-label={`Remove ${question.ask}`}>
@@ -1296,7 +1296,7 @@ function ChoiceField({ question, value, disabled, issue, onChange }: { question:
   return (
     <div className="flex flex-col gap-1">
       <Label htmlFor={id}>{question.ask}</Label>
-      {question.help ? <p className="text-xs text-muted-foreground">{question.help}</p> : null}
+      {question.help ? <p className="whitespace-pre-line text-xs text-muted-foreground">{question.help}</p> : null}
       <NativeSelect id={id} className="w-full max-w-md" value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)} aria-invalid={issue ? true : undefined}>
         <NativeSelectOption value="">Choose…</NativeSelectOption>
         {question.options!.map((option) => (

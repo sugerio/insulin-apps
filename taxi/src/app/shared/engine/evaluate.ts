@@ -418,7 +418,14 @@ export class Evaluation {
       const reads: string[] = [];
       const notes: string[] = [];
       const computed = this.formula(line.formula, dependant.id, reads, notes);
-      return { ...computed, label: `${dependant.name}: ${line.label}`, formula: line.text, source: line.source, reads: [...new Set(reads)], ...(notes.length > 0 ? { notes } : {}) };
+      return {
+        ...computed,
+        label: `${dependant.name}: ${line.label}`,
+        formula: this.withStateWords(dependant.id, line.text),
+        source: line.source,
+        reads: [...new Set(reads)],
+        ...(notes.length > 0 ? { notes } : {}),
+      };
     }
     // dependant.age, dependant.birthMonth, dependant.answer.<question>
     if (rest[0] === "age") {
@@ -443,7 +450,8 @@ export class Evaluation {
   /**
    * An unsupported() reason with the words of the state of the return it is on written in (rules.ts STATE_WORDS): the
    * person's own state's, or, when Taxi prepares no return of their state, their spouse's (a joint return of a couple
-   * living in two states).
+   * living in two states). A line's formula as an explanation shows it gets them too, so its reasons read as the return
+   * says them.
    */
   private withStateWords(personId: string, reason: string): string {
     if (!reason.includes("{")) return reason;
@@ -511,7 +519,7 @@ export class Evaluation {
         return {
           ...computed,
           label: line.label,
-          formula: line.text,
+          formula: this.withStateWords(personId, line.text),
           source: line.source,
           reads: [...new Set(reads)],
           ...(notes.length > 0 ? { notes } : {}),

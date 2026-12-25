@@ -21,7 +21,8 @@
 "fullTimeStudent":true,
 "studentExpenses":"9000",
 "studentCredit":"aotc",
-"nyStudentTuition":"8000"
+"nyStudentTuition":"8000",
+"releasedToOther":false
 }
 }
 ]

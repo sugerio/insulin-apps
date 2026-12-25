@@ -177,10 +177,17 @@ export function slipChange(slip: Slip, values: SlipValues | undefined, slipType:
   return { issuer: values.issuer, boxes: filled(values.boxes, codeBoxes) };
 }
 
+/**
+ * Whether two sets of a slip's boxes hold the same: equal amounts ("1200" and "1200.00"), and in a code box the same text,
+ * so a locality of digits is a name, not an amount ("0123" isn't "123").
+ */
 function sameBoxes(a: Record<string, string>, b: Record<string, string>, codeBoxes: readonly string[]): boolean {
   const left = Object.entries(filled(a, codeBoxes));
   const right = filled(b, codeBoxes);
-  return left.length === Object.keys(right).length && left.every(([box, amount]) => right[box] !== undefined && sameBoxValue(right[box], amount));
+  return (
+    left.length === Object.keys(right).length &&
+    left.every(([box, value]) => right[box] !== undefined && (codeBoxes.includes(box) ? right[box] === value : sameBoxValue(right[box], value)))
+  );
 }
 
 /** What a slip form holds: its type, issuer and boxes as typed, over the version of the slip they were typed on. */

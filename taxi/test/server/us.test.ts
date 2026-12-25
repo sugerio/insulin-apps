@@ -206,7 +206,7 @@ describe("printing a US return", () => {
       for (const slip of index ? [] : slips) {
         year = await json<TaxYear>(server.call("POST", "/api/years/2025/slips", { body: { revision: year.revision, personId: each.id, ...slip } }), 201);
       }
-      const california = state === "CA" ? { livedInCaliforniaAllYear: true, ...(index === 0 ? { caFullYearCoverage: true, caUseTax: "0", caPaidRent: false } : {}), caEstimatedPayments: "0" } : {};
+      const california = state === "CA" ? { livedInCaliforniaAllYear: true, caPaidRent: false, ...(index === 0 ? { caFullYearCoverage: true, caUseTax: "0" } : {}), caEstimatedPayments: "0" } : {};
       const newYork =
         state === "NY"
           ? {
@@ -296,7 +296,7 @@ describe("printing a US return", () => {
     it("names Form W-7 for a spouse and a dependant on a joint return, each by who they are", async () => {
       const { alex } = await finished(true, "FL", {
         spouse: { answers: { hasValidSSN: false, tin: "applying" } },
-        children: [{ name: "Lia Rivera", birthDate: "2016-07-07", answers: { relationship: "child", monthsWithYou: "12", hasSSN: false, dependantTin: "renewing", paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true } }],
+        children: [{ name: "Lia Rivera", birthDate: "2016-07-07", answers: { relationship: "child", monthsWithYou: "12", hasSSN: false, dependantTin: "renewing", paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false } }],
         answers: { paidForCare: false },
       });
       const { text, answers } = await printed(alex.id);
@@ -570,7 +570,7 @@ describe("printing a US return", () => {
       const source = standIn();
       server = await startServer({ now: () => 1_767_225_600_000, forms: source });
       const care = { paidForCare: true, householdEmployer: false, priorYearCare: false, careBenefitsCarriedOver: "0", paidHalfOfHome: true, hasValidSSN: true, caCareInCalifornia: true };
-      const child = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, careExpenses: "3000", cantCareForSelf: false };
+      const child = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false, careExpenses: "3000", cantCareForSelf: false };
       const { alex } = await finished(false, "CA", { wages, answers: care, children: [{ name: "Leo Rivera", birthDate: "2020-02-02", answers: child }] });
       const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);
       expect(response.status, await response.clone().text()).toBe(200);
@@ -689,7 +689,7 @@ describe("printing a US return", () => {
     let clock = 1_767_225_600_000;
     server = await startServer({ now: () => (clock += 1), forms: source });
     const care = { paidForCare: true, householdEmployer: false, priorYearCare: false, careBenefitsCarriedOver: "0", paidHalfOfHome: true };
-    const child = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, cantCareForSelf: false };
+    const child = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false, cantCareForSelf: false };
     const children = [
       ["Ada Rivera", "2016-01-10", "2500"],
       ["Bo Rivera", "2021-03-03", "2500"],
@@ -898,7 +898,7 @@ describe("printing a US return", () => {
       const source = standIn();
       server = await startServer({ now: () => 1_767_225_600_000, forms: source });
       const household = { paidHalfOfHome: true, paidForCare: false, hasValidSSN: true };
-      const child = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true };
+      const child = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false };
       const { alex } = await finished(false, "NY", { wages, answers: household, children: [{ name: "Leo Rivera", birthDate: "2020-02-02", answers: child }] });
       const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);
       expect(response.status, await response.clone().text()).toBe(200);
@@ -1058,7 +1058,7 @@ describe("printing a US return", () => {
     input.family = { maritalStatus: "married", dependants: [], filingStatus: "joint" };
     const { caFullYearCoverage: _coverage, caUseTax: _useTax, caPaidRent: _rent, ...theirs } = input.answers.p1!;
     input.answers.p1 = { ...input.answers.p1!, fosterYouth: you };
-    input.answers.p2 = { ...theirs, hasWages: false, fosterYouth: spouse };
+    input.answers.p2 = { ...theirs, hasWages: false, caPaidRent: false, fosterYouth: spouse };
     return input;
   }
 
@@ -1379,7 +1379,7 @@ describe("a joint return", () => {
 });
 
 describe("dependants on a US return", () => {
-  const childAnswers = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true };
+  const childAnswers = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false };
 
   /** Alex, single, with a child of 8 in a US 2025 year, the facts saved; `spouse` adds Sam, married. */
   async function family(spouse = false) {

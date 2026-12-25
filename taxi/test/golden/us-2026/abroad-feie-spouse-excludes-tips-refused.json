@@ -30,6 +30,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "hasValidSSN":true,
 "hasOtherForeignIncome":false,
@@ -53,7 +55,8 @@
 "hasMarketplace":false,
 "qualifiedTips":"4000",
 "qualifiedOvertime":"0",
-"coveredByPlan":false
+"coveredByPlan":false,
+"unreportedTips":"no"
 },
 "p2":{
 "hasWages":false,
@@ -76,6 +79,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "hasValidSSN":true,
 "hasOtherForeignIncome":false,

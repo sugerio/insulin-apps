@@ -551,6 +551,7 @@ lines:
     formula: >-
       line.SCOPE.residency + line.SCOPE.widowed + line.SCOPE.kiddie + line.SCOPE.care + line.SCOPE.otherIncome + line.SCOPE.investments + line.SCOPE.retirement
       + line.SCOPE.communityProperty + line.SCOPE.foreign + line.SCOPE.ftc + line.SCOPE.feie + line.SCOPE.died + line.SCOPE.marketplace + line.SCOPE.digitalAssets
+      + line.SCOPE.tips + line.SCOPE.dividends + line.SCOPE.socialSecurity
   SCOPE.residency:
     label: A nonresident or dual-status alien
     formula: >-
@@ -582,7 +583,7 @@ lines:
       unsupported("Your spouse has other income (unemployment, rent, alimony, gambling and the like), which isn't worked out by this app yet, so this return can't be printed until it is"), 0), 0)
   SCOPE.investments:
     label: Investment income this app doesn't take yet
-    formula: "line.US.ownBrokerUnsupported + if(line.US.joint == 1, spouse.line.US.ownBrokerUnsupported, 0)"
+    formula: "line.US.ownBrokerUnsupported + if(line.US.joint == 1, spouse.line.US.ownBrokerUnsupported, 0) + line.US.salesScope"
   SCOPE.retirement:
     label: Retirement income this app doesn't take yet
     formula: "line.US.ownRetirementScope + if(line.US.joint == 1, spouse.line.US.ownRetirementScope, 0)"

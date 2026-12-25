@@ -22,9 +22,9 @@ export async function loadEdges(db: D1Database, orgId: string, dependsOn?: reado
 /**
  * Reversible commands: an exercise with its resulting shares, a grant, a termination (an applied scheduled one
  * included), a cancellation, a recorded repurchase with its balance lot, Mark executed, stakeholder merge, and an
- * expiry (to record a late exercise; automatic expiry then leaves the option to a person). Leaves, extensions and plan
- * terms are facts corrected by recording them again, never by reversal; a reversal can't be reversed and imported
- * history isn't reversible in the app (their own refusals).
+ * expiry (to record a late exercise; automatic expiry doesn't redo it, though a new deadline expires again). Leaves,
+ * extensions and plan terms are facts corrected by recording them again, never by reversal; a reversal can't be
+ * reversed and imported history isn't reversible in the app (their own refusals).
  */
 export const REVERSIBLE_COMMAND_TYPES: ReadonlySet<string> = new Set([
   "exercise-option",

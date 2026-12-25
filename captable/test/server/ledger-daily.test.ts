@@ -273,6 +273,13 @@ describe('due ledger work, processed on demand', () => {
     expect(await processDue(l)).toMatchObject({ expiredSecurities: 0, remainingExpirations: 0, failures: 0 })
     expect(await status(l, 'OPT-26')).toBe('OUTSTANDING')
     expect(await count(l.db, "SELECT COUNT(*) AS n FROM commands WHERE type = 'expire-securities'")).toBe(1)
+    // A new deadline is a new expiry: once it passes, automatic expiry expires the option again.
+    await commit(l, l.sa, 'extend-exercise-deadline', {
+      securityId: l.id('OPT-26'), newContractualDeadline: '2027-01-10', documentId: await addDocument(l.db, l.orgId, 'COUNSEL_MEMO'), note: 'Separation agreement', confirmation: 'OPT-26',
+    })
+    l.clock.time = Date.UTC(2027, 0, 11, 17)
+    expect(await processDue(l)).toMatchObject({ expiredSecurities: 1, failures: 0 })
+    expect(await status(l, 'OPT-26')).toBe('EXPIRED')
   })
 
   it('caps automatic expiries per background load and reports the remainder', async () => {

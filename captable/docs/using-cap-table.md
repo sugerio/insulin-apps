@@ -429,8 +429,9 @@ reason, and then records it again correctly if needed.
   takes back the pool capacity it returned, so it is refused once a later grant has used that capacity.
 - If something later depends on it (an exercise from a grant, say), reverse that first. The reversal preview shows what
   depends on what.
-- Once an expiry is reversed, automatic expiry leaves that option alone: a person decides what becomes of it (a late
-  exercise, say). A report-only expiry run still lists it.
+- Once an expiry is reversed, automatic expiry doesn't redo it: a person decides what becomes of the option (a late
+  exercise, say). A report-only expiry run still lists it. A new deadline (an extension, or a corrected termination)
+  expires the option again once it passes.
 - The original stays visible in the history, marked as reversed, with who reversed it, when and why.
 - A 409A valuation isn't reversed: record a corrected one, or void it.
 - Imported history isn't reversible in the app.

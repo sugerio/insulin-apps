@@ -132,7 +132,7 @@ export async function processDue(
       result.proposedExpirations = candidates.length;
     } else if (ctx.settings.expiry.mode === "automatic") {
       // An expiry an admin reversed isn't redone automatically: a person decides (report-only runs propose it again).
-      const due = candidates.filter((candidate) => !expiryReversed(ctx, candidate.securityId));
+      const due = candidates.filter((candidate) => !expiryReversed(ctx, candidate));
       const limit = options.automaticExpiryLimit === undefined
         ? due.length
         : Math.max(0, Math.floor(options.automaticExpiryLimit));

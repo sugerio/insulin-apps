@@ -631,6 +631,29 @@ describe("awards", () => {
       c.tx("X_EXECUTION_STATUS", "2025-06-02", { security_id: sameDay, status: "executed" });
     }, { source: "app", type: "mark-executed" });
     expect(codes(same.b.replay(D), "error")).toEqual(["EXECUTION_PENDING", "LOT_CLOSED"]);
+
+    // A deadline extension on record before the late exercise, dated after it, is still a fact of the option it closed;
+    // one recorded after the exercise is refused, as on any exercised option (it would hold the exercise irreversible).
+    const ext = miniOrg();
+    const extended = grant(ext, "OPT-2", ext.carol, "100", "2025-01-01", { vesting: null, type: "OPTION_NSO" });
+    terminate(ext, "carol", ext.carol, "2025-03-01");
+    const extend = (date: string) => ext.b.command(`extend:${date}`, (c) => {
+      c.tx("X_SECURITY_MODIFICATION", date, { kind: "CONTRACTUAL_DEADLINE_EXTENSION", security_id: extended, new_contractual_deadline: "2025-09-30" });
+    }, { source: "app", type: "extend-exercise-deadline" });
+    extend("2025-06-10");
+    exercise(ext, "CS-2", extended, ext.carol, "100", "2025-06-02", { portion: "NSO", extra: reason });
+    expect(ext.b.replay(D).violations.map((v) => [v.code, v.severity])).toEqual([["AFTER_CONTRACTUAL_DEADLINE", "warning"]]);
+    extend("2025-06-20");
+    expect(codes(ext.b.replay(D), "error")).toEqual(["LOT_CLOSED"]);
+
+    // The marker counts only on an exercise after the deadline: an exercise on time still needs the grant signed.
+    const onTime = miniOrg();
+    const current = grant(onTime, "OPT-2", onTime.carol, "100", "2025-01-01", { vesting: null, type: "OPTION_NSO", execution: "pending_both" });
+    onTime.b.command("mark-executed", (c) => {
+      c.tx("X_EXECUTION_STATUS", "2025-06-05", { security_id: current, status: "executed" });
+    }, { source: "app", type: "mark-executed" });
+    exercise(onTime, "CS-2", current, onTime.carol, "100", "2025-06-02", { portion: "NSO", extra: reason });
+    expect(codes(onTime.b.replay(D), "error")).toEqual(["EXECUTION_PENDING", "LOT_CLOSED"]);
   });
 
   it("gates exercise on a missing holder-side signature (an error for app commands, a warning on imported history)", () => {

@@ -400,7 +400,7 @@ export const EquityCompensationExercisePayload = z
     /**
      * An exercise an app admin recorded after the option's contractual deadline, with the reason (the product rules):
      * AFTER_CONTRACTUAL_DEADLINE is then a warning, and a grant signed after the exercise date doesn't block it
-     * (EXECUTED_AFTER_EXERCISE). The expiration date still does.
+     * (EXECUTED_AFTER_EXERCISE). The expiration date still does. On an exercise on time, it changes nothing.
      */
     x_late_exercise: z.strictObject({ reason: z.string().min(1).max(2000) }).optional(),
     x_evidence,

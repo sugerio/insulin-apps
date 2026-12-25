@@ -595,6 +595,22 @@ class Replayer {
     }
   }
 
+  /**
+   * A fact dated after a late exercise closed the lot, and on record before that exercise was (the holder's signature,
+   * a deadline extension): the exercise stands on it, so it still applies to the closed lot. One recorded after the
+   * exercise is refused as on any closed lot, so it can't hold the exercise irreversible.
+   */
+  private beforeLateExercise(tx: LedgerTransaction, security: SecurityState): boolean {
+    const closed = security.closedBy;
+    if (closed === null || !this.lateExercises.has(closed.transactionId) || tx.effectiveDate <= closed.date) return false;
+    const recorded = this.commandFirstSeq.get(tx.commandId);
+    const exercised = this.commandFirstSeq.get(closed.commandId);
+    if (recorded === undefined || exercised === undefined || recorded >= exercised) return false;
+    this.readLot(security);
+    this.actOn(tx, security);
+    return true;
+  }
+
   private ref(tx: LedgerTransaction): TxRef {
     return { transactionId: tx.id, commandId: tx.commandId, date: tx.effectiveDate };
   }
@@ -1090,12 +1106,7 @@ class Replayer {
       case "X_EXECUTION_STATUS": {
         const security = this.security(tx, tx.payload.security_id);
         if (!security) return;
-        if (security.closedBy !== null && this.lateExercises.has(security.closedBy.transactionId) && tx.effectiveDate > security.closedBy.date) {
-          // A grant signed after a late exercise closed it: the signature is still a fact of the lot, which the exercise
-          // stands on.
-          this.readLot(security);
-          this.actOn(tx, security);
-        } else if (!this.open(tx, security)) return;
+        if (!this.beforeLateExercise(tx, security) && !this.open(tx, security)) return;
         security.executionStatus = tx.payload.status;
         security.executionStatusSetBy = this.ref(tx);
         return;
@@ -1381,7 +1392,9 @@ class Replayer {
     const quantity = Dec.parse(p.quantity);
     const withheld = p.x_withheld_quantity ? Dec.parse(p.x_withheld_quantity) : Dec.ZERO;
     const date = tx.effectiveDate;
-    const late = p.x_late_exercise !== undefined;
+    const deadline = contractualDeadline(security);
+    // The marker is an exception only where it is needed: on an exercise on time, it changes nothing.
+    const late = p.x_late_exercise !== undefined && deadline !== null && date > deadline.date;
     if (late) this.lateExercises.add(tx.id);
     const position = positionAt(this.state, security, date);
     const early = p.x_early_exercise === true || (security.earlyExercisable && quantity.gt(position.vestedOutstanding));
@@ -1393,7 +1406,6 @@ class Replayer {
     if (security.expirationDate !== null && date > security.expirationDate) {
       this.violation("AFTER_EXPIRATION", "error", `Exercised after the expiration date ${security.expirationDate}`, tx, id);
     }
-    const deadline = contractualDeadline(security);
     if (deadline !== null && date > deadline.date) {
       // An app admin's late exercise, with its reason, is a reviewed exception (the product rules).
       this.violation("AFTER_CONTRACTUAL_DEADLINE", late ? "warning" : "error", `Exercised after the contractual deadline ${deadline.date}`, tx, id);
@@ -1722,7 +1734,7 @@ class Replayer {
   private modification(tx: LedgerTransactionOf<"X_SECURITY_MODIFICATION">): void {
     const p = tx.payload;
     const security = this.security(tx, p.security_id);
-    if (!security || !this.open(tx, security)) return;
+    if (!security || (!this.beforeLateExercise(tx, security) && !this.open(tx, security))) return;
     const id = security.identity.id;
     if (p.kind === "CONTRACTUAL_DEADLINE_EXTENSION") {
       if (security.identity.family !== "EQUITY_COMPENSATION" && security.identity.family !== "WARRANT") {

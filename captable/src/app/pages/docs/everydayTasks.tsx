@@ -312,7 +312,7 @@ export const everydayTasks: DocTopic = {
             <li>A reversal undoes the whole change: reversing an exercise removes the exercise and the shares it created together.</li>
             <li>You can reverse a grant, an exercise, a termination, a cancellation, a recorded repurchase, a Mark executed, a merge or an expiry: look for <b>Reverse last transaction</b> on a security's page, and <b>Reverse termination</b> or <b>Undo stakeholder merge</b> on a stakeholder's page. Reversing a cancellation or a repurchase takes back the pool capacity it returned, so it is refused once a later grant has used that capacity.</li>
             <li>If something later depends on it (an exercise from a grant, say), reverse that first. The preview shows what depends on what.</li>
-            <li>Once an expiry is reversed, automatic expiry leaves that option alone: a person decides what becomes of it (a late exercise, say). A report-only expiry run still lists it.</li>
+            <li>Once an expiry is reversed, automatic expiry doesn't redo it: a person decides what becomes of the option (a late exercise, say). A report-only expiry run still lists it. A new deadline (an extension, or a corrected termination) expires the option again once it passes.</li>
             <li>The original stays visible in the history, marked as reversed, with who reversed it, when and why.</li>
             <li>Reversing a termination or an exercise that e-mailed the holder sends a short correction notice to the same addresses, unless you untick it.</li>
             <li>A 409A valuation isn't reversed: record a corrected one, or void it. Imported history can't be reversed in the app.</li>

@@ -192,8 +192,10 @@ lines:
     formula: "line.US.ownMedical + if(line.US.joint == 1, spouse.line.US.ownMedical, 0)"
   SA.3:
     label: 7.5% of AGI
-    formula: "round(line.F1040.11a * param.medicalFloor, 2)"
-    source: "Schedule A, lines 2 and 3"
+    formula: "round(max(0, line.F1040.11a) * param.medicalFloor, 2)"
+    source: >-
+      Schedule A, lines 2 and 3. The floor is 0 at an AGI of zero or less: IRC 213(a) deducts the expenses only to the
+      extent they exceed 7.5% of AGI, never more than were paid (SUG-4944)
   SA.4:
     label: Medical and dental expenses deducted
     formula: "max(0, line.SA.1 - line.SA.3)"

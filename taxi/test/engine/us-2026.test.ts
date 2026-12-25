@@ -1598,3 +1598,138 @@ describe("a W-2 pension from a nonqualified plan beyond line 1a (incident SUG-89
     expect(result.missing.map((each) => each.question)).toContain("slips.p1-w2-0.boxes.NQ");
   });
 });
+
+// PR #58's review, F4 and F5 (SUG-5187), a year on: the ages of SUG-4225's ruling (F4) are reached on the day before
+// the birthday, for 65, the EIC's 25 and Form 8863 line 7's 18 and 24, and the expected values follow from it, not from a
+// 2026 rule's own source note: someone born on January 1, 1962 is 65 at the end of 2026, on January 1, 2002 25, and on
+// January 1, 2008 19 (the draft 2026 Instructions for Form 8615, "Certain January 1 birthdays": "January 1, 2008: 19").
+// The deduction for seniors is SUG-4230's $6,000 (seniorAmount, not indexed for 2025 to 2028), reduced only over $75,000
+// of modified AGI (seniorPhaseOutStart), and the senior deduction and the EIC rules are unchanged for 2026: each case
+// here has less income than that. Each has a January 2 control.
+describe("ages reached on the day before the birthday in 2026 (PR #58's review, F4 and F5)", () => {
+  const line = (input: EngineInput, id: string, personId = "p1") => new Evaluation(rules, input).line(personId, id).value?.toString() ?? null;
+  const born = (input: EngineInput, personId: string, birthDate: string): EngineInput => ({
+    ...input,
+    people: input.people.map((person) => (person.id === personId ? { ...person, birthDate } : person)),
+  });
+  const answering = (input: EngineInput, personId: string, answers: Record<string, unknown>): EngineInput => ({
+    ...input,
+    answers: { ...input.answers, [personId]: { ...input.answers[personId], ...answers } as EngineInput["answers"][string] },
+  });
+
+  it("refunds part of the American opportunity credit at 19, born on January 1, 2008, and none of it at 18, born a day later (Form 8863 line 7)", () => {
+    // Not a full-time student, earned income under half of their support, a parent alive, not filing jointly: at 18 none
+    // of the credit is refundable; at 19, only a full-time student's would not be.
+    const student = answering(oneW2({ wages: "25000" }), "p1", {
+      paidForEducation: true,
+      educationExpenses: "3000",
+      educationCredit: "aotc",
+      parentAlive: true,
+      fullTimeStudentSelf: false,
+      earnedUnderHalfSupport: true,
+    });
+    expect(line(born(student, "p1", "2008-01-01"), "US.aotcNoRefund")).toBe("0");
+    expect(line(born(student, "p1", "2008-01-02"), "US.aotcNoRefund")).toBe("1");
+  });
+
+  it("gives the deduction for seniors to a head of household, a married one too, and a qualifying surviving spouse born on January 1, 1962, with a valid SSN", () => {
+    const cases = [
+      ["hoh-two-children", "US.hoh"],
+      // Married, considered unmarried as a married person who lived apart (#99): not married filing separately.
+      ["hoh-married-lived-apart", "US.marriedHoh"],
+      ["qualifying-surviving-spouse", "US.qss"],
+    ] as const;
+    for (const [name, status] of cases) {
+      const input = born(golden("us-2026", name).input, "p1", "1962-01-01");
+      expect([line(input, status), line(input, "US.separate")], name).toEqual(["1", "0"]);
+      expect([line(input, "S1A.36a"), line(input, "S1A.37")], name).toEqual(["6000", "6000"]);
+      // Born on January 2, 1962, 64 at the end of 2026; or without a valid social security number: none.
+      const control = born(input, "p1", "1962-01-02");
+      expect([line(control, "S1A.36a"), line(control, "S1A.37")], name).toEqual(["0", "0"]);
+      const noSSN = answering(input, "p1", { hasValidSSN: false });
+      expect([line(noSSN, "S1A.36a"), line(noSSN, "S1A.37")], name).toEqual(["0", "0"]);
+    }
+  });
+
+  it("counts a spouse filing jointly among the people 25 to 64 for the earned income credit when born on January 1, 2002, and not a day later", () => {
+    // Alex is 21, under 25: only Sam's age counts. Born on January 1, 2002, Sam is 25 at the end of 2026.
+    const joint = born(oneW2({ wages: "20000", joint: true }), "p1", "2005-05-05");
+    expect(line(born(joint, "p2", "2002-01-01"), "US.eicAge")).toBe("1");
+    expect(line(born(joint, "p2", "2002-01-02"), "US.eicAge")).toBe("0");
+  });
+});
+
+// PR #65's review, F15 and F19 (SUG-5187): the hint that the tax withheld on 1099s is counted for you (hints.yaml,
+// stateTaxWithheldOn1099, 2025's), shown to the return whose own 1099s and own itemStateTax answer could count it twice.
+describe("the warning that the tax withheld on 1099s is counted, in 2026 (PR #65's review, F15 and F19)", () => {
+  const ITEMS = { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0" };
+  const warned = (input: EngineInput) => findHints(rules, input).filter((hint) => hint.id === "stateTaxWithheldOn1099").map((hint) => hint.personId);
+  /** Alex and Sam, each with $90,000 of wages, both returns here; `own` gives each a 1099-INT withholding $250 and their answers. */
+  const couple = (filingStatus: "joint" | "separate", own: Record<"p1" | "p2", Record<string, string | boolean> | null>): EngineInput => {
+    const input = oneW2({ wages: "90000", joint: true });
+    input.family = { ...input.family, filingStatus };
+    input.slips.push({ id: "w2", person: "p2", type: "W2", issuer: "Bolt", boxes: { 1: "90000", 2: "0", 5: "90000", 6: "1305" } });
+    for (const id of ["p1", "p2"] as const) {
+      input.answers[id] = { ...input.answers[id], ...ITEMS, ...(own[id] ? { hasInterest: true, ...own[id] } : {}) };
+      if (own[id]) input.slips.push({ id: `i-${id}`, person: id, type: "INT", issuer: "Bank", boxes: { 1: "4000", 17: "250" } });
+    }
+    return input;
+  };
+
+  it("on separate returns, both prepared here, warns each spouse from their own 1099s and their own answer", () => {
+    // Sam's 1099 and Sam's answer: Sam's return, not Alex's, the person preparing's.
+    expect(warned(couple("separate", { p1: null, p2: { itemStateTax: "250" } }))).toEqual(["p2"]);
+    // Alex's 1099 with Sam's answer, or Sam's 1099 with Alex's answer: nothing counts twice on either return.
+    const crossed = (slip: "p1" | "p2", answer: "p1" | "p2") => {
+      const input = couple("separate", { p1: slip === "p1" ? {} : null, p2: slip === "p2" ? {} : null });
+      input.answers[answer] = { ...input.answers[answer], itemStateTax: "250" };
+      return input;
+    };
+    expect(warned(crossed("p1", "p2"))).toEqual([]);
+    expect(warned(crossed("p2", "p1"))).toEqual([]);
+    // Each with both: each return its own warning.
+    expect(warned(couple("separate", { p1: { itemStateTax: "250" }, p2: { itemStateTax: "250" } }))).toEqual(["p1", "p2"]);
+    // Filed jointly, the same answers give one warning, on the person preparing's return.
+    expect(warned(couple("joint", { p1: null, p2: { itemStateTax: "250" } }))).toEqual(["p1"]);
+  });
+
+  it("doesn't warn about a state tax answer saved while not itemizing: it isn't counted", () => {
+    // Alex answered $1,200 and then stopped itemizing: the answer is kept, but line 5a doesn't count it.
+    const single = oneW2({ wages: "120000" });
+    single.answers.p1 = { ...single.answers.p1, ...ITEMS, hasInterest: true, itemStateTax: "1200" };
+    single.slips.push({ id: "i", person: "p1", type: "INT", issuer: "Bank", boxes: { 1: "4000", 17: "300" } });
+    expect(warned(single)).toEqual(["p1"]);
+    single.answers.p1 = { ...single.answers.p1, hasItemized: false };
+    expect(warned(single)).toEqual([]);
+    // On a joint return, the spouse's answer the same way.
+    const joint = couple("joint", { p1: null, p2: { itemStateTax: "250" } });
+    joint.answers.p2 = { ...joint.answers.p2, hasItemized: false };
+    expect(warned(joint)).toEqual([]);
+  });
+});
+
+// PR #58's review, F2, and PR #65's, F10 and F17 (SUG-5187): words 2026 shares with 2025. F3, the deduction for seniors
+// among what filing separately gives up, is 2026's own hint already (the test of fileJointly's words above).
+describe("the notes and help the reviews of PRs #58 and #65 asked for, in 2026", () => {
+  it("says the under-14 test of a dependant's education expenses is Taxi's shortcut, not a source's (F2)", () => {
+    // SUG-4225's figures, §7: dependant.age < 14 is "the app's shortcut, not a source's test".
+    for (const year of [rules, rules2025]) expect(year.lines.get("DEP.studentExpenses")!.source).toContain("Taxi's own shortcut, not a test of the credits");
+  });
+
+  it("asks for a 1099-B's state tax withheld even when the 1099-B is entered: Taxi doesn't read its box 16 (F10)", () => {
+    for (const year of [rules, rules2025]) {
+      const help = year.questions.get("itemStateTax")!.help!;
+      expect(help).toContain("and on a 1099-B (box 16) even if you entered it: Taxi doesn't read that box");
+      expect(help).not.toContain("1099-B (box 16), 1099-OID");
+      expect(year.slips.get("B")!.boxes).not.toHaveProperty("16");
+    }
+  });
+
+  it("gives the tax withheld on a person's 1099s the source of Schedule A line 5a for the boxes it adds up (F17)", () => {
+    for (const year of [rules, rules2025]) {
+      expect(year.lines.get("US.own1099IncomeTax")!.source).toBe(
+        `Schedule A instructions, line 5a: state and local income taxes withheld in ${year.year}. On the 1099s this app reads: Form 1099-INT, box 17; Form 1099-DIV, box 16; Form 1099-NEC, box 5; Form 1099-R, boxes 14 and 17`,
+      );
+    }
+  });
+});

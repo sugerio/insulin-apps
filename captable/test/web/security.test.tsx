@@ -6,7 +6,7 @@ import { blocksExercise } from "../../src/app/lib/labels.ts";
 import { IDS, uuid } from "./support/acme.ts";
 import { uploads } from "./support/flows.ts";
 import { mock, type MockRequest } from "./support/mockApi.ts";
-import { DETAILS, securityHandlers as handlers } from "./support/securities.ts";
+import { DETAILS, securityHandlers as handlers, STAKEHOLDER_DETAILS } from "./support/securities.ts";
 import { base, renderPage } from "./support/render.tsx";
 
 const withoutElections = handlers.filter((handler) => handler.route !== api.routes.listElections83b);
@@ -18,6 +18,28 @@ function definitionOf(label: string): HTMLElement {
 }
 
 describe("option detail", () => {
+  it("marks a reversed exercise in the option's Exercises", async () => {
+    // An exercise recorded again after a reversal: both stay on record, and only the live one reads as plain.
+    const daniel = STAKEHOLDER_DETAILS[IDS.daniel]!;
+    const first = daniel.exercises[0]!;
+    const exercises = [
+      { ...first, transactionId: uuid(17, 2), commandId: uuid(9, 8), resultingShares: [{ securityId: uuid(6, 8), displayId: "CS-8", portion: "ISO" as const }], reversed: true },
+      first,
+    ];
+    renderPage(`securities/${IDS.opt1}`, [
+      mock(api.routes.getStakeholder, (request: MockRequest) => (request.params.id === IDS.daniel ? { ...daniel, exercises } : STAKEHOLDER_DETAILS[request.params.id!])),
+      ...handlers.filter((handler) => handler.route !== api.routes.getStakeholder),
+    ]);
+    await screen.findByRole("heading", { name: "OPT-1 Options", level: 1 });
+    const lines = await waitFor(() => {
+      const found = Array.from(definitionOf("Exercises").children) as HTMLElement[];
+      expect(found).toHaveLength(2);
+      return found;
+    });
+    expect(lines[0]!.textContent).toBe("Mar 20, 2026 · 50,000 ISO → CS-8 Reversed");
+    expect(lines[1]!.textContent).toBe("Mar 20, 2026 · 50,000 ISO → CS-7");
+  });
+
   it("shows the overview, vesting, ISO/NSO split, details and post-termination exercise", async () => {
     renderPage(`securities/${IDS.opt1}`, handlers);
     expect(await screen.findByRole("heading", { name: "OPT-1 Options", level: 1 })).toBeTruthy();
@@ -118,6 +140,30 @@ describe("option detail", () => {
     expect(labels.some((label) => label.startsWith("Record exercise"))).toBe(true);
     expect(labels.some((label) => label.startsWith("Reverse last transaction"))).toBe(false);
     expect(labels.some((label) => label.startsWith("Extend exercise deadline"))).toBe(false);
+  });
+
+  // Today (Oct 21, 2026) is after this deadline: nothing is exercisable on time, but vested options are unexercised.
+  async function menuPastDeadline(role: "admin_rw" | "editor"): Promise<string[]> {
+    const past = {
+      ...DETAILS[IDS.opt1]!,
+      deadlines: { contractual: "2026-10-01", iso: "2026-10-01", reason: "Synthetic deadline" },
+      numbers: { ...DETAILS[IDS.opt1]!.numbers!, exercisable: "0" },
+    };
+    renderPage(`securities/${IDS.opt1}`, [
+      mock(api.routes.getSecurity, (request: MockRequest) => (request.params.id === IDS.opt1 ? past : DETAILS[request.params.id!])),
+      ...handlers.filter((handler) => handler.route !== api.routes.getSecurity),
+    ], { role });
+    await screen.findByRole("heading", { name: "OPT-1 Options", level: 1 });
+    fireEvent.click(screen.getByRole("button", { name: "Actions" }));
+    return within(screen.getByRole("menu")).getAllByRole("menuitem").map((item) => item.textContent ?? "");
+  }
+
+  it("offers an app admin Record exercise past the exercise deadline, for a late exercise", async () => {
+    expect((await menuPastDeadline("admin_rw")).some((label) => label.startsWith("Record exercise"))).toBe(true);
+  });
+
+  it("doesn't offer an editor Record exercise past the exercise deadline", async () => {
+    expect((await menuPastDeadline("editor")).some((label) => label.startsWith("Record exercise"))).toBe(false);
   });
 
   it("shows no write actions on the admin's own holding", async () => {

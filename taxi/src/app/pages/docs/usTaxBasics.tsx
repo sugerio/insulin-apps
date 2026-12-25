@@ -7,7 +7,7 @@ export const usTaxBasics: DocTopic = {
   slug: "us-tax-basics",
   title: "US tax basics",
   summary:
-    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201 and Washington's capital gains excise tax, in plain words.",
+    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026), Washington's capital gains excise tax and Pennsylvania's PA-40, in plain words.",
   group: "tax",
   generalInformation: "us",
   sections: [
@@ -682,6 +682,24 @@ export const usTaxBasics: DocTopic = {
             Social Services confirming their eligibility to the FTB: it is optional, and without it you attach a letter from a county or state
             agency, or other proof. Taxi leaves both to you, and the worksheet says so.
           </p>
+          <p>
+            The California earned income tax credit, the Young Child Tax Credit and the Foster Youth Tax Credit need a number: for you, and for
+            your spouse on a joint return, a social security number (any, even one not valid for employment) or an ITIN that hasn't expired.
+            Without one there are none. A child counts as a qualifying child only with such a number too, never with an ATIN, and a parent
+            whose children don't count can still get the credit for a worker without a qualifying child, from 18 with no upper age. An ITIN
+            applied for with Form W-7 sent with the return isn't on it, so Taxi doesn't count it: Finish says how to claim the credits once
+            the IRS issues it by October 15 of the next year, on an amended Form 540 with Schedule X, or by waiting to file. An expired ITIN
+            renewed with the return counts, which is Taxi's reading of FTB's instructions, and Finish says by when the IRS must renew it. A
+            baby born and died in the year who never got a number still counts, but Taxi can't count them yet. Part III of form FTB 3514 lists
+            up to three qualifying children, the youngest first, as a child under 6 must be listed there; three give the most credit.
+          </p>
+          <InApp>
+            If you printed a 2025 California return with a child who has an ATIN or no number (or one applied for), or where you or your spouse
+            filing jointly have no social security number or ITIN (or one applied for), open it and print it again: Taxi used to count such a
+            child, and give the three credits without those numbers, so lines 20, 28 and 39 of form FTB 3514, and Form 540's refund, could be
+            too high, or the amount you owe too low. A return already mailed is corrected with Form 540 and Schedule X, which Taxi doesn't
+            prepare.
+          </InApp>
           <InApp>
             If Part III's lines 7 and 9 on Side 1 of your printed form FTB 3506 are blank, print it again: Taxi used to put those two decimals
             on Side 2, on lines 7 and 9 of the worksheet for 2024 expenses. The credit itself (lines 8, 10 and 12) was right. If lines 26, 27,
@@ -991,6 +1009,74 @@ export const usTaxBasics: DocTopic = {
             the deduction, and <b>Finish</b> and the worksheet say when the return is due, or may be (with a loss carried over from earlier
             years, or a spouse who lived in another state); the federal return still prints. Taxi doesn't know a state registered domestic
             partner's gains, or which sales were made before a move. If either applies, work out Washington's figure yourself.
+          </InApp>
+        </>
+      ),
+    },
+    {
+      id: "pennsylvania",
+      title: "Pennsylvania's PA-40",
+      body: (
+        <>
+          <p>
+            Pennsylvania doesn't start from the federal return. Its PA-40 taxes eight classes of income it defines itself, among them
+            compensation (box 16 of a W-2, with 401(k) contributions, tips and overtime), interest (other states' bond interest too), dividends
+            with capital gain distributions, business income and gains on sales, at one rate (3.07% for 2026), with no standard deduction,
+            exemptions or itemized deductions. A loss in one class reduces no other, and one spouse's loss never reduces the other's income.
+            Social security, retirement benefits received after retiring under an employer's plan and IRA distributions from age 59½ aren't
+            taxed. Tax forgiveness (Schedule SP) cancels some or all of the tax at low incomes, counting the income Pennsylvania doesn't tax
+            too; the child and dependent care credit (Schedule DC) is worked out at the federal percentages of 2022, for someone who gets the
+            federal credit; and the Working Pennsylvanians Tax Credit, 10% of the federal earned income credit, is worked out by the
+            Department of Revenue itself. A resident with wages or self-employment income also files a local earned income tax return with
+            the local tax collector, outside Philadelphia; a Philadelphia resident owes the City's Wage Tax and School Income Tax instead.
+          </p>
+          <InApp>
+            Pennsylvania's 2026 return comes when Taxi opens 2026 US returns. For a full-year Pennsylvania resident, Taxi will then prepare
+            the PA-40 with the federal return, including tax forgiveness (Schedule SP), the child and dependent care credit, and the 529, ABLE,
+            HSA and student loan deductions. It doesn't prepare part-year or nonresident returns, the credit for tax paid to another state,
+            unreimbursed employee expenses or restricted tax credits, and says so. It only estimates the Working Pennsylvanians Tax Credit,
+            beside the return, as the Department works it out. Taxi tells you about, but doesn't prepare, the local earned income tax return
+            you file with your local tax collector, and Philadelphia's Wage, School Income and Net Profits Taxes: it asks whether you lived in
+            Philadelphia. Until the Department of Revenue publishes the 2026 PA-40 (expected from late January 2027), <b>Finish</b> names it as
+            not out yet.
+          </InApp>
+        </>
+      ),
+    },
+    {
+      id: "virginia-760",
+      title: "Virginia's Form 760 (2026)",
+      body: (
+        <>
+          <p>
+            A full-year Virginia resident files Form 760 with the Virginia Department of Taxation when their Virginia adjusted gross income
+            (VAGI) is at least $11,950 ($23,900 for a couple filing jointly), or to get back Virginia tax withheld. Virginia starts from
+            federal adjusted gross income, so tips, overtime and the federal seniors' deduction don't lower Virginia's tax: they come off
+            below it. It adds the tax-exempt interest of other states' bonds and subtracts U.S. Treasury interest and taxable social
+            security benefits. Someone 65 or older may take an age deduction of up to $12,000, less as income rises. For 2026, the standard
+            deduction is $8,750 ($17,500 filing jointly), each exemption $930 and each 65 or older or blind box $800 more, and the tax is 2%
+            to 5.75%. A couple filing jointly gets a spouse tax adjustment of up to $259. A family at or under the poverty guideline can get a
+            credit of $300 for each exemption, up to its tax, and a family with a federal earned income credit the refundable Virginia earned
+            income credit, 20% of the federal one, whatever its income: it takes whichever is larger. Neither goes to a family that claims the
+            age deduction or the 65 or older or blind exemptions, or to someone another taxpayer can claim. Virginia's return is due May 1.
+          </p>
+          <InApp>
+            Virginia's 2026 return comes when <b>Returns</b> offers 2026 for the United States. Taxi will then prepare Form 760 with Schedule
+            ADJ and Virginia Schedule A, from your federal return: Virginia's standard or itemized deductions (Virginia's itemized deductions
+            take medical expenses over 10% of AGI, and state and local taxes without the federal limit, with Virginia's own limit at a high
+            income), its exemptions and age deduction, the deductions for child care and Commonwealth Savers contributions, the spouse tax
+            adjustment, and the credit for low-income individuals or the Virginia earned income credit. Taxi doesn't prepare a part-year or
+            nonresident return, the credit for tax paid to another state, Virginia's Schedule CR credits, its subtractions for military pay or
+            retirement, National Guard pay or disability income, or the return of someone 65 or older or blind who could take a low-income
+            credit instead, of a couple filing separately at a low income or whose spouse has income Virginia subtracts, of someone filing
+            separately whose spouse isn't in Taxi when Virginia's age deduction or its low-income credit needs the spouse's income, or of
+            someone whose federal return gives back refundable credits on Schedule 3-A while claiming the earned income credit: the return
+            says so, and isn't printed. It doesn't claim some of Virginia's deductions (such as foster care, long-term health care premiums,
+            ABLEnow contributions or the $500 eligible educator deduction) or subtract a fund's dividends from Treasury securities, and it
+            prepares a joint Virginia return for a joint federal one, though separate Virginia returns can cost less: <b>Finish</b> and the
+            worksheet say so once the return's forms print. With an ITIN instead of a Social Security Number, write it where the Virginia
+            forms ask for that number. Until Taxi prints Virginia's 2026 forms, <b>Finish</b> names Form 760 by the Virginia Department of
+            Taxation, and the worksheet holds every amount.
           </InApp>
         </>
       ),

@@ -50,8 +50,8 @@ Each app is a top-level directory with its own `README.md` and `AGENTS.md`, and 
   for its domain. Cap Table's `src/app/pages/docs/` shows the pattern: one static page per topic, describing only what
   the app does, updated in the same change as the behaviour it describes, and covered by tests;
 - ship **public docs** in `docs/public/`, which become its section of
-  [insulinapps.com/docs](https://insulinapps.com/docs/) (run `npm run build:docs` in `.github/hosting/gateway/`), updated
-  in the same change as the behaviour they describe;
+  [insulinapps.com/docs](https://insulinapps.com/docs/) (`npm run check:docs` in `.github/hosting/gateway/` checks
+  them), updated in the same change as the behaviour they describe;
 - leave sign-in, people and roles to the platform, and map the roles (and any custom-role permissions) to its own
   functions, as [`AGENTS.md`](AGENTS.md) describes under "Accounts, roles and access";
 - use synthetic data only, in code, tests and docs.

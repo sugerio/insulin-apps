@@ -97,9 +97,14 @@ with a paper return: a cover letter and a certified copy of a proof of identity 
 When you start a year, you choose Canada or the United States, and you can start the same year for the other too: a
 U.S. citizen living in Canada files both. A US year prepares the federal Form 1040 of a U.S. citizen or resident alien
 for the whole year, and Personal info asks each person's state on December 31, or Outside the United States. For a California resident, Taxi also prepares the California return (Form 540), and for a New York
-resident the New York return (Form IT-201). For another state, Taxi
-prepares the federal return only, and says to file the state return with other software. A state with no income tax
+resident the New York return (Form IT-201). Virginia's return (Form 760) comes with the 2026 US year, when Returns
+offers it. For another state, Taxi prepares the federal return only, and says to file the state return with other software. A state with no income tax
 return (such as Texas or Florida) needs none.
+
+Pennsylvania's 2026 return (the PA-40) comes when 2026 US returns open: for a full-year Pennsylvania resident, Taxi will
+then prepare it with the federal return, with tax forgiveness, the care credit and Pennsylvania's deductions, and name
+the local earned income tax return and Philadelphia's taxes, which it doesn't prepare. See
+[Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
 
 **State returns.** A state's return is prepared beside the federal one for a full-year resident of a state whose rules
 Taxi has for the year: its result and refund or amount owed are on the summary and on Finish, and its forms print after
@@ -530,7 +535,15 @@ For a person who lived in California all year, Taxi also prepares Form 540, from
   Youth Tax Credit, for a return that gets the California earned income tax credit, is $1,189 for each person on the
   return who claims it, less $21.71 for every $100 of California earned income over $27,425. When both spouses claim
   it, FTB 3514 works the reduction out once for the couple: line 37 times $43.42, cut (not rounded) to the cent on
-  line 38. Line 39 is what is left, rounded to the dollar ($1 if it is under $1).
+  line 38. Line 39 is what is left, rounded to the dollar ($1 if it is under $1). The three credits need a number for
+  you, and for your spouse on a joint return: a social security number (any, even one not valid for employment) or an
+  ITIN that hasn't expired. A qualifying child needs one too, never an ATIN, and a parent whose children don't count can
+  still get the credit for a worker without a qualifying child, from 18 with no upper age. An ITIN applied for with
+  Form W-7 sent with the return isn't counted on it: Finish says how to claim the credits once the IRS issues it by
+  October 15 of the next year (an amended Form 540 with Schedule X), or to wait to file. An expired ITIN renewed with
+  the return counts, which is Taxi's reading of FTB's instructions, and Finish says by when the IRS must renew it. A baby
+  born and died in the year who never got a number still counts, but Taxi can't count them yet. Part III of FTB 3514
+  lists up to three qualifying children, the youngest first, as a child under 6 must be listed there.
 - The renter's credit: $60, or $120 jointly or as head of household, under an income limit, for rent on your main home
   in California, or on the land under a mobile home you own there, for at least half the year. There is none if you or
   your spouse had the homeowner's property tax exemption at any time in the year, with one exception: you lived apart
@@ -582,6 +595,13 @@ printed on the form, and nothing in the box after that point (15.75 where Taxi n
 This change is to how those lines are written; it doesn't change lines 28 and 39. If you claimed the Foster Youth Tax
 Credit, check Part IX of your FTB 3514 before you mail it: line 31's box for each of you who claims it, line 32 if a
 name in foster care was different, and line 33 or the proof.
+
+**A 2025 California return with a child or a filer without a number.** Taxi used to count a child with an ATIN, with
+no number or applying for an ITIN as a qualifying child for the California earned income tax credit and the Young Child
+Tax Credit, and to give the three credits of FTB 3514 to someone with no social security number or ITIN (or one applied
+for), or whose spouse filing jointly had none. If you printed such a return, open it and print it again: lines 20, 28
+and 39 of form FTB 3514, and the refund, could be too high, or the amount you owe too low. A return already mailed is
+corrected with Form 540 and Schedule X, which Taxi doesn't prepare.
 
 **A 2025 joint California return where both spouses claim the Foster Youth Tax Credit.** Taxi used to work out line 38
 of form FTB 3514 as twice one spouse's reduction, each cut to the cent, instead of line 37 times $43.42 cut once. With

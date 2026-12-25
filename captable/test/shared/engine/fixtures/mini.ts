@@ -173,6 +173,8 @@ export function exercise(
     source?: e.TransactionSource;
     withheld?: string;
     price?: string;
+    /** More exercise payload fields, such as `x_late_exercise`. */
+    extra?: Record<string, unknown>;
   } = {},
 ): { command: string; lot: string } {
   let lot = "";
@@ -194,6 +196,7 @@ export function exercise(
         ...(options.early ? { x_early_exercise: true } : {}),
         ...(options.withheld ? { x_withheld_quantity: options.withheld } : {}),
         x_fmv: { price_per_share: usd("2"), valuation_id: null, source: "MANUAL", source_note: "Board determination" },
+        ...options.extra,
       });
       c.tx("TX_STOCK_ISSUANCE", date, {
         security_id: lot,

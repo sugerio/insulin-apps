@@ -253,6 +253,35 @@ describe('due ledger work, processed on demand', () => {
     expect(await count(l.db, 'SELECT COUNT(*) AS n FROM expiry_runs WHERE org_id = ?', l.orgId)).toBe(1)
   })
 
+  it('lets an admin reverse an expiry, and automatic expiry leaves that option to a person', async () => {
+    // 09:00 on Jan 2, 2027 in Los Angeles: OPT-26's last exercise day (S27's three months) was Jan 1.
+    const l = await ledgerHarness({ now: Date.UTC(2027, 0, 2, 17), settings: { expiry: { mode: 'automatic' } } })
+    expect(await processDue(l)).toMatchObject({ expiredSecurities: 1, failures: 0 })
+    expect(await status(l, 'OPT-26')).toBe('EXPIRED')
+    const expiry = (await l.db.prepare("SELECT id FROM commands WHERE type = 'expire-securities'").first<string>('id'))!
+    // The option's page offers the expiry as the command to reverse, which only an admin may.
+    expect((await getJson<api.SecurityDetail>(l, l.sa, `/securities/${l.id('OPT-26')}`)).lastReversibleCommandId).toBe(expiry)
+    const shown = await getJson<api.ReversalPreview>(l, l.sa, `/commands/${expiry}/reversal-preview`)
+    expect(shown).toMatchObject({ commandType: 'expire-securities', blocked: false, violations: [] })
+    const body = { commandId: expiry, note: 'The holder exercised; the payment arrived after the deadline', expectedLedgerSeq: shown.ledgerSeq, expectedDiffSha256: shown.diffSha256, confirmation: 'OPT-26' }
+    const reversed = await l.api('POST', l.path('/commands/reverse-command'), l.sa, body)
+    expect(reversed.status, await reversed.clone().text()).toBe(200)
+    expect(await status(l, 'OPT-26')).toBe('OUTSTANDING')
+    // Neither the next processing nor the next day's expires it again.
+    expect(await processDue(l)).toMatchObject({ expiredSecurities: 0, remainingExpirations: 0, failures: 0 })
+    l.clock.time = Date.UTC(2027, 0, 3, 17)
+    expect(await processDue(l)).toMatchObject({ expiredSecurities: 0, remainingExpirations: 0, failures: 0 })
+    expect(await status(l, 'OPT-26')).toBe('OUTSTANDING')
+    expect(await count(l.db, "SELECT COUNT(*) AS n FROM commands WHERE type = 'expire-securities'")).toBe(1)
+    // A new deadline is a new expiry: once it passes, automatic expiry expires the option again.
+    await commit(l, l.sa, 'extend-exercise-deadline', {
+      securityId: l.id('OPT-26'), newContractualDeadline: '2027-01-10', documentId: await addDocument(l.db, l.orgId, 'COUNSEL_MEMO'), note: 'Separation agreement', confirmation: 'OPT-26',
+    })
+    l.clock.time = Date.UTC(2027, 0, 11, 17)
+    expect(await processDue(l)).toMatchObject({ expiredSecurities: 1, failures: 0 })
+    expect(await status(l, 'OPT-26')).toBe('EXPIRED')
+  })
+
   it('caps automatic expiries per background load and reports the remainder', async () => {
     const l = await ledgerHarness({
       now: Date.UTC(2027, 0, 2, 17), extend: leaverS29, settings: { expiry: { mode: 'automatic' } },

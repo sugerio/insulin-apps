@@ -519,6 +519,12 @@ export async function deployApps({
   })
   const cloudflare = { fetchImpl, apiToken: settings.cloudflareApiToken, accountId: settings.cloudflareAccountId, siteDomain: settings.siteDomain }
 
+  // The gateway's docs module (src/assets/docs-content.ts) isn't committed, so its deploy builds it, first: a page that
+  // doesn't build stops the deploy before anything is built, migrated or deployed. Like an app's build, it never sees
+  // the deploy's settings.
+  if (deployGateway) {
+    runner.run('npm', ['run', 'build:docs'], { cwd: join(root, '.github', 'hosting', 'gateway'), env: withoutSettings(environment) })
+  }
   if (!skipBuild) buildApps(runner, root, appsToDeploy, environment)
 
   if (!dryRun) {
@@ -1156,11 +1162,16 @@ function deployWithSecrets(runner, wrangler, configPath, secretValues, { cwd, en
   }
 }
 
-/** What a build sees of the environment: none of the deploy's settings or secrets. */
-function buildEnvironment(environment) {
-  const env = { ...environment, NODE_ENV: 'production', NITRO_PRESET: 'cloudflare_module' }
+/** The environment without the deploy's settings or secrets, for what a deploy builds (the gateway's docs too). */
+function withoutSettings(environment) {
+  const env = { ...environment }
   for (const name of SECRET_SETTINGS) delete env[name]
   return env
+}
+
+/** What an app's build sees of the environment: none of the deploy's settings or secrets. */
+function buildEnvironment(environment) {
+  return { ...withoutSettings(environment), NODE_ENV: 'production', NITRO_PRESET: 'cloudflare_module' }
 }
 
 function buildApps(runner, root, apps, environment) {

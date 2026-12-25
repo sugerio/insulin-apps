@@ -356,8 +356,10 @@ lines:
       unsupported("Filing separately, only one of you may claim Virginia's credit for low-income individuals, and Taxi doesn't choose which yet"), 0)
       + if(line.US.separate == 1 and family.partnerInYear == false, if(line.VA.ownAgeIncome == 1 or line.F760.9 <= line.VA.guideline,
       unsupported("Filing separately, Virginia's age deduction and its credit for low-income individuals count your spouse's income too, and your spouse isn't in this year in Taxi"), 0), 0)
-      + if(line.VA.separateCouple == 1 and spouse.line.VA.files == 0 and line.VA.familyAgeOrBlind == 0 and line.US.claimable == 0
-      and line.VA.familyVagi > line.VA.guideline and spouse.answer.vaSubtractions,
+      + if(line.VA.separateCouple == 1 and spouse.line.VA.files == 0 and line.US.claimable == 0
+      and ((line.VA.familyAgeOrBlind == 0 and line.VA.familyVagi > line.VA.guideline)
+      or (line.VA.familyAgeOrBlind > 0 and line.F1040.27a == 0 and line.VA.familyVagi + line.F760.4 > line.VA.guideline and line.VA.tax - line.F760.17 > 0))
+      and spouse.answer.vaSubtractions,
       unsupported("Filing separately, Virginia's credit for low-income individuals counts your spouse's income as Virginia would tax it, after the income Virginia subtracts (military pay or retirement, disability income and the like), which Taxi doesn't work out yet for a spouse who doesn't file a Virginia return"), 0))
     source: >-
       Instructions, p.10 (who can't claim the age deduction) and pp.25-26 (who can't claim the credits, and line 10's
@@ -366,7 +368,12 @@ lines:
       separately, the family's VAGI counts the spouse's, and only one spouse may claim the credit (Va. Code
       58.1-339.8(B)(1), (D)); the age deduction counts both spouses' income (Va. Code 58.1-322.03(5)(b)). With the
       spouse not in this year, the filer's VAGI is compared with the guideline for the family with the spouse in it
-      (line 11; SUG-7126's figures, revision 3). Refused for now (Taxi Lead, 2026-12-20, R3)
+      (line 11; SUG-7126's figures, revision 3). Refused for now (Taxi Lead, 2026-12-20, R3). Filing separately, the VAGI
+      of a spouse with no Virginia return takes off only their taxable social security benefits and Treasury interest
+      (VA.spouseVagi): with other income Virginia would subtract (their answer to vaSubtractions), a family over the
+      guideline is refused where that income could bring it under: R3(b)'s, with no one 65 or older or blind, and
+      R3(a)'s, with no federal earned income credit and tax for the credit to take, on line 10 plus the age deduction
+      (SUG-10103; Taxi Lead, SUG-10039)
   VA.separateCouple:
     label: Filing separately, with the spouse's return in this year too (1 for yes)
     formula: "if(line.VA.return == 1 and line.US.separate == 1 and family.partnerInYear, 1, 0)"
@@ -394,9 +401,11 @@ lines:
     source: >-
       Instructions, p.26, line 10: filing separately, the spouse's VAGI from their Form 760, or worked out as if they
       filed one: here, for a spouse who isn't a Virginia resident, federal AGI less the taxable social security benefits
-      and the U.S. Treasury interest of their Forms 1099-INT (box 3). Their other subtractions are refused (VA.scopeChoice,
-      on their answer to vaSubtractions); their additions and dependants' income aren't counted, which can only make the
-      family look poorer, and R3(b) refuses then; a spouse 65 or older or blind bars the credit (VA.familyAgeOrBlind)
+      and the U.S. Treasury interest of their Forms 1099-INT (box 3). Their additions and dependants' income aren't
+      counted, which can only make the family look poorer, and R3(b), or R3(a) for a family 65 or older or blind,
+      refuses then. Their other subtractions are refused (VA.scopeChoice, on their answer to vaSubtractions) where they
+      could bring the family under the guideline: R3(b)'s test, or, with someone 65 or older or blind, R3(a)'s, on
+      line 10 plus the age deduction (Taxi Lead, SUG-10039)
   VA.familyVagi:
     label: The family's VAGI for Virginia's low-income credits, the spouse's too filing separately
     formula: >-

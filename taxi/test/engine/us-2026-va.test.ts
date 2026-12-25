@@ -202,9 +202,56 @@ describe("Virginia's 2026 return", () => {
     input.answers.p2!.vaSubtractions = true;
     expect(unhandled(input)).toEqual([SPOUSE_SUBTRACTIONS]);
     expect(unhandled(input, "p2")).toEqual([]);
-    // A family whose credit the spouse's age already bars isn't asked.
-    input.people.find((person) => person.id === "p2")!.birthDate = "1958-05-05";
-    expect(unhandled(input)).not.toContain(SPOUSE_SUBTRACTIONS);
+  });
+
+  it("refuses the same for a family 65 or older or blind, where R3(a) tests the same family VAGI (F22)", () => {
+    // The case above with Ana 68 (Taxi Lead, SUG-10039): Sam $13,000 of wages in Virginia, Ana $10,000 in North Carolina.
+    // Her age bars the credit unless the family could take it instead (R3a), which compares the same line 10 ($23,000)
+    // with the $21,640 guideline: the income Virginia would subtract for her can bring it under, so her yes is refused.
+    const input = caseInput("va-separate.json");
+    Object.assign(input.people.find((person) => person.id === "p2")!, { province: "NC", birthDate: "1958-05-05" });
+    const wages = (person: string, amount: string, state: string) => Object.assign(input.slips.find((slip) => slip.person === person && slip.type === "W2")!.boxes, {
+      "1": amount, "2": "0", "4": String(Number(amount) * 0.062), "5": amount, "6": String(Number(amount) * 0.0145), "15": state, "16": amount, "17": "100",
+    });
+    wages("p1", "13000", "VA");
+    wages("p2", "10000", "NC");
+    input.slips = input.slips.filter((slip) => slip.type !== "INT");
+    input.answers.p2!.hasInterest = false;
+    Object.assign(input.answers.p1!, { vaEstimatedPayments: "0", vaOverpaymentApplied: "0" });
+    input.answers.p2!.vaSubtractions = true;
+    const lines = (ids: string[], person = "p1") => {
+      const evaluation = new Evaluation(rules, input);
+      return ids.map((id) => evaluation.line(person, id).value?.toString());
+    };
+    expect(lines(["F1040.27a", "VA.familyAgeOrBlind", "VAADJ.10", "VA.guideline", "VA.barred", "VA.tax"])).toEqual(["0", "1", "23000", "21640", "1", "70"]);
+    expect(lines(["F760.4"], "p2")).toEqual(["0"]);
+    expect(unhandled(input)).toEqual([SPOUSE_SUBTRACTIONS]);
+    expect(unhandled(input, "p2")).toEqual([]);
+    expect(blockers(input).join(" ")).toContain(SPOUSE_SUBTRACTIONS);
+    // Nothing for Virginia to subtract: line 10 stands over the guideline, so nothing is refused and the credit stays barred.
+    input.answers.p2!.vaSubtractions = false;
+    expect(unhandled(input)).toEqual([]);
+    expect(lines(["VA.barred", "VAADJ.13", "F760.23"])).toEqual(["1", "0", "0"]);
+    // No tax for the credit to take (Sam's $11,000 is under the filing threshold, Ana has $12,000): nothing is refused.
+    input.answers.p2!.vaSubtractions = true;
+    wages("p1", "11000", "VA");
+    wages("p2", "12000", "NC");
+    expect(lines(["VAADJ.10", "VA.tax", "F760.17"])).toEqual(["23000", "0", "0"]);
+    expect(unhandled(input)).toEqual([]);
+    // Nor is Ana asked, since her answer can't change anything here.
+    delete input.answers.p2!.vaSubtractions;
+    expect(new Evaluation(rules, input).result().people.find((each) => each.personId === "p2")!.questions).not.toContain("vaSubtractions");
+    input.answers.p2!.vaSubtractions = true;
+    // A federal earned income credit (Sam claims a child, and lived apart from Ana for the last 6 months; $20,000 against
+    // $27,320 for three): R3(a) refuses on its own.
+    input.family.dependants = [structuredClone(caseInput("va-joint-children.json").family.dependants[1]!)];
+    Object.assign(input.answers.p1!, { livedApartLastSixMonths: true, paidHalfOfHome: false, wantsPublicBenefit: "yes", publicBenefitEligible: "yes" });
+    wages("p1", "20000", "VA");
+    wages("p2", "10000", "NC");
+    const eic = lines(["F1040.27a", "F1040.32b", "VAADJ.10", "VA.guideline"]);
+    expect(Number(eic[0])).toBeGreaterThan(0);
+    expect(eic.slice(1)).toEqual(["0", "30000", "27320"]);
+    expect(unhandled(input)).toEqual([SENIOR]);
   });
 
   it("refuses separate returns whose family is at or under the poverty guideline (R3b), on both returns", () => {

@@ -74,15 +74,21 @@ questions:
       tips and the "half" of time-and-a-half overtime on Schedule 1-A; filing separately, you can't.
     default: false
 
+  # Work income without a W-2 is counted here too (Figures SUG-8970 §3.1; SUG-8913 f1040-G8): household employee wages,
+  # tips not reported to the employer, Medicaid waiver payments, Form 8919 wages and strike benefits, Form 1040 lines 1b,
+  # 1c, 1d, 1g and 1h, so the answer refuses them (SCOPE.otherIncome).
   hasOtherIncome:
     type: boolean
     module: income
     ask: Other income
     help: >-
       Income not asked above, such as unemployment compensation (Form 1099-G), a state tax refund that is taxable, rent
-      or royalties (Schedule E), alimony, gambling winnings (Form W-2G), prizes, jury duty pay, a canceled debt, or income
-      from a partnership, S corporation, estate or trust (Schedule K-1). This app doesn't take it yet: the return says
-      so instead of leaving it out.
+      or royalties (Schedule E), alimony, gambling winnings (Form W-2G), prizes, jury duty pay, a canceled debt, railroad
+      retirement benefits (Form RRB-1099), or income from a partnership, S corporation, estate or trust (Schedule K-1).
+      Count work income without a W-2 too: wages as a household employee, tips you didn't report to your employer,
+      Medicaid waiver payments for care you gave in your home, wages from an employer that treated you as a contractor
+      without withholding social security and Medicare tax (Form 8919), and strike or lockout benefits. This app doesn't
+      take it yet: the return says so instead of leaving it out.
     default: false
 
   # Payments

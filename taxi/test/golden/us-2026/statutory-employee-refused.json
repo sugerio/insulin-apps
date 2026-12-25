@@ -1,0 +1,57 @@
+{
+"about":"Single life insurance agent whose W-2 has the Statutory employee box checked: refused, Schedule C isn't prepared for it (SUG-8913 sbiz-G1)",
+"input":{
+"country":"us",
+"year":2026,
+"people":[{"id":"p1","name":"Owen Pike","role":"self","birthDate":"1981-04-12","province":"FL","residentAllYear":true}],
+"family":{"maritalStatus":"single","dependants":[]},
+"answers":{
+"p1":{
+"hasWages":true,
+"hasInterest":false,
+"hasTipsOrOvertime":false,
+"canBeClaimed":false,
+"isBlind":false,
+"estimatedPayments":"0",
+"hasCarLoan":false,
+"hasSelfEmployment":false,
+"hasStudentLoan":false,
+"paidForEducation":false,
+"hasDividends":false,
+"hasBrokerSales":false,
+"hasIraDistribution":false,
+"hasPension":false,
+"hasSocialSecurity":false,
+"hasLossCarryover":false,
+"hasHsa":false,
+"hasIraContribution":false,
+"hasItemized":false,
+"hasOtherIncome":false,
+"paidForCare":false,
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"hasValidSSN":true,
+"died":"no",
+"hasMarketplace":false,
+"hasRothContribution":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false
+}
+},
+"slips":[
+{
+"id":"p1-w2-0",
+"person":"p1",
+"type":"W2",
+"issuer":"Granite Mutual Life",
+"boxes":{"1":"50000","2":"4000","3":"50000","4":"3100","5":"50000","6":"725","13S":"X"}
+}
+]
+},
+"expected":{"p1":{"F1040.12e":"16100","F1040.25a":"4000","F1040.24":null,"F1040.34":null}},
+"refused":{
+"p1":[
+"A W-2 has the 'Statutory employee' box in box 13 checked: its box 1 wages go on Schedule C with their expenses, without self-employment tax, and may get the qualified business income deduction, which this app doesn't work out yet"
+]
+}
+}

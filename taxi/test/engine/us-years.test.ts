@@ -193,6 +193,8 @@ describe("the year in the US rule texts", () => {
         // Form 8960 line 9b, refused over IRC 68's threshold until the Lines 9 and 10 Section 68 Limitation Worksheet is
         // worked out (SUG-8950 §D.3, SUG-8957)
         "F8960.9b",
+        // the 2026 W-2's railroad retirement in box 14a and its code TA (SUG-8970 §1.1 and §2)
+        "SCOPE.w2Form",
       ].sort(),
     );
     const relabelled = written.filter((id) => compiled2026.lines[id]!.label !== compiled2025.lines[id]!.label);

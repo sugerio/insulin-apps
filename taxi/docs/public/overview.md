@@ -263,7 +263,12 @@ The US return covers:
   income tax that line 8 of Form 8960 is of your AGI, on line 9b), and a credit for excess social security tax withheld
   by two or more employers.
 
-These come in later versions: allocated tips (box 8 of the W-2) and unreported tips (Form 4137), a business loss, a
+These come in later versions: allocated tips (box 8 of the W-2) and unreported tips (Form 4137), the W-2's box 12 codes
+A, B, H, K, M, N, Q, R, T, Z and II, its Statutory employee box (box 13) and railroad retirement (RRTA) in box 14 (14a
+from 2026), employer contributions to Trump accounts over $2,500 a person (code TA, from 2026), elective deferrals over
+a plan's limit and moving expenses that differ from code P (both asked where the W-2 shows them), bond premium on a
+1099-INT (boxes 11 to 13), notary public fees in a business, a loss carried forward to Form 8995 from last year, a
+business loss, a
 household employee (Schedule H), other income (unemployment,
 rent, alimony and the like: asked on Income), sales that need Form 8949 (among them a 1099-B with box 2's Ordinary,
 box 3's Collectibles or QOF, or box 7 checked, and shares from an employer plan or a sale on a 1099-B that needs a
@@ -306,7 +311,14 @@ died, in the year or after it but before it was filed, isn't prepared. Marketpla
 payments of the premium tax credit needs Form 8962, which Taxi doesn't prepare; without them, the return doesn't claim
 the credit, says so, and prints. The digital-asset question on page 1 of Form 1040 is asked, and printed: a sale or
 other disposal, and income such as staking or mining, aren't worked out yet; a gift names Form 709. Other income
-(unemployment, rent, alimony and the like) keeps the return from printing until Taxi works it out. A W-2 with wages
+(unemployment, rent, alimony and the like, and work income without a W-2, such as a household employee's wages, tips
+not reported to an employer, Form 8919 wages or strike benefits) keeps the return from printing until Taxi works it out.
+Where a W-2 shows them, Income asks whether your elective deferrals (box 12 codes D, E, F, G, S, AA, BB and EE, when
+they add up to more than the lowest plan limit and aren't all designated Roth contributions) were more than your plan's
+limit, and whether your moving expenses
+differ from code P; with a business, whether some of its income is notary public fees; and Deductions, wherever Form
+8995 applies, whether last year's Form 8995 carried a loss forward. A Yes to any of them keeps the return from printing
+until Taxi works it out. A W-2 with wages
 reported to another state names that state's nonresident return as one you may need, or says what an agreement between
 the two states means. Someone without a social security number valid for employment says which number the IRS knows them
 by instead, never the number: Taxi names Form W-7 for each person applying for an ITIN or renewing one, with the ITIN

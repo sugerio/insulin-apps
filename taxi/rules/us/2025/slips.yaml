@@ -1,8 +1,9 @@
 # Information returns: what each one is, for the screens, and its boxes as printed (a box with a letter in capitals: 1a
 # is 1A). `informational` boxes never change a return; `codes` boxes hold a code from a list, not an amount. Any other
 # box no formula reads is kept and, unless it holds 0, shown as not handled by this app (on the W-2: allocated tips in
-# box 8; on the 1099-INT: an early withdrawal penalty, market discount and bond premium). The other forms are with the
-# rules that read them: 1099-NEC (self-employment.yaml), 1098-T and 1098-E (education.yaml), 1099-DIV and 1099-B
+# box 8; on the 1099-INT: an early withdrawal penalty, market discount, and bond premium on taxable bonds, on Treasury
+# obligations and on tax-exempt bonds, boxes 11 to 13, which Schedule B nets against the interest, SUG-8913 schd-G11).
+# The other forms are with the rules that read them: 1099-NEC (self-employment.yaml), 1098-T and 1098-E (education.yaml), 1099-DIV and 1099-B
 # (investments.yaml), 1099-R and SSA-1099 (retirement.yaml), and 1098 (itemized.yaml).
 
 slips:
@@ -21,7 +22,29 @@ slips:
       8: Allocated tips
       10: Dependent care benefits
       11: Nonqualified plans
+      12A: "Box 12, code A: uncollected social security or RRTA tax on tips"
+      12B: "Box 12, code B: uncollected Medicare tax on tips"
+      12D: "Box 12, code D: elective deferrals to a 401(k) plan"
+      12E: "Box 12, code E: elective deferrals to a 403(b) plan"
+      12F: "Box 12, code F: elective deferrals to a salary reduction SEP"
+      12G: "Box 12, code G: elective deferrals and employer contributions to a 457(b) plan"
+      12H: "Box 12, code H: elective deferrals to a 501(c)(18)(D) plan"
+      12K: "Box 12, code K: 20% excise tax on excess golden parachute payments"
+      12M: "Box 12, code M: uncollected social security or RRTA tax on group-term life insurance (former employees)"
+      12N: "Box 12, code N: uncollected Medicare tax on group-term life insurance (former employees)"
+      12P: "Box 12, code P: moving expense reimbursements left out of box 1 (Armed Forces)"
+      12Q: "Box 12, code Q: nontaxable combat pay"
+      12R: "Box 12, code R: employer contributions to your Archer MSA"
+      12S: "Box 12, code S: salary reduction contributions to a SIMPLE plan"
+      12T: "Box 12, code T: adoption benefits"
       12W: "Box 12, code W: employer contributions to your health savings account"
+      12Z: "Box 12, code Z: income from a nonqualified deferred compensation plan that fails section 409A"
+      12AA: "Box 12, code AA: designated Roth contributions to a 401(k) plan"
+      12BB: "Box 12, code BB: designated Roth contributions to a 403(b) plan"
+      12EE: "Box 12, code EE: designated Roth contributions to a governmental 457(b) plan"
+      12II: "Box 12, code II: Medicaid waiver payments left out of box 1"
+      13S: Box 13, Statutory employee (X when checked)
+      14R: Box 14 shows railroad retirement (RRTA) compensation or tax (X when it does)
       15: State
       16: State wages, tips, etc.
       17: State income tax
@@ -32,6 +55,8 @@ slips:
     # Box 15 holds the state's two-letter code (the employer's state ID number after it isn't read); box 20 the locality
     # when it is New York City or Yonkers, the two whose tax this app works out (new-york.yaml).
     codes:
+      13S: [X]
+      14R: [X]
       20: [NYC, YONKERS]
       15: &states [AL, AK, AZ, AR, CA, CO, CT, DE, DC, FL, GA, HI, ID, IL, IN, IA, KS, KY, LA, ME, MD, MA, MI, MN, MS, MO, MT, NE, NV, NH, NJ, NM, NY, NC, ND, OH, OK, OR, PA, RI, SC, SD, TN, TX, UT, VT, VA, WA, WV, WI, WY]
     # Box 3 caps box 4, which is read; box 11 is already in box 1. Box 7, the tips reported to the employer (already in
@@ -39,7 +64,11 @@ slips:
     # Schedule A (itemized.yaml) and, with box 15, California's or New York's withholding; box 16 with box 15 is
     # California earned income (california.yaml); box 19 with box 20 is New York City's or Yonkers' withholding, box 18
     # only says which wages it was withheld from (new-york.yaml); box 12 code W limits the HSA deduction
-    # (adjustments.yaml).
+    # (adjustments.yaml). The other box 12 codes listed, box 13's Statutory employee box and railroad retirement in box
+    # 14 change the return beyond box 1, so each is refused or asked about (screening.yaml SCOPE.w2 and SCOPE.w2Form). The
+    # codes not listed (C, J, L, V, Y, DD, FF, GG and HH) change nothing beyond box 1 for what this app prepares, so they
+    # aren't read, and box 13's other two boxes aren't either: Retirement plan is asked (coveredByPlan), and Third-party
+    # sick pay only says who sent the W-2 (Figures SUG-8970 §1 and §2).
     informational: [3, 11, 18]
     # Box NQ isn't on the form: the part of box 1 that is a pension or annuity from a nonqualified deferred compensation plan
     # or a nongovernmental 457(b) plan goes on Schedule 1, line 8t, not line 1a, and isn't earned income for the earned
@@ -73,6 +102,8 @@ slips:
       9: Specified private activity bond interest
       10: Market discount
       11: Bond premium
+      12: Bond premium on Treasury obligations
+      13: Bond premium on tax-exempt bond
       15: State
       17: State tax withheld
     # Box 15 is the state's code; box 17, with it, is California's withholding (california.yaml).

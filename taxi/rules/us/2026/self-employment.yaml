@@ -63,14 +63,21 @@ lines:
       if(answer.hasSelfEmployment, answer.businessIncome + sum(NEC.box1A),
       if(count(NEC.box1A) > 0, unsupported("A Form 1099-NEC is added, but no self-employment income: say you had it on Income, or remove the 1099-NEC"), 0))
     source: "Schedule C, line 1: the 1099-NEC amounts (box 1a from 2026) and the business's other income"
-  # 2025's, quoting 2026's thresholds.
+  # 2025's, quoting 2026's thresholds, with 2025's refusal of a loss carried forward (qbiLossCarryforward, SUG-8913
+  # sbiz-G9): the draft 2026 Form 8995 keeps lines 3 and 7.
   F8995.15:
     label: Qualified business income deduction
     formula: >-
       if(line.F8995.10 == 0, 0, if(line.F8995.11 > if(line.US.joint == 1, param.qbiThresholdJoint, if(line.US.separate == 1, param.qbiThresholdSeparate, param.qbiThreshold)),
       unsupported("Taxable income over $201,750 ($201,775 married filing separately, $403,500 jointly) with business income or REIT dividends: the deduction is figured on Form 8995-A, which this app doesn't prepare yet"),
-      min(line.F8995.10, line.F8995.14)))
-    source: "Draft 2026 Form 8995, line 15: the smaller of lines 10 and 14, the deduction before the minimum (line 16)"
+      if(line.F8995.14 > 0, if(answer.qbiLossCarryforward,
+      unsupported("A qualified business loss, or a REIT dividend and publicly traded partnership loss, carried forward from {lastYear} goes on Form 8995, line 3 or 7, and reduces the qualified business income deduction, which this app doesn't work out yet"), 0)
+      + if(line.US.joint == 1, if(spouse.answer.qbiLossCarryforward,
+      unsupported("Your spouse's qualified business loss, or REIT dividend and publicly traded partnership loss, carried forward from {lastYear} goes on Form 8995, line 3 or 7, and reduces the qualified business income deduction, which this app doesn't work out yet"), 0), 0), 0)
+      + min(line.F8995.10, line.F8995.14)))
+    source: >-
+      Draft 2026 Form 8995, line 15: the smaller of lines 10 and 14, the deduction before the minimum (line 16); a loss
+      carried forward from last year goes on line 3 or 7 (Instructions for Form 8995, lines 3 and 7)
 
   # The deduction's minimum for 2026 (IRC 199A(i), P.L. 119-21 sec. 70105): $400 with at least $1,000 of qualified
   # business income from the businesses in which the person materially participates. This app prepares Schedule C for a

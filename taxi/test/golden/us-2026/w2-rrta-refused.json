@@ -1,0 +1,60 @@
+{
+"about":"Single, a railroad job (RRTA in box 14a) and a second job: refused, the excess tier 1 RRTA and social security tax (Schedule 3, line 11) isn't worked out",
+"input":{
+"country":"us",
+"year":2026,
+"people":[
+{"id":"p1","name":"Avery Lindqvist","role":"self","birthDate":"1976-03-09","province":"FL","residentAllYear":true}
+],
+"family":{"maritalStatus":"single","dependants":[]},
+"answers":{
+"p1":{
+"hasWages":true,
+"hasInterest":false,
+"hasTipsOrOvertime":false,
+"canBeClaimed":false,
+"isBlind":false,
+"estimatedPayments":"0",
+"hasCarLoan":false,
+"hasSelfEmployment":false,
+"hasStudentLoan":false,
+"paidForEducation":false,
+"hasDividends":false,
+"hasBrokerSales":false,
+"hasIraDistribution":false,
+"hasPension":false,
+"hasSocialSecurity":false,
+"hasLossCarryover":false,
+"hasHsa":false,
+"hasIraContribution":false,
+"hasItemized":false,
+"hasOtherIncome":false,
+"paidForCare":false,
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"hasValidSSN":true,
+"died":"no",
+"hasMarketplace":false,
+"hasRothContribution":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false
+}
+},
+"slips":[
+{"id":"p1-w2-0","person":"p1","type":"W2","issuer":"Prairie Line Railroad","boxes":{"1":"150000","2":"24000","14R":"X"}},
+{
+"id":"p1-w2-1",
+"person":"p1",
+"type":"W2",
+"issuer":"Lakeview Hardware",
+"boxes":{"1":"50000","2":"6000","4":"3100","5":"50000","6":"725"}
+}
+]
+},
+"expected":{"p1":{"F1040.1a":"200000","F1040.12e":"16100","F1040.25a":"30000","F1040.24":null,"F1040.34":null}},
+"refused":{
+"p1":[
+"A W-2 shows railroad retirement (RRTA) compensation or tax in box 14a: it counts on Form 8959 and for excess tier 1 RRTA tax withheld (Schedule 3, line 11), which this app doesn't work out yet"
+]
+}
+}

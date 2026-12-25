@@ -824,8 +824,8 @@ export const usTaxBasics: DocTopic = {
             taxed. Tax forgiveness (Schedule SP) cancels some or all of the tax at low incomes, counting the income Pennsylvania doesn't tax
             too; the child and dependent care credit (Schedule DC) is worked out at the federal percentages of 2022, for someone who gets the
             federal credit; and the Working Pennsylvanians Tax Credit, 10% of the federal earned income credit, is worked out by the
-            Department of Revenue itself. A resident also files a local earned income tax return with the local tax collector, outside
-            Philadelphia; a Philadelphia resident owes the City's Wage Tax and School Income Tax instead.
+            Department of Revenue itself. A resident with wages or self-employment income also files a local earned income tax return with
+            the local tax collector, outside Philadelphia; a Philadelphia resident owes the City's Wage Tax and School Income Tax instead.
           </p>
           <InApp>
             Pennsylvania's 2026 return comes when Taxi opens 2026 US returns. For a full-year Pennsylvania resident, Taxi will then prepare

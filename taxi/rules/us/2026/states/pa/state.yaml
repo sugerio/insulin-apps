@@ -115,16 +115,18 @@ formsToAdd:
           Pennsylvania residents do. If you moved into or out of Philadelphia during {year}, both places' rules apply, each
           for its part of the year
   # Instructions (2025), p. 10, item 6: box 5 more than box 16 needs the PA-40 W-2 RW with the return. Taxi compares the
-  # totals of each person's Forms W-2.
+  # boxes of each Form W-2: the sum of each one's smaller of box 5 and box 16 is less than the sum of box 5 only when one
+  # of them has box 5 more than box 16.
   PAW2RW:
     form: PA-40 W-2 RW, Reconciliation Worksheet
     why: >-
-      because box 5 (Medicare wages) of your Forms W-2 is more than box 16 (Pennsylvania wages). The Department
-      requires the reconciliation worksheet with your return then. Taxi doesn't prepare it: get it from revenue.pa.gov,
-      complete it, and include it
+      because box 5 (Medicare wages) is more than box 16 (Pennsylvania wages) on at least one of your Forms W-2. The
+      Department requires the reconciliation worksheet with your return then. Taxi doesn't prepare it: get it from
+      revenue.pa.gov, complete it, and include it
     applies: >-
-      line.PA.files == 1 and (person.role == "self" or line.PA.joint == 0) and (sum(W2.box5) > line.ST.ownWages
-      or (line.PA.joint == 1 and sum(spouse.W2.box5) > spouse.line.ST.ownWages))
+      line.PA.files == 1 and (person.role == "self" or line.PA.joint == 0)
+      and (sumWhere(W2.box5, W2.box15, "PA") > sumMinWhere(W2.box5, W2.box16, W2.box15, "PA")
+      or (line.PA.joint == 1 and sumWhere(spouse.W2.box5, spouse.W2.box15, "PA") > sumMinWhere(spouse.W2.box5, spouse.W2.box16, spouse.W2.box15, "PA")))
   # Instructions (2025), p. 21, line 13: withholding over 3.07% of the wages needs the W-2 and an employer's statement.
   PAWITHHELD:
     form: A statement from your employer, with your Form W-2
@@ -135,6 +137,47 @@ formsToAdd:
       line.PA.files == 1 and (person.role == "self" or line.PA.joint == 0)
       and (sumWhere(W2.box17, W2.box15, "PA") > line.ST.ownWages * param.paRate
       or (line.PA.joint == 1 and sumWhere(spouse.W2.box17, spouse.W2.box15, "PA") > spouse.line.ST.ownWages * param.paRate))
+  # What goes with the PA-40 when a schedule needs it (SUG-7127 §9, What to include).
+  # Instructions (2025), p. 23, line 23: "A completed copy of the federal Form 2441 and the 1040 Schedule 3 must be
+  # included with the filing of the PA-40 return. Failure to include these forms will result in the credit being removed".
+  PADCFORMS:
+    form: Copies of your federal Form 2441 and Form 1040 Schedule 3, with your PA-40
+    why: >-
+      because Pennsylvania's child and dependent care credit (PA Schedule DC, line 23) needs them: the Department removes
+      the credit from a PA-40 sent without them
+    applies: 'line.PA.files == 1 and (person.role == "self" or line.PA.joint == 0) and line.PADC.2 > 0'
+  # Instructions (2025), p. 20, Medical Savings Account and Health Savings Account Contributions: "you must complete PA
+  # Schedule O and include a copy of federal Form 1040 Schedule 1 and Pages 1 and 2 of your federal Form 1040".
+  PAHSAFORMS:
+    form: Copies of pages 1 and 2 of your federal Form 1040 and of its Schedule 1, with your PA-40
+    why: because the Department requires them for the health savings account deduction on PA Schedule O (line 6)
+    applies: >-
+      line.PA.files == 1 and (person.role == "self" or line.PA.joint == 0)
+      and (line.PAO.6c > 0 or (line.PA.joint == 1 and spouse.line.PAO.6c > 0))
+  # Instructions (2025), p. 37, PA Schedule SP, Section II: the first Schedule SP, or a new dependent on it, includes copies
+  # of the birth certificates and Social Security cards of the dependents listed; an adult, adopted or foster child, or a
+  # child with a different last name, pages 1 and 2 of the federal return.
+  PASPCHILDREN:
+    form: >-
+      Copies of your dependent children's birth certificates and Social Security cards, with your PA-40, the first time
+      you claim tax forgiveness for them
+    why: >-
+      because the Department asks for them with PA Schedule SP the first time you file it, or claim a new child on it.
+      Every year, for an adult, adopted or foster child, or a child whose last name isn't yours, include pages 1 and 2 of
+      your federal Form 1040 too
+    applies: 'line.PA.files == 1 and (person.role == "self" or line.PA.joint == 0) and line.PA40.19b > 0'
+  # Instructions (2025), p. 33, PA Schedule D: summaries of the sales on brokerage statements may be used in lieu of each
+  # sale, and "If a brokerage or summary statement is used, a copy of the statement must be provided with the return".
+  # Taxi's PA Schedule D reports each Form 1099-B's sales together (PAD.3).
+  PABROKER:
+    form: Copies of your brokerage statements of the sales on PA Schedule D, with your PA-40
+    why: >-
+      because PA Schedule D reports the sales on your Forms 1099-B together, as your broker's statement sums them up, and
+      the Department requires a copy of the statement then
+    applies: >-
+      line.PA.files == 1 and (person.role == "self" or line.PA.joint == 0)
+      and ((answer.hasBrokerSales and count(B.box1D) > 0)
+      or (line.PA.joint == 1 and spouse.answer.hasBrokerSales and count(spouse.B.box1D) > 0))
   # Fiscal Code 1603-W.2 (Act 45 of 2025): 10% of the federal earned income credit received, refundable, with no PA-40 line;
   # DFO-02: the Department works it out from the federal Form 1040 included with the PA-40. Shown, not printed (Taxi Lead's
   # answer Q3 on SUG-7166): PA.wptc, the estimate, is a result line, and the PA-40's lines 23, 24 and 29 leave it out.

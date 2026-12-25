@@ -38,7 +38,10 @@ lines:
     formula: "line.PAA.1 + line.PAA.2"
   PAA.6:
     label: "PA Schedule A, line 6: interest on obligations of Pennsylvania and its political subdivisions"
-    formula: "if(sum(INT.box8) > 0, round(min(answer.paExemptInterestPa, sum(INT.box8)), 0), 0)"
+    # Asked only on a Pennsylvania return: a couple's tax forgiveness on separate returns reads the other spouse's
+    # eligibility income, which counts this interest either way (PA.spExempt adds it back), so a spouse who isn't a
+    # Pennsylvania resident isn't asked.
+    formula: "if(line.PA.files == 1 and sum(INT.box8) > 0, round(min(answer.paExemptInterestPa, sum(INT.box8)), 0), 0)"
     source: "Schedule A (2025), line 6; Instructions (2025), p. 14, line 2"
   PAA.7:
     label: "PA Schedule A, line 7: interest on U.S. obligations (Form 1099-INT, box 3)"
@@ -61,7 +64,8 @@ lines:
     formula: "round(line.US.ownOrdinaryDividends, 0)"
   PAB.3:
     label: "PA Schedule B, line 3: dividends from U.S. government and Pennsylvania obligations"
-    formula: "if(sum(DIV.box1A) + sum(DIV.box12) > 0, round(min(answer.paExemptDividends, sum(DIV.box1A) + sum(DIV.box12)), 0), 0)"
+    # Asked only on a Pennsylvania return, as PAA.6.
+    formula: "if(line.PA.files == 1 and sum(DIV.box1A) + sum(DIV.box12) > 0, round(min(answer.paExemptDividends, sum(DIV.box1A) + sum(DIV.box12)), 0), 0)"
     source: "Schedule B (2025), line 3"
   PAB.5:
     label: "PA Schedule B, line 5: dividends Pennsylvania doesn't tax"
@@ -316,7 +320,8 @@ lines:
     source: "Schedule SP (2025), Section I and Eligibility Income Tables: Table 2 for a married claimant, Table 1 otherwise"
   PA.spSlips:
     label: Eligibility income from the slips alone (PA Schedule SP, lines 1, 2 and the 1099-Rs of line 4)
-    formula: "line.PA40.9 + line.PA.spExempt + line.PA.spDeathDistributions"
+    # Rounded as line 4 is, so that the slips alone never leave out a return whose schedule's rounded lines qualify.
+    formula: "line.PA40.9 + line.PA.spExempt + round(line.PA.spDeathDistributions, 0)"
   PA.spExempt:
     label: Interest and dividends Pennsylvania doesn't tax, for tax forgiveness
     formula: "line.PAA.6 + line.PAA.7 + line.PAB.3 + if(line.PA.joint == 1, spouse.line.PAA.6 + spouse.line.PAA.7 + spouse.line.PAB.3, 0)"

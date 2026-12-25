@@ -108,7 +108,9 @@ describe("a 2026 PA-40 through the API", () => {
       "You must file separate PA-40s, because one of you owes child or spousal support, another debt to the PA Department of Human Services, or a court-ordered obligation. Taxi doesn't prepare two PA returns from one joint federal return yet",
     );
     expect(self.lines.find((line) => line.id === "PA40.28")!.value).toBeNull();
-    const response = await server.call("GET", `/api/years/2026-us/returns/${ids.p1}/forms`);
-    expect(response.status).not.toBe(200);
+    // Refused as a return that isn't finished (409), naming the refusal, not as a failure.
+    const refused = await json<{ error: { code: string; message: string } }>(server.call("GET", `/api/years/2026-us/returns/${ids.p1}/forms`), 409);
+    expect(refused.error.code).toBe("conflict");
+    expect(refused.error.message).toContain("You must file separate PA-40s");
   });
 });

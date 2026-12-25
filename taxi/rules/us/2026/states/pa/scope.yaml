@@ -11,12 +11,18 @@ lines:
       + line.PASCOPE.separate + line.PASCOPE.other, 0)
   PASCOPE.w2:
     label: A Form W-2 without Pennsylvania wages (box 16)
-    # A W-2 with no box 16, or wages with box 16 at 0 on every W-2; another state's box 16 is ST.scopeOtherState's.
+    # A W-2 with no box 16, or wages with box 16 at 0 on every W-2. Another state's wages or tax are ST.scopeOtherState's,
+    # and spouses filing jointly from two states ST.scopeSpouse's (as ST.scopeResidency, this line is 0 then), which say
+    # so alone; a W-2 with wages but not PA in box 15, for no state or for one without income tax, its box 16 at 0, is
+    # only this one's: line 1a would leave its wages out.
     formula: >-
-      if(count(W2.box1) > count(W2.box16) or (sum(W2.box1) > 0 and sum(W2.box16) == 0),
+      if(line.US.joint == 1 and spouse.person.province != person.province, 0,
+      if(count(W2.box1) > count(W2.box16) or (sum(W2.box1) > 0 and sum(W2.box16) == 0)
+      or (sum(W2.box1) > sumWhere(W2.box1, W2.box15, "PA") and line.ST.ownOtherStateWages + line.ST.ownOtherStateTax == 0),
       unsupported("A Form W-2 shows no Pennsylvania wages (box 15 PA, box 16). Pennsylvania taxes your wages from anywhere, by its own rules; without box 16 they're reconciled on the PA-40 W-2 RW, which Taxi doesn't prepare. Ask your employer for a W-2 with box 16, or enter it at Confirm"), 0)
-      + if(line.PA.joint == 1, if(count(spouse.W2.box1) > count(spouse.W2.box16) or (sum(spouse.W2.box1) > 0 and sum(spouse.W2.box16) == 0),
-      unsupported("A Form W-2 of your spouse's shows no Pennsylvania wages (box 15 PA, box 16). Pennsylvania taxes wages from anywhere, by its own rules; without box 16 they're reconciled on the PA-40 W-2 RW, which Taxi doesn't prepare. Ask the employer for a W-2 with box 16, or enter it at Confirm"), 0), 0)
+      + if(line.PA.joint == 1, if(count(spouse.W2.box1) > count(spouse.W2.box16) or (sum(spouse.W2.box1) > 0 and sum(spouse.W2.box16) == 0)
+      or (sum(spouse.W2.box1) > sumWhere(spouse.W2.box1, spouse.W2.box15, "PA") and spouse.line.ST.ownOtherStateWages + spouse.line.ST.ownOtherStateTax == 0),
+      unsupported("A Form W-2 of your spouse's shows no Pennsylvania wages (box 15 PA, box 16). Pennsylvania taxes wages from anywhere, by its own rules; without box 16 they're reconciled on the PA-40 W-2 RW, which Taxi doesn't prepare. Ask the employer for a W-2 with box 16, or enter it at Confirm"), 0), 0))
     source: "Instructions (2025), p. 10, line 1a: box 16 shows the PA-taxable compensation; otherwise the PA-40 W-2 RW reconciles it"
   PASCOPE.earlyDistribution:
     label: An early distribution from an IRA or retirement plan (Form 1099-R, code 1 or 2)

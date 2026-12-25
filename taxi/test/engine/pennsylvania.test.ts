@@ -92,6 +92,67 @@ describe("Pennsylvania's 2026 PA-40", () => {
     expect(new Evaluation(rules, family).line("p1", "PA.spChildren").value?.toString()).toBe("0");
   });
 
+  it("splits a joint return's student loan interest deduction by the interest each spouse paid (Q1)", () => {
+    const split = (self: string, spouse: string) => {
+      const input = changed("pa-joint", {
+        answers: { p1: { hasStudentLoan: true, studentLoanInterest: "0" }, p2: { hasStudentLoan: true, studentLoanInterest: "0" } },
+        add: [
+          { id: "e1", person: "p1", type: "F1098E", issuer: "Example Loans", boxes: { "1": self } },
+          { id: "e2", person: "p2", type: "F1098E", issuer: "Example Loans", boxes: { "1": spouse } },
+        ],
+      });
+      const evaluation = new Evaluation(rules, input);
+      return [evaluation.line("p1", "S1.21").value?.toString(), evaluation.line("p1", "PAO.7c").value?.toString(), evaluation.line("p2", "PAO.7c").value?.toString()];
+    };
+    // $1,000 and $1,500 of interest: the federal deduction after its phase-out is $1,082.50, so 40% of it, $433, is the
+    // person preparing's on Schedule O line 7, and the rest of the rounded $1,083, $650, the spouse's.
+    expect(split("1000", "1500")).toEqual(["1082.5", "433", "650"]);
+    // Half each: $541.25 rounds to $541, and the spouse's is the rest, $542, so the two add up to the rounded deduction.
+    expect(split("1500", "1500")).toEqual(["1082.5", "541", "542"]);
+  });
+
+  it("decides whether tax forgiveness could apply on Schedule SP's rounded lines", () => {
+    // $12,000 of wages and a death distribution of $6,250.40, with one child: line 4 is $6,250, so eligibility income is
+    // $18,250, the last band of Table 1 ($16,000 + $2,250): 10% of the $368 tax is forgiven.
+    const input = golden("pa-forgiveness-inherited-ira");
+    input.slips = input.slips.map((slip) => (slip.boxes["7A"] === "4" ? { ...slip, boxes: { ...slip.boxes, "1": "6250.40" } } : slip));
+    const evaluation = new Evaluation(rules, input);
+    expect([evaluation.line("p1", "PASP.11").value?.toString(), evaluation.line("p1", "PA40.21").value?.toString()]).toEqual(["18250", "37"]);
+  });
+
+  it("asks a spouse who isn't a Pennsylvania resident none of its questions, on separate returns", () => {
+    // Tax forgiveness of a couple filing separately reads the other spouse's income (PA.spCoupleShare), here a New Jersey
+    // resident's, with tax-exempt interest and dividends: none of Pennsylvania's questions about their own forms is theirs.
+    const input = golden("pa-separate");
+    input.people[1]!.province = "NJ";
+    for (const id of Object.keys(input.answers.p2!)) if (/^pa[A-Z0-9]/.test(id)) delete input.answers.p2![id];
+    input.answers.p2 = { ...input.answers.p2, hasInterest: true, hasDividends: true };
+    input.slips = [
+      ...input.slips.map((slip) => (slip.person === "p2" && slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "NJ" } } : slip)),
+      { id: "p2-int-9", person: "p2", type: "INT", issuer: "Example Bank", boxes: { "1": "0", "8": "300" } },
+      { id: "p2-div-9", person: "p2", type: "DIV", issuer: "Example Fund", boxes: { "1A": "500" } },
+    ];
+    const result = new Evaluation(rules, input).result();
+    expect(result.people.find((each) => each.personId === "p2")!.questions.filter((id) => /^pa[A-Z0-9]/.test(id))).toEqual([]);
+    expect(blockers(input).p2!.filter((text) => /Pennsylvania/.test(text))).toEqual([]);
+  });
+
+  it("counts the other spouse's dependants for a couple's tax forgiveness as Pennsylvania does, a niece as no child", () => {
+    // $10,000 each, filing separately and not separated, the New Jersey spouse claiming a niece: $20,000 is past Table 2's
+    // $15,250 with no child, so nothing could be forgiven and nothing is refused.
+    const w2 = (person: string, state: string): InputSlip => ({ id: `${person}-w2`, person, type: "W2", issuer: "Example Works", boxes: { "1": "10000", "5": "10000", "15": state, "16": "10000", "17": state === "PA" ? "307" : "0" } });
+    const input = changed("pa-separate", { slips: [w2("p1", "PA"), w2("p2", "NJ")], answers: { p1: { hasInterest: false, paSeparated: false } } });
+    input.people[1]!.province = "NJ";
+    for (const id of Object.keys(input.answers.p2!)) if (/^pa[A-Z0-9]/.test(id)) delete input.answers.p2![id];
+    input.answers.p2 = { ...input.answers.p2, hasInterest: false };
+    input.family.dependants = [
+      { id: "d1", name: "Kim Gray", birthDate: "2015-05-05", claimedBy: "p2", answers: { relationship: "descendant", paGrandchild: false, monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false } },
+    ];
+    expect(unhandled(input, "p1").filter((text) => text.startsWith("Tax forgiveness"))).toEqual([]);
+    const evaluation = new Evaluation(rules, input);
+    expect([evaluation.line("p1", "PA40.12").value?.toString(), evaluation.line("p1", "PA40.21").value?.toString()]).toEqual(["307", "0"]);
+  });
+
   describe("refuses what it doesn't prepare, and stops the printing", () => {
     const cases: [string, EngineInput, string][] = [
       [
@@ -102,6 +163,16 @@ describe("Pennsylvania's 2026 PA-40", () => {
       [
         "a W-2 without box 16",
         changed("pa-single", { add: [{ id: "w9", person: "p1", type: "W2", issuer: "Example Works", boxes: { "1": "1000", "5": "1000" } }] }),
+        "A Form W-2 shows no Pennsylvania wages (box 15 PA, box 16). Pennsylvania taxes your wages from anywhere, by its own rules; without box 16 they're reconciled on the PA-40 W-2 RW, which Taxi doesn't prepare. Ask your employer for a W-2 with box 16, or enter it at Confirm",
+      ],
+      [
+        "a second W-2 for no state, its box 16 entered as 0",
+        changed("pa-single", { add: [{ id: "w9", person: "p1", type: "W2", issuer: "Example Remote", boxes: { "1": "30000", "5": "30000", "16": "0" } }] }),
+        "A Form W-2 shows no Pennsylvania wages (box 15 PA, box 16). Pennsylvania taxes your wages from anywhere, by its own rules; without box 16 they're reconciled on the PA-40 W-2 RW, which Taxi doesn't prepare. Ask your employer for a W-2 with box 16, or enter it at Confirm",
+      ],
+      [
+        "a second W-2 for a state without income tax, its box 16 at 0",
+        changed("pa-single", { add: [{ id: "w9", person: "p1", type: "W2", issuer: "Example Remote", boxes: { "1": "30000", "5": "30000", "15": "TX", "16": "0" } }] }),
         "A Form W-2 shows no Pennsylvania wages (box 15 PA, box 16). Pennsylvania taxes your wages from anywhere, by its own rules; without box 16 they're reconciled on the PA-40 W-2 RW, which Taxi doesn't prepare. Ask your employer for a W-2 with box 16, or enter it at Confirm",
       ],
       [
@@ -129,6 +200,14 @@ describe("Pennsylvania's 2026 PA-40", () => {
         changed("pa-retirees-joint", { answers: { p2: { canBeClaimed: true } } }),
         "Tax forgiveness here takes both spouses' eligibility income on separate returns (PA Schedule SP, Columns B and C), as when one spouse can be claimed as a dependent. Taxi doesn't work these out yet",
       ],
+      [
+        "a spouse's pension not from a plan they retired from",
+        changed("pa-retirees-joint", {
+          slips: golden("pa-retirees-joint").slips.map((slip) => (slip.type === "R" ? { ...slip, id: "p2-r-0", person: "p2" } : slip)),
+          answers: { p1: { hasPension: false }, p2: { hasPension: true, paRetiredFromPlan: false } },
+        }),
+        "Pennsylvania taxes a pension or annuity of your spouse's that isn't from an employer plan they retired from after meeting its age or service conditions: by cost recovery, or, for a commercial annuity, as interest on PA Schedule A line 11. Taxi doesn't work that out yet",
+      ],
     ];
     for (const [name, input, message] of cases) {
       it(name, () => {
@@ -137,6 +216,22 @@ describe("Pennsylvania's 2026 PA-40", () => {
         expect(new Evaluation(rules, input).result().people[0]!.lines.find((line) => line.id === "PA40.28")!.value).toBeNull();
       });
     }
+
+    it("a W-2 for another state once, in the shared words, and a spouse living in another state the same way", () => {
+      const ownW2 = (text: string) => text.startsWith("A Form W-2");
+      const nj = changed("pa-single", { slips: golden("pa-single").slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "NJ" } } : slip)) });
+      expect(unhandled(nj).filter(ownW2)).toEqual([]);
+      expect(unhandled(nj).filter((text) => text.startsWith("A form shows wages, or state tax withheld, for a state other than Pennsylvania"))).toHaveLength(1);
+      const couple = changed("pa-joint", { slips: golden("pa-joint").slips.map((slip) => (slip.person === "p2" && slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "NJ" } } : slip)) });
+      couple.people[1]!.province = "NJ";
+      expect(unhandled(couple).filter(ownW2)).toEqual([]);
+      expect(unhandled(couple).filter((text) => text.startsWith("One of you lived in another state on December 31"))).toHaveLength(1);
+      // The other way round: the person preparing lives in New Jersey, with a New Jersey W-2, and the spouse in Pennsylvania.
+      const mirror = changed("pa-joint", { slips: golden("pa-joint").slips.map((slip) => (slip.person === "p1" && slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "NJ" } } : slip)) });
+      mirror.people[0]!.province = "NJ";
+      expect(unhandled(mirror).filter(ownW2)).toEqual([]);
+      expect(unhandled(mirror).filter((text) => text.startsWith("One of you lived in another state on December 31"))).toHaveLength(1);
+    });
 
     it("tax forgiveness filing separately, for a couple who weren't separated", () => {
       const message = "Tax forgiveness here takes both spouses' eligibility income on separate returns (PA Schedule SP, Columns B and C). Taxi doesn't work these out yet";
@@ -200,6 +295,38 @@ describe("Pennsylvania's 2026 PA-40", () => {
       const input = changed("pa-single", { slips: golden("pa-single").slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "16": "39000" } } : slip)) });
       expect(toAdd(input).map((each) => each.form)).toContain("PA-40 W-2 RW, Reconciliation Worksheet");
       expect(toAdd(golden("pa-single")).map((each) => each.form)).not.toContain("PA-40 W-2 RW, Reconciliation Worksheet");
+      // Each W-2 on its own: another employer's box 16 above its box 5 doesn't hide it.
+      const w2 = (id: string, medicare: string, pennsylvania: string): InputSlip => ({ id, person: "p1", type: "W2", issuer: `Example ${id}`, boxes: { "1": medicare, "5": medicare, "15": "PA", "16": pennsylvania, "17": "614" } });
+      const offsetting = changed("pa-single", { slips: [...golden("pa-single").slips.filter((slip) => slip.type !== "W2"), w2("a", "25000", "20000"), w2("b", "15000", "20000")] });
+      expect(toAdd(offsetting).map((each) => each.form)).toContain("PA-40 W-2 RW, Reconciliation Worksheet");
+    });
+
+    it("a statement from the employer when the PA tax withheld is more than 3.07% of the wages", () => {
+      const statement = "A statement from your employer, with your Form W-2";
+      // pa-single's W-2: $40,000 of PA wages, so up to $1,228 withheld is 3.07%.
+      const withheld = (tax: string) => changed("pa-single", { slips: golden("pa-single").slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "17": tax } } : slip)) });
+      expect(toAdd(withheld("1300")).map((each) => each.form)).toContain(statement);
+      expect(toAdd(withheld("1228")).map((each) => each.form)).not.toContain(statement);
+    });
+
+    it("what to include with the PA-40 for the care credit, the HSA deduction, tax forgiveness with children and sales", () => {
+      const care = "Copies of your federal Form 2441 and Form 1040 Schedule 3, with your PA-40";
+      const hsa = "Copies of pages 1 and 2 of your federal Form 1040 and of its Schedule 1, with your PA-40";
+      const children = "Copies of your dependent children's birth certificates and Social Security cards, with your PA-40, the first time you claim tax forgiveness for them";
+      expect(toAdd(golden("pa-low-income-one-child")).find((each) => each.form === children)!.why).toContain("Every year, for an adult, adopted or foster child");
+      const sales = "Copies of your brokerage statements of the sales on PA Schedule D, with your PA-40";
+      const forms = (input: EngineInput, personId = "p1") => toAdd(input, personId).map((each) => each.form).filter((form) => [care, hsa, children, sales].includes(form));
+      expect(forms(golden("pa-care-credit"))).toEqual([care]);
+      expect(toAdd(golden("pa-care-credit")).find((each) => each.form === care)!.why).toContain("removes the credit");
+      // No federal credit, so no Schedule DC; tax forgiveness with a child instead.
+      expect(forms(golden("pa-care-no-federal-credit"))).toEqual([children]);
+      expect(forms(golden("pa-hsa"))).toEqual([hsa]);
+      expect(forms(golden("pa-capital-loss-separate"))).toEqual([sales]);
+      expect(forms(golden("pa-capital-loss-separate"), "p2")).toEqual([]);
+      // A joint PA-40 is the person preparing's: both spouses' sales, on their return.
+      expect(forms(golden("pa-joint-spouse-loss"))).toEqual([sales]);
+      expect(forms(golden("pa-joint-spouse-loss"), "p2")).toEqual([]);
+      expect(forms(golden("pa-single"))).toEqual([]);
     });
 
     it("that a PA-40 isn't required at $33 of income or less, though Taxi prepared it", () => {

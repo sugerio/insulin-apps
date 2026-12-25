@@ -353,8 +353,9 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   employer's plan and IRA distributions from age 59½ aren't taxed. Tax forgiveness (Schedule SP) cancels some or all of
   the tax at low incomes; the child and dependent care credit is worked out at the federal percentages of 2022; and the
   Working Pennsylvanians Tax Credit, 10% of the federal earned income credit, is worked out by the Department of Revenue.
-  A resident also files a local earned income tax return with the local tax collector, outside Philadelphia; a
-  Philadelphia resident owes the City's Wage Tax and School Income Tax instead. In Taxi, Pennsylvania's 2026 return comes
+  A resident with wages or self-employment income also files a local earned income tax return with the local tax
+  collector, outside Philadelphia; a Philadelphia resident owes the City's Wage Tax and School Income Tax instead.
+  In Taxi, Pennsylvania's 2026 return comes
   when 2026 US returns open: for a full-year resident, Taxi will then prepare the PA-40 with the federal return,
   including tax forgiveness, the care credit, and the 529, ABLE, HSA and student loan deductions. It doesn't prepare
   part-year or nonresident returns, the credit for tax paid to another state, unreimbursed employee expenses or

@@ -56,7 +56,7 @@ own year's forms: while some of them aren't out yet, Finish names them by agency
 that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms)
 aren't out yet, nor are all of the IRS's, California's and New York's 2026 forms, and Taxi prints on none of them
 yet: a 2026 return is worked out, but Finish names its forms as not out yet and the download is the worksheet alone
-until they are. Some of California's and New York's 2026 amounts aren't published yet either: the source shown with
+until they are. Some of California's 2026 amounts aren't published yet either: the source shown with
 each says so, and what Taxi uses until it is. Don't file until every form is out. See
 [2026 Canadian returns](/docs/taxi/tax-basics#2026-canadian-returns) for Quebec's changes for 2026, and
 [2026 US returns](/docs/taxi/tax-basics#2026-us-returns) for the federal ones.

@@ -122,7 +122,7 @@ describe("the in-app Docs", () => {
     expect(years).toMatch(/For 2026, that is the T1 with every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return \(Form 1040\), with California's Form 540 and New York's Form IT-201 for their residents, worked out with the 2026 rules/);
     expect(years).toMatch(/nor are all of the IRS's, California's and New York's 2026 forms, and Taxi prints on none of them yet/);
     expect(years).toMatch(/a 2026 return is worked out with its year's rules, but Finish names its forms as not out yet, and the download is the worksheet alone until they are/);
-    expect(years).toMatch(/Some of California's and New York's 2026 amounts aren't published yet either: the source shown with each says so/);
+    expect(years).toMatch(/Some of California's 2026 amounts aren't published yet either: the source shown with each says so/);
     // Nothing says a country's 2026 isn't offered.
     expect(years).not.toMatch(/as for the United States' 2026/);
     expect(within(paragraph).getByRole("link", { name: "2026 US returns" }).getAttribute("href")).toBe("/docs/us-tax-basics#us-2026");
@@ -134,7 +134,7 @@ describe("the in-app Docs", () => {
     const text = section.textContent ?? "";
     expect(text).toMatch(/Returns offers 2026 for the United States: the federal return, with California's Form 540 and New York's Form IT-201 for their residents, worked out with the 2026 rules and these changes/);
     expect(text).toMatch(/Finish says the return isn't ready to file and names each form that isn't out by agency \(the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance\), and the download is the worksheet alone until they are/);
-    expect(text).toMatch(/Some of California's and New York's 2026 amounts aren't published yet, such as California's alternative minimum tax amounts \(Schedule P\) and New York's 2026 tax tables: the source shown with each/);
+    expect(text).toMatch(/Some of California's 2026 amounts aren't published yet, such as its alternative minimum tax amounts \(Schedule P\): the source shown with each/);
     expect(text).not.toMatch(/doesn't offer 2026/);
     // What changes on California's and New York's 2026 returns, and what Taxi does with them.
     expect(text).toMatch(/California and New York in 2026\. California indexes its amounts by 3\.4%/);

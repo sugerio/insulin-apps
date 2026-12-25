@@ -1,23 +1,31 @@
 # New York's resident return for 2026 (Form IT-201 and its forms): only what changes from 2025's rules
 # (rules/us/2025/new-york.yaml and New York's entry in rules/us/2025/states.yaml), which 2026 extends: an entry here
-# with 2025's id replaces it, and null removes it. The figures are Figures: California and New York 2026 (SUG-4232).
+# with 2025's id replaces it, and null removes it. The figures are Figures: California and New York 2026 (SUG-4232), with
+# the January recheck's New York figures (SUG-9483, revision 1: the 2026 IT-201-I, Tax Tables, IT-196, IT-216 and IT-270).
 #
 # The changes (Figures §2): New York's rate cut (Ch. 59 of 2025, Part A: the first five rates 0.1 point lower, and the
 # tax computation worksheets with them); the MCTMT threshold of $150,000 (Part VV); the tips subtraction (Ch. 59 of 2026,
 # Part B); a care credit of New York's own, no longer a share of the federal one (Part A, Tax Law 606(c-2)); and IT-196's
-# gifts as allowed under IRC 170, after the federal 0.5% floor (Part C). The Empire State child credit's $500 is in
-# rules/us/2026/new-york.yaml (SUG-9189). From 2026 the return refuses what every state return refuses (ST.scope,
-# rules/us/2026/state-returns.yaml): a part-year resident or nonresident (asked once, as livedInStateAllYear), wages or
-# state tax for another state, and spouses filing jointly who lived in two states.
+# gifts as allowed under IRC 170, after the federal 0.5% floor (Part C). The Empire State child credit is still 2025's
+# $330 for a child of 4 to 16: its $500 for 2026 (Tax Law 606(c-1)) waits on Taxi Lead's decision (SUG-9483 §8). From
+# 2026 the return refuses what every state return refuses (ST.scope, rules/us/2026/state-returns.yaml): a part-year
+# resident or nonresident (asked once, as livedInStateAllYear), wages or state tax for another state, and spouses filing
+# jointly who lived in two states.
 #
 # The short names in a source are these documents:
 #   Instructions for Form IT-2105 (2026): the 2026 New York State, New York City and Yonkers rates, tax computation
 #     worksheets 1 to 16, standard deductions and MCTMT. https://www.tax.ny.gov/pdf/2026/inc/it2105i_2026.pdf
 #   Tax Law: New York's Tax Law, https://www.nysenate.gov/legislation/laws/TAX/. Chapter 59 of the Laws of 2025 (the
 #     FY2026 budget) and Chapter 59 of the Laws of 2026 (the FY2027 budget, S.9009-C/A.10009-C).
-# The 2026 Instructions for Form IT-201 with the New York State and New York City Tax Tables, and the 2026 IT-196-I,
-# IT-216 and IT-270-I, aren't out yet (Figures §3): a figure they will give is 2025's until they are, and its source says
-# so. "Instructions" in a source 2026 keeps from 2025 is the 2025 Instructions for Form IT-201.
+#   IT-201-I (2026): the 2026 Instructions for Form IT-201 (updated December 23, 2026).
+#     https://www.tax.ny.gov/forms/current-forms/it/it201i.htm
+#   Tax Tables (2026): the 2026 New York State and New York City Tax Tables. https://www.tax.ny.gov/pit/file/tax-tables/it201i-2026.htm
+#   IT-196 (2026) and IT-196-I (2026): https://www.tax.ny.gov/pdf/2026/inc/it196_2026_fill_in.pdf and
+#     https://www.tax.ny.gov/forms/current-forms/it/it196i.htm (updated December 18, 2026)
+#   IT-216 (2026): https://www.tax.ny.gov/pdf/2026/inc/it216_2026_fill_in.pdf, with its instructions,
+#     https://www.tax.ny.gov/forms/current-forms/it/it216i.htm (updated December 11, 2026)
+#   IT-270-I (2026): https://www.tax.ny.gov/forms/current-forms/it/it270i.htm (updated December 16, 2026)
+# "Instructions" in a source 2026 keeps from 2025 is the 2025 Instructions for Form IT-201.
 
 states:
   NY:
@@ -122,14 +130,14 @@ params:
       - { upTo: 5000000, rate: 9.65%, base: 107381 }
       - { upTo: 25000000, rate: 10.3%, base: 433894 }
       - { rate: 10.9%, base: 2493894 }
-  # The 2026 Tax Table isn't out: its joint rows are worked out on the schedule's printed rows (2025's table started
-  # its 5.25% rows from an unrounded base, $976.25), and the January recheck compares them with the table (Figures §4).
+  # The 2026 Tax Table's joint rows are worked out on the schedule's printed rows (2025's table started its 5.25% rows
+  # from an unrounded base, $976.25): each of its rows is this at the row's middle (SUG-9483 §2).
   nysTableRatesJoint:
     label: The rates the New York State Tax Table is worked out on, Married filing jointly or Qualifying surviving spouse
     source: >-
-      The {year} Tax Table isn't out yet (the {year} Instructions for Form IT-201): until it is, the rows of the New York
-      State tax rate schedule, Married filing jointly, to $161,550, as printed in the Instructions for Form IT-2105
-      (2026), page 10 (https://www.tax.ny.gov/pdf/2026/inc/it2105i_2026.pdf)
+      Tax Tables (2026), New York State Tax Table, Married filing jointly column: each row is the tax at its middle on
+      the New York State tax rate schedule, Married filing jointly, to $161,550, as printed in the Instructions for Form
+      IT-2105 (2026), page 10 (https://www.tax.ny.gov/pdf/2026/inc/it2105i_2026.pdf)
     value:
       - { upTo: 17150, rate: 3.9%, base: 0 }
       - { upTo: 23600, rate: 4.4%, base: 669 }
@@ -139,14 +147,14 @@ params:
   nysTaxTableLimit:
     label: Taxable income from which the New York State Tax Table isn't used
     source: >-
-      The {year} Tax Tables aren't out yet (the {year} Instructions for Form IT-201, line 39): $65,000, the {lastYear}
-      Instructions' amount, until they are
+      IT-201-I (2026), line 39: the {year} New York State Tax Table, "or if line 38 is $65,000 or more, use the New York
+      State tax rate schedule"; Tax Tables (2026), whose last row is $64,950 to $65,000
     value: 65000
   nycTaxTableLimit:
     label: New York City taxable income from which the New York City Tax Table isn't used
     source: >-
-      The {year} Tax Tables aren't out yet (the {year} Instructions for Form IT-201, line 47a): $65,000, the {lastYear}
-      Instructions' amount, until they are
+      IT-201-I (2026), line 47a: the {year} New York City Tax Table for line 47 less than $65,000; Tax Tables (2026),
+      whose last New York City row is $64,950 to $65,000
     value: 65000
   nysFlatJoint:
     label: Rate of the first tax computation worksheet, Married filing jointly or Qualifying surviving spouse
@@ -242,6 +250,12 @@ params:
 
   # NY-6: IT-196 takes the gifts allowed under IRC 170 (IT196.19), so 2025's 50% limit is no longer read.
   nysGiftLimit: null
+  nysGiftFloor:
+    label: Share of federal AGI taken off gifts to charity on Form IT-196
+    source: >-
+      IT-196 (2026), line 18b: line 18a (federal AGI, Form IT-201, line 19) multiplied by 0.5% (.005); Tax Law 615(g)
+      as amended by Ch. 59 of 2026, Part C (IRC 170(b)(1)(I))
+    value: 0.5%
 
   # NY-5: New York's own child and dependent care credit (Tax Law 606(c-2), Ch. 59 of 2026, Part A). The credit of Tax
   # Law 606(c)(1), a share of the federal one, applies to "taxable years beginning before January first, two thousand
@@ -294,53 +308,54 @@ params:
     source: "Tax Law 606(c-2)(2)(D)(iii) (Ch. 59 of 2026, Part A): $9,000 for five or more qualifying individuals"
     value: 9000
 
-  # Not published yet (Figures §3): 2025's amounts until the 2026 IT-196-I and IT-270-I are out. The golden cases leave
-  # out every line that depends on them (Figures §4).
+  # Indexed for 2026 (SUG-9483 §2): IT-196's line 40 limit and IT-270's income thresholds.
   nysPeaseJoint:
     label: Federal AGI over which IT-196's total itemized deductions are limited, Married filing jointly or Qualifying surviving spouse
-    source: "{year} amount not published yet ({year} IT-196-I, Line 40 worksheet, line 6); {lastYear}'s amount until it is: $408,850"
-    value: 408850
+    source: "IT-196-I (2026), Line 40, Total itemized deductions worksheet, line 6, and Line 41, Table 1: $419,700"
+    value: 419700
   nysPeaseSingle:
     label: Federal AGI over which IT-196's total itemized deductions are limited, Single
-    source: "{year} amount not published yet ({year} IT-196-I, Line 40 worksheet, line 6); {lastYear}'s amount until it is: $340,700"
-    value: 340700
+    source: "IT-196-I (2026), Line 40, Total itemized deductions worksheet, line 6, and Line 41, Table 1: $349,750"
+    value: 349750
   nysPeaseHead:
     label: Federal AGI over which IT-196's total itemized deductions are limited, Head of household
-    source: "{year} amount not published yet ({year} IT-196-I, Line 40 worksheet, line 6); {lastYear}'s amount until it is: $374,800"
-    value: 374800
+    source: "IT-196-I (2026), Line 40, Total itemized deductions worksheet, line 6, and Line 41, Table 1: $384,750"
+    value: 384750
   nysPeaseSeparate:
     label: Federal AGI over which IT-196's total itemized deductions are limited, Married filing separately
-    source: "{year} amount not published yet ({year} IT-196-I, Line 40 worksheet, line 6); {lastYear}'s amount until it is: $204,400"
-    value: 204400
+    source: >-
+      IT-196-I (2026), Line 40, Total itemized deductions worksheet, line 6, and Line 41, Table 1: $209,850 (IT-196
+      (2026), page 3: "Is Form IT-201 or IT-203, line 19, over $209,850?")
+    value: 209850
   nycEliminationJoint:
     label: Elimination credit income threshold by number of dependents, Married filing jointly or Qualifying surviving spouse
     source: >-
-      {year} amounts not published yet ({year} IT-270-I, Part 2, line 2, Income thresholds table; indexed by the CPI-U
-      from 2026, Tax Law 1310(h)(1)(B)(iii)); {lastYear}'s amounts until they are: 1 $36,789; 2 $46,350; 3 $54,545;
-      4 $61,071; 5 $68,403; 6 $75,204; 7 or more $91,902
+      IT-270-I (2026), Part 2, Line 2, Income thresholds table, Married filing joint return or Qualifying surviving
+      spouse (indexed by the CPI-U from 2026, Tax Law 1310(h)(1)(B)(iii)): 1 $37,765; 2 $47,580; 3 $55,992; 4 $62,691;
+      5 $70,218; 6 $77,199; 7 or more $94,340
     value:
-      - { upTo: 1, rate: 36789 }
-      - { upTo: 2, rate: 46350 }
-      - { upTo: 3, rate: 54545 }
-      - { upTo: 4, rate: 61071 }
-      - { upTo: 5, rate: 68403 }
-      - { upTo: 6, rate: 75204 }
-      - { rate: 91902 }
+      - { upTo: 1, rate: 37765 }
+      - { upTo: 2, rate: 47580 }
+      - { upTo: 3, rate: 55992 }
+      - { upTo: 4, rate: 62691 }
+      - { upTo: 5, rate: 70218 }
+      - { upTo: 6, rate: 77199 }
+      - { rate: 94340 }
   nycEliminationSingle:
     label: Elimination credit income threshold by number of dependents, Single, Married filing separately or Head of household
     source: >-
-      {year} amounts not published yet ({year} IT-270-I, Part 2, line 2, Income thresholds table; indexed by the CPI-U
-      from 2026, Tax Law 1310(h)(1)(B)(iii)); {lastYear}'s amounts until they are: 1 $31,503; 2 $36,824; 3 $46,512;
-      4 $53,711; 5 $59,928; 6 $65,712; 7 $74,565; 8 or more $88,361
+      IT-270-I (2026), Part 2, Line 2, Income thresholds table, Married filing separate return, Single or Head of
+      household (indexed by the CPI-U from 2026, Tax Law 1310(h)(1)(B)(iii)): 1 $32,339; 2 $37,801; 3 $47,746; 4 $55,136;
+      5 $61,518; 6 $67,455; 7 $76,543; 8 or more $90,705
     value:
-      - { upTo: 1, rate: 31503 }
-      - { upTo: 2, rate: 36824 }
-      - { upTo: 3, rate: 46512 }
-      - { upTo: 4, rate: 53711 }
-      - { upTo: 5, rate: 59928 }
-      - { upTo: 6, rate: 65712 }
-      - { upTo: 7, rate: 74565 }
-      - { rate: 88361 }
+      - { upTo: 1, rate: 32339 }
+      - { upTo: 2, rate: 37801 }
+      - { upTo: 3, rate: 47746 }
+      - { upTo: 4, rate: 55136 }
+      - { upTo: 5, rate: 61518 }
+      - { upTo: 6, rate: 67455 }
+      - { upTo: 7, rate: 76543 }
+      - { rate: 90705 }
 
 questions:
   # Personal info asks once whether they lived in the state all year: the shared machinery's livedInStateAllYear
@@ -411,21 +426,24 @@ lines:
       Instructions, lines 54a and 54b: Schedule SE, line 6, all allocated to the zone where all the business activity
       is, only over $150,000 (Tax Law 801(a), Ch. 59 of 2025, Part VV)
 
-  # NY-6: gifts to charity as allowed under IRC 170 for the year, so after the federal 0.5% floor.
+  # NY-6: gifts to charity as allowed under IRC 170 for the year, so after the federal 0.5% floor, which IT-196 works out
+  # on its own lines in whole dollars (SUG-9483 §4.2): the gifts of Schedule A's lines 11 and 12 (SA.14; no carryover,
+  # which this app doesn't take), less 0.5% of federal AGI rounded to the dollar, 0 at an AGI of zero or less (SUG-4944).
   IT196.19:
     label: Gifts to charity
-    formula: "round(line.SA.15, 0)"
+    formula: "max(0, round(line.SA.14, 0) - round(max(0, line.IT201.19) * param.nysGiftFloor, 0))"
     source: >-
-      Tax Law 615(g) as amended by Ch. 59 of 2026, Part C: the amount allowed under IRC 170 for {year}, the federal
-      Schedule A gifts after their limits and over the 0.5% floor (line 15). The {year} IT-196-I isn't out yet
+      Tax Law 615(g) as amended by Ch. 59 of 2026, Part C: the amount allowed under IRC 170 for {year}. IT-196 (2026),
+      lines 16a to 19, and IT-196-I (2026), Gifts to charity: line 17 (federal Schedule A, line 11, line 12 and the
+      carryover of line 14) less line 18b, 0.5% of federal AGI, each in whole dollars; blank if line 18b is more
 
   # NY-5: New York's child and dependent care credit (Tax Law 606(c-2), Ch. 59 of 2026, Part A), refundable, for a
   # resident who isn't someone's dependent; filing separately, only when living apart (IRC 21(e)(4): US.careUnmarried).
   # The qualifying individuals are federal Form 2441's (line 2). Its expenses leave out what a dependent care account
   # paid (W-2 box 10, and 2025 benefits used in the grace period), up to the limit for the qualifying individuals and
-  # the earned income (the lesser spouse's filing jointly, none deemed). The 2026 IT-216 isn't out: its lines and
-  # rounding aren't known, so the credit is in whole dollars, as every IT-201 amount is, and IT-216's lines 3 to 13 are
-  # gone (IT216.14 is the credit, as before).
+  # the earned income (the lesser spouse's filing jointly, none deemed). The 2026 IT-216 rounds the rate's reduction
+  # (line 9) to four decimals and the credit (line 11) to the dollar (SUG-9483 §4.1). Its credit is line 16 and the New
+  # York City credit line 21; the ids here are 2025's (IT216.14, IT216.23, IT216.24) until the 2026 IT-216 is printed.
   NYS.careLimit:
     label: Most expenses counted for the qualifying persons
     formula: >-
@@ -451,10 +469,12 @@ lines:
       determined separately". No earned income is deemed for a spouse who was a student or couldn't care for themselves
   NYS.careRate:
     label: New York care credit rate for New York AGI
-    formula: "max(param.nysCareRateMin, param.nysCareRateMax - max(0, line.IT201.33 - param.nysCareRateStart) * param.nysCareRateStep)"
+    formula: "max(param.nysCareRateMin, param.nysCareRateMax - round(max(0, line.IT201.33 - param.nysCareRateStart) * param.nysCareRateStep, 4))"
     source: >-
       Tax Law 606(c-2)(2)(E): 55% up to $15,000 of New York AGI, less 0.00025 of a percentage point for each dollar
-      over, not below 4% (45% at $55,000, 35% at $95,000, 4% from $219,000)
+      over, not below 4% (45% at $55,000, 35% at $95,000, 4% from $219,000). IT-216 (2026), lines 7 to 10: line 8 (New
+      York AGI less $15,000) times 0.0000025, "round the result to the fourth decimal place", taken from 0.55, at least
+      0.04
   IT216.14:
     label: New York State child and dependent care credit
     formula: >-
@@ -465,8 +485,8 @@ lines:
     source: >-
       Tax Law 606(c-2)(1) to (3): the expenses, up to the limit and the earned income, times the rate, less $20 for each
       whole $1,000 of New York AGI over $750,000 (as IT-213 counts its reduction's thousands), in whole dollars; none for
-      someone another can claim as a dependent, or filing separately unless living apart. Refundable (line 64). The
-      {year} IT-216 isn't out yet
+      someone another can claim as a dependent, or filing separately unless living apart. Refundable (line 64). IT-216
+      (2026), lines 6 to 16: line 11 in whole dollars, line 13 rounded down to the thousand, line 16 the credit
   IT216.3a: null
   IT216.3b: null
   IT216.5: null
@@ -494,13 +514,18 @@ lines:
     label: Care expenses of the qualifying persons, each without what a dependent care account paid for them, in whole dollars
     formula: "if(line.US.paidForCare == 0, 0, sum(dependants.DEP.nyCareExpenses))"
     source: "The total that the expenses for the persons under 4 (IT216.23) are a share of, as IT-216's line 3a was in {lastYear}"
-  NYS.nycCareShare: null
-  NYS.nycCareStateShare:
-    label: The New York State credit's share for the qualifying persons under 4 (rounded to four decimals)
-    formula: "if(line.NYS.careListed == 0, 0, round(line.IT216.14 * line.IT216.23 / line.NYS.careListed, 4))"
+  NYS.nycCareShare:
+    label: Share of the expenses for children under 4 (rounded to four decimals)
+    formula: "if(line.NYS.careListed == 0, 0, min(1, round(line.IT216.23 / line.NYS.careListed, 4)))"
     source: >-
-      NYC Administrative Code 11-1706(e)(1) (Ch. 59 of 2026, Part A §4): the state credit times the expenses for the
-      persons under 4 over all the expenses, to four decimals, as IT-216-I's Worksheet 2, lines 1 to 5, in {lastYear}
+      IT-216 (2026), line 18: line 17 (the expenses for the persons under 4) divided by line 2 (all of them), "round the
+      result to the fourth decimal place", not more than 1.0000
+  NYS.nycCareStateShare:
+    label: The New York State credit's share for the qualifying persons under 4, in whole dollars
+    formula: "round(line.IT216.14 * line.NYS.nycCareShare, 0)"
+    source: >-
+      NYC Administrative Code 11-1706(e)(1) (Ch. 59 of 2026, Part A §4): the state credit's share for the persons under
+      4. IT-216 (2026), line 19: line 16 times line 18, in whole dollars
   IT216.24:
     label: Refundable New York City child and dependent care credit
     formula: >-
@@ -508,8 +533,8 @@ lines:
       round(line.NYS.nycCareStateShare * line.NYS.nycCareDecimal, 0))))
     source: >-
       NYC Administrative Code 11-1706(e)(1) (Ch. 59 of 2026, Part A §4): the New York State credit's share for children
-      under 4 times the New York City limitation decimal, for federal AGI of $30,000 or less (IT-216-I's Worksheet 2,
-      lines 6 and 7, in {lastYear})
+      under 4 times the New York City limitation decimal, for federal AGI of $30,000 or less. IT-216 (2026), lines 20
+      and 21: line 19 times the decimal of IT-216-I's Table for line 20, in whole dollars
 
   # Refusals. ST.scope (state-returns.yaml) refuses a part-year resident or nonresident, wages or state tax withheld for
   # another state or for none named, and spouses filing jointly who lived in two states, in New York's words: it takes

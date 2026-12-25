@@ -186,9 +186,8 @@ Not all of the IRS's, California's and New York's 2026 forms are out yet either,
 a 2026 US return is worked out with the 2026 rules, every result line explained, and Finish and the worksheet name the
 forms not out yet by agency (the IRS's Form 1040 and the schedules and forms the return uses; California's Franchise
 Tax Board's Form 540 and its schedules; New York's Department of Taxation and Finance's Form IT-201 and its forms).
-A finished 2026 US return downloads the worksheet alone, with no form, until Taxi adds them. Some of California's and
-New York's 2026 amounts aren't published yet, such as California's alternative minimum tax amounts (Schedule P) and
-New York's 2026 tax tables: the source of each, shown with the line that uses it and on the worksheet, says so, and
+A finished 2026 US return downloads the worksheet alone, with no form, until Taxi adds them. Some of California's 2026
+amounts aren't published yet, such as its alternative minimum tax amounts (Schedule P): the source of each, shown with the line that uses it and on the worksheet, says so, and
 what Taxi uses until it is.
 
 ## The CRA's forms

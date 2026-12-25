@@ -221,9 +221,9 @@ describe("the year in the US rule texts", () => {
         ...["CAL.eitcTableEarned", "CAL.eitcTableAGI", "SCA.17A"],
         // the shared machinery's refusals in place of California's own, and mortgage insurance refused
         "CALSCOPE.return",
-        // NY-4, tips (line 31 in line 32); NY-5, New York's own care credit, and the city's share of it; NY-6, gifts
-        // after the 0.5% floor
-        ...["IT201.32", "IT216.14", "IT216.24", "IT196.19"],
+        // NY-4, tips (line 31 in line 32); NY-5, New York's own care credit, and the city's share of it (the 2026 IT-216's
+        // line 18 divides by all the expenses, SUG-9483 §4.1); NY-6, gifts after the 0.5% floor
+        ...["IT201.32", "IT216.14", "NYS.nycCareShare", "IT216.24", "IT196.19"],
         // the shared machinery's refusals in place of New York's own residency and W-2 withholding ones
         ...["NYSCOPE.return", "NYSCOPE.withholding"],
       ].sort(),

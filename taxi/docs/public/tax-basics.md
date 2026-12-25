@@ -392,8 +392,8 @@ Form IT-201 for their residents, worked out with the 2026 rules and these change
 and New York's 2026 forms are out yet, and Taxi prints on none of them yet: **Finish** says the return isn't ready to
 file and names each form that isn't out by agency (the IRS, California's Franchise Tax Board, New York's Department of
 Taxation and Finance), and the download is the worksheet alone until they are. Taxi adds each form once it is out;
-don't file before. Some of California's and New York's 2026 amounts aren't published yet, such as California's
-alternative minimum tax amounts (Schedule P) and New York's 2026 tax tables: the source shown with each, in why a line
+don't file before. Some of California's 2026 amounts aren't published yet, such as its alternative
+minimum tax amounts (Schedule P): the source shown with each, in why a line
 is what it is and on the worksheet, says so, and what Taxi uses until it is. Taxi asks Schedule 3-A's two questions in the IRS's words on **Credits**, only when line 6 is more than 0: "Do
 you want to receive your federal public benefit?" and, after a Yes, "Are you or your spouse a U.S. citizen, U.S.
 national, or qualified alien?" on a joint return, or "Are you a U.S. citizen, U.S. national, or qualified alien?" on any

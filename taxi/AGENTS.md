@@ -196,8 +196,8 @@ Every Insulin app ships a **Docs** entry in its navigation:
 
 Taxi's Docs are `src/app/pages/docs/` and `src/app/components/Docs.tsx`. The public docs at
 `https://insulinapps.com/docs/taxi/` are `docs/public/*.md` (front matter `title`, `description`, `order`);
-update the page that describes a behaviour in the same change, then run `npm run build:docs` in
-`.github/hosting/gateway/` and commit its `src/assets/docs-content.ts`.
+update the page that describes a behaviour in the same change, then run `npm run check:docs` in
+`.github/hosting/gateway/` (the gateway renders the pages itself, so nothing generated is committed).
 
 ## UI and navigation
 

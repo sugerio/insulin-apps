@@ -69,7 +69,7 @@ inline SVG), `xml-crypto` with `@xmldom/xmldom` (SAML signatures, which need the
 | `src/components/` | the gateway's own pieces: top bar, the navigation (`shell.tsx`, with the manifest's icons in `nav-icon.tsx`), footer, `<details>` menus, form fields, brand marks |
 | `src/lib/utils.ts` | `cn()`, shadcn's class-name helper (`clsx` and `tailwind-merge`) |
 | `src/styles/gateway.css` | the Tailwind CSS source: shadcn's neutral theme tokens, light and dark |
-| `src/assets/` | what the Worker serves itself: the compiled stylesheet (`gateway-css.ts`, generated), the docs (`docs-content.ts`, generated), the mark (`icon.ts`) and its PNG renderings (`icons.ts`, generated), and the account bar (script and stylesheet) |
+| `src/assets/` | what the Worker serves itself: the compiled stylesheet (`gateway-css.ts`, generated), the docs (`docs-content.ts`, generated and never committed), the mark (`icon.ts`) and its PNG renderings (`icons.ts`, generated), and the account bar (script and stylesheet) |
 | `scripts/build-css.mjs`, `scripts/build-icons.mjs` | `npm run build:css` and `npm run build:icons`: regenerate those two modules |
 | `components.json` | the shadcn CLI's settings, for adding a component later |
 | `migrations/` | D1 migrations (wrangler format) |
@@ -132,20 +132,24 @@ Node 22 or newer.
 
 ```bash
 npm ci
-npm run typecheck
-npm test                       # builds with wrangler, then runs the tests in Miniflare; offline
-npm run dev                    # the gateway with the stub app, on port 8787
+npm run typecheck              # builds the docs module first (npm run build:docs)
+npm test                       # the docs module, then builds with wrangler and runs the tests in Miniflare; offline
+npm run dev                    # the gateway with the stub app, on port 8787 (builds the docs module first)
 npm run build:css              # after changing a class in src/components or src/pages, or src/styles/gateway.css
 npm run check:css              # fails while src/assets/gateway-css.ts is stale (npm test checks it too)
-npm run build:docs             # after changing any docs page, image or the renderer (writes src/assets/docs-content.ts)
-npm run check:docs             # fails while src/assets/docs-content.ts is stale (npm test checks it too)
+npm run build:docs             # writes src/assets/docs-content.ts from the docs' Markdown; generated, never committed
+npm run check:docs             # builds the docs without writing anything: fails on a page that doesn't build
 npm run build:icons            # after changing the mark in src/assets/icon.ts (renders the PNGs with resvg)
 ```
 
 The stylesheet is compiled ahead of time and committed as a module (`src/assets/gateway-css.ts`), so the deploy needs
 no CSS step: wrangler bundles it with everything else. Tailwind scans `src/components`, `src/pages` and the docs
 renderer (`scripts/docs`) for classes. The favicon PNGs are committed the same way (`src/assets/icons.ts`); the
-static-assets binding holds only the docs' images.
+static-assets binding holds only the docs' images. The docs module (`src/assets/docs-content.ts`) isn't: every change
+to a docs page would rewrite it, so it is generated wherever the gateway is built (`.gitignore`). `npm run typecheck`
+and `npm test` build it first (their npm `pre` scripts), `npm run dev` and the local stack's `startDev`
+(`scripts/dev.mjs`) build it before wrangler starts, and the deploy builds it before it migrates or deploys the
+gateway (`.github/scripts/deploy-apps.mjs`).
 
 ### The public docs
 
@@ -170,9 +174,9 @@ no organization switcher or person, since the docs are public. Below 1024px a `<
 level 1, the open section's pages and the agents' files. The gateway puts a page into the shared document per request
 (`src/pages/docs.tsx`), so the top bar, spanning the window over the navigation, shows the visitor's sign-in links or
 account; the pages are public, indexable and under the usual CSP. `/docs/llms.txt` lists every page for AI
-agents, `/docs/llms-full.txt` holds all of them, and each page's Markdown is at its address with `.md`. Commit the
-regenerated module with the change; `npm test` fails while it is stale, and the gateway workflow runs when a docs page
-changes.
+agents, `/docs/llms-full.txt` holds all of them, and each page's Markdown is at its address with `.md`. The module
+is generated, never committed (above): `npm test` builds it first and fails on a page that doesn't build, and the
+gateway workflow runs when a docs page changes.
 
 **Search, crawlers and agents** (`.github/hosting/docs/searching-the-docs.md` is the page for readers). The build also
 cuts each page at its headings into passages of plain text, each under its anchor (`scripts/docs/search-index.mjs`),

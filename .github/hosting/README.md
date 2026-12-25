@@ -81,10 +81,10 @@ present, because a retained secret is not removed merely by omitting it from a n
 The gateway deploy also uploads the docs' images: `.github/hosting/docs/assets/` is the Worker's static-assets
 directory (binding `DOCS_ASSETS`, `run_worker_first: true`), uploaded by `wrangler deploy` with the Worker, so the
 same Workers Scripts permission covers it. Every request still reaches the gateway first; it serves the directory only
-at `https://insulinapps.com/docs/assets/*`. The pages themselves are compiled into the Worker
-(`src/assets/docs-content.ts`), so docs reach `https://insulinapps.com/docs/` with the next release that deploys the
-gateway. Keep only
-images in that directory: everything in it is uploaded.
+at `https://insulinapps.com/docs/assets/*`. The pages themselves are compiled into the Worker:
+the deploy renders them into `src/assets/docs-content.ts` (`npm run build:docs`, never committed) before it migrates
+or deploys the gateway, so docs reach `https://insulinapps.com/docs/` with the next release that deploys the gateway.
+Keep only images in that directory: everything in it is uploaded.
 
 After every app Worker deploy, the pipeline also uses the Cloudflare API to remove any custom domain or zone route
 still attached to that Worker and disables its `workers.dev` and preview URLs. It re-lists all three kinds of public

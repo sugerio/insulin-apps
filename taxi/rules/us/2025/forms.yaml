@@ -657,7 +657,8 @@ forms:
     # through 6 for Child 1" (Schedule EIC, Purpose of Schedule). The numbers (line 2) stay for the person to fill in.
     # Line 3 skips lines 4a and 4b for a child under 19 and younger than you (or your spouse filing jointly); 4a is under
     # 24, a student and younger; 4b, permanently and totally disabled. Line 6 is 7 for a child adopted or placed in the
-    # year who lived with you more than half the time since but under 7 months (decision O3).
+    # year who lived with you more than half the time since but under 7 months (decision O3). It asks for the months in the
+    # United States: when you, or your spouse filing jointly, lived abroad on December 31, the months asked (DEP.eicInUS).
     dependants:
       which: >-
         line.DEP.eicChild == 1 or (return.line.US.eicChildren == 0 and line.DEP.eicQualifyingChild == 1
@@ -670,7 +671,10 @@ forms:
         studentNo: { tick: "not (dependant.age < 19 and dependant.youngerThanYou == 1) and not (dependant.age < 24 and dependant.youngerThanYou == 1 and dependant.answer.fullTimeStudent)" }
         disabledYes: { tick: "line.DEP.ageTest == 1 and not (dependant.age < 19 and dependant.youngerThanYou == 1) and not (dependant.age < 24 and dependant.youngerThanYou == 1 and dependant.answer.fullTimeStudent)" }
         relationship: { choice: relationship, labels: { child: Child, foster: Foster child } }
-        months: { count: "if(line.DEP.monthsWithYou < 7 and line.DEP.livedHalfYear == 1, 7, line.DEP.monthsWithYou)" }
+        months:
+          count: >-
+            if(return.line.US.eicAbroad == 1, dependant.answer.monthsWithYouInUS,
+            if(line.DEP.monthsWithYou < 7 and line.DEP.livedHalfYear == 1, 7, line.DEP.monthsWithYou))
 
   S8812:
     title: Schedule 8812 (Form 1040), Credits for Qualifying Children and Other Dependents

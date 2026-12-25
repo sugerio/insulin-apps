@@ -197,9 +197,9 @@ questions:
       Then you can still take the earned income credit without a qualifying child. Line 12a stays checked, so your
       standard deduction is still the smaller one for someone who can be claimed. A person who files to claim a credit,
       such as the earned income credit, isn't filing only to get back tax withheld.
-  # A qualifying child lived with you in the United States (figures, SUG-8925 §B7.2): asked of a dependant of someone
-  # who lived outside the United States on December 31 with a main home in it more than half the year, once the
-  # dependant is otherwise a qualifying child for the credit.
+  # A qualifying child lived with you in the United States (figures, SUG-8925 §B7.2): asked of a dependant when you, or
+  # your spouse filing jointly, lived outside the United States on December 31 and one of you had a main home in it more
+  # than half the year, once the dependant is otherwise a qualifying child for the credit (DEP.eicInUS).
   monthsWithYouInUS:
     type: count
     module: about
@@ -210,7 +210,8 @@ questions:
       The 50 states and the District of Columbia, not Puerto Rico or a U.S. territory. The earned income credit counts a
       child only if they lived with you in the United States for more than half of {year}. Count time away at school, in
       hospital or on vacation as time with you. Time a member of the U.S. military spent on extended active duty outside
-      the United States counts as time in the United States.
+      the United States counts as time in the United States. Filing jointly, count the months they lived in the United
+      States with either of you.
 
 lines:
   # A qualifying child for the EIC (figures, SUG-8925 §B3.2): relationship, age (younger than you unless disabled), and
@@ -221,21 +222,28 @@ lines:
   DEP.eicQualifyingChild:
     each: dependant
     label: A qualifying child for the earned income credit, with or without a valid SSN (1 for yes)
-    formula: >-
-      if(line.DEP.relatedChild == 1 and line.DEP.livedHalfYear == 1 and line.DEP.ageTest == 1
-      and not dependant.answer.filedJointReturn, line.DEP.eicInUS, 0)
+    formula: "if(line.DEP.eicTestsButUS == 1, line.DEP.eicInUS, 0)"
     source: >-
       Instructions, line 27a, Step 3, Qualifying Child: your son, daughter, stepchild, foster child, brother, sister, or
       a descendant of any of them; under 19 at the end of {year} and younger than you (or your spouse if filing jointly),
       or under 24, a student and younger, or any age and permanently and totally disabled; who lived with you in the
       United States for more than half of {year} (Exception to time lived with you); not filing a joint return
-  # "In the United States": someone living outside it on December 31 counts the months a child lived with them in it.
-  # A filer in a state on December 31 is taken to have had their home in the United States all year (US.ownUsHome).
+  DEP.eicTestsButUS:
+    each: dependant
+    label: Meets the earned income credit qualifying child tests other than living with you in the United States (1 for yes)
+    formula: >-
+      if(line.DEP.relatedChild == 1 and line.DEP.livedHalfYear == 1 and line.DEP.ageTest == 1
+      and not dependant.answer.filedJointReturn, 1, 0)
+    source: "Instructions, line 27a, Step 3, Qualifying Child: relationship, age, residency and joint return tests"
+  # "In the United States": when you, or your spouse filing jointly, lived outside it on December 31, the months the child
+  # lived in it with you count, whichever of you prepares the return; with neither of you having a main home in it for
+  # more than half the year, they can't have. Someone in a state on December 31 is taken to have had their home in the
+  # United States all year (US.ownUsHome).
   DEP.eicInUS:
     each: dependant
     label: Lived with you in the United States for more than half of {year} (1 for yes)
     formula: >-
-      if(return.line.US.abroad == 0, 1, if(return.line.US.ownUsHome == 0, 0, if(dependant.answer.monthsWithYouInUS >= 7, 1, 0)))
+      if(return.line.US.eicAbroad == 0, 1, if(return.line.US.eicUsHome == 0, 0, if(dependant.answer.monthsWithYouInUS >= 7, 1, 0)))
     source: >-
       Instructions, line 27a, Step 3, Qualifying Child: "Who lived with you in the United States for more than half of
       {year}"; IRC 32(c)(3)(C); Pub. 596, Rule 8, Residency test (the 50 states and the District of Columbia; U.S.
@@ -256,6 +264,22 @@ lines:
   US.eicKids:
     label: Qualifying children counted for the EIC Table (three or more count as three)
     formula: "min(3, line.US.eicChildren)"
+  US.eicAbroad:
+    label: You, or your spouse filing jointly, lived outside the United States on December 31 (1 for yes)
+    formula: "if(line.US.abroad == 1, 1, if(line.US.joint == 1, spouse.line.US.abroad, 0))"
+  US.eicUsHome:
+    label: Your main home, or your spouse's filing jointly, was in the United States for more than half of {year} (1 for yes)
+    formula: "if(line.US.ownUsHome == 1, 1, if(line.US.joint == 1, spouse.line.US.ownUsHome, 0))"
+  # The children the EIC Table would count if each lived with you in the United States: the most it can count, so the
+  # highest income limit. Income at or over it stops the credit before the months in the United States are asked, as
+  # they can't decide (US.eicEligible, US.eicNraSpouseBar).
+  DEP.eicChildIfInUS:
+    each: dependant
+    label: Would be counted by the EIC Table if they lived with you in the United States for more than half of {year} (1 for yes)
+    formula: "if(line.DEP.eicTestsButUS == 1, if(dependant.answer.hasSSN, 1, 0), 0)"
+  US.eicKidsIfInUS:
+    label: Qualifying children the EIC Table would count if each lived with you in the United States (three or more count as three)
+    formula: "min(3, sum(dependants.DEP.eicChildIfInUS))"
   US.eicRateIn:
     label: Earned income credit rate as it rises
     formula: "if(line.US.eicKids == 0, param.eicRateInNoChild, if(line.US.eicKids == 1, param.eicRateInOneChild, if(line.US.eicKids == 2, param.eicRateInTwoChildren, param.eicRateInThreeChildren)))"
@@ -274,6 +298,12 @@ lines:
   US.eicLimit:
     label: Income from which there is no earned income credit
     formula: "if(line.US.eicKids == 0, if(line.US.joint == 1, param.eicLimitNoChildJoint, param.eicLimitNoChild), if(line.US.eicKids == 1, if(line.US.joint == 1, param.eicLimitOneChildJoint, param.eicLimitOneChild), if(line.US.eicKids == 2, if(line.US.joint == 1, param.eicLimitTwoChildrenJoint, param.eicLimitTwoChildren), if(line.US.joint == 1, param.eicLimitThreeChildrenJoint, param.eicLimitThreeChildren))))"
+  US.eicLimitNoChild:
+    label: Income from which there is no earned income credit without a qualifying child
+    formula: "if(line.US.joint == 1, param.eicLimitNoChildJoint, param.eicLimitNoChild)"
+  US.eicLimitIfInUS:
+    label: Income from which there is no earned income credit, with each child counted as if they lived with you in the United States
+    formula: "if(line.US.eicKidsIfInUS == 0, if(line.US.joint == 1, param.eicLimitNoChildJoint, param.eicLimitNoChild), if(line.US.eicKidsIfInUS == 1, if(line.US.joint == 1, param.eicLimitOneChildJoint, param.eicLimitOneChild), if(line.US.eicKidsIfInUS == 2, if(line.US.joint == 1, param.eicLimitTwoChildrenJoint, param.eicLimitTwoChildren), if(line.US.joint == 1, param.eicLimitThreeChildrenJoint, param.eicLimitThreeChildren))))"
   US.eicAge:
     label: People on the return 25 to 64 at the end of {year}
     formula: "if(person.ageDayBefore >= 25 and person.age < 65, 1, 0) + if(line.US.joint == 1, if(spouse.person.ageDayBefore >= 25 and spouse.person.age < 65, 1, 0), 0)"
@@ -320,18 +350,21 @@ lines:
   # Step 3 for someone with a qualifying child, with or without a valid SSN (the credit is then the EIC Table's for the
   # children with one), Step 4 for someone without. A spouse who was a nonresident alien is read only once the special
   # rule for separated spouses is met: without it, 32(d)(1) bars the credit anyway. With it, Taxi follows the
-  # instructions' Step 1, question 4 (decision O1; notes.EICNRASPOUSE names the other reading).
+  # instructions' Step 1, question 4 (decision O1; notes.EICNRASPOUSE names the other reading). Step 1, question 1 is
+  # first taken with each child counted as if they lived with you in the United States (US.eicLimitIfInUS), and question 2
+  # (valid SSNs) before its exact limit, so that the months in the United States are asked only where they can decide.
   US.eicEligible:
     label: Can take the earned income credit (1 for yes)
     formula: >-
       if(line.US.feie == 1, 0, if(line.US.joint == 1 and line.US.claimable == 1, 0, if(line.US.earnedIncome < 1, 0,
       if(line.US.eicInvestment > param.eicInvestmentLimit, 0,
-      if(line.F1040.11a >= line.US.eicLimit or line.US.earnedIncome >= line.US.eicLimit, 0, if(line.US.eicSSN == 0, 0,
+      if(line.F1040.11a >= line.US.eicLimitIfInUS or line.US.earnedIncome >= line.US.eicLimitIfInUS, 0, if(line.US.eicSSN == 0, 0,
+      if(line.F1040.11a >= line.US.eicLimit or line.US.earnedIncome >= line.US.eicLimit, 0,
       if(line.US.eicQualifyingChildren > 0,
       if(line.US.joint == 1, 1, if(line.US.marriedNotJoint == 1, if(line.US.eicSeparated == 0, 0, if(line.US.eicNraSpouse == 1, 0,
       if(answer.qualifyingChildOfOther == "taxpayer", 0, 1))), if(answer.qualifyingChildOfOther == "taxpayer", 0, 1))),
       if(line.US.marriedNotJoint == 1, 0, if(line.US.eicAge == 0, 0, if(line.US.usHome == 0, 0, if(line.US.joint == 1, 1,
-      if(answer.qualifyingChildOfOther == "taxpayer", 0, if(line.US.claimable == 1, if(answer.claimerRefundOnly, 1, 0), 1)))))))))))))
+      if(answer.qualifyingChildOfOther == "taxpayer", 0, if(line.US.claimable == 1, if(answer.claimerRefundOnly, 1, 0), 1))))))))))))))
     source: >-
       Instructions, line 27a: no Form 2555 (Rule 5); Pub. 596, Rule 12, Joint returns (a couple someone can claim files
       only for a refund, claiming no EIC); Step 2 (investment income); Step 1 (AGI under the limit for the children with
@@ -343,17 +376,21 @@ lines:
       (earned income under the limit)
   # Line 27c, "If you do not want to claim the EIC, check here": checked where the line 27a instructions say to, in their
   # order, after the AGI test (figures, SUG-8925 §B3.3; decisions O5 and O15), and never with a credit. It asks
-  # nothing: where a question it reads wasn't asked, the box stays blank.
+  # nothing: where a question it reads wasn't asked, the box stays blank. Step 1, question 1 is taken first against the
+  # highest limit the children could give and, without a valid SSN, against the limit without a child: a child's months
+  # in the United States (DEP.eicInUS), which aren't asked without a valid SSN, then matter only between the two.
   US.eic27c:
     label: Check line 27c, the earned income credit not taken where the instructions say to check it (1 for yes)
     formula: >-
-      if(line.F1040.27a > 0, 0, if(line.F1040.11a >= line.US.eicLimit, 0, if(line.US.eicSSN == 0, 1, if(line.US.feie == 1, 0,
+      if(line.F1040.27a > 0, 0, if(line.F1040.11a >= line.US.eicLimitIfInUS, 0,
+      if(line.US.eicSSN == 0, if(line.F1040.11a < line.US.eicLimitNoChild, 1, if(line.F1040.11a >= line.US.eicLimit, 0, 1)),
+      if(line.F1040.11a >= line.US.eicLimit, 0, if(line.US.feie == 1, 0,
       if(line.US.eicNraSpouse == 1, 1, if(line.US.eicInvestment > param.eicInvestmentLimit, 0,
       if(line.US.eicQualifyingChildren > 0,
       if(line.US.joint == 1, 0, if(line.US.marriedNotJoint == 1 and line.US.eicSeparated == 0, 0,
       if(answer.qualifyingChildOfOther == "taxpayer", 1, 0))),
       if(line.US.marriedNotJoint == 1, 0, if(line.US.eicAge == 0, 1, if(line.US.usHome == 0, 1, if(line.US.joint == 1, 0,
-      if(answer.qualifyingChildOfOther == "taxpayer", 1, 0))))))))))))
+      if(answer.qualifyingChildOfOther == "taxpayer", 1, 0)))))))))))))
     source: >-
       Instructions, line 27c: check it if you have been instructed to in the instructions for line 27a: Step 1, question 2
       (no valid SSN); Step 1, question 4 and Nonresident aliens; Step 3, question 6 and Step 4, question 5 (someone else's
@@ -367,9 +404,10 @@ lines:
     formula: >-
       if(line.US.feie == 1, 0, if(line.US.joint == 1, 0, if(line.US.earnedIncome < 1, 0,
       if(line.US.eicInvestment > param.eicInvestmentLimit, 0,
-      if(line.F1040.11a >= line.US.eicLimit or line.US.earnedIncome >= line.US.eicLimit, 0, if(line.US.eicSSN == 0, 0,
+      if(line.F1040.11a >= line.US.eicLimitIfInUS or line.US.earnedIncome >= line.US.eicLimitIfInUS, 0, if(line.US.eicSSN == 0, 0,
+      if(line.F1040.11a >= line.US.eicLimit or line.US.earnedIncome >= line.US.eicLimit, 0,
       if(line.US.eicQualifyingChildren == 0, 0, if(line.US.marriedNotJoint == 0, 0, if(line.US.eicSeparated == 0, 0,
-      line.US.eicNraSpouse)))))))))
+      line.US.eicNraSpouse))))))))))
     source: >-
       Instructions, line 27a, Step 1, question 4 and Nonresident aliens; IRC 32(c)(1)(D) and 32(d)(2)(B); Pub. 596, Rules
       3 and 4 (decision O1, figures, SUG-8925 §B4.5)

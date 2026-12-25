@@ -230,9 +230,11 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   time since, and all of it when it was their home the entire time since. Without a qualifying child, you (or your spouse
   filing jointly) must be 25 to 64 at the end of the year, your main home (and your spouse's filing jointly) must have
   been in the United States for more than half the year, and you can't be someone's dependent. A qualifying child without
-  a valid social security number still makes you someone with a qualifying child: you can take the credit for someone
-  without one (the "self-only" credit), without those three tests, and attach Schedule EIC with that child as Child 1. If you could be someone else's
-  qualifying child (your parent's, say), you can't take the credit, with or without a child of your own, unless that
+  a valid social security number still makes you someone with a qualifying child: when none of your qualifying children
+  has one, you can take the credit for someone without a qualifying child (the "self-only" credit), without those three
+  tests, and attach Schedule EIC with that child as Child 1; otherwise the credit and Schedule EIC count only the
+  children who have one. If you could be someone else's qualifying child (your parent's, say), you can't take the
+  credit, with or without a child of your own, unless that
   person needn't file a return and files none, or one only to get back tax withheld. Someone who can be claimed as a
   dependent can take it with a qualifying child; without one, only when the person who can claim them needn't file and
   files none, or one only to get back tax withheld. Filing jointly, a couple someone can claim gets none. A married
@@ -246,8 +248,9 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   Taxi, Personal info asks, last and only where it decides, whether you could be someone else's qualifying child (never
   filing jointly); whether the person who can claim you files only to get back tax withheld (with no qualifying child);
   whether a married person who didn't live apart is separated under a written agreement; whether a child who lived with
-  you 6 months or less was adopted or placed with you during the year; and, living outside the United States on December
-  31, a child's months with you in the United States.
+  you 6 months or less was adopted or placed with you during the year; and, when you (or your spouse, filing jointly)
+  lived outside the United States on December 31, a child's months with you in the United States, which Schedule EIC's
+  line 6 then shows.
 - **Forms you get.** A Form W-2 from each employer, by January 31. When box 1 of a W-2 includes a pension or annuity
   from a nonqualified deferred compensation plan or a nongovernmental 457(b) plan (box 11 usually shows it), that part
   goes on Schedule 1, line 8t, not line 1a, and isn't earned income for the earned income credit or an IRA; the

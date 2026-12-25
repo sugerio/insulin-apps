@@ -197,9 +197,9 @@ export const usTaxBasics: DocTopic = {
           <p>
             Without a qualifying child, you (or your spouse filing jointly) must be 25 to 64 at the end of the year, your main home (and your
             spouse's filing jointly) must have been in the United States for more than half the year, and you can't be someone's dependent. A
-            qualifying child without a valid social security number still makes you someone with a qualifying child: you can take the credit for
-            someone without a qualifying child (the "self-only" credit), without those three tests, and attach Schedule EIC with that child as
-            Child 1. If
+            qualifying child without a valid social security number still makes you someone with a qualifying child: when none of your qualifying
+            children has one, you can take the credit for someone without a qualifying child (the "self-only" credit), without those three tests,
+            and attach Schedule EIC with that child as Child 1; otherwise the credit and Schedule EIC count only the children who have one. If
             you could be someone else's qualifying child (your parent's, say: you lived with them more than half the year and are under 19, or under
             24 and a student, or disabled), you can't take the credit, with or without a child of your own, unless that person needn't file a
             return and files none, or one only to get back tax withheld. Someone who can be claimed as a dependent can take it with a qualifying
@@ -220,21 +220,28 @@ export const usTaxBasics: DocTopic = {
             if someone can claim you and you have no qualifying child, whether that person files only to get back tax withheld. It asks a married
             person filing separately or as head of household who didn't live apart from their spouse whether they are separated under a written
             agreement; about each child who lived with you 6 months or less (and, for a qualifying surviving spouse, 7 to 11), whether they were
-            adopted or placed with you during the year; and, if you lived outside the United States on December 31, how many of a child's
-            months with you were in the United States. Taxi follows the Form 1040 instructions for a spouse who was a nonresident alien: it
-            doesn't claim the credit, checks line 27c, and Finish says that the law (Internal Revenue Code section 32(d)(2)(B), and IRS
-            Publication 596, Rules 3 and 4) may allow it when you meet the special rule for separated spouses. Schedule EIC's line 6 shows 7
-            months for a child adopted or placed during the year who lived with you more than half the time since but under 7 months.
+            adopted or placed with you during the year; and, if you (or your spouse, filing jointly) lived outside the United States on
+            December 31, how many of a child's months with you were in the United States, which Schedule EIC's line 6 then shows. Taxi
+            follows the Form 1040 instructions for a spouse who was a nonresident alien: it doesn't claim the credit, checks line 27c, and
+            Finish says that the law (Internal Revenue Code section 32(d)(2)(B), and IRS Publication 596, Rules 3 and 4) may allow it when
+            you meet the special rule for separated spouses. Schedule EIC's line 6 shows 7 months for a child adopted or placed during the
+            year who lived with you more than half the time since but under 7 months.
           </InApp>
           <InApp>
-            Taxi used to count as a qualifying child a brother, sister or other relative who wasn't younger than you; to refuse the credit to
-            anyone who could be claimed, a parent with their own child too; to give it to someone else's qualifying child; to give nothing to a
-            filer whose only qualifying children had no valid social security number; to give the credit without a qualifying child to a married
-            head of household; to give nothing for a child adopted or placed during the year who lived with you under 7 months; and to count a
-            child's months abroad. If you printed a 2025 US return before this changed with any of these, answer the new questions and print it
-            again: the filing status, the credits on lines 19, 27a and 28 of Form 1040, Schedule EIC, and the refund or amount owed can change,
-            and so can the New York and California returns. If you already mailed it and the amounts differ, a return already filed is corrected
-            with Form 1040-X, which Taxi doesn't prepare.
+            Taxi used to count as a qualifying child a brother, sister or other relative who wasn't younger than you (or your spouse
+            filing jointly) and wasn't permanently and totally disabled; to refuse the credit to anyone who could be claimed, a parent
+            with their own child too; to give it to someone else's qualifying child; to give nothing to a filer whose only qualifying
+            children had no valid social security number unless they met the tests for someone without a qualifying child, and then to
+            leave off Schedule EIC; to give the credit with a qualifying child to someone filing separately or as head of household who
+            lived apart from a spouse who was a nonresident alien; to give nothing to a married person filing separately under a written
+            separation agreement who shared a home with their spouse in the last 6 months, or on a joint return with a qualifying child
+            when one spouse's main home was outside the United States; to give nothing for a child adopted or placed during the year who
+            lived with you under 7 months, and, for a qualifying surviving spouse, to leave out one who lived with you the entire time
+            since; to leave line 27c blank where the line 27a instructions say to check it (above); and to count a child's months abroad.
+            If you printed a 2025 US return before this changed with any of these, answer the new questions and print it again: the filing
+            status, the credits on lines 19, 27a and 28 of Form 1040, Schedule EIC, and the refund or amount owed can change, and so can
+            the New York and California returns. If you already mailed it and the amounts differ, a return already filed is corrected with
+            Form 1040-X, which Taxi doesn't prepare.
           </InApp>
         </>
       ),

@@ -987,6 +987,14 @@ describe("2025 US forms", () => {
       }
     });
 
+    it("prints on Schedule EIC line 6 the months a child lived with a filer abroad on December 31 in the United States", () => {
+      // With them all year, 9 of the months in the United States: a qualifying child, and line 6 asks for the 9.
+      const input = golden("eic-abroad-child-months-in-us").input;
+      const child = input.family.dependants[0]!;
+      const allYear = { ...input, family: { ...input.family, dependants: [{ ...child, answers: { ...child.answers, monthsWithYou: "12", monthsWithYouInUS: "9" } }] } };
+      expect(["name@1", "months@1"].map((key) => at(formOf(print(allYear), "SEIC"), key))).toEqual(["Ben Rowe", "9"]);
+    });
+
     it("checks line 27c where the line 27a instructions say to, after the AGI test, and never with a credit", () => {
       for (const name of [
         "eic-filer-without-ssn-under-limit",

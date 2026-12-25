@@ -142,7 +142,8 @@ export const usTaxBasics: DocTopic = {
             last 6 months of the year (a spouse away only for a while still lives with you), paid over half the cost of your home, and it was the
             main home for more than half the year of your child, stepchild or foster child whom you can claim (with their number) or released to
             their other parent. Being considered unmarried is for head of household only: the earned income credit and the credit for child
-            care each ask, of a married person, that you lived apart all of the last 6 months of the year.
+            care each ask, of a married person, that you lived apart all of the last 6 months of the year, and the deductions for seniors, tips
+            and overtime and the education credits need a joint return unless you lived apart that way with your child (below).
           </p>
           <p>
             A qualifying surviving spouse's child, or stepchild, must have lived with you all year and be your dependent, or would be but for
@@ -257,7 +258,9 @@ export const usTaxBasics: DocTopic = {
               the fees the student had to pay the school, less tax-free scholarships, grants and refunds (box 1 of the Forms 1098-T, less boxes 5
               and 10, an insurer's being its own form, already leaves out the school's refunds in the year of that year's payments, its scholarships
               and grants, and an insurer's refunds); books, supplies and equipment for the courses count for the American opportunity credit
-              wherever they were bought, and for the lifetime learning credit only if they had to be paid to the school.
+              wherever they were bought, and for the lifetime learning credit only if they had to be paid to the school. A married person takes
+              either credit only on a joint return, whether they would file separately or as head of household, unless they lived apart from
+              their spouse with their child (below).
             </li>
             <li>
               <b>Form 1098-E:</b> interest a lender received on a student loan, sent when it was $600 or more.
@@ -290,7 +293,7 @@ export const usTaxBasics: DocTopic = {
             the ages of Form 8615, the tax on a young person's investment income, which also decide whether the American opportunity credit can be
             refunded. A child's age, and the earned income credit's upper age (under 65), count from the birthday itself. 65 or older
             also gives the deduction for seniors (Schedule 1-A), up to $6,000 for each person with a social security number valid for work, but
-            none when married filing separately.
+            a married person gets it only on a joint return (below).
           </p>
           <p>
             The deduction for an employee's qualified tips (Schedule 1-A) counts only tips in your income: those in box 7 of your W-2s, which you
@@ -310,13 +313,34 @@ export const usTaxBasics: DocTopic = {
             Tips received in a job on the IRS's list of tipped occupations are deducted on Schedule 1-A, up to $25,000 for the return, and less
             from $150,000 of modified AGI ($300,000 jointly): an employee's tips (box 7 of the W-2 shows those reported to the employer), and
             tips received in your own business, which can't be more than that business's net profit less the deductible half of its
-            self-employment tax. The business tips deducted aren't qualified business income (Form 8995). Married filing separately, or
-            without a social security number valid for work, there is no tips deduction. From 2026, a business's tips count only as a payer's
-            form reports them: box 1b of a Form 1099-NEC (or box 13a of a Form 1099-MISC, or box 1c of a Form 1099-K, which Taxi doesn't
-            read yet), each business's up to its net income.
+            self-employment tax. The business tips deducted aren't qualified business income (Form 8995). Without a social security number
+            valid for work there is no tips deduction, and a married person gets it only on a joint return (below). From 2026, a business's
+            tips count only as a payer's form reports them: box 1b of a Form 1099-NEC (or box 13a of a Form 1099-MISC, or box 1c of a Form
+            1099-K, which Taxi doesn't read yet), each business's up to its net income.
+          </p>
+          <p>
+            The deductions for seniors, tips and overtime, and the education credits (the American opportunity and lifetime learning credits,
+            Form 8863), are a married person's only on a joint return: none when married filing separately, and none as head of household when
+            you are considered unmarried only because your spouse was a nonresident alien, which is for head of household only. A married
+            person who lived apart from their spouse all of the last 6 months of the year, paid over half the cost of their home, and whose
+            child, stepchild or foster child, whom they can claim (with their number) or released to their other parent, lived there more
+            than half the year is considered unmarried for these too, whether or not the spouse was a nonresident alien, so they get them as
+            any head of household does. The car loan interest deduction needs no joint return.
           </p>
           <InApp>
-            The tips card asks an employee's tips and, if you have a business and don't file separately, the tips included in its income: they are already in the
+            Personal info asks a head of household married to a nonresident alien, with a child at home, whether they lived apart from their
+            spouse all of the last 6 months of the year, when they are 65 or older, have tips or overtime, or paid for education: it decides
+            these deductions and credits. The tips card doesn't ask a business's tips of a married person who can't deduct them, and the
+            education expenses and the credit chosen aren't asked of one who can't take the credits. Taxi used to give the three deductions
+            and the education credits to a head of household married to a nonresident alien who didn't live apart that way. If you printed a
+            2025 US return before this changed as such a head of household, with the deduction for seniors, tips or overtime or an education
+            credit, answer whether you lived apart if Personal info asks and print it again: it deducted or credited too much, so Schedule
+            1-A, Form 1040 line 13b, Form 8863, Schedule 3 line 3, Form 1040 line 29, the tax and the refund or amount owed can change, and
+            with tips from your own business Form 8995 too. If you already mailed it, a return already filed is corrected with Form 1040-X,
+            which Taxi doesn't prepare.
+          </InApp>
+          <InApp>
+            The tips card asks an employee's tips and, if you have a business and can deduct its tips, the tips included in its income: they are already in the
             business's income, so don't add them to it again. Taxi doesn't work out a business's tips when the deduction is limited (more than
             $25,000 of tips, or modified AGI of $151,000 or more, $301,000 jointly): it says so. Taxi used to deduct a business's tips as an
             employee's, without the business's limit and still in its qualified business income. If you printed a 2025 US return before this
@@ -510,7 +534,8 @@ export const usTaxBasics: DocTopic = {
             is over $900,350 for 2025: the form then adds part of the exemption back, which Taxi doesn't work out yet, so it says so instead of
             giving the tax. Taxi used to leave that add-back out, so the 2025 AMT it worked out in that case could be too low: if you printed
             such a return before this changed, check Form 6251 line 4 against the IRS's instructions for it. A return already filed is
-            corrected with Form 1040-X, which Taxi doesn't prepare.
+            corrected with Form 1040-X, which Taxi doesn't prepare. With Form 1116 or Form 2555, see{" "}
+            <DocLink to="us-tax-basics" section="living-in-canada">Living in Canada: both returns</DocLink>.
           </p>
           <p>
             The net investment income tax (Form 8960) is 3.8% of your interest, dividends and gains, or of your modified AGI over $200,000
@@ -816,6 +841,23 @@ export const usTaxBasics: DocTopic = {
             someone on a personal services contract directly with a U.S. agency or embassy is usually its employee and answers Yes. Taxi also doesn't work out the
             exclusion on a return that deducts qualified tips or overtime (Schedule 1-A), even when the tips or overtime aren't the excluded pay:
             the return says so.
+          </InApp>
+          <p>
+            The alternative minimum tax has a foreign tax credit of its own (Form 6251, line 8), needed only when the AMT worked out before
+            it (line 7) is more than the regular tax less the foreign tax credit (line 10). With the credit taken without Form 1116, it is the
+            credit of Schedule 3, line 1; otherwise it is figured on a second Form 1116, for the AMT. With Form 2555, line 7 comes from the
+            instructions' Foreign Earned Income Tax Worksheet, which taxes the rest of your income at the AMT rates it would have with the
+            excluded income included.
+          </p>
+          <InApp>
+            with Form 1116, a return whose Form 6251 line 7 is more than line 10 isn't worked out, because Taxi doesn't prepare the Form 1116
+            for the AMT: the return says so, even when the AMT would come to nothing. When line 7 is at most line 10, line 8 is blank and there
+            is no AMT. With the credit taken without Form 1116, line 8 is Schedule 3, line 1. With Form 2555, line 7 is the worksheet's, and
+            an AMT to pay with the exclusion isn't worked out either. Taxi used to take line 8 with Form 1116 as Schedule 3, line 1, and line 7
+            with Form 2555 without the worksheet, so a 2025 return it printed with either could leave out an AMT that was due (Taxi printed
+            such returns only with no AMT, and without Form 6251): if you printed such a return before this changed, open it again. If it now says it
+            isn't worked out, fill in Form 6251 by the IRS's instructions for lines 7 and 8 to see whether an AMT is due. A return already filed
+            is corrected with Form 1040-X, which Taxi doesn't prepare.
           </InApp>
           <InApp>
             foreign tax on Forms 1099-DIV and 1099-INT of $300 or less ($600 jointly) is a credit without Form 1116 only when all the income from

@@ -550,6 +550,11 @@ describe("2025 US forms", () => {
     } as Golden["input"];
     const alone = formOf(print(separate), "F8995");
     expect(["qbi1", "2"].map((key) => at(alone, key))).toEqual(["11152.22", "11152.22"]);
+    // Head of household only through a nonresident-alien spouse (SUG-10060 A7, a year back): married, no joint return,
+    // so no line 5, and the business's 5,000 of tips stay in column (c) as in line 2.
+    const salon = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/s1a-hoh-nra-spouse-business-tips.json"), "utf8")).input as Golden["input"];
+    const marriedHoh = formOf(print({ ...salon, year: 2025 }), "F8995");
+    expect(["qbi1", "2"].map((key) => at(marriedHoh, key))).toEqual(["57619.84", "57619.84"]);
   });
 
   it("fills Schedule 1-A's tips, overtime and car loan parts, each only when it has something", () => {

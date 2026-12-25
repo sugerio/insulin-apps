@@ -497,9 +497,11 @@ export const usTaxBasics: DocTopic = {
           <p>
             A full-year resident of New York State files Form IT-201 with the Department of Taxation and Finance, by the same April 15 deadline. It
             starts from the federal AGI. New York adds interest on other states' bonds, and subtracts what it doesn't tax, such as social security
-            benefits, interest on U.S. bonds and government pensions. Someone 59½ or older can exclude up to $20,000 of other pension and IRA
-            income. Contributions to New York's 529 college savings program are subtracted too: up to $5,000, or $10,000 on a joint return
-            whichever spouse put the money in.
+            benefits, interest on U.S. bonds and New York State, local and federal government pensions (not a government 457 deferred compensation
+            plan, or the part of a pension from a supplemental annuity funded through salary reduction, unless the Tax Department lists the plan as
+            a local government plan, such as the New York City Teachers' Retirement System's 403(b) plan). Someone 59½ or older can exclude up to
+            $20,000 of other pension and IRA income, periodic 457 distributions included. Contributions to New York's 529 college savings program
+            are subtracted too: up to $5,000, or $10,000 on a joint return whichever spouse put the money in.
           </p>
           <p>
             New York has its own standard deduction ($8,000, or $16,050 jointly) and its own tax rates, from 4% to 10.9%. A resident of New York

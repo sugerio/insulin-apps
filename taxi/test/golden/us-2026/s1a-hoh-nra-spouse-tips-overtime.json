@@ -68,7 +68,8 @@
 "paidHalfOfHome":true,
 "qualifiedTips":"8000",
 "qualifiedOvertime":"2400",
-"unreportedTips":"no"
+"unreportedTips":"no",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

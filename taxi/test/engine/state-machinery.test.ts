@@ -39,6 +39,7 @@ const ANSWERS = {
   hasIraContribution: false, hasRothContribution: false,
   hasItemized: false,
   hasOtherIncome: false,
+  medicaidWaiverPayments: false,
   qualifiedOpportunityFund: false,
   hasOtherSales: false,
   paidForCare: false,

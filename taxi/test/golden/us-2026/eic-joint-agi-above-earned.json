@@ -60,7 +60,8 @@
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
 "wantsPublicBenefit":"yes",
-"publicBenefitEligibleJoint":"yes"
+"publicBenefitEligibleJoint":"yes",
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":false,

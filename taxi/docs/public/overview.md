@@ -280,7 +280,12 @@ The US return covers:
   income tax that line 8 of Form 8960 is of your AGI, on line 9b), and a credit for excess social security tax withheld
   by two or more employers.
 
-These come in later versions: allocated tips (box 8 of the W-2) and unreported tips (Form 4137), a business loss, a
+These come in later versions: allocated tips (box 8 of the W-2) and unreported tips (Form 4137), the W-2's box 12 codes
+A, B, H, K, M, N, Q, R, T, Z and II, its Statutory employee box (box 13) and railroad retirement (RRTA) in box 14 (14a
+from 2026), employer contributions to Trump accounts over $2,500 a person (code TA, from 2026), elective deferrals over
+a plan's limit and moving expenses that differ from code P (both asked where the W-2 shows them), bond premium on a
+1099-INT (boxes 11 to 13), notary public fees in a business, a loss carried forward to Form 8995 from last year,
+nontaxable Medicaid waiver payments in W-2 wages or a business's income (Schedule 1, line 8s), a business loss, a
 household employee (Schedule H), other income (unemployment,
 rent, alimony and the like: asked on Income), sales that need Form 8949 (among them a 1099-B with box 2's Ordinary,
 box 3's Collectibles or QOF, or box 7 checked, and shares from an employer plan or a sale on a 1099-B that needs a
@@ -323,7 +328,17 @@ died, in the year or after it but before it was filed, isn't prepared. Marketpla
 payments of the premium tax credit needs Form 8962, which Taxi doesn't prepare; without them, the return doesn't claim
 the credit, says so, and prints. The digital-asset question on page 1 of Form 1040 is asked, and printed: a sale or
 other disposal, and income such as staking or mining, aren't worked out yet; a gift names Form 709. Other income
-(unemployment, rent, alimony and the like) keeps the return from printing until Taxi works it out. A W-2 with wages
+(unemployment, rent, alimony and the like, and work income without a W-2, such as a household employee's wages, tips
+not reported to an employer, Form 8919 wages or strike benefits, and a taxable scholarship, fellowship grant or stipend
+not on a W-2) keeps the return from printing until Taxi works it out.
+Where a W-2 shows them, Income asks whether your elective deferrals (box 12 codes D, E, F, G, S, AA, BB and EE, when
+they add up to more than the lowest plan limit and aren't all designated Roth contributions) were more than your plan's
+limit, and whether your moving expenses
+differ from code P; with W-2 wages or a business, whether you received Medicaid waiver payments for caring for someone
+who lived in your home with you; with a business, whether some of its income is notary public fees; and Deductions,
+wherever Form
+8995 applies, whether last year's Form 8995 carried a loss forward. A Yes to any of them keeps the return from printing
+until Taxi works it out. A W-2 with wages
 reported to another state names that state's nonresident return as one you may need, or says what an agreement between
 the two states means. Someone without a social security number valid for employment says which number the IRS knows them
 by instead, never the number: Taxi names Form W-7 for each person applying for an ITIN or renewing one, with the ITIN
@@ -536,7 +551,15 @@ For a person who lived in California all year, Taxi also prepares Form 540, from
   Youth Tax Credit, for a return that gets the California earned income tax credit, is $1,189 for each person on the
   return who claims it, less $21.71 for every $100 of California earned income over $27,425. When both spouses claim
   it, FTB 3514 works the reduction out once for the couple: line 37 times $43.42, cut (not rounded) to the cent on
-  line 38. Line 39 is what is left, rounded to the dollar ($1 if it is under $1).
+  line 38. Line 39 is what is left, rounded to the dollar ($1 if it is under $1). The three credits need a number for
+  you, and for your spouse on a joint return: a social security number (any, even one not valid for employment) or an
+  ITIN that hasn't expired. A qualifying child needs one too, never an ATIN, and a parent whose children don't count can
+  still get the credit for a worker without a qualifying child, from 18 with no upper age. An ITIN applied for with
+  Form W-7 sent with the return isn't counted on it: Finish says how to claim the credits once the IRS issues it by
+  October 15 of the next year (an amended Form 540 with Schedule X), or to wait to file. An expired ITIN renewed with
+  the return counts, which is Taxi's reading of FTB's instructions, and Finish says by when the IRS must renew it. A baby
+  born and died in the year who never got a number still counts, but Taxi can't count them yet. Part III of FTB 3514
+  lists up to three qualifying children, the youngest first, as a child under 6 must be listed there.
 - The renter's credit: $60, or $120 jointly or as head of household, under an income limit, for rent on your main home
   in California, or on the land under a mobile home you own there, for at least half the year. There is none if you or
   your spouse had the homeowner's property tax exemption at any time in the year, with one exception: you lived apart
@@ -588,6 +611,13 @@ printed on the form, and nothing in the box after that point (15.75 where Taxi n
 This change is to how those lines are written; it doesn't change lines 28 and 39. If you claimed the Foster Youth Tax
 Credit, check Part IX of your FTB 3514 before you mail it: line 31's box for each of you who claims it, line 32 if a
 name in foster care was different, and line 33 or the proof.
+
+**A 2025 California return with a child or a filer without a number.** Taxi used to count a child with an ATIN, with
+no number or applying for an ITIN as a qualifying child for the California earned income tax credit and the Young Child
+Tax Credit, and to give the three credits of FTB 3514 to someone with no social security number or ITIN (or one applied
+for), or whose spouse filing jointly had none. If you printed such a return, open it and print it again: lines 20, 28
+and 39 of form FTB 3514, and the refund, could be too high, or the amount you owe too low. A return already mailed is
+corrected with Form 540 and Schedule X, which Taxi doesn't prepare.
 
 **A 2025 joint California return where both spouses claim the Foster Youth Tax Credit.** Taxi used to work out line 38
 of form FTB 3514 as twice one spouse's reduction, each cut to the cent, instead of line 37 times $43.42 cut once. With

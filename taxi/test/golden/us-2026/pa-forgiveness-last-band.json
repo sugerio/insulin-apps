@@ -70,7 +70,8 @@
 "paEstimatedPayments":"0",
 "paExtensionPayment":"0",
 "paUseTax":"0",
-"paSpInsurance":"0"
+"paSpInsurance":"0",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

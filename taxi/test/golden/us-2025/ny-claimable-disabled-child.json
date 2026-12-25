@@ -87,7 +87,8 @@
 "nyRealPropertyCredit":false,
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
-"died":"no"
+"died":"no",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

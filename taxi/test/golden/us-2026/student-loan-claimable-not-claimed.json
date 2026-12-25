@@ -37,7 +37,8 @@
 "registeredPartnerInCommunityState":false,
 "hasMarketplace":false,
 "claimedAsDependent":false,
-"studentLoanInterest":"600"
+"studentLoanInterest":"600",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

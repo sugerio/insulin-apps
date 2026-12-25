@@ -229,10 +229,17 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   3514's earned income (line 15), each W-2's at most the California wages in its own box 16. At 59½ or older, Taxi
   doesn't work out New York's pension exclusion (line 29) for it, unless your pensions, annuities and IRA distributions
   that count toward line 29 already reach $20,000 (a government pension New York subtracts on line 26 doesn't count),
-  and says so. A Form 1099-INT from a bank that paid you $10 or
-  more of interest, and a Form 1099-DIV for dividends. A Form 1099-B from a broker for what you sold. A Form 1099-R for
+  and says so. A W-2's box 12 holds codes with amounts: Taxi reads those that change the return beyond box 1, leaves
+  out the others (C, J, L, V, Y, DD, FF, GG and HH), and says so instead of printing the return for codes A, B, H, K,
+  M, N, Q, R, T, Z and II, a checked Statutory employee box (box 13) and railroad retirement (RRTA) in box 14 (14a
+  from 2026). Codes D, E, F, G, S, AA, BB and EE over the lowest plan limit ($16,500 for 2025, $17,000 for 2026), not
+  all designated Roth contributions (AA, BB and EE), ask whether they were over your plan's limit, and code P whether your moving expenses were different: a Yes isn't worked
+  out yet. With W-2 wages or a business, Taxi asks whether you received Medicaid waiver payments for caring for
+  someone who lived in your home with you, which may be nontaxable (Schedule 1, line 8s): a Yes isn't worked out yet. A Form 1099-INT from a bank that paid you $10 or more of interest (bond premium in its boxes 11 to 13 isn't
+  worked out yet: the return says so), and a Form 1099-DIV for dividends. A Form 1099-B from a broker for what you sold. A Form 1099-R for
   money from an IRA or pension, and a Form SSA-1099 for social security benefits. A Form 1099-NEC from a business that
-  paid you $600 or more as a contractor. A Form 1098 for mortgage interest, a Form 1098-T from a college, and a Form
+  paid you $600 or more as a contractor; notary public fees in your business (no self-employment tax) and a loss
+  carried forward to Form 8995 from last year aren't worked out yet, so Taxi asks about them and says so. A Form 1098 for mortgage interest, a Form 1098-T from a college, and a Form
   1098-E from a lender that received $600 or more of student loan interest.
 - **The standard deduction or itemizing.** Most people take the standard deduction. For 2025 it is $15,750 for a
   single person or for each spouse filing separately, $31,500 for a married couple filing jointly, and $23,625 for a
@@ -485,8 +492,10 @@ more. Income still asks your qualified tips and overtime pay, and starts them fr
 Taxi takes no more overtime than code TT, and Finish and the worksheet say when your answer was more and what was
 taken; tips over code TP aren't worked out, on any return, as Taxi doesn't prepare Form 4137. A business's tips are the
 amount you enter on the tips card, not read from a Form 1099, and overtime on a Form 1099 isn't taken: an amount in a
-1099-NEC's box 1b or 1d shows as not handled. The other new W-2 boxes change
-nothing. A Form 1099-R from a Trump account (box 7c checked) isn't worked out. With
+1099-NEC's box 1b or 1d shows as not handled. Employer contributions to Trump accounts (code TA) are left out of
+income up to $2,500 for each person, over all their W-2s; more than that is income on line 1h, which Taxi doesn't work
+out yet, so the return says so. Boxes 14a and 14b change nothing, but railroad retirement (RRTA) in box 14a is said on
+the return, as it was in 2025's box 14. A Form 1099-R from a Trump account (box 7c checked) isn't worked out. With
 mortgage insurance premiums in box 5 of
 a Form 1098, Taxi asks whether any are for periods after 2026 (each of you about your own Forms 1098, on a joint
 return too); it doesn't spread those, so a Yes isn't worked out, and

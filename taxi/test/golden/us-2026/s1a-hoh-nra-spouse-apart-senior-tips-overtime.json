@@ -67,7 +67,8 @@
 "qualifiedOvertime":"2400",
 "unreportedTips":"no",
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

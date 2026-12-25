@@ -53,7 +53,10 @@
 "hasValidSSN":true,
 "died":"no",
 "hasMarketplace":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"qbiLossCarryforward":false,
+"notaryFees":false,
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":false,
@@ -95,7 +98,10 @@
 "businessOtherExpenses":"0",
 "digitalAssets":false,
 "hasValidSSN":true,
-"died":"no"
+"died":"no",
+"qbiLossCarryforward":false,
+"notaryFees":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

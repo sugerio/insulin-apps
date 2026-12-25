@@ -76,15 +76,41 @@ questions:
       household only because your spouse was a nonresident alien.
     default: false
 
+  # Work income without a W-2 is counted here too (Figures SUG-8970 §3.1; SUG-8913 f1040-G8): household employee wages,
+  # tips not reported to the employer, Medicaid waiver payments, Form 8919 wages and strike benefits, Form 1040 lines 1b,
+  # 1c, 1d, 1g and 1h, so the answer refuses them (SCOPE.otherIncome). So is a taxable scholarship, fellowship grant or
+  # stipend not on a W-2 (Schedule 1, line 8r; draft 2026 Instructions for Form 1040, p. 96; SUG-10050 §7 O1).
   hasOtherIncome:
     type: boolean
     module: income
     ask: Other income
     help: >-
       Income not asked above, such as unemployment compensation (Form 1099-G), a state tax refund that is taxable, rent
-      or royalties (Schedule E), alimony, gambling winnings (Form W-2G), prizes, jury duty pay, a canceled debt, or income
-      from a partnership, S corporation, estate or trust (Schedule K-1). This app doesn't take it yet: the return says
-      so instead of leaving it out.
+      or royalties (Schedule E), alimony, gambling winnings (Form W-2G), prizes, jury duty pay, a canceled debt, a
+      taxable scholarship, fellowship grant or stipend not on a W-2, such as the part used for room, board or travel
+      (Schedule 1, line 8r), railroad retirement benefits (Form RRB-1099), or income from a partnership, S corporation,
+      estate or trust (Schedule K-1).
+      Count work income without a W-2 too: wages as a household employee, tips you didn't report to your employer,
+      Medicaid waiver payments for care you gave in your home, wages from an employer that treated you as a contractor
+      without withholding social security and Medicare tax (Form 8919), and strike or lockout benefits. This app doesn't
+      take it yet: the return says so instead of leaving it out.
+    default: false
+  # Medicaid waiver payments for care given in the person's home (SUG-10050 §7 O2, hand-over SUG-10064): nontaxable ones
+  # (Notice 2014-7) in W-2 box 1, or on a 1099-NEC or 1099-MISC, come off on Schedule 1, line 8s, or as a Schedule C
+  # expense in a home care business (draft 2026 Instructions for Form 1040, p. 96, lines 1d, 8r and 8s; Instructions for
+  # Schedule C, line 1, Medicaid waiver payments). Asked of each person with W-2 wages or self-employment income, each
+  # spouse their own (federal.yaml SCOPE.medicaidWaiver); with neither, hasOtherIncome's help names them. Box 12 code II,
+  # payments left out of box 1, is refused on its own (screening.yaml SCOPE.w2). Yes is refused. Stored only as this
+  # answer: never copied to another field, a document or a table, never logged, and never in the usage report.
+  medicaidWaiverPayments:
+    type: boolean
+    module: income
+    ask: You received Medicaid waiver payments in {year} for caring for someone who lived in your home with you
+    help: >-
+      Payments from a state Medicaid waiver program for care you gave someone living in your home with you may be
+      nontaxable. Answer Yes if any are in box 1 of a W-2, on a Form 1099-NEC or 1099-MISC, or came with no tax form, even
+      if you don't think of them as wages or business income. If they appear only in box 12 of your W-2 with code II,
+      answer No: that code has its own message.
     default: false
 
   # Payments

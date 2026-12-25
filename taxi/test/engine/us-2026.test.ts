@@ -123,6 +123,9 @@ describe("the 2026 US rules", () => {
       ...{ secondCategoryGiftLimit: "0.3", secondCategoryGiftBase: "0.5", secondCategoryCashReduction: "0.1" },
       // The 50% limit on noncash gifts, less the cash gifts (Pub. 526, Worksheet 2; SUG-8950 §B.7)
       noncashGiftBase: "0.5",
+      // The lowest elective deferral limit (SIMPLE plans) and the exclusion of an employer's Trump account contributions
+      // (SUG-8970 §7)
+      ...{ deferralFloor: "17000", trumpEmployerLimit: "2500" },
     };
     const value = (id: string) => rules.params.get(id)!.value.toString();
     expect(Object.fromEntries(Object.keys(changed).map((id) => [id, value(id)]))).toEqual(changed);
@@ -1060,11 +1063,12 @@ describe("the law's changes for 2026", () => {
     expect(Object.keys(w2.boxes).filter((box) => !(box in w2025.boxes))).toEqual(["12TA", "12TP", "12TT", "14A", "14B"]);
     expect(Object.keys(w2025.boxes).filter((box) => !(box in w2.boxes))).toEqual([]);
     expect([w2.codes["20"], w2.aliases]).toEqual([["NYC", "YONKERS"], { 20: { NYC: ["NY CITY", "NEW YORK CITY"] } }]);
-    // Code TA (a Trump account, already out of box 1) and 14a (Other) change nothing. 14b's tipped occupation codes are
-    // kept as printed (101, 000), like box 20's localities, and read by no line.
-    expect(w2.informational).toEqual(["3", "11", "18", "12TA", "14A"]);
+    // 14a (Other) changes nothing; code TA (a Trump account, out of box 1 up to $2,500 a person) is read, refused over it
+    // (screening.yaml, SUG-9845). 14b's tipped occupation codes are kept as printed (101, 000), like box 20's localities,
+    // and read by no line.
+    expect(w2.informational).toEqual(["3", "11", "18", "14A"]);
     expect([w2.codes["14B"], w2.otherNames, w2.counts]).toEqual([["000"], ["20", "14B"], []]);
-    expect([...rules.usedBoxes.get("W2")!].filter((box) => box.startsWith("12"))).toEqual(expect.arrayContaining(["12W", "12TP", "12TT"]));
+    expect([...rules.usedBoxes.get("W2")!].filter((box) => box.startsWith("12"))).toEqual(expect.arrayContaining(["12W", "12TA", "12TP", "12TT"]));
     // 2025's W-2 has none of them.
     expect(["12TA", "12TP", "12TT", "14A", "14B"].filter((box) => box in w2025.boxes)).toEqual([]);
   });

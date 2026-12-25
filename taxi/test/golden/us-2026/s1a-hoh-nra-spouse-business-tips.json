@@ -83,7 +83,10 @@
 "businessTravel":"0",
 "businessMeals":"0",
 "businessUtilities":"0",
-"businessOtherExpenses":"0"
+"businessOtherExpenses":"0",
+"medicaidWaiverPayments":false,
+"notaryFees":false,
+"qbiLossCarryforward":false
 }
 },
 "slips":[]

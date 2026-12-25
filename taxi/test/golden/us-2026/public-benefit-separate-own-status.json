@@ -81,7 +81,8 @@
 "heldCommunityProperty":false,
 "registeredPartnerInCommunityState":false,
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"no"
+"publicBenefitEligible":"no",
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":true,
@@ -120,7 +121,8 @@
 "heldCommunityProperty":false,
 "registeredPartnerInCommunityState":false,
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

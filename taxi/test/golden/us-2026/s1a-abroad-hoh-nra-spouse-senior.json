@@ -83,7 +83,8 @@
 "canadianInvestmentTax":"0",
 "claimForeignExclusion":false,
 "foreignBonaFide":true,
-"w2WagesWorkInCanada":"90000"
+"w2WagesWorkInCanada":"90000",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

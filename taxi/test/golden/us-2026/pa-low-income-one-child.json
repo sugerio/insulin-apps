@@ -70,7 +70,8 @@
 "paSpInsurance":"0",
 "paSpGifts":"0",
 "paSpEducation":"0",
-"paSpOther":"0"
+"paSpOther":"0",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

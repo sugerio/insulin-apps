@@ -112,8 +112,8 @@ describe("the 2026 W-2's new boxes beside another box 20 locality", () => {
       expect(prompt).toContain(box);
     }
     // The W-2's note, with #93's localities kept; the 1099-NEC's box 1a; the 1099-R's boxes 7a to 7d.
-    expect(prompt).toContain("Box 12 holds codes with amounts: report only the amounts with codes W, TA, TP and TT, under 12W, 12TA, 12TP and 12TT.");
-    expect(prompt).toContain("Boxes 13 and 14a aren't read. Box 14b holds one or two Treasury tipped occupation codes, three digits each (000 for an occupation not on the IRS's list): report them under 14B as printed, two with a comma between them (101, 000).");
+    expect(prompt).toContain("Box 12 holds codes with amounts: report the amounts with codes A, B, D, E, F, G, H, K, M, N, P, Q, R, S, T, W, Z, AA, BB, EE, II, TA, TP and TT, each under 12 and its code (12W, 12TA, 12AA); leave out the other codes (C, J, L, V, Y, DD, FF, GG, HH)");
+    expect(prompt).toContain("In box 14a, report X under 14R when it shows railroad retirement (RRTA) compensation or tax (often labelled RRTA, Tier 1, Tier 2 or RRTA Medicare); leave its other items out. Box 14b holds one or two Treasury tipped occupation codes, three digits each (000 for an occupation not on the IRS's list): report them under 14B as printed, two with a comma between them (101, 000).");
     expect(prompt).toContain("report any other locality (a city, township, borough or school district) by its name as printed");
     expect(prompt).toContain("box 1a of a 1099-DIV or a 1099-NEC is 1A");
     expect(prompt).toContain("Its box 7a holds one or two distribution codes: report the first under 7A and a second, if any, under 7A2");
@@ -145,6 +145,46 @@ describe("the 2026 W-2's new boxes beside another box 20 locality", () => {
     expect(refused.error.issues).toEqual([
       { path: "boxes.12TP", message: "W2 has no box 12TP" },
       { path: "boxes.14B", message: "W2 has no box 14B" },
+    ]);
+  });
+});
+
+// The W-2's box 12 codes, box 13 and box 14a that change the return beyond box 1 (rules/us/2025/screening.yaml SCOPE.w2,
+// rules/us/2026/screening.yaml SCOPE.w2Form; Figures SUG-8970 §1, §2 and §6, for SUG-9845): AI reading reports them, and
+// leaves out the codes that change nothing, which then neither refuse the return nor show as not handled. Each W-2 has
+// Pennsylvania's wages (box 15 PA, box 16), which the PA-40 needs (rules/us/2026/states/pa/scope.yaml, PASCOPE.w2).
+describe("the 2026 W-2's box 12 codes, box 13 and box 14a, as AI reads them", () => {
+  async function read(boxes: Record<string, string>) {
+    const { alex, key } = await pennsylvania(2026);
+    answers.push({ kind: "read", taxYear: 2026, slips: [{ type: "W2", person: "ALEX RIVERA", issuer: "Example Shipyard", boxes, unsure: [] }], model: "test-model" });
+    const pdf = new TextEncoder().encode("%PDF-1.4\n% w2\n%%EOF\n") as Uint8Array<ArrayBuffer>;
+    const result = await json<ReadResult>(
+      server.call("POST", `/api/years/${key}/documents`, { raw: pdf, headers: { "Content-Type": "application/pdf", "X-File-Name": "w2.pdf", "X-Person-Id": alex.id } }),
+    );
+    expect(result.status).toBe("read");
+    const [slip] = (await json<SlipList>(server.call("GET", `/api/years/${key}/slips`))).slips;
+    const person = (await json<Estimate>(server.call("GET", `/api/years/${key}/estimate`))).result.people[0]!;
+    return { boxes: slip!.boxes, person, prompt: promptFor(contexts[0]!) };
+  }
+
+  it("leaves out codes C and DD, which change nothing: kept by no box, they neither refuse the return nor show as not handled", async () => {
+    const { boxes, person, prompt } = await read({ 1: "60000.00", 2: "6000.00", "12C": "1200.00", "12DD": "8000.00", "12D": "5000.00", "12AA": "1000.00", 15: "PA", 16: "60000.00" });
+    expect(boxes).toEqual({ 1: "60000", 2: "6000", "12D": "5000", "12AA": "1000", 15: "PA", 16: "60000" });
+    expect(person.unhandled).toEqual([]);
+    // $6,000 of deferrals is under the lowest plan limit, $17,000: excess deferrals aren't asked.
+    expect(person.questions).not.toContain("excessDeferrals");
+    expect(prompt).toContain("leave out the other codes (C, J, L, V, Y, DD, FF, GG, HH), and any amount with a year after its code");
+    expect(prompt).toContain("12D (Box 12, code D: elective deferrals to a 401(k) plan)");
+    expect(prompt).not.toMatch(/\b12C\b|\b12DD\b/);
+  });
+
+  it("keeps code Q, the Statutory employee box and railroad retirement as read, and the return says why it can't be printed", async () => {
+    const { boxes, person } = await read({ 1: "40000.00", 2: "3000.00", "12Q": "9000.00", "13S": "X", "14R": "X", 15: "PA", 16: "40000.00" });
+    expect(boxes).toEqual({ 1: "40000", 2: "3000", "12Q": "9000", "13S": "X", "14R": "X", 15: "PA", 16: "40000" });
+    expect(person.unhandled).toEqual([
+      "A W-2 shows box 12 code Q: nontaxable combat pay counts as earned income for the additional child tax credit and an IRA, and you can choose to count it for the earned income credit (Form 1040, line 1i) and the child and dependent care credit. This app doesn't work it out yet",
+      "A W-2 has the 'Statutory employee' box in box 13 checked: its box 1 wages go on Schedule C with their expenses, without self-employment tax, and may get the qualified business income deduction, which this app doesn't work out yet",
+      "A W-2 shows railroad retirement (RRTA) compensation or tax in box 14a: it counts on Form 8959 and for excess tier 1 RRTA tax withheld (Schedule 3, line 11), which this app doesn't work out yet",
     ]);
   });
 });

@@ -216,13 +216,13 @@ The **Access** column uses these names:
 
 Every change to holdings is a command: `POST /api/orgs/{orgId}/commands/<name>`. All need **Record changes**, and none
 may touch the caller's own holdings (403 `self_dealing`). `cancel-scheduled-termination`, `extend-exercise-deadline`,
-`set-plan-terms`, `merge-stakeholders` and `reverse-command` need **Admin**, as do a late repurchase and the 409A
-counsel-memo override.
+`set-plan-terms`, `merge-stakeholders` and `reverse-command` need **Admin**, as do a late repurchase, a late exercise
+and the 409A counsel-memo override.
 
 | Command | What it records |
 |---|---|
 | `grant-equity-compensation` | An approved option grant: executed (`executedAgreement`, signed by both parties) or recorded at board approval awaiting signatures (`awaitingSignatures`: whose signature is missing) |
-| `exercise-option` | An exercise the holder reported (vested options only); the holder is e-mailed that it was recorded |
+| `exercise-option` | An exercise the holder reported (vested options only); the holder is e-mailed that it was recorded. After the option's exercise deadline it is a late exercise, which needs `lateExercise` (the reason) |
 | `terminate-stakeholder` | A termination: unvested awards cancelled at the vesting stop, accelerations and extensions, and the last repurchase date of a restricted lot that has none on record (its agreement's `documentId`, or `null`); the exit summary to the holder unless `exitSummary` is false |
 | `schedule-termination` | A future termination, applied when due items are processed on the date (the exit summary goes then, as `exitSummary` says) |
 | `cancel-scheduled-termination` | Cancels a scheduled termination |
@@ -233,7 +233,7 @@ counsel-memo override.
 | `extend-exercise-deadline` | Extends an exercise deadline, with a counsel-approved document |
 | `set-plan-terms` | A plan's return-to-pool rules, exit-window defaults and status (no screen in the app) |
 | `merge-stakeholders` | Merges a duplicate stakeholder into the surviving record |
-| `reverse-command` | Reverses every transaction of one earlier command; a correction notice goes where its holder mail went, unless `notifyHolder` is false |
+| `reverse-command` | Reverses every transaction of one earlier command (an expiry included); a correction notice goes where its holder mail went, unless `notifyHolder` is false |
 
 A command's result lists the mail it writes (`notifications`): each message type, how many addresses, and whether the
 holder-mail hold keeps it back.

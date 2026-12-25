@@ -125,7 +125,8 @@ particular:
    `x_notice` and `x_authority_document`, which a release before 1.1.0 can't decode: once any company has recorded a
    repurchase, Cap Table rolls forward only (fix a regression in a new release, never by going back past 1.1.0), and
    while 1.1.0's release goes out, a company that records a repurchase can briefly get errors from a request the
-   previous Worker still serves. A new field that an older release must survive goes out first in a release that only
+   previous Worker still serves. Engine 1.2.0 adds `x_late_exercise` to an exercise on the same terms: once any company
+   records a late exercise, never go back past 1.2.0. A new field that an older release must survive goes out first in a release that only
    reads it.
 8. **Don't change hashing or canonical JSON** (`engine/hashing.ts`, `engine/canonical.ts`): existing chains would stop
    verifying.

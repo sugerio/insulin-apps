@@ -7,7 +7,7 @@ export const usTaxBasics: DocTopic = {
   slug: "us-tax-basics",
   title: "US tax basics",
   summary:
-    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026) and Washington's capital gains excise tax, in plain words.",
+    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026), Washington's capital gains excise tax and Pennsylvania's PA-40, in plain words.",
   group: "tax",
   generalInformation: "us",
   sections: [
@@ -198,7 +198,28 @@ export const usTaxBasics: DocTopic = {
               FTB 3514 (line 15), each W-2's at most the California wages in its own box 16.
             </li>
             <li>
-              <b>Form 1099-INT:</b> interest from a bank, sent when it paid you $10 or more.
+              <b>Form W-2, boxes 12 to 14:</b> box 12 holds codes with amounts. Taxi reads those that change the return beyond box 1, and
+              leaves the others out (C, J, L, V, Y, DD, FF, GG and HH). It doesn't work out yet codes A, B, M and N (social security, Medicare
+              or RRTA tax your employer couldn't collect, which you owe on Schedule 2), H (a deduction on Schedule 1, line 24f), K and Z (taxes
+              on Schedule 2), Q (nontaxable combat pay, earned income for the additional child tax credit and an IRA, and by choice for the
+              earned income credit and the child and dependent care credit), R (an Archer MSA, Form 8853), T (adoption benefits, Form 8839)
+              and II (Medicaid waiver payments you can choose to count as earned income), a checked Statutory employee box in box 13 (those
+              wages go on Schedule C) or railroad retirement (RRTA) in box 14 (14a from 2026): the return says so, and isn't printed. Codes D,
+              E, F, G, S, AA, BB and EE are what you put into retirement plans from your pay: when they add up to more than the lowest plan
+              limit ($16,500 for 2025, $17,000 for 2026), and aren't all designated Roth contributions (AA, BB and EE, already in box 1),
+              Income asks whether they were more than your plan's limit. With code P, moving
+              expenses reimbursed to a member of the Armed Forces, it asks whether your moving expenses were different. A Yes to either isn't
+              worked out yet, and the return says so. Work income without a W-2 (wages as a household employee, tips you didn't report to
+              your employer, Medicaid waiver payments, wages on Form 8919, strike or lockout benefits) is Other income on Income, which Taxi
+              doesn't take yet: the return says so. So is a taxable scholarship, fellowship grant or stipend not on a W-2 (Schedule 1, line
+              8r). With W-2 wages or a business, Income asks whether you received Medicaid waiver payments for caring for someone who lived in
+              your home with you: they may be nontaxable even in box 1 or on a Form 1099 (Schedule 1, line 8s), which Taxi doesn't work out
+              yet, so a Yes is said on the return.
+            </li>
+            <li>
+              <b>Form 1099-INT:</b> interest from a bank, sent when it paid you $10 or more. Bond premium lowers the interest: boxes 11
+              and 12 lower the taxable interest on Schedule B, and box 13, on a tax-exempt bond, the tax-exempt interest on Form
+              1040, line 2a. Taxi doesn't work it out yet: an amount there keeps the return from printing.
             </li>
             <li>
               <b>Form 1099-DIV:</b> dividends and capital gain distributions from a fund or company. Box 1b, the qualified dividends, is part of
@@ -223,7 +244,11 @@ export const usTaxBasics: DocTopic = {
               <b>Form 1098:</b> the interest you paid on a mortgage.
             </li>
             <li>
-              <b>Form 1099-NEC:</b> pay from a business for work as a contractor, sent when it paid you $600 or more.
+              <b>Form 1099-NEC:</b> pay from a business for work as a contractor, sent when it paid you $600 or more. Fees you received
+              as a notary public are business income on Schedule C, but owe no self-employment tax; and a qualified business loss, or a REIT
+              dividend and publicly traded partnership loss, carried forward from last year's Form 8995 reduces the qualified business income
+              deduction. Taxi doesn't work out either yet: Income asks about notary fees, Deductions about a loss carried forward wherever Form
+              8995 applies, and a Yes is said on the return.
             </li>
             <li>
               <b>Form 1098-T:</b> tuition a college was paid for a student. It starts the education expenses: the credit counts only some of them.
@@ -620,6 +645,24 @@ export const usTaxBasics: DocTopic = {
             Social Services confirming their eligibility to the FTB: it is optional, and without it you attach a letter from a county or state
             agency, or other proof. Taxi leaves both to you, and the worksheet says so.
           </p>
+          <p>
+            The California earned income tax credit, the Young Child Tax Credit and the Foster Youth Tax Credit need a number: for you, and for
+            your spouse on a joint return, a social security number (any, even one not valid for employment) or an ITIN that hasn't expired.
+            Without one there are none. A child counts as a qualifying child only with such a number too, never with an ATIN, and a parent
+            whose children don't count can still get the credit for a worker without a qualifying child, from 18 with no upper age. An ITIN
+            applied for with Form W-7 sent with the return isn't on it, so Taxi doesn't count it: Finish says how to claim the credits once
+            the IRS issues it by October 15 of the next year, on an amended Form 540 with Schedule X, or by waiting to file. An expired ITIN
+            renewed with the return counts, which is Taxi's reading of FTB's instructions, and Finish says by when the IRS must renew it. A
+            baby born and died in the year who never got a number still counts, but Taxi can't count them yet. Part III of form FTB 3514 lists
+            up to three qualifying children, the youngest first, as a child under 6 must be listed there; three give the most credit.
+          </p>
+          <InApp>
+            If you printed a 2025 California return with a child who has an ATIN or no number (or one applied for), or where you or your spouse
+            filing jointly have no social security number or ITIN (or one applied for), open it and print it again: Taxi used to count such a
+            child, and give the three credits without those numbers, so lines 20, 28 and 39 of form FTB 3514, and Form 540's refund, could be
+            too high, or the amount you owe too low. A return already mailed is corrected with Form 540 and Schedule X, which Taxi doesn't
+            prepare.
+          </InApp>
           <InApp>
             If Part III's lines 7 and 9 on Side 1 of your printed form FTB 3506 are blank, print it again: Taxi used to put those two decimals
             on Side 2, on lines 7 and 9 of the worksheet for 2024 expenses. The credit itself (lines 8, 10 and 12) was right. If lines 26, 27,
@@ -951,6 +994,36 @@ export const usTaxBasics: DocTopic = {
       ),
     },
     {
+      id: "pennsylvania",
+      title: "Pennsylvania's PA-40",
+      body: (
+        <>
+          <p>
+            Pennsylvania doesn't start from the federal return. Its PA-40 taxes eight classes of income it defines itself, among them
+            compensation (box 16 of a W-2, with 401(k) contributions, tips and overtime), interest (other states' bond interest too), dividends
+            with capital gain distributions, business income and gains on sales, at one rate (3.07% for 2026), with no standard deduction,
+            exemptions or itemized deductions. A loss in one class reduces no other, and one spouse's loss never reduces the other's income.
+            Social security, retirement benefits received after retiring under an employer's plan and IRA distributions from age 59½ aren't
+            taxed. Tax forgiveness (Schedule SP) cancels some or all of the tax at low incomes, counting the income Pennsylvania doesn't tax
+            too; the child and dependent care credit (Schedule DC) is worked out at the federal percentages of 2022, for someone who gets the
+            federal credit; and the Working Pennsylvanians Tax Credit, 10% of the federal earned income credit, is worked out by the
+            Department of Revenue itself. A resident with wages or self-employment income also files a local earned income tax return with
+            the local tax collector, outside Philadelphia; a Philadelphia resident owes the City's Wage Tax and School Income Tax instead.
+          </p>
+          <InApp>
+            Pennsylvania's 2026 return comes when Taxi opens 2026 US returns. For a full-year Pennsylvania resident, Taxi will then prepare
+            the PA-40 with the federal return, including tax forgiveness (Schedule SP), the child and dependent care credit, and the 529, ABLE,
+            HSA and student loan deductions. It doesn't prepare part-year or nonresident returns, the credit for tax paid to another state,
+            unreimbursed employee expenses or restricted tax credits, and says so. It only estimates the Working Pennsylvanians Tax Credit,
+            beside the return, as the Department works it out. Taxi tells you about, but doesn't prepare, the local earned income tax return
+            you file with your local tax collector, and Philadelphia's Wage, School Income and Net Profits Taxes: it asks whether you lived in
+            Philadelphia. Until the Department of Revenue publishes the 2026 PA-40 (expected from late January 2027), <b>Finish</b> names it as
+            not out yet.
+          </InApp>
+        </>
+      ),
+    },
+    {
       id: "virginia-760",
       title: "Virginia's Form 760 (2026)",
       body: (
@@ -1081,7 +1154,9 @@ export const usTaxBasics: DocTopic = {
             W-2s, codes TP and TT. Taxi takes no more overtime than code TT, and Finish and the worksheet say when your answer was more and
             what was taken; tips over code TP aren't worked out, on any return, as Taxi doesn't prepare Form 4137. A business's tips are the amount
             you enter on the tips card, not read from a Form 1099, and overtime on a Form 1099 isn't taken: an amount in a 1099-NEC's box 1b or
-            1d shows as not handled. The other new W-2 boxes change nothing. A
+            1d shows as not handled. Employer contributions to Trump accounts (code TA) are left out of income up to $2,500 for each
+            person, over all their W-2s; more than that is income on line 1h, which Taxi doesn't work out yet, so the return says so.
+            Boxes 14a and 14b change nothing, but railroad retirement (RRTA) in box 14a is said on the return, as it was in 2025's box 14. A
             Form 1099-R from a Trump account (box 7c checked) isn't worked out. With mortgage insurance
             premiums in box 5 of a Form 1098, Taxi asks whether any are for periods after 2026 (each of you about your own Forms 1098,
             on a joint return too); it doesn't spread those, so a Yes isn't worked

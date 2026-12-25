@@ -42,7 +42,8 @@
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
 "shortLossCarryover":"0",
-"longLossCarryover":"40000"
+"longLossCarryover":"40000",
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":false,

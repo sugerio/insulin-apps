@@ -37,7 +37,8 @@
 "hasValidSSN":true,
 "digitalAssets":false,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":true,
@@ -71,7 +72,8 @@
 "caEstimatedPayments":"0",
 "digitalAssets":false,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

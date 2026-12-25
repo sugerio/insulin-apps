@@ -76,7 +76,8 @@
 "hasValidSSN":true,
 "died":"no",
 "hasMarketplace":false,
-"paidHalfOfHome":true
+"paidHalfOfHome":true,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

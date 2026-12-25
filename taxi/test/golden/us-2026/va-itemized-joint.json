@@ -57,7 +57,8 @@
 "died":"no",
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
-"cashGiftsNot12f":"no"
+"cashGiftsNot12f":"no",
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":true,
@@ -89,7 +90,8 @@
 "hasOtherSales":false,
 "digitalAssets":false,
 "hasValidSSN":true,
-"died":"no"
+"died":"no",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

@@ -167,6 +167,14 @@ describe("the in-app Docs", () => {
     expect(text).toMatch(/proof that you or your spouse paid at least \$600 of the child's support/);
   });
 
+  it("say where a 1099-INT's bond premium goes: taxable interest on Schedule B, a tax-exempt bond's on line 2a", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = screen.getByRole("article").textContent;
+    expect(text).toMatch(/boxes 11 and 12 lower the taxable interest on Schedule B, and box 13, on a tax-exempt bond, the tax-exempt interest on Form 1040, line 2a/);
+    expect(text).not.toMatch(/boxes 11 to 13\) lowers the interest on Schedule B/);
+  });
+
   it("say on Personal info how to count the months of someone who died in the tax year", async () => {
     await renderApp("/docs/profile");
     await screen.findByRole("heading", { level: 2, name: "About you and your dependants (a US year)" });

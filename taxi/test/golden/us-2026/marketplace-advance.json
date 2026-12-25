@@ -37,7 +37,8 @@
 "hasMarketplace":true,
 "paidHalfOfHome":false,
 "hasValidSSN":true,
-"marketplaceAdvance":"yes"
+"marketplaceAdvance":"yes",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

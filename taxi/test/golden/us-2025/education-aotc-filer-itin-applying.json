@@ -40,7 +40,8 @@
 "died":"no",
 "hasMarketplace":false,
 "tin":"applying",
-"educationCredit":"aotc"
+"educationCredit":"aotc",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

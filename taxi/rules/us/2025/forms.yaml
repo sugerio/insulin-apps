@@ -1143,9 +1143,14 @@ forms:
         when: *fosterReduced
       "39": line.F3514.39
     # Part III: each qualifying child's name; the SSN, date of birth, relationship, days in California and address stay
-    # for the person to fill in.
+    # for the person to fill in. Only a child with a number FTB 3514 counts is one (DEP.calEitcChild; 3514 Booklet,
+    # line 7). The youngest first, by the latest birth date: "If your qualifying child is younger than six years old as of
+    # the last day of the taxable year, you must list that child's information under Child 1, Child 2, or Child 3 column.
+    # Do not include the information of any child younger than six years old in an attachment" (3514 Booklet, Step 3 and
+    # Step 8 notes). Three children give the most credit (General Information), so a fourth, older, goes on no line.
     dependants:
       which: "line.DEP.calEitcChild == 1"
+      order: youngest
       columns: 3
       fields:
         firstName: { text: firstName }

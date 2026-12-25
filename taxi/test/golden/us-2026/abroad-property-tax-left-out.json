@@ -61,7 +61,7 @@
 "usGovernmentPay":false
 }
 },
-"slips":[{"id":"p1-int-0","person":"p1","type":"INT","issuer":"US Bank","boxes":{"1":"30000"}}]
+"slips":[{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Shore Bank","boxes":{"1":"30000"}}]
 },
 "expected":{
 "p1":{

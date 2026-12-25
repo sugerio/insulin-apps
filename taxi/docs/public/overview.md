@@ -285,9 +285,14 @@ property tax paid to another country isn't deductible, that premiums taken from 
 and long-term care premiums are limited by age, that only tips in your income count, that the capital loss carryover is
 the Capital Loss Carryover Worksheet's (line 8 and 13, worked from the year before's return, not that return's Schedule D
 lines 6 and 14), which dividends in box 1b aren't qualified, and that you answer No to "Someone can claim you as a
-dependent" when that person isn't required to file and doesn't, or files only to get back tax withheld or paid. If you
-printed a US return before this changed and followed the old help for one of these, check that answer and print it
-again; a return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
+dependent" when that person isn't required to file and doesn't, or files only to get back tax withheld or paid, and
+that joint estimated tax is divided between separate returns as the spouses agree (or, if they can't agree, in
+proportion to each one's tax on the separate returns). Nor did
+Taxi stop at tips not reported to an employer (Form 1040, line 1c, and Form 4137), a Form 1099-DIV whose box 1b is
+more than box 1a, or a Form SSA-1099 whose box 4 is more than box 3 (box 5 typed without its parentheses was taxed).
+If you printed a US return before this changed and one of these applies to you, check that answer or slip and print it
+again; for tips not reported, or benefits repaid over those paid, Taxi now says so and doesn't print the return. A
+return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
 
 **A 2025 US return printed earlier.** Taxi used to count every age from the birthday, so it counted someone born on
 January 1 a year too young for the tests that count from the day before ("Ages" in

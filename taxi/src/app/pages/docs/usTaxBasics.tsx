@@ -300,11 +300,14 @@ export const usTaxBasics: DocTopic = {
             to the spouse who had it.
           </p>
           <InApp>
-            Taxi's help for these questions used to say less: that property tax paid to another country isn't deductible, that pre-tax and
-            long-term care premiums are limited, that only tips in your income count, that the carryover is the worksheet's (not the line 6 and
-            14 of last year's Schedule D), which dividends in box 1b aren't qualified, and that someone who isn't required to file and doesn't (or
-            files only for a refund) can't claim you. If you printed a US return before this changed and followed the old help for one of them,
-            check that answer and print it again. A return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
+            Taxi's help for these questions used to say less: that property tax paid to another country isn't deductible, that premiums taken
+            from your pay before tax aren't medical expenses and long-term care premiums are limited by age, that only tips in your income count,
+            that the carryover is the worksheet's (not the line 6 and 14 of last year's Schedule D), which dividends in box 1b aren't qualified,
+            that someone who isn't required to file and doesn't (or files only for a refund) can't claim you, and how joint estimated tax is
+            divided on separate returns. Nor did Taxi stop at tips not reported to your employer, a 1099-DIV whose box 1b is more than box 1a,
+            or an SSA-1099 whose box 4 is more than box 3. If you printed a US return before this changed and one of them applies to you, check
+            that answer or slip and print it again; for tips not reported, or benefits repaid over those paid, Taxi now says so and doesn't print
+            the return. A return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
           </InApp>
           <p>
             The alternative minimum tax (AMT) is a second way of working out the tax, with fewer deductions and tax-free interest from some bonds

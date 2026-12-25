@@ -67,7 +67,8 @@
 "hasMarketplace":false,
 "householdEmployer":false,
 "priorYearCare":false,
-"careBenefitsCarriedOver":"0"
+"careBenefitsCarriedOver":"0",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

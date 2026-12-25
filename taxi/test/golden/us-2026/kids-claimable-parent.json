@@ -57,7 +57,8 @@
 "claimerRefundOnly":false,
 "qualifyingChildOfOther":"no",
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

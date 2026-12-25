@@ -69,7 +69,8 @@
 "paidHalfOfHome":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
-"livedApartAllYear":false
+"livedApartAllYear":false,
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":true,
@@ -105,7 +106,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "registeredPartnerInCommunityState":false,
-"livedApartAllYear":false
+"livedApartAllYear":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

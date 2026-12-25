@@ -55,7 +55,8 @@
 "died":"no",
 "hasMarketplace":false,
 "paidHalfOfHome":false,
-"hasValidSSN":true
+"hasValidSSN":true,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

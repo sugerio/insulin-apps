@@ -69,7 +69,8 @@
 "priorYearCare":false,
 "careBenefitsCarriedOver":"0",
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

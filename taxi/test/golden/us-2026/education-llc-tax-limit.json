@@ -64,7 +64,8 @@
 "died":"no",
 "hasMarketplace":false,
 "careBenefitsCarriedOver":"0",
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

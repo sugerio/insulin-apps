@@ -72,7 +72,8 @@
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
 "died":"no",
-"qualifyingChildOfOther":"taxpayer"
+"qualifyingChildOfOther":"taxpayer",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

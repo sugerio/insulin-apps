@@ -36,7 +36,8 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
-"qualifyingChildOfOther":"taxpayer"
+"qualifyingChildOfOther":"taxpayer",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

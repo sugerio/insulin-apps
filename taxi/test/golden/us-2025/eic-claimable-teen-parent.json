@@ -55,7 +55,8 @@
 "died":"no",
 "hasMarketplace":false,
 "claimerRefundOnly":false,
-"qualifyingChildOfOther":"taxpayer"
+"qualifyingChildOfOther":"taxpayer",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

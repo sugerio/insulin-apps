@@ -52,7 +52,8 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
-"hasValidSSN":true
+"hasValidSSN":true,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

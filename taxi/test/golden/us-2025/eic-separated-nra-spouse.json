@@ -64,7 +64,8 @@
 "livedApartLastSixMonths":true,
 "spouseNonresidentAlien":true,
 "qualifyingChildOfOther":"no",
-"livedApartAllYear":true
+"livedApartAllYear":true,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

@@ -39,7 +39,8 @@
 "died":"no",
 "hasMarketplace":false,
 "educationExpenses":"9000",
-"educationCredit":"llc"
+"educationCredit":"llc",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

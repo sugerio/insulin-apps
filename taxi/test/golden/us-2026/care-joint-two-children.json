@@ -83,7 +83,8 @@
 "died":"no",
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
-"careBenefitsCarriedOver":"0"
+"careBenefitsCarriedOver":"0",
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":true,
@@ -112,7 +113,8 @@
 "hasValidSSN":true,
 "studentOrDisabledMonths":"0",
 "digitalAssets":false,
-"died":"no"
+"died":"no",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

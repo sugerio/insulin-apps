@@ -59,7 +59,8 @@
 "qualifyingChildOfOther":"no",
 "spouseDiedIn2025":false,
 "spouseDiedIn2023Or2024":true,
-"couldFileJointlyYearOfDeath":true
+"couldFileJointlyYearOfDeath":true,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

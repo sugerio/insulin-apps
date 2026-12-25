@@ -38,7 +38,8 @@
 "died":"no",
 "hasMarketplace":false,
 "qualifyingChildOfOther":"no",
-"claimerRefundOnly":true
+"claimerRefundOnly":true,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

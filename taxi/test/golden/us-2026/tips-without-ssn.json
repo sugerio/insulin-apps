@@ -39,7 +39,8 @@
 "tin":"itin",
 "died":"no",
 "hasMarketplace":false,
-"unreportedTips":"no"
+"unreportedTips":"no",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

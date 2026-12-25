@@ -57,7 +57,8 @@
 "hasMarketplace":false,
 "qualifyingChildOfOther":"taxpayer",
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

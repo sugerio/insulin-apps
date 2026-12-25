@@ -70,7 +70,8 @@
 "priorYearCare":false,
 "careSpouseEarned":"20000",
 "careBenefitsForfeited":"0",
-"legalSeparationApart":false
+"legalSeparationApart":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

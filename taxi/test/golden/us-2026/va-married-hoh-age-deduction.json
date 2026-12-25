@@ -78,7 +78,8 @@
 "vaSubtractions":false,
 "vaCredits":false,
 "livedInStateAllYear":true,
-"careBenefitsCarriedOver":"0"
+"careBenefitsCarriedOver":"0",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

@@ -74,7 +74,9 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"notaryFees":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Studio","boxes":{"1":"24000","5":"200","6":"CA"}}]

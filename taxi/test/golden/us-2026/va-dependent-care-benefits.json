@@ -48,7 +48,8 @@
 "hasValidSSN":true,
 "died":"no",
 "careBenefitsCarriedOver":"0",
-"careBenefitsForfeited":"0"
+"careBenefitsForfeited":"0",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

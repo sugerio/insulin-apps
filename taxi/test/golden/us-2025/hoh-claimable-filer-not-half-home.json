@@ -58,7 +58,8 @@
 "canBeClaimed":true,
 "claimedAsDependent":true,
 "paidHalfOfHome":false,
-"qualifyingChildOfOther":"taxpayer"
+"qualifyingChildOfOther":"taxpayer",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

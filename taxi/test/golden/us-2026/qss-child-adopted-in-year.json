@@ -61,7 +61,8 @@
 "spouseDiedIn2023Or2024":true,
 "couldFileJointlyYearOfDeath":true,
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

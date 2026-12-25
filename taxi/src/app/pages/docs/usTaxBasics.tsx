@@ -785,9 +785,10 @@ export const usTaxBasics: DocTopic = {
             for the AMT: the return says so, even when the AMT would come to nothing. When line 7 is at most line 10, line 8 is blank and there
             is no AMT. With the credit taken without Form 1116, line 8 is Schedule 3, line 1. With Form 2555, line 7 is the worksheet's, and
             an AMT to pay with the exclusion isn't worked out either. Taxi used to take line 8 with Form 1116 as Schedule 3, line 1, and line 7
-            with Form 2555 without the worksheet, so the 2025 AMT it worked out could be too low, or none where some was due: if you printed
-            such a return before this changed, open it again. If it now says it isn't worked out, check Form 6251 against the IRS's instructions
-            for lines 7 and 8. A return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
+            with Form 2555 without the worksheet, so a 2025 return it printed with either could leave out an AMT that was due (Taxi printed
+            such returns only with no AMT, and without Form 6251): if you printed such a return before this changed, open it again. If it now says it
+            isn't worked out, fill in Form 6251 by the IRS's instructions for lines 7 and 8 to see whether an AMT is due. A return already filed
+            is corrected with Form 1040-X, which Taxi doesn't prepare.
           </InApp>
           <InApp>
             foreign tax on Forms 1099-DIV and 1099-INT of $300 or less ($600 jointly) is a credit without Form 1116 only when all the income from

@@ -436,15 +436,16 @@ return out (with only U.S. Government pay from work in Canada, answer No to excl
 without the exclusion, and the tax can be higher). For the last, Form 8960 line 14 is now $125,000, so the net investment
 income tax (Schedule 2, line 12) and the total tax can be higher. If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
 
-**A 2025 US return with the alternative minimum tax and income from abroad, printed earlier.** Taxi used to take the
+**A 2025 US return with Form 1116 or Form 2555 (income from abroad), printed earlier.** Taxi used to take the
 alternative minimum tax foreign tax credit (Form 6251, line 8) of a return with Form 1116 as the credit of Schedule 3,
 line 1, which only the credit without Form 1116 is, and to work out Form 6251 line 7 of a return with Form 2555 without
-the Foreign Earned Income Tax Worksheet of the IRS's Instructions for Form 6251. Either could make the alternative
-minimum tax too low, or none where some was due. Taxi now says it doesn't work out a return with Form 1116 whose Form
-6251 line 7 is more than line 10, or the exclusion with an alternative minimum tax to pay. If you printed a 2025 US
-return with Form 1116 or Form 2555 before this changed, open it again: if it now says so, check Form 6251 against the
-IRS's Instructions for Form 6251 (lines 7 and 8). If you already mailed it, a return already filed is corrected with
-Form 1040-X, which Taxi doesn't prepare.
+the Foreign Earned Income Tax Worksheet of the IRS's Instructions for Form 6251. Either could leave out an alternative
+minimum tax that was due: Taxi printed such a return only with no alternative minimum tax, and without Form 6251. Taxi
+now says it doesn't work out a return with Form 1116 whose Form 6251 line 7 is more than line 10, or the exclusion with
+an alternative minimum tax to pay. If you printed a 2025 US return with Form 1116 or Form 2555 before this changed, open
+it again: if it now says so, fill in Form 6251 by the IRS's Instructions for Form 6251 (lines 7 and 8) to see whether an
+alternative minimum tax is due. If you already mailed it, a return already filed is corrected with Form 1040-X, which
+Taxi doesn't prepare.
 
 **A 2025 US return printed earlier with a filing status Taxi refused.** Taxi used to refuse head of household to a married
 person who lived apart from their spouse all of the last 6 months of the year with their child, and, in the United

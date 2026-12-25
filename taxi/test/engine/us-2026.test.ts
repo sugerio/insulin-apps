@@ -55,7 +55,7 @@ function oneW2(options: { taxable?: string; wages?: string; joint?: boolean; sep
         id: `d${index}`,
         name: `Kid ${index + 1}`,
         birthDate: "2015-01-01",
-        answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true },
+        answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false },
       })),
     },
     answers: {
@@ -83,6 +83,15 @@ describe("the 2026 US rules", () => {
     // Canada's 2026 is open; the United States' 2025 too.
     expect(isOpen("ca", 2026)).toBe(true);
     expect(isOpen("us", 2025)).toBe(true);
+  });
+
+  it("count someone who died in 2026 over the part of the year they were alive, and word the release for a joint return, as 2025 does", () => {
+    expect(rules.questions.get("monthsWithYou")!.help).toContain("For someone who died in 2026 (a child born in 2026 too), only the part of 2026 they were alive counts");
+    // 2026 writes its own question about a spouse who died, with the same rule for a child born or who died.
+    expect(rules.questions.get("spouseDiedIn2023Or2024")!.ask).toBe("Your spouse died in 2024 or 2025");
+    expect(rules.questions.get("spouseDiedIn2023Or2024")!.help).toContain("A child born or who died in 2026 lived with you all year if your home was theirs all of the time they were alive.");
+    expect(rules.questions.get("releasedToOther")!.ask).toBe("You, or your spouse filing jointly, released the claim to them to their other parent for 2026");
+    expect(rules.questions.get("releasedToOther")!.help).toContain("in 2025 or earlier, answer no");
   });
 
   it("carry each 2026 figure of the Figures task (SUG-4230, §1 and the law's changes of §2), and 2025's where it doesn't change", () => {

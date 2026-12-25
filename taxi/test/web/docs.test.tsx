@@ -134,6 +134,25 @@ describe("the in-app Docs", () => {
     expect(text).toMatch(/the transfer duties on a first home \(with Quebec's first-time home buyers' credit\), when you or your spouse claim the federal home buyers' amount/);
   });
 
+  it("tell someone who printed a 2025 US return with a dependant who died to check their months, and name the other relatives", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = screen.getByRole("article").textContent;
+    expect(text).toMatch(/a dependant who lived with you half the year or less, an aunt, uncle, cousin, in-law or other relative, or an unrelated dependant/);
+    expect(text).toMatch(/if a dependant died in 2025, check their months, counting only the part of 2025 they were alive \(12 if your home was theirs all of that time, 7 if it was theirs more than half of that time/);
+    expect(text).toMatch(/A grandparent or stepparent who lived with you until they died makes you head of household only when their months say so/);
+    expect(text).toMatch(/A grandparent or stepparent qualifies you only by living with you more than half the year, or, if they died during it, more than half of the part of it they were alive/);
+    expect(text).toMatch(/proof that you or your spouse paid at least \$600 of the child's support/);
+  });
+
+  it("say on Personal info how to count the months of someone who died in the tax year", async () => {
+    await renderApp("/docs/profile");
+    await screen.findByRole("heading", { level: 2, name: "About you and your dependants (a US year)" });
+    expect(screen.getByRole("article").textContent).toMatch(
+      /For someone who died in the tax year, count only the part of the year they were alive: 12 if your home was theirs all of that time, 7 if more than half of it, and otherwise the months they lived with you, or 0 for a child also born that year/,
+    );
+  });
+
   it("answers an unknown topic with page not found", async () => {
     await renderApp("/docs/nothing-here");
     expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();

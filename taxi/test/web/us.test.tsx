@@ -657,3 +657,25 @@ describe("a choice of a step's own (PR #92's review, SUG-4237)", () => {
     await waitFor(() => expect([field() !== cleared, field().value]).toEqual([true, ""]));
   });
 });
+
+// A business's tips (Schedule 1-A line 5, SUG-8954): asked in the tips card only of someone with a business. The rule is
+// 2026's too, but the US 2026 year isn't open, so the page is 2025's.
+describe("a United States year's tips", () => {
+  it("asks the tips included in a business's income only once there is a business, and saves them apart from an employee's", async () => {
+    let alex!: Person;
+    const { router, server } = await renderApp("/returns", { seed: async (s) => void (alex = await seedFinishedUs(s)) });
+    await router.navigate(`/returns/2025-us/${alex.id}/income`);
+    const add = async (name: string) => fireEvent.click(within(await screen.findByRole("region", { name: "Add to your return" })).getByRole("button", { name: `Add ${name}` }));
+    const businessTips = () => screen.queryByLabelText("Qualified tips included in your business's income");
+    await add("Tips or overtime pay");
+    expect(screen.getByLabelText("Qualified tips as an employee")).toBeTruthy();
+    expect(businessTips()).toBeNull();
+    await add("Self-employment income");
+    expect(businessTips()).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Qualified tips as an employee"), { target: { value: "0" } });
+    fireEvent.change(businessTips()!, { target: { value: "3000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save and continue" }));
+    const stored = async () => ((await (await server.call("GET", "/api/years/2025/estimate")).json()) as Estimate).input.answers[alex.id];
+    await waitFor(async () => expect(await stored()).toMatchObject({ hasTipsOrOvertime: true, hasSelfEmployment: true, qualifiedTips: "0", businessTips: "3000" }));
+  });
+});

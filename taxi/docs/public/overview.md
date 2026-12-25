@@ -154,7 +154,8 @@ The US return covers:
   is refused, below.
 - Living in Canada: Canadian wages, interest and dividends in US dollars, and the foreign tax credit for the Canadian
   income tax on Form 1116 (the general and passive categories, the high-tax kickout), or the foreign earned income
-  exclusion on Form 2555 for a qualifying period of the whole tax year, with hints when the other way would cost less this
+  exclusion on Form 2555 for a qualifying period of the whole tax year (with Form 6251 line 7 from its Foreign Earned
+  Income Tax Worksheet), with hints when the other way would cost less this
   year (whoever claims the exclusion is asked whether any of the wages are pay as an employee of the U.S. Government,
   which can't be excluded). The earned income credit needs a main home in the United States; a spouse who wasn't a U.S.
   citizen or resident allows head of household, with the net investment income tax from $125,000 of modified AGI. Accounts and assets abroad add Schedule B, the FBAR and Form 8938 as forms to file, and
@@ -230,7 +231,11 @@ The US return covers:
   credit is all of the first $2,000 and 25% of the next $2,000 for each student, and 40% of it is refundable. The
   lifetime learning credit is 20% of up to $10,000 for the return. Both are smaller from $80,000 of modified AGI
   ($160,000 jointly), and none is left at $90,000 ($180,000). They come after the care credit and before the child tax
-  credit. Filing separately, or if someone claims you as a dependent on their return, you can't take them. If someone
+  credit. A married person takes them only on a joint return: not filing separately, nor as head of household only
+  because their spouse was a nonresident alien, unless they lived apart from their spouse all of the last 6 months of
+  the year, paid over half the cost of their home and their child, whom they can claim or released to their other
+  parent, lived there more than half the year. If someone
+  claims you as a dependent on their return, you can't take them either. If someone
   can claim you, you claim no one, so your return counts no dependant's courses; your own still count unless someone
   does claim you. For 2025, the American opportunity credit needs a social security number or an ITIN for you (and your
   spouse, filing jointly) and a number for the student (a social security number, an ITIN or, for a dependant, an
@@ -249,14 +254,18 @@ The US return covers:
   person's age. Filing separately, you itemize when your spouse
   does: with both returns prepared here, Taxi works out your two returns both ways (both of you itemizing, or both
   taking the standard deduction) and keeps whichever costs the two of you less in tax, state returns included; with
-  only yours, Personal info asks whether your spouse itemizes. Also the deductions on Schedule 1-A: for seniors (each 65 or older with their own valid social security number, none when married filing separately), for
+  only yours, Personal info asks whether your spouse itemizes. Also the deductions on Schedule 1-A: for seniors (each 65 or older with their own valid social security number), for
   qualified tips (up to $25,000 for the return: an employee's, and those included in your own business's income, up to
   its net profit less the deductible half of its self-employment tax), for the "half" of time-and-a-half overtime pay
   (up to $12,500, or $25,000 jointly), and for interest on a loan for a new car assembled in the U.S. (up to $10,000).
-  Each is smaller at a higher income. Filing separately, the tips and overtime deductions can't be taken. An
-  employee's tips start from box 7 of the W-2: only tips in your income count. A business's tips when the tips
-  deduction is limited (more than $25,000 of tips, or modified AGI of $151,000 or more, $301,000 jointly) aren't worked
-  out: the return says so.
+  Each is smaller at a higher income. A married person takes the deductions for seniors, tips and overtime only on a
+  joint return: not filing separately, nor as head of household only because their spouse was a nonresident alien,
+  unless they lived apart from their spouse all of the last 6 months of the year, paid over half the cost of their
+  home and their child, whom they can claim or released to their other parent, lived there more than half the year
+  (they are then considered unmarried for these deductions
+  too). An employee's tips start from box 7 of the W-2: only tips in your income count. A business's tips when the
+  tips deduction is limited (more than $25,000 of tips, or modified AGI of $151,000 or more, $301,000 jointly) aren't
+  worked out: the return says so.
 - Student loan interest: up to $2,500 (Schedule 1, line 21), smaller from $85,000 of modified AGI ($170,000 jointly).
   It lowers the AGI. Filing separately, or if someone claims you (or your spouse, filing jointly) as a dependent on
   their return, you can't deduct it; someone who could claim you but doesn't takes nothing away.
@@ -318,7 +327,9 @@ California itemizer, mortgage interest on more than $750,000 of debt, noncash gi
 to charity over 60% of AGI in cash or 20% otherwise, which may be limited and carried over (a 2025 return with an AGI
 below zero stops there even with no gifts, as each limit is then below zero), and the
 alternative minimum tax of someone married filing separately whose alternative minimum taxable income is over $900,350
-(Form 6251 then adds part of the exemption back on line 4). The app says so when one of them applies, instead of giving
+(Form 6251 then adds part of the exemption back on line 4), the alternative minimum tax foreign tax credit with Form 1116
+when Form 6251 line 7 is more than line 10 (a Form 1116 for the AMT), and the alternative minimum tax with the exclusion
+on Form 2555. The app says so when one of them applies, instead of giving
 a wrong amount. A finished US return downloads as one PDF: the
 IRS's Form 1040 and the schedules and forms it uses (Schedules 1, 1-A, 2, 3, A, C, D, SE, 8812 and EIC, and Forms 1116,
 2441, 6251, 2555, 8863, 8889, 8995, 8959 and 8960), filled in, then a worksheet. Schedule B (more than $1,500 of interest or
@@ -473,6 +484,17 @@ Roth IRA from a pension plan of New York State, a New York local government or t
 plan). If you already mailed it, a return already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or California's Form 540 with Schedule X), which Taxi
 doesn't prepare.
 
+**A 2025 US return with Form 1116 or Form 2555 (income from abroad), printed earlier.** Taxi used to take the
+alternative minimum tax foreign tax credit (Form 6251, line 8) of a return with Form 1116 as the credit of Schedule 3,
+line 1, which only the credit without Form 1116 is, and to work out Form 6251 line 7 of a return with Form 2555 without
+the Foreign Earned Income Tax Worksheet of the IRS's Instructions for Form 6251. Either could leave out an alternative
+minimum tax that was due: Taxi printed such a return only with no alternative minimum tax, and without Form 6251. Taxi
+now says it doesn't work out a return with Form 1116 whose Form 6251 line 7 is more than line 10, or the exclusion with
+an alternative minimum tax to pay. If you printed a 2025 US return with Form 1116 or Form 2555 before this changed, open
+it again: if it now says so, fill in Form 6251 by the IRS's Instructions for Form 6251 (lines 7 and 8) to see whether an
+alternative minimum tax is due. If you already mailed it, a return already filed is corrected with Form 1040-X, which
+Taxi doesn't prepare.
+
 **A 2025 US return printed earlier with a filing status Taxi refused.** Taxi used to refuse head of household to a married
 person who lived apart from their spouse all of the last 6 months of the year with their child, and, in the United
 States, to a person whose spouse was a nonresident alien; to a person whose stepchild or other dependant lived in Canada
@@ -490,6 +512,22 @@ year, whether you paid over half the cost of your home) and print it again: the 
 change, and a New York return of a married head of household with care isn't prepared until the rule New York applies is
 settled. If you already mailed it and they differ, a return already filed is corrected with Form 1040-X (and New York's
 Form IT-201-X, or California's Form 540 with Schedule X), which Taxi doesn't prepare.
+
+**A 2025 US return of a married head of household with the senior, tips or overtime deduction or an education credit,
+printed earlier.** Taxi used to give the enhanced deduction for seniors, the qualified tips deduction (an employee's
+tips and a business's) and the qualified overtime deduction (Schedule 1-A), and the education credits (the American
+opportunity and lifetime learning credits, Form 8863), to a married person filing as head of household because their
+spouse was a nonresident alien. A married person gets these deductions and credits only on a joint return, and being
+considered unmarried because of a nonresident-alien spouse is for head of household only, so such a return deducted or
+credited too much and its tax could be too low. A married head of household who lived apart from their spouse all of the
+last 6 months of 2025, paid over half the cost of their home, and whose child, whom they can claim or released to their
+other parent, lived there more than half the year still gets them, whether or not the spouse was a nonresident alien. If
+you printed a 2025 US return as head of household married to a nonresident alien, with the deduction for seniors (65 or
+older), qualified tips, qualified overtime or an education credit, check it: answer on Personal info whether you lived
+apart from your spouse all of the last 6 months of 2025 if it asks, and print it again. Schedule 1-A, Form 1040 line
+13b, Form 8863, Schedule 3 line 3, Form 1040 line 29, the tax and the refund or amount owed can change, and with tips
+from your own business Form 8995 too. If you already mailed it, a return already filed is corrected with Form 1040-X,
+which Taxi doesn't prepare.
 
 **Form 2441's line 2 and New York's Form IT-216 line 3, printed earlier.** Taxi used to list on these lines only the
 people with care paid, in the order Profile lists them (children before other dependants, the oldest first), three at

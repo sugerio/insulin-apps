@@ -94,6 +94,9 @@ function abroad(options: {
 
 const value = (input: EngineInput, id: string) => new Evaluation(rules, input).line("p1", id).value?.toString() ?? null;
 const unhandled = (input: EngineInput) => new Evaluation(rules, input).result().people[0]!.unhandled.join(" ");
+/** The refusal of a return with Form 1116 whose Form 6251 line 7 is more than line 10 (amt.yaml, F6251.8). */
+const AMT_FORM_1116 =
+  "With Form 1116, the alternative minimum tax foreign tax credit (Form 6251, line 8) is figured on a separate AMT Form 1116, which this app doesn't prepare: here Form 6251 line 7 is more than line 10";
 
 describe("a U.S. citizen living in Canada", () => {
   it("puts Canadian wages on line 1a, and Canadian interest and dividends on lines 2b, 3a and 3b", () => {
@@ -246,7 +249,11 @@ describe("Form 2555, the foreign earned income exclusion", () => {
     const input = feie();
     expect(["S8812.16a", "F1040.28", "F1040.27a"].map((id) => value(input, id))).toEqual(["0", "0", "0"]);
     expect(["S8812.3", "S1A.3", "F8863.3", "F8960.13", "US.iraMagi"].map((id) => value(input, id))).toEqual(["170000", "170000", "170000", "170000", "170000"]);
-    expect(value(changed({ claimForeignExclusion: false }), "F1040.28")).toBe("1700");
+    // Crediting the tax instead, Form 6251 line 7 is more than line 10: the return needs an AMT Form 1116, so it is
+    // refused and its child tax credit isn't worked out.
+    const credited = changed({ claimForeignExclusion: false });
+    expect(unhandled(credited)).toContain(AMT_FORM_1116);
+    expect(value(credited, "F1040.28")).toBeNull();
   });
 
   it("leaves the excluded wages out of the earned income that limits the child care credit (Form 2441)", () => {
@@ -271,16 +278,16 @@ describe("Form 2555, the foreign earned income exclusion", () => {
     expect(unhandled(changed({ canadianDividends: "1000", canadianQualifiedDividends: "1000" }))).toContain("second Qualified Dividends and Capital Gain Tax Worksheet");
   });
 
-  it("shows what excluding, or crediting instead, would save this year, as something to know", () => {
+  it("shows what excluding would save this year, as something to know, and offers no crediting that would be refused", () => {
     // Little Canadian tax on the wages: excluding them saves the US tax the credit doesn't cover.
     const lowTax = abroad({ answers: { canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0", canadianWages: "60000", canadianWagesTax: "1000", canadianInvestmentTax: "0" } });
     expect(findHints(rules, lowTax).filter((hint) => hint.id === "foreignExclusion")).toEqual([
       expect.objectContaining({ kind: "info", effect: "4075", effectLabel: "Excluding saves" }),
     ]);
-    // Excluding gives up the additional child tax credit, which crediting the tax keeps.
-    expect(findHints(rules, feie()).filter((hint) => hint.id === "foreignCredit")).toEqual([
-      expect.objectContaining({ kind: "info", effect: "1700", effectLabel: "Crediting saves" }),
-    ]);
+    // Crediting the tax instead would need an AMT Form 1116 (Form 6251 line 7 more than line 10), which this app
+    // doesn't prepare: that return is refused, so crediting isn't offered.
+    expect(unhandled(changed({ claimForeignExclusion: false }))).toContain(AMT_FORM_1116);
+    expect(findHints(rules, feie()).some((hint) => hint.id === "foreignCredit")).toBe(false);
     expect(findHints(rules, feie()).some((hint) => hint.id === "foreignExclusion")).toBe(false);
   });
 });
@@ -320,18 +327,20 @@ describe("a joint return of a couple living in Canada", () => {
     expect(new Evaluation(rules, input).line("p2", "F2555.45").value?.toString()).toBe("130000");
   });
 
-  it("shows on the joint return what excluding, or crediting instead, the spouse's wages would save", () => {
-    // With $40,000 of US interest, the exclusion stacks it in higher brackets: crediting the tax on Sam's wages instead
-    // would save on this joint return (the person preparing's, which Finish shows).
+  it("shows on the joint return what excluding the spouse's wages would save, and offers no crediting that would be refused", () => {
+    // With $40,000 of US interest, crediting the tax on Sam's wages instead would need an AMT Form 1116 (Form 6251
+    // line 7 more than line 10), which this app doesn't prepare: that joint return is refused, on the person
+    // preparing's return, so crediting isn't offered.
     const withInterest = () => {
       const input = joint();
       input.answers.p1 = { ...input.answers.p1, hasInterest: true };
       input.slips = [{ id: "i", person: "p1", type: "INT", issuer: "Example Bank", boxes: { 1: "40000" } }];
       return input;
     };
-    expect(findHints(rules, withInterest()).filter((hint) => hint.id === "foreignCreditSpouse")).toEqual([
-      expect.objectContaining({ personId: "p1", kind: "info", effect: "1704.51", effectLabel: "Crediting saves", change: [expect.objectContaining({ personId: "p2", question: "claimForeignExclusion", value: false })] }),
-    ]);
+    const credited = withInterest();
+    credited.answers.p2 = { ...credited.answers.p2, claimForeignExclusion: false };
+    expect(unhandled(credited)).toContain(AMT_FORM_1116);
+    expect(findHints(rules, withInterest()).some((hint) => hint.id === "foreignCreditSpouse")).toBe(false);
     // Sam's wages taxed little by Canada and not excluded: excluding them would save.
     const low = withInterest();
     low.answers.p1 = { ...low.answers.p1, canadianWagesTax: "1000" };

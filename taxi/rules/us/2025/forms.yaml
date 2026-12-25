@@ -813,9 +813,9 @@ forms:
     fields:
       names: { text: returnNames }
       # Line 1: each spouse's business; its name and identifying number stay for the person to fill in. Column (c) is
-      # F8995.2's for that business alone: less the tips its owner deducted on Schedule 1-A line 5 (none filing
-      # separately), so the column adds up to line 2.
-      qbi1: { value: "line.SC.31 - line.SE.13 - if(line.US.separate == 1, 0, line.US.ownLine5)", when: "line.SC.31 > 0" }
+      # F8995.2's for that business alone: less the tips its owner deducted on Schedule 1-A line 5 (filing jointly,
+      # their own; otherwise line 5 itself, none when married without a joint return), so the column adds up to line 2.
+      qbi1: { value: "line.SC.31 - line.SE.13 - if(line.US.joint == 1, line.US.ownLine5, line.S1A.5)", when: "line.SC.31 > 0" }
       qbi2: { value: "spouse.line.SC.31 - spouse.line.SE.13 - spouse.line.US.ownLine5", when: "line.US.joint == 1 and spouse.line.SC.31 > 0" }
       "2": line.F8995.2
       "4": line.F8995.2

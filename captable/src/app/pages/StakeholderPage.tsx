@@ -246,7 +246,7 @@ function StakeholderBody({ stakeholder, holdings, vesting, onChanged }: BodyProp
                 { key: "qty", label: "Quantity", numeric: true, render: (row) => format.shares(row.quantity), compare: byDecimal((row) => row.quantity) },
                 { key: "type", label: "ISO/NSO", render: (row) => (isPositive(row.isoQuantity) && isPositive(row.nsoQuantity) ? "ISO + NSO" : isPositive(row.isoQuantity) ? "ISO" : "NSO") },
                 { key: "pay", label: "Payment", render: (row) => exercisePaymentLabel(row, workspace.org.importSource) },
-                { key: "src", label: "Source", render: (row) => exerciseSource(row, workspace.org.importSource) },
+                { key: "src", label: "Source", render: (row) => <>{exerciseSource(row, workspace.org.importSource)}{row.reversed ? <> <Badge tone="grey">Reversed</Badge></> : null}</> },
               ]}
             />
           </>

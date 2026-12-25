@@ -455,6 +455,37 @@ describe("Form 8960 line 9b in 2026, from 2025's lines (SUG-8957)", () => {
   });
 });
 
+describe("Form 8960 line 14 for a married head of household in 2026 (F7, SUG-9718)", () => {
+  // The golden cases niit-hoh-married-lived-apart and niit-hoh-nra-spouse-in-us give the amounts; these check each way to
+  // be considered unmarried, and that the threshold asks nothing new.
+  const line = (evaluation: Evaluation, id: string, personId = "p1") => evaluation.line(personId, id).value?.toString() ?? null;
+
+  it("gives a married person who lived apart head of household's $200,000, whether or not their spouse's return is prepared here", () => {
+    expect(line(new Evaluation(rules, golden("us-2026", "niit-hoh-married-lived-apart").input), "F8960.14")).toBe("200000");
+    // Both spouses' returns prepared here: the spouse's status isn't asked, and the one who lived apart with the child is
+    // head of household.
+    const both = new Evaluation(rules, golden("us-2026", "care-separate-living-apart").input);
+    expect([line(both, "US.considerUnmarried"), line(both, "US.hoh"), line(both, "F8960.14")]).toEqual(["1", "1", "200000"]);
+    expect(both.result().people.flatMap((person) => person.questions)).not.toContain("spouseNonresidentAlien");
+  });
+
+  it("keeps married filing separately's $125,000 for a head of household whose spouse was a nonresident alien, in the United States or abroad", () => {
+    for (const name of ["niit-hoh-nra-spouse-in-us", "abroad-niit-hoh-nra-spouse-125000"]) {
+      const evaluation = new Evaluation(rules, golden("us-2026", name).input);
+      expect([line(evaluation, "US.hoh"), line(evaluation, "F8960.14")], name).toEqual(["1", "125000"]);
+    }
+  });
+
+  it("asks the spouse's status only where being considered unmarried asks it: not of someone with no one who could make them head of household", () => {
+    const input = golden("us-2026", "niit-hoh-married-lived-apart").input;
+    delete input.answers.p1!.spouseNonresidentAlien;
+    input.family.dependants = [];
+    const alone = new Evaluation(rules, input);
+    expect(alone.result().people[0]!.questions).not.toContain("spouseNonresidentAlien");
+    expect([line(alone, "US.separate"), line(alone, "F8960.14")]).toEqual(["1", "125000"]);
+  });
+});
+
 describe("community property in 2026", () => {
   // 2026 inherits 2025's screen (SUG-4241, with SUG-7313's figures, which find no change for 2026). Each of the us-2025
   // cp-*.json cases a year on (the year, and each date in it) is refused, or not, as in 2025, saying so with the year

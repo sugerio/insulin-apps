@@ -410,6 +410,28 @@ describe("2025 US forms", () => {
     expect(at(formOf(print(applying), "F1040"), "firstName@1")).toBe(applying.family.dependants[0]!.name.split(" ")[0]);
   });
 
+  it("lists a dependant resident in Canada with a number, ticks neither credit, and never asks a number for that credit: the return gives them none", () => {
+    for (const number of [{ hasSSN: false, dependantTin: "itin" }, { hasSSN: true, dependantTin: "ssn" }]) {
+      const input = golden("hoh-canadian-stepchild").input;
+      Object.assign(input.family.dependants[0]!.answers!, number);
+      const evaluation = new Evaluation(rules, input);
+      expect(["S8812.4", "S8812.6", "F1040.19"].map((id) => evaluation.line("p1", id).value?.toString())).toEqual(["0", "0", "0"]);
+      const f1040 = formOf(print(input), "F1040");
+      expect(["hoh", "qualifyingChildName", "firstName@1", "childTaxCredit@1", "otherDependents@1"].map((key) => at(f1040, key)), number.dependantTin).toEqual([
+        "X",
+        undefined,
+        "Riley",
+        undefined,
+        undefined,
+      ]);
+    }
+    // With no number she isn't listed, and Finish doesn't say a number would count her for the credit.
+    const none = golden("hoh-canadian-stepchild").input;
+    expect(notesOf(rules, new Evaluation(rules, none), "p1", "finish").filter((note) => note.includes("credit for other dependents"))).toEqual([]);
+    none.family.dependants[0]!.answers!.citizenOrResident = true;
+    expect(notesOf(rules, new Evaluation(rules, none), "p1", "finish")).toEqual([expect.stringContaining("Riley Lee needs a social security number, an ITIN or an ATIN")]);
+  });
+
   it("ticks the credit for other dependents for each child when the filer has no valid social security number", () => {
     const f1040 = formOf(print(golden("filer-without-ssn").input), "F1040");
     expect([at(f1040, "childTaxCredit@1"), at(f1040, "otherDependents@1")]).toEqual([undefined, "X"]);

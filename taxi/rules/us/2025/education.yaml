@@ -328,13 +328,14 @@ lines:
     each: dependant
     label: This return claims a benefit for this dependant, other than an education credit, for which the IRS issues their ITIN (1 for yes)
     formula: >-
-      if(return.line.US.filersTin == 1, 1, if(return.line.US.hoh == 1 and line.DEP.hohQualifying == 1, 1,
+      if(return.line.US.filersTin == 1 and line.DEP.odcDependent == 1, 1, if(return.line.US.hoh == 1 and line.DEP.hohQualifying == 1, 1,
       if(return.line.US.qss == 1 and line.DEP.qssChild == 1, 1, if(line.DEP.careCounted > 0, 1, 0))))
     source: >-
       Instructions for Form W-7 (Rev. December 2024), Allowable tax benefit: a dependant's ITIN is issued for head of
       household or qualifying surviving spouse status, the American opportunity credit, the credit for child and
       dependent care, the credit for other dependents (claimed for them, on Schedule 8812 line 6, when you and your
-      spouse filing jointly have an SSN or an ITIN) or the premium tax credit
+      spouse filing jointly have an SSN or an ITIN, for a U.S. citizen, U.S. national or U.S. resident alien: 26 USC
+      §24(h)(4)(B)) or the premium tax credit
   DEP.llcItinAlone:
     each: dependant
     label: The lifetime learning credit is the only benefit this return claims for this dependant, who applies for or renews an ITIN with it (1 for yes)

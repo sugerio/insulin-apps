@@ -148,8 +148,9 @@ forms:
         disabled: { tick: dependant.answer.disabled }
         childTaxCredit: { tick: "line.DEP.ctcChild == 1", when: "line.US.filerSSN == 1" }
         # The credit for other dependents needs the dependant's SSN, ITIN or ATIN, and yours (and your spouse's filing
-        # jointly): Schedule 8812, line 6 (dependants.yaml S8812.6).
-        otherDependents: { tick: "line.DEP.ctcChild == 0 and line.DEP.hasTin == 1", when: "line.US.filersTin == 1" }
+        # jointly), and a dependant who meets its citizen test: not one resident in Canada or Mexico, whom the return
+        # lists but gives no credit (Schedule 8812, line 6; dependants.yaml DEP.odcDependent and S8812.6).
+        otherDependents: { tick: "line.DEP.ctcChild == 0 and line.DEP.odcDependent == 1", when: "line.US.filersTin == 1" }
         childWithoutYourSSN: { tick: "line.DEP.ctcChild == 1", when: "line.US.filerSSN == 0 and line.US.filersTin == 1", place: otherDependents }
 
   S1:
@@ -1805,7 +1806,8 @@ notes:
       {name} needs a social security number, an ITIN or an ATIN, issued by the return's due date (with
       extensions), to count for the credit for other dependents. An ITIN applied for by then counts once the IRS
       issues it. Without one, Taxi leaves {name} out of that credit
-    applies: 'if(line.DEP.dependent == 1, if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "none"), false)'
+    # Not for a dependant resident in Canada or Mexico: no number counts them for that credit (DEP.odcDependent).
+    applies: 'if(line.DEP.dependent == 1 and dependant.answer.citizenOrResident, if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "none"), false)'
     worksheet: false
     each: dependant
     # A return that claims no dependants (someone who can be claimed) has none of theirs on it.

@@ -165,7 +165,7 @@ describe("Virginia's 2026 return", () => {
     input.slips = input.slips.filter((slip) => slip.person === "p1");
     input.slips.push({ id: "p2-b-0", person: "p2", type: "B", issuer: "Example Broker", boxes: { CAT: "A", "1D": "1000", "1E": "3000" } });
     Object.assign(input.answers.p2!, { hasWages: false, hasInterest: false, hasBrokerSales: true, brokerBasisCorrection: false });
-    input.answers.p1!.vaDependantIncome = "3000";
+    Object.assign(input.answers.p1!, { livedApartLastSixMonths: false, vaDependantIncome: "3000" });
     const evaluation = new Evaluation(rules, input);
     const line = (id: string, person = "p1") => evaluation.line(person, id).value?.toString();
     expect([line("F760.9"), line("F1040.11a", "p2"), line("VAADJ.10"), line("VAADJ.11"), line("VA.guideline")]).toEqual(["27500", "-1500", "29000", "3", "27320"]);

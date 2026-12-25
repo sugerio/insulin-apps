@@ -72,6 +72,63 @@ export const usTaxBasics: DocTopic = {
       ),
     },
     {
+      id: "dependents",
+      title: "Dependents and head of household",
+      body: (
+        <>
+          <p>
+            A dependent is a qualifying child (your child, stepchild, foster child, brother or sister, or a descendant of one, who lived with you
+            more than half the year and meets the age test) or a qualifying relative (someone related to you, or who lived with you all year,
+            with gross income under $5,200 for 2025, whose support you paid over half of). Someone who is another person's qualifying child is
+            never your qualifying relative, whether or not that person claims them, unless that person doesn't have to file a return and files
+            none, or files only to get back tax withheld or estimated tax paid.
+          </p>
+          <p>
+            Head of household needs, besides being unmarried, either a qualifying person who lived with you more than half the year in a home whose
+            cost you paid over half of, or your father or mother (by birth or adoption), your dependent, whose own home (or rest home) you paid over
+            half the cost of for the whole year: they don't have to live with you. A grandparent or stepparent qualifies you only by living with you
+            more than half the year, or, if they died during it, more than half of the part of it they were alive. Medical bills you pay for a
+            parent count toward their support, not toward the cost of their home.
+          </p>
+          <p>
+            When a child's parents are divorced or separated, or lived apart all of the last 6 months of the year, the parent the child lived
+            with more nights (the custodial parent) can release the claim to the other parent, on Form 8332 or, for a decree or agreement that
+            took effect after 1984 and before 2009, in its pages. When the parents together paid over half of the child's support and had
+            custody of the child for more than half the year, only the other parent then claims the child as a dependent and for the child tax
+            credit or the credit for other dependents, attaching the release to their return every year. The release doesn't move head of
+            household, the earned income credit or the credit for child care: the custodial parent may still claim them, each under its own
+            tests, and a child who makes them head of household without being their dependent is named on page 1 of Form 1040.
+          </p>
+          <InApp>
+            Personal info asks about a parent who lived with you half the year or less whether they are your father or mother, and whether you paid
+            over half the cost of their home; about your child who lived with you half the year or less, whether their other parent released them to
+            you, and the release's conditions; whether a dependant lived more than half the year with someone else who could count them as a
+            qualifying child; and about your child, whether you released them to their other parent. Finish names Form 8332, or the decree's pages,
+            to attach; for a decree or agreement made before 1985, nothing is attached, and Finish says to keep it with proof that you or your
+            spouse paid at least $600 of the child's support. The app doesn't check the tie-breaker rules for a qualifying child someone else could
+            also claim.
+          </InApp>
+          <InApp>
+            Taxi used to make you head of household through a parent who didn't live with you whenever you paid over half the cost of your own home,
+            for a grandparent or stepparent too, instead of only through your father or mother when you paid over half the cost of their home; to
+            count as your dependent someone who lived more than half the year with another person who could count them as a qualifying child, such
+            as a child who lived mostly with their other parent; and to give the child tax credit, or the credit for other dependents, to a parent
+            who had released their child to the other parent on Form 8332. A child released to you got at most the credit for other dependents,
+            never the child tax credit. If you printed a 2025 US return before this changed with a parent, grandparent or stepparent who lived with
+            you half the year or less, a dependant who lived with you half the year or less, an aunt, uncle, cousin, in-law or other relative, or an
+            unrelated dependant, or if you released your child to their other parent, answer the new questions on each dependant's card and print it
+            again: the filing status, the credits on lines 19 and 28 of Form 1040, and the refund or amount owed can change, and so can the New York
+            and California returns, which count your federal dependents. Answers saved before keep the months you entered, and the new questions
+            don't change them: if a dependant died in 2025, check their months, counting only the part of 2025 they were alive (12 if your home was
+            theirs all of that time, 7 if it was theirs more than half of that time, and otherwise the months they lived with you, or 0 for a child
+            also born in 2025). A grandparent or stepparent who lived with you until they died makes you head of household only when their months
+            say so. If you already mailed it and the amounts differ, a return already filed is corrected with Form 1040-X (and New York's Form
+            IT-201-X, or California's Form 540 with Schedule X), which Taxi doesn't prepare.
+          </InApp>
+        </>
+      ),
+    },
+    {
       id: "forms",
       title: "Forms you get",
       body: (
@@ -104,12 +161,26 @@ export const usTaxBasics: DocTopic = {
             </li>
             <li>
               <b>Form 1098-T:</b> tuition a college was paid for a student. It starts the education expenses: the credit counts only some of them.
+              Either education credit needs one, unless the school doesn't have to send it, or didn't though it was asked for it after its deadline
+              and before you file, and given what it needed (then keep proof of the enrollment and of what was paid). The expenses are tuition and
+              the fees the student had to pay the school, less tax-free scholarships, grants and refunds (box 1 of the Forms 1098-T, less boxes 5
+              and 10, an insurer's being its own form, already leaves out the school's refunds in the year of that year's payments, its scholarships
+              and grants, and an insurer's refunds); books, supplies and equipment for the courses count for the American opportunity credit
+              wherever they were bought, and for the lifetime learning credit only if they had to be paid to the school.
             </li>
             <li>
               <b>Form 1098-E:</b> interest a lender received on a student loan, sent when it was $600 or more.
             </li>
           </ul>
           <InApp>upload them on Upload documents: AI reads each one into the return of the person named on it.</InApp>
+          <InApp>
+            the help of the education questions used to say the expenses were the fees and course materials the school requires, for either
+            credit, without the refunds that reduce them. If you printed a 2025 US return before this changed and counted books bought outside
+            the school for the lifetime learning credit, or an expense refunded to you that is still in what you entered, take it out, print it again and compare: Form 8863 may have been too high. A
+            return already filed is corrected with Form 1040-X, which Taxi doesn't prepare. An expense refunded after you filed is different: it
+            doesn't change that return, and the part of the credit it undoes is added to the tax of the year you received the refund (Form 1040,
+            line 16, "ECR"), which Taxi doesn't work out yet.
+          </InApp>
         </>
       ),
     },
@@ -136,17 +207,23 @@ export const usTaxBasics: DocTopic = {
           </InApp>
           <p>
             You itemize instead (Schedule A) when your mortgage interest, state and local taxes (up to $40,000 for 2025), gifts to charity and
-            medical expenses over 7.5% of your income add up to more. The state and local income tax is what was withheld during 2025, on your
+            medical expenses over 7.5% of your income (all of them when that income is zero or less) add up to more. The state and local income tax is what was withheld during 2025, on your
             W-2s and on any 1099 that shows it, and what you paid yourself in 2025. If one spouse filing separately itemizes, the other must too.
           </p>
           <InApp>
-            enter the expenses under "Expenses you can itemize" on Deductions: the app takes the larger of the two. The state and local tax
+            enter the expenses under "Expenses you can itemize" on Deductions: the app takes the larger of the two. If you can take the
+            standard deduction, you may still choose to itemize when the standard deduction is larger (the box on Schedule A, line 18 for 2025
+            and line 19 for 2026), which can cost less if you owe the alternative minimum tax or the net investment income tax; Taxi takes the
+            larger of the two and doesn't work that choice out yet. The state and local tax
             withheld on the W-2s and 1099s you enter (1099-INT, 1099-DIV, 1099-NEC and 1099-R) is counted for you; add what other forms show,
             such as a 1099-G, with what you paid yourself. Filing separately with both returns here, it works out both ways (both of you
             itemizing, or both taking the standard deduction) and keeps whichever costs the two of you less in tax. Taxi used to leave the tax
             withheld on these 1099s out: if you itemized on a 2025 US return printed before this changed and one of them showed state or local
             tax withheld, print it again and compare. If you had added that tax yourself to the state and local income tax you paid, take it
-            out there first, or it counts twice: the return warns you. Leave in what other forms withheld, such as a 1099-G.
+            out there first, or it counts twice: the return warns you. Leave in what other forms withheld, such as a 1099-G. A 2025 return
+            with an AGI below zero (say, other income under the $3,000 of a capital loss you can deduct, $1,500 married filing separately)
+            can't be finished yet, even with no gifts to charity:
+            the gift lines' limits, a share of that AGI, are then below zero, and the return says the gifts are over them.
           </InApp>
         </>
       ),
@@ -161,7 +238,8 @@ export const usTaxBasics: DocTopic = {
             to a limit for 2025 of $4,300 for self-only coverage or $8,550 for family coverage, plus $1,000 at 55 or older. What your employer put
             in (box 12 of your W-2, code W), your own pre-tax payroll contributions included, counts against the same limit, and you file Form 8889
             even if that is all there is. The $1,000 is added to the limit on line 3, or on line 7 if you are married and count as having family
-            coverage. Someone who can be claimed as a dependent, or who wasn't eligible for an HSA in any month of 2025, can't deduct any.
+            coverage. Someone who can be claimed as a dependent, or who wasn't eligible for an HSA in any month of 2025, can't deduct any. What
+            someone else put in for you, such as a parent, counts as yours (Form 8889, line 2).
           </p>
           <p>
             Money taken out of an HSA is reported on Form 8889 too. What paid qualified medical expenses isn't taxed; anything else is taxed, with
@@ -174,7 +252,7 @@ export const usTaxBasics: DocTopic = {
           </p>
           <InApp>
             Deductions asks whether you had an HSA in 2025; a W-2 with an amount in box 12, code W, puts it on your return by itself. Then it asks
-            what you put in yourself and, once money went in for 2025, your coverage and whether you were eligible every month; whether you took
+            what you, or someone else for you, put in (not your employer) and, once money went in for 2025, your coverage and whether you were eligible every month; whether you took
             money out, how much, and whether all of it paid qualified medical expenses; and whether one of the cases it doesn't work out applies
             (box 12, code W, with another year's contributions, money moved from an IRA, excess contributions from earlier years, or a
             contribution under the last-month rule). With both your returns here, Deductions asks each of you about your HSA and works out the
@@ -182,14 +260,16 @@ export const usTaxBasics: DocTopic = {
             self-only coverage their own limit in that case: if you printed a 2025 US return before this changed, print it again and compare. Print
             it again too if you had $1,000 more at 55 or older and weren't married with family coverage: that $1,000 is now on line 3 of Form 8889.
             If you took money out of an HSA in 2025, add A health savings account (HSA) on Deductions if it isn't on your return (it used to ask
-            only about money you put in yourself), say what you took out, then print it again: Form 8889 now has Part II.
+            only about money you put in yourself), say what you took out, then print it again: Form 8889 now has Part II. If someone else, such as
+            a parent, put money into your HSA for 2025 and you left it out, as the question used to ask only for what you put in yourself, add it
+            and print the return again to compare: the HSA deduction may have been too low.
           </InApp>
         </>
       ),
     },
     {
       id: "capital-gains",
-      title: "Capital gains and the alternative minimum tax",
+      title: "Capital gains, the alternative minimum tax and the net investment income tax",
       body: (
         <>
           <p>
@@ -207,6 +287,24 @@ export const usTaxBasics: DocTopic = {
             such a return before this changed, check Form 6251 line 4 against the IRS's instructions for it. A return already filed is
             corrected with Form 1040-X, which Taxi doesn't prepare.
           </p>
+          <p>
+            The net investment income tax (Form 8960) is 3.8% of your interest, dividends and gains, or of your modified AGI over $200,000
+            ($250,000 filing jointly or as a qualifying surviving spouse, $125,000 separately or as a head of household married to a nonresident
+            alien) if that is less. If you itemize, part of the state and local income tax you deducted on Schedule A comes off that investment
+            income first (line 9b): Taxi takes the share your
+            investment income (line 8) is of your AGI, a method the IRS's instructions name as reasonable, and, when you owe the tax, says so on
+            Finish and the worksheet, with the amounts it used. Within that method, Taxi's own choices are these: none when line 8 or your AGI
+            is zero or less, at most all of the tax, and, when the limit on state and local taxes cut your deduction, the income tax's share of
+            what you deducted. Property taxes on your home don't count. You may use another reasonable method. From 2026, over the threshold of
+            the limit on itemized deductions in the 37% bracket, line 9b may be limited when it is more than your itemized deductions after
+            that limit, which Taxi doesn't work out yet (2026 US returns, below).
+          </p>
+          <p>
+            Taxi used to take nothing off on line 9b, so a 2025 return that itemized state or local income tax and owed this tax could have paid
+            too much of it. If you printed such a return before this changed, print it again: Form 8960 now fills in lines 9b, 9d and 11, and its
+            lines 12 and 17, Schedule 2 line 12 and the tax can be lower. A return already filed is corrected with Form 1040-X, which Taxi
+            doesn't prepare.
+          </p>
         </>
       ),
     },
@@ -217,9 +315,17 @@ export const usTaxBasics: DocTopic = {
         <>
           <p>
             The credit for child and dependent care is 35% to 20% of up to $3,000 of care for one qualifying person ($6,000 for two or more), paid
-            so you (and your spouse, filing jointly) could work. A qualifying person is a child under 13 you can claim, or someone who can't care
-            for themselves and lived with you more than half the year, at any age. That one counts even when you could be claimed as someone
-            else's dependent, when a child under 13 who can care for themselves doesn't. Each person counts once.
+            so you (and your spouse, filing jointly) could work. A qualifying person is a child under 13 you can claim (one you released to their
+            other parent still counts, and one released to you doesn't), or someone who can't care for themselves and lived with you more than half
+            the year, at any age. That one counts even when you could be claimed as someone else's dependent, when a child under 13 who can care for
+            themselves doesn't. Each person counts once.
+          </p>
+          <p>
+            Care is what keeps the person well and safe while you work: day care, a babysitter, before- or after-school care, a day camp, and
+            your share of the employment taxes on a care provider's wages. It isn't food or clothing (unless it is a small part of the care and its
+            cost can't be separated from it), school from kindergarten up, summer school, tutoring or overnight camp; transportation, unless the care provider takes them to or from the care; child support; care a state
+            social service agency paid you back for; or an expense you also deduct as a medical expense. Care outside your home counts for
+            someone 13 or older only if they regularly spend at least 8 hours a day in your home.
           </p>
           <p>
             Dependent care benefits from your employer (box 10 of a W-2), and 2024 benefits your plan let you use in 2025's grace period, are
@@ -251,6 +357,13 @@ export const usTaxBasics: DocTopic = {
             column E) and IT-216's column F, the date of birth, stay for you to fill in.
           </p>
           <InApp>
+            the help of the care question used to name only food, clothing, school and overnight camp as not care. If you printed a 2025 return
+            before this changed and counted summer school, tutoring or anything else above that isn't care, take it out on the person's card,
+            print it again and compare: the care credit may have been too high and, with dependent care benefits from your employer (box 10 of
+            your W-2), the benefits taxed on Form 1040 line 1e too low. A return already filed is corrected with Form 1040-X (and New York's Form
+            IT-201-X, or California's Form 540 with Schedule X, when it changes them), which Taxi doesn't prepare.
+          </InApp>
+          <InApp>
             Taxi used to count the care a dependent care account paid in New York's line 3 and in each person's amount on Form 2441, to
             leave out 2024 benefits used in 2025's grace period when your W-2s had no box 10, and to leave out a child 13 or under who
             can't care for themselves when you could be claimed as someone else's dependent. If you printed a 2025 return before this
@@ -279,13 +392,18 @@ export const usTaxBasics: DocTopic = {
           <p>
             A full-year resident of California files Form 540 with the Franchise Tax Board (FTB), by the same April 15 deadline. It starts from
             the federal AGI. Schedule CA then takes out what California doesn't tax, such as social security benefits and Treasury interest, and
-            adds what it taxes and the federal return doesn't, such as interest on other states' bonds and health savings accounts.
+            adds what it taxes and the federal return doesn't, such as interest on other states' bonds and health savings accounts. Tax-exempt
+            interest from California's own bonds, and from the bonds of Puerto Rico, Guam, the U.S. Virgin Islands and the Northern Mariana
+            Islands, isn't added: no state may tax the territories' bonds. American Samoa's are added.
           </p>
           <p>
             California has its own standard deduction ($5,706, or $11,412 jointly or as head of household) and its own tax rates, from 1% to
-            12.3%. Instead of personal exemptions, it gives exemption credits, such as $153 for each person and $475 for each dependent. Low-income
-            workers can get the California earned income tax credit, and a parent of a child under 6 the Young Child Tax Credit; both are paid
-            even with no tax to pay. A renter with a modest income gets a small renter's credit.
+            12.3%. Instead of personal exemptions, it gives exemption credits, such as $153 for each person and $475 for each dependent whose
+            social security number, ITIN or ATIN is on the return: a dependent still applying for an ITIN, or with no number, gets none until
+            they have one, and an amended return can claim it then. Low-income workers can get the California earned income tax credit, and a
+            parent of a child under 6 the Young Child Tax Credit; both are paid even with no tax to pay. A renter with a modest income gets a
+            small renter's credit, but not if they or their spouse had the homeowner's property tax exemption in the year, unless the two lived
+            apart all year and only one of them had it, on a home of their own, while the other rented.
           </p>
           <p>
             Someone from 18 to 25 who was in California foster care at 13 or older, for a return that gets the California earned income tax
@@ -436,8 +554,27 @@ export const usTaxBasics: DocTopic = {
             would cost less this year: on a joint return, for each spouse's wages. Income offers each return's amounts from the other (Use these amounts).
             On the US return they are converted at the IRS's yearly average for the year, which the IRS posts after the year ends: until it is
             out, the panel brings nothing over and says why. A spouse who isn't a U.S. citizen or resident
-            lets you file as head of household with a qualifying person. Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian funds,
+            lets you file as head of household with a qualifying person; the net investment income tax then starts at married filing separately's
+            $125,000 of modified AGI, not $200,000 (Form 8960 instructions, line 14). Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian funds,
             self-employment abroad and income from a third country aren't worked out: the return says so.
+          </InApp>
+          <InApp>
+            pay you received as an employee of the U.S. Government (a federal agency, an embassy or consulate, the armed forces, or a military
+            exchange, commissary or club) isn't foreign earned income and can't be excluded. When you claim the exclusion, Income asks whether any
+            of those wages are such pay; Taxi doesn't separate it from other wages, so a Yes is refused, and if all your wages from work in Canada
+            are such pay, answer No to excluding them. Someone paid by a private company under a contract with the U.S. Government answers No;
+            someone on a personal services contract directly with a U.S. agency or embassy is usually its employee and answers Yes. Taxi also doesn't work out the
+            exclusion on a return that deducts qualified tips or overtime (Schedule 1-A), even when the tips or overtime aren't the excluded pay:
+            the return says so.
+          </InApp>
+          <InApp>
+            foreign tax on Forms 1099-DIV and 1099-INT of $300 or less ($600 jointly) is a credit without Form 1116 only when all the income from
+            outside the United States is interest and dividends on Forms 1099 (the election also takes some other statements, such as a Schedule
+            K-1 or K-3, which Taxi doesn't). Canadian wages (a W-2's wages for work in Canada too), and
+            interest or dividends paid in Canada, on either spouse's part of a joint return, mean Form 1116 for that tax, which Taxi prepares only
+            for Canadian tax: the return says so. Someone living in the United States with such tax is asked whether they had other income from
+            outside the United States, such as wages for days worked abroad, interest from a bank account abroad, or rent or a pension from
+            abroad.
           </InApp>
         </>
       ),
@@ -553,7 +690,8 @@ export const usTaxBasics: DocTopic = {
             a state's return is prepared beside the federal one for a full-year resident of a state whose rules Taxi has for the year: its result
             and its refund or amount owed are on the summary and on <b>Finish</b>, and its forms print after the federal ones, with where to mail
             them. The state tax withheld on your W-2s (boxes 15 to 17) and the state boxes of your 1099s goes to the state you lived in on
-            December 31. Taxi asks whether you lived in that state all year, and the return says what it doesn't prepare, and isn't printed,
+            December 31, except New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC: no New York form takes it, so the New York return
+            says so instead, and isn't printed (check with the payer whether it was paid to New York). Taxi asks whether you lived in that state all year, and the return says what it doesn't prepare, and isn't printed,
             when you or your spouse didn't (the state's part-year or nonresident return); when a W-2 or 1099 shows state tax withheld for another
             state, or for no state named (the credit for tax paid to another state); or when a couple filing jointly lived in two states on
             December 31. From 2026, a state's return (California's and New York's included, each with its own 2026 rules) also stops at a W-2
@@ -632,9 +770,13 @@ export const usTaxBasics: DocTopic = {
               ($50,000), and none over $109,000 ($54,500). Premiums paid for periods after 2026 are spread over the loan's term or 84 months,
               whichever is shorter (not those for insurance from the Department of Veterans Affairs or the Rural Housing Service). In the 37%
               bracket, the itemized deductions are cut by 2/37 of the smaller of them and the income in that bracket (the IRS's worksheet
-              multiplies by 5.4%); that cut doesn't apply to the alternative minimum tax. Gifts over their limit (cash gifts over 60% of your
-              AGI; gifts other than by cash or check, such as clothing or furniture, over 50% of your AGI; gifts to the organizations line 12f
-              doesn't take, such as a private foundation or a fraternal lodge, over 30%) carry over to later years, even if you don't itemize.
+              multiplies by 5.4%); that cut doesn't apply to the alternative minimum tax. Over the same threshold ($640,600 of taxable income
+              with the itemized deductions added back, $768,700 filing jointly or as a qualifying surviving spouse, $384,350 separately), the
+              state and local income tax that comes off your investment income on Form 8960 line 9b may be limited too, by a worksheet in the
+              IRS's instructions for Form 8960, but only when it is more than your itemized deductions after that cut: Taxi then says so
+              instead of giving the tax, as it doesn't work that worksheet out yet. Gifts over their limit (cash gifts over 60% of your AGI; gifts other than by
+              cash or check, such as clothing or furniture, over 50% of your AGI; gifts to the organizations line 12f doesn't take, such as a
+              private foundation or a fraternal lodge, over 30%) carry over to later years, even if you don't itemize.
               How the 60% and 50% limits apply together for 2026 is for the IRS's 2026 Publication 526, not out yet: the law changed the rule
               for cash gifts and kept a clause that points the other way.
             </li>
@@ -713,7 +855,9 @@ export const usTaxBasics: DocTopic = {
             out, and premiums not on a Form 1098 aren't deducted. Gifts over 60% of your AGI aren't worked out, nor gifts line 12f doesn't take
             that, with your noncash gifts, may be over the 30% limit. The 50% limit holds back no noncash gifts while they and your cash
             gifts come to 50% of your AGI or less; over that, until the IRS's 2026 Publication 526 says how the two limits apply together,
-            they aren't worked out. Taxi doesn't take gifts carried over from an earlier year. Finish
+            they aren't worked out. Taxi doesn't take gifts carried over from an earlier year. Unlike a 2025 return, a 2026 return with an
+            AGI below zero is worked out: each of these limits is then 0, so any gift is over it and isn't worked out, but with no gifts
+            nothing is over a limit. Finish
             says Taxi assumed you materially
             participated in each business on Schedule C (line G): tick Yes only if you did. While Schedule 3-A's questions aren't answered for
             the other filing status, the hint about filing jointly or separately, and the choice to itemize, count its refunded part as not

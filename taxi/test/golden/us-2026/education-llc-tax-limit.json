@@ -19,7 +19,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "careExpenses":"3000",
-"cantCareForSelf":false
+"cantCareForSelf":false,
+"releasedToOther":false
 }
 }
 ]

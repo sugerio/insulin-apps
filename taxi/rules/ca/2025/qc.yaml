@@ -24,6 +24,9 @@
 # 422, 424, 438, 443, 454, 459, 460, 466; the refund transferred between spouses (lines 476 and 477); Schedule A Parts A
 # and C, Schedule B line 21, Schedule H, the adapted work premium (Schedule P column 2) and the supplement to the work
 # premium (Part D).
+# Refused rather than left out, when the person says one applies (QC.scope): income averaging for forest producers
+# (line 276, point 8, and line 297, point 21, form TP-726.30-V) and the property tax refund for forest producers
+# (line 462, point 05, Schedule E, Part C).
 
 params:
   qcTaxBrackets:
@@ -270,6 +273,11 @@ lines:
   # A slip box the federal return reads whose amount no TP-1 line reads is refused, naming the TP-1 line it belongs on.
   # A death and a disposition of crypto-assets are refused on the federal return too (federal.yaml SCOPE.died and
   # SCOPE.crypto), with the same words.
+  # Quebec's measures for forest producers, last: income averaging (form TP-726.30-V; the deduction on line 297, point
+  # 21, and the amounts deducted in earlier years added back on line 276, point 8, which also change Schedule F) and the
+  # property tax refund for forest producers (line 462, point 05). A yes to qcForestProducer is refused; the question is
+  # asked on every Quebec return no branch above refuses, and has no default, so an unanswered one leaves the TP-1 not
+  # worked out (figures for SUG-8352, sections 2 and 3, and SUG-8384, section 2e).
   QC.scope:
     label: Quebec return cases this app doesn't handle
     formula: >-
@@ -329,7 +337,10 @@ lines:
       if(answer.hasForeignIncome, unsupported("Foreign income on the Quebec return (the foreign tax credit, Schedule E) isn't handled by this app yet"),
       if(sum(T4AOAS.box21) > 0, unsupported("Net federal supplements on the Quebec return (lines 148 and 295) aren't handled by this app yet"),
       if(sum(T4AOAS.box20) > 0, unsupported("An Old Age Security overpayment recovered (box 20 of the T4A(OAS)) on the Quebec return isn't handled by this app yet"),
-      if(answer.hasMovingExpenses, unsupported("Moving expenses on the Quebec return (form TP-348-V) aren't handled by this app yet"), 0))))))))))))))))))))))))))))))
+      if(answer.hasMovingExpenses, unsupported("Moving expenses on the Quebec return (form TP-348-V) aren't handled by this app yet"),
+      if(answer.qcForestProducer,
+      unsupported("Quebec's measures for forest producers aren't handled on the Quebec return by this app yet: income averaging for forest producers (form TP-726.30-V: the deduction from taxable income on line 297, point 21, the amounts deducted in earlier years that must be added back on line 276, point 8, and their effect on the health services fund contribution, Schedule F) and the property tax refund for forest producers (line 462, point 05, Schedule E, Part C)"),
+      0)))))))))))))))))))))))))))))))
 
   # Page 2 – contributions (not added into income)
   TP1.97:
@@ -716,7 +727,7 @@ lines:
   TP1.462:
     label: Other credits
     formula: "line.QCB.50 + line.QC.childActivities"
-    source: "TP-1 line 462: point 1, the refundable tax credit for medical expenses (Schedule B, Part D), and point 25, the tax credit for children's activities"
+    source: "TP-1 line 462: point 1, the refundable tax credit for medical expenses (Schedule B, Part D), and point 25, the tax credit for children's activities. Point 5, the property tax refund for forest producers (Schedule E, Part C), isn't handled: a return that claims it is refused (QC.scope)"
   TP1.463:
     label: Senior assistance tax credit
     formula: "line.QC.seniorAssistance"

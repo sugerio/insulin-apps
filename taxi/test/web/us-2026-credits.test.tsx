@@ -29,7 +29,7 @@ async function seedRosa(server: TestServer): Promise<{ rosa: Person }> {
   year = await call<TaxYear>("PUT", `/api/years/${KEY}/personal-info`, { revision: year.revision, maritalStatus: "single", adults: [{ personId: rosa.id, province: "FL", residentAllYear: true }] });
   const boxes = { 1: "25000", 2: "500", 4: "1550", 5: "25000", 6: "362.50" };
   year = await call<TaxYear>("POST", `/api/years/${KEY}/slips`, { revision: year.revision, personId: rosa.id, type: "W2", issuer: "Clinic", boxes });
-  const child = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true };
+  const child = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false };
   for (const kid of [leo, mia]) year = await call<TaxYear>("PUT", `/api/years/${KEY}/answers`, { revision: year.revision, personId: kid.id, answers: child });
   const answers = {
     ...{ hasWages: true, hasInterest: false, hasTipsOrOvertime: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", hasCarLoan: false, hasSelfEmployment: false },

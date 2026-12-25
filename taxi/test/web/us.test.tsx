@@ -361,6 +361,8 @@ describe("dependants in the browser", () => {
     answer("Paid over half of their own support in 2025", "No");
     answer("Files a joint return for 2025", "No");
     answer("A U.S. citizen, U.S. national or U.S. resident alien", "Yes");
+    // Your own child who lived with you: whether you released your claim to them to their other parent (Form 8332).
+    answer("You, or your spouse filing jointly, released the claim to them to their other parent for 2025", "No");
     // A child who lived with you: whether you paid for care so you could work.
     const yes = (question: string, choice: "Yes" | "No") =>
       fireEvent.click(within(screen.getByRole("radiogroup", { name: question })).getByRole("radio", { name: choice }));
@@ -406,7 +408,7 @@ describe("the explanation of a line", () => {
         await call("PUT", "/api/years/2025/answers", {
           revision: year.revision,
           personId: kit.id,
-          answers: { relationship: "child", monthsWithYou: "2", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true },
+          answers: { relationship: "child", monthsWithYou: "2", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false },
         });
       },
     });
@@ -420,7 +422,7 @@ describe("the explanation of a line", () => {
     // Its formula reads the marital status: before, every value but an answer was shown as money, and "single" threw.
     open(/^Filing status is Head of household \(1 for yes\)/);
     expect(shown(/^Marital status on December 31/)).toEqual(["Marital status on December 31single"]);
-    open(/^Lets you file as head of household \(1 for yes\), for each dependant/);
+    open(/^Lets you file as head of household, living with you \(1 for yes\), for each dependant/);
     open(/^Kit Rivera: Lets you file as head of household/);
     open(/^Kit Rivera: A qualifying child \(1 for yes\)/);
     expect(shown(/^Kit Rivera: Paid over half of their own support in 2025/)).toEqual(["Kit Rivera: Paid over half of their own support in 2025no"]);
@@ -581,17 +583,17 @@ describe("an HSA on Deductions (SUG-7232)", () => {
     await router.navigate(`/returns/2025-us/${alex.id}/deductions`);
     fireEvent.click(within(await screen.findByRole("region", { name: "Add to your return" })).getByRole("button", { name: "Add A health savings account (HSA)" }));
     const coverage = () => screen.queryByLabelText("Your high-deductible health plan covered");
-    expect(screen.getByLabelText("HSA contributions you made yourself for 2025")).toBeTruthy();
+    expect(screen.getByLabelText("HSA contributions for 2025 made by you, or by someone else for you, but not by your employer")).toBeTruthy();
     expect(coverage()).toBeNull();
     expect(screen.queryByLabelText("Were you eligible for an HSA on the first day of every month of 2025?")).toBeNull();
     fireEvent.change(screen.getByLabelText("You took money out of an HSA in 2025"), { target: { value: "yes" } });
     expect(screen.getByLabelText("What you took out of your HSAs in 2025")).toBeTruthy();
     expect(screen.getByLabelText("Was any of it not spent on qualified medical expenses?")).toBeTruthy();
     // Money put in for 2025: Part I, with its coverage questions.
-    fireEvent.change(screen.getByLabelText("HSA contributions you made yourself for 2025"), { target: { value: "500" } });
+    fireEvent.change(screen.getByLabelText("HSA contributions for 2025 made by you, or by someone else for you, but not by your employer"), { target: { value: "500" } });
     expect(coverage()).toBeTruthy();
     expect(screen.getByLabelText("Were you eligible for an HSA on the first day of every month of 2025?")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("HSA contributions you made yourself for 2025"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("HSA contributions for 2025 made by you, or by someone else for you, but not by your employer"), { target: { value: "" } });
     expect(coverage()).toBeNull();
   });
 });

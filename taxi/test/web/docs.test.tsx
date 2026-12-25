@@ -76,6 +76,23 @@ describe("the in-app Docs", () => {
     expect(screen.getByRole("article").textContent).toMatch(/If you took money out of an HSA in 2025, add A health savings account \(HSA\) on Deductions/);
   });
 
+  it("say what changes for a 2025 return with care or education printed earlier: line 1e, the state's return, and a refund after filing", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const section = (title: string) => screen.getByRole("heading", { level: 2, name: title }).closest("section")!.textContent;
+    // An insurer that refunded tuition sends its own Form 1098-T, whose box 10 the expenses leave out.
+    expect(section("Forms you get")).toMatch(/box 1 of the Forms 1098-T, less boxes 5 and 10, an insurer's being its own form, already leaves out/);
+    // Lower care expenses can lower the benefits Form 2441 excludes, and the care credit feeds New York's IT-216 and
+    // California's FTB 3506.
+    expect(section("Child and dependent care (Form 2441)")).toMatch(
+      /the care credit may have been too high and, with dependent care benefits from your employer \(box 10 of your W-2\), the benefits taxed on Form 1040 line 1e too low\. A return already filed is corrected with Form 1040-X \(and New York's Form IT-201-X, or California's Form 540 with Schedule X, when it changes them\)/,
+    );
+    // An education expense refunded after the return was filed is recaptured in the year of the refund, not amended.
+    expect(section("Forms you get")).toMatch(
+      /An expense refunded after you filed is different: it doesn't change that return, and the part of the credit it undoes is added to the tax of the year you received the refund \(Form 1040, line 16, "ECR"\)/,
+    );
+  });
+
   it("say that someone eligible for an HSA in no month of 2025 can't deduct any", async () => {
     await renderApp("/docs/us-tax-basics");
     await screen.findByRole("heading", { level: 1, name: "US tax basics" });
@@ -142,6 +159,25 @@ describe("the in-app Docs", () => {
     expect(text).toMatch(/the download is the worksheet alone until they are/);
     expect(text).toMatch(/Two measures Quebec announced for 2026 aren't worked out yet, so the TP-1 says so and can't be finished: net income from a farming or fishing business/);
     expect(text).toMatch(/the transfer duties on a first home \(with Quebec's first-time home buyers' credit\), when you or your spouse claim the federal home buyers' amount/);
+  });
+
+  it("tell someone who printed a 2025 US return with a dependant who died to check their months, and name the other relatives", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = screen.getByRole("article").textContent;
+    expect(text).toMatch(/a dependant who lived with you half the year or less, an aunt, uncle, cousin, in-law or other relative, or an unrelated dependant/);
+    expect(text).toMatch(/if a dependant died in 2025, check their months, counting only the part of 2025 they were alive \(12 if your home was theirs all of that time, 7 if it was theirs more than half of that time/);
+    expect(text).toMatch(/A grandparent or stepparent who lived with you until they died makes you head of household only when their months say so/);
+    expect(text).toMatch(/A grandparent or stepparent qualifies you only by living with you more than half the year, or, if they died during it, more than half of the part of it they were alive/);
+    expect(text).toMatch(/proof that you or your spouse paid at least \$600 of the child's support/);
+  });
+
+  it("say on Personal info how to count the months of someone who died in the tax year", async () => {
+    await renderApp("/docs/profile");
+    await screen.findByRole("heading", { level: 2, name: "About you and your dependants (a US year)" });
+    expect(screen.getByRole("article").textContent).toMatch(
+      /For someone who died in the tax year, count only the part of the year they were alive: 12 if your home was theirs all of that time, 7 if more than half of it, and otherwise the months they lived with you, or 0 for a child also born that year/,
+    );
   });
 
   it("answers an unknown topic with page not found", async () => {

@@ -70,7 +70,8 @@
 "livedInStateAllYear":true,
 "caEstimatedPayments":"0",
 "digitalAssets":false,
-"died":"no"
+"died":"no",
+"caPaidRent":false
 }
 },
 "slips":[

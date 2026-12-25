@@ -1,19 +1,18 @@
 import { loadRuleSet, type CompiledRules, type RuleSet } from "../engine/rules.ts";
-import { rulesFromFiles } from "../engine/stored.ts";
+import { rulesFromFiles, storedFilesByName } from "../engine/stored.ts";
 import type { Country } from "../people.ts";
 
 // The compiled rule sets the app ships, by country and year, in their stored form (engine/stored.ts: a year that
 // extends another holds what it changes, and each state with a folder of its own, such as rules/us/2026/states/il/,
 // is a file of its own, us-2026-il.json, added to its year's). They are generated from rules/<country>/<year>/ by
-// `npm run rules`; never edit the JSON by hand. Every file here is bundled, found by its name, so a new year's or a new
-// state's file needs no line here: Vite (the build, the dev server and Vitest) reads them with import.meta.glob; a
-// script run by Node reads them from disk instead (scripts/rules-source.ts). They are read on first use, not when this
-// module loads: drizzle-kit loads db/schema.ts, and through shared/people.ts this module, without Vite.
+// `npm run rules` and aren't kept in git: npm run dev, typecheck, test and build run it first (package.json), so every
+// checkout writes its own. Never edit the JSON by hand. Every file here is bundled, found by its name, so a new year's
+// or a new state's file needs no line here: Vite (the build, the dev server and Vitest) reads them with
+// import.meta.glob; a script run by Node reads them from disk instead (scripts/rules-source.ts). They are read on first
+// use, not when this module loads: drizzle-kit loads db/schema.ts, and through shared/people.ts this module, without Vite.
 let files: Readonly<Record<string, unknown>> | undefined;
 const storedFiles = (): Readonly<Record<string, unknown>> =>
-  (files ??= Object.fromEntries(
-    Object.entries(import.meta.glob<unknown>("./*.json", { eager: true, import: "default" })).map(([path, stored]) => [path.slice(2, -".json".length), stored]),
-  ));
+  (files ??= storedFilesByName(import.meta.glob<unknown>("./*.json", { eager: true, import: "default" })));
 
 // The years open for each country: offered on Returns (`GET /api/years`), started and reached by the year routes. A
 // year's rules land over several builds, and each merge is a release, so compiling a year doesn't open it: it opens

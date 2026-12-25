@@ -74,6 +74,38 @@ describe("a W-2's box 20 with another locality (2026)", () => {
     await json(server.call("PATCH", `/api/years/${key}/slips/${slip!.id}`, { body: { revision: changed.revision, boxes: { ...PHILADELPHIA_W2, 20: "<b>Philadelphia</b>" } } }), 400);
   });
 
+  it("is kept trimmed and single-spaced, with a curly apostrophe straight, and a name it can't be is refused for what a name holds", async () => {
+    const { alex, key, revision } = await pennsylvania(2026);
+    // As a form prints it, or a person types it: a space before it, and a curly apostrophe (O’Fallon).
+    let year = await json<TaxYear>(
+      server.call("POST", `/api/years/${key}/slips`, { body: { revision, personId: alex.id, type: "W2", issuer: "Example Works", boxes: { ...PHILADELPHIA_W2, 20: " O’Fallon  " } } }),
+      201,
+    );
+    let [slip] = (await json<SlipList>(server.call("GET", `/api/years/${key}/slips`))).slips;
+    expect(slip!.boxes["20"]).toBe("O'FALLON");
+    year = await json<TaxYear>(server.call("PATCH", `/api/years/${key}/slips/${slip!.id}`, { body: { revision: year.revision, boxes: { ...PHILADELPHIA_W2, 20: "  Coeur d‘Alene   School District " } } }));
+    [slip] = (await json<SlipList>(server.call("GET", `/api/years/${key}/slips`))).slips;
+    expect(slip!.boxes["20"]).toBe("COEUR D'ALENE SCHOOL DISTRICT");
+
+    // What a name can't be is refused at box 20 for what a name holds, never as an amount, and nothing is stored.
+    const name = "One of NYC, YONKERS, or another name of up to 40 letters, digits, spaces and . , ' & / ( ) # -";
+    for (const wrong of ["<b>Philadelphia</b>", "Philadelphia; DROP", "", " ", "A".repeat(41), `${"A".repeat(40)}     `.repeat(3)]) {
+      const refused = await json<{ error: { issues: { path: string; message: string }[] } }>(
+        server.call("PATCH", `/api/years/${key}/slips/${slip!.id}`, { body: { revision: year.revision, boxes: { ...PHILADELPHIA_W2, 20: wrong } } }),
+        400,
+      );
+      expect(refused.error.issues, JSON.stringify(wrong)).toEqual([{ path: "boxes.20", message: wrong.length > 100 ? "Too long for a slip's box" : name }]);
+    }
+    // An amount's box still says what an amount is.
+    const amount = await json<{ error: { issues: { path: string; message: string }[] } }>(
+      server.call("PATCH", `/api/years/${key}/slips/${slip!.id}`, { body: { revision: year.revision, boxes: { ...PHILADELPHIA_W2, 1: " O’Fallon" } } }),
+      400,
+    );
+    expect(amount.error.issues).toEqual([{ path: "boxes.1", message: "Enter an amount like 1234.56" }]);
+    expect((await json<SlipList>(server.call("GET", `/api/years/${key}/slips`))).revision).toBe(year.revision);
+    expect((await json<SlipList>(server.call("GET", `/api/years/${key}/slips`))).slips[0]!.boxes["20"]).toBe("COEUR D'ALENE SCHOOL DISTRICT");
+  });
+
   it("is kept as AI read it, and AI reading is told to read it", async () => {
     const { alex, key } = await pennsylvania(2026);
     answers.push({
@@ -93,6 +125,24 @@ describe("a W-2's box 20 with another locality (2026)", () => {
     const prompt = promptFor(contexts[0]!);
     expect(prompt).toContain("20 (Locality name; a code, one of NYC, YONKERS, or any other name as printed)");
     expect(prompt).toContain("report any other locality (a city, township, borough or school district) by its name as printed");
+  });
+
+  it("is kept as AI read it with a curly apostrophe, its apostrophe straight", async () => {
+    const { alex, key } = await pennsylvania(2026);
+    answers.push({
+      kind: "read",
+      taxYear: 2026,
+      slips: [{ type: "W2", person: "ALEX RIVERA", issuer: "Example Works", boxes: { 1: "50,000.00", 18: "50000", 19: "1500", 20: " O’Fallon " }, unsure: [] }],
+      model: "test-model",
+    });
+    const pdf = new TextEncoder().encode("%PDF-1.4\n% w2 apostrophe\n%%EOF\n") as Uint8Array<ArrayBuffer>;
+    const result = await json<ReadResult>(
+      server.call("POST", `/api/years/${key}/documents`, { raw: pdf, headers: { "Content-Type": "application/pdf", "X-File-Name": "w2.pdf", "X-Person-Id": alex.id } }),
+    );
+    expect(result.status).toBe("read");
+    const [slip] = (await json<SlipList>(server.call("GET", `/api/years/${key}/slips`))).slips;
+    expect(slip!.boxes).toEqual({ 1: "50000", 18: "50000", 19: "1500", 20: "O'FALLON" });
+    expect(slip!.unsure).toEqual([]);
   });
 
   it("stays New York City or Yonkers only on a 2025 W-2", async () => {

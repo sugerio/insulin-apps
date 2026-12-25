@@ -148,7 +148,7 @@ npm ci
 npm run dev        # http://localhost:3000, as a stand-in owner
 npm test
 npm run typecheck
-npm run rules      # after changing rules/: check the YAML, write the compiled JSON
+npm run rules      # check the YAML, write the compiled JSON (not in git: dev, test, typecheck and build run it first)
 npm run golden     # after adding or changing a golden case: write it in the golden form
 npm run rules:try -- test/golden/ca-2025/single-employee-on.json
 ```

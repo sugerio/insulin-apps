@@ -1,8 +1,9 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
-import { loadRuleSet, slipCode, type RuleSet } from "../../src/app/shared/engine/rules.ts";
+import { Evaluation, type EngineInput, type Explanation } from "../../src/app/shared/engine/evaluate.ts";
+import { parseFormula } from "../../src/app/shared/engine/formula.ts";
+import { STATE_WORDS, loadRuleSet, slipCode, type CompiledRules, type RuleSet } from "../../src/app/shared/engine/rules.ts";
 import { balancesOf } from "../../src/app/shared/estimate.ts";
 import { agencyOf, formsNotOut, notesOf, printBlockers, stateJoint, statesOf } from "../../src/app/shared/print.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
@@ -239,6 +240,48 @@ describe("the shared state machinery for 2026", () => {
     }
   });
 
+  it("explains each refusal in the state's own words: How it was worked out names the state, never its placeholders", () => {
+    // An explanation shows each line's formula (EstimateCard, "How it was worked out"), its unsupported() reasons written
+    // as the return says them: in the words of the state of the return the line is on.
+    const placeholder = new RegExp(`\\{(${STATE_WORDS.join("|")})\\}`);
+    const refusals = [...rules.lines.values()].filter((line) => placeholder.test(line.text)).map((line) => line.id);
+    expect(refusals).toEqual(["ST.scopeSpouse", "ST.scopeResidency", "ST.scopeOtherState"]);
+    /** Every formula an explanation shows, through its inputs. */
+    const formulas = (explanation: Explanation): string[] => [...(explanation.formula === undefined ? [] : [explanation.formula]), ...explanation.inputs.flatMap(formulas)];
+    const wisconsin = single("ZZ", { slips: [...single("ZZ").slips, w2("w2", "p1", { "1": "20000", "5": "20000", "15": "WI", "16": "20000" })] });
+    const cases: [string, EngineInput][] = [
+      ["a part-year resident", single("ZZ", { answers: { livedInStateAllYear: false } })],
+      ["a spouse who moved", joint(["ZZ", "ZZ"], { answers: [{}, { livedInStateAllYear: false }] })],
+      ["another state's wages", wisconsin],
+      ["spouses in two states", joint(["ZZ", "FL"])],
+      ["spouses in two states, the other way round", joint(["FL", "ZZ"])],
+    ];
+    for (const [name, input] of cases) {
+      const evaluation = new Evaluation(rules, input);
+      const refused = evaluation.result().people.flatMap((person) => person.unhandled);
+      expect(refused.length, name).toBeGreaterThan(0);
+      for (const person of input.people) {
+        // Each refusal's own line, and the state's return through every line it reads.
+        for (const id of refusals) {
+          const formula = evaluation.explain(person.id, `line.${id}`).formula!;
+          expect(formula, `${name}, ${person.id}: ${id}`).not.toMatch(placeholder);
+          expect(formula, `${name}, ${person.id}: ${id}`).toContain("Zephyr");
+        }
+        const shown = formulas(evaluation.explain(person.id, "line.ZZ.tax"));
+        expect(shown.filter((formula) => placeholder.test(formula)), `${name}, ${person.id}`).toEqual([]);
+        // The reason the return gives is the one its explanation shows.
+        for (const reason of refused) expect(shown.join("\n"), `${name}, ${person.id}`).toContain(reason);
+      }
+    }
+    // A line for each dependant is explained in the same words as its reason (none of 2026's has the state's words yet).
+    const text = 'unsupported("A dependant of yours lived outside {state}, which {partYearForm} asks about")';
+    const withChild: RuleSet = { ...rules, lines: new Map(rules.lines).set("ZZ.child", { id: "ZZ.child", label: "A dependant outside Zephyr", text, formula: parseFormula(text), each: "dependant" }) };
+    const family: EngineInput = { ...single("ZZ"), family: { maritalStatus: "single", dependants: [{ id: "d1", name: "Sam Example", birthDate: "2016-06-01" }] } };
+    const [child] = new Evaluation(withChild, family).explain("p1", "dependants.ZZ.child").inputs;
+    expect(child!.formula).toBe('unsupported("A dependant of yours lived outside Zephyr, which Form ZZ-40NR asks about")');
+    expect(child!.notes).toEqual(["A dependant of yours lived outside Zephyr, which Form ZZ-40NR asks about"]);
+  });
+
   it("reads the hooks its file fills in: its filing requirement, and whether a couple's return is joint", () => {
     // Under Zephyr's $10,000 threshold: prepared all the same, and said not to be required.
     const low = single("ZZ", { slips: [w2("w1", "p1", { "1": "8000", "2": "0", "4": "496", "5": "8000", "6": "116", "15": "ZZ", "16": "8000", "17": "300" })] });
@@ -260,10 +303,10 @@ describe("Washington's capital gains excise tax (2026)", () => {
   // SUG-7124's cases (test/golden/us-2026/wa-cgt-*.json): what Finish and the worksheet say of the return Taxi doesn't
   // prepare, after the worksheet's "Washington has no state income tax return for wages and interest".
   const rules = rulesFor("us", 2026)!;
-  const notes = (name: string) => {
+  const notes = (name: string, personId = "p1") => {
     const golden = JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput };
     const evaluation = new Evaluation(rules, golden.input);
-    const [finish, worksheet] = [notesOf(rules, evaluation, "p1", "finish"), notesOf(rules, evaluation, "p1", "worksheet")];
+    const [finish, worksheet] = [notesOf(rules, evaluation, personId, "finish"), notesOf(rules, evaluation, personId, "worksheet")];
     expect(worksheet).toEqual(finish);
     return finish.filter((note) => note.includes("Washington"));
   };
@@ -286,6 +329,13 @@ describe("Washington's capital gains excise tax (2026)", () => {
     expect(notes("wa-cgt-carryover-may-be-due")).toEqual([
       `Washington capital gains excise tax: a Washington capital gains excise tax return may be due. Your long-term capital gains are $320,000.00 before the $40,000.00 loss carried over from earlier years (Schedule D, lines 15 and 14), more than Washington's 2026 standard deduction of $290,000. Washington doesn't subtract a loss carried over from a sale made before 2022, or from a sale that was exempt or made while Washington wasn't your home. ${counted}. ${tail}`,
     ]);
+    // A couple who both lived in Washington, in the carryover band (line 15 $280,000, $320,000 before the carryover):
+    // their only "may be due", with one deduction for the two of them, on each spouse's Finish.
+    for (const personId of ["p1", "p2"]) {
+      expect(notes("wa-cgt-joint-both-wa-carryover", personId), personId).toEqual([
+        `Washington capital gains excise tax: a Washington capital gains excise tax return may be due. Your long-term capital gains are $320,000.00 before the $40,000.00 loss carried over from earlier years (Schedule D, lines 15 and 14), more than Washington's 2026 standard deduction of $290,000, which is one for the two of you. Washington doesn't subtract a loss carried over from a sale made before 2022, or from a sale that was exempt or made while Washington wasn't your home. ${counted}. ${tail}`,
+      ]);
+    }
     expect(notes("wa-cgt-joint-spouse-elsewhere")).toEqual([
       `Washington capital gains excise tax: a Washington capital gains excise tax return may be due. Your long-term capital gains are $310,000.00 (Schedule D, line 15), more than Washington's 2026 standard deduction of $290,000, which is one for the two of you. ${elsewhere}. ${counted}. ${tail}`,
     ]);
@@ -376,5 +426,68 @@ describe("every 2026 state with a folder of its own", () => {
         expect(rules.states.find((each) => each.code === code)!.agency, `${year} ${code}: its agency and site, for its forms not out yet`).toBeDefined();
       }
     }
+  });
+});
+
+describe("the compile checks of the state machinery (rules.ts loadRuleSet)", () => {
+  // Each refuses rules that break it, naming the entry and what is wrong; 2026's rules as compiled pass them all.
+  type Note = NonNullable<CompiledRules["notes"]>[number];
+  const compiled = compiledRulesFor("us", 2026)!;
+  const load = (change: (rules: CompiledRules) => CompiledRules) => () => loadRuleSet(change(compiled));
+  const withLine = (id: string, line: Partial<CompiledRules["lines"][string]>) => load((rules) => ({ ...rules, lines: { ...rules.lines, [id]: { ...rules.lines[id]!, ...line } } }));
+  const withState = (fields: Partial<NonNullable<CompiledRules["states"]>[string]>) => load((rules) => ({ ...rules, states: { ...rules.states, CA: { ...rules.states!.CA!, ...fields } } }));
+  const withNote = (id: string, change: (note: Note) => Note) => load((rules) => ({ ...rules, notes: rules.notes!.map((note) => (note.id === id ? change(note) : note)) }));
+
+  it("loads 2026's rules as compiled", () => {
+    expect(load((rules) => rules)).not.toThrow();
+  });
+
+  it("takes the state's words only in an unsupported() reason, and a note's date only in a note", () => {
+    // A reason names the state of its return; nothing writes the state's words into a label, a note or a form to add.
+    expect(withLine("ST.scopeSpouse", { formula: 'unsupported("Your {stateForm} is for {state}")' })).not.toThrow();
+    expect(withLine("ST.scopeSpouse", { label: "Spouses in two states, for {state}" })).toThrow("lines.ST.scopeSpouse: {state} isn't a year");
+    expect(withNote("WACGTNONE", (note) => ({ ...note, text: `${note.text} on your {stateForm}` }))).toThrow("notes.WACGTNONE: {stateForm} isn't a year");
+    // {due} is a note's, and only a note's.
+    expect(withNote("WACGTNONE", (note) => ({ ...note, text: `${note.text}, by {due}` }))).not.toThrow();
+    expect(withLine("ST.scopeSpouse", { formula: 'unsupported("File it by {due}")' })).toThrow("lines.ST.scopeSpouse: {due} isn't a year");
+    const [form] = compiled.formsToAdd;
+    expect(load((rules) => ({ ...rules, formsToAdd: [{ ...form!, why: `${form!.why} by {due}` }, ...rules.formsToAdd.slice(1)] }))).toThrow(`formsToAdd.${form!.id}: {due} isn't a year`);
+  });
+
+  it("refuses a box that holds other names too but isn't a code box", () => {
+    const otherNames = (boxes: string[]) => load((rules) => ({ ...rules, slips: { ...rules.slips, W2: { ...rules.slips.W2!, otherNames: boxes } } }));
+    expect(otherNames(["20"])).not.toThrow();
+    expect(otherNames(["20", "1"])).toThrow("slips.W2: box 1 holds other names too, so it is a code box: give it its codes");
+  });
+
+  it("refuses a state's hooks that name no line, its agency or its site alone, and a site that isn't a host name", () => {
+    expect(withState({ joint: "US.joint", required: "CAL.files" })).not.toThrow();
+    expect(withState({ joint: "CA.typo" })).toThrow("states.CA: No line CA.typo");
+    expect(withState({ required: "CA.typo" })).toThrow("states.CA: No line CA.typo");
+    expect(withState({ agency: "Franchise Tax Board", site: "ftb.ca.gov" })).not.toThrow();
+    expect(withState({ agency: "Franchise Tax Board" })).toThrow("states.CA: Name its agency and its site together");
+    expect(withState({ site: "ftb.ca.gov" })).toThrow("states.CA: Name its agency and its site together");
+    expect(withState({ agency: "Franchise Tax Board", site: "https://www.ftb.ca.gov/" })).toThrow("states.CA: Its site is a host name, such as tax.illinois.gov, not https://www.ftb.ca.gov/");
+  });
+
+  it("refuses a note's sentence whose when isn't yes or no, and an amount it names of no line or of a line for each dependant", () => {
+    const more = (part: { when: string; text: string }) => withNote("WACGTMAY", (note) => ({ ...note, more: [...note.more!, part] }));
+    expect(more({ when: "line.WA.carryBand == 1", text: "Gains of {line.WA.longTermGain}" })).not.toThrow();
+    expect(more({ when: "line.WA.longTermGain", text: "More" })).toThrow("notes.WACGTMAY: A sentence's when must be a yes/no value");
+    expect(more({ when: "true", text: "Gains of {line.WA.typo}" })).toThrow("notes.WACGTMAY: {line.WA.typo}: no line WA.typo");
+    expect(withNote("WACGTMAY", (note) => ({ ...note, text: `${note.text}, {line.WA.typo}` }))).toThrow("notes.WACGTMAY: {line.WA.typo}: no line WA.typo");
+    expect(withNote("WACGTMAY", (note) => ({ ...note, text: `${note.text}, {line.DEP.livedWithYou}` }))).toThrow(
+      "notes.WACGTMAY: {line.DEP.livedWithYou}: a line for each dependant has no amount on the return",
+    );
+  });
+
+  it("takes a text fact as a code in sumWhere, beside codes in quotes it checks, and nothing else", () => {
+    const formula = (text: string) => withLine("ST.ownWages", { formula: text });
+    expect(formula("sumWhere(W2.box16, W2.box15, spouse.person.province)")).not.toThrow();
+    expect(formula('sumWhere(W2.box16, W2.box15, person.province, "PA")')).not.toThrow();
+    expect(formula('sumWhere(W2.box16, W2.box15, person.province, "ZZ")')).toThrow("sumWhere: W2 box 15 holds AL, AK");
+    expect(formula("sumWhere(W2.box16, W2.box15, line.F1040.11a)")).toThrow(
+      "sumWhere takes a slip box of amounts, a code box of the same slip type, then the codes in quotes or as text facts (person.province)",
+    );
   });
 });

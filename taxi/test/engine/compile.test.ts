@@ -61,7 +61,9 @@ function stored(chain: SourceYear[]): Record<string, unknown> {
 }
 
 describe("compiling rule files", () => {
-  it("keeps the committed JSON in step with the YAML, a file for each year and each of its state folders (run npm run rules)", () => {
+  it("compiles every rule folder without error, and the app bundles what it compiles: a file for each year and each of its state folders", () => {
+    // npm test runs npm run rules first (package.json's pretest), which writes the files: they aren't in git. A file
+    // that differs here was written before a change to rules/: run npm run rules.
     const expected: string[] = [];
     for (const name of ruleSetNames()) {
       for (const [file, text] of storedTexts(name)) {

@@ -41,6 +41,12 @@ describe("the US help that led to wrong amounts, for 2026 (and 2025)", () => {
     for (const id of ["itemRealEstateTax", "itemPersonalPropertyTax"]) expect(rules.questions.get(id)!.ask).toMatch(/paid to a U\.S\. state or local government$/);
     expect(help("itemRealEstateTax")).toMatch(/to a U\.S\. state or local government on your home or land.*foreign real estate taxes aren't deductible \(Schedule A, line 5b\)/);
     expect(help("itemPersonalPropertyTax")).toMatch(/charged by a U\.S\. state or local government\. Foreign personal property taxes aren't deductible \(Schedule A, line 5c\)/);
+    // California (Schedule CA (540), line 6, column C) and New York (IT-196, line 8) may still allow foreign real estate
+    // taxes, which Taxi's state returns don't take yet; the personal property help says nothing of them.
+    for (const year of [2025, YEAR]) {
+      expect(help("itemRealEstateTax", year)).toMatch(/\(Schedule A, line 5b\)\. California and New York may allow them on their own returns, but Taxi doesn't take them there yet, so your state tax may come out too high\.$/);
+      expect(help("itemPersonalPropertyTax", year)).not.toMatch(/California|New York/);
+    }
   });
 
   it("leaves pre-tax premiums out of medical expenses, and limits long-term care premiums by age at the year's end", () => {

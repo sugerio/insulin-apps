@@ -89,6 +89,10 @@ const ALWAYS_ZERO: Record<string, string> = {
   "ST.scopeSpouse": "spouses filing jointly who lived in two states: zero, or says so",
   "ST.scopeResidency": "a part-year resident or nonresident of the state: zero, or says so",
   "ST.scopeOtherState": "wages or state tax withheld for another state: zero, or says so",
+  // Ohio (2026, rules/us/2026/states/oh/): each OH scope line is zero, or says what Ohio's IT 1040 doesn't handle
+  // (test/engine/ohio.test.ts checks each says so and stops the printing).
+  "OH.scope": "situations Ohio's return doesn't handle (ST.scope, Ohio's refusals and the spouse's): zero, or says so",
+  "OH.ownScope": "the Ohio refusals of the person's own facts: zero, or says so",
 };
 
 /** A pattern that matches exactly these line ids. */

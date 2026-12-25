@@ -91,6 +91,6 @@ describe("the 2026 US property tax asks on Deductions", () => {
     expect(within(onReturn).getByLabelText("Real estate taxes paid to a U.S. state, territory or local government")).toBeTruthy();
     expect(within(onReturn).getByLabelText("Personal property taxes paid to a U.S. state, territory or local government")).toBeTruthy();
     const where = "a U.S. state, the District of Columbia, a U.S. territory such as Puerto Rico or Guam, or a local government in one of them";
-    expect(within(onReturn).getByText((_, node) => node?.textContent?.startsWith(`Property tax you paid in ${YEAR} to ${where}, on your home or land`) === true && node.children.length === 0)).toBeTruthy();
+    expect(within(onReturn).getByText((_, node) => node?.textContent?.startsWith(`Property tax you paid in ${YEAR} on your home or land, yourself or through your lender (box 10 of a Form 1098 often shows it), to ${where}.`) === true && node.children.length === 0)).toBeTruthy();
   });
 });

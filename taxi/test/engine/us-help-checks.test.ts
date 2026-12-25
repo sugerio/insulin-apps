@@ -44,7 +44,7 @@ describe("the US help that led to wrong amounts, for 2026 (and 2025)", () => {
     for (const year of [2025, YEAR]) {
       expect(rulesFor("us", year)!.questions.get("itemRealEstateTax")!.ask).toBe("Real estate taxes paid to a U.S. state, territory or local government");
       expect(rulesFor("us", year)!.questions.get("itemPersonalPropertyTax")!.ask).toBe("Personal property taxes paid to a U.S. state, territory or local government");
-      expect(help("itemRealEstateTax", year)).toContain(`Property tax you paid in ${year} to ${where}, on your home or land, yourself or through your lender`);
+      expect(help("itemRealEstateTax", year)).toContain(`Property tax you paid in ${year} on your home or land, yourself or through your lender (box 10 of a Form 1098 often shows it), to ${where}. Not property tax`);
       expect(help("itemPersonalPropertyTax", year)).toContain(`charged by ${where}. Foreign personal property taxes aren't deductible (Schedule A, line 5c).`);
     }
     expect(help("itemRealEstateTax")).toMatch(/Not property tax paid to another country: foreign real estate taxes aren't deductible \(Schedule A, line 5b\)/);

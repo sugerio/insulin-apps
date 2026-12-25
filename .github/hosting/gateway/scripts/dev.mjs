@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { appsFromArgs, gatewayDir, limitCatalogsSql, writeDevConfigs } from './app-config.mjs'
+import { writeDocs } from './build-docs.mjs'
 
 export const wrangler = join(gatewayDir, 'node_modules', '.bin', process.platform === 'win32' ? 'wrangler.cmd' : 'wrangler')
 export const DEV_STATE = join(gatewayDir, '.dev', 'state')
@@ -21,11 +22,14 @@ function run(args, { stdio = 'inherit', state }) {
 }
 
 /**
- * Writes the configs, applies every D1 migration and starts `wrangler dev`; resolves with the running child. Used by
- * `npm run dev` and by the docs' screenshots (.github/hosting/docs/screenshots.mjs), which pass their own state
- * directory, variables and stdio.
+ * Writes the docs module and the configs, applies every D1 migration and starts `wrangler dev`; resolves with the
+ * running child. Used by `npm run dev` and by the docs' screenshots (.github/hosting/docs/screenshots.mjs), which pass
+ * their own state directory, variables and stdio.
  */
 export async function startDev({ apps = ['stub'], port = '8787', state = DEV_STATE, gatewayVars, appVars, stdio = 'inherit', https = false } = {}) {
+  // The docs module isn't committed (scripts/build-docs.mjs): written from this checkout's pages, with a placeholder
+  // for a screenshot or diagram still to come, so the stack starts while a page is being written.
+  await writeDocs({ allowTodo: true, allowMissingImages: true })
   const configs = await writeDevConfigs(apps, { gatewayVars, appVars, port, https })
   await run(['d1', 'migrations', 'apply', 'DB', '--local', '--config', configs.gateway], { stdio, state })
   // As the deploy does after the gateway's migrations (DESIGN.md §8.8), so the console manages the apps' limits.

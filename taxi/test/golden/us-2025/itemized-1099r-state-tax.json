@@ -28,6 +28,8 @@
 "hasIraContribution":false,
 "hasItemized":true,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "indirectRollover":false,
 "itemMedical":"0",

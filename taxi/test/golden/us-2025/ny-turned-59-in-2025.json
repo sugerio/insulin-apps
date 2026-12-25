@@ -27,6 +27,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "indirectRollover":false,
 "iraBasis":false,
 "paidForCare":false,

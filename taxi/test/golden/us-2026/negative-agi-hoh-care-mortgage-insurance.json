@@ -49,6 +49,8 @@
 "hasIraContribution":false,
 "hasItemized":true,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":true,
 "shortLossCarryover":"5000",
 "longLossCarryover":"0",

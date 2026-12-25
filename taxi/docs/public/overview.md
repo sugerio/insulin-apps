@@ -135,6 +135,11 @@ The US return covers:
   0%, 15% or 20% (the Qualified Dividends and Capital Gain Tax Worksheet). Foreign tax on these forms of $300 or less
   ($600 jointly) is a credit, without Form 1116, when all the income from outside the United States is interest and
   dividends on Forms 1099: someone living in the United States with such tax is asked whether they had any other.
+  Income asks each adult about a qualified opportunity fund, and about sales not on a broker's 1099-B or a loan they
+  made or a stock or bond they owned that became worthless; and someone with a 1099-B about shares from an employer
+  plan or a sale on a 1099-B that needs a correction the 1099-B doesn't make. A 1099-B also takes its Ordinary,
+  Collectibles, QOF and "loss not allowed" checkboxes (boxes 2, 3 and 7) and its futures boxes 8 to 11. Each of these
+  is refused, below.
 - Living in Canada: Canadian wages, interest and dividends in US dollars, and the foreign tax credit for the Canadian
   income tax on Form 1116 (the general and passive categories, the high-tax kickout), or the foreign earned income
   exclusion on Form 2555 for a qualifying period of the whole tax year, with hints when the other way would cost less this
@@ -245,7 +250,14 @@ The US return covers:
 
 These come in later versions: allocated tips (box 8 of the W-2) and unreported tips (Form 4137), a business loss, a
 household employee (Schedule H), other income (unemployment,
-rent, alimony and the like: asked on Income), sales that need Form 8949, the 28% and section 1250 rates (the Schedule D
+rent, alimony and the like: asked on Income), sales that need Form 8949 (among them a 1099-B with box 2's Ordinary,
+box 3's Collectibles or QOF, or box 7 checked, and shares from an employer plan or a sale on a 1099-B that needs a
+correction the 1099-B doesn't make), an investment in a qualified opportunity fund (Form 8997, with Form 8949), sales
+and exchanges not on a broker's 1099-B (real estate, a home with a Form 1099-S or a gain you can't exclude in full,
+collectibles and other personal items, business property on Form 4797, installment sales on Form 6252, like-kind
+exchanges on Form 8824, a fund's undistributed gain on Form 2439, a gain on property destroyed, stolen or condemned,
+on Form 4684 for a casualty or theft), a loan you made or a stock or bond you owned that became worthless (Form 8949),
+futures and other section 1256 contracts (Form 6781, a 1099-B's boxes 8 to 11), the 28% and section 1250 rates (the Schedule D
 Tax Worksheet), foreign tax on Forms 1099 over $300 without Canadian tax (Form 1116 is prepared only for Canadian tax),
 Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian mutual funds (Form 8621), self-employment abroad,
 income from a country other than Canada, itemized deductions with Form 1116, a qualifying period of part of the year for

@@ -27,6 +27,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "studentLoanInterest":"600",
 "paidForCare":false,
 "registeredPartnerInCommunityState":false,

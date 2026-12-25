@@ -30,6 +30,8 @@
 "hasIraContribution":false,
 "hasItemized":true,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "itemMedical":"10000",
 "itemStateTax":"0",
 "itemRealEstateTax":"9000",
@@ -68,6 +70,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "digitalAssets":false,
 "hasValidSSN":true,
 "died":"no"

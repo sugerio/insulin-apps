@@ -55,7 +55,8 @@
 "qualifiedOvertime":"0",
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"unreportedTips":"no"
+"unreportedTips":"no",
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":false,
@@ -103,7 +104,8 @@
 "qualifiedOvertime":"0",
 "businessTips":"3000",
 "unreportedTips":"no",
-"notaryFees":false
+"notaryFees":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

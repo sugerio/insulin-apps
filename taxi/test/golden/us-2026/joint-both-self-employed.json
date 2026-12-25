@@ -55,7 +55,8 @@
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
 "qbiLossCarryforward":false,
-"notaryFees":false
+"notaryFees":false,
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":false,
@@ -99,7 +100,8 @@
 "hasValidSSN":true,
 "died":"no",
 "qbiLossCarryforward":false,
-"notaryFees":false
+"notaryFees":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

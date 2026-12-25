@@ -52,7 +52,8 @@
 "businessUtilities":"0",
 "businessOtherExpenses":"0",
 "notaryFees":true,
-"qbiLossCarryforward":false
+"qbiLossCarryforward":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

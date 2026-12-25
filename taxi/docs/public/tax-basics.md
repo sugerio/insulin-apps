@@ -232,7 +232,8 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   M, N, Q, R, T, Z and II, a checked Statutory employee box (box 13) and railroad retirement (RRTA) in box 14 (14a
   from 2026). Codes D, E, F, G, S, AA, BB and EE over the lowest plan limit ($16,500 for 2025, $17,000 for 2026), not
   all designated Roth contributions (AA, BB and EE), ask whether they were over your plan's limit, and code P whether your moving expenses were different: a Yes isn't worked
-  out yet. A Form 1099-INT from a bank that paid you $10 or more of interest (bond premium in its boxes 11 to 13 isn't
+  out yet. With W-2 wages or a business, Taxi asks whether you received Medicaid waiver payments for caring for
+  someone who lived in your home with you, which may be nontaxable (Schedule 1, line 8s): a Yes isn't worked out yet. A Form 1099-INT from a bank that paid you $10 or more of interest (bond premium in its boxes 11 to 13 isn't
   worked out yet: the return says so), and a Form 1099-DIV for dividends. A Form 1099-B from a broker for what you sold. A Form 1099-R for
   money from an IRA or pension, and a Form SSA-1099 for social security benefits. A Form 1099-NEC from a business that
   paid you $600 or more as a contractor; notary public fees in your business (no self-employment tax) and a loss

@@ -107,7 +107,8 @@
 "canadianInvestmentTax":"0",
 "w2WagesWorkInCanada":"85000",
 "claimForeignExclusion":false,
-"coveredByPlan":true
+"coveredByPlan":true,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

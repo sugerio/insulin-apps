@@ -40,7 +40,8 @@
 "died":"no",
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
-"qbiLossCarryforward":false
+"qbiLossCarryforward":false,
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":false,
@@ -84,7 +85,8 @@
 "businessUtilities":"0",
 "businessOtherExpenses":"0",
 "notaryFees":false,
-"qbiLossCarryforward":true
+"qbiLossCarryforward":true,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

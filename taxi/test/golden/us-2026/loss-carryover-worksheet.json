@@ -37,7 +37,8 @@
 "died":"no",
 "hasMarketplace":false,
 "shortLossCarryover":"4000",
-"longLossCarryover":"0"
+"longLossCarryover":"0",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

@@ -39,7 +39,8 @@
 "hasMarketplace":false,
 "paidHalfOfHome":false,
 "hasValidSSN":true,
-"qbiLossCarryforward":true
+"qbiLossCarryforward":true,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

@@ -131,3 +131,55 @@ describe("the earned income and business questions the US return asks (SUG-9845)
     }
   });
 });
+
+// Medicaid waiver payments for care given in the person's home (SUG-9845, from SUG-10050 §7 O2, hand-over SUG-10064):
+// nontaxable ones in W-2 box 1, or on a 1099-NEC or 1099-MISC of a home care business, come off on Schedule 1, line 8s
+// (or as a Schedule C expense), which Taxi doesn't work out. The golden cases (us-2026: medicaid-waiver-*.json,
+// joint-spouse-medicaid-waiver-refused.json) give the words and the lines.
+describe("Medicaid waiver payments in wages or a business (SUG-9845)", () => {
+  const OWN = /^Medicaid waiver payments for caring for someone who lived in your home with you may be nontaxable: /;
+  const SPOUSE = /^Your spouse's Medicaid waiver payments for caring for someone who lived in their home with them may be nontaxable: /;
+  const unhandled = (input: EngineInput, personId = "p1") => new Evaluation(rules2026, input).result().people.find((each) => each.personId === personId)!.unhandled;
+
+  it("asks each person with wages in box 1 of a W-2 or self-employment income, each spouse their own, and no one else", () => {
+    const wages = golden("medicaid-waiver-no");
+    expect(asked(wages)).toContain("medicaidWaiverPayments");
+    // A W-2 with nothing in box 1 holds none of them: its code II has its own refusal.
+    expect(asked(withBoxes(wages, { 1: "0" }))).not.toContain("medicaidWaiverPayments");
+    // A business without a W-2 (sbiz-notary-refused.json's), and no wages and no business (interest only).
+    expect(asked(golden("sbiz-notary-refused"))).toContain("medicaidWaiverPayments");
+    expect(asked(golden("medicaid-waiver-not-asked"))).not.toContain("medicaidWaiverPayments");
+    // On a joint return, one spouse with a W-2 and the other with a business: each is asked their own.
+    const joint = golden("joint-spouse-medicaid-waiver-refused");
+    expect([asked(joint, "p1"), asked(joint, "p2")].map((questions) => questions.includes("medicaidWaiverPayments"))).toEqual([true, true]);
+    // 2025 shares the question and its refusal.
+    const year2025 = { ...wages, year: 2025 };
+    expect(asked(year2025, "p1", rules2025)).toContain("medicaidWaiverPayments");
+  });
+
+  it("refuses a Yes in the person's own words or the spouse's, through wages or a business", () => {
+    expect(unhandled(golden("medicaid-waiver-w2-refused"))).toEqual([expect.stringMatching(OWN)]);
+    // A business's Medicaid waiver payments, the person's own.
+    expect(unhandled(withAnswers(golden("sbiz-notary-refused"), { notaryFees: false, medicaidWaiverPayments: true }))).toEqual([expect.stringMatching(OWN)]);
+    // The spouse's through a business (the golden case), and through a W-2: named on the joint return.
+    expect(unhandled(golden("joint-spouse-medicaid-waiver-refused"))).toEqual([expect.stringMatching(SPOUSE)]);
+    const spouseWages = withAnswers(withBoxes(golden("joint-spouse-w2-code-h-refused"), { "12H": "0" }, 1), { medicaidWaiverPayments: true }, "p2");
+    expect(unhandled(spouseWages)).toEqual([expect.stringMatching(SPOUSE)]);
+    // The person's own Yes on a joint return, in the person's words.
+    const own = withAnswers(withAnswers(golden("joint-spouse-medicaid-waiver-refused"), { medicaidWaiverPayments: false }, "p2"), { medicaidWaiverPayments: true });
+    expect(unhandled(own)).toEqual([expect.stringMatching(OWN)]);
+    // A No changes nothing: the golden case's lines are today's (medicaid-waiver-no.json).
+    expect(unhandled(golden("medicaid-waiver-no"))).toEqual([]);
+  });
+
+  it("changes nothing with a Yes where it isn't asked: no line, message, form or note", () => {
+    const stale: [string, EngineInput][] = [
+      ["no wages and no business", withAnswers(golden("medicaid-waiver-not-asked"), { medicaidWaiverPayments: false })],
+      ["a W-2 with nothing in box 1", withBoxes(golden("medicaid-waiver-no"), { 1: "0", 2: "0", 4: "0", 5: "0", 6: "0" })],
+    ];
+    for (const [what, input] of stale) {
+      expect(shown(withAnswers(input, { medicaidWaiverPayments: true })), what).toEqual(shown(input));
+      expect(shown(input)[0]!.unhandled, what).toEqual([]);
+    }
+  });
+});

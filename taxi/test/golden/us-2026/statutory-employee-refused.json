@@ -35,7 +35,8 @@
 "hasMarketplace":false,
 "hasRothContribution":false,
 "qualifiedOpportunityFund":false,
-"hasOtherSales":false
+"hasOtherSales":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

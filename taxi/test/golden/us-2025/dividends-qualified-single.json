@@ -37,7 +37,8 @@
 "died":"no",
 "hasMarketplace":false,
 "foreignIncomeBeyond1099":false,
-"qbiLossCarryforward":false
+"qbiLossCarryforward":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

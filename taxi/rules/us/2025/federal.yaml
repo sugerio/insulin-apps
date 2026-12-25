@@ -606,7 +606,7 @@ lines:
     formula: >-
       line.SCOPE.residency + line.SCOPE.widowed + line.SCOPE.kiddie + line.SCOPE.care + line.SCOPE.otherIncome + line.SCOPE.investments + line.SCOPE.retirement
       + line.SCOPE.communityProperty + line.SCOPE.foreign + line.SCOPE.ftc + line.SCOPE.feie + line.SCOPE.died + line.SCOPE.marketplace + line.SCOPE.digitalAssets
-      + line.SCOPE.ira + line.SCOPE.tips + line.SCOPE.dividends + line.SCOPE.socialSecurity + line.SCOPE.w2 + line.SCOPE.w2Form + line.SCOPE.selfEmployment
+      + line.SCOPE.ira + line.SCOPE.tips + line.SCOPE.dividends + line.SCOPE.socialSecurity + line.SCOPE.w2 + line.SCOPE.w2Form + line.SCOPE.selfEmployment + line.SCOPE.medicaidWaiver
   SCOPE.residency:
     label: A nonresident or dual-status alien
     formula: >-
@@ -636,6 +636,20 @@ lines:
       if(answer.hasOtherIncome, unsupported("Other income (unemployment, rent, alimony, gambling and the like) isn't worked out by this app yet, so this return can't be printed until it is"), 0)
       + if(line.US.joint == 1, if(spouse.answer.hasOtherIncome,
       unsupported("Your spouse has other income (unemployment, rent, alimony, gambling and the like), which isn't worked out by this app yet, so this return can't be printed until it is"), 0), 0)
+  # Medicaid waiver payments in W-2 box 1, or in a business's income (medicaidWaiverPayments, SUG-10050 §7 O2): asked of a
+  # person with wages in box 1 of a W-2 (the slips hasWages adds) or self-employment income, and only then read, so a Yes
+  # left from before changes nothing. Each person's own, and on a joint return the spouse's, read from this side.
+  SCOPE.medicaidWaiver:
+    label: Medicaid waiver payments this app doesn't work out yet
+    formula: >-
+      if(sum(W2.box1) > 0 or answer.hasSelfEmployment, if(answer.medicaidWaiverPayments,
+      unsupported("Medicaid waiver payments for caring for someone who lived in your home with you may be nontaxable: the nontaxable part comes off on Schedule 1, line 8s, or as a Schedule C expense in a home care business, and you can choose to count it as earned income for the earned income credit and the additional child tax credit. This app doesn't work these out yet"), 0), 0)
+      + if(line.US.joint == 1, if(sum(spouse.W2.box1) > 0 or spouse.answer.hasSelfEmployment, if(spouse.answer.medicaidWaiverPayments,
+      unsupported("Your spouse's Medicaid waiver payments for caring for someone who lived in their home with them may be nontaxable: the nontaxable part comes off on Schedule 1, line 8s, or as a Schedule C expense in a home care business, and your spouse can choose to count it as earned income for the earned income credit and the additional child tax credit. This app doesn't work these out yet"), 0), 0), 0)
+    source: >-
+      Instructions for Form 1040, line 1d (Medicaid waiver payments) and Schedule 1, line 8s (nontaxable amount of
+      Medicaid waiver payments included on Form 1040, line 1a or 1d), draft 2026 edition p. 96; Instructions for Schedule
+      C, line 1, Medicaid waiver payments, and Part V; Notice 2014-7, 2014-4 I.R.B. 445
   SCOPE.investments:
     label: Investment income this app doesn't take yet
     formula: "line.US.ownBrokerUnsupported + if(line.US.joint == 1, spouse.line.US.ownBrokerUnsupported, 0) + line.US.salesScope"

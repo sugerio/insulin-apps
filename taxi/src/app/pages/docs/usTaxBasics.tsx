@@ -211,7 +211,10 @@ export const usTaxBasics: DocTopic = {
               expenses reimbursed to a member of the Armed Forces, it asks whether your moving expenses were different. A Yes to either isn't
               worked out yet, and the return says so. Work income without a W-2 (wages as a household employee, tips you didn't report to
               your employer, Medicaid waiver payments, wages on Form 8919, strike or lockout benefits) is Other income on Income, which Taxi
-              doesn't take yet: the return says so.
+              doesn't take yet: the return says so. So is a taxable scholarship, fellowship grant or stipend not on a W-2 (Schedule 1, line
+              8r). With W-2 wages or a business, Income asks whether you received Medicaid waiver payments for caring for someone who lived in
+              your home with you: they may be nontaxable even in box 1 or on a Form 1099 (Schedule 1, line 8s), which Taxi doesn't work out
+              yet, so a Yes is said on the return.
             </li>
             <li>
               <b>Form 1099-INT:</b> interest from a bank, sent when it paid you $10 or more. Bond premium (boxes 11 to 13) lowers the

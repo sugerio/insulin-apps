@@ -46,7 +46,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "caHomeownerExemption":true,
-"livedApartAllYear":true
+"livedApartAllYear":true,
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":true,
@@ -78,7 +79,8 @@
 "digitalAssets":false,
 "died":"no",
 "caPaidRent":true,
-"caHomeownerExemption":false
+"caHomeownerExemption":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

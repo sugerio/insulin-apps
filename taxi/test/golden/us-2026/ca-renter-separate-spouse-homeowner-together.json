@@ -51,7 +51,8 @@
 "partnerNotMarried":false,
 "caHomeownerExemption":false,
 "caSpouseHomeownerExemption":true,
-"livedApartAllYear":false
+"livedApartAllYear":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

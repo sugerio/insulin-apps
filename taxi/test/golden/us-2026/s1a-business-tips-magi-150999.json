@@ -55,7 +55,8 @@
 "businessTips":"4000",
 "unreportedTips":"no",
 "qbiLossCarryforward":false,
-"notaryFees":false
+"notaryFees":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

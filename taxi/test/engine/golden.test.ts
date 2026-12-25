@@ -49,6 +49,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.w2": "W-2 box 12 codes and box 13's Statutory employee box this app doesn't work out: zero, or says so (us-2026 w2-*.json, joint-spouse-w2-*.json, statutory-employee-refused.json)",
   "SCOPE.w2Form": "railroad retirement in box 14 (14a from 2026), and Trump account contributions over $2,500 (2026): zero, or says so (us-2026 w2-rrta-refused.json, w2-trump-account-*.json)",
   "SCOPE.selfEmployment": "notary public fees in a business: zero, or says so (us-2026 sbiz-notary-refused.json, joint-spouse-notary-refused.json)",
+  "SCOPE.medicaidWaiver": "Medicaid waiver payments in W-2 wages or a business: zero, or says so (us-2026 medicaid-waiver-w2-refused.json, joint-spouse-medicaid-waiver-refused.json)",
   "US.ownBrokerUnsupported": "one person's 1099-B summaries that need Form 8949: zero, or says so",
   "US.salesScope": "sales the return can't report yet (a 1099-B's checkboxes, a cost to correct, a qualified opportunity fund, sales not on a 1099-B): zero, or says so (test/engine/us-sales-screening.test.ts)",
   "US.ownRetirementScope": "one person's Forms 1099-R this app doesn't work out: zero, or says so",

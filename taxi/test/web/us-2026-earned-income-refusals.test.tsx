@@ -9,7 +9,8 @@ import { clickWhenEnabled, pageSave, renderApp } from "./support.tsx";
 
 // The W-2 facts the 2026 US return refuses (SUG-9845; rules/us/2025/screening.yaml SCOPE.w2): Income asks about excess
 // deferrals only over the lowest plan limit, a yes added there is saved and refused on Finish, and a W-2 code that
-// changes the return beyond box 1 is refused there too, so nothing prints. The United States' 2026 is opened here as it
+// changes the return beyond box 1 is refused there too, so nothing prints. So is a yes to Medicaid waiver payments,
+// asked of someone with W-2 wages (federal.yaml SCOPE.medicaidWaiver). The United States' 2026 is opened here as it
 // will be once its rules are all in (shared/rules/index.ts keeps it closed until then). People, employers and amounts are
 // fictional.
 
@@ -23,6 +24,10 @@ const ASK = "Your elective deferrals for 2026 were more than your plan's limit (
 const EXCESS = "Elective deferrals over the plan limit go on Form 1040, line 1h, which this app doesn't work out yet";
 const COMBAT =
   "A W-2 shows box 12 code Q: nontaxable combat pay counts as earned income for the additional child tax credit and an IRA, and you can choose to count it for the earned income credit (Form 1040, line 1i) and the child and dependent care credit. This app doesn't work it out yet";
+
+const MEDICAID_ASK = "You received Medicaid waiver payments in 2026 for caring for someone who lived in your home with you";
+const MEDICAID =
+  "Medicaid waiver payments for caring for someone who lived in your home with you may be nontaxable: the nontaxable part comes off on Schedule 1, line 8s, or as a Schedule C expense in a home care business, and you can choose to count it as earned income for the earned income credit and the additional child tax credit. This app doesn't work these out yet";
 
 /** No form is downloaded here: a refused return prints nothing. */
 const noForms: FormSource = {
@@ -94,5 +99,19 @@ describe("the 2026 W-2 facts the return refuses", () => {
     expect(within(add).queryByRole("button", { name: `Add ${ASK}` })).toBeNull();
     await router.navigate(router.state.location.pathname.replace(/income$/, "finish"));
     await refusedOnFinish(COMBAT);
+  });
+
+  it("asks on Income about Medicaid waiver payments with a W-2, and a yes added there is refused on Finish, which prints nothing", async () => {
+    const boxes = { 1: "30000", 2: "2400", 4: "1860", 5: "30000", 6: "435" };
+    const { server, router } = await renderApp("/returns/2026-us/income", { seed: (s) => seed(s, boxes, ["medicaidWaiverPayments"]), server: { forms: noForms } });
+    const add = await screen.findByRole("region", { name: "Add to your return" });
+    const button = within(add).getByRole("button", { name: `Add ${MEDICAID_ASK}` });
+    expect(button.textContent).toContain("Payments from a state Medicaid waiver program for care you gave someone living in your home with you may be nontaxable.");
+    expect(button.textContent).toContain("If they appear only in box 12 of your W-2 with code II, answer No: that code has its own message.");
+    fireEvent.click(button);
+    await clickWhenEnabled(pageSave);
+    await waitFor(async () => expect(await storedOf(server)).toMatchObject({ medicaidWaiverPayments: true }));
+    await router.navigate(router.state.location.pathname.replace(/income$/, "finish"));
+    await refusedOnFinish(MEDICAID);
   });
 });

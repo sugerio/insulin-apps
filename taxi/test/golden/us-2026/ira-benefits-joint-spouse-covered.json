@@ -41,7 +41,8 @@
 "earlierMarriageInCommunityState":false,
 "iraContribution":"8600",
 "hasRothContribution":false,
-"coveredByPlan":false
+"coveredByPlan":false,
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":true,
@@ -70,7 +71,8 @@
 "digitalAssets":false,
 "hasValidSSN":true,
 "died":"no",
-"coveredByPlan":true
+"coveredByPlan":true,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

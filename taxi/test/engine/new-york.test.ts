@@ -712,6 +712,11 @@ describe("the 2026 New York questions", () => {
     const after59 = help(rules2026, "nyPensionAfter59");
     expect(after59).toContain("You turned 59½ during 2026");
     expect(after59).toContain("Leave out the government pension you entered for line 26.");
+    // Line 29 leaves code G out, and this answer caps it for someone who turned 59½ in the year: a rollover entered here
+    // would let in pension income from before the birthday (incident SUG-8916 D3).
+    expect(after59).toContain(
+      "The taxable amount of a Form 1099-R with code G (a direct rollover to a Roth IRA or a Roth account, or employer contributions made Roth) doesn't count either: leave it out too.",
+    );
     expect(after59).toContain(
       "Periodic distributions from a government deferred compensation plan (IRC 457), and periodic payments from your own contributions to a supplemental annuity plan funded through salary reduction, aren't a government pension: include them here, unless they are from a plan you entered for line 26, such as the New York City Teachers' Retirement System's 403(b) plan",
     );

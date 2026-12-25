@@ -825,11 +825,12 @@ questions:
     ask: Your taxable pension and IRA income received after you turned 59½
     help: >-
       You turned 59½ during {year}, so New York excludes only the pension, annuity and IRA income paid to you after that
-      day, up to $20,000 (Form IT-201, line 29). Leave out the government pension you entered for line 26. Periodic
-      distributions from a government deferred compensation plan (IRC 457), and periodic payments from your own
-      contributions to a supplemental annuity plan funded through salary reduction, aren't a government pension:
-      include them here, unless they are from a plan you entered for line 26, such as the New York City Teachers'
-      Retirement System's 403(b) plan.
+      day, up to $20,000 (Form IT-201, line 29). Leave out the government pension you entered for line 26. The taxable
+      amount of a Form 1099-R with code G (a direct rollover to a Roth IRA or a Roth account, or employer contributions
+      made Roth) doesn't count either: leave it out too. Periodic distributions from a government deferred compensation
+      plan (IRC 457), and periodic payments from your own contributions to a supplemental annuity plan funded through
+      salary reduction, aren't a government pension: include them here, unless they are from a plan you entered for line
+      26, such as the New York City Teachers' Retirement System's 403(b) plan.
   nyOtherSubtractions:
     type: boolean
     module: income

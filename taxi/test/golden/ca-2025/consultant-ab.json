@@ -13,6 +13,7 @@
 "unusedTuition":"0",
 "tuitionTransfer":"0",
 "hasSelfEmployment":true,
+"businessOutsideProvince":false,
 "hasRentalIncome":false,
 "hasPensionIncome":true,
 "hasEiBenefits":false,

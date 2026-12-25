@@ -12,7 +12,10 @@ hints:
       less, as worked out from what you entered. Filing separately keeps each of you liable only for your own return,
       but it gives up the earned income credit, the education credits, the student loan interest deduction and the tips
       and overtime deductions, and most of the child care credit. To file jointly, choose it on Personal info.
-    when: 'person.role == "self" and line.US.separate == 1 and spouse.line.US.separate == 1'
+    # Filing separately: married filing separately, or a head of household considered unmarried (US.marriedHoh).
+    when: >-
+      person.role == "self" and (line.US.separate == 1 or line.US.marriedHoh == 1)
+      and (spouse.line.US.separate == 1 or spouse.line.US.marriedHoh == 1)
     filingStatus: joint
     onlyIfSaving: true
     effectLabel: Filing jointly saves

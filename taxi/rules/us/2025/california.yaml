@@ -587,9 +587,12 @@ lines:
   CAL.standard:
     label: California standard deduction
     formula: >-
-      if(line.US.claimable == 1, min(line.CAL.basicStandard, max(param.caDependentMinimum, round(line.US.earnedIncome, 0) + param.caDependentEarnedAdd)),
+      if(line.US.claimable == 1, min(line.CAL.basicStandard, max(param.caDependentMinimum, round(line.US.dependentEarned, 0) + param.caDependentEarnedAdd)),
       line.CAL.basicStandard)
-    source: "Form 540, line 18, and Booklet, California Standard Deduction Worksheet for Dependents"
+    source: >-
+      Form 540, line 18, and Booklet, California Standard Deduction Worksheet for Dependents, line 1: "your earned income
+      from line 2 of the 'Standard Deduction Worksheet for Dependents' in the instructions for federal Form 1040", which
+      counts Schedule 1 line 8t (US.dependentEarned)
   SCA.4:
     label: Medical and dental expenses
     formula: "round(line.SA.4, 0)"
@@ -883,17 +886,33 @@ lines:
     source: "3514 Booklet, Young Child Tax Credit: younger than six years old as of the last day of the taxable year"
   CAL.ownEarned:
     label: This person's California earned income
-    formula: 'sumWhere(W2.box16, W2.box15, "CA") + line.SC.31 - line.SE.13'
+    formula: "line.CAL.ownCaWages - line.CAL.ownNqdcPension + line.SC.31 - line.SE.13"
     source: >-
-      3514 Booklet, Step 5: wages subject to California withholding (Form W-2, box 16) and business income less the
-      deductible part of self-employment tax (Worksheet 3)
+      3514 Booklet, Step 5: wages subject to California withholding (Form W-2, box 16) less a pension from a nonqualified
+      plan in them (line 15), and business income less the deductible part of self-employment tax (Worksheet 3)
   CAL.ownCaWages:
     label: This person's California wages, Forms W-2 box 16 with box 15 CA
     formula: 'sumWhere(W2.box16, W2.box15, "CA")'
+  CAL.ownNqdcPension:
+    label: This person's pension or annuity from a nonqualified plan in their California wages
+    formula: 'sumMinWhere(W2.boxNQ, W2.box16, W2.box15, "CA")'
+    source: >-
+      3514 Booklet, line 15: "the amount included on line 13 that you received as a pension or annuity from a nonqualified
+      deferred compensation plan or a nongovernmental IRC Section 457 plan. This amount may be shown on federal Form W-2,
+      box 11": the part of box 1 the person entered as such a pension (box NQ) on each Form W-2 with box 15 CA, at most
+      that W-2's own box 16, the California wages it put on line 13 (SUG-9912 M2)
   F3514.13:
     label: Wages subject to California withholding
     formula: "round(line.CAL.ownCaWages + if(line.US.joint == 1, spouse.line.CAL.ownCaWages, 0), 0)"
     source: "3514 Booklet, line 13: the California wages from federal Form W-2, box 16"
+  F3514.15:
+    label: Pension or annuity from a nonqualified deferred compensation plan or a nongovernmental IRC Section 457 plan
+    formula: "round(line.CAL.ownNqdcPension + if(line.US.joint == 1, spouse.line.CAL.ownNqdcPension, 0), 0)"
+    source: "3514 Booklet, line 15 (line 14, in-home supportive services payments, isn't asked: this app has no such income)"
+  F3514.16:
+    label: California wages less line 15
+    formula: "line.F3514.13 - line.F3514.15"
+    source: "3514 Booklet, line 16: line 13 less lines 14 and 15"
   F3514.19:
     label: California earned income
     formula: "round(line.CAL.ownEarned + if(line.US.joint == 1, spouse.line.CAL.ownEarned, 0), 0)"
@@ -1121,7 +1140,9 @@ notes:
     when: "line.CAL.files == 1 and line.US.claimsDependants == 1"
   # A dependant in the United States can get an ITIN whatever their immigration status, so form FTB 3568 (no
   # identifying number) isn't for them (FTB 3568 instructions, A; Instructions for Form W-7: an ITIN for a dependant
-  # claimed for a tax benefit).
+  # claimed for a tax benefit). One living in Canada or Mexico gets an ITIN only for some of those benefits, never the
+  # credit for other dependents, so FTB 3568 is for them (FTB 3568, Part I, lines 2a and 2b): CADEPNONECAMX (tax check
+  # N4, SUG-9990).
   CADEPNONE:
     text: >-
       No California dependent exemption credit for {name}: Form 540, line 10, counts a dependent only with their SSN or
@@ -1129,7 +1150,25 @@ notes:
       status, so form FTB 3568 isn't for them (FTB 3568 instructions). Once {name} has a number (a social security
       number if they can get one, otherwise an ITIN applied for with Form W-7 with a federal return that claims a tax
       benefit for them), you can claim it with an amended Form 540 (check AMENDED at the top) and Schedule X
-    applies: 'if(line.DEP.dependent == 1, if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "none"), false)'
+    applies: >-
+      if(line.DEP.dependent == 1, if(dependant.answer.hasSSN, false, if(dependant.answer.dependantTin == "none",
+      dependant.answer.citizenOrResident, false)), false)
+    worksheet: false
+    each: dependant
+    when: "line.CAL.files == 1 and line.US.claimsDependants == 1"
+  CADEPNONECAMX:
+    text: >-
+      No California dependent exemption credit for {name} on this return: Form 540, line 10, counts a dependent only
+      with their SSN or ITIN on the return (R&TC 17054(d)), or, for a dependent who lived in Canada or Mexico and can't
+      get either number, with form FTB 3568 and documents of their identity and residence there, which Taxi doesn't
+      prepare. The IRS issues {name} an ITIN only with a federal return that claims head of household or qualifying
+      surviving spouse status, the credit for child and dependent care, the American opportunity credit or the premium
+      tax credit for them (not the credit for other dependents, which a resident of Canada or Mexico can't get), or for
+      a return of their own (Instructions for Form W-7). If {name} can get neither number, you can claim the credit with
+      an amended Form 540 (check AMENDED at the top), Schedule X and form FTB 3568 (FTB 3568 instructions)
+    applies: >-
+      if(line.DEP.dependent == 1, if(dependant.answer.hasSSN, false, if(dependant.answer.dependantTin == "none",
+      if(dependant.answer.citizenOrResident, false, dependant.answer.residentCanadaMexico), false)), false)
     worksheet: false
     each: dependant
     when: "line.CAL.files == 1 and line.US.claimsDependants == 1"

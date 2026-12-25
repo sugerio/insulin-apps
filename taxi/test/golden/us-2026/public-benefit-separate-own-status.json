@@ -1,5 +1,5 @@
 {
-"about":"Married filing separately, living apart for the last 6 months, a child on each return: each return has a federal public benefit (Schedule 3-A line 6) and answers lines 7 and 8 for itself. Sam has a social security number valid for work but isn't a U.S. citizen, U.S. national or qualified alien (line 8: No), so Sam's $6,127 is taken back on line 32b; Jo is a U.S. citizen, which counts only on Jo's own return (line 8: Yes), so Jo keeps $5,812",
+"about":"Married filing separately, living apart for the last 6 months, a child on each return, neither paying over half the cost of the home (so neither is head of household): each return has a federal public benefit (Schedule 3-A line 6) and answers lines 7 and 8 for itself. Sam has a social security number valid for work but isn't a U.S. citizen, U.S. national or qualified alien (line 8: No), so Sam's $6,127 is taken back on line 32b; Jo is a U.S. citizen, which counts only on Jo's own return (line 8: Yes), so Jo keeps $5,812",
 "input":{
 "country":"us",
 "year":2026,
@@ -62,6 +62,7 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
 "qualifiedOpportunityFund":false,
@@ -69,6 +70,7 @@
 "paidForCare":false,
 "hasValidSSN":true,
 "livedApartLastSixMonths":true,
+"paidHalfOfHome":false,
 "spouseItemizes":false,
 "partnerNotMarried":false,
 "digitalAssets":false,
@@ -100,6 +102,7 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
 "qualifiedOpportunityFund":false,
@@ -107,6 +110,7 @@
 "paidForCare":false,
 "hasValidSSN":true,
 "livedApartLastSixMonths":true,
+"paidHalfOfHome":false,
 "spouseItemizes":false,
 "digitalAssets":false,
 "died":"no",

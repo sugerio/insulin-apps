@@ -1,6 +1,6 @@
 import { isAdult, slipAmountSchema, unreadBoxes, type ConfirmSlips, type CreateSlip, type SaveAnswers, type SlipList, type TaxYear, type UpdateSlip } from "#shared";
 import { Dec } from "../../shared/engine/decimal.ts";
-import { documentName, slipCode } from "../../shared/engine/rules.ts";
+import { documentName, neededBoxes, slipCode, type SlipType } from "../../shared/engine/rules.ts";
 import { rulesFor } from "../../shared/rules/index.ts";
 import { audit, bumpRevision, getYear, runGuarded, yearRow, type YearRef, type YearRow } from "./people.ts";
 import { ApiError, notFound } from "./http.ts";
@@ -113,7 +113,27 @@ function checkSlip(view: TaxYear, year: YearRef, type: string, boxes: Record<str
       })),
     );
   }
-  return Object.fromEntries(Object.entries(boxes).map(([box, value]) => [box, box in slip.codes ? slipCode(slip, box, value)! : Dec.from(value).toString()]));
+  const checked = Object.fromEntries(Object.entries(boxes).map(([box, value]) => [box, box in slip.codes ? slipCode(slip, box, value)! : Dec.from(value).toString()]));
+  checkAsked(slip, checked);
+  return checked;
+}
+
+/**
+ * A box the person enters that isn't on the slip (SlipType.asked: a W-2's box NQ) is never more than the box it is part
+ * of, and is entered whenever its `neededWith` box has an amount: 0 is an answer, an empty box isn't.
+ */
+function checkAsked(slip: SlipType, boxes: Record<string, string>): void {
+  const issues = Object.entries(slip.asked).flatMap(([box, asked]) => {
+    const amount = boxes[box];
+    if (amount !== undefined && asked.atMost !== undefined && Dec.from(amount).gt(Dec.from(boxes[asked.atMost] ?? "0"))) {
+      return [{ path: `boxes.${box}`, message: `Can't be more than box ${asked.atMost} (${slip.boxes[asked.atMost]})` }];
+    }
+    if (neededBoxes(slip, boxes).includes(box)) {
+      return [{ path: `boxes.${box}`, message: `Box ${asked.neededWith} has an amount, so enter this: 0 if none of it applies` }];
+    }
+    return [];
+  });
+  if (issues.length > 0) throw new ApiError("validation_failed", `Some of the ${documentName(slip, slip.id)}'s amounts don't fit together`, issues);
 }
 
 export async function addSlip(db: Db, caller: Caller, year: YearRef, input: CreateSlip, now: number): Promise<TaxYear> {
@@ -199,10 +219,24 @@ export async function confirmSlips(db: Db, caller: Caller, year: YearRef, input:
       strangers.map((id) => ({ path: "slipIds", message: `No slip ${id}${input.personId === undefined ? "" : " of this adult"}` })),
     );
   }
-  const unread = slips
-    .filter((slip) => slip.status === "unconfirmed" && (input.personId === undefined || slip.personId === input.personId) && (chosen === null || chosen.has(slip.id)))
-    .map((slip) => ({ slip, boxes: unreadBoxes(slip) }))
-    .filter((each) => each.boxes.length > 0);
+  const confirming = slips.filter(
+    (slip) => slip.status === "unconfirmed" && (input.personId === undefined || slip.personId === input.personId) && (chosen === null || chosen.has(slip.id)),
+  );
+  // A box the person enters that isn't on the slip and that it needs (a W-2's box NQ when box 11 has an amount): the slip
+  // is confirmed once it is entered.
+  const needed = confirming.map((slip) => ({ slip, boxes: neededBoxes(rules.slips.get(slip.type), slip.boxes) })).filter((each) => each.boxes.length > 0);
+  if (needed.length > 0) {
+    const named = needed.map(({ slip, boxes }) => {
+      const type = rules.slips.get(slip.type);
+      return `${documentName(type, slip.type)} from ${slip.issuer}: ${boxes.map((box) => `${type?.boxes[box] ?? box} (box ${type?.asked[box]?.neededWith} has an amount)`).join(", ")}`;
+    });
+    throw new ApiError(
+      "validation_failed",
+      `${named.join("; ")}. Enter ${needed.flatMap((each) => each.boxes).length > 1 ? "each" : "it"} before confirming, 0 if none of it applies.`,
+      needed.flatMap(({ slip, boxes }) => boxes.map((box) => ({ path: `slips.${slip.id}.boxes.${box}`, message: "Needed: enter it, 0 if none of it applies" }))),
+    );
+  }
+  const unread = confirming.map((slip) => ({ slip, boxes: unreadBoxes(slip) })).filter((each) => each.boxes.length > 0);
   if (unread.length > 0) {
     const named = unread.map(({ slip, boxes }) => {
       const type = rules.slips.get(slip.type);

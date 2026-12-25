@@ -485,10 +485,11 @@ function plan(slips: ReadSlip[], view: TaxYear, year: number, uploader: Person):
     const type = rules.slips.get(slip.type.trim().toUpperCase());
     if (!type) continue;
     const boxes: Record<string, string> = {};
-    const unsure = new Set(slip.unsure.map((box) => box.trim().toUpperCase()).filter((box) => box in type.boxes));
+    // A box that isn't printed on the slip (SlipType.asked: a W-2's box NQ) is the person's to enter, never read.
+    const unsure = new Set(slip.unsure.map((box) => box.trim().toUpperCase()).filter((box) => box in type.boxes && !(box in type.asked)));
     for (const [rawBox, rawAmount] of Object.entries(slip.boxes)) {
       const box = rawBox.trim().toUpperCase();
-      if (!(box in type.boxes)) continue;
+      if (!(box in type.boxes) || box in type.asked) continue;
       // A code box keeps one of its codes, or another name where it holds them (slipCode); anything else read there is
       // for a person to enter.
       if (box in type.codes) {

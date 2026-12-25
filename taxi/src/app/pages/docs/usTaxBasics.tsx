@@ -125,6 +125,54 @@ export const usTaxBasics: DocTopic = {
             say so. If you already mailed it and the amounts differ, a return already filed is corrected with Form 1040-X (and New York's Form
             IT-201-X, or California's Form 540 with Schedule X), which Taxi doesn't prepare.
           </InApp>
+          <p>
+            A dependent must be a U.S. citizen, U.S. national or U.S. resident alien, or a resident of Canada or Mexico (a child adopted by a
+            U.S. citizen or national who lived with them all year counts as a citizen); the child tax credit and the credit for other
+            dependents leave out a resident of Canada or Mexico. A dependent is listed on Form 1040 with their social security number, ITIN or
+            ATIN, or with Form W-7 attached when an ITIN is applied for; one with none isn't listed.
+          </p>
+          <p>
+            Your unmarried qualifying child makes you head of household even when they aren't your dependent (because someone can claim you,
+            they don't meet the citizen test, or they have no number), and a married one when you can claim them, or can't only because someone
+            can claim you; such a child is named on page 1 of Form 1040. A qualifying relative or a parent must be your dependent, with a number.
+          </p>
+          <p>
+            Married at the end of the year, you are considered unmarried for head of household when you file separately and your spouse was a
+            nonresident alien at any time in the year, wherever you live; or when you file separately, lived apart from your spouse all of the
+            last 6 months of the year (a spouse away only for a while still lives with you), paid over half the cost of your home, and it was the
+            main home for more than half the year of your child, stepchild or foster child whom you can claim (with their number) or released to
+            their other parent. Being considered unmarried is for head of household only: the earned income credit and the credit for child
+            care each ask, of a married person, that you lived apart all of the last 6 months of the year.
+          </p>
+          <p>
+            A qualifying surviving spouse's child, or stepchild, must have lived with you all year and be your dependent, or would be but for
+            their gross income, their joint return or someone being able to claim you; you need their number (one already issued when they
+            aren't listed as your dependent), and you must have been able to file jointly for the year your spouse died.
+          </p>
+          <InApp>
+            a dependant's card asks whether someone who isn't a U.S. citizen, national or resident alien lives in Canada or Mexico, and, of a
+            child who is neither or who has no number, whether they were married at the end of the year. Personal info asks a widow or widower with a child
+            who could make them a qualifying surviving spouse whether they could have filed jointly for the year their spouse died, and a married person filing separately whose spouse's return isn't prepared here
+            whether their spouse was a nonresident alien, in the United States too when someone could make them head of household.
+          </InApp>
+          <InApp>
+            Taxi used to refuse head of household to a married person who lived apart from their spouse all of the last 6 months of the year
+            with their child, and, in the United States, to a person whose spouse was a nonresident alien; to a person whose stepchild or other
+            dependant lived in Canada or Mexico; and to a person someone else can claim, living with their own child. It refused qualifying
+            surviving spouse when the child had too much income or filed a joint return, or the widow or widower could be claimed. It also gave
+            a married head of household who didn't live apart from their spouse the credit for child care, and excluded their dependent care
+            benefits up to $5,000 instead of up to their spouse's earned income and $2,500. And it gave head of household through a parent or
+            another relative, and qualifying surviving spouse, when that person or child had no SSN, ITIN or ATIN and none was applied for, or
+            when the widow or widower couldn't have filed jointly for the year their spouse died, and it listed a dependant with no number and
+            none applied for in Form 1040's Dependents. If you printed a 2025 US return before this changed in any of these situations, answer
+            the new questions (whether a dependant lives in Canada or Mexico, whether a child was married, whether you could have filed jointly
+            for the year your spouse died, whether your spouse was a nonresident alien, whether you lived apart from your spouse all of the last
+            6 months of the year, whether you paid over half the cost of your home) and print it again: the filing status, the
+            standard deduction, the tax, the credits and the refund or amount owed can change, and a New York return of a married head of
+            household with care isn't prepared until the rule New York applies is settled. If you already mailed it and they differ, a return
+            already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or California's Form 540 with Schedule X), which Taxi
+            doesn't prepare.
+          </InApp>
         </>
       ),
     },
@@ -302,6 +350,59 @@ export const usTaxBasics: DocTopic = {
       ),
     },
     {
+      id: "ira",
+      title: "IRA contributions and student loan interest",
+      body: (
+        <>
+          <p>
+            Contributions to a traditional IRA can be deducted on Schedule 1, line 20, up to a yearly limit: for 2025, $7,000, or $8,000 at 50
+            or older, and never more than your compensation (wages and self-employment income). Contributions to a Roth IRA aren't deducted, but
+            they share the same limit: what you put into a Roth IRA can be at most the limit less your traditional IRA contributions for the
+            year, and it is reduced, down to nothing, as your modified AGI rises over $150,000 ($236,000 filing jointly, from $0 filing
+            separately when you lived together at some time in the year). That modified AGI leaves out the income from converting an IRA,
+            or rolling a plan over, to a Roth IRA (Pub. 590-A, Worksheet 2-1, line 2); a conversion is reported on Form 8606, Part II.
+          </p>
+          <p>
+            Filing jointly, the spouse with less compensation than the other can contribute on the two compensations together (the spousal IRA
+            limit): the dollar limit, or both compensations less the other spouse's traditional and Roth IRA contributions, whichever is smaller.
+            With the same compensation, or filing separately, each has their own limit only. Money put in over a limit is an excess
+            contribution: unless you take it out with its earnings by the due date of your return (with extensions), it is taxed 6% a year on
+            Form 5329. The earnings you take out are income for the year you made the contribution in, not the year you take them out
+            (Form 1040, line 4b): a contribution for one year made early the next, before the due date of the return, makes its earnings
+            income of the next year. The same goes for a nondeductible contribution you take out instead of reporting it on Form 8606.
+          </p>
+          <p>
+            If you or your spouse are covered by a retirement plan at work, the deduction is smaller as your modified AGI rises: for 2025 it is
+            gone at $89,000 single ($146,000 filing jointly, $246,000 for someone not covered whose spouse is). With social security benefits,
+            that modified AGI counts the taxable part of the benefits worked out without the IRA deduction (Pub. 590-A, Appendix B), and the
+            taxable benefits on line 6b are then worked out with it. What you contributed within the limit but can't deduct is a nondeductible
+            contribution, reported on Form 8606.
+          </p>
+          <p>
+            Student loan interest, up to $2,500, is deducted on Schedule 1, line 21, unless you file separately or someone claims you (or your
+            spouse, filing jointly) as a dependent on their return. Someone who could claim you but doesn't takes nothing away: you can deduct
+            it, though your standard deduction is still a dependent's.
+          </p>
+          <InApp>
+            Deductions asks about contributions to a traditional IRA and, beside it, to a Roth IRA, and each amount after a Yes. Taxi works out
+            the limit, the spousal limit and the phase-out, social security benefits included, and names Form 8606 on Finish for the
+            contributions you can't deduct (it doesn't prepare it). It doesn't work out an excess contribution (Form 5329), a Roth IRA limit
+            reduced by a modified AGI over the start of the Roth phase-out, or a traditional IRA distribution in a year with nondeductible
+            contributions, partly tax free by Form 8606: the return says so instead, with the excess amount. It doesn't add the earnings
+            you take out with a contribution: the return and Finish say so where they tell you to take one out. The modified AGI it quotes
+            for the Roth phase-out doesn't leave out a conversion or a rollover to a Roth IRA, which it can't tell from other distributions:
+            with IRA distributions or pensions on the return, it says so. Taxi used to leave social security benefits out of the modified
+            AGI of the IRA phase-out, so someone covered by a plan at work could deduct too much (and had the deduction refused when their
+            other income was already over the start of the phase-out), to give the spousal limit to the spouse who earns more too, and to
+            deny student loan interest to someone who could be claimed but wasn't: if you printed a 2025 US return before this changed,
+            check it again. A return already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or California's Form 540
+            with Schedule X, when it changes them), which Taxi doesn't prepare. The Roth IRA question is new: a return saved before it was
+            asked shows it on Deductions as still to answer, even if you said No about a traditional IRA.
+          </InApp>
+        </>
+      ),
+    },
+    {
       id: "capital-gains",
       title: "Capital gains, the alternative minimum tax and the net investment income tax",
       body: (
@@ -372,7 +473,8 @@ export const usTaxBasics: DocTopic = {
           <p>
             The net investment income tax (Form 8960) is 3.8% of your interest, dividends and gains, or of your modified AGI over $200,000
             ($250,000 filing jointly or as a qualifying surviving spouse, $125,000 separately or as a head of household married to a nonresident
-            alien) if that is less. If you itemize, part of the state and local income tax you deducted on Schedule A comes off that investment
+            alien; a married head of household who lived apart from their spouse otherwise has $200,000) if that is less. If you itemize, part
+            of the state and local income tax you deducted on Schedule A comes off that investment
             income first (line 9b): Taxi takes the share your
             investment income (line 8) is of your AGI, a method the IRS's instructions name as reasonable, and, when you owe the tax, says so on
             Finish and the worksheet, with the amounts it used. Within that method, Taxi's own choices are these: none when line 8 or your AGI
@@ -411,7 +513,12 @@ export const usTaxBasics: DocTopic = {
           </p>
           <p>
             Dependent care benefits from your employer (box 10 of a W-2), and 2024 benefits your plan let you use in 2025's grace period, are
-            excluded up to $5,000 and taxed above it (Form 2441, Part III); the credit counts only the care they didn't pay for. With either,
+            excluded up to $5,000 and taxed above it (Form 2441, Part III); the credit counts only the care they didn't pay for. Married and
+            filing separately, or married as head of household, without living apart from your spouse all of the last 6 months of the year,
+            you get no credit, and the benefits are excluded only up to your spouse's earned income (pay in their U.S. gross income: a
+            nonresident alien's pay for work outside the United States counts as 0) and $2,500. For a married head of household, Taxi doesn't
+            prepare a New York return then with care or benefits: New York's instructions let a head of household claim its credit, and which rule New York applies to a
+            married head of household isn't settled. With either,
             Taxi asks on each person's card how much of their care the account paid or reimbursed. With one person in care it offers the
             smaller of their care and your benefits for 2025. It can't be more than their care, and Taxi warns you when the answers don't
             add up to the benefits. Form 2441's line 2 shows each person's care less their share of the excluded benefits, so the column
@@ -868,7 +975,9 @@ export const usTaxBasics: DocTopic = {
             <li>
               <b>Child and dependent care credit:</b> the rate is 50% up to an AGI of $15,000, then one point less for each $2,000 (or part of it)
               over, down to 35%. Over $75,000 ($150,000 filing jointly) it goes down one more point for each $2,000 ($4,000 jointly), to 20%. Up
-              to $7,500 of dependent care benefits ($3,750 married filing separately) is tax free.
+              to $7,500 of dependent care benefits is tax free: $3,750 married and filing separately, or married as head of household, unless
+              you lived apart from your spouse all of the last 6 months of the year and paid over half the cost of keeping up your home, where the
+              person in care lived more than half the year.
             </li>
             <li>
               <b>Gifts to charity without itemizing:</b> cash gifts to most charities, up to $1,000 ($2,000 filing jointly), are deducted on Form

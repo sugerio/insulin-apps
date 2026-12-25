@@ -28,6 +28,7 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
 "qualifiedOpportunityFund":false,
@@ -51,7 +52,8 @@
 "paPriorYearCredit":"0",
 "paEstimatedPayments":"0",
 "paExtensionPayment":"0",
-"paUseTax":"0"
+"paUseTax":"0",
+"livedApartAllYear":false
 },
 "p2":{
 "hasWages":true,
@@ -72,6 +74,7 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
 "qualifiedOpportunityFund":false,
@@ -93,7 +96,8 @@
 "paPriorYearCredit":"0",
 "paEstimatedPayments":"0",
 "paExtensionPayment":"0",
-"paUseTax":"0"
+"paUseTax":"0",
+"livedApartAllYear":false
 }
 },
 "slips":[

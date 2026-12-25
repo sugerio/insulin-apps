@@ -45,16 +45,22 @@ forms:
       hoh: { tick: "line.US.hoh == 1" }
       qss: { tick: "line.US.qss == 1" }
       # "If you checked the HOH or QSS box, enter the child's name if the qualifying person is a child but not your
-      # dependent": your qualifying child you released to their other parent (DEP.hohNotDependent), when no one who
-      # lived with you and is your dependent makes you head of household, and your home's cost does (Test 2; not only a
-      # parent elsewhere, Test 1). Once the return is head of household, each part reads only what it has already read
-      # (Schedule 8812 reads every dependant's DEP.dependent, US.hoh paidHalfOfHome when someone lived with you).
+      # dependent": for head of household, a qualifying child who isn't listed as your dependent (DEP.hohNotDependent:
+      # released to their other parent, failing the citizen test, with no number, or when someone can claim you), when
+      # no one listed who lived with you makes you head of household, and your home's cost does (Test 2; not only a
+      # parent elsewhere, Test 1); for a qualifying surviving spouse, their child when no such child is listed
+      # (DEP.qssNotListed). Once the status is known, each part reads only what it has already read (US.hoh reads
+      # paidHalfOfHome when someone lived with you, DEP.listed what Schedule 8812 and the Dependents read).
       qualifyingChildName:
-        names: "line.DEP.hohNotDependent == 1"
+        names: "if(return.line.US.qss == 1, line.DEP.qssNotListed == 1, line.DEP.hohNotDependent == 1)"
         when: >-
+          if(line.US.qss == 1, if(sum(dependants.DEP.qssNotListed) > 0, sum(dependants.DEP.qssChild) == sum(dependants.DEP.qssNotListed), false),
           if(line.US.hoh == 1, if(sum(dependants.DEP.hohNotDependent) > 0,
-          sum(dependants.DEP.hohQualifying) == sum(dependants.DEP.hohNotDependent) and answer.paidHalfOfHome, false), false)
-      livedApart: { tick: "line.US.separate == 1 and answer.livedApartLastSixMonths" }
+          sum(dependants.DEP.hohQualifying) == sum(dependants.DEP.hohNotDependent) and answer.paidHalfOfHome, false), false))
+      # The box below Dependents, for the earned income credit's separated spouses (Instructions, line 27a, Special rule
+      # for separated spouses): married filing separately, or married as head of household, and lived apart all of the
+      # last 6 months. Its branch for a written separation agreement or decree isn't asked (figures, SUG-8917 §2.6, O6).
+      livedApart: { tick: "if(line.US.separate == 1 or line.US.marriedHoh == 1, answer.livedApartLastSixMonths, false)" }
       digitalAssetsYes: { tick: "answer.digitalAssets or (line.US.joint == 1 and spouse.answer.digitalAssets)" }
       digitalAssetsNo: { tick: "not answer.digitalAssets and (line.US.joint == 0 or not spouse.answer.digitalAssets)" }
       # Income
@@ -126,10 +132,11 @@ forms:
     # child counted on Schedule 8812 line 4, which needs your social security number (without one, the child counts
     # on line 6); any other dependent's is the credit for other dependents'. "And in the U.S." stays for the person
     # to tick. A child released to you by their other parent is listed, with (5)(a), lived with you more than half of
-    # the year, left blank; one you released to their other parent isn't (DEP.dependent).
+    # the year, left blank; one you released to their other parent isn't (DEP.dependent), nor one with no number and
+    # none applied for (DEP.listed: named in the entry space instead when they make you head of household).
     dependants:
       when: "line.US.claimsDependants == 1"
-      which: "line.DEP.dependent == 1"
+      which: "line.DEP.listed == 1"
       columns: 4
       more: moreDependants
       fields:
@@ -141,8 +148,9 @@ forms:
         disabled: { tick: dependant.answer.disabled }
         childTaxCredit: { tick: "line.DEP.ctcChild == 1", when: "line.US.filerSSN == 1" }
         # The credit for other dependents needs the dependant's SSN, ITIN or ATIN, and yours (and your spouse's filing
-        # jointly): Schedule 8812, line 6 (dependants.yaml S8812.6).
-        otherDependents: { tick: "line.DEP.ctcChild == 0 and line.DEP.hasTin == 1", when: "line.US.filersTin == 1" }
+        # jointly), and a dependant who meets its citizen test: not one resident in Canada or Mexico, whom the return
+        # lists but gives no credit (Schedule 8812, line 6; dependants.yaml DEP.odcDependent and S8812.6).
+        otherDependents: { tick: "line.DEP.ctcChild == 0 and line.DEP.odcDependent == 1", when: "line.US.filersTin == 1" }
         childWithoutYourSSN: { tick: "line.DEP.ctcChild == 1", when: "line.US.filerSSN == 0 and line.US.filersTin == 1", place: otherDependents }
 
   S1:
@@ -1649,6 +1657,28 @@ formsToAdd:
       because a W-2 or 1099 shows state income tax withheld, and you lived outside the United States on December 31:
       Taxi doesn't prepare it; file it with that state's software, which may refund the tax withheld
     applies: "line.US.stateWithheldAbroad > 0"
+  # Traditional IRA contributions within the limit that aren't deductible (adjustments.yaml US.ownIraNondeductible; Pub.
+  # 590-A, Appendix B, Worksheet 2, line 8; incident SUG-8916 D1): each person files their own Form 8606. An excess
+  # over the limit is refused instead (US.ownIraScope). Earnings withdrawn with a contribution are income for the year
+  # the contribution was made in, which can be the year after the one it is for (Pub. 590-A, p. 32, Earnings Includible
+  # in Income): Taxi doesn't add them.
+  F8606:
+    form: Form 8606, Nondeductible IRAs
+    why: >-
+      because {line.US.ownIraNondeductible} of your traditional IRA contributions for {year} aren't deductible: report
+      them on Form 8606, line 1, and attach it (this app doesn't prepare it), or withdraw them with their earnings by the
+      due date of your return (with extensions); the earnings you take out are income for the year you made the
+      contribution in ({year} for one made in {year}: Form 1040, line 4b), which this app doesn't add
+    applies: "line.US.ownIraNondeductible > 0"
+  F8606SPOUSE:
+    form: Form 8606, Nondeductible IRAs, for your spouse
+    why: >-
+      because {line.US.spouseIraNondeductible} of your spouse's traditional IRA contributions for {year} aren't
+      deductible: report them on your spouse's own Form 8606, line 1, and attach it (this app doesn't prepare it), or
+      your spouse withdraws them with their earnings by the due date of your return (with extensions); the earnings your
+      spouse takes out are income for the year they made the contribution in ({year} for one made in {year}: Form 1040,
+      line 4b), which this app doesn't add
+    applies: "line.US.spouseIraNondeductible > 0"
   F8863P2:
     form: Form 8863, page 2, for each other student
     why: >-
@@ -1804,7 +1834,8 @@ notes:
       {name} needs a social security number, an ITIN or an ATIN, issued by the return's due date (with
       extensions), to count for the credit for other dependents. An ITIN applied for by then counts once the IRS
       issues it. Without one, Taxi leaves {name} out of that credit
-    applies: 'if(line.DEP.dependent == 1, if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "none"), false)'
+    # Not for a dependant resident in Canada or Mexico: no number counts them for that credit (DEP.odcDependent).
+    applies: 'if(line.DEP.dependent == 1 and dependant.answer.citizenOrResident, if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "none"), false)'
     worksheet: false
     each: dependant
     # A return that claims no dependants (someone who can be claimed) has none of theirs on it.

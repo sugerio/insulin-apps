@@ -396,14 +396,14 @@ export const fileRoutes = {
     method: "GET",
     path: "/api/years/:year/returns/:personId/forms",
     summary:
-      "A finished return as a PDF (application/pdf): the CRA's T1 and provincial form with the amounts filled in, then a worksheet. A year prints only on its own year's forms: while some of the forms a return needs aren't out yet for its year, the PDF holds the forms that are out and the worksheet, which names the others first, by agency. For a resident of Quebec, Revenu Québec's TP-1 and its schedules come after the federal forms. A US return prints on the IRS's Form 1040 and the schedules and forms it uses (Form 1116 for each category with Canadian tax, Form 2555 when wages are excluded), then for a resident of California FTB's Form 540 and for a resident of New York Form IT-201, with their schedules; on a joint return only the person preparing's prints (404 for the spouse). Refused with 400 for another language, with 409 while anything is left before filing (the message says what), and with 503 when canada.ca, revenuquebec.ca, irs.gov, ftb.ca.gov or tax.ny.gov doesn't answer or its form changed.",
+      "A finished return as a PDF (application/pdf): the CRA's T1 and provincial form with the amounts filled in, then a worksheet. A year prints only on its own year's forms: while some of the forms a return needs aren't out yet for its year, the PDF holds the forms that are out and the worksheet, which names the others first, by agency. For a resident of Quebec, the federal forms are followed by a list of what to write on each line of Revenu Québec's TP-1 and its schedules, to copy by hand onto Revenu Québec's own forms: Taxi fills in none of them, in any year. A US return prints on the IRS's Form 1040 and the schedules and forms it uses (Form 1116 for each category with Canadian tax, Form 2555 when wages are excluded), then for a resident of California FTB's Form 540 and for a resident of New York Form IT-201, with their schedules; on a joint return only the person preparing's prints (404 for the spouse). Refused with 400 for another language, with 409 while anything is left before filing (the message says what), and with 503 when canada.ca, irs.gov, ftb.ca.gov or tax.ny.gov doesn't answer or its form changed.",
     permission: "taxi.view",
     query: {
       type: "object",
       properties: {
         ...PROFILE_QUERY.properties,
         download: { type: "string", description: "Set (download=1) to get the PDF as an attachment to save; without it, it opens inline." },
-        language: { type: "string", enum: [...FORM_LANGUAGES], description: "fr prints Revenu Québec's forms in French; the CRA's forms and the worksheet stay in English. en by default." },
+        language: { type: "string", enum: [...FORM_LANGUAGES], description: "fr gives the list for Revenu Québec's forms in French, for its French forms; the CRA's forms and the worksheet stay in English. en by default." },
       },
       additionalProperties: false,
     },

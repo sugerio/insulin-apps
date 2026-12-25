@@ -35,7 +35,9 @@ Each return has seven steps:
 7. **Finish.** The refund or balance owing, what to check before filing, and hints: ways to pay less, such as claiming
    both spouses' donations on one return, each with what it saves. Apply one to change your answers; you can undo it.
    When the return is finished, download its forms: the CRA's T1 and provincial form with your amounts filled in, and
-   a worksheet that shows how each amount was worked out.
+   a worksheet that shows how each amount was worked out. For a resident of Quebec, Taxi doesn't fill in Revenu
+   Québec's forms: the download lists what to write on each line of the TP-1 and its schedules, to copy by hand onto
+   Revenu Québec's own forms, or you file the TP-1 with software Revenu Québec has authorized.
 
 A step that isn't done says at its top what is left. In Income, Deductions and Credits, add what you have; what you
 don't add counts as none. Some items are groups: add self-employment, for example, and its card asks the kind of
@@ -54,7 +56,8 @@ country at a time, once all of its rules for that country are in (the United Sta
 prints only on its own year's forms: while some of them aren't out yet, Finish names them by agency, and the download
 holds the forms that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and
 territorial forms) aren't out yet, so a 2026 return is worked out, but Finish names its forms as not out yet and the
-download is the worksheet alone until they are. Don't file until every form is out. See
+download is the worksheet alone until they are; once Revenu Québec's 2026 forms are out, the download lists what to
+copy onto them by hand, as for 2025. Don't file until every form is out. See
 [2026 Canadian returns](/docs/taxi/tax-basics#2026-canadian-returns) for Quebec's changes for 2026.
 
 ## Who it is for

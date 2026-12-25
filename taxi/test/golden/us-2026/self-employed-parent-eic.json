@@ -45,6 +45,8 @@
 "hasIraContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "businessIncome":"0",
 "businessExtras":"none",
 "businessAdvertising":"0",

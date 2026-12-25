@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
-import { printBlockers, stateJoint, statesOf } from "../../src/app/shared/print.ts";
+import { formsNotOut, printBlockers, stateJoint, statesOf } from "../../src/app/shared/print.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { stateToDo } from "../../src/app/server/lib/forms.ts";
@@ -54,6 +54,13 @@ describe("Virginia's 2026 return", () => {
     expect(statesOf(rules, new Evaluation(rules, input), "p1").map((state) => state.code)).toEqual(["VA"]);
     expect(unhandled(input)).toEqual([]);
     expect(blockers(input)).toEqual([]);
+  });
+
+  it("names Form 760 on Finish as not out yet, by Virginia Tax, until a layout build places its 2026 PDF", () => {
+    // Taxi Lead, 2026-12-25: the 2026 Form 760, Schedule ADJ and Schedule A are out, and placing them is a follow-up build.
+    for (const file of ["va-joint-children.json", "va-single.json"]) {
+      expect(formsNotOut(rules, new Evaluation(rules, caseInput(file)), "p1"), file).toContainEqual({ agency: "Virginia Department of Taxation", forms: ["Form 760"] });
+    }
   });
 
   it("gives each spouse their own income on the spouse tax adjustment's worksheet, a capital gain distribution too", () => {

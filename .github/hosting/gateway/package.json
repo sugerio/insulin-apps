@@ -7,7 +7,9 @@
   "license": "MIT",
   "scripts": {
     "dev": "node scripts/dev.mjs",
+    "pretypecheck": "npm run build:docs",
     "typecheck": "tsc --noEmit",
+    "pretest": "npm run build:docs",
     "test": "node test/run.mjs",
     "build:css": "node scripts/build-css.mjs",
     "check:css": "node scripts/build-css.mjs --check",

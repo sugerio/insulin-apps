@@ -2,9 +2,10 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
-import { printBlockers, statesOf } from "../../src/app/shared/print.ts";
+import { printBlockers, stateJoint, statesOf } from "../../src/app/shared/print.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { stateToDo } from "../../src/app/server/lib/forms.ts";
 
 // Virginia's 2026 resident return (rules/us/2026/states/va/, SUG-7134): what it refuses, each in its own words, and
 // that a refusal stops the printing. The amounts are in its golden cases (test/golden/us-2026/va-*.json, from SUG-7126);
@@ -65,6 +66,30 @@ describe("Virginia's 2026 return", () => {
     expect([line("F760.9"), line("VASTA.1you"), line("VASTA.1spouse"), line("F760.17spouseVagi")]).toEqual(["125000", "90000", "35000", "35000"]);
     // The spouse's context holds no second joint return.
     expect(["F760.1", "F760.9", "F760.36", "VASTA.1you"].map((id) => evaluation.line("p2", id).value?.toString())).toEqual(["0", "0", "0", "0"]);
+  });
+
+  it("says on the worksheet what it doesn't claim, separate returns on a joint one, and where an ITIN goes", () => {
+    const virginia = rules.states.find((state) => state.code === "VA")!;
+    const toDo = (file: string) => {
+      const evaluation = new Evaluation(rules, caseInput(file));
+      const line = (id: string) => evaluation.line("p1", id).value;
+      return stateToDo(virginia, stateJoint(virginia, true, line), line);
+    };
+    const joint = toDo("va-joint-children.json");
+    expect(joint[0]).toBe(virginia.toDo.joint);
+    expect(joint.slice(1).map((text) => text.slice(0, 40))).toEqual([
+      "Taxi doesn't claim these Virginia deduct",
+      "Virginia subtracts income from many U.S.",
+      "A couple who file a joint federal return",
+    ]);
+    const itin = toDo("va-itin-low-income.json");
+    expect(itin[0]).toBe(virginia.toDo.alone);
+    expect(itin.slice(1).map((text) => text.slice(0, 40))).toEqual([
+      "Taxi doesn't claim these Virginia deduct",
+      "Virginia subtracts income from many U.S.",
+      "If you have an ITIN instead of a Social ",
+    ]);
+    expect(virginia.finish).toMatch(/Taxi doesn't claim some of Virginia's deductions .* though Taxi prepares a joint one/);
   });
 
   it("refuses a Schedule CR credit (R1), and stops the printing", () => {

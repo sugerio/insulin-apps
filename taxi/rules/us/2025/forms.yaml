@@ -1643,6 +1643,23 @@ formsToAdd:
       because a W-2 or 1099 shows state income tax withheld, and you lived outside the United States on December 31:
       Taxi doesn't prepare it; file it with that state's software, which may refund the tax withheld
     applies: "line.US.stateWithheldAbroad > 0"
+  # Traditional IRA contributions within the limit that aren't deductible (adjustments.yaml US.ownIraNondeductible; Pub.
+  # 590-A, Appendix B, Worksheet 2, line 8; incident SUG-8916 D1): each person files their own Form 8606. An excess
+  # over the limit is refused instead (US.ownIraScope).
+  F8606:
+    form: Form 8606, Nondeductible IRAs
+    why: >-
+      because {line.US.ownIraNondeductible} of your traditional IRA contributions for {year} aren't deductible: report
+      them on Form 8606, line 1, and attach it (this app doesn't prepare it), or withdraw them with their earnings by the
+      due date of your return (with extensions)
+    applies: "line.US.ownIraNondeductible > 0"
+  F8606SPOUSE:
+    form: Form 8606, Nondeductible IRAs, for your spouse
+    why: >-
+      because {line.US.spouseIraNondeductible} of your spouse's traditional IRA contributions for {year} aren't
+      deductible: report them on your spouse's own Form 8606, line 1, and attach it (this app doesn't prepare it), or
+      your spouse withdraws them with their earnings by the due date of your return (with extensions)
+    applies: "line.US.spouseIraNondeductible > 0"
   F8863P2:
     form: Form 8863, page 2, for each other student
     why: >-

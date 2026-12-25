@@ -462,6 +462,19 @@ export class Evaluation {
     return state === undefined ? reason : stateWords(this.rules, state, reason);
   }
 
+  /**
+   * An unsupported() reason as the return says it: the words of its state (`withStateWords`), and the amounts it names,
+   * `{line.<id>}` or the spouse's `{spouse.line.<id>}`, worked out from the side of the line it is in (an excess
+   * contribution's amount, adjustments.yaml).
+   */
+  private reasonWords(personId: string, reason: string, reads: string[]): string {
+    return this.withStateWords(personId, reason).replace(/\{(spouse\.)?line\.([^}]+)\}/g, (_, spouse: string | undefined, id: string) => {
+      const key = this.key(personId, [...(spouse ? ["spouse"] : []), "line", ...splitLine(id)]);
+      reads.push(key);
+      return moneyText(this.node(key).value as Dec | null);
+    });
+  }
+
   private spouseOf(personId: string): string | undefined {
     return this.input.people.find((person) => person.id !== personId)?.id;
   }
@@ -654,7 +667,7 @@ export class Evaluation {
       }
       case "call": {
         if (formula.name === "unsupported") {
-          notes.push(this.withStateWords(personId, (formula.args[0] as Extract<Formula, { kind: "string" }>).value));
+          notes.push(this.reasonWords(personId, (formula.args[0] as Extract<Formula, { kind: "string" }>).value, reads));
           return MISSING;
         }
         if (formula.name === "countIssuers") {
@@ -733,6 +746,14 @@ export class Evaluation {
       inputs,
     };
   }
+}
+
+/** An amount as Finish, the worksheet and a reason write one: $1,234.56. */
+export function moneyText(value: Dec | null): string {
+  if (value === null) return "an amount not worked out yet";
+  const rounded = value.roundTo(2, "HALF_UP");
+  const [whole, fraction = ""] = rounded.abs().toString().split(".");
+  return `${rounded.isNegative() ? "-" : ""}$${whole!.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.${fraction.padEnd(2, "0")}`;
 }
 
 /** `T1.10100` → ["T1", "10100"]. */

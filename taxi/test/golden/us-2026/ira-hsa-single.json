@@ -32,6 +32,7 @@
 "hsaAllYear":"yes",
 "hsaNonMedical":"no",
 "iraContribution":"8000",
+"hasRothContribution":false,
 "coveredByPlan":true,
 "paidForCare":false,
 "hsaDistributed":"no",

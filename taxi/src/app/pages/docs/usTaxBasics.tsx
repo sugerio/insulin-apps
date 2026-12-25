@@ -268,6 +268,51 @@ export const usTaxBasics: DocTopic = {
       ),
     },
     {
+      id: "ira",
+      title: "IRA contributions and student loan interest",
+      body: (
+        <>
+          <p>
+            Contributions to a traditional IRA can be deducted on Schedule 1, line 20, up to a yearly limit: for 2025, $7,000, or $8,000 at 50
+            or older, and never more than your compensation (wages and self-employment income). Contributions to a Roth IRA aren't deducted, but
+            they share the same limit: what you put into a Roth IRA can be at most the limit less your traditional IRA contributions for the
+            year, and it is reduced, down to nothing, as your modified AGI rises over $150,000 ($236,000 filing jointly, from $0 filing
+            separately when you lived together at some time in the year).
+          </p>
+          <p>
+            Filing jointly, the spouse with less compensation than the other can contribute on the two compensations together (the spousal IRA
+            limit): the dollar limit, or both compensations less the other spouse's traditional and Roth IRA contributions, whichever is smaller.
+            With the same compensation, or filing separately, each has their own limit only. Money put in over a limit is an excess
+            contribution: unless you take it out with its earnings by the due date of your return (with extensions), it is taxed 6% a year on
+            Form 5329.
+          </p>
+          <p>
+            If you or your spouse are covered by a retirement plan at work, the deduction is smaller as your modified AGI rises: for 2025 it is
+            gone at $89,000 single ($146,000 filing jointly, $246,000 for someone not covered whose spouse is). With social security benefits,
+            that modified AGI counts the taxable part of the benefits worked out without the IRA deduction (Pub. 590-A, Appendix B), and the
+            taxable benefits on line 6b are then worked out with it. What you contributed within the limit but can't deduct is a nondeductible
+            contribution, reported on Form 8606.
+          </p>
+          <p>
+            Student loan interest, up to $2,500, is deducted on Schedule 1, line 21, unless you file separately or someone claims you (or your
+            spouse, filing jointly) as a dependent on their return. Someone who could claim you but doesn't takes nothing away: you can deduct
+            it, though your standard deduction is still a dependent's.
+          </p>
+          <InApp>
+            Deductions asks about contributions to a traditional IRA and, beside it, to a Roth IRA, and each amount after a Yes. Taxi works out
+            the limit, the spousal limit and the phase-out, social security benefits included, and names Form 8606 on Finish for the
+            contributions you can't deduct (it doesn't prepare it). It doesn't work out an excess contribution (Form 5329), a Roth IRA limit
+            reduced by a modified AGI over the start of the Roth phase-out, or a traditional IRA distribution in a year with nondeductible
+            contributions, partly tax free by Form 8606: the return says so instead, with the excess amount. Taxi used to
+            refuse the IRA deduction for someone covered by a plan at work with social security benefits in the phase-out, to give the spousal
+            limit to the spouse who earns more, and to deny student loan interest to someone who could be claimed but wasn't: if you printed a
+            2025 US return before this changed, check it again. The Roth IRA question is new: a return saved before it was asked shows it on
+            Deductions as still to answer, even if you said No about a traditional IRA.
+          </InApp>
+        </>
+      ),
+    },
+    {
       id: "capital-gains",
       title: "Capital gains, the alternative minimum tax and the net investment income tax",
       body: (

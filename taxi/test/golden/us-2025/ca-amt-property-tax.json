@@ -25,6 +25,7 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":true,
 "hasOtherIncome":false,
 "itemMedical":"40000",

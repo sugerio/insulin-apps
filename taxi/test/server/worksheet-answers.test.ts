@@ -114,7 +114,7 @@ describe("the worksheet's answers on a US return", () => {
     earlierMarriageInCommunityState: false,
     hasValidSSN: true,
     hasHsa: false,
-    hasIraContribution: false,
+    hasIraContribution: false, hasRothContribution: false,
     hasItemized: false,
     canBeClaimed: false,
     isBlind: false,

@@ -220,10 +220,15 @@ The US return covers:
   and for interest on a loan for a new car assembled in the U.S. (up to $10,000). Each is smaller at a higher income.
   Filing separately, the tips and overtime deductions can't be taken. The tips amount starts from box 7 of the W-2.
 - Student loan interest: up to $2,500 (Schedule 1, line 21), smaller from $85,000 of modified AGI ($170,000 jointly).
-  It lowers the AGI. Filing separately, or if someone can claim you, you can't deduct it.
-- Adjustments: contributions to a traditional IRA (up to $7,000, $8,000 at 50 or older), smaller in the phase-out
-  when you or your spouse are covered by a retirement plan at work (filing separately while you lived together, it is
-  gone at $10,000 of modified AGI); and contributions to a health savings account made by you, or by someone else for
+  It lowers the AGI. Filing separately, or if someone claims you (or your spouse, filing jointly) as a dependent on
+  their return, you can't deduct it; someone who could claim you but doesn't takes nothing away.
+- Adjustments: contributions to a traditional IRA (up to $7,000, $8,000 at 50 or older, and at most your compensation;
+  filing jointly, the spouse with less compensation has the spousal limit, on both compensations less the other's
+  traditional and Roth IRA contributions), smaller in the phase-out when you or your spouse are covered by a retirement
+  plan at work (filing separately while you lived together, it is gone at $10,000 of modified AGI), with social security
+  benefits counted in that modified AGI as Pub. 590-A, Appendix B, works them out; Deductions also asks about Roth IRA
+  contributions, which share the limit, and Finish names Form 8606 for contributions within the limit you can't deduct;
+  and contributions to a health savings account made by you, or by someone else for
   you such as a parent, but not by your employer (Form 8889, line 2), up to the year's limit less what your employer put in (box 12 of the W-2, code W, which alone puts the
   HSA on your return), with money taken out of it for qualified medical expenses on Form 8889, Part II. When both spouses can
   contribute and either has family coverage, they share the family limit, half each unless they agree on another
@@ -244,7 +249,10 @@ income from a country other than Canada, itemized deductions with Form 1116, a q
 Form 2555, pay as an employee of the U.S. Government excluded on Form 2555, the exclusion on a return with a qualified
 tips or overtime deduction, foreign tax on Forms 1099 with Canadian income or other income from outside the United
 States (Form 1116), a 1099-R code other than those above or a taxable amount the payer
-didn't figure, nondeductible IRA contributions (Form 8606), an exception to the 10% tax (Form 5329), HSA coverage for
+didn't figure, preparing Form 8606 for nondeductible IRA contributions (Finish names it, with the amount) and a traditional IRA distribution in a
+year with them, IRA contributions over
+the limit, traditional or Roth (an excess contribution, Form 5329: the return says so, with the amount), Roth IRA contributions with
+a modified AGI over the start of the Roth phase-out (a reduced Roth limit, Pub. 590-A Worksheet 2-2), an exception to the 10% tax (Form 5329), HSA coverage for
 part of the year or coverage that changed between self-only and family, HSA contributions over the limit, by someone
 who wasn't eligible in any month of 2025 or by someone who can be claimed as a dependent (an excess contribution, Form
 5329), HSA money not spent on qualified medical expenses,

@@ -25,6 +25,7 @@
 "hasSocialSecurity":false,
 "hasLossCarryover":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
 "paidForCare":false,

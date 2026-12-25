@@ -14,7 +14,8 @@ questions:
     ask: Someone claims you as a dependent on their {year} return
     help: >-
       They list you as a dependent on their return, not only could. They then take the education credits for your
-      expenses, and you can't (Form 8863); if they don't claim you, you can.
+      expenses, and you can't take the education credits or deduct student loan interest (Form 8863; Schedule 1, line
+      21); if they don't claim you, you can.
   isBlind:
     type: boolean
     module: about

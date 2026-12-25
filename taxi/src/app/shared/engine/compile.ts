@@ -248,7 +248,7 @@ const sourceLayout = z.strictObject({
  * A form a return needs that isn't printed. With `each: dependant`, one for each dependant the return claims whose
  * `applies` is yes, worked out from the dependant's side, and `{name}` in its words is the dependant's name; its `when`,
  * from the return's side, must be yes first. `more` are sentences added to `why` when their `when`, from the return's
- * side, is yes.
+ * side, is yes. In its words, `{line.<id>}` is the line's amount on the return, as in a note's (print.ts formsToAdd).
  */
 const sourceFormToAdd = z.strictObject({
   form: z.string().min(1),

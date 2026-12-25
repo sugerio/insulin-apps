@@ -1,6 +1,6 @@
 import { filingDeadline, formatDate } from "./dates.ts";
 import type { Dec } from "./engine/decimal.ts";
-import type { Evaluation, PersonResult } from "./engine/evaluate.ts";
+import { moneyText, type Evaluation, type PersonResult } from "./engine/evaluate.ts";
 import type { Formula } from "./engine/formula.ts";
 import { documentName, type RuleSet, type StateReturn } from "./engine/rules.ts";
 import { OUTSIDE_US, US_STATE_NAMES, isIssueOf, type Country, type Issue, type UsState } from "./people.ts";
@@ -122,7 +122,10 @@ function slipsLeft(year: PrintYear, result: PersonResult): { toConfirm: number; 
 
 const toConfirmText = (count: number) => `${count} ${count === 1 ? "slip is" : "slips are"} not confirmed yet.`;
 
-/** The forms a person's return needs that aren't printed (forms.yaml `formsToAdd`), each with what it is for. */
+/**
+ * The forms a person's return needs that aren't printed (forms.yaml `formsToAdd`), each with what it is for and the
+ * amounts it names (`{line.<id>}`, from the return's side), as a note's.
+ */
 export function formsToAdd(rules: RuleSet, evaluation: Evaluation, personId: string): { form: string; why: string }[] {
   return [...rulesFormsToAdd(rules, evaluation, personId), ...otherStateWages(rules, evaluation, personId).toAdd];
 }
@@ -132,7 +135,7 @@ function rulesFormsToAdd(rules: RuleSet, evaluation: Evaluation, personId: strin
     whoFor(evaluation, personId, each).map((name) => {
       // Each sentence follows the one before it, as `why` is shown with its full stop after it.
       const more = each.more.filter((part) => evaluation.evaluate(personId, part.when).value === true).map((part) => `. ${part.text}`);
-      return { form: named(each.form, name), why: named(`${each.why}${more.join("")}`, name) };
+      return { form: named(each.form, name), why: noteWords(rules, evaluation, personId, named(`${each.why}${more.join("")}`, name)) };
     }),
   );
 }
@@ -176,16 +179,8 @@ export function notesOf(rules: RuleSet, evaluation: Evaluation, personId: string
 /** A note's words with the amounts it names (`{line.<id>}`, from the return's side) and the date the return is due (`{due}`). */
 function noteWords(rules: RuleSet, evaluation: Evaluation, personId: string, text: string): string {
   return text
-    .replace(/\{line\.([^}]+)\}/g, (_, id: string) => money(evaluation.line(personId, id).value))
+    .replace(/\{line\.([^}]+)\}/g, (_, id: string) => moneyText(evaluation.line(personId, id).value))
     .replaceAll("{due}", formatDate(filingDeadline(rules.country as Country, rules.year)));
-}
-
-/** An amount as Finish and the worksheet write one: $1,234.56. */
-function money(value: Dec | null): string {
-  if (value === null) return "an amount not worked out yet";
-  const rounded = value.roundTo(2, "HALF_UP");
-  const [whole, fraction = ""] = rounded.abs().toString().split(".");
-  return `${rounded.isNegative() ? "-" : ""}$${whole!.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.${fraction.padEnd(2, "0")}`;
 }
 
 /**

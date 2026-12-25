@@ -398,6 +398,24 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   D, line 15 with the deduction and says when the return is, or may be, due. Taxi doesn't know a state registered
   domestic partner's gains, or which sales were made before a move. If either applies, work out Washington's figure
   yourself.
+- **Pennsylvania's PA-40.**
+  Pennsylvania doesn't start from the federal return. Its PA-40 taxes eight classes of income it defines itself, among
+  them compensation (box 16 of a W-2, with 401(k) contributions, tips and overtime), interest (other states' bond
+  interest too), dividends with capital gain distributions, business income and gains on sales, at one rate (3.07% for
+  2026), with no standard deduction, exemptions or itemized deductions. A loss in one class reduces no other, and one
+  spouse's loss never reduces the other's income. Social security, retirement benefits received after retiring under an
+  employer's plan and IRA distributions from age 59½ aren't taxed. Tax forgiveness (Schedule SP) cancels some or all of
+  the tax at low incomes; the child and dependent care credit is worked out at the federal percentages of 2022; and the
+  Working Pennsylvanians Tax Credit, 10% of the federal earned income credit, is worked out by the Department of Revenue.
+  A resident with wages or self-employment income also files a local earned income tax return with the local tax
+  collector, outside Philadelphia; a Philadelphia resident owes the City's Wage Tax and School Income Tax instead.
+  In Taxi, Pennsylvania's 2026 return comes
+  when 2026 US returns open: for a full-year resident, Taxi will then prepare the PA-40 with the federal return,
+  including tax forgiveness, the care credit, and the 529, ABLE, HSA and student loan deductions. It doesn't prepare
+  part-year or nonresident returns, the credit for tax paid to another state, unreimbursed employee expenses or
+  restricted tax credits, and says so. It only estimates the Working Pennsylvanians Tax Credit. Taxi tells you about,
+  but doesn't prepare, the local earned income tax return and Philadelphia's Wage, School Income and Net Profits Taxes.
+  Until the 2026 PA-40 is out (expected from late January 2027), Finish names it as not out yet.
 - **Community property.**
   In Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington and Wisconsin, income a married
   couple, or registered domestic partners with a home in California, Nevada or Washington, has while their permanent

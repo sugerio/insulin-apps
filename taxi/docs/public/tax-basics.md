@@ -496,17 +496,17 @@ earned income credit. Taxi doesn't prepare:
 - a part-year or nonresident return, or the credit for tax paid to another state;
 - Virginia's Schedule CR credits, or its subtractions for military pay or retirement, National Guard pay or disability
   income;
-- the return of someone 65 or older or blind who could take a low-income credit instead, of a couple filing separately at
-  a low income, of someone filing separately whose spouse isn't in Taxi when Virginia's age deduction or its low-income
-  credit needs the spouse's income, or of someone whose federal return gives back refundable credits on Schedule 3-A
-  while claiming the earned income credit.
+- the return of someone 65 or older or blind who could take a low-income credit instead, of a couple filing separately
+  at a low income or whose spouse has income Virginia subtracts, of someone filing separately whose spouse isn't in Taxi
+  when Virginia's age deduction or its low-income credit needs the spouse's income, or of someone whose federal return
+  gives back refundable credits on Schedule 3-A while claiming the earned income credit.
 
 The return says so, and isn't printed. Taxi doesn't claim some of Virginia's deductions (such as foster care, long-term
 health care premiums, ABLEnow contributions or the $500 eligible educator deduction) or subtract a fund's dividends from
 Treasury securities, and it prepares a joint Virginia return for a joint federal one, though separate Virginia returns
-can cost less: Finish and the worksheet say so. With an ITIN instead of a Social Security Number, write it where the
-Virginia forms ask for that number. Until Taxi prints Virginia's 2026 forms, Finish names Form 760 by the Virginia
-Department of Taxation, and the worksheet holds every amount.
+can cost less: Finish and the worksheet say so once the return's forms print. With an ITIN instead of a Social Security
+Number, write it where the Virginia forms ask for that number. Until Taxi prints Virginia's 2026 forms, Finish names
+Form 760 by the Virginia Department of Taxation, and the worksheet holds every amount.
 
 ## Living in Canada: both returns
 

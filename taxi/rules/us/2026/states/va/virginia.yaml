@@ -355,7 +355,10 @@ lines:
       + if(line.VA.separateCouple == 1 and line.VA.familyAgeOrBlind == 0 and line.US.claimable == 0 and line.VA.familyVagi <= line.VA.guideline,
       unsupported("Filing separately, only one of you may claim Virginia's credit for low-income individuals, and Taxi doesn't choose which yet"), 0)
       + if(line.US.separate == 1 and family.partnerInYear == false, if(line.VA.ownAgeIncome == 1 or line.F760.9 <= line.VA.guideline,
-      unsupported("Filing separately, Virginia's age deduction and its credit for low-income individuals count your spouse's income too, and your spouse isn't in this year in Taxi"), 0), 0))
+      unsupported("Filing separately, Virginia's age deduction and its credit for low-income individuals count your spouse's income too, and your spouse isn't in this year in Taxi"), 0), 0)
+      + if(line.VA.separateCouple == 1 and spouse.line.VA.files == 0 and line.VA.familyAgeOrBlind == 0 and line.US.claimable == 0
+      and line.VA.familyVagi > line.VA.guideline and spouse.answer.vaSubtractions,
+      unsupported("Filing separately, Virginia's credit for low-income individuals counts your spouse's income as Virginia would tax it, after the income Virginia subtracts (military pay or retirement, disability income and the like), which Taxi doesn't work out yet for a spouse who doesn't file a Virginia return"), 0))
     source: >-
       Instructions, p.10 (who can't claim the age deduction) and pp.25-26 (who can't claim the credits, and line 10's
       family VAGI): someone who claims the age deduction or the 65 or blind exemptions can't claim the credit for
@@ -387,11 +390,13 @@ lines:
     label: Filing separately, the spouse's VAGI, without their dependants' income
     formula: >-
       if(line.VA.separateCouple == 0, 0, if(spouse.line.VA.files == 1, spouse.line.F760.9,
-      round(spouse.line.F1040.11a, 0) - round(spouse.line.F1040.6b, 0)))
+      round(spouse.line.F1040.11a, 0) - round(spouse.line.F1040.6b, 0) - spouse.line.VA.ownTreasury))
     source: >-
       Instructions, p.26, line 10: filing separately, the spouse's VAGI from their Form 760, or worked out as if they
       filed one: here, for a spouse who isn't a Virginia resident, federal AGI less the taxable social security benefits
-      (their other Virginia additions and subtractions, age deduction and dependants' income aren't counted)
+      and the U.S. Treasury interest of their Forms 1099-INT (box 3). Their other subtractions are refused (VA.scopeChoice,
+      on their answer to vaSubtractions); their additions and dependants' income aren't counted, which can only make the
+      family look poorer, and R3(b) refuses then; a spouse 65 or older or blind bars the credit (VA.familyAgeOrBlind)
   VA.familyVagi:
     label: The family's VAGI for Virginia's low-income credits, the spouse's too filing separately
     formula: >-
@@ -417,7 +422,7 @@ lines:
     source: "Instructions, p.19, Schedule ADJ line 1: interest on obligations of other states and their political subdivisions, exempt federally"
   VA.ownTreasury:
     label: This person's U.S. Treasury interest (Form 1099-INT, box 3)
-    formula: "if(line.VA.files == 0, 0, round(sum(INT.box3), 0))"
+    formula: "round(sum(INT.box3), 0)"
     source: "Instructions, p.20, Schedule ADJ line 4: interest on U.S. Treasury bills, notes, bonds and savings bonds, which Virginia doesn't tax"
   VA.ownAgeOrBlind:
     label: This person's Section B exemptions, 65 or older on January 1 of next year and blind
@@ -475,8 +480,14 @@ lines:
     label: Federal AGI plus the additions
     formula: "line.F760.1 + line.F760.2"
   VA.married:
-    label: Married, the age deduction on both spouses' income (1 for yes)
-    formula: 'if(family.maritalStatus == "married", 1, 0)'
+    label: Married filing jointly or separately (Filing Status 2 or 3), the age deduction on both spouses' income (1 for yes)
+    formula: "if(line.US.joint == 1 or line.US.separate == 1, 1, 0)"
+    source: >-
+      Instructions, p.11, Age Deduction Worksheet, lines 2 and 9 ("A. Filing Status 1, Single": your FAGI, $50,000;
+      "B. All Married Taxpayers": both spouses', $75,000), and p.12 ("For Filing Status 1, single taxpayers ... For all
+      married taxpayers, whether filing jointly or separately"). A married person who files federal head of household
+      files Filing Status 1, Single (Instructions, p.10; Form 760, "Federal head of household? Filing Status 1 only"), so
+      takes the single limit on their own income (SUG-10103, F1)
   VAAGE.1:
     label: Age Deduction Worksheet, filers whose age deduction is income based
     formula: >-
@@ -591,21 +602,24 @@ lines:
     label: Standard deduction
     formula: >-
       if(line.VA.return == 0, 0, if(line.US.itemizes == 1, 0,
-      if(line.US.claimable == 1, min(line.VA.standard, max(0, round(line.US.ownEarned + line.US.ownNqdcPension
-      + if(line.VA.joint == 1, spouse.line.US.ownEarned + spouse.line.US.ownNqdcPension, 0), 0))), line.VA.standard)))
+      if(line.US.claimable == 1, min(line.VA.standard, max(0, round(line.US.dependentEarned, 0))), line.VA.standard)))
     source: >-
       Instructions, p.12, line 11; Dependent on Another's Return: the smaller of the earned income and the standard
       deduction (Va. Code 58.1-322.03(1)(b)). Earned income is "wages, salaries or professional fees, and other amounts
-      received as compensation for ... services actually rendered" (23VAC10-110-143(C)), with no exclusion for pensions,
-      so a W-2 pension from a nonqualified plan (Schedule 1 line 8t, US.ownNqdcPension) counts, as on the federal
-      Standard Deduction Worksheet for Dependents
+      received as compensation for professional services actually rendered" (23VAC10-110-143(C)): the federal Standard
+      Deduction Worksheet for Dependents' earned income (US.dependentEarned), whose line 1z holds the wages, taxable
+      dependent care benefits (line 1e) too, with a W-2 pension from a nonqualified plan (Schedule 1 line 8t) and net
+      earnings from self-employment (SUG-10103)
   VA.standard:
     label: Virginia standard deduction for the filing status
     formula: "if(line.VA.return == 0, 0, if(line.VA.joint == 1, param.vaStandardJoint, param.vaStandardSingle))"
   VAADJ.101:
     label: Child and dependent care expenses (deduction code 101)
-    formula: "if(line.VA.return == 0, 0, round(line.F2441.6, 0))"
-    source: "Instructions, p.23, code 101: the expenses the federal credit is based on (Form 2441, line 6); Va. Code 58.1-322.03(3)"
+    formula: "if(line.VA.return == 0 or line.F2441.6 == 0, 0, if(line.US.careUnmarried == 0, 0, round(line.F2441.6, 0)))"
+    source: >-
+      Instructions, p.23, code 101: the expenses the federal credit is based on (Form 2441, line 6); Va. Code
+      58.1-322.03(3). Only for someone the federal credit is allowed to (P.D. 18-43): not on a separate return of spouses
+      who live together (IRC 21(e)(2) and (4), US.careUnmarried), while a credit limited by the tax keeps its expenses
   VAADJ.104:
     label: Commonwealth Savers contributions (deduction code 104)
     formula: "if(line.VA.return == 0, 0, round(answer.va529, 0) + if(line.VA.joint == 1, round(spouse.answer.va529, 0), 0))"

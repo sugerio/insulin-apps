@@ -46,6 +46,7 @@ const SUBTRACTIONS = "Virginia subtracts some of your income on Schedule ADJ (mi
 const SENIOR = "You (or your spouse) are 65 or older or blind and could instead claim Virginia's credit for low-income individuals or its earned income credit; Virginia lets you take whichever is better, and Taxi doesn't compare the two yet";
 const SEPARATE = "Filing separately, only one of you may claim Virginia's credit for low-income individuals, and Taxi doesn't choose which yet";
 const SPOUSE_AWAY = "Filing separately, Virginia's age deduction and its credit for low-income individuals count your spouse's income too, and your spouse isn't in this year in Taxi";
+const SPOUSE_SUBTRACTIONS = "Filing separately, Virginia's credit for low-income individuals counts your spouse's income as Virginia would tax it, after the income Virginia subtracts (military pay or retirement, disability income and the like), which Taxi doesn't work out yet for a spouse who doesn't file a Virginia return";
 const PUBLIC_BENEFIT = "Your federal return gives back refundable credits on Schedule 3-A (Form 1040 line 32b), and Virginia hasn't said which earned income credit its 20% credit starts from in that case: Taxi doesn't prepare this Virginia return yet";
 
 describe("Virginia's 2026 return", () => {
@@ -175,6 +176,35 @@ describe("Virginia's 2026 return", () => {
     expect(unhandled(caseInput("va-senior-blind.json"))).toEqual([]);
     expect(unhandled(caseInput("va-separate-seniors.json"))).toEqual([]);
     expect(unhandled(caseInput("va-separate-seniors.json"), "p2")).toEqual([]);
+  });
+
+  it("works out a separate spouse with no Virginia return as if they filed one: their Treasury interest off, their other subtractions refused (F10)", () => {
+    // va-separate with Ana in North Carolina: Sam $13,000 of wages, Ana $4,000 of wages and $6,000 of Treasury interest.
+    // As a Virginia return would, Ana's VAGI is $4,000 (Instructions, p.26, line 10), so the family's $17,000 is under the
+    // $21,640 guideline for 2: R3(b), where federal AGI less benefits ($10,000, $23,000 for the family) refused nothing.
+    const input = caseInput("va-separate.json");
+    input.people.find((person) => person.id === "p2")!.province = "NC";
+    const wages = (person: string, amount: string, state: string) => Object.assign(input.slips.find((slip) => slip.person === person && slip.type === "W2")!.boxes, {
+      "1": amount, "2": "0", "4": String(Number(amount) * 0.062), "5": amount, "6": String(Number(amount) * 0.0145), "15": state, "16": amount, "17": "100",
+    });
+    wages("p1", "13000", "VA");
+    wages("p2", "4000", "NC");
+    input.slips.find((slip) => slip.person === "p2" && slip.type === "INT")!.boxes = { "3": "6000" };
+    Object.assign(input.answers.p1!, { vaEstimatedPayments: "0", vaOverpaymentApplied: "0" });
+    const evaluation = new Evaluation(rules, input);
+    expect(["VA.spouseVagi", "VAADJ.10", "VA.guideline"].map((id) => evaluation.line("p1", id).value?.toString())).toEqual(["4000", "17000", "21640"]);
+    expect(unhandled(input)).toEqual([SEPARATE]);
+    // No Treasury interest, $10,000 of wages: the family's $23,000 is over the guideline, unless the income Virginia would
+    // subtract for Ana (asked of her) brings it under, which Taxi doesn't work out.
+    input.slips.find((slip) => slip.person === "p2" && slip.type === "INT")!.boxes = { "3": "0" };
+    wages("p2", "10000", "NC");
+    expect(unhandled(input)).toEqual([]);
+    input.answers.p2!.vaSubtractions = true;
+    expect(unhandled(input)).toEqual([SPOUSE_SUBTRACTIONS]);
+    expect(unhandled(input, "p2")).toEqual([]);
+    // A family whose credit the spouse's age already bars isn't asked.
+    input.people.find((person) => person.id === "p2")!.birthDate = "1958-05-05";
+    expect(unhandled(input)).not.toContain(SPOUSE_SUBTRACTIONS);
   });
 
   it("refuses separate returns whose family is at or under the poverty guideline (R3b), on both returns", () => {

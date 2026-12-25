@@ -45,7 +45,7 @@ import { ReviewPanel } from "./ReviewPanel.tsx";
 //    - A refusal after it (409 state_changed, a 422 from an expiry, 403 self_dealing) stops the confirmation, perhaps
 //      part-way: expiries are committed one by one, and the run is bound to this request. The securities are read
 //      again and each is shown as expired or not; what wasn't expired waits for the next run.
-// Expiries can't be reversed in the app (COMMAND_NOT_REVERSIBLE), so confirming also needs a typed phrase.
+// Only an admin's reversal undoes an expiry, so confirming also needs a typed phrase.
 
 type Phase = "choose" | "checking" | "review" | "confirming" | "unresolved" | "stopped" | "done";
 
@@ -338,7 +338,7 @@ export function ExpiryRunReview({ run, onClose, onChanged }: {
       <ErrorFocus>
         {phase === "choose" || phase === "checking" ? (
           <p className="text-xs text-muted-foreground">
-            Choose what to expire now. Each one is cancelled with reason <b>Expired</b>, effective the day after its last exercise day, as its own command recorded by you; "Will be cancelled" is what confirming would cancel today. An expiry can't be reversed in the app. What you leave out isn't expired by this run.
+            Choose what to expire now. Each one is cancelled with reason <b>Expired</b>, effective the day after its last exercise day, as its own command recorded by you; "Will be cancelled" is what confirming would cancel today. Only an admin can undo an expiry, by reversing it from the option's page. What you leave out isn't expired by this run.
           </p>
         ) : null}
         <FlowProblemBanner

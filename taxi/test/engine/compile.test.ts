@@ -73,7 +73,7 @@ describe("compiling rule files", () => {
     }
     // No file of a state or year whose folder is gone; and the app bundles every file there is.
     expect(readdirSync(COMPILED_ROOT).filter((name) => name.endsWith(".json")).sort()).toEqual(expected.sort());
-    // Sorted the same way: storedRuleFiles sorts names without .json, so us-2026 comes before us-2026-pa there.
+    // Sorted as file names: us-2026-ca.json comes before us-2026.json, though us-2026 comes before us-2026-ca.
     expect(storedRuleFiles().map((name) => `${name}.json`).sort()).toEqual(expected.sort());
   }, 60_000);
 

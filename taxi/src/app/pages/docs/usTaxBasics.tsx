@@ -213,7 +213,7 @@ export const usTaxBasics: DocTopic = {
             without a social security number valid for work, there is no tips deduction.
           </p>
           <InApp>
-            The tips card asks an employee's tips and, if you have a business, the tips included in its income: they are already in the
+            The tips card asks an employee's tips and, if you have a business and don't file separately, the tips included in its income: they are already in the
             business's income, so don't add them to it again. Taxi doesn't work out a business's tips when the deduction is limited (more than
             $25,000 of tips, or modified AGI of $151,000 or more, $301,000 jointly): it says so. Taxi used to deduct a business's tips as an
             employee's, without the business's limit and still in its qualified business income. If you printed a 2025 US return before this

@@ -513,6 +513,33 @@ describe("Schedule 1-A: tips received in your own business, in 2026", () => {
     expect(evaluation.result().people[0]!.missing.map((item) => item.question)).toContain("businessTips");
   });
 
+  it("reads a business's tips saved earlier no more once the tips or the business is taken off", () => {
+    // Taking the tips card or the business off saves only its yes or no (ModuleStep), so the amount stays stored: no line
+    // may read it then, nor ask for it.
+    for (const off of [{ hasTipsOrOvertime: false }, { hasSelfEmployment: false }] as Record<string, boolean>[]) {
+      const name = Object.keys(off)[0]!;
+      const saved = a1(off);
+      const never = a1(off, (input) => {
+        delete input.answers.p1!.businessTips;
+      });
+      // What the return reads, as its printing notes it (forms.ts): its result lines, and through them every line.
+      const read = saved.reading();
+      read.during(() => {
+        for (const id of saved.resultOf("p1")) saved.line("p1", id);
+      });
+      expect(read.answers("p1"), name).not.toContain("businessTips");
+      expect(value(saved, "S1A.5"), name).toBe("0");
+      for (const id of ["US.ownBusinessTips", "US.ownLine5", "S1A.5", "S1A.6", "S1A.13", "F8995.2", "F1040.15"]) {
+        expect([saved.line("p1", id).status, value(saved, id)], `${name}: ${id}`).toEqual([never.line("p1", id).status, value(never, id)]);
+      }
+      const [person] = saved.result().people;
+      expect(person!.unhandled, name).toEqual(never.result().people[0]!.unhandled);
+      expect(person!.questions, name).not.toContain("businessTips");
+      // Nor is a return without it waiting for it.
+      expect(never.result().people[0]!.missing.map((item) => item.question), name).not.toContain("businessTips");
+    }
+  });
+
   it("gives no line 5 filing separately or without a valid social security number", () => {
     expect([value(a1({ hasValidSSN: false }), "US.ownLine5"), value(a1({ hasValidSSN: false }), "S1A.5")]).toEqual(["0", "0"]);
     const separate = a1({ partnerNotMarried: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, spouseItemizes: false }, (input) => {
@@ -521,6 +548,35 @@ describe("Schedule 1-A: tips received in your own business, in 2026", () => {
     expect([value(separate, "US.ownLine5"), value(separate, "S1A.5"), value(separate, "S1A.13")]).toEqual(["1858.7", "0", "0"]);
     // Without the deduction, the business's tips stay in qualified business income.
     expect(value(separate, "F8995.2")).toBe("1858.7");
+    // So they aren't asked there, though 2026 shows the tips card on every return (its code TP cap reads it).
+    expect(separate.result().people[0]!.questions).toContain("hasTipsOrOvertime");
+    const asked = (evaluation: Evaluation) => partApplies(rules, rules.questions.get("businessTips")!, () => "", (line) => value(evaluation, line) !== "0");
+    expect([asked(separate), asked(a1())]).toEqual([false, true]);
+    // While the marital or filing status isn't chosen yet, someone with a business is asked them (a line that can't be
+    // worked out yet shows its part), but never someone without one.
+    for (const family of [{ maritalStatus: "married", filingStatus: null }, { maritalStatus: null }]) {
+      const unset = (answers: Record<string, string | boolean>) =>
+        a1(answers, (input) => {
+          input.family = { ...input.family, ...family };
+        });
+      expect([asked(unset({})), asked(unset({ hasSelfEmployment: false }))], JSON.stringify(family)).toEqual([true, false]);
+    }
+  });
+
+  it("limits each spouse's business tips by their own business, and refuses only past $25,000 of tips", () => {
+    // Case A3 with case A1's business for the employee spouse too (its limit 1,858.70) and $500 of tips there: that
+    // business's unused room never goes to the other spouse's tips (1,394.03 of their $3,000 count).
+    const joint = golden("us-2026", "s1a-joint-spouse-business-tips").input;
+    joint.answers.p1 = { ...joint.answers.p1, hasSelfEmployment: true, businessTips: "500" };
+    const both = new Evaluation(rules, joint);
+    expect([...["p1", "p2"].map((id) => both.line(id, "US.ownLine5").value?.toString()), value(both, "S1A.5")]).toEqual(["500", "1394.03", "1894.03"]);
+    // Case A6 at exactly $25,000 of tips (20,000 as an employee, 5,000 of the business's): line 13 is all of line 6, so
+    // the deduction isn't limited; a cent more, and it is.
+    const a6 = golden("us-2026", "s1a-business-tips-over-25000-refused");
+    const at = (businessTips: string) => new Evaluation(rules, { ...a6.input, answers: { p1: { ...a6.input.answers.p1, businessTips } } });
+    expect(["S1A.6", "S1A.13", "F8995.2"].map((id) => value(at("5000"), id))).toEqual(["25000", "25000", "22880.56"]);
+    expect(at("5000").result().people[0]!.unhandled).toEqual([]);
+    expect(at("5000.01").result().people[0]!.unhandled).toEqual(a6.refused!.p1);
   });
 
   it("refuses an employee's tips without a W-2, and a business's tips over its income", () => {

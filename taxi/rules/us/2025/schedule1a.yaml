@@ -63,8 +63,9 @@ questions:
       reported to your employer. Box 7 of your W-2 shows them, and is the amount to start from. Not tips from your own
       business (they are asked as business tips), not tips you didn't report to your employer, and not service charges
       or automatic gratuities. Enter 0 if your job isn't on the list.
-  # Asked only of someone with a business of their own (self-employment.yaml). It has no default: a return saved before
-  # it was asked isn't finished until it is answered, so tips entered above for a business aren't counted twice.
+  # Asked only of someone with a business of their own (self-employment.yaml), and not filing separately, where line 5
+  # is 0. It has no default: a return saved before it was asked isn't finished until it is answered, so tips entered
+  # above for a business aren't counted twice.
   businessTips:
     type: money
     module: income
@@ -136,9 +137,9 @@ lines:
       number; an employee's tips are on their Form W-2 (line 4a; Form 4137, for tips not reported to the employer, isn't
       prepared)
   US.ownBusiness:
-    label: Whether this person has a business of their own (1 for yes)
-    formula: "if(answer.hasSelfEmployment, 1, 0)"
-    source: "Schedule C (self-employment.yaml): one business for each person"
+    label: Whether this person has a business of their own, on a return not filed separately (1 for yes)
+    formula: "if(answer.hasSelfEmployment, if(line.US.separate == 1, 0, 1), 0)"
+    source: "Schedule C (self-employment.yaml): one business for each person; Schedule 1-A, line 5: if married, you must file jointly to claim the deduction"
   US.ownBusinessTips:
     label: This person's qualified tips received in their own business
     formula: >-

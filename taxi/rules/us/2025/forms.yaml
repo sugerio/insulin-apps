@@ -183,12 +183,13 @@ forms:
       # Part I: modified AGI (no income from Puerto Rico or abroad)
       "1": line.F1040.11a
       "3": line.S1A.3
-      # Part II: qualified tips as an employee (line 4c: the total, from one employer or several; none from a business,
-      # line 5). Each part's rows are written only when it has something.
+      # Part II: qualified tips as an employee (line 4c: the total, from one employer or several; lines 4a and 4b are
+      # left blank) and from a business (line 5). Each part's rows are written only when it has something.
       4c: line.S1A.4c
-      "6": line.S1A.4c
+      "5": line.S1A.5
+      "6": line.S1A.6
       "7": line.S1A.7
-      "8": { value: line.S1A.3, when: &tips "line.S1A.4c > 0" }
+      "8": { value: line.S1A.3, when: &tips "line.S1A.6 > 0" }
       "9": { value: line.S1A.9, when: *tips }
       "10": { value: line.S1A.10, when: *tips }
       "11": { count: "floor(line.S1A.10, 1000) / 1000", when: *tips }
@@ -811,9 +812,11 @@ forms:
     applies: "line.F8995.15 > 0"
     fields:
       names: { text: returnNames }
-      # Line 1: each spouse's business; its name and identifying number stay for the person to fill in.
-      qbi1: { value: "line.SC.31 - line.SE.13", when: "line.SC.31 > 0" }
-      qbi2: { value: "spouse.line.SC.31 - spouse.line.SE.13", when: "line.US.joint == 1 and spouse.line.SC.31 > 0" }
+      # Line 1: each spouse's business; its name and identifying number stay for the person to fill in. Column (c) is
+      # F8995.2's for that business alone: less the tips its owner deducted on Schedule 1-A line 5 (none filing
+      # separately), so the column adds up to line 2.
+      qbi1: { value: "line.SC.31 - line.SE.13 - if(line.US.separate == 1, 0, line.US.ownLine5)", when: "line.SC.31 > 0" }
+      qbi2: { value: "spouse.line.SC.31 - spouse.line.SE.13 - spouse.line.US.ownLine5", when: "line.US.joint == 1 and spouse.line.SC.31 > 0" }
       "2": line.F8995.2
       "4": line.F8995.2
       "5": line.F8995.5

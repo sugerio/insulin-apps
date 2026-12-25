@@ -868,6 +868,15 @@ describe("2025 US forms", () => {
     expect(["13", "14", "15", "16", "17", "18", "19"].map((key) => at(f3514, key))).toEqual(["6000", undefined, "4000", "2000", undefined, "20446", "22446"]);
   });
 
+  it("prints Schedule CA (540) rows 8tA and 9aA for such a pension, so column A's line 10 adds up (SUG-9912 M3)", () => {
+    // ca-hsa-wages, whose HSA prints Schedule CA, with a second California W-2 of $9,000, all such a pension. Line 10
+    // adds Section A's lines 1z to 7a, Section B's lines 1 to 7 and line 9a, not line 8t: line 9a is Schedule 1 line 9.
+    const input = structuredClone(golden("ca-hsa-wages").input);
+    input.slips.push({ id: "p1-w2-1", person: "p1", type: "W2", issuer: "Former Employer", boxes: { 1: "9000", 3: "0", 5: "0", 11: "9000", 15: "CA", 16: "9000", NQ: "9000" } });
+    const sca = formOf(print(input), "SCA540");
+    expect(["1aA", "1zA", "8tA", "9aA", "10A"].map((key) => at(sca, key))).toEqual(["70000", "70000", "9000", "9000", "79000"]);
+  });
+
   it("writes Form 8863's decimals as a digit and three more, and fills page 2 for a dependant when no adult is a student", () => {
     const f8863 = formOf(print(golden("education-aotc-child").input), "F8863");
     expect(["6", "6digits", "line7NoRefund", "17", "names2"].map((key) => at(f8863, key))).toEqual(["1", "000", undefined, undefined, "Dana Wells"]);

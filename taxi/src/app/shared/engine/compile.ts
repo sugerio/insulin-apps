@@ -90,7 +90,7 @@ const sourceSlip = z.strictObject({
   boxes: z.record(z.string(), z.string()),
   informational: z.array(sourceNumber).optional(),
   counts: z.array(sourceNumber).optional(),
-  /** Boxes that hold a code from the list (a 1099-R's box 7), each read only by sumWhere, sumRoundedWhere and countWhere. */
+  /** Boxes that hold a code from the list (a 1099-R's box 7), each read only by sumWhere, sumRoundedWhere, sumMinWhere and countWhere. */
   codes: z.record(z.string(), z.array(sourceNumber)).optional(),
   /** Code boxes that also hold any other name, as printed (a W-2's box 20, the locality): rules.ts SlipType.otherNames. */
   otherNames: z.array(sourceNumber).optional(),

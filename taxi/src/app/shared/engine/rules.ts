@@ -160,7 +160,7 @@ export interface SlipType {
   counts: string[];
   /**
    * Boxes that hold a code from a list, not an amount: a 1099-R's distribution code (box 7), which part of Form 8949 a
-   * 1099-B summary is for. A formula reads them only through sumWhere, sumRoundedWhere and countWhere.
+   * 1099-B summary is for. A formula reads them only through sumWhere, sumRoundedWhere, sumMinWhere and countWhere.
    */
   codes: Record<string, string[]>;
   /**
@@ -1388,7 +1388,7 @@ function checkBrackets(rows: BracketRow[], fail: (message: string) => never) {
 // ---------------------------------------------------------------------------
 // Checks: every name exists, types agree, and no line depends on itself
 
-// "codes": a slip box holding a code, which only sumWhere, sumRoundedWhere and countWhere read.
+// "codes": a slip box holding a code, which only sumWhere, sumRoundedWhere, sumMinWhere and countWhere read.
 type Type = "number" | "string" | "boolean" | "list" | "table" | "codes";
 
 const FUNCTIONS: Record<string, { args: [number, number]; check: (types: Type[], args: Formula[]) => Type | string }> = {
@@ -1444,6 +1444,10 @@ const FUNCTIONS: Record<string, { args: [number, number]; check: (types: Type[],
   // The same amounts, each rounded to the dollar (half up) before they are added: the total of the whole-dollar
   // entries of a summary form that takes one record a slip (New York's IT-2 and IT-1099-R), not the slips' total rounded.
   sumRoundedWhere: { args: [3, 40], check: whereCheck },
+  // sumMinWhere(W2.boxNQ, W2.box16, W2.box15, "CA"): for each slip whose code box holds one of the codes, the smaller of
+  // its two amount boxes, added up: an amount at most each slip's own other box, not at most the other box's total
+  // (FTB 3514 line 15: each W-2's pension at most its own California wages). A slip without a box has 0 there.
+  sumMinWhere: { args: [4, 40], check: (types, args) => whereCheck(types, args, 2) },
   // sumBefore(return.dependants.DEP.x), in a dependant's line: DEP.x's total over the dependants before this one on its
   // return, in the year's order. A return's amount split in proportion to DEP.x as round(amount × (before + own) / total)
   // less round(amount × before / total) adds up to the amount to the cent, the last one taking the remainder.
@@ -1463,16 +1467,24 @@ const FUNCTIONS: Record<string, { args: [number, number]; check: (types: Type[],
 
 export const FUNCTION_NAMES = Object.keys(FUNCTIONS);
 
-/** The functions that read a code box: an amount box's slips, kept by the code their code box holds. */
-const WHERE = new Set(["sumWhere", "countWhere", "sumRoundedWhere"]);
+/** The functions that read a code box, each with the place of its code box: amount boxes' slips, kept by the code their code box holds. */
+const WHERE = new Map([
+  ["sumWhere", 1],
+  ["countWhere", 1],
+  ["sumRoundedWhere", 1],
+  ["sumMinWhere", 2],
+]);
 
-function whereCheck(types: Type[], args: Formula[]): Type | string {
-  const [amount, code] = args;
-  const usage = "takes a slip box of amounts, a code box of the same slip type, then the codes in quotes or as text facts (person.province)";
-  if (types[0] !== "list" || types[1] !== "codes" || amount?.kind !== "ref" || code?.kind !== "ref") return usage;
-  if (args.slice(2).some((arg, index) => !(arg.kind === "string" || (arg.kind === "ref" && types[index + 2] === "string")))) return usage;
+/** `amounts` slip boxes of amounts, then a code box of the same slip type and side, then the codes. */
+function whereCheck(types: Type[], args: Formula[], amounts = 1): Type | string {
+  const boxes = args.slice(0, amounts);
+  const code = args[amounts];
+  const usage = `takes ${amounts === 1 ? "a slip box" : "two slip boxes"} of amounts, a code box of the same slip type, then the codes in quotes or as text facts (person.province)`;
+  if (types.slice(0, amounts).some((type) => type !== "list") || types[amounts] !== "codes" || code?.kind !== "ref") return usage;
+  if (boxes.some((box) => box.kind !== "ref")) return usage;
+  if (args.slice(amounts + 1).some((arg, index) => !(arg.kind === "string" || (arg.kind === "ref" && types[index + amounts + 1] === "string")))) return usage;
   const slipOf = (path: string[]) => (path[0] === "spouse" ? path.slice(1, 2).concat("spouse") : path.slice(0, 1)).join(".");
-  return slipOf(amount.path) === slipOf(code.path) ? "number" : usage;
+  return boxes.every((box) => slipOf((box as Extract<Formula, { kind: "ref" }>).path) === slipOf(code.path)) ? "number" : usage;
 }
 
 function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, column?: number) => never) {
@@ -1821,12 +1833,13 @@ function formulaType(ruleSet: RuleSet, formula: Formula, fail: (message: string,
       }
       const type = fn.check(formula.args.map(typeOf), formula.args);
       if (!["number", "string", "boolean", "list", "table"].includes(type)) fail(`${formula.name} ${type}`, formula.column);
-      if (WHERE.has(formula.name)) {
+      const at = WHERE.get(formula.name);
+      if (at !== undefined) {
         // Each code in quotes must be one the code box can hold; a text fact holds whatever it holds.
-        const path = (formula.args[1] as Extract<Formula, { kind: "ref" }>).path;
+        const path = (formula.args[at] as Extract<Formula, { kind: "ref" }>).path;
         const [slipId, boxRef] = path[0] === "spouse" ? path.slice(1) : path;
         const codes = ruleSet.slips.get(slipId!)!.codes[boxRef!.slice(3)]!;
-        for (const arg of formula.args.slice(2).filter((each): each is Extract<Formula, { kind: "string" }> => each.kind === "string")) {
+        for (const arg of formula.args.slice(at + 1).filter((each): each is Extract<Formula, { kind: "string" }> => each.kind === "string")) {
           if (!codes.includes(arg.value)) fail(`${formula.name}: ${slipId} box ${boxRef!.slice(3)} holds ${codes.join(", ")}, not ${arg.value}`, formula.column);
         }
       }

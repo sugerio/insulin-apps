@@ -12,7 +12,7 @@ import { renderApp } from "./support.tsx";
 
 const LABEL = "Of box 1, a pension or annuity from a nonqualified deferred compensation plan or a nongovernmental 457(b) plan";
 const HELP =
-  "Box 11 usually shows it. Box 11 can be blank when you also deferred pay that year, and can instead show deferred pay that vested (counted in boxes 3 and 5, not box 1): then this is 0. It goes on Schedule 1, line 8t, not on line 1a, and isn't earned income.";
+  "Box 11 usually shows it. Box 11 can be blank when you also deferred pay that year, and can instead show deferred pay that vested (counted in boxes 3 and/or 5, not box 1): then this is 0. If you received such a pension and box 11 is blank, ask your employer or the payer for the amount. It goes on Schedule 1, line 8t, not on line 1a, and isn't earned income for the earned income credit or an IRA.";
 
 /** Ray alone in 2025, in Florida, with a confirmed W-2 saved before box NQ was asked: $9,000 in boxes 1 and 11. */
 async function seed(server: TestServer): Promise<string> {

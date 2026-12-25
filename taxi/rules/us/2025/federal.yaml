@@ -285,9 +285,19 @@ lines:
   US.basicStandard:
     label: Standard deduction for the filing status
     formula: "if(line.US.jointRates == 1, param.standardJoint, if(line.US.hoh == 1, param.standardHead, if(line.US.single == 1, param.standardSingle, param.standardSeparate)))"
+  US.dependentEarned:
+    label: Earned income for the Standard Deduction Worksheet for Dependents
+    formula: "line.US.earnedIncome + line.S1.8t"
+    source: >-
+      Instructions, Standard Deduction Worksheet for Dependents, its footnote on earned income: "your earned income is
+      the total of the amount(s) you reported on Form 1040 or 1040-SR, line 1z, and Schedule 1, lines 3, 6, 8r, 8t, and
+      8u minus the amount, if any, on Schedule 1, line 15" (2025 Instructions, p. 35; 2026 draft, p. 39). Unlike the
+      earned income credit, an IRA, Form 2441 and Schedule 8812, it counts line 8t, a pension or annuity from a
+      nonqualified deferred compensation plan or a nongovernmental 457 plan; this app has no lines 6, 8r or 8u (SUG-9912
+      M1)
   US.dependentStandard:
     label: Standard deduction for someone who can be claimed as a dependent, before line 12d's boxes
-    formula: "min(line.US.basicStandard, max(param.dependentMinimum, line.US.earnedIncome + param.dependentEarnedAdd))"
+    formula: "min(line.US.basicStandard, max(param.dependentMinimum, line.US.dependentEarned + param.dependentEarnedAdd))"
     source: "Instructions, Standard Deduction Worksheet for Dependents, lines 2 to 4"
   US.standard:
     label: Standard deduction with line 12d's boxes

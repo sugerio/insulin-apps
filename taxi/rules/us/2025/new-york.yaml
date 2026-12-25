@@ -967,10 +967,12 @@ lines:
     formula: "round(line.F1040.6b, 0)"
   IT201.16:
     label: Other income
-    formula: "round(line.S1.8t, 0)"
+    formula: "round(line.S1.9, 0)"
     source: >-
-      Instructions, line 16: other income from federal Schedule 1; here line 8t, a pension or annuity from a nonqualified
-      deferred compensation plan or a nongovernmental 457 plan reported in Form W-2 box 1 (NYSCOPE.pension)
+      Instructions, line 16: "enter your total other income on line 16", federal Schedule 1 line 9. Of its lines, a New
+      York return can have only line 8t, a pension or annuity from a nonqualified deferred compensation plan or a
+      nongovernmental 457 plan reported in Form W-2 box 1 (NYSCOPE.pension): line 8d, the foreign earned income
+      exclusion, is a return abroad's. Its Identify area is left blank, as line 18's is
   IT201.17:
     label: Total federal income
     formula: "round(line.F1040.9, 0)"

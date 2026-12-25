@@ -1,0 +1,55 @@
+# The W-2 screening for 2026: what changes from rules/us/2025/screening.yaml (Figures SUG-8970 §1 to §3 and §7). The
+# lowest elective deferral limit is 2026's; code P covers a move of the intelligence community too; railroad retirement
+# is in box 14a; and the 2026 form adds code TA, an employer's contributions to Trump accounts, which are income on line
+# 1h over $2,500 a person. The sources are the General Instructions for Forms W-2 and W-3 (2026), Jan 29, 2026
+# (https://www.irs.gov/pub/irs-pdf/iw2w3.pdf), the Form W-2 (2026) and the draft 2026 Instructions for Form 1040.
+
+params:
+  deferralFloor:
+    label: Elective deferrals on a person's Forms W-2 up to which none can be over a plan's limit
+    source: >-
+      Form W-2 (2026), Instructions for Employee, box 12: $17,000, the limit for SIMPLE plans and the lowest of the
+      elective deferral limits (codes D, E, F, G and S, with designated Roth contributions under codes AA, BB and EE);
+      draft 2026 Instructions, line 1h, Excess elective deferrals
+    value: 17000
+  trumpEmployerLimit:
+    label: Employer contributions to a person's Trump accounts left out of their income
+    source: >-
+      IRC 128(b)(1) (P.L. 119-21 sec. 70204): the exclusion "with respect to any employee shall not exceed $2,500";
+      General Instructions for Forms W-2 and W-3 (2026), What's New and box 12 code TA; draft 2026 Instructions, line 1h:
+      "If the total amount ... was more than $2,500, include the excess on line 1h"
+    value: 2500
+
+questions:
+  # 2025's, with the intelligence community's moves that 2026's code P includes (IRC 132(g)(2), P.L. 119-21 sec. 70113).
+  movingExpensesDiffer:
+    type: boolean
+    module: income
+    ask: Your moving expenses were different from the total in box 12 code P of your W-2s
+    help: >-
+      Code P is what was paid for a move as a member of the Armed Forces on active duty (a permanent change of station)
+      or of the intelligence community, left out of box 1. Count only the costs Form 3903 takes: moving your household
+      goods and personal effects, and travel and lodging to the new home, but not meals. If they were more than the code
+      P total, the difference is a deduction on Form 3903; if they were less, the difference is income on Form 1040,
+      line 1h. If they were the same, answer No.
+
+lines:
+  # Railroad retirement, in box 14a of the 2026 W-2, as in box 14 of 2025's; and code TA (SUG-8970 §1.1, R9): a
+  # person's employer contributions to Trump accounts over all their W-2s, more than $2,500, are income on line 1h. Each
+  # spouse has their own $2,500.
+  SCOPE.w2Form:
+    label: W-2 boxes of the {year} form this app doesn't work out yet
+    formula: >-
+      if(countWhere(W2.box1, W2.box14R, "X") > 0,
+      unsupported("A W-2 shows railroad retirement (RRTA) compensation or tax in box 14a: it counts on Form 8959 and for excess tier 1 RRTA tax withheld (Schedule 3, line 11), which this app doesn't work out yet"), 0)
+      + if(sum(W2.box12TA) > param.trumpEmployerLimit,
+      unsupported("Employer contributions to Trump accounts (box 12 code TA of your W-2s) are more than $2,500 in total: the part over $2,500 is taxable, on Form 1040, line 1h, which this app doesn't work out yet"), 0)
+      + if(line.US.joint == 1,
+      if(countWhere(spouse.W2.box1, spouse.W2.box14R, "X") > 0,
+      unsupported("Your spouse's W-2 shows railroad retirement (RRTA) compensation or tax in box 14a: it counts on Form 8959 and for excess tier 1 RRTA tax withheld (Schedule 3, line 11), which this app doesn't work out yet"), 0)
+      + if(sum(spouse.W2.box12TA) > param.trumpEmployerLimit,
+      unsupported("Employer contributions to Trump accounts (box 12 code TA of your spouse's W-2s) are more than $2,500 in total: the part over $2,500 is taxable, on Form 1040, line 1h, which this app doesn't work out yet"), 0), 0)
+    source: >-
+      Form W-2 (2026), box 14a: railroad retirement (RRTA) compensation, tier 1 and tier 2 tax, Medicare tax and
+      Additional Medicare Tax; Form 8959 (2026), Part II, and the draft 2026 Instructions, Schedule 3, line 11 (excess
+      tier 1 RRTA tax); box 12 code TA and line 1h (IRC 128(b)(1))

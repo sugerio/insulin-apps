@@ -42,7 +42,8 @@
 "died":"no",
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
-"unreportedTips":"no"
+"unreportedTips":"no",
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":true,
@@ -75,7 +76,8 @@
 "carLoanQualifies":"no",
 "digitalAssets":false,
 "died":"no",
-"unreportedTips":"no"
+"unreportedTips":"no",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

@@ -72,7 +72,8 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
-"w2WagesWorkInCanada":"90000"
+"w2WagesWorkInCanada":"90000",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

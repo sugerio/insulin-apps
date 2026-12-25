@@ -40,7 +40,8 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
-"hasValidSSN":true
+"hasValidSSN":true,
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":true,
@@ -69,7 +70,8 @@
 "paidForCare":false,
 "digitalAssets":false,
 "died":"no",
-"hasValidSSN":true
+"hasValidSSN":true,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

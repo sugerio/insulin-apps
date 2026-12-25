@@ -4,8 +4,9 @@
 # 8995" the 2025 forms. Each spouse has their own Schedule C and SE; a joint return adds them up on Schedule 1.
 #
 # Not worked out, said on the return instead: a loss, more than one business, depreciation (Form 4562), a home office
-# (Form 8829), inventory and cost of goods sold (Part III), and taxable income over the Form 8995 threshold (Form
-# 8995-A). Not asked: self-employed health insurance and retirement plans (Schedule 1, lines 16 and 17).
+# (Form 8829), inventory and cost of goods sold (Part III), notary public fees (no self-employment tax), a loss carried
+# forward to Form 8995 from last year, and taxable income over the Form 8995 threshold (Form 8995-A). Not asked:
+# self-employed health insurance and retirement plans (Schedule 1, lines 16 and 17).
 
 params:
   mealsDeductible:
@@ -171,6 +172,31 @@ questions:
       inventory: Goods you make or buy to sell (cost of goods sold)
       several: More than one business
     default: none
+  # Notary public fees (SUG-8913 sbiz-G5): business income on Schedule C, but not net earnings from self-employment, so
+  # Schedule SE leaves them out. Asked beside the business, of each person with one, with no default: saving Income
+  # without it answers No. Yes is refused (SCOPE.selfEmployment). Stored only as this answer: never copied to another
+  # field, a document or a table, never logged, and never in the usage report.
+  notaryFees:
+    type: boolean
+    module: income
+    ask: Some of this business's income is fees you received as a notary public
+    help: >-
+      Fees for your services as a notary public are business income on Schedule C, but no self-employment tax is owed
+      on them: Schedule SE leaves them out.
+  # A loss carried forward to Form 8995 (SUG-8913 sbiz-G9): asked of each person whenever Form 8995 applies (a business,
+  # or REIT dividends without one). Yes is refused (F8995.15). Stored only as this answer, as above. It defaults to No:
+  # filed jointly, one Form 8995 reads both spouses' answers, so a couple filing separately where only one has a Form
+  # 8995 has one answer never asked, and the joint what-if (the fileJointly hint) would otherwise have no outcome.
+  # Unanswered where asked, it still holds the return (Not answered yet).
+  qbiLossCarryforward:
+    type: boolean
+    module: deductions
+    ask: Your {lastYear} Form 8995 or 8995-A carried forward a qualified business loss, or a REIT dividend and publicly traded partnership loss
+    help: >-
+      Your {lastYear} Form 8995 shows it as a negative amount on line 16 (a qualified business loss) or line 17 (a REIT
+      dividend and publicly traded partnership loss); Form 8995-A on line 6 of its Schedule C, or line 40. A loss carries
+      forward even from a business you no longer have, or a partnership interest you no longer hold.
+    default: false
 
 lines:
   # Schedule C: this person's business.
@@ -270,6 +296,20 @@ lines:
     label: Deduction for half of the self-employment tax
     formula: "round(line.SE.12 * param.seDeductibleShare, 2)"
 
+  # What the business can't be prepared with yet (SUG-8913): notary public fees, whose net profit Schedule SE leaves out
+  # ("Exempt—Notary" beside its line 3, or, with no other self-employment income, no Schedule SE and "EN" on Schedule 2,
+  # line 4). Each person's own, and on a joint return the spouse's, read from this side.
+  SCOPE.selfEmployment:
+    label: Self-employment this app doesn't work out yet
+    formula: >-
+      if(answer.hasSelfEmployment, if(answer.notaryFees,
+      unsupported("Fees you received as a notary public aren't subject to self-employment tax, so Schedule SE leaves them out, which this app doesn't work out yet"), 0), 0)
+      + if(line.US.joint == 1, if(spouse.answer.hasSelfEmployment, if(spouse.answer.notaryFees,
+      unsupported("Your spouse's fees as a notary public aren't subject to self-employment tax, so Schedule SE leaves them out, which this app doesn't work out yet"), 0), 0), 0)
+    source: >-
+      Instructions for Schedule SE, Income and Losses Not Included in Net Earnings From Self-Employment, item 2: fees
+      received for services performed as a notary public; Instructions for Schedule C, line 31, Notary public
+
   # Each person's earned income: wages and the business's net profit, less the deductible half of the tax.
   US.ownEarned:
     label: This person's earned income
@@ -313,7 +353,7 @@ lines:
   F8995.5:
     label: Qualified business income component
     formula: "round(max(0, line.F8995.2) * param.qbiRate, 2)"
-    source: "Form 8995, lines 3 to 5: no loss carried forward"
+    source: "Form 8995, lines 3 to 5: no loss carried forward (one is refused, F8995.15)"
   F8995.6:
     label: Qualified REIT dividends
     formula: "line.US.ownReitDividends + if(line.US.joint == 1, spouse.line.US.ownReitDividends, 0)"
@@ -321,7 +361,7 @@ lines:
   F8995.9:
     label: REIT dividends component
     formula: "round(max(0, line.F8995.6) * param.qbiRate, 2)"
-    source: "Form 8995, lines 7 to 9: no carryforward"
+    source: "Form 8995, lines 7 to 9: no carryforward (one is refused, F8995.15)"
   F8995.10:
     label: Qualified business income deduction before the income limitation
     formula: "line.F8995.5 + line.F8995.9"
@@ -339,10 +379,21 @@ lines:
   F8995.14:
     label: Income limitation
     formula: "round(line.F8995.13 * param.qbiRate, 2)"
+  # A loss carried forward from last year (qbiLossCarryforward, SUG-8913 sbiz-G9) is asked wherever Form 8995 applies:
+  # a deduction to work out (lines 10 and 14 above 0), at or under the threshold. With no taxable income left for it (line
+  # 14 is 0) the deduction is 0 and Form 8995 isn't printed (forms.yaml), whatever was carried forward. Each person's
+  # own, and on a joint return the spouse's.
   F8995.15:
     label: Qualified business income deduction
     formula: >-
       if(line.F8995.10 == 0, 0, if(line.F8995.11 > if(line.US.joint == 1, param.qbiThresholdJoint, if(line.US.separate == 1, param.qbiThresholdSeparate, param.qbiThreshold)),
       unsupported("Taxable income over $197,300 ($394,600 jointly) with business income or REIT dividends: the deduction is figured on Form 8995-A, which this app doesn't prepare yet"),
-      min(line.F8995.10, line.F8995.14)))
-    source: "Form 8995, line 15: the smaller of lines 10 and 14"
+      if(line.F8995.14 > 0, if(answer.qbiLossCarryforward,
+      unsupported("A qualified business loss, or a REIT dividend and publicly traded partnership loss, carried forward from {lastYear} goes on Form 8995, line 3 or 7, and reduces the qualified business income deduction, which this app doesn't work out yet"), 0)
+      + if(line.US.joint == 1, if(spouse.answer.qbiLossCarryforward,
+      unsupported("Your spouse's qualified business loss, or REIT dividend and publicly traded partnership loss, carried forward from {lastYear} goes on Form 8995, line 3 or 7, and reduces the qualified business income deduction, which this app doesn't work out yet"), 0), 0), 0)
+      + min(line.F8995.10, line.F8995.14)))
+    source: >-
+      Form 8995, line 15: the smaller of lines 10 and 14; a loss carried forward from last year goes on line 3 (a
+      qualified business loss) or line 7 (a REIT dividend and publicly traded partnership loss), "even if the loss was
+      from a trade or business that is no longer in existence" (Instructions for Form 8995, lines 3 and 7)

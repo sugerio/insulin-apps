@@ -52,7 +52,8 @@
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

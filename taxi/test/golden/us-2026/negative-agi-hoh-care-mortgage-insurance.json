@@ -1,5 +1,5 @@
 {
-"about":"Head of household, $2,000 of wages and a $5,000 short-term loss carried over: AGI of -$1,000. Each 2026 line taken of AGI is worked out, none refused: the 0.5% gift floor is 0 (no gifts, so none is over the 60% limit), the $600 of mortgage insurance premiums aren't reduced, the state and local tax limit is $40,400, and the care credit's rate is 50% (no tax to take it from). The EIC of $689 is the federal public benefit, kept (lines 7 and 8: Yes)",
+"about":"Head of household, $2,000 of wages and a $5,000 short-term loss carried over: AGI of -$1,000. Each 2026 line taken of AGI is worked out, none refused: the 7.5% medical floor is 0, so line 4 is 0, the 0.5% gift floor is 0 (no gifts, so none is over the 60% limit), the $600 of mortgage insurance premiums aren't reduced, the state and local tax limit is $40,400, and the care credit's rate is 50% (no tax to take it from). The EIC of $689 is the federal public benefit, kept (lines 7 and 8: Yes)",
 "input":{
 "country":"us",
 "year":2026,
@@ -146,7 +146,11 @@
 "S3A.5":"0",
 "S3A.6":"689",
 "S3A.8":"0",
-"F1040.32b":"0"
+"F1040.32b":"0",
+"SA.3":"0",
+"SA.4":"0",
+"ITEMW.1":"5100",
+"SA.17":"5100"
 }
 }
 }

@@ -64,6 +64,8 @@ describe("option detail", () => {
     expect(within(totals).getByText("$30,000.00")).toBeTruthy();
     expect(within(split).getAllByText("· partly exercised")).toHaveLength(1);
     expect(definitionOf("Option type").textContent).toBe("ISO");
+    // OPT-1 records no legends, and an exercise adds none to its shares: no "defaults" are promised.
+    expect(definitionOf("Legend(s)").textContent).toBe("—");
     expect(definitionOf("Consent document").textContent).toBe("Board consent 2023-04-14.pdf");
     expect(definitionOf("Execution status").textContent).toBe("Executed");
     expect(within(definitionOf("Exercises")).getByRole("link", { name: "CS-7" }).getAttribute("href")).toBe(`${base}/securities/${IDS.cs7}`);

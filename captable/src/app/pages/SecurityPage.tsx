@@ -578,7 +578,7 @@ function OptionLeft({ security, vesting, definition, plan, fmv, isoSplit, stakeh
           ["Country", security.exemption.country ?? "United States"],
           ["State exemption", security.exemption.state ?? DASH],
           ["Issue reason", terms.issueReason(security.terms) ?? DASH],
-          ["Legend(s)", security.legends.length ? security.legends.map((legend) => legend.name).join(", ") : "Exercise-type defaults"],
+          ["Legend(s)", security.legends.length ? security.legends.map((legend) => legend.name).join(", ") : DASH],
           ["Acceleration terms", terms.accelerationLabel(terms.accelerationTerms(security.terms))],
           ["Early exercise allowed", yesNo(terms.earlyExercisable(security.terms))],
           ["Execution status", isExecutionPending(security.executionStatus) ? <Badge tone="amber">{EXECUTION_LABELS[security.executionStatus]}</Badge> : EXECUTION_LABELS[security.executionStatus]],

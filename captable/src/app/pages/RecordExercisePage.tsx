@@ -497,7 +497,7 @@ function ExerciseForm({ security, back }: { security: api.SecurityDetail; back: 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5"><span className="text-sm font-medium">Share IDs</span><div className="text-xs">Assigned by the server per class prefix, one lot per portion; the review shows them.</div></div>
               <div className="flex flex-col gap-1.5"><span className="text-sm font-medium">Form</span><div className="text-sm"><b>Stock certificate</b> <span className="text-xs text-muted-foreground">(Cap Table generates it as a PDF for each new share lot)</span></div></div>
-              <div className="flex flex-col gap-1.5"><span className="text-sm font-medium">Legends</span><div className="text-xs">{iso ? "ISO shares: L1, L2, L3 · NSO shares: L1, L2" : "L1, L2"}</div></div>
+              <div className="flex flex-col gap-1.5"><span className="text-sm font-medium">Legends</span><div className="text-xs">None: a certificate carries only the legends recorded on its lot, and an exercise records none.</div></div>
             </div>
           </Section>
         </fieldset>

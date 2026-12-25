@@ -222,7 +222,8 @@ Open the option and choose **Record exercise**:
    source and a document.
 7. **Tax details:** the treatment (W-2, 1099-NEC, or non-US with local payroll) and the withholding collected. These are
    entered, not calculated.
-8. **Resulting shares:** their ID; Cap Table creates them and generates their stock certificate.
+8. **Resulting shares:** their ID; Cap Table creates them and generates their stock certificate. An exercise records
+   no legends on them, so their certificates carry none.
 
 Then **Record exercise**. The option goes down, the new shares appear, and the company's capital contribution goes up.
 Cap Table e-mails the holder that the exercise was recorded.

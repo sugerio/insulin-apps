@@ -119,8 +119,9 @@ export const everydayTasks: DocTopic = {
             <li><b>Fair market value</b> on the exercise date, from the valuation valid that day, and the <b>tax details</b>: the treatment and the withholding collected. These are entered, not calculated.</li>
           </ol>
           <p>
-            The option goes down, the new shares appear with their stock certificate, and the company's capital contribution goes up. Cap
-            Table e-mails the holder that the exercise was recorded, with the ID of their new shares.
+            The option goes down, the new shares appear with their stock certificate (with no legends: an exercise records none on
+            them), and the company's capital contribution goes up. Cap Table e-mails the holder that the exercise was recorded, with
+            the ID of their new shares.
           </p>
           <p>
             <b>A late exercise.</b> When the notice or the full payment arrived after the option's exercise deadline, an app

@@ -7,6 +7,8 @@ import { appRequestWithDatabase } from '../support/server-harness.ts'
 import {
   addDocument, batchIncludesSql, batchRaceInjector, commit, count, errorOf, getJson, holderIdentity, ledgerHarness, withRestrictedShares, type Identity, type LedgerHarness,
 } from '../support/ledger-helpers.ts'
+import { WINDOWS, type Acme } from '../shared/engine/fixtures/acme.ts'
+import { usd, uuid } from '../shared/engine/fixtures/builder.ts'
 
 // Stock certificates Cap Table generates (lib/certificates/): an outstanding share lot gets its PDF the first time an admin
 // or its holder downloads it, and right after the command that issues it; the PDF is a frozen, generated document linked
@@ -41,8 +43,8 @@ async function pdf(response: Response): Promise<Uint8Array> {
   return bytes
 }
 
-async function harness(): Promise<LedgerHarness> {
-  const l = await ledgerHarness({ emails: { S04: S04_EMAIL, S01: S01_EMAIL }, extend: withRestrictedShares })
+async function harness(extend: (acme: Acme) => void = withRestrictedShares): Promise<LedgerHarness> {
+  const l = await ledgerHarness({ emails: { S04: S04_EMAIL, S01: S01_EMAIL }, extend })
   await l.db.prepare('UPDATE orgs SET jurisdiction = ?, version = version + 1 WHERE id = ?').bind('US-DE', l.orgId).run()
   await l.db.prepare('UPDATE stakeholders SET legal_name = ?, version = version + 1 WHERE id = ?').bind('Avery Synthetic Founder', l.id('S01')).run()
   const signatory = (id: string, name: string, title: string, capabilities: string[], created: number) => l.db.prepare(
@@ -53,6 +55,23 @@ async function harness(): Promise<LedgerHarness> {
   await signatory('00000000-0000-4000-8000-0000000051a2', 'Riley Stone', 'Secretary', ['certificate_secondary'], 2)
   await signatory('00000000-0000-4000-8000-0000000051a3', 'Jordan Pike', 'Treasurer', ['options_signatory'], 3)
   return l
+}
+
+/** S04's OPT-L, an NSO of 10,000 options vested at grant, with a legend recorded on the option itself. */
+function withLegendedOption(acme: Acme): void {
+  withRestrictedShares(acme)
+  const { b, id, cls, plan } = acme
+  b.command('grant:OPT-L', (c) => {
+    const lot = c.security('OPT-L', { family: 'EQUITY_COMPENSATION', subtype: 'OPTION_NSO', stakeholderId: id('S04'), stockClassId: cls.CS, stockPlanId: plan, parentSecurityId: null })
+    const vt = b.vestingTerms('vt:OPT-L', { type: 'EXPLICIT', events: [{ date: '2025-01-15', quantity: '10000' }] })
+    c.tx('TX_EQUITY_COMPENSATION_ISSUANCE', '2025-01-15', {
+      security_id: lot, custom_id: 'OPT-L', stakeholder_id: id('S04'), stock_plan_id: plan, stock_class_id: cls.CS, compensation_type: 'OPTION_NSO',
+      quantity: '10000', exercise_price: usd('0.1'), vesting_terms_id: vt.id, x_definition_sha256: vt.sha, expiration_date: '2035-01-15',
+      termination_exercise_windows: WINDOWS, board_approval_date: '2025-01-15', x_exemption: { federal: 'RULE_701' },
+      x_legends: [{ legend_id: uuid('legend:OPT-L'), name: 'Synthetic option legend', text: 'Synthetic legend text recorded on the option.' }],
+    })
+    c.tx('TX_VESTING_START', '2025-01-15', { security_id: lot, x_vesting_start_date: '2025-01-15' })
+  })
 }
 
 async function exerciseBody(l: LedgerHarness, extra: Record<string, unknown> = {}) {
@@ -149,6 +168,24 @@ describe('a share lot\'s stock certificate', () => {
     expect(text).toContain('10,000 (ten thousand) shares')
     expect(text).toContain('Issue date: October 20, 2026')
     expect(text).toContain('No legends are recorded for these shares.')
+  })
+
+  it('carries only the legends recorded on its lot: an exercise of an option with a legend gives its shares none', async () => {
+    const l = await harness(withLegendedOption)
+    const option = await getJson<api.SecurityDetail>(l, l.sa, `/securities/${l.id('OPT-L')}`)
+    expect(option.legends.map((legend) => legend.name)).toEqual(['Synthetic option legend'])
+    const result = await commit(l, l.rw, 'exercise-option', await exerciseBody(l, {
+      securityId: l.id('OPT-L'), payment: { amount: '1000', receivedOn: '2026-10-20', method: 'ACH', reference: 'EX-OPT-L' },
+      tax: { treatment: 'FORM_1099_NEC' }, resultingShares: [{ portion: 'NSO', displayId: 'CS-11' }],
+    }))
+    const lot = result.created.securityIds[0]!
+    const shares = await getJson<api.SecurityDetail>(l, l.sa, `/securities/${lot}`)
+    expect(shares.legends).toEqual([])
+    const record = await l.db.prepare('SELECT legends FROM certificates WHERE security_id = ?').bind(lot).first<{ legends: string }>()
+    expect(JSON.parse(record!.legends)).toEqual([])
+    const text = pdfText(await pdf(await l.api('GET', l.path(`/securities/${lot}/certificate`), l.sa)))
+    expect(text).toContain('No legends are recorded for these shares.')
+    expect(text).not.toContain('Synthetic option legend')
   })
 
   it('is only ever its own holder\'s, and only for shares', async () => {

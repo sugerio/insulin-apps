@@ -142,6 +142,15 @@ describe("record exercise", () => {
     expect(within(panel).getByRole("region", { name: "E-mails" }).textContent).toContain("Exercise recorded to 1 address · held while holder mail is on hold");
   }, 60_000);
 
+  it("says the new lots get the stock certificate Cap Table generates, with only the legends recorded on them: an exercise records none", async () => {
+    renderPage(`securities/${IDS.opt1}/exercise`, handlers(commandRoute(api.routes.exerciseOption, { preview: preview() })), { role: "admin_rw" });
+    await screen.findByRole("heading", { name: "Record exercise — OPT-1", level: 1 });
+    const shares = screen.getByRole("heading", { name: "6. Resulting shares" }).closest("section")!;
+    expect(shares.textContent).toContain("FormStock certificate (Cap Table generates it as a PDF for each new share lot)");
+    expect(shares.textContent).toContain("LegendsNone: a certificate carries only the legends recorded on its lot, and an exercise records none.");
+    expect(shares.textContent).not.toMatch(/L1|L2|L3/);
+  }, 60_000);
+
   it("records the reviewed exercise with its seq, diff and key, then returns to the option", async () => {
     const exercise = commandRoute(api.routes.exerciseOption, { preview: preview(), commit: recorded });
     const { callsTo, router } = renderPage(`securities/${IDS.opt1}/exercise`, handlers(exercise), { role: "admin_rw" });

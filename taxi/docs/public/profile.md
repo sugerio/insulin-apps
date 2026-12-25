@@ -174,8 +174,9 @@ for your child, whether you released them to their other parent. See "Dependents
 Filing separately, a couple either both itemize deductions or both take the standard deduction. When your spouse's
 return is prepared here too, Taxi works out your two returns both ways and keeps whichever costs the two of you less.
 When it isn't, Personal info asks whether your spouse itemizes. California has the same rule for its own returns,
-apart from the federal choice: a California resident filing separately is asked whether their spouse itemizes on their
-California return.
+apart from the federal choice: when your spouse's California return is prepared here too, Taxi works out your two
+California returns both ways; when your spouse's return isn't prepared here, a California resident filing separately
+is asked whether their spouse itemizes on their California return.
 
 ## Save the step
 

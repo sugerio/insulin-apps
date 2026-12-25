@@ -63,7 +63,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"registeredPartnerInCommunityState":false
+"registeredPartnerInCommunityState":false,
+"paidHalfOfHome":false
 },
 "p2":{
 "hasWages":true,

@@ -197,7 +197,37 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   released them to their other parent. Finish names Form 8332, or the decree's pages, to attach; for a decree or agreement
   made before 1985, nothing is attached, and Finish says to keep it with proof that you or your spouse paid at least $600
   of the child's support. Taxi doesn't check the tie-breaker rules for a qualifying child someone else could also claim.
-- **Forms you get.** A Form W-2 from each employer, by January 31. A Form 1099-INT from a bank that paid you $10 or
+  A dependent must be a U.S. citizen, U.S. national or U.S. resident alien, or a resident of Canada or Mexico (a child
+  adopted by a U.S. citizen or national who lived with them all year counts as a citizen); the child tax credit and the
+  credit for other dependents leave out a resident of Canada or Mexico. A dependent is listed on Form 1040 with their
+  social security number, ITIN or ATIN, or with Form W-7 attached when an ITIN is applied for; one with none isn't listed.
+  Your unmarried qualifying child makes you head of household even when they aren't your dependent (because someone can
+  claim you, they don't meet the citizen test, or they have no number), and a married one when you can claim them, or
+  can't only because someone can claim you; such a child is named on page 1 of Form 1040. A qualifying relative or a
+  parent must be your dependent, with a number. Married at the end of the year, you are considered unmarried for head of
+  household when your spouse was a nonresident alien at any time in the year and you file separately, wherever you live,
+  or when you file separately, lived apart from your spouse all of the last 6 months of the year (a spouse away only for a
+  while still lives with you), paid over half the cost of your home, and it was the main home for more than half the
+  year of your child, stepchild or foster child whom you can claim (with their number) or released to their other
+  parent. Being considered unmarried is for head of household only: the earned income credit and the credit for child
+  care each ask, of a married person, that you lived apart all of the last 6 months of the year. A qualifying surviving
+  spouse's child, or stepchild, must have lived with you all year and be your dependent, or would be but for their gross
+  income, their joint return or someone being able to claim you; you need their number (one already issued when they
+  aren't listed as your dependent), and you must have been able to file jointly for the year your spouse died. In Taxi, a dependant's card asks whether someone who isn't a U.S. citizen,
+  national or resident alien lives in Canada or Mexico, and, of a child who is neither or who has no number, whether
+  they were married at the end of the year.
+- **Forms you get.** A Form W-2 from each employer, by January 31. When box 1 of a W-2 includes a pension or annuity
+  from a nonqualified deferred compensation plan or a nongovernmental 457(b) plan (box 11 usually shows it), that part
+  goes on Schedule 1, line 8t, not line 1a, and isn't earned income for the earned income credit or an IRA; the
+  standard deduction of someone who can be claimed as a dependent still counts it as earned income. The form doesn't
+  say how much of box 1 it is, so the W-2's page asks, below its boxes, and AI reading leaves it to you (if you received
+  such a pension and box 11 is blank, ask your employer or the payer for the amount): needed on a W-2 with an amount in
+  box 11 (0 if none of box 1 is such a pension; a W-2 saved before Taxi asked shows it as needed at Confirm), 0 when
+  left empty on any other, and never more than box 1. New York puts it on line 16, and California takes it off FTB
+  3514's earned income (line 15), each W-2's at most the California wages in its own box 16. At 59½ or older, Taxi
+  doesn't work out New York's pension exclusion (line 29) for it, unless your pensions, annuities and IRA distributions
+  that count toward line 29 already reach $20,000 (a government pension New York subtracts on line 26 doesn't count),
+  and says so. A Form 1099-INT from a bank that paid you $10 or
   more of interest, and a Form 1099-DIV for dividends. A Form 1099-B from a broker for what you sold. A Form 1099-R for
   money from an IRA or pension, and a Form SSA-1099 for social security benefits. A Form 1099-NEC from a business that
   paid you $600 or more as a contractor. A Form 1098 for mortgage interest, a Form 1098-T from a college, and a Form
@@ -276,7 +306,8 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   which Taxi doesn't work out yet, so it says so instead of giving the tax.
 - **The net investment income tax.** 3.8% of your interest, dividends and gains, or of your modified AGI over $200,000
   ($250,000 filing jointly or as a qualifying surviving spouse, $125,000 separately or as a head of household married to
-  a nonresident alien) if that is less (Form 8960). If you itemize, part of the state and local income tax you deducted
+  a nonresident alien; a married head of household who lived apart from their spouse otherwise has $200,000) if that is
+  less (Form 8960). If you itemize, part of the state and local income tax you deducted
   comes off that investment income first (line 9b): Taxi
   takes the share your investment income (line 8) is of your AGI, a method the IRS's instructions name as reasonable.
   Within it, Taxi's own choices are these: none when line 8 or your AGI is zero or less, at most all of the tax, and,
@@ -361,7 +392,9 @@ changes:
 
 - **Child and dependent care credit.** The rate is 50% up to an AGI of $15,000, then one point less for each $2,000 (or
   part of it) over, down to 35%. Over $75,000 ($150,000 filing jointly) it goes down one more point for each $2,000
-  ($4,000 jointly), to 20%. Up to $7,500 of dependent care benefits ($3,750 married filing separately) is tax free.
+  ($4,000 jointly), to 20%. Up to $7,500 of dependent care benefits is tax free: $3,750 married and filing separately, or
+  married as head of household, unless you lived apart from your spouse all of the last 6 months of the year and paid
+  over half the cost of keeping up your home, where the person in care lived more than half the year.
 - **Gifts to charity without itemizing.** Cash gifts to most charities, up to $1,000 ($2,000 filing jointly), are
   deducted on Form 1040 line 12f with the standard deduction. Gifts that set up or add to a donor-advised fund, and gifts
   to a supporting organization, a private foundation that isn't an operating foundation (unless it is a 50% limit

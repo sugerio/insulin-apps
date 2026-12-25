@@ -5,7 +5,8 @@ import { AuthProvider } from "../../src/app/auth/AuthProvider.tsx";
 import { routes } from "../../src/app/router.tsx";
 import type { AppOptions } from "../../src/app/server/app.ts";
 import { rememberProfile } from "../../src/app/lib/profile.ts";
-import { ORIGIN, OWNER, identityHeaders, startServer, type Identity, type TestServer } from "../support/server.ts";
+import { openForTests, openedForTests } from "../../src/app/shared/rules/index.ts";
+import { ORIGIN, OWNER, identityHeaders, startServer, type Identity, type TestBindings, type TestServer } from "../support/server.ts";
 
 // Renders the whole app (router, auth, shell) at a path, with the browser's fetch answered by the real server and a
 // fresh database in this process: what the page sends is what the API receives, with no mocked answers. Rendered as
@@ -21,21 +22,33 @@ afterEach(() => {
 
 export async function renderApp(
   path: string,
-  options: { as?: Identity; seed?: (server: TestServer) => Promise<void>; server?: AppOptions; profile?: string | null } = {},
+  options: { as?: Identity; seed?: (server: TestServer) => Promise<void>; server?: AppOptions; env?: Omit<TestBindings, "DB">; profile?: string | null } = {},
 ) {
-  server = await startServer({ enforceSameOrigin: false, ...options.server });
+  server = await startServer({ enforceSameOrigin: false, ...options.server }, options.env);
   await options.seed?.(server);
   const as = options.as ?? OWNER;
   const app = server;
   // Someone a profile is shared with has opened it in this browser, as the profile switcher does.
   rememberProfile(options.profile === undefined ? await app.profileOf(as) : options.profile);
+  // The server and the page share this process's modules, but not a browser's: the years a test stack's server opens for
+  // itself (server/lib/test-years.ts) reach the page only as /api/me says them. The page's are set aside while the server
+  // answers, and put back once no request is in flight. The page sets them once, on /api/me, before any other request,
+  // and starts with OPEN's only, whatever the server opened for itself while the test seeded it.
+  let inFlight = 0;
+  let pageOpened: ReturnType<typeof openedForTests> = [];
+  openForTests(pageOpened);
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, ORIGIN);
     const headers = new Headers(init.headers);
     for (const [name, value] of Object.entries(identityHeaders(as))) headers.set(name, value);
     // A file from jsdom is jsdom's own Blob, which Node's Request can't read: pass its bytes.
     const body = init.body && typeof init.body === "object" && "arrayBuffer" in init.body ? await (init.body as Blob).arrayBuffer() : (init.body ?? null);
-    return app.app.fetch(new Request(url, { method: init.method ?? "GET", headers, body }), { DB: app.db });
+    if (inFlight++ === 0) pageOpened = openedForTests();
+    try {
+      return await app.app.fetch(new Request(url, { method: init.method ?? "GET", headers, body }), app.bindings);
+    } finally {
+      if (--inFlight === 0) openForTests(pageOpened);
+    }
   });
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(

@@ -146,6 +146,29 @@ describe("the 2025 education credits' numbers", () => {
     const odc = withTin("applying", { tin: "itin" });
     expect(odc.unhandled).toEqual([]);
     expect(odc.lines.find((line) => line.id === "S3.3")?.value?.toString()).toBe("1000");
+    // A student resident in Canada is your dependent but gets no credit for other dependents: the ITIN rests on the
+    // lifetime learning credit alone, as without your ITIN.
+    const resident = structuredClone(input);
+    resident.answers.p1 = { ...resident.answers.p1, tin: "itin" };
+    resident.family.dependants[0]!.answers = { ...resident.family.dependants[0]!.answers, citizenOrResident: false, residentCanadaMexico: true, childMarried: false };
+    const abroad = new Evaluation(rules, resident);
+    expect(["DEP.dependent", "DEP.odcDependent", "DEP.itinBenefit"].map((id) => abroad.line("d1", id).value?.toString())).toEqual(["1", "0", "0"]);
+    expect(abroad.result().people.find((each) => each.personId === "p1")!.unhandled.join(" ")).toMatch(/^A dependant's lifetime learning credit rests on/);
+    // Your mother living in Mexico, whose home you paid over half of, makes you head of household (Test 1): that status
+    // is a benefit for her ITIN (Instructions for Form W-7, Head of household: your parent), so her lifetime learning
+    // credit is worked out, though she gets no credit for other dependents (tax check D2, SUG-9990). 2025 only: from
+    // 2026 a dependant's lifetime learning credit needs their social security number (DEP.llc31).
+    const mother = structuredClone(input);
+    mother.answers.p1 = { ...mother.answers.p1, tin: "itin" };
+    mother.family.dependants[0]!.answers = {
+      relationship: "parent", fatherOrMother: true, paidHalfOfParentHome: true, monthsWithYou: "0", citizenOrResident: false, residentCanadaMexico: true,
+      supportedByYou: true, grossIncome: "0", hasSSN: false, dependantTin: "applying", studentExpenses: "3000", studentCredit: "llc",
+      paidOwnSupport: false, filedJointReturn: false, releasedToOther: false,
+    };
+    const parent = new Evaluation(rules, mother);
+    expect(["DEP.hohParent", "DEP.odcDependent", "DEP.itinBenefit", "DEP.llcItinAlone"].map((id) => parent.line("d1", id).value?.toString())).toEqual(["1", "0", "1", "0"]);
+    expect(parent.line("p1", "US.hoh").value?.toString()).toBe("1");
+    expect(parent.result().people.find((each) => each.personId === "p1")!.unhandled).toEqual([]);
     // Over the income limit there is no lifetime learning credit to lose: the return is worked out, with none.
     const over = structuredClone(input);
     Object.assign(over.slips[0]!.boxes, { "1": "100000", "5": "100000" });

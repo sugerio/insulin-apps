@@ -22,7 +22,8 @@
 "studentExpenses":"6000",
 "studentCredit":"aotc",
 "dependantTin":"none",
-"releasedToOther":false
+"releasedToOther":false,
+"childMarried":false
 }
 }
 ]

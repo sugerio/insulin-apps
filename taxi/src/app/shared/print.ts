@@ -58,6 +58,13 @@ export function fullStop(words: string): string {
 
 const ended = (ask: string): string => `${ask}${fullStop(ask)}`;
 
+/**
+ * Where a missing item is given: a box a slip needs (`slips.<id>.boxes.<box>`, evaluate.ts: a W-2's box NQ when box 11
+ * has an amount) on the slip, at Confirm; anything else is a question, answered on its step.
+ */
+const neededAt = (item: { question: string }): Pick<PrintBlocker, "question" | "confirm"> =>
+  item.question.startsWith("slips.") ? { confirm: true } : { question: item.question };
+
 export function printBlockers(
   year: PrintYear,
   person: PersonResult,
@@ -69,7 +76,7 @@ export function printBlockers(
     ...year.issues.filter((issue) => isIssueOf(issue, person.personId)).map((issue) => ({ text: issue.message, issue: issue.code })),
     ...(own.toConfirm > 0 ? [{ text: toConfirmText(own.toConfirm), confirm: true as const }] : []),
     ...own.waiting.map((item) => ({ text: `Waiting for a slip: ${item.text}.`, question: item.question })),
-    ...person.missing.map((item) => ({ text: `Needed: ${ended(item.ask)}`, question: item.question })),
+    ...person.missing.map((item) => ({ text: `Needed: ${ended(item.ask)}`, ...neededAt(item) })),
     ...person.estimates.map((item) => ({ text: `Not answered yet: ${ended(item.ask)}`, question: item.question, unanswered: true as const })),
     ...person.unhandled.map((note) => ({ text: note })),
   ];
@@ -93,7 +100,7 @@ export function printBlockers(
     // or a note may (a spouse's Form W-7, and the address it is mailed to).
     if (incomplete || spouse.joint) {
       blockers.push(
-        ...spouse.result.missing.map((item) => ({ text: `${on} needed: ${ended(item.ask)}`, question: item.question, personId: theirs })),
+        ...spouse.result.missing.map((item) => ({ text: `${on} needed: ${ended(item.ask)}`, ...neededAt(item), personId: theirs })),
         ...spouse.result.estimates.map((item) => ({ text: `${on} not answered yet: ${ended(item.ask)}`, question: item.question, unanswered: true as const, personId: theirs })),
       );
     }

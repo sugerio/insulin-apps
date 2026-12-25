@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Me, TaxYear, YearList } from "#shared";
+import { ROUTE_TABLE, fileRoutes, type Me, type TaxYear, type YearList } from "#shared";
 import { onLocalStack, testYearsOf } from "../../src/app/server/lib/test-years.ts";
 import { isOpen, openForTests, openYears, openedForTests } from "../../src/app/shared/rules/index.ts";
 import { startServer, type TestServer } from "../support/server.ts";
@@ -46,6 +46,36 @@ async function json<T>(response: Response | Promise<Response>, status = 200): Pr
 /** The years the server offers each country (`GET /api/years`). */
 async function offered(): Promise<YearList["supported"]> {
   return (await json<YearList>(server!.call("GET", "/api/years"))).supported;
+}
+
+/** Every route that names a year (reading, preparing and printing it), with `year` in its path and made-up, well-formed values for the rest. */
+const yearRoutes = [...ROUTE_TABLE, ...Object.values(fileRoutes)]
+  .filter((route) => route.path.includes(":year"))
+  .map((route) => ({
+    method: route.method,
+    path: (year: string, personId: string) =>
+      route.path.replace(":year", year).replace(":personId", personId).replace(":hint", "someHint").replace(/:[A-Za-z]+/g, "0b6c3f4e-8a52-4d7f-9a43-5b0c2d9e1f70"),
+  }));
+
+/** What every route says of a year that isn't open for its country, as main does without the switch. */
+const NOT_OPEN = "Taxi doesn't prepare 2026 US returns yet";
+
+/**
+ * Expects every year route to refuse the United States' 2026 as a year Taxi doesn't prepare, before it reads anything,
+ * by each of `keys`: its key, and the bare year once the profile has the year (Canada's 2026 is open, so `2026` names it).
+ */
+async function expectEveryRouteRefuses(personId: string, keys: string[] = ["2026-us"]): Promise<void> {
+  expect(yearRoutes.length).toBeGreaterThan(15);
+  expect(yearRoutes.map((route) => route.path("2026-us", personId))).toEqual(
+    expect.arrayContaining(["/api/years/2026-us/estimate", "/api/years/2026-us/answers", `/api/years/2026-us/returns/${personId}/forms`]),
+  );
+  for (const route of yearRoutes) {
+    for (const key of keys) {
+      const path = route.path(key, personId);
+      const refused = await json<{ error: { message: string } }>(server!.call(route.method, path, route.method === "GET" ? {} : { body: {} }), 404);
+      expect(refused.error.message, `${route.method} ${path}`).toBe(NOT_OPEN);
+    }
+  }
 }
 
 /** Starts the United States' 2026 for Alex alone. */
@@ -169,6 +199,48 @@ describe("the server with the switch", () => {
     } finally {
       without.close();
     }
+  });
+
+  // Where the switch opens nothing, the server keeps the United States' 2026 closed as main does: GET /api/years
+  // neither offers nor lists it, starting it is refused, and every route that reads, prepares or prints it answers as
+  // for a year Taxi doesn't prepare.
+  describe.each([
+    { stack: "a build behind a local gateway without the switch", env: LOCAL_STACK, built: true },
+    { stack: "the dev server without the switch", env: {}, built: false },
+    { stack: "the production deploy", env: PRODUCTION, built: true },
+    { stack: "the production deploy with the switch set", env: { ...PRODUCTION, ...SWITCH }, built: true },
+    { stack: "a build with the switch and one gateway address that isn't local", env: { ...PRODUCTION, SUGER_MAIL_URL: LOCAL_STACK.SUGER_MAIL_URL, ...SWITCH }, built: true },
+  ])("on $stack", ({ env, built }) => {
+    it("keeps the year closed: not offered, not started, and refused by every year route", async () => {
+      if (built) asBuilt();
+      server = await startServer({}, env);
+      expect(await offered()).toEqual([
+        { country: "ca", years: [2025, 2026] },
+        { country: "us", years: [2025] },
+      ]);
+      const refused = await json<{ error: { issues: { path: string; message: string }[] } }>(startUs2026(), 400);
+      expect(refused.error.issues).toEqual([{ path: "year", message: NOT_OPEN }]);
+      const alex = (await server.db.prepare("SELECT id FROM people").first<{ id: string }>())!.id;
+      await expectEveryRouteRefuses(alex);
+      expect(await server.db.prepare("SELECT count(*) AS n FROM tax_years").first<{ n: number }>()).toEqual({ n: 0 });
+      expect("openedForTests" in (await json<Me>(server.call("GET", "/api/me")))).toBe(false);
+    });
+
+    it("closes a year a test stack started, on the same database: it isn't listed and no route reaches it", async () => {
+      asBuilt();
+      server = await startServer({}, { ...LOCAL_STACK, ...SWITCH });
+      const started = await json<TaxYear>(startUs2026(), 201);
+      expect((await json<YearList>(server.call("GET", "/api/years"))).years.map((year) => year.key)).toEqual(["2026-us"]);
+      // The same data, served by this stack instead.
+      vi.unstubAllEnvs();
+      if (built) asBuilt();
+      for (const name of ["TAXI_TEST_OPEN_YEARS", "SUGER_MAIL_URL", "SUGER_METRICS_URL"] as const) delete server.bindings[name];
+      Object.assign(server.bindings, env);
+      const list = await json<YearList>(server.call("GET", "/api/years"));
+      expect(list.years).toEqual([]);
+      expect(list.supported.find((each) => each.country === "us")!.years).toEqual([2025]);
+      await expectEveryRouteRefuses(started.members[0]!, ["2026-us", "2026"]);
+    });
   });
 
   it("is never one of the variables the deploy sets: Taxi doesn't declare it among its secrets", () => {

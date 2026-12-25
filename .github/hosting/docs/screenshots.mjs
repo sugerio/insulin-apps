@@ -14,7 +14,8 @@
 // (every step still runs, since each builds on the one before), and --app <name> (repeated, or a comma-separated list)
 // to start and capture only some apps: `--app captable,esign` for the platform's, Cap Table's and Esign's screenshots,
 // which go together, and `--app knowledge` for Knowledge's alone (only it needs building then). Then run
-// `npm run build:docs` in the gateway: the pages link each image with its content hash.
+// `npm run check:docs` in the gateway: it fails while a page links a screenshot that isn't there, which the run's own
+// stack allows.
 //
 // What the run does: signs up (confirming through the captured-mail page), creates an organization, adds a custom role,
 // invites people with an organization role and with specific apps, accepts an invitation, stores a credential, creates
@@ -610,7 +611,7 @@ async function main() {
       await shot(page, 'platform-request-organizations')
     }
     await owner.close()
-    log(`${saved} screenshot(s) in ${OUT}. Now run \`npm run build:docs\` in .github/hosting/gateway.`)
+    log(`${saved} screenshot(s) in ${OUT}. Now run \`npm run check:docs\` in .github/hosting/gateway.`)
   } catch (error) {
     // --debug <dir>: what every open page showed when a step failed.
     const debug = argument('--debug', null)

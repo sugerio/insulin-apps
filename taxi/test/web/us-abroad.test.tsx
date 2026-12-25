@@ -7,11 +7,13 @@ import { renderApp } from "./support.tsx";
 
 // U.S. Government pay and the foreign earned income exclusion on Income (SUG-8929; incident SUG-8926, E4): asked of
 // the person who claims the exclusion, on their own page, and an answer the return no longer reads changes nothing.
-// The browser opens 2025, the US year that is open; 2026 shares these rules (rules/us/2025/feie.yaml).
+// And the AMT Form 1116 on Finish (SUG-8928; E1): refused when Form 6251 line 7 is more than line 10. The browser opens
+// 2025, the US year that is open; 2026 shares these rules (rules/us/2025/feie.yaml, amt.yaml).
 
 const ASK = "Any of the wages you would exclude were paid to you as an employee of the U.S. Government";
 const EXCLUDE = "Exclude your Canadian wages from US income (Form 2555), instead of crediting Canada's tax on them";
 const REFUSED = /Pay you received as an employee of the U\.S\. Government/;
+const AMT_FORM_1116 = /With Form 1116, the alternative minimum tax foreign tax credit \(Form 6251, line 8\) is figured on a separate AMT Form 1116, which this app doesn't prepare/;
 
 const NO = {
   hasWages: false, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false,
@@ -96,5 +98,26 @@ describe("U.S. Government pay on Income, with the foreign earned income exclusio
     expect(after.input.answers[people.jordan.id]).not.toHaveProperty("usGovernmentPay");
     const lines = (estimate: Estimate) => estimate.result.people.map((person) => person.lines.map((line) => [line.id, line.value, line.status]));
     expect(lines(after)).toEqual(lines(before));
+  });
+});
+
+describe("the alternative minimum tax with Form 1116, on Finish", () => {
+  it("says the AMT Form 1116 isn't prepared when Form 6251 line 7 is more than line 10, once for the joint return, and doesn't print", async () => {
+    // Both credit their Canadian tax (Form 1116): with all their income from Canada, line 10 is 0 and line 7 isn't.
+    const answered = { qualifiedOpportunityFund: false, hasOtherSales: false };
+    let people!: { jordan: Person; sam: Person };
+    const { router } = await renderApp("/returns", {
+      seed: async (s) =>
+        void (people = await seedCouple(s, { ...canadian("100000", "25000", false), ...answered }, { ...canadian("80000", "18000", false), ...answered })),
+    });
+    await screen.findByRole("heading", { name: "2025 US tax year" });
+    await router.navigate(`/returns/2025-us/${people.jordan.id}/finish`);
+    const forms = await screen.findByRole("region", { name: "Your forms" });
+    // Finish lists both spouses' items, the spouse's under their name: the refusal is on the person preparing's return only.
+    const refusals = () =>
+      within(screen.getByRole("region", { name: "Before you file" })).getAllByRole("listitem").map((item) => item.textContent ?? "").filter((text) => AMT_FORM_1116.test(text));
+    await waitFor(() => expect(refusals()).toEqual([expect.stringMatching(/^With Form 1116, /)]));
+    expect(within(forms).queryByRole("button", { name: "Download the forms (PDF)" })).toBeNull();
+    expect(forms.textContent).toMatch(/Finish the items under Before you file, above, to download them/);
   });
 });

@@ -147,7 +147,8 @@ questions:
       Your spouse didn't live in your home at any time from July through December. A spouse away only for a while (for
       business, medical care, school or military service) still lives in your home: answer No. Filing separately, it
       can make you considered unmarried, so head of household with a child of yours who lived with you; it also decides
-      the earned income credit and the credit for child care.
+      the earned income credit and the credit for child care, and, as head of household, the deductions for seniors,
+      tips and overtime and the education credits, which a married person takes only on a joint return.
   # Step 3, question 5 (figures, SUG-8925 §B3.4): asked of a married person not filing jointly, with a qualifying child
   # for the credit, who didn't live apart from their spouse all of the last 6 months, where the credit depends on it.
   # Legally separated by a decree is already unmarried (federal.yaml), so it is a written separation agreement.
@@ -320,9 +321,11 @@ lines:
     formula: "line.F1040.2a + line.F1040.2b + line.F1040.3b + max(0, line.F1040.7a)"
     source: "Instructions, line 27a, Step 2: lines 2a, 2b and 3b, and line 7a when a gain (no Form 4797 or Schedule E is worked out)"
   # Married, not filing jointly: separately, or as head of household (filingStatus is separate for both). For the EIC,
-  # marital status is IRC 7703(a)'s (32(d)(2)(A)): considered unmarried for head of household isn't for the EIC.
-  US.marriedNotJoint:
-    label: Married, not filing jointly (1 for yes)
+  # marital status is IRC 7703(a)'s (32(d)(2)(A)): considered unmarried for head of household isn't for the EIC, so a
+  # married head of household who lived apart from their spouse counts here, unlike in US.marriedNotJoint (federal.yaml:
+  # the deductions and credits that need a joint return, where 7703(b) applies).
+  US.eicMarriedNotJoint:
+    label: Married, not filing jointly, for the earned income credit (1 for yes)
     formula: 'if(family.maritalStatus == "married", if(family.filingStatus == "separate", 1, 0), 0)'
     source: "Instructions, line 27a, Step 3, question 3 and Step 4, question 1: a married taxpayer whose filing status is married filing separately or head of household"
   # The special rule for separated spouses (figures, SUG-8925 §B3.4): apart all of the last 6 months, or a written
@@ -340,7 +343,7 @@ lines:
   US.eicNraSpouse:
     label: Your spouse was a nonresident alien for some or all of {year}, and you don't file jointly (1 for yes)
     formula: >-
-      if(line.US.marriedNotJoint == 0, 0, if(family.partnerInYear, if(spouse.person.residentAllYear, 0, 1),
+      if(line.US.eicMarriedNotJoint == 0, 0, if(family.partnerInYear, if(spouse.person.residentAllYear, 0, 1),
       if(answer.spouseNonresidentAlien, 1, 0)))
     source: >-
       Instructions, line 27a, Step 1, question 4: "Were you or your spouse a nonresident alien for any part of {year}?",
@@ -361,9 +364,9 @@ lines:
       if(line.F1040.11a >= line.US.eicLimitIfInUS or line.US.earnedIncome >= line.US.eicLimitIfInUS, 0, if(line.US.eicSSN == 0, 0,
       if(line.F1040.11a >= line.US.eicLimit or line.US.earnedIncome >= line.US.eicLimit, 0,
       if(line.US.eicQualifyingChildren > 0,
-      if(line.US.joint == 1, 1, if(line.US.marriedNotJoint == 1, if(line.US.eicSeparated == 0, 0, if(line.US.eicNraSpouse == 1, 0,
+      if(line.US.joint == 1, 1, if(line.US.eicMarriedNotJoint == 1, if(line.US.eicSeparated == 0, 0, if(line.US.eicNraSpouse == 1, 0,
       if(answer.qualifyingChildOfOther == "taxpayer", 0, 1))), if(answer.qualifyingChildOfOther == "taxpayer", 0, 1))),
-      if(line.US.marriedNotJoint == 1, 0, if(line.US.eicAge == 0, 0, if(line.US.usHome == 0, 0, if(line.US.joint == 1, 1,
+      if(line.US.eicMarriedNotJoint == 1, 0, if(line.US.eicAge == 0, 0, if(line.US.usHome == 0, 0, if(line.US.joint == 1, 1,
       if(answer.qualifyingChildOfOther == "taxpayer", 0, if(line.US.claimable == 1, if(answer.claimerRefundOnly, 1, 0), 1))))))))))))))
     source: >-
       Instructions, line 27a: no Form 2555 (Rule 5); Pub. 596, Rule 12, Joint returns (a couple someone can claim files
@@ -387,9 +390,9 @@ lines:
       if(line.F1040.11a >= line.US.eicLimit, 0, if(line.US.feie == 1, 0,
       if(line.US.eicNraSpouse == 1, 1, if(line.US.eicInvestment > param.eicInvestmentLimit, 0,
       if(line.US.eicQualifyingChildren > 0,
-      if(line.US.joint == 1, 0, if(line.US.marriedNotJoint == 1 and line.US.eicSeparated == 0, 0,
+      if(line.US.joint == 1, 0, if(line.US.eicMarriedNotJoint == 1 and line.US.eicSeparated == 0, 0,
       if(answer.qualifyingChildOfOther == "taxpayer", 1, 0))),
-      if(line.US.marriedNotJoint == 1, 0, if(line.US.eicAge == 0, 1, if(line.US.usHome == 0, 1, if(line.US.joint == 1, 0,
+      if(line.US.eicMarriedNotJoint == 1, 0, if(line.US.eicAge == 0, 1, if(line.US.usHome == 0, 1, if(line.US.joint == 1, 0,
       if(answer.qualifyingChildOfOther == "taxpayer", 1, 0)))))))))))))
     source: >-
       Instructions, line 27c: check it if you have been instructed to in the instructions for line 27a: Step 1, question 2
@@ -406,7 +409,7 @@ lines:
       if(line.US.eicInvestment > param.eicInvestmentLimit, 0,
       if(line.F1040.11a >= line.US.eicLimitIfInUS or line.US.earnedIncome >= line.US.eicLimitIfInUS, 0, if(line.US.eicSSN == 0, 0,
       if(line.F1040.11a >= line.US.eicLimit or line.US.earnedIncome >= line.US.eicLimit, 0,
-      if(line.US.eicQualifyingChildren == 0, 0, if(line.US.marriedNotJoint == 0, 0, if(line.US.eicSeparated == 0, 0,
+      if(line.US.eicQualifyingChildren == 0, 0, if(line.US.eicMarriedNotJoint == 0, 0, if(line.US.eicSeparated == 0, 0,
       line.US.eicNraSpouse))))))))))
     source: >-
       Instructions, line 27a, Step 1, question 4 and Nonresident aliens; IRC 32(c)(1)(D) and 32(d)(2)(B); Pub. 596, Rules

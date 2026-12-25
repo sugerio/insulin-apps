@@ -2,12 +2,14 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { findHints } from "../../src/app/shared/engine/hints.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 
 // The 2026 US return of SUG-8929 (incident SUG-8926, E3 to E5; figures SUG-8927), whose rules 2026 shares with 2025:
 // when the credit without Form 1116 is refused and who is asked about other foreign income, who is asked about U.S.
-// Government pay, and the NIIT threshold of a head of household married to a nonresident alien. The amounts are in
-// the golden cases of test/golden/us-2026/ this file starts from.
+// Government pay, and the NIIT threshold of a head of household married to a nonresident alien. And SUG-8928's (E1,
+// E2; figures SUG-9491): crediting instead of excluding where Form 6251 line 7 is at most line 10, so no AMT Form 1116
+// is needed. The amounts are in the golden cases of test/golden/us-2026/ this file starts from.
 
 const rules = rulesFor("us", 2026)!;
 const golden = (name: string) => (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026", `${name}.json`), "utf8")) as { input: EngineInput }).input;
@@ -94,5 +96,40 @@ describe("the 2026 NIIT threshold with a nonresident alien spouse (E5)", () => {
     unmarried.family = { ...unmarried.family, maritalStatus: "single" };
     delete unmarried.family.filingStatus;
     expect(["US.considerUnmarried", "US.hoh", "F8960.14", "F8960.17"].map((id) => value(unmarried, id))).toEqual(["0", "1", "200000", "0"]);
+  });
+});
+
+describe("crediting instead of excluding in 2026, with Form 6251 line 7 at most line 10 (E1)", () => {
+  it("keeps the additional child tax credit when crediting, which Form 2555 gives up", () => {
+    expect(value(golden("abroad-feie-hoh-crediting-saves"), "F1040.28")).toBe("0");
+    const credited = golden("abroad-hoh-credited-ctc");
+    expect([value(credited, "F6251.7"), value(credited, "F6251.10"), value(credited, "F1040.28")]).toEqual(["234", "336.76", "1700"]);
+    expect(result(credited).unhandled).toEqual([]);
+  });
+
+  it("shows what crediting saves, when Schedule 3-A's answers keep the additional child tax credit", () => {
+    expect(findHints(rules, golden("abroad-feie-hoh-crediting-saves")).filter((hint) => hint.id === "foreignCredit")).toEqual([
+      expect.objectContaining({ kind: "info", effect: "1700", effectLabel: "Crediting saves" }),
+    ]);
+    // Without them, the what-if counts Schedule 3-A lines 7 and 8 as No: line 32b takes the 1,700 back, and nothing is saved.
+    const unanswered = golden("abroad-feie-hoh-crediting-saves");
+    const { wantsPublicBenefit: _wants, publicBenefitEligible: _eligible, ...answers } = unanswered.answers.p1!;
+    unanswered.answers.p1 = answers;
+    expect(findHints(rules, unanswered).some((hint) => hint.id === "foreignCredit")).toBe(false);
+  });
+
+  it("shows on the joint return what crediting the spouse's tax instead saves", () => {
+    expect(findHints(rules, golden("abroad-feie-joint-crediting-saves")).filter((hint) => hint.id === "foreignCreditSpouse")).toEqual([
+      expect.objectContaining({
+        personId: "p1",
+        kind: "info",
+        effect: "817.03",
+        effectLabel: "Crediting saves",
+        change: [expect.objectContaining({ personId: "p2", question: "claimForeignExclusion", value: false })],
+      }),
+    ]);
+    const credited = golden("abroad-joint-credited-line7-under-line10");
+    expect([value(credited, "F6251.7"), value(credited, "F6251.10"), value(credited, "F1040.37")]).toEqual(["2548", "3068", "3068"]);
+    expect([result(credited, "p1").unhandled, result(credited, "p2").unhandled]).toEqual([[], []]);
   });
 });

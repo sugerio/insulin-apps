@@ -32,9 +32,10 @@ questions:
       Neither a U.S. citizen nor a resident alien for at least part of {year}, such as a Canadian who doesn't live in the
       United States or who moved here during the year, and you didn't choose to treat them as a resident (a joint
       return). You file separately; with a qualifying person you can file as head of household (you are considered
-      unmarried). Write "NRA" where Form 1040 asks for their social security number if they have none. Filing separately
-      or as head of household, you can't take the earned income credit (Form 1040 instructions, line 27a, Nonresident
-      aliens).
+      unmarried, for head of household only: still married, you get no deduction for seniors, tips or overtime and no
+      education credit, unless you also lived apart from your spouse with your child). Write "NRA" where Form 1040 asks
+      for their social security number if they have none. Filing separately or as head of household, you can't take the
+      earned income credit (Form 1040 instructions, line 27a, Nonresident aliens).
   hasCanadianIncome:
     type: boolean
     module: income

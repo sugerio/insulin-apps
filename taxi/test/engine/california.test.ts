@@ -666,6 +666,46 @@ describe("the 2026 California return, in the rules it shares with 2025", () => {
       expect(noWages("none")).not.toContain("Young Child Tax Credit");
     });
 
+    // Taxi Lead's interim (SUG-10056), where figures SUG-9158 §3.4 would refuse only with the numbers held: the notes
+    // on a number to come need earned income, so without the refusal the return would show no Young Child Tax Credit
+    // and not say it may be claimed once the number comes. Refused, as with a counted child, until a note for this case
+    // exists.
+    it("refuses the Young Child Tax Credit with no earned income while a number is to come, the child's too", () => {
+      const unhandled = (input: EngineInput) => evaluate(input).result().people[0]!.unhandled.join(" ");
+      const refusal = "With a child under 6 and no earned income, you may still get the Young Child Tax Credit (FTB 3514, line 23)";
+      // Your ITIN applied for (your spouse's: the test above), the child's, or an ATIN.
+      expect(unhandled(parent(null, { hasValidSSN: false, tin: "applying" }, "0"))).toContain(refusal);
+      expect(unhandled(parent("applying", {}, "0"))).toContain(refusal);
+      expect(unhandled(parent("atin", {}, "0"))).toContain(refusal);
+      expect(unhandled(parent("atin", { hasValidSSN: false, tin: "applying" }, "0"))).toContain(refusal);
+      // The child would count, which lifts Step 4's age test: a parent of 17 too.
+      const teen = parent("atin", {}, "0");
+      teen.people[0]!.birthDate = "2009-05-05";
+      expect(unhandled(teen)).toContain(refusal);
+      // No number and none to come, a child of 6 or older, or earned income: nothing to refuse.
+      expect(unhandled(parent("none", {}, "0"))).not.toContain("Young Child Tax Credit");
+      expect(unhandled(parent("atin", { hasValidSSN: false, tin: "none" }, "0"))).not.toContain("Young Child Tax Credit");
+      const older = parent("atin", {}, "0");
+      older.family.dependants[0]!.birthDate = "2019-03-03";
+      expect(unhandled(older)).not.toContain("Young Child Tax Credit");
+      expect(unhandled(parent("atin"))).not.toContain("Young Child Tax Credit");
+      // Nor where the child wouldn't make the credits yours: you can be claimed, or you file separately.
+      expect(unhandled(parent("atin", { canBeClaimed: true }, "0"))).not.toContain("Young Child Tax Credit");
+      const separate = californian({ wages: "0", married: true, children: 1, childBirthDate: "2022-03-03", answers: { livedApartLastSixMonths: false, spouseNonresidentAlien: false, qualifiedOvertime: "0" } });
+      separate.slips[0]!.boxes = { 1: "0", 2: "0", 15: "CA", 16: "0" };
+      separate.family.dependants[0]!.answers = { ...separate.family.dependants[0]!.answers, hasSSN: false, dependantTin: "atin" };
+      expect(evaluate(separate).line("p1", "US.separate").value?.toString()).toBe("1");
+      expect(unhandled(separate)).not.toContain("Young Child Tax Credit");
+    });
+
+    it("asks nothing more about a child under 6 when you can be claimed, and can't take the credits", () => {
+      const claimable = parent(null, { canBeClaimed: true }, "6000");
+      claimable.people[0]!.birthDate = "2009-05-05";
+      claimable.family.dependants[0]!.birthDate = "2025-03-03";
+      claimable.family.dependants[0]!.answers = {};
+      expect(evaluate(claimable).result().dependants.flatMap((dependant) => dependant.questions)).not.toContain("hasSSN");
+    });
+
     it("says on Finish, not on the worksheet, how to claim the credits once a number applied for is issued, where it would give them", () => {
       const w7 = (whose: string) =>
         `No California earned income tax credit (or Young Child or Foster Youth Tax Credit) on this return: FTB 3514 needs ${whose} ITIN on it (3514 Booklet, Step 1 b and line 7). If the IRS issues it by October 15, 2027, you can claim them on an amended Form 540 (check AMENDED at the top, with Schedule X), or wait to file your California return until it arrives: filing by October 15, 2027 avoids the late-filing penalty, but any tax you owe is due April 15, 2027`;

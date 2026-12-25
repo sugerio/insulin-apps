@@ -114,7 +114,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // in us-2026's ira-*.json.
     // SUG-8916 D4 and SUG-9157 CA7 (SUG-9798): a W-2 pension from a nonqualified plan (box NQ) on Schedule 1 line 8t,
     // New York's line 16 and FTB 3514 line 15: non-zero in us-2026's w2-*.json; 2025's printed rows of them are checked a
-    // year back in us-forms.test.ts.
+    // year back in us-forms.test.ts. A child under 6 whose number is to come, for CALSCOPE.youngChild (SUG-10056):
+    // non-zero in us-2026's ca-eitc-child-atin.json and ca-eitc-child-itin-applying.json.
     lines: only(
       "F8960.9b",
       "F8960.9d",
@@ -131,6 +132,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "IT201.16",
       "CAL.ownNqdcPension",
       "F3514.15",
+      "DEP.calYoungChildToCome",
+      "CAL.youngChildrenToCome",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
   },

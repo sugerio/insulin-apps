@@ -240,17 +240,25 @@ export function watchedPaths(read, workflow, commit, app) {
 
 /** A workflow's `on.push.paths`: the list, [] for a push trigger without paths, or null without a push trigger. */
 export function pushPaths(text) {
+  return triggerPaths(text, 'push')
+}
+
+/**
+ * A workflow's `on.<event>.paths` (a block list): the list, [] for that trigger without paths, or null without it.
+ * check-app-workflows.mjs reads gateway.yml's lists with it too, so it checks the lists as a deploy reads them.
+ */
+export function triggerPaths(text, event) {
   const lines = text.split(/\r?\n/)
   const blank = (line) => /^\s*(?:#.*)?$/.test(line)
   const on = lines.findIndex((line) => /^["']?on["']?:\s*(?:#.*)?$/.test(line))
   if (on < 0) return null
-  let push = -1
+  let trigger = -1
   for (let i = on + 1; i < lines.length && (blank(lines[i]) || /^\s/.test(lines[i])); i++) {
-    if (/^\s+push:\s*(?:#.*)?$/.test(lines[i])) { push = i; break }
+    if (lines[i].match(/^\s+([\w-]+):\s*(?:#.*)?$/)?.[1] === event) { trigger = i; break }
   }
-  if (push < 0) return null
-  const indent = lines[push].match(/^\s*/)[0].length
-  for (let i = push + 1; i < lines.length; i++) {
+  if (trigger < 0) return null
+  const indent = lines[trigger].match(/^\s*/)[0].length
+  for (let i = trigger + 1; i < lines.length; i++) {
     if (blank(lines[i])) continue
     if (lines[i].match(/^\s*/)[0].length <= indent) break
     if (!/^\s+paths:\s*(?:#.*)?$/.test(lines[i])) continue

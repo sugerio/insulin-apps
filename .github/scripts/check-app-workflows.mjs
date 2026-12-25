@@ -2,6 +2,7 @@
 import { readFile, readdir } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { triggerPaths } from './check-deploy.mjs'
 import { listApps } from './list-apps.mjs'
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -9,6 +10,18 @@ const APP_TEMPLATE = './.github/workflows/app.yml'
 const RELEASE = 'release.yml'
 // The workflows besides each app's own that run on a push to main.
 const PUSH_WORKFLOWS = ['CI', 'Gateway']
+const GATEWAY = 'gateway.yml'
+// What the gateway's docs build (npm run build:docs, which its typecheck, tests and deploy run first) reads besides
+// the gateway itself: the platform's pages and each app's, and the apps it lists with list-apps.mjs, from each one's
+// package.json (title, summary, insulin.*) and src/api.ts.
+const DOCS_INPUTS = [
+  '.github/hosting/gateway/**',
+  '.github/hosting/docs/**',
+  '*/docs/public/**',
+  '*/package.json',
+  '*/src/api.ts',
+  '.github/scripts/list-apps.mjs',
+]
 
 export async function checkAppWorkflows(root = repositoryRoot) {
   root = resolve(root)
@@ -64,6 +77,7 @@ export async function checkAppWorkflows(root = repositoryRoot) {
   }
 
   errors.push(...checkReleaseTriggers(workflows, appNames))
+  errors.push(...checkGatewayPaths(workflows))
 
   if (errors.length) throw new Error(errors.join('\n'))
   return { apps: [...appNames], workflows: workflowFiles }
@@ -102,6 +116,32 @@ function checkReleaseTriggers(workflows, appNames) {
   for (const name of listed) {
     if (!names.has(name)) {
       errors.push(`${RELEASE} starts after ${JSON.stringify(name)}, but no workflow has that name`)
+    }
+  }
+  return errors
+}
+
+// The gateway deploys what its latest push run on main covers (check-deploy.mjs reads gateway.yml's push paths), and a
+// pull request is checked by its pull_request run, so both lists name every input of the docs build: otherwise a change
+// to one alone would change the deployed docs with no gateway check on it. They are read as the deploy reads them
+// (triggerPaths, block lists), and may exclude nothing: GitHub applies a later `!` item to every item before it.
+function checkGatewayPaths(workflows) {
+  const text = workflows.get(GATEWAY)
+  if (text === undefined) return []
+  const errors = []
+  for (const event of ['push', 'pull_request']) {
+    const paths = triggerPaths(text, event) ?? []
+    for (const path of DOCS_INPUTS) {
+      if (!paths.includes(path)) {
+        errors.push(
+          `Gateway workflow .github/workflows/${GATEWAY} must include the path filter ${path} under on.${event}.paths: the gateway's docs build (npm run build:docs) reads it, so a change to it must run the gateway's checks`,
+        )
+      }
+    }
+    for (const path of paths.filter((path) => path.startsWith('!'))) {
+      errors.push(
+        `Gateway workflow .github/workflows/${GATEWAY} must not exclude ${path} under on.${event}.paths: it could exclude what the gateway's docs build reads, and check-deploy.mjs reads every item as a path the workflow runs on`,
+      )
     }
   }
   return errors

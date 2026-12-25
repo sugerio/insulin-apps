@@ -1,6 +1,6 @@
 name: Gateway
 
-# The gateway's checks: typecheck and tests (which fail while the generated docs are stale). Nothing deploys here: once
+# The gateway's checks: typecheck and tests (which build and check the docs first). Nothing deploys here: once
 # every workflow a push started has passed, release.yml tags it as a release and deploy-release.yml deploys it.
 on:
   push:
@@ -11,6 +11,9 @@ on:
       # The public docs: the platform's pages and images, and each app's pages (npm run check:docs).
       - .github/hosting/docs/**
       - '*/docs/public/**'
+      # The docs build lists the apps from each one's package.json and src/api.ts (list-apps.mjs).
+      - '*/package.json'
+      - '*/src/api.ts'
       - .github/workflows/gateway.yml
       - .github/scripts/deploy-apps.mjs
       - .github/scripts/list-apps.mjs
@@ -21,6 +24,9 @@ on:
       # The public docs: the platform's pages and images, and each app's pages (npm run check:docs).
       - .github/hosting/docs/**
       - '*/docs/public/**'
+      # The docs build lists the apps from each one's package.json and src/api.ts (list-apps.mjs).
+      - '*/package.json'
+      - '*/src/api.ts'
       - .github/workflows/gateway.yml
       - .github/scripts/deploy-apps.mjs
       - .github/scripts/list-apps.mjs

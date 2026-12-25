@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { after, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { checkDeploy as check, githubLastDeploy, githubLatestCheck, pushPaths } from './check-deploy.mjs'
+import { checkDeploy as check, githubLastDeploy, githubLatestCheck, pushPaths, triggerPaths } from './check-deploy.mjs'
 
 const temporary = []
 
@@ -218,6 +218,11 @@ test("reads a workflow's push paths: a list, none for a push without paths, or n
   assert.deepEqual(pushPaths('on:\n  push:\n    branches: [main]\n  pull_request:\n    paths:\n      - x\n'), [])
   assert.equal(pushPaths('on:\n  workflow_dispatch:\n  pull_request:\n'), null)
   assert.equal(pushPaths(''), null)
+  // Any trigger's, as check-app-workflows.mjs reads gateway.yml's pull_request list.
+  const pullRequest = 'on:\n  push:\n    paths:\n      - a\n  pull_request:\n    paths:\n    # a list may sit at its key\'s indent\n    - x\n    - \'*/y\'\n  workflow_dispatch:\n'
+  assert.deepEqual(triggerPaths(pullRequest, 'pull_request'), ['x', '*/y'])
+  assert.deepEqual(triggerPaths(pullRequest, 'push'), ['a'])
+  assert.equal(triggerPaths(pullRequest, 'schedule'), null)
 })
 
 // --- Engines (DESIGN.md §10.1) ------------------------------------------------------------------------------------

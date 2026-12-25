@@ -162,6 +162,16 @@ questions:
     parent: hasLossCarryover
     ask: Long-term capital loss carryover
     help: Line 13 of the Capital Loss Carryover Worksheet, which goes on Schedule D, line 14. Enter it as a positive amount.
+  # Asked of each adult living in the United States when the return has foreign tax on Forms 1099 the credit without
+  # Form 1116 could take (S3.1); someone living outside it gives their Canadian income instead (foreign.yaml).
+  foreignIncomeBeyond1099:
+    type: boolean
+    module: income
+    ask: Besides the dividends and interest on your Forms 1099-DIV and 1099-INT, you had income from outside the United States in {year}
+    help: >-
+      Such as wages for days you worked in another country (even on a W-2), interest from a bank account abroad, or rent
+      or a pension from abroad. With any, the foreign tax on your Forms 1099 is figured on Form 1116, which this app
+      prepares only for Canadian tax.
 
 lines:
   # Each person's own amounts; a joint return adds the spouse's.
@@ -363,7 +373,11 @@ lines:
     formula: "min(line.QDW.23, line.US.regularTax)"
     source: "Worksheet, lines 24 and 25: the smaller of line 23 and the tax on line 1"
 
-  # Schedule 3, line 1: the foreign tax credit, without Form 1116 when it is small.
+  # Schedule 3, line 1: the foreign tax credit, without Form 1116 when it is small. That election needs all the income
+  # from outside the United States, both spouses' on a joint return, to be interest and dividends on Forms 1099: wages
+  # for work in Canada (on a W-2 too) and interest and dividends paid in Canada aren't, and someone living in the United
+  # States says whether they had any other (foreignIncomeBeyond1099, asked only here). Without it, the 1099 tax is
+  # figured on Form 1116, which isn't prepared for it: refused. Wages excluded on Form 2555 count too, a scope choice.
   US.foreignTax:
     label: Foreign tax paid on Forms 1099-DIV and 1099-INT
     formula: "line.US.ownForeignTax + if(line.US.joint == 1, spouse.line.US.ownForeignTax, 0)"
@@ -373,7 +387,13 @@ lines:
       if(line.US.form1116 == 1, line.F1116.35, if(line.US.foreignTax == 0, 0,
       if(line.US.foreignTax > if(line.US.joint == 1, param.foreignTaxSimpleLimitJoint, param.foreignTaxSimpleLimit),
       unsupported("Foreign tax on Forms 1099 over $300 ($600 jointly) is figured on Form 1116, which this app prepares only for Canadian tax"),
-      min(line.US.foreignTax, line.F1040.16))))
+      if(line.US.generalForeign + line.US.passiveForeign > 0
+      or if(line.US.abroad == 0, answer.foreignIncomeBeyond1099, false)
+      or if(line.US.joint == 1, if(spouse.line.US.abroad == 0, spouse.answer.foreignIncomeBeyond1099, false), false),
+      unsupported("Foreign tax on Forms 1099 can be taken without Form 1116 only when all your income from outside the United States is interest and dividends reported on Forms 1099; otherwise it is figured on Form 1116, which this app prepares only for Canadian tax"),
+      min(line.US.foreignTax, line.F1040.16)))))
     source: >-
       Instructions, Schedule 3, line 1: Canadian income tax on Form 1116 (ftc.yaml); otherwise the foreign tax paid, without
-      Form 1116 when it is $300 or less ($600 jointly) and all on Forms 1099; it can't be more than the regular tax (line 16)
+      Form 1116 when it is $300 or less ($600 jointly) and all the income from outside the United States is passive income
+      on qualified payee statements, here Forms 1099 (i1116, Election To Claim the Foreign Tax Credit Without Filing Form
+      1116, conditions 1 to 3; 26 U.S.C. 904(j)); it can't be more than the regular tax (line 16)

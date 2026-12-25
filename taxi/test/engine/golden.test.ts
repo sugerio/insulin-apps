@@ -54,8 +54,8 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.digitalAssets": "digital assets sold, or received as income other than wages or business income: zero, or says so (digital-assets-*.json)",
   "SCOPE.foreign": "living outside the United States, what isn't handled (Canadian funds and pensions, another country's income): zero, or says so (test/engine/us-abroad.test.ts)",
   "US.ownForeignScope": "one person's foreign situations this app doesn't work out: zero, or says so",
-  "SCOPE.feie": "the foreign earned income exclusion cases this app doesn't work out (part of 2025, with qualified dividends or capital gains, the AMT): zero, or says so (test/engine/us-abroad.test.ts)",
-  "US.ownFeieScope": "one person's qualifying period of part of 2025: zero, or says so",
+  "SCOPE.feie": "the foreign earned income exclusion cases this app doesn't work out (part of 2025, U.S. Government pay, with qualified dividends or capital gains, the AMT, with a tips or overtime deduction): zero, or says so (test/engine/us-abroad.test.ts, us-abroad-2026.test.ts)",
+  "US.ownFeieScope": "one person's qualifying period of part of 2025, or U.S. Government pay: zero, or says so",
   "F1116G.16": "a loss in the passive category reducing general income: passive income is never less than its share of the deductions unless the deductions are more than all of the gross income, and then the tax is 0",
   "SCOPE.ftc": "Form 1116 cases this app doesn't work out (1099 foreign tax with Canadian tax, itemizing, interest expense, qualified dividends outside the exception, the AMT): zero, or says so (test/engine/us-abroad.test.ts)",
   // California: each CALSCOPE line is zero, or says what the California return doesn't handle (test/engine/california.test.ts).

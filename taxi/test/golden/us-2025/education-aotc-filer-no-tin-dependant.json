@@ -20,7 +20,8 @@
 "citizenOrResident":true,
 "fullTimeStudent":true,
 "studentExpenses":"5000",
-"studentCredit":"aotc"
+"studentCredit":"aotc",
+"releasedToOther":false
 }
 }
 ]

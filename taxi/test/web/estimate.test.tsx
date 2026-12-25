@@ -58,13 +58,15 @@ describe("the estimate above a step", () => {
           issuer: "Érable Conseil",
           boxes: { 14: "62000", 17: "3744", 18: "812.20", 22: "7400", 26: "62000", 55: "306.28", 56: "62000" },
         })) as { revision: number };
-        await call("POST", "/api/years/2025/slips", {
+        year = (await call("POST", "/api/years/2025/slips", {
           revision: year.revision,
           personId: camille.id,
           type: "RL1",
           issuer: "Érable Conseil",
           boxes: { A: "62000", B_A: "3744", C: "812.20", E: "6900", G: "62000", H: "306.28", I: "62000" },
-        });
+        })) as { revision: number };
+        // The forest producers' question has no default: until it is answered, the TP-1 isn't worked out.
+        await call("PUT", "/api/years/2025/answers", { revision: year.revision, personId: camille.id, answers: { qcForestProducer: false } });
       },
     });
     const summary = await screen.findByRole("group", { name: "Estimate" });

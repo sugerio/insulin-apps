@@ -107,9 +107,74 @@ describe("a 2026 US year", () => {
 
     // Income asks the qualified tips and overtime, each starting from its code, not from box 7.
     await router.navigate(`/returns/2026-us/${alexId}/income`);
-    const tips = (await screen.findByRole("textbox", { name: "Qualified tips" })) as HTMLInputElement;
+    const tips = (await screen.findByRole("textbox", { name: "Qualified tips as an employee" })) as HTMLInputElement;
     const card = tips.closest("[data-slot=card]") as HTMLElement;
     expect(within(card).getByText(/From your documents: \$9,000\.00/)).toBeTruthy();
     expect(within(card).getByText(/From your documents: \$1,200\.00/)).toBeTruthy();
+  });
+});
+
+describe("a 2026 W-2's box 20 in the browser", () => {
+  const W2 = { 1: "50000", 18: "50000", 19: "1875" };
+  const slips = async (server: TestServer) => ((await (await server.call("GET", "/api/years/2026-us/slips")).json()) as SlipList).slips;
+
+  it("keeps a name typed with a space before it and a curly apostrophe, and says beside it why a name is refused", async () => {
+    const { server } = await renderApp("/returns/2026-us/confirm", { seed: async (s) => void (await seed(s)) });
+    fireEvent.click(await screen.findByRole("button", { name: "Add a slip" }));
+    const form = screen.getByRole("form", { name: "Add a slip" });
+    fireEvent.change(within(form).getByLabelText("Slip"), { target: { value: "W2" } });
+    fireEvent.change(within(form).getByLabelText("Issued by"), { target: { value: "Example Works" } });
+    fireEvent.change(within(form).getByLabelText(/^Box 1 /), { target: { value: "50,000" } });
+    const box20 = () => within(form).getByLabelText("Box 20 Locality name") as HTMLInputElement;
+    // Markup isn't a name: the reason beside box 20 says what a name holds, not what an amount is.
+    fireEvent.change(box20(), { target: { value: "<b>Philadelphia</b>" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Add" }));
+    await waitFor(() => expect(box20().getAttribute("aria-invalid")).toBe("true"));
+    const row = box20().closest("tr")!;
+    expect(within(row).getByText("One of NYC, YONKERS, or another name of up to 40 letters, digits, spaces and . , ' & / ( ) # -")).toBeTruthy();
+    expect(within(row).queryByText("Enter an amount like 1234.56")).toBeNull();
+    expect(await slips(server)).toEqual([]);
+    // Missouri's O’Fallon, typed with a space before it: kept trimmed, in capitals, its apostrophe straight.
+    fireEvent.change(box20(), { target: { value: " O’Fallon" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Add" }));
+    expect(await screen.findByText("W-2 · Example Works")).toBeTruthy();
+    await waitFor(async () => expect((await slips(server)).map((slip) => slip.boxes)).toEqual([{ 1: "50000", 20: "O'FALLON" }]));
+  });
+
+  it("saves a numeric locality changed to another with a leading zero: a code box compares as text, not as an amount", async () => {
+    const { server } = await renderApp("/returns/2026-us/income", {
+      seed: async (s) => {
+        const alex = await seed(s);
+        const year = (await (await s.call("GET", "/api/years/2026-us")).json()) as TaxYear;
+        await s.call("POST", "/api/years/2026-us/slips", { body: { revision: year.revision, personId: alex.id, type: "W2", issuer: "Example Works", boxes: { ...W2, 20: "123" } } });
+      },
+    });
+    const onReturn = () => screen.getByRole("region", { name: "On your return" });
+    // An unconfirmed slip is open on Income.
+    await screen.findByRole("region", { name: "On your return" });
+    const form = () => within(onReturn()).getByRole("form", { name: "Edit W2 from Example Works" });
+    const save = () => within(form()).getByRole("button", { name: "Save" }) as HTMLButtonElement;
+    expect(save().disabled).toBe(true);
+    fireEvent.change(within(form()).getByLabelText("Box 20 Locality name"), { target: { value: "0123" } });
+    // 0123 isn't 123: a change to save.
+    expect(save().disabled).toBe(false);
+    fireEvent.click(save());
+    await waitFor(async () => expect((await slips(server)).map((slip) => slip.boxes["20"])).toEqual(["0123"]));
+  });
+});
+
+describe("a 2025 US year", () => {
+  it("says on Personal info only that Washington has no state income tax return, without 2026's capital gains sentence", async () => {
+    await renderApp("/returns/2025-us", {
+      seed: async (server) => {
+        const alex = (await (await server.call("POST", "/api/people", { body: { name: "Alex Rivera", relationship: "self", birthDate: "1991-03-03" } })).json()) as Person;
+        const year = (await (await server.call("POST", "/api/years", { body: { year: 2025, country: "us", people: [alex.id] } })).json()) as TaxYear;
+        await server.call("PUT", "/api/years/2025-us/personal-info", { body: { revision: year.revision, maritalStatus: "single", adults: [{ personId: alex.id, province: "WA", residentAllYear: true }] } });
+      },
+    });
+    expect(await screen.findByRole("heading", { name: "Personal info" })).toBeTruthy();
+    expect((screen.getByLabelText("State on December 31") as HTMLSelectElement).value).toBe("WA");
+    expect(screen.getByText("Washington has no state income tax return for wages and interest. Taxi prepares your federal return.")).toBeTruthy();
+    expect(screen.queryByText(/capital gains/)).toBeNull();
   });
 });

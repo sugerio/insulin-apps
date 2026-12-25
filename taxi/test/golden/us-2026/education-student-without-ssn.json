@@ -21,7 +21,8 @@
 "fullTimeStudent":true,
 "studentExpenses":"6000",
 "studentCredit":"aotc",
-"dependantTin":"itin"
+"dependantTin":"itin",
+"releasedToOther":false
 }
 }
 ]
@@ -46,8 +47,11 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "educationExpenses":"0",
 "paidHalfOfHome":true,

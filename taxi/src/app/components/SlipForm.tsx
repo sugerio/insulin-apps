@@ -11,14 +11,18 @@ import { apiRequest, describeError, fieldIssues, saveFile } from "../api/client.
 import { byBox, formatBox } from "../lib/format.ts";
 import { normalizeAmount, sameBoxValue } from "../shared/amount.ts";
 import { rulesFor } from "../shared/rules/index.ts";
-import type { SlipType } from "../shared/engine/rules.ts";
+import { neededBoxes, type SlipType } from "../shared/engine/rules.ts";
 import { Banner, RefusedBanner } from "./Feedback.tsx";
 import { useYear } from "./YearFrame.tsx";
 
 // A slip's boxes as a table, built from its type in the year's rules (slips.yaml): each box as printed, what it is, and
 // its amount. Step 3 shows it open under a found slip; step 4 uses it to add a slip or change one.
 
-/** A slip's boxes: number, what it is, and the amount, as an input when it can be changed. Boxes AI wasn't sure of are marked. */
+/**
+ * A slip's boxes: number, what it is, and the amount, as an input when it can be changed. Boxes AI wasn't sure of are
+ * marked. After the printed boxes come those the person enters that aren't on the slip (SlipType.asked: a W-2's box NQ),
+ * each with its help, marked needed while the slip needs it (neededBoxes).
+ */
 export function SlipBoxTable({
   slipType,
   boxes,
@@ -36,6 +40,9 @@ export function SlipBoxTable({
   issueFor?: (path: string) => string | undefined;
 }) {
   const id = useId();
+  const needed = neededBoxes(slipType, boxes);
+  const printed = byBox(Object.entries(slipType.boxes).filter(([box]) => !(box in slipType.asked)));
+  const asked = Object.entries(slipType.boxes).filter(([box]) => box in slipType.asked);
   return (
     <Table aria-label={`${slipType.id} boxes`}>
       <TableHeader>
@@ -46,19 +53,21 @@ export function SlipBoxTable({
         </TableRow>
       </TableHeader>
       <TableBody>
-        {byBox(Object.entries(slipType.boxes)).map(([box, label]) => {
-          const check = unsure.includes(box);
+        {[...printed, ...asked].map(([box, label]) => {
+          const help = slipType.asked[box]?.help;
+          const check = unsure.includes(box) || needed.includes(box);
           const issue = issueFor(`boxes.${box}`);
           return (
             <TableRow key={box} className={cn(check && "bg-amber-50 dark:bg-amber-950/30")}>
-              {slipType.receipt ? null : <TableCell className="font-medium tabular-nums">{box}</TableCell>}
+              {slipType.receipt ? null : <TableCell className="font-medium tabular-nums">{help === undefined ? box : null}</TableCell>}
               <TableCell className="whitespace-normal">
                 <label htmlFor={onChange ? `${id}-${box}` : undefined}>{label}</label>
                 {check ? (
                   <Badge variant="outline" className="ml-2 border-amber-500/50 text-amber-800 dark:text-amber-300">
-                    check
+                    {needed.includes(box) ? "needed" : "check"}
                   </Badge>
                 ) : null}
+                {help !== undefined ? <p className="text-xs text-muted-foreground">{help}</p> : null}
                 {issue ? <p className="text-xs text-destructive">{issue}</p> : null}
               </TableCell>
               <TableCell className="text-right tabular-nums">
@@ -107,7 +116,7 @@ export function SlipBoxTable({
                     value={boxes[box] ?? ""}
                     onChange={(event) => onChange(box, event.target.value)}
                     disabled={disabled}
-                    aria-label={slipType.receipt ? label : `Box ${box} ${label}`}
+                    aria-label={slipType.receipt || help !== undefined ? label : `Box ${box} ${label}`}
                     aria-invalid={issue ? true : undefined}
                   />
                 ) : boxes[box] !== undefined ? (
@@ -177,10 +186,17 @@ export function slipChange(slip: Slip, values: SlipValues | undefined, slipType:
   return { issuer: values.issuer, boxes: filled(values.boxes, codeBoxes) };
 }
 
+/**
+ * Whether two sets of a slip's boxes hold the same: equal amounts ("1200" and "1200.00"), and in a code box the same text,
+ * so a locality of digits is a name, not an amount ("0123" isn't "123").
+ */
 function sameBoxes(a: Record<string, string>, b: Record<string, string>, codeBoxes: readonly string[]): boolean {
   const left = Object.entries(filled(a, codeBoxes));
   const right = filled(b, codeBoxes);
-  return left.length === Object.keys(right).length && left.every(([box, amount]) => right[box] !== undefined && sameBoxValue(right[box], amount));
+  return (
+    left.length === Object.keys(right).length &&
+    left.every(([box, value]) => right[box] !== undefined && (codeBoxes.includes(box) ? right[box] === value : sameBoxValue(right[box], value)))
+  );
 }
 
 /** What a slip form holds: its type, issuer and boxes as typed, over the version of the slip they were typed on. */

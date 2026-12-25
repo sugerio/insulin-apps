@@ -25,8 +25,11 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "livedInCaliforniaAllYear":true,
 "caFullYearCoverage":true,
@@ -37,7 +40,8 @@
 "digitalAssets":false,
 "hasValidSSN":true,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"caHomeownerExemption":false
 }
 },
 "slips":[

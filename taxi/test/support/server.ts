@@ -2,7 +2,7 @@ import { drizzle } from "drizzle-orm/d1";
 import { migrate } from "drizzle-orm/d1/migrator";
 import { resolve } from "node:path";
 import type { ShareRole } from "#shared";
-import { createApp, type AppOptions } from "../../src/app/server/app.ts";
+import { createApp, type AppEnv, type AppOptions } from "../../src/app/server/app.ts";
 import { type LocalD1, openLocalD1 } from "../../src/local-d1.ts";
 
 // The real server against a fresh in-memory D1 (src/local-d1.ts: foreign keys on, `batch()` atomic), with every
@@ -59,9 +59,14 @@ export function withProfileParam(path: string, profileId: string): string {
   return `${path}${path.includes("?") ? "&" : "?"}profile=${profileId}`;
 }
 
+/** The Worker's environment the tests give the server: the database, and any variables a test adds. */
+export type TestBindings = { DB: LocalD1 } & Omit<AppEnv["Bindings"], "DB">;
+
 export interface TestServer {
   db: LocalD1;
   app: ReturnType<typeof createApp>;
+  /** The Worker's environment each request gets: the database, and the variables `startServer` was given. */
+  bindings: TestBindings;
   /** Sends a request as `identity` (null: no identity), with a JSON body when given. */
   call(method: string, path: string, options?: { as?: Identity | null; body?: unknown; raw?: Uint8Array<ArrayBuffer>; headers?: Record<string, string> }): Promise<Response>;
   /** The profile `identity` opens: the one shared with them (shared first, if it isn't yet), else none (their own). */
@@ -69,9 +74,11 @@ export interface TestServer {
   close(): void;
 }
 
-export async function startServer(options: AppOptions = {}): Promise<TestServer> {
+/** The real server on a fresh database; `env` adds variables to its Worker's environment (none by default). */
+export async function startServer(options: AppOptions = {}, env: Omit<TestBindings, "DB"> = {}): Promise<TestServer> {
   const db = await openMigratedDatabase();
   const app = createApp({ enforceSameOrigin: true, ...options });
+  const bindings: TestBindings = { ...env, DB: db };
   const send = (method: string, path: string, as: Identity | null, body: unknown, raw: Uint8Array<ArrayBuffer> | undefined, headers: Record<string, string>) =>
     Promise.resolve(
       app.fetch(
@@ -85,7 +92,7 @@ export async function startServer(options: AppOptions = {}): Promise<TestServer>
           },
           body: raw ?? (body === undefined ? undefined : JSON.stringify(body)),
         }),
-        { DB: db },
+        bindings,
       ),
     );
   async function profileOf(identity: Identity): Promise<string | null> {
@@ -103,6 +110,7 @@ export async function startServer(options: AppOptions = {}): Promise<TestServer>
   return {
     db,
     app,
+    bindings,
     async call(method, path, { as = OWNER, body, raw, headers = {} } = {}) {
       const profile = as ? await profileOf(as) : null;
       return send(method, profile ? withProfileParam(path, profile) : path, as, body, raw, headers);

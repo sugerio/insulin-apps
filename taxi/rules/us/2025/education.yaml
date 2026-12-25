@@ -107,14 +107,29 @@ questions:
       American opportunity credit or the lifetime learning credit (Form 8863). Each dependant's expenses are asked under
       their name.
     default: false
+  # The expenses are asked before the credit is chosen, so the help says what each credit counts: the 8863 instructions'
+  # Qualified Education Expenses (books for the lifetime learning credit only if paid to the school, p. 4), Adjusted
+  # Qualified Education Expenses (refunds, p. 6) and the Form 1098-T requirement (p. 1; incident SUG-8967, cared-G13).
+  # Box 1 of Form 1098-T is already less the school's refunds in the year of that year's payments, box 5 is the
+  # scholarships and grants the school handled, and box 10 is an insurer's refunds, on the insurer's own Form 1098-T
+  # (Instructions for Forms 1098-E and 1098-T, pp. 2 to 4): the help starts where US.tuitionStatements does, box 1 of
+  # every Form 1098-T less boxes 5 and 10, and says not to take those off again.
   educationExpenses:
     type: money
     module: about
     ask: Your own qualified education expenses in {year}
     help: >-
-      Tuition and the fees and course materials the school requires, that you paid in {year} for your own courses, less
-      tax-free scholarships, grants and employer education aid. Start from box 1 of your Form 1098-T, less box 5. Not
-      room and board, insurance, medical expenses or transportation. Enter 0 if you weren't a student.
+      Tuition and the fees you had to pay the school to enroll or attend, that you paid in {year} for your own courses,
+      less tax-free scholarships, grants and employer education aid, and less refunds of these expenses received in
+      {year}, or after it but before you file. Books, supplies and equipment your courses need count for the American
+      opportunity credit wherever you bought them, but for the lifetime learning credit only if you had to pay them to
+      the school to enroll or attend. Start from box 1 of your Forms 1098-T, less boxes 5 and 10 (an insurer that
+      refunded tuition sends its own Form 1098-T, with box 10): box 1 is already less what the school refunded in {year}
+      of what it was paid in {year}, box 5 is the scholarships and grants the school handled, and box 10 is what an
+      insurer refunded, so don't take those off again. Not room and board, insurance, medical expenses or
+      transportation. Either credit needs a Form 1098-T from the school for {year}, unless the school doesn't have to
+      send one, or didn't send it though you asked for it after its deadline and before you file, and helped it get what
+      it needed: then keep proof of your enrollment and of what you paid. Enter 0 if you weren't a student.
     suggest: US.tuitionStatements
   educationCredit:
     type: choice
@@ -150,15 +165,24 @@ questions:
       and the like, paid by you, your parents and others. A scholarship isn't support if you were a full-time student.
 
   # Asked about each dependant
+  # As educationExpenses says.
   studentExpenses:
     type: money
     module: about
     dependant: true
     ask: Qualified education expenses you paid for them in {year}
     help: >-
-      Tuition and the fees and course materials the school requires, paid in {year} by you or by them, less tax-free
-      scholarships, grants and employer education aid. Start from box 1 of their Form 1098-T, less box 5. Not room and
-      board. Enter 0 if they weren't a student after high school.
+      Tuition and the fees they had to pay the school to enroll or attend, paid in {year} by you or by them, less
+      tax-free scholarships, grants and employer education aid, and less refunds of these expenses received in {year},
+      or after it but before you file. Books, supplies and equipment their courses need count for the American
+      opportunity credit wherever they were bought, but for the lifetime learning credit only if they had to be paid to
+      the school to enroll or attend. Start from box 1 of their Forms 1098-T, less boxes 5 and 10 (an insurer that
+      refunded tuition sends its own Form 1098-T, with box 10): box 1 is already less what the school refunded in {year}
+      of what it was paid in {year}, box 5 is the scholarships and grants the school handled, and box 10 is what an
+      insurer refunded, so don't take those off again. Not room and board. Either credit needs a Form 1098-T from the
+      school for {year}, unless the school doesn't have to send one, or didn't send it though you or they asked for it
+      after its deadline and before you file, and helped it get what it needed: then keep proof of their enrollment and
+      of what was paid. Enter 0 if they weren't a student after high school.
   studentCredit:
     type: choice
     module: about
@@ -177,8 +201,8 @@ questions:
     ask: Interest on a student loan
     help: >-
       Interest you paid in {year} on a loan taken out only to pay higher education expenses for you, your spouse or your
-      dependant (Schedule 1, line 21). Your lender's Form 1098-E shows it. Filing separately, or if someone can claim
-      you as a dependent, you can't deduct it.
+      dependant (Schedule 1, line 21). Your lender's Form 1098-E shows it. Filing separately, or if someone claims you as
+      a dependent on their return, you can't deduct it.
     default: false
   studentLoanInterest:
     type: money
@@ -191,8 +215,9 @@ questions:
       or more): the interest only, not the payments of the loan itself.
 
 lines:
-  # Who can take the credits: not filing separately, and not someone another person claims as a dependent (someone who
-  # could be claimed but isn't can take them). The student loan interest deduction: not someone who can be claimed.
+  # Who can take the credits and the student loan interest deduction: not filing separately, and not someone another
+  # person claims as a dependent (someone who could be claimed but isn't can take them; incident SUG-8916 D5). Whether
+  # someone can claim you still decides the standard deduction (line 12a, US.claimable) and the earned income credit.
   US.ownClaimedOnAnother:
     label: Someone claims this person as a dependent on their return (1 for yes)
     formula: "if(answer.canBeClaimed, if(answer.claimedAsDependent, 1, 0), 0)"
@@ -207,8 +232,11 @@ lines:
       dependent on another's return
   US.studentLoanAllowed:
     label: This return can take the student loan interest deduction (1 for yes)
-    formula: "if(line.US.separate == 1, 0, if(line.US.claimable == 1, 0, 1))"
-    source: "Instructions, Schedule 1, line 21: not married filing separately, and not someone who can be claimed as a dependent"
+    formula: "if(line.US.separate == 1, 0, if(line.US.claimedOnAnother == 1, 0, 1))"
+    source: >-
+      Instructions, Schedule 1, line 21: not married filing separately, and "You, or your spouse if filing jointly, aren't
+      claimed as a dependent on someone else's (such as your parent's) {year} tax return"; Pub. 970, ch. 4: no one else is
+      claiming you as a dependent on their tax return
   # Whether someone claims you is asked only of someone who can be claimed and paid for education.
   US.educationAsked:
     label: You, or your spouse on a joint return, paid for higher education, and this return can take the credits (1 for yes)
@@ -299,18 +327,23 @@ lines:
   # benefit), not the lifetime learning credit (figures, SUG-8920 item 2). A dependant's lifetime learning credit that
   # rests on an ITIN applied for or renewed with this return, with none of those claimed for them, isn't worked out
   # (US.dependantLlc): the application would be refused and the credit lost. Over the income limit (Form 8863, line 17
-  # at 0) there is no credit to lose, so nothing is refused. The premium tax credit isn't claimed by this app.
+  # at 0) there is no credit to lose, so nothing is refused. The premium tax credit isn't claimed by this app. Head of
+  # household status counts for the person who qualifies the filer for it, a parent of Test 1 (DEP.hohParent) included,
+  # who may live in Canada or Mexico and get no credit for other dependents (tax check D2, SUG-9990).
   DEP.itinBenefit:
     each: dependant
     label: This return claims a benefit for this dependant, other than an education credit, for which the IRS issues their ITIN (1 for yes)
     formula: >-
-      if(return.line.US.filersTin == 1, 1, if(return.line.US.hoh == 1 and line.DEP.hohQualifying == 1, 1,
-      if(return.line.US.qss == 1 and line.DEP.qssChild == 1, 1, if(line.DEP.careCounted > 0, 1, 0))))
+      if(return.line.US.filersTin == 1 and line.DEP.odcDependent == 1, 1, if(return.line.US.hoh == 1 and line.DEP.hohQualifying == 1, 1,
+      if(return.line.US.hoh == 1 and line.DEP.hohParent == 1, 1,
+      if(return.line.US.qss == 1 and line.DEP.qssChild == 1, 1, if(line.DEP.careCounted > 0, 1, 0)))))
     source: >-
       Instructions for Form W-7 (Rev. December 2024), Allowable tax benefit: a dependant's ITIN is issued for head of
-      household or qualifying surviving spouse status, the American opportunity credit, the credit for child and
-      dependent care, the credit for other dependents (claimed for them, on Schedule 8812 line 6, when you and your
-      spouse filing jointly have an SSN or an ITIN) or the premium tax credit
+      household status (for the person who qualifies you for it, a parent whose home you kept up included) or qualifying
+      surviving spouse status, the American opportunity credit, the credit for child and dependent care, the credit for
+      other dependents (claimed for them, on Schedule 8812 line 6, when you and your spouse filing jointly have an SSN
+      or an ITIN, for a U.S. citizen, U.S. national or U.S. resident alien: 26 USC §24(h)(4)(B)) or the premium tax
+      credit
   DEP.llcItinAlone:
     each: dependant
     label: The lifetime learning credit is the only benefit this return claims for this dependant, who applies for or renews an ITIN with it (1 for yes)
@@ -456,4 +489,4 @@ lines:
   S1.21:
     label: Student loan interest deduction
     formula: "if(line.SLW.1 == 0, 0, if(line.US.studentLoanAllowed == 0, 0, line.SLW.1 - line.SLW.8))"
-    source: "Student Loan Interest Deduction Worksheet, line 9: line 1 less line 8; not filing separately, or when someone can claim you"
+    source: "Student Loan Interest Deduction Worksheet, line 9: line 1 less line 8; not filing separately, or when someone claims you"

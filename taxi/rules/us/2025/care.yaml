@@ -54,8 +54,8 @@ questions:
     ask: You paid for the care of a child under 13, or of a dependant who can't care for themselves, so you could work
     help: >-
       Day care, a babysitter, before- or after-school care or a day camp in {year}, so you (and your spouse, filing
-      jointly) could work or look for work. Not overnight camp, school from kindergarten up, or care by your spouse,
-      the child's parent, your dependant or your child under 19 (Form 2441).
+      jointly) could work or look for work. Not overnight camp, summer school or tutoring, school from kindergarten up,
+      or care by your spouse, the child's parent, your dependant or your child under 19 (Form 2441).
   householdEmployer:
     type: boolean
     module: about
@@ -92,15 +92,21 @@ questions:
       They can't dress, clean or feed themselves because of a physical or mental condition, or need constant attention
       to stay safe, while you paid for their care.
     default: false
+  # What counts is the 2441 instructions' Qualified Expenses (p. 2) and Pub. 503's Care of a Qualifying Person (pp. 6
+  # and 7): an amount entered as this says is one the credit takes (incident SUG-8967, cared-G9).
   careExpenses:
     type: money
     module: about
     dependant: true
     ask: Care you paid for them in {year} so you could work
     help: >-
-      Paid in {year} for care given in {year}, including what dependent care benefits from your employer paid. For a child
-      who turned 13 in {year} and can care for themselves, only care before their birthday. Not food, clothing, school
-      from kindergarten up, or overnight camp.
+      Paid in {year} for care given in {year}, including what dependent care benefits from your employer paid, and your
+      share of the employment taxes on a care provider's wages. For a child who turned 13 in {year} and can care for
+      themselves, only care before their birthday. Care outside your home counts for someone 13 or older only if they
+      regularly spend at least 8 hours a day in your home. Not food or clothing, unless it is a small part of the care
+      and its cost can't be separated from it; school from kindergarten up, summer school, tutoring or overnight camp;
+      transportation, unless the care provider takes them to or from the care; child support; care paid back to you by
+      a state social service agency; or an expense you also deduct as a medical expense.
   # Asked for each qualifying person with care when Part III applies (box 10 benefits or a grace-period carryover): no
   # slip says whose care the account paid. Form 2441's line 2 column (d) and New York's line 3 column C leave it out.
   careAccountPaid:
@@ -120,8 +126,10 @@ questions:
     module: credits
     ask: Your spouse's earned income in {year}
     help: >-
-      Filing separately, with your spouse's return not prepared here: their wages and net earnings from
-      self-employment. Your dependent care benefits are excluded up to it (Form 2441, line 19).
+      Filing separately or as a married head of household, with your spouse's return not prepared here: their wages and
+      net earnings from self-employment that are part of their U.S. gross income. A nonresident alien's pay for work
+      outside the United States isn't: count it as 0. Your dependent care benefits are excluded up to it (Form 2441,
+      line 19).
   careBenefitsCarriedOver:
     type: money
     module: credits
@@ -156,10 +164,13 @@ lines:
     each: dependant
     label: Your dependent, or would be but for their gross income or a joint return (1 for yes)
     formula: >-
-      if(line.DEP.relatedChild == 1 and line.DEP.ageTest == 1 and not dependant.answer.paidOwnSupport and dependant.answer.citizenOrResident, 1,
+      if(line.DEP.relatedChild == 1 and line.DEP.ageTest == 1 and not dependant.answer.paidOwnSupport and line.DEP.citizenTest == 1, 1,
       if(dependant.answer.relationship == "none" and line.DEP.withYouAllYear == 0, 0,
-      if(dependant.answer.supportedByYou and dependant.answer.citizenOrResident, 1, 0)))
-    source: "2441 instructions, Qualifying Person(s), 3: a dependent, or one but for a gross income of $5,200 or more or a joint return"
+      if(dependant.answer.supportedByYou and line.DEP.citizenTest == 1, 1, 0)))
+    source: >-
+      2441 instructions, Qualifying Person(s), 3: a dependent, or one but for a gross income of $5,200 or more or a joint
+      return; a dependent meets the citizen test as a U.S. citizen, national or resident alien, or a resident of Canada
+      or Mexico (Pub. 503, Who Is a Qualifying Person?; 26 USC §21(b)(1), §152(b)(3))
   DEP.careDisabled:
     each: dependant
     label: A dependant of any age who can't care for themselves, for the care credit (1 for yes)
@@ -242,13 +253,17 @@ lines:
   US.paidForCare:
     label: You paid for care so you could work (1 for yes)
     formula: "if(line.US.careAsked == 0, 0, if(answer.paidForCare, 1, 0))"
+  # A married head of household (considered unmarried for head of household only, US.marriedHoh) takes the test of a
+  # separate return: being considered unmarried isn't for the care credit (Pub. 501, Considered Unmarried; figures,
+  # SUG-8917 §2.5 and SUG-8992 §3.2).
   US.careUnmarried:
-    label: Filing separately, treated as unmarried for the care credit (1 for yes)
-    formula: "if(line.US.separate == 0, 1, if(answer.livedApartLastSixMonths, if(answer.paidHalfOfHome, 1, 0), 0))"
+    label: Filing separately or married as head of household, treated as unmarried for the care credit (1 for yes)
+    formula: "if(line.US.separate == 0 and line.US.marriedHoh == 0, 1, if(answer.livedApartLastSixMonths, if(answer.paidHalfOfHome, 1, 0), 0))"
     source: >-
       2441 instructions, Married Persons Filing Separately: you lived apart from your spouse for the last 6 months of
       {year} and paid more than half the cost of the home that was the qualifying person's main home for more than half
-      the year (a qualifying person lived with you more than half the year in every case)
+      the year (a qualifying person lived with you more than half the year in every case). Pub. 503, Joint Return Test:
+      if you are married, you must file a joint return, unless an exception applies; 26 USC §21(e)(2) and (4)
   F2441.2:
     label: Qualifying persons
     formula: >-
@@ -340,16 +355,23 @@ lines:
     label: Your spouse's earned income, or yours
     formula: >-
       if(line.US.joint == 1, line.US.careEarnedSpouse,
-      if(line.US.separate == 1, if(line.US.careUnmarried == 1, line.F2441.18,
-      if(family.partnerInYear, spouse.line.US.ownEarned, answer.careSpouseEarned)), line.F2441.18))
-    source: "2441 instructions, line 19: filing separately and not treated as unmarried, your spouse's earned income"
+      if(line.US.separate == 1 or line.US.marriedHoh == 1, if(line.US.careUnmarried == 1, line.F2441.18,
+      if(family.partnerInYear and spouse.person.residentAllYear, spouse.line.US.ownEarned, answer.careSpouseEarned)), line.F2441.18))
+    source: >-
+      2441 instructions, line 19: filing separately (or as a married head of household: 26 USC §129(b)(1)(B), with
+      §129(a)(2)(C)) and not treated as unmarried, your spouse's earned income. Only pay in their U.S. gross income counts
+      (§129(e)(2) with §32(c)(2)(A), §872(a); Pub. 503, Earned Income), so for a spouse who wasn't a U.S. citizen or
+      resident alien all year, whose own return this app doesn't prepare, it is asked (careSpouseEarned)
   F2441.20:
     label: The smallest of lines 17, 18 and 19
     formula: "max(0, min(line.F2441.17, line.F2441.18, line.F2441.19))"
   F2441.21:
     label: Most benefits that can be excluded
-    formula: "if(line.US.separate == 1, if(line.US.careUnmarried == 1, param.careBenefitsMax, param.careBenefitsMaxSeparate), param.careBenefitsMax)"
-    source: "Form 2441, line 21: $5,000; $2,500 filing separately with the spouse's earned income on line 19. A plan with a lower limit isn't asked about"
+    formula: "if(line.US.separate == 1 or line.US.marriedHoh == 1, if(line.US.careUnmarried == 1, param.careBenefitsMax, param.careBenefitsMaxSeparate), param.careBenefitsMax)"
+    source: >-
+      Form 2441, line 21: $5,000; $2,500 filing separately with the spouse's earned income on line 19, which is a
+      separate return by a married individual (26 USC §129(a)(2)(A)), married filing separately or a married head of
+      household, not treated as unmarried under §21(e)(4) (§129(a)(2)(C)). A plan with a lower limit isn't asked about
   F2441.25:
     label: Excluded benefits
     formula: "if(line.F2441.15 == 0, 0, min(line.F2441.20, line.F2441.21))"

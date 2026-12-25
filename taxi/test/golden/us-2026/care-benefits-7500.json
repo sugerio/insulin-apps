@@ -20,7 +20,8 @@
 "citizenOrResident":true,
 "careExpenses":"8000",
 "careAccountPaid":"7500",
-"cantCareForSelf":false
+"cantCareForSelf":false,
+"releasedToOther":false
 }
 }
 ]
@@ -45,8 +46,11 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":true,
 "householdEmployer":false,
 "priorYearCare":false,

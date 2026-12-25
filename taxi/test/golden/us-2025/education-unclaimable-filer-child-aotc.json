@@ -20,7 +20,8 @@
 "citizenOrResident":true,
 "fullTimeStudent":true,
 "studentExpenses":"6000",
-"studentCredit":"aotc"
+"studentCredit":"aotc",
+"releasedToOther":false
 }
 }
 ]
@@ -45,8 +46,11 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "educationExpenses":"0",
 "paidForCare":false,
 "paidHalfOfHome":true,

@@ -5,7 +5,7 @@ import { parse } from "yaml";
 import { compileRules, compileStored, type SourceYear } from "../src/app/shared/engine/compile.ts";
 import { RuleError } from "../src/app/shared/engine/errors.ts";
 import { loadRuleSet, type CompiledRules, type RuleSet } from "../src/app/shared/engine/rules.ts";
-import { rulesFromFiles, storeRules, storeStatePart } from "../src/app/shared/engine/stored.ts";
+import { rulesFromFiles, storeRules, storeStatePart, storedFilesByName } from "../src/app/shared/engine/stored.ts";
 
 // Reads rule folders from disk for the compiler: rules/<country>/<year>/*.yaml, following `extends` back to the first
 // year, and writes what the app stores: the compiled rule sets and the golden cases. Used by scripts/compile-rules.ts,
@@ -120,13 +120,17 @@ export function storedTexts(name: string, root = RULES_ROOT): Map<string, string
 
 /**
  * The rules for a country's year from the files in src/app/shared/rules/, for the scripts Node runs: the app reads the
- * same files through Vite's import.meta.glob (src/app/shared/rules/index.ts), which Node doesn't have.
+ * same files through Vite's import.meta.glob (src/app/shared/rules/index.ts), which Node doesn't have. The files
+ * aren't in git: the npm scripts that read them run `npm run rules` first (`prerules:try`, `presample-slips`), and
+ * none at all fails as it does in the app.
  */
 export function storedRulesFor(country: string, year: number): RuleSet | undefined {
-  const files = Object.fromEntries(
-    readdirSync(COMPILED_ROOT)
-      .filter((file) => file.endsWith(".json"))
-      .map((file) => [file.slice(0, -".json".length), JSON.parse(readFileSync(join(COMPILED_ROOT, file), "utf8")) as unknown]),
+  const files = storedFilesByName(
+    Object.fromEntries(
+      readdirSync(COMPILED_ROOT)
+        .filter((file) => file.endsWith(".json"))
+        .map((file) => [file, JSON.parse(readFileSync(join(COMPILED_ROOT, file), "utf8")) as unknown]),
+    ),
   );
   const compiled = rulesFromFiles(files, country, year);
   return compiled && loadRuleSet(compiled);

@@ -90,12 +90,16 @@ const sourceSlip = z.strictObject({
   boxes: z.record(z.string(), z.string()),
   informational: z.array(sourceNumber).optional(),
   counts: z.array(sourceNumber).optional(),
-  /** Boxes that hold a code from the list (a 1099-R's box 7), each read only by sumWhere, sumRoundedWhere and countWhere. */
+  /** Boxes that hold a code from the list (a 1099-R's box 7), each read only by sumWhere, sumRoundedWhere, sumMinWhere and countWhere. */
   codes: z.record(z.string(), z.array(sourceNumber)).optional(),
   /** Code boxes that also hold any other name, as printed (a W-2's box 20, the locality): rules.ts SlipType.otherNames. */
   otherNames: z.array(sourceNumber).optional(),
   /** By box of those, the names a code also goes by, as printed (a W-2's box 20: NEW YORK CITY is NYC): SlipType.aliases. */
   aliases: z.record(z.string(), z.record(z.string(), z.array(z.string().min(1)).min(1))).optional(),
+  /** Boxes the person enters that aren't printed on the slip (a W-2's box NQ): rules.ts SlipType.asked. */
+  asked: z
+    .record(z.string(), z.strictObject({ help: z.string().min(1), neededWith: sourceNumber.optional(), atMost: sourceNumber.optional() }))
+    .optional(),
   receipt: z.boolean().optional(),
   printedYears: z.array(z.number().int()).optional(),
   name: z.string().min(1).optional(),
@@ -120,8 +124,9 @@ const sourceFormula = z.string().min(1);
 /**
  * A form's field, by its row (or line code, or named place): an amount (a formula, or `value` with `when` and `zero`),
  * a whole number (`count`, with `digits` for the digits of a decimal written with their zeros, such as 075 of 0.075),
- * a tick (`tick`, a yes/no formula), a personal fact as text (`text`), or the form's own words (`write`, such as the
- * country a column of Form 1116 is for), when `when` is yes.
+ * a tick (`tick`, a yes/no formula), a personal fact as text (`text`), the form's own words (`write`, such as the
+ * country a column of Form 1116 is for), or the names of the return's dependants for whom a yes/no formula is yes from
+ * their side (`names`, such as Form 1040's head of household's child who isn't a dependent), when `when` is yes.
  */
 const sourceField = z.union([
   sourceFormula,
@@ -140,6 +145,7 @@ const sourceField = z.union([
   z.strictObject({ tick: sourceFormula }),
   z.strictObject({ text: z.enum(PERSONAL_FACTS), when: sourceFormula.optional() }),
   z.strictObject({ write: z.string().min(1), when: sourceFormula.optional() }),
+  z.strictObject({ names: sourceFormula, when: sourceFormula.optional() }),
 ]);
 /**
  * A field of a form's table of dependants, by its place's name (each column's place is `<name>@<column>`, or
@@ -246,7 +252,7 @@ const sourceLayout = z.strictObject({
  * A form a return needs that isn't printed. With `each: dependant`, one for each dependant the return claims whose
  * `applies` is yes, worked out from the dependant's side, and `{name}` in its words is the dependant's name; its `when`,
  * from the return's side, must be yes first. `more` are sentences added to `why` when their `when`, from the return's
- * side, is yes.
+ * side, is yes. In its words, `{line.<id>}` is the line's amount on the return, as in a note's (print.ts formsToAdd).
  */
 const sourceFormToAdd = z.strictObject({
   form: z.string().min(1),
@@ -555,13 +561,23 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
     if (fallback === undefined) return rest;
     return { ...rest, default: typeof fallback === "boolean" || question.type === "choice" ? fallback : decimal(`questions.${id}`, fallback) };
   };
-  const compileSlip = ({ otherNames, aliases, ...slip }: z.infer<typeof sourceSlip>) => ({
+  const compileSlip = ({ otherNames, aliases, asked, ...slip }: z.infer<typeof sourceSlip>) => ({
     ...slip,
     informational: (slip.informational ?? []).map(String),
     counts: (slip.counts ?? []).map(String),
     codes: Object.fromEntries(Object.entries(slip.codes ?? {}).map(([box, codes]) => [box, codes.map(String)])),
     ...(otherNames === undefined ? {} : { otherNames: otherNames.map(String) }),
     ...(aliases === undefined ? {} : { aliases }),
+    ...(asked === undefined
+      ? {}
+      : {
+          asked: Object.fromEntries(
+            Object.entries(asked).map(([box, { help, neededWith, atMost }]) => [
+              box,
+              { help, ...(neededWith === undefined ? {} : { neededWith: String(neededWith) }), ...(atMost === undefined ? {} : { atMost: String(atMost) }) },
+            ]),
+          ),
+        }),
     receipt: slip.receipt ?? false,
     printedYears: slip.printedYears ?? [0],
   });
@@ -703,6 +719,10 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
       if ("write" in spec) {
         const [page, x, y, width] = layout!.text?.[key] ?? fail(`The form has no text box ${key} (form-layout.yaml)`);
         return { key, kind: "write", page, x, y, value: spec.write, width, ...(spec.when === undefined ? {} : { when: spec.when }) };
+      }
+      if ("names" in spec) {
+        const [page, x, y, width] = layout!.text?.[key] ?? fail(`The form has no text box ${key} (form-layout.yaml)`);
+        return { key, kind: "names", page, x, y, value: spec.names, width, ...(spec.when === undefined ? {} : { when: spec.when }) };
       }
       if ("tick" in spec) {
         const [page, x, y] = layout!.ticks?.[key] ?? fail(`The form has no tick box ${key} (form-layout.yaml)`);

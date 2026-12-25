@@ -138,6 +138,16 @@ export function fillForms(rules: RuleSet, evaluation: Evaluation, personId: stri
         marks.push({ kind: "text", key, page, x, y, text: field.text, ...(field.width === undefined ? {} : { width: field.width }) });
         continue;
       }
+      if (field.kind === "names") {
+        // The names of the return's dependants for whom the formula is yes, from their side, in the year's order.
+        const names = evaluation
+          .dependantsOf(side)
+          .filter((dependant) => evaluation.evaluate(dependant.id, field.formula).value === true)
+          .map((dependant) => dependant.name.trim())
+          .filter(Boolean);
+        if (names.length > 0) marks.push({ kind: "text", key, page, x, y, text: names.join(", "), ...(field.width === undefined ? {} : { width: field.width }) });
+        continue;
+      }
       if (field.kind === "text") {
         const fact = factOf(field.fact);
         if (!fact) continue;

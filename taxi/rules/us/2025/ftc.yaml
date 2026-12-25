@@ -116,10 +116,11 @@ lines:
     label: Gross income from all sources
     formula: >-
       if(line.US.form1116 == 1, line.F1040.1z + line.F1040.2b + line.F1040.3b + line.F1040.4b + line.F1040.5b + line.F1040.6b
-      + line.F1116.gains + line.SC.7 + if(line.US.joint == 1, spouse.line.SC.7, 0), 0)
+      + line.S1.8t + line.F1116.gains + line.SC.7 + if(line.US.joint == 1, spouse.line.SC.7, 0), 0)
     source: >-
       i1116, lines 3d and 3e: gross income from all sources and categories: gross receipts less the cost of goods sold
-      (Schedule C, line 7), capital gains before subtracting any losses, and all other income before deductions
+      (Schedule C, line 7), capital gains before subtracting any losses, and all other income before deductions (a W-2
+      pension from a nonqualified plan, Schedule 1 line 8t, too)
   F1116.gains:
     label: Capital gains before subtracting any losses
     formula: >-

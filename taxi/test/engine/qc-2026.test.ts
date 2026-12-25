@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { printBlockers } from "#shared";
+import { formsNotOut, printBlockers } from "#shared";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 
@@ -85,6 +85,39 @@ describe("Quebec's 2026 TP-1", () => {
     const evaluation = new Evaluation(rules, ontario);
     expect(evaluation.line("p1", "T1.48400").status).toBe("complete");
     expect(blockers(evaluation, ontario, "p1").join(" ")).not.toContain(HOME);
+  });
+});
+
+describe("a business with a permanent establishment outside Quebec on the 2026 TP-1 (SUG-8384 X1)", () => {
+  // Inherited from 2025's QC.scope and SCOPE.establishment: test/engine/ca-establishment.test.ts has every case.
+  const ASK = "A place of business outside your province or territory, or outside Canada";
+  const MESSAGE = "A business with a permanent establishment outside the province or territory where you lived at the end of 2026 (or when you left Canada), or outside Canada, isn't handled by this app yet.";
+  const withAnswer = (outside: boolean | null) => {
+    const input = golden("self-employed-qc");
+    if (outside === null) delete input.answers.p1!.businessOutsideProvince;
+    else input.answers.p1!.businessOutsideProvince = outside;
+    return input;
+  };
+
+  it("refuses a yes on the federal return and the TP-1, with 2026's words, apart from the forms not being out yet", () => {
+    const input = withAnswer(true);
+    const evaluation = new Evaluation(rules, input);
+    expect(evaluation.line("p1", "T1.15000").value).toBeNull();
+    expect(evaluation.line("p1", "TP1.199").value).toBeNull();
+    expect(evaluation.line("p1", "TP1.478").value).toBeNull();
+    expect(blockers(evaluation, input, "p1").join(" ")).toContain(MESSAGE);
+    expect(formsNotOut(rules, evaluation, "p1").map((group) => group.agency)).toEqual(expect.arrayContaining(["CRA", "Revenu Québec"]));
+  });
+
+  it("leaves a return with it unanswered waiting on it, and the forms still named as not out", () => {
+    const input = withAnswer(null);
+    const evaluation = new Evaluation(rules, input);
+    expect(evaluation.line("p1", "TP1.199").status).toBe("missing");
+    expect(blockers(evaluation, input, "p1")).toContain(`Needed: ${ASK}.`);
+    expect(blockers(evaluation, input, "p1").join(" ")).not.toContain(MESSAGE);
+    expect(formsNotOut(rules, evaluation, "p1").map((group) => group.agency)).toEqual(expect.arrayContaining(["CRA", "Revenu Québec"]));
+    // Answered No, the TP-1 is worked out, as its golden case expects.
+    expect(new Evaluation(rules, withAnswer(false)).line("p1", "TP1.479").status).toBe("complete");
   });
 });
 

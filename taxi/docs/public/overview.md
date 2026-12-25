@@ -417,13 +417,13 @@ whether your spouse has an HSA of their own only when you filed separately, so a
 household, living apart from their spouse or with a spouse who is a nonresident alien, in the United States or abroad,
 kept their own coverage's whole HSA limit on Form 8889, and had the $1,000 at 55 or older on line 3 instead of line 7.
 Spouses who can both contribute share the family limit whatever their filing status. If you printed a 2025 US return as
-head of household while married, with an HSA, and you or your spouse had family coverage, answer the questions about
-your spouse's HSA on Deductions and print it again: Form 8889's lines 1, 3, 6, 7 and 8 can change, and if what went into
-your HSA is more than your share, the return now says it's an excess contribution (Form 5329), which Taxi doesn't work
-out, instead of deducting it. Deductions now also asks everyone with an HSA about contributions to an Archer MSA (line
-4): a return saved before has that question left to answer, and with a Yes it isn't worked out. If you already mailed
-it and your HSA deduction (Schedule 1, line 13) was more than your share, a return already filed is corrected with Form
-1040-X, which Taxi doesn't prepare.
+head of household while married, with an HSA, and you or your spouse had family coverage, check Deductions (with only
+your return here, answer the questions about your spouse's HSA) and print it again: Form 8889's lines 1, 3, 6, 7 and 8
+can change, and if what went into your HSA is more than your share, the return now says it's an excess contribution
+(Form 5329), which Taxi doesn't work out, instead of deducting it. Deductions now also asks everyone with an HSA about
+contributions to an Archer MSA (line 4): a return saved before has that question left to answer, and with a Yes it isn't
+worked out. If you already mailed it and your HSA deduction (Schedule 1, line 13) was more than your share, a return
+already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
 
 **A 2025 US return filed separately with a high income, printed earlier.** Taxi used to work out the alternative
 minimum tax of a married person filing separately with alternative minimum taxable income over $900,350 (Form 6251,

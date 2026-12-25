@@ -408,8 +408,8 @@ export const usTaxBasics: DocTopic = {
             head of household), it asks whether your spouse has an HSA of their own too. Taxi used to give a spouse with self-only coverage their
             own limit in that case: if you printed a 2025 US return before this changed, print it again and compare. It used to ask a married head
             of household nothing about their spouse's HSA, so their return kept the whole limit and put the $1,000 at 55 or older on line 3: if you
-            printed a 2025 US return as a married head of household with an HSA, and you or your spouse had family coverage, answer the questions
-            about your spouse's HSA and print it again. Print
+            printed a 2025 US return as a married head of household with an HSA, and you or your spouse had family coverage, check Deductions
+            (with only your return here, answer the questions about your spouse's HSA) and print it again. Print
             it again too if you had $1,000 more at 55 or older and weren't married with family coverage: that $1,000 is now on line 3 of Form 8889.
             If you took money out of an HSA in 2025, add A health savings account (HSA) on Deductions if it isn't on your return (it used to ask
             only about money you put in yourself), say what you took out, then print it again: Form 8889 now has Part II. If someone else, such as

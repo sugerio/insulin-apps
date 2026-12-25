@@ -77,7 +77,8 @@
 "died":"no",
 "hasMarketplace":false,
 "notaryFees":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"qbiLossCarryforward":false
 }
 },
 "slips":[{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Studio","boxes":{"5":"200","6":"CA","1A":"24000"}}]

@@ -182,6 +182,9 @@ describe("the year in the US rule texts", () => {
       [
         ...["F6251.4", "F2441.8", "US.educationAllowed", "DEP.aotc30", "DEP.llc31", "F1040.13a", "F1040.14", "SA.10", "SA.11", "SA.12", "SA.17"],
         ...["US.itemizes", "F1040.33", "F8995.11"],
+        // the $400 minimum (line 16) gives a deduction with line 14 at 0, so a loss carried forward is asked there too
+        // (SUG-10214 M1)
+        "F8995.15",
         // the 30% limit's guard on gifts (SUG-8677 §8.3)
         "SA.14",
         // the 2026 Form 1099-R's box 7a and 7c, and the 1099-NEC's box 1a

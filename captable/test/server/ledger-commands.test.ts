@@ -6,6 +6,7 @@ import {
   ADMIN_EMAIL,
   ADMIN_USER_ID,
   OWNER_EMAIL,
+  OWNER_USER_ID,
   addDocument,
   addEmail,
   addStakeholder,
@@ -25,7 +26,7 @@ import {
   withRsuAndSar,
   type LedgerHarness,
 } from '../support/ledger-helpers.ts'
-import { appRequestWithDatabase } from '../support/server-harness.ts'
+import { appRequestWithDatabase, consoleHeaders } from '../support/server-harness.ts'
 
 /** The command routes that refuse an administrator's own holdings (403 self_dealing), each proven live below. */
 const LEDGER_SELF_DEALING_ROUTE_IDS = [
@@ -477,6 +478,89 @@ describe('exercise-option', () => {
       resultingShares: [{ portion: 'NSO' }],
     }))
     expect(codes).toContain('AFTER_CONTRACTUAL_DEADLINE')
+  })
+
+  it('lets an app admin record a late exercise with the reason, signed after its date, keeping the real dates', async () => {
+    // 2027-03-10: OPT-26's last exercise day was 2027-01-01 (S27 left with three months), OPT-20's 2027-02-28. OPT-26's
+    // grant awaited both signatures; the holder and the company signed after the exercise date.
+    const l = await ledgerHarness({
+      now: Date.UTC(2027, 2, 10, 20),
+      extend: (acme) => {
+        acme.b.command('pending:OPT-26', (c) => { c.tx('X_EXECUTION_STATUS', '2026-09-01', { security_id: acme.id('OPT-26'), status: 'pending_both' }) })
+      },
+    })
+    const signed = await commit(l, l.rw, 'mark-executed', {
+      securityId: l.id('OPT-26'), executedAgreementDocumentId: await addDocument(l.db, l.orgId, 'GRANT_AGREEMENT'),
+      signatureDates: { holder: '2027-01-12', company: '2027-01-13' }, attestation: 'This PDF bears both signatures', confirmation: 'OPT-26',
+    })
+    const memo = await addDocument(l.db, l.orgId, 'VALUATION_SUPPORT')
+    const body = async (extra: Record<string, unknown> = {}) => exerciseBody(l, {
+      securityId: l.id('OPT-26'),
+      quantity: '21250',
+      // The notice came before the deadline, the payment after it: the exercise date is the payment's.
+      notice: { documentId: await addDocument(l.db, l.orgId, 'NOTICE_OF_EXERCISE'), receivedOn: '2026-12-30' },
+      payment: { amount: '9350', receivedOn: '2027-01-10', method: 'ACH', reference: 'EX-OPT-26' },
+      exerciseDate: '2027-01-10',
+      fmv: { source: 'manual', pricePerShare: '0.95', sourceNote: 'Valuation in progress; the last price applies', documentId: memo },
+      tax: { treatment: 'W2', zeroReason: 'Former employee, no payroll' },
+      resultingShares: [{ portion: 'NSO' }],
+      ...extra,
+    })
+    const lateExercise = { reason: 'The notice arrived before the deadline; the payment cleared after it' }
+
+    // Without the reason: the deadline, the signature after the exercise date and that signature on the closed lot.
+    const refused = await dryRun(l, l.sa, 'exercise-option', await body())
+    expect(refused.status).toBe(422)
+    expect(errorOf(refused.body).violations).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: 'LATE_EXERCISE_REASON_REQUIRED', securityId: l.id('OPT-26'), override: { role: 'app_admin', requires: ['lateExercise'] } }),
+      expect.objectContaining({ code: 'AFTER_CONTRACTUAL_DEADLINE' }),
+      expect.objectContaining({ code: 'EXECUTION_PENDING' }),
+      expect.objectContaining({ code: 'SECURITY_NOT_OUTSTANDING' }),
+    ]))
+    // An editor's reason doesn't count: only an app admin records a late exercise.
+    const editor = consoleHeaders({ userId: 'late-editor', role: 'EDITOR', email: 'late.editor@example.test', name: 'Editor Example' })
+    expect(await violations(l, editor, 'exercise-option', await body({ lateExercise }))).toContain('LATE_EXERCISE_REASON_REQUIRED')
+
+    const preview = await dryRun(l, l.sa, 'exercise-option', await body({ lateExercise }))
+    expect(preview.status, JSON.stringify(preview.body)).toBe(200)
+    expect((preview.body as api.CommandResult).warnings.map((w) => w.code).sort()).toEqual(['AFTER_CONTRACTUAL_DEADLINE', 'EXECUTED_AFTER_EXERCISE'])
+    const result = await commit(l, l.sa, 'exercise-option', await body({ lateExercise }))
+    expect(result.transactions.map((tx) => [tx.type, tx.effectiveDate])).toEqual([['TX_EQUITY_COMPENSATION_EXERCISE', '2027-01-10'], ['TX_STOCK_ISSUANCE', '2027-01-10']])
+    expect(result.dependencies).toContainEqual({ commandId: signed.commandId, kind: 'relies_on_terms' })
+    const payload = JSON.parse((await l.db.prepare("SELECT payload FROM transactions WHERE command_id = ? AND type = 'TX_EQUITY_COMPENSATION_EXERCISE'").bind(result.commandId).first<string>('payload'))!)
+    expect(payload).toMatchObject({
+      x_late_exercise: lateExercise,
+      x_notice: { received_on: '2026-12-30' },
+      x_payment: { amount: { amount: '9350' }, received_on: '2027-01-10', method: 'ACH', reference: 'EX-OPT-26' },
+    })
+    // Audited with who recorded it and why.
+    const audit = await l.db.prepare("SELECT actor_user_id, reason, details FROM audit_events WHERE action = 'command.exercise-option' AND target_id = ?").bind(l.id('OPT-26')).first<{ actor_user_id: string, reason: string, details: string }>()
+    expect(audit).toMatchObject({ actor_user_id: OWNER_USER_ID, reason: lateExercise.reason })
+    expect(JSON.parse(audit!.details)).toMatchObject({
+      summary: 'OPT-26 late exercise recorded (after the 2027-01-01 deadline)',
+      lateExercise: { reason: lateExercise.reason, contractualDeadline: '2027-01-01' },
+    })
+    expect(await getJson<api.SecurityDetail>(l, l.sa, `/securities/${l.id('OPT-26')}`)).toMatchObject({ executionStatus: 'executed', numbers: { outstanding: '0', exercised: '21250' } })
+
+    // An ISO grant's late exercise is NSO, as after its ISO deadline.
+    const iso = await dryRun(l, l.sa, 'exercise-option', await exerciseBody(l, {
+      securityId: l.id('OPT-20'),
+      notice: { documentId: await addDocument(l.db, l.orgId, 'NOTICE_OF_EXERCISE'), receivedOn: '2027-03-05' },
+      payment: { amount: '3100', receivedOn: '2027-03-05', method: 'ACH', reference: 'x' },
+      exerciseDate: '2027-03-05',
+      fmv: { source: 'manual', pricePerShare: '0.95', sourceNote: 'Valuation in progress; the last price applies', documentId: memo },
+      tax: { treatment: 'W2', zeroReason: 'Former employee, no payroll' },
+      resultingShares: [{ portion: 'NSO' }],
+      lateExercise,
+    }))
+    expect(iso.status, JSON.stringify(iso.body)).toBe(200)
+    expect((iso.body as api.CommandResult).exercise!.portions).toEqual([expect.objectContaining({ portion: 'NSO', reason: 'AFTER_ISO_DEADLINE' })])
+  })
+
+  it('refuses a late-exercise reason on an exercise that is on time', async () => {
+    const l = await ledgerHarness()
+    const body = await exerciseBody(l, { lateExercise: { reason: 'Recorded late' } })
+    expect(await violations(l, l.sa, 'exercise-option', body)).toEqual(['LATE_EXERCISE_NOT_NEEDED'])
   })
 })
 

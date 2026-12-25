@@ -592,6 +592,70 @@ describe("awards", () => {
     expect(m2.b.replay(D).violations).toEqual([]);
   });
 
+  it("takes an app admin's late exercise as a reviewed exception, also before the holder signed, never past expiration", () => {
+    const reason = { x_late_exercise: { reason: "The notice arrived before the deadline; the payment after it" } };
+    const lateOrg = (extra?: Record<string, unknown>) => {
+      const m = miniOrg();
+      const option = grant(m, "OPT-2", m.carol, "100", "2025-01-01", { vesting: null, type: "OPTION_NSO", execution: "pending_both" });
+      terminate(m, "carol", m.carol, "2025-03-01");
+      // Marked executed with the real dates, after the exercise date: Mark executed comes before the exercise is recorded.
+      const signed = m.b.command("mark-executed", (c) => {
+        c.tx("X_EXECUTION_STATUS", "2025-06-05", { security_id: option, status: "executed" });
+      }, { source: "app", type: "mark-executed" });
+      const late = exercise(m, "CS-2", option, m.carol, "100", "2025-06-02", { portion: "NSO", ...(extra ? { extra } : {}) });
+      return { state: m.b.replay(D), option, signed, late };
+    };
+    const { state, option, signed, late } = lateOrg(reason);
+    expect(state.violations.map((v) => [v.code, v.severity])).toEqual([["AFTER_CONTRACTUAL_DEADLINE", "warning"], ["EXECUTED_AFTER_EXERCISE", "warning"]]);
+    expect(state.securities.get(option)).toMatchObject({ status: "EXERCISED", executionStatus: "executed" });
+    // The exercise stands on the signature recorded after its date: that Mark executed can't be reversed before it.
+    expect(e.commandDependencies(state, late.command)).toContainEqual({ commandId: late.command, dependsOnCommandId: signed, kind: "relies_on_terms" });
+    // Without the reason, the deadline, the missing signature and the signature on the closed lot are errors.
+    expect(codes(lateOrg().state, "error")).toEqual(["AFTER_CONTRACTUAL_DEADLINE", "EXECUTION_PENDING", "LOT_CLOSED"]);
+
+    // A late exercise of a grant never signed is still refused, and the expiration date is never overridden.
+    const m = miniOrg();
+    const unsigned = grant(m, "OPT-2", m.carol, "100", "2025-01-01", { vesting: null, type: "OPTION_NSO", execution: "pending_both" });
+    terminate(m, "carol", m.carol, "2025-03-01");
+    exercise(m, "CS-2", unsigned, m.carol, "100", "2025-06-02", { portion: "NSO", extra: reason });
+    const short = grant(m, "OPT-1", m.alice, "100", "2025-01-01", { vesting: null, expiration: "2025-06-01", type: "OPTION_NSO" });
+    exercise(m, "CS-1", short, m.alice, "10", "2025-06-02", { portion: "NSO", extra: reason });
+    expect(codes(m.b.replay(D), "error")).toEqual(["EXECUTION_PENDING", "AFTER_EXPIRATION"]);
+
+    // A signature only counts dated after the exercise: one on its date, recorded after it, is still too late.
+    const same = miniOrg();
+    const sameDay = grant(same, "OPT-2", same.carol, "100", "2025-01-01", { vesting: null, type: "OPTION_NSO", execution: "pending_both" });
+    terminate(same, "carol", same.carol, "2025-03-01");
+    exercise(same, "CS-2", sameDay, same.carol, "100", "2025-06-02", { portion: "NSO", extra: reason });
+    same.b.command("mark-executed", (c) => {
+      c.tx("X_EXECUTION_STATUS", "2025-06-02", { security_id: sameDay, status: "executed" });
+    }, { source: "app", type: "mark-executed" });
+    expect(codes(same.b.replay(D), "error")).toEqual(["EXECUTION_PENDING", "LOT_CLOSED"]);
+
+    // A deadline extension on record before the late exercise, dated after it, is still a fact of the option it closed;
+    // one recorded after the exercise is refused, as on any exercised option (it would hold the exercise irreversible).
+    const ext = miniOrg();
+    const extended = grant(ext, "OPT-2", ext.carol, "100", "2025-01-01", { vesting: null, type: "OPTION_NSO" });
+    terminate(ext, "carol", ext.carol, "2025-03-01");
+    const extend = (date: string) => ext.b.command(`extend:${date}`, (c) => {
+      c.tx("X_SECURITY_MODIFICATION", date, { kind: "CONTRACTUAL_DEADLINE_EXTENSION", security_id: extended, new_contractual_deadline: "2025-09-30" });
+    }, { source: "app", type: "extend-exercise-deadline" });
+    extend("2025-06-10");
+    exercise(ext, "CS-2", extended, ext.carol, "100", "2025-06-02", { portion: "NSO", extra: reason });
+    expect(ext.b.replay(D).violations.map((v) => [v.code, v.severity])).toEqual([["AFTER_CONTRACTUAL_DEADLINE", "warning"]]);
+    extend("2025-06-20");
+    expect(codes(ext.b.replay(D), "error")).toEqual(["LOT_CLOSED"]);
+
+    // The marker counts only on an exercise after the deadline: an exercise on time still needs the grant signed.
+    const onTime = miniOrg();
+    const current = grant(onTime, "OPT-2", onTime.carol, "100", "2025-01-01", { vesting: null, type: "OPTION_NSO", execution: "pending_both" });
+    onTime.b.command("mark-executed", (c) => {
+      c.tx("X_EXECUTION_STATUS", "2025-06-05", { security_id: current, status: "executed" });
+    }, { source: "app", type: "mark-executed" });
+    exercise(onTime, "CS-2", current, onTime.carol, "100", "2025-06-02", { portion: "NSO", extra: reason });
+    expect(codes(onTime.b.replay(D), "error")).toEqual(["EXECUTION_PENDING", "LOT_CLOSED"]);
+  });
+
   it("gates exercise on a missing holder-side signature (an error for app commands, a warning on imported history)", () => {
     for (const execution of ["pending_holder", "pending_both"] as const) {
       const m = miniOrg();

@@ -473,6 +473,42 @@ hint says it may raise your refund, with no amount, and Taxi asks the questions 
 jointly also says when filing separately keeps the earned income credit or the care credit: with a qualifying child or
 a person cared for in your home, for spouses who lived apart.
 
+## Virginia's Form 760 (2026)
+
+A full-year Virginia resident files Form 760 with the Virginia Department of Taxation when their Virginia adjusted gross
+income (VAGI) is at least $11,950 ($23,900 for a couple filing jointly), or to get back Virginia tax withheld. Virginia
+starts from federal adjusted gross income, so tips, overtime and the federal seniors' deduction don't lower Virginia's
+tax: they come off below it. It adds the tax-exempt interest of other states' bonds and subtracts U.S. Treasury interest
+and taxable social security benefits. Someone 65 or older may take an age deduction of up to $12,000, less as income
+rises. For 2026, the standard deduction is $8,750 ($17,500 filing jointly), each exemption $930 and each 65 or older or
+blind box $800 more, and the tax is 2% to 5.75%. A couple filing jointly gets a spouse tax adjustment of up to $259. A
+family at or under the poverty guideline can get a credit of $300 for each exemption, up to its tax, and a family with a
+federal earned income credit the refundable Virginia earned income credit, 20% of the federal one, whatever its income:
+it takes whichever is larger. Neither goes to a family that claims the age deduction or the 65 or older or blind
+exemptions, or to someone another taxpayer can claim. Virginia's return is due May 1.
+
+In Taxi, Virginia's 2026 return comes when **Returns** offers 2026 for the United States. Taxi will then prepare Form 760
+with Schedule ADJ and Virginia Schedule A, from your federal return: Virginia's standard or itemized deductions
+(Virginia's itemized deductions take medical expenses over 10% of AGI, and state and local taxes without the federal
+limit, with Virginia's own limit at a high income), its exemptions and age deduction, the deductions for child care and
+Commonwealth Savers contributions, the spouse tax adjustment, and the credit for low-income individuals or the Virginia
+earned income credit. Taxi doesn't prepare:
+
+- a part-year or nonresident return, or the credit for tax paid to another state;
+- Virginia's Schedule CR credits, or its subtractions for military pay or retirement, National Guard pay or disability
+  income;
+- the return of someone 65 or older or blind who could take a low-income credit instead, of a couple filing separately
+  at a low income or whose spouse has income Virginia subtracts, of someone filing separately whose spouse isn't in Taxi
+  when Virginia's age deduction or its low-income credit needs the spouse's income, or of someone whose federal return
+  gives back refundable credits on Schedule 3-A while claiming the earned income credit.
+
+The return says so, and isn't printed. Taxi doesn't claim some of Virginia's deductions (such as foster care, long-term
+health care premiums, ABLEnow contributions or the $500 eligible educator deduction) or subtract a fund's dividends from
+Treasury securities, and it prepares a joint Virginia return for a joint federal one, though separate Virginia returns
+can cost less: Finish and the worksheet say so once the return's forms print. With an ITIN instead of a Social Security
+Number, write it where the Virginia forms ask for that number. Until Taxi prints Virginia's 2026 forms, Finish names
+Form 760 by the Virginia Department of Taxation, and the worksheet holds every amount.
+
 ## Living in Canada: both returns
 
 The United States taxes its citizens wherever they live, so a U.S. citizen living in Canada files a US return as well as

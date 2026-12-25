@@ -118,8 +118,8 @@ npm cache (`--cache "$D/npm-cache"`) if `~/.npm` isn't writable.
 | An app (`captable`, `esign`, …), from its directory | `npm ci --ignore-scripts --no-audit --no-fund`; `node .github/scripts/check-insulin-app.mjs <app>` (from the root); `npm run typecheck`; `TZ=UTC npm test` (CI runs in UTC, and Cap Table's spreadsheet dates fail in other time zones); `app.yml`'s "Migrations match the schema" step (drizzle-kit 0.31.11 and drizzle-orm 0.45.3 in a temporary folder, then `drizzle-kit generate` must write nothing); `NODE_ENV=production NITRO_PRESET=cloudflare_module npm run build`; `check-insulin-app.mjs <app> --built` |
 | Cap Table, also | The workerd smoke: `npm ci` in `.github/scripts/workerd-smoke/`, then `node smoke.mjs` there |
 | Esign, also | Its `npm test` includes a browser test that needs Chrome; if Chrome can't start, report "Esign editor browser test: not run here, CI runs it" |
-| The gateway, from `.github/hosting/gateway/` | `npm ci --ignore-scripts --no-audit --no-fund`; `npm run typecheck`; `npm test` (Miniflare; it also fails while the CSS or docs module is stale); `npm run check:css` and `npm run check:docs` |
-| Docs (`.github/hosting/docs/`, `<app>/docs/public/`) | The gateway's `npm run check:docs` (the regenerated `src/assets/docs-content.ts` must be committed) |
+| The gateway, from `.github/hosting/gateway/` | `npm ci --ignore-scripts --no-audit --no-fund`; `npm run typecheck`; `npm test` (Miniflare; it builds the docs module first, and fails while the CSS module is stale or a docs page doesn't build); `npm run check:css` and `npm run check:docs` |
+| Docs (`.github/hosting/docs/`, `<app>/docs/public/`) | The gateway's checks, which `gateway.yml` runs for a docs change too: from `.github/hosting/gateway/`, `npm ci --ignore-scripts --no-audit --no-fund`; `npm run check:docs` (every page must build); `npm run typecheck` and `npm test` (they build the docs module first, and the tests check the pages, headings and diagrams they rely on). `src/assets/docs-content.ts` is generated, never committed |
 | CI and scripts (`.github/`) | `node --test .github/scripts/*.test.mjs`; `node .github/scripts/check-app-workflows.mjs`; `actionlint` if it's installed; read workflow changes against the root README's "Releases" and `.github/hosting/README.md` |
 | Every PR | `node .github/scripts/check-public-content.mjs` |
 
@@ -238,8 +238,8 @@ For each in-PR blocker and important finding, worst first:
 5. Run the area's tests. Mark the finding `fixed`, and write its test in the ledger.
 
 After the round's fixes, run the touched areas' typechecks and tests until every one passes. A fix that changes
-behavior updates the in-app Docs and public docs that describe it (`AGENTS.md`), and a docs change regenerates
-the gateway's docs module (`npm run build:docs`). Leave the fixes uncommitted, so that the next round reviews them.
+behavior updates the in-app Docs and public docs that describe it (`AGENTS.md`), and a docs change passes
+the gateway's `npm run check:docs` and `npm test`. Leave the fixes uncommitted, so that the next round reviews them.
 
 ## Step 7: Check each change is needed
 

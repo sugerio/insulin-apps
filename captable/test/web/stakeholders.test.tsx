@@ -6,6 +6,7 @@ import { auditEvent, document, IDS, SECURITIES, STAKEHOLDERS, stakeholder, stake
 import { apiError, mock, type MockRequest } from "./support/mockApi.ts";
 import { realCalls } from "./support/flows.ts";
 import { base, renderPage } from "./support/render.tsx";
+import { STAKEHOLDER_DETAILS } from "./support/securities.ts";
 
 function rowOf(table: HTMLElement, text: string) {
   return within(table).getAllByRole("row").find((row) => within(row).queryByText(text)) as HTMLElement;
@@ -151,6 +152,18 @@ describe("stakeholder detail", () => {
     expect(within(documents).getByRole("button", { name: "Download OPT-1 Option Agreement.pdf" })).toBeTruthy();
     expect(within(documents).getByText("Yes")).toBeTruthy();
     expect(await screen.findByText("Daniel Achterberg updated")).toBeTruthy();
+  });
+
+  it("marks a reversed exercise in the Exercises table", async () => {
+    // The same record as the page's fixture, typed as the API sends it.
+    const first = STAKEHOLDER_DETAILS[IDS.daniel]!.exercises[0]!;
+    renderPage(`stakeholders/${IDS.daniel}`, handlers({
+      exercises: [{ ...first, transactionId: uuid(17, 2), commandId: uuid(9, 8), reversed: true }, first],
+    }));
+    const exercises = await screen.findByRole("table", { name: "Exercises" });
+    const rows = within(exercises).getAllByRole("row").slice(1);
+    expect(rows).toHaveLength(2);
+    expect(rows.filter((row) => within(row).queryByText("Reversed") !== null)).toHaveLength(1);
   });
 
   it("offers a labelled Preview as stakeholder for this record, read-only roles included", async () => {

@@ -739,6 +739,32 @@ questions:
     default: deductsMore
     decision: true
     best: true
+  # A husband and wife both required to file New York returns itemize only if both elect (Tax Law 615(b)(1)), filing
+  # status aside: a married head of household's spouse too. Asked of a married head of household whose spouse's return
+  # isn't in this year, only when IT-196 is more than the standard deduction (NYS.itemizes), with no default: the New
+  # York lines it changes wait for it. Only the choice is stored about the spouse.
+  nySpouseNyReturn:
+    type: choice
+    module: deductions
+    ask: Your spouse is required to file a New York return for {year}
+    help: >-
+      When both of you are required to file New York returns, either of you may itemize deductions on New York's return
+      only if both of you do (Tax Law 615(b)(1); Form IT-196): otherwise you take the New York standard deduction, even
+      though your New York itemized deductions are larger. That holds for a head of household too, and apart from what
+      you do on your federal returns. A spouse who lived in New York all year is required to file if they must file a
+      federal return, if their federal adjusted gross income plus New York additions was more than $4,000 (or their New
+      York standard deduction, if less), or if they owe New York's separate tax on a lump-sum distribution (Form
+      IT-230) (Tax Law 651(a); the Instructions for Form IT-201, "Who must file", tax.ny.gov). A spouse who was a
+      nonresident or a part-year resident is required to file Form IT-203 if they had income from New York sources and a
+      New York adjusted gross income more than their New York standard deduction, or owe that separate tax (the
+      Instructions for Form IT-203, "Who must file"). Living outside the United States or being a nonresident alien
+      doesn't settle it by itself. Asked only when your New York itemized deductions are more than the New York
+      standard deduction and your spouse's return isn't prepared here.
+    options: [no, itemizes, standard]
+    optionLabels:
+      no: "No"
+      itemizes: Yes, and they itemize on it
+      standard: Yes, and they take the New York standard deduction
   livedInNewYorkAllYear:
     type: boolean
     module: about
@@ -925,6 +951,27 @@ questions:
       refunds of tuition, with any of these you know you'll get after you file. Student and other loans, and grants that
       must be repaid, aren't financial aid: tuition paid with them counts. It gives the New York college tuition credit
       (Form IT-272). Enter 0 for graduate courses.
+  # Married and not filing jointly, your spouse is still one of your eligible students (Tax Law 606(t)(2)(B)): IT-272-I,
+  # Spouses filing separately, counts what you paid "for yourself, your spouse, or a person whom you claim as a
+  # dependent". Asked on every New York return of a married filer not filing jointly (IT272.3), whatever
+  # paidForEducation says: that question is about yourself and your dependants. Only the amount is stored, and only
+  # IT-272 reads it. Its default keeps a return saved before it was asked as it was, an estimate, until it is answered.
+  nySpouseTuition:
+    type: money
+    module: credits
+    ask: Undergraduate tuition you paid in {year} for your spouse's courses
+    help: >-
+      Tuition only (not fees, books, room or board) for your spouse's undergraduate courses at a college or university,
+      or a business, trade, technical or other occupational school, in or outside New York, approved by New York's
+      Board of Regents or an accrediting agency they accept, that offers a course of study leading to a post-secondary
+      degree, certificate or diploma. Count only what you paid: filing separate New York returns, each of you claims the
+      tuition they paid themselves, for their own courses, the other's or a dependant's they claim, and each return
+      counts at most ${param.tuitionStudentLimit} for each student (Form IT-272, line I), so what your spouse paid goes
+      on their return, not yours. Subtract scholarships, grants and other financial aid, what an employer reimbursed,
+      and refunds of tuition, with any of these you know you'll get after you file. Student and other loans, and grants
+      that must be repaid, aren't financial aid: tuition paid with them counts. It gives the New York college tuition
+      credit (Form IT-272). Enter 0 if you paid none, or for graduate courses.
+    default: 0
   nyRealPropertyCredit:
     type: boolean
     module: credits
@@ -1137,18 +1184,22 @@ lines:
   NYS.itemizes:
     label: The New York return itemizes (1 for yes)
     formula: >-
-      if(line.US.separate == 0, if(line.IT196.49 > line.NYS.standard, 1, 0),
+      if(line.US.separate == 0 and line.US.marriedHoh == 0, if(line.IT196.49 > line.NYS.standard, 1, 0),
       if(family.partnerInYear, if(spouse.person.province == "NY",
       if(answer.nyItemizeTogether == "itemize", 1, if(answer.nyItemizeTogether == "standard", 0,
       if(line.IT196.49 + spouse.line.IT196.49 > line.NYS.standard + spouse.line.NYS.standard, 1, 0))),
       if(line.IT196.49 > line.NYS.standard, 1, 0)),
-      line.US.itemizes))
+      if(line.US.separate == 1, line.US.itemizes,
+      if(line.IT196.49 > line.NYS.standard, if(answer.nySpouseNyReturn == "standard", 0, 1), 0))))
     source: >-
       Instructions, line 34: the larger of the standard deduction and Form IT-196, whatever the federal return does;
-      filing separately, both spouses take the standard deduction unless both itemize on their New York returns: with
-      both returns here, both itemize or neither does, whichever costs the two of you less (nyItemizeTogether, the
-      app's choice; until that can be worked out, whichever deducts more together); a spouse with no New York return
-      doesn't count; with only yours here, this app takes the federal return's choice
+      married and not filing jointly (filing separately, or as a married head of household), a husband and wife both
+      required to file New York returns may itemize only if both elect (Tax Law 615(b)(1); IT-196-I, page 1): with both
+      returns here, both itemize or neither does, whichever costs the two of you less (nyItemizeTogether, the app's
+      choice; until that can be worked out, whichever deducts more together); a spouse with no New York return doesn't
+      count; with only yours here, a separate return takes the federal return's choice, and a head of household whose
+      IT-196 is larger itemizes unless the spouse is required to file a New York return and takes its standard
+      deduction (nySpouseNyReturn)
   IT201.34:
     label: Standard or itemized deduction
     formula: "if(line.NYS.itemizes == 1, line.IT196.49, line.NYS.standard)"
@@ -1714,8 +1765,9 @@ lines:
     formula: "if(line.NYS.nyc == 0, 0, round(line.IT215.10 * line.NYS.nycEicRate, 0))"
     source: "IT-215-I, Worksheet C, lines 1 to 3: the federal credit times the rate"
 
-  # Form IT-272: the college tuition credit, for each student (you, your spouse filing jointly and each dependent) with
-  # undergraduate tuition.
+  # Form IT-272: the college tuition credit, for each student with undergraduate tuition: you, your spouse (filing
+  # jointly, their own tuition; married and not filing jointly, what you paid for their courses: nySpouseTuition) and
+  # each dependent you claim.
   NYS.ownTuition:
     label: This person's undergraduate tuition, up to $10,000
     formula: "if(answer.paidForEducation, if(answer.educationExpenses > 0, min(answer.nyTuition, param.tuitionStudentLimit), 0), 0)"
@@ -1727,8 +1779,13 @@ lines:
   IT272.3:
     label: Total qualified college tuition expenses
     formula: >-
-      round(line.NYS.ownTuition + if(line.US.joint == 1, spouse.line.NYS.ownTuition, 0)
+      round(line.NYS.ownTuition + if(line.US.joint == 1, spouse.line.NYS.ownTuition,
+      if(family.maritalStatus == "married", min(answer.nySpouseTuition, param.tuitionStudentLimit), 0))
       + if(line.US.claimsDependants == 1, sum(dependants.DEP.nyTuition), 0), 0)
+    source: >-
+      IT-272, line 3: line I for each eligible student, at most ${param.tuitionStudentLimit} each: you, your spouse and
+      each dependent you claim (Tax Law 606(t)(2)(B)); filing separate returns, only what you paid, for yourself, your
+      spouse or a dependent you claim (IT-272-I, Spouses filing separately)
   IT272.credit:
     label: College tuition credit
     formula: >-

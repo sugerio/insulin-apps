@@ -46,6 +46,7 @@ const NO = {
   isBlind: false,
   hasValidSSN: true,
   estimatedPayments: "0",
+  qualifyingChildOfOther: "no",
   hasOtherForeignIncome: false,
   hasCanadianFunds: false,
   hasCanadianPension: false,
@@ -120,11 +121,60 @@ describe("a U.S. citizen living in Canada", () => {
   it("gives the earned income credit only with a main home in the United States for more than half of 2025", () => {
     const low = { canadianWages: "12000", canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0" };
     expect(value(abroad({ child: true, answers: low }), "F1040.27a")).toBe("0");
-    expect(Number(value(abroad({ child: true, answers: { ...low, usHomeHalfYear: true } }), "F1040.27a"))).toBeGreaterThan(0);
+    // A child counts for the credit only with more than half of 2025 with you in the United States (SUG-8925 §B7):
+    // asked only of someone living abroad on December 31 whose main home was in the United States.
+    const inUS = (months: string) => {
+      const input = abroad({ child: true, answers: { ...low, usHomeHalfYear: true } });
+      input.family.dependants[0]!.answers!.monthsWithYouInUS = months;
+      return input;
+    };
+    expect(new Evaluation(rules, abroad({ child: true, answers: { ...low, usHomeHalfYear: true } })).result().dependants[0]!.missing.map((item) => item.question)).toEqual(["monthsWithYouInUS"]);
+    expect(value(inUS("7"), "F1040.27a")).toBe("4089");
+    // Six months in the United States: the credit without a qualifying child (the EIC Table, $12,000-$12,050).
+    expect(value(inUS("6"), "US.eicQualifyingChildren")).toBe("0");
+    expect(value(inUS("6"), "F1040.27a")).toBe("542");
+    expect(new Evaluation(rules, abroad({ child: true, state: "FL", answers: low })).result().dependants[0]!.questions).not.toContain("monthsWithYouInUS");
     // Asked only when the rest of the credit's tests are met.
     const high = abroad({ answers: { canadianWages: "90000" } });
     delete high.answers.p1!.usHomeHalfYear;
     expect(new Evaluation(rules, high).result().people[0]!.questions).not.toContain("usHomeHalfYear");
+    // Income at or over the limit even with the child counted: the months in the United States can't decide.
+    const rich = abroad({ child: true, answers: { canadianWages: "150000", usHomeHalfYear: true } });
+    expect(new Evaluation(rules, rich).result().dependants[0]!.questions).not.toContain("monthsWithYouInUS");
+    expect(value(rich, "F1040.27a")).toBe("0");
+    // Nor without a valid SSN, which stops the credit whatever the child's months.
+    const noSSN = abroad({ child: true, answers: { ...low, usHomeHalfYear: true, hasValidSSN: false } });
+    expect(new Evaluation(rules, noSSN).result().dependants[0]!.questions).not.toContain("monthsWithYouInUS");
+    expect(value(noSSN, "F1040.27a")).toBe("0");
+    // Under every limit, so line 27c is checked at Step 1, question 2 without the months.
+    expect(value(noSSN, "US.eic27c")).toBe("1");
+  });
+
+  it("works out the earned income credit of a joint return with a spouse abroad the same whichever spouse prepares it", () => {
+    // Jordan lives in Canada all year (no main home in the United States); Casey, in Florida with a $15,000 W-2, and
+    // their child lived with them all year: where the child lived decides, so it is asked either way.
+    const joint = (preparer: "abroad" | "florida", monthsWithYouInUS?: string): EngineInput => {
+      const input = abroad({ married: true, child: true, answers: { canadianWages: "0", canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0" } });
+      const jordan = { ...input.people[0]!, role: preparer === "abroad" ? ("self" as const) : ("spouse" as const) };
+      const casey = { id: "p2", name: "Casey", role: preparer === "abroad" ? ("spouse" as const) : ("self" as const), birthDate: "1990-04-04", province: "FL", residentAllYear: true };
+      const child = input.family.dependants[0]!;
+      return {
+        ...input,
+        people: preparer === "abroad" ? [jordan, casey] : [casey, jordan],
+        family: { ...input.family, filingStatus: "joint", dependants: [{ ...child, answers: { ...child.answers, ...(monthsWithYouInUS ? { monthsWithYouInUS } : {}) } }] },
+        answers: { ...input.answers, p2: { ...NO, hasWages: true } },
+        slips: [{ id: "w2", person: "p2", type: "W2", issuer: "Diner", boxes: { "1": "15000", "2": "0", "4": "930", "5": "15000", "6": "217.50" } }],
+      };
+    };
+    for (const preparer of ["abroad", "florida"] as const) {
+      const self = preparer === "abroad" ? "p1" : "p2";
+      const credit = (input: EngineInput) => new Evaluation(rules, input).line(self, "F1040.27a").value?.toString() ?? null;
+      expect(new Evaluation(rules, joint(preparer)).result().dependants[0]!.missing.map((item) => item.question), preparer).toEqual(["monthsWithYouInUS"]);
+      expect(credit(joint(preparer, "12")), preparer).toBe("4328");
+      // With the spouse abroad, not in the United States with either of them: no qualifying child, and no credit without
+      // one, as the couple's main home wasn't in the United States for more than half of 2025.
+      expect(credit(joint(preparer, "0")), preparer).toBe("0");
+    }
   });
 
   it("files as head of household with a qualifying child when the spouse was a nonresident alien, and separately without", () => {

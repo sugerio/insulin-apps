@@ -82,6 +82,7 @@
 "registeredPartnerInCommunityState":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"no",
+"qualifyingChildOfOther":"no",
 "medicaidWaiverPayments":false
 },
 "p2":{
@@ -122,6 +123,7 @@
 "registeredPartnerInCommunityState":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
+"qualifyingChildOfOther":"no",
 "medicaidWaiverPayments":false
 }
 },

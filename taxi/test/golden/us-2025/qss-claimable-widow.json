@@ -61,6 +61,7 @@
 "couldFileJointlyYearOfDeath":true,
 "paidHalfOfHome":true,
 "claimedAsDependent":true,
+"qualifyingChildOfOther":"taxpayer",
 "medicaidWaiverPayments":false
 }
 },

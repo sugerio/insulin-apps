@@ -62,7 +62,7 @@ function oneW2(options: { taxable?: string; wages?: string; joint?: boolean; sep
       })),
     },
     answers: {
-      p1: { ...NO, spouseItemizes: false, paidHalfOfHome: true, paidForCare: false },
+      p1: { ...NO, spouseItemizes: false, paidHalfOfHome: true, paidForCare: false, qualifyingChildOfOther: "no" },
       ...(options.joint ? { p2: { ...NO } } : {}),
     },
     slips: [

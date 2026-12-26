@@ -108,6 +108,7 @@ formLayout:
       livedWithYou@3: [ 1, 389.6, 429 ]
       livedWithYou@4: [ 1, 497.6, 429 ]
       moreDependants: [ 1, 83.7, 419.5 ]
+      noEic: [ 2, 471.2, 402 ]
       noScheduleD: [ 1, 157.2, 83.5 ]
       otherDependents@1: [ 1, 202.4, 384 ]
       otherDependents@2: [ 1, 310.4, 384 ]

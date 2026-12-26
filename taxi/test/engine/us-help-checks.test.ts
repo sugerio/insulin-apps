@@ -91,7 +91,10 @@ describe("the US help that led to wrong amounts, for 2026 (and 2025)", () => {
   it("says the standard deduction may be smaller for someone who can be claimed, and how joint estimated payments go", () => {
     // The "not required to file" exception doesn't reach line 12a (SUG-9533's figures, 3 and 4.2; Chengjun Yuan,
     // 2026-12-25): the help gives no reason to answer No.
-    expect(help("canBeClaimed")).toBe("A parent or other person can claim you as a dependent on their 2026 return, even if they don't. Your standard deduction may then be smaller (Form 1040, line 12a).");
+    // Filing jointly, a couple can be claimed only while they file just to get tax back (SUG-8925's decision O2).
+    expect(help("canBeClaimed")).toBe(
+      "A parent or other person can claim you as a dependent on their 2026 return, even if they don't. Your standard deduction may then be smaller (Form 1040, line 12a). Filing jointly, someone can claim you only if the two of you file only to get back tax withheld or estimated tax paid, claiming no credit such as the earned income credit.",
+    );
     expect(help("canBeClaimed", 2025)).toMatch(/on their 2025 return/);
     expect(help("estimatedPayments")).toMatch(/now file separately, divide it as the two of you agree; if you can't agree, in proportion to each one's tax/);
     expect(help("estimatedPayments")).toMatch(/If you divorced in 2026 and paid joint estimated tax with your former spouse, write your former spouse's social security number on line 26 yourself/);

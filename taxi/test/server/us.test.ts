@@ -569,7 +569,7 @@ describe("printing a US return", () => {
       server.close();
       const source = standIn();
       server = await startServer({ now: () => 1_767_225_600_000, forms: source });
-      const care = { paidForCare: true, householdEmployer: false, priorYearCare: false, careBenefitsCarriedOver: "0", paidHalfOfHome: true, hasValidSSN: true, caCareInCalifornia: true };
+      const care = { paidForCare: true, householdEmployer: false, priorYearCare: false, careBenefitsCarriedOver: "0", paidHalfOfHome: true, hasValidSSN: true, caCareInCalifornia: true, qualifyingChildOfOther: "no" };
       const child = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false, careExpenses: "3000", cantCareForSelf: false };
       const { alex } = await finished(false, "CA", { wages, answers: care, children: [{ name: "Leo Rivera", birthDate: "2020-02-02", answers: child }] });
       const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);
@@ -897,7 +897,7 @@ describe("printing a US return", () => {
       server.close();
       const source = standIn();
       server = await startServer({ now: () => 1_767_225_600_000, forms: source });
-      const household = { paidHalfOfHome: true, paidForCare: false, hasValidSSN: true };
+      const household = { paidHalfOfHome: true, paidForCare: false, hasValidSSN: true, qualifyingChildOfOther: "no" };
       const child = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false };
       const { alex } = await finished(false, "NY", { wages, answers: household, children: [{ name: "Leo Rivera", birthDate: "2020-02-02", answers: child }] });
       const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);
@@ -1462,7 +1462,11 @@ describe("the earned income credit", () => {
     let estimate = await json<Estimate>(server.call("GET", "/api/years/2025/estimate"));
     // The credit needs a valid SSN: asked before the credit is worked out.
     expect(estimate.result.people[0]!.missing.map((item) => item.question)).toEqual(["hasValidSSN"]);
-    await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: rae.id, answers: { hasValidSSN: true } } }));
+    year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: rae.id, answers: { hasValidSSN: true } } }));
+    // Then, last, whether she could be someone else's qualifying child (Step 4, question 5; SUG-8925 §B2.3).
+    estimate = await json<Estimate>(server.call("GET", "/api/years/2025/estimate"));
+    expect(estimate.result.people[0]!.missing.map((item) => item.question)).toEqual(["qualifyingChildOfOther"]);
+    await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: rae.id, answers: { qualifyingChildOfOther: "no" } } }));
     estimate = await json<Estimate>(server.call("GET", "/api/years/2025/estimate"));
     const line = (id: string) => estimate.result.people[0]!.lines.find((each) => each.id === id)?.value;
     // $9,000 of earned income without a qualifying child: the largest credit, $649.

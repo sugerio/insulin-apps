@@ -103,6 +103,8 @@ describe("the worksheet's answers on a US return", () => {
     hasSocialSecurity: false,
     hasOtherIncome: false,
     medicaidWaiverPayments: false,
+    otherSchedule2Tax: false,
+    inmateWages: false,
     qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false,
     hasOtherSales: false,
     died: "no",

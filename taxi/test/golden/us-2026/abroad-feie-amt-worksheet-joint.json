@@ -63,7 +63,8 @@
 "usGovernmentPay":false,
 "hasOtherInterest":false,
 "nomineeAmounts":false,
-"foreignTrust":false
+"foreignTrust":false,
+"otherSchedule2Tax":false
 },
 "p2":{
 "hasWages":false,
@@ -112,7 +113,8 @@
 "hasOtherSales":false,
 "usGovernmentPay":false,
 "hasOtherInterest":false,
-"foreignTrust":false
+"foreignTrust":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Example Savings Bank","boxes":{"1":"250000"}}]

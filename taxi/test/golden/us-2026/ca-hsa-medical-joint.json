@@ -62,7 +62,9 @@
 "caHsaMedicalCounts":true,
 "hasForeignAccounts":false,
 "foreignTrust":false,
-"hasOtherInterest":false
+"hasOtherInterest":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":true,
@@ -105,7 +107,9 @@
 "caHsaMedicalCounts":true,
 "hasForeignAccounts":false,
 "foreignTrust":false,
-"hasOtherInterest":false
+"hasOtherInterest":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

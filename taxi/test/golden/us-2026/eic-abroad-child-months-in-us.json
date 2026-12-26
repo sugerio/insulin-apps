@@ -80,7 +80,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "hasOtherInterest":false,
-"foreignTrust":false
+"foreignTrust":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[]

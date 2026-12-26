@@ -56,7 +56,8 @@
 "usGovernmentPay":false,
 "hasOtherInterest":false,
 "nomineeAmounts":false,
-"foreignTrust":false
+"foreignTrust":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[

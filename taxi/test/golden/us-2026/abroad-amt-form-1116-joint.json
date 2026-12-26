@@ -60,7 +60,8 @@
 "canadianInvestmentTax":"0",
 "claimForeignExclusion":false,
 "hasOtherInterest":false,
-"foreignTrust":false
+"foreignTrust":false,
+"otherSchedule2Tax":false
 },
 "p2":{
 "hasWages":false,
@@ -107,7 +108,8 @@
 "canadianInvestmentTax":"0",
 "claimForeignExclusion":false,
 "hasOtherInterest":false,
-"foreignTrust":false
+"foreignTrust":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[]

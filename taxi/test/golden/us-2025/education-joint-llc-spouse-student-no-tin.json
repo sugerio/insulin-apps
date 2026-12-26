@@ -44,7 +44,9 @@
 "medicaidWaiverPayments":false,
 "hasOtherInterest":false,
 "foreignTrust":false,
-"hasForeignAccounts":false
+"hasForeignAccounts":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":false,
@@ -78,7 +80,8 @@
 "educationCredit":"llc",
 "hasOtherInterest":false,
 "foreignTrust":false,
-"hasForeignAccounts":false
+"hasForeignAccounts":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[

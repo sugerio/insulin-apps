@@ -56,7 +56,8 @@
 "died":"no",
 "hasMarketplace":false,
 "hasOtherInterest":false,
-"foreignTrust":false
+"foreignTrust":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[]

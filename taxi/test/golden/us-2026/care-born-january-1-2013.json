@@ -82,7 +82,9 @@
 "medicaidWaiverPayments":false,
 "hasForeignAccounts":false,
 "foreignTrust":false,
-"hasOtherInterest":false
+"hasOtherInterest":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

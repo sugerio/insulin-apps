@@ -62,7 +62,8 @@
 "foreignBonaFide":true,
 "usGovernmentPay":false,
 "hasOtherInterest":false,
-"foreignTrust":false
+"foreignTrust":false,
+"otherSchedule2Tax":false
 },
 "p2":{
 "hasWages":true,
@@ -112,7 +113,9 @@
 "coveredByPlan":true,
 "medicaidWaiverPayments":false,
 "hasOtherInterest":false,
-"foreignTrust":false
+"foreignTrust":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

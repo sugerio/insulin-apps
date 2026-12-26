@@ -54,7 +54,8 @@
 "died":"no",
 "hasMarketplace":false,
 "hasOtherInterest":false,
-"foreignTrust":false
+"foreignTrust":false,
+"otherSchedule2Tax":false
 },
 "p2":{
 "hasWages":false,
@@ -99,7 +100,8 @@
 "digitalAssets":false,
 "died":"no",
 "hasOtherInterest":false,
-"foreignTrust":false
+"foreignTrust":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[]

@@ -61,7 +61,8 @@
 "hasOtherInterest":false,
 "nomineeAmounts":false,
 "foreignTrust":false,
-"hasForeignAccounts":false
+"hasForeignAccounts":false,
+"otherSchedule2Tax":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -96,7 +97,8 @@
 "paAble":"0",
 "hasOtherInterest":false,
 "foreignTrust":false,
-"hasForeignAccounts":false
+"hasForeignAccounts":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[

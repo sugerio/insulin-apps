@@ -42,7 +42,9 @@
 "hasForeignAccounts":true,
 "foreignTrust":false,
 "hasOtherInterest":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

@@ -87,7 +87,9 @@
 "foreignBonaFide":true,
 "w2WagesWorkInCanada":"80000",
 "hasOtherInterest":false,
-"foreignTrust":false
+"foreignTrust":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

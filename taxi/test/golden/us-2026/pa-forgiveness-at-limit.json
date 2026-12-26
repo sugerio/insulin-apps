@@ -94,7 +94,9 @@
 "medicaidWaiverPayments":false,
 "hasOtherInterest":false,
 "foreignTrust":false,
-"hasForeignAccounts":false
+"hasForeignAccounts":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":false,
@@ -129,7 +131,8 @@
 "paAble":"0",
 "hasOtherInterest":false,
 "foreignTrust":false,
-"hasForeignAccounts":false
+"hasForeignAccounts":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[

@@ -13,6 +13,8 @@ import { stateToDo } from "../../src/app/server/lib/forms.ts";
 // tables of dependants.
 
 const rules = rulesFor("us", 2025)!;
+/** The note on every US return of the credits it doesn't take (forms.yaml notes.CREDITS, SUG-8975), left out where a test lists a return's own notes. */
+const notOnEveryReturn = (note: string) => !note.startsWith("This return doesn't claim these credits, which this app doesn't work out yet:");
 const GOLDEN = resolve(import.meta.dirname, "../golden/us-2025");
 
 interface Golden {
@@ -327,7 +329,7 @@ describe("2025 US forms", () => {
       const input = structuredClone(example.input);
       input.family.dependants[0]!.answers!.releasedToYou = releasedToYou;
       const evaluation = new Evaluation(rules, input);
-      return { forms: formsToAdd(rules, evaluation, "p1"), notes: notesOf(rules, evaluation, "p1", "finish") };
+      return { forms: formsToAdd(rules, evaluation, "p1"), notes: notesOf(rules, evaluation, "p1", "finish").filter(notOnEveryReturn) };
     };
     expect(toAdd("form8332")).toEqual({
       forms: [
@@ -429,7 +431,7 @@ describe("2025 US forms", () => {
     const none = golden("hoh-canadian-stepchild").input;
     expect(notesOf(rules, new Evaluation(rules, none), "p1", "finish").filter((note) => note.includes("credit for other dependents"))).toEqual([]);
     none.family.dependants[0]!.answers!.citizenOrResident = true;
-    expect(notesOf(rules, new Evaluation(rules, none), "p1", "finish")).toEqual([expect.stringContaining("Riley Lee needs a social security number, an ITIN or an ATIN")]);
+    expect(notesOf(rules, new Evaluation(rules, none), "p1", "finish").filter(notOnEveryReturn)).toEqual([expect.stringContaining("Riley Lee needs a social security number, an ITIN or an ATIN")]);
   });
 
   it("ticks the credit for other dependents for each child when the filer has no valid social security number", () => {

@@ -75,7 +75,9 @@
 "w2WagesWorkInCanada":"90000",
 "medicaidWaiverPayments":false,
 "hasOtherInterest":false,
-"foreignTrust":false
+"foreignTrust":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

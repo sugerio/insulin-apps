@@ -56,7 +56,9 @@
 "medicaidWaiverPayments":false,
 "hasOtherInterest":false,
 "nomineeAmounts":false,
-"foreignTrust":false
+"foreignTrust":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":false,
@@ -104,7 +106,8 @@
 "claimForeignExclusion":false,
 "coveredByPlan":false,
 "hasOtherInterest":false,
-"foreignTrust":false
+"foreignTrust":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[

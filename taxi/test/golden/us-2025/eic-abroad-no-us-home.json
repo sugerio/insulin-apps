@@ -53,7 +53,8 @@
 "hasMarketplace":false,
 "registeredPartnerInCommunityState":false,
 "hasOtherInterest":false,
-"foreignTrust":false
+"foreignTrust":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[]

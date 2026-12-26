@@ -81,7 +81,8 @@
 "livedApartLastSixMonths":false,
 "hasOtherInterest":false,
 "nomineeAmounts":false,
-"foreignTrust":false
+"foreignTrust":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Lakeside Bank","boxes":{"1":"40000"}}]

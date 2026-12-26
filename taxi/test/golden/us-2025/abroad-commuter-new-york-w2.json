@@ -47,7 +47,9 @@
 "hasMarketplace":false,
 "medicaidWaiverPayments":false,
 "hasOtherInterest":false,
-"foreignTrust":false
+"foreignTrust":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

@@ -40,22 +40,26 @@ questions:
       shows the occupation codes, and 000 among them means some of the tips were in a job not on the list, which don't
       count. Not service charges or automatic gratuities. Enter 0 if your job isn't on the list.
   # 2025's, starting from box 1b of the person's Forms 1099-NEC, which is also as much as is taken (S1A.5). The service
-  # charge wording is the draft 2026 Instructions for Form 1040, Schedule 1-A, p. 106 (SUG-9801 §7).
+  # charge wording is the draft 2026 Instructions for Form 1040, Schedule 1-A, p. 106 (SUG-9801 §7). It asks for the tips
+  # a 1099-MISC (box 13a) or 1099-K (box 1c) reports too, which Schedule 1-A line 6 takes, so that S1A.5 refuses them
+  # rather than the return leaving them out without a word (the tax check SUG-10341).
   businessTips:
     type: money
     module: income
     parent: hasTipsOrOvertime
     askedWhen: { line: US.ownBusiness }
-    ask: Qualified tips in box 1b of your Forms 1099-NEC
+    ask: Qualified tips a Form 1099 reports for your business (1099-NEC box 1b, 1099-MISC box 13a, 1099-K box 1c)
     suggest: US.boxBusinessTips
     help: >-
       Tips customers chose to give you in your own business, in an occupation on the IRS's list of tipped occupations
-      (IRS.gov/TippedOccupations). From {year}, only tips a payer's statement reports count: Taxi takes them from box 1b
-      of the Forms 1099-NEC you added, and no more than that. Leave out a form whose box 1c shows only 000, and, when
+      (IRS.gov/TippedOccupations). From {year}, only tips a payer's statement reports count. Taxi starts from box 1b of
+      the Forms 1099-NEC you added, and takes no more than that. Leave out a form whose box 1c shows only 000, and, when
       box 1c shows 000 with another code, the part of box 1b from the occupation not on the list. If box 1c is blank,
-      count only tips from an occupation on the list, and ask the payer for a corrected form. Tips on a Form 1099-MISC
-      (box 13a) or a Form 1099-K (box 1c) aren't read by Taxi yet, and cash tips no statement reports don't count. The
-      tips are already in box 1a, and so in your business income: don't add them again. Not tips as an employee, which
+      count only tips from an occupation on the list, and ask the payer for a corrected form. Add the tips a Form
+      1099-MISC (box 13a) or a Form 1099-K (box 1c) reports too, by the same rules for its occupation code (box 13b or
+      box 1d): they count, but Taxi doesn't read those forms yet, so the return then says it can't take them. Cash tips
+      no statement reports don't count. The tips are already in your business income, as each form's total includes
+      them (box 1a of a 1099-NEC or 1099-K, box 3 of a 1099-MISC): don't add them again. Not tips as an employee, which
       are asked above, and not a service charge or automatic gratuity added to the bill, unless the customer could leave
       it off or change it without consequence. Enter 0 if none.
   # 2025's, starting from code TT, which is also as much as is deducted.

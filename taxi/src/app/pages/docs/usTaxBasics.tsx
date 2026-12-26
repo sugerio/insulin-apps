@@ -1303,8 +1303,9 @@ export const usTaxBasics: DocTopic = {
             Schedule A, whichever deducts more. Income still asks your qualified tips and overtime pay, and starts them from box 12 of your
             W-2s, codes TP and TT. Taxi takes no more overtime than code TT, and Finish and the worksheet say when your answer was more and
             what was taken; tips over code TP aren't worked out, on any return, as Taxi doesn't prepare Form 4137. A business's tips are the amount
-            you enter on the tips card, which starts from box 1b of your Forms 1099-NEC (leaving out a form whose box 1c is only 000) and can't
-            be more: more isn't worked out, as Taxi doesn't read a Form 1099-MISC or 1099-K yet and cash tips no form reports aren't deducted.
+            you enter on the tips card, tips a Form 1099-MISC or 1099-K reports included. It starts from box 1b of your Forms 1099-NEC (leaving
+            out a form whose box 1c is only 000) and can't be more: more isn't worked out, as Taxi doesn't read a Form 1099-MISC or 1099-K yet
+            and cash tips no form reports aren't deducted.
             A 1099-NEC made out to your business's name is yours: add it under you. On a joint return each spouse's business tips are checked
             against their own forms. Overtime in a 1099-NEC's box 1d isn't worked out yet, on any return: the return says so. Employer
             contributions to Trump accounts (code TA) are left out of income up to $2,500 for each person, over all their W-2s; more than

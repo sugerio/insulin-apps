@@ -592,19 +592,43 @@ describe("Schedule 1-A: tips received in your own business, in 2026", () => {
     expect(rules.questions.get("businessTips")!.default).toBeUndefined();
     expect(rules.questions.get("qualifiedTips")!.ask).toBe("Qualified tips as an employee");
     // 2026's starts from box 1b of the person's Forms 1099-NEC and says only tips a statement reports count (SUG-9801 §7);
-    // 2025's keeps Notice 2025-69's rule that the tips be part of a 1099's amount.
-    expect(rules.questions.get("businessTips")).toMatchObject({ ask: "Qualified tips in box 1b of your Forms 1099-NEC", suggest: "US.boxBusinessTips" });
+    // it asks for the tips a 1099-MISC or 1099-K reports too, which S1A.5 refuses (SUG-10341). 2025's keeps Notice
+    // 2025-69's rule that the tips be part of a 1099's amount.
+    expect(rules.questions.get("businessTips")).toMatchObject({
+      ask: "Qualified tips a Form 1099 reports for your business (1099-NEC box 1b, 1099-MISC box 13a, 1099-K box 1c)",
+      suggest: "US.boxBusinessTips",
+    });
     const help = rules.questions.get("businessTips")!.help!;
-    expect(help).toContain("From 2026, only tips a payer's statement reports count: Taxi takes them from box 1b of the Forms 1099-NEC you added, and no more than that.");
+    expect(help).toContain("From 2026, only tips a payer's statement reports count. Taxi starts from box 1b of the Forms 1099-NEC you added, and takes no more than that.");
     expect(help).toContain("Leave out a form whose box 1c shows only 000, and, when box 1c shows 000 with another code, the part of box 1b from the occupation not on the list.");
     expect(help).toContain("If box 1c is blank, count only tips from an occupation on the list, and ask the payer for a corrected form.");
-    expect(help).toContain("Tips on a Form 1099-MISC (box 13a) or a Form 1099-K (box 1c) aren't read by Taxi yet, and cash tips no statement reports don't count.");
+    expect(help).toContain(
+      "Add the tips a Form 1099-MISC (box 13a) or a Form 1099-K (box 1c) reports too, by the same rules for its occupation code (box 13b or box 1d): they count, but Taxi doesn't read those forms yet, so the return then says it can't take them. Cash tips no statement reports don't count.",
+    );
+    // Each form's tips are inside its total, which business income already holds (SUG-9801 §3): never entered twice.
+    expect(help).toContain("The tips are already in your business income, as each form's total includes them (box 1a of a 1099-NEC or 1099-K, box 3 of a 1099-MISC): don't add them again.");
     expect(help).toContain("unless the customer could leave it off or change it without consequence");
     expect(help).not.toContain("part of the amounts");
     expect(rules2025.questions.get("businessTips")!.help).toContain("part of the amounts on a Form 1099-NEC, 1099-MISC or 1099-K");
-    expect(rules.questions.get("businessIncome")!.help).toContain("Cash tips go here too, but only tips a Form 1099-NEC reports in box 1b are deducted.");
+    expect(rules.questions.get("businessIncome")!.help).toContain(
+      "Cash tips go here too, but not again when a form's total already includes them (a 1099-K's box 1c is in its box 1a, a 1099-MISC's box 13a in its box 3, a 1099-NEC's box 1b in its box 1a). Taxi deducts only tips a Form 1099-NEC reports in box 1b: tips a Form 1099-K (box 1c) or 1099-MISC (box 13a) reports are deductible too, but Taxi doesn't take them yet (enter them in your business tips as well, and the return says so).",
+    );
     expect(rules2025.questions.get("businessIncome")!.help).not.toContain("box 1b");
     expect([value(a1(), "US.ownBusiness"), value(a1({ hasSelfEmployment: false }), "US.ownBusiness")]).toEqual(["1", "0"]);
+  });
+
+  it("asks for the tips a Form 1099-K reports too, and refuses them rather than leaving them out (SUG-10341)", () => {
+    // A1's rideshare business paid through a platform instead: its $15,000 on a 1099-K (business income) with $3,000 of
+    // tips in the 1099-K's box 1c, and no 1099-NEC. Schedule 1-A line 6 takes them, but Taxi doesn't read a 1099-K: the
+    // question asks for them, and the answer it asks for is refused with the message that says why, never a 0 taken.
+    const platform = (businessTips: string) =>
+      a1({ businessIncome: "15000", businessTips }, (input) => {
+        input.slips = input.slips.filter((slip) => slip.type !== "NEC");
+      });
+    expect(platform("0").result().people[0]!.questions).toContain("businessTips");
+    expect([value(platform("3000"), "SC.1"), value(platform("3000"), "US.boxBusinessTips")]).toEqual(["15000", "0"]);
+    expect(platform("3000").result().people[0]!.unhandled).toEqual([BUSINESS_TIPS]);
+    expect(value(platform("3000"), "S1A.5")).toBeNull();
   });
 
   it("asks about tips not reported to an employer as an employee's, and tells someone with only business tips to answer No", () => {

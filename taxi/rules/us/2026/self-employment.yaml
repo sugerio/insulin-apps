@@ -108,7 +108,9 @@ lines:
     source: "Draft 2026 Form 8995, line 17: the larger of lines 15 and 16"
 
 questions:
-  # 2025's, saying that only cash tips a Form 1099-NEC reports in box 1b are deducted (SUG-9801 §7).
+  # 2025's, saying that Taxi deducts only cash tips a Form 1099-NEC reports in box 1b (SUG-9801 §7), that tips a form's
+  # total already includes aren't entered again (SUG-9801 §3), and that the tips a 1099-K or 1099-MISC reports go in the
+  # business tips too, where S1A.5 refuses them (the tax check SUG-10341).
   businessIncome:
     type: money
     module: income
@@ -117,8 +119,11 @@ questions:
     ask: Business income not on a 1099-NEC
     help: >-
       Each Form 1099-NEC you add is counted. Enter everything else the business was paid in {year}: cash, cards, payment
-      apps and platforms (a Form 1099-K), checks. Leave out sales tax you collected. Cash tips go here too, but only
-      tips a Form 1099-NEC reports in box 1b are deducted.
+      apps and platforms (a Form 1099-K), checks. Leave out sales tax you collected. Cash tips go here too, but not
+      again when a form's total already includes them (a 1099-K's box 1c is in its box 1a, a 1099-MISC's box 13a in its
+      box 3, a 1099-NEC's box 1b in its box 1a). Taxi deducts only tips a Form 1099-NEC reports in box 1b: tips a Form
+      1099-K (box 1c) or 1099-MISC (box 13a) reports are deductible too, but Taxi doesn't take them yet (enter them in
+      your business tips as well, and the return says so).
   # 2025's, without 2025's standard mileage rate (70 cents), which the figures for 2026 don't give.
   businessCar:
     type: money

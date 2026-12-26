@@ -156,7 +156,10 @@ brings nothing over and says why.
 
 This part is about the United States. A U.S. citizen or resident files Form 1040 for each calendar year with the IRS
 (the Internal Revenue Service). It reports income, takes deductions and credits, and works out the federal tax. Each
-state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York.
+state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York, and
+prints them on the IRS's and the state's own forms. California's Franchise Tax Board and New York's Department of
+Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their
+approval: Finish and the worksheet say so.
 
 - **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
   date. When a deadline falls on a Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day,

@@ -204,6 +204,25 @@ describe("the in-app Docs", () => {
     expect(us2026).not.toMatch(/For now, Taxi doesn't work out a 2026 care credit/);
   });
 
+  // California's and New York's agencies haven't confirmed whether a return printed on their own forms needs their
+  // approval, and the Docs say so where they say Taxi prints on them (SUG-8457).
+  const CAUTION = "California's Franchise Tax Board and New York's Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their approval: Finish and the worksheet say so.";
+  it.each(["getting-started", "us-tax-basics"])("say on %s that California's and New York's agencies haven't confirmed whether a return printed this way needs their approval", async (slug) => {
+    await renderApp(`/docs/${slug}`);
+    await screen.findByRole("heading", { level: 1 });
+    expect((screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ")).toContain(CAUTION);
+  });
+
+  it("say in the public docs that each of California's and New York's agencies hasn't confirmed whether a return printed this way needs its approval", () => {
+    const page = (name: string) => readFileSync(resolve(import.meta.dirname, `../../docs/public/${name}.md`), "utf8").replace(/\s+/g, " ");
+    expect(page("tax-basics")).toContain(CAUTION);
+    for (const name of ["how-it-works", "overview"]) {
+      for (const agency of ["Franchise Tax Board", "New York State Department of Taxation and Finance"]) {
+        expect(page(name), `${name}: ${agency}`).toMatch(new RegExp(`[Tt]he ${agency} hasn't confirmed whether a return printed this way \\(its own forms, filled in by Taxi\\) needs its approval`));
+      }
+    }
+  });
+
   it("give the glossary's yearly US amounts for each year Returns offers, not 2025's alone", async () => {
     await renderApp("/docs/glossary");
     await screen.findByRole("heading", { level: 1, name: "Glossary" });

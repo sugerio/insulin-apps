@@ -90,7 +90,7 @@ function californian(options: {
       })),
     },
     answers: {
-      p1: { ...NO, ...CALIFORNIAN, spouseItemizes: false, paidHalfOfHome: true, paidForCare: false, ...options.answers },
+      p1: { ...NO, ...CALIFORNIAN, spouseItemizes: false, separateSpouseBoxes: false, paidHalfOfHome: true, paidForCare: false, ...options.answers },
       ...(options.joint ? { p2: { ...NO, livedInCaliforniaAllYear: true, ...options.spouseAnswers } } : {}),
     },
     slips: [

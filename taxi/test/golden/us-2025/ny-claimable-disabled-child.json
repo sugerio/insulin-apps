@@ -22,7 +22,8 @@
 "citizenOrResident":true,
 "careExpenses":"4000",
 "cantCareForSelf":true,
-"releasedToOther":false
+"releasedToOther":false,
+"childMarried":false
 }
 },
 {
@@ -38,7 +39,8 @@
 "citizenOrResident":true,
 "careExpenses":"2000",
 "cantCareForSelf":false,
-"releasedToOther":false
+"releasedToOther":false,
+"childMarried":false
 }
 }
 ]

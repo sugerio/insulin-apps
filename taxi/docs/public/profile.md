@@ -126,8 +126,12 @@ state, the page says whether it has an income tax return to file with other soft
 United States on December 31, such as a U.S. citizen living in Canada, chooses **Outside the United States**: there is
 no state return, and Income asks about their Canadian income (see
 [Living in Canada](/docs/taxi/tax-basics#living-in-canada-both-returns)). Married to a spouse who wasn't a U.S.
-citizen or resident alien, they file separately, or as head of household with a qualifying person. A nonresident or
-dual-status alien files Form 1040-NR, which Taxi doesn't prepare: answer No, and the return says so.
+citizen or resident alien, they file separately, or as head of household with a qualifying person. A nonresident spouse
+treated as a U.S. resident under the choice a couple made for an earlier year, still in effect, is a resident alien all
+year: answer Yes, and check the box on Form 1040 for a spouse treated as a resident and write their name, which Taxi
+doesn't fill in. Making that choice for the year takes a joint return with a statement both spouses sign, which Taxi
+doesn't prepare. A nonresident or dual-status alien files Form 1040-NR, which Taxi doesn't prepare: answer No, and the
+return says so.
 
 In a community property state (Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington and
 Wisconsin), income a married couple has while their permanent legal home is there may be community income. Separate

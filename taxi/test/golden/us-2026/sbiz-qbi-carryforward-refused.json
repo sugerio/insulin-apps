@@ -53,7 +53,9 @@
 "businessOtherExpenses":"0",
 "notaryFees":false,
 "qbiLossCarryforward":true,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

@@ -60,7 +60,9 @@
 "careBenefitsCarriedOver":"0",
 "died":"no",
 "hasMarketplace":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

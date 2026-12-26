@@ -15,7 +15,7 @@ const NONE = {
   hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", hasValidSSN: true, died: "no",
   digitalAssets: false, hasMarketplace: false, spouseItemizes: false, paidForCare: false, livedInCommunityState: false, spouseLivedInCommunityState: false,
   heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false,
-  qualifiedOpportunityFund: false, hasOtherSales: false, medicaidWaiverPayments: false,
+  qualifiedOpportunityFund: false, hasOtherSales: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false,
 };
 
 interface Seed {
@@ -110,7 +110,9 @@ describe("the 2025 US screening on Finish", () => {
   ] as const) {
     it(`notes on Finish what a number answered ${tin} means, and prints`, async () => {
       const { forms, download } = await finishOf({ maritalStatus: "single", answers: { hasValidSSN: false, tin } });
-      expect(within(forms).getByRole("list", { name: "Notes on filing" }).textContent).toBe(note);
+      // Then the note on every US return, of the credits it doesn't take (notes.CREDITS, SUG-8975).
+      const notes = within(within(forms).getByRole("list", { name: "Notes on filing" })).getAllByRole("listitem").map((item) => item.textContent);
+      expect(notes).toEqual([note, expect.stringMatching(/^This return doesn't claim these credits, which this app doesn't work out yet: /)]);
       expect(within(forms).queryByRole("list", { name: "Forms to fill in yourself" })).toBeNull();
       expect(forms.textContent).toMatch(/mail it to the IRS/);
       await waitFor(() => expect(download()).not.toBeNull());

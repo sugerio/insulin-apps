@@ -216,6 +216,8 @@ describe("the year in the US rule texts", () => {
         "F8960.9b",
         // the 2026 W-2's railroad retirement in box 14a and its code TA (SUG-8970 §1.1 and §2)
         "SCOPE.w2Form",
+        // a disability pension's code 3, in the 2026 Form 1099-R's box 7a (SUG-8970 §5, SUG-8975)
+        "SCOPE.disabilityPension",
       ].sort(),
     );
     const relabelled = written.filter((id) => compiled2026.lines[id]!.label !== compiled2025.lines[id]!.label);

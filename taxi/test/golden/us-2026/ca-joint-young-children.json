@@ -81,7 +81,9 @@
 "caHomeownerExemption":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligibleJoint":"yes",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":false,
@@ -112,7 +114,8 @@
 "caEstimatedPayments":"0",
 "digitalAssets":false,
 "died":"no",
-"caHomeownerExemption":false
+"caHomeownerExemption":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[

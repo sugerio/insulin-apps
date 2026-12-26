@@ -38,7 +38,9 @@
 "hasMarketplace":false,
 "shortLossCarryover":"4000",
 "longLossCarryover":"0",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

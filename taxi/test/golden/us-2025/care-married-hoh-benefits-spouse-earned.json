@@ -71,7 +71,9 @@
 "careSpouseEarned":"20000",
 "careBenefitsForfeited":"0",
 "legalSeparationApart":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

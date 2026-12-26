@@ -72,7 +72,9 @@
 "mortgageQualifies":"yes",
 "itemCashGifts":"0",
 "itemNoncashGifts":"0",
-"brokerBasisCorrection":false
+"brokerBasisCorrection":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

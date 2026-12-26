@@ -51,7 +51,9 @@
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
 "medicaidWaiverPayments":false,
-"mortgageInsurancePrepaid":"no"
+"mortgageInsurancePrepaid":"no",
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

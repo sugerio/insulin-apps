@@ -82,7 +82,8 @@
 "canadianInterest":"0",
 "canadianDividends":"0",
 "canadianQualifiedDividends":"0",
-"livedApartLastSixMonths":false
+"livedApartLastSixMonths":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[]

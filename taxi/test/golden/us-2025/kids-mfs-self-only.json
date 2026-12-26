@@ -68,7 +68,9 @@
 "qualifyingChildOfOther":"no",
 "paidHalfOfHome":false,
 "livedApartAllYear":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":true,
@@ -105,7 +107,9 @@
 "heldCommunityProperty":false,
 "registeredPartnerInCommunityState":false,
 "livedApartAllYear":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

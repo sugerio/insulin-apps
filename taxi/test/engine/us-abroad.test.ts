@@ -28,6 +28,8 @@ const NO = {
   hasSocialSecurity: false,
   hasOtherIncome: false,
   medicaidWaiverPayments: false,
+  otherSchedule2Tax: false,
+  inmateWages: false,
   qualifiedOpportunityFund: false,
   hasOtherSales: false,
   died: "no",

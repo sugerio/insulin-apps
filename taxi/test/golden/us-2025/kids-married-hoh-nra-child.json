@@ -97,7 +97,8 @@
 "registeredPartnerInCommunityState":false,
 "livedApartLastSixMonths":false,
 "legalSeparationApart":false,
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"otherSchedule2Tax":false
 }
 },
 "slips":[]

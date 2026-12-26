@@ -78,7 +78,8 @@
 "paidHalfOfHome":true,
 "spouseNonresidentAlien":true,
 "hasCanadianIncome":false,
-"livedApartLastSixMonths":false
+"livedApartLastSixMonths":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Lakeside Bank","boxes":{"1":"40000"}}]

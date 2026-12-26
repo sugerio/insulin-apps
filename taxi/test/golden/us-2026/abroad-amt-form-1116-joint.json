@@ -58,7 +58,8 @@
 "canadianDividends":"0",
 "canadianQualifiedDividends":"0",
 "canadianInvestmentTax":"0",
-"claimForeignExclusion":false
+"claimForeignExclusion":false,
+"otherSchedule2Tax":false
 },
 "p2":{
 "hasWages":false,
@@ -103,7 +104,8 @@
 "canadianDividends":"0",
 "canadianQualifiedDividends":"0",
 "canadianInvestmentTax":"0",
-"claimForeignExclusion":false
+"claimForeignExclusion":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[]

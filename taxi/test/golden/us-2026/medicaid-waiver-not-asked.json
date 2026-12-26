@@ -39,7 +39,8 @@
 "paidForCare":false,
 "registeredPartnerInCommunityState":false,
 "paidHalfOfHome":false,
-"medicaidWaiverPayments":true
+"medicaidWaiverPayments":true,
+"otherSchedule2Tax":false
 }
 },
 "slips":[{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Lakeside Credit Union","boxes":{"1":"32000"}}]

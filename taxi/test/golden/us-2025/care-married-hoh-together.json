@@ -82,7 +82,8 @@
 "livedApartLastSixMonths":false,
 "careBenefitsCarriedOver":"0",
 "householdEmployer":false,
-"priorYearCare":false
+"priorYearCare":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[]

@@ -43,6 +43,7 @@
 "hsaFamilyShare":"6000",
 "hsaDistributed":"no",
 "hsaOtherCases":"no",
+"hsaArcherMsa":"no",
 "partnerNotMarried":false,
 "digitalAssets":false,
 "died":"no",
@@ -84,6 +85,7 @@
 "hsaFamilyShare":"2750",
 "hsaDistributed":"no",
 "hsaOtherCases":"no",
+"hsaArcherMsa":"no",
 "digitalAssets":false,
 "died":"no",
 "medicaidWaiverPayments":false

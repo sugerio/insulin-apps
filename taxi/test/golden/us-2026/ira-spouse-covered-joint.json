@@ -42,6 +42,7 @@
 "paidForCare":false,
 "hsaDistributed":"no",
 "hsaOtherCases":"no",
+"hsaArcherMsa":"no",
 "partnerNotMarried":false,
 "digitalAssets":false,
 "hasValidSSN":true,

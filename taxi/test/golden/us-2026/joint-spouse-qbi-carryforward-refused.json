@@ -41,7 +41,9 @@
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
 "qbiLossCarryforward":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":false,
@@ -86,7 +88,8 @@
 "businessOtherExpenses":"0",
 "notaryFees":false,
 "qbiLossCarryforward":true,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[

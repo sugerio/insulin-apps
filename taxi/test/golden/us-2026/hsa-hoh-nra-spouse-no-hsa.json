@@ -70,7 +70,9 @@
 "hsaDistributed":"no",
 "hsaOtherCases":"no",
 "hsaArcherMsa":"no",
-"spouseHsaFamily":false
+"spouseHsaFamily":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

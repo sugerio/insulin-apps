@@ -14,6 +14,13 @@
 #
 # A spouse's boxes on line 12d on a separate return (SCOPE.separateSpouse), from the audit's gap f1040-G13 (SUG-8913),
 # read from the Instructions, line 12d (p. 33) and the Standard Deduction Chart's footnote (p. 35).
+#
+# Another tax the person owes on Schedule 2 (SCOPE.schedule2) and wages earned as an inmate (SCOPE.inmateWages), for the
+# audit's s1a23-G11 and the California audit's ftb3514-G12 (SUG-8975): the rules, the two questions and every word are
+# Taxi Tax Analyst's figures (SUG-8970 §4.2 and §10), read from the 2026 Schedule 2 and the draft 2026 Instructions for
+# Form 1040. Schedule 2 is renumbered for 2026 (§4.1), so the words name none of its lines, and its source names 2026's;
+# Form 1040, lines 1a and 1h, and Schedule 1, line 8u, which the words name, are the same in 2025. The credits the
+# return doesn't take are a note (forms.yaml notes.CREDITS, §4.3).
 
 params:
   deferralFloor:
@@ -172,6 +179,38 @@ questions:
       Filing separately, you can then check your spouse's boxes on Form 1040, line 12d, which make your standard
       deduction larger. A spouse born before January 2, {year-64} who died in {year} before turning 65 doesn't count as
       born before that date. Someone turns 65 on the day before their 65th birthday.
+  # Another tax the person owes on Schedule 2 (SUG-8970 §4.2): asked of each adult, each spouse for themselves on a joint
+  # return, so the refusal can name the spouse. Yes is refused (SCOPE.schedule2). The help names what the return already
+  # works out, so it isn't counted twice. Stored only as this answer: never copied to another field, a document or a
+  # table, never logged, and never in the usage report.
+  otherSchedule2Tax:
+    type: boolean
+    module: credits
+    ask: You owe another federal tax for {year} listed on Schedule 2 (Form 1040)
+    help: >-
+      For example: tax on a distribution from a 529 plan, Coverdell ESA or ABLE account that wasn't used for its purpose;
+      the tax on excess contributions to an IRA, HSA or other tax-favored account, or on a required minimum distribution
+      you didn't take (Form 5329); social security and Medicare tax on tips you didn't report to your employer (Form 4137)
+      or on wages from an employer that didn't withhold it (Form 8919); household employment taxes for someone you paid to
+      work in your home (Schedule H); repaying a clean vehicle credit you transferred to a dealer; the recapture of a
+      federal mortgage subsidy when you sold your home (Form 8828), of the low-income housing credit or of another credit;
+      or the additional tax on nonqualified deferred compensation or golden parachute payments. Self-employment tax, the
+      alternative minimum tax, the net investment income tax, Additional Medicare Tax and the 10% tax on an early
+      distribution with code 1 are worked out by this app: don't count them.
+    default: false
+  # Wages earned as an inmate in a penal institution (SUG-8970 §10, the California audit's ftb3514-G12): asked of each
+  # person with wages in box 1 of a W-2, each spouse their own, as line 1a is wrong on any return with them, not only
+  # where an earned income credit is worked out. One answer serves the federal and the California return (FTB 3514, line
+  # 15): the federal refusal stops both. Yes is refused (SCOPE.inmateWages). Stored only as this answer, like every
+  # question here.
+  inmateWages:
+    type: boolean
+    module: income
+    ask: Some of your wages were for work you did as an inmate in a penal institution
+    help: >-
+      Such wages go on Schedule 1, line 8u, instead of Form 1040, line 1a, and aren't earned income for the earned income
+      credit.
+    default: false
 
 lines:
   # Someone who has died (SUG-4226 §2.3). On a joint return, the spouse's death too: the return is theirs together.
@@ -303,6 +342,35 @@ lines:
     source: >-
       Form W-2 (2025), box 14: railroad retirement (RRTA) compensation, tier 1 and tier 2 tax, Medicare tax and
       Additional Medicare Tax; Form 8959, Part III, and Instructions, Schedule 3, line 11 (excess tier 1 RRTA tax)
+  # Another tax the person owes on Schedule 2 (SUG-8970 §4.2, R15): each person's own, and on a joint return the spouse's,
+  # read from this side so the joint return says why it is refused.
+  SCOPE.schedule2:
+    label: Another tax on Schedule 2 this app doesn't work out yet
+    formula: >-
+      if(answer.otherSchedule2Tax,
+      unsupported("Another tax you owe on Schedule 2 isn't worked out by this app yet, so this return can't be printed until it is"), 0)
+      + if(line.US.joint == 1, if(spouse.answer.otherSchedule2Tax,
+      unsupported("Your spouse owes another tax on Schedule 2, which isn't worked out by this app yet, so this return can't be printed until it is"), 0), 0)
+    source: >-
+      Schedule 2 (Form 1040) and its instructions: lines 1b and 1c (clean vehicle credits transferred to a dealer), the
+      taxes of Form 5329 (a taxable distribution from a Coverdell ESA, QTP or ABLE account, excess contributions, a
+      required minimum distribution not taken), Forms 4137 and 8919, Schedule H, the recapture of a federal mortgage
+      subsidy (Form 8828) and of other credits, and the taxes on section 409A deferred compensation and golden parachute
+      payments (2026 lines 1b, 1c, 5, 9, 10, 13a to 13z, 16a, 16b, 17a, 17c and 18; draft 2026 Instructions, pp. 113-117)
+  # Wages earned as an inmate (SUG-8970 §10): read only where a W-2 has wages in box 1, so a Yes left from before changes
+  # nothing. Each person's own, and on a joint return the spouse's, read from this side.
+  SCOPE.inmateWages:
+    label: Wages earned as an inmate this app doesn't work out yet
+    formula: >-
+      if(sum(W2.box1) > 0, if(answer.inmateWages,
+      unsupported("Wages for work done as an inmate in a penal institution go on Schedule 1, line 8u, and aren't earned income for the earned income credit, which this app doesn't work out yet"), 0), 0)
+      + if(line.US.joint == 1, if(sum(spouse.W2.box1) > 0, if(spouse.answer.inmateWages,
+      unsupported("Your spouse's wages for work done as an inmate in a penal institution go on Schedule 1, line 8u, and aren't earned income for the earned income credit, which this app doesn't work out yet"), 0), 0), 0)
+    source: >-
+      Instructions, line 1a: "If you earned wages while you were an inmate in a penal institution, report these amounts on
+      Schedule 1, line 8u. Do not report these wages on line 1a" (draft 2026 edition, p. 26); IRC 32(c)(2)(B)(iv) and
+      Form W-2, Notice to Employee: not earned income for the earned income credit; FTB 3514, line 15: nor for the
+      California earned income tax credit
 
   # A spouse's boxes on line 12d on a separate return (SUG-8913 f1040-G13): with a spouse who had no income, files no
   # return and can't be claimed, they count, which this app doesn't work out. Their return isn't prepared here (a spouse

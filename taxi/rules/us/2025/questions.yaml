@@ -82,7 +82,9 @@ questions:
   # Work income without a W-2 is counted here too (Figures SUG-8970 §3.1; SUG-8913 f1040-G8): household employee wages,
   # tips not reported to the employer, Medicaid waiver payments, Form 8919 wages and strike benefits, Form 1040 lines 1b,
   # 1c, 1d, 1g and 1h, so the answer refuses them (SCOPE.otherIncome). So is a taxable scholarship, fellowship grant or
-  # stipend not on a W-2 (Schedule 1, line 8r; draft 2026 Instructions for Form 1040, p. 96; SUG-10050 §7 O1).
+  # stipend not on a W-2 (Schedule 1, line 8r; draft 2026 Instructions for Form 1040, p. 96; SUG-10050 §7 O1), and railroad
+  # retirement benefits on a Form RRB-1099 or RRB-1099-R, which the Social security and Pensions questions send here (the
+  # audit's sch1-G14; SUG-9209 §1.2; SUG-8975).
   hasOtherIncome:
     type: boolean
     module: income
@@ -91,8 +93,8 @@ questions:
       Income not asked above, such as unemployment compensation (Form 1099-G), a state tax refund that is taxable, rent
       or royalties (Schedule E), alimony, gambling winnings (Form W-2G), prizes, jury duty pay, a canceled debt, a
       taxable scholarship, fellowship grant or stipend not on a W-2, such as the part used for room, board or travel
-      (Schedule 1, line 8r), railroad retirement benefits (Form RRB-1099), or income from a partnership, S corporation,
-      estate or trust (Schedule K-1).
+      (Schedule 1, line 8r), railroad retirement benefits (Form RRB-1099 or RRB-1099-R), or income from a partnership, S
+      corporation, estate or trust (Schedule K-1).
       Count work income without a W-2 too: wages as a household employee, tips you didn't report to your employer,
       Medicaid waiver payments for care you gave in your home, wages from an employer that treated you as a contractor
       without withholding social security and Medicare tax (Form 8919), and strike or lockout benefits. This app doesn't

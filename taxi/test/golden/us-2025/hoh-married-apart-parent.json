@@ -65,7 +65,9 @@
 "heldCommunityProperty":false,
 "paidHalfOfHome":true,
 "medicaidWaiverPayments":false,
-"separateSpouseBoxes":false
+"separateSpouseBoxes":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

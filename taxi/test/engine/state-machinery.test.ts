@@ -40,6 +40,8 @@ const ANSWERS = {
   hasItemized: false,
   hasOtherIncome: false,
   medicaidWaiverPayments: false,
+  otherSchedule2Tax: false,
+  inmateWages: false,
   qualifiedOpportunityFund: false,
   hasOtherSales: false,
   paidForCare: false,

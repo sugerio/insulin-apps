@@ -61,7 +61,8 @@
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
 "usGovernmentPay":false,
-"separateSpouseBoxes":false
+"separateSpouseBoxes":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Example Savings Bank","boxes":{"1":"140000"}}]

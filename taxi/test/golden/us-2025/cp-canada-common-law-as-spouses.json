@@ -52,7 +52,8 @@
 "partnerNotMarried":true,
 "digitalAssets":false,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"otherSchedule2Tax":false
 },
 "p2":{
 "hasWages":false,
@@ -95,7 +96,8 @@
 "canadianInvestmentTax":"0",
 "claimForeignExclusion":false,
 "digitalAssets":false,
-"died":"no"
+"died":"no",
+"otherSchedule2Tax":false
 }
 },
 "slips":[]

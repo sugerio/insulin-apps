@@ -72,7 +72,8 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
-"usGovernmentPay":false
+"usGovernmentPay":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[]

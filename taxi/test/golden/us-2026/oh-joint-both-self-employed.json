@@ -71,7 +71,9 @@
 "hasOtherSales":false,
 "qbiLossCarryforward":false,
 "medicaidWaiverPayments":false,
-"notaryFees":false
+"notaryFees":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":false,
@@ -130,7 +132,8 @@
 "hasOtherSales":false,
 "qbiLossCarryforward":false,
 "medicaidWaiverPayments":false,
-"notaryFees":false
+"notaryFees":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[

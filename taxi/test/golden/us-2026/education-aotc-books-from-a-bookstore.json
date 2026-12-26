@@ -40,7 +40,9 @@
 "hasMarketplace":false,
 "educationExpenses":"3800",
 "educationCredit":"aotc",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

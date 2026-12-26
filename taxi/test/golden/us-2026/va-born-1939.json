@@ -45,7 +45,8 @@
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[

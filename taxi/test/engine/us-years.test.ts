@@ -218,6 +218,8 @@ describe("the year in the US rule texts", () => {
         "SCOPE.w2Form",
         // a spouse's boxes on line 12d on a separate return, beside line 12f's cash gifts (SUG-8913 f1040-G13)
         "SCOPE.separateSpouse",
+        // a disability pension's code 3, in the 2026 Form 1099-R's box 7a (SUG-8970 §5, SUG-8975)
+        "SCOPE.disabilityPension",
       ].sort(),
     );
     const relabelled = written.filter((id) => compiled2026.lines[id]!.label !== compiled2025.lines[id]!.label);

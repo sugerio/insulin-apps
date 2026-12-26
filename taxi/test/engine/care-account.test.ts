@@ -130,6 +130,7 @@ describe("the 2025 care credit with a dependent care account (SUG-8394)", () => 
     // that paid for the care is a benefit for 2025 with no qualified expenses (Form 2441, lines 13 to 26).
     const input = golden("ny-hoh-carryover-no-box10");
     input.family.dependants[0]!.answers!.monthsWithYou = "3";
+    input.family.dependants[0]!.answers!.placedInYear = "no";
     input.answers.p1!.paidHalfOfHome = false;
     delete input.family.dependants[0]!.answers!.careAccountPaid;
     const evaluation = new Evaluation(rules, input);

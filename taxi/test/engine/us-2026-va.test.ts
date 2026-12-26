@@ -146,7 +146,9 @@ describe("Virginia's 2026 return", () => {
       "Virginia subtracts income from many U.S.",
       "If you have an ITIN instead of a Social ",
     ]);
-    expect(virginia.finish).toMatch(/Taxi doesn't claim some of Virginia's deductions .* though Taxi prepares a joint one/);
+    // Finish says the notes in short, apart from how to file: alone while a form isn't out (SUG-10200).
+    expect(virginia.disclosures).toMatch(/^Taxi doesn't claim some of Virginia's deductions .* though Taxi prepares a joint one/);
+    expect(virginia.finish).not.toMatch(/doesn't claim|joint/);
   });
 
   it("refuses a Schedule CR credit (R1), and stops the printing", () => {
@@ -245,7 +247,7 @@ describe("Virginia's 2026 return", () => {
     // A federal earned income credit (Sam claims a child, and lived apart from Ana for the last 6 months; $20,000 against
     // $27,320 for three): R3(a) refuses on its own.
     input.family.dependants = [structuredClone(caseInput("va-joint-children.json").family.dependants[1]!)];
-    Object.assign(input.answers.p1!, { livedApartLastSixMonths: true, paidHalfOfHome: false, wantsPublicBenefit: "yes", publicBenefitEligible: "yes" });
+    Object.assign(input.answers.p1!, { livedApartLastSixMonths: true, paidHalfOfHome: false, wantsPublicBenefit: "yes", publicBenefitEligible: "yes", qualifyingChildOfOther: "no" });
     wages("p1", "20000", "VA");
     wages("p2", "10000", "NC");
     const eic = lines(["F1040.27a", "F1040.32b", "VAADJ.10", "VA.guideline"]);

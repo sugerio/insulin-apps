@@ -222,7 +222,8 @@ Open the option and choose **Record exercise**:
    source and a document.
 7. **Tax details:** the treatment (W-2, 1099-NEC, or non-US with local payroll) and the withholding collected. These are
    entered, not calculated.
-8. **Resulting shares:** their ID; Cap Table creates them as book entries.
+8. **Resulting shares:** their ID; Cap Table creates them and generates their stock certificate. An exercise records
+   no legends on them, so their certificates carry none.
 
 Then **Record exercise**. The option goes down, the new shares appear, and the company's capital contribution goes up.
 Cap Table e-mails the holder that the exercise was recorded.
@@ -357,10 +358,22 @@ accountant or counsel reviews Copy B and the consent text before the first issue
 
 ## Certificates
 
-**Certificates** lists the share certificates on record (number, holder, class, quantity, issue date, status); the
-import creates one for each share lot. **Legends** lists the legends used on shares, and **Terms** the certificate terms of
-each class. Cap Table doesn't generate or sign certificates; shares it creates, such as the shares from an exercise, are
-book entries.
+Cap Table generates each share lot's **stock certificate** as a PDF: a lot it issues, such as the shares from an
+exercise or the remainder of a repurchase, gets its certificate right after it is recorded, and a lot already on record
+gets its own the first time someone downloads it. The certificate carries the company's legal name and state of
+incorporation, the certificate number (the lot's ID), the holder's legal name (or their name when none is recorded), the
+number of shares in figures and in words, the class and its par value, the issue date, the officers marked
+**Certificate (primary)** and **Certificate (secondary)** under **Profile & Settings › Signatories** with a line each to
+sign a printed copy, and, on a second page, the legends recorded on the lot. Download it with **Download PDF** on the
+share's page; the holder downloads their own from their view of the share.
+
+When the shares are later cancelled, repurchased, transferred or reversed, the certificate shows **Void**: it is kept,
+and an admin can still download it, but the holder is no longer offered it. If that change is itself reversed, the
+certificate is current again. While the records are frozen, no new certificate is generated.
+
+**Certificates** lists the certificates on record (number, holder, class, quantity, issue date, PDF, status): the ones Cap
+Table generated and those the import recorded for each share lot. **Legends** lists the legends used on shares, and
+**Terms** the certificate terms of each class. Cap Table doesn't sign or send certificates.
 
 ## Documents
 
@@ -449,7 +462,7 @@ Holders sign in to Insulin and open Cap Table like everyone else. To give someon
 They then see their shares, options, warrants and SAFEs (each SAFE with its status and, once converted, the shares it
 became); vesting progress and upcoming vesting dates; for each option what they can exercise now and until when, and
 whose signature a grant still awaits; each holding's facts (board approval, acceleration, a vesting summary, holding
-start, how shares are held, the 83(b) election and any repurchase right); the **How to exercise** page, with the exact
+start, how shares are held, the share's stock certificate to download, the 83(b) election and any repurchase right); the **How to exercise** page, with the exact
 cost of a number of options; their documents (searchable, with the grant each belongs to) and the company resources;
 their Forms 3921, their tax id (which they can enter) and their consent to electronic tax forms; and **Docs**, which
 opens for them on a topic
@@ -507,10 +520,12 @@ every app admin. If Esign later refuses the client (deleted, or its secret rotat
 are told: save the client again, or press **Test** once it works.
 
 **Signing templates**, on the same page, keep where the holder and the company signatory sign on a form, so a
-grant's documents can go for signature without placing boxes each time. Anyone who records changes makes one with
+grant's documents can go for signature without placing boxes each time. A document sent once needs none: place its
+boxes while sending it. Anyone who records changes makes one with
 **New template**: choose a PDF from the company's documents, place the boxes in Esign's editor (a signature and a date
 for each signer, titles and text if the form asks, and pre-filled boxes Cap Table fills from the grant, such as the
-holder's name or the number of options or shares), name the template and press **Save template**. **Move boxes** opens the editor
+holder's name or the number of options or shares), name the template and press **Save template**. No box is required,
+for any signer. **Move boxes** opens the editor
 again; documents already sent keep the boxes they were sent with. Archive a template you no longer use; **Show
 archived templates** lists it, to restore it. The editor needs e-signature to be on; if it stays blank after an app
 admin turned it on, reload the page.

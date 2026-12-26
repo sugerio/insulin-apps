@@ -66,7 +66,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.feie": "the foreign earned income exclusion cases this app doesn't work out (part of 2025, U.S. Government pay, with qualified dividends or capital gains, the AMT, with a tips or overtime deduction): zero, or says so (test/engine/us-abroad.test.ts, us-abroad-2026.test.ts)",
   "US.ownFeieScope": "one person's qualifying period of part of 2025, or U.S. Government pay: zero, or says so",
   "F1116G.16": "a loss in the passive category reducing general income: passive income is never less than its share of the deductions unless the deductions are more than all of the gross income, and then the tax is 0",
-  "SCOPE.ftc": "Form 1116 cases this app doesn't work out (1099 foreign tax with Canadian tax, itemizing, interest expense, qualified dividends outside the exception, the AMT): zero, or says so (test/engine/us-abroad.test.ts)",
+  "SCOPE.ftc": "Form 1116 cases this app doesn't work out (1099 foreign tax with Canadian tax, itemizing, interest expense, qualified dividends outside the exception): zero, or says so (test/engine/us-abroad.test.ts)",
   // California: each CALSCOPE line is zero, or says what the California return doesn't handle (test/engine/california.test.ts).
   "CALSCOPE.return": "situations the California return doesn't handle yet: zero, or says so",
   "CALSCOPE.residency": "a nonresident or part-year resident of California (Form 540NR): zero, or says so",
@@ -108,6 +108,10 @@ const ALWAYS_ZERO: Record<string, string> = {
   "VA.scopeSubtractions": "income Virginia subtracts that Taxi doesn't work out: zero, or says so",
   "VA.scopeChoice": "a choice between Virginia's age benefits and its low-income credits: zero, or says so",
   "VA.scopePublicBenefit": "a federal earned income credit with Schedule 3-A's public benefit taken back: zero, or says so",
+  // Ohio (2026, rules/us/2026/states/oh/): each OH scope line is zero, or says what Ohio's IT 1040 doesn't handle
+  // (test/engine/ohio.test.ts checks each says so and stops the printing).
+  "OH.scope": "situations Ohio's return doesn't handle (ST.scope, Ohio's refusals and the spouse's): zero, or says so",
+  "OH.ownScope": "the Ohio refusals of the person's own facts: zero, or says so",
 };
 
 /** A pattern that matches exactly these line ids. */

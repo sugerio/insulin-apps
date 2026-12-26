@@ -36,6 +36,10 @@ import { parseFormula, references, type Formula } from "./formula.ts";
 //                                 (a list: sum, count, max, min)
 // A line with `each: dependant` is worked out once for each dependant in the year and reads:
 //   dependant.age                 the dependant's age on December 31
+//   dependant.birthMonth          the month the dependant was born, 1 to 12
+//   dependant.youngerThanYou      1 when the dependant was born on a later date than the person whose return claims them
+//                                 (the person preparing's when no one is named), or, when the year's filing status is
+//                                 joint, than either spouse; 0 otherwise, the same birth date included
 //   dependant.answer.<question>   an answer about the dependant (a question with `dependant: true`)
 //   line.<form>.<line>            another line worked out for the same dependant
 //   param.<name>, family.<fact>   as above
@@ -619,7 +623,8 @@ export interface Balance {
  * lines and its balance (which the year's `result`, `resultWhen` and `balances` add after their own), the line hints
  * add for it (`outcome`, when the year's outcome line doesn't count it, on each return that shows its balance), the
  * lines the worksheet sums it up with, and what Finish and the worksheet say about filing it, with the worksheet's notes
- * for some returns only.
+ * for some returns only. While a form of the return isn't out, they say only what Taxi leaves out of it (`disclosures`
+ * on Finish, `notes` on the worksheet), never how to file it.
  */
 export interface StateReturn {
   /** The state's two-letter code: `CA`. */
@@ -644,8 +649,13 @@ export interface StateReturn {
   balance: { refund: string; owing: string };
   outcome?: string;
   worksheet: string[];
-  /** What Finish says of the state's forms after the federal ones. */
+  /** What Finish says of filing the state's forms after the federal ones, once every form of the return is out. */
   finish: string;
+  /**
+   * What Finish says of what Taxi leaves out of the state's return that can change its amounts: after `finish` once
+   * every form is out, and alone while one isn't, when Finish says nothing of filing.
+   */
+  disclosures?: string;
   /** What is left to do by hand on the state's forms, filing alone and filing jointly. */
   toDo: { alone: string; joint: string };
   /** What only some returns have left to do: each note's text, said after `toDo` on a return where its line is 1. */
@@ -833,6 +843,7 @@ export const compiledRulesSchema = z.strictObject({
         outcome: z.string().optional(),
         worksheet: z.array(z.string()),
         finish: z.string(),
+        disclosures: z.string().optional(),
         toDo: z.strictObject({ alone: z.string(), joint: z.string() }),
         notes: z.array(z.strictObject({ line: z.string(), text: z.string() })).optional(),
         mail: z.string(),
@@ -1121,6 +1132,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
       partYearForm: text(entry, state.partYearForm),
       ...(outcome === undefined ? {} : { outcome }),
       finish: text(entry, state.finish),
+      ...(state.disclosures === undefined ? {} : { disclosures: text(entry, state.disclosures) }),
       toDo: { alone: text(entry, state.toDo.alone), joint: text(entry, state.toDo.joint) },
       notes: (state.notes ?? []).map((note) => ({ line: note.line, text: text(entry, note.text) })),
       mail: text(entry, state.mail),
@@ -1907,14 +1919,14 @@ function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => ne
     }
     case "dependant": {
       if (scope !== "dependant") return fail(`${name}: only a line with each: dependant reads dependant.<…>; a return reads dependants.<line>`);
-      if (rest.length === 1 && (rest[0] === "age" || rest[0] === "birthMonth")) return "number";
+      if (rest.length === 1 && (rest[0] === "age" || rest[0] === "birthMonth" || rest[0] === "youngerThanYou")) return "number";
       if (rest.length === 2 && rest[0] === "answer") {
         const question = ruleSet.questions.get(rest[1]!);
         if (!question) return fail(`No question ${rest[1]}`);
         if (!question.dependant) return fail(`${name}: ${question.id} is asked about an adult (add dependant: true to ask it about each dependant)`);
         return isNumberQuestion(question.type) ? "number" : question.type === "boolean" ? "boolean" : "string";
       }
-      return fail(`${name}: a dependant has age, birthMonth and answer.<question>`);
+      return fail(`${name}: a dependant has age, birthMonth, youngerThanYou and answer.<question>`);
     }
     case "dependants": {
       // One value per dependant claimed on this return: a list, like a slip box.

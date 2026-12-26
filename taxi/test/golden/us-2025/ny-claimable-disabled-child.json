@@ -1,5 +1,5 @@
 {
-"about":"New York outside New York City, 22, single and claimed by a parent, $18,000 of wages, a child of 10 who can't care for themselves with $4,000 of care and a child of 6 who can with $2,000: only the child of 10 is a qualifying person (2441 instructions, Qualifying Person 3c), federal credit 226 (the tax), New York credit 1,089",
+"about":"New York outside New York City, 22, single and claimed by a parent, $18,000 of wages, a child of 10 who can't care for themselves with $4,000 of care and a child of 6 who can with $2,000: only the child of 10 is a qualifying person (2441 instructions, Qualifying Person 3c), federal credit 226 (the tax), New York credit 1,089. The filer is their parent's qualifying child (a full-time student), and the parent files for more than getting tax back: no earned income credit (line 27c checked)",
 "input":{
 "country":"us",
 "year":2025,
@@ -88,6 +88,7 @@
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
 "died":"no",
+"qualifyingChildOfOther":"taxpayer",
 "medicaidWaiverPayments":false
 }
 },

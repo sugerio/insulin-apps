@@ -1,13 +1,14 @@
 import { DocLink, InApp, type DocTopic } from "./parts.tsx";
 
-// Docs › US tax basics: the background a person needs to prepare a US federal return, and California's and New York's.
+// Docs › US tax basics: the background a person needs to prepare a US federal return, and California's, New York's and
+// Ohio's.
 // General information.
 
 export const usTaxBasics: DocTopic = {
   slug: "us-tax-basics",
   title: "US tax basics",
   summary:
-    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026), Washington's capital gains excise tax and Pennsylvania's PA-40, in plain words.",
+    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026), Ohio's Form IT 1040 (2026), Washington's capital gains excise tax and Pennsylvania's PA-40, in plain words.",
   group: "tax",
   generalInformation: "us",
   sections: [
@@ -78,7 +79,8 @@ export const usTaxBasics: DocTopic = {
         <>
           <p>
             A dependent is a qualifying child (your child, stepchild, foster child, brother or sister, or a descendant of one, who lived with you
-            more than half the year and meets the age test) or a qualifying relative (someone related to you, or who lived with you all year,
+            more than half the year and meets the age test: under 19 at the end of the year, or under 24 and a full-time student, and younger than
+            you or, filing jointly, your spouse; or any age and permanently and totally disabled) or a qualifying relative (someone related to you, or who lived with you all year,
             with gross income under $5,200 for 2025, whose support you paid over half of). Someone who is another person's qualifying child is
             never your qualifying relative, whether or not that person claims them, unless that person doesn't have to file a return and files
             none, or files only to get back tax withheld or estimated tax paid.
@@ -142,9 +144,10 @@ export const usTaxBasics: DocTopic = {
             last 6 months of the year (a spouse away only for a while still lives with you), paid over half the cost of your home, and it was the
             main home for more than half the year of your child, stepchild or foster child whom you can claim (with their number) or released to
             their other parent. Being considered unmarried is for head of household only: the earned income credit and the credit for child
-            care each ask, of a married person, that you lived apart all of the last 6 months of the year; the deductions for seniors, tips
-            and overtime need a joint return, and married filing separately's limits apply, unless you lived apart that way with your child;
-            and the education credits need, besides, a spouse who wasn't a nonresident alien (below).
+            care each ask, of a married person, that you lived apart all of the last 6 months of the year (for the earned income credit, a
+            written separation agreement counts too, below); the deductions for seniors, tips and overtime need a joint return, and married
+            filing separately's limits apply, unless you lived apart that way with your child; and the education credits need, besides, a
+            spouse who wasn't a nonresident alien (below).
           </p>
           <p>
             A qualifying surviving spouse's child, or stepchild, must have lived with you all year and be your dependent, or would be but for
@@ -174,6 +177,74 @@ export const usTaxBasics: DocTopic = {
             household with care isn't prepared until the rule New York applies is settled. If you already mailed it and they differ, a return
             already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or California's Form 540 with Schedule X), which Taxi
             doesn't prepare.
+          </InApp>
+        </>
+      ),
+    },
+    {
+      id: "eic",
+      title: "The earned income credit",
+      body: (
+        <>
+          <p>
+            The earned income credit (Form 1040, line 27a) is a refundable credit for a worker with a low income, from the IRS's EIC Table. It needs
+            earned income, and an AGI, under the limit for the number of qualifying children with a valid social security number; investment
+            income of $11,950 or less for 2025; a social security number valid for work for you, and for your spouse filing jointly; and no
+            foreign earned income exclusion (Form 2555). A qualifying child for it is your child, stepchild, foster child, brother or sister, or a
+            descendant of one; under 19 at the end of the year and younger than you (or your spouse, filing jointly), or under 24, a full-time
+            student and younger, or any age and permanently and totally disabled; who lived with you in the United States for more than half the
+            year. Born on the same day as you isn't younger. A child you adopted, or who was placed with you for adoption or as a foster child,
+            during the year counts as having lived with you more than half of it when your home was their main home for more than half the time
+            since; and as having lived with you all of it (for a qualifying surviving spouse, say) when it was their home the entire time since.
+          </p>
+          <p>
+            Without a qualifying child, you (or your spouse filing jointly) must be 25 to 64 at the end of the year, your main home (and your
+            spouse's filing jointly) must have been in the United States for more than half the year, and you can't be someone's dependent. A
+            qualifying child without a valid social security number still makes you someone with a qualifying child: when none of your qualifying
+            children has one, you can take the credit for someone without a qualifying child (the "self-only" credit), without those three tests,
+            and attach Schedule EIC with that child as Child 1; otherwise the credit and Schedule EIC count only the children who have one. If
+            you could be someone else's qualifying child (your parent's, say: you lived with them more than half the year and are under 19, or under
+            24 and a student, or disabled), you can't take the credit, with or without a child of your own, unless that person needn't file a
+            return and files none, or one only to get back tax withheld. Someone who can be claimed as a dependent can take it with a qualifying
+            child; without one, only when the person who can claim them needn't file and files none, or one only to get back tax withheld.
+            Filing jointly, a couple someone can claim gets none.
+          </p>
+          <p>
+            A married person who doesn't file jointly (separately, or as head of household) gets no credit without a qualifying child. With one,
+            they get it under the special rule for separated spouses: they didn't live with their spouse in the last 6 months of the year, or they
+            are legally separated under a written separation agreement and didn't live in the same household at the end of the year; the box
+            below the Dependents on Form 1040 is then checked. When the spouse was a nonresident alien for some or all of the year, the Form 1040
+            instructions say there is no credit. Line 27c, "If you do not want to claim the EIC", is checked where the line 27a instructions say
+            so: with no valid social security number, a spouse who was a nonresident alien, as someone else's qualifying child, without a main
+            home in the United States for more than half the year, or too young or too old without a qualifying child.
+          </p>
+          <InApp>
+            Personal info asks, last and only where it decides, whether you could be someone else's qualifying child (never filing jointly), and,
+            if someone can claim you and you have no qualifying child, whether that person files only to get back tax withheld. It asks a married
+            person filing separately or as head of household who didn't live apart from their spouse whether they are separated under a written
+            agreement; about each child who lived with you 6 months or less (and, for a qualifying surviving spouse, 7 to 11), whether they were
+            adopted or placed with you during the year; and, if you (or your spouse, filing jointly) lived outside the United States on
+            December 31, how many of a child's months with you were in the United States, which Schedule EIC's line 6 then shows. Taxi
+            follows the Form 1040 instructions for a spouse who was a nonresident alien: it doesn't claim the credit, checks line 27c, and
+            Finish says that the law (Internal Revenue Code section 32(d)(2)(B), and IRS Publication 596, Rules 3 and 4) may allow it when
+            you meet the special rule for separated spouses. Schedule EIC's line 6 shows 7 months for a child adopted or placed during the
+            year who lived with you more than half the time since but under 7 months.
+          </InApp>
+          <InApp>
+            Taxi used to count as a qualifying child a brother, sister or other relative who wasn't younger than you (or your spouse
+            filing jointly) and wasn't permanently and totally disabled; to refuse the credit to anyone who could be claimed, a parent
+            with their own child too; to give it to someone else's qualifying child; to give nothing to a filer whose only qualifying
+            children had no valid social security number unless they met the tests for someone without a qualifying child, and then to
+            leave off Schedule EIC; to give the credit with a qualifying child to someone filing separately or as head of household who
+            lived apart from a spouse who was a nonresident alien; to give nothing to a married person filing separately under a written
+            separation agreement who shared a home with their spouse in the last 6 months, or on a joint return with a qualifying child
+            when one spouse's main home was outside the United States; to give nothing for a child adopted or placed during the year who
+            lived with you under 7 months, and, for a qualifying surviving spouse, to leave out one who lived with you the entire time
+            since; to leave line 27c blank where the line 27a instructions say to check it (above); and to count a child's months abroad.
+            If you printed a 2025 US return before this changed with any of these, answer the new questions and print it again: the filing
+            status, the credits on lines 19, 27a and 28 of Form 1040, Schedule EIC, and the refund or amount owed can change, and so can
+            the New York and California returns. If you already mailed it and the amounts differ, a return already filed is corrected with
+            Form 1040-X, which Taxi doesn't prepare.
           </InApp>
         </>
       ),
@@ -405,17 +476,23 @@ export const usTaxBasics: DocTopic = {
           </p>
           <p>
             When both spouses can contribute and either has family coverage, both count as having family coverage and share one limit of $8,550,
-            half each unless they agree on another split, filing jointly or separately. Each spouse's $1,000 at 55 or older, and their employer's
-            contributions, stay their own.
+            half each unless they agree on another split, whatever their filing status: jointly, separately, or as head of household while
+            married. Each spouse's $1,000 at 55 or older, and their employer's contributions, stay their own.
           </p>
           <InApp>
             Deductions asks whether you had an HSA in 2025; a W-2 with an amount in box 12, code W, puts it on your return by itself. Then it asks
             what you, or someone else for you, put in (not your employer) and, once money went in for 2025, your coverage and whether you were eligible every month; whether you took
-            money out, how much, and whether all of it paid qualified medical expenses; and whether one of the cases it doesn't work out applies
+            money out, how much, and whether all of it paid qualified medical expenses; whether one of the cases it doesn't work out applies
             (box 12, code W, with another year's contributions, money moved from an IRA, excess contributions from earlier years, or a
-            contribution under the last-month rule). With both your returns here, Deductions asks each of you about your HSA and works out the
-            split; with only yours, filing separately, it asks whether your spouse has an HSA of their own too. Taxi used to give a spouse with
-            self-only coverage their own limit in that case: if you printed a 2025 US return before this changed, print it again and compare. Print
+            contribution under the last-month rule); and whether money went into an Archer MSA for 2025, yours, your employer's or, with family
+            coverage, your spouse's (Form 8889, line 4, which lowers the limit and which Taxi doesn't work out: a Yes keeps the return from
+            printing). A return saved before that question was asked has it left to answer on Deductions. With both your returns here, Deductions
+            asks each of you about your HSA and works out the split; with only yours, married and not filing a joint return (separately, or as
+            head of household), it asks whether your spouse has an HSA of their own too. Taxi used to give a spouse with self-only coverage their
+            own limit in that case: if you printed a 2025 US return before this changed, print it again and compare. It used to ask a married head
+            of household nothing about their spouse's HSA, so their return kept the whole limit and put the $1,000 at 55 or older on line 3: if you
+            printed a 2025 US return as a married head of household with an HSA, and you or your spouse had family coverage, check Deductions
+            (with only your return here, answer the questions about your spouse's HSA) and print it again. Print
             it again too if you had $1,000 more at 55 or older and weren't married with family coverage: that $1,000 is now on line 3 of Form 8889.
             If you took money out of an HSA in 2025, add A health savings account (HSA) on Deductions if it isn't on your return (it used to ask
             only about money you put in yourself), say what you took out, then print it again: Form 8889 now has Part II. If someone else, such as
@@ -547,7 +624,8 @@ export const usTaxBasics: DocTopic = {
             is over $900,350 for 2025: the form then adds part of the exemption back, which Taxi doesn't work out yet, so it says so instead of
             giving the tax. Taxi used to leave that add-back out, so the 2025 AMT it worked out in that case could be too low: if you printed
             such a return before this changed, check Form 6251 line 4 against the IRS's instructions for it. A return already filed is
-            corrected with Form 1040-X, which Taxi doesn't prepare.
+            corrected with Form 1040-X, which Taxi doesn't prepare. With Form 1116 or Form 2555, see{" "}
+            <DocLink to="us-tax-basics" section="living-in-canada">Living in Canada: both returns</DocLink>.
           </p>
           <p>
             The net investment income tax (Form 8960) is 3.8% of your interest, dividends and gains, or of your modified AGI over $200,000
@@ -854,6 +932,23 @@ export const usTaxBasics: DocTopic = {
             exclusion on a return that deducts qualified tips or overtime (Schedule 1-A), even when the tips or overtime aren't the excluded pay:
             the return says so.
           </InApp>
+          <p>
+            The alternative minimum tax has a foreign tax credit of its own (Form 6251, line 8), needed only when the AMT worked out before
+            it (line 7) is more than the regular tax less the foreign tax credit (line 10). With the credit taken without Form 1116, it is the
+            credit of Schedule 3, line 1; otherwise it is figured on a second Form 1116, for the AMT. With Form 2555, line 7 comes from the
+            instructions' Foreign Earned Income Tax Worksheet, which taxes the rest of your income at the AMT rates it would have with the
+            excluded income included.
+          </p>
+          <InApp>
+            with Form 1116, a return whose Form 6251 line 7 is more than line 10 isn't worked out, because Taxi doesn't prepare the Form 1116
+            for the AMT: the return says so, even when the AMT would come to nothing. When line 7 is at most line 10, line 8 is blank and there
+            is no AMT. With the credit taken without Form 1116, line 8 is Schedule 3, line 1. With Form 2555, line 7 is the worksheet's, and
+            an AMT to pay with the exclusion isn't worked out either. Taxi used to take line 8 with Form 1116 as Schedule 3, line 1, and line 7
+            with Form 2555 without the worksheet, so a 2025 return it printed with either could leave out an AMT that was due (Taxi printed
+            such returns only with no AMT, and without Form 6251): if you printed such a return before this changed, open it again. If it now says it
+            isn't worked out, fill in Form 6251 by the IRS's instructions for lines 7 and 8 to see whether an AMT is due. A return already filed
+            is corrected with Form 1040-X, which Taxi doesn't prepare.
+          </InApp>
           <InApp>
             foreign tax on Forms 1099-DIV and 1099-INT of $300 or less ($600 jointly) is a credit without Form 1116 only when all the income from
             outside the United States is interest and dividends on Forms 1099 (the election also takes some other statements, such as a Schedule
@@ -985,8 +1080,53 @@ export const usTaxBasics: DocTopic = {
             stops at a W-2 with wages for another state, or for no state named (and names any reciprocity agreement), and when the state's filing
             requirement doesn't ask for your return, Finish says so: you file it only to get back tax withheld. A state's form for the year can
             come out after its rules: <b>Finish</b> then names it as not out yet, by the agency that publishes it, and the download holds the forms
-            that are out and the worksheet. From 2026, box 20 of a W-2, the locality, is kept as printed for any place (a Pennsylvania municipality or school
-            district, say); Taxi works out New York City's and Yonkers' tax only.
+            that are out and the worksheet. Until every form is out, Finish and the worksheet don't say how to file the state's return or where to
+            mail it. Finish still says what Taxi leaves out of the return that can change its amounts, and the worksheet still gives the state's
+            notes on your return, with any steps they name. From 2026, box 20 of a W-2, the locality, is kept as printed for any place (a
+            Pennsylvania municipality or school district, say); Taxi works out New York City's and Yonkers' tax only.
+          </InApp>
+        </>
+      ),
+    },
+    {
+      id: "ohio",
+      title: "Ohio's Form IT 1040",
+      body: (
+        <>
+          <p>
+            A full-year resident of Ohio generally files Form IT 1040 with the Ohio Department of Taxation, by the same April 15 deadline.
+            It starts from the federal AGI. Ohio adds interest on other states' bonds, and deducts what it doesn't tax, such as social
+            security benefits, interest on U.S. bonds, military pay earned while stationed outside Ohio and military retirement pay,
+            contributions to a 529 college savings plan (up to $4,000 a year for each beneficiary) and medical and health care expenses it
+            allows. Business income, such as a Schedule C profit, is deducted up to $250,000 ($125,000 married filing separately), and what
+            is left over the deduction is taxed at 3%.
+          </p>
+          <p>
+            Each filer (unless someone else can claim them as a dependent), a spouse on a joint return and each dependent has an exemption
+            ($2,400, $2,150 or $1,900 for 2026, the more the income the less, and none at a modified AGI of $500,000 or more). For 2026 the
+            tax on the rest is $332 plus 2.75% of the amount over $26,050, and none up to $26,050. Ohio's credits include the retirement
+            income, senior citizen, child and dependent care, exemption, joint filing and earned income credits; they lower the tax but
+            aren't paid out beyond it. A couple who file a joint federal return file a joint IT 1040.
+          </p>
+          <p>
+            Many Ohio school districts tax the income of the people who live there, on a separate return, Form SD 100, filed with the
+            department. Many Ohio cities and villages tax wages and business profits too, on a return filed with the city or village, or
+            with the agency that collects its tax, such as the Regional Income Tax Agency (RITA) or the Central Collection Agency (CCA).
+          </p>
+          <InApp>
+            Ohio's 2026 return comes when Taxi offers 2026 for the United States: its rules are ready. For a full-year Ohio resident, Taxi
+            then prepares Form IT 1040 with the Schedules of Adjustments, Business Income, Credits, Dependents and Ohio Withholding. It
+            works out the tax from your federal AGI, with Ohio's deductions for social security, U.S. bond interest, military pay and
+            retirement, 529 contributions and medical expenses, and the retirement income, senior citizen, child care, exemption, joint
+            filing and earned income credits. It asks, on Income, Deductions and Credits, what your Ohio return needs and what it can't
+            handle. It doesn't prepare a part-year or nonresident return, the resident credit for tax paid to another state (Form IT RC),
+            the business income of a business you own through a partnership or corporation, or credits claimed with a certificate, and it
+            stops if you took a lump sum credit on an earlier return, or if a pension from a nonqualified deferred compensation plan or a
+            nongovernmental 457 plan on a W-2 could change the retirement income credit: the return says so, and isn't printed. Nor does it
+            make this year's lump sum retirement or lump sum distribution election, or work out the interest penalty for underpaid estimated
+            tax (Form IT/SD 2210): the worksheet names both, before Ohio's 2026 forms are out too. It tells you about, but doesn't prepare, the school district income tax return
+            (Form SD 100) and your city's or village's income tax return. Ohio's 2026 forms aren't out yet: <b>Finish</b> names Form IT 1040 as not
+            out yet, by the Ohio Department of Taxation, and the worksheet holds its lines.
           </InApp>
         </>
       ),
@@ -1075,9 +1215,9 @@ export const usTaxBasics: DocTopic = {
             says so, and isn't printed. It doesn't claim some of Virginia's deductions (such as foster care, long-term health care premiums,
             ABLEnow contributions or the $500 eligible educator deduction) or subtract a fund's dividends from Treasury securities, and it
             prepares a joint Virginia return for a joint federal one, though separate Virginia returns can cost less: <b>Finish</b> and the
-            worksheet say so once the return's forms print. With an ITIN instead of a Social Security Number, write it where the Virginia
-            forms ask for that number. Until Taxi prints Virginia's 2026 forms, <b>Finish</b> names Form 760 by the Virginia Department of
-            Taxation, and the worksheet holds every amount.
+            worksheet say so, before Virginia's 2026 forms are out too. With an ITIN instead of a Social Security Number, write it where the
+            Virginia forms ask for that number. Until Taxi prints Virginia's 2026 forms, <b>Finish</b> names Form 760 by the Virginia Department
+            of Taxation and doesn't yet say how to file it, and the worksheet holds every amount and these notes.
           </InApp>
         </>
       ),

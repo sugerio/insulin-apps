@@ -74,6 +74,7 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
+"qualifyingChildOfOther":"no",
 "notaryFees":false,
 "medicaidWaiverPayments":false
 }

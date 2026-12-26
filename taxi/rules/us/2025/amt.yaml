@@ -2,7 +2,9 @@
 # instructions" the 2025 Instructions for Form 6251. Of the adjustments on lines 2b to 3, only private activity bond
 # interest (line 2g) is worked out: the others (incentive stock options, depreciation, a tax refund, a net operating
 # loss and the like) come from income this app doesn't take yet. Part III uses the regular tax's Qualified Dividends
-# and Capital Gain Tax Worksheet (investments.yaml); no Schedule D Tax Worksheet (line 14 is 0).
+# and Capital Gain Tax Worksheet (investments.yaml); no Schedule D Tax Worksheet (line 14 is 0). With Form 2555, line 7
+# comes from the 6251 instructions' Foreign Earned Income Tax Worksheet. Not worked out, and said so on line 8: the AMT
+# foreign tax credit on an AMT Form 1116, which a return with Form 1116 needs when line 7 is more than line 10.
 
 params:
   amtExemptionSingle:
@@ -158,17 +160,45 @@ lines:
     formula: "min(line.F6251.18 + line.F6251.31 + line.F6251.34, line.F6251.39)"
     source: "Form 6251, lines 38 to 40 (line 37 is 0 without unrecaptured section 1250 gain)"
 
+  # Foreign Earned Income Tax Worksheet—Line 7 (6251 instructions, line 7), with Form 2555: the tax at the AMT rates on
+  # line 6 plus the excluded income, less the tax at those rates on the excluded income. Its Part III branch (qualified
+  # dividends or capital gains) isn't worked out: SCOPE.feie refuses the exclusion with them.
+  AMTFEIW.3:
+    label: Line 6 plus the excluded income
+    formula: "line.F6251.6 + line.US.excludedForeign"
+    source: "6251 instructions, Foreign Earned Income Tax Worksheet—Line 7, lines 1 to 3: Form 2555 lines 45 and 50 (no housing deduction), and no itemized deductions or exclusions related to the excluded income (line 2b)"
+  AMTFEIW.4:
+    label: Tax on line 3 at the AMT rates
+    formula: >-
+      round(if(line.AMTFEIW.3 <= if(line.US.separate == 1, param.amtBracketSeparate, param.amtBracket), line.AMTFEIW.3 * param.amtLowRate,
+      line.AMTFEIW.3 * param.amtHighRate - if(line.US.separate == 1, param.amtBracketAdjustSeparate, param.amtBracketAdjust)), 2)
+    source: "6251 instructions, Foreign Earned Income Tax Worksheet—Line 7, line 4"
+  AMTFEIW.5:
+    label: Tax on the excluded income at the AMT rates
+    formula: >-
+      round(if(line.US.excludedForeign <= if(line.US.separate == 1, param.amtBracketSeparate, param.amtBracket), line.US.excludedForeign * param.amtLowRate,
+      line.US.excludedForeign * param.amtHighRate - if(line.US.separate == 1, param.amtBracketAdjustSeparate, param.amtBracketAdjust)), 2)
+    source: "6251 instructions, Foreign Earned Income Tax Worksheet—Line 7, line 5"
+  AMTFEIW.6:
+    label: Tentative tax, with the foreign earned income exclusion
+    formula: "if(line.F6251.6 <= 0, 0, line.AMTFEIW.4 - line.AMTFEIW.5)"
+    source: "6251 instructions, Foreign Earned Income Tax Worksheet—Line 7, line 6: line 4 less line 5; not completed when Form 6251 line 6 is zero"
+
   F6251.7:
     label: Tentative tax before the AMT foreign tax credit
-    formula: "if(line.QDW.applies == 1, line.F6251.40, line.F6251.39)"
+    formula: "if(line.US.feie == 1, line.AMTFEIW.6, if(line.QDW.applies == 1, line.F6251.40, line.F6251.39))"
+    source: "Form 6251, line 7: if you are filing Form 2555, the 6251 instructions' Foreign Earned Income Tax Worksheet; otherwise line 39 (Part III) or line 6 at the AMT rates"
   F6251.10:
     label: Regular tax less the foreign tax credit
     formula: "max(0, line.F1040.16 - line.S3.1)"
     source: "Form 6251, line 10: Form 1040 line 16 and Schedule 2 line 1z (none here), less Schedule 3 line 1"
   F6251.8:
     label: AMT foreign tax credit
-    formula: "if(line.F6251.7 > line.F6251.10, min(line.S3.1, line.F6251.7), 0)"
-    source: "6251 instructions, line 8: with the foreign tax credit claimed without Form 1116, the same amount as Schedule 3 line 1"
+    formula: >-
+      if(line.F6251.7 > line.F6251.10, if(line.US.form1116 == 1,
+      unsupported("With Form 1116, the alternative minimum tax foreign tax credit (Form 6251, line 8) is figured on a separate AMT Form 1116, which this app doesn't prepare: here Form 6251 line 7 is more than line 10"),
+      line.S3.1), 0)
+    source: "6251 instructions, line 8: blank unless line 10 is less than line 7; with the election without Form 1116, Schedule 3 line 1; otherwise an AMT Form 1116 (Steps 1-6)"
   F6251.9:
     label: Tentative minimum tax
     formula: "line.F6251.7 - line.F6251.8"

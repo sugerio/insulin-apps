@@ -176,22 +176,35 @@ export const esignTemplateQuerySchema = z.object({ includeArchived: queryBoolean
 
 /**
  * `POST …/esign/editor-sessions` (in a browser): opens Esign's editor, for Cap Table's page to frame: on a document (a
- * PDF of the company, for a new template's boxes) or on a template (to move its boxes).
+ * PDF of the company, for a new template's boxes) or on a template (to move its boxes). With `securityId`, the document
+ * (attached to that security or its plan) gets boxes for one send, where only those of whoever the security still waits for are used; `sessionId`
+ * then names the session that placed its boxes before, to move them. With `securityId`, a template opens a copy of its
+ * boxes on the document it was made on (`document` in the answer), for one send: the template itself stays as it is.
  */
 export const openEsignEditorRequestSchema = z.strictObject({
   documentId: uuidSchema.optional(),
   templateId: uuidSchema.optional(),
   packetId: uuidSchema.optional(),
-}).refine((body) => [body.documentId, body.templateId, body.packetId].filter((value) => value !== undefined).length === 1, "Name one document, template or packet");
+  securityId: uuidSchema.optional(),
+  sessionId: z.string().min(1).max(200).optional(),
+}).refine((body) => [body.documentId, body.templateId, body.packetId].filter((value) => value !== undefined).length === 1, "Name one document, template or packet")
+  .refine((body) => body.securityId === undefined || body.packetId === undefined, "A security goes with a document or a template")
+  .refine((body) => body.sessionId === undefined || (body.securityId !== undefined && body.documentId !== undefined), "Boxes placed before are moved for a security's document");
 export type OpenEsignEditorRequest = z.output<typeof openEsignEditorRequestSchema>;
 /** The session: Esign's editor page to frame (its one-time code in the fragment), and Esign's origin its messages come from. */
-export const esignEditorSessionSchema = z.object({ sessionId: z.string(), url: z.string(), origin: z.string(), expiresAt: epochMsSchema });
+export const esignEditorSessionSchema = z.object({
+  sessionId: z.string(), url: z.string(), origin: z.string(), expiresAt: epochMsSchema,
+  // Opened on a template for one send: the document it was made on, to prepare with this session's boxes, and whether it
+  // is also filed with a holder other than the security's.
+  document: z.object({ id: uuidSchema, filename: z.string(), otherHolder: z.boolean() }).optional(),
+});
 export type EsignEditorSession = z.infer<typeof esignEditorSessionSchema>;
 
 const templateNameSchema = z.string().trim().min(1, "Name the template").max(120, "At most 120 characters");
 const sessionIdSchema = z.string().min(1).max(200);
-/** `POST …/esign/templates` (in a browser): keeps the boxes saved in an editing session opened on a document, as a template. */
-export const createEsignTemplateRequestSchema = z.strictObject({ sessionId: sessionIdSchema, name: templateNameSchema });
+/** `POST …/esign/templates` (in a browser): keeps the boxes saved in an editing session opened on a document, as a template.
+ * `onlyTemplate`: the document was uploaded just to make it, so it is archived, unless it is used elsewhere. */
+export const createEsignTemplateRequestSchema = z.strictObject({ sessionId: sessionIdSchema, name: templateNameSchema, onlyTemplate: z.boolean().optional() });
 export type CreateEsignTemplateRequest = z.output<typeof createEsignTemplateRequestSchema>;
 /** `PATCH …/esign/templates/:id` (in a browser): rename it, keep the boxes saved in a session opened on it, or archive (or restore) it. */
 export const updateEsignTemplateRequestSchema = z.strictObject({
@@ -203,12 +216,14 @@ export const updateEsignTemplateRequestSchema = z.strictObject({
 export type UpdateEsignTemplateRequest = z.output<typeof updateEsignTemplateRequestSchema>;
 
 /**
- * `POST …/esign/packets`: the PDFs to send for one security's signatures, in order, each with a template's boxes or none
- * (it is there to be read). PDFs attached to the security or to its plan.
+ * `POST …/esign/packets`: the PDFs to send for one security's signatures, in order, each with a template's boxes, the
+ * boxes the caller placed on it in an editing session (`sessionId`, for this send only: no template is kept) or none (it
+ * is there to be read). PDFs attached to the security or to its plan, or, with placed boxes, one a template was made on.
  */
 export const prepareEsignPacketRequestSchema = z.strictObject({
   securityId: uuidSchema,
-  documents: z.array(z.strictObject({ documentId: uuidSchema, templateId: uuidSchema.nullable() })).min(1).max(ESIGN_MAX_PACKET_DOCUMENTS)
+  documents: z.array(z.strictObject({ documentId: uuidSchema, templateId: uuidSchema.nullable(), sessionId: sessionIdSchema.optional() })
+    .refine((entry) => entry.templateId === null || entry.sessionId === undefined, "Give a template or placed boxes, not both")).min(1).max(ESIGN_MAX_PACKET_DOCUMENTS)
     .refine((documents) => new Set(documents.map((entry) => entry.documentId)).size === documents.length, "Each document goes in once"),
 });
 export type PrepareEsignPacketRequest = z.output<typeof prepareEsignPacketRequestSchema>;
@@ -220,18 +235,22 @@ export type ReviewEsignPacketRequest = z.output<typeof reviewEsignPacketRequestS
 export const esignPacketSchema = z.object({
   id: uuidSchema,
   securityId: uuidSchema,
-  parties: z.array(z.enum(ESIGN_PARTIES)), // in signing order: whoever the grant waits for, holder first
+  parties: z.array(z.enum(ESIGN_PARTIES)), // in signing order, holder first: of those the grant waits for, whoever has a box of any type, or everyone when nobody has
+  waiting: z.array(z.enum(ESIGN_PARTIES)), // whom the grant waits for now: one not in `parties` has no box and isn't asked
   documents: z.array(z.object({
     documentId: uuidSchema,
     filename: z.string(),
     templateId: uuidSchema.nullable(),
     templateName: z.string().nullable(),
+    boxed: z.boolean(), // a signer has a box on its pages, from a template or placed for this send (else it is there to be read)
     firstPage: z.number().int().positive(),
     pageCount: z.number().int().positive(),
   })),
   pageCount: z.number().int().positive(),
   byteSize: z.number().int().positive(),
   summary: esignBoxSummarySchema,
+  // No signer has a box: Cap Table added a page at the end where everyone signs, counted with the last document.
+  signaturePage: z.boolean(),
   reviewed: z.boolean(), // its boxes were moved in the editor after it was prepared
   expiresAt: epochMsSchema, // it can be sent until then
   version: versionSchema,
@@ -292,6 +311,9 @@ export const esignExecutionSchema = z.object({
   status: z.enum(["executed", "refused"]),
   at: epochMsSchema,
   transactionId: uuidSchema.nullable(),
+  // Whose signatures it was marked executed with: both, or one signer's alone, when nobody else had a box. Null
+  // when refused.
+  signed: z.enum(["both", "holder", "company"]).nullable(),
   refusal: z.object({ code: z.string(), message: z.string() }).nullable(),
 });
 export type EsignExecution = z.infer<typeof esignExecutionSchema>;
@@ -328,9 +350,8 @@ export type EsignEnvelopeList = z.infer<typeof esignEnvelopeListSchema>;
 export const esignEnvelopeQuerySchema = z.object({ securityId: uuidSchema.optional() });
 
 /**
- * `POST …/esign/envelopes`: send a prepared packet for signature. Everyone the security still waits for signs, the holder
- * first: a grant awaiting both never goes to the holder alone. The company signs through an active signatory with an
- * e-mail. `expiresOn` defaults to the holder's exercise deadline when they have left, else 30 days.
+ * `POST …/esign/envelopes`: send a prepared packet for signature. The packet's `parties` sign, the holder
+ * first. The company signs through an active signatory with an e-mail. `expiresOn` defaults to the holder's exercise deadline when they have left, else 30 days.
  */
 export const sendForSignatureRequestSchema = z.strictObject({
   packetId: uuidSchema,

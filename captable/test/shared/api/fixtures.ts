@@ -388,7 +388,8 @@ export const portalShareDetail = {
   detail: {
     family: "STOCK",
     pricePerShare: "0.95",
-    form: "book_entry",
+    form: "certificate",
+    certificate: { number: "CS-12", current: true },
     legends: [],
     holdingStartDate: "2026-11-02",
     election83b: { status: "NOT_RECORDED", filedOn: null },

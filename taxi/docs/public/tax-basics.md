@@ -749,7 +749,7 @@ earned income credit. Taxi doesn't prepare:
 - Virginia's Schedule CR credits, or its subtractions for military pay or retirement, National Guard pay or disability
   income;
 - the return of someone 65 or older or blind who could take a low-income credit instead, of a couple filing separately
-  at a low income when either of them has Virginia tax (or, if the spouse in Taxi isn't a Virginia resident, when you
+  at a low income when either of them has Virginia tax (or, if the spouse in Taxi didn't live in Virginia all year, when you
   have Virginia tax or a federal earned income credit), or whose spouse has income Virginia subtracts, of someone filing
   separately whose spouse isn't in Taxi
   when Virginia's age deduction or its low-income credit needs the spouse's income, of a married person filing federal
@@ -771,7 +771,7 @@ Virginia National Guard pay, military basic pay or a federal or state employee's
 your return would get the Virginia earned income credit: a yes means no Virginia earned income credit. Where your
 return would get either credit, Taxi also asks whether someone claimed as a dependant on your return, or your spouse's,
 claims on their own Virginia return the age deduction, an exemption for 65 or older or blind, or one of those three
-subtractions: a yes means neither credit. Taxi doesn't claim some of Virginia's deductions (such as foster care, long-term
+subtractions: a yes means neither credit, on your spouse's separate return too. Taxi doesn't claim some of Virginia's deductions (such as foster care, long-term
 health care premiums, ABLEnow contributions or the $500 eligible educator deduction) or subtract a fund's dividends from
 Treasury securities, and it prepares a joint Virginia return for a joint federal one, though separate Virginia returns
 can cost less: Finish and the worksheet say so, before Virginia's 2026 forms are out too. With an ITIN instead of a

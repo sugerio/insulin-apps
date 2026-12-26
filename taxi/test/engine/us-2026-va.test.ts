@@ -327,6 +327,13 @@ describe("Virginia's 2026 return", () => {
     eic.slips.find((slip) => slip.person === "p2" && slip.type === "W2")!.boxes["15"] = "NC";
     expect(["F1040.27a", "VA.tax"].map((id) => new Evaluation(rules, eic).line("p1", id).value?.toString())).toEqual(["4410", "0"]);
     expect(unhandled(eic)).toEqual([SEPARATE]);
+    // The same for a spouse who moved into or out of Virginia during the year (Rae files Form 760PY, which prorates the
+    // deductions and exemptions, so her Form 760 tax of $0 isn't her tax there): this return's federal credit is enough.
+    const moved = caseInput("va-separate-under-guideline-eic-dependant-claims.json");
+    Object.assign(moved.answers.p1!, { vaDependantClaims: false });
+    Object.assign(moved.answers.p2!, { livedInStateAllYear: false });
+    expect(new Evaluation(rules, moved).line("p2", "VA.tax").value?.toString()).toBe("0");
+    expect(unhandled(moved)).toEqual([SEPARATE]);
   });
 
   it("asks a separate return's dependants' income when the spouse's loss brings the family under the guideline", () => {
@@ -632,6 +639,8 @@ describe("Virginia's 2026 return", () => {
     );
     expect(question.help).toContain("On their own Virginia return (Form 760, 760PY or 763)");
     expect(question.help).toContain("Answer for the returns as they are filed, and No if none of these dependants files a Virginia return.");
+    // Filing separately, a yes on either return bars both (the household's bar), and the help says so.
+    expect(question.help).toContain("Filing separately, this counts for both of your returns: a yes on either one means neither credit on both.");
     // Asked of va-dependant-claims-joint-none, and not while its federal earned income credit is missing: the answer is
     // read behind an if, which reads neither branch of a missing condition (`and` reads its right side then).
     const joint = caseInput("va-dependant-claims-joint-none.json");
@@ -719,6 +728,41 @@ describe("Virginia's 2026 return", () => {
     expect(new Evaluation(rules, missing).line("p1", "F1040.27a").status).toBe("missing");
     expect(spouseAsked(missing)).toEqual([]);
     expect(new Evaluation(rules, missing).result().people.find((each) => each.personId === "p1")!.questions).not.toContain("vaDependantClaims");
+  });
+
+  it("bars the credits on both separate returns when either spouse says a dependant's own return claims what bars them (F7)", () => {
+    // va-separate-under-guideline-eic-dependant-claims with Max claimed by Rae, who then has a federal earned income
+    // credit of her own: both returns are asked, and p.26's bar is the household's ("any dependents claimed on your return
+    // or on your spouse's return"), so a yes on either return bars both.
+    const input = caseInput("va-separate-under-guideline-eic-dependant-claims.json");
+    input.family.dependants[1]!.claimedBy = "p2";
+    Object.assign(input.answers.p2!, { paidHalfOfHome: false, wantsPublicBenefit: "yes", publicBenefitEligible: "yes", qualifyingChildOfOther: "no", partnerNotMarried: false, vaDependantIncome: "0" });
+    const lines = (personId: string) => ["VA.dependantClaimsAsked", "VA.barred", "VAADJ.17"].map((id) => new Evaluation(rules, input).line(personId, id).value?.toString());
+    Object.assign(input.answers.p1!, { vaDependantClaims: false });
+    Object.assign(input.answers.p2!, { vaDependantClaims: false });
+    expect([lines("p1"), lines("p2")]).toEqual([["1", "0", "750"], ["1", "0", "614"]]);
+    for (const [gus, rae] of [[true, false], [false, true], [true, true]] as const) {
+      input.answers.p1!.vaDependantClaims = gus;
+      input.answers.p2!.vaDependantClaims = rae;
+      expect([lines("p1"), lines("p2")], `Gus ${gus}, Rae ${rae}`).toEqual([["1", "1", "0"], ["1", "1", "0"]]);
+    }
+    // The same where Gus is also asked about Rae's own claims (her subtractions aren't worked out, so her return is
+    // refused): on No to that, her yes still bars his credit.
+    Object.assign(input.answers.p1!, { vaDependantClaims: false, vaSpouseClaims: false });
+    Object.assign(input.answers.p2!, { vaDependantClaims: false, vaSubtractions: true });
+    expect(spouseAsked(input)).toEqual(["vaSpouseClaims"]);
+    expect(lines("p1")).toEqual(["1", "0", "750"]);
+    input.answers.p2!.vaDependantClaims = true;
+    expect(lines("p1")).toEqual(["1", "1", "0"]);
+    expect(unhandled(input)).toEqual([]);
+    expect(unhandled(input, "p2")).toEqual([SUBTRACTIONS]);
+    // A yes on a return that isn't asked (Rae with no credit at stake, in the case as it is) changes nothing on the other.
+    const one = caseInput("va-separate-under-guideline-eic-dependant-claims.json");
+    Object.assign(one.answers.p1!, { vaDependantClaims: false });
+    Object.assign(one.answers.p2!, { vaDependantClaims: true });
+    expect(["VA.dependantClaimsAsked", "VA.barred", "VAADJ.17"].map((id) => new Evaluation(rules, one).line("p2", id).value?.toString())).toEqual(["0", "0", "0"]);
+    expect(["VA.barred", "VAADJ.17"].map((id) => new Evaluation(rules, one).line("p1", id).value?.toString())).toEqual(["0", "882"]);
+    expect(new Evaluation(rules, one).result().people.find((each) => each.personId === "p2")!.questions).not.toContain("vaDependantClaims");
   });
 
   it("refuses a federal earned income credit with Schedule 3-A's benefit taken back (R4), and nothing when either is 0", () => {

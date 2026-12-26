@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { refusal, refusedSave } from '../src/app/ui/EditorPage.ts';
 
 test('a refused save says why, and is marked as refused (not uncertain)', () => {
-  assert.equal(refusal({ error: 'invalid_signing_fields', message: 'Role seller: missing Signature field' }).message, 'Role seller: add a Signature field.');
-  assert.equal(refusal({ error: 'invalid_signing_fields', message: 'Role seller: no required Signature field' }).message, 'Role seller: make at least one Signature field required.');
+  assert.equal(refusal({ error: 'invalid_signing_fields', message: 'Role seller: no fields' }).message, 'Role seller: add a field.');
+  assert.equal(refusal({ error: 'invalid_signing_fields', message: 'Role seller: no required field' }).message, 'Role seller: make at least one field required.');
   assert.equal(refusal({ error: 'invalid_signing_fields', message: 'At most 20 fields' }).message, 'At most 20 fields.');
   assert.match(refusal({ error: 'invalid_pdf_or_fields' }).message, /overlap/);
   assert.match(refusal({ error: 'invalid_roles' }).message, /open it again/);

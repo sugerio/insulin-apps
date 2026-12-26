@@ -1,6 +1,7 @@
 import { api } from "#shared";
 import { Hono, type Context } from "hono";
 import type { ZodType } from "zod";
+import { certificatesSoon } from "../lib/certificates/certificates.ts";
 import { ApiError, clientIp, notFound, readJson, userAgent } from "../lib/http.ts";
 import { planCancel, type CancelFields } from "../lib/ledger/commands/cancel.ts";
 import { planExercise, type ExerciseFields } from "../lib/ledger/commands/exercise.ts";
@@ -95,6 +96,10 @@ async function commandResponse(c: Context<AppEnv>, deps: AppDeps, outcome: Comma
   }
   // The mail the command wrote goes now, after the answer when the runtime allows; the tick sends anything left.
   await deliverSoon({ db: c.env.DB, env: c.env, now: deps.now }, outcome.notificationIds, c.env.WAIT_UNTIL);
+  // Each share lot the command issued gets its stock certificate the same way; one that fails gets it on its first download.
+  if (!outcome.result.dryRun) {
+    await certificatesSoon(c.env.DB, c.get("config"), c.get("org").id, outcome.result.created.securityIds, deps.now(), c.env.WAIT_UNTIL);
+  }
   return c.json(outcome.result, 200);
 }
 

@@ -6,7 +6,7 @@ import {readFile,readdir} from 'node:fs/promises';
 import {Miniflare} from 'miniflare';
 import {PDFDocument} from 'pdf-lib';
 import app from './helpers/gateway.ts';
-import {processEnvelopeStep} from '../src/app/server/esign/envelope-completion.ts';
+import {finalizeEnvelopeStep,processEnvelopeStep} from '../src/app/server/esign/envelope-completion.ts';
 
 test('isolated HTTP flow with Title and Date signed fields binds role input, server date and exact retry',async()=>{
  const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("ok")}}',d1Databases:['DB']});
@@ -88,5 +88,39 @@ test('isolated HTTP flow with Title and Date signed fields binds role input, ser
    await bucket.put(objectKey,saved);assert.equal((await (await req('/api/public/signing/sign',post({...base,signatures:values,datePreviews},h))).json()).id,id);
    previous=output.sha256;
   }
+ }finally{await mf.dispose();}
+});
+
+test('a signer with only a Date signed field is asked, signs with no Signature, and the envelope completes',async()=>{
+ const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("ok")}}',d1Databases:['DB']});
+ try{
+  const db=await mf.getD1Database('DB'),bucket=await blobStore(mf,'artifacts'),mail=await blobStore(mf,'test-mail');
+  for(const name of (await readdir(MIGRATIONS_DIR)).filter(n=>n.endsWith('.sql')).sort()){const sql=await readFile(new URL(name,MIGRATIONS_DIR),'utf8');await db.batch(unstable_splitSqlQuery(sql).map(s=>db.prepare(s)));}
+  const key='local-test-key-0123456789-abcdefghijklmnopqrstuvwxyz',origin='https://host.example.com',hash=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key))).toString('hex');
+  await db.batch([db.prepare("INSERT INTO tenants (id) VALUES ('a')"),db.prepare("INSERT INTO api_keys(key_hash,tenant_id) VALUES (?,'a')").bind(hash)]);
+  const env={DB:db,ARTIFACTS:bucket,TEST_MAIL:mail,SIGNING_PAGE_ORIGINS:origin,OTP_KEY:'local-test-pepper-at-least-32-bytes',TEST_SEAL_KEY:'local-test-seal-key-at-least-32-bytes'};
+  const req=(path:string,init:RequestInit={})=>app.fetch(new Request('http://localhost'+path,init),env),mgmt={authorization:`Bearer ${key}`};
+  const post=(body:unknown,headers:Record<string,string>)=>({method:'POST',headers:{...headers,'content-type':'application/json'},body:JSON.stringify(body)});
+  const pdf=await PDFDocument.create();pdf.addPage([600,800]);
+  const fields=[{id:'sig',type:'Signature',role:'holder',page:1,required:true,rect:{x:.05,y:.1,width:.4,height:.08}},{id:'date',type:'Date signed',role:'company',page:1,required:true,rect:{x:.05,y:.5,width:.4,height:.08}}];
+  const form=new FormData();form.set('file',new File([await pdf.save()],'synthetic.pdf'));form.set('roles','["holder","company"]');form.set('fields',JSON.stringify(fields));
+  const uploaded=await req('/api/templates',{method:'POST',headers:mgmt,body:form});assert.equal(uploaded.status,201,await uploaded.clone().text());const template=await uploaded.json();
+  const created=await req('/api/envelopes',post({templateId:template.id,recipients:[{role:'holder',name:'Ana',email:'ana@example.com'},{role:'company',name:'Marcus',email:'marcus@example.com'}]},{...mgmt,'idempotency-key':'date-only'}));assert.equal(created.status,201,await created.clone().text());const envelope=await created.json();
+  assert.equal((await req(`/api/envelopes/${envelope.id}/prepare`,{method:'POST',headers:mgmt})).status,204);
+  const shown=async()=>(await req(`/api/envelopes/${envelope.id}`,{headers:mgmt})).json() as Promise<any>;
+  const tasks=(await shown()).tasks;assert.equal(tasks.length,2,'both are asked');
+  for(const [i,field] of fields.entries()){
+   const view=await (await req(`/api/envelopes/${envelope.id}/tasks/${tasks[i].id}/recipient-view`,post({signedInEmail:tasks[i].recipientEmail,origin},mgmt))).json(),session=await (await req('/api/public/page-sessions/exchange',post({code:view.code},{origin}))).json(),h={origin,'x-esign-session':session.token};
+   const sent=await (await req('/api/public/signing/otp',post({},h))).json(),message=await (await mail.get(`test-mail/${sent.messageId}.json`))!.json() as {otp:string};assert.equal((await req('/api/public/signing/otp/verify',post({otp:message.otp},h))).status,204);
+   const current=await (await req('/api/public/signing/current',{headers:h})).json();assert.deepEqual(current.fields,[field]);
+   const preview=await req('/api/public/signing/preview',post({fieldId:field.id,...(i?{}:{text:'ANA'})},h));assert.equal(preview.status,200);
+   const base={artifactId:current.id,artifactHash:current.sha256,consent:true},body=i?{...base,signatures:{},datePreviews:{date:preview.headers.get('x-preview-text')}}:{...base,signatures:{sig:'ANA'},signaturePreviews:{sig:preview.headers.get('X-Signature-Preview')}};
+   const signed=await req('/api/public/signing/sign',post(body,h));assert.equal(signed.status,202,await signed.clone().text());
+   assert.equal(await processEnvelopeStep(env.DB,env.ARTIFACTS,'a',envelope.id),'processed');assert.equal(await processEnvelopeStep(env.DB,env.ARTIFACTS,'a',envelope.id),'processed');
+  }
+  const render=JSON.parse((await db.prepare('SELECT render_json FROM signatures WHERE sequence=2').first<{render_json:string}>())!.render_json);
+  assert.deepEqual(render.fields.map((f:any)=>f.type),['Date signed']);
+  assert.equal(await finalizeEnvelopeStep(env,'a',envelope.id),'finalized');assert.equal((await shown()).status,'COMPLETED');
+  assert.deepEqual((await shown()).tasks.map((t:any)=>t.status),['SIGNED','SIGNED']);
  }finally{await mf.dispose();}
 });

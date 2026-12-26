@@ -23,6 +23,8 @@ admin connects it.
   Cap Table, and the signed copy is kept with the grant, which is then marked executed.
 - **Exercises.** Record an exercise a holder reports, with the payment, the fair market value and the tax details. The
   app creates the resulting shares.
+- **Stock certificates.** Cap Table generates each share lot's stock certificate as a PDF, for admins to download from
+  the share's page and for the holder from their own view; it shows void once the shares are no longer outstanding.
 - **Terminations.** Stop vesting when someone leaves, today or on a future date. The app shows what is cancelled, what
   goes back to the pool, and how long the person has to exercise.
 - **Repurchases.** Record a repurchase of a leaver's unvested restricted shares once it is done and paid outside the

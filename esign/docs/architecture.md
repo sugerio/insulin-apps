@@ -254,7 +254,7 @@ Two ways to sign:
   envelope is created (`422 unsupported_recipient_name`) and checked again before each signature.
 - **With placed fields**: Signature, Date signed and Title for the signers, at most 20 of them per
   template (`MAX_SIGNED_FIELDS`), plus Pre-filled fields (nobody's; at most 60, drawn before anyone
-  signs); every role needs at least one required Signature field and may have several. Envelope
+  signs); every role needs at least one required field, of any type, and may have several. Envelope
   creation refuses other field types and overlapping fields (`422
   positioned_fields_not_supported`). The PDF must have unrotated, uncropped pages with a zero
   media-box origin, default units, no annotations and no form (`validateFieldsPdf`); each field is
@@ -728,7 +728,7 @@ signature is made smaller to its box's width), and, on every save since boxes ca
 under 20 by 10 points or too small for what is drawn in it (`validateFieldPlacement`, `assertTextRoom`,
 `assertPrefillRoom`: `"field_too_small"`). A signature is drawn inside its own box (v3), so a field beside it on its line
 is no longer refused; until 2026-12 it was (`"signature_runs_into_field"`). Templates saved before are not checked
-again. It requires a required Signature field for every role and no field types other than Signature, Date signed,
+again. It requires a required field, of any type, for every role and no field types other than Signature, Date signed,
 Title and Text.
 
 A code is a bearer credential and can be redeemed outside a browser; CSP constrains browsers only.

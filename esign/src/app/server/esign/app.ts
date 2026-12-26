@@ -966,8 +966,8 @@ async function sendEnvelope(scope: SendScope, body: Record<string, unknown>, tar
   // A draft template isn't ready: it is saved as active in the field editor first.
   if (template.status === 'draft') return scope.json({ error: 'template_draft' }, 409);
   const roles = JSON.parse(template.roles_json) as string[];
-  // An uploaded document has no signature page to fall back on: every role signs in its fields, a required Signature
-  // among them, as a template's editor requires before it is ready.
+  // An uploaded document has no signature page to fall back on: every role signs in its fields, at least one of
+  // them required, as a template's editor requires before it is ready.
   if (uploaded) {
     try { assertEditorSigningFields(JSON.parse(template.fields_json ?? '[]') as TemplateField[], roles); }
     catch { return scope.json({ error: 'fields_not_ready' }, 422); }

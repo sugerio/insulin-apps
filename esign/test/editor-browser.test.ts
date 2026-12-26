@@ -90,16 +90,16 @@ test('cross-origin browser embeds, saves and reopens; hostile parent and spoofed
   await wait(()=>evaluate("!document.querySelector('#continue').disabled"),'host editor ready');
   await evaluate("window.__saveErrors=[];window.addEventListener('message',e=>{if(e.data?.type==='esign.editor.save-error')window.__saveErrors.push(e.data);})");
   await evaluate("document.querySelector('#continue').click()");
-  await wait(()=>evaluate("document.querySelector('#status').textContent.includes('add a Signature field')"),'host shows validation error');
+  await wait(()=>evaluate("document.querySelector('#status').textContent.includes('add a field')"),'host shows validation error');
   // The editor shows it too, and says so: a host may then leave it out (Esign's pages do; this one shows it).
-  assert.equal(await evaluate("document.querySelector('[role=alert]').textContent",context),'Role Partner: add a Signature field.');
+  assert.equal(await evaluate("document.querySelector('[role=alert]').textContent",context),'Role Partner: add a field.');
   // A host that didn't ask (every host from before the answers' flags): exactly the three keys its parser accepts.
   assert.deepEqual(await evaluate("Object.keys(window.__saveErrors.at(-1))"),['type','requestId','message'],'a host that did not ask hears three keys');
   // One that asks hears that the editor showed it, and that nothing was saved: its user can fix the fields and save again.
   await evaluate("document.querySelector('#ask-flags').click()");
   await wait(()=>evaluate("!document.querySelector('#continue').disabled"),'host ready again');await evaluate("document.querySelector('#continue').click()");
   await wait(()=>evaluate("window.__saveErrors.length===2"),'second answer');
-  assert.deepEqual(await evaluate("(({message,shown,refused})=>({message,shown,refused}))(window.__saveErrors.at(-1))"),{message:'Role Partner: add a Signature field.',shown:true,refused:true},'the answer says the editor showed it and nothing was saved');
+  assert.deepEqual(await evaluate("(({message,shown,refused})=>({message,shown,refused}))(window.__saveErrors.at(-1))"),{message:'Role Partner: add a field.',shown:true,refused:true},'the answer says the editor showed it and nothing was saved');
   const scroll=await evaluate(`(()=>{const pdf=document.querySelector('[aria-label="PDF pages"]'),panel=document.querySelector('aside');const before=panel.getBoundingClientRect().top;pdf.scrollTop=300;return {scroll:pdf.scrollTop,panelBefore:before,panelAfter:panel.getBoundingClientRect().top,overflow:getComputedStyle(pdf).overflowY}})()`,context);assert.ok(scroll.scroll>0,'PDF panel scrolls independently');assert.equal(scroll.panelBefore,scroll.panelAfter);assert.match(scroll.overflow,/auto|scroll/);
   // Real toolbar drags: different physical pages and displayed scales, center grab and edge clamp.
   for(const [page,zoom] of [[1,1],[2,.7]] as const){
@@ -270,7 +270,7 @@ test('cross-origin browser embeds, saves and reopens; hostile parent and spoofed
   await wait(()=>evaluate("document.querySelectorAll('[data-page=\"2\"] [data-editor-field]').length===1",legacyContext),'existing legacy field moved');
   // The role whose only Signature is optional can't be saved until one is required: select it and tick Required.
   await wait(()=>evaluate("!document.querySelector('#continue').disabled"),'legacy host ready');await evaluate("document.querySelector('#continue').click()");
-  await wait(()=>evaluate("document.querySelector('#status').textContent.includes('make at least one Signature field required')"),'required signature validation');
+  await wait(()=>evaluate("document.querySelector('#status').textContent.includes('make at least one field required')"),'required signature validation');
   await evaluate("document.querySelector('[data-page=\"1\"] [data-editor-field] button').click()",legacyContext);
   await wait(()=>evaluate("Boolean(document.querySelector('input[aria-label=Required]'))",legacyContext),'selected field');
   assert.equal(await evaluate("document.querySelector('input[aria-label=Required]').checked",legacyContext),false,'the legacy field is optional');

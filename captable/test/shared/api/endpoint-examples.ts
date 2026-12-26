@@ -110,12 +110,14 @@ const esignPacket = {
   securityId: OPTION_ID,
   parties: ["holder", "company"],
   documents: [
-    { documentId: OTHER_DOCUMENT_ID, filename: "Plan summary.pdf", templateId: null, templateName: null, firstPage: 1, pageCount: 1 },
-    { documentId: DOCUMENT_ID, filename: "Notice of grant.pdf", templateId: ESIGN_TEMPLATE_ID, templateName: "Notice of stock option grant", firstPage: 2, pageCount: 2 },
+    { documentId: OTHER_DOCUMENT_ID, filename: "Plan summary.pdf", templateId: null, templateName: null, boxed: false, firstPage: 1, pageCount: 1 },
+    { documentId: DOCUMENT_ID, filename: "Notice of grant.pdf", templateId: ESIGN_TEMPLATE_ID, templateName: "Notice of stock option grant", boxed: true, firstPage: 2, pageCount: 2 },
   ],
   pageCount: 3,
   byteSize: 48_213,
   summary: { holder: { signatures: 1, dates: 1, titles: 0, texts: 0 }, company: { signatures: 1, dates: 1, titles: 0, texts: 0 }, prefill: ["holder.name"] },
+  waiting: ["holder", "company"],
+  signaturePage: false,
   reviewed: false,
   expiresAt: T + 86_400_000,
   version: 1,
@@ -684,7 +686,7 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
     params: orgParams,
     body: { documentId: DOCUMENT_ID },
     response: { sessionId: "edit_example", url: "https://esign.example.test/editor/page/edit_example#code=synthetic", origin: "https://esign.example.test", expiresAt: T + 7_200_000 },
-    invalid: [{ body: { documentId: DOCUMENT_ID, templateId: ESIGN_TEMPLATE_ID } }, { body: { templateId: ESIGN_TEMPLATE_ID, packetId: ESIGN_PACKET_ID } }, { body: {} }],
+    invalid: [{ body: { documentId: DOCUMENT_ID, templateId: ESIGN_TEMPLATE_ID } }, { body: { templateId: ESIGN_TEMPLATE_ID, packetId: ESIGN_PACKET_ID } }, { body: {} }, { body: { packetId: ESIGN_PACKET_ID, securityId: OPTION_ID } }, { body: { templateId: ESIGN_TEMPLATE_ID, securityId: OPTION_ID, sessionId: "edit_example" } }, { body: { documentId: DOCUMENT_ID, sessionId: "edit_example" } }],
   },
   createEsignTemplate: {
     params: orgParams,
@@ -706,6 +708,7 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
       { body: { securityId: OPTION_ID, documents: [] } },
       { body: { securityId: OPTION_ID, documents: [{ documentId: DOCUMENT_ID, templateId: null }, { documentId: DOCUMENT_ID, templateId: ESIGN_TEMPLATE_ID }] } },
       { body: { securityId: OPTION_ID, documents: [{ documentId: DOCUMENT_ID }] } },
+      { body: { securityId: OPTION_ID, documents: [{ documentId: DOCUMENT_ID, templateId: ESIGN_TEMPLATE_ID, sessionId: "edit_example" }] } },
     ],
   },
   reviewEsignPacket: {
@@ -753,7 +756,7 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
       finishedAt: T + 7_200_000,
       signedDocumentId: uid(164),
       signed: "both",
-      execution: { status: "executed", at: T + 7_200_000, transactionId: TX_ID, refusal: null },
+      execution: { status: "executed", at: T + 7_200_000, transactionId: TX_ID, signed: "both", refusal: null },
       version: 2,
     },
     invalid: [{ params: { orgId: ORG_ID, id: "env_example" } }, { response: { ...esignEnvelope, signed: "everyone" } }],
@@ -1202,6 +1205,10 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
     invalid: [{ query: { family: "OPTION" } }, { response: { ...echo, items: [{ ...security, subtype: "OPTION_INTL" }] } }],
   },
   getSecurity: { params: securityParams, query: { asKnownAt: "412" }, response: securityDetail },
+  downloadSecurityCertificate: {
+    params: { orgId: ORG_ID, id: SHARES_ID },
+    responseHeaders: { ...attachmentHeaders("Stock certificate CS-4.pdf", "application/pdf"), digest: `sha-256=${"q".repeat(43)}=` },
+  },
   getSecurityVesting: {
     params: securityParams,
     query: { asOf: "2026-12-10" },
@@ -1243,7 +1250,7 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
     params: orgParams,
     response: {
       items: [
-        { id: CERTIFICATE_ID, securityId: SHARES_ID, certificateNumber: "CS-4", status: "ISSUED", issuedDate: "2025-04-01", cancelledDate: null, cancelReason: null, documentId: DOCUMENT_ID, signatories: [], legends: [{ name: "Rule 144", text: "These shares are restricted." }], renderingNote: "Unsigned, rendered by the previous provider", importedFromPulley: true },
+        { id: CERTIFICATE_ID, securityId: SHARES_ID, certificateNumber: "CS-4", status: "ISSUED", issuedDate: "2025-04-01", cancelledDate: null, cancelReason: null, documentId: DOCUMENT_ID, signatories: [], legends: [{ name: "Rule 144", text: "These shares are restricted." }], renderingNote: "Unsigned, rendered by the previous provider", importedFromPulley: true, generated: false },
       ],
     },
   },
@@ -1502,6 +1509,10 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
     ],
   },
   downloadPortalDocument: { params: { id: DOCUMENT_ID }, responseHeaders: downloadHeaders },
+  downloadPortalCertificate: {
+    params: { orgId: ORG_ID, id: SHARES_ID },
+    responseHeaders: { ...attachmentHeaders("Stock certificate CS-4.pdf", "application/pdf"), digest: `sha-256=${"q".repeat(43)}=` },
+  },
 
   listNotifications: {
     params: orgParams,
